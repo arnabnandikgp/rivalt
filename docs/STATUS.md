@@ -61,10 +61,20 @@ stayed open. A paired freeze rolled back at the terminal settlement instruction.
 vault's 7,295,996 atoms.
 [Funded payment](operations/validation.md#backed-closed-claims-beside-open-positions)
 
+On clearing `7e201fd1` and harness `6cd32b95`, a keeper reduced a trader’s
+SOL long from ten lots to three while BTC and ETH exposure remained open.
+After a second ETH price observation, selling one of the remaining lots for
+152 atoms and paying one atom in fees restored maintenance. Two healthy SOL
+lots stayed open. The ordinary 152-atom sale refused. Finalized PostgreSQL
+replay matched 209 accounts, all 12 financial members and the 7,340,248-atom vault.
+[Liquidation checks](operations/validation.md#maintenance-liquidation-on-the-funded-listed-venue)
+
 ## Next action and open gates
 
-For **Finding 10**, exercise permissionless maintenance liquidation on the
-funded listed venue with positions in other markets. Wider admission also
+For **Finding 10**, qualify a complete funded recovery with enough distinct
+maker capitals and trader accounts for a fourth market. The current opening
+accepts twelve financial accounts. Four sealed markets require twelve
+isolated maker capitals before counting any trader. Wider admission also
 needs recoverable claim precision and plan selection across every admitted
 book. The active closed-claim path currently requires an entirely flat,
 whole-atom connected set and a funded first payment.

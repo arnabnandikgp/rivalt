@@ -217,7 +217,14 @@ a separate signer reduces the SOL position against a funded maker. Compute
 maintenance and adverse claims independently from the three market bounds,
 then compare the fee, each side's lots, the vault and the finalized journal.
 Include a healthy target, a growing position and a stale generation as
-signed refusal cases. [Maker liquidation](../clearing/risk-and-resolution.md#maker-liquidation)
+signed refusal cases. On clearing `7e201fd1` and harness `6cd32b95`, move
+ETH to 31,729 after the seven-lot reduction and verify the eight-atom deficit.
+Check the ordinary one-lot sale refuses. Three equal bids exhaust the
+bounded search for an excessive two-lot close. Give just one maker a bid
+that meets the keeper’s 303-atom minimum proceeds for two lots and verify
+that excess close refuses on financial admission. The one-lot sale at 152
+restores maintenance after its fee. A further forced sale must refuse.
+The finalized run reconciled 264 events and 209 accounts. [Maker liquidation](../clearing/risk-and-resolution.md#maker-liquidation)
 
 ## Choosing a comparison workload
 

@@ -115,6 +115,18 @@ The eight-market fixture has separate custody and synthetic observations.
 General market admission depends on complete recovery for reachable venue
 books. [Funded margin account](../clearing/accounts.md#listed-markets-on-the-funded-margin-account) · [Width and custody fixtures](https://github.com/arnabnandikgp/rivalt/blob/ef9ba31aac8fed71c917eafa50f3d29ae5762e77/docs/operations/qualification-scorecard.md#funded-custody-across-persisted-markets)
 
+### Funded maker liquidation
+
+| Signed SOL sale | Gross atoms | Fee atoms | Maintenance deficit before → after | CU including checkpoints | Bytes / loaded accounts |
+|---|---:|---:|---:|---:|---:|
+| Seven lots | 1,064 | 1 | 4,015 → 3,935 | 549,337 | 1,652 / 36 |
+| One lot after ETH repriced | 152 | 1 | 8 → 0 | 419,975 | 1,652 / 36 |
+
+Both transactions used the local funded listed build `7e201fd1` and harness
+`6cd32b95`. The one-lot run had one bid at 152 and two at 143. The keeper
+and fee payer signed. The trader’s BTC and ETH quantities and the SPL vault
+balance stayed constant through the fills. [Checks and controls](validation.md#maintenance-liquidation-on-the-funded-listed-venue)
+
 ## Default and wallet exits
 
 Clearing `69c2f5d5`, harness `49623912`. Each funded BTC/ETH/SOL venue froze
