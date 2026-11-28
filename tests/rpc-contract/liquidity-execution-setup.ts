@@ -16,7 +16,7 @@ import type { WireRpc } from './wire.js';
 const encoder = getAddressEncoder();
 const discriminator = (name: string) => createHash('sha256').update(`global:${name}`).digest().subarray(0, 8);
 export async function liquidityExecutionSetup(h: CanonicalHarness, rpc: Pick<WireRpc,'call'>,
-  options: { isolatedTraderMarket?:0|1; recoveryCapacity?:number; makerCounts?:readonly [number,number]; marketCheckpoints?:boolean; traderCount?:number; independentTraders?:boolean; anchorOffset?:(instance:number)=>bigint; marginLayout?:sdk.MarginLayout; shape?: sdk.makerA.LiquidityShapeArgs | ((instance: number) => sdk.makerA.LiquidityShapeArgs); makerCash?: bigint; traderCash?: bigint; traderDeposits?: readonly bigint[]; verifyRejections?: boolean; refreshDuringSampleInterval?: boolean } = {}) {
+  options: { deferActivation?: boolean; isolatedTraderMarket?:0|1; recoveryCapacity?:number; makerCounts?:readonly [number,number]; marketCheckpoints?:boolean; traderCount?:number; independentTraders?:boolean; anchorOffset?:(instance:number)=>bigint; marginLayout?:sdk.MarginLayout; shape?: sdk.makerA.LiquidityShapeArgs | ((instance: number) => sdk.makerA.LiquidityShapeArgs); makerCash?: bigint; traderCash?: bigint; traderDeposits?: readonly bigint[]; verifyRejections?: boolean; refreshDuringSampleInterval?: boolean } = {}) {
   const traderCount=options.traderCount??2;
   const makerCounts=options.makerCounts??[3,3];
   const population=traderCount+makerCounts[0]+makerCounts[1];
@@ -178,11 +178,13 @@ export async function liquidityExecutionSetup(h: CanonicalHarness, rpc: Pick<Wir
     await h.send(reportMarkets.length===2?'P32 publisher available two-market reports':'publish selected-market funding report', reports, [fixture.updater]);
   }
   const qualify = async () => { for (let round = 0; round < 4; round++) await sample(); };
-  await qualify();
-  if(options.verifyRejections!==false)await h.send('retired activation discriminator rejects', [{programAddress:sdk.CLEARING_PROGRAM_ADDRESS,accounts:[],data:discriminator('activate_accounts_v3')}], [], 'InvalidInstructionData');
-  await h.send('activate storage-ready canonical candidate', [sdk.getActivateLiquidityInstruction(safetyCommon)]);
-  if(options.verifyRejections!==false)await h.send('canonical activation cannot replay', [sdk.getActivateLiquidityInstruction(safetyCommon)], [], sdk.CLEARING_ERROR__PROFILE);
-  await qualify();
+  if (!options.deferActivation) {
+    await qualify();
+    if(options.verifyRejections!==false)await h.send('retired activation discriminator rejects', [{programAddress:sdk.CLEARING_PROGRAM_ADDRESS,accounts:[],data:discriminator('activate_accounts_v3')}], [], 'InvalidInstructionData');
+    await h.send('activate storage-ready canonical candidate', [sdk.getActivateLiquidityInstruction(safetyCommon)]);
+    if(options.verifyRejections!==false)await h.send('canonical activation cannot replay', [sdk.getActivateLiquidityInstruction(safetyCommon)], [], sdk.CLEARING_ERROR__PROFILE);
+    await qualify();
+  }
   const identity = { venue, marginLayout:options.marginLayout, mint: fixture.mint.address, domain: fixture.domain.toString('hex') };
   const snapshot = (root = roots[0], marketIndex: 0 | 1 = 0) => sdk.readAccountTradeSnapshot(rpc, identity, root, marketIndex);
   return { ...fixture, primary, guard, traderOwner, traderToken, roots, traderOwners, traderTokens, feeds, configurations, resolution, storage,

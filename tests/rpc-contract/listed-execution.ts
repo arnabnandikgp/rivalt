@@ -8,7 +8,8 @@ import type {qualifyListedFunding} from './listed-funding.js';
 import {executionTestHelpers} from './liquidity-execution-helpers.js';
 
 export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<ReturnType<typeof liquidityExecutionSetup>>,
-  listing:Address,sealed:Awaited<ReturnType<typeof qualifyListedDirectory>>,published:Awaited<ReturnType<typeof qualifyListedFunding>>, checkPause: boolean,
+  listing:Address,sealed:Pick<Awaited<ReturnType<typeof qualifyListedDirectory>>, 'registry'|'registrations'|'capitals'>,
+  published:Pick<Awaited<ReturnType<typeof qualifyListedFunding>>, 'funding'|'sampleActive'>, checkPause: boolean,
   opening?: {checkMembership: boolean; solOnly?: boolean; qualify?: (checked: Instruction, legacy: Instruction) => Promise<void>}) {
   const {payer,venue,traderOwner:actor,markets}=setup,[trader]=setup.roots;
   const [directory]=await sdk.findDirectoryPda({venue}), [book]=await sdk.findBookPda({listing});

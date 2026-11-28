@@ -31,18 +31,23 @@ import {qualifyListedDirectory} from './listed-maker-directory.js';
 import {qualifyListedMaker} from './listed-maker-admission.js';
 import {qualifyListingIndex} from './listing-index-qualification.js';
 import {openSettlementJournal} from './scalable-settlement-journal.js';
+import {SEALED_OPENING_REVISION} from './execution-router-build.js';
+import {qualifySealedOpening} from './sealed-market-opening.js';
 
 const build=routerBuild(),execution=sdk.hasListedExecution(build.artifactSet),directory=process.env.RIVALT_RUN_DIR!;
 const testCash=sdk.hasListedCash(build.artifactSet);
 const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
 function listedScenario(input: string) {
   const cases=['insured','residual','claim-precision','fractional-clipping','fractional-reduction','wide-grid',
-    'cohort-admission','terminal-roster','full-charge','protected-partial','matched-lots','backed-closed','maintenance-liquidation'] as const;
+    'cohort-admission','terminal-roster','full-charge','protected-partial','matched-lots','backed-closed','maintenance-liquidation',
+    'sealed-opening','late-opening'] as const;
   const selected=cases.find(name=>name===input);
   assert(selected,'Unknown listed qualification case: '+input);
   return selected;
 }
 const scenario=listedScenario(process.env.RIVALT_LISTED_DEFAULT_CASE??'residual');
+const sealedOpening=scenario==='sealed-opening' || scenario==='late-opening';
+if (sealedOpening) assert(testDefault && build.revision===SEALED_OPENING_REVISION);
 const maintenance=scenario==='maintenance-liquidation';
 if(maintenance) assert(testDefault && [LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION,TERMINAL_ROSTER_REVISION].includes(build.revision));
 const backed = scenario === 'backed-closed';
@@ -64,9 +69,27 @@ async function qualify() {
   const payer=await payerKey(),{h,members,lanes}=coverageProvisioning(transport,payer);
   const testFunding=sdk.hasListedFunding(build.artifactSet);
   const sealDirectory=sdk.hasListedDirectory(build.artifactSet);
-  const setup=await liquidityExecutionSetup(h,rpc,{traderCount:execution?2:1,independentTraders:execution,recoveryCapacity:terminalRoster?23:cohortCase?13:testCash?12:execution?11:sealDirectory?10:build.artifactSet===sdk.LISTED_MAKER_ARTIFACT_SET?8:7,marketCheckpoints:true,
+  const setup=await liquidityExecutionSetup(h,rpc,{deferActivation:sealedOpening,traderCount:execution?2:1,independentTraders:execution,recoveryCapacity:terminalRoster?23:cohortCase?13:testCash?12:execution?11:sealDirectory?10:build.artifactSet===sdk.LISTED_MAKER_ARTIFACT_SET?8:7,marketCheckpoints:true,
     marginLayout:'ledger-lanes',shape:symmetricPayoutShape,verifyRejections:false});
   const {venue,primary,traderOwner:owner}=setup, [trader]=setup.roots;
+  if (sealedOpening) {
+    await qualifySealedOpening(h,rpc,setup,members,scenario==='late-opening');
+    await flush();
+    const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
+    const replay=await journal.finish(undefined,128);
+    const active=scenario==='sealed-opening';
+    assert.equal(replay.state.venue?.profileVersion,active?7:6);
+    assert.equal(Object.keys(replay.state.listedBooks??{}).length,active?1:0);
+    assert.equal(replay.state.roots[trader].positions[0].lots,active?'0':'1');
+    const receipts=checks.filter(row=>['open one BTC lot','refuse late SOL admission',
+      'refuse a gap between activation and sealing','seal funded market set at activation',
+      'listed trade opens unrelated SOL'].includes(String(row.label)));
+    const result={scenario,program:build.revision,harness:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
+      receipts,events:replay.events,reconciliation:replay.reconciliation};
+    writeFileSync(directory+'/listing-result.json',json(result));
+    console.log('Reconciled',scenario,replay.reconciliation);
+    return;
+  }
   let cashRecipient:Address|undefined;
   if(testCash) {
     const [portfolio]=await sdk.deriveAccountPortfolio(venue,owner.address,0);
