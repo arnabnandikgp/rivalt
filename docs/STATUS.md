@@ -14,9 +14,11 @@ qualifications used separate program and harness revisions.
 
 ## Next action and open gates
 
-Prepare a reproducible mixed-wallet trace for **Finding 6**. Finding 7 will reuse
-it with independently timed maker and oracle updates. Finding 9 tracks actual
-participant costs. Findings 5 and 8 are deferred to the combined shock and
+The Finding 6 mixed-wallet workload is in review. Harness `480a409c` filled all
+29 requests on each of seeds 117 and 7919 on program `b0e1a43f`. Each replay
+reconciled 247 accounts. Next, replay seed 117 with the same price path under
+coordinated and independently timed updates for Finding 7 and attribute the
+actual costs of both arms for Finding 9. Findings 5 and 8 are deferred to the combined shock and
 recovery exercise. The [scorecard](operations/qualification-scorecard.md) gives
 the acceptance criteria for each finding.
 
