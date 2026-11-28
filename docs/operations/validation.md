@@ -122,6 +122,15 @@ reference matched each of the fourteen final member balances. The freeze used
 7,610,999 atoms to owner wallets. Finalized PostgreSQL replay matched 223
 accounts, 224 events and the remaining 24 vault atoms.
 
+Run `large-cash-recovery` with clearing `b4f77895` and harness `810134ed`
+to repeat the same loss with 5,000,000,000 atoms on a separate margin account.
+The shortfall, selected ten-atom fourth-market charge and zero insurance spend
+matched the smaller book. Settlement used 455,728 CU and 1,331 bytes. The
+thirteen wallet exits paid 5,006,610,999 atoms. Replay matched all 223 accounts,
+224 events and the remaining 24 vault atoms. A separate fractional test made
+a holder of the same large balance pay three atoms in another market while
+preserving the original rounding of a fractional receipt.
+
 ### Signed fractional claim regression
 
 For the original solvent snapshot, use harness `122029a5`, clearing

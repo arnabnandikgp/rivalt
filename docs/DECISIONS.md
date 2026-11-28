@@ -13,6 +13,14 @@ automatic migration of collateral, orders or positions. Live isolated listings
 remain a future design until a genuine loss can settle while preserving
 unrelated healthy positions. [Recovery scope](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 
+**29 November 2026 — Exclude uncommitted funded cash from the frozen payment grid.**
+Each owner contributes at most the whole part of its original gross debt.
+Calculate only that contribution and subsequent receipts on the fractional grid.
+Add the owner’s remaining whole atoms back after rounding. Complete custody
+reconciliation includes the full balances. This supersedes the earlier grid
+size calculation that counted even an unrelated deposit toward its arithmetic
+limit. [Precision and bounds](clearing/default-plan-verification.md#precision-of-listed-market-claims)
+
 This register summarizes choices enforced by the local protocol. The [original dated decisions and their alternatives](https://github.com/arnabnandikgp/rivalt/blob/9c4825830842b6cd316ebd6c8458ecc9d34e28a9/docs/DECISIONS.md) remain available by decision number.
 
 | Choice | Reason and consequence |

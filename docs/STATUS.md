@@ -98,11 +98,14 @@ Replay matched 222 accounts, 14 financial members and the 8,600,000-atom vault.
 Harness `661ecb6c` exercised the same four markets through withdrawal and a
 five-lot SOL liquidation. Its fourth-market default settled in 463,787 CU.
 The thirteen margin accounts with cash withdrew 7,610,999 atoms. Replay matched
-223 accounts and the remaining 24 vault atoms. Next, check admitted balances
-and winner configurations against the frozen verifier’s numeric and search bounds.
+223 accounts and the remaining 24 vault atoms.
 [Terminal application](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
-General admission also needs recoverable claim precision and plan selection across every admitted
-book. The funded verifier now treats cash above each owner’s frozen debts separately from the payment grid. Signed large-balance verification is pending. The active closed-claim path currently requires an entirely flat,
+Clearing `b4f77895` and harness `810134ed` settled that loss with a separate
+account holding 5,000,000,000 atoms. All thirteen withdrawals paid 5,006,610,999
+atoms. Replay matched 223 accounts and 24 retained atoms. [Cash bound](operations/validation.md#sealed-market-opening)
+The next Finding 10 check is a charged market with three eligible makers.
+General admission also needs recoverable claim precision and plan selection
+across every admitted book. The active closed-claim path currently requires an entirely flat,
 whole-atom connected set and a funded first payment.
 [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 
