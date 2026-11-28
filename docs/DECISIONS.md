@@ -1,5 +1,17 @@
 # Protocol decisions
 
+### 29 November 2026 · Prefer lower insurance use among protected default finalists
+
+After the wider verifier establishes equal maximum recovery and retains the
+undominated allocations, compare their verified whole-atom insurance draws
+market by market. Discard a finalist when a protected rival spends less in
+at least one reserve and no more in any other. Apply this before frozen market
+or member order. All compared payouts must satisfy the exact and whole-atom
+creditor protections. This extends the earlier tie rule for identical insurance
+use. It gives no exchange rate between reserves. In the nine-member example
+the SOL creditor retains its protected seven atoms, leaving one additional atom
+in SOL insurance. [Default verification](clearing/default-plan-verification.md#creditor-protection-and-competing-reductions)
+
 ### 29 November 2026 · Ignore retained fees when comparing mirrored defaults
 
 When two plans exchange the same frozen financial positions, paired reductions,

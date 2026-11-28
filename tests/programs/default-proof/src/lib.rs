@@ -80,7 +80,13 @@ pub mod default_proof_probe {
     #[cfg(feature = "signed-indexed-default")]
     pub fn inspect_market_priority(_ctx: &mut Context<InspectIndexed>, ids: Vec<u16>, reserves: Vec<u64>,
         episode: u64, cells: Vec<ProbeMember>, proof: RatesProof) -> Result<Vec<u64>> {
-        indexed_default::inspect_priority(ids, reserves, episode, cells, proof)
+        indexed_default::inspect_priority(ids, reserves, episode, cells, proof, 1)
+    }
+
+    #[cfg(feature = "signed-indexed-default")]
+    pub fn inspect_half_atom_priority(_ctx: &mut Context<InspectIndexed>, ids: Vec<u16>, reserves: Vec<u64>,
+        episode: u64, cells: Vec<ProbeMember>, proof: RatesProof) -> Result<Vec<u64>> {
+        indexed_default::inspect_priority(ids, reserves, episode, cells, proof, 2)
     }
 
     #[cfg(feature = "signed-three-market-default")]

@@ -118,6 +118,13 @@ def competing_certificate(book, positions, groups, venue, episode=1, member_ids=
             return all(x<=y for x,y in zip(a[1],b[1]))
         return a[2]!=b[2] and all(x<=y for x,y in zip(a[2],b[2]))
     finalists=[row for row in best if not any(dominates(other,row) for other in best)]
+    def spend(plan):
+        return tuple(map(int, plan[6]['settlement']['spent']))
+    if len(book['market_roster']) >= 3 and len({spend(plan) for plan in finalists}) > 1:
+        def saves_reserves(left, right):
+            a, b = spend(left), spend(right)
+            return a != b and all(x <= y for x, y in zip(a, b))
+        finalists = [plan for plan in finalists if not any(saves_reserves(other, plan) for other in finalists)]
     different_cost = len({(row[1],row[2]) for row in finalists}) > 1
     if reflection is not None:
         assert different_cost
@@ -324,6 +331,11 @@ if __name__ == '__main__':
         from test_indexed_market_priority import asymmetric_book
         book, positions = asymmetric_book(data.get('multi_lot_winner',False))
         peers = None
+        claim_divisor = 1
+        if data.get('reserve_tie'):
+            from test_indexed_market_priority import reserve_tie_book
+            book, positions = reserve_tie_book()
+            claim_divisor = 2
         if data.get('reflected'):
             from test_joint_market_ties import mirror_book
             original, _ = mirror_book()
@@ -331,7 +343,7 @@ if __name__ == '__main__':
             positions = positions[:8]
             peers = [1,0,3,2,5,4,7,6]
         proof = competing_certificate(book, positions, [(0,0,[2,4]),(1,1,[3,5])], bytes(32), data['priority_episode'], reflection=peers)
-        result = dict(proof=proof, positions=positions, rows=[(int(row['cash']),[int(v)//SCALE for v in row['claims']])
+        result = dict(proof=proof, positions=positions, rows=[(int(row['cash']),[int(v)*claim_divisor//SCALE for v in row['claims']])
                      for row in book['rows']])
     elif 'probe' in data:
         result = probe(*data['probe'])

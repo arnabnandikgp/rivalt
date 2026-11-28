@@ -197,6 +197,13 @@ can exceed that limit even when individual claims fit.
 
 ## Creditor protection and competing reductions
 
+On wider books, equally effective finalists can draw different amounts from
+market insurance. Verify their rounded creditor payouts before comparing those
+draws. Remove a finalist if another spends less in at least one market and no
+more in every other. Frozen market or member order applies to the surviving
+plans under its existing conditions. A trade between two different reserves
+cannot establish that either plan saves insurance.
+
 For exactly two competing markets and two distinct finalists, a funded caller
 can prove the complete reflection that permits frozen member priority. Set bit
 7 of the selected allocation byte, use framed rates and prepend one word with

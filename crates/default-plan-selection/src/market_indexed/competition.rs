@@ -275,6 +275,12 @@ fn member_order(dimensions: &[Dimension], members: &[usize], a: usize, b: usize)
     Ordering::Equal
 }
 
+/// Compare each reserve in its own market. A saving cannot offset a larger
+/// draw elsewhere, even when the two markets use the same collateral mint.
+fn saves_insurance(left: &Columns, right: &Columns) -> bool {
+    left != right && left.iter().zip(right).all(|(used, other)| used <= other)
+}
+
 #[inline(never)]
 pub(super) fn verify(
     contests: &[Contest],
@@ -306,6 +312,7 @@ pub(super) fn verify(
     let mut selected_ordinal = 0;
     let mut contenders = Vec::with_capacity(count);
     let mut witnesses = vec![&[][..]; count];
+    let mut insurance = vec![[0; WIDTH]; count];
     for index in 0..count {
         if dimensions
             .iter()
@@ -330,6 +337,7 @@ pub(super) fn verify(
         });
         if reaches_bound && book.rank(baseline, &scratch, pairs, charges).is_some() {
             contenders.push(index);
+            insurance[index] = scratch.spent;
             witnesses[index] = &input[..input.len() - words.len()];
             if index == selected {
                 core::mem::swap(&mut terminal, &mut scratch);
@@ -360,7 +368,7 @@ pub(super) fn verify(
                 .any(|&rival| dominates(&dimensions, rival, candidate))
         })
         .collect();
-    let differing_market_cost = finalists.iter().any(|&other| {
+    let costs_differ = |plans: &[usize]| plans.iter().any(|&other| {
         dimensions.iter().any(|market| {
             let left = market.choice(selected).unwrap();
             let right = market.choice(other).unwrap();
@@ -368,6 +376,40 @@ pub(super) fn verify(
                 || left.lots.iter().sum::<u64>() != right.lots.iter().sum::<u64>()
         })
     });
+    let differing_insurance = book.width >= 3
+        && finalists.iter().any(|&index| insurance[index] != terminal.spent);
+    if differing_insurance || (reflection.is_none() && costs_differ(&finalists)) {
+        // Only finalists require a second pass. A missing integer protection
+        // proof refuses this class of book instead of excluding a competing plan.
+        for &index in &finalists {
+            set_splits(&dimensions, pairs, index);
+            if index == selected {
+                protected_cash(book, baseline, &terminal, pairs, charges)?;
+            } else {
+                let mut witness = witnesses[index];
+                book.read_plan(
+                    &mut witness,
+                    proof.denominator,
+                    pairs,
+                    charges,
+                    &mut scratch,
+                )?;
+                require!(
+                    witness.is_empty(),
+                    Error::UnsupportedBook
+                );
+                protected_cash(book, baseline, &scratch, pairs, charges)?;
+            }
+        }
+    }
+    if differing_insurance {
+        let eligible = finalists;
+        finalists = eligible.iter().copied().filter(|&plan| {
+            !eligible.iter().any(|&other| saves_insurance(&insurance[other], &insurance[plan]))
+        }).collect();
+        require!(finalists.contains(&selected), Error::DefaultCharge);
+    }
+    let differing_market_cost = costs_differ(&finalists);
     let mut markets: Vec<_> = (0..dimensions.len()).collect();
     if let Some(witness) = reflection {
         require!(
@@ -401,32 +443,11 @@ pub(super) fn verify(
         finalists.clear();
     } else if differing_market_cost {
         require!(
-            book.width >= 3 && distinct_markets(book, &dimensions),
+            book.width >= 3 && distinct_markets(book, &dimensions)
+                && finalists.iter().all(|&index| insurance[index] == terminal.spent),
             Error::UnsupportedBook
         );
         markets = market_order(episode, &dimensions);
-        // Only finalists require a second pass. A missing integer protection
-        // proof refuses this class of book instead of excluding a competing plan.
-        for &index in &finalists {
-            set_splits(&dimensions, pairs, index);
-            if index == selected {
-                protected_cash(book, baseline, &terminal, pairs, charges)?;
-            } else {
-                let mut witness = witnesses[index];
-                book.read_plan(
-                    &mut witness,
-                    proof.denominator,
-                    pairs,
-                    charges,
-                    &mut scratch,
-                )?;
-                require!(
-                    witness.is_empty() && scratch.spent == terminal.spent,
-                    Error::UnsupportedBook
-                );
-                protected_cash(book, baseline, &scratch, pairs, charges)?;
-            }
-        }
         let eligible = finalists;
         finalists = eligible
             .iter()
@@ -477,6 +498,23 @@ pub(super) fn verify(
 mod tests {
     use super::*;
     use clearing_accounting::attribution::Attribution;
+
+    #[test]
+    fn reserve_savings_must_not_cost_another_market() {
+        let reserve = |draw: [u64; 3]| {
+            let mut values = [0; WIDTH];
+            values[..3].copy_from_slice(&draw);
+            values
+        };
+        let lower = reserve([1, 1, 0]);
+        let higher = reserve([1, 1, 1]);
+        let tradeoff = reserve([0, 2, 0]);
+        assert!(saves_insurance(&lower, &higher));
+        assert!(!saves_insurance(&higher, &lower));
+        assert!(!saves_insurance(&lower, &lower));
+        assert!(!saves_insurance(&tradeoff, &higher));
+        assert!(!saves_insurance(&higher, &tradeoff));
+    }
 
     #[test]
     fn two_winners_cannot_reuse_the_only_debtor_lot() {

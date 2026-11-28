@@ -20,6 +20,15 @@ def asymmetric_book(multi_lot_winner=False):
     return book, positions
 
 
+def reserve_tie_book():
+    original, _ = mirror_book()
+    debt = Fraction(17, 2)
+    rows = [(account.cash, [*account.claims, -debt if index == 6 else 0])
+            for index, account in enumerate(original.accounts)]
+    _, positions = asymmetric_book()
+    return frozen([*rows, (0, [0, 0, debt])], reserves=[1, 1, 1]), positions
+
+
 class FrozenMarketPriorityTests(unittest.TestCase):
     def test_frozen_market_order_resolves_only_the_two_protected_finalists(self):
         book, positions = asymmetric_book()
@@ -55,12 +64,7 @@ class FrozenMarketPriorityTests(unittest.TestCase):
             competing_certificate(book, positions, groups, bytes([3])*32, reflection=list(range(8)))
 
     def test_a_foreign_creditor_can_gain_from_an_extra_insurance_atom(self):
-        original, _ = mirror_book()
-        debt = Fraction(17, 2)
-        rows = [(account.cash, [*account.claims, -debt if index == 6 else 0])
-                for index, account in enumerate(original.accounts)]
-        book = frozen([*rows, (0, [0, 0, debt])], reserves=[1, 1, 1])
-        _, positions = asymmetric_book()
+        book, positions = reserve_tie_book()
         groups = [(0, 0, [2, 4]), (1, 1, [3, 5])]
         baseline = expected(book)
         self.assertEqual((baseline['spent'], baseline['rows'][-1]['cash']), (['1', '1', '1'], '7'))
@@ -74,8 +78,10 @@ class FrozenMarketPriorityTests(unittest.TestCase):
             self.assertEqual(outcome['recovery'], ['3', '3', '0'])
             self.assertEqual(outcome['settlement']['spent'], ['1', '1', used])
             self.assertEqual(outcome['settlement']['rows'][-1]['cash'], foreign_cash)
-        with self.assertRaisesRegex(ValueError, 'different market insurance amounts'):
-            competing_certificate(book, positions, groups, bytes(32))
+        for episode in (1, 2):
+            proof = competing_certificate(book, positions, groups, bytes(32), episode)
+            self.assertEqual((proof['totalPlans'], proof['protectedPlans']), (100, 70))
+            self.assertEqual((proof['selected'], proof['spent'], proof['cash'][-1]), (15, [1, 1, 0], 7))
 
     def test_an_unused_third_market_cannot_override_an_existing_market_symmetry(self):
         book, positions = asymmetric_book()

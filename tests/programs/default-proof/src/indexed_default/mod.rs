@@ -399,6 +399,7 @@ pub fn inspect_priority(
     episode: u64,
     input: Vec<ProbeMember>,
     proof: RatesProof,
+    claim_divisor: i64,
 ) -> Result<Vec<u64>> {
     let rows = probe_rows(input);
     require!(
@@ -420,7 +421,7 @@ pub fn inspect_priority(
             let capacity = checked(basis.frozen_capacity(
                 cell.lots,
                 100,
-                i128::from(cell.claim) * SCALE,
+                i128::from(cell.claim) * (SCALE / i128::from(claim_divisor)),
                 cell.lots.unsigned_abs(),
             ))?;
             capacities.push((member, market, capacity));
@@ -431,7 +432,7 @@ pub fn inspect_priority(
     };
     let mut proof = proof.domain();
     let pools = &[0; WIDTH][..ids.len()];
-    let outcome = if proof.selected & 128 != 0 {
+    let reflection = if proof.selected & 128 != 0 {
         require!(proof.denominator == 0 && proof.numerators.len() > rows.len()+1, ProofError::UnsupportedBook);
         let labels = proof.numerators[0];
         let columns = [labels as u16, (labels >> 16) as u16].map(|id| ids.iter().position(|&m| m == id));
@@ -440,9 +441,12 @@ pub fn inspect_priority(
             peers: proof.numerators[1..=rows.len()].iter().map(|&v| v as usize).collect()};
         proof.numerators.drain(..=rows.len());
         proof.selected &= 127;
+        Some(witness)
+    } else { None };
+    let outcome = if reflection.is_some() || claim_divisor != 1 {
         let mut scaled = rows;
-        for cell in scaled.iter_mut().flat_map(|row| &mut row.cells) { cell.claim *= SCALE as i64; }
-        verifier::verify_scaled_with_reflection(scaled, pools, &reserves, &proof, context, Some(&witness))
+        for cell in scaled.iter_mut().flat_map(|row| &mut row.cells) { cell.claim *= SCALE as i64 / claim_divisor; }
+        verifier::verify_scaled_with_reflection(scaled, pools, &reserves, &proof, context, reflection.as_ref())
     } else {
         verifier::verify_book(&rows, pools, &reserves, &proof, Some(context))
     }.map_err(verification)?;
