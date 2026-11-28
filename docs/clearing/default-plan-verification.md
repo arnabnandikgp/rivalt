@@ -65,6 +65,25 @@ settlement pools and reserves each fit the unsigned 32-bit atom range. The
 enumerated plan count, proof size and execution budget also bound settlement.
 An unsupported book can remain frozen. General wider admission remains open.
 
+### Recovery searches above sixteen plans
+
+For one defaulting debtor and one eligible opposing winner per charged market,
+clearing ordinarily checks every combination of whole-atom charges. With more
+than 16 combinations it can verify the baseline alongside a plan charging
+every market’s maximum simultaneously. Clearing derives those
+maxima from the frozen shortfall, original position gains and available lots.
+It checks that each market actually recovers its entire proposed charge and
+that the other creditors and insurance retain their protections. Reaching
+every bound proves that a smaller charge cannot recover more. The settlement
+event reports the number of outcomes clearing checked.
+
+The distinction matters when a winner owes another market. Charging that
+winner can remove cash it needed to pay a second creditor. If the maximum
+would reduce that creditor’s protected payout, a smaller charge may be best.
+For a search above 16 combinations the two-outcome proof cannot establish
+that partial optimum. Multiple eligible winners also introduce competing
+splits at the maximum. [Verifier](../../crates/default-plan-selection/src/market_indexed/competition.rs)
+
 ### Precision of listed-market claims
 
 Cash moves in whole collateral atoms. Funding can change a position's claim

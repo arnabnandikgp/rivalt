@@ -32,12 +32,23 @@ wallet withdrawals paid 7,340,180 atoms, and the vault retained 68. Finalized
 PostgreSQL replay matched all 211 accounts. General admission remains open.
 [Signed membership case](operations/validation.md#funded-listed-venue-membership)
 
+On the same clearing revision, harness `4e010fe6` independently ranked all
+64 recovery allocations on a funded BTC/ETH/SOL book. Charging three BTC-market
+atoms and fifteen ETH-market atoms attained both bounds. Clearing checked two
+outcomes in one 213,720 CU settlement. Ten withdrawals paid 7,340,192 atoms,
+leaving 56 in the vault. Replay matched all 210 accounts. A separate reference
+book admitted only seven of 21 allocations under ETH creditor protection.
+Its best BTC charge was six atoms out of twenty. The full-charge proof cannot
+certify that partial result. [Search qualification](operations/validation.md#funded-search-above-sixteen-plans)
+
 ## Next action and open gates
 
-For **Finding 10**, construct a reachable funded three-market book with a
-recovery search above 16 candidate plans. Compare the on-chain result against
-independent enumeration and identify which books still need an admission rule
-or a wider proof. Wider precision also depends on the frozen amounts.
+For **Finding 10**, qualify a bounded proof of the best protected partial
+charge on a funded three-market book above 16 combinations. Use signed fills
+to establish the exposures, compare with exhaustive ranking, then check the
+creditor’s wallet exit and replay. The 21-allocation partial result has only
+been checked in the independent financial model. Wider precision also depends
+on the frozen amounts.
 [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 
 The mixed-wallet trace, independent update clocks and role costs are in separate

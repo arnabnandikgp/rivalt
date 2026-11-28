@@ -149,6 +149,24 @@ Check the sealed roster with fresh signed membership requests, then run the
 insured BTC/ETH/SOL default and reconcile each withdrawal and the registered
 account through PostgreSQL replay.
 
+### Funded search above sixteen plans
+
+Use clearing `f83f4bea` and the same build setup as the membership case.
+From harness `4e010fe6`, run the following checks.
+
+```sh
+python3 -m unittest discover -s tests/financial -p test_indexed_default_wire.py
+RIVALT_LISTED_DEFAULT_CASE=full-charge bash ops/scalable-settlement-smoke.sh
+```
+
+The signed case holds one BTC lot, ten short ETH lots and ten long SOL lots
+on a single funded account. The independent model enumerates all BTC charges
+from zero to three atoms and all ETH charges from zero to fifteen. Compare
+the best of those 64 allocations with the finalized event’s charges, insurance
+and member balances. Reconcile ten owner withdrawals and the retained vault
+balance to a fresh PostgreSQL replay. The Python suite also tests the 16/17
+wire boundary and a separate partial optimum with a protected ETH creditor.
+
 ## Choosing a comparison workload
 
 | Change under test | Acceptance |

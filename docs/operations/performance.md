@@ -159,6 +159,15 @@ Both controls retained the previous wallet payouts and market insurance draws.
 The verifier now sums each market's starting positive claims once for the book.
 All measured costs here are full settlement transactions. [Reproduce the wide-grid run](validation.md#wider-payment-grids)
 
+On clearing `f83f4bea` and harness `4e010fe6`, the funded three-market book
+had 64 possible charge allocations. The independent model ranked all 64.
+Clearing verified the baseline and the simultaneous maximum using eight
+32-bit proof words. The complete signed `settle_listed_default` transaction
+used 213,720 CU and 1,089 bytes. Ten withdrawals paid 7,340,192 atoms and
+left 56 in the vault. This measurement applies when the plan attains every
+charged market’s maximum and preserves protected payouts.
+[Search qualification](validation.md#funded-search-above-sixteen-plans)
+
 Population alone does not determine recovery work. On the separate BTC/ETH
 profile `79724a5a`, three 75-member books needed 193, 285 and 327 finalized
 keeper transactions through restart. On `3acd4a4d`, a 128-member book needed
