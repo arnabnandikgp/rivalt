@@ -77,14 +77,19 @@ three-market default settled all 22 accounts in one transaction. Twenty
 withdrawals paid 7,340,235 atoms. Finalized PostgreSQL replay matched 227
 accounts and the vault’s 68 atoms. [Roster qualification](operations/validation.md#funded-listed-venue-membership)
 
+On clearing `12aaba8d` and harness `ded99cc3`, one signed transaction
+activated and sealed BTC/ETH/SOL before trading (52,226 CU, 852 bytes).
+A trader then bought ten SOL lots. A separate BTC/ETH venue refused late SOL
+activation with a one-lot BTC position still open. Finalized PostgreSQL
+replay matched 206 and 204 accounts respectively, including all 8,300,000
+collateral atoms in each vault. [Opening checks](operations/validation.md#sealed-market-opening)
+
 For **Finding 10**, qualify a second listed market with its own three funded
 makers and include both listed markets in the same cross trader’s checks,
-default and wallet exits. The approved market set must be sealed before the
-first trade. The new funded opening requires the immediately preceding
-successful activation of the same venue in the same transaction. The
-first check is a signed atomic opening and refusal of a late opening. A four-market
-native check confirmed a loss in the fourth market closes a healthy BTC
-position while preserving its funded cash.
+default and wallet exits. First enable the funded route to authenticate every
+other open listed position when trading either listing. The earlier three-market
+books opened BTC and ETH before the profile switch. Fresh venues also need
+an inline BTC/ETH fill path with whole-account admission after sealing.
 [Terminal application](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 General admission also needs recoverable claim precision and plan selection across every admitted
 book. The active closed-claim path currently requires an entirely flat,

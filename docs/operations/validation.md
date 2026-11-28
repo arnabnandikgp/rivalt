@@ -78,6 +78,17 @@ each signed withdrawal to its SPL wallet, and the finalized events to a fresh
 PostgreSQL replay. Check atomic refusal on omitted members, incorrect plans
 and replay of a settled episode. [Measured outcomes](performance.md#default-and-wallet-exits) · [Funded harness](../../tests/rpc-contract/funded-listed-default.ts)
 
+### Sealed market opening
+
+Build clearing `12aaba8d` with the funded profile above. On harness
+`ded99cc3`, use `RIVALT_LISTED_DEFAULT_CASE=sealed-opening` and
+`late-opening` on separate fresh venues with the same funded probe. The first
+case inserts a transfer between activation and opening and checks rollback,
+then signs the adjacent instructions and buys ten SOL lots. The second
+opens one BTC lot before the listing attempt and compares the account bytes
+and vault before and after refusal. Both cases refetch finalized transactions
+and compare a second PostgreSQL replay against the on-chain accounts.
+
 ### Signed fractional claim regression
 
 For the original solvent snapshot, use harness `122029a5`, clearing
