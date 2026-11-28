@@ -146,7 +146,10 @@ def encode_rate_passes(passes, framed):
     return common_unit, [rate * (common_unit // unit) for unit, *rates in passes for rate in rates]
 
 
-def certificate(book, positions, framed=False, venue=None, *, full_charge_witness=False):
+def certificate(book, positions, framed=False, venue=None, *, full_charge_witness=False, partial_charge_witness=False):
+    compact = full_charge_witness or partial_charge_witness
+    if full_charge_witness and partial_charge_witness:
+        raise ValueError("choose a single witness format")
     baseline = expected(book)
     options = []
     groups = []
@@ -162,12 +165,12 @@ def certificate(book, positions, framed=False, venue=None, *, full_charge_witnes
             groups.append((market,pairs[0][0],[pair[1] for pair in pairs]))
         options.append(pairs[0] if pairs else (0,0,0))
     if any(len(winners)>1 for _,_,winners in groups):
-        if full_charge_witness:
+        if compact:
             raise ValueError("single-winner charge witness requires one eligible winner per active market")
         assert venue is not None
         return competing_certificate(book,positions,groups,venue)
     total_plans = prod(limit + 1 for _, _, limit in options)
-    if full_charge_witness and total_plans <= 16:
+    if compact and total_plans <= 16:
         raise ValueError("small single-winner books require the enumerated wire format")
     plan_passes, ranking = [], []
     for index, reverse in enumerate(product(*(range(limit + 1) for _, _, limit in reversed(options)))):
@@ -185,7 +188,7 @@ def certificate(book, positions, framed=False, venue=None, *, full_charge_witnes
         passes = []
         # Rank every outcome independently. Only the baseline and the
         # simultaneous maximum need serialized payments for the compact proof.
-        needs_witness = not full_charge_witness or index in (0, total_plans - 1)
+        needs_witness = not compact or index == 0 or (full_charge_witness and index == total_plans - 1)
         ordinary = expected(changed, frozen=book, rate_passes=passes if needs_witness else None)
         plan_passes.extend(passes)
         outcome = candidate(book, actions)
@@ -205,7 +208,22 @@ def certificate(book, positions, framed=False, venue=None, *, full_charge_witnes
         assert selected == best == 0
     else:
         assert selected > 0 and best > ranking[1][0]
-    unit, words = encode_rate_passes(plan_passes, framed)
+    if partial_charge_witness:
+        if len(groups) != 1 or not 0 < selected < total_plans-1 or best != selected:
+            raise ValueError("expected a single strict partial optimum")
+        m, debtor, (winner,) = groups[0]
+        adjusted = copy.deepcopy(book)
+        for index, delta in [(debtor, selected), (winner, -selected)]:
+            cell = adjusted['rows'][index]['claims']
+            cell[m] = str(int(cell[m]) + delta*SCALE)
+        terminal = []
+        expected(adjusted, frozen=book, rate_passes=terminal)
+        if any(step[0] == 0 for step in plan_passes + terminal):
+            raise ValueError("partial witness requires integral claims")
+        unit, words = 0, [word for step in plan_passes + [[0, selected]] + terminal for word in step]
+        wire_selected, checked_plans = 1, 2
+    else:
+        unit, words = encode_rate_passes(plan_passes, framed)
     return dict(denominator=unit, selected=wire_selected, numerators=words,
                 enumeratedSelected=selected, checkedPlans=checked_plans,
                 baselineLoss=list(map(str, baseline_loss)),
@@ -266,5 +284,6 @@ if __name__ == '__main__':
                 row['claims'] = [str(int(value)) for value in claims]
         # Positive limits use the opposite inventory and surviving entry from signed fills.
         result = certificate(book, data['positions'], framed=any(reserves) or data.get('framed', False),
-                             venue=data.get('venue'), full_charge_witness=data.get('fullChargeWitness', False))
+                             venue=data.get('venue'), full_charge_witness=data.get('fullChargeWitness', False),
+                             partial_charge_witness=data.get('partialChargeWitness', False))
     json.dump(result, sys.stdout)

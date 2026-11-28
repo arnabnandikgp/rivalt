@@ -22,7 +22,7 @@ export function verifyFundedSettlementReceipt(signature:string, transaction:unkn
 
 export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup, market:{
   listing:Address; funding:Address; book:Address; directory:Address; capitals:Address[]; recipient:Address;
-}, scenario: 'insured' | 'residual' | 'fractional-clipping' | 'fractional-reduction' | 'wide-grid' | 'full-charge', fundingIndex: bigint, checkFrozen?: () => Promise<void>) {
+}, scenario: 'insured' | 'residual' | 'fractional-clipping' | 'fractional-reduction' | 'wide-grid' | 'full-charge' | 'protected-partial', fundingIndex: bigint, checkFrozen?: () => Promise<void>) {
   const {venue,payer,feeds}=setup, {guard,root,withCheckpoints}=executionTestHelpers(h,setup);
   const owners=[...setup.instances.map(maker=>({margin:maker.capital,owner:maker.owner,token:maker.token})),
     ...setup.roots.map((margin,i)=>({margin,owner:setup.traderOwners[i],token:setup.traderTokens[i]})),
@@ -37,7 +37,8 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
   assert.deepEqual(registered.map(r=>r.id),Array.from({length:12},(_,i)=>BigInt(i)));
   const sol=sdk.getListedFundingDecoder().decode(await read(market.funding)).values.oracle.sources;
   const base={...setup.common,btc:setup.markets[0],eth:setup.markets[1],btcLedger:setup.ledgers[0],ethLedger:setup.ledgers[1],episode};
-  const freeze=await sdk.getFreezeListedDefaultInstructionAsync({...base,payer,directory:market.directory,members,target:setup.roots[0],
+  const partial=scenario==='protected-partial', target=partial?setup.instances[0].capital:setup.roots[0];
+  const freeze=await sdk.getFreezeListedDefaultInstructionAsync({...base,payer,directory:market.directory,members,target,
     primaryBtc:feeds[0].feed,primaryCollateral:feeds[1].feed,guardBtc:feeds[2].feed,guardCollateral:feeds[3].feed,
     primaryEth:feeds[4].feed,guardEth:feeds[5].feed,safetyEpoch:(await safety()).epoch});
   const withExtra=(ix:Instruction,keys:Address[],role:AccountRole):Instruction=>({...ix,accounts:[
@@ -64,9 +65,10 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
   const wide = scenario === 'wide-grid';
   const fullCharge = scenario === 'full-charge';
   const smallShock = scenario === 'insured' || scenario === 'fractional-clipping' || wide;
-  const solIndex = fullCharge ? 331n : smallShock ? 334n : 332n;
-  const btcIndex = wide ? 52_992n : 53_002n;
-  await prices(btcIndex * 1_000_000n,3_349_800_000n,solIndex * 1_000_000n);
+  const solIndex = partial ? 152n : fullCharge ? 331n : smallShock ? 334n : 332n;
+  const btcIndex = partial ? 70_506n : wide ? 52_992n : 53_002n;
+  const ethIndex = partial ? 35_064n : 33_498n;
+  await prices(btcIndex * 1_000_000n,ethIndex * 100_000n,solIndex * 1_000_000n);
   await refuse('wider default refuses missing listing',await withCheckpoints(freeze),sdk.CLEARING_ERROR__RESOLUTION);
   const signed:[string,Instruction][]=[];
   await h.send('wider default freezes funded venue',await withCheckpoints(freezeIx));
@@ -74,9 +76,9 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
   const header=sdk.getListedDefaultDecoder().decode(await read(episode)).snapshot;
   const frozen=header.markets.slice(0,header.width);
   assert.deepEqual(frozen.map(m=>[m.market,m.reference,m.funding,m.grossLots,m.settlement,m.insurance,m.fees]),
-    [[0,btcIndex,0n,2n,0n,3n,10n],[1,33498n,0n,20n,0n,15n,45n],[2,solIndex,fundingIndex,20n,0n,0n,1n]]);
+    [[0,btcIndex,0n,2n,0n,partial?9n:3n,partial?28n:10n],[1,ethIndex,0n,20n,0n,15n,45n],[2,solIndex,fundingIndex,20n,0n,0n,1n]]);
   assert.deepEqual([header.target,header.memberCount,header.allocatedVault,(await safety()).mode],
-    [setup.roots[0],12n,7_340_248n,2]);
+    [target,12n,partial?6_352_719n:7_340_248n,2]);
   await checkFrozen?.();
   const withdraw=async(account:typeof owners[number],amount:bigint)=>sdk.getWithdrawFundedAccountInstruction({
     ...setup.common,btc:undefined,eth:undefined,btcLedger:undefined,ethLedger:undefined,owner:account.owner,margin:account.margin,userToken:account.token.address,quoteMint:setup.mint.address,
@@ -90,11 +92,16 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
   const scale=1_000_000_000n;
   const claims=positions.map(row=>row.map(([lots,gross],m)=>
     BigInt(lots)*(frozen[m].reference*scale-frozen[m].funding)-BigInt(Math.sign(lots)*gross)*scale));
+  if(partial) {
+    // The separate trader bought at 58,002 and closed at 59,998 against maker zero.
+    claims[7][0] += 1996n * scale;
+    claims[0][0] -= 1996n * scale;
+  }
   const inventory=positions.map((row,i)=>row.map(([lots],m)=>[lots,Number(claims[i][m]>0n?claims[i][m]/scale:0n)]));
   const proof=JSON.parse(execFileSync('python3',['tests/financial/indexed_default_certificate.py'],
     {encoding:'utf8',input:JSON.stringify({rows:registered.map(r=>[Number(r.cash),[0,0,0]]),
       scaledClaims:claims.map(row=>row.map(String)),positions:inventory,fees:frozen.map(m=>Number(m.fees+m.insurance)),
-      framed:true,fullChargeWitness:fullCharge})}));
+      framed:true,fullChargeWitness:fullCharge,partialChargeWitness:partial})}));
   const fractional=fundingIndex!==0n;
   if(wide) {
     // Original BTC/ETH debt weights are 701:3500. Four or five seconds of
@@ -104,7 +111,8 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
     assert.deepEqual(proof.numerators.slice(0,2),[0,0]);
     assert.equal(BigInt(proof.numerators[2])+(BigInt(proof.numerators[3])<<32n),4201n*solDenominator);
   }
-  assert.deepEqual([proof.selected,proof.totalPlans,proof.spent,proof.charges],fullCharge
+  assert.deepEqual([proof.selected,proof.totalPlans,proof.spent,proof.charges],partial
+    ? [1,21,[9,0,0],[7,0,0]] : fullCharge
     ? [1,64,[3,15,0],[3,15,0]] : wide
     ? [0,1,[2,14,0],[0,0,0]] : smallShock
     ? [0,1,[1,5,0],[0,0,0]] : fractional ? [15,16,[3,15,0],[1,7,0]] : [13,14,[3,15,0],[1,6,0]]);
@@ -112,7 +120,11 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
   // payouts leave one more atom with it and one fewer with the ETH creditor.
   const adjustment=fractional?1n:0n;
   const expected:bigint[]=proof.cash.map(BigInt);
-  if(fullCharge) {
+  if(partial) {
+    assert.deepEqual([proof.protectedPlans,proof.enumeratedSelected,proof.checkedPlans],[8,7,2]);
+    assert.deepEqual(proof.numerators,[625,624,625,625,0,7,961,960,961,961]);
+    assert.deepEqual(expected,[0n,1000000n,1000000n,1050660n,1000000n,1000000n,0n,1001970n,0n,100000n,100000n,100000n]);
+  } else if(fullCharge) {
     // The debtor collects 1,790 SOL-market atoms. Its 41,964 available atoms
     // split 1:5 against debts of 7,000 and 35,000. Insurance pays 3 and 15.
     assert.deepEqual([proof.baselineLoss,proof.enumeratedSelected,proof.protectedPlans,proof.checkedPlans],
@@ -148,7 +160,7 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
     assert.equal(await tokens(setup.vault),vault-amount);
     assert.equal((await root(account.margin)).cash,0n);
   }
-  const retained=wide ? 58n : smallShock ? 68n : 56n;
+  const retained=partial ? 89n : wide ? 58n : smallShock ? 68n : 56n;
   assert.equal(await tokens(setup.vault),retained);
   return {signed,episode,expected,search:{enumerated:proof.totalPlans,protected:proof.protectedPlans,
     bestEnumerated:proof.enumeratedSelected,checked:proof.checkedPlans,selected:proof.selected,proofWords:proof.numerators.length},

@@ -29,6 +29,9 @@ class CertificateWire(unittest.TestCase):
                          (21, 7, [6, 0, 0], [0, 0, 12, 8]))
         with self.assertRaisesRegex(ValueError, "do not attain protected recovery"):
             certificate(book, positions, full_charge_witness=True)
+        partial = certificate(book, positions, partial_charge_witness=True)
+        self.assertEqual(partial['numerators'], [2,1,2,2,0,6,17,10,17,17])
+        self.assertEqual((partial['selected'], partial['checkedPlans'], partial['cash']), (1,2,[0,0,12,8]))
 
     def test_whole_rates_can_require_half_atom_collections(self):
         book = frozen([(1, [-1, -1, 1, 0]), (1, [-1, -1, 1, 0]), (0, [2, 2, 0, 0]),

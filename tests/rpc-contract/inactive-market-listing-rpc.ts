@@ -10,7 +10,7 @@ import {symmetricPayoutShape} from './canonical-maker-cases.js';
 import {CanonicalConformance} from './canonical-maker-conformance.js';
 import {openCanonicalRpcHarness} from './canonical-rpc-harness.js';
 import {coverageProvisioning,appendCoverage} from './coverage-provisioning.js';
-import {COHORT_ADMISSION_REVISION,routerBuild} from './execution-router-build.js';
+import {COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,routerBuild} from './execution-router-build.js';
 import {payerKey} from './harness.js';
 import type {ExpectedInstructionError} from './instruction-errors.js';
 import {executionTestHelpers} from './liquidity-execution-helpers.js';
@@ -23,6 +23,7 @@ import {qualifyListedCohort} from './listed-cohort-admission.js';
 import {registerFinancialTestMargin} from './account-membership-setup.js';
 import {qualifyListedExecution} from './listed-execution.js';
 import {qualifyListedMargin} from './listed-margin.js';
+import {preparePartialCreditors} from './listed-partial-creditor.js';
 import {qualifyListedFunding} from './listed-funding.js';
 import {qualifyListedDirectory} from './listed-maker-directory.js';
 import {qualifyListedMaker} from './listed-maker-admission.js';
@@ -35,9 +36,11 @@ const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
 const scenario = process.env.RIVALT_LISTED_DEFAULT_CASE ?? 'residual';
 assert(scenario === 'insured' || scenario === 'residual' || scenario === 'claim-precision' ||
   scenario === 'fractional-clipping' || scenario === 'fractional-reduction' || scenario === 'wide-grid' ||
-  scenario === 'cohort-admission' || scenario === 'full-charge', 'Unknown listed qualification case');
+  scenario === 'cohort-admission' || scenario === 'full-charge' || scenario === 'protected-partial', 'Unknown listed qualification case');
 const cohortCase = scenario === 'cohort-admission';
-const checkMembership = testDefault && build.revision === COHORT_ADMISSION_REVISION;
+const checkMembership = testDefault && [COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION].includes(build.revision);
+const partial = scenario === 'protected-partial';
+if (partial) assert(testDefault && build.revision === PROTECTED_PARTIAL_REVISION);
 if (cohortCase) assert(checkMembership,'Cohort admission requires the registry-checked funded build');
 if (scenario === 'full-charge') assert(checkMembership,'Funded plan search requires the registry-checked build');
 let observer:Awaited<ReturnType<typeof payerKey>>|undefined;
@@ -110,6 +113,7 @@ try {
     operation:{__kind:'Place',expectedId:1n,terms:{side:0,lots:1n,limit:10_000n,feeBudget:10n,startSlot,expirySlot:startSlot+2000n,
       trigger:0,threshold:0n,reduceOnly:false,generation:0n}}});
   await reject('refuse order on inactive market ID',await withCheckpoints(appendCoverage(order,[members.get(trader)!])),[owner],sdk.CLEARING_ERROR__PROFILE);
+  if(partial) await preparePartialCreditors(h,setup,members);
   const maker=setup.instances[0];
   const fill=appendCoverage(await route({trader,actor:owner,marketIndex:0,side:0,makers:[maker],lots:[1n],minimalMarkets:true}),
     [members.get(trader)!,members.get(maker.capital)!]);
@@ -141,7 +145,7 @@ try {
   };
   const settled=testDefault && !measureClaims && executed && cashAccess && published && sealed
     ? await qualifyFundedListedDefault(h,setup,{listing,funding:published.funding,book:executed.book,
-      directory:executed.directory,capitals:sealed.capitals,recipient:cashAccess.recipient}, cohortCase ? 'insured' : scenario, fundingWindow?.index ?? 0n, smallShock || scenario === 'full-charge' ? checkFrozen : undefined) : undefined;
+      directory:executed.directory,capitals:sealed.capitals,recipient:cashAccess.recipient}, cohortCase ? 'insured' : scenario, fundingWindow?.index ?? 0n, smallShock || scenario === 'full-charge' || partial ? checkFrozen : undefined) : undefined;
   assert.equal(Boolean(settled),testDefault && !measureClaims);
   await flush();
   const accepted=checks.find(row=>row.label==='register inactive SOL market')!;
@@ -214,7 +218,7 @@ try {
   }
   await parity.finish(directory,keys,h.read);
   const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
-  const replay=await journal.finish(undefined,smallShock || scenario === 'full-charge' ? 128 : undefined);
+  const replay=await journal.finish(undefined,smallShock || scenario === 'full-charge' || partial ? 128 : undefined);
   if (cohortCase) {
     assert(cohort && settled);
     assert.deepEqual([replay.state.registeredCount, BigInt(replay.state.members.length)],
