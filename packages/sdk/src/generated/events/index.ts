@@ -53,6 +53,7 @@ export * from "./listedLiquiditySealed.js";
 export * from "./listedMakerAdmitted.js";
 export * from "./listedMarginChanged.js";
 export * from "./listedRouteFilled.js";
+export * from "./listedRouteFundingAccrued.js";
 export * from "./listedVenueOpened.js";
 export * from "./listingIndexChanged.js";
 export * from "./makerFillContinuation.js";

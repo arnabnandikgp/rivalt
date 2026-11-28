@@ -1046,6 +1046,15 @@ pub struct ListedCashCheckpoint {
     pub funding_index_scaled: i128,
 }
 
+#[event]
+pub struct ListedRouteFundingAccrued {
+    pub venue: Address,
+    pub slot: u64,
+    pub trader: Address,
+    pub market: u16,
+    pub checkpoints: Vec<ListedCashCheckpoint>,
+}
+
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, IdlType)]
 pub struct ListedCashPositions {
     pub margin: Address,

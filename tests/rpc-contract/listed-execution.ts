@@ -14,7 +14,7 @@ export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<Re
   const {payer,venue,traderOwner:actor,markets}=setup,[trader]=setup.roots;
   const [directory]=await sdk.findDirectoryPda({venue}), [book]=await sdk.findBookPda({listing});
   const read=async(key:Address)=>(await h.read(key))!;
-  const {guard,withCheckpoints}=executionTestHelpers(h,setup);
+  const {withCheckpoints}=executionTestHelpers(h,setup);
   const common={...setup.common,venue,listing,funding:published.funding,registry:sealed.registry,directory,book};
   const openingAccounts={...common,authority:payer};
   const legacy=await sdk.getBeginListedQualificationInstructionAsync(openingAccounts);
@@ -28,24 +28,8 @@ export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<Re
   assert.deepEqual([selection.count,selection.markets[0]],[1,2]);
   const previous=sdk.decodeListedMargin(await read(trader));
   assert.deepEqual(previous.root.positions.map(position=>position.lots),opening?.solOnly?[0n,0n]:[1n,-10n]);
-  const makers=await Promise.all(sealed.registrations.map(async key=>sdk.getMakerRegistrationDecoder().decode(await read(key))));
-  assert(makers.every(m=>m.owner!==actor.address));
-  const epochs=await Promise.all(makers.map(async(maker,index)=>{
-    const config=setup.instances[index].module.getMakerCurveDecoder().decode(await read(maker.config)).state;
-    return {authority:maker.authorityEpoch,depth:maker.depthEpoch,shape:config.shapeEpoch,control:config.controlEpoch};
-  }));
-  const [zero,one,two]=makers, [zeroRegistration,oneRegistration,twoRegistration]=sealed.registrations;
-  const build=async(lots:bigint,forced?:{actor:typeof actor;generation:bigint;side:0|1;minProceeds?:bigint},ordinarySide:0|1=0)=>{
-    const slot=await setup.slot();
-    const side=forced?.side??ordinarySide;
-    const instruction=forced?sdk.getLiquidateListedMarketOrderInstructionAsync:sdk.getExecuteListedMarketOrderInstructionAsync;
-    return instruction({...common,actor:forced?.actor??actor,btc:markets[0],eth:markets[1],trader,
-      zeroCapital:zero.capital,zeroRegistration,zeroProgram:zero.pricingProgram,zeroProgramData:zero.programData,zeroConfig:zero.config,zeroPrice:zero.price,
-      oneCapital:one.capital,oneRegistration,oneProgram:one.pricingProgram,oneProgramData:one.programData,oneConfig:one.config,onePrice:one.price,
-      twoCapital:two.capital,twoRegistration,twoProgram:two.pricingProgram,twoProgramData:two.programData,twoConfig:two.config,twoPrice:two.price,
-      args:{guard:await guard(trader),domain:setup.domain,termsEpoch:1n,configEpoch:1n,startSlot:slot,expirySlot:slot+120n,
-        side,lots,allInLimit:side===1?(forced?.minProceeds??0n):lots*155n,maxFee:20n,reduceOnly:!!forced,generation:forced?.generation??null,makerEpochs:epochs}});
-  };
+  const build=await listedOrderBuilder(h,setup,{listing,book,directory,registry:sealed.registry,registrations:sealed.registrations,
+    funding:published.funding},155n);
   const watch=()=>Promise.all([trader,...sealed.capitals,...sealed.registrations,book,setup.vault].map(read));
   if (checkPause) {
     const pause = (paused: boolean, authority = payer) => sdk.getPauseVenueInstruction({...setup.common, authority, paused});
@@ -108,4 +92,32 @@ export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<Re
   assert.deepEqual(await watch(),fundedImage);
   }
   return {trader,listing,fee,book,directory,cash:funded.root.cash,lots:10n,gross:1520n,inlineLots:funded.root.positions.map(position=>position.lots),begin,fill,build};
+}
+
+export async function listedOrderBuilder(h:CanonicalHarness,setup:Awaited<ReturnType<typeof liquidityExecutionSetup>>,
+  market:{listing:Address;book:Address;directory:Address;registry:Address;registrations:Address[];funding:Address},buyLimit:bigint) {
+  const {traderOwner:actor,markets}=setup,[trader]=setup.roots;
+  const read=async(key:Address)=>(await h.read(key))!;
+  const {guard}=executionTestHelpers(h,setup);
+  const {registrations,...accounts}=market;
+  const common={...setup.common,...accounts};
+  const makers=await Promise.all(registrations.map(async key=>sdk.getMakerRegistrationDecoder().decode(await read(key))));
+  assert(makers.every(m=>m.owner!==actor.address));
+  const epochs=await Promise.all(makers.map(async(maker,index)=>{
+    const config=setup.instances[index].module.getMakerCurveDecoder().decode(await read(maker.config)).state;
+    return {authority:maker.authorityEpoch,depth:maker.depthEpoch,shape:config.shapeEpoch,control:config.controlEpoch};
+  }));
+  const [zero,one,two]=makers, [zeroRegistration,oneRegistration,twoRegistration]=registrations;
+  const build=async(lots:bigint,forced?:{actor:typeof actor;generation:bigint;side:0|1;minProceeds?:bigint},ordinarySide:0|1=0)=>{
+    const slot=await setup.slot();
+    const side=forced?.side??ordinarySide;
+    const instruction=forced?sdk.getLiquidateListedMarketOrderInstructionAsync:sdk.getExecuteListedMarketOrderInstructionAsync;
+    return instruction({...common,actor:forced?.actor??actor,btc:markets[0],eth:markets[1],trader,
+      zeroCapital:zero.capital,zeroRegistration,zeroProgram:zero.pricingProgram,zeroProgramData:zero.programData,zeroConfig:zero.config,zeroPrice:zero.price,
+      oneCapital:one.capital,oneRegistration,oneProgram:one.pricingProgram,oneProgramData:one.programData,oneConfig:one.config,onePrice:one.price,
+      twoCapital:two.capital,twoRegistration,twoProgram:two.pricingProgram,twoProgramData:two.programData,twoConfig:two.config,twoPrice:two.price,
+      args:{guard:await guard(trader),domain:setup.domain,termsEpoch:1n,configEpoch:1n,startSlot:slot,expirySlot:slot+120n,
+        side,lots,allInLimit:side===1?(forced?.minProceeds??0n):lots*buyLimit,maxFee:20n,reduceOnly:!!forced,generation:forced?.generation??null,makerEpochs:epochs}});
+  };
+  return build;
 }

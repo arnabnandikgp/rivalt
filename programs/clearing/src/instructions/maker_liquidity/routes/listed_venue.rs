@@ -13,6 +13,7 @@ use financial_core::{
 pub(crate) const FILL: [u8; 8] = [250, 20, 51, 83, 229, 130, 125, 143];
 pub(crate) const LIQUIDATE: [u8; 8] = [162, 2, 206, 152, 245, 149, 248, 95];
 pub(crate) const INLINE_ORDER: [u8; 8] = [168, 103, 155, 184, 217, 71, 251, 209];
+pub(crate) const OPEN_FUNDED: [u8; 8] = [180,39,8,161,28,164,222,77];
 const PAUSE: [u8; 8] = [95, 78, 87, 119, 226, 152, 10, 227];
 const CLASSIFY_FEES: [u8; 8] = [119, 160, 87, 122, 107, 187, 203, 113];
 const CHECKPOINT: [u8; 8] = [234, 231, 222, 47, 209, 237, 138, 64];
@@ -26,7 +27,7 @@ pub(crate) fn is_cash(instruction:[u8;8]) -> bool {
 }
 pub(crate) fn permits(instruction: [u8; 8]) -> bool {
     #[cfg(feature="listed-venue-default")]
-    if matches!(instruction, INLINE_ORDER | LIQUIDATE | crate::instructions::account_safety::resolution::listed::FREEZE
+    if matches!(instruction, OPEN_FUNDED | INLINE_ORDER | LIQUIDATE | crate::instructions::account_safety::resolution::listed::FREEZE
         | crate::instructions::account_safety::resolution::listed::SETTLE
         | crate::instructions::account_safety::resolution::listed::backed::SETTLE) { return true; }
     matches!(
@@ -74,22 +75,36 @@ pub(crate) fn open_funded(
     // Only the first activation can leave custody with resolution_epoch zero.
     // The immediate successful sibling excludes earlier transactions and any
     // intervening order, even when both instructions land in the same slot.
-    let activation = solana_instruction::syscalls::get_processed_sibling_instruction(0)
+    let preceding = solana_instruction::syscalls::get_processed_sibling_instruction(0)
         .ok_or(ClearingError::Profile)?;
+    let count = usize::from(accounts.opening.directory.count);
+    let expected = if accounts.opening.venue.profile_version == LISTED_VENUE_PROFILE {
+        // This funded qualification adds one more listing during the same
+        // opening transaction. Its predecessor had to follow initial activation.
+        require!(count == 1, ClearingError::Profile);
+        OPEN_FUNDED
+    } else {
+        require!(count == 0, ClearingError::Profile);
+        trading::activation::ACTIVATE_LIQUIDITY
+    };
     require!(
-        activation.program_id.as_ref() == crate::ID.as_ref()
-            && activation.data == trading::activation::ACTIVATE_LIQUIDITY
-            && activation.accounts.get(1).is_some_and(|meta|
+        preceding.program_id.as_ref() == crate::ID.as_ref()
+            && preceding.data == expected
+            && preceding.accounts.get(1).is_some_and(|meta|
                 meta.pubkey.as_ref() == accounts.opening.venue.address().as_ref()),
         ClearingError::Profile
     );
     crate::instructions::account_membership::members::registry(&accounts.membership)?;
-    require!((1..=member_capacity(1) as u64).contains(&accounts.membership.financial_count), ClearingError::Capacity);
+    require!((1..=member_capacity(count + 1) as u64).contains(&accounts.membership.financial_count), ClearingError::Capacity);
     open(&mut accounts.opening, ctx.bumps.opening.directory, ctx.bumps.opening.book, events)
 }
 
 fn open(a: &mut BeginListedQualification, directory_bump: u8, book_bump: u8, events: &mut Payloads) -> Result<()> {
-    trading::activated_identity(&a.venue, &a.safety)?;
+    if a.directory.count == 0 {
+        trading::activated_identity(&a.venue, &a.safety)?;
+    } else {
+        identity(&a.venue, &a.safety)?;
+    }
     let listing = *a.listing.address();
     let venue = *a.venue.address();
     pricing::sealed_registry(&a.registry, venue, listing)?;
@@ -114,16 +129,21 @@ fn open(a: &mut BeginListedQualification, directory_bump: u8, book_bump: u8, eve
     a.venue.profile_version = LISTED_VENUE_PROFILE;
     increment(&mut a.venue.terms_epoch)?;
     increment(&mut a.safety.epoch)?;
-    let mut markets = [0; 6];
-    markets[0] = a.listing.market_id;
-    **a.directory = ListedVenue {
-        schema_version: LISTING_SCHEMA,
-        venue,
-        markets,
-        count: 1,
-        bump: directory_bump,
-        ..Default::default()
-    };
+    let count = usize::from(a.directory.count);
+    if count == 0 {
+        require!(a.directory.revision == 0, ClearingError::Profile);
+        a.directory.schema_version = LISTING_SCHEMA;
+        a.directory.venue = venue;
+        a.directory.bump = directory_bump;
+    } else {
+        require!(cfg!(feature="listed-venue-default") && count == 1
+            && a.directory.schema_version == LISTING_SCHEMA && a.directory.venue == venue
+            && a.directory.bump == directory_bump && a.directory.markets[0] < a.listing.market_id,
+            ClearingError::Profile);
+    }
+    require!(a.directory.markets[count..].iter().all(|id| *id == 0), ClearingError::Profile);
+    a.directory.markets[count] = a.listing.market_id;
+    a.directory.count += 1;
     **a.book = ListedMarketBook {
         schema_version: LISTING_SCHEMA,
         listing,
@@ -148,13 +168,19 @@ fn open(a: &mut BeginListedQualification, directory_bump: u8, book_bump: u8, eve
     )
 }
 
+#[cfg(feature="listed-venue-default")]
+type ForeignFunding = crate::instructions::account_cash::listed::cash::CashSources;
+#[cfg(not(feature="listed-venue-default"))]
+type ForeignFunding = ();
+
 #[inline(never)]
 fn select(
     a: &mut ExecuteListedMarketOrder,
     args: &BestRouteIntent,
     clock: &Clock,
     forced: bool,
-) -> Result<listed::SelectedRoute> {
+    views: &mut [AccountView],
+) -> Result<(listed::SelectedRoute, ForeignFunding)> {
     identity(&a.identity.venue, &a.identity.safety)?;
     args.guard
         .check(&a.identity.venue, &a.identity.safety, &a.trader)?;
@@ -166,8 +192,8 @@ fn select(
             && a.directory.schema_version == LISTING_SCHEMA
             && a.book.schema_version == LISTING_SCHEMA
             && a.funding.schema_version == LISTING_SCHEMA
-            && a.directory.count == 1
-            && a.directory.markets[0] == a.listing.market_id,
+            && (1..=if cfg!(feature="listed-venue-default") { 2 } else { 1 }).contains(&a.directory.count)
+            && a.directory.markets[..usize::from(a.directory.count)].contains(&a.listing.market_id),
         ClearingError::Profile
     );
     let base = Snapshot::optional(a.identity.markets(), clock)?;
@@ -196,7 +222,20 @@ fn select(
         funding_low,
         funding_high,
     };
-    listed::select(
+    #[cfg(feature="listed-venue-default")]
+    let (windows, foreign) = {
+        let foreign = ForeignFunding::for_listed_order(&a.identity.venue,&trader,id,views,forced || !args.reduce_only,clock)?;
+        let mut windows = foreign.windows.clone();
+        let slot = windows.partition_point(|window| window.market < id);
+        windows.insert(slot,source);
+        (windows,foreign)
+    };
+    #[cfg(not(feature="listed-venue-default"))]
+    let (windows, foreign) = {
+        require!(views.is_empty(),ClearingError::Profile);
+        (vec![source],())
+    };
+    let selected = listed::select(
         &a.identity.venue,
         &a.listing,
         &a.registry,
@@ -208,12 +247,13 @@ fn select(
         &makers,
         &trader,
         &base,
-        core::slice::from_ref(&source),
+        &windows,
         market.reference_price,
         a.book.gross_lots,
         args,
         forced,
-    )
+    )?;
+    Ok((selected, foreign))
 }
 
 pub(crate) fn execute(
@@ -221,9 +261,9 @@ pub(crate) fn execute(
     args: BestRouteIntent,
     forced: bool,
 ) -> Result<()> {
-    require!(ctx.remaining_accounts()?.is_empty(), ClearingError::Profile);
     let clock = Clock::get()?;
-    let selected = select(&mut ctx.accounts, &args, &clock, forced)?;
+    let mut views = ctx.remaining_accounts()?;
+    let (selected, foreign) = select(&mut ctx.accounts, &args, &clock, forced, &mut views)?;
     let mut filled = [false; 8];
     for leg in &selected.makers {
         filled[leg.index] = true;
@@ -235,6 +275,11 @@ pub(crate) fn execute(
         external_lane: None,
     };
     crate::scoped_history::run_selected_route(ctx, if forced { LIQUIDATE } else { FILL }, plan, |ctx, events| {
+        #[cfg(feature="listed-venue-default")]
+        foreign.commit_route(&mut views,*ctx.accounts.identity.venue.address(),*ctx.accounts.trader.address(),
+            ctx.accounts.listing.market_id,clock.slot,events,ctx.accounts.event_authority.account().clone())?;
+        #[cfg(not(feature="listed-venue-default"))]
+        let _ = foreign;
         commit(&mut ctx.accounts, selected, &args, &clock, events)
     })
 }
@@ -367,6 +412,7 @@ mod tests {
                 .try_into()
                 .unwrap()
         };
+        assert_eq!(permits(tag("open_funded_listed_venue")), cfg!(feature="listed-venue-default"));
         for name in [
             "execute_listed_market_order",
             "pause_venue",
@@ -385,7 +431,6 @@ mod tests {
             "transfer_account_cash",
             "execute_best_route",
             "begin_listed_qualification",
-            "open_funded_listed_venue",
             "activate_margin",
             "deactivate_margin",
             "bind_indexed_default",

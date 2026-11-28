@@ -1276,6 +1276,7 @@ export enum ClearingEvent {
   ListedMakerAdmitted,
   ListedMarginChanged,
   ListedRouteFilled,
+  ListedRouteFundingAccrued,
   ListedVenueOpened,
   ListingIndexChanged,
   MakerFillContinuation,
@@ -1813,6 +1814,17 @@ export function identifyClearingEvent(
     )
   ) {
     return ClearingEvent.ListedRouteFilled;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([45, 113, 70, 223, 255, 170, 251, 185]),
+      ),
+      0,
+    )
+  ) {
+    return ClearingEvent.ListedRouteFundingAccrued;
   }
   if (
     containsBytes(

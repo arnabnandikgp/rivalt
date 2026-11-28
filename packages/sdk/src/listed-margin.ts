@@ -41,10 +41,12 @@ export async function listedCashSourceAccounts(venue:Address,margins:readonly Ui
   return listedPortfolioSourceAccounts(venue,margins);
 }
 
-/** Ordered listing/funding pairs for every open listed position in the supplied
- * roots. An inline order supplies its trader. A transfer supplies both parties. */
-export async function listedPortfolioSourceAccounts(venue:Address,margins:readonly Uint8Array[]) {
+/** Ordered listing/funding pairs for open positions. A listed order already
+ * supplies its target's listing and funding in its named accounts. */
+export async function listedPortfolioSourceAccounts(venue:Address,margins:readonly Uint8Array[],selectedListing?:number) {
   requireValue(margins.length>=1 && margins.length<=2,'Expected one or two financial accounts.');
+  requireValue(selectedListing===undefined || (margins.length===1 && Number.isInteger(selectedListing) &&
+    selectedListing>=2 && selectedListing<=65535),'Invalid selected listing.');
   const markets=new Set<number>();
   for(const bytes of margins) {
     const root=getMarginAccountDecoder().decode(bytes);
@@ -56,7 +58,7 @@ export async function listedPortfolioSourceAccounts(venue:Address,margins:readon
       continue;
     }
     for(const position of decodeListedMargin(bytes).records) {
-      if(position.lots!==0n)markets.add(position.market);
+      if(position.lots!==0n && position.market!==selectedListing)markets.add(position.market);
     }
   }
   return (await Promise.all([...markets].sort((left,right)=>left-right).map(async marketId=>{

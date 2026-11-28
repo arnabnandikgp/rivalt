@@ -161,7 +161,7 @@ impl CashSources {
         };
         for (id, pair) in ids.into_iter().zip(views.chunks_exact_mut(2)) {
             let action = donor.needs_source(id).then_some(increases_risk);
-            let (window, checkpoint) = load_window(venue, id, pair, action, clock)?;
+            let (window, checkpoint) = load_window(venue, id, pair, action, clock, true)?;
             result.windows.push(window);
             result.checkpoints.push(checkpoint);
         }
@@ -195,6 +195,48 @@ impl CashSources {
             authority,
         )
     }
+
+    /// Select the route against the current funding window. Journal capture
+    /// precedes writing any of the resulting checkpoints.
+    #[cfg(feature = "listed-venue-default")]
+    pub(crate) fn for_listed_order(
+        venue: &BorshAccount<Venue>, trader: &ListedMargin, selected: u16,
+        views: &mut [AccountView], increase: bool, clock: &Clock,
+    ) -> Result<Self> {
+        let ids = trader.directory.records().iter()
+            .filter(|(binding, image)| binding.market != selected && image.position.lots != 0)
+            .map(|(binding, _)| binding.market);
+        require!(views.len()%2==0, ClearingError::OracleSource);
+        let mut pairs = views.chunks_exact_mut(2);
+        let mut result = Self { windows: Vec::new(), checkpoints: Vec::new() };
+        for id in ids {
+            let pair = pairs.next().ok_or(ClearingError::OracleSource)?;
+            let (window, checkpoint) = load_window(venue, id, pair, Some(increase), clock, false)?;
+            result.windows.push(window);
+            result.checkpoints.push(checkpoint);
+        }
+        require!(pairs.next().is_none(), ClearingError::OracleSource);
+        Ok(result)
+    }
+
+    #[cfg(feature = "listed-venue-default")]
+    pub(crate) fn commit_route(
+        self, views: &mut [AccountView], venue: Address, trader: Address, market: u16, slot: u64,
+        events: &mut crate::event_cpi::Payloads, authority: AccountView,
+    ) -> Result<()> {
+        if self.checkpoints.is_empty() { return Ok(()); }
+        require!(views.len()==self.checkpoints.len()*2, ClearingError::OracleSource);
+        for (pair, checkpoint) in views.chunks_exact_mut(2).zip(&self.checkpoints) {
+            require!(pair[1].address()==&checkpoint.funding, ClearingError::OracleSource);
+            let mut funding=ListedFunding::try_deserialize(&mut &pair[1].try_borrow()?[..])?;
+            funding.values.funding_index_scaled=checkpoint.funding_index_scaled;
+            funding.values.funding_time=checkpoint.funding_time;
+            crate::wire::write_account(&funding,&mut pair[1].try_borrow_mut()?[..])?;
+        }
+        events.emit(&crate::events::ListedRouteFundingAccrued {
+            venue, trader, market, slot, checkpoints:self.checkpoints,
+        },authority)
+    }
 }
 
 #[inline(never)]
@@ -204,6 +246,7 @@ fn load_window(
     pair: &mut [AccountView],
     risk_increase: Option<bool>,
     clock: &Clock,
+    persist: bool,
 ) -> Result<(MarketWindow, ListedCashCheckpoint)> {
     let listing = MarketListing::try_deserialize(&mut &pair[0].try_borrow()?[..])?;
     let mut funding = ListedFunding::try_deserialize(&mut &pair[1].try_borrow()?[..])?;
@@ -247,7 +290,9 @@ fn load_window(
     let index = market.funding_index_scaled;
     funding.values.funding_index_scaled = index;
     funding.values.funding_time = market.funding_time;
-    crate::wire::write_account(&funding, &mut pair[1].try_borrow_mut()?[..])?;
+    if persist {
+        crate::wire::write_account(&funding, &mut pair[1].try_borrow_mut()?[..])?;
+    }
     Ok((
         MarketWindow {
             market: id,

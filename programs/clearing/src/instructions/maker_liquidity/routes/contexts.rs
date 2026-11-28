@@ -243,7 +243,7 @@ pub struct BeginListedQualification {
     pub registry: Box<BorshAccount<LiquidityRegistry>>,
     #[account(mut, seeds=[b"listed-funding",listing.address().as_ref()], bump=funding.bump, has_one=listing)]
     pub funding: Box<BorshAccount<ListedFunding>>,
-    #[account(init, payer=authority, space=8+ListedVenue::INIT_SPACE, seeds=[b"listed-venue",venue.address().as_ref()], bump)]
+    #[account(init_if_needed, payer=authority, space=8+ListedVenue::INIT_SPACE, seeds=[b"listed-venue",venue.address().as_ref()], bump)]
     pub directory: Box<BorshAccount<ListedVenue>>,
     #[account(init, payer=authority, space=8+ListedMarketBook::INIT_SPACE, seeds=[b"listed-book",listing.address().as_ref()], bump)]
     pub book: Box<BorshAccount<ListedMarketBook>>,

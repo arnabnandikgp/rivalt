@@ -124,9 +124,13 @@ export function projectAccounts(state:AccountState,event:AccountEvent,venue:stri
       const listing=present(state.listings?.[change.listing],'sealed listing');
       const funding=present(state.listedFunding?.[change.funding],'listed funding');
       const active=currentVenue();
-      accountCheck(sdk.hasListedExecution(artifactSet) && active.profileVersion===6 && safety().mode===1
+      const directory=state.listedVenues?.[change.directory];
+      const opening=directory===undefined ? active.profileVersion===6 :
+        artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET && active.profileVersion===7 && directory.venue===venue &&
+        directory.count===1 && directory.markets[0]<change.marketId && directory.markets.slice(1).every(id=>id===0);
+      accountCheck(sdk.hasListedExecution(artifactSet) && opening && safety().mode===1
         && !safety().paused && listing.status===1 && change.marketId===listing.marketId && funding.listing===change.listing
-        && BigInt(change.safetyEpoch)===BigInt(safety().epoch)+1n && !state.listedVenues?.[change.directory]
+        && BigInt(change.safetyEpoch)===BigInt(safety().epoch)+1n
         && !state.listedBooks?.[change.book] && BigInt(change.values.observationSequence)===BigInt(funding.values.observationSequence)+1n
         && change.values.oracle.heldUntil===change.values.oracle.sampledAt,'qualification opening');
       active.profileVersion=7;
@@ -134,7 +138,8 @@ export function projectAccounts(state:AccountState,event:AccountEvent,venue:stri
       safety().epoch=change.safetyEpoch;
       listing.status=2;
       funding.values=change.values;
-      (state.listedVenues??={})[change.directory]={schemaVersion:1,revision:'0',venue,markets:[change.marketId,0,0,0,0,0],count:1};
+      if(directory) {directory.markets[directory.count]=change.marketId;directory.count++;}
+      else (state.listedVenues??={})[change.directory]={schemaVersion:1,revision:'0',venue,markets:[change.marketId,0,0,0,0,0],count:1};
       (state.listedBooks??={})[change.book]={schemaVersion:1,revision:'0',listing:change.listing,grossLots:'0',collectedFees:'0',
         insurance:'0',fees:'0',settlement:'0',insuranceCarry:0};
       break;
@@ -149,6 +154,7 @@ export function projectAccounts(state:AccountState,event:AccountEvent,venue:stri
       (state.listedPositions??={})[change.margin]=payload.toString('hex');
       break;
     }
+    case 'ListedRouteFundingAccrued':
     case 'ListedCashAccrued': {
       accountCheck(sdk.hasListedCash(artifactSet) && currentVenue().profileVersion===7,'listed cash profile');
       const indexes=new Map<number,bigint>();
@@ -172,6 +178,7 @@ export function projectAccounts(state:AccountState,event:AccountEvent,venue:stri
         indexes.set(listing.marketId,index);
       }
       const required=new Set<number>();
+      if(event.type==='ListedRouteFundingAccrued') break;
       for(const changeRoot of change.roots) {
         const key=changeRoot.margin, capacity=sdk.listedMarginCapacity(present(state.roots[key],'cash member'));
         const prev=present(state.listedPositions?.[key],'previous listed positions');

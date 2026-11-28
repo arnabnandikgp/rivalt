@@ -14,6 +14,7 @@ const decoders = [
   ['ListedVenueOpened',sdk.LISTED_VENUE_OPENED_EVENT_DISCRIMINATOR,sdk.getListedVenueOpenedEventDecoder()],
   ['ListedMarginChanged',sdk.LISTED_MARGIN_CHANGED_EVENT_DISCRIMINATOR,sdk.getListedMarginChangedEventDecoder()],
   ['ListedCashAccrued',sdk.LISTED_CASH_ACCRUED_EVENT_DISCRIMINATOR,sdk.getListedCashAccruedEventDecoder()],
+  ['ListedRouteFundingAccrued',sdk.LISTED_ROUTE_FUNDING_ACCRUED_EVENT_DISCRIMINATOR,sdk.getListedRouteFundingAccruedEventDecoder()],
   ['ListedRouteFilled',sdk.LISTED_ROUTE_FILLED_EVENT_DISCRIMINATOR,sdk.getListedRouteFilledEventDecoder()],
   ['ListedFundingChanged',sdk.LISTED_FUNDING_CHANGED_EVENT_DISCRIMINATOR,sdk.getListedFundingChangedEventDecoder()],
   ['ListedLiquiditySealed',sdk.LISTED_LIQUIDITY_SEALED_EVENT_DISCRIMINATOR,sdk.getListedLiquiditySealedEventDecoder()],
@@ -107,15 +108,21 @@ export function decodeAccountInvocations(signature:string,transaction:any,transa
     });
     const listedFill=invocation.instruction===sdk.hex(sdk.EXECUTE_LISTED_MARKET_ORDER_DISCRIMINATOR)
       || (binding.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET && invocation.instruction===sdk.hex(sdk.LIQUIDATE_LISTED_MARKET_ORDER_DISCRIMINATOR));
-    if(listedFill || events.some(event=>event.type==='ListedMarginChanged'||event.type==='ListedRouteFilled')) {
+    if(listedFill || events.some(event=>['ListedMarginChanged','ListedRouteFilled','ListedRouteFundingAccrued'].includes(event.type))) {
       const last=events.at(-1);
       if(!listedFill || !sdk.hasListedExecution(binding.artifactSet) || last?.type!=='ListedRouteFilled')
         throw new Error('Missing funded listed fill receipt');
       const legs=last.data.legs;
-      if(legs.length<1||legs.length>2||events.length!==legs.length+2)throw new Error('Incomplete listed fill receipt');
+      const funding=events[0].type==='ListedRouteFundingAccrued'?events[0].data:undefined;
+      const changes=funding?events.slice(1):events;
+      if(funding && (binding.artifactSet!==sdk.LISTED_DEFAULT_ARTIFACT_SET || funding.trader!==last.data.trader ||
+        !funding.checkpoints.length || invocation.writes.filter(write=>write.kind===31).length!==funding.checkpoints.length+1 ||
+        funding.checkpoints.some((row:{funding:string})=>!invocation.writes.some(write=>write.kind===31 && write.account===row.funding))))
+        throw new Error('Incomplete listed route funding receipt');
+      if(legs.length<1||legs.length>2||changes.length!==legs.length+2)throw new Error('Incomplete listed fill receipt');
       const roots=[last.data.trader,...legs.map((leg:{capital:string})=>leg.capital)];
-      if(new Set(roots).size!==roots.length || roots.some((key,i)=>events[i].type!=='ListedMarginChanged' ||
-        events[i].data.margin!==key || !invocation.writes.some(write=>write.kind===5 && write.account===key)))
+      if(new Set(roots).size!==roots.length || roots.some((key,i)=>changes[i].type!=='ListedMarginChanged' ||
+        changes[i].data.margin!==key || !invocation.writes.some(write=>write.kind===5 && write.account===key)))
         throw new Error('Invalid listed fill account effects');
     }
     if(invocation.instruction===sdk.hex(sdk.EXECUTE_LIQUIDITY_ROUTE_DISCRIMINATOR) && events.some(event=>event.type==='ListedCashAccrued')) {

@@ -1198,9 +1198,22 @@ context!(CopyJointRegister, source.venue, event_authority;
 context!(BeginListedQualification, venue, event_authority;
 [venue: Write, safety: Write, listing: Write, registry: Read, funding: Write, directory: Create, book: Create]; []);
 
-context!(OpenFundedListedVenue, opening.venue, opening.event_authority;
-[opening.venue: Write, opening.safety: Write, opening.listing: Write, opening.registry: Read,
- opening.funding: Write, opening.directory: Create, opening.book: Create, membership: Read]; []);
+impl ScopedContext for OpenFundedListedVenue {
+    fn visit(&mut self, scope: &mut Scope) -> Result<()> {
+        let opening = &mut self.opening;
+        scope.account(&mut opening.venue, Access::Write)?;
+        scope.account(&mut opening.safety, Access::Write)?;
+        scope.account(&mut opening.listing, Access::Write)?;
+        scope.account(&mut opening.registry, Access::Read)?;
+        scope.account(&mut opening.funding, Access::Write)?;
+        let access = if opening.directory.revision == 0 { Access::Create } else { Access::Write };
+        scope.account(&mut opening.directory, access)?;
+        scope.account(&mut opening.book, Access::Create)?;
+        scope.account(&mut self.membership, Access::Read)
+    }
+    fn venue(&self) -> &BorshAccount<Venue> { &self.opening.venue }
+    fn event_authority(&self) -> AccountView { self.opening.event_authority.account().clone() }
+}
 
 impl ScopedContext for ExecuteListedMarketOrder {
     fn visit(&mut self, scope: &mut Scope) -> Result<()> {

@@ -13,12 +13,12 @@ import {initializeFixtureFeed, publishFixtureFeed} from './oracle-fixture.js';
 
 type Setup = Awaited<ReturnType<typeof liquidityExecutionSetup>>;
 
-export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.UserRpc,'call'>,
-  setup:Setup, members:Map<Address,Address>, scenario:'sealed-opening'|'late-opening'|'sealed-portfolio') {
+export async function prepareFundedListing(h:CanonicalHarness, rpc:Pick<sdk.UserRpc,'call'>, setup:Setup,
+  symbol:string,marketId:number,reference:bigint,firstSubaccount:number) {
   const {common,venue,payer,mint,primary,guard,updater}=setup;
-  const [trader, makerOwner]=setup.traderOwners, makerToken=setup.traderTokens[1].address;
+  const [, makerOwner]=setup.traderOwners, makerToken=setup.traderTokens[1].address;
   const [portfolio]=await sdk.deriveAccountPortfolio(venue,makerOwner.address,0);
-  const marketId=2;
+
   const [listing]=await sdk.findListingPda({venue,marketId});
   const [listingIndex]=await sdk.findListingIndexPda({listing});
   const [registry]=await sdk.findLiquidityRegistryPda({market:listing});
@@ -26,15 +26,15 @@ export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.User
   const [configuration]=await sdk.findListedFundingPublisherPda({listing});
   const [directory]=await sdk.findDirectoryPda({venue});
   const [book]=await sdk.findBookPda({listing});
-  const primaryAsset=await sdk.listingOracle('SOL',primary.address);
-  const guardAsset=await sdk.listingOracle('SOL',guard.address);
-  await h.send('prepare SOL price feeds',[
+  const primaryAsset=await sdk.listingOracle(symbol,primary.address);
+  const guardAsset=await sdk.listingOracle(symbol,guard.address);
+  await h.send(`prepare ${symbol} price feeds`,[
     initializeFixtureFeed(primaryAsset.feed,primary.address,primaryAsset.feedId),
     initializeFixtureFeed(guardAsset.feed,guard.address,guardAsset.feedId)],[primary,guard]);
-  await h.send('register SOL in custody',[await sdk.getRegisterMarketListingInstructionAsync({
-    ...common,authority:payer,marketId,symbol:sdk.listingSymbol('SOL'),lotsPerUnit:1_000_000n,
+  await h.send(`register ${symbol} in custody`,[await sdk.getRegisterMarketListingInstructionAsync({
+    ...common,authority:payer,marketId,symbol:sdk.listingSymbol(symbol),lotsPerUnit:1_000_000n,
     oraclePublisher:primary.address,oracleFeed:primaryAsset.feed})]);
-  await h.send('bind SOL and collateral sources',[await sdk.getBindListingIndexInstructionAsync({
+  await h.send(`bind ${symbol} and collateral sources`,[await sdk.getBindListingIndexInstructionAsync({
     ...common,authority:payer,listing,listingIndex,market:setup.markets[0],primaryCollateral:setup.feeds[1].feed,
     guardCollateral:setup.feeds[3].feed})]);
   const registrations=(await sdk.registeredMakerPdas(listing,3)).map(([key])=>key);
@@ -45,7 +45,7 @@ export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.User
   await h.send('mint collateral for the three dedicated makers',[
     getMintToInstruction({mint:mint.address,token:makerToken,mintAuthority:payer,amount:300_000n})]);
   for (const [instance,registration] of registrations.entries()) {
-    const subaccountIndex=instance+1, maker=setup.instances[instance];
+    const subaccountIndex=instance+firstSubaccount, maker=setup.instances[instance];
     const [capital]=await sdk.deriveMarginAccount(portfolio,subaccountIndex);
     capitals.push(capital);
     await registerFinancialTestMargin(h,common,payer,{owner:makerOwner,portfolio,margin:capital,subaccountIndex,
@@ -57,17 +57,17 @@ export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.User
       quoteMint:mint.address,userToken:makerToken,amount:100_000n});
     const curve=await maker.module.getInitializeListedCurveInstructionAsync({...maker.makerCommon,
       venue,owner:makerOwner,listing,capital,config,price,instance,shape,updater:updater.address,expiry:1_000_000n});
-    await h.send('fund SOL maker '+instance,[deposit,curve],[makerOwner]);
-    await h.send('admit SOL maker '+instance,[await sdk.getAdmitListedMakerInstructionAsync({...common,
+    await h.send(`fund ${symbol} maker `+instance,[deposit,curve],[makerOwner]);
+    await h.send(`admit ${symbol} maker `+instance,[await sdk.getAdmitListedMakerInstructionAsync({...common,
       authority:payer,owner:makerOwner,listing,capital,capitalBinding,registration,instance,config,price,
       pricingProgram:maker.pricingProgram,programData:maker.controlCommon.programData})],[makerOwner]);
     reprice.push(sequence=>maker.module.getRepriceInstruction({...maker.makerCommon,config,price,actor:updater,
-      expectedControl:1n,expectedSequence:sequence,anchor:150n}));
+      expectedControl:1n,expectedSequence:sequence,anchor:reference}));
   }
   const seal=await sdk.getSealListedLiquidityInstructionAsync({...common,authority:payer,listing,registry});
-  await h.send('seal SOL maker directory',[{...seal,accounts:[...seal.accounts,
+  await h.send(`seal ${symbol} maker directory`,[{...seal,accounts:[...seal.accounts,
     ...registrations.map(address=>({address,role:AccountRole.READONLY}))]}]);
-  await h.send('initialize the SOL funding publisher',[await sdk.getInitializeListedFundingInstructionAsync({
+  await h.send(`initialize the ${symbol} funding publisher`,[await sdk.getInitializeListedFundingInstructionAsync({
     ...common,authority:payer,listing,registry,listingIndex,funding,configuration,publisher:updater.address})]);
   const readFunding=async()=>sdk.getListedFundingDecoder().decode((await h.read(funding))!).values;
   let priceSequence=0n;
@@ -76,24 +76,33 @@ export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.User
     const publisher=sdk.getFundingPublisherDecoder().decode((await h.read(configuration))!);
     await setup.waitUntil((state.oracle.sampledAt>publisher.lastObservedTime?state.oracle.sampledAt:publisher.lastObservedTime)+2n);
     const now=await setup.now();
-    await h.send('publish SOL index inputs',[
-      publishFixtureFeed(primaryAsset.feed,primary.address,now,{price:150_000_000n,confidence:100_000n}),
-      publishFixtureFeed(guardAsset.feed,guard.address,now,{price:150_000_000n,confidence:100_000n}),
+    await h.send(`publish ${symbol} index inputs`,[
+      publishFixtureFeed(primaryAsset.feed,primary.address,now,{price:reference*1_000_000n,confidence:100_000n}),
+      publishFixtureFeed(guardAsset.feed,guard.address,now,{price:reference*1_000_000n,confidence:100_000n}),
       publishFixtureFeed(setup.feeds[1].feed,primary.address,now,{price:1_000_000n,confidence:1_000n}),
       publishFixtureFeed(setup.feeds[3].feed,guard.address,now,{price:1_000_000n,confidence:1_000n}),
       ...reprice.map(build=>build(priceSequence))],[primary,guard,updater]);
     priceSequence++;
     const input=await sdk.readListedFundingReport(rpc,venue,marketId);
-    assert.equal(input.report.outcome,0,input.coverageReason??'SOL depth');
-    await h.send('publish SOL funding report',[await sdk.getPublishListedFundingInstructionAsync({
+    assert.equal(input.report.outcome,0,input.coverageReason??`${symbol} depth`);
+    await h.send(`publish ${symbol} funding report`,[await sdk.getPublishListedFundingInstructionAsync({
       ...common,...input.instructionAccounts,publisher:updater,report:input.report})],[updater]);
     return readFunding();
   }
   await sampleActive();
-  await setup.qualify();
-  const activation=sdk.getActivateLiquidityInstruction(setup.safetyCommon);
   const opening=await sdk.getOpenFundedListedVenueInstructionAsync({...common,authority:payer,listing,
     registry,membership:common.registry,directory,book,funding});
+  return {listing,listingIndex,marketId,directory,book,registry,registrations,capitals,funding,primaryAsset,guardAsset,
+    opening,readFunding,sampleActive,reference};
+}
+
+export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.UserRpc,'call'>,
+  setup:Setup, members:Map<Address,Address>, scenario:'sealed-opening'|'late-opening'|'sealed-portfolio') {
+  const {venue,payer}=setup, [trader]=setup.traderOwners;
+  const {listing,book,directory,registry,registrations,capitals,funding,opening,readFunding,sampleActive}=
+    await prepareFundedListing(h,rpc,setup,'SOL',2,150n,1);
+  await setup.qualify();
+  const activation=sdk.getActivateLiquidityInstruction(setup.safetyCommon);
   const image=()=>Promise.all([venue,setup.safety,...setup.markets,listing,book,directory,funding,setup.vault,
     ...setup.roots,...capitals].map(h.read));
   if (scenario==='late-opening') {

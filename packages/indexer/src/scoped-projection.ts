@@ -42,6 +42,29 @@ export function projectScopedBatch(initial:AccountState,invocations:readonly Acc
     const before=new Map([...projectedEntities(state)].map(([key,value])=>[key,structuredClone(storedFields(state,key,value))]));
     for(const write of invocation.writes)state.revisions[write.account]={kind:write.kind,revision:write.before};
     const cash=invocation.events.at(-1);
+    if(cash?.type==='ListedRouteFilled') {
+      const listing=state.listings?.[cash.data.listing], trader=cash.data.trader;
+      accountCheck(!!listing && !!state.roots[trader],'listed route participants');
+      const capacity=sdk.listedMarginCapacity(state.roots[trader]);
+      const prior=state.listedPositions?.[trader];
+      const foreign=prior?sdk.decodeListedRecords(Buffer.from(prior,'hex'),capacity,true).records
+        .filter(row=>row.market!==listing!.marketId):[];
+      const open=foreign.filter(row=>row.lots!==0n);
+      const accrued=invocation.events[0].type==='ListedRouteFundingAccrued'?invocation.events[0].data:undefined;
+      accountCheck(open.length>0 ? accrued && accrued.market===listing!.marketId &&
+        isDeepStrictEqual(open.map(row=>row.market),accrued.checkpoints.map((row:{market:number})=>row.market)) : !accrued,
+        'listed fill covers all other open markets');
+      const changed=invocation.events[accrued?1:0].data;
+      const after=sdk.decodeListedRecords(Buffer.from(changed.positions,'hex'),capacity,true).records
+        .filter(row=>row.market!==listing!.marketId);
+      const expected=foreign.map(row=>{
+        if(row.lots===0n)return row;
+        const checkpoint=BigInt(accrued.checkpoints.find((item:{market:number})=>item.market===row.market).fundingIndexScaled);
+        return {...row,virtualScaled:row.virtualScaled-row.lots*(checkpoint-row.fundingCheckpointScaled),
+          fundingCheckpointScaled:checkpoint};
+      });
+      accountCheck(isDeepStrictEqual(expected,after),'listed fill preserves other positions and accrues their funding');
+    }
     const sealedInline=state.venue?.profileVersion===7 && invocation.instruction===sdk.hex(sdk.EXECUTE_LIQUIDITY_ROUTE_DISCRIMINATOR);
     if(sealedInline) {
       const fill=invocation.events[0];
@@ -65,7 +88,7 @@ export function projectScopedBatch(initial:AccountState,invocations:readonly Acc
           BigInt(cash.data.rootStates[i].cash)===BigInt(state.roots[key].cash)+(i===0?-amount:amount)),'funded cash movement');
     }
     for(const event of invocation.events)projectAccounts(state,event,binding.venue,binding.domain,4,binding.artifactSet,
-      (event.type==='ListedMarginChanged' && invocation.events.at(-1)?.type==='ListedRouteFilled') ||
+      (['ListedMarginChanged','ListedRouteFundingAccrued'].includes(event.type) && invocation.events.at(-1)?.type==='ListedRouteFilled') ||
       (sealedInline && event.type==='LiquidityRouteFeeRecorded' && cash?.type==='ListedCashAccrued'));
     const represented=projectedEntities(state),writes=new Map(invocation.writes.map(write=>[write.account,write]));
     for(const [key,value] of represented) {

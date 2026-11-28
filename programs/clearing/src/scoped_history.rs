@@ -939,6 +939,11 @@ fn run_with_remaining<'context, T: ScopedContext>(
     if let Remaining::SelectedMakers(selected) = access {
         scope.selected_makers = Some(selected);
     }
+    #[cfg(feature="listed-venue-default")]
+    let access = if matches!(instruction, crate::instructions::maker_liquidity::routes::listed_venue::FILL |
+        crate::instructions::maker_liquidity::routes::listed_venue::LIQUIDATE) {
+        Remaining::ListedCashWindows
+    } else { access };
     context.accounts.visit(&mut scope)?;
     access.visit(&mut scope, &mut remaining)?;
     let mut payloads = event_cpi::Payloads::default();

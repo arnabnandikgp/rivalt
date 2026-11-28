@@ -32454,6 +32454,19 @@
       ]
     },
     {
+      "name": "ListedRouteFundingAccrued",
+      "discriminator": [
+        45,
+        113,
+        70,
+        223,
+        255,
+        170,
+        251,
+        185
+      ]
+    },
+    {
       "name": "ListedVenueOpened",
       "discriminator": [
         121,
@@ -37521,6 +37534,40 @@
               "vec": {
                 "defined": {
                   "name": "MarketSnapshot"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ListedRouteFundingAccrued",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "venue",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u16"
+          },
+          {
+            "name": "checkpoints",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "ListedCashCheckpoint"
                 }
               }
             }
