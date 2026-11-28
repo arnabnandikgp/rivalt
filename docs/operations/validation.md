@@ -91,3 +91,25 @@ Report program and harness commits, workload denominator, result and remaining
 limits in the PR. Raw logs, transactions and evidence stay in their ignored
 local paths. Historical devnet observations and earlier fixture acceptance are
 available through the [history index](../HISTORY.md).
+
+## Local Kani pilot
+
+Use Kani 0.68.0 and its matching nightly. Install with
+`cargo install --locked --version 0.68.0 kani-verifier` and `cargo kani setup`.
+These harnesses call the same Rust functions as clearing.
+
+```sh
+cargo kani --lib -p financial-core --harness fee_batches_conserve_atoms
+cargo kani --lib -p clearing --features grouped-credit \
+  --harness covered_row_can_pay_both_debts --harness adding_a_row_preserves_each_members_bound
+```
+
+| Property | Symbolic domain and boundary |
+|---|---|
+| Fees, insurance and retained cash agree across batching and an unchanged checkpoint adds zero | Two unsigned 16-bit fees, two lanes, all four opening remainders, 16-bit starting balances and a 64-bit opening classified count. The caller authenticates the lane addresses. [Fee proof](../../crates/financial-core/src/fee_lanes/proofs.rs) |
+| A rebuilt group can skip a debtor safely | One BTC/ETH row with 0 or 1 funded atom, −2 through +2 lots per market, signed 8-bit fixed offsets around minus half its scaled cash, and signed 8-bit funding-adjusted price coordinates. Any point inside an accepted rectangle covers both debts. A separately checked two-row rebuild can accept only where each row can accept individually. [Group proofs](../../programs/clearing/src/shadow_coverage/groups/proofs.rs) |
+
+Proofs include reachable nontrivial success cases and unwinding checks. Registry
+membership, refreshes after fills, realistic ranges and deployed execution still
+use independent financial tests and signed qualification. Run these proofs locally
+when their rules change. Hosted PR checks retain their existing scope.

@@ -28,3 +28,9 @@ pilot. The continuous 24-hour endurance run remains deferred.
 and harness `49623912`. Scoped PR checks merged in [PR #251](https://github.com/arnabnandikgp/rivalt/pull/251)
 at `ef9ba31a`. Use the [validation guide](operations/validation.md) to choose
 between host checks and signed qualification.
+
+The local Kani pilot is in review at tested revision `d276ad0a`. All three bounded
+harnesses passed with their reachability goals. In separate temporary mutations,
+one too few insurance atoms and one extra cash atom credited to a debtor each
+failed the intended assertion. These are host proofs over the domains in
+[validation](operations/validation.md#local-kani-pilot).
