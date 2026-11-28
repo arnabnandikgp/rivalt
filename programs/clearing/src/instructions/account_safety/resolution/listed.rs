@@ -153,6 +153,11 @@ pub(crate) fn freeze(
     let a = &mut ctx.accounts;
     listed_venue::identity(&a.identity.venue, &a.identity.safety)?;
     let count = usize::from(a.directory.count);
+    let (remaining, instruction_list) = match remaining.split_last() {
+        Some((last, prefix)) if last.address() == &pinocchio::sysvars::instructions::INSTRUCTIONS_ID =>
+            (prefix, Some(last)),
+        _ => (remaining.as_slice(), None),
+    };
     require!(
         safety_epoch == a.identity.safety.epoch
             && a.identity.safety.resolution_epoch == 0
@@ -198,10 +203,22 @@ pub(crate) fn freeze(
     let directory = bytes
         .get(MARGIN_ALLOCATION..)
         .ok_or(ClearingError::Profile)?;
-    require!(
-        funded_equity(&a.target, directory, &values)?.can_default(),
-        ClearingError::Resolution
-    );
+    let equity = funded_equity(&a.target, directory, &values)?;
+    require!(equity.can_default(), ClearingError::Resolution);
+    if equity.needs_atomic_settlement() {
+        // Commit this gross-only freeze only if the same transaction also
+        // proves an actual terminal loss or insurance draw for this venue.
+        let view = instruction_list.ok_or(ClearingError::Resolution)?;
+        let list = pinocchio::sysvars::instructions::Instructions::try_from(view)?;
+        let current = list.get_instruction_relative(0)?;
+        let next = list.get_instruction_relative(1)?;
+        require!(current.get_program_id() == &crate::ID && current.get_instruction_data().starts_with(&FREEZE)
+            && next.get_program_id() == &crate::ID && next.get_instruction_data().starts_with(&SETTLE)
+            && next.get_instruction_account_at(0)?.key == *a.identity.venue.address()
+            && next.get_instruction_account_at(9)?.key == *a.episode.address(), ClearingError::Resolution);
+    } else {
+        require!(instruction_list.is_none(), ClearingError::Resolution);
+    }
     drop(bytes);
     increment(&mut a.identity.venue.terms_epoch)?;
     increment(&mut a.identity.safety.epoch)?;
@@ -236,4 +253,5 @@ pub(crate) fn freeze(
     )
 }
 pub(crate) mod settlement;
+pub(crate) mod backed;
 pub(crate) const SETTLE: [u8; 8] = [132, 85, 222, 133, 57, 80, 88, 209];

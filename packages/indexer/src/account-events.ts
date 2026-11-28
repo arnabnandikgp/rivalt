@@ -9,6 +9,7 @@ import {integer} from './rpc.js';
 // names are canonical. Renaming a Rust event must not relabel stored originals.
 const decoders = [
   ['ListedDefaultFrozen',sdk.LISTED_DEFAULT_FROZEN_EVENT_DISCRIMINATOR,sdk.getListedDefaultFrozenEventDecoder()],
+  ['BackedClosedClaimsSettled',sdk.BACKED_CLOSED_CLAIMS_SETTLED_EVENT_DISCRIMINATOR,sdk.getBackedClosedClaimsSettledEventDecoder()],
   ['ListedDefaultSettled',sdk.LISTED_DEFAULT_SETTLED_EVENT_DISCRIMINATOR,sdk.getListedDefaultSettledEventDecoder()],
   ['ListedVenueOpened',sdk.LISTED_VENUE_OPENED_EVENT_DISCRIMINATOR,sdk.getListedVenueOpenedEventDecoder()],
   ['ListedMarginChanged',sdk.LISTED_MARGIN_CHANGED_EVENT_DISCRIMINATOR,sdk.getListedMarginChangedEventDecoder()],
@@ -126,6 +127,15 @@ export function decodeAccountInvocations(signature:string,transaction:any,transa
         cash.data.roots.some((key:string)=>!invocation.writes.some(write=>write.account===key && write.kind===5)) ||
         accrual.data.checkpoints.some((row:{funding:string})=>!invocation.writes.some(write=>write.account===row.funding && write.kind===31)))
         throw new Error('Incomplete listed cash receipt');
+    }
+    if(invocation.instruction===sdk.hex(sdk.SETTLE_BACKED_CLOSED_CLAIMS_DISCRIMINATOR) ||
+      events.some(event=>event.type==='BackedClosedClaimsSettled')) {
+      const event=events[0];
+      if(binding.artifactSet!==sdk.LISTED_DEFAULT_ARTIFACT_SET || events.length!==1 ||
+        invocation.instruction!==sdk.hex(sdk.SETTLE_BACKED_CLOSED_CLAIMS_DISCRIMINATOR) ||
+        event.type!=='BackedClosedClaimsSettled' ||
+        invocation.writes.filter(write=>write.kind===5).length!==event.data.memberIds.length)
+        throw new Error('Incomplete backed closed-claims receipt');
     }
     const defaultKinds=[
       [sdk.hex(sdk.FREEZE_LISTED_DEFAULT_DISCRIMINATOR),'ListedDefaultFrozen'],

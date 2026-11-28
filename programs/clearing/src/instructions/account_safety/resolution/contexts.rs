@@ -156,3 +156,24 @@ pub struct SettleListedDefault {
         constraint=episode.venue == *identity.venue.address() @ ClearingError::Resolution)]
     pub episode: Box<BorshAccount<ListedDefault>>,
 }
+
+/// Ordered remaining accounts are the two inline ledgers, all listed books in
+/// directory order and every financial margin root in member-ID order.
+#[event_cpi]
+#[derive(Accounts)]
+pub struct SettleBackedClosedClaims {
+    #[account(seeds=[b"venue-v3",&venue.domain],bump=venue.bump,has_one=vault)]
+    pub venue: Box<BorshAccount<Venue>>,
+    #[account(seeds=[b"safety-v3",venue.address().as_ref()],bump=safety.bump,has_one=venue)]
+    pub safety: Box<BorshAccount<VenueSafety>>,
+    #[account(seeds=[b"custody-v3",venue.address().as_ref()],bump=custody.bump,has_one=venue)]
+    pub custody: Box<BorshAccount<Custody>>,
+    #[account(seeds=[b"registry-v3",venue.address().as_ref()],bump=registry.bump,
+        constraint=registry.venue == *venue.address() @ ClearingError::Resolution)]
+    pub registry: Box<crate::state::records::RegistryAccount>,
+    #[account(seeds=[b"listed-venue",venue.address().as_ref()],bump=directory.bump,has_one=venue)]
+    pub directory: Box<BorshAccount<ListedVenue>>,
+    #[account(seeds=[b"vault-v3",venue.address().as_ref()],bump=venue.vault_bump,
+        constraint=*vault.owner()==*venue.address() && *vault.mint()==venue.quote_mint @ ClearingError::Mint)]
+    pub vault: Box<Account<TokenAccount>>,
+}

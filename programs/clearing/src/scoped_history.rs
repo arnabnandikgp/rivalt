@@ -263,7 +263,7 @@ impl Scope {
         );
         let bytes = account.try_borrow()?;
         require!(
-            (if T::KIND == MarginAccount::KIND { crate::state::accounts::valid_margin_size(bytes.len()) } else if T::KIND == MakerRegistration::KIND { bytes.len() == 8 + T::INIT_SPACE + crate::market_fees::LANE_EXTRA } else { bytes.len() == 8 + T::INIT_SPACE }) && bytes[..8] == *T::DISCRIMINATOR,
+            (if T::KIND == MarginAccount::KIND { crate::state::accounts::valid_margin_size(bytes.len()) } else if T::KIND == MarketLedger::KIND { bytes.len() == 8 + T::INIT_SPACE + crate::market_fees::LEDGER_EXTRA } else if T::KIND == MakerRegistration::KIND { bytes.len() == 8 + T::INIT_SPACE + crate::market_fees::LANE_EXTRA } else { bytes.len() == 8 + T::INIT_SPACE }) && bytes[..8] == *T::DISCRIMINATOR,
             ClearingError::Profile
         );
         #[cfg(feature = "listed-margin-storage")]
@@ -742,6 +742,8 @@ enum Remaining {
     ListedFreeze,
     #[cfg(feature="listed-venue-default")]
     ListedSettlement,
+    #[cfg(feature="listed-venue-default")]
+    BackedClosed,
     ListedRegistrations,
     #[cfg(feature="listed-venue-cash")]
     ListedCashWindows,
@@ -769,6 +771,17 @@ impl Remaining {
                 Ok(())
             }
             #[cfg(feature="listed-venue-default")]
+            Self::BackedClosed => {
+                for account in accounts {
+                    let access = if account.is_writable() { Access::Write } else { Access::Read };
+                    let kind: [u8;8] = account.try_borrow()?.get(..8).ok_or(ClearingError::Profile)?.try_into().unwrap();
+                    if kind == MarketLedger::DISCRIMINATOR { scope.raw::<MarketLedger>(account,access)?; }
+                    else if kind == ListedMarketBook::DISCRIMINATOR { scope.raw::<ListedMarketBook>(account,access)?; }
+                    else { scope.raw::<MarginAccount>(account,access)?; }
+                }
+                Ok(())
+            }
+            #[cfg(feature="listed-venue-default")]
             Self::ListedSettlement => {
                 for view in accounts {
                     let is_book = view.try_borrow()?.starts_with(ListedMarketBook::DISCRIMINATOR);
@@ -779,6 +792,10 @@ impl Remaining {
             }
             #[cfg(feature="listed-venue-default")]
             Self::ListedFreeze => {
+                let accounts = match accounts.split_last_mut() {
+                    Some((last, prefix)) if last.address() == &pinocchio::sysvars::instructions::INSTRUCTIONS_ID => prefix,
+                    _ => accounts,
+                };
                 require!(!accounts.is_empty() && accounts.len() <= 30 && accounts.len() % 5 == 0,
                     ClearingError::Resolution);
                 for market in accounts.chunks_exact_mut(5) {
@@ -888,7 +905,7 @@ fn run_with_remaining<'context, T: ScopedContext>(
         require!(listed_venue::permits(instruction), ClearingError::Profile);
         scope.listed_margin_write = instruction == listed_venue::FILL || listed_venue::is_cash(instruction);
         #[cfg(feature="listed-venue-default")]
-        if matches!(instruction, crate::instructions::account_safety::resolution::listed::FREEZE | crate::instructions::account_safety::resolution::listed::SETTLE) {
+        if matches!(instruction, crate::instructions::account_safety::resolution::listed::FREEZE | crate::instructions::account_safety::resolution::listed::SETTLE | crate::instructions::account_safety::resolution::listed::backed::SETTLE) {
             scope.listed_margin_write = true;
         }
         require!(coverage_lanes.is_empty(), ClearingError::Profile);
@@ -902,6 +919,8 @@ fn run_with_remaining<'context, T: ScopedContext>(
         Remaining::ListedFreeze
     } else if instruction == crate::instructions::account_safety::resolution::listed::SETTLE {
         Remaining::ListedSettlement
+    } else if instruction == crate::instructions::account_safety::resolution::listed::backed::SETTLE {
+        Remaining::BackedClosed
     } else { access };
     if let Remaining::SelectedMakers(selected) = access {
         scope.selected_makers = Some(selected);

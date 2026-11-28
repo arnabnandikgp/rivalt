@@ -25,7 +25,8 @@ pub(crate) fn is_cash(instruction:[u8;8]) -> bool {
 pub(crate) fn permits(instruction: [u8; 8]) -> bool {
     #[cfg(feature="listed-venue-default")]
     if matches!(instruction, crate::instructions::account_safety::resolution::listed::FREEZE
-        | crate::instructions::account_safety::resolution::listed::SETTLE) { return true; }
+        | crate::instructions::account_safety::resolution::listed::SETTLE
+        | crate::instructions::account_safety::resolution::listed::backed::SETTLE) { return true; }
     matches!(
         instruction,
         FILL | PAUSE | CLASSIFY_FEES | CHECKPOINT | BASE_FUNDING | LISTED_FUNDING

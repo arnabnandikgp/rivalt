@@ -1083,6 +1083,14 @@ pub mod clearing {
         { let _ = (ctx, safety_epoch); Err(ClearingError::Profile.into()) }
     }
 
+    pub fn settle_backed_closed_claims(ctx: &mut Context<SettleBackedClosedClaims>, safety_epoch: u64, target_id: u64) -> Result<()> {
+        #[cfg(feature="listed-venue-default")]
+        { scoped_history::run(ctx, account_safety::resolution::listed::backed::SETTLE, false,
+            |ctx, events| account_safety::resolution::listed::backed::settle(ctx, events, safety_epoch, target_id)) }
+        #[cfg(not(feature="listed-venue-default"))]
+        { let _ = (ctx, safety_epoch, target_id); Err(ClearingError::Profile.into()) }
+    }
+
     pub fn settle_listed_default(ctx: &mut Context<SettleListedDefault>, epoch: u64,
         selected: u8, denominator: u32, numerators: Vec<u32>) -> Result<()> {
         #[cfg(feature="listed-venue-default")]

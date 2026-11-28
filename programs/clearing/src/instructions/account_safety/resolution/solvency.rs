@@ -33,6 +33,13 @@ impl FrozenEquity {
         Ok(())
     }
 
+    /// A flat debtor may be able to pay from fully backed closed receipts.
+    /// Its gross debt alone cannot justify a persistent listed-venue freeze.
+    #[cfg(feature = "listed-venue-default")]
+    pub(crate) fn needs_atomic_settlement(&self) -> bool {
+        self.flat && self.net >= 0 && self.gross_debt > self.funded as u128
+    }
+
     pub(crate) fn can_default(&self) -> bool {
         self.net < 0 || (self.flat && self.gross_debt > self.funded as u128)
     }
@@ -99,6 +106,35 @@ mod tests {
         market_slots::{MarketImage, MarketSlots},
         Mode, Position, SCALE,
     };
+
+    #[cfg(feature = "listed-venue-default")]
+    #[test]
+    fn flat_cross_debtor_can_trigger_freeze_when_all_creditors_are_paid_at_par() {
+        use default_plan_selection::market_indexed::{verify_frozen_book, Cell, Episode, Member, RatesProof};
+        // The flat trader owes BTC three atoms. An ETH maker can pay all three.
+        // Two other members have opposite open SOL lots at their entry price.
+        let claims = [[-3, 3, 0], [3, 0, 0], [0, -3, 0], [0; 3], [0; 3]];
+        let mut equity = FrozenEquity::from_cash(0).unwrap();
+        for claim in claims[0] {
+            equity.include(0, i128::from(claim) * SCALE).unwrap();
+        }
+        assert_eq!(equity.net, 0);
+        assert!(equity.can_default() && equity.needs_atomic_settlement());
+        let members: Vec<_> = [0, 0, 3, 8, 7].into_iter().zip(claims)
+            .enumerate().map(|(member, (cash, row))| Member {
+                cash,
+                cells: row.into_iter().enumerate().map(|(market, claim)| Cell {
+                    claim,
+                    lots: match (member, market) { (3, 2) => 1, (4, 2) => -1, _ => 0 },
+                    eligible: 0,
+                }).collect(),
+            }).collect();
+        let proof = RatesProof { denominator: 1, selected: 0, numerators: vec![1, 1, 1] };
+        let episode = Episode { venue: &[1; 32], ordinal: 1,
+            member_ids: &[0, 1, 2, 3, 4], market_ids: &[0, 1, 17], capacities: &[] };
+        let outcome = verify_frozen_book(&members, &[0; 3], &[0; 3], &proof, episode);
+        assert!(matches!(outcome, Err(default_plan_selection::market_indexed::Error::DefaultCharge)));
+    }
 
     #[test]
     fn funded_three_market_debtor_needs_every_claim_at_the_frozen_funding_index() {

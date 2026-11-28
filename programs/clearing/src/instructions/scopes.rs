@@ -1229,6 +1229,9 @@ context!(FreezeListedDefault, identity.venue, event_authority;
  identity.eth: Write, identity.btc_ledger: Write, identity.eth_ledger: Write,
  registry: Read, directory: Read, target: Read, members: Read, episode: Create]; []);
 
+context!(SettleBackedClosedClaims, venue, event_authority;
+[venue: Read, safety: Read, custody: Read, registry: Read, directory: Read]; []);
+
 context!(SettleListedDefault, identity.venue, event_authority;
 [identity.venue: Write, identity.custody: Write, identity.safety: Write, identity.btc: Write,
  identity.eth: Write, identity.btc_ledger: Write, identity.eth_ledger: Write,

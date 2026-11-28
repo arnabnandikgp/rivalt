@@ -208,6 +208,8 @@ def undo_listed_maker_delta(actual, program):
         identity = 'venue custody safety btc eth btc_ledger eth_ledger vault'.split()
         feeds = 'primary_btc primary_collateral guard_btc guard_collateral primary_eth guard_eth'.split()
         default_instructions = [
+            ('settle_backed_closed_claims','venue safety custody registry directory vault'.split(),
+                [('safety_epoch','u64'),('target_id','u64')]),
             ('freeze_listed_default',['payer']+identity+'registry directory target members episode'.split()+feeds+['system_program'],
                 [('safety_epoch','u64')]),
             ('settle_listed_default',identity+['registry','episode'],
@@ -217,12 +219,14 @@ def undo_listed_maker_delta(actual, program):
             entry = remove('instructions',name)
             assert entry['discriminator'] == disc('global',name)
             assert [(arg['name'],arg['type']) for arg in entry['args']] == args
-            writes = set(identity[:-1]+['episode','payer'])
+            writes = set() if name=='settle_backed_closed_claims' else set(identity[:-1]+['episode','payer'])
             assert [(meta['name'],meta.get('writable',False),meta.get('signer',False),meta.get('optional',False))
                 for meta in flatten(entry['accounts'])] == [(key,key in writes,key=='payer',False) for key in keys+['event_authority','program']]
         for category,namespace,name in [('accounts','account','ListedDefault'),('events','event','ListedDefaultFrozen'),
-                                       ('events','event','ListedDefaultSettled')]:
+                                       ('events','event','ListedDefaultSettled'),('events','event','BackedClosedClaimsSettled')]:
             assert remove(category,name)['discriminator'] == disc(namespace,name)
+        exact_fields('BackedClosedClaimsSettled',[('venue','pubkey'),('slot','u64'),('target_id','u64'),
+            ('markets',{'vec':'u16'}),('member_ids',{'vec':'u64'}),('final_cash',{'vec':'u64'})])
         exact_fields('FrozenListedMarket',[('market','u16'),('reference','u64'),('funding','i128'),
             *[(field,'u64') for field in ['gross_lots','settlement','insurance','fees']],('insurance_carry','u8')])
         exact_fields('ListedDefaultSnapshot',[('epoch','u64'),('safety_epoch','u64'),('terms_epoch','u64'),

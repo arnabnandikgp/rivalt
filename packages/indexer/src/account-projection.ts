@@ -1,3 +1,4 @@
+import {projectBackedClosedClaims} from './backed-closed-projection.js';
 import {projectListedDefault} from './listed-default-projection.js';
 import * as sdk from '@rivalt/sdk';
 import {projectSettlement, type PagedSettlement} from './settlement-projection.js';
@@ -112,6 +113,9 @@ export function projectAccounts(state:AccountState,event:AccountEvent,venue:stri
     values.forEach(value=>market(value));
   };
   switch(event.type) {
+    case 'BackedClosedClaimsSettled':
+      projectBackedClosedClaims(state,event,artifactSet);
+      break;
     case 'ListedDefaultFrozen':
     case 'ListedDefaultSettled':
       projectListedDefault(state,event,artifactSet);

@@ -55,8 +55,12 @@ mod candidate {
         Ok(())
     }
 
+    pub(crate) fn clean_tail(tail: &[u8]) -> Result<()> {
+        check(tail.len() == LEDGER_EXTRA && tail[16..] == [0;8])
+    }
+
     pub(crate) fn clean(ledger: &mut BorshAccount<MarketLedger>) -> Result<()> {
-        inspect::<_, LEDGER_EXTRA>(ledger, |bytes| check(bytes[16..] == [0; 8]), false)
+        inspect::<_, LEDGER_EXTRA>(ledger, |bytes| clean_tail(bytes), false)
     }
 
     pub(crate) fn escrow(

@@ -439,7 +439,7 @@ pub use account_safety::resolution::FreezeListedDefault;
 pub(crate) use account_safety::resolution::__client_accounts_freezelisteddefault;
 #[cfg(feature="cpi")]
 pub(crate) use account_safety::resolution::__cpi_accounts_freezelisteddefault;
-pub use account_safety::resolution::SettleListedDefault;
-pub(crate) use account_safety::resolution::__client_accounts_settlelisteddefault;
+pub use account_safety::resolution::{SettleBackedClosedClaims, SettleListedDefault};
+pub(crate) use account_safety::resolution::{__client_accounts_settlebackedclosedclaims,__client_accounts_settlelisteddefault};
 #[cfg(feature="cpi")]
-pub(crate) use account_safety::resolution::__cpi_accounts_settlelisteddefault;
+pub(crate) use account_safety::resolution::{__cpi_accounts_settlebackedclosedclaims,__cpi_accounts_settlelisteddefault};

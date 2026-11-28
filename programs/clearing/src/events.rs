@@ -1085,3 +1085,13 @@ pub struct ListedDefaultSettled {
     pub spent: Vec<u64>,
     pub charged: Vec<u64>,
 }
+
+#[event]
+pub struct BackedClosedClaimsSettled {
+    pub venue: Address,
+    pub slot: u64,
+    pub target_id: u64,
+    pub markets: Vec<u16>,
+    pub member_ids: Vec<u64>,
+    pub final_cash: Vec<u64>,
+}

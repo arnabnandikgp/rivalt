@@ -288,6 +288,7 @@ dependencies = [
  "num-integer",
  "num-traits",
  "oracle-fixture",
+ "pinocchio",
  "solana-instruction 4.0.0",
  "solana-sha256-hasher",
 ]

@@ -124,6 +124,7 @@ export * from "./sealListedLiquidity.js";
 export * from "./sealSearch.js";
 export * from "./seedMarketInsurance.js";
 export * from "./setAccountDelegate.js";
+export * from "./settleBackedClosedClaims.js";
 export * from "./settleListedDefault.js";
 export * from "./transferAccountCustody.js";
 export * from "./transferFundedAccount.js";

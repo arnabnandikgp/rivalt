@@ -273,6 +273,7 @@ import {
   getSealSearchInstruction,
   getSeedMarketInsuranceInstructionAsync,
   getSetAccountDelegateInstructionAsync,
+  getSettleBackedClosedClaimsInstructionAsync,
   getSettleListedDefaultInstructionAsync,
   getTransferAccountCustodyInstructionAsync,
   getTransferFundedAccountInstructionAsync,
@@ -408,6 +409,7 @@ import {
   parseSealSearchInstruction,
   parseSeedMarketInsuranceInstruction,
   parseSetAccountDelegateInstruction,
+  parseSettleBackedClosedClaimsInstruction,
   parseSettleListedDefaultInstruction,
   parseTransferAccountCustodyInstruction,
   parseTransferFundedAccountInstruction,
@@ -635,6 +637,7 @@ import {
   type ParsedSealSearchInstruction,
   type ParsedSeedMarketInsuranceInstruction,
   type ParsedSetAccountDelegateInstruction,
+  type ParsedSettleBackedClosedClaimsInstruction,
   type ParsedSettleListedDefaultInstruction,
   type ParsedTransferAccountCustodyInstruction,
   type ParsedTransferFundedAccountInstruction,
@@ -678,6 +681,7 @@ import {
   type SealSearchInput,
   type SeedMarketInsuranceAsyncInput,
   type SetAccountDelegateAsyncInput,
+  type SettleBackedClosedClaimsAsyncInput,
   type SettleListedDefaultAsyncInput,
   type TransferAccountCustodyAsyncInput,
   type TransferFundedAccountAsyncInput,
@@ -1243,6 +1247,7 @@ export enum ClearingEvent {
   AccountSafetyRecovery,
   AccountTransition,
   AccountsRetired,
+  BackedClosedClaimsSettled,
   ForeignCreditorsVerified,
   FrozenBtcAllocationRow,
   FrozenBtcReductionVerified,
@@ -1529,6 +1534,17 @@ export function identifyClearingEvent(
     )
   ) {
     return ClearingEvent.AccountsRetired;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([45, 52, 55, 242, 224, 101, 187, 72]),
+      ),
+      0,
+    )
+  ) {
+    return ClearingEvent.BackedClosedClaimsSettled;
   }
   if (
     containsBytes(
@@ -2083,6 +2099,7 @@ export enum ClearingInstruction {
   SealSearch,
   SeedMarketInsurance,
   SetAccountDelegate,
+  SettleBackedClosedClaims,
   SettleListedDefault,
   TransferAccountCustody,
   TransferFundedAccount,
@@ -3408,6 +3425,17 @@ export function identifyClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([186, 0, 159, 135, 34, 187, 27, 237]),
+      ),
+      0,
+    )
+  ) {
+    return ClearingInstruction.SettleBackedClosedClaims;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([132, 85, 222, 133, 57, 80, 88, 209]),
       ),
       0,
@@ -3954,6 +3982,9 @@ export type ParsedClearingInstruction<
   | ({
       instructionType: ClearingInstruction.SetAccountDelegate;
     } & ParsedSetAccountDelegateInstruction<TProgram>)
+  | ({
+      instructionType: ClearingInstruction.SettleBackedClosedClaims;
+    } & ParsedSettleBackedClosedClaimsInstruction<TProgram>)
   | ({
       instructionType: ClearingInstruction.SettleListedDefault;
     } & ParsedSettleListedDefaultInstruction<TProgram>)
@@ -4837,6 +4868,13 @@ export function parseClearingInstruction<TProgram extends string>(
         ...parseSetAccountDelegateInstruction(instruction),
       };
     }
+    case ClearingInstruction.SettleBackedClosedClaims: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: ClearingInstruction.SettleBackedClosedClaims,
+        ...parseSettleBackedClosedClaimsInstruction(instruction),
+      };
+    }
     case ClearingInstruction.SettleListedDefault: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -5640,6 +5678,11 @@ export type ClearingPluginInstructions = {
     input: SetAccountDelegateAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getSetAccountDelegateInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  settleBackedClosedClaims: (
+    input: SettleBackedClosedClaimsAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getSettleBackedClosedClaimsInstructionAsync> &
     SelfPlanAndSendFunctions;
   settleListedDefault: (
     input: SettleListedDefaultAsyncInput,
@@ -6873,6 +6916,14 @@ export function clearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getSetAccountDelegateInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          settleBackedClosedClaims: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getSettleBackedClosedClaimsInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
