@@ -185,6 +185,17 @@ wallet balances with the signed settlement event, nine withdrawals and a fresh
 PostgreSQL replay. The native four-member regression separately rejects a safe
 but inferior charge, a charge that harms ETH and incorrect terminal rates.
 
+### Matching a debtor’s available lots
+
+Build clearing `4c5611cd` with the listed-default recipe. From harness
+`22947754`, run the funded probe with `RIVALT_LISTED_DEFAULT_CASE=matched-lots`.
+Two funded traders buy a BTC lot from the same maker. One also owns positions
+in ETH and SOL and defaults. Compare the 246 exhaustive choices with the
+signed event, each owner’s token delta and the finalized PostgreSQL replay.
+The companion native case has a binding physical limit. A four-lot winner
+can give up eight atoms in total. Its insolvent opponent holds one lot worth
+two atoms. Three further lots face a solvent trader and cannot be seized.
+
 ## Choosing a comparison workload
 
 | Change under test | Acceptance |

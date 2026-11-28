@@ -47,11 +47,17 @@ Clearing verified seven atoms as the greatest protected charge. Nine owner
 withdrawals paid 6,352,630 atoms. Replay matched all 210 accounts and the
 vault’s 89 atoms. [Signed partial recovery](operations/validation.md#protected-partial-recovery)
 
+On clearing `4c5611cd` and harness `22947754`, two BTC traders faced the
+same maker. Only one trader defaulted. The independent search ranked 246
+plans. Clearing verified the optimum in 216,269 CU. Ten withdrawals paid
+7,340,182 atoms. PostgreSQL replay matched all 210 accounts and the 66 atoms
+in the vault. [Matched inventory](operations/validation.md#matching-a-debtors-available-lots)
+
 ## Next action and open gates
 
-For **Finding 10**, qualify recovery with additional open participants when
-a single winning position can cover only the insolvent debtor’s opposing
-lots. Wider admission also needs compatible membership, proof precision,
+For **Finding 10**, qualify settlement of fully funded closed claims while
+preserving unrelated open positions. A flat gross debtor can qualify for a
+freeze even when the complete book pays at par with zero insurance. Wider admission also needs compatible membership, proof precision,
 maintenance liquidation and complete recovery across admitted market widths.
 [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 

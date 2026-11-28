@@ -150,7 +150,11 @@ can exceed that limit even when individual claims fit.
 ## Creditor protection and competing reductions
 
 A candidate charge must fit the debtor's attributable uninsured loss and the
-winner's unpaid gain on opposing lots that can actually close. Two winners
+winner's unpaid gain on opposing lots that can actually close. On a funded frozen book with more than two open positions, clearing computes
+the most a winner can contribute from its frozen entry and the smaller of
+its own and the insolvent debtor’s opposing lot counts. A solvent trader’s
+open position cannot increase that bound. A matched quantity carrying less
+than one whole atom of admissible gain contributes zero. Two winners
 competing for the same last lot share a single lot budget. Compare each plan
 against the complete frozen book with the original attribution of debtor cash.
 

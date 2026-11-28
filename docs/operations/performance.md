@@ -175,6 +175,13 @@ gain without drawing ETH insurance. The full signed settlement transaction
 used 213,295 CU and 1,097 bytes. Nine wallets withdrew 6,352,630 atoms.
 [Protected partial case](validation.md#protected-partial-recovery)
 
+On clearing `4c5611cd` and harness `22947754`, one maker faced two BTC
+traders, one solvent and one insolvent. The exhaustive search found 246
+protected allocations. Clearing verified the baseline and optimum in a
+1,089-byte, 216,269 CU settlement. The charges were five BTC-market atoms
+and forty ETH-market atoms. Ten wallets withdrew 7,340,182 atoms. The vault
+retained 66. [Matched inventory](validation.md#matching-a-debtors-available-lots)
+
 Population alone does not determine recovery work. On the separate BTC/ETH
 profile `79724a5a`, three 75-member books needed 193, 285 and 327 finalized
 keeper transactions through restart. On `3acd4a4d`, a 128-member book needed
