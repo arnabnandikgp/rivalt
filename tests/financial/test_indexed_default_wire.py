@@ -7,6 +7,29 @@ from test_market_indexed_default import frozen
 
 
 class CertificateWire(unittest.TestCase):
+    def test_single_winner_witness_changes_only_above_sixteen_plans(self):
+        positions = [[(-1, 0)], [(1, 16)]]
+        sixteen = frozen([(1, [-16]), (0, [16])])
+        self.assertEqual(certificate(sixteen, positions)['checkedPlans'], 16)
+        with self.assertRaisesRegex(ValueError, "enumerated wire format"):
+            certificate(sixteen, positions, full_charge_witness=True)
+        seventeen = frozen([(1, [-17]), (0, [17])])
+        full = certificate(seventeen, positions, framed=True, full_charge_witness=True)
+        self.assertEqual((full['totalPlans'], full['enumeratedSelected'], full['checkedPlans'], full['selected']),
+                         (17, 16, 2, 1))
+        self.assertEqual((full['charges'], full['cash'], full['numerators']), ([16], [0, 1], [17, 1, 1, 1]))
+
+    def test_protected_partial_recovery_cannot_use_a_full_charge_witness(self):
+        # The BTC winner must still pay eight ETH-market atoms. At charge q,
+        # its BTC receipts are 20*(20-q)/(40-q), at least eight only for q <= 6.
+        book = frozen([(20, [-40, 0, 0]), (0, [20, -8, 0]), (0, [20, 0, 0]), (0, [0, 8, 0])])
+        positions = [[(-1, 0), (0, 0), (0, 0)], [(1, 20), (0, 0), (0, 0)], [(0, 0)]*3, [(0, 0)]*3]
+        full = certificate(book, positions)
+        self.assertEqual((full['totalPlans'], full['protectedPlans'], full['charges'], full['cash']),
+                         (21, 7, [6, 0, 0], [0, 0, 12, 8]))
+        with self.assertRaisesRegex(ValueError, "do not attain protected recovery"):
+            certificate(book, positions, full_charge_witness=True)
+
     def test_whole_rates_can_require_half_atom_collections(self):
         book = frozen([(1, [-1, -1, 1, 0]), (1, [-1, -1, 1, 0]), (0, [2, 2, 0, 0]),
                        (2, [0, 0, -2, 0]), (0, [0, 0, 0, -1]), (0, [0, 0, 0, 1])])

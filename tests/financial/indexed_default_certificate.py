@@ -4,7 +4,7 @@ from hashlib import sha256
 from fractions import Fraction
 from itertools import product
 import json
-from math import lcm
+from math import lcm, prod
 import sys
 
 from test_market_indexed_default import SCALE, candidate, expected, frozen, linked_book
@@ -146,7 +146,7 @@ def encode_rate_passes(passes, framed):
     return common_unit, [rate * (common_unit // unit) for unit, *rates in passes for rate in rates]
 
 
-def certificate(book, positions, framed=False, venue=None):
+def certificate(book, positions, framed=False, venue=None, *, full_charge_witness=False):
     baseline = expected(book)
     options = []
     groups = []
@@ -162,8 +162,13 @@ def certificate(book, positions, framed=False, venue=None):
             groups.append((market,pairs[0][0],[pair[1] for pair in pairs]))
         options.append(pairs[0] if pairs else (0,0,0))
     if any(len(winners)>1 for _,_,winners in groups):
+        if full_charge_witness:
+            raise ValueError("single-winner charge witness requires one eligible winner per active market")
         assert venue is not None
         return competing_certificate(book,positions,groups,venue)
+    total_plans = prod(limit + 1 for _, _, limit in options)
+    if full_charge_witness and total_plans <= 16:
+        raise ValueError("small single-winner books require the enumerated wire format")
     plan_passes, ranking = [], []
     for index, reverse in enumerate(product(*(range(limit + 1) for _, _, limit in reversed(options)))):
         charges = list(reversed(reverse))
@@ -178,7 +183,10 @@ def certificate(book, positions, framed=False, venue=None):
             actions.append(dict(market=book['market_roster'][m], charges=[dict(
                 debtor=book['roster'][debtor], winner=book['roster'][winner], charge=charge)]))
         passes = []
-        ordinary = expected(changed, frozen=book, rate_passes=passes)
+        # Rank every outcome independently. Only the baseline and the
+        # simultaneous maximum need serialized payments for the compact proof.
+        needs_witness = not full_charge_witness or index in (0, total_plans - 1)
+        ordinary = expected(changed, frozen=book, rate_passes=passes if needs_witness else None)
         plan_passes.extend(passes)
         outcome = candidate(book, actions)
         if outcome:
@@ -187,13 +195,19 @@ def certificate(book, positions, framed=False, venue=None):
     best, selected, charges, outcome, ordinary = ranking[0]
     baseline_loss = [sum(Fraction(row['loss'][market]) for row in baseline['rows'])
                      for market in range(len(options))]
-    total_plans = index + 1
+    checked_plans = total_plans
+    wire_selected = selected
+    if full_charge_witness:
+        if selected != total_plans - 1 or any(Fraction(r) != q for r,q in zip(outcome['recovery'], charges, strict=True)):
+            raise ValueError("full charges do not attain protected recovery in every market")
+        wire_selected, checked_plans = 1, 2
     if total_plans == 1:
         assert selected == best == 0
     else:
         assert selected > 0 and best > ranking[1][0]
     unit, words = encode_rate_passes(plan_passes, framed)
-    return dict(denominator=unit, selected=selected, numerators=words,
+    return dict(denominator=unit, selected=wire_selected, numerators=words,
+                enumeratedSelected=selected, checkedPlans=checked_plans,
                 baselineLoss=list(map(str, baseline_loss)),
                 spent=list(map(int, outcome['settlement']['spent'])),
                 repaired=ordinary['rows'] != outcome['settlement']['rows'],
@@ -251,5 +265,6 @@ if __name__ == '__main__':
                 assert len(claims) == len(book['markets'])
                 row['claims'] = [str(int(value)) for value in claims]
         # Positive limits use the opposite inventory and surviving entry from signed fills.
-        result = certificate(book, data['positions'], framed=any(reserves) or data.get('framed', False), venue=data.get('venue'))
+        result = certificate(book, data['positions'], framed=any(reserves) or data.get('framed', False),
+                             venue=data.get('venue'), full_charge_witness=data.get('fullChargeWitness', False))
     json.dump(result, sys.stdout)
