@@ -360,3 +360,6 @@ pub(crate) fn settle(
         a.event_authority.account().clone(),
     )
 }
+
+#[cfg(test)]
+mod tests;

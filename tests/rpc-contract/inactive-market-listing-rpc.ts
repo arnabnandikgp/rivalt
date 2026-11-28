@@ -241,7 +241,7 @@ try {
     assert(Object.values(replay.state.roots).every(root=>root.cash==='0'));
   }
   if (fundingWindow && executed && published) {
-    auditClaimPrecision(directory,replay.state,trader,executed.book,published.funding,fundingWindow);
+    await auditClaimPrecision(rpc,directory,replay.state,trader,executed.book,published.funding,fundingWindow);
   }
   const result={reconciliation:replay.reconciliation,settled:settled && {episode:settled.episode,expected:settled.expected,withdrawals:settled.withdrawals,
     retained:settled.retained,receipts:checks.filter(row=>String(row.label).startsWith('wider '))},cashAccess:cashAccess && {minimum:cashAccess.minimum,maximum:cashAccess.maximum,

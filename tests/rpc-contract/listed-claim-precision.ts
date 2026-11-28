@@ -2,7 +2,7 @@
 // actual positions and the finalized funding window at the same reference prices.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {writeFileSync} from 'node:fs';
+import {mkdirSync, writeFileSync} from 'node:fs';
 import type {Address} from '@solana/kit';
 import * as sdk from '@rivalt/sdk';
 import type {AccountState} from '../../packages/indexer/src/account-projection.js';
@@ -26,7 +26,7 @@ export async function sampleClaimPrecision(publisher: Awaited<ReturnType<typeof 
   return {seconds, index};
 }
 
-export function auditClaimPrecision(directory: string, state: AccountState, trader: Address, book: Address,
+export async function auditClaimPrecision(rpc: Pick<sdk.UserRpc, 'call'>, directory: string, state: AccountState, trader: Address, book: Address,
   funding: Address, window: Awaited<ReturnType<typeof sampleClaimPrecision>>) {
   assert(state.venue && state.custody && state.safety?.mode === 1 && !state.safety.paused);
   const listed = state.listedBooks?.[book];
@@ -63,5 +63,20 @@ export function auditClaimPrecision(directory: string, state: AccountState, trad
     rows, vault:state.custody.allocatedVault};
   const source = directory + '/listed-claim-precision.json';
   writeFileSync(source, json({book:snapshot, trader:state.roots[trader].id, seconds:window.seconds, fundingIndex:window.index}));
+  const accounts = await rpc.call('getMultipleAccounts', [state.members, {encoding:'base64', commitment:'finalized'}]);
+  const accountDir = directory + '/claim-precision-accounts';
+  mkdirSync(accountDir);
+  assert.equal(accounts.value.length, rows.length);
+  for (const [ordinal, account] of accounts.value.entries()) {
+    assert.equal(account.owner, sdk.CLEARING_PROGRAM_ADDRESS);
+    const label = rows[ordinal].claims.some(claim => claim % scale !== 0n) ? 'fractional' : 'whole';
+    writeFileSync(accountDir + '/' + state.members[ordinal] + '.' + label, Buffer.from(account.data[0], 'base64'));
+  }
+  const loaderTest = execFileSync('cargo', ['test', '--locked', '--offline', '-p', 'clearing', '--lib',
+    '--features', 'listed-venue-default', 'read_finalized_claim_precision_accounts', '--', '--ignored'], {
+      encoding:'utf8', env:{...process.env, RIVALT_CLAIM_ACCOUNT_DIR:accountDir,
+        RIVALT_CLAIM_VENUE:state.custody.venue, RIVALT_CLAIM_FUNDING_INDEX:String(window.index)},
+    });
+  assert.match(loaderTest, /test result: ok\. 1 passed/);
   execFileSync('python3', ['tests/financial/compare_listed_claim_precision.py', source], {stdio:'inherit'});
 }
