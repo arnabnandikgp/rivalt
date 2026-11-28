@@ -32,10 +32,7 @@ fn verification(error: verifier::Error) -> ProgramError {
     }
     .into()
 }
-use verifier::{Cell, Member, WIDTH};
-
-// Part of the signed fixture account layout.
-const MEMBERS: usize = 12;
+use verifier::{Cell, Member, MEMBERS, WIDTH};
 
 #[account(borsh)]
 #[derive(InitSpace)]

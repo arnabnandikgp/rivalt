@@ -42,6 +42,8 @@ pub struct WinnerSplit {
 }
 
 pub const WIDTH: usize = 8;
+/// Fixed capacity of the historical indexed-custody account and its binding.
+pub const MEMBERS: usize = 12;
 // WinnerSplit serializes member ordinals as u8. Deployment and transaction
 // limits belong to each caller, independently of this representation.
 const MAX_MEMBER_ROWS: usize = u8::MAX as usize + 1;
