@@ -14,13 +14,16 @@ qualifications used separate program and harness revisions.
 
 ## Next action and open gates
 
-The Finding 6 mixed-wallet workload is in review. Harness `480a409c` filled all
-29 requests on each of seeds 117 and 7919 on program `b0e1a43f`. Each replay
-reconciled 247 accounts. Next, replay seed 117 with the same price path under
-coordinated and independently timed updates for Finding 7 and attribute the
-actual costs of both arms for Finding 9. Findings 5 and 8 are deferred to the combined shock and
-recovery exercise. The [scorecard](operations/qualification-scorecard.md) gives
-the acceptance criteria for each finding.
+Findings 6, 7 and 9 are in review for the local mixed-wallet workload. Harness
+`480a409c` filled 29/29 orders on each of two seeds on clearing `b0e1a43f`.
+On the same program, harness `8259fa53` repeated seed 117 with coordinated
+and independent updates. All 58 fills matched the four-maker book at execution.
+Each arm reconciled 273 events and 247 accounts. Ongoing transaction fees were
+250,000 and 400,000 lamports respectively. The separate bounded Kani pilot
+passed three harnesses on `d276ad0a`. Next, review the signed comparison,
+participant cost breakdown and proof bounds before integrating these changes.
+Findings 5 and 8 remain open for a combined price shock and recovery exercise.
+[Finding scorecard](operations/qualification-scorecard.md) · [Measured costs](operations/performance.md#matched-maker-update-clocks)
 
 P15B requires an independently operated maker to reconcile and exit. P16B
 requires independent review, risk calibration and authorization for a funded

@@ -152,3 +152,43 @@ costs cannot establish production profitability. [Maker economics](../../package
 The [tracked CU and account baselines](../../tests/performance/baselines/)
 preserve the Anchor migration comparison. The [pinned measurement tables](https://github.com/arnabnandikgp/rivalt/blob/ef9ba31aac8fed71c917eafa50f3d29ae5762e77/docs/operations/performance.md)
 retain the per-order results, older storage formats and intermediate timings.
+
+### Matched maker update clocks
+
+Harness `8259fa53` replayed seed 117 in two fresh Surfpool venues on clearing
+`b0e1a43f`. The same six traders submitted the same 29 BTC/ETH orders against
+four funded internal makers per market. Both arms saw the same three synthetic
+source moves. The coordinated arm updated all quotes after each move. In the
+independent arm, each operator updated its own BTC/ETH quotes on its own timer.
+
+| Across the measured window | Coordinated | Independent |
+|---|---:|---:|
+| Orders filled / offered | 29/29 | 29/29 |
+| Fills seeing different maker prices | 0 | 8 |
+| Best ask minus best bid at fill, atoms per lot | 20 | 14–20 |
+| Execution cost versus the latest landed index, before fees | 0.8333–4.6664 bps | 0.6667–4.6664 bps |
+| Covered / observed funding seconds, each market | 8/8 | 8/8 |
+| Trader network fees, lamports | 145,000 | 145,000 |
+| Maker update fees paid by venue sponsor, lamports | 30,000 (3 transactions) | 180,000 (18 transactions) |
+| Synthetic source and funding publisher fees paid by venue sponsor, lamports | 45,000 + 30,000 | 45,000 + 30,000 |
+| Total ongoing network fees, lamports | 250,000 | 400,000 |
+| Taker fees retained after originating-market insurance entitlement, test collateral | 5.588698 | 5.588728 |
+| Aggregate change in maker funded cash, test collateral | 0 | 0 |
+| Aggregate change in marked unpaid maker P&L, test collateral | +10.252 | +9.852447222192 |
+| Funding included in that change, test collateral | 0 | +0.000447222192 |
+
+Every fill matched the best price executable against the four signed candidates
+at its finalized block position. There were zero wallet refusals or skipped
+funding seconds. Each PostgreSQL replay reconciled 273 events and 247 accounts
+with zero unallocated vault surplus. In each arm, 143,981 BTC fee atoms still
+awaited classification at the closing snapshot. The retained-fee row accounts
+for the full insurance entitlement, including the pending portion.
+
+The report shows participant inventory, actual fee payer and cost per offer,
+fill and second. Provisioning, order reservation and the closing checkpoint
+are reported separately. A hypothetical extra 5,000 lamports per landed
+transaction adds 190,000 or 265,000 lamports. A hypothetical 1 bp hedge on
+all maker fill volume costs about 3.726 test collateral per arm. Neither
+expense was incurred. The two windows lasted about nine seconds and used deep
+flat quotes and ample maker collateral. Mainnet landing, sustained availability
+and profitability remain open. [Reproduction](local-development.md#using-the-controls-for-findings-6-and-7)

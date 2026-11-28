@@ -160,8 +160,8 @@ export async function liquidityExecutionSetup(h: CanonicalHarness, rpc: Pick<Wir
       const input = await sdk.readFundingReport(rpc, venue, index,'confirmed',options.marginLayout);
       if (!useStandingInputs) {
         assert.equal(input.report.outcome, 0, input.coverageReason ?? 'available complete publication');
-      const reference = index === 0 ? sourcePrices.btc / 1_000_000n : sourcePrices.eth / 100_000n;
-      assert.equal(input.report.referencePrice, reference);
+        const reference = index === 0 ? sourcePrices.btc / 1_000_000n : sourcePrices.eth / 100_000n;
+        assert.equal(input.report.referencePrice, reference);
         assert.equal(input.report.quantity, (6_000_000n + reference - 1n) / reference);
       }
       const instruction=sdk.getPublishFundingReportInstruction({ ...common,

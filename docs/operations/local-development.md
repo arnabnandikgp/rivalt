@@ -93,6 +93,26 @@ venue with a different seed. Each run records the schedule and its SHA-256
 before provisioning. One returning trader holds an ETH limit order throughout
 the measured requests. The report counts position changes from finalized fills. [Acceptance criteria](qualification-scorecard.md#findings-to-revisit)
 
+For the matched clock and cost report, keep the artifact, router revision and
+settlement probe exports from the wallet contention recipe. Use a clean checkout
+and one new output directory per arm.
+
+```bash
+comparison_dir=".local/mixed-clocks/run-$(date -u +%Y%m%dT%H%M%SZ)"
+for arm in coordinated independent; do
+  RIVALT_CONTENTION_MARKETS=split RIVALT_CONTENTION_MODE=mixed RIVALT_LOAD_SEED=117 \
+    RIVALT_MIXED_CLOCKS="$arm" RIVALT_RUN_DIR="$comparison_dir/$arm" \
+    bash ops/scalable-settlement-smoke.sh || exit 1
+done
+python3 tests/performance/mixed-wallet-comparison.py "$comparison_dir/coordinated" "$comparison_dir/independent"
+```
+
+The audit reconstructs the book at each finalized fill, checks the signed
+limit and every maker leg, and reconciles changes in maker value against
+trades and funding. It reports actual lamports by role and payer, with a separate
+section for fees outside the window and hypothetical priority fees and hedging.
+[Measured comparison](performance.md#matched-maker-update-clocks)
+
 ## Reproducing a qualification
 
 The demo installer and qualification harness use different artifact manifests.
