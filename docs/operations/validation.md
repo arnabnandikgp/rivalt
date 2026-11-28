@@ -110,6 +110,18 @@ with another open listing used 550,496 and 566,178 CU. Omitting either
 required source rolled the corresponding order back. Finalized PostgreSQL
 replay matched all 222 accounts, 14 financial members and 8,600,000 vault atoms.
 
+On the same clearing revision, run `RIVALT_LISTED_DEFAULT_CASE=four-market-recovery`
+with harness `661ecb6c`. The owner withdrew collateral with four positions
+open. After BTC fell, a keeper sold five SOL lots and the maintenance deficit
+fell from 1,435 to 1,378 atoms after fees. The other positions retained their
+lots. A subsequent fourth-market price change left an isolated maker with
+100,000 cash atoms against a debt of 100,010. Terminal settlement charged
+ten atoms in that market and spent zero insurance. The independent rational
+reference matched each of the fourteen final member balances. The freeze used
+150,287 CU and settlement used 463,787 CU. Thirteen margin accounts withdrew
+7,610,999 atoms to owner wallets. Finalized PostgreSQL replay matched 223
+accounts, 224 events and the remaining 24 vault atoms.
+
 ### Signed fractional claim regression
 
 For the original solvent snapshot, use harness `122029a5`, clearing

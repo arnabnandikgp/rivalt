@@ -95,8 +95,11 @@ On clearing `78c93dae`, harness `9b23ec94` sealed and traded four funded
 markets. The same cross trader bought the fourth market while holding SOL,
 then bought SOL while holding the fourth. Both omitted-source orders refused.
 Replay matched 222 accounts, 14 financial members and the 8,600,000-atom vault.
-For **Finding 10**, exercise this book through withdrawal, maintenance,
-terminal settlement originating in the fourth market and owner exits.
+Harness `661ecb6c` exercised the same four markets through withdrawal and a
+five-lot SOL liquidation. Its fourth-market default settled in 463,787 CU.
+The thirteen margin accounts with cash withdrew 7,610,999 atoms. Replay matched
+223 accounts and the remaining 24 vault atoms. Next, check admitted balances
+and winner configurations against the frozen verifier’s numeric and search bounds.
 [Terminal application](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 General admission also needs recoverable claim precision and plan selection across every admitted
 book. The active closed-claim path currently requires an entirely flat,

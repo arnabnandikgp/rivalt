@@ -6,7 +6,7 @@ Terminal default closes positions across the venue. Traders must be able to
 know every market that can trigger that outcome when they open a position.
 On the funded listed build, activation and selection of the market directory
 must therefore succeed in the same transaction, before any order. Activating
-BTC/ETH on its own fixes that venue at BTC/ETH. The authority can prepare an
+BTC/ETH on its own fixes that venue at BTC/ETH. On the four-market local build the authority supplies both additional listings in ascending market-ID order immediately after activation, within that same transaction. The authority can prepare an
 inactive listing without changing existing positions. To trade a different
 market set under these recovery rules, provision a fresh venue. There is no
 automatic migration of collateral, orders or positions. Live isolated listings

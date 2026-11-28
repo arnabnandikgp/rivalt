@@ -65,7 +65,7 @@ On the funded three-market build, terminal settlement records nine fixed
 account revisions, one listed book and one revision per financial member.
 The 32-revision limit therefore allows 22 financial members. The build
 checks this at opening, freeze and settlement. Each further listed market
-would use one of those revisions. The frozen verifier sizes its working
+uses one of those revisions. On the four-market build this gives a structural ceiling of 21 financial members. The signed four-market default exercised 14. The frozen verifier sizes its working
 memory to the roster and accepts up to eight market columns. The historical
 indexed-custody fixture retains its 12-address layout. Opening reads the canonical
 registry in the same transaction that changes the profile. A concurrent
