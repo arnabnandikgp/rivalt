@@ -113,6 +113,10 @@ impl ListedMargin {
     /// the attribution records preserves both inline markets' entry costs.
     pub(crate) fn commit(&self, root: &mut BorshAccount<MarginAccount>) -> Result<()> {
         trading::commit_root(root, &self.root)?;
+        self.commit_directory(root)
+    }
+
+    fn commit_directory(&self, root: &mut BorshAccount<MarginAccount>) -> Result<()> {
         let mut view = root.account().clone();
         if view.data_len() == MARGIN_ALLOCATION {
             require!(self.directory.records().is_empty(), ClearingError::Profile);

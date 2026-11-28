@@ -42,6 +42,15 @@ export function projectScopedBatch(initial:AccountState,invocations:readonly Acc
     const before=new Map([...projectedEntities(state)].map(([key,value])=>[key,structuredClone(storedFields(state,key,value))]));
     for(const write of invocation.writes)state.revisions[write.account]={kind:write.kind,revision:write.before};
     const cash=invocation.events.at(-1);
+    const sealedInline=state.venue?.profileVersion===7 && invocation.instruction===sdk.hex(sdk.EXECUTE_LIQUIDITY_ROUTE_DISCRIMINATOR);
+    if(sealedInline) {
+      const fill=invocation.events[0];
+      accountCheck(binding.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET && fill.type==='LiquidityRouteFeeRecorded','sealed inline fill');
+      const trader=state.identities[fill.data.rootStates[0].id], records=state.listedPositions?.[trader];
+      const occupied=records && sdk.decodeListedRecords(Buffer.from(records,'hex'),sdk.listedMarginCapacity(state.roots[trader]),true).records.length>0;
+      accountCheck(occupied ? invocation.events.length===2 && cash?.type==='ListedCashAccrued' &&
+        cash.data.roots.length===1 && cash.data.roots[0].margin===trader : invocation.events.length===1,'inline fill accounts for every listed position');
+    }
     if(state.venue?.profileVersion===7 && cash?.type==='AccountFinancialChangedV3' && [0,1].includes(cash.data.kind)) {
       const accrual=invocation.events[0];
       accountCheck(sdk.hasListedCash(binding.artifactSet) && accrual.type==='ListedCashAccrued','wider cash accrual');
@@ -56,7 +65,8 @@ export function projectScopedBatch(initial:AccountState,invocations:readonly Acc
           BigInt(cash.data.rootStates[i].cash)===BigInt(state.roots[key].cash)+(i===0?-amount:amount)),'funded cash movement');
     }
     for(const event of invocation.events)projectAccounts(state,event,binding.venue,binding.domain,4,binding.artifactSet,
-      event.type==='ListedMarginChanged' && invocation.events.at(-1)?.type==='ListedRouteFilled');
+      (event.type==='ListedMarginChanged' && invocation.events.at(-1)?.type==='ListedRouteFilled') ||
+      (sealedInline && event.type==='LiquidityRouteFeeRecorded' && cash?.type==='ListedCashAccrued'));
     const represented=projectedEntities(state),writes=new Map(invocation.writes.map(write=>[write.account,write]));
     for(const [key,value] of represented) {
       const expected=state.revisions[key];

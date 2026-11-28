@@ -12,7 +12,7 @@ use financial_core::{
 
 pub(crate) const FILL: [u8; 8] = [250, 20, 51, 83, 229, 130, 125, 143];
 pub(crate) const LIQUIDATE: [u8; 8] = [162, 2, 206, 152, 245, 149, 248, 95];
-const INLINE_ORDER: [u8; 8] = [168, 103, 155, 184, 217, 71, 251, 209];
+pub(crate) const INLINE_ORDER: [u8; 8] = [168, 103, 155, 184, 217, 71, 251, 209];
 const PAUSE: [u8; 8] = [95, 78, 87, 119, 226, 152, 10, 227];
 const CLASSIFY_FEES: [u8; 8] = [119, 160, 87, 122, 107, 187, 203, 113];
 const CHECKPOINT: [u8; 8] = [234, 231, 222, 47, 209, 237, 138, 64];

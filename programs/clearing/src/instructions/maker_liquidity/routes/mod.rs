@@ -56,6 +56,20 @@ pub fn execute(
     forced: bool,
 ) -> Result<()> {
     let remaining = crate::scoped_history::economic_accounts(ctx)?;
+    #[cfg(feature = "listed-venue-default")]
+    if ctx.accounts.identity.venue.profile_version == LISTED_VENUE_PROFILE {
+        require!(!forced, ClearingError::Profile);
+        let mut remaining = remaining;
+        let lane_count = usize::from(ctx.accounts.first_registration.instance >= 3);
+        require!(remaining.len() >= lane_count, ClearingError::MakerBinding);
+        let (lane_views, sources) = remaining.split_at_mut(lane_count);
+        let lane = explicit_lane(&ctx.accounts.registry, &ctx.accounts.first_registration, lane_views)?;
+        let increases_risk = !args.reduce_only;
+        execute_intent(&mut ctx.accounts.view(), events, args, false, RoutePath::Serial, lane)?;
+        return crate::instructions::account_cash::listed::cash::admit_inline_fill(
+            &mut ctx.accounts.identity, sources, increases_risk, events, ctx.accounts.event_authority.account().clone()
+        );
+    }
     let lane = explicit_lane(&ctx.accounts.registry, &ctx.accounts.first_registration, &remaining)?;
     execute_intent(&mut ctx.accounts.view(), events, args, forced, RoutePath::Serial, lane)
 }

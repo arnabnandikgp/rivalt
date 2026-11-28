@@ -54,6 +54,36 @@ fn sample(market: u16) -> MarketWindow {
     }
 }
 
+#[cfg(feature = "listed-venue-default")]
+#[test]
+fn inline_fill_needs_cash_for_the_open_foreign_position_after_its_fee() {
+    let base = fixture_snapshot();
+    for cash in [225, 226] {
+        // The completed inline fill leaves 55 atoms of BTC/ETH requirements.
+        // Ten SOL lots cost 1,520, are worth 1,500 and need 150 of IM.
+        // One additional atom of funding is owed (10 lots times 0.1).
+        let initial = root(cash, false);
+        let mut trader = ListedMargin::prepare(&initial, &empty(&initial), None, &base, true).unwrap();
+        let position = MarketImage {
+            market: 258,
+            position: Position { lots: 10, virtual_scaled: -1520*SCALE, funding_checkpoint: 0, generation: 1 },
+            entry: clearing_accounting::entry_cost::EntryCost::default().fill(0, 10, 1520).unwrap(),
+        };
+        trader.directory = trader.directory.successor(&[position], &[]).unwrap();
+        let mut source = sample(258);
+        source.current.funding = SCALE/10;
+        source.funding_low = source.current.funding;
+        source.funding_high = source.current.funding;
+        let model = trading::model(&trader.root).unwrap();
+        assert!(trader.accrue_portfolio(&base, &[], &model, true).is_err());
+        assert_eq!(trader.accrue_portfolio(&base, &[source], &model, true).is_ok(), cash==226);
+        let held = trader.directory.records()[0].1.position;
+        assert_eq!(held.virtual_scaled, if cash==226 { -1521*SCALE } else { -1520*SCALE });
+        assert_eq!(held.lots,10);
+        assert_eq!(trader.root.cash,cash);
+    }
+}
+
 #[test]
 fn fee_and_margin_use_the_cash_on_the_same_root_as_btc_and_eth() {
     let snapshot = fixture_snapshot();

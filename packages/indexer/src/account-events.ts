@@ -118,7 +118,15 @@ export function decodeAccountInvocations(signature:string,transaction:any,transa
         events[i].data.margin!==key || !invocation.writes.some(write=>write.kind===5 && write.account===key)))
         throw new Error('Invalid listed fill account effects');
     }
-    if(events.some(event=>event.type==='ListedCashAccrued')) {
+    if(invocation.instruction===sdk.hex(sdk.EXECUTE_LIQUIDITY_ROUTE_DISCRIMINATOR) && events.some(event=>event.type==='ListedCashAccrued')) {
+      const [route,accrual]=events;
+      if(binding.artifactSet!==sdk.LISTED_DEFAULT_ARTIFACT_SET || events.length!==2 ||
+        route.type!=='LiquidityRouteFeeRecorded' || accrual.type!=='ListedCashAccrued' || accrual.data.roots.length!==1 ||
+        !invocation.writes.some(write=>write.kind===5 && write.account===accrual.data.roots[0].margin) ||
+        accrual.data.checkpoints.length!==invocation.writes.filter(write=>write.kind===31).length ||
+        accrual.data.checkpoints.some((row:{funding:string})=>!invocation.writes.some(write=>write.account===row.funding && write.kind===31)))
+        throw new Error('Incomplete inline fill portfolio receipt');
+    } else if(events.some(event=>event.type==='ListedCashAccrued')) {
       const [accrual,cash]=events;
       const kind=[sdk.WITHDRAW_FUNDED_ACCOUNT_DISCRIMINATOR,sdk.TRANSFER_FUNDED_ACCOUNT_DISCRIMINATOR]
         .findIndex(tag=>invocation.instruction===sdk.hex(tag));

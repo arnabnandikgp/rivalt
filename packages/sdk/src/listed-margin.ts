@@ -38,6 +38,13 @@ export function decodeListedMargin(bytes:Uint8Array) {
  * Both sides accrue funding on every open market, including a market held only by the recipient. */
 export async function listedCashSourceAccounts(venue:Address,margins:readonly Uint8Array[]) {
   requireValue(margins.length===1 || margins.length===2,'Expected a donor and at most one recipient.');
+  return listedPortfolioSourceAccounts(venue,margins);
+}
+
+/** Ordered listing/funding pairs for every open listed position in the supplied
+ * roots. An inline order supplies its trader. A transfer supplies both parties. */
+export async function listedPortfolioSourceAccounts(venue:Address,margins:readonly Uint8Array[]) {
+  requireValue(margins.length>=1 && margins.length<=2,'Expected one or two financial accounts.');
   const markets=new Set<number>();
   for(const bytes of margins) {
     const root=getMarginAccountDecoder().decode(bytes);

@@ -71,7 +71,20 @@ impl ListedMargin {
         } else {
             cash_add(model.cash, amount)
         })?;
-        let (mut slots, mut windows) = base.base_risk_inputs(&model)?;
+        self.accrue_portfolio(base, sources, &model, donor)?;
+        super::super::advance(&mut self.root)?;
+        self.root.cash = model.cash;
+        Ok(())
+    }
+
+    pub(super) fn accrue_portfolio(
+        &mut self,
+        base: &Snapshot,
+        sources: &[MarketWindow],
+        model: &financial_core::margin::Margin,
+        require_margin: bool,
+    ) -> Result<()> {
+        let (mut slots, mut windows) = base.base_risk_inputs(model)?;
         let mut images = Vec::with_capacity(self.directory.records().len());
         for (_, stored) in self.directory.records() {
             let mut image = *stored;
@@ -91,12 +104,10 @@ impl ListedMargin {
             });
             images.push(image);
         }
-        if donor {
-            check_available_cash(&model, &slots, &windows)?;
+        if require_margin {
+            check_available_cash(model, &slots, &windows)?;
         }
         let directory = checked(self.directory.successor(&images, &[]))?;
-        super::super::advance(&mut self.root)?;
-        self.root.cash = model.cash;
         self.directory = directory;
         Ok(())
     }
@@ -116,6 +127,17 @@ impl CashSources {
         views: &mut [AccountView],
         donor: &ListedMargin,
         recipient: Option<&ListedMargin>,
+        clock: &Clock,
+    ) -> Result<Self> {
+        Self::for_portfolio(venue, views, donor, recipient, false, clock)
+    }
+
+    fn for_portfolio(
+        venue: &BorshAccount<Venue>,
+        views: &mut [AccountView],
+        donor: &ListedMargin,
+        recipient: Option<&ListedMargin>,
+        increases_risk: bool,
         clock: &Clock,
     ) -> Result<Self> {
         let mut ids: Vec<u16> = donor
@@ -138,7 +160,8 @@ impl CashSources {
             checkpoints: Vec::with_capacity(ids.len()),
         };
         for (id, pair) in ids.into_iter().zip(views.chunks_exact_mut(2)) {
-            let (window, checkpoint) = load_window(venue, id, pair, donor.needs_source(id), clock)?;
+            let action = donor.needs_source(id).then_some(increases_risk);
+            let (window, checkpoint) = load_window(venue, id, pair, action, clock)?;
             result.windows.push(window);
             result.checkpoints.push(checkpoint);
         }
@@ -179,7 +202,7 @@ fn load_window(
     venue: &BorshAccount<Venue>,
     id: u16,
     pair: &mut [AccountView],
-    donor_open: bool,
+    risk_increase: Option<bool>,
     clock: &Clock,
 ) -> Result<(MarketWindow, ListedCashCheckpoint)> {
     let listing = MarketListing::try_deserialize(&mut &pair[0].try_borrow()?[..])?;
@@ -216,8 +239,8 @@ fn load_window(
         ClearingError::OracleSource
     );
     let mut market = funding.values.market(&listing);
-    if donor_open {
-        crate::engine::oracle::action(&market, clock, false)?;
+    if let Some(increase) = risk_increase {
+        crate::engine::oracle::action(&market, clock, increase)?;
     }
     crate::engine::oracle::materialize(2, &mut market, clock)?;
     let [funding_low, funding_high] = crate::engine::oracle::funding_bounds(2, &market, clock)?;
@@ -243,6 +266,38 @@ fn load_window(
             funding_time: market.funding_time,
         },
     ))
+}
+
+/// The inline fill has already charged its fee, accrued both inline markets
+/// and advanced the root. Check those exact results together with every listed
+/// liability before the transaction can commit. Emit only the directory delta.
+#[cfg(feature = "listed-venue-default")]
+#[inline(never)]
+pub(crate) fn admit_inline_fill(
+    identity: &mut crate::instructions::AccountRouteIdentity,
+    views: &mut [AccountView],
+    risk_increase: bool,
+    events: &mut crate::event_cpi::Payloads,
+    authority: AccountView,
+) -> Result<()> {
+    let bytes = ListedMargin::read_directory(&mut identity.trader)?;
+    let directory = ListedMargin::stored_directory(&identity.trader, &bytes)?;
+    if directory.records().is_empty() {
+        require!(views.is_empty(), ClearingError::OracleSource);
+        return Ok(());
+    }
+    let clock = Clock::get()?;
+    let selected = usize::from(identity.market.index);
+    let mut markets = [None; 2];
+    markets[selected] = Some(&**identity.market);
+    markets[1-selected] = identity.other_market.as_deref().map(|market| &**market);
+    let base = Snapshot::optional(markets, &clock)?;
+    let mut trader = ListedMargin { root: trading::root_view(&identity.trader)?, directory };
+    let funding = CashSources::for_portfolio(&identity.venue, views, &trader, None, risk_increase, &clock)?;
+    let model = trading::model(&trader.root)?;
+    trader.accrue_portfolio(&base, &funding.windows, &model, true)?;
+    trader.commit_directory(&mut identity.trader)?;
+    funding.emit(*identity.venue.address(), clock.slot, &[(&identity.trader, &trader)], events, authority)
 }
 
 #[inline(never)]
