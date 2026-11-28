@@ -108,10 +108,16 @@ with all fourteen balances unchanged. Ordinary settlement and wallet exits then
 reconciled 223 accounts, 224 events and the remaining 24 atoms. On separate
 synthetic frozen terms, the full allocation check at `66135547` used 391,788 CU
 and returned the independently ranked 7/8 creditor payments. A funded positive
-tie with wallet exits remains unverified. The next inventory case has three
-one-lot makers with gains of 2, 4 and 6. The funded verifier currently rejects
-this book although the independent allocation charges them 1, 2 and 3.
+tie with wallet exits remains unverified.
 [Checks and scope](operations/validation.md#reflected-default-outcomes)
+On clearing `fd1dad86` and harness `fc09dd9a`, a trader bought BTC from three
+different funded makers. After default, its 29,991 cash atoms and nine BTC
+insurance atoms paid the makers 10,000 each. Each bore two atoms of the six-atom
+residual loss. Settlement used 196,639 CU. Ten accounts withdrew and finalized
+PostgreSQL replay reconciled 207 accounts, 131 events and the last 30 fee atoms.
+[Inventory qualification](operations/validation.md#three-funded-makers-in-one-loss-market)
+Next verify the same inventory rule with a creditor who also owes another
+market, including refusal when a recovery takes money from that creditor's market.
 General admission also needs recoverable claim precision and plan selection
 across every admitted book. The active closed-claim path currently requires an entirely flat,
 whole-atom connected set and a funded first payment.

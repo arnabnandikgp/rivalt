@@ -151,6 +151,23 @@ refused in 354,982 CU. The winning instruction used 391,788 CU and 848 bytes;
 its finalized return data matched all eight reference balances including
 the two creditors paid seven and eight. These fixtures exercise no wallet exits.
 
+### Three funded makers in one loss market
+
+Run the funded probe with clearing `fd1dad86`, harness `fc09dd9a` and
+`RIVALT_LISTED_DEFAULT_CASE=inventory-recovery`. A trader with 30,030 atoms
+bought one BTC lot at 60,002 from each of three funded makers. At the frozen
+index of 50,000 each maker was owed 10,002. Trading fees had left the trader
+29,991 atoms. BTC insurance contributed nine. Of the remaining six atoms of loss,
+each equally exposed maker bore two. The independent check verified all eleven
+balances and the decoded event. Clearing refused an understated payout in
+127,799 CU with balances unchanged. Settlement used 196,639 CU and 1,048
+bytes. Ten owner withdrawals paid 7,330,000 atoms; PostgreSQL replay
+matched 207 accounts, 131 events and the remaining 30 venue fee atoms.
+
+Two scoped native cases check unequal gains of 2, 4 and 6 with charges of
+1, 2 and 3, and three debtors matched to three makers without reusing lots.
+The signed case exercised an independently funded BTC loss.
+
 ### Signed fractional claim regression
 
 For the original solvent snapshot, use harness `122029a5`, clearing
