@@ -14,7 +14,7 @@ import {initializeFixtureFeed, publishFixtureFeed} from './oracle-fixture.js';
 type Setup = Awaited<ReturnType<typeof liquidityExecutionSetup>>;
 
 export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.UserRpc,'call'>,
-  setup:Setup, members:Map<Address,Address>, late:boolean) {
+  setup:Setup, members:Map<Address,Address>, scenario:'sealed-opening'|'late-opening'|'sealed-portfolio') {
   const {common,venue,payer,mint,primary,guard,updater}=setup;
   const [trader, makerOwner]=setup.traderOwners, makerToken=setup.traderTokens[1].address;
   const [portfolio]=await sdk.deriveAccountPortfolio(venue,makerOwner.address,0);
@@ -96,7 +96,7 @@ export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.User
     registry,membership:common.registry,directory,book,funding});
   const image=()=>Promise.all([venue,setup.safety,...setup.markets,listing,book,directory,funding,setup.vault,
     ...setup.roots,...capitals].map(h.read));
-  if (late) {
+  if (scenario==='late-opening') {
     await h.send('open the BTC/ETH venue',[activation]);
     await setup.qualify();
     const {route,withCheckpoints}=executionTestHelpers(h,setup);
@@ -115,8 +115,24 @@ export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.User
   await h.send('refuse a gap between activation and sealing',[activation,intervening,opening],[],sdk.CLEARING_ERROR__PROFILE);
   assert.deepEqual(await image(),before);
   assert.equal(await h.read(directory),null);
+  const portfolioCase=scenario==='sealed-portfolio';
+  const {route,withCheckpoints}=executionTestHelpers(h,setup);
+  const [margin]=setup.roots;
+  const inlineOrder=(marketIndex:0|1)=>route({trader:margin,actor:trader,marketIndex,side:marketIndex,
+    makers:[setup.instances[3*marketIndex]],lots:[marketIndex===0?1n:10n],minimalMarkets:true});
   await qualifyListedExecution(h,setup,listing,{registrations,capitals,registry},{sampleActive,funding},false,
-    {checkMembership:true,solOnly:true,qualify:async checked=>{
+    {checkMembership:true,solOnly:!portfolioCase,qualify:async checked=>{
       await h.send('seal funded market set at activation',[activation,checked]);
+      if(portfolioCase) {
+        await setup.qualify();
+        await h.send('sealed portfolio opens BTC',await withCheckpoints(await inlineOrder(0)),[trader]);
+        await h.send('sealed portfolio opens ETH',await withCheckpoints(await inlineOrder(1)),[trader]);
+      }
     }});
+  if(portfolioCase) {
+    const before=await image();
+    await h.send('sealed portfolio refuses unchecked SOL exposure',await withCheckpoints(await inlineOrder(0)),
+      [trader],sdk.CLEARING_ERROR__PROFILE);
+    assert.deepEqual(await image(),before);
+  }
 }

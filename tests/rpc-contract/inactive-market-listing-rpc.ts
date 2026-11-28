@@ -31,7 +31,7 @@ import {qualifyListedDirectory} from './listed-maker-directory.js';
 import {qualifyListedMaker} from './listed-maker-admission.js';
 import {qualifyListingIndex} from './listing-index-qualification.js';
 import {openSettlementJournal} from './scalable-settlement-journal.js';
-import {SEALED_OPENING_REVISION} from './execution-router-build.js';
+import {SEALED_OPENING_REVISION, SEALED_PORTFOLIO_REVISION} from './execution-router-build.js';
 import {qualifySealedOpening} from './sealed-market-opening.js';
 
 const build=routerBuild(),execution=sdk.hasListedExecution(build.artifactSet),directory=process.env.RIVALT_RUN_DIR!;
@@ -40,14 +40,14 @@ const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
 function listedScenario(input: string) {
   const cases=['insured','residual','claim-precision','fractional-clipping','fractional-reduction','wide-grid',
     'cohort-admission','terminal-roster','full-charge','protected-partial','matched-lots','backed-closed','maintenance-liquidation',
-    'sealed-opening','late-opening'] as const;
+    'sealed-opening','late-opening','sealed-portfolio'] as const;
   const selected=cases.find(name=>name===input);
   assert(selected,'Unknown listed qualification case: '+input);
   return selected;
 }
 const scenario=listedScenario(process.env.RIVALT_LISTED_DEFAULT_CASE??'residual');
-const sealedOpening=scenario==='sealed-opening' || scenario==='late-opening';
-if (sealedOpening) assert(testDefault && build.revision===SEALED_OPENING_REVISION);
+const sealedOpening=scenario==='sealed-opening' || scenario==='late-opening' || scenario==='sealed-portfolio';
+if (sealedOpening) assert(testDefault && build.revision===(scenario==='sealed-portfolio'?SEALED_PORTFOLIO_REVISION:SEALED_OPENING_REVISION));
 const maintenance=scenario==='maintenance-liquidation';
 if(maintenance) assert(testDefault && [LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION,TERMINAL_ROSTER_REVISION].includes(build.revision));
 const backed = scenario === 'backed-closed';
@@ -73,17 +73,19 @@ async function qualify() {
     marginLayout:'ledger-lanes',shape:symmetricPayoutShape,verifyRejections:false});
   const {venue,primary,traderOwner:owner}=setup, [trader]=setup.roots;
   if (sealedOpening) {
-    await qualifySealedOpening(h,rpc,setup,members,scenario==='late-opening');
+    await qualifySealedOpening(h,rpc,setup,members,scenario);
     await flush();
     const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
     const replay=await journal.finish(undefined,128);
-    const active=scenario==='sealed-opening';
+    const active=scenario!=='late-opening';
     assert.equal(replay.state.venue?.profileVersion,active?7:6);
     assert.equal(Object.keys(replay.state.listedBooks??{}).length,active?1:0);
-    assert.equal(replay.state.roots[trader].positions[0].lots,active?'0':'1');
+    assert.deepEqual(replay.state.roots[trader].positions.map(position=>position.lots),
+      scenario==='sealed-portfolio'?['1','-10']:active?['0','0']:['1','0']);
     const receipts=checks.filter(row=>['open one BTC lot','refuse late SOL admission',
       'refuse a gap between activation and sealing','seal funded market set at activation',
-      'listed trade opens unrelated SOL'].includes(String(row.label)));
+      'listed trade opens unrelated SOL','listed trade signed SOL buy beside BTC and ETH',
+      'sealed portfolio opens BTC','sealed portfolio opens ETH','sealed portfolio refuses unchecked SOL exposure'].includes(String(row.label)));
     const result={scenario,program:build.revision,harness:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
       receipts,events:replay.events,reconciliation:replay.reconciliation};
     writeFileSync(directory+'/listing-result.json',json(result));

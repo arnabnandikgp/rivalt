@@ -5,6 +5,7 @@ import {LISTED_DEFAULT_ARTIFACT_SET,LISTED_CASH_ARTIFACT_SET,LISTED_EXECUTION_AR
 export const COHORT_ADMISSION_REVISION = 'f83f4bea35dc299df1c458e6cdb8506346ba6efd';
 export const TERMINAL_ROSTER_REVISION = 'fb7d1bfd905c8febdb3ba8c36fadcc088ff1763d';
 export const SEALED_OPENING_REVISION = '12aaba8d2b7537731b41f3b5bf4ddd4ec93b49b7';
+export const SEALED_PORTFOLIO_REVISION = 'ddcdff73b94d831285f59b5b63811dbefc8b87a7';
 export const SMALL_LIQUIDATION_REVISION = '7e201fd14f21c2c730441dc0c39e2ed80cbfa8aa';
 export const LISTED_LIQUIDATION_REVISION = '9b72c688e62c0df3a315dcc425fba14d4f88ea50';
 export const BACKED_CLAIMS_REVISION = '9803e494029a1780702623dbae20e43e3b6f56f0';
@@ -59,6 +60,7 @@ export function routerBuild(selection:'direct-closed-credit'|'verified-coverage'
   if(probe && Object.hasOwn(listedBuilds,probe)) {
     const archived = listedBuilds[probe as keyof typeof listedBuilds];
     const reviewedDefaults = [
+      {revision:SEALED_PORTFOLIO_REVISION, clearing:{bytes:4755432,sha256:'6957b4ae50cdb507e143be11a4934f840dbbafd4589df38f50b0e1fc80f50ebf'}},
       {revision:SEALED_OPENING_REVISION, clearing:{bytes:4754120,sha256:'ffb0e191990f477343b97d0b626fbfaf82bdf0ed1d3ae2cd55e192db5b23f4e0'}},
       {revision:TERMINAL_ROSTER_REVISION, clearing:{bytes:4753696, sha256:'cefb0ee56eedcb437f361d7449cd689d8766308df469d742f3f1492941fa3e17'}},
       {revision:SMALL_LIQUIDATION_REVISION, clearing:{bytes:4753096, sha256:'ee6396b4bdf368e0b9baad10923fedb2f559502904b36f58d344af0708ebe303'}},
