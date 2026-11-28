@@ -31,7 +31,8 @@ import {qualifyListedDirectory} from './listed-maker-directory.js';
 import {qualifyListedMaker} from './listed-maker-admission.js';
 import {qualifyListingIndex} from './listing-index-qualification.js';
 import {openSettlementJournal} from './scalable-settlement-journal.js';
-import {REFLECTED_DEFAULT_REVISION, FUNDED_CASH_REVISION, FOUR_MARKET_REVISION, SEALED_OPENING_REVISION, SEALED_PORTFOLIO_REVISION} from './execution-router-build.js';
+import {qualifyInventoryDefault} from './funded-inventory-default.js';
+import {FUNDED_INVENTORY_REVISION, REFLECTED_DEFAULT_REVISION, FUNDED_CASH_REVISION, FOUR_MARKET_REVISION, SEALED_OPENING_REVISION, SEALED_PORTFOLIO_REVISION} from './execution-router-build.js';
 import {qualifyFourMarketSet} from './funded-four-market-set.js';
 import {qualifySealedOpening} from './sealed-market-opening.js';
 
@@ -41,13 +42,14 @@ const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
 function listedScenario(input: string) {
   const cases=['insured','residual','claim-precision','fractional-clipping','fractional-reduction','wide-grid',
     'cohort-admission','terminal-roster','full-charge','protected-partial','matched-lots','backed-closed','maintenance-liquidation',
-    'sealed-opening','late-opening','sealed-portfolio','four-market-set','four-market-recovery','large-cash-recovery','reflected-control'] as const;
+    'sealed-opening','late-opening','sealed-portfolio','four-market-set','four-market-recovery','large-cash-recovery','reflected-control','inventory-recovery'] as const;
   const selected=cases.find(name=>name===input);
   assert(selected,'Unknown listed qualification case: '+input);
   return selected;
 }
 const scenario=listedScenario(process.env.RIVALT_LISTED_DEFAULT_CASE??'residual');
 const sealedOpening=scenario==='sealed-opening' || scenario==='late-opening' || scenario==='sealed-portfolio';
+const inventory=scenario==='inventory-recovery';
 const largeCash=scenario==='large-cash-recovery';
 const reflectedControl=scenario==='reflected-control';
 const fourMarkets=reflectedControl || largeCash || scenario==='four-market-set' || scenario==='four-market-recovery';
@@ -75,10 +77,26 @@ async function qualify() {
   const payer=await payerKey(),{h,members,lanes}=coverageProvisioning(transport,payer);
   const testFunding=sdk.hasListedFunding(build.artifactSet);
   const sealDirectory=sdk.hasListedDirectory(build.artifactSet);
-  const setup=await liquidityExecutionSetup(h,rpc,{deferActivation:sealedOpening || fourMarkets,traderCount:execution?2:1,independentTraders:execution,recoveryCapacity:fourMarkets?14:terminalRoster?23:cohortCase?13:testCash?12:execution?11:sealDirectory?10:build.artifactSet===sdk.LISTED_MAKER_ARTIFACT_SET?8:7,marketCheckpoints:true,
-    traderDeposits:largeCash?[1_000_000n,5_000_000_000n]:undefined,
+  const setup=await liquidityExecutionSetup(h,rpc,{deferActivation:sealedOpening || fourMarkets || inventory,traderCount:execution?2:1,independentTraders:execution,recoveryCapacity:fourMarkets?14:terminalRoster?23:cohortCase?13:testCash?12:execution?11:sealDirectory?10:build.artifactSet===sdk.LISTED_MAKER_ARTIFACT_SET?8:7,marketCheckpoints:true,
+    traderDeposits:inventory?[30_030n,1_000_000n]:largeCash?[1_000_000n,5_000_000_000n]:undefined,
     marginLayout:'ledger-lanes',shape:symmetricPayoutShape,verifyRejections:false});
   const {venue,primary,traderOwner:owner}=setup, [trader]=setup.roots;
+  if(inventory) {
+    assert(testDefault && build.revision===FUNDED_INVENTORY_REVISION);
+    const allocation=await qualifyInventoryDefault(h,rpc,setup);
+    await flush();
+    const receipt=checks.find(row=>row.label==='wider default settles three makers')!;
+    const tx=await rpc.call('getTransaction',[receipt.signature,{encoding:'json',commitment:'finalized',maxSupportedTransactionVersion:1}]);
+    verifyFundedSettlementReceipt(String(receipt.signature),tx,setup.common.eventAuthority,allocation);
+    const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
+    const replay=await journal.finish(undefined,128);
+    assert.equal(replay.reconciliation.actualVault,'30');
+    const receipts=checks.filter(row=>String(row.label).startsWith('wider default') || String(row.label).startsWith('inventory default'));
+    writeFileSync(directory+'/listing-result.json',json({scenario,program:build.revision,
+      harness:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),allocation,receipts,events:replay.events,reconciliation:replay.reconciliation}));
+    console.log('Reconciled three funded maker payments',replay.reconciliation);
+    return;
+  }
   if(fourMarkets) {
     assert(testDefault && build.revision===(reflectedControl?REFLECTED_DEFAULT_REVISION:largeCash?FUNDED_CASH_REVISION:FOUR_MARKET_REVISION));
     const settled=reflectedControl || largeCash || scenario==='four-market-recovery';
