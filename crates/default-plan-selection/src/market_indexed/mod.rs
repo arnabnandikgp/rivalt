@@ -573,6 +573,7 @@ pub struct Verified {
 }
 
 mod competition;
+mod partial;
 mod rounding;
 use rounding::protected_cash;
 
@@ -668,7 +669,34 @@ fn verify_settlement(
     let mut charges = [0; WIDTH];
     let mut checked_plans = count;
     let mut selected_ordinal = selected;
-    let (payout, repaired, spent) = if !opportunities.is_empty() {
+    // A zero frame cannot be a rate denominator on an integral book. In the
+    // large single-pair path it introduces a protected partial-charge witness.
+    let partial_frame = authenticated_freeze
+        && claim_scale == 1
+        && proof.denominator == 0
+        && count == 0
+        && words.first() == Some(&0);
+    let (payout, repaired, spent) = if partial_frame {
+        let [contest] = opportunities.as_slice() else {
+            return Err(Error::DefaultCharge);
+        };
+        require!(
+            selected == 1 && contest.second.is_none(),
+            Error::DefaultCharge
+        );
+        let terminal = partial::verify(
+            &book,
+            &baseline,
+            &pairs,
+            &mut charges,
+            contest,
+            context.ok_or(Error::UnsupportedBook)?,
+            &mut words,
+        )?;
+        let (cash, repaired) = protected_cash(rows, &baseline, &terminal, &pairs, &charges)?;
+        checked_plans = 2;
+        (cash, repaired, terminal.spent)
+    } else if !opportunities.is_empty() {
         let (terminal, result, ordinal, examined) = competition::verify(
             &opportunities,
             &book,
