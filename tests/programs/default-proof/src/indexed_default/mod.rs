@@ -193,7 +193,7 @@ fn member(
             }
         }
         cells[m] = Cell {
-            claim,
+            claim: i64::from(claim),
             lots,
             eligible,
         };
@@ -382,7 +382,7 @@ fn probe_rows(input: Vec<ProbeMember>) -> Vec<Member> {
                 .cells
                 .into_iter()
                 .map(|cell| Cell {
-                    claim: cell.claim,
+                    claim: i64::from(cell.claim),
                     lots: cell.lots.into(),
                     eligible: cell.eligible.into(),
                 })

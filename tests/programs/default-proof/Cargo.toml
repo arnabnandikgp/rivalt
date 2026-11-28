@@ -9,7 +9,7 @@ name = "default_proof_probe"
 [features]
 default = []
 signed-three-market-default = []
-signed-indexed-default = ["signed-three-market-default", "default-plan-selection/indexed-settlement"]
+signed-indexed-default = ["signed-three-market-default"]
 no-entrypoint = []
 no-idl = []
 no-log-ix-name = []
@@ -20,7 +20,8 @@ custom-panic = []
 anchor-lang = { workspace = true }
 anchor-spl = { workspace = true }
 clearing-accounting = { path = "../../../crates/clearing-accounting", features = ["surviving-profit"] }
-default-plan-selection = { path = "../../../crates/default-plan-selection" }
+# Anchor builds the indexed account module even when its entrypoint rejects.
+default-plan-selection = { path = "../../../crates/default-plan-selection", features = ["indexed-settlement"] }
 solana-sha256-hasher = { version = "=3.1.0", features = ["sha2"] }
 financial-core = { path = "../../../crates/financial-core" }
 risk-engine = { path = "../../../crates/risk-engine" }
