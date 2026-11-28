@@ -78,6 +78,24 @@ each signed withdrawal to its SPL wallet, and the finalized events to a fresh
 PostgreSQL replay. Check atomic refusal on omitted members, incorrect plans
 and replay of a settled episode. [Measured outcomes](performance.md#default-and-wallet-exits) · [Funded harness](../../tests/rpc-contract/funded-listed-default.ts)
 
+### Signed fractional claim regression
+
+Use the fund and deploy procedure above with the same pinned program and
+`execution-router-funded-listed-default` probe. Run this case from the harness checkout.
+
+```sh
+RIVALT_LISTED_DEFAULT_CASE=claim-precision bash ops/scalable-settlement-smoke.sh
+```
+
+A funded trader takes a SOL fill alongside BTC and ETH. Two signed funding
+reports establish and then close a nonzero premium window. Reconstruct each
+member's claim from the finalized journal, compare the complete book with
+RPC account bytes and compare the cash and insurance results of the native model
+with independent rational arithmetic. The native settlement reader checks
+the same margin bytes at both integral and fractional funding. All native
+checks run as part of the command. The local artifacts include the inputs
+and signatures needed to repeat them. [Measured boundary](../clearing/default-plan-verification.md#precision-of-listed-market-claims)
+
 ## Choosing a comparison workload
 
 | Change under test | Acceptance |

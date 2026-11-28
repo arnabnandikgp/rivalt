@@ -12,6 +12,16 @@ qualifications used separate program and harness revisions.
 | Grouped BTC/ETH payout | On a 1,000-member book the worker paid closed profit and the owner withdrew during competing fills. Clearing also refused payment while an idle debtor lacked backing. | Group bounds depend on current prices. A stressed book can require individual row checks. [Measured costs](operations/performance.md#payout-with-incremental-debtor-groups) |
 | Funded BTC/ETH/SOL venue, `listed-venue-default` | A single funded cross account held positions in all three markets. Fully insured and residual-loss episodes settled and owners withdrew. Finding 11 closed for this profile in [PR #250](https://github.com/arnabnandikgp/rivalt/pull/250). | The verifier admits at most 12 financial members and eight market columns, with bounded claims and plan search. An unsupported frozen book can remain frozen. General wider admission is open under Finding 10. [Verifier contract](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market) |
 
+### Finding 10 · Wider market admission
+
+The signed BTC/ETH/SOL claim-precision regression is in review. Clearing
+`69c2f5d5` and harness `122029a5` produced matching fractional SOL claims
+on two financial accounts. The settlement reader accepted the other ten.
+PostgreSQL replay reconciled 217 events and 209 accounts. Next, carry scaled
+claims through the on-chain verifier's debtor allocation and insurance calculation,
+then qualify a fractional default through funded wallet exits. General admission
+remains open. [Settlement input contract](clearing/default-plan-verification.md#precision-of-listed-market-claims)
+
 ## Next action and open gates
 
 Prepare a reproducible mixed-wallet trace for **Finding 6**. Finding 7 will reuse

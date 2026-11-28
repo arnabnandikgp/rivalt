@@ -60,6 +60,31 @@ The local qualification venue can remain frozen on unsupported books. These
 bounds keep general wider trading gated. The signed venue workload uses one
 listed market alongside the two inline markets.
 
+### Precision of listed-market claims
+
+A margin balance is funded in whole collateral atoms. An open position's claim
+includes funding at one billion scaled units per atom. A signed qualification
+on clearing `69c2f5d5` kept the trader solvent and the venue active. A trader
+long ten SOL lots faced an isolated maker short ten. After 3 seconds of
+nonzero funding, their SOL claims were −20.00625 and +20.00625 atoms. The
+opposing fractions cancel at market level and still belong to different accounts.
+
+The native test ran the settlement instruction's member reader on all 12
+finalized margin images. All passed with a zero SOL funding index. At the
+observed index, ten passed and both fractional positions fell outside its
+whole-atom input domain. The ordinary trade and funding publications had
+already succeeded. The signed run ended with the venue active.
+[Settlement reader](../../programs/clearing/src/instructions/account_safety/resolution/listed/settlement.rs) · [Signed regression](../operations/validation.md#signed-fractional-claim-regression)
+
+The exact native model can price the same book. Here the trader owed 42.00625
+atoms across BTC, ETH and SOL. The whole-cash collection rule assigns 42 atoms
+in the original debt proportions. The exact creditor recovery rate was
+6720/6721 in each market, and the final insurance draw was zero. Discarding the
+fraction at input would incorrectly report full recovery. Future on-chain
+acceptance must preserve these shares through insurance and whole-atom payout
+rounding. The model computed hypothetical balances on this solvent snapshot.
+Settlement and terminal withdrawals for fractional input remain unqualified.
+
 ## Creditor protection and competing reductions
 
 A candidate charge must fit the debtor's attributable uninsured loss and the
