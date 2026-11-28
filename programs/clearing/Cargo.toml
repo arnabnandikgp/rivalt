@@ -90,3 +90,6 @@ oracle-fixture = { path = "../../tests/fixtures/oracle", features = ["state-only
 [[example]]
 name = "occupied-markets"
 required-features = ["bounded-entry-settlement"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)', 'cfg(target_os, values("solana"))'] }
