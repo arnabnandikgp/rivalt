@@ -181,3 +181,65 @@ fn listed_maker_liquidation_checks_the_complete_margin_after_the_fee() {
     assert_eq!(filled.trader.root.cash, 772);
     assert_eq!(trader.participant(market).unwrap().lots, 10);
 }
+
+#[test]
+fn every_size_of_a_three_lot_remainder_can_fall_below_the_maker_route_minimum() {
+    let snapshot = fixture_snapshot();
+    let market = 17;
+    let source = MarketWindow {
+        market,
+        current: Risk {
+            lower: 150,
+            upper: 150,
+            funding: 0,
+        },
+        funding_low: 0,
+        funding_high: 0,
+    };
+    let mut trader = account(1, 500, None);
+    let maker = account(2, 500, Some(market));
+    let start = trader.participant(market).unwrap();
+    let (opened, _, _) = route::candidate(
+        start,
+        &[maker.participant(market).unwrap()],
+        &[(10, 1520)],
+        0,
+        0,
+        0,
+    )
+    .unwrap();
+    trader
+        .admit_fill(&snapshot, market, opened, 1520, &[source])
+        .unwrap();
+    let (seven, _, _) = route::candidate(
+        opened,
+        &[maker.participant(market).unwrap()],
+        &[(7, 1064)],
+        1,
+        0,
+        0,
+    )
+    .unwrap();
+    trader
+        .admit_fill(&snapshot, market, seven, 1064, &[source])
+        .unwrap();
+    trader.root.cash = 34;
+    // Three remaining longs lose 6. Equity is 28, and MM is 10 + ceil(450/20) = 33.
+    // At a 152 bid, one lot at a one-atom fee would leave equity 29 and MM 25.
+    let health = trader.maintenance(&snapshot, &[source]).unwrap();
+    assert_eq!((health.equity, health.deficit), (28 * SCALE, 5 * SCALE));
+    let rest = trader.participant(market).unwrap();
+    for lots in 1..=3 {
+        assert!(matches!(
+            route::candidate(
+                rest,
+                &[maker.participant(market).unwrap()],
+                &[(lots, lots * 152)],
+                1,
+                0,
+                0
+            ),
+            Err(financial_core::Error::Bounds)
+        ));
+    }
+}
