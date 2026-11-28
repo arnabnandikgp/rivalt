@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as sdk from '@rivalt/sdk';
-import type {Address} from '@solana/kit';
+import type {Address, Instruction} from '@solana/kit';
 import type {CanonicalHarness} from './canonical-maker-cases.js';
 import type {liquidityExecutionSetup} from './liquidity-execution-setup.js';
 import type {qualifyListedDirectory} from './listed-maker-directory.js';
@@ -8,14 +8,20 @@ import type {qualifyListedFunding} from './listed-funding.js';
 import {executionTestHelpers} from './liquidity-execution-helpers.js';
 
 export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<ReturnType<typeof liquidityExecutionSetup>>,
-  listing:Address,sealed:Awaited<ReturnType<typeof qualifyListedDirectory>>,published:Awaited<ReturnType<typeof qualifyListedFunding>>, checkPause: boolean) {
+  listing:Address,sealed:Awaited<ReturnType<typeof qualifyListedDirectory>>,published:Awaited<ReturnType<typeof qualifyListedFunding>>, checkPause: boolean,
+  opening?: {checkMembership: boolean; qualify?: (checked: Instruction, legacy: Instruction) => Promise<void>}) {
   const {payer,venue,traderOwner:actor,markets}=setup,[trader]=setup.roots;
   const [directory]=await sdk.findDirectoryPda({venue}), [book]=await sdk.findBookPda({listing});
   const read=async(key:Address)=>(await h.read(key))!;
   const {guard,withCheckpoints}=executionTestHelpers(h,setup);
   const common={...setup.common,venue,listing,funding:published.funding,registry:sealed.registry,directory,book};
-  const begin=await sdk.getBeginListedQualificationInstructionAsync({...common,authority:payer});
-  await h.send('open funded wider venue for qualification',[begin]);
+  const openingAccounts={...common,authority:payer};
+  const legacy=await sdk.getBeginListedQualificationInstructionAsync(openingAccounts);
+  const begin=opening?.checkMembership
+    ? await sdk.getOpenFundedListedVenueInstructionAsync({...openingAccounts,membership:setup.common.registry})
+    : legacy;
+  if (opening?.qualify) await opening.qualify(begin,legacy);
+  else await h.send('open funded wider venue for qualification',[begin]);
   assert.equal(sdk.getVenueDecoder().decode(await read(venue)).profileVersion,7);
   const selection=sdk.getListedVenueDecoder().decode(await read(directory));
   assert.deepEqual([selection.count,selection.markets[0]],[1,2]);

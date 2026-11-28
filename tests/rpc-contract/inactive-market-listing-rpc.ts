@@ -10,7 +10,7 @@ import {symmetricPayoutShape} from './canonical-maker-cases.js';
 import {CanonicalConformance} from './canonical-maker-conformance.js';
 import {openCanonicalRpcHarness} from './canonical-rpc-harness.js';
 import {coverageProvisioning,appendCoverage} from './coverage-provisioning.js';
-import {routerBuild} from './execution-router-build.js';
+import {COHORT_ADMISSION_REVISION,routerBuild} from './execution-router-build.js';
 import {payerKey} from './harness.js';
 import type {ExpectedInstructionError} from './instruction-errors.js';
 import {executionTestHelpers} from './liquidity-execution-helpers.js';
@@ -19,6 +19,7 @@ import {initializeFixtureFeed} from './oracle-fixture.js';
 import {sampleClaimPrecision, auditClaimPrecision} from './listed-claim-precision.js';
 import {qualifyFundedListedDefault,verifyFundedSettlementReceipt} from './funded-listed-default.js';
 import {qualifyListedCash} from './listed-cash-access.js';
+import {qualifyListedCohort} from './listed-cohort-admission.js';
 import {registerFinancialTestMargin} from './account-membership-setup.js';
 import {qualifyListedExecution} from './listed-execution.js';
 import {qualifyListedMargin} from './listed-margin.js';
@@ -31,6 +32,13 @@ import {openSettlementJournal} from './scalable-settlement-journal.js';
 const build=routerBuild(),execution=sdk.hasListedExecution(build.artifactSet),directory=process.env.RIVALT_RUN_DIR!;
 const testCash=sdk.hasListedCash(build.artifactSet);
 const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
+const scenario = process.env.RIVALT_LISTED_DEFAULT_CASE ?? 'residual';
+assert(scenario === 'insured' || scenario === 'residual' || scenario === 'claim-precision' ||
+  scenario === 'fractional-clipping' || scenario === 'fractional-reduction' || scenario === 'wide-grid' ||
+  scenario === 'cohort-admission', 'Unknown listed qualification case');
+const cohortCase = scenario === 'cohort-admission';
+const checkMembership = testDefault && build.revision === COHORT_ADMISSION_REVISION;
+if (cohortCase) assert(checkMembership,'Cohort admission requires the registry-checked funded build');
 let observer:Awaited<ReturnType<typeof payerKey>>|undefined;
 const {rpc,ws,h:transport,checks,flush}=await openCanonicalRpcHarness(
   process.env.RIVALT_RPC_URL!,process.env.RIVALT_WS_URL!,directory,{deferFinality:true,computeUnitLimit:label=>label.startsWith('wider default ')?1_400_000:label.startsWith('listed trade ')?1_400_000:label.startsWith('listed cash ')?600_000:undefined,heapSize:label=>label.startsWith('wider default ')?256*1024:label.startsWith('listed trade ')?256*1024:label.startsWith('listed cash ')?96*1024:undefined,payerFor:label=>label.startsWith('SOL sample ')?observer:undefined});
@@ -38,7 +46,7 @@ try {
   const payer=await payerKey(),{h,members,lanes}=coverageProvisioning(transport,payer);
   const testFunding=sdk.hasListedFunding(build.artifactSet);
   const sealDirectory=sdk.hasListedDirectory(build.artifactSet);
-  const setup=await liquidityExecutionSetup(h,rpc,{traderCount:execution?2:1,independentTraders:execution,recoveryCapacity:testCash?12:execution?11:sealDirectory?10:build.artifactSet===sdk.LISTED_MAKER_ARTIFACT_SET?8:7,marketCheckpoints:true,
+  const setup=await liquidityExecutionSetup(h,rpc,{traderCount:execution?2:1,independentTraders:execution,recoveryCapacity:cohortCase?13:testCash?12:execution?11:sealDirectory?10:build.artifactSet===sdk.LISTED_MAKER_ARTIFACT_SET?8:7,marketCheckpoints:true,
     marginLayout:'ledger-lanes',shape:symmetricPayoutShape,verifyRejections:false});
   const {venue,primary,traderOwner:owner}=setup, [trader]=setup.roots;
   let cashRecipient:Address|undefined;
@@ -111,14 +119,16 @@ try {
   const extraCash=execution?3_000n:0n;
   const wider=sdk.hasListedMargin(build.artifactSet) && sealed
     ? await qualifyListedMargin(h,setup,members,sealed.capitals,extraCash) : undefined;
-  const executed=execution && sealed && published ? await qualifyListedExecution(h,setup,listing,sealed,published,testDefault && build.revision!=='8b5a08080663ef19610b9276bd3d599aa5cc37cf') : undefined;
+  let cohort: Awaited<ReturnType<typeof qualifyListedCohort>> | undefined;
+  const executed=execution && sealed && published ? await qualifyListedExecution(h,setup,listing,sealed,published,
+    testDefault && build.revision!=='8b5a08080663ef19610b9276bd3d599aa5cc37cf', {checkMembership,
+      qualify: cohortCase ? async (checked,legacy) => {
+        assert(cashRecipient);
+        cohort = await qualifyListedCohort(h,setup,rpc,flush,members,cashRecipient,checked,legacy);
+      } : undefined}) : undefined;
   const cashAccess=cashRecipient && published && executed
     ? await qualifyListedCash(h,setup,cashRecipient,published,listing,unusedId):undefined;
-  const scenario = process.env.RIVALT_LISTED_DEFAULT_CASE ?? 'residual';
-  assert(scenario === 'insured' || scenario === 'residual' || scenario === 'claim-precision' ||
-    scenario === 'fractional-clipping' || scenario === 'fractional-reduction' || scenario === 'wide-grid',
-    'Unknown listed qualification case');
-  const smallShock = scenario === 'insured' || scenario === 'fractional-clipping';
+  const smallShock = cohortCase || scenario === 'insured' || scenario === 'fractional-clipping';
   const accrued = scenario === 'fractional-clipping' || scenario === 'fractional-reduction' || scenario === 'wide-grid';
   const measureClaims = scenario === 'claim-precision';
   if (measureClaims || accrued) assert(testDefault && executed && cashAccess && published, 'Requires funded listed venue');
@@ -130,7 +140,7 @@ try {
   };
   const settled=testDefault && !measureClaims && executed && cashAccess && published && sealed
     ? await qualifyFundedListedDefault(h,setup,{listing,funding:published.funding,book:executed.book,
-      directory:executed.directory,capitals:sealed.capitals,recipient:cashAccess.recipient}, scenario, fundingWindow?.index ?? 0n, smallShock ? checkFrozen : undefined) : undefined;
+      directory:executed.directory,capitals:sealed.capitals,recipient:cashAccess.recipient}, cohortCase ? 'insured' : scenario, fundingWindow?.index ?? 0n, smallShock ? checkFrozen : undefined) : undefined;
   assert.equal(Boolean(settled),testDefault && !measureClaims);
   await flush();
   const accepted=checks.find(row=>row.label==='register inactive SOL market')!;
@@ -204,6 +214,13 @@ try {
   await parity.finish(directory,keys,h.read);
   const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
   const replay=await journal.finish(undefined,smallShock ? 128 : undefined);
+  if (cohortCase) {
+    assert(cohort && settled);
+    assert.deepEqual([replay.state.registeredCount, BigInt(replay.state.members.length)],
+      [String(cohort.registered),cohort.financialAtOpening]);
+    assert.equal(replay.state.members.includes(cohort.candidate),false);
+    assert.equal(replay.state.roots[cohort.candidate].lifecycle,sdk.MEMBER_REGISTERED);
+  }
   assert.equal(Object.keys(replay.state.listings??{}).length,listedMaker?2:1);
   assert.equal(replay.state.listings?.[listing]?.oracleFeed,feed);
   assert.equal(replay.state.listedSymbols?.[binding]?.listing,listing);
@@ -250,7 +267,8 @@ try {
   if (measureClaims && fundingWindow && executed && published) {
     await auditClaimPrecision(rpc,directory,replay.state,trader,executed.book,published.funding,fundingWindow);
   }
-  const result={reconciliation:replay.reconciliation,settled:settled && {scenario,fundingWindow,episode:settled.episode,expected:settled.expected,withdrawals:settled.withdrawals,
+  const result={cohort:cohort && {...cohort,receipts:checks.filter(row=>String(row.label).startsWith('cohort '))},
+    reconciliation:replay.reconciliation,settled:settled && {scenario,fundingWindow,episode:settled.episode,expected:settled.expected,withdrawals:settled.withdrawals,
     retained:settled.retained,receipts:checks.filter(row=>String(row.label).startsWith('wider '))},cashAccess:cashAccess && {minimum:cashAccess.minimum,maximum:cashAccess.maximum,
     receipts:checks.filter(row=>String(row.label).startsWith('listed cash '))},executed:executedOrder,wider,published:published?{funding:published.funding,receipts:checks.filter(row=>published.accepted.some(([label])=>label===row.label))}:undefined,sealed:sealed?{registry:sealed.registry,capitals:sealed.capitals,receipt:checks.find(row=>row.label==='seal SOL maker directory')}:undefined,maker:listedMaker?{registration:listedMaker.registration,capital:listedMaker.capital,withdrawn:listedMaker.amount}:undefined,index:indexProbe?{initial:indexProbe.initial,recovered:indexProbe.recovered,
     bytes:(await h.read(indexProbe.listingIndex))!.length,receipts:checks.filter(row=>!row.error &&

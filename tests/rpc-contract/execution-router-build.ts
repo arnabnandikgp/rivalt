@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {verifyTestBuild} from './backing-artifacts.js';
 import {LISTED_DEFAULT_ARTIFACT_SET,LISTED_CASH_ARTIFACT_SET,LISTED_EXECUTION_ARTIFACT_SET,LISTED_MARGIN_ARTIFACT_SET,LISTED_FUNDING_ARTIFACT_SET,LISTED_DIRECTORY_ARTIFACT_SET,INDEXED_DEFAULT_ARTIFACT_SET,LISTED_MAKER_ARTIFACT_SET,LISTING_INDEX_ARTIFACT_SET,INACTIVE_LISTING_ARTIFACT_SET,INDEXED_WITHDRAWAL_ARTIFACT_SET,GROUPED_CREDIT_ARTIFACT_SET,STREAMED_CREDIT_ARTIFACT_SET,THOUSAND_MEMBER_CREDIT_ARTIFACT_SET,accountDeployment,FUNDED_MULTI_ARTIFACT_SET,PRICE_LIMITED_MULTI_ARTIFACT_SET,MULTI_ROUTING_ARTIFACT_SET,WIDE_DIRECTORY_ARTIFACT_SET,WIDE_ROUTING_ARTIFACT_SET} from '@rivalt/sdk';
 
+export const COHORT_ADMISSION_REVISION = 'f83f4bea35dc299df1c458e6cdb8506346ba6efd';
+
 export function multiDeploymentFor(artifactSet: string) {
   if (artifactSet === PRICE_LIMITED_MULTI_ARTIFACT_SET) return 'price-limited-multi-maker';
   if (artifactSet === FUNDED_MULTI_ARTIFACT_SET) return 'funded-multi-maker';
@@ -50,6 +52,7 @@ export function routerBuild(selection:'direct-closed-credit'|'verified-coverage'
   if(probe && Object.hasOwn(listedBuilds,probe)) {
     const archived = listedBuilds[probe as keyof typeof listedBuilds];
     const reviewedDefaults = [
+      {revision:COHORT_ADMISSION_REVISION, clearing:{bytes:4670904, sha256:'fc45e4b99cb1597e7665cd37a62de28baad02b5140a095721200949a90ffb529'}},
       {revision:'24dea6dde3e61d8930dda1b3dac989638eddc293', clearing:{bytes:4665888, sha256:'a57a3c0ea1671731bf70bca474b6815987998587000ed1c68833fb469967a4c9'}},
       {revision:'6c030afbc9ed66ae100bbc9bff7de0e15f44412f', clearing:{bytes:4661680, sha256:'bd1db9b1335b210b89e18e4bcef1bb2226355cfcc49cbba4bb8de4c58fc07693'}},
       {revision:'051babb78d8ed8662469bbb0270001fff494ca8f', clearing:{bytes:4666880, sha256:'a5f5a9869cf126223e6f3bef2f90fcd80a050af75e90b124fc1b4063c11a85e8'}},
