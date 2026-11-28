@@ -208,6 +208,17 @@ roots, the listed book and venue safety byte for byte through payment. Reject
 an incomplete roster and a second payment. For the paired freeze, fetch the failed finalized transaction and decode the rejected instruction. It must be the terminal settlement. Replay the finalized transactions
 into fresh PostgreSQL and reconcile all Financial members and accounts.
 
+### Maintenance liquidation on the funded listed venue
+
+Build the funded listed-default profile and use the funded probe with
+`RIVALT_LISTED_DEFAULT_CASE=maintenance-liquidation`. A trader owns one BTC
+lot, is short ten ETH lots and owns ten SOL lots. After an ETH price rise,
+a separate signer reduces the SOL position against a funded maker. Compute
+maintenance and adverse claims independently from the three market bounds,
+then compare the fee, each side's lots, the vault and the finalized journal.
+Include a healthy target, a growing position and a stale generation as
+signed refusal cases. [Maker liquidation](../clearing/risk-and-resolution.md#maker-liquidation)
+
 ## Choosing a comparison workload
 
 | Change under test | Acceptance |

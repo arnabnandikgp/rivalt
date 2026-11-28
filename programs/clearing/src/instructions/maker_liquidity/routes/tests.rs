@@ -137,6 +137,7 @@ fn fill(
         &environment(&market_views, 0, &clock())?,
         &clock(),
         4,
+        financial_core::route::FillPurpose::Order,
     )
 }
 
@@ -427,6 +428,7 @@ fn stored_canonical_subfills_charge_one_fee_prefix_and_release_reservations() {
             &environment,
             &clock(),
             4,
+            financial_core::route::FillPurpose::Order,
         )
         .unwrap();
         assert_eq!(next.fee, if filled == 0 { 13 } else { 12 });

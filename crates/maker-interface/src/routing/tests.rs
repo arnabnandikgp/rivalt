@@ -243,6 +243,7 @@ fn incomplete_search_discards_an_admitted_singleton() {
                 Ok::<_, QuoteError>(admit)
             },
             budget,
+            FillPurpose::Order,
         );
         assert!(accepted);
         assert_eq!(result, Err(QuoteError::SearchLimit));
@@ -453,4 +454,20 @@ fn wide_order_collar_can_require_more_than_one_lot_on_one_book() {
     ];
     let winner = marginal::best_marginals(order(0, 2, 1000), &curves).unwrap().unwrap();
     assert_eq!((winner.lots, winner.gross), (vec![2, 0], 1800));
+}
+
+#[test]
+fn only_liquidation_admits_a_subminimum_singleton_and_split() {
+    let curve = shape(1,0);
+    let book = ExecutionCurve::new(&curve,152,1,0,0).unwrap();
+    let books=[Some(book),Some(book),None];
+    for lots in [1,2] {
+        let request=order(1,lots,150);
+        let regular=select_for_clearing(request,books,|_| Ok::<_,QuoteError>(true)).unwrap();
+        assert!(regular.is_none());
+        let forced=select_for_clearing_purpose(request,books,|_| Ok::<_,QuoteError>(true),FillPurpose::Liquidation)
+            .unwrap().unwrap();
+        assert_eq!((forced.gross,forced.fee),(lots*152,1));
+        assert_eq!(forced.lots.iter().filter(|&&n| n>0).count(),lots as usize);
+    }
 }

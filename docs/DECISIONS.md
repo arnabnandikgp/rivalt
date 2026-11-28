@@ -34,6 +34,15 @@ empty, a permissionless caller must leave both claims in place. Later funding
 can enable payment. Exceptional clearing follows its separately verified
 frozen-book rules. [Active payment contract](clearing/accounting.md#ordinary-payouts-on-closed-quantity)
 
+**29 November 2026 — Permit a forced maker reduction below the ordinary order minimum.**
+The 1,000-atom floor continues to apply to owner orders, including voluntary
+reductions. A permissionless maker liquidation can execute a smaller positive
+notional when the target is below maintenance, the named position shrinks and
+the complete post-fee progress and price checks pass. Each maker must still
+cover the fill. Fees round by the ordinary 2 bps rule. A one-atom fee can be
+significant on a small fill, so clearing verifies the effect after charging it.
+[Maker liquidation](clearing/risk-and-resolution.md#maker-liquidation)
+
 **28 November 2026 — Check recoverable membership before opening funded listed trading.**
 The opt-in local venue reads its canonical financial registry when it switches
 from BTC/ETH to listed trading and seals the roster. Recovery capacity

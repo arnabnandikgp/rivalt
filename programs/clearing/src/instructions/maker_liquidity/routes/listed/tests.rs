@@ -183,7 +183,7 @@ fn listed_maker_liquidation_checks_the_complete_margin_after_the_fee() {
 }
 
 #[test]
-fn every_size_of_a_three_lot_remainder_can_fall_below_the_maker_route_minimum() {
+fn a_one_lot_forced_close_can_restore_maintenance_below_the_ordinary_minimum() {
     let snapshot = fixture_snapshot();
     let market = 17;
     let source = MarketWindow {
@@ -242,4 +242,33 @@ fn every_size_of_a_three_lot_remainder_can_fall_below_the_maker_route_minimum() 
             Err(financial_core::Error::Bounds)
         ));
     }
+    let makers = [
+        maker,
+        account(3, 500, Some(market)),
+        account(4, 500, Some(market)),
+    ];
+    let sources = [source];
+    let book = Book {
+        trader: &trader,
+        makers: &makers,
+        base: &snapshot,
+        trader_windows: &sources,
+        selected: &source,
+        gross_lots: 6,
+        liquidation: Some(health),
+    };
+    let sale = |lots| routing::Allocation {
+        lots: [lots, 0, 0],
+        amounts: [lots * 152, 0, 0],
+        gross: lots * 152,
+        fee: 1,
+        all_in: lots * 152 - 1,
+    };
+    assert!(book.candidate(1, &sale(2)).is_err());
+    let paid = book.candidate(1, &sale(1)).unwrap().trader;
+    let after = paid.maintenance(&snapshot, &sources).unwrap();
+    assert_eq!(
+        (paid.root.cash, after.equity, after.deficit),
+        (33, 29 * SCALE, 0)
+    );
 }

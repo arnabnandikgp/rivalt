@@ -317,6 +317,7 @@ fn execute_core(
         &environment,
         clock,
         4,
+        if forced { financial_core::route::FillPurpose::Liquidation } else { financial_core::route::FillPurpose::Order },
     )?;
     profile_cu!("financial-candidate-exit");
     if let Some(before) = liquidation {

@@ -215,6 +215,7 @@ pub(crate) fn candidate_with_environment(
         environment,
         clock,
         maker_interface::canonical::VERSION,
+        math::route::FillPurpose::Order,
     )
 }
 
@@ -228,6 +229,7 @@ pub(crate) fn candidate_for_version(
     environment: &book::Environment,
     clock: &Clock,
     quote_version: u16,
+    purpose: math::route::FillPurpose,
 ) -> Result<Candidate> {
     environment.validate(trader)?;
     let market = environment.market(environment.selected)?;
@@ -315,7 +317,7 @@ pub(crate) fn candidate_for_version(
     let prefix = order_index
         .map(|index| trader.book.orders[index].order.notional)
         .unwrap_or(0);
-    let (next, next_makers, fee) = checked(math::route::whole_account_candidate(
+    let (next, next_makers, fee) = checked(purpose.whole_account_candidate(
         trader_model,
         &models,
         usize::from(market.index),

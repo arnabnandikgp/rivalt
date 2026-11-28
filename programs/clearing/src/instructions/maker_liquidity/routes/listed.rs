@@ -35,6 +35,14 @@ struct Book<'a> {
 }
 
 impl Book<'_> {
+    fn purpose(&self) -> route::FillPurpose {
+        if self.liquidation.is_some() {
+            route::FillPurpose::Liquidation
+        } else {
+            route::FillPurpose::Order
+        }
+    }
+
     fn candidate(&self, side: u8, allocation: &routing::Allocation) -> Result<Candidates> {
         let market = self.selected.market;
         let trader = self.trader.participant(market)?;
@@ -60,14 +68,15 @@ impl Book<'_> {
                 amounts.push((lots, allocation.amounts[index]));
             }
         }
-        let (filled_trader, filled_makers, fee) = crate::engine::checked(route::candidate(
-            trader,
-            &makers,
-            &amounts,
-            side,
-            self.selected.current.funding,
-            0,
-        ))?;
+        let (filled_trader, filled_makers, fee) =
+            crate::engine::checked(self.purpose().candidate(
+                trader,
+                &makers,
+                &amounts,
+                side,
+                self.selected.current.funding,
+                0,
+            ))?;
         require!(fee == allocation.fee, ClearingError::Reconciliation);
         let total_lots = |positions: &[financial_core::Participant],
                           trader: financial_core::Participant| {
@@ -263,8 +272,10 @@ pub(crate) fn select(
         all_in_limit: args.all_in_limit,
     };
     let mut winner = None;
-    let allocation = routing::select_for_clearing(order, curves, |allocation| {
-        match book.candidate(args.side, allocation) {
+    let allocation = routing::select_for_clearing_purpose(
+        order,
+        curves,
+        |allocation| match book.candidate(args.side, allocation) {
             Ok(candidate) => {
                 winner = Some(candidate);
                 Ok(true)
@@ -283,8 +294,9 @@ pub(crate) fn select(
                 Ok(false)
             }
             Err(error) => Err(SelectionError(error)),
-        }
-    })
+        },
+        book.purpose(),
+    )
     .map_err(|error| error.0)?
     .ok_or(ClearingError::RouteHealth)?;
     let winner = winner.ok_or(ClearingError::RouteHealth)?;

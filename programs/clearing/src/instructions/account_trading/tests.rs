@@ -122,6 +122,7 @@ fn fill(
         &environment(&views, 0, &clock())?,
         &clock(),
         3,
+        financial_core::route::FillPurpose::Order,
     )
 }
 
@@ -181,7 +182,8 @@ fn whole_account_funding_fee_and_health_have_literal_boundaries() {
         None,
         &environment(&views, 0, &clock()).unwrap(),
         &clock(),
-        3
+        3,
+        financial_core::route::FillPurpose::Order,
     )
     .is_err());
 }

@@ -179,6 +179,22 @@ finish with one lot. A rejected candidate preserves balances, orders and depth.
 
 The maker-liquidation submitter pays its transaction fee. A consenting receiver earns up to 10,000 collateral atoms per transfer, or 0.01 collateral tokens. Its actual capacity and willingness to hold the risk determine whether it participates. A failed attempt alone cannot authorize default.
 
+On the funded listed venue, `liquidate_listed_market_order` lets a keeper
+reduce an existing cross trader's listed position. The keeper supplies the
+current generation and the accounts for the trader's BTC, ETH and listed
+exposure. The dedicated instruction authorizes the reduction. The trader
+supplies no signature. Clearing includes each negative claim at adverse
+index prices and current funding, rounds maintenance separately per market,
+and counts funded cash once. It cancels the target's risk-increasing orders
+only if the fill completes. Maker margin and the exposure, quote and
+post-fee progress requirements above apply to every accepted allocation.
+
+The ordinary 1,000-atom minimum can exceed the entire value of a remaining
+position. Maker liquidation accepts a smaller positive notional under these
+same checks. If a fill restores maintenance, the final reduction must be one
+lot. Once maintenance is restored, the keeper cannot reduce the remaining
+healthy exposure. [Signed cross-market qualification](../operations/validation.md#maintenance-liquidation-on-the-funded-listed-venue)
+
 ## Complete default
 
 For account `i` and market `m`, write positive claim `w_i,m = max(U_i,m,0)` and

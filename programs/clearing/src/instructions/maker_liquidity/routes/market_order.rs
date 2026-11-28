@@ -413,5 +413,6 @@ fn financial_candidate(
         environment,
         clock,
         canonical::VERSION,
+        financial_core::route::FillPurpose::Order,
     )
 }

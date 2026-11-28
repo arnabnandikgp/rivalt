@@ -53,7 +53,9 @@ All prices/offsets are integer quote atoms **per market lot**; notionals are quo
 atoms. JSON uses decimal strings. Checked signed i128 intermediates, checked
 u64 results; no floating point, saturating arithmetic or implicit wrapping.
 Inventory/target bounds are ±100,000,000 lots; price bounds 1…1,000,000 atoms/lot;
-route size 1…100,000,000 lots. Existing minimum notional remains 1,000 atoms.
+route size 1…100,000,000 lots. The minimum notional for an ordinary order
+is 1,000 atoms. A qualified permissionless maker liquidation can reduce
+a smaller position. [Liquidation checks](../clearing/risk-and-resolution.md#maker-liquidation)
 
 Each side has 0…8 regions `(end_lots:u64, offset:u64, slope:u64)`. Ends strictly
 increase, final end ≤100,000,000. Offsets 0…1,000,000 and slopes 0…1,000; every region's

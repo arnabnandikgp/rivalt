@@ -3,7 +3,7 @@
 pub mod marginal;
 use crate::canonical::{ExecutionCurve, MAX_DEPTH};
 use crate::{QuoteError, QuoteResult};
-use financial_core::{fee_total, price_policy, MIN_ORDER_ATOMS};
+use financial_core::{fee_total, price_policy, route::FillPurpose, MIN_ORDER_ATOMS};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Allocation {
@@ -186,7 +186,7 @@ pub fn select<E: From<QuoteError>>(
     books: [Option<ExecutionCurve>; 3],
     admit: impl FnMut(&Allocation) -> Result<bool, E>,
 ) -> Result<Option<Allocation>, E> {
-    select_with_budget(order, books, admit, SearchWork::DEFAULT)
+    select_with_budget(order, books, admit, SearchWork::DEFAULT, FillPurpose::Order)
 }
 
 /// Per-order bounds for the SBF entrypoint. Reaching a bound aborts the whole
@@ -195,6 +195,15 @@ pub fn select_for_clearing<E: From<QuoteError>>(
     order: Order,
     books: [Option<ExecutionCurve>; 3],
     admit: impl FnMut(&Allocation) -> Result<bool, E>,
+) -> Result<Option<Allocation>, E> {
+    select_for_clearing_purpose(order, books, admit, FillPurpose::Order)
+}
+
+pub fn select_for_clearing_purpose<E: From<QuoteError>>(
+    order: Order,
+    books: [Option<ExecutionCurve>; 3],
+    admit: impl FnMut(&Allocation) -> Result<bool, E>,
+    purpose: FillPurpose,
 ) -> Result<Option<Allocation>, E> {
     select_with_budget(
         order,
@@ -205,6 +214,7 @@ pub fn select_for_clearing<E: From<QuoteError>>(
             quotes: 512,
             admissions: 4,
         },
+        purpose,
     )
 }
 
@@ -213,6 +223,7 @@ fn select_with_budget<E: From<QuoteError>>(
     books: [Option<ExecutionCurve>; 3],
     mut admit: impl FnMut(&Allocation) -> Result<bool, E>,
     mut work: SearchWork,
+    purpose: FillPurpose,
 ) -> Result<Option<Allocation>, E> {
     if order.side > 1
         || !(1..=MAX_DEPTH).contains(&order.lots)
@@ -233,7 +244,7 @@ fn select_with_budget<E: From<QuoteError>>(
         {
             return Ok(true); // Even the optimistic candidate cannot improve the result.
         }
-        if candidate.gross >= MIN_ORDER_ATOMS && candidate.fee <= order.max_fee {
+        if candidate.gross >= purpose.minimum_notional() && candidate.fee <= order.max_fee {
             SearchWork::spend(admissions)?;
             if admit(&candidate)? {
                 *best = Some(candidate);
@@ -330,7 +341,7 @@ fn select_with_budget<E: From<QuoteError>>(
                         endpoints[0].fee.min(endpoints[1].fee),
                     )
                 };
-                if max_gross < MIN_ORDER_ATOMS || min_fee > order.max_fee {
+                if max_gross < purpose.minimum_notional() || min_fee > order.max_fee {
                     continue;
                 }
                 let middle = lower + (upper - lower) / 2;
