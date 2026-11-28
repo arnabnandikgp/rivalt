@@ -39,7 +39,7 @@ export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.User
     guardCollateral:setup.feeds[3].feed})]);
   const registrations=(await sdk.registeredMakerPdas(listing,3)).map(([key])=>key);
   const capitals:Address[]=[];
-  const reprice:Instruction[]=[];
+  const reprice:((sequence:bigint)=>Instruction)[]=[];
   const regions=symmetricPayoutShape.asks.map((region,index)=>index===0?{...region,endLots:22_000n}:region);
   const shape={...symmetricPayoutShape,longCap:22_000n,shortCap:22_000n,asks:regions,bids:regions};
   await h.send('mint collateral for the three dedicated makers',[
@@ -61,16 +61,16 @@ export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.User
     await h.send('admit SOL maker '+instance,[await sdk.getAdmitListedMakerInstructionAsync({...common,
       authority:payer,owner:makerOwner,listing,capital,capitalBinding,registration,instance,config,price,
       pricingProgram:maker.pricingProgram,programData:maker.controlCommon.programData})],[makerOwner]);
-    reprice.push(maker.module.getRepriceInstruction({...maker.makerCommon,config,price,actor:updater,
-      expectedControl:1n,expectedSequence:0n,anchor:150n}));
+    reprice.push(sequence=>maker.module.getRepriceInstruction({...maker.makerCommon,config,price,actor:updater,
+      expectedControl:1n,expectedSequence:sequence,anchor:150n}));
   }
-  await h.send('publish the initial maker prices',reprice,[updater]);
   const seal=await sdk.getSealListedLiquidityInstructionAsync({...common,authority:payer,listing,registry});
   await h.send('seal SOL maker directory',[{...seal,accounts:[...seal.accounts,
     ...registrations.map(address=>({address,role:AccountRole.READONLY}))]}]);
   await h.send('initialize the SOL funding publisher',[await sdk.getInitializeListedFundingInstructionAsync({
     ...common,authority:payer,listing,registry,listingIndex,funding,configuration,publisher:updater.address})]);
   const readFunding=async()=>sdk.getListedFundingDecoder().decode((await h.read(funding))!).values;
+  let priceSequence=0n;
   async function sampleActive() {
     const state=await readFunding();
     const publisher=sdk.getFundingPublisherDecoder().decode((await h.read(configuration))!);
@@ -80,7 +80,9 @@ export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.User
       publishFixtureFeed(primaryAsset.feed,primary.address,now,{price:150_000_000n,confidence:100_000n}),
       publishFixtureFeed(guardAsset.feed,guard.address,now,{price:150_000_000n,confidence:100_000n}),
       publishFixtureFeed(setup.feeds[1].feed,primary.address,now,{price:1_000_000n,confidence:1_000n}),
-      publishFixtureFeed(setup.feeds[3].feed,guard.address,now,{price:1_000_000n,confidence:1_000n})],[primary,guard]);
+      publishFixtureFeed(setup.feeds[3].feed,guard.address,now,{price:1_000_000n,confidence:1_000n}),
+      ...reprice.map(build=>build(priceSequence))],[primary,guard,updater]);
+    priceSequence++;
     const input=await sdk.readListedFundingReport(rpc,venue,marketId);
     assert.equal(input.report.outcome,0,input.coverageReason??'SOL depth');
     await h.send('publish SOL funding report',[await sdk.getPublishListedFundingInstructionAsync({
