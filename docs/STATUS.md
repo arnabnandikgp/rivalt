@@ -103,9 +103,15 @@ The thirteen margin accounts with cash withdrew 7,610,999 atoms. Replay matched
 Clearing `b4f77895` and harness `810134ed` settled that loss with a separate
 account holding 5,000,000,000 atoms. All thirteen withdrawals paid 5,006,610,999
 atoms. Replay matched 223 accounts and 24 retained atoms. [Cash bound](operations/validation.md#sealed-market-opening)
-The native funded verifier accepts the approved exact reflection with unequal
-retained fees. Signed comparison and funded application checks are pending.
-A charged market with three eligible makers remains the next inventory check.
+Clearing `916ee6a2` and harness `15ae1fa5` refused a false market reflection
+with all fourteen balances unchanged. Ordinary settlement and wallet exits then
+reconciled 223 accounts, 224 events and the remaining 24 atoms. On separate
+synthetic frozen terms, the full allocation check at `66135547` used 391,788 CU
+and returned the independently ranked 7/8 creditor payments. A funded positive
+tie with wallet exits remains unverified. The next inventory case has three
+one-lot makers with gains of 2, 4 and 6. The funded verifier currently rejects
+this book although the independent allocation charges them 1, 2 and 3.
+[Checks and scope](operations/validation.md#reflected-default-outcomes)
 General admission also needs recoverable claim precision and plan selection
 across every admitted book. The active closed-claim path currently requires an entirely flat,
 whole-atom connected set and a funded first payment.

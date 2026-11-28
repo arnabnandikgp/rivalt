@@ -131,6 +131,26 @@ thirteen wallet exits paid 5,006,610,999 atoms. Replay matched all 223 accounts,
 a holder of the same large balance pay three atoms in another market while
 preserving the original rounding of a fractional receipt.
 
+### Reflected default outcomes
+
+With program `916ee6a2` and harness `15ae1fa5`, run the funded
+`reflected-control` case. A permissionless settlement presented two unequal
+markets as interchangeable. Clearing refused in 19,016 CU. The fourteen
+member roots, both listed books, vault, safety and episode accounts matched
+their prior bytes. Ordinary settlement charged ten fourth-market atoms in
+456,309 CU. Thirteen owner withdrawals paid 7,610,999 atoms. PostgreSQL
+replayed 224 finalized events, matching 223 accounts and the final 24 atoms.
+
+Two separate signed fixtures exercise the positive decision without custody.
+Run `ops/default-proof-smoke.sh` with `RIVALT_PROOF_SCOPE=mirror` for the
+two-market comparison, including unequal retained fees. Run it with
+`RIVALT_PROOF_SCOPE=reflected-indexed-default` at `66135547` to verify the
+complete allocation on synthetic frozen terms. The independent rational
+reference counts 100 feasible and 70 protected plans. The losing finalist
+refused in 354,982 CU. The winning instruction used 391,788 CU and 848 bytes;
+its finalized return data matched all eight reference balances including
+the two creditors paid seven and eight. These fixtures exercise no wallet exits.
+
 ### Signed fractional claim regression
 
 For the original solvent snapshot, use harness `122029a5`, clearing
