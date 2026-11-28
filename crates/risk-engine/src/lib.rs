@@ -7,6 +7,7 @@ use clearing_accounting::{
     add, cash_add, scaled, sub, Error, Mode, Position, Result, MARKETS, MAX_CASH, MAX_LOTS, MAX_PRICE,
 };
 
+pub mod maintenance;
 pub mod orders;
 pub mod withdrawal;
 

@@ -88,6 +88,7 @@ export * from "./initializeSettlementRates.js";
 export * from "./initializeVenueRegistry.js";
 export * from "./liquidateAccount.js";
 export * from "./liquidateLiquidityRoute.js";
+export * from "./liquidateListedMarketOrder.js";
 export * from "./manageAccountOrder.js";
 export * from "./manageProfitCapacity.js";
 export * from "./matchPairPage.js";

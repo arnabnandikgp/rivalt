@@ -199,6 +199,9 @@ def undo_listed_maker_delta(actual, program):
              set('authority venue safety listing funding directory book'.split()),'authority',[]),
             ('execute_listed_market_order',financial+candidates+['event_authority','program'],
              {'btc','eth','trader','book','funding'} | {key for key in candidates if key.endswith(('_capital','_registration'))},
+             'actor',[('args',defined('BestRouteIntent'))]),
+            ('liquidate_listed_market_order',financial+candidates+['event_authority','program'],
+             {'btc','eth','trader','book','funding'} | {key for key in candidates if key.endswith(('_capital','_registration'))},
              'actor',[('args',defined('BestRouteIntent'))])]:
             entry = remove('instructions',name)
             assert entry['discriminator'] == disc('global',name)

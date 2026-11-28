@@ -237,6 +237,7 @@ import {
   getInitializeVenueRegistryInstructionAsync,
   getLiquidateAccountInstructionAsync,
   getLiquidateLiquidityRouteInstructionAsync,
+  getLiquidateListedMarketOrderInstructionAsync,
   getManageAccountOrderInstructionAsync,
   getManageProfitCapacityInstructionAsync,
   getMatchPairPageInstruction,
@@ -373,6 +374,7 @@ import {
   parseInitializeVenueRegistryInstruction,
   parseLiquidateAccountInstruction,
   parseLiquidateLiquidityRouteInstruction,
+  parseLiquidateListedMarketOrderInstruction,
   parseManageAccountOrderInstruction,
   parseManageProfitCapacityInstruction,
   parseMatchPairPageInstruction,
@@ -509,6 +511,7 @@ import {
   type InitializeVenueRegistryAsyncInput,
   type LiquidateAccountAsyncInput,
   type LiquidateLiquidityRouteAsyncInput,
+  type LiquidateListedMarketOrderAsyncInput,
   type ManageAccountOrderAsyncInput,
   type ManageProfitCapacityAsyncInput,
   type MatchPairPageInput,
@@ -601,6 +604,7 @@ import {
   type ParsedInitializeVenueRegistryInstruction,
   type ParsedLiquidateAccountInstruction,
   type ParsedLiquidateLiquidityRouteInstruction,
+  type ParsedLiquidateListedMarketOrderInstruction,
   type ParsedManageAccountOrderInstruction,
   type ParsedManageProfitCapacityInstruction,
   type ParsedMatchPairPageInstruction,
@@ -2063,6 +2067,7 @@ export enum ClearingInstruction {
   InitializeVenueRegistry,
   LiquidateAccount,
   LiquidateLiquidityRoute,
+  LiquidateListedMarketOrder,
   ManageAccountOrder,
   ManageProfitCapacity,
   MatchPairPage,
@@ -3029,6 +3034,17 @@ export function identifyClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([162, 2, 206, 152, 245, 149, 248, 95]),
+      ),
+      0,
+    )
+  ) {
+    return ClearingInstruction.LiquidateListedMarketOrder;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([69, 25, 199, 184, 146, 122, 14, 218]),
       ),
       0,
@@ -3875,6 +3891,9 @@ export type ParsedClearingInstruction<
       instructionType: ClearingInstruction.LiquidateLiquidityRoute;
     } & ParsedLiquidateLiquidityRouteInstruction<TProgram>)
   | ({
+      instructionType: ClearingInstruction.LiquidateListedMarketOrder;
+    } & ParsedLiquidateListedMarketOrderInstruction<TProgram>)
+  | ({
       instructionType: ClearingInstruction.ManageAccountOrder;
     } & ParsedManageAccountOrderInstruction<TProgram>)
   | ({
@@ -4614,6 +4633,13 @@ export function parseClearingInstruction<TProgram extends string>(
       return {
         instructionType: ClearingInstruction.LiquidateLiquidityRoute,
         ...parseLiquidateLiquidityRouteInstruction(instruction),
+      };
+    }
+    case ClearingInstruction.LiquidateListedMarketOrder: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: ClearingInstruction.LiquidateListedMarketOrder,
+        ...parseLiquidateListedMarketOrderInstruction(instruction),
       };
     }
     case ClearingInstruction.ManageAccountOrder: {
@@ -5499,6 +5525,11 @@ export type ClearingPluginInstructions = {
     input: LiquidateLiquidityRouteAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getLiquidateLiquidityRouteInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  liquidateListedMarketOrder: (
+    input: LiquidateListedMarketOrderAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getLiquidateListedMarketOrderInstructionAsync> &
     SelfPlanAndSendFunctions;
   manageAccountOrder: (
     input: ManageAccountOrderAsyncInput,
@@ -6613,6 +6644,14 @@ export function clearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getLiquidateLiquidityRouteInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          liquidateListedMarketOrder: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getLiquidateListedMarketOrderInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),

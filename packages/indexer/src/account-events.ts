@@ -105,7 +105,8 @@ export function decodeAccountInvocations(signature:string,transaction:any,transa
       return {signature,outer:invocation.outer,inner,ordinal,slot:transaction.slot,
         blockTime:transaction.blockTime===null?null:integer(transaction.blockTime),type,data,bytes};
     });
-    const listedFill=invocation.instruction===sdk.hex(sdk.EXECUTE_LISTED_MARKET_ORDER_DISCRIMINATOR);
+    const listedFill=invocation.instruction===sdk.hex(sdk.EXECUTE_LISTED_MARKET_ORDER_DISCRIMINATOR)
+      || (binding.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET && invocation.instruction===sdk.hex(sdk.LIQUIDATE_LISTED_MARKET_ORDER_DISCRIMINATOR));
     if(listedFill || events.some(event=>event.type==='ListedMarginChanged'||event.type==='ListedRouteFilled')) {
       const last=events.at(-1);
       if(!listedFill || !sdk.hasListedExecution(binding.artifactSet) || last?.type!=='ListedRouteFilled')

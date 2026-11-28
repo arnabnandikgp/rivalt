@@ -10,6 +10,7 @@ use clearing_accounting::{
     Mode, Position,
 };
 use financial_core::{
+    maintenance::{maintenance_health, MaintenanceHealth},
     withdrawal::{MarketWindow, OccupiedSlot},
     Participant,
 };
@@ -42,6 +43,34 @@ fn participant_of(root: &MarginAccount, position: Position) -> Participant {
 }
 
 impl ListedMargin {
+    pub(crate) fn liquidation_target(
+        root: &mut BorshAccount<MarginAccount>,
+        base: &Snapshot,
+    ) -> Result<Self> {
+        let bytes = Self::read_directory(root)?;
+        Self::prepare_candidate(root, &bytes, None, base, true, true)
+    }
+
+    pub(crate) fn maintenance(
+        &self,
+        base: &Snapshot,
+        listed: &[MarketWindow],
+    ) -> Result<MaintenanceHealth> {
+        let model = trading::model(&self.root)?;
+        let (mut slots, mut windows) = base.base_risk_inputs(&model)?;
+        let mut sources = listed.iter();
+        for (binding, image) in self.directory.records() {
+            slots.push(OccupiedSlot {
+                market: binding.market,
+                position: image.position,
+            });
+            if image.position.lots != 0 {
+                windows.push(*sources.next().ok_or(ClearingError::OracleSource)?);
+            }
+        }
+        require!(sources.next().is_none(), ClearingError::OracleSource);
+        checked(maintenance_health(model.cash, &slots, &windows))
+    }
     /// Load the independent directory without re-decoding or committing the borrowed
     /// Borsh prefix. Only the recorded extent for this specific root mode is valid.
     pub(crate) fn load(
@@ -110,6 +139,17 @@ impl ListedMargin {
         base: &Snapshot,
         increase: bool,
     ) -> Result<Self> {
+        Self::prepare_candidate(root, directory_bytes, maker_market, base, increase, false)
+    }
+
+    fn prepare_candidate(
+        root: &MarginAccount,
+        directory_bytes: &[u8],
+        maker_market: Option<u16>,
+        base: &Snapshot,
+        increase: bool,
+        cancel_risk_orders: bool,
+    ) -> Result<Self> {
         let mode = match (root.mode, root.role, maker_market) {
             (MODE_CROSS, ROLE_TRADER, None) => Mode::Cross,
             (MODE_ISOLATED, ROLE_MAKER, Some(id))
@@ -128,7 +168,7 @@ impl ListedMargin {
         // The ordinary order book stores BTC/ETH orders only. Its live orders and
         // reservations are refreshed before admission. Listed fills here are immediate.
         let directory = checked(MarketSlots::from_listed_bytes(directory_bytes, mode, &[]))?;
-        let root = base.refresh(root, false)?;
+        let root = base.refresh_candidate(root, false, cancel_risk_orders)?;
         for (index, position) in root.positions.iter().enumerate() {
             if position.lots != 0
                 || root.book.orders.iter().any(|stored| {
@@ -162,6 +202,18 @@ impl ListedMargin {
         filled: Participant,
         gross: u64,
         sources: &[MarketWindow],
+    ) -> Result<()> {
+        self.apply_fill(base, market, filled, gross, sources, None)
+    }
+
+    pub(crate) fn apply_fill(
+        &mut self,
+        base: &Snapshot,
+        market: u16,
+        filled: Participant,
+        gross: u64,
+        sources: &[MarketWindow],
+        liquidation: Option<MaintenanceHealth>,
     ) -> Result<()> {
         require!(
             market >= FIRST_LISTED_MARKET
@@ -226,7 +278,32 @@ impl ListedMargin {
             });
         }
         require!(source_iter.next().is_none(), ClearingError::OracleSource);
-        check_available_cash(&model, &slots, &windows)?;
+        if let Some(before) = liquidation {
+            let held = self.participant(market)?.lots;
+            let lots = held.abs_diff(filled.lots);
+            require!(
+                lots > 0
+                    && lots <= held.unsigned_abs()
+                    && filled.lots.unsigned_abs() < held.unsigned_abs()
+                    && (filled.lots == 0 || filled.lots.signum() == held.signum()),
+                ClearingError::Liquidation
+            );
+            let after = checked(maintenance_health(model.cash, &slots, &windows))?;
+            require!(
+                before.equity >= 0
+                    && before.deficit > 0
+                    && financial_core::liquidation::maker_progress(
+                        before.equity,
+                        before.deficit,
+                        after.equity,
+                        after.deficit,
+                        lots
+                    ),
+                ClearingError::Liquidation
+            );
+        } else {
+            check_available_cash(&model, &slots, &windows)?;
+        }
         let next = checked(self.directory.successor(&images, &[]))?;
         self.directory = next;
         self.root.cash = model.cash;

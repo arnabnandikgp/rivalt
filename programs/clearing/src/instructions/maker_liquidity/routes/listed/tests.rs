@@ -59,6 +59,7 @@ fn two_funded_makers_share_one_fee_and_only_filled_roots_advance() {
         funding_high: 0,
     };
     let mut book = Book {
+        liquidation: None,
         trader: &trader,
         makers: &makers,
         base: &snapshot,
@@ -115,4 +116,68 @@ fn two_funded_makers_share_one_fee_and_only_filled_roots_advance() {
     assert!(makers
         .iter()
         .all(|maker| maker.directory.records().is_empty()));
+}
+
+#[test]
+fn listed_maker_liquidation_checks_the_complete_margin_after_the_fee() {
+    let snapshot = fixture_snapshot();
+    let market = 17;
+    let window = MarketWindow {
+        market,
+        current: Risk {
+            lower: 1500,
+            upper: 1500,
+            funding: 0,
+        },
+        funding_low: 0,
+        funding_high: 0,
+    };
+    let sources = [window];
+    let mut trader = account(1, 2000, None);
+    let makers = [
+        account(2, 2000, Some(market)),
+        account(3, 2000, Some(market)),
+        account(4, 2000, Some(market)),
+    ];
+    let (bought, _, _) = route::candidate(
+        trader.participant(market).unwrap(),
+        &[makers[0].participant(market).unwrap()],
+        &[(10, 15020)],
+        0,
+        0,
+        0,
+    )
+    .unwrap();
+    trader
+        .admit_fill(&snapshot, market, bought, 15020, &sources)
+        .unwrap();
+    trader.root.cash = 773;
+    // Ten listed lots lose 20 at the adverse price. MM = 750 listed + 5 BTC + 5 ETH.
+    let before = trader.maintenance(&snapshot, &sources).unwrap();
+    assert_eq!((before.equity, before.deficit), (753 * SCALE, 7 * SCALE));
+    let book = Book {
+        trader: &trader,
+        makers: &makers,
+        base: &snapshot,
+        trader_windows: &sources,
+        selected: &window,
+        gross_lots: 20,
+        liquidation: Some(before),
+    };
+    let ask = |lots, gross| routing::Allocation {
+        lots: [lots, 0, 0],
+        amounts: [gross, 0, 0],
+        gross,
+        fee: 1,
+        all_in: gross - 1,
+    };
+    assert!(book.candidate(1, &ask(1, 1499)).is_err()); // outside the adverse bound
+    assert!(book.candidate(1, &ask(1, 1500)).is_err()); // fee reduces equity
+    assert!(book.candidate(1, &ask(2, 3004)).is_err()); // bulk closes past recovery
+    let filled = book.candidate(1, &ask(1, 1502)).unwrap();
+    let after = filled.trader.maintenance(&snapshot, &sources).unwrap();
+    assert_eq!((after.equity, after.deficit), (754 * SCALE, 0));
+    assert_eq!(filled.trader.participant(market).unwrap().lots, 9);
+    assert_eq!(filled.trader.root.cash, 772);
+    assert_eq!(trader.participant(market).unwrap().lots, 10);
 }

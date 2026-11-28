@@ -26,6 +26,14 @@ freeze the venue and close healthy inventory. If a caller proposes terminal
 resolution on that basis, the freeze and complete settlement must succeed in
 the same transaction. [Payment contract](clearing/accounting.md#ordinary-payouts-on-closed-quantity)
 
+**29 November 2026 — Keep reciprocal closed claims outstanding until funded.**
+While the venue is active, the first payment must come from existing funded
+cash or a funded market pool. If two flat traders each owe three atoms and
+hold an equal claim on the other market, and both cash balances and pools are
+empty, a permissionless caller must leave both claims in place. Later funding
+can enable payment. Exceptional clearing follows its separately verified
+frozen-book rules. [Active payment contract](clearing/accounting.md#ordinary-payouts-on-closed-quantity)
+
 **28 November 2026 — Check recoverable membership before opening funded listed trading.**
 The opt-in local venue reads its canonical financial registry when it switches
 from BTC/ETH to listed trading and seals the roster. Recovery capacity

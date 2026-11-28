@@ -11,6 +11,7 @@ use financial_core::{
 };
 
 pub(crate) const FILL: [u8; 8] = [250, 20, 51, 83, 229, 130, 125, 143];
+pub(crate) const LIQUIDATE: [u8; 8] = [162, 2, 206, 152, 245, 149, 248, 95];
 const PAUSE: [u8; 8] = [95, 78, 87, 119, 226, 152, 10, 227];
 const CLASSIFY_FEES: [u8; 8] = [119, 160, 87, 122, 107, 187, 203, 113];
 const CHECKPOINT: [u8; 8] = [234, 231, 222, 47, 209, 237, 138, 64];
@@ -24,7 +25,7 @@ pub(crate) fn is_cash(instruction:[u8;8]) -> bool {
 }
 pub(crate) fn permits(instruction: [u8; 8]) -> bool {
     #[cfg(feature="listed-venue-default")]
-    if matches!(instruction, crate::instructions::account_safety::resolution::listed::FREEZE
+    if matches!(instruction, LIQUIDATE | crate::instructions::account_safety::resolution::listed::FREEZE
         | crate::instructions::account_safety::resolution::listed::SETTLE
         | crate::instructions::account_safety::resolution::listed::backed::SETTLE) { return true; }
     matches!(
@@ -139,11 +140,14 @@ fn select(
     a: &mut ExecuteListedMarketOrder,
     args: &BestRouteIntent,
     clock: &Clock,
+    forced: bool,
 ) -> Result<listed::SelectedRoute> {
     identity(&a.identity.venue, &a.identity.safety)?;
     args.guard
         .check(&a.identity.venue, &a.identity.safety, &a.trader)?;
-    account::trade_authority(&a.trader, *a.actor.address(), clock.slot)?;
+    if !forced {
+        account::trade_authority(&a.trader, *a.actor.address(), clock.slot)?;
+    }
     require!(
         a.listing.status == LISTING_QUALIFICATION
             && a.directory.schema_version == LISTING_SCHEMA
@@ -154,7 +158,11 @@ fn select(
         ClearingError::Profile
     );
     let base = Snapshot::optional(a.identity.markets(), clock)?;
-    let trader = ListedMargin::load(&mut a.trader, None, &base, !args.reduce_only)?;
+    let trader = if forced {
+        ListedMargin::liquidation_target(&mut a.trader, &base)?
+    } else {
+        ListedMargin::load(&mut a.trader, None, &base, !args.reduce_only)?
+    };
     let id = a.listing.market_id;
     let makers = [
         ListedMargin::load(&mut a.candidate_zero.zero_capital, Some(id), &base, true)?,
@@ -162,7 +170,7 @@ fn select(
         ListedMargin::load(&mut a.candidate_two.two_capital, Some(id), &base, true)?,
     ];
     let market = a.funding.values.market(&a.listing);
-    oracle::action(&market, clock, !args.reduce_only)?;
+    oracle::action(&market, clock, forced || !args.reduce_only)?;
     let funding = oracle::effective(2, &market, clock)?;
     let [funding_low, funding_high] = oracle::funding_bounds(2, &market, clock)?;
     let source = MarketWindow {
@@ -191,16 +199,18 @@ fn select(
         market.reference_price,
         a.book.gross_lots,
         args,
+        forced,
     )
 }
 
 pub(crate) fn execute(
     ctx: &mut Context<ExecuteListedMarketOrder>,
     args: BestRouteIntent,
+    forced: bool,
 ) -> Result<()> {
     require!(ctx.remaining_accounts()?.is_empty(), ClearingError::Profile);
     let clock = Clock::get()?;
-    let selected = select(&mut ctx.accounts, &args, &clock)?;
+    let selected = select(&mut ctx.accounts, &args, &clock, forced)?;
     let mut filled = [false; 8];
     for leg in &selected.makers {
         filled[leg.index] = true;
@@ -211,7 +221,7 @@ pub(crate) fn execute(
         lane_slot: None,
         external_lane: None,
     };
-    crate::scoped_history::run_selected_route(ctx, FILL, plan, |ctx, events| {
+    crate::scoped_history::run_selected_route(ctx, if forced { LIQUIDATE } else { FILL }, plan, |ctx, events| {
         commit(&mut ctx.accounts, selected, &args, &clock, events)
     })
 }

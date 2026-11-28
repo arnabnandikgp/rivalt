@@ -903,7 +903,7 @@ fn run_with_remaining<'context, T: ScopedContext>(
     if context.accounts.venue().profile_version == LISTED_VENUE_PROFILE {
         use crate::instructions::maker_liquidity::routes::listed_venue;
         require!(listed_venue::permits(instruction), ClearingError::Profile);
-        scope.listed_margin_write = instruction == listed_venue::FILL || listed_venue::is_cash(instruction);
+        scope.listed_margin_write = matches!(instruction, listed_venue::FILL | listed_venue::LIQUIDATE) || listed_venue::is_cash(instruction);
         #[cfg(feature="listed-venue-default")]
         if matches!(instruction, crate::instructions::account_safety::resolution::listed::FREEZE | crate::instructions::account_safety::resolution::listed::SETTLE | crate::instructions::account_safety::resolution::listed::backed::SETTLE) {
             scope.listed_margin_write = true;

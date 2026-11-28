@@ -1116,9 +1116,16 @@ pub mod clearing {
 
     pub fn execute_listed_market_order(ctx: &mut Context<ExecuteListedMarketOrder>, args: BestRouteIntent) -> Result<()> {
         #[cfg(feature="listed-venue-execution")]
-        { maker_liquidity::routes::listed_venue::execute(ctx, args) }
+        { maker_liquidity::routes::listed_venue::execute(ctx, args, false) }
         #[cfg(not(feature="listed-venue-execution"))]
         { let _ = (ctx, args); Err(ClearingError::Profile.into()) }
+    }
+
+    pub fn liquidate_listed_market_order(ctx: &mut Context<ExecuteListedMarketOrder>, args: BestRouteIntent) -> Result<()> {
+        #[cfg(feature="listed-venue-default")]
+        { maker_liquidity::routes::listed_venue::execute(ctx, args, true) }
+        #[cfg(not(feature="listed-venue-default"))]
+        { let _ = (ctx,args); Err(ClearingError::Profile.into()) }
     }
 
     pub fn initialize_listed_funding(ctx: &mut Context<InitializeListedFunding>, publisher: Address) -> Result<()> {

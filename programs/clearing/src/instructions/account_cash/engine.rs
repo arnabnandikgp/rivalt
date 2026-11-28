@@ -64,8 +64,17 @@ impl Snapshot {
         root: &MarginAccount,
         require_sources: bool,
     ) -> Result<Box<MarginAccount>> {
+        self.refresh_candidate(root, require_sources, false)
+    }
+
+    pub(super) fn refresh_candidate(
+        &self, root: &MarginAccount, require_sources: bool, cancel_risk_orders: bool,
+    ) -> Result<Box<MarginAccount>> {
         crate::engine::markets::validate(self.markets.each_ref().map(Option::as_ref), &[root], 0)?;
         let mut next = trading::root_view(root)?;
+        if cancel_risk_orders {
+            crate::engine::risk::cancel_risk_increasing_orders(&mut next);
+        }
         let environment = trading::optional_environment(
             self.markets.each_ref().map(Option::as_ref),
             2,

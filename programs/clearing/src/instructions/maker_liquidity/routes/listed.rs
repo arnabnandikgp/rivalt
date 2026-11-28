@@ -31,6 +31,7 @@ struct Book<'a> {
     trader_windows: &'a [MarketWindow],
     selected: &'a MarketWindow,
     gross_lots: u64,
+    liquidation: Option<financial_core::maintenance::MaintenanceHealth>,
 }
 
 impl Book<'_> {
@@ -42,6 +43,18 @@ impl Book<'_> {
         let mut indexes = Vec::new();
         for (index, lots) in allocation.lots.into_iter().enumerate() {
             if lots > 0 {
+                if self.liquidation.is_some() {
+                    require!(
+                        financial_core::liquidation::maker_price(
+                            side,
+                            lots,
+                            allocation.amounts[index],
+                            self.selected.current.lower,
+                            self.selected.current.upper
+                        ),
+                        ClearingError::RouteLimit
+                    );
+                }
                 indexes.push(index);
                 makers.push(self.makers[index].participant(market)?);
                 amounts.push((lots, allocation.amounts[index]));
@@ -76,12 +89,13 @@ impl Book<'_> {
             ClearingError::RouteHealth
         );
         let mut trader = self.trader.clone();
-        trader.admit_fill(
+        trader.apply_fill(
             self.base,
             market,
             filled_trader,
             allocation.gross,
             self.trader_windows,
+            self.liquidation,
         )?;
         crate::instructions::account_cash::advance(&mut trader.root)?;
         let mut candidates = Vec::with_capacity(indexes.len());
@@ -121,6 +135,7 @@ pub(crate) fn select(
     reference: u64,
     gross_lots: u64,
     args: &BestRouteIntent,
+    forced: bool,
 ) -> Result<SelectedRoute> {
     let market = listing.market_id;
     let clock = &base.clock;
@@ -142,9 +157,26 @@ pub(crate) fn select(
                 .is_some_and(|v| v <= 150),
         ClearingError::RouteIntent
     );
-    // Listed market orders currently admit strictly healthy post-fill exposure.
-    // A specialized deficit-reducing route needs its own maintenance-progress check.
-    require!(!args.reduce_only, ClearingError::RouteIntent);
+    let liquidation = if forced {
+        let held = trader.participant(market)?;
+        require!(
+            args.reduce_only
+                && args.generation == Some(held.generation)
+                && held.lots != 0
+                && args.lots <= held.lots.unsigned_abs()
+                && (args.side == 0) == (held.lots < 0),
+            ClearingError::Liquidation
+        );
+        let health = trader.maintenance(base, trader_windows)?;
+        require!(
+            health.equity >= 0 && health.deficit > 0,
+            ClearingError::Liquidation
+        );
+        Some(health)
+    } else {
+        require!(!args.reduce_only, ClearingError::RouteIntent);
+        None
+    };
     if let Some(generation) = args.generation {
         require!(
             trader.participant(market)?.generation == generation,
@@ -221,6 +253,7 @@ pub(crate) fn select(
         trader_windows,
         selected,
         gross_lots,
+        liquidation,
     };
     let order = routing::Order {
         side: args.side,
@@ -241,6 +274,8 @@ pub(crate) fn select(
                     ClearingError::Arithmetic,
                     ClearingError::RouteHealth,
                     ClearingError::ExitCohort,
+                    ClearingError::Liquidation,
+                    ClearingError::RouteLimit,
                 ]
                 .into_iter()
                 .any(|e| ProgramError::from(e) == error) =>
