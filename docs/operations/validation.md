@@ -151,6 +151,19 @@ refused in 354,982 CU. The winning instruction used 391,788 CU and 848 bytes;
 its finalized return data matched all eight reference balances including
 the two creditors paid seven and eight. These fixtures exercise no wallet exits.
 
+### Reserve use in a default tie
+
+On `857cd569`, run `RIVALT_PROOF_SCOPE=reserve-indexed-default bash ops/default-proof-smoke.sh`.
+The independent model ranks 100 physically feasible plans, of which 70 protect
+the creditors. The two finalists each recover three BTC and three ETH atoms.
+One spends a SOL insurance atom and yields nine whole atoms to the SOL creditor.
+The other preserves that reserve and pays the creditor its protected seven.
+The signed read-only fixture rejected the extra draw at 443,948 CU and verified
+the winning plan at 471,261 CU. Both transactions used 1,209 bytes and had
+matching finalized RPC and WS outcomes. Returned cash for all nine members
+matched the independent model. This fixture exercises synthetic frozen claims
+with no custody or wallet transfers.
+
 ### Three funded makers in one loss market
 
 Run the funded probe with clearing `fd1dad86`, harness `fc09dd9a` and

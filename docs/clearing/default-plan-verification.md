@@ -195,6 +195,16 @@ and for exact comparisons between plans. All creditor shares must still fit the
 chosen grid exactly. Many independent fractions or a sufficiently large book
 can exceed that limit even when individual claims fit.
 
+A nine-member reference book illustrates the common-denominator limit without
+any linked debt. Each of three separate debtors has one atom. In each market
+one creditor is owed one atom and another is owed the rest. With total debts of
+1,000,003, 1,000,033 and 1,000,037, the three rates each fit 32 bits. Their
+least common denominator is 1,000,073,001,431,003,663. The integral witness
+cannot encode it, and the maximum grid for this book is 6,148,758,922,677.
+The independent rational reference and native financial model both assign the
+three available atoms to the three larger creditors. This is a verifier-format
+boundary on model inputs. Signed reachability of this book remains unverified.
+
 ## Creditor protection and competing reductions
 
 On wider books, equally effective finalists can draw different amounts from

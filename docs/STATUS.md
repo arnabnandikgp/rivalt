@@ -134,9 +134,16 @@ establish that guarantee.
 When two protected finalists recover the same amount, the approved rule prefers
 one that spends less insurance in a market and no more elsewhere. In the
 nine-member reference case this preserves one SOL insurance atom and the
-creditor's protected seven-atom payout. The next engineering action is to
-map the reachable claim and allocation bounds against the funded verifier's
-limits before expanding its qualification.
+creditor's protected seven-atom payout. Signed verification at `857cd569`
+accepted that allocation and refused the extra insurance draw. The fixture
+used synthetic frozen claims. [Reserve comparison](operations/validation.md#reserve-use-in-a-default-tie)
+
+The first arithmetic gap has a concrete independent model. In three markets,
+a debtor in each can pay just one atom. The three payouts are representable
+separately; the current proof format requires a common denominator larger than
+its wire limit. The next engineering action is to verify market-specific
+fractions against the existing whole-book rounding rule on this case.
+[Precision boundary](clearing/default-plan-verification.md#precision-of-listed-market-claims)
 The active closed-claim path currently requires an entirely flat,
 whole-atom connected set and a funded first payment.
 [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
