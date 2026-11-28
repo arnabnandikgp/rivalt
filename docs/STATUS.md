@@ -10,7 +10,7 @@ qualifications used separate program and harness revisions.
 | Fresh demo, `bounded-entry` | Isolated and cross accounts share clearing. Each immediate trade can fill against one or two makers. Reducing a position makes the closed quantity's gain eligible for backed payment. | Two inline market slots per margin account. Maker capital stays isolated by market. [Accounts](clearing/accounts.md) · [Settlement](clearing/accounting.md#ordinary-payouts-on-closed-quantity) |
 | Wider local routing | The wallet discovered up to 32 maker registrations. One signed order filled atomically across eight funded makers. | Clearing chooses among the signed candidates. An omitted maker or a binding admission check can change the attainable price. [Routing](liquidity/routing.md#wider-atomic-fills) |
 | Grouped BTC/ETH payout | On a 1,000-member book the worker paid closed profit and the owner withdrew during competing fills. Clearing also refused payment while an idle debtor lacked backing. | Group bounds depend on current prices. A stressed book can require individual row checks. [Measured costs](operations/performance.md#payout-with-incremental-debtor-groups) |
-| Funded BTC/ETH/SOL venue, `listed-venue-default` | A single funded cross account held positions in all three markets. Fully insured and residual-loss episodes settled and owners withdrew. Finding 11 closed for this profile in [PR #250](https://github.com/arnabnandikgp/rivalt/pull/250). | The verifier admits at most 12 financial members and eight market columns, with bounded claims and plan search. An unsupported frozen book can remain frozen. General wider admission is open under Finding 10. [Verifier contract](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market) |
+| Funded BTC/ETH/SOL venue, `listed-venue-default` | A single funded cross account held positions in all three markets. Fully insured and residual-loss episodes settled and owners withdrew. Finding 11 closed for this profile in [PR #250](https://github.com/arnabnandikgp/rivalt/pull/250). | The funded three-market build qualified 22 financial members. The verifier supports eight market columns with bounded claims and plan search. An unsupported frozen book can remain frozen. General wider admission is open under Finding 10. [Verifier contract](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market) |
 
 ### Finding 10 · Wider market admission
 
@@ -71,11 +71,15 @@ replay matched 209 accounts, all 12 financial members and the 7,340,248-atom vau
 
 ## Next action and open gates
 
-For **Finding 10**, qualify a complete funded recovery with enough distinct
-maker capitals and trader accounts for a fourth market. The current opening
-accepts twelve financial accounts. Four sealed markets require twelve
-isolated maker capitals before counting any trader. Wider admission also
-needs recoverable claim precision and plan selection across every admitted
+On clearing `fb7d1bfd` and harness `f39a14ea`, opening refused 23 financial
+accounts and accepted 22 after one empty account deactivated. The insured
+three-market default settled all 22 accounts in one transaction. Twenty
+withdrawals paid 7,340,235 atoms. Finalized PostgreSQL replay matched 227
+accounts and the vault’s 68 atoms. [Roster qualification](operations/validation.md#funded-listed-venue-membership)
+
+For **Finding 10**, qualify a second listed market with its own three funded
+makers and include both listed markets in the same cross trader’s checks,
+default and wallet exits. General admission also needs recoverable claim precision and plan selection across every admitted
 book. The active closed-claim path currently requires an entirely flat,
 whole-atom connected set and a funded first payment.
 [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)

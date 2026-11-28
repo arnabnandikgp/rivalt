@@ -149,6 +149,14 @@ Check the sealed roster with fresh signed membership requests, then run the
 insured BTC/ETH/SOL default and reconcile each withdrawal and the registered
 account through PostgreSQL replay.
 
+With program `fb7d1bfd` and harness `f39a14ea`, use
+`RIVALT_LISTED_DEFAULT_CASE=terminal-roster` to test the 32-revision
+boundary. Ten additional roots deposit 1 through 10 atoms. The 23rd financial
+root prevents opening. Its owner deactivates it, and 22 roots participate in
+the signed insured default. Twenty owner withdrawals must include all ten
+additional deposits. Replay checks 23 registered, 22 financial, 227
+reconciled accounts and 68 atoms in the vault.
+
 ### Funded search above sixteen plans
 
 Use clearing `f83f4bea` and the same build setup as the membership case.

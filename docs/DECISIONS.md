@@ -43,6 +43,14 @@ cover the fill. Fees round by the ordinary 2 bps rule. A one-atom fee can be
 significant on a small fill, so clearing verifies the effect after charging it.
 [Maker liquidation](clearing/risk-and-resolution.md#maker-liquidation)
 
+**29 November 2026 — Bound funded membership by the complete settlement transaction.**
+The 12-member indexed custody fixture gives each account a fixed address
+slot. The funded venue instead authenticates individual margin PDAs. Its
+opening now reserves room for every member and listed book in the terminal
+revision record. On BTC/ETH/SOL this permits 22 members. The signed
+qualification covers an insured book with ten additional cash-only roots.
+[Funded default contract](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
+
 **28 November 2026 — Check recoverable membership before opening funded listed trading.**
 The opt-in local venue reads its canonical financial registry when it switches
 from BTC/ETH to listed trading and seals the roster. Recovery capacity

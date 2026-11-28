@@ -51,9 +51,13 @@ A fully paid book with zero insurance spend and zero residual loss cannot use
 this settlement path. After settlement each owner can withdraw that cash to its own token
 account. No oracle update or keeper signature is required for the withdrawal.
 
-The local verifier accepts up to 12 financial members and eight market
-columns. The registry-checked build enforces the same financial member limit
-when the venue authority opens listed trading. Opening reads the canonical
+On the funded three-market build, terminal settlement records nine fixed
+account revisions, one listed book and one revision per financial member.
+The 32-revision limit therefore allows 22 financial members. The build
+checks this at opening, freeze and settlement. Each further listed market
+would use one of those revisions. The frozen verifier sizes its working
+memory to the roster and accepts up to eight market columns. The historical
+indexed-custody fixture retains its 12-address layout. Opening reads the canonical
 registry in the same transaction that changes the profile. A concurrent
 membership change must execute before or after that transition. Once open,
 financial joins and departures are disabled. Freeze and settlement still
