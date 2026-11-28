@@ -41,14 +41,14 @@ const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
 function listedScenario(input: string) {
   const cases=['insured','residual','claim-precision','fractional-clipping','fractional-reduction','wide-grid',
     'cohort-admission','terminal-roster','full-charge','protected-partial','matched-lots','backed-closed','maintenance-liquidation',
-    'sealed-opening','late-opening','sealed-portfolio','four-market-set'] as const;
+    'sealed-opening','late-opening','sealed-portfolio','four-market-set','four-market-recovery'] as const;
   const selected=cases.find(name=>name===input);
   assert(selected,'Unknown listed qualification case: '+input);
   return selected;
 }
 const scenario=listedScenario(process.env.RIVALT_LISTED_DEFAULT_CASE??'residual');
 const sealedOpening=scenario==='sealed-opening' || scenario==='late-opening' || scenario==='sealed-portfolio';
-const fourMarkets=scenario==='four-market-set';
+const fourMarkets=scenario==='four-market-set' || scenario==='four-market-recovery';
 if (sealedOpening) assert(testDefault && build.revision===(scenario==='sealed-portfolio'?SEALED_PORTFOLIO_REVISION:SEALED_OPENING_REVISION));
 const maintenance=scenario==='maintenance-liquidation';
 if(maintenance) assert(testDefault && [LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION,TERMINAL_ROSTER_REVISION].includes(build.revision));
@@ -78,15 +78,17 @@ async function qualify() {
   const {venue,primary,traderOwner:owner}=setup, [trader]=setup.roots;
   if(fourMarkets) {
     assert(testDefault && build.revision===FOUR_MARKET_REVISION);
-    const {sol,fourth}=await qualifyFourMarketSet(h,rpc,setup);
+    const settled=scenario==='four-market-recovery';
+    const {sol,fourth,recovery}=await qualifyFourMarketSet(h,rpc,setup,settled);
     await flush();
     const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
     const replay=await journal.finish(undefined,160);
     assert.equal(replay.state.listedVenues?.[sol.directory].count,2);
-    assert.equal(replay.state.listedBooks?.[fourth.book].grossLots,'20');
+    assert.equal(replay.state.listedBooks?.[fourth.book].grossLots,settled?'0':'20');
+    assert.equal(replay.state.safety?.mode,settled?3:1);
     const receipts=checks.filter(row=>String(row.label).includes('four markets') || String(row.label).includes('missing foreign'));
     writeFileSync(directory+'/listing-result.json',json({scenario,program:build.revision,
-      harness:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),receipts,events:replay.events,reconciliation:replay.reconciliation}));
+      harness:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),receipts,recovery,events:replay.events,reconciliation:replay.reconciliation}));
     console.log('Reconciled four funded markets',replay.reconciliation);
     return;
   }

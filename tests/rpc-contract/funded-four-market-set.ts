@@ -6,11 +6,12 @@ import type {liquidityExecutionSetup} from './liquidity-execution-setup.js';
 import {executionTestHelpers} from './liquidity-execution-helpers.js';
 import {prepareFundedListing} from './sealed-market-opening.js';
 import {listedOrderBuilder} from './listed-execution.js';
+import {fourMarketRecovery} from './four-market-recovery.js';
 
 type Setup=Awaited<ReturnType<typeof liquidityExecutionSetup>>;
 type Listing=Awaited<ReturnType<typeof prepareFundedListing>>;
 
-export async function qualifyFourMarketSet(h:CanonicalHarness,rpc:Pick<sdk.UserRpc,'call'>,setup:Setup) {
+export async function qualifyFourMarketSet(h:CanonicalHarness,rpc:Pick<sdk.UserRpc,'call'>,setup:Setup,settle:boolean) {
   const {venue,traderOwner:actor}=setup,[trader]=setup.roots;
   const sol=await prepareFundedListing(h,rpc,setup,'SOL',2,150n,1);
   const fourth=await prepareFundedListing(h,rpc,setup,'ALT',258,250n,4);
@@ -69,5 +70,6 @@ export async function qualifyFourMarketSet(h:CanonicalHarness,rpc:Pick<sdk.UserR
     assert.equal(makers.reduce((sum,row)=>sum+row.lots,0n),-held.records[i].lots);
     assert.equal(book.grossLots,2n*held.records[i].lots);
   }
-  return {sol,fourth};
+  const recovery=settle?await fourMarketRecovery(h,setup,sol,fourth,sample):undefined;
+  return {sol,fourth,recovery};
 }
