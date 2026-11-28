@@ -93,12 +93,12 @@ BTC/ETH/SOL. General wider admission remains open. [Current qualification](../ST
 
 On the registry-checked `listed-venue-default` build, the authority uses
 `open_funded_listed_venue`. Alongside the listing’s maker directory, it supplies
-the venue’s read-only financial membership registry. The venue can switch
-with 1–12 financial margin accounts. Both trader subaccounts and isolated maker
+the venue’s read-only financial membership registry. The three-market venue
+can open with 1–22 financial margin accounts. Both trader subaccounts and isolated maker
 capitals count, including empty accounts with Financial status. Registration
-alone consumes no place. A BTC/ETH venue with 13 financial accounts can keep
-operating under its current profile. Owners can deactivate empty accounts
-before opening. Opening seals the roster for the listed venue’s lifetime.
+alone consumes no place. Before activation owners can deactivate empty accounts
+to fit the terminal settlement limit. Opening seals the roster for the listed
+venue’s lifetime. [Roster qualification](../operations/validation.md#funded-listed-venue-membership)
 
 The venue authority can pause and resume active profile 7 through `pause_venue` with both inline fee checkpoints. Each change advances the safety epoch. The paused profile rejects listed fills and funding publications. Fee classification remains available so the authority can resume. The pause itself leaves positions and collateral untouched.
 
