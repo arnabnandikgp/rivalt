@@ -14,7 +14,7 @@ type Setup=Awaited<ReturnType<typeof liquidityExecutionSetup>>;
 type Listing=Awaited<ReturnType<typeof prepareFundedListing>>;
 const scale=1_000_000_000n;
 
-export async function fourMarketRecovery(h:CanonicalHarness,setup:Setup,sol:Listing,fourth:Listing,sample:()=>Promise<void>) {
+export async function fourMarketRecovery(h:CanonicalHarness,setup:Setup,sol:Listing,fourth:Listing,sample:()=>Promise<void>,checkReflection=false) {
   const {venue,traderOwner,feeds}=setup,[trader]=setup.roots;
   const {withCheckpoints,guard,root}=executionTestHelpers(h,setup);
   const raw=async(key:Address)=>(await h.read(key))!;
@@ -103,6 +103,15 @@ export async function fourMarketRecovery(h:CanonicalHarness,setup:Setup,sol:List
   const settle=await sdk.getSettleListedDefaultInstructionAsync({...base,epoch:snapshot.epoch,selected:proof.selected,
     denominator:proof.denominator,numerators:proof.numerators});
   const accounts=[...listed.map(m=>m.book),...owners.map(o=>o.key)].map(address=>({address,role:AccountRole.WRITABLE}));
+  if(checkReflection) {
+    const watched = [episode, setup.safety, setup.vault, ...owners.map(owner=>owner.key), sol.book, fourth.book];
+    const before = await Promise.all(watched.map(raw));
+    const falseMirror = await sdk.getSettleListedDefaultInstructionAsync({...base,epoch:snapshot.epoch,
+      selected:proof.selected | 128,denominator:0,numerators:[2 | (258 << 16), ...roots.map((_,i)=>i), ...proof.numerators]});
+    await h.send('wider default refuses unequal frozen markets in four markets',
+      [{...falseMirror,accounts:[...falseMirror.accounts!,...accounts]}],[],sdk.CLEARING_ERROR__RESOLUTION);
+    assert.deepEqual(await Promise.all(watched.map(raw)),before);
+  }
   await h.send('wider default settles four markets',[{...settle,accounts:[...settle.accounts!,...accounts]}]);
   assert(sdk.getListedDefaultDecoder().decode(await raw(episode)).completed);
   assert.deepEqual(await Promise.all(owners.map(async o=>(await root(o.key)).cash)),proof.cash.map(BigInt));

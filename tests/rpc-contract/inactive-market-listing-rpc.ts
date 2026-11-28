@@ -31,7 +31,7 @@ import {qualifyListedDirectory} from './listed-maker-directory.js';
 import {qualifyListedMaker} from './listed-maker-admission.js';
 import {qualifyListingIndex} from './listing-index-qualification.js';
 import {openSettlementJournal} from './scalable-settlement-journal.js';
-import {FUNDED_CASH_REVISION, FOUR_MARKET_REVISION, SEALED_OPENING_REVISION, SEALED_PORTFOLIO_REVISION} from './execution-router-build.js';
+import {REFLECTED_DEFAULT_REVISION, FUNDED_CASH_REVISION, FOUR_MARKET_REVISION, SEALED_OPENING_REVISION, SEALED_PORTFOLIO_REVISION} from './execution-router-build.js';
 import {qualifyFourMarketSet} from './funded-four-market-set.js';
 import {qualifySealedOpening} from './sealed-market-opening.js';
 
@@ -41,7 +41,7 @@ const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
 function listedScenario(input: string) {
   const cases=['insured','residual','claim-precision','fractional-clipping','fractional-reduction','wide-grid',
     'cohort-admission','terminal-roster','full-charge','protected-partial','matched-lots','backed-closed','maintenance-liquidation',
-    'sealed-opening','late-opening','sealed-portfolio','four-market-set','four-market-recovery','large-cash-recovery'] as const;
+    'sealed-opening','late-opening','sealed-portfolio','four-market-set','four-market-recovery','large-cash-recovery','reflected-control'] as const;
   const selected=cases.find(name=>name===input);
   assert(selected,'Unknown listed qualification case: '+input);
   return selected;
@@ -49,7 +49,8 @@ function listedScenario(input: string) {
 const scenario=listedScenario(process.env.RIVALT_LISTED_DEFAULT_CASE??'residual');
 const sealedOpening=scenario==='sealed-opening' || scenario==='late-opening' || scenario==='sealed-portfolio';
 const largeCash=scenario==='large-cash-recovery';
-const fourMarkets=largeCash || scenario==='four-market-set' || scenario==='four-market-recovery';
+const reflectedControl=scenario==='reflected-control';
+const fourMarkets=reflectedControl || largeCash || scenario==='four-market-set' || scenario==='four-market-recovery';
 if (sealedOpening) assert(testDefault && build.revision===(scenario==='sealed-portfolio'?SEALED_PORTFOLIO_REVISION:SEALED_OPENING_REVISION));
 const maintenance=scenario==='maintenance-liquidation';
 if(maintenance) assert(testDefault && [LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION,TERMINAL_ROSTER_REVISION].includes(build.revision));
@@ -79,9 +80,9 @@ async function qualify() {
     marginLayout:'ledger-lanes',shape:symmetricPayoutShape,verifyRejections:false});
   const {venue,primary,traderOwner:owner}=setup, [trader]=setup.roots;
   if(fourMarkets) {
-    assert(testDefault && build.revision===(largeCash?FUNDED_CASH_REVISION:FOUR_MARKET_REVISION));
-    const settled=largeCash || scenario==='four-market-recovery';
-    const {sol,fourth,recovery}=await qualifyFourMarketSet(h,rpc,setup,settled);
+    assert(testDefault && build.revision===(reflectedControl?REFLECTED_DEFAULT_REVISION:largeCash?FUNDED_CASH_REVISION:FOUR_MARKET_REVISION));
+    const settled=reflectedControl || largeCash || scenario==='four-market-recovery';
+    const {sol,fourth,recovery}=await qualifyFourMarketSet(h,rpc,setup,settled,reflectedControl);
     if(largeCash) {
       assert.deepEqual(recovery?.charges,[0,0,0,10]);
       assert.equal(recovery?.paid,'5006610999');
