@@ -1,6 +1,7 @@
 //! Attaining every market's physical recovery bound fixes both the maximum
 //! total and the recovery fractions. Only the splits of those totals can tie.
 use super::*;
+mod reflection;
 use crate::member_priority;
 use clearing_accounting::attribution::LotRate;
 use core::cmp::Ordering;
@@ -252,6 +253,10 @@ fn order(
             return Ok(priority);
         }
     }
+    Ok(member_order(dimensions, members, a, b))
+}
+
+fn member_order(dimensions: &[Dimension], members: &[usize], a: usize, b: usize) -> Ordering {
     for &member in members {
         for dimension in dimensions {
             if let Some(index) = dimension
@@ -262,12 +267,12 @@ fn order(
                 let choice = dimension.choice(a).unwrap().charges[index]
                     .cmp(&dimension.choice(b).unwrap().charges[index]);
                 if !choice.is_eq() {
-                    return Ok(choice);
+                    return choice;
                 }
             }
         }
     }
-    Ok(Ordering::Equal)
+    Ordering::Equal
 }
 
 #[inline(never)]
@@ -280,6 +285,7 @@ pub(super) fn verify(
     proof: &RatesProof,
     words: &mut &[u32],
     episode: Episode,
+    reflection: Option<&Reflection>,
 ) -> Result<(Flow, Vec<(usize, WinnerSplit)>, usize, usize)> {
     let mut dimensions = Vec::with_capacity(contests.len());
     let mut count = 1;
@@ -363,7 +369,37 @@ pub(super) fn verify(
         })
     });
     let mut markets: Vec<_> = (0..dimensions.len()).collect();
-    if differing_market_cost {
+    if let Some(witness) = reflection {
+        require!(
+            differing_market_cost && finalists.len() == 2 && !distinct_markets(book, &dimensions),
+            Error::UnsupportedBook
+        );
+        let other = *finalists
+            .iter()
+            .find(|&&index| index != selected)
+            .ok_or(Error::DefaultCharge)?;
+        set_splits(&dimensions, pairs, selected);
+        let paid = protected_cash(book, baseline, &terminal, pairs, charges)?.0;
+        set_splits(&dimensions, pairs, other);
+        let mut rates = witnesses[other];
+        book.read_plan(&mut rates, proof.denominator, pairs, charges, &mut scratch)?;
+        let rival_paid = protected_cash(book, baseline, &scratch, pairs, charges)?.0;
+        require!(
+            rates.is_empty()
+                && reflection::matches(
+                    book,
+                    witness,
+                    &dimensions,
+                    pairs,
+                    baseline,
+                    (&terminal, &paid, selected),
+                    (&scratch, &rival_paid, other)
+                )?
+                && member_order(&dimensions, &members, selected, other).is_gt(),
+            Error::DefaultCharge
+        );
+        finalists.clear();
+    } else if differing_market_cost {
         require!(
             book.width >= 3 && distinct_markets(book, &dimensions),
             Error::UnsupportedBook
@@ -567,6 +603,67 @@ mod tests {
             52, 71, 5, 4, 4, 5, 69, 56, 60, 69, 17, 14, 16, 17, 141, 120, 104, 141, 69, 60, 56, 69,
             9, 8, 8, 9, 33, 30, 32, 33, 35, 32, 26, 35, 17, 16, 14, 17, 33, 32, 30, 33, 1, 1, 1, 1,
         ];
+        if btc_winner_lots == 1 {
+            // Remove only the extra SOL claim and its funded debtor. The two
+            // surviving plans now exchange every member and pair across BTC/ETH.
+            let ids = [0, 1, 2, 3, 4, 5, 6, 7];
+            let episode = Episode {
+                venue: &[3; 32],
+                ordinal: 1,
+                member_ids: &ids,
+                market_ids: &[0, 1, 258],
+                capacities: &capacities,
+            };
+            let reflected_rows = || {
+                rows[..8]
+                    .iter()
+                    .map(|row| {
+                        let mut cells = row.cells.clone();
+                        cells[2] = Cell::default();
+                        for cell in &mut cells {
+                            cell.claim *= SCALE as i64;
+                        }
+                        Member {
+                            cash: row.cash,
+                            cells,
+                        }
+                    })
+                    .collect()
+            };
+            let witness = Reflection {
+                columns: [0, 1],
+                peers: vec![1, 0, 3, 2, 5, 4, 7, 6],
+            };
+            let verify = |choice, map: Option<&Reflection>| {
+                verify_scaled_with_reflection(
+                    reflected_rows(),
+                    &[0; 3],
+                    &[1, 1, 0],
+                    &RatesProof {
+                        denominator: 0,
+                        selected: choice,
+                        numerators: numerators.clone(),
+                    },
+                    episode,
+                    map,
+                )
+            };
+            let selected = verify(12, Some(&witness)).unwrap();
+            assert_eq!(selected.cash, [0, 0, 0, 1, 0, 0, 8, 7]);
+            assert_eq!(selected.spent[..3], [1, 1, 0]);
+            for rival in (1..=16).filter(|&choice| choice != 12) {
+                assert!(verify(rival, Some(&witness)).is_err());
+            }
+            assert!(verify(12, None).is_err());
+            assert!(verify(
+                12,
+                Some(&Reflection {
+                    columns: [0, 1],
+                    peers: ids.iter().map(|&i| i as usize).collect()
+                })
+            )
+            .is_err());
+        }
         for (epoch, winner, cash) in [
             (1, 15, [0, 0, 1, 0, 0, 0, 9, 8, 0]),
             if btc_winner_lots == 1 {

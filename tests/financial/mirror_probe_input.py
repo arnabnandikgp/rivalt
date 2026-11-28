@@ -23,9 +23,11 @@ def digest(kind, *fields):
     return sha256(json.dumps([kind, canonical(fields)], separators=(',', ':')).encode()).digest()
 
 
-def probe_input(venue, episode, fees, reverse=False):
+def probe_input(venue, episode, fees, reverse=False, unequal_cash=False):
     book, exposures = mirror_book()
     book = replace(book, fees=fees)
+    if unequal_cash:
+        book = replace(book, accounts=(*book.accounts[:-1], replace(book.accounts[-1], cash=1)))
     identity = FrozenIdentity(venue, episode, tuple(range(8)))
     search = FrozenSearch(book, exposures, identity, bytes(32))
     ordinals = (99, 54) if reverse else (54, 99)
@@ -47,7 +49,7 @@ def probe_input(venue, episode, fees, reverse=False):
 
     wire = bytearray()
     for m, exposure in enumerate(exposures):
-        wire += digest('frozen-market', exposure.mark, book.fees[m], book.insurance[m], book.pools[m],
+        wire += digest('frozen-market', exposure.mark, book.insurance[m], book.pools[m],
                        baseline.benchmark.rates[m], baseline.insurance_spent[m], baseline.effective_insurance_budgets[m])
     for plan in plans:
         for m, leg in enumerate(plan.markets):
@@ -82,4 +84,4 @@ def probe_input(venue, episode, fees, reverse=False):
 
 if __name__ == '__main__':
     print(json.dumps(probe_input(bytes.fromhex(sys.argv[1]), int(sys.argv[2]), (int(sys.argv[3]), 0),
-                                 reverse=sys.argv[4] == 'reverse')))
+                                 reverse=sys.argv[4] == 'reverse', unequal_cash=sys.argv[5:] == ['unequal-cash'])))

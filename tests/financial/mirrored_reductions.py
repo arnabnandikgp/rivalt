@@ -24,7 +24,7 @@ def exact_market_mirror(book, exposures, baseline, first, second):
     if (first.recovered != second.recovered or exposures[0].mark != exposures[1].mark
             or first.payout.insurance_spent != second.payout.insurance_spent):
         return False
-    for amounts in (book.pools, book.insurance, book.fees, baseline.benchmark.rates,
+    for amounts in (book.pools, book.insurance, baseline.benchmark.rates,
                     baseline.insurance_spent, baseline.effective_insurance_budgets):
         if amounts[0] != amounts[1]:
             return False

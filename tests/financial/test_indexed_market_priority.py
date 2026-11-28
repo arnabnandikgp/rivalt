@@ -38,6 +38,21 @@ class FrozenMarketPriorityTests(unittest.TestCase):
             self.assertEqual((proof['selected'],proof['spent'],proof['cash'][6:8]), (15,[1,1,0],[9,8]))
             self.assertEqual([sum(m['lots']) for m in proof['splits']], [3,1])
 
+    def test_matching_books_keep_member_priority_with_unequal_retained_fees(self):
+        original, legs = mirror_book()
+        peers = [1, 0, 3, 2, 5, 4, 7, 6]
+        groups = [(0, 0, [2, 4]), (1, 1, [3, 5])]
+        positions = [[(leg.lots[i], leg.unpaid_gains[i], 100 - leg.entries[i] if leg.lots[i] > 0 else 0)
+                      for leg in legs] + [(0, 0, 0)] for i in range(8)]
+        for fees in ([3, 3, 0], [4, 3, 0], [3, 4, 0]):
+            book = frozen([(a.cash, [*a.claims, 0]) for a in original.accounts], reserves=[1, 1, 0], fees=fees)
+            proof = competing_certificate(book, positions, groups, bytes([3])*32, reflection=peers)
+            self.assertEqual((proof['selected'], proof['charges'], proof['spent']), (140, [3, 3, 0], [1, 1, 0]))
+            self.assertEqual(proof['numerators'][:9], [13 | (18 << 16), *peers])
+            self.assertEqual(proof['cash'], [0, 0, 0, 1, 0, 0, 8, 7])
+        with self.assertRaises(AssertionError):
+            competing_certificate(book, positions, groups, bytes([3])*32, reflection=list(range(8)))
+
     def test_an_unused_third_market_cannot_override_an_existing_market_symmetry(self):
         book, positions = asymmetric_book()
         book['rows'][6]['claims'][2] = '0'

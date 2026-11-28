@@ -34,6 +34,39 @@ pub struct Episode<'a> {
     pub market_ids: &'a [u16],
     pub capacities: &'a [(usize, usize, FrozenCapacity)],
 }
+/// Member permutation for two markets whose marks and cost bases clearing has authenticated.
+pub struct Reflection {
+    pub columns: [usize; 2],
+    pub peers: Vec<usize>,
+}
+
+impl Reflection {
+    pub fn column(&self, column: usize) -> usize {
+        let [first, second] = self.columns;
+        if column == first {
+            second
+        } else if column == second {
+            first
+        } else {
+            column
+        }
+    }
+    pub fn validate(&self, width: usize, count: usize) -> Result<()> {
+        require!(
+            self.columns[0] < self.columns[1]
+                && self.columns[1] < width
+                && self.peers.len() == count
+                && self
+                    .peers
+                    .iter()
+                    .enumerate()
+                    .all(|(member, &peer)| self.peers.get(peer) == Some(&member)),
+            Error::DefaultRoster
+        );
+        Ok(())
+    }
+}
+
 #[derive(Clone)]
 pub struct WinnerSplit {
     pub members: [u8; 2],
@@ -635,7 +668,7 @@ pub fn verify_book(
     proof: &RatesProof,
     context: Option<Episode>,
 ) -> Result<Verified> {
-    verify_settlement(rows, pools, reserves, proof, context, false, 1)
+    verify_settlement(rows, pools, reserves, proof, context, false, 1, None)
 }
 
 /// Apply the same recovery rules to an episode whose debtor insolvency and
@@ -647,16 +680,27 @@ pub fn verify_frozen_book(
     proof: &RatesProof,
     episode: Episode,
 ) -> Result<Verified> {
-    verify_settlement(rows, pools, reserves, proof, Some(episode), true, 1)
+    verify_settlement(rows, pools, reserves, proof, Some(episode), true, 1, None)
 }
 
 /// Listed positions arrive directly from the frozen funding and reference shares.
 pub fn verify_scaled_frozen_book(
+    rows: Vec<Member>,
+    pools: &[u64],
+    reserves: &[u64],
+    proof: &RatesProof,
+    episode: Episode,
+) -> Result<Verified> {
+    verify_scaled_with_reflection(rows, pools, reserves, proof, episode, None)
+}
+
+pub fn verify_scaled_with_reflection(
     mut rows: Vec<Member>,
     pools: &[u64],
     reserves: &[u64],
     proof: &RatesProof,
     episode: Episode,
+    reflection: Option<&Reflection>,
 ) -> Result<Verified> {
     let scale = financial_core::SCALE as i64;
     if rows
@@ -667,7 +711,16 @@ pub fn verify_scaled_frozen_book(
         for cell in rows.iter_mut().flat_map(|row| &mut row.cells) {
             cell.claim /= scale;
         }
-        return verify_frozen_book(&rows, pools, reserves, proof, episode);
+        return verify_settlement(
+            &rows,
+            pools,
+            reserves,
+            proof,
+            Some(episode),
+            true,
+            1,
+            reflection,
+        );
     }
     verify_settlement(
         &rows,
@@ -677,6 +730,7 @@ pub fn verify_scaled_frozen_book(
         Some(episode),
         true,
         scale as u64,
+        reflection,
     )
 }
 
@@ -688,6 +742,7 @@ fn verify_settlement(
     context: Option<Episode>,
     authenticated_freeze: bool,
     claim_scale: u64,
+    reflection: Option<&Reflection>,
 ) -> Result<Verified> {
     let book = Book::new(rows, pools, reserves, claim_scale, authenticated_freeze)?;
     if let Some(episode) = context {
@@ -700,6 +755,9 @@ fn verify_settlement(
             Error::DefaultRoster
         );
     }
+    if let Some(witness) = reflection {
+        witness.validate(book.width, rows.len())?;
+    }
     let mut words = proof.numerators.as_slice();
     let mut baseline = Flow::empty(rows.len());
     book.read_plan(
@@ -711,6 +769,10 @@ fn verify_settlement(
     )?;
     let (mut pairs, count, opportunities) =
         book.pairs(&baseline, context.filter(|_| authenticated_freeze))?;
+    require!(
+        reflection.is_none() || opportunities.len() == 2,
+        Error::UnsupportedBook
+    );
     let selected = usize::from(proof.selected);
     let mut splits = Vec::new();
     let mut charges = [0; WIDTH];
@@ -753,6 +815,7 @@ fn verify_settlement(
             proof,
             &mut words,
             context.ok_or(Error::UnsupportedBook)?,
+            reflection,
         )?;
         let (cash, repaired) = protected_cash(&book, &baseline, &terminal, &pairs, &charges)?;
         splits = result;

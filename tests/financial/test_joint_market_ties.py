@@ -64,11 +64,20 @@ class JointMarketTies(unittest.TestCase):
                     with self.assertRaises(InvalidTransition):
                         space.verified_plan(audit)
 
+    def test_earned_fees_do_not_change_the_member_who_bears_a_mirrored_charge(self):
+        book, exposures = mirror_book()
+        identity = FrozenIdentity(bytes([3])*32, 1, tuple(range(8)))
+        for fees in ((3, 3), (4, 3), (3, 4)):
+            payout = select_joint(replace(book, fees=fees), exposures, identity).payout
+            self.assertEqual(payout.cash, (0, 0, 0, 1, 0, 0, 8, 7))
+            self.assertEqual(payout.insurance_spent, (1, 1))
+            self.assertEqual(sum(payout.cash) + sum(fees), 16 + sum(fees))
+
     def test_unequal_frozen_inputs_fail_closed_even_when_final_scores_still_trade_places(self):
         book, exposures = mirror_book()
         identity = FrozenIdentity(bytes(32), 1, tuple(range(8)))
         for original, frozen_exposures in (
-            (replace(book, fees=(1, 0)), exposures),
+
             (replace(book, accounts=(*book.accounts[:-1], Account(1, (0, 8)))), exposures),
             (book, (replace(exposures[0], entries=(101, *exposures[0].entries[1:])), exposures[1])),
         ):

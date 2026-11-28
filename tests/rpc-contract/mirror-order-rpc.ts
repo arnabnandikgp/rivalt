@@ -30,9 +30,9 @@ function expectedOrdinal(episode: number) {
   return first === 3 || first === 4 ? 54 : 99;
 }
 
-async function scenario(episode: number, asymmetric: boolean, reverse: boolean) {
+async function scenario(episode: number, asymmetric: boolean, reverse: boolean, retainedFee=0) {
   const model = JSON.parse(execFileSync('python3', ['tests/financial/mirror_probe_input.py', venue.toString('hex'),
-    String(episode), asymmetric ? '1' : '0', reverse ? 'reverse' : 'forward'], {encoding:'utf8'}));
+    String(episode), String(retainedFee), reverse ? 'reverse' : 'forward', ...(asymmetric?['unequal-cash']:[])], {encoding:'utf8'}));
   const original = Buffer.from(model.input, 'hex');
   const commitment = hash(original);
   if (asymmetric) assert.equal(model.winner, 0);
@@ -86,7 +86,7 @@ try {
   const firstEpisode = 1;
   let oppositeEpisode = firstEpisode+1;
   while (expectedOrdinal(oppositeEpisode) === expectedOrdinal(firstEpisode)) oppositeEpisode++;
-  const outcomes = [await scenario(firstEpisode, false, false), await scenario(oppositeEpisode, false, true),
+  const outcomes = [await scenario(firstEpisode, false, false), await scenario(oppositeEpisode, false, true, 1),
     await scenario(oppositeEpisode+1, true, false)];
   assert.deepEqual(outcomes.slice(0,2).map(x=>x.ordinal).sort(),[54,99]);
   await sql.query('CREATE TABLE mirror_proof_receipts(signature text PRIMARY KEY, proof text, instruction text, succeeded boolean, cu int)');

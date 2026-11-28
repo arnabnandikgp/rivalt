@@ -10,7 +10,40 @@ import sys
 from test_market_indexed_default import SCALE, candidate, expected, frozen, linked_book
 
 
-def competing_certificate(book, positions, groups, venue, episode=1, member_ids=None):
+def reflected_finalists(book, positions, groups, peers, baseline, finalists):
+    assert len(groups) == len(finalists) == 2
+    count = len(book['rows'])
+    assert sorted(peers) == list(range(count)) and all(peers[peer] == i for i, peer in enumerate(peers))
+    left, right = (group[0] for group in groups)
+    column = lambda m: right if m == left else left if m == right else m
+    for key in ('pool', 'insurance'):
+        assert book['markets'][left][key] == book['markets'][right][key]
+    for i, peer in enumerate(peers):
+        assert book['rows'][i]['cash'] == book['rows'][peer]['cash']
+        for m in range(len(book['markets'])):
+            n = column(m)
+            assert book['rows'][i]['claims'][m] == book['rows'][peer]['claims'][n]
+            assert positions[i][m] == positions[peer][n]
+    def compare(first, second):
+        for m in range(len(book['markets'])):
+            n = column(m)
+            assert all(first[k][m] == second[k][n] for k in ('rates', 'spent', 'left'))
+            for i, peer in enumerate(peers):
+                a, b = first['rows'][i], second['rows'][peer]
+                assert (a['entitlement'], a['cash']) == (b['entitlement'], b['cash'])
+                assert all(a[k][m] == b[k][n] for k in ('own', 'recovered', 'forwarded', 'loss', 'writeoff', 'movements'))
+    compare(baseline, baseline)
+    first, second = finalists
+    compare(first[6]['settlement'], second[6]['settlement'])
+    def pairs(plan):
+        return {(m, d, w): (charge, lots) for (m, d, ws), choice in zip(groups, plan[5])
+                for w, charge, lots in zip(ws, choice[1], choice[2]) if charge}
+    assert {(column(m), peers[d], peers[w]): terms for (m, d, w), terms in pairs(first).items()} == pairs(second)
+    assert first[1] == second[1][::-1] and first[2] == second[2][::-1]
+    assert first[6]['recovery'] == second[6]['recovery']
+
+
+def competing_certificate(book, positions, groups, venue, episode=1, member_ids=None, reflection=None):
     """Brute-force every physical allocation, including zero, using exact fractions."""
     passes = []
     before = expected(book, rate_passes=passes)
@@ -85,7 +118,10 @@ def competing_certificate(book, positions, groups, venue, episode=1, member_ids=
             return all(x<=y for x,y in zip(a[1],b[1]))
         return a[2]!=b[2] and all(x<=y for x,y in zip(a[2],b[2]))
     finalists=[row for row in best if not any(dominates(other,row) for other in best)]
-    if len({(row[1],row[2]) for row in finalists}) > 1:
+    different_cost = len({(row[1],row[2]) for row in finalists}) > 1
+    if reflection is not None:
+        assert different_cost
+    if different_cost:
         assert len(book['market_roster']) >= 3
         assert len({tuple(row[6]['recovery']) for row in finalists}) == 1
         assert len({tuple(row[6]['settlement']['spent']) for row in finalists}) == 1
@@ -96,22 +132,27 @@ def competing_certificate(book, positions, groups, venue, episode=1, member_ids=
                             tuple((r['claims'][n],positions[i][n][0]) for n in range(len(loss)) if n not in targets))
                            for i,r in enumerate(book['rows'])))
         profiles = [original_market(m) for m in targets]
-        assert all(x != y for i,x in enumerate(profiles) for y in profiles[i+1:])
-        def market_priority(index):
-            market_id = int(book['market_roster'][domains[index][0]])
-            payload = bytes(venue) + episode.to_bytes(8,'little') + market_id.to_bytes(2,'little')
-            return sha256(b'Rivalt/frozen-market-order/v1\0' + payload).digest(), market_id
-        priority_order = sorted(range(len(domains)), key=market_priority)
-        def costs(plan):
-            return tuple(lots for _, lots in plan[2])
-        def fewer(left, right):
-            a, b = costs(left), costs(right)
-            return a != b and all(x <= y for x,y in zip(a,b))
-        finalists = [plan for plan in finalists if not any(fewer(other,plan) for other in finalists)]
-        def frozen_rank(plan):
-            return (tuple(plan[1][i] for i in priority_order),tuple(costs(plan)[i] for i in priority_order))
-        best_rank = min(map(frozen_rank, finalists))
-        finalists = [row for row in finalists if frozen_rank(row) == best_rank]
+        if reflection is not None:
+            assert len(profiles) == 2 and profiles[0] == profiles[1]
+            reflected_finalists(book, positions, groups, reflection, before, finalists)
+            finalists = [max(finalists, key=lambda row:row[3])]
+        else:
+            assert all(x != y for i,x in enumerate(profiles) for y in profiles[i+1:])
+            def market_priority(index):
+                market_id = int(book['market_roster'][domains[index][0]])
+                payload = bytes(venue) + episode.to_bytes(8,'little') + market_id.to_bytes(2,'little')
+                return sha256(b'Rivalt/frozen-market-order/v1\0' + payload).digest(), market_id
+            priority_order = sorted(range(len(domains)), key=market_priority)
+            def costs(plan):
+                return tuple(lots for _, lots in plan[2])
+            def fewer(left, right):
+                a, b = costs(left), costs(right)
+                return a != b and all(x <= y for x,y in zip(a,b))
+            finalists = [plan for plan in finalists if not any(fewer(other,plan) for other in finalists)]
+            def frozen_rank(plan):
+                return (tuple(plan[1][i] for i in priority_order),tuple(costs(plan)[i] for i in priority_order))
+            best_rank = min(map(frozen_rank, finalists))
+            finalists = [row for row in finalists if frozen_rank(row) == best_rank]
     assert len({(row[1],row[2]) for row in finalists})==1
     _,_,_,_,index,choices,outcome,ordinary=max(finalists,key=lambda row:row[3])
     for key in sorted(witnesses):
@@ -122,7 +163,13 @@ def competing_certificate(book, positions, groups, venue, episode=1, member_ids=
         totals[m]=total
         if len(winners)==2:
             splits.append(dict(market=book['market_roster'][m],members=winners,charges=split,lots=lots))
-    return dict(denominator=0,selected=index,numerators=[word for step in passes for word in step],
+    words = [word for step in passes for word in step]
+    if reflection is not None:
+        assert len(groups) == 2 and all(groups[i][0] < groups[i+1][0] for i in range(len(groups)-1))
+        labels = [book['market_roster'][group[0]] for group in groups]
+        words = [labels[0] | (labels[1] << 16), *reflection, *words]
+        index |= 128
+    return dict(denominator=0,selected=index,numerators=words,
                 baselineLoss=list(map(str,loss)),cash=[int(r['cash']) for r in outcome['settlement']['rows']],
                 charges=totals,spent=list(map(int,outcome['settlement']['spent'])),
                 repaired=ordinary['rows']!=outcome['settlement']['rows'],splits=splits,

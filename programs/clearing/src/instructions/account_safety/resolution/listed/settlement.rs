@@ -3,11 +3,16 @@
 use super::*;
 use crate::events::ListedDefaultSettled;
 use crate::instructions::account_cash::listed::ListedMargin;
-use clearing_accounting::attribution::FrozenCapacity;
-use default_plan_selection::market_indexed::{verify_scaled_frozen_book, Cell, Episode, Member, RatesProof};
+use clearing_accounting::attribution::{Attribution, FrozenCapacity};
+use default_plan_selection::market_indexed::{
+    verify_scaled_with_reflection, Cell, Episode, Member, RatesProof, Reflection,
+};
+
+mod reflected;
 
 struct FrozenMembers {
     ids: Vec<u64>,
+    bases: Option<Vec<Vec<Attribution>>>,
     rows: Vec<Member>,
     capacities: Vec<(usize, usize, FrozenCapacity)>,
     gross: [u64; WIDTH],
@@ -52,6 +57,10 @@ impl FrozenMembers {
             ClearingError::Profile
         );
         let mut cells = vec![Cell::default(); markets.len()];
+        let mut bases = self
+            .bases
+            .as_ref()
+            .map(|_| vec![Attribution::default(); markets.len()]);
         let mut record = directory.records().iter().peekable();
         for (column, frozen) in markets.iter().enumerate() {
             let listed_image = if column < MARKET_COUNT {
@@ -79,7 +88,7 @@ impl FrozenMembers {
                 .checked_add(position.lots.unsigned_abs())
                 .ok_or(ClearingError::Arithmetic)?;
             let mut eligible = 0;
-            if position.lots != 0 && claim > 0 {
+            if position.lots != 0 && (claim > 0 || bases.is_some()) {
                 let basis = match listed_image {
                     Some(image) => checked(image.entry.frozen_basis(position.lots))?,
                     None => crate::profit_attribution::frozen_account_basis(
@@ -88,16 +97,21 @@ impl FrozenMembers {
                         column,
                     )?,
                 };
-                let capacity = checked(basis.frozen_capacity(
-                    position.lots,
-                    frozen.reference,
-                    claim,
-                    position.lots.unsigned_abs(),
-                ))?;
-                eligible =
-                    u32::try_from(capacity.eligible).map_err(|_| ClearingError::Resolution)?;
-                if eligible > 0 {
-                    self.capacities.push((self.ids.len(), column, capacity));
+                if claim > 0 {
+                    let capacity = checked(basis.frozen_capacity(
+                        position.lots,
+                        frozen.reference,
+                        claim,
+                        position.lots.unsigned_abs(),
+                    ))?;
+                    eligible =
+                        u32::try_from(capacity.eligible).map_err(|_| ClearingError::Resolution)?;
+                    if eligible > 0 {
+                        self.capacities.push((self.ids.len(), column, capacity));
+                    }
+                }
+                if let Some(entries) = &mut bases {
+                    entries[column] = basis;
                 }
             }
             cells[column] = Cell {
@@ -111,6 +125,9 @@ impl FrozenMembers {
             .cash
             .checked_add(root.cash)
             .ok_or(ClearingError::Arithmetic)?;
+        if let (Some(all), Some(row)) = (&mut self.bases, bases) {
+            all.push(row);
+        }
         self.ids.push(root.id);
         self.rows.push(Member {
             cash: root.cash,
@@ -276,7 +293,9 @@ pub(crate) fn settle(
     let markets = &header.markets[..width];
     let (books, roots) = remaining.split_at_mut(width - MARKET_COUNT);
     let venue = *identity.venue.address();
+    let (proof, reflection) = reflected::decode(selected, denominator, numerators, markets, count)?;
     let mut members = FrozenMembers {
+        bases: reflection.as_ref().map(|_| Vec::with_capacity(count)),
         ids: Vec::with_capacity(count),
         rows: Vec::with_capacity(count),
         capacities: Vec::new(),
@@ -302,15 +321,14 @@ pub(crate) fn settle(
     let pools: Vec<_> = markets.iter().map(|m| m.settlement).collect();
     let reserves: Vec<_> = markets.iter().map(|m| m.insurance).collect();
     let market_ids: Vec<_> = markets.iter().map(|m| m.market).collect();
-    let result = verify_scaled_frozen_book(
+    if let (Some(witness), Some(bases)) = (&reflection, &members.bases) {
+        reflected::check_bases(witness, bases)?;
+    }
+    let result = verify_scaled_with_reflection(
         members.rows,
         &pools,
         &reserves,
-        &RatesProof {
-            denominator,
-            selected,
-            numerators,
-        },
+        &proof,
         Episode {
             venue: &venue.to_bytes(),
             ordinal: epoch,
@@ -318,6 +336,7 @@ pub(crate) fn settle(
             market_ids: &market_ids,
             capacities: &members.capacities,
         },
+        reflection.as_ref(),
     )
     .map_err(|_| ClearingError::Resolution)?;
     let mut terminal: u128 = result.cash.iter().copied().map(u128::from).sum();
@@ -350,7 +369,7 @@ pub(crate) fn settle(
             terms_epoch: identity.venue.terms_epoch,
             checked_plans: u32::try_from(result.checked_plans)
                 .map_err(|_| ClearingError::Arithmetic)?,
-            selected,
+            selected: proof.selected,
             member_ids: members.ids,
             final_cash: result.cash,
             spent: result.spent[..width].to_vec(),

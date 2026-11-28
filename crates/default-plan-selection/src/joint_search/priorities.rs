@@ -113,7 +113,7 @@ fn reflected(
         (
             book.marks[market],
             book.insurance[market],
-            book.fees[market],
+            // Earned protocol fees stay in custody and supply no creditor payment.
             book.pools[market],
             rate(base, market),
             base.effective_budgets[market],

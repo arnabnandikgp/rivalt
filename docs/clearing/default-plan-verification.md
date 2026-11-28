@@ -175,6 +175,23 @@ can exceed that limit even when individual claims fit.
 
 ## Creditor protection and competing reductions
 
+For exactly two competing markets and two distinct finalists, a funded caller
+can prove the complete reflection that permits frozen member priority. Set bit
+7 of the selected allocation byte, use framed rates and prepend one word with
+the lower then higher market ID in its low and high 16 bits. Supply one peer
+ordinal per financial member, followed by the ordinary rate witnesses. Applying
+the permutation twice must recover every original member. The settlement
+event reports the selected allocation with the flag removed.
+
+Clearing checks the frozen valuation and entry basis, every debtor and winner
+pair, matched lots, each market’s insurance and both the exact and whole-atom
+cash flows. Other columns retain their own market IDs under the permutation.
+Fees already earned remain separately owned and reconciled. In the reference
+case both markets recover three atoms and spend one insurance atom each.
+Four retained BTC fee atoms versus three ETH fee atoms leave the member-order
+payouts of eight and seven intact.
+
+
 A candidate charge must fit the debtor's attributable uninsured loss and the
 winner's unpaid gain on opposing lots that can actually close. On a funded frozen book with more than two open positions, clearing computes
 the most a winner can contribute from its frozen entry and the smaller of

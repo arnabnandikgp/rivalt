@@ -42,6 +42,7 @@ fn read_finalized_claim_precision_accounts() {
         };
         let load = |funding| {
             let mut members = FrozenMembers {
+                bases: None,
                 ids: vec![],
                 rows: vec![],
                 capacities: vec![],
@@ -81,7 +82,7 @@ fn terminal_loss_in_a_new_market_clears_a_solvent_unrelated_btc_position() {
     rows[1].cells[0].lots = -1;
     rows[2].cells[3].claim = -6 * math::SCALE as i64;
     rows[3].cells[3].claim = 6 * math::SCALE as i64;
-    let settled = verify_scaled_frozen_book(
+    let settled = default_plan_selection::market_indexed::verify_scaled_frozen_book(
         rows,
         &[0; 4],
         &[0; 4],

@@ -103,7 +103,9 @@ The thirteen margin accounts with cash withdrew 7,610,999 atoms. Replay matched
 Clearing `b4f77895` and harness `810134ed` settled that loss with a separate
 account holding 5,000,000,000 atoms. All thirteen withdrawals paid 5,006,610,999
 atoms. Replay matched 223 accounts and 24 retained atoms. [Cash bound](operations/validation.md#sealed-market-opening)
-The next Finding 10 check is a charged market with three eligible makers.
+The native funded verifier accepts the approved exact reflection with unequal
+retained fees. Signed comparison and funded application checks are pending.
+A charged market with three eligible makers remains the next inventory check.
 General admission also needs recoverable claim precision and plan selection
 across every admitted book. The active closed-claim path currently requires an entirely flat,
 whole-atom connected set and a funded first payment.

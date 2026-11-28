@@ -1,5 +1,15 @@
 # Protocol decisions
 
+### 29 November 2026 · Ignore retained fees when comparing mirrored defaults
+
+When two plans exchange the same frozen financial positions, paired reductions,
+exact payments, rounded creditor receipts and insurance use between markets, use
+frozen member priority. Different fees already earned by the venue do not
+change the comparison. Each market keeps its own fees and the vault must still
+reconcile them in full. This supersedes the earlier requirement that both
+retained fee buckets also match. Asymmetric financial exposures retain the
+existing frozen market priority. [Verifier contract](clearing/default-plan-verification.md#creditor-protection-and-competing-reductions)
+
 ### 29 November 2026 · Seal the funded market set before the first trade
 
 Terminal default closes positions across the venue. Traders must be able to
