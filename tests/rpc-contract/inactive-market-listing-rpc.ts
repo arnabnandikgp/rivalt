@@ -115,11 +115,12 @@ try {
   const cashAccess=cashRecipient && published && executed
     ? await qualifyListedCash(h,setup,cashRecipient,published,listing,unusedId):undefined;
   const scenario = process.env.RIVALT_LISTED_DEFAULT_CASE ?? 'residual';
-  assert(['insured', 'residual', 'claim-precision'].includes(scenario), 'Unknown listed qualification case');
-  const insuredCase = scenario === 'insured';
+  assert(['insured', 'residual', 'claim-precision', 'fractional-clipping', 'fractional-reduction'].includes(scenario), 'Unknown listed qualification case');
+  const smallShock = scenario === 'insured' || scenario === 'fractional-clipping';
+  const accrued = scenario === 'fractional-clipping' || scenario === 'fractional-reduction';
   const measureClaims = scenario === 'claim-precision';
-  if (measureClaims) assert(testDefault && executed && cashAccess && published, 'Requires funded listed venue');
-  const fundingWindow = measureClaims && published ? await sampleClaimPrecision(published) : undefined;
+  if (measureClaims || accrued) assert(testDefault && executed && cashAccess && published, 'Requires funded listed venue');
+  const fundingWindow = (measureClaims || accrued) && published ? await sampleClaimPrecision(published) : undefined;
   const checkFrozen = async () => {
     await flush();
     const journal = await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
@@ -127,7 +128,7 @@ try {
   };
   const settled=testDefault && !measureClaims && executed && cashAccess && published && sealed
     ? await qualifyFundedListedDefault(h,setup,{listing,funding:published.funding,book:executed.book,
-      directory:executed.directory,capitals:sealed.capitals,recipient:cashAccess.recipient}, insuredCase, insuredCase ? checkFrozen : undefined) : undefined;
+      directory:executed.directory,capitals:sealed.capitals,recipient:cashAccess.recipient}, smallShock, fundingWindow?.index ?? 0n, smallShock ? checkFrozen : undefined) : undefined;
   assert.equal(Boolean(settled),testDefault && !measureClaims);
   await flush();
   const accepted=checks.find(row=>row.label==='register inactive SOL market')!;
@@ -240,10 +241,10 @@ try {
     assert.equal(replay.state.listedDefaults?.[settled.episode]?.completed,true);
     assert(Object.values(replay.state.roots).every(root=>root.cash==='0'));
   }
-  if (fundingWindow && executed && published) {
+  if (measureClaims && fundingWindow && executed && published) {
     await auditClaimPrecision(rpc,directory,replay.state,trader,executed.book,published.funding,fundingWindow);
   }
-  const result={reconciliation:replay.reconciliation,settled:settled && {episode:settled.episode,expected:settled.expected,withdrawals:settled.withdrawals,
+  const result={reconciliation:replay.reconciliation,settled:settled && {scenario,fundingWindow,episode:settled.episode,expected:settled.expected,withdrawals:settled.withdrawals,
     retained:settled.retained,receipts:checks.filter(row=>String(row.label).startsWith('wider '))},cashAccess:cashAccess && {minimum:cashAccess.minimum,maximum:cashAccess.maximum,
     receipts:checks.filter(row=>String(row.label).startsWith('listed cash '))},executed:executedOrder,wider,published:published?{funding:published.funding,receipts:checks.filter(row=>published.accepted.some(([label])=>label===row.label))}:undefined,sealed:sealed?{registry:sealed.registry,capitals:sealed.capitals,receipt:checks.find(row=>row.label==='seal SOL maker directory')}:undefined,maker:listedMaker?{registration:listedMaker.registration,capital:listedMaker.capital,withdrawn:listedMaker.amount}:undefined,index:indexProbe?{initial:indexProbe.initial,recovered:indexProbe.recovered,
     bytes:(await h.read(indexProbe.listingIndex))!.length,receipts:checks.filter(row=>!row.error &&

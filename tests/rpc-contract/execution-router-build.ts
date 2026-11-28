@@ -50,6 +50,7 @@ export function routerBuild(selection:'direct-closed-credit'|'verified-coverage'
   if(probe && Object.hasOwn(listedBuilds,probe)) {
     const archived = listedBuilds[probe as keyof typeof listedBuilds];
     const reviewedDefaults = [
+      {revision:'6c030afbc9ed66ae100bbc9bff7de0e15f44412f', clearing:{bytes:4661680, sha256:'bd1db9b1335b210b89e18e4bcef1bb2226355cfcc49cbba4bb8de4c58fc07693'}},
       {revision:'051babb78d8ed8662469bbb0270001fff494ca8f', clearing:{bytes:4666880, sha256:'a5f5a9869cf126223e6f3bef2f90fcd80a050af75e90b124fc1b4063c11a85e8'}},
       {revision:'69c2f5d559221309107055ace615d35cff7d115b', clearing:{bytes:4667360, sha256:'0243095ce443f0e4d3840563af9bbfde283b09e8e040140cfb5fafeb9bb5ab3b'}},
     ];
