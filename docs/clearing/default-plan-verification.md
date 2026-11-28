@@ -52,7 +52,14 @@ this settlement path. After settlement each owner can withdraw that cash to its 
 account. No oracle update or keeper signature is required for the withdrawal.
 
 The local verifier accepts up to 12 financial members and eight market
-columns. Per-cell claims must fit the signed 32-bit atom range after accounting
+columns. The registry-checked build enforces the same financial member limit
+when the venue authority opens listed trading. Opening reads the canonical
+registry in the same transaction that changes the profile. A concurrent
+membership change must execute before or after that transition. Once open,
+financial joins and departures are disabled. Freeze and settlement still
+authenticate the actual membership. [Account lifecycle](accounts.md#follow-a-deposit)
+
+Per-cell claims must fit the signed 32-bit atom range after accounting
 for the fractional part. Member cash and the sum of cash, positive claims,
 settlement pools and reserves each fit the unsigned 32-bit atom range. The
 enumerated plan count, proof size and execution budget also bound settlement.

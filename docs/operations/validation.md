@@ -130,6 +130,25 @@ every member balance, each wallet delta and PostgreSQL replay. The separate
 three-member native regression directly inspects both exact creditor receipts
 before whole-atom wallet rounding.
 
+### Funded listed venue membership
+
+Build clearing `f83f4bea35dc299df1c458e6cdb8506346ba6efd` using the listed-default
+procedure above. Select that revision and its build directory, then run the
+cohort case from harness `c1063d65`.
+
+```sh
+export RIVALT_ROUTER_REVISION=f83f4bea35dc299df1c458e6cdb8506346ba6efd
+export RIVALT_SETTLEMENT_PROBE=execution-router-funded-listed-default
+RIVALT_LISTED_DEFAULT_CASE=cohort-admission bash ops/scalable-settlement-smoke.sh
+```
+
+Provision BTC/ETH recovery space for 13 financial accounts and activate the
+13th. Verify that the funded listed opening refuses this roster. After the
+owner deactivates its empty account, open with 13 registered and 12 financial.
+Check the sealed roster with fresh signed membership requests, then run the
+insured BTC/ETH/SOL default and reconcile each withdrawal and the registered
+account through PostgreSQL replay.
+
 ## Choosing a comparison workload
 
 | Change under test | Acceptance |

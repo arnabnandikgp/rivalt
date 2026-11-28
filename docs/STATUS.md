@@ -21,15 +21,24 @@ and the vault retained 58 atoms. The separate three-member native regression
 verified the exact shares of one recovered atom and the final debit and credits.
 The 14-plan integral and 16-plan fractional controls retained their payouts
 and used 457,043 and 484,773 CU respectively.
-General admission remains open. [Settlement precision](clearing/default-plan-verification.md#precision-of-listed-market-claims) · [Measured outcomes](operations/performance.md#default-and-wallet-exits)
+[Settlement precision](clearing/default-plan-verification.md#precision-of-listed-market-claims) · [Measured outcomes](operations/performance.md#default-and-wallet-exits)
+
+On clearing `f83f4bea` and harness `c1063d65`, a funded BTC/ETH venue
+activated its 13th financial margin account. Clearing refused the switch to
+listed trading until its owner deactivated the empty account. The venue opened
+with 13 registered and 12 financial accounts. Subsequent joins and departures
+were refused. The insured BTC/ETH/SOL default settled those 12 accounts, ten
+wallet withdrawals paid 7,340,180 atoms, and the vault retained 68. Finalized
+PostgreSQL replay matched all 211 accounts. General admission remains open.
+[Signed membership case](operations/validation.md#funded-listed-venue-membership)
 
 ## Next action and open gates
 
-For **Finding 10**, check that funded listed-market activation and financial
-membership enforce the same cohort bound as default recovery. Exercise the
-12th and 13th financial members, including a venue that already has members
-before activation. Wider precision still depends on the frozen amounts and
-the plan search remains bounded. [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
+For **Finding 10**, construct a reachable funded three-market book with a
+recovery search above 16 candidate plans. Compare the on-chain result against
+independent enumeration and identify which books still need an admission rule
+or a wider proof. Wider precision also depends on the frozen amounts.
+[Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 
 The mixed-wallet trace, independent update clocks and role costs are in separate
 review. Findings 5 and 8 remain deferred to the combined shock and recovery

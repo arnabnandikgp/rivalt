@@ -17,6 +17,15 @@ This register summarizes choices enforced by the local protocol. The [original d
 
 Record future material choices here with a date, alternatives considered, consequences for users, and the current contract. [Project status](STATUS.md) tracks open questions separately.
 
+**28 November 2026 — Check recoverable membership before opening funded listed trading.**
+The opt-in local venue reads its canonical financial registry when it switches
+from BTC/ETH to listed trading and seals the roster. Recovery capacity
+provisioned for the original venue can exceed the listed verifier’s 12-member
+limit. Rejecting the switch at that boundary lets existing users continue under
+their original terms. Trader subaccounts and maker capitals each count once
+when Financial. Registered-only accounts can coexist with a full roster.
+[Funded default contract](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
+
 **28 November 2026 — Size settlement precision against the frozen collateral book.**
 A fractional pass may use an extended denominator when its complete cash and
 claim flows fit in 64-bit units. Clearing checks this bound before arithmetic.
