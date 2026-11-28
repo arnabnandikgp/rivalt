@@ -109,14 +109,18 @@ export async function liquidityExecutionSetup(h: CanonicalHarness, rpc: Pick<Wir
   async function freshSources() {
     await h.send('refresh independent sources only',await sourceInstructions(),[primary,guard]);
   }
-  async function fresh() {
-    const sources=await sourceInstructions();
-    const reprices = await Promise.all(instances.map(async (maker, index) => {
+  async function repriceInstructions(indices: number[]) {
+    return Promise.all(indices.map(async index => {
+      const maker = instances[index];
       const config = await maker.state(), price = maker.module.getMakerPriceDecoder().decode((await h.read(maker.price))!).state;
       return maker.module.getRepriceInstruction({ ...maker.makerCommon, actor: fixture.updater,
         expectedControl: config.controlEpoch, expectedSequence: price.sequence,
         anchor: (index < makerCounts[0] ? sourcePrices.btc / 1_000_000n : sourcePrices.eth / 100_000n) + (options.anchorOffset?.(index)??0n) });
     }));
+  }
+  async function fresh() {
+    const sources=await sourceInstructions();
+    const reprices = await repriceInstructions(instances.map((_, index) => index));
     if (reprices.length === 6) {
       await h.send('refresh independent sources and six maker publications', [...sources, ...reprices], [primary, guard, fixture.updater]);
     } else {
@@ -131,7 +135,7 @@ export async function liquidityExecutionSetup(h: CanonicalHarness, rpc: Pick<Wir
   async function checkpoint(market:0|1) {
     return sdk.getCheckpointMarketInstructionAsync({...common,venue,safety:fixture.safety,market:markets[market]});
   }
-  async function sample(reportMarkets: readonly (0|1)[] = [0,1], verifyCheckpoints=false) {
+  async function sample(reportMarkets: readonly (0|1)[] = [0,1], verifyCheckpoints=false, useStandingInputs=false) {
     const previous = await Promise.all([0, 1].map(marketState));
     const publishers = await Promise.all(configurations.map(async configuration =>
       sdk.getFundingPublisherDecoder().decode((await h.read(configuration))!)));
@@ -140,24 +144,26 @@ export async function liquidityExecutionSetup(h: CanonicalHarness, rpc: Pick<Wir
     const fenceSlot = publishers.reduce((latest, publisher) => publisher.lastObservedSlot > latest ? publisher.lastObservedSlot : latest, 0n);
     // On a native validator these are two confirmed transactions. Publish the
     // inputs during the minimum interval, then use the ordinary report fences.
-    if (options.refreshDuringSampleInterval) await fresh();
+    if (!useStandingInputs && options.refreshDuringSampleInterval) await fresh();
     await waitUntil(sampleTime > fenceTime ? sampleTime : fenceTime);
     // Fast confirmed provisioning can still be in the publisher's initialization
     // slot. Wait before refreshing inputs; never re-date a report or relax its
     // strictly newer-slot fence. No signed original exists at this point.
     const deadline = Date.now() + 20_000;
     while (await slot() <= fenceSlot) { assert(Date.now() < deadline, 'Publisher fence Clock progress'); await delay(100); }
-    if (!options.refreshDuringSampleInterval) await fresh();
+    if (!useStandingInputs && !options.refreshDuringSampleInterval) await fresh();
     const reports: Instruction[] = [];
     const checkpointRequired=options.marketCheckpoints &&
       sdk.getVenueSafetyDecoder().decode((await h.read(fixture.safety))!).mode===1;
     for (const index of reportMarkets) {
       if(checkpointRequired)reports.push(await checkpoint(index));
       const input = await sdk.readFundingReport(rpc, venue, index,'confirmed',options.marginLayout);
-      assert.equal(input.report.outcome, 0, input.coverageReason ?? 'available complete publication');
+      if (!useStandingInputs) {
+        assert.equal(input.report.outcome, 0, input.coverageReason ?? 'available complete publication');
       const reference = index === 0 ? sourcePrices.btc / 1_000_000n : sourcePrices.eth / 100_000n;
       assert.equal(input.report.referencePrice, reference);
-      assert.equal(input.report.quantity, (6_000_000n + reference - 1n) / reference);
+        assert.equal(input.report.quantity, (6_000_000n + reference - 1n) / reference);
+      }
       const instruction=sdk.getPublishFundingReportInstruction({ ...common,
         ...input.instructionAccounts, publisher: fixture.updater, report: input.report });
       if(verifyCheckpoints && index===0) {
@@ -175,7 +181,7 @@ export async function liquidityExecutionSetup(h: CanonicalHarness, rpc: Pick<Wir
       }
       reports.push(sdk.withFundingCheckpoints(instruction,input.checkpointAccounts));
     }
-    await h.send(reportMarkets.length===2?'P32 publisher available two-market reports':'publish selected-market funding report', reports, [fixture.updater]);
+    await h.send(useStandingInputs ? 'mixed funding publication' : reportMarkets.length===2?'P32 publisher available two-market reports':'publish selected-market funding report', reports, [fixture.updater]);
   }
   const qualify = async () => { for (let round = 0; round < 4; round++) await sample(); };
   await qualify();
@@ -186,5 +192,5 @@ export async function liquidityExecutionSetup(h: CanonicalHarness, rpc: Pick<Wir
   const identity = { venue, marginLayout:options.marginLayout, mint: fixture.mint.address, domain: fixture.domain.toString('hex') };
   const snapshot = (root = roots[0], marketIndex: 0 | 1 = 0) => sdk.readAccountTradeSnapshot(rpc, identity, root, marketIndex);
   return { ...fixture, primary, guard, traderOwner, traderToken, roots, traderOwners, traderTokens, feeds, configurations, resolution, storage,
-    safetyCommon, sourcePrices, now, slot, waitUntil, marketState, sourceInstructions, fresh, freshSources, sample, checkpoint, qualify, identity, snapshot };
+    safetyCommon, sourcePrices, now, slot, waitUntil, marketState, sourceInstructions, repriceInstructions, fresh, freshSources, sample, checkpoint, qualify, identity, snapshot };
 }

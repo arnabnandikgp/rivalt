@@ -14,6 +14,7 @@ import {openCanonicalRpcHarness} from './canonical-rpc-harness.js';
 import {routerBuild} from './execution-router-build.js';
 import {liquidityExecutionSetup} from './liquidity-execution-setup.js';
 import {openSettlementJournal} from './scalable-settlement-journal.js';
+import {economicBoundary, halfSpread, runMarketClocks} from './mixed-wallet-clocks.js';
 import {mixedWalletCount, mixedWalletTrace, traceDigest} from './mixed-wallet-trace.js';
 import {mixedWalletReservation} from './mixed-wallet-reservation.js';
 import {presignedBurst} from './presigned-burst.js';
@@ -46,7 +47,9 @@ writeFileSync(directory + '/scheduled-offers.json', json({revision, build, place
 const payers = new Map<string, Keypair>();
 const broadcasts = new Map<string, {at: number; locks: ReturnType<typeof transactionLocks>}>();
 const isOrder = (label: string) => label.startsWith('contention ');
-const reportLabel = 'P32 publisher available two-market reports';
+const clockArm = process.env.RIVALT_MIXED_CLOCKS;
+assert(clockArm === undefined || (mixed && (clockArm === 'coordinated' || clockArm === 'independent')));
+const reportLabel = clockArm ? 'mixed funding publication' : 'P32 publisher available two-market reports';
 const signedAt = new Map<string, number>(), acceptedAt = new Map<string, number>();
 const blockhashReads = new Map<string, {start: number; end: number}>();
 const timedReportSignatures = new Set<string>();
@@ -88,7 +91,7 @@ let journal: Awaited<ReturnType<typeof openSettlementJournal>> | undefined;
 try {
   // An identical index-price book on both markets makes each dollar and fee
   // comparable. Four signed candidates also expose locks on unused makers.
-  const regions = [{endLots: 20_000_000n, offset: 0n, slope: 0n}, ...symmetricPayoutShape.asks.slice(1)];
+  const regions = [{endLots: 20_000_000n, offset: clockArm ? halfSpread : 0n, slope: 0n}, ...symmetricPayoutShape.asks.slice(1)];
   const setup = await liquidityExecutionSetup(h, rpc, {makerCounts: [4, 4], marketCheckpoints: true,
     marginLayout: 'ledger-lanes', traderCount: burst ? participants : participants + 1, independentTraders: true, verifyRejections: false,
     refreshDuringSampleInterval: nativeValidator,
@@ -126,6 +129,8 @@ try {
         await setup.sample();
       }
     } else await flush();
+    const firstMeasuredTransaction = checks.length;
+    const openingEconomics = clockArm ? await economicBoundary(setup,h) : null;
     const started = performance.now(), elapsed = () => performance.now() - started;
     type Offer = typeof trace[number];
     type SnapshotRead = {startMs: number; endMs: number; accounts: number; dataBytes: number; programDataBytes: number};
@@ -141,7 +146,7 @@ try {
         if (stop) break;
         const startMs = elapsed();
         let preflight = null;
-        try { await setup.sample(); } catch (error) {
+        try { await setup.sample([0,1], false, !!clockArm); } catch (error) {
           if (!(error instanceof ReportPreflightRefusal)) throw error;
           preflight = {signature: error.signature, error: error.instructionError};
         }
@@ -175,9 +180,11 @@ try {
           return response;
         }}, setup.identity, trader, offer.market);
         const snapshotEndMs = elapsed();
-        const fee = (offer.target + 4999n) / 5000n;
+        const tolerance = clockArm ? offer.lots * 20n : 0n;
+        const grossLimit = offer.target + (offer.side === 0 ? tolerance : -tolerance);
+        const fee = (offer.target + tolerance + 4999n) / 5000n;
         const input = {snapshot, trader, marketIndex: offer.market, side: offer.side, lots: offer.lots,
-          maxFee: fee, allInLimit: offer.side === 0 ? offer.target + fee : offer.target - fee};
+          maxFee: fee, allInLimit: offer.side === 0 ? grossLimit + fee : grossLimit - fee};
         let unsigned: string | null = null;
         let routeEndMs: number;
         try {
@@ -201,7 +208,9 @@ try {
       throw error;
     })))
       .finally(() => { stop = true; });
-    const [outcomes] = await Promise.all([offerTasks, maintain().catch(error => { burst?.abort(error); throw error; })]);
+    const marketUpdates = clockArm ? runMarketClocks(h,setup,clockArm,elapsed) : Promise.resolve();
+    const [outcomes] = await Promise.all([offerTasks, marketUpdates, maintain().catch(error => { burst?.abort(error); throw error; })]);
+    const elapsedMs = elapsed();
     measuring = false;
     for (const outcome of outcomes) if (outcome.status === 'rejected') throw outcome.reason;
     await flush();
@@ -225,6 +234,7 @@ try {
       const blockIndex = blocks.get(receipt.slot)!.indexOf(signature);
       assert(blockIndex >= 0);
       let gross = 0n, fee = 0n;
+      let legs: {instance:number; lots:bigint; gross:bigint}[] = [];
       if (tx.error === null) {
         const events = decodeAccountInvocations(signature, receipt, blockIndex, {venue, domain: setup.domain.toString('hex'),
           program: sdk.CLEARING_PROGRAM_ADDRESS, eventAuthority: setup.deployment.eventAuthority})
@@ -249,11 +259,13 @@ try {
           }
         }
         gross = BigInt(filled.grossQuote); fee = BigInt(filled.fee);
-        assert.equal(gross, offer.target); assert.equal(fee, (gross + 4999n) / 5000n);
+        legs = filled.legs.map((leg: {instance:number; lots:bigint; gross:bigint}) => ({instance:leg.instance, lots:leg.lots, gross:leg.gross}));
+        if (!clockArm) assert.equal(gross, offer.target);
+        assert.equal(fee, (gross + 4999n) / 5000n);
       }
       const broadcast = broadcasts.get(offer.label)!;
       const blockhashRead = blockhashReads.get(offer.label)!;
-      entries.push({...offer, signature, error: tx.error, gross, fee, slot: receipt.slot, broadcastMs: broadcast.at - started,
+      entries.push({...offer, signature, error: tx.error, gross, fee, legs, blockIndex, slot: receipt.slot, broadcastMs: broadcast.at - started,
         signedMs: signedAt.get(offer.label)! - started, rpcAcceptedMs: acceptedAt.get(offer.label)! - started,
         blockhashStartMs: blockhashRead.start - started, blockhashEndMs: blockhashRead.end - started,
         locks: broadcast.locks, cu: tx.computeUnits, networkFeeLamports: String(receipt.meta.fee)});
@@ -263,6 +275,25 @@ try {
     for (const report of reports) assert(report.ws && (report.error === null || fundingRefusal(report.error)),
       'Unexpected finalized maintenance result ' + JSON.stringify(report.error));
     assert.equal(reports.length + refreshes.filter(sample => sample.preflight).length, refreshes.length);
+    if (clockArm) {
+      // Materialize the last held prefix to obtain an on-chain coverage denominator.
+      await h.send('mixed closing funding checkpoints', await Promise.all([setup.checkpoint(0), setup.checkpoint(1)]));
+      await flush();
+      const finalizedOrder = [];
+      for (const row of checks.slice(firstMeasuredTransaction).filter(Boolean)) {
+        const signature = String(row.signature);
+        const receipt = await rpc.call('getTransaction', [signature, {encoding:'json',commitment:'finalized',maxSupportedTransactionVersion:1}]);
+        if (!blocks.has(receipt.slot)) {
+          const block = await rpc.call('getBlock',[receipt.slot,{transactionDetails:'signatures',rewards:false,commitment:'finalized',maxSupportedTransactionVersion:1}]);
+          blocks.set(receipt.slot,block.signatures);
+        }
+        const index = blocks.get(receipt.slot)!.indexOf(signature);
+        assert(index >= 0);
+        finalizedOrder.push({signature,slot:receipt.slot,index,label:row.label});
+      }
+      writeFileSync(directory + '/mixed-boundaries.json', json({arm:clockArm, elapsedMs, opening:openingEconomics, finalizedOrder,
+        closing:await economicBoundary(setup,h), halfSpread, traceHash:traceDigest(trace)}));
+    }
     if (mixed) {
       assert(reductions > 0 && reversals > 0 && fillsWithReservation > 0, 'Required wallet behavior missing from finalized fills');
       await mixedWalletReservation(h, setup, false);
