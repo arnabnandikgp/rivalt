@@ -62,9 +62,11 @@ if (partial) assert(testDefault && build.revision === PROTECTED_PARTIAL_REVISION
 if (terminalRoster) assert.equal(build.revision,TERMINAL_ROSTER_REVISION);
 if (cohortCase) assert(checkMembership,'Cohort admission requires the registry-checked funded build');
 if (scenario === 'full-charge') assert(checkMembership,'Funded plan search requires the registry-checked build');
+const checksOpenSol=(label:string)=>label==='sealed portfolio buys BTC while holding SOL' ||
+  label==='sealed portfolio refuses unchecked SOL exposure';
 let observer:Awaited<ReturnType<typeof payerKey>>|undefined;
 const {rpc,ws,h:transport,checks,flush}=await openCanonicalRpcHarness(
-  process.env.RIVALT_RPC_URL!,process.env.RIVALT_WS_URL!,directory,{deferFinality:true,computeUnitLimit:label=>label.startsWith('listed liquidation ')?1_400_000:label.startsWith('backed claims ')?1_400_000:label.startsWith('wider default ')?1_400_000:label.startsWith('listed trade ')?1_400_000:label.startsWith('listed cash ')?600_000:undefined,heapSize:label=>label.startsWith('listed liquidation ')?256*1024:label.startsWith('backed claims ')?256*1024:label.startsWith('wider default ')?256*1024:label.startsWith('listed trade ')?256*1024:label.startsWith('listed cash ')?96*1024:undefined,payerFor:label=>label.startsWith('SOL sample ')?observer:undefined});
+  process.env.RIVALT_RPC_URL!,process.env.RIVALT_WS_URL!,directory,{deferFinality:true,computeUnitLimit:label=>checksOpenSol(label)?800_000:label.startsWith('listed liquidation ')?1_400_000:label.startsWith('backed claims ')?1_400_000:label.startsWith('wider default ')?1_400_000:label.startsWith('listed trade ')?1_400_000:label.startsWith('listed cash ')?600_000:undefined,heapSize:label=>checksOpenSol(label)?96*1024:label.startsWith('listed liquidation ')?256*1024:label.startsWith('backed claims ')?256*1024:label.startsWith('wider default ')?256*1024:label.startsWith('listed trade ')?256*1024:label.startsWith('listed cash ')?96*1024:undefined,payerFor:label=>label.startsWith('SOL sample ')?observer:undefined});
 async function qualify() {
   const payer=await payerKey(),{h,members,lanes}=coverageProvisioning(transport,payer);
   const testFunding=sdk.hasListedFunding(build.artifactSet);
@@ -81,11 +83,12 @@ async function qualify() {
     assert.equal(replay.state.venue?.profileVersion,active?7:6);
     assert.equal(Object.keys(replay.state.listedBooks??{}).length,active?1:0);
     assert.deepEqual(replay.state.roots[trader].positions.map(position=>position.lots),
-      scenario==='sealed-portfolio'?['1','-10']:active?['0','0']:['1','0']);
+      scenario==='sealed-portfolio'?['2','-10']:active?['0','0']:['1','0']);
     const receipts=checks.filter(row=>['open one BTC lot','refuse late SOL admission',
       'refuse a gap between activation and sealing','seal funded market set at activation',
       'listed trade opens unrelated SOL','listed trade signed SOL buy beside BTC and ETH',
-      'sealed portfolio opens BTC','sealed portfolio opens ETH','sealed portfolio refuses unchecked SOL exposure'].includes(String(row.label)));
+      'sealed portfolio opens BTC','sealed portfolio opens ETH','sealed portfolio refuses unchecked SOL exposure',
+      'sealed portfolio buys BTC while holding SOL'].includes(String(row.label)));
     const result={scenario,program:build.revision,harness:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
       receipts,events:replay.events,reconciliation:replay.reconciliation};
     writeFileSync(directory+'/listing-result.json',json(result));

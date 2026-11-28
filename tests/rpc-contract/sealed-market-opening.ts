@@ -130,9 +130,30 @@ export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.User
       }
     }});
   if(portfolioCase) {
-    const before=await image();
+    await setup.sample();
+    await sampleActive();
+    const before=await image(), prior=sdk.decodeListedMargin((await h.read(margin))!);
     await h.send('sealed portfolio refuses unchecked SOL exposure',await withCheckpoints(await inlineOrder(0)),
-      [trader],sdk.CLEARING_ERROR__PROFILE);
+      [trader],sdk.CLEARING_ERROR__ORACLE_SOURCE);
     assert.deepEqual(await image(),before);
+    const sources=await sdk.listedPortfolioSourceAccounts(venue,[(await h.read(margin))!]);
+    assert.deepEqual(sources,[{address:listing,role:AccountRole.READONLY},{address:funding,role:AccountRole.WRITABLE}]);
+    const buy=await inlineOrder(0);
+    await h.send('sealed portfolio buys BTC while holding SOL',await withCheckpoints({
+      ...buy,accounts:[...buy.accounts!,...sources]}),[trader]);
+    const after=sdk.decodeListedMargin((await h.read(margin))!);
+    assert.deepEqual(after.root.positions.map(position=>position.lots),[2n,-10n]);
+    assert.equal(after.root.nonce,prior.root.nonce+1n);
+    assert.deepEqual(after.records.map(row=>[row.market,row.lots,row.entry]),prior.records.map(row=>[row.market,row.lots,row.entry]));
+    const index=(await readFunding()).fundingIndexScaled;
+    const [held]=prior.records;
+    assert.equal(after.records[0].virtualScaled,held.virtualScaled-held.lots*(index-held.fundingCheckpointScaled));
+    assert.equal(after.records[0].fundingCheckpointScaled,index);
+    const scale=1_000_000_000n;
+    const cost=prior.root.positions[0].virtualScaled-after.root.positions[0].virtualScaled;
+    assert.equal(cost%scale,0n);
+    const gross=cost/scale;
+    assert(gross>0n);
+    assert.equal(after.root.cash,prior.root.cash-(gross*2n+9999n)/10_000n);
   }
 }
