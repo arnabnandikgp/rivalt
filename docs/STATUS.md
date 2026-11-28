@@ -41,14 +41,18 @@ book admitted only seven of 21 allocations under ETH creditor protection.
 Its best BTC charge was six atoms out of twenty. The full-charge proof cannot
 certify that partial result. [Search qualification](operations/validation.md#funded-search-above-sixteen-plans)
 
+On clearing `c3e287ab` and harness `232b4f9d`, a funded 12-member book
+had 21 possible BTC charges. Eight preserved the ETH creditor’s payout.
+Clearing verified seven atoms as the greatest protected charge. Nine owner
+withdrawals paid 6,352,630 atoms. Replay matched all 210 accounts and the
+vault’s 89 atoms. [Signed partial recovery](operations/validation.md#protected-partial-recovery)
+
 ## Next action and open gates
 
-For **Finding 10**, qualify a bounded proof of the best protected partial
-charge on a funded three-market book above 16 combinations. Use signed fills
-to establish the exposures, compare with exhaustive ranking, then check the
-creditor’s wallet exit and replay. The 21-allocation partial result has only
-been checked in the independent financial model. Wider precision also depends
-on the frozen amounts.
+For **Finding 10**, qualify recovery with additional open participants when
+a single winning position can cover only the insolvent debtor’s opposing
+lots. Wider admission also needs compatible membership, proof precision,
+maintenance liquidation and complete recovery across admitted market widths.
 [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 
 The mixed-wallet trace, independent update clocks and role costs are in separate

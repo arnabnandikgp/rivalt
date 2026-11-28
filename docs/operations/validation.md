@@ -167,6 +167,24 @@ and member balances. Reconcile ten owner withdrawals and the retained vault
 balance to a fresh PostgreSQL replay. The Python suite also tests the 16/17
 wire boundary and a separate partial optimum with a protected ETH creditor.
 
+### Protected partial recovery
+
+Build the listed default profile on `c3e287ab` using the funded venue recipe.
+On harness `232b4f9d`, select the signed round trip and default below.
+
+```sh
+export RIVALT_ROUTER_REVISION=c3e287ab6eb607f3c74438fe021a94d58b9f5654
+export RIVALT_SETTLEMENT_PROBE=execution-router-funded-listed-default
+RIVALT_LISTED_DEFAULT_CASE=protected-partial bash ops/scalable-settlement-smoke.sh
+```
+
+A second trader closes a BTC round trip for 1,996 atoms of profit. Another
+trader holds BTC, ETH and SOL and needs the BTC proceeds to pay an ETH creditor.
+Exhaustively rank all 21 choices. Compare the selected charge, insurance and
+wallet balances with the signed settlement event, nine withdrawals and a fresh
+PostgreSQL replay. The native four-member regression separately rejects a safe
+but inferior charge, a charge that harms ETH and incorrect terminal rates.
+
 ## Choosing a comparison workload
 
 | Change under test | Acceptance |

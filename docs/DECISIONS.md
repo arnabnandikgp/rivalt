@@ -142,3 +142,12 @@ episode settles at par with zero forced reductions. Starting terminal settlement
 from an ordinary book still requires the original loss checks. General
 market admission still requires a recovery path for the financial books a
 venue can reach. [Funded venue default contract](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
+
+### 29 November 2026 · Prove partial recovery from protected creditor payments
+
+On the local funded venue a single-market charge above the enumeration limit
+can be certified by a bound derived from the frozen book. Clearing verifies
+that every smaller charge is inferior and that every larger one would leave
+another market below its protected payments or increase its insurance draw.
+The settlement still uses the existing creditor floors, rounding and custody
+checks. [Derivation and wire format](clearing/default-plan-verification.md#recovery-searches-above-sixteen-plans)

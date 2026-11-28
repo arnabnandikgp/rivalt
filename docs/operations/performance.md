@@ -168,6 +168,13 @@ left 56 in the vault. This measurement applies when the plan attains every
 charged market’s maximum and preserves protected payouts.
 [Search qualification](validation.md#funded-search-above-sixteen-plans)
 
+On clearing `c3e287ab` and harness `232b4f9d`, the BTC maker owed 12,500
+atoms and had 12,471 in cash. BTC insurance covered nine. Charging seven
+of the remaining 20 atoms preserved the ETH creditor’s full 50,660-atom
+gain without drawing ETH insurance. The full signed settlement transaction
+used 213,295 CU and 1,097 bytes. Nine wallets withdrew 6,352,630 atoms.
+[Protected partial case](validation.md#protected-partial-recovery)
+
 Population alone does not determine recovery work. On the separate BTC/ETH
 profile `79724a5a`, three 75-member books needed 193, 285 and 327 finalized
 keeper transactions through restart. On `3acd4a4d`, a 128-member book needed

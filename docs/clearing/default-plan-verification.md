@@ -80,9 +80,25 @@ event reports the number of outcomes clearing checked.
 The distinction matters when a winner owes another market. Charging that
 winner can remove cash it needed to pay a second creditor. If the maximum
 would reduce that creditor’s protected payout, a smaller charge may be best.
-For a search above 16 combinations the two-outcome proof cannot establish
-that partial optimum. Multiple eligible winners also introduce competing
-splits at the maximum. [Verifier](../../crates/default-plan-selection/src/market_indexed/competition.rs)
+With one charged market, one pair and whole-atom starting claims, the caller
+can propose a positive partial charge. After the baseline rate frames, a zero
+tag and a 32-bit charge introduce the terminal frames. Clearing checks that
+the matched lots cover the charge and that every atom charged removes one
+atom of loss. A smaller charge therefore cannot improve recovery.
+
+To exclude larger charges, let the winner own `C` of that market’s total
+positive claims `F`. For a charge `x`, the winner can receive at most
+`A × (C − x) / (F − x)`, or zero when no claims remain. The upper bound
+`A` includes the pool, insurance, other debtors’ full debts, and the charged
+debtor’s cash and other positive claims at par. The fraction decreases or
+stays constant as the charge grows. In each market the winner owes, clearing
+adds the most that other debtors could pay, the pool, the original insurance
+draw, and the winner’s cash and other possible receipts. If those resources
+and the bounded receipt together fall short of baseline creditor payments at
+the next atom, every larger charge violates protection. Clearing also verifies
+the proposed outcome and its rounded payouts. A loose upper bound or several
+competing pairs can still require a different proof.
+[Partial-charge verifier](../../crates/default-plan-selection/src/market_indexed/partial.rs) · [Verifier](../../crates/default-plan-selection/src/market_indexed/competition.rs)
 
 ### Precision of listed-market claims
 
