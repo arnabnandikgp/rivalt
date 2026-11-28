@@ -104,15 +104,27 @@ pub struct Member {
     pub cells: Vec<Cell>,
 }
 #[derive(Default, Copy, Clone)]
-struct Pair {
+struct Pair<'a> {
     debtor: usize,
     winner: usize,
     maximum: u64,
     // When two winners share a market, the first bears the rest of its total charge.
     second: Option<(usize, u64)>,
+    // Signed claim changes, in roster order, for a certified multi-party allocation.
+    distribution: &'a [i64],
 }
-impl Pair {
+impl Pair<'_> {
+    fn relief_of(self, member: usize, total: u64) -> u64 {
+        if let Some(&delta) = self.distribution.get(member) {
+            return delta.max(0) as u64;
+        }
+        if self.debtor == member { total } else { 0 }
+    }
+
     fn charge_of(self, member: usize, total: u64) -> u64 {
+        if let Some(&delta) = self.distribution.get(member) {
+            return delta.min(0).unsigned_abs();
+        }
         let second_charge = self.second.map_or(0, |(_, charge)| charge);
         if self.winner == member {
             total - second_charge
@@ -293,7 +305,7 @@ impl<'a> Book<'a> {
         for (m, cell) in row.cells.iter().enumerate().filter(|(_, c)| c.claim < 0) {
             let owed = cell.claim.unsigned_abs();
             let collection = exact_share(own * flow.unit, owed, principal)?;
-            let charge = if pairs[m].debtor == i { charges[m] } else { 0 };
+            let charge = pairs[m].relief_of(i, charges[m]);
             remaining[m] = self
                 .on_grid(owed - charge * self.claim_scale, flow.unit)?
                 .checked_sub(collection)
@@ -475,11 +487,20 @@ impl<'a> Book<'a> {
         Err(Error::UnsupportedBook.into())
     }
 
+    fn uninsured_budget(&self, baseline: &Flow, member: usize, market: usize) -> Result<u64> {
+        let debt = self.rows[member].cells[market].claim.unsigned_abs();
+        let unpaid = self.on_grid(debt, baseline.unit)? - baseline.payments[member][market];
+        let loss = baseline.loss[market];
+        let residual = loss + baseline.spent[market] * baseline.unit;
+        Ok(((u128::from(unpaid) * u128::from(loss))
+            / (u128::from(residual) * u128::from(baseline.unit))) as u64)
+    }
+
     fn pairs(
         &self,
         baseline: &Flow,
         frozen: Option<Episode>,
-    ) -> Result<([Pair; WIDTH], usize, Vec<competition::Contest>)> {
+    ) -> Result<([Pair<'static>; WIDTH], usize, Vec<competition::Contest>)> {
         let mut pairs = [Pair::default(); WIDTH];
         let mut count = 1;
         let mut opportunities = Vec::new();
@@ -491,12 +512,7 @@ impl<'a> Book<'a> {
                 {
                     continue;
                 }
-                let unpaid = self.on_grid(debtor.cells[m].claim.unsigned_abs(), baseline.unit)?
-                    - baseline.payments[d][m];
-                let residual = baseline.loss[m] + baseline.spent[m] * baseline.unit;
-                let budget = ((u128::from(unpaid) * u128::from(baseline.loss[m]))
-                    / (u128::from(residual) * u128::from(baseline.unit)))
-                    as u64;
+                let budget = self.uninsured_budget(baseline, d, m)?;
                 if budget == 0 {
                     continue;
                 }
@@ -539,7 +555,7 @@ impl<'a> Book<'a> {
                             debtor: d,
                             winner: w,
                             maximum,
-                            second: None,
+                            ..Pair::default()
                         };
                         opportunities.push(competition::Contest {
                             market: m,
@@ -646,12 +662,17 @@ pub struct Verified {
     pub spent: Columns,
     pub repaired: bool,
     pub charges: [u64; WIDTH],
+    /// Ordinals for the enumerated single- and two-winner proof formats.
     pub winners: [usize; WIDTH],
+    /// Market ID and exact member IDs, charges and matched lots in the inventory format.
+    pub inventory_pairs: Vec<(u16, crate::compact_book::Pair)>,
     pub splits: Vec<(usize, WinnerSplit)>,
 }
 
 pub mod backed_closed;
 mod competition;
+mod inventory;
+pub use inventory::INVENTORY_PLAN;
 mod partial;
 mod rounding;
 use rounding::protected_cash;
@@ -767,8 +788,18 @@ fn verify_settlement(
         &[0; WIDTH],
         &mut baseline,
     )?;
-    let (mut pairs, count, opportunities) =
-        book.pairs(&baseline, context.filter(|_| authenticated_freeze))?;
+    let inventory_plan = proof.selected == INVENTORY_PLAN;
+    let distribution = if inventory_plan {
+        require!(authenticated_freeze && reflection.is_none(), Error::UnsupportedBook);
+        Some(inventory::allocate(&book, &baseline, context.ok_or(Error::DefaultRoster)?)?)
+    } else {
+        None
+    };
+    let (mut pairs, count, opportunities) = if let Some(allocation) = &distribution {
+        (allocation.pairs(), 2, Vec::new())
+    } else {
+        book.pairs(&baseline, context.filter(|_| authenticated_freeze))?
+    };
     require!(
         reflection.is_none() || opportunities.len() == 2,
         Error::UnsupportedBook
@@ -785,7 +816,15 @@ fn verify_settlement(
         && proof.denominator == 0
         && count == 0
         && words.first() == Some(&0);
-    let (mut payout, repaired, spent) = if partial_frame {
+    let (mut payout, repaired, spent) = if inventory_plan {
+        charges = pairs.map(|pair| pair.maximum);
+        let mut terminal = Flow::empty(rows.len());
+        book.read_plan(&mut words, proof.denominator, &pairs, &charges, &mut terminal)?;
+        require!(words.is_empty(), Error::Incomplete);
+        inventory::check_recovery(&book, &baseline, &terminal, &pairs, &charges)?;
+        let (cash, repaired) = protected_cash(&book, &baseline, &terminal, &pairs, &charges)?;
+        (cash, repaired, terminal.spent)
+    } else if partial_frame {
         let [contest] = opportunities.as_slice() else {
             return Err(Error::DefaultCharge);
         };
@@ -868,7 +907,7 @@ fn verify_settlement(
         for (market, cell) in row.cells.iter().enumerate() {
             let pair = pairs[market];
             let charge = charges[market];
-            let debtor_relief = if pair.debtor == index { charge } else { 0 };
+            let debtor_relief = pair.relief_of(index, charge);
             let delta = i128::from(debtor_relief) - i128::from(pair.charge_of(index, charge));
             let effective = i128::from(cell.claim) + delta * i128::from(claim_scale);
             let paid = i128::from(payout.payments[index][market]);
@@ -908,6 +947,7 @@ fn verify_settlement(
         repaired,
         charges,
         winners: pairs.map(|p| p.winner),
+        inventory_pairs: distribution.map_or_else(Vec::new, |allocation| allocation.matches),
         splits,
     })
 }
@@ -1256,7 +1296,7 @@ mod tests {
             debtor: 0,
             winner: 2,
             maximum: 40,
-            second: None,
+            ..Pair::default()
         };
         let charges = allocation(40, &pairs);
         // Own cash remains 25/25. Of the next 100 atoms, only 35 fit the
