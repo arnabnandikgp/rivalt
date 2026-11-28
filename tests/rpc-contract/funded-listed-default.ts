@@ -21,20 +21,23 @@ export function verifyFundedSettlementReceipt(signature:string, transaction:unkn
 }
 
 export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup, market:{
-  listing:Address; funding:Address; book:Address; directory:Address; capitals:Address[]; recipient:Address;
+  listing:Address; funding:Address; book:Address; directory:Address; capitals:Address[]; recipient:Address; extra?:{margin:Address;deposit:bigint}[];
 }, scenario: 'insured' | 'residual' | 'fractional-clipping' | 'fractional-reduction' | 'wide-grid' | 'full-charge' | 'protected-partial' | 'matched-lots', fundingIndex: bigint, checkFrozen?: () => Promise<void>) {
   const {venue,payer,feeds}=setup, {guard,root,withCheckpoints}=executionTestHelpers(h,setup);
+  const extra=market.extra??[];
+  const extraCash=extra.reduce((sum,row)=>sum+row.deposit,0n);
   const owners=[...setup.instances.map(maker=>({margin:maker.capital,owner:maker.owner,token:maker.token})),
     ...setup.roots.map((margin,i)=>({margin,owner:setup.traderOwners[i],token:setup.traderTokens[i]})),
     {margin:market.recipient,owner:setup.traderOwner,token:setup.traderToken},
-    ...market.capitals.map(margin=>({margin,owner:setup.traderOwners[1],token:setup.traderTokens[1]}))];
+    ...market.capitals.map(margin=>({margin,owner:setup.traderOwners[1],token:setup.traderTokens[1]})),
+    ...extra.map(({margin})=>({margin,owner:setup.traderOwner,token:setup.traderToken}))];
   const read=async(key:Address)=>(await h.read(key))!;
   const tokens=async(key:Address)=>getTokenDecoder().decode(await read(key)).amount;
   const safety=async()=>sdk.getVenueSafetyDecoder().decode(await read(setup.safety));
   const [episode]=await sdk.deriveListedDefault(venue);
   const [members]=await sdk.deriveMemberPage(venue,0n);
   const registered=await Promise.all(owners.map(({margin})=>root(margin)));
-  assert.deepEqual(registered.map(r=>r.id),Array.from({length:12},(_,i)=>BigInt(i)));
+  assert.deepEqual(registered.map(r=>r.id),Array.from({length:12+extra.length},(_,i)=>BigInt(i)));
   const sol=sdk.getListedFundingDecoder().decode(await read(market.funding)).values.oracle.sources;
   const base={...setup.common,btc:setup.markets[0],eth:setup.markets[1],btcLedger:setup.ledgers[0],ethLedger:setup.ledgers[1],episode};
   const partial=scenario==='protected-partial', target=partial?setup.instances[0].capital:setup.roots[0];
@@ -79,7 +82,7 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
   assert.deepEqual(frozen.map(m=>[m.market,m.reference,m.funding,m.grossLots,m.settlement,m.insurance,m.fees]),
     [[0,btcIndex,0n,matched?4n:2n,0n,partial?9n:matched?6n:3n,partial?28n:matched?20n:10n],[1,ethIndex,0n,20n,0n,15n,45n],[2,solIndex,fundingIndex,20n,0n,0n,1n]]);
   assert.deepEqual([header.target,header.memberCount,header.allocatedVault,(await safety()).mode],
-    [target,12n,partial?6_352_719n:7_340_248n,2]);
+    [target,BigInt(12+extra.length),(partial?6_352_719n:7_340_248n)+extraCash,2]);
   await checkFrozen?.();
   const withdraw=async(account:typeof owners[number],amount:bigint)=>sdk.getWithdrawFundedAccountInstruction({
     ...setup.common,btc:undefined,eth:undefined,btcLedger:undefined,ethLedger:undefined,owner:account.owner,margin:account.margin,userToken:account.token.address,quoteMint:setup.mint.address,
@@ -140,7 +143,7 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
     assert.deepEqual(expected,[1006997n,1000000n,1000000n,1034985n,1000000n,1000000n,0n,1000000n,0n,98210n,100000n,100000n]);
   } else assert.deepEqual(expected,[
     wide?1007009n:smallShock?1007000n:1006999n,1000000n,1000000n,wide?1035000n:(smallShock?1035000n:1034993n)-adjustment,
-    1000000n,1000000n,0n,1000000n,0n,(smallShock?98180n:98200n)+adjustment,100000n,100000n,
+    1000000n,1000000n,0n,1000000n,0n,(smallShock?98180n:98200n)+adjustment,100000n,100000n,...extra.map(row=>row.deposit),
   ]);
   const settle=async(selected:number,numerators:number[],accounts=owners.map(o=>o.margin))=>withExtra(
     await sdk.getSettleListedDefaultInstructionAsync({...base,epoch:header.epoch,selected,denominator:proof.denominator,numerators}),

@@ -10,7 +10,7 @@ import {symmetricPayoutShape} from './canonical-maker-cases.js';
 import {CanonicalConformance} from './canonical-maker-conformance.js';
 import {openCanonicalRpcHarness} from './canonical-rpc-harness.js';
 import {coverageProvisioning,appendCoverage} from './coverage-provisioning.js';
-import {COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION,BACKED_CLAIMS_REVISION,LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION,routerBuild} from './execution-router-build.js';
+import {COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION,BACKED_CLAIMS_REVISION,LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION,TERMINAL_ROSTER_REVISION,routerBuild} from './execution-router-build.js';
 import {payerKey} from './harness.js';
 import type {ExpectedInstructionError} from './instruction-errors.js';
 import {executionTestHelpers} from './liquidity-execution-helpers.js';
@@ -37,22 +37,24 @@ const testCash=sdk.hasListedCash(build.artifactSet);
 const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
 function listedScenario(input: string) {
   const cases=['insured','residual','claim-precision','fractional-clipping','fractional-reduction','wide-grid',
-    'cohort-admission','full-charge','protected-partial','matched-lots','backed-closed','maintenance-liquidation'] as const;
+    'cohort-admission','terminal-roster','full-charge','protected-partial','matched-lots','backed-closed','maintenance-liquidation'] as const;
   const selected=cases.find(name=>name===input);
   assert(selected,'Unknown listed qualification case: '+input);
   return selected;
 }
 const scenario=listedScenario(process.env.RIVALT_LISTED_DEFAULT_CASE??'residual');
 const maintenance=scenario==='maintenance-liquidation';
-if(maintenance) assert(testDefault && [LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION].includes(build.revision));
+if(maintenance) assert(testDefault && [LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION,TERMINAL_ROSTER_REVISION].includes(build.revision));
 const backed = scenario === 'backed-closed';
 if(backed) assert(testDefault && build.revision===BACKED_CLAIMS_REVISION);
-const cohortCase = scenario === 'cohort-admission';
-const checkMembership = testDefault && [COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION,BACKED_CLAIMS_REVISION,LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION].includes(build.revision);
+const terminalRoster = scenario === 'terminal-roster';
+const cohortCase = terminalRoster || scenario === 'cohort-admission';
+const checkMembership = testDefault && [COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION,BACKED_CLAIMS_REVISION,LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION,TERMINAL_ROSTER_REVISION].includes(build.revision);
 const partial = scenario === 'protected-partial';
 const matched = scenario === 'matched-lots';
 if (matched) assert(testDefault && build.revision === MATCHED_LOTS_REVISION);
 if (partial) assert(testDefault && build.revision === PROTECTED_PARTIAL_REVISION);
+if (terminalRoster) assert.equal(build.revision,TERMINAL_ROSTER_REVISION);
 if (cohortCase) assert(checkMembership,'Cohort admission requires the registry-checked funded build');
 if (scenario === 'full-charge') assert(checkMembership,'Funded plan search requires the registry-checked build');
 let observer:Awaited<ReturnType<typeof payerKey>>|undefined;
@@ -62,7 +64,7 @@ async function qualify() {
   const payer=await payerKey(),{h,members,lanes}=coverageProvisioning(transport,payer);
   const testFunding=sdk.hasListedFunding(build.artifactSet);
   const sealDirectory=sdk.hasListedDirectory(build.artifactSet);
-  const setup=await liquidityExecutionSetup(h,rpc,{traderCount:execution?2:1,independentTraders:execution,recoveryCapacity:cohortCase?13:testCash?12:execution?11:sealDirectory?10:build.artifactSet===sdk.LISTED_MAKER_ARTIFACT_SET?8:7,marketCheckpoints:true,
+  const setup=await liquidityExecutionSetup(h,rpc,{traderCount:execution?2:1,independentTraders:execution,recoveryCapacity:terminalRoster?23:cohortCase?13:testCash?12:execution?11:sealDirectory?10:build.artifactSet===sdk.LISTED_MAKER_ARTIFACT_SET?8:7,marketCheckpoints:true,
     marginLayout:'ledger-lanes',shape:symmetricPayoutShape,verifyRejections:false});
   const {venue,primary,traderOwner:owner}=setup, [trader]=setup.roots;
   let cashRecipient:Address|undefined;
@@ -169,7 +171,7 @@ async function qualify() {
     testDefault && !maintenance && build.revision!=='8b5a08080663ef19610b9276bd3d599aa5cc37cf', {checkMembership,
       qualify: cohortCase ? async (checked,legacy) => {
         assert(cashRecipient);
-        cohort = await qualifyListedCohort(h,setup,rpc,flush,members,cashRecipient,checked,legacy);
+        cohort = await qualifyListedCohort(h,setup,rpc,flush,members,cashRecipient,checked,legacy,terminalRoster?10:0);
       } : undefined}) : undefined;
   const cashAccess=cashRecipient && published && executed
     ? await qualifyListedCash(h,setup,cashRecipient,published,listing,unusedId):undefined;
@@ -203,7 +205,7 @@ async function qualify() {
   };
   const settled=testDefault && !measureClaims && executed && cashAccess && published && sealed
     ? await qualifyFundedListedDefault(h,setup,{listing,funding:published.funding,book:executed.book,
-      directory:executed.directory,capitals:sealed.capitals,recipient:cashAccess.recipient}, cohortCase ? 'insured' : scenario, fundingWindow?.index ?? 0n, smallShock || scenario === 'full-charge' || partial || matched ? checkFrozen : undefined) : undefined;
+      directory:executed.directory,capitals:sealed.capitals,recipient:cashAccess.recipient,extra:cohort?.extraRoots}, cohortCase ? 'insured' : scenario, fundingWindow?.index ?? 0n, smallShock || scenario === 'full-charge' || partial || matched ? checkFrozen : undefined) : undefined;
   assert.equal(Boolean(settled),testDefault && !measureClaims);
   await flush();
   const accepted=checks.find(row=>row.label==='register inactive SOL market')!;
