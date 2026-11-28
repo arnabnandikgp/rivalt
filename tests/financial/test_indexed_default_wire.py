@@ -54,10 +54,16 @@ class CertificateWire(unittest.TestCase):
         proof = certificate(book, [[(0, 0)]] * 3, framed=True)
         self.assertEqual((proof["denominator"], proof["numerators"], proof["cash"]),
                          (0, [0, 0, 705_032_704, 1, 705_032_704, 1], [0, 0, 1]))
-        # An idle funded member participates in the same frozen flow graph.
-        book = frozen([(1, [-5]), (0, [first]), (0, [5 - first]), (4_000_000_000, [0])])
+        idle = 5_000_000_000
+        book = frozen([(1, [-5]), (0, [first]), (0, [5 - first]), (idle, [0])])
+        large = certificate(book, [[(0, 0)]] * 4, framed=True)
+        self.assertEqual((large["numerators"], large["cash"]), (proof["numerators"], [0, 0, 1, idle]))
+        # A separate market commits funded collateral, so its actual payments need grid space.
+        active = 1_900_000_000
+        book = frozen([(1, [-5, 0]), (0, [first, 0]), (0, [5 - first, 0]),
+                       (active, [0, -active]), (0, [0, active])])
         with self.assertRaisesRegex(ValueError, "booked u64 flow range"):
-            certificate(book, [[(0, 0)]] * 4, framed=True)
+            certificate(book, [[(0, 0)] * 2] * 5, framed=True)
 
     def test_incompatible_grids_use_individually_representable_passes(self):
         self.assertEqual(encode_rate_passes([[65536, 1], [65537, 2]], False),
