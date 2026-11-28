@@ -34,7 +34,7 @@ export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<Re
     return {authority:maker.authorityEpoch,depth:maker.depthEpoch,shape:config.shapeEpoch,control:config.controlEpoch};
   }));
   const [zero,one,two]=makers, [zeroRegistration,oneRegistration,twoRegistration]=sealed.registrations;
-  const build=async(lots:bigint,forced?:{actor:typeof actor;generation:bigint;side:0|1},ordinarySide:0|1=0)=>{
+  const build=async(lots:bigint,forced?:{actor:typeof actor;generation:bigint;side:0|1;minProceeds?:bigint},ordinarySide:0|1=0)=>{
     const slot=await setup.slot();
     const side=forced?.side??ordinarySide;
     const instruction=forced?sdk.getLiquidateListedMarketOrderInstructionAsync:sdk.getExecuteListedMarketOrderInstructionAsync;
@@ -43,7 +43,7 @@ export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<Re
       oneCapital:one.capital,oneRegistration,oneProgram:one.pricingProgram,oneProgramData:one.programData,oneConfig:one.config,onePrice:one.price,
       twoCapital:two.capital,twoRegistration,twoProgram:two.pricingProgram,twoProgramData:two.programData,twoConfig:two.config,twoPrice:two.price,
       args:{guard:await guard(trader),domain:setup.domain,termsEpoch:1n,configEpoch:1n,startSlot:slot,expirySlot:slot+120n,
-        side,lots,allInLimit:side===1?0n:lots*155n,maxFee:20n,reduceOnly:!!forced,generation:forced?.generation??null,makerEpochs:epochs}});
+        side,lots,allInLimit:side===1?(forced?.minProceeds??0n):lots*155n,maxFee:20n,reduceOnly:!!forced,generation:forced?.generation??null,makerEpochs:epochs}});
   };
   const watch=()=>Promise.all([trader,...sealed.capitals,...sealed.registrations,book,setup.vault].map(read));
   if (checkPause) {

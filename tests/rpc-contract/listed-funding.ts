@@ -25,7 +25,7 @@ export async function qualifyListedFunding(h:CanonicalHarness,rpc:Pick<sdk.UserR
   const before=await read(money);
   const initialize=await sdk.getInitializeListedFundingInstructionAsync({...common,authority:payer,publisher:updater.address,listingIndex,registry});
   await send('bind restricted SOL funding publisher',initialize);
-  const refresh=async(anchor:bigint)=>{
+  const refresh=async(anchor:bigint|readonly [bigint,bigint,bigint])=>{
     const now=await setup.now();
     const sources=index.sources.map((src,i)=>publishFixtureFeed(src,i<2?setup.primary.address:setup.guard.address,now,
       {price:i%2===0?150_000_000n:1_000_000n,confidence:i%2===0?100_000n:1_000n}));
@@ -34,7 +34,7 @@ export async function qualifyListedFunding(h:CanonicalHarness,rpc:Pick<sdk.UserR
       const config=module.getMakerCurveDecoder().decode((await h.read(maker.config))!).state;
       const price=module.getMakerPriceDecoder().decode((await h.read(maker.price))!).state;
       return module.getRepriceInstruction({...setup.instances[i].makerCommon,config:maker.config,price:maker.price,actor:updater,
-        expectedControl:config.controlEpoch,expectedSequence:price.sequence,anchor});
+        expectedControl:config.controlEpoch,expectedSequence:price.sequence,anchor:typeof anchor==='bigint'?anchor:anchor[i]});
     }));
     await h.send('refresh SOL funding sources and makers',[...sources,...prices],[updater,setup.primary,setup.guard]);
   };

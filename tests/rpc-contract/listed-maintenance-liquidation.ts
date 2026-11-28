@@ -19,9 +19,9 @@ export async function qualifyListedMaintenance(h:CanonicalHarness,setup:Setup,
   const margin=async()=>sdk.decodeListedMargin(await read(market.trader));
   const generation=(await margin()).records[0].generation;
   const image=()=>Promise.all([market.trader,...capitals,market.book,setup.vault,setup.safety].map(read));
-  const refuse=async(label:string,lots:bigint,error:number,side:0|1=1,guard=generation)=>{
+  const refuse=async(label:string,lots:bigint,error:number,side:0|1=1,guard=generation,minProceeds=0n)=>{
     const previous=await image();
-    await h.send('listed liquidation '+label,await withCheckpoints(await market.build(lots,{actor:keeper,generation:guard,side})),[keeper],error);
+    await h.send('listed liquidation '+label,await withCheckpoints(await market.build(lots,{actor:keeper,generation:guard,side,minProceeds})),[keeper],error);
     assert.deepEqual(await image(),previous,label);
   };
   await setup.sample();
@@ -82,7 +82,11 @@ export async function qualifyListedMaintenance(h:CanonicalHarness,setup:Setup,
   await h.send('listed liquidation ordinary small sale refuses',await withCheckpoints(await market.build(1n,undefined,1)),
     [setup.traderOwner],sdk.CLEARING_ERROR__ROUTE_HEALTH);
   assert.deepEqual(await image(),unchanged);
-  await refuse('refuses two lots past recovery',2n,sdk.CLEARING_ERROR__ROUTE_HEALTH);
+  await refuse('aborts the bounded two-lot search',2n,sdk.CLEARING_ERROR__ROUTE_SEARCH_LIMIT);
+  // Only the first bid can deliver 303 net atoms for two lots. Any split
+  // involving a 143-atom bid falls short even before the fee.
+  await publisher.refreshQuotesAndSources([154n,145n,145n]);
+  await refuse('refuses two lots past recovery at the qualifying bid',2n,sdk.CLEARING_ERROR__ROUTE_HEALTH,1,generation,303n);
   await h.send('listed liquidation restores maintenance with one SOL lot',
     await withCheckpoints(await market.build(1n,{actor:keeper,side:1,generation})),[keeper]);
   const cured=await margin();
