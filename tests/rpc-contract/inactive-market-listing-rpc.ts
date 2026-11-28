@@ -197,7 +197,7 @@ try {
   }
   await parity.finish(directory,keys,h.read);
   const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
-  const replay=await journal.finish(undefined,insuredCase ? 128 : undefined);
+  const replay=await journal.finish(undefined,smallShock ? 128 : undefined);
   assert.equal(Object.keys(replay.state.listings??{}).length,listedMaker?2:1);
   assert.equal(replay.state.listings?.[listing]?.oracleFeed,feed);
   assert.equal(replay.state.listedSymbols?.[binding]?.listing,listing);
