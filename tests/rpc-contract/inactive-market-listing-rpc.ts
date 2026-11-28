@@ -16,6 +16,7 @@ import type {ExpectedInstructionError} from './instruction-errors.js';
 import {executionTestHelpers} from './liquidity-execution-helpers.js';
 import {liquidityExecutionSetup} from './liquidity-execution-setup.js';
 import {initializeFixtureFeed} from './oracle-fixture.js';
+import {sampleClaimPrecision, auditClaimPrecision} from './listed-claim-precision.js';
 import {qualifyFundedListedDefault} from './funded-listed-default.js';
 import {qualifyListedCash} from './listed-cash-access.js';
 import {registerFinancialTestMargin} from './account-membership-setup.js';
@@ -113,16 +114,21 @@ try {
   const executed=execution && sealed && published ? await qualifyListedExecution(h,setup,listing,sealed,published,testDefault && build.revision!=='8b5a08080663ef19610b9276bd3d599aa5cc37cf') : undefined;
   const cashAccess=cashRecipient && published && executed
     ? await qualifyListedCash(h,setup,cashRecipient,published,listing,unusedId):undefined;
-  const insuredCase = process.env.RIVALT_LISTED_DEFAULT_CASE === 'insured';
+  const scenario = process.env.RIVALT_LISTED_DEFAULT_CASE ?? 'residual';
+  assert(['insured', 'residual', 'claim-precision'].includes(scenario), 'Unknown listed qualification case');
+  const insuredCase = scenario === 'insured';
+  const measureClaims = scenario === 'claim-precision';
+  if (measureClaims) assert(testDefault && executed && cashAccess && published, 'Requires funded listed venue');
+  const fundingWindow = measureClaims && published ? await sampleClaimPrecision(published) : undefined;
   const checkFrozen = async () => {
     await flush();
     const journal = await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
     try { await journal.checkpoint('listed-frozen'); } finally { await journal.close(); }
   };
-  const settled=testDefault && executed && cashAccess && published && sealed
+  const settled=testDefault && !measureClaims && executed && cashAccess && published && sealed
     ? await qualifyFundedListedDefault(h,setup,{listing,funding:published.funding,book:executed.book,
       directory:executed.directory,capitals:sealed.capitals,recipient:cashAccess.recipient}, insuredCase, insuredCase ? checkFrozen : undefined) : undefined;
-  assert.equal(Boolean(settled),testDefault);
+  assert.equal(Boolean(settled),testDefault && !measureClaims);
   await flush();
   const accepted=checks.find(row=>row.label==='register inactive SOL market')!;
   const receipt=await rpc.call('getTransaction',[accepted.signature,{encoding:'json',commitment:'finalized',maxSupportedTransactionVersion:1}]);
@@ -233,6 +239,9 @@ try {
     assert.equal(replay.state.safety?.mode,3);
     assert.equal(replay.state.listedDefaults?.[settled.episode]?.completed,true);
     assert(Object.values(replay.state.roots).every(root=>root.cash==='0'));
+  }
+  if (fundingWindow && executed && published) {
+    auditClaimPrecision(directory,replay.state,trader,executed.book,published.funding,fundingWindow);
   }
   const result={reconciliation:replay.reconciliation,settled:settled && {episode:settled.episode,expected:settled.expected,withdrawals:settled.withdrawals,
     retained:settled.retained,receipts:checks.filter(row=>String(row.label).startsWith('wider '))},cashAccess:cashAccess && {minimum:cashAccess.minimum,maximum:cashAccess.maximum,
