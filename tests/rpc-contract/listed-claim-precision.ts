@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 import type {Address} from '@solana/kit';
 import * as sdk from '@rivalt/sdk';
 import type {AccountState} from '../../packages/indexer/src/account-projection.js';
@@ -64,7 +65,7 @@ export async function auditClaimPrecision(rpc: Pick<sdk.UserRpc, 'call'>, direct
   const source = directory + '/listed-claim-precision.json';
   writeFileSync(source, json({book:snapshot, trader:state.roots[trader].id, seconds:window.seconds, fundingIndex:window.index}));
   const accounts = await rpc.call('getMultipleAccounts', [state.members, {encoding:'base64', commitment:'finalized'}]);
-  const accountDir = directory + '/claim-precision-accounts';
+  const accountDir = resolve(directory, 'claim-precision-accounts');
   mkdirSync(accountDir);
   assert.equal(accounts.value.length, rows.length);
   for (const [ordinal, account] of accounts.value.entries()) {
@@ -74,7 +75,7 @@ export async function auditClaimPrecision(rpc: Pick<sdk.UserRpc, 'call'>, direct
   }
   const loaderTest = execFileSync('cargo', ['test', '--locked', '--offline', '-p', 'clearing', '--lib',
     '--features', 'listed-venue-default', 'read_finalized_claim_precision_accounts', '--', '--ignored'], {
-      encoding:'utf8', env:{...process.env, RIVALT_CLAIM_ACCOUNT_DIR:accountDir,
+      encoding:'utf8', stdio:['ignore','pipe','pipe'], env:{...process.env, RIVALT_CLAIM_ACCOUNT_DIR:accountDir,
         RIVALT_CLAIM_VENUE:state.custody.venue, RIVALT_CLAIM_FUNDING_INDEX:String(window.index)},
     });
   assert.match(loaderTest, /test result: ok\. 1 passed/);
