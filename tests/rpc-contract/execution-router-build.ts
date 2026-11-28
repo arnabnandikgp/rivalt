@@ -3,6 +3,7 @@ import {verifyTestBuild} from './backing-artifacts.js';
 import {LISTED_DEFAULT_ARTIFACT_SET,LISTED_CASH_ARTIFACT_SET,LISTED_EXECUTION_ARTIFACT_SET,LISTED_MARGIN_ARTIFACT_SET,LISTED_FUNDING_ARTIFACT_SET,LISTED_DIRECTORY_ARTIFACT_SET,INDEXED_DEFAULT_ARTIFACT_SET,LISTED_MAKER_ARTIFACT_SET,LISTING_INDEX_ARTIFACT_SET,INACTIVE_LISTING_ARTIFACT_SET,INDEXED_WITHDRAWAL_ARTIFACT_SET,GROUPED_CREDIT_ARTIFACT_SET,STREAMED_CREDIT_ARTIFACT_SET,THOUSAND_MEMBER_CREDIT_ARTIFACT_SET,accountDeployment,FUNDED_MULTI_ARTIFACT_SET,PRICE_LIMITED_MULTI_ARTIFACT_SET,MULTI_ROUTING_ARTIFACT_SET,WIDE_DIRECTORY_ARTIFACT_SET,WIDE_ROUTING_ARTIFACT_SET} from '@rivalt/sdk';
 
 export const COHORT_ADMISSION_REVISION = 'f83f4bea35dc299df1c458e6cdb8506346ba6efd';
+export const MATCHED_LOTS_REVISION = '4c5611cdddbe0d9f2ec5ef232c862cdb67dc125b';
 export const PROTECTED_PARTIAL_REVISION = 'c3e287ab6eb607f3c74438fe021a94d58b9f5654';
 
 export function multiDeploymentFor(artifactSet: string) {
@@ -53,6 +54,7 @@ export function routerBuild(selection:'direct-closed-credit'|'verified-coverage'
   if(probe && Object.hasOwn(listedBuilds,probe)) {
     const archived = listedBuilds[probe as keyof typeof listedBuilds];
     const reviewedDefaults = [
+      {revision:MATCHED_LOTS_REVISION, clearing:{bytes:4681200, sha256:'dd4b69ab6ebf2b0295901530b5fc5ce0d45d137adb1ca3466ee897403597e86c'}},
       {revision:PROTECTED_PARTIAL_REVISION, clearing:{bytes:4679824, sha256:'e5d8b0c1641b574c602517fcdc05f34aec6a4e6ca7779ce543782c9cba2a34f3'}},
       {revision:COHORT_ADMISSION_REVISION, clearing:{bytes:4670904, sha256:'fc45e4b99cb1597e7665cd37a62de28baad02b5140a095721200949a90ffb529'}},
       {revision:'24dea6dde3e61d8930dda1b3dac989638eddc293', clearing:{bytes:4665888, sha256:'a57a3c0ea1671731bf70bca474b6815987998587000ed1c68833fb469967a4c9'}},

@@ -157,9 +157,14 @@ def certificate(book, positions, framed=False, venue=None, *, full_charge_witnes
         pairs = []
         for debtor, (lots, *_) in enumerate(cells):
             debt = int(Fraction(baseline['rows'][debtor]['writeoff'][market]))
-            for winner, (opposite, capacity, *_) in enumerate(cells):
+            for winner, (opposite, capacity, *terms) in enumerate(cells):
                 if debt and lots * opposite < 0 and capacity > 0:
-                    pairs.append((debtor, winner, min(capacity, debt)))
+                    if abs(lots) < abs(opposite):
+                        if not terms:
+                            raise ValueError("unequal opposing inventory needs the winner’s frozen gain per lot")
+                        capacity = min(capacity, int(Fraction(terms[0]) * abs(lots)))
+                    if capacity:
+                        pairs.append((debtor, winner, min(capacity, debt)))
         if pairs:
             assert len(pairs)<=2 and all(pair[0]==pairs[0][0] for pair in pairs)
             groups.append((market,pairs[0][0],[pair[1] for pair in pairs]))
