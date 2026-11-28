@@ -5,7 +5,7 @@ use super::*;
 /// Upper bound on incoming payments outside the charged market, even if every
 /// other market pays the member in full.
 fn other_resources(row: &Member, charged: usize) -> u64 {
-    u64::from(row.cash)
+    row.cash
         + row
             .cells
             .iter()

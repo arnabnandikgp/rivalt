@@ -131,7 +131,7 @@ fn read_root(view: &AccountView, venue: &Address, markets: &[u16]) -> Result<(u6
     Ok((
         root.id,
         Member {
-            cash: u32::try_from(root.cash).map_err(|_| ClearingError::Resolution)?,
+            cash: root.cash,
             cells,
         },
         reserved,

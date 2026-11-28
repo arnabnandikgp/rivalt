@@ -374,7 +374,7 @@ pub(super) fn verify(
         for &index in &finalists {
             set_splits(&dimensions, pairs, index);
             if index == selected {
-                protected_cash(book.rows, baseline, &terminal, pairs, charges)?;
+                protected_cash(book, baseline, &terminal, pairs, charges)?;
             } else {
                 let mut witness = witnesses[index];
                 book.read_plan(
@@ -388,7 +388,7 @@ pub(super) fn verify(
                     witness.is_empty() && scratch.spent == terminal.spent,
                     Error::UnsupportedBook
                 );
-                protected_cash(book.rows, baseline, &scratch, pairs, charges)?;
+                protected_cash(book, baseline, &scratch, pairs, charges)?;
             }
         }
         let eligible = finalists;

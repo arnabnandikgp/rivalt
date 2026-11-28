@@ -77,7 +77,7 @@ fn read_member(
     Ok((
         root.id,
         Member {
-            cash: u32::try_from(root.cash).map_err(|_| ClearingError::Resolution)?,
+            cash: u32::try_from(root.cash).map_err(|_| ClearingError::Resolution)?.into(),
             cells,
         },
     ))

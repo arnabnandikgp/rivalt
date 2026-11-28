@@ -6,11 +6,12 @@ pub(super) struct Rounded {
     pub payments: Vec<Columns>,
 }
 
-fn rounded(rows: &[Member], flow: &Flow, floors: Option<&[Columns]>) -> Result<Rounded> {
+fn rounded(book: &Book, flow: &Flow, floors: Option<&[Columns]>) -> Result<Rounded> {
+    let rows = book.rows;
     let count = rows.len();
     let width = rows[0].cells.len();
     let sink = count + width;
-    let mut supplies: Vec<i128> = rows.iter().map(|row| i128::from(row.cash)).collect();
+    let mut supplies: Vec<i128> = (0..count).map(|member| i128::from(book.committed_cash(member))).collect();
     supplies.extend((0..width).map(|m| i128::from(flow.spent[m]) + i128::from(flow.pools[m])));
     supplies.push(-supplies.iter().sum::<i128>());
     let mut graph = AtomNetwork::new(supplies);
@@ -77,28 +78,29 @@ fn integral(flow: &Flow, count: usize, width: usize) -> Option<Rounded> {
     })
 }
 
-pub(super) fn baseline_cash(rows: &[Member], baseline: &Flow) -> Result<Rounded> {
-    if let Some(result) = integral(baseline, rows.len(), rows[0].cells.len()) {
+pub(super) fn baseline_cash(book: &Book, baseline: &Flow) -> Result<Rounded> {
+    if let Some(result) = integral(baseline, book.rows.len(), book.width) {
         return Ok(result);
     }
-    rounded(rows, baseline, None)
+    rounded(book, baseline, None)
 }
 pub(super) fn protected_cash(
-    rows: &[Member],
+    book: &Book,
     baseline: &Flow,
     terminal: &Flow,
     pairs: &[Pair],
     charges: &Columns,
 ) -> Result<(Rounded, bool)> {
-    let width = rows[0].cells.len();
+    let rows = book.rows;
+    let width = book.width;
     // A whole winning receipt that passes exact protection already covers the
     // ceiling of the protected baseline less its whole direct charge. There is
     // only one rounding when all market movements and cash are already integral.
     if let Some(cash) = integral(terminal, rows.len(), width) {
         return Ok((cash, false));
     }
-    let base = rounded(rows, baseline, None)?;
-    let mut result = rounded(rows, terminal, None)?;
+    let base = rounded(book, baseline, None)?;
+    let mut result = rounded(book, terminal, None)?;
     let mut floors = vec![[0; WIDTH]; rows.len()];
     let targets = charges.iter().filter(|&&c| c != 0).count();
     let mut repaired = false;
@@ -114,7 +116,7 @@ pub(super) fn protected_cash(
         }
     }
     if repaired {
-        result = rounded(rows, terminal, Some(&floors))?;
+        result = rounded(book, terminal, Some(&floors))?;
     }
     Ok((result, repaired))
 }

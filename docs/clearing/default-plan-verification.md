@@ -74,8 +74,11 @@ financial joins and departures are disabled. Freeze and settlement still
 authenticate the actual membership. [Account lifecycle](accounts.md#follow-a-deposit)
 
 Per-cell claims must fit the signed 32-bit atom range after accounting
-for the fractional part. Member cash and the sum of cash, positive claims,
-settlement pools and reserves each fit the unsigned 32-bit atom range. The
+for the fractional part. On the funded book, committed cash, positive claims, settlement pools and
+reserves together must fit the unsigned 32-bit atom range. Committed cash is
+the lesser of the owner's cash and its total original frozen debt rounded down
+to whole atoms. Cash above this stays with that owner and retains the protocol
+cash limit. The
 enumerated plan count, proof size and execution budget also bound settlement.
 An unsupported book can remain frozen. General wider admission remains open.
 
@@ -162,7 +165,7 @@ rounding rule allocates the single spendable atom to the second creditor.
 The complete native verifier checks the debtor's debit and both postings.
 [Independent fraction calculation](../../tests/financial/test_indexed_default_wire.py) · [Verifier regression](../../crates/default-plan-selection/src/market_indexed/mod.rs)
 
-Clearing bounds the grid for the actual frozen book. Add all funded member
+Clearing bounds the grid for the actual frozen book. Add committed member
 cash, positive claims, pools and available reserves. Round that sum up to
 whole atoms and use a minimum of two. Its product with the pass denominator
 must fit an unsigned 64-bit integer. This reserves room for the flow amounts

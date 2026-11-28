@@ -199,7 +199,7 @@ fn member(
         };
     }
     Ok(Member {
-        cash: u32::try_from(root.cash).map_err(|_| ProofError::UnsupportedBook)?,
+        cash: u32::try_from(root.cash).map_err(|_| ProofError::UnsupportedBook)?.into(),
         cells,
     })
 }
@@ -377,7 +377,7 @@ fn probe_rows(input: Vec<ProbeMember>) -> Vec<Member> {
     input
         .into_iter()
         .map(|row| Member {
-            cash: row.cash,
+            cash: row.cash.into(),
             cells: row
                 .cells
                 .into_iter()

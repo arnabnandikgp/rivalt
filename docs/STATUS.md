@@ -102,7 +102,7 @@ The thirteen margin accounts with cash withdrew 7,610,999 atoms. Replay matched
 and winner configurations against the frozen verifier’s numeric and search bounds.
 [Terminal application](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 General admission also needs recoverable claim precision and plan selection across every admitted
-book. The active closed-claim path currently requires an entirely flat,
+book. The funded verifier now treats cash above each owner’s frozen debts separately from the payment grid. Signed large-balance verification is pending. The active closed-claim path currently requires an entirely flat,
 whole-atom connected set and a funded first payment.
 [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 

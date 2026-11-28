@@ -159,7 +159,7 @@ fn fractional_market_total_must_divide_exactly_between_its_creditors() {
 }
 
 #[test]
-fn the_largest_funded_book_for_a_five_billion_grid_conserves_every_atom() {
+fn idle_collateral_is_independent_of_the_five_billion_payment_grid() {
     use default_plan_selection::market_indexed::{verify_scaled_frozen_book, Episode, Error};
     let settle = |idle_cash| {
         let rows = [
@@ -193,10 +193,11 @@ fn the_largest_funded_book_for_a_five_billion_grid_conserves_every_atom() {
             },
         )
     };
-    // floor((2^64-1) / 5,000,000,000) minus the one funded atom and five face atoms.
-    let limit = 3_689_348_808u32;
-    assert_eq!(settle(limit).unwrap().cash, [0, 0, 1, u64::from(limit)]);
-    assert!(matches!(settle(limit + 1), Err(Error::UnsupportedBook)));
+    // All six atoms that enter the grid fit. The idle member's cash has no claim edge.
+    for deposit in [3_689_348_808, 3_689_348_809, 5_000_000_000, clearing_accounting::MAX_CASH - 1] {
+        assert_eq!(settle(deposit).unwrap().cash, [0, 0, 1, deposit]);
+    }
+    assert!(matches!(settle(clearing_accounting::MAX_CASH + 1), Err(Error::UnsupportedBook)));
 }
 
 #[test]

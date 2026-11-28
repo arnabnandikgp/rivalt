@@ -67,7 +67,7 @@ pub struct Cell {
     pub eligible: u32,
 }
 pub struct Member {
-    pub cash: u32,
+    pub cash: u64,
     pub cells: Vec<Cell>,
 }
 #[derive(Default, Copy, Clone)]
@@ -98,6 +98,7 @@ struct Flow {
     pools: Columns,
     // Magnitudes. The original claim sign distinguishes a collection from a receipt.
     payments: Vec<Columns>,
+    // Receipts left after paying frozen debts, denominated in grid units.
     cash: Vec<u64>,
     open_destinations: Vec<u16>,
 }
@@ -140,7 +141,13 @@ impl Flow {
 }
 
 impl<'a> Book<'a> {
-    fn new(rows: &'a [Member], pools: &[u64], reserves: &[u64], claim_scale: u64) -> Result<Self> {
+    fn new(
+        rows: &'a [Member],
+        pools: &[u64],
+        reserves: &[u64],
+        claim_scale: u64,
+        funded: bool,
+    ) -> Result<Self> {
         let width = pools.len();
         require!(
             (1..=WIDTH).contains(&width)
@@ -171,7 +178,7 @@ impl<'a> Book<'a> {
             * scale;
         for (i, row) in rows.iter().enumerate() {
             require!(row.cells.len() == width, Error::DefaultRoster);
-            gross += u128::from(row.cash) * scale;
+            require!(row.cash <= clearing_accounting::MAX_CASH, Error::UnsupportedBook);
             for (m, cell) in row.cells.iter().enumerate() {
                 require!(
                     (i64::from(i32::MIN) * claim_scale as i64
@@ -190,6 +197,9 @@ impl<'a> Book<'a> {
                         .ok_or(Error::UnsupportedBook)?;
                 }
             }
+            // Only cash committed to frozen debt enters the payment grid on the funded venue.
+            let committed = if funded { book.committed_cash(i) } else { row.cash };
+            gross += u128::from(committed) * scale;
         }
         require!(
             gross <= u128::from(u32::MAX) * scale
@@ -204,6 +214,10 @@ impl<'a> Book<'a> {
         // also bounds a unit to i64::MAX for signed cross-pass score products.
         book.max_grid = u64::MAX / (gross.div_ceil(scale) as u64).max(2);
         Ok(book)
+    }
+
+    fn committed_cash(&self, member: usize) -> u64 {
+        self.rows[member].cash.min(self.principal[member] / self.claim_scale)
     }
 
     fn gain(&self, i: usize, m: usize, pairs: &[Pair], charges: &Columns) -> u64 {
@@ -239,7 +253,7 @@ impl<'a> Book<'a> {
     ) -> Result<u16> {
         let row = &self.rows[i];
         let principal = self.principal[i];
-        let own = u64::from(row.cash).min(principal / self.claim_scale);
+        let own = self.committed_cash(i);
         let mut remaining = [0u64; WIDTH];
         let mut open = 0u16;
         let mut weight = 0;
@@ -277,7 +291,7 @@ impl<'a> Book<'a> {
                 available = 0;
             }
         }
-        flow.cash[i] = (u64::from(row.cash) - own) * flow.unit + available;
+        flow.cash[i] = available;
         Ok(open)
     }
 
@@ -675,7 +689,7 @@ fn verify_settlement(
     authenticated_freeze: bool,
     claim_scale: u64,
 ) -> Result<Verified> {
-    let book = Book::new(rows, pools, reserves, claim_scale)?;
+    let book = Book::new(rows, pools, reserves, claim_scale, authenticated_freeze)?;
     if let Some(episode) = context {
         require!(
             episode.ordinal > 0
@@ -709,7 +723,7 @@ fn verify_settlement(
         && proof.denominator == 0
         && count == 0
         && words.first() == Some(&0);
-    let (payout, repaired, spent) = if partial_frame {
+    let (mut payout, repaired, spent) = if partial_frame {
         let [contest] = opportunities.as_slice() else {
             return Err(Error::DefaultCharge);
         };
@@ -726,7 +740,7 @@ fn verify_settlement(
             context.ok_or(Error::UnsupportedBook)?,
             &mut words,
         )?;
-        let (cash, repaired) = protected_cash(rows, &baseline, &terminal, &pairs, &charges)?;
+        let (cash, repaired) = protected_cash(&book, &baseline, &terminal, &pairs, &charges)?;
         checked_plans = 2;
         (cash, repaired, terminal.spent)
     } else if !opportunities.is_empty() {
@@ -740,7 +754,7 @@ fn verify_settlement(
             &mut words,
             context.ok_or(Error::UnsupportedBook)?,
         )?;
-        let (cash, repaired) = protected_cash(rows, &baseline, &terminal, &pairs, &charges)?;
+        let (cash, repaired) = protected_cash(&book, &baseline, &terminal, &pairs, &charges)?;
         splits = result;
         checked_plans = examined;
         selected_ordinal = ordinal;
@@ -757,7 +771,7 @@ fn verify_settlement(
         );
         require!(words.is_empty(), Error::Incomplete);
         (
-            rounding::baseline_cash(rows, &baseline)?,
+            rounding::baseline_cash(&book, &baseline)?,
             false,
             baseline.spent,
         )
@@ -772,7 +786,7 @@ fn verify_settlement(
             proof.denominator,
             &mut words,
         )?;
-        let (cash, repaired) = protected_cash(rows, &baseline, &terminal, &pairs, &charges)?;
+        let (cash, repaired) = protected_cash(&book, &baseline, &terminal, &pairs, &charges)?;
         (cash, repaired, terminal.spent)
     };
     let mut market_movements = [0i128; WIDTH];
@@ -783,6 +797,10 @@ fn verify_settlement(
             claim_delta: [0; WIDTH],
             movement: [0; WIDTH],
         };
+        // Uncommitted cash is an exact integer belonging to this member in every plan.
+        // Restore it once, after rounding market flows and before reconciling postings.
+        payout.cash[index] = payout.cash[index].checked_add(row.cash - book.committed_cash(index))
+            .filter(|cash| *cash <= clearing_accounting::MAX_CASH).ok_or(Error::UnsupportedBook)?;
         let mut final_cash = i128::from(row.cash);
         for (market, cell) in row.cells.iter().enumerate() {
             let pair = pairs[market];
@@ -896,6 +914,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn large_owner_balance_pays_its_debt_and_keeps_its_fractional_receipt() {
+        // A pays one atom against five owed. B and C receive 0.2000000002 and
+        // 0.7999999998 before rounding. B also owes D three fully funded atoms.
+        let deposit = 5_000_000_000u64;
+        let scale = financial_core::SCALE as i64;
+        let members = [(1, [-5 * scale, 0]), (deposit, [scale + 1, -3 * scale]),
+            (0, [4 * scale - 1, 0]), (0, [0, 3 * scale])].map(|(cash, claims)| Member {
+                cash, cells: claims.map(|claim| Cell { claim, ..Cell::default() }).to_vec()
+            });
+        let grid = 5_000_000_000u64;
+        let second_market_receipt = grid * 3;
+        let proof = RatesProof { denominator: 0, selected: 0,
+            numerators: vec![0, 0, grid as u32, (grid >> 32) as u32, grid as u32,
+                (grid >> 32) as u32, second_market_receipt as u32, (second_market_receipt >> 32) as u32] };
+        let outcome = verify_scaled_frozen_book(members.into(), &[0, 0], &[0, 0], &proof, Episode {
+            venue: &[1; 32], ordinal: 1, member_ids: &[0, 1, 2, 3], market_ids: &[0, 258], capacities: &[],
+        }).unwrap();
+        assert_eq!(outcome.cash, [0, deposit - 3, 1, 3]);
+        assert_eq!(outcome.postings[1].movement[..2], [0, -3]);
+        assert_eq!(outcome.spent[..2], [0, 0]);
+    }
+
+    #[test]
     fn a_five_billion_grid_preserves_the_two_creditor_receipts_before_rounding() {
         const GRID: u64 = 5_000_000_000;
         let members =
@@ -909,7 +950,7 @@ mod tests {
                 }
             });
         let scale = financial_core::SCALE as u64;
-        let book = Book::new(&members, &[0], &[0], scale).unwrap();
+        let book = Book::new(&members, &[0], &[0], scale, true).unwrap();
         let read = |input: &[u32]| -> Result<Flow> {
             let mut words = input;
             let mut flow = Flow::empty(3);
@@ -932,7 +973,7 @@ mod tests {
             [1_000_000_001, 3_999_999_999]
         );
         assert_eq!(
-            rounding::baseline_cash(&members, &flow).unwrap().cash,
+            rounding::baseline_cash(&book, &flow).unwrap().cash,
             [0, 0, 1]
         );
         assert!(read(&[0, 0, low, 0, low, 1]).is_err());
@@ -1144,7 +1185,7 @@ mod tests {
                 .to_vec(),
         })
         .collect::<Vec<_>>();
-        let book = Book::new(&rows, &[0; 3], &[0, 0, 0], 1).unwrap();
+        let book = Book::new(&rows, &[0; 3], &[0, 0, 0], 1, true).unwrap();
         let mut flow = Flow::empty(rows.len());
         flow.unit = 1;
         let mut pairs = [Pair::default(); WIDTH];
@@ -1177,7 +1218,7 @@ mod tests {
                     }],
                 }
             });
-        let book = Book::new(&rows, &[0], &[2], 1).unwrap();
+        let book = Book::new(&rows, &[0], &[2], 1, true).unwrap();
         let mut baseline = Flow::empty(rows.len());
         book.read_plan(
             &mut &[1u32][..],

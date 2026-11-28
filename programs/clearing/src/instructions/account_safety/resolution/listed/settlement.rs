@@ -113,7 +113,7 @@ impl FrozenMembers {
             .ok_or(ClearingError::Arithmetic)?;
         self.ids.push(root.id);
         self.rows.push(Member {
-            cash: u32::try_from(root.cash).map_err(|_| ClearingError::Resolution)?,
+            cash: root.cash,
             cells,
         });
         Ok(())

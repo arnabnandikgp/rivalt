@@ -146,7 +146,10 @@ def expected(book, *, frozen=None, minimums=None, rate_passes=None):
                 # Bound grid-unit amounts by the original book, even after a
                 # candidate reduces claims or an insurance pass clips a budget.
                 original = book if frozen is None else frozen
-                gross = sum(cash) + sum(pools) + sum(reserves) + sum(
+                # Whole funded cash above the owner's frozen debt returns to that owner.
+                # Only its committed part enters the common fractional payment grid.
+                committed = sum(min(balance, int(sum(debts))) for balance, debts in zip(cash, original_debts))
+                gross = committed + sum(pools) + sum(reserves) + sum(
                     max(F(int(value), 10**9), 0) for row in original["rows"] for value in row["claims"])
                 if max(2, ceil(gross)) * unit >= 2**64:
                     raise ValueError("fractional payment grid exceeds the booked u64 flow range")

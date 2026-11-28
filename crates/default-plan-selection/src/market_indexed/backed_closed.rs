@@ -24,7 +24,7 @@ pub fn backed_closed_claims(
         || target >= rows.len()
         || !(1..=WIDTH).contains(&pools.len())
         || reservations.len() != rows.len()
-        || rows.iter().any(|r| r.cells.len() != pools.len())
+        || rows.iter().any(|r| r.cells.len() != pools.len() || r.cash > clearing_accounting::MAX_CASH)
     {
         return Err(Error::DefaultRoster);
     }
@@ -58,7 +58,7 @@ pub fn backed_closed_claims(
         }
         markets = next;
     }
-    let mut cash: Vec<_> = rows.iter().map(|row| u64::from(row.cash)).collect();
+    let mut cash: Vec<_> = rows.iter().map(|row| row.cash).collect();
     let mut available = pools.to_vec();
     let mut owed = vec![0u64; rows.len()];
     let mut face = [0u64; WIDTH];
@@ -136,7 +136,7 @@ pub fn backed_closed_claims(
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn row(cash: u32, values: [(i64, i64); 3]) -> Member {
+    fn row(cash: u64, values: [(i64, i64); 3]) -> Member {
         Member {
             cash,
             cells: values
@@ -162,6 +162,10 @@ mod tests {
             backed_closed_claims(&rows, &[0; 3], 0, &[false, false, false, true, true]).unwrap();
         assert_eq!(result.markets, 3);
         assert_eq!(result.cash, [Some(0), Some(3), Some(0), None, None]);
+        rows[2].cash = 5_000_000_000;
+        rows[3].cash = 6_000_000_000;
+        let large = backed_closed_claims(&rows, &[0; 3], 0, &[false; 5]).unwrap();
+        assert_eq!(large.cash, [Some(0), Some(3), Some(4_999_999_997), None, None]);
         rows[2].cash = 2;
         assert!(backed_closed_claims(&rows, &[0; 3], 0, &[false; 5]).is_err());
         rows[2].cash = 3;

@@ -74,7 +74,7 @@ pub fn bind(
             });
         }
         rows.push(Member {
-            cash: u32::try_from(row.cash).map_err(|_| ClearingError::Resolution)?,
+            cash: u32::try_from(row.cash).map_err(|_| ClearingError::Resolution)?.into(),
             cells,
         });
         original.push(SearchMember {
