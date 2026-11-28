@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {getTokenDecoder} from '@solana-program/token';
-import {AccountRole,type Address,type Instruction} from '@solana/kit';
+import {AccountRole,address,type Address,type Instruction} from '@solana/kit';
 import * as sdk from '@rivalt/sdk';
 import type {CanonicalHarness} from './canonical-maker-cases.js';
 import type {liquidityExecutionSetup} from './liquidity-execution-setup.js';
@@ -47,12 +47,18 @@ export async function settleClosedClaims(h:CanonicalHarness,setup:Setup,director
     primaryEth:feeds[4].feed,guardEth:feeds[5].feed,safetyEpoch:(await safety()).epoch});
   const ro=(address:Address)=>({address,role:AccountRole.READONLY});
   const rw=(address:Address)=>({address,role:AccountRole.WRITABLE});
+  const owners=[...setup.instances.map(m=>m.capital),...setup.roots,cashRecipient,...capitals];
   const beforeSafety=await h.read(setup.safety);
-  await h.send('backed claims refuse standalone venue freeze',await withCheckpoints({...freeze,accounts:[
-    ...freeze.accounts!,...[listing,funding,book,sources[0],sources[2]].map(ro)]}),[],sdk.CLEARING_ERROR__RESOLUTION);
+  const freezeAccounts=[...freeze.accounts!,...[listing,funding,book,sources[0],sources[2]].map(ro)];
+  await h.send('backed claims refuse standalone venue freeze',await withCheckpoints({...freeze,accounts:freezeAccounts}),[],sdk.CLEARING_ERROR__RESOLUTION);
+  const terminal=await sdk.getSettleListedDefaultInstructionAsync({...setup.common,episode,
+    btc:setup.markets[0],eth:setup.markets[1],btcLedger:setup.ledgers[0],ethLedger:setup.ledgers[1],
+    epoch:(await safety()).resolutionEpoch+1n,selected:0,denominator:1,numerators:[1,1,1]});
+  const prefixed=await withCheckpoints({...freeze,accounts:[...freezeAccounts,ro(address('Sysvar1nstructions1111111111111111111111111'))]});
+  await h.send('backed claims roll back paired terminal settlement',[...prefixed,
+    {...terminal,accounts:[...terminal.accounts!,...[book,...owners].map(rw)]}],[],sdk.CLEARING_ERROR__RESOLUTION);
   assert.deepEqual(await h.read(setup.safety),beforeSafety);
   assert.equal(await h.read(episode),null);
-  const owners=[...setup.instances.map(m=>m.capital),...setup.roots,cashRecipient,...capitals];
   const affected=[btc.capital,eth.capital,target];
   const unaffected=[book,setup.safety,setup.vault,...owners.filter(key=>!affected.includes(key))];
   const image=(keys:Address[])=>Promise.all(keys.map(h.read));

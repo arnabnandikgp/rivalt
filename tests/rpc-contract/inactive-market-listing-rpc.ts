@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {type Address,type Instruction} from '@solana/kit';
+import {getBase58Encoder,type Address,type Instruction} from '@solana/kit';
 import * as sdk from '@rivalt/sdk';
 import {json} from '../../packages/indexer/src/events.js';
 import {symmetricPayoutShape} from './canonical-maker-cases.js';
@@ -124,6 +124,11 @@ async function qualify() {
     const active=await qualifyListedExecution(h,setup,listing,sealed,published,false,{checkMembership:true,solOnly:true});
     const payment=await settleClosedClaims(h,setup,active.directory,active.book,listing,published.funding,sealed.capitals,cashRecipient);
     await flush();
+    const paired=checks.find(row=>row.label==='backed claims roll back paired terminal settlement')!;
+    const failed=await rpc.call('getTransaction',[paired.signature,{encoding:'json',commitment:'finalized',maxSupportedTransactionVersion:1}]);
+    const rejected=failed.transaction.message.instructions[failed.meta.err.InstructionError[0]];
+    assert.equal(failed.transaction.message.accountKeys[rejected.programIdIndex],sdk.CLEARING_PROGRAM_ADDRESS);
+    assert.deepEqual(Buffer.from(getBase58Encoder().encode(rejected.data)).subarray(0,8),Buffer.from(sdk.SETTLE_LISTED_DEFAULT_DISCRIMINATOR));
     const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
     const replay=await journal.finish(undefined,128);
     assert.equal(replay.state.safety?.mode,1);
