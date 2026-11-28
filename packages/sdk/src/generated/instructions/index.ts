@@ -93,6 +93,7 @@ export * from "./manageProfitCapacity.js";
 export * from "./matchPairPage.js";
 export * from "./netAccountClaims.js";
 export * from "./observeListingIndex.js";
+export * from "./openFundedListedVenue.js";
 export * from "./openJointPayment.js";
 export * from "./openPairSchedule.js";
 export * from "./openSearch.js";

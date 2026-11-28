@@ -1198,6 +1198,10 @@ context!(CopyJointRegister, source.venue, event_authority;
 context!(BeginListedQualification, venue, event_authority;
 [venue: Write, safety: Write, listing: Write, registry: Read, funding: Write, directory: Create, book: Create]; []);
 
+context!(OpenFundedListedVenue, opening.venue, opening.event_authority;
+[opening.venue: Write, opening.safety: Write, opening.listing: Write, opening.registry: Read,
+ opening.funding: Write, opening.directory: Create, opening.book: Create, membership: Read]; []);
+
 impl ScopedContext for ExecuteListedMarketOrder {
     fn visit(&mut self, scope: &mut Scope) -> Result<()> {
         scope.account(&mut self.identity.venue, Access::Read)?;

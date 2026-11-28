@@ -250,6 +250,15 @@ pub struct BeginListedQualification {
     pub system_program: Program<System>,
 }
 
+/// The funded default profile seals its complete financial roster at opening.
+#[derive(Accounts)]
+pub struct OpenFundedListedVenue {
+    pub opening: Nested<BeginListedQualification>,
+    #[account(seeds=[b"registry-v3",opening.venue.address().as_ref()],bump=membership.bump,
+        constraint=membership.venue == *opening.venue.address() @ ClearingError::Resolution)]
+    pub membership: Box<crate::state::records::RegistryAccount>,
+}
+
 use crate::instructions::account_cash::{AccountFinancialIdentity, AccountFinancialIdentityBumps,
     __client_accounts_accountfinancialidentity, __cpi_accounts_accountfinancialidentity};
 

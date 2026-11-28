@@ -430,10 +430,10 @@ pub(crate) use account_safety::settlement::__client_accounts_advancebtcallocatio
 #[cfg(feature="cpi")]
 pub(crate) use account_safety::settlement::__cpi_accounts_advancebtcallocation;
 
-pub use maker_liquidity::routes::{BeginListedQualification, ExecuteListedMarketOrder};
-pub(crate) use maker_liquidity::routes::{__client_accounts_beginlistedqualification, __client_accounts_executelistedmarketorder};
+pub use maker_liquidity::routes::{BeginListedQualification, OpenFundedListedVenue, ExecuteListedMarketOrder};
+pub(crate) use maker_liquidity::routes::{__client_accounts_beginlistedqualification, __client_accounts_openfundedlistedvenue, __client_accounts_executelistedmarketorder};
 #[cfg(feature="cpi")]
-pub(crate) use maker_liquidity::routes::{__cpi_accounts_beginlistedqualification, __cpi_accounts_executelistedmarketorder};
+pub(crate) use maker_liquidity::routes::{__cpi_accounts_beginlistedqualification, __cpi_accounts_openfundedlistedvenue, __cpi_accounts_executelistedmarketorder};
 
 pub use account_safety::resolution::FreezeListedDefault;
 pub(crate) use account_safety::resolution::__client_accounts_freezelisteddefault;

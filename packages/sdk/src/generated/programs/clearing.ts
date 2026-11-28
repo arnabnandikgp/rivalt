@@ -242,6 +242,7 @@ import {
   getMatchPairPageInstruction,
   getNetAccountClaimsInstructionAsync,
   getObserveListingIndexInstructionAsync,
+  getOpenFundedListedVenueInstructionAsync,
   getOpenJointPaymentInstructionAsync,
   getOpenPairScheduleInstructionAsync,
   getOpenSearchInstructionAsync,
@@ -376,6 +377,7 @@ import {
   parseMatchPairPageInstruction,
   parseNetAccountClaimsInstruction,
   parseObserveListingIndexInstruction,
+  parseOpenFundedListedVenueInstruction,
   parseOpenJointPaymentInstruction,
   parseOpenPairScheduleInstruction,
   parseOpenSearchInstruction,
@@ -510,6 +512,7 @@ import {
   type MatchPairPageInput,
   type NetAccountClaimsAsyncInput,
   type ObserveListingIndexAsyncInput,
+  type OpenFundedListedVenueAsyncInput,
   type OpenJointPaymentAsyncInput,
   type OpenPairScheduleAsyncInput,
   type OpenSearchAsyncInput,
@@ -601,6 +604,7 @@ import {
   type ParsedMatchPairPageInstruction,
   type ParsedNetAccountClaimsInstruction,
   type ParsedObserveListingIndexInstruction,
+  type ParsedOpenFundedListedVenueInstruction,
   type ParsedOpenJointPaymentInstruction,
   type ParsedOpenPairScheduleInstruction,
   type ParsedOpenSearchInstruction,
@@ -2048,6 +2052,7 @@ export enum ClearingInstruction {
   MatchPairPage,
   NetAccountClaims,
   ObserveListingIndex,
+  OpenFundedListedVenue,
   OpenJointPayment,
   OpenPairSchedule,
   OpenSearch,
@@ -3062,6 +3067,17 @@ export function identifyClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([180, 39, 8, 161, 28, 164, 222, 77]),
+      ),
+      0,
+    )
+  ) {
+    return ClearingInstruction.OpenFundedListedVenue;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([240, 15, 176, 109, 180, 53, 106, 68]),
       ),
       0,
@@ -3846,6 +3862,9 @@ export type ParsedClearingInstruction<
       instructionType: ClearingInstruction.ObserveListingIndex;
     } & ParsedObserveListingIndexInstruction<TProgram>)
   | ({
+      instructionType: ClearingInstruction.OpenFundedListedVenue;
+    } & ParsedOpenFundedListedVenueInstruction<TProgram>)
+  | ({
       instructionType: ClearingInstruction.OpenJointPayment;
     } & ParsedOpenJointPaymentInstruction<TProgram>)
   | ({
@@ -4599,6 +4618,13 @@ export function parseClearingInstruction<TProgram extends string>(
       return {
         instructionType: ClearingInstruction.ObserveListingIndex,
         ...parseObserveListingIndexInstruction(instruction),
+      };
+    }
+    case ClearingInstruction.OpenFundedListedVenue: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: ClearingInstruction.OpenFundedListedVenue,
+        ...parseOpenFundedListedVenueInstruction(instruction),
       };
     }
     case ClearingInstruction.OpenJointPayment: {
@@ -5460,6 +5486,11 @@ export type ClearingPluginInstructions = {
     input: ObserveListingIndexAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getObserveListingIndexInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  openFundedListedVenue: (
+    input: OpenFundedListedVenueAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getOpenFundedListedVenueInstructionAsync> &
     SelfPlanAndSendFunctions;
   openJointPayment: (
     input: MakeOptional<OpenJointPaymentAsyncInput, "payer">,
@@ -6582,6 +6613,14 @@ export function clearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getObserveListingIndexInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          openFundedListedVenue: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getOpenFundedListedVenueInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),

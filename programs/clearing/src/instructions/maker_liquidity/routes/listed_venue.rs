@@ -51,12 +51,29 @@ pub(crate) fn identity(venue: &Venue, safety: &VenueSafety) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(feature = "listed-venue-default"))]
 pub(crate) fn begin(
     ctx: &mut Context<BeginListedQualification>,
     events: &mut Payloads,
 ) -> Result<()> {
     require!(ctx.remaining_accounts()?.is_empty(), ClearingError::Profile);
-    let a = &mut ctx.accounts;
+    open(&mut ctx.accounts, ctx.bumps.directory, ctx.bumps.book, events)
+}
+
+#[cfg(feature = "listed-venue-default")]
+pub(crate) fn open_funded(
+    ctx: &mut Context<OpenFundedListedVenue>,
+    events: &mut Payloads,
+) -> Result<()> {
+    use default_plan_selection::market_indexed::MEMBERS;
+    require!(ctx.remaining_accounts()?.is_empty(), ClearingError::Profile);
+    let accounts = &mut ctx.accounts;
+    crate::instructions::account_membership::members::registry(&accounts.membership)?;
+    require!((1..=MEMBERS as u64).contains(&accounts.membership.financial_count), ClearingError::Capacity);
+    open(&mut accounts.opening, ctx.bumps.opening.directory, ctx.bumps.opening.book, events)
+}
+
+fn open(a: &mut BeginListedQualification, directory_bump: u8, book_bump: u8, events: &mut Payloads) -> Result<()> {
     trading::activated_identity(&a.venue, &a.safety)?;
     let listing = *a.listing.address();
     let venue = *a.venue.address();
@@ -89,13 +106,13 @@ pub(crate) fn begin(
         venue,
         markets,
         count: 1,
-        bump: ctx.bumps.directory,
+        bump: directory_bump,
         ..Default::default()
     };
     **a.book = ListedMarketBook {
         schema_version: LISTING_SCHEMA,
         listing,
-        bump: ctx.bumps.book,
+        bump: book_bump,
         ..Default::default()
     };
     events.emit(
@@ -343,6 +360,9 @@ mod tests {
             "transfer_account_cash",
             "execute_best_route",
             "begin_listed_qualification",
+            "open_funded_listed_venue",
+            "activate_margin",
+            "deactivate_margin",
             "bind_indexed_default",
         ] {
             assert!(!permits(tag(name)), "{name}");

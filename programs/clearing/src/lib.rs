@@ -1093,9 +1093,16 @@ pub mod clearing {
     }
 
     pub fn begin_listed_qualification(ctx: &mut Context<BeginListedQualification>) -> Result<()> {
-        #[cfg(feature="listed-venue-execution")]
+        #[cfg(all(feature="listed-venue-execution", not(feature="listed-venue-default")))]
         { scoped_history::run(ctx, [46,56,66,151,91,75,179,201], false, maker_liquidity::routes::listed_venue::begin) }
-        #[cfg(not(feature="listed-venue-execution"))]
+        #[cfg(not(all(feature="listed-venue-execution", not(feature="listed-venue-default"))))]
+        { let _ = ctx; Err(ClearingError::Profile.into()) }
+    }
+
+    pub fn open_funded_listed_venue(ctx: &mut Context<OpenFundedListedVenue>) -> Result<()> {
+        #[cfg(feature="listed-venue-default")]
+        { scoped_history::run(ctx, [180,39,8,161,28,164,222,77], false, maker_liquidity::routes::listed_venue::open_funded) }
+        #[cfg(not(feature="listed-venue-default"))]
         { let _ = ctx; Err(ClearingError::Profile.into()) }
     }
 

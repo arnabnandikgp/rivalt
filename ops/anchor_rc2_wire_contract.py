@@ -194,6 +194,9 @@ def undo_listed_maker_delta(actual, program):
             ('begin_listed_qualification',
              'authority venue safety listing registry funding directory book system_program event_authority program'.split(),
              set('authority venue safety listing funding directory book'.split()),'authority',[]),
+            ('open_funded_listed_venue',
+             'authority venue safety listing registry funding directory book system_program event_authority program membership'.split(),
+             set('authority venue safety listing funding directory book'.split()),'authority',[]),
             ('execute_listed_market_order',financial+candidates+['event_authority','program'],
              {'btc','eth','trader','book','funding'} | {key for key in candidates if key.endswith(('_capital','_registration'))},
              'actor',[('args',defined('BestRouteIntent'))])]:
