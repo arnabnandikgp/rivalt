@@ -5,7 +5,14 @@ use crate::engine::oracle;
 use crate::events::ListedDefaultFrozen;
 use crate::instructions::{listing_index, maker_liquidity::routes::listed_venue};
 use anchor_lang::AccountDeserialize;
-use default_plan_selection::market_indexed::{MEMBERS, WIDTH};
+use default_plan_selection::market_indexed::WIDTH;
+
+/// Terminal settlement revisions cover nine fixed accounts, one book per
+/// additional market, and every financial margin root (see SettleListedDefault).
+pub(crate) fn member_capacity(extra_markets: usize) -> usize {
+    if !(1..=WIDTH - MARKET_COUNT).contains(&extra_markets) { return 0; }
+    crate::scoped_history::MAX_ENTITIES.saturating_sub(9 + extra_markets)
+}
 use solvency::listed::{funded_equity, Valuation};
 
 pub(crate) const FREEZE: [u8; 8] = [35, 105, 92, 152, 26, 109, 109, 150];
@@ -161,7 +168,7 @@ pub(crate) fn freeze(
     require!(
         safety_epoch == a.identity.safety.epoch
             && a.identity.safety.resolution_epoch == 0
-            && a.registry.financial_count <= MEMBERS as u64
+            && a.registry.financial_count <= member_capacity(count) as u64
             && a.directory.schema_version == LISTING_SCHEMA
             && count > 0
             && count <= a.directory.markets.len()

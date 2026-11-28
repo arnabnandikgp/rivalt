@@ -1,8 +1,8 @@
 //! Settle a connected book of flat, whole-atom claims at par. Every affected
 //! member can pay from its cash and receipts that have already been funded. Clearing
 //! authenticates the complete roster and the settled markets' pools.
-use super::alloc::vec::Vec;
-use super::{Cell, Error, Member, Result, MEMBERS, WIDTH};
+use super::alloc::{vec, vec::Vec};
+use super::{Cell, Error, Member, Result, MAX_MEMBER_ROWS, WIDTH};
 use clearing_accounting::SCALE;
 
 pub struct BackedClosedClaims {
@@ -20,7 +20,7 @@ pub fn backed_closed_claims(
     reservations: &[bool],
 ) -> Result<BackedClosedClaims> {
     if rows.is_empty()
-        || rows.len() > MEMBERS
+        || rows.len() > MAX_MEMBER_ROWS
         || target >= rows.len()
         || !(1..=WIDTH).contains(&pools.len())
         || reservations.len() != rows.len()
@@ -60,10 +60,10 @@ pub fn backed_closed_claims(
     }
     let mut cash: Vec<_> = rows.iter().map(|row| u64::from(row.cash)).collect();
     let mut available = pools.to_vec();
-    let mut owed = [0u64; MEMBERS];
+    let mut owed = vec![0u64; rows.len()];
     let mut face = [0u64; WIDTH];
     let mut net = [0i128; WIDTH];
-    let mut debtors = 0u16;
+    let mut debtors = 0usize;
     for (index, row) in rows.iter().enumerate() {
         if masks[index] & markets == 0 {
             continue;
@@ -82,7 +82,7 @@ pub fn backed_closed_claims(
             owed[index] += (-atoms.min(0)) as u64;
         }
         if owed[index] > 0 {
-            debtors |= 1 << index;
+            debtors += 1;
         }
     }
     for (market, pool) in pools.iter().enumerate() {
@@ -96,14 +96,15 @@ pub fn backed_closed_claims(
     while debtors != 0 || unpaid != 0 {
         let before = (debtors, unpaid);
         for (index, row) in rows.iter().enumerate() {
-            if debtors & (1 << index) == 0 || cash[index] < owed[index] {
+            if owed[index] == 0 || cash[index] < owed[index] {
                 continue;
             }
             cash[index] -= owed[index];
             for (market, cell) in row.cells.iter().enumerate() {
                 available[market] += cell.claim.min(0).unsigned_abs() / SCALE as u64;
             }
-            debtors &= !(1 << index);
+            owed[index] = 0;
+            debtors -= 1;
         }
         for market in 0..pools.len() {
             if unpaid & (1 << market) == 0 || available[market] != face[market] {
@@ -166,6 +167,22 @@ mod tests {
         rows[2].cash = 3;
         rows[2].cells[2].lots = 1;
         assert!(backed_closed_claims(&rows, &[0; 3], 0, &[false; 5]).is_err());
+    }
+
+    #[test]
+    fn late_member_can_fund_a_chain_without_a_member_index_bitmask() {
+        let mut rows: Vec<_> = (0..27).map(|_| row(7, [(0, 0); 3])).collect();
+        rows[16] = row(0, [(-4, 0), (4, 0), (0, 0)]);
+        rows[23] = row(0, [(4, 0), (0, 0), (0, 0)]);
+        rows[26] = row(4, [(0, 0), (-4, 0), (0, 0)]);
+        let settled = backed_closed_claims(&rows, &[0; 3], 16, &[false; 27]).unwrap();
+        let mut expected = vec![None; 27];
+        expected[16] = Some(0);
+        expected[23] = Some(4);
+        expected[26] = Some(0);
+        assert_eq!(settled.cash, expected);
+        rows[26].cash = 3;
+        assert!(matches!(backed_closed_claims(&rows, &[0; 3], 16, &[false; 27]), Err(Error::DefaultCharge)));
     }
 
     #[test]

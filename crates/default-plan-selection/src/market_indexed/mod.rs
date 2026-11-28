@@ -42,7 +42,9 @@ pub struct WinnerSplit {
 }
 
 pub const WIDTH: usize = 8;
-pub const MEMBERS: usize = 12;
+// WinnerSplit serializes member ordinals as u8. Deployment and transaction
+// limits belong to each caller, independently of this representation.
+const MAX_MEMBER_ROWS: usize = u8::MAX as usize + 1;
 const PLANS: usize = 16;
 type Columns = [u64; WIDTH];
 
@@ -94,14 +96,15 @@ struct Flow {
     pools: Columns,
     // Magnitudes. The original claim sign distinguishes a collection from a receipt.
     payments: Vec<Columns>,
-    cash: [u64; MEMBERS],
+    cash: Vec<u64>,
+    open_destinations: Vec<u16>,
 }
 
 struct Book<'a> {
     claim_scale: u64,
     width: usize,
     rows: &'a [Member],
-    principal: [u64; MEMBERS],
+    principal: Vec<u64>,
     starting_face: Columns,
     max_grid: u64,
     reserves: Columns,
@@ -128,7 +131,8 @@ impl Flow {
             spent: [0; WIDTH],
             pools: [0; WIDTH],
             payments: vec![[0; WIDTH]; count],
-            cash: [0; MEMBERS],
+            cash: vec![0; count],
+            open_destinations: vec![0; count],
         }
     }
 }
@@ -139,14 +143,14 @@ impl<'a> Book<'a> {
         require!(
             (1..=WIDTH).contains(&width)
                 && reserves.len() == width
-                && (1..=MEMBERS).contains(&rows.len()),
+                && (1..=MAX_MEMBER_ROWS).contains(&rows.len()),
             Error::UnsupportedBook
         );
         let mut book = Self {
             claim_scale,
             width,
             rows,
-            principal: [0; MEMBERS],
+            principal: vec![0; rows.len()],
             starting_face: [0; WIDTH],
             max_grid: 0,
             reserves: [0; WIDTH],
@@ -309,7 +313,6 @@ impl<'a> Book<'a> {
         }
         flow.pools = self.pools;
         let mut backing = self.pools.map(|atoms| atoms * unit);
-        let mut open = [0u16; MEMBERS];
         for (i, row) in self.rows.iter().enumerate() {
             let mut incoming = 0;
             for m in 0..self.width {
@@ -321,7 +324,7 @@ impl<'a> Book<'a> {
                 };
                 incoming += flow.payments[i][m];
             }
-            open[i] = self.forward(i, charges, pairs, flow, incoming)?;
+            flow.open_destinations[i] = self.forward(i, charges, pairs, flow, incoming)?;
             for (m, _) in row.cells.iter().enumerate().filter(|(_, c)| c.claim < 0) {
                 backing[m] += flow.payments[i][m];
             }
@@ -351,7 +354,7 @@ impl<'a> Book<'a> {
         for _ in 0..self.width {
             let previous = drains;
             for (i, row) in self.rows.iter().enumerate() {
-                if open[i] != 0 && open[i] & drains == 0 {
+                if flow.open_destinations[i] != 0 && flow.open_destinations[i] & drains == 0 {
                     continue;
                 }
                 for m in 0..row.cells.len() {
@@ -1042,6 +1045,38 @@ mod tests {
             })
         )
         .is_err());
+    }
+
+    #[test]
+    fn many_isolated_makers_receive_their_share_of_each_cross_debtors_cash() {
+        for width in [4, 8] {
+            let first_trader = width * 3;
+            let mut rows: Vec<_> = (0..first_trader + 3)
+                .map(|_| Member { cash: 0, cells: vec![Cell::default(); width] })
+                .collect();
+            let mut expected = vec![0u64; rows.len()];
+            for market in 0..width {
+                for maker in 0..3 {
+                    let index = market * 3 + maker;
+                    let face = 2 * (maker as i64 + 1);
+                    rows[index].cells[market] = Cell { lots: 1, claim: face, eligible: 0 };
+                    expected[index] = face as u64 / 2;
+                }
+                let trader = &mut rows[first_trader + market % 3];
+                trader.cash += 6;
+                trader.cells[market] = Cell { lots: -3, claim: -12, eligible: 0 };
+            }
+            // Each debtor funds exactly half its total debt, equally across
+            // its markets. The three makers in each receive 1, 2 and 3.
+            let witness = RatesProof { denominator: 2, selected: 0, numerators: vec![1; width] };
+            let member_ids: Vec<_> = (1..=rows.len() as u64).collect();
+            let markets: Vec<u16> = (0..width as u16).map(|m| 3*m).collect();
+            let episode = Episode { venue: &[7; 32], ordinal: 1, member_ids: &member_ids,
+                market_ids: &markets, capacities: &[] };
+            let plan = verify_frozen_book(&rows, &vec![0; width], &vec![0; width], &witness, episode).unwrap();
+            assert_eq!(plan.cash, expected);
+            assert!(plan.spent.iter().chain(&plan.charges).all(|atoms| *atoms == 0));
+        }
     }
 
     #[test]

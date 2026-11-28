@@ -185,7 +185,7 @@ pub(crate) fn settle(
     require!(
         count > 0
             && count <= a.directory.markets.len()
-            && (1..=MEMBERS).contains(&members)
+            && (1..=member_capacity(count)).contains(&members)
             && remaining.len() == count + MARKET_COUNT + members,
         ClearingError::Resolution
     );

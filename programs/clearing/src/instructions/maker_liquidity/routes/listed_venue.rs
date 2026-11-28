@@ -67,11 +67,11 @@ pub(crate) fn open_funded(
     ctx: &mut Context<OpenFundedListedVenue>,
     events: &mut Payloads,
 ) -> Result<()> {
-    use default_plan_selection::market_indexed::MEMBERS;
+    use crate::instructions::account_safety::resolution::listed::member_capacity;
     require!(ctx.remaining_accounts()?.is_empty(), ClearingError::Profile);
     let accounts = &mut ctx.accounts;
     crate::instructions::account_membership::members::registry(&accounts.membership)?;
-    require!((1..=MEMBERS as u64).contains(&accounts.membership.financial_count), ClearingError::Capacity);
+    require!((1..=member_capacity(1) as u64).contains(&accounts.membership.financial_count), ClearingError::Capacity);
     open(&mut accounts.opening, ctx.bumps.opening.directory, ctx.bumps.opening.book, events)
 }
 

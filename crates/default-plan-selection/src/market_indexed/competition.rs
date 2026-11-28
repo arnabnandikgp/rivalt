@@ -177,6 +177,7 @@ fn distinct_markets(book: &Book, dimensions: &[Dimension]) -> bool {
                 .filter(|&m| !target(m))
                 .all(|m| a.cells[m].claim == b.cells[m].claim && a.cells[m].lots == b.cells[m].lots)
     };
+    let mut available = vec![true; book.rows.len()];
     for (index, left) in dimensions.iter().enumerate() {
         for right in &dimensions[index + 1..] {
             if book.reserves[left.market] != book.reserves[right.market]
@@ -184,7 +185,7 @@ fn distinct_markets(book: &Book, dimensions: &[Dimension]) -> bool {
             {
                 continue;
             }
-            let mut available = [true; MEMBERS];
+            available.fill(true);
             let reflected = (0..book.rows.len()).all(|a| {
                 if let Some(b) = (0..book.rows.len())
                     .find(|&b| available[b] && same_row(a, b, left.market, right.market))

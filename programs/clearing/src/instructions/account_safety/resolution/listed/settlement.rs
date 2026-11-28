@@ -268,7 +268,7 @@ pub(crate) fn settle(
             && header.member_count == a.registry.financial_count
             && header.allocated_vault == identity.custody.allocated_vault
             && (3..=WIDTH).contains(&width)
-            && (1..=MEMBERS).contains(&count)
+            && (1..=member_capacity(width - MARKET_COUNT)).contains(&count)
             && remaining.len() == width - MARKET_COUNT + count,
         ClearingError::Resolution
     );
