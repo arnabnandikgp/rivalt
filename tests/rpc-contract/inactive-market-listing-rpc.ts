@@ -10,7 +10,7 @@ import {symmetricPayoutShape} from './canonical-maker-cases.js';
 import {CanonicalConformance} from './canonical-maker-conformance.js';
 import {openCanonicalRpcHarness} from './canonical-rpc-harness.js';
 import {coverageProvisioning,appendCoverage} from './coverage-provisioning.js';
-import {COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION,BACKED_CLAIMS_REVISION,LISTED_LIQUIDATION_REVISION,routerBuild} from './execution-router-build.js';
+import {COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION,BACKED_CLAIMS_REVISION,LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION,routerBuild} from './execution-router-build.js';
 import {payerKey} from './harness.js';
 import type {ExpectedInstructionError} from './instruction-errors.js';
 import {executionTestHelpers} from './liquidity-execution-helpers.js';
@@ -44,11 +44,11 @@ function listedScenario(input: string) {
 }
 const scenario=listedScenario(process.env.RIVALT_LISTED_DEFAULT_CASE??'residual');
 const maintenance=scenario==='maintenance-liquidation';
-if(maintenance) assert(testDefault && build.revision===LISTED_LIQUIDATION_REVISION);
+if(maintenance) assert(testDefault && [LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION].includes(build.revision));
 const backed = scenario === 'backed-closed';
 if(backed) assert(testDefault && build.revision===BACKED_CLAIMS_REVISION);
 const cohortCase = scenario === 'cohort-admission';
-const checkMembership = testDefault && [COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION,BACKED_CLAIMS_REVISION,LISTED_LIQUIDATION_REVISION].includes(build.revision);
+const checkMembership = testDefault && [COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION,BACKED_CLAIMS_REVISION,LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION].includes(build.revision);
 const partial = scenario === 'protected-partial';
 const matched = scenario === 'matched-lots';
 if (matched) assert(testDefault && build.revision === MATCHED_LOTS_REVISION);
@@ -175,15 +175,18 @@ async function qualify() {
     ? await qualifyListedCash(h,setup,cashRecipient,published,listing,unusedId):undefined;
   if(maintenance) {
     assert(executed && published && sealed && cashAccess);
-    const reduction=await qualifyListedMaintenance(h,setup,executed,published,sealed.capitals);
+    const small=build.revision===SMALL_LIQUIDATION_REVISION;
+    const reduction=await qualifyListedMaintenance(h,setup,executed,published,sealed.capitals,small);
     await flush();
     const receipt=checks.find(row=>row.label==='listed liquidation keeper reduces seven SOL lots')!;
     assert(receipt.ws && !receipt.error);
+    const smallReceipt=checks.find(row=>row.label==='listed liquidation restores maintenance with one SOL lot');
+    if(small) assert(smallReceipt?.ws && !smallReceipt.error);
     const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
     const replay=await journal.finish(undefined,128);
     assert.equal(replay.state.safety?.mode,1);
     const result={program:build.revision,harness:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
-      reduction,receipt,reconciliation:replay.reconciliation,events:replay.events};
+      reduction,receipt,smallReceipt,reconciliation:replay.reconciliation,events:replay.events};
     writeFileSync(directory+'/listing-result.json',json(result));
     console.log('Reconciled the keeper-signed listed reduction and its post-fee deficit.',replay.events,'events.');
     return;

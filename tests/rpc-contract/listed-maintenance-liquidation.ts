@@ -12,7 +12,7 @@ const scale=1_000_000_000n;
 
 export async function qualifyListedMaintenance(h:CanonicalHarness,setup:Setup,
   market:Awaited<ReturnType<typeof qualifyListedExecution>>,
-  publisher:Awaited<ReturnType<typeof qualifyListedFunding>>,capitals:Address[]) {
+  publisher:Awaited<ReturnType<typeof qualifyListedFunding>>,capitals:Address[],small:boolean) {
   const keeper=setup.traderOwners[1],{withCheckpoints}=executionTestHelpers(h,setup);
   assert.notEqual(keeper.address,setup.traderOwner.address);
   const read=async(key:Address)=>(await h.read(key))!;
@@ -34,8 +34,9 @@ export async function qualifyListedMaintenance(h:CanonicalHarness,setup:Setup,
   await refuse('requires the current SOL generation',7n,sdk.CLEARING_ERROR__LIQUIDATION,1,generation+1n);
   // Move the three standing bids while retaining the independently sampled index.
   await publisher.refreshQuotesAndSources(154n);
-  const window=await Promise.all([setup.marketState(0),setup.marketState(1),
+  const currentWindows=()=>Promise.all([setup.marketState(0),setup.marketState(1),
     read(publisher.funding).then(bytes=>sdk.getListedFundingDecoder().decode(bytes).values)]);
+  let window=await currentWindows();
   assert.deepEqual(window.map(m=>[m.fundingIndexScaled,m.oracle.premiumScaled,m.oracle.fundingBase]),
     [[0n,0n,0n],[0n,0n,0n],[0n,0n,0n]]);
   const health=(cash:bigint,solLots:bigint,solCost:bigint)=>{
@@ -64,5 +65,31 @@ export async function qualifyListedMaintenance(h:CanonicalHarness,setup:Setup,
   assert.deepEqual(await read(setup.vault),vault);
   const opposing=await Promise.all(capitals.map(async key=>sdk.decodeListedMargin(await read(key))));
   assert.equal(opposing.flatMap(m=>m.records).reduce((sum,p)=>sum+p.lots,0n),-3n);
-  return {start,end,gross:amount,fee,remainingLots:3n,keeper:keeper.address,trader:setup.traderOwner.address};
+  const first={start,end,gross:amount,fee,remainingLots:3n,keeper:keeper.address,trader:setup.traderOwner.address};
+  if(!small) return first;
+  // With ETH at 31,729 its adverse upper price is 32,047. The residual
+  // whole-account shortfall is eight atoms, small enough for a one-lot cure.
+  setup.sourcePrices.eth=31_729n*100_000n;
+  for(let round=0;round<4;round++) { await setup.sample();await publisher.sampleActive(); }
+  await publisher.refreshQuotesAndSources(154n);
+  window=await currentWindows();
+  assert.deepEqual(window.map(m=>[m.fundingIndexScaled,m.oracle.premiumScaled,m.oracle.fundingBase]),
+    [[0n,0n,0n],[0n,0n,0n],[0n,0n,0n]]);
+  const residual=-1520n+amount;
+  const beforeSmall=health(after.root.cash,3n,residual),afterSmall=health(after.root.cash-1n,2n,residual+152n);
+  assert.deepEqual([window[1].upper,beforeSmall.deficit,afterSmall.deficit],[32_047n,8n,0n]);
+  const unchanged=await image();
+  await h.send('listed liquidation ordinary small sale refuses',await withCheckpoints(await market.build(1n,undefined,1)),
+    [setup.traderOwner],sdk.CLEARING_ERROR__ROUTE_HEALTH);
+  assert.deepEqual(await image(),unchanged);
+  await refuse('refuses two lots past recovery',2n,sdk.CLEARING_ERROR__ROUTE_HEALTH);
+  await h.send('listed liquidation restores maintenance with one SOL lot',
+    await withCheckpoints(await market.build(1n,{actor:keeper,side:1,generation})),[keeper]);
+  const cured=await margin();
+  assert.equal(cured.root.cash,after.root.cash-1n);
+  assert.deepEqual(cured.root.positions,after.root.positions);
+  assert.deepEqual(cured.records.map(p=>[p.lots,p.virtualScaled,p.generation]),[[2n,(residual+152n)*scale,generation]]);
+  assert.deepEqual(await read(setup.vault),vault);
+  await refuse('preserves the last two healthy lots',1n,sdk.CLEARING_ERROR__LIQUIDATION);
+  return {...first,small:{before:beforeSmall,after:afterSmall,gross:152n,fee:1n,remainingLots:2n}};
 }
