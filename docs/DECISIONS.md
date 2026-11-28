@@ -17,6 +17,13 @@ This register summarizes choices enforced by the local protocol. The [original d
 
 Record future material choices here with a date, alternatives considered, consequences for users, and the current contract. [Project status](STATUS.md) tracks open questions separately.
 
+**28 November 2026 — Size settlement precision against the frozen collateral book.**
+A fractional pass may use an extended denominator when its complete cash and
+claim flows fit in 64-bit units. Clearing checks this bound before arithmetic.
+This allows a finer split on small books while preserving the original short
+encoding. Market-local insurance, creditor priorities and the final whole-atom
+rounding rule still apply. [Precision contract](clearing/default-plan-verification.md#precision-of-listed-market-claims)
+
 **28 November 2026 — Verify total market receipts for fractional frozen books.**
 Carry each account's claim, including accrued funding, at its recorded
 precision through collection and insurance. Rounding a claim on entry can change which creditor

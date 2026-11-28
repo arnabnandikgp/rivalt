@@ -78,8 +78,11 @@ The existing protected rounding rule then produces whole wallet balances.
 
 When all starting claims are integral, the verifier accepts the existing rate
 format. For fractional input, the caller sets the instruction denominator
-to zero. Each pass contains a zero tag, a positive 32-bit grid denominator
-and a 64-bit total receipt for each market, low 32-bit word first. A grid
+to zero. Each pass starts with a zero tag and a positive 32-bit grid
+denominator. When the denominator needs more than 32 bits, the proposal
+puts zero in that field and appends the low and high words of the denominator.
+Clearing requires a nonzero high word for the extended encoding. A 64-bit
+total receipt for each market follows, low word first. A grid
 denominator of 480 means one unit represents 1/480 of an atom. Clearing
 reconstructs each creditor's proportional share from its own claim and checks
 that the market's total matches debtor payments, pool cash and insurance.
@@ -87,12 +90,20 @@ Every required share must be exactly representable on that pass's grid.
 A caller cannot round away a creditor's fraction to make a proof fit.
 [On-chain reader](../../programs/clearing/src/instructions/account_safety/resolution/listed/settlement.rs) · [Verifier](../../crates/default-plan-selection/src/market_indexed/mod.rs)
 
-One remaining arithmetic limit is visible with only three members. A debtor
-owes five atoms and has one. The two claims are 1.000000001 and 3.999999999
-atoms. The first creditor should receive exactly 1,000,000,001/5,000,000,000
-atoms before wallet rounding. That reduced denominator exceeds a 32-bit grid.
-The proposer refuses this model book. A signed default for this book is still
-outside the qualified domain. [Independent boundary test](../../tests/financial/test_indexed_default_wire.py)
+For example, a debtor owes five atoms and has one. The two creditors hold
+claims of 1.000000001 and 3.999999999 atoms. On a grid of 5,000,000,000,
+they receive exactly 1,000,000,001 and 3,999,999,999 units. The existing
+rounding rule allocates the single spendable atom to the second creditor.
+The complete native verifier checks the debtor's debit and both postings.
+[Independent fraction calculation](../../tests/financial/test_indexed_default_wire.py) · [Verifier regression](../../crates/default-plan-selection/src/market_indexed/mod.rs)
+
+Clearing bounds the grid for the actual frozen book. Add all funded member
+cash, positive claims, pools and available reserves. Round that sum up to
+whole atoms and use a minimum of two. Its product with the pass denominator
+must fit an unsigned 64-bit integer. This reserves room for the flow amounts
+and for exact comparisons between plans. All creditor shares must still fit the
+chosen grid exactly. Many independent fractions or a sufficiently large book
+can exceed that limit even when individual claims fit.
 
 ## Creditor protection and competing reductions
 

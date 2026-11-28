@@ -14,19 +14,22 @@ qualifications used separate program and harness revisions.
 
 ### Finding 10 · Wider market admission
 
-Clearing `6c030afb` and harness `264a1198` settled two funded BTC/ETH/SOL
-defaults after actual funding left fractional claims. Across each 12-member
-book, ten owners withdrew, and PostgreSQL reconciled 243 events and all 210
-accounts. The heavier case selected from 16 plans and used 670,283 CU.
-General admission remains open. [Qualified outcomes](operations/performance.md#default-and-wallet-exits)
+Clearing `24dea6dd` and harness `b8720019` settled a funded BTC/ETH/SOL
+default needing a denominator of 420,100,000,000. Ten owners withdrew
+7,340,190 atoms. PostgreSQL replay agreed with all 210 finalized accounts
+and the vault retained 58 atoms. The separate three-member native regression
+verified the exact shares of one recovered atom and the final debit and credits.
+The 14-plan integral and 16-plan fractional controls retained their payouts
+and used 457,043 and 484,773 CU respectively.
+General admission remains open. [Settlement precision](clearing/default-plan-verification.md#precision-of-listed-market-claims) · [Measured outcomes](operations/performance.md#default-and-wallet-exits)
 
 ## Next action and open gates
 
-For **Finding 10**, extend exact settlement to the three-member regression in
-which sharing one recovered atom requires a denominator of 5,000,000,000.
-Check the two creditor receipts and whole-atom wallet balances against the
-rational reference. Admission must also respect the cohort and plan bounds.
-[Remaining precision limit](clearing/default-plan-verification.md#precision-of-listed-market-claims)
+For **Finding 10**, check that funded listed-market activation and financial
+membership enforce the same cohort bound as default recovery. Exercise the
+12th and 13th financial members, including a venue that already has members
+before activation. Wider precision still depends on the frozen amounts and
+the plan search remains bounded. [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 
 The mixed-wallet trace, independent update clocks and role costs are in separate
 review. Findings 5 and 8 remain deferred to the combined shock and recovery

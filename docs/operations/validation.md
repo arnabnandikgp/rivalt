@@ -108,6 +108,28 @@ vault and SPL wallet delta on every withdrawal and reconcile the finalized journ
 The integral residual case checks compatibility with previously accepted books.
 [Settlement arithmetic](../clearing/default-plan-verification.md#precision-of-listed-market-claims)
 
+### Wider payment grids
+
+Build clearing `24dea6dde3e61d8930dda1b3dac989638eddc293` using the
+listed-default build procedure above. From harness `b8720019`, select that
+build and run the following cases in fresh local venues.
+
+```sh
+export RIVALT_ROUTER_REVISION=24dea6dde3e61d8930dda1b3dac989638eddc293
+export RIVALT_SETTLEMENT_PROBE=execution-router-funded-listed-default
+RIVALT_LISTED_DEFAULT_CASE=wide-grid bash ops/scalable-settlement-smoke.sh
+RIVALT_LISTED_DEFAULT_CASE=residual bash ops/scalable-settlement-smoke.sh
+RIVALT_LISTED_DEFAULT_CASE=fractional-reduction bash ops/scalable-settlement-smoke.sh
+```
+
+The wide case collects against BTC and ETH in a 701:3500 ratio. A four- or
+five-second signed SOL funding window adds a separate fractional claim. The
+harness checks the denominator against both source fractions before sending
+the settlement transaction. Each case checks finalized insurance and charges,
+every member balance, each wallet delta and PostgreSQL replay. The separate
+three-member native regression directly inspects both exact creditor receipts
+before whole-atom wallet rounding.
+
 ## Choosing a comparison workload
 
 | Change under test | Acceptance |

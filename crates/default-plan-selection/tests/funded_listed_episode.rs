@@ -157,3 +157,44 @@ fn fractional_market_total_must_divide_exactly_between_its_creditors() {
     // cannot represent either creditor's individual payment.
     assert!(verify(2).is_err());
 }
+
+#[test]
+fn the_largest_funded_book_for_a_five_billion_grid_conserves_every_atom() {
+    use default_plan_selection::market_indexed::{verify_scaled_frozen_book, Episode, Error};
+    let settle = |idle_cash| {
+        let rows = [
+            (1, -5_000_000_000),
+            (0, 1_000_000_001),
+            (0, 3_999_999_999),
+            (idle_cash, 0),
+        ]
+        .map(|(cash, claim)| Member {
+            cash,
+            cells: vec![Cell {
+                claim,
+                ..Cell::default()
+            }],
+        });
+        verify_scaled_frozen_book(
+            rows.into(),
+            &[0],
+            &[0],
+            &RatesProof {
+                denominator: 0,
+                selected: 0,
+                numerators: vec![0, 0, 705_032_704, 1, 705_032_704, 1],
+            },
+            Episode {
+                venue: &[4; 32],
+                ordinal: 1,
+                member_ids: &[0, 1, 2, 3],
+                market_ids: &[0],
+                capacities: &[],
+            },
+        )
+    };
+    // floor((2^64-1) / 5,000,000,000) minus the one funded atom and five face atoms.
+    let limit = 3_689_348_808u32;
+    assert_eq!(settle(limit).unwrap().cash, [0, 0, 1, u64::from(limit)]);
+    assert!(matches!(settle(limit + 1), Err(Error::UnsupportedBook)));
+}

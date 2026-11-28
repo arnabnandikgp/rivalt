@@ -146,6 +146,19 @@ the entire vault despite that difference. On the same new binary, the integral
 14-plan residual control preserved the earlier payouts and used 601,598 CU,
 up from 399,670 on `69c2f5d5`. [Fractional qualification](validation.md#signed-fractional-claim-regression)
 
+Clearing `24dea6dd`, harness `b8720019`. The funded wide-grid default split
+BTC and ETH debt in the ratio 701:3500. Four seconds of signed funding left
+SOL valued to one hundred-millionth of an atom. The two insurance passes used
+a denominator of 420,100,000,000. Settlement used 205,356 CU and 1,137 signed
+bytes. Owners withdrew 7,340,190 atoms, leaving 58 in the vault.
+
+On the matched 14-plan integral control, `settle_listed_default` used 457,043
+CU, down from 601,598 on `6c030afb` and above 399,670 on `69c2f5d5`. The
+matched 16-plan fractional control used 484,773 CU, down from 670,283.
+Both controls retained the previous wallet payouts and market insurance draws.
+The verifier now sums each market's starting positive claims once for the book.
+All measured costs here are full settlement transactions. [Reproduce the wide-grid run](validation.md#wider-payment-grids)
+
 Population alone does not determine recovery work. On the separate BTC/ETH
 profile `79724a5a`, three 75-member books needed 193, 285 and 327 finalized
 keeper transactions through restart. On `3acd4a4d`, a 128-member book needed
