@@ -22,6 +22,13 @@ pub(crate) fn execution_profile(
     safety: &VenueSafety,
     market: &Market,
 ) -> Result<()> {
+    #[cfg(feature = "listed-venue-default")]
+    if venue.profile_version == crate::state::accounts::LISTED_VENUE_PROFILE {
+        routes::listed_venue::identity(venue, safety)?;
+        require!(market.schema_version == crate::state::accounts::SCHEMA_VERSION
+            && market.index < 2, ClearingError::Profile);
+        return Ok(());
+    }
     execution_base(venue, safety, market)?;
     require!(!safety.paused, ClearingError::Paused);
     Ok(())

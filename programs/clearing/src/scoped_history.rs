@@ -99,6 +99,8 @@ pub(crate) struct Scope {
     coverage: crate::shadow_coverage::maintenance::Changes,
     #[cfg(feature = "listed-margin-storage")]
     listed_margin_write: bool,
+    #[cfg(feature = "listed-venue-execution")]
+    sealed_venue: bool,
     selected_makers: Option<MakerAccess>,
     #[cfg(feature = "read-only-route-market")]
     venue_mode: Option<u8>,
@@ -107,6 +109,15 @@ pub(crate) struct Scope {
     cursor: Option<usize>,
 }
 impl Scope {
+    // Listed default uses its complete sealed roster. The BTC/ETH payout
+    // lanes cease to be a settlement source once the venue has been sealed.
+    #[cfg(all(feature = "maintained-coverage", feature = "listed-margin-storage"))]
+    fn maintains_inline_coverage(&self) -> bool {
+        #[cfg(feature = "listed-venue-execution")]
+        if self.sealed_venue { return false; }
+        !self.listed_margin_write
+    }
+
     fn new() -> Self {
         Self::with_limit(MAX_ENTITIES)
     }
@@ -117,6 +128,8 @@ impl Scope {
             coverage: Default::default(),
             #[cfg(feature = "listed-margin-storage")]
             listed_margin_write: false,
+            #[cfg(feature = "listed-venue-execution")]
+            sealed_venue: false,
             entries: Vec::with_capacity(limit), limit, cursor: None, selected_makers: None,
             #[cfg(feature = "read-only-route-market")] venue_mode: None }
     }
@@ -225,7 +238,7 @@ impl Scope {
         if access != Access::Read {
             if let Some(root) = account.coverage_root() {
                 #[cfg(feature = "listed-margin-storage")]
-                if !self.listed_margin_write {
+                if self.maintains_inline_coverage() {
                 self.coverage.capture(*account.address(), root, self.cursor.is_some())?;
                 }
                 #[cfg(not(feature = "listed-margin-storage"))]
@@ -274,7 +287,7 @@ impl Scope {
         #[cfg(feature = "maintained-coverage")]
         if T::KIND == MarginAccount::KIND && access == Access::Write {
             #[cfg(feature="listed-margin-storage")]
-            if !self.listed_margin_write { self.coverage.capture_raw(account, self.cursor.is_some())?; }
+            if self.maintains_inline_coverage() { self.coverage.capture_raw(account, self.cursor.is_some())?; }
             #[cfg(not(feature="listed-margin-storage"))]
             self.coverage.capture_raw(account, self.cursor.is_some())?;
         }
@@ -903,6 +916,7 @@ fn run_with_remaining<'context, T: ScopedContext>(
     if context.accounts.venue().profile_version == LISTED_VENUE_PROFILE {
         use crate::instructions::maker_liquidity::routes::listed_venue;
         require!(listed_venue::permits(instruction), ClearingError::Profile);
+        scope.sealed_venue = true;
         scope.listed_margin_write = matches!(instruction, listed_venue::FILL | listed_venue::LIQUIDATE) || listed_venue::is_cash(instruction);
         #[cfg(feature="listed-venue-default")]
         if matches!(instruction, crate::instructions::account_safety::resolution::listed::FREEZE | crate::instructions::account_safety::resolution::listed::SETTLE | crate::instructions::account_safety::resolution::listed::backed::SETTLE) {
