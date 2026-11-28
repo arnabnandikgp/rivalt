@@ -89,6 +89,17 @@ opens one BTC lot before the listing attempt and compares the account bytes
 and vault before and after refusal. Both cases refetch finalized transactions
 and compare a second PostgreSQL replay against the on-chain accounts.
 
+Use the same probe with `sealed-portfolio`, clearing `3a6533d4` and harness
+`b82eb1ef` for trades placed after sealing. The signed sequence opened one BTC
+long lot, ten ETH short lots and ten SOL long lots. Another BTC purchase
+omitting the open SOL source rolled back. Supplying it let the purchase
+land in 289,200 CU and 1,274 bytes. The test checked the second BTC fee,
+unchanged SOL entry and lots, funding checkpoint, trader nonce and final
+positions. Independent PostgreSQL replay matched 206 accounts and the
+8,300,000-atom vault. A separate native boundary needs 55 atoms for the two
+inline positions, 150 of SOL initial margin, 20 of SOL price loss and one of
+SOL funding. With 225 funded atoms the check refused, and with 226 it passed.
+
 ### Signed fractional claim regression
 
 For the original solvent snapshot, use harness `122029a5`, clearing

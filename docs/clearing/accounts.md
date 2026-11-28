@@ -100,6 +100,14 @@ alone consumes no place. Before activation owners can deactivate empty accounts
 to fit the terminal settlement limit. Opening seals the roster for the listed
 venue’s lifetime. [Roster qualification](../operations/validation.md#funded-listed-venue-membership)
 
+On the funded profile, a trader can execute a signed BTC or ETH
+`execute_liquidity_route` after sealing. Append the listing and writable funding
+PDA for each open listed position in market-ID order. The SDK derives the pairs
+from the trader’s margin bytes with `listedPortfolioSourceAccounts`. Clearing
+charges the fill fee and checks the resulting portfolio, including existing
+reservations, flat debts and the adverse held-funding endpoints. A failed check
+rolls back every fill leg. Each listed maker’s capital stays isolated.
+
 The venue authority can pause and resume active profile 7 through `pause_venue` with both inline fee checkpoints. Each change advances the safety epoch. The paused profile rejects listed fills and funding publications. Fee classification remains available so the authority can resume. The pause itself leaves positions and collateral untouched.
 
 ## Follow a deposit

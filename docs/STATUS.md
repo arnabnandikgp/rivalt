@@ -84,12 +84,16 @@ activation with a one-lot BTC position still open. Finalized PostgreSQL
 replay matched 206 and 204 accounts respectively, including all 8,300,000
 collateral atoms in each vault. [Opening checks](operations/validation.md#sealed-market-opening)
 
-For **Finding 10**, qualify a second listed market with its own three funded
-makers and include both listed markets in the same cross trader’s checks,
-default and wallet exits. First enable the funded route to authenticate every
-other open listed position when trading either listing. The earlier three-market
-books opened BTC and ETH before the profile switch. Fresh venues also need
-an inline BTC/ETH fill path with whole-account admission after sealing.
+On clearing `3a6533d4` and harness `b82eb1ef`, a fresh venue sealed first.
+One cross account bought BTC, sold ETH, bought SOL and bought BTC again.
+Omitting SOL funding rolled back the last trade. Including it cost 289,200 CU.
+The final positions were +2 BTC lots, −10 ETH lots and +10 SOL lots. Replay
+matched 206 accounts, 139 events and 8,300,000 vault atoms.
+[Sealed portfolio](operations/validation.md#sealed-market-opening)
+
+For **Finding 10**, qualify a second separately funded listing at launch and
+authenticate both listed markets when the trader holds one and trades the other.
+Exercise the same book through liquidation, terminal settlement and wallet exits.
 [Terminal application](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 General admission also needs recoverable claim precision and plan selection across every admitted
 book. The active closed-claim path currently requires an entirely flat,
