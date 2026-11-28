@@ -780,7 +780,7 @@ pub mod clearing {
     pub fn activate_liquidity(ctx: &mut Context<ActivateAccounts>) -> Result<()> {
         scoped_history::run(
             ctx,
-            [246, 74, 124, 66, 126, 240, 164, 192],
+            account_trading::activation::ACTIVATE_LIQUIDITY,
             false,
             |ctx, events| account_trading::activation::activate_liquidity(ctx, events),
         )

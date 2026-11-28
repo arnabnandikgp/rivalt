@@ -44,6 +44,15 @@ and position records untouched. Both statuses accept independent index updates.
 
 ## Listed markets on the funded margin account
 
+On a fresh funded listed build the operator registers the listing, funds its
+dedicated makers, seals their directory and obtains a funding observation
+while the venue is in custody. The operator submits `activate_liquidity`
+immediately followed by `open_funded_listed_venue` for the same venue in
+one transaction. Failure rolls back both instructions. Activation on its own
+opens only BTC/ETH. A later listing registration cannot change which markets
+may trigger terminal settlement for those traders. The earlier signed wider
+workloads used a build that allowed switching profiles after BTC/ETH trades.
+
 The local `listed-margin-storage` profile allocates position space on the
 existing margin PDA when the owner registers. Its first 1,099 bytes are the
 existing account and both bounded BTC/ETH entry records. The account's cash

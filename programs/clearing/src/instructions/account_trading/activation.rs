@@ -3,6 +3,8 @@
 use super::*;
 use anchor_spl::token::TokenAccount;
 
+pub(crate) const ACTIVATE_LIQUIDITY: [u8; 8] = [246, 74, 124, 66, 126, 240, 164, 192];
+
 #[event_cpi]
 #[derive(Accounts)]
 pub struct QualifyAccountTrading {

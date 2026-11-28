@@ -12,7 +12,7 @@ and sibling subaccounts provide no implicit backing.
 
 A separate funded local venue held BTC, ETH and SOL positions on one cross
 account and settled a default across all three. Its verifier accepts at most
-12 financial members and eight market columns, subject to claim and search
+22 financial members with three markets and up to eight verifier columns, subject to claim and search
 bounds. General wider admission remains gated. [Listed accounts](accounts.md#listed-markets-on-the-funded-margin-account) · [Funded default](default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 
 A **venue** binds identities, mint and authorities. A **market** owns its price,

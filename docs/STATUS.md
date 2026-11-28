@@ -79,8 +79,10 @@ accounts and the vault’s 68 atoms. [Roster qualification](operations/validatio
 
 For **Finding 10**, qualify a second listed market with its own three funded
 makers and include both listed markets in the same cross trader’s checks,
-default and wallet exits. The activation decision is whether the authority
-can extend the default exposure of already-open positions. A four-market
+default and wallet exits. The approved market set must be sealed before the
+first trade. The new funded opening requires the immediately preceding
+successful activation of the same venue in the same transaction. The
+first check is a signed atomic opening and refusal of a late opening. A four-market
 native check confirmed a loss in the fourth market closes a healthy BTC
 position while preserving its funded cash.
 [Terminal application](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)

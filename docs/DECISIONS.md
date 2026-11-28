@@ -1,5 +1,18 @@
 # Protocol decisions
 
+### 29 November 2026 · Seal the funded market set before the first trade
+
+Terminal default closes positions across the venue. Traders must be able to
+know every market that can trigger that outcome when they open a position.
+On the funded listed build, activation and selection of the market directory
+must therefore succeed in the same transaction, before any order. Activating
+BTC/ETH on its own fixes that venue at BTC/ETH. The authority can prepare an
+inactive listing without changing existing positions. To trade a different
+market set under these recovery rules, provision a fresh venue. There is no
+automatic migration of collateral, orders or positions. Live isolated listings
+remain a future design until a genuine loss can settle while preserving
+unrelated healthy positions. [Recovery scope](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
+
 This register summarizes choices enforced by the local protocol. The [original dated decisions and their alternatives](https://github.com/arnabnandikgp/rivalt/blob/9c4825830842b6cd316ebd6c8458ecc9d34e28a9/docs/DECISIONS.md) remain available by decision number.
 
 | Choice | Reason and consequence |

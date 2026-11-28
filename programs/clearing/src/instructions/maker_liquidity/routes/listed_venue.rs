@@ -70,6 +70,18 @@ pub(crate) fn open_funded(
     use crate::instructions::account_safety::resolution::listed::member_capacity;
     require!(ctx.remaining_accounts()?.is_empty(), ClearingError::Profile);
     let accounts = &mut ctx.accounts;
+    // Only the first activation can leave custody with resolution_epoch zero.
+    // The immediate successful sibling excludes earlier transactions and any
+    // intervening order, even when both instructions land in the same slot.
+    let activation = solana_instruction::syscalls::get_processed_sibling_instruction(0)
+        .ok_or(ClearingError::Profile)?;
+    require!(
+        activation.program_id.as_ref() == crate::ID.as_ref()
+            && activation.data == trading::activation::ACTIVATE_LIQUIDITY
+            && activation.accounts.get(1).is_some_and(|meta|
+                meta.pubkey.as_ref() == accounts.opening.venue.address().as_ref()),
+        ClearingError::Profile
+    );
     crate::instructions::account_membership::members::registry(&accounts.membership)?;
     require!((1..=member_capacity(1) as u64).contains(&accounts.membership.financial_count), ClearingError::Capacity);
     open(&mut accounts.opening, ctx.bumps.opening.directory, ctx.bumps.opening.book, events)
