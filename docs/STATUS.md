@@ -79,7 +79,12 @@ accounts and the vault’s 68 atoms. [Roster qualification](operations/validatio
 
 For **Finding 10**, qualify a second listed market with its own three funded
 makers and include both listed markets in the same cross trader’s checks,
-default and wallet exits. General admission also needs recoverable claim precision and plan selection across every admitted
+default and wallet exits. The activation decision is whether the authority
+can extend the default exposure of already-open positions. A four-market
+native check confirmed a loss in the fourth market closes a healthy BTC
+position while preserving its funded cash.
+[Terminal application](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
+General admission also needs recoverable claim precision and plan selection across every admitted
 book. The active closed-claim path currently requires an entirely flat,
 whole-atom connected set and a funded first payment.
 [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)

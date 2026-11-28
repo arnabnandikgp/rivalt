@@ -51,6 +51,16 @@ A fully paid book with zero insurance spend and zero residual loss cannot use
 this settlement path. After settlement each owner can withdraw that cash to its own token
 account. No oracle update or keeper signature is required for the withdrawal.
 
+Terminal settlement closes each member's open positions, including a
+position with zero unpaid claim in a solvent market. In the four-column
+native regression, the fourth market's debtor owes six atoms and has two.
+Its creditor receives two. An unrelated BTC trader keeps its 500 cash atoms
+but its one BTC lot closes at the frozen valuation. This differs from an
+active-venue payment of fully backed claims, which preserves unrelated
+positions. Activating another market on a live venue would extend the set
+of markets that can trigger this terminal close.
+[Terminal application regression](../../programs/clearing/src/instructions/account_safety/resolution/listed/settlement/tests.rs)
+
 On the funded three-market build, terminal settlement records nine fixed
 account revisions, one listed book and one revision per financial member.
 The 32-revision limit therefore allows 22 financial members. The build
