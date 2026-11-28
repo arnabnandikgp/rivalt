@@ -139,17 +139,23 @@ def expected(book, *, frozen=None, minimums=None, rate_passes=None):
         assert all(0 <= use <= budget for use, budget in zip(spent, budgets))
         if rate_passes is not None:
             # Each pass has its own common grid for rates, original cash and forwarded atoms.
-            from math import lcm
+            from math import ceil, lcm
             if any(value.denominator != 1 for row in net for value in row):
                 amounts = [value for group in [*net, *own, *recovered, *forwarded] for value in group]
                 unit = lcm(*(value.denominator for value in amounts))
-                if unit > 0xffff_ffff:
-                    raise ValueError("fractional payment grid exceeds u32")
+                # Bound grid-unit amounts by the original book, even after a
+                # candidate reduces claims or an insurance pass clips a budget.
+                original = book if frozen is None else frozen
+                gross = sum(cash) + sum(pools) + sum(reserves) + sum(
+                    max(F(int(value), 10**9), 0) for row in original["rows"] for value in row["claims"])
+                if max(2, ceil(gross)) * unit >= 2**64:
+                    raise ValueError("fractional payment grid exceeds the booked u64 flow range")
+                grid = [unit] if unit <= 0xffff_ffff else [0, unit & 0xffff_ffff, unit >> 32]
                 totals = [int(sum(row[m] for row in recovered) * unit) for m in markets]
                 if any(total < 0 or total >= 2**64 for total in totals):
                     raise ValueError("market receipts exceed u64")
                 words = [word for total in totals for word in (total & 0xffff_ffff, total >> 32)]
-                rate_passes.append([0, unit, *words])
+                rate_passes.append([0, *grid, *words])
             else:
                 unit = lcm(*(v.denominator for group in [rates, *own, *forwarded] for v in group))
                 rate_passes.append([unit, *(int(rate * unit) for rate in rates)])

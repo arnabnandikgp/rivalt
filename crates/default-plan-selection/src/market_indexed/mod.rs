@@ -48,7 +48,7 @@ type Columns = [u64; WIDTH];
 
 #[derive(Clone)]
 pub struct RatesProof {
-    /// Zero selects a distinct denominator before the rates of each insurance pass.
+    /// Zero selects a framed witness per insurance pass.
     pub denominator: u32,
     pub selected: u8,
     /// Candidate-major, then sorted market ID. Mixed radix, first market fastest.
@@ -102,6 +102,8 @@ struct Book<'a> {
     width: usize,
     rows: &'a [Member],
     principal: [u64; MEMBERS],
+    starting_face: Columns,
+    max_grid: u64,
     reserves: Columns,
     pools: Columns,
 }
@@ -145,6 +147,8 @@ impl<'a> Book<'a> {
             width,
             rows,
             principal: [0; MEMBERS],
+            starting_face: [0; WIDTH],
+            max_grid: 0,
             reserves: [0; WIDTH],
             pools: [0; WIDTH],
         };
@@ -175,6 +179,9 @@ impl<'a> Book<'a> {
                     book.principal[i] += cell.claim.unsigned_abs();
                 } else {
                     gross += cell.claim as u128;
+                    book.starting_face[m] = book.starting_face[m]
+                        .checked_add(cell.claim as u64)
+                        .ok_or(Error::UnsupportedBook)?;
                 }
             }
         }
@@ -187,16 +194,22 @@ impl<'a> Book<'a> {
                 && inventory == [0; WIDTH],
             Error::UnsupportedBook
         );
+        // All cash flows together fit in u64 grid units. The minimum of two
+        // also bounds a unit to i64::MAX for signed cross-pass score products.
+        book.max_grid = u64::MAX / (gross.div_ceil(scale) as u64).max(2);
         Ok(book)
     }
 
     fn gain(&self, i: usize, m: usize, pairs: &[Pair], charges: &Columns) -> u64 {
         let gain = self.rows[i].cells[m].claim.max(0) as u64;
+        if gain == 0 || charges[m] == 0 {
+            return gain;
+        }
         gain - pairs[m].charge_of(i, charges[m]) * self.claim_scale
     }
 
     /// Convert a claim to the certificate's common payment grid without rounding.
-    /// Book admission bounds gross atoms and the grid denominator to u32.
+    /// The admitted grid bounds every converted claim to u64.
     fn on_grid(&self, claim: u64, unit: u64) -> Result<u64> {
         if self.claim_scale == 1 {
             return Ok(claim * unit);
@@ -276,12 +289,12 @@ impl<'a> Book<'a> {
         // that total over exact claims avoids a common denominator across rates.
         let fractional = self.claim_scale != 1;
         let mut face = [0u64; WIDTH];
+        let mut face_on_grid = [0u64; WIDTH];
         let mut paid = [0u64; WIDTH];
         for m in 0..self.width {
-            face[m] = (0..self.rows.len())
-                .map(|i| self.gain(i, m, pairs, charges))
-                .sum();
-            let face_on_grid = self.on_grid(face[m], unit)?;
+            // The validated pair allocation splits its total charge among winners.
+            face[m] = self.starting_face[m] - charges[m] * self.claim_scale;
+            face_on_grid[m] = self.on_grid(face[m], unit)?;
             paid[m] = if fractional {
                 u64::from(witness[2 * m]) | (u64::from(witness[2 * m + 1]) << 32)
             } else {
@@ -292,7 +305,7 @@ impl<'a> Book<'a> {
                 );
                 face[m] * rate
             };
-            require!(paid[m] <= face_on_grid, Error::DefaultCharge);
+            require!(paid[m] <= face_on_grid[m], Error::DefaultCharge);
         }
         flow.pools = self.pools;
         let mut backing = self.pools.map(|atoms| atoms * unit);
@@ -316,7 +329,7 @@ impl<'a> Book<'a> {
         let mut drains = 0u16;
         let mut clipped = *budgets;
         for m in 0..self.width {
-            let face_on_grid = self.on_grid(face[m], unit)?;
+            let face_on_grid = face_on_grid[m];
             let paid = paid[m];
             require!(
                 paid == (backing[m] + budgets[m] * unit).min(face_on_grid),
@@ -379,8 +392,19 @@ impl<'a> Book<'a> {
             } else {
                 global_unit
             };
-            require!(unit > 0, Error::DefaultCharge);
-            flow.unit = u64::from(unit);
+            flow.unit = if unit == 0 && self.claim_scale != 1 {
+                // An extended fractional frame uses zero in the short grid
+                // field, followed by its low/high u32 words. Retain one
+                // encoding for every denominator.
+                let (limbs, rest) = words.split_at_checked(2).ok_or(Error::Incomplete)?;
+                require!(limbs[1] != 0, Error::DefaultCharge);
+                *words = rest;
+                u64::from(limbs[0]) | (u64::from(limbs[1]) << 32)
+            } else {
+                require!(unit > 0, Error::DefaultCharge);
+                u64::from(unit)
+            };
+            require!(flow.unit <= self.max_grid, Error::UnsupportedBook);
             let word_count = if self.claim_scale == 1 {
                 self.width
             } else {
@@ -769,7 +793,7 @@ fn verify_reduction(
             best = score;
             core::mem::swap(&mut terminal, &mut scratch);
         } else if let Some(score) = score {
-            if greater(score, scratch.unit, rival.0, rival.1)? {
+            if greater(score, scratch.unit, rival.0, rival.1) {
                 rival = (score, scratch.unit);
             }
         }
@@ -781,25 +805,93 @@ fn verify_reduction(
             terminal.unit,
             rival.0,
             rival.1
-        )?,
+        ),
         Error::DefaultCharge
     );
     Ok(terminal)
 }
 
 // Scores have a common baseline denominator which cancels on comparison.
-fn greater(left: i128, left_unit: u64, right: i128, right_unit: u64) -> Result<bool> {
-    Ok(left
-        .checked_mul(right_unit.into())
-        .ok_or(Error::UnsupportedBook)?
-        > right
-            .checked_mul(left_unit.into())
-            .ok_or(Error::UnsupportedBook)?)
+fn greater(left: i128, left_unit: u64, right: i128, right_unit: u64) -> bool {
+    if left_unit == right_unit {
+        return left > right;
+    }
+    // Compare integer parts first, then proper fractions. Both remainder
+    // products fit u128 even when a full score times the other grid would not.
+    let left_unit = i128::from(left_unit);
+    let right_unit = i128::from(right_unit);
+    let left_whole = left.div_euclid(left_unit);
+    let right_whole = right.div_euclid(right_unit);
+    if left_whole == right_whole {
+        (left.rem_euclid(left_unit) as u128) * (right_unit as u128)
+            > (right.rem_euclid(right_unit) as u128) * (left_unit as u128)
+    } else {
+        left_whole > right_whole
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_five_billion_grid_preserves_the_two_creditor_receipts_before_rounding() {
+        const GRID: u64 = 5_000_000_000;
+        let members =
+            [(1, -5_000_000_000), (0, 1_000_000_001), (0, 3_999_999_999)].map(|(cash, claim)| {
+                Member {
+                    cash,
+                    cells: vec![Cell {
+                        claim,
+                        ..Cell::default()
+                    }],
+                }
+            });
+        let scale = financial_core::SCALE as u64;
+        let book = Book::new(&members, &[0], &[0], scale).unwrap();
+        let read = |input: &[u32]| -> Result<Flow> {
+            let mut words = input;
+            let mut flow = Flow::empty(3);
+            book.read_plan(
+                &mut words,
+                0,
+                &[Pair::default(); WIDTH],
+                &[0; WIDTH],
+                &mut flow,
+            )?;
+            assert!(words.is_empty());
+            Ok(flow)
+        };
+        let low = GRID as u32;
+        let witness = [0, 0, low, 1, low, 1];
+        let flow = read(&witness).unwrap();
+        assert_eq!(flow.unit, GRID);
+        assert_eq!(
+            [flow.payments[1][0], flow.payments[2][0]],
+            [1_000_000_001, 3_999_999_999]
+        );
+        assert_eq!(
+            rounding::baseline_cash(&members, &flow).unwrap().cash,
+            [0, 0, 1]
+        );
+        assert!(read(&[0, 0, low, 0, low, 1]).is_err());
+        assert!(read(&[0, 0, low, 1, low - 1, 1]).is_err());
+        assert!(read(&[0, 0, low]).is_err());
+        assert!(read(&[0, 0, u32::MAX, u32::MAX, low, 1]).is_err());
+    }
+
+    #[test]
+    fn scores_compare_exactly_on_different_large_grids() {
+        let factor = i128::MAX / 17;
+        assert!(greater(factor * 3, 15_000_000_000, factor, 5_000_000_001));
+        assert!(!greater(
+            -factor * 3,
+            15_000_000_000,
+            -factor,
+            5_000_000_001
+        ));
+        assert!(!greater(factor * 3, 15_000_000_000, factor, 5_000_000_000));
+    }
 
     #[test]
     fn precollected_cash_and_one_large_charge_reconcile_without_enumerating_atoms() {
