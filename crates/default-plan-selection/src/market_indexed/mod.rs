@@ -878,6 +878,33 @@ mod tests {
         assert!(read(&[0, 0, low, 1, low - 1, 1]).is_err());
         assert!(read(&[0, 0, low]).is_err());
         assert!(read(&[0, 0, u32::MAX, u32::MAX, low, 1]).is_err());
+        let outcome = verify_scaled_frozen_book(
+            members.into(),
+            &[0],
+            &[0],
+            &RatesProof {
+                denominator: 0,
+                selected: 0,
+                numerators: witness.to_vec(),
+            },
+            Episode {
+                venue: &[4; 32],
+                ordinal: 1,
+                member_ids: &[0, 1, 2],
+                market_ids: &[0],
+                capacities: &[],
+            },
+        )
+        .unwrap();
+        assert_eq!(outcome.cash, [0, 0, 1]);
+        assert_eq!(
+            outcome
+                .postings
+                .iter()
+                .map(|row| row.movement[0])
+                .collect::<Vec<_>>(),
+            [-1, 0, 1]
+        );
     }
 
     #[test]

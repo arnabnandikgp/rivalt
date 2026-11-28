@@ -12,9 +12,9 @@ import type {qualifyListedFunding} from './listed-funding.js';
 
 const scale = 1_000_000_000n;
 
-export async function sampleClaimPrecision(publisher: Awaited<ReturnType<typeof qualifyListedFunding>>) {
+export async function sampleClaimPrecision(publisher: Awaited<ReturnType<typeof qualifyListedFunding>>, intervalSeconds = 3n) {
   const tilted = await publisher.sampleActive(151n);
-  const neutral = await publisher.sampleActive();
+  const neutral = await publisher.sampleActive(150n, intervalSeconds);
   assert.equal(tilted.referencePrice, 150n);
   assert.equal(tilted.oracle.fundingBase, 0n);
   assert.equal(tilted.oracle.premiumScaled, 750_000_000n);

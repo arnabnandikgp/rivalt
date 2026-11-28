@@ -22,7 +22,7 @@ export function verifyFundedSettlementReceipt(signature:string, transaction:unkn
 
 export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup, market:{
   listing:Address; funding:Address; book:Address; directory:Address; capitals:Address[]; recipient:Address;
-}, smallShock: boolean, fundingIndex: bigint, checkFrozen?: () => Promise<void>) {
+}, scenario: 'insured' | 'residual' | 'fractional-clipping' | 'fractional-reduction' | 'wide-grid', fundingIndex: bigint, checkFrozen?: () => Promise<void>) {
   const {venue,payer,feeds}=setup, {guard,root,withCheckpoints}=executionTestHelpers(h,setup);
   const owners=[...setup.instances.map(maker=>({margin:maker.capital,owner:maker.owner,token:maker.token})),
     ...setup.roots.map((margin,i)=>({margin,owner:setup.traderOwners[i],token:setup.traderTokens[i]})),
@@ -61,8 +61,11 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
   }
   await prices(60_000_000_000n,3_000_000_000n,150_000_000n);
   await refuse('wider default refuses solvent trader',await withCheckpoints(freezeIx),sdk.CLEARING_ERROR__RESOLUTION);
+  const wide = scenario === 'wide-grid';
+  const smallShock = scenario === 'insured' || scenario === 'fractional-clipping' || wide;
   const solIndex = smallShock ? 334n : 332n;
-  await prices(53_002_000_000n,3_349_800_000n,solIndex * 1_000_000n);
+  const btcIndex = wide ? 52_992n : 53_002n;
+  await prices(btcIndex * 1_000_000n,3_349_800_000n,solIndex * 1_000_000n);
   await refuse('wider default refuses missing listing',await withCheckpoints(freeze),sdk.CLEARING_ERROR__RESOLUTION);
   const signed:[string,Instruction][]=[];
   await h.send('wider default freezes funded venue',await withCheckpoints(freezeIx));
@@ -70,7 +73,7 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
   const header=sdk.getListedDefaultDecoder().decode(await read(episode)).snapshot;
   const frozen=header.markets.slice(0,header.width);
   assert.deepEqual(frozen.map(m=>[m.market,m.reference,m.funding,m.grossLots,m.settlement,m.insurance,m.fees]),
-    [[0,53002n,0n,2n,0n,3n,10n],[1,33498n,0n,20n,0n,15n,45n],[2,solIndex,fundingIndex,20n,0n,0n,1n]]);
+    [[0,btcIndex,0n,2n,0n,3n,10n],[1,33498n,0n,20n,0n,15n,45n],[2,solIndex,fundingIndex,20n,0n,0n,1n]]);
   assert.deepEqual([header.target,header.memberCount,header.allocatedVault,(await safety()).mode],
     [setup.roots[0],12n,7_340_248n,2]);
   await checkFrozen?.();
@@ -91,14 +94,23 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
     {encoding:'utf8',input:JSON.stringify({rows:registered.map(r=>[Number(r.cash),[0,0,0]]),
       scaledClaims:claims.map(row=>row.map(String)),positions:inventory,fees:frozen.map(m=>Number(m.fees+m.insurance)),framed:true})}));
   const fractional=fundingIndex!==0n;
-  assert.deepEqual([proof.selected,proof.totalPlans,proof.spent,proof.charges],smallShock
+  if(wide) {
+    // Original BTC/ETH debt weights are 701:3500. Four or five seconds of
+    // signed funding give the SOL claim a denominator of 100M or 50M.
+    const solDenominator = new Map([[833333n,100_000_000n],[1041666n,50_000_000n]]).get(fundingIndex);
+    assert(solDenominator, 'Wide workload needs a four- or five-second signed funding window');
+    assert.deepEqual(proof.numerators.slice(0,2),[0,0]);
+    assert.equal(BigInt(proof.numerators[2])+(BigInt(proof.numerators[3])<<32n),4201n*solDenominator);
+  }
+  assert.deepEqual([proof.selected,proof.totalPlans,proof.spent,proof.charges],wide
+    ? [0,1,[2,14,0],[0,0,0]] : smallShock
     ? [0,1,[1,5,0],[0,0,0]] : fractional ? [15,16,[3,15,0],[1,7,0]] : [13,14,[3,15,0],[1,6,0]]);
   // Funding leaves a sub-atom liability on the SOL maker. The final whole-atom
   // payouts leave one more atom with it and one fewer with the ETH creditor.
   const adjustment=fractional?1n:0n;
   const expected:bigint[]=proof.cash.map(BigInt);
   assert.deepEqual(expected,[
-    smallShock?1007000n:1006999n,1000000n,1000000n,(smallShock?1035000n:1034993n)-adjustment,
+    wide?1007009n:smallShock?1007000n:1006999n,1000000n,1000000n,wide?1035000n:(smallShock?1035000n:1034993n)-adjustment,
     1000000n,1000000n,0n,1000000n,0n,(smallShock?98180n:98200n)+adjustment,100000n,100000n,
   ]);
   const settle=async(selected:number,numerators:number[],accounts=owners.map(o=>o.margin))=>withExtra(
@@ -108,7 +120,7 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
     sdk.CLEARING_ERROR__RESOLUTION);
   await refuse('wider default refuses incorrect selection',[await settle(proof.selected===0 ? 1 : 0,proof.numerators)],sdk.CLEARING_ERROR__RESOLUTION);
   const rates=proof.numerators.slice();
-  rates[fractional?2:1]--;
+  rates[wide?4:fractional?2:1]--;
   await refuse('wider default refuses incorrect rate',[await settle(proof.selected,rates)],sdk.CLEARING_ERROR__RESOLUTION);
   const settleIx=await settle(proof.selected,proof.numerators);
   await h.send('wider default settles complete funded venue',[settleIx]);
@@ -126,7 +138,7 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
     assert.equal(await tokens(setup.vault),vault-amount);
     assert.equal((await root(account.margin)).cash,0n);
   }
-  const retained=smallShock ? 68n : 56n;
+  const retained=wide ? 58n : smallShock ? 68n : 56n;
   assert.equal(await tokens(setup.vault),retained);
   return {signed,episode,expected,allocation:{selected:proof.selected,plans:proof.totalPlans,spent:proof.spent.map(BigInt),
     charged:proof.charges.map(BigInt),cash:expected},withdrawals:expected.filter(amount=>amount>0n).length,retained};
