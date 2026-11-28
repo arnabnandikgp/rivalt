@@ -34,14 +34,15 @@ export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<Re
     return {authority:maker.authorityEpoch,depth:maker.depthEpoch,shape:config.shapeEpoch,control:config.controlEpoch};
   }));
   const [zero,one,two]=makers, [zeroRegistration,oneRegistration,twoRegistration]=sealed.registrations;
-  const build=async(lots:bigint)=>{
+  const build=async(lots:bigint,forced?:{actor:typeof actor;generation:bigint;side:0|1})=>{
     const slot=await setup.slot();
-    return sdk.getExecuteListedMarketOrderInstructionAsync({...common,actor,btc:markets[0],eth:markets[1],trader,
+    const instruction=forced?sdk.getLiquidateListedMarketOrderInstructionAsync:sdk.getExecuteListedMarketOrderInstructionAsync;
+    return instruction({...common,actor:forced?.actor??actor,btc:markets[0],eth:markets[1],trader,
       zeroCapital:zero.capital,zeroRegistration,zeroProgram:zero.pricingProgram,zeroProgramData:zero.programData,zeroConfig:zero.config,zeroPrice:zero.price,
       oneCapital:one.capital,oneRegistration,oneProgram:one.pricingProgram,oneProgramData:one.programData,oneConfig:one.config,onePrice:one.price,
       twoCapital:two.capital,twoRegistration,twoProgram:two.pricingProgram,twoProgramData:two.programData,twoConfig:two.config,twoPrice:two.price,
       args:{guard:await guard(trader),domain:setup.domain,termsEpoch:1n,configEpoch:1n,startSlot:slot,expirySlot:slot+120n,
-        side:0,lots,allInLimit:lots*155n,maxFee:20n,reduceOnly:false,generation:null,makerEpochs:epochs}});
+        side:forced?.side??0,lots,allInLimit:forced?.side===1?0n:lots*155n,maxFee:20n,reduceOnly:!!forced,generation:forced?.generation??null,makerEpochs:epochs}});
   };
   const watch=()=>Promise.all([trader,...sealed.capitals,...sealed.registrations,book,setup.vault].map(read));
   if (checkPause) {
@@ -104,5 +105,5 @@ export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<Re
     meta.address===markets[1]?{address:sdk.CLEARING_PROGRAM_ADDRESS,role:0 as const}:meta)}),[actor],sdk.CLEARING_ERROR__ORDER_STATE);
   assert.deepEqual(await watch(),fundedImage);
   }
-  return {trader,listing,fee,book,directory,cash:funded.root.cash,lots:10n,gross:1520n,inlineLots:funded.root.positions.map(position=>position.lots),begin,fill};
+  return {trader,listing,fee,book,directory,cash:funded.root.cash,lots:10n,gross:1520n,inlineLots:funded.root.positions.map(position=>position.lots),begin,fill,build};
 }

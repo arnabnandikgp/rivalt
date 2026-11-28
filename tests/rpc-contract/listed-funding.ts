@@ -93,5 +93,5 @@ export async function qualifyListedFunding(h:CanonicalHarness,rpc:Pick<sdk.UserR
     await h.send('sample active SOL funding',[await publish(input,owner)],[owner]);
     return state();
   }
-  return {funding,configuration,accepted,sampleActive};
+  return {funding,configuration,accepted,sampleActive,refreshQuotesAndSources:refresh};
 }
