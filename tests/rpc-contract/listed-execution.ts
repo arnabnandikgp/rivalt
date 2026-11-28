@@ -9,7 +9,7 @@ import {executionTestHelpers} from './liquidity-execution-helpers.js';
 
 export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<ReturnType<typeof liquidityExecutionSetup>>,
   listing:Address,sealed:Awaited<ReturnType<typeof qualifyListedDirectory>>,published:Awaited<ReturnType<typeof qualifyListedFunding>>, checkPause: boolean,
-  opening?: {checkMembership: boolean; qualify?: (checked: Instruction, legacy: Instruction) => Promise<void>}) {
+  opening?: {checkMembership: boolean; solOnly?: boolean; qualify?: (checked: Instruction, legacy: Instruction) => Promise<void>}) {
   const {payer,venue,traderOwner:actor,markets}=setup,[trader]=setup.roots;
   const [directory]=await sdk.findDirectoryPda({venue}), [book]=await sdk.findBookPda({listing});
   const read=async(key:Address)=>(await h.read(key))!;
@@ -26,7 +26,7 @@ export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<Re
   const selection=sdk.getListedVenueDecoder().decode(await read(directory));
   assert.deepEqual([selection.count,selection.markets[0]],[1,2]);
   const previous=sdk.decodeListedMargin(await read(trader));
-  assert.deepEqual(previous.root.positions.map(position=>position.lots),[1n,-10n]);
+  assert.deepEqual(previous.root.positions.map(position=>position.lots),opening?.solOnly?[0n,0n]:[1n,-10n]);
   const makers=await Promise.all(sealed.registrations.map(async key=>sdk.getMakerRegistrationDecoder().decode(await read(key))));
   assert(makers.every(m=>m.owner!==actor.address));
   const epochs=await Promise.all(makers.map(async(maker,index)=>{
@@ -83,9 +83,9 @@ export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<Re
   assert.deepEqual([btc.oracle.status,eth.oracle.status,active.oracle.status],[2,2,2]);
   const unfilled=await watch();
   const fill=await build(10n);
-  await h.send('listed trade signed SOL buy beside BTC and ETH',await withCheckpoints(fill),[actor]);
+  await h.send(opening?.solOnly?'listed trade opens unrelated SOL':'listed trade signed SOL buy beside BTC and ETH',await withCheckpoints(fill),[actor]);
   const funded=sdk.decodeListedMargin(await read(trader)), state=sdk.getListedMarketBookDecoder().decode(await read(book));
-  assert.deepEqual(funded.root.positions.map(pos=>pos.lots),[1n,-10n]);
+  assert.deepEqual(funded.root.positions.map(pos=>pos.lots),opening?.solOnly?[0n,0n]:[1n,-10n]);
   const scale=1_000_000_000n;
   // All available standing asks have the same two-atom spread above 150.
   assert.deepEqual(funded.records.map(row=>[row.market,row.lots,row.virtualScaled]),[[2,10n,-1520n*scale]]);
@@ -97,10 +97,12 @@ export async function qualifyListedExecution(h:CanonicalHarness,setup:Awaited<Re
   assert.equal(accountStates.flatMap(capital=>capital.records).reduce((sum,row)=>sum+row.lots,0n),-10n);
   assert.equal(accountStates.flatMap(capital=>capital.records).reduce((sum,row)=>sum+row.virtualScaled,0n),1520n*scale);
   assert.deepEqual(await read(setup.vault),unfilled.at(-1));
+  if(!opening?.solOnly) {
   const fundedImage=await watch();
   const foreign=await build(10n);
   await h.send('listed trade rejects omitted ETH source',await withCheckpoints({...foreign,accounts:foreign.accounts!.map(meta=>
     meta.address===markets[1]?{address:sdk.CLEARING_PROGRAM_ADDRESS,role:0 as const}:meta)}),[actor],sdk.CLEARING_ERROR__ORDER_STATE);
   assert.deepEqual(await watch(),fundedImage);
-  return {trader,listing,fee,book,directory,cash:funded.root.cash,lots:10n,gross:1520n,inlineLots:[1n,-10n],begin,fill};
+  }
+  return {trader,listing,fee,book,directory,cash:funded.root.cash,lots:10n,gross:1520n,inlineLots:funded.root.positions.map(position=>position.lots),begin,fill};
 }

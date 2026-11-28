@@ -10,7 +10,7 @@ import {symmetricPayoutShape} from './canonical-maker-cases.js';
 import {CanonicalConformance} from './canonical-maker-conformance.js';
 import {openCanonicalRpcHarness} from './canonical-rpc-harness.js';
 import {coverageProvisioning,appendCoverage} from './coverage-provisioning.js';
-import {COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION,routerBuild} from './execution-router-build.js';
+import {COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION,BACKED_CLAIMS_REVISION,routerBuild} from './execution-router-build.js';
 import {payerKey} from './harness.js';
 import type {ExpectedInstructionError} from './instruction-errors.js';
 import {executionTestHelpers} from './liquidity-execution-helpers.js';
@@ -23,6 +23,7 @@ import {qualifyListedCohort} from './listed-cohort-admission.js';
 import {registerFinancialTestMargin} from './account-membership-setup.js';
 import {qualifyListedExecution} from './listed-execution.js';
 import {qualifyListedMargin} from './listed-margin.js';
+import {prepareClosedClaims,settleClosedClaims} from './backed-closed-claims.js';
 import {preparePartialCreditors} from './listed-partial-creditor.js';
 import {qualifyListedFunding} from './listed-funding.js';
 import {qualifyListedDirectory} from './listed-maker-directory.js';
@@ -36,7 +37,9 @@ const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
 const scenario = process.env.RIVALT_LISTED_DEFAULT_CASE ?? 'residual';
 assert(scenario === 'insured' || scenario === 'residual' || scenario === 'claim-precision' ||
   scenario === 'fractional-clipping' || scenario === 'fractional-reduction' || scenario === 'wide-grid' ||
-  scenario === 'cohort-admission' || scenario === 'full-charge' || scenario === 'protected-partial' || scenario === 'matched-lots', 'Unknown listed qualification case');
+  scenario === 'cohort-admission' || scenario === 'full-charge' || scenario === 'protected-partial' || scenario === 'matched-lots' || scenario === 'backed-closed', 'Unknown listed qualification case');
+const backed = scenario === 'backed-closed';
+if(backed) assert(testDefault && build.revision===BACKED_CLAIMS_REVISION);
 const cohortCase = scenario === 'cohort-admission';
 const checkMembership = testDefault && [COHORT_ADMISSION_REVISION,PROTECTED_PARTIAL_REVISION,MATCHED_LOTS_REVISION].includes(build.revision);
 const partial = scenario === 'protected-partial';
@@ -47,8 +50,8 @@ if (cohortCase) assert(checkMembership,'Cohort admission requires the registry-c
 if (scenario === 'full-charge') assert(checkMembership,'Funded plan search requires the registry-checked build');
 let observer:Awaited<ReturnType<typeof payerKey>>|undefined;
 const {rpc,ws,h:transport,checks,flush}=await openCanonicalRpcHarness(
-  process.env.RIVALT_RPC_URL!,process.env.RIVALT_WS_URL!,directory,{deferFinality:true,computeUnitLimit:label=>label.startsWith('wider default ')?1_400_000:label.startsWith('listed trade ')?1_400_000:label.startsWith('listed cash ')?600_000:undefined,heapSize:label=>label.startsWith('wider default ')?256*1024:label.startsWith('listed trade ')?256*1024:label.startsWith('listed cash ')?96*1024:undefined,payerFor:label=>label.startsWith('SOL sample ')?observer:undefined});
-try {
+  process.env.RIVALT_RPC_URL!,process.env.RIVALT_WS_URL!,directory,{deferFinality:true,computeUnitLimit:label=>label.startsWith('backed claims ')?1_400_000:label.startsWith('wider default ')?1_400_000:label.startsWith('listed trade ')?1_400_000:label.startsWith('listed cash ')?600_000:undefined,heapSize:label=>label.startsWith('backed claims ')?256*1024:label.startsWith('wider default ')?256*1024:label.startsWith('listed trade ')?256*1024:label.startsWith('listed cash ')?96*1024:undefined,payerFor:label=>label.startsWith('SOL sample ')?observer:undefined});
+async function qualify() {
   const payer=await payerKey(),{h,members,lanes}=coverageProvisioning(transport,payer);
   const testFunding=sdk.hasListedFunding(build.artifactSet);
   const sealDirectory=sdk.hasListedDirectory(build.artifactSet);
@@ -115,6 +118,23 @@ try {
     operation:{__kind:'Place',expectedId:1n,terms:{side:0,lots:1n,limit:10_000n,feeBudget:10n,startSlot,expirySlot:startSlot+2000n,
       trigger:0,threshold:0n,reduceOnly:false,generation:0n}}});
   await reject('refuse order on inactive market ID',await withCheckpoints(appendCoverage(order,[members.get(trader)!])),[owner],sdk.CLEARING_ERROR__PROFILE);
+  if(backed) {
+    assert(published && sealed && cashRecipient);
+    await prepareClosedClaims(h,setup,members);
+    const active=await qualifyListedExecution(h,setup,listing,sealed,published,false,{checkMembership:true,solOnly:true});
+    const payment=await settleClosedClaims(h,setup,active.directory,active.book,listing,published.funding,sealed.capitals,cashRecipient);
+    await flush();
+    const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
+    const replay=await journal.finish(undefined,128);
+    assert.equal(replay.state.safety?.mode,1);
+    const receipt=checks.find(row=>row.label==='backed claims pay closed BTC from funded ETH')!;
+    assert(!receipt.error && receipt.ws);
+    const result={program:build.revision,harness:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
+      payment,receipt,reconciliation:replay.reconciliation,events:replay.events};
+    writeFileSync(directory+'/listing-result.json',json(result));
+    console.log('Reconciled backed BTC payment and withdrawal with the SOL positions still open.',replay.events,'events.');
+    return;
+  }
   if(partial) await preparePartialCreditors(h,setup,members);
   const maker=setup.instances[0];
   if(matched) {
@@ -290,4 +310,5 @@ try {
     symbolBytes:(await h.read(binding))!.length,rejections:checks.filter(row=>row.error).map(row=>({label:row.label,error:row.error}))};
   writeFileSync(directory+'/listing-result.json',json(result));
   console.log(executed?'Reconciled the funded SOL fill alongside BTC and ETH.':'Reconciled the inactive SOL listing and the BTC fill.',replay.events,'events.');
-} finally {await ws.close();}
+}
+try {await qualify();} finally {await ws.close();}

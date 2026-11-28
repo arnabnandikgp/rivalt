@@ -2,7 +2,7 @@
   "schema": 1,
   "scope": "Declared IDL accounts; dynamic remaining accounts and fee payer must be resolved per transaction",
   "idlHashes": {
-    "clearing": "1dadc2fa5e12be9beed84ca749479c12ed2ab9594bbe00855fbbdbaea4716217",
+    "clearing": "3675468d42ec0f9d07a2834d868790341d5731bca9263af2c1ff5021701d73cd",
     "maker_a": "64842c29c8098dd8dfd722794d7d39cc9cd9c2ca3141dea261d07a676701dc11",
     "maker_b": "9812ee6127ac5078a5d5d246b0965cdc749995cce99335e0e4b4ea69ebb66eee"
   },
@@ -10,9 +10,7 @@
     {
       "program": "clearing",
       "name": "accept_denominator_row",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -35,9 +33,7 @@
     {
       "program": "clearing",
       "name": "accept_settlement_plan_row",
-      "write": [
-        "plan"
-      ],
+      "write": ["plan"],
       "read": [
         "venue",
         "custody",
@@ -57,17 +53,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "accept_settlement_rate_row",
-      "write": [
-        "rates"
-      ],
+      "write": ["rates"],
       "read": [
         "venue",
         "custody",
@@ -109,9 +101,7 @@
         "registry",
         "storage"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -132,9 +122,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": []
     },
     {
@@ -220,9 +208,7 @@
     {
       "program": "clearing",
       "name": "advance_joint_payment",
-      "write": [
-        "payment"
-      ],
+      "write": ["payment"],
       "read": [
         "prepared",
         "resolution",
@@ -261,9 +247,7 @@
     {
       "program": "clearing",
       "name": "advance_prepared_membership",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -286,9 +270,7 @@
     {
       "program": "clearing",
       "name": "advance_winner_proof",
-      "write": [
-        "proof"
-      ],
+      "write": ["proof"],
       "read": [
         "prepared",
         "resolution",
@@ -296,16 +278,12 @@
         "opponents"
       ],
       "signers": [],
-      "optional": [
-        "opponents"
-      ]
+      "optional": ["opponents"]
     },
     {
       "program": "clearing",
       "name": "allocate_market_fees",
-      "write": [
-        "ledger"
-      ],
+      "write": ["ledger"],
       "read": [
         "venue",
         "safety",
@@ -313,9 +291,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "fee_authority"
-      ],
+      "signers": ["fee_authority"],
       "optional": []
     },
     {
@@ -331,9 +307,7 @@
         "resolution",
         "system_program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
@@ -391,9 +365,7 @@
         "actor",
         "co_signer"
       ],
-      "optional": [
-        "co_signer"
-      ]
+      "optional": ["co_signer"]
     },
     {
       "program": "clearing",
@@ -413,17 +385,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "begin_recovery_provision",
-      "write": [
-        "storage"
-      ],
+      "write": ["storage"],
       "read": [
         "authority",
         "venue",
@@ -431,17 +399,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "begin_settlement_plan_order",
-      "write": [
-        "plan"
-      ],
+      "write": ["plan"],
       "read": [
         "venue",
         "custody",
@@ -460,17 +424,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "begin_settlement_rate_proposal",
-      "write": [
-        "rates"
-      ],
+      "write": ["rates"],
       "read": [
         "venue",
         "custody",
@@ -488,17 +448,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "bind_indexed_default",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -520,9 +476,7 @@
     {
       "program": "clearing",
       "name": "bind_joint_payment",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -561,17 +515,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "bind_recovery_selection",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -594,9 +544,7 @@
     {
       "program": "clearing",
       "name": "cancel_recovery_provision",
-      "write": [
-        "storage"
-      ],
+      "write": ["storage"],
       "read": [
         "authority",
         "venue",
@@ -604,9 +552,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -623,17 +569,13 @@
         "frozen_page",
         "system_program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "capture_member",
-      "write": [
-        "search"
-      ],
+      "write": ["search"],
       "read": [
         "prepared",
         "resolution",
@@ -687,9 +629,7 @@
     {
       "program": "clearing",
       "name": "check_pair_members",
-      "write": [
-        "certificate"
-      ],
+      "write": ["certificate"],
       "read": [
         "prepared",
         "resolution",
@@ -701,9 +641,7 @@
     {
       "program": "clearing",
       "name": "checkpoint_market",
-      "write": [
-        "market"
-      ],
+      "write": ["market"],
       "read": [
         "venue",
         "safety",
@@ -719,9 +657,7 @@
     {
       "program": "clearing",
       "name": "classify_market_fees",
-      "write": [
-        "ledger"
-      ],
+      "write": ["ledger"],
       "read": [
         "venue",
         "safety",
@@ -749,9 +685,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "reserve_authority"
-      ],
+      "signers": ["reserve_authority"],
       "optional": []
     },
     {
@@ -773,9 +707,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "btc",
         "eth",
@@ -850,9 +782,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -870,17 +800,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "continue_settlement_denominator",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -902,9 +828,7 @@
     {
       "program": "clearing",
       "name": "continue_settlement_plan",
-      "write": [
-        "plan"
-      ],
+      "write": ["plan"],
       "read": [
         "venue",
         "custody",
@@ -928,9 +852,7 @@
     {
       "program": "clearing",
       "name": "continue_settlement_plan_window",
-      "write": [
-        "plan"
-      ],
+      "write": ["plan"],
       "read": [
         "venue",
         "custody",
@@ -954,9 +876,7 @@
     {
       "program": "clearing",
       "name": "continue_settlement_rates",
-      "write": [
-        "rates"
-      ],
+      "write": ["rates"],
       "read": [
         "venue",
         "custody",
@@ -1002,9 +922,7 @@
         "actor",
         "co_signer"
       ],
-      "optional": [
-        "co_signer"
-      ]
+      "optional": ["co_signer"]
     },
     {
       "program": "clearing",
@@ -1062,9 +980,7 @@
     {
       "program": "clearing",
       "name": "cover_plan",
-      "write": [
-        "search"
-      ],
+      "write": ["search"],
       "read": [
         "prepared",
         "resolution"
@@ -1075,9 +991,7 @@
     {
       "program": "clearing",
       "name": "cover_range",
-      "write": [
-        "search"
-      ],
+      "write": ["search"],
       "read": [
         "prepared",
         "resolution"
@@ -1100,9 +1014,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": []
     },
     {
@@ -1123,9 +1035,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": []
     },
     {
@@ -1148,9 +1058,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": [
         "btc_ledger",
         "eth_ledger"
@@ -1159,9 +1067,7 @@
     {
       "program": "clearing",
       "name": "derive_pairs",
-      "write": [
-        "search"
-      ],
+      "write": ["search"],
       "read": [
         "prepared",
         "resolution"
@@ -1205,9 +1111,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "other_market",
         "other_ledger"
@@ -1243,9 +1147,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "other_market",
         "other_ledger",
@@ -1287,9 +1189,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "other_market",
         "other_ledger",
@@ -1331,9 +1231,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "other_market",
         "other_ledger",
@@ -1383,9 +1281,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "btc",
         "eth"
@@ -1421,9 +1317,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "other_market",
         "other_ledger",
@@ -1471,9 +1365,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "other_market",
         "other_ledger"
@@ -1508,9 +1400,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "caller"
-      ],
+      "signers": ["caller"],
       "optional": []
     },
     {
@@ -1543,9 +1433,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
@@ -1563,9 +1451,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
@@ -1583,9 +1469,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
@@ -1604,9 +1488,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
@@ -1624,9 +1506,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
@@ -1643,17 +1523,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "initialize_frozen_margin_page",
-      "write": [
-        "page"
-      ],
+      "write": ["page"],
       "read": [
         "venue",
         "custody",
@@ -1690,9 +1566,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -1710,17 +1584,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "initialize_liquidity_oracle",
-      "write": [
-        "market"
-      ],
+      "write": ["market"],
       "read": [
         "authority",
         "venue",
@@ -1729,9 +1599,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -1753,9 +1621,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -1776,9 +1642,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -1797,9 +1661,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -1816,17 +1678,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "initialize_prepared_settlement",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -1860,17 +1718,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "initialize_settlement_limb_page",
-      "write": [
-        "page"
-      ],
+      "write": ["page"],
       "read": [
         "venue",
         "custody",
@@ -1894,9 +1748,7 @@
     {
       "program": "clearing",
       "name": "initialize_settlement_plan",
-      "write": [
-        "plan"
-      ],
+      "write": ["plan"],
       "read": [
         "venue",
         "custody",
@@ -1921,9 +1773,7 @@
     {
       "program": "clearing",
       "name": "initialize_settlement_plan_page",
-      "write": [
-        "page"
-      ],
+      "write": ["page"],
       "read": [
         "venue",
         "custody",
@@ -1949,9 +1799,7 @@
     {
       "program": "clearing",
       "name": "initialize_settlement_rates",
-      "write": [
-        "rates"
-      ],
+      "write": ["rates"],
       "read": [
         "venue",
         "custody",
@@ -1987,9 +1835,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -2010,9 +1856,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "receiver_owner"
-      ],
+      "signers": ["receiver_owner"],
       "optional": [
         "btc",
         "eth",
@@ -2050,9 +1894,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "other_market",
         "other_ledger",
@@ -2079,9 +1921,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "btc",
         "eth"
@@ -2143,9 +1983,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": [
         "btc",
         "eth"
@@ -2154,9 +1992,7 @@
     {
       "program": "clearing",
       "name": "observe_listing_index",
-      "write": [
-        "listing_index"
-      ],
+      "write": ["listing_index"],
       "read": [
         "venue",
         "safety",
@@ -2190,9 +2026,7 @@
         "program",
         "membership"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -2212,9 +2046,7 @@
         "eth_allocation",
         "system_program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
@@ -2230,9 +2062,7 @@
         "resolution",
         "system_program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
@@ -2247,9 +2077,7 @@
         "resolution",
         "system_program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
@@ -2264,17 +2092,13 @@
         "resolution",
         "system_program"
       ],
-      "signers": [
-        "payer"
-      ],
+      "signers": ["payer"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "pause_venue",
-      "write": [
-        "safety"
-      ],
+      "write": ["safety"],
       "read": [
         "authority",
         "venue",
@@ -2285,9 +2109,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -2309,9 +2131,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": [
         "btc",
         "eth",
@@ -2323,9 +2143,7 @@
     {
       "program": "clearing",
       "name": "prepare_settlement_rate_scratch",
-      "write": [
-        "page"
-      ],
+      "write": ["page"],
       "read": [
         "venue",
         "custody",
@@ -2364,9 +2182,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "publisher"
-      ],
+      "signers": ["publisher"],
       "optional": []
     },
     {
@@ -2389,9 +2205,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "publisher"
-      ],
+      "signers": ["publisher"],
       "optional": []
     },
     {
@@ -2409,9 +2223,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -2440,9 +2252,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "caller"
-      ],
+      "signers": ["caller"],
       "optional": []
     },
     {
@@ -2462,9 +2272,7 @@
     {
       "program": "clearing",
       "name": "reconcile_settlement_margin",
-      "write": [
-        "plan"
-      ],
+      "write": ["plan"],
       "read": [
         "venue",
         "custody",
@@ -2491,9 +2299,7 @@
     {
       "program": "clearing",
       "name": "record_original_budgets",
-      "write": [
-        "page"
-      ],
+      "write": ["page"],
       "read": [
         "venue",
         "custody",
@@ -2540,9 +2346,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "caller"
-      ],
+      "signers": ["caller"],
       "optional": []
     },
     {
@@ -2561,9 +2365,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -2613,9 +2415,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": []
     },
     {
@@ -2634,9 +2434,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -2665,16 +2463,12 @@
         "actor",
         "co_signer"
       ],
-      "optional": [
-        "co_signer"
-      ]
+      "optional": ["co_signer"]
     },
     {
       "program": "clearing",
       "name": "reset_settlement_plan_order",
-      "write": [
-        "plan"
-      ],
+      "write": ["plan"],
       "read": [
         "venue",
         "custody",
@@ -2693,17 +2487,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "reset_settlement_rate_proposal",
-      "write": [
-        "rates"
-      ],
+      "write": ["rates"],
       "read": [
         "venue",
         "custody",
@@ -2721,9 +2511,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": []
     },
     {
@@ -2747,9 +2535,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": [
         "certificate",
         "resolution"
@@ -2772,17 +2558,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "scan_foreign_protection",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -2806,9 +2588,7 @@
     {
       "program": "clearing",
       "name": "seal_liquidity",
-      "write": [
-        "registry"
-      ],
+      "write": ["registry"],
       "read": [
         "authority",
         "venue",
@@ -2820,9 +2600,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
@@ -2840,17 +2618,13 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "authority"
-      ],
+      "signers": ["authority"],
       "optional": []
     },
     {
       "program": "clearing",
       "name": "seal_search",
-      "write": [
-        "search"
-      ],
+      "write": ["search"],
       "read": [
         "prepared",
         "resolution"
@@ -2886,9 +2660,7 @@
     {
       "program": "clearing",
       "name": "set_account_delegate",
-      "write": [
-        "margin"
-      ],
+      "write": ["margin"],
       "read": [
         "owner",
         "venue",
@@ -2896,9 +2668,24 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
+      "signers": ["owner"],
+      "optional": []
+    },
+    {
+      "program": "clearing",
+      "name": "settle_backed_closed_claims",
+      "write": [],
+      "read": [
+        "venue",
+        "safety",
+        "custody",
+        "registry",
+        "directory",
+        "vault",
+        "event_authority",
+        "program"
       ],
+      "signers": [],
       "optional": []
     },
     {
@@ -2937,9 +2724,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": []
     },
     {
@@ -2960,9 +2745,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": [
         "btc",
         "eth",
@@ -2994,9 +2777,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "proposer"
-      ],
+      "signers": ["proposer"],
       "optional": []
     },
     {
@@ -3057,9 +2838,7 @@
     {
       "program": "clearing",
       "name": "verify_foreign_creditors",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -3091,9 +2870,7 @@
     {
       "program": "clearing",
       "name": "verify_frozen_pair",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -3114,16 +2891,12 @@
         "program"
       ],
       "signers": [],
-      "optional": [
-        "winner_page"
-      ]
+      "optional": ["winner_page"]
     },
     {
       "program": "clearing",
       "name": "verify_incumbent",
-      "write": [
-        "search"
-      ],
+      "write": ["search"],
       "read": [
         "prepared",
         "resolution"
@@ -3154,9 +2927,7 @@
     {
       "program": "clearing",
       "name": "verify_inventory_book",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -3178,9 +2949,7 @@
     {
       "program": "clearing",
       "name": "verify_recovery_allocation",
-      "write": [
-        "storage"
-      ],
+      "write": ["storage"],
       "read": [
         "venue",
         "safety",
@@ -3195,9 +2964,7 @@
     {
       "program": "clearing",
       "name": "verify_shared_inventory",
-      "write": [
-        "prepared"
-      ],
+      "write": ["prepared"],
       "read": [
         "venue",
         "custody",
@@ -3246,9 +3013,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": [
         "btc_ledger",
         "eth_ledger"
@@ -3276,9 +3041,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": [
         "btc",
         "eth",
@@ -3304,9 +3067,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "fee_authority"
-      ],
+      "signers": ["fee_authority"],
       "optional": []
     },
     {
@@ -3327,26 +3088,20 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "reserve_authority"
-      ],
+      "signers": ["reserve_authority"],
       "optional": []
     },
     {
       "program": "maker_a",
       "name": "control_curve",
-      "write": [
-        "config"
-      ],
+      "write": ["config"],
       "read": [
         "controller",
         "price",
         "event_authority",
         "program"
       ],
-      "signers": [
-        "controller"
-      ],
+      "signers": ["controller"],
       "optional": []
     },
     {
@@ -3365,9 +3120,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": []
     },
     {
@@ -3386,9 +3139,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": []
     },
     {
@@ -3405,35 +3156,27 @@
     {
       "program": "maker_a",
       "name": "reprice",
-      "write": [
-        "price"
-      ],
+      "write": ["price"],
       "read": [
         "actor",
         "config",
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": []
     },
     {
       "program": "maker_b",
       "name": "control_curve",
-      "write": [
-        "config"
-      ],
+      "write": ["config"],
       "read": [
         "controller",
         "price",
         "event_authority",
         "program"
       ],
-      "signers": [
-        "controller"
-      ],
+      "signers": ["controller"],
       "optional": []
     },
     {
@@ -3452,9 +3195,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": []
     },
     {
@@ -3473,9 +3214,7 @@
         "event_authority",
         "program"
       ],
-      "signers": [
-        "owner"
-      ],
+      "signers": ["owner"],
       "optional": []
     },
     {
@@ -3492,18 +3231,14 @@
     {
       "program": "maker_b",
       "name": "reprice",
-      "write": [
-        "price"
-      ],
+      "write": ["price"],
       "read": [
         "actor",
         "config",
         "event_authority",
         "program"
       ],
-      "signers": [
-        "actor"
-      ],
+      "signers": ["actor"],
       "optional": []
     }
   ]
