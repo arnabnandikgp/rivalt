@@ -129,3 +129,31 @@ fn fractional_sol_proceeds_clip_insurance_and_preserve_the_original_debt_split()
     changed_high_word[5] ^= 1;
     assert!(verify(changed_high_word).is_err());
 }
+
+#[test]
+fn fractional_market_total_must_divide_exactly_between_its_creditors() {
+    use default_plan_selection::market_indexed::{verify_scaled_frozen_book, Episode};
+    // One atom collected against a debt of two. Claims of 0.5 and 1.5
+    // receive exactly 0.25 and 0.75 before whole-atom wallet rounding.
+    let verify = |grid| {
+        let rows = [(1, -2_000_000_000), (0, 500_000_000), (0, 1_500_000_000)]
+            .map(|(cash, claim)| Member {
+                cash,
+                cells: vec![Cell { claim, ..Cell::default() }],
+            });
+        verify_scaled_frozen_book(
+            rows.into(),
+            &[0],
+            &[0],
+            &RatesProof { denominator: 0, selected: 0, numerators: vec![0, grid, grid, 0] },
+            Episode {
+                venue: &[4; 32], ordinal: 1, member_ids: &[0, 1, 2],
+                market_ids: &[0], capacities: &[],
+            },
+        )
+    };
+    assert_eq!(verify(4).unwrap().cash, [0, 0, 1]);
+    // A half-atom grid fits the market total and both original claims, but
+    // cannot represent either creditor's individual payment.
+    assert!(verify(2).is_err());
+}

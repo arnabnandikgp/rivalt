@@ -17,7 +17,7 @@ import {executionTestHelpers} from './liquidity-execution-helpers.js';
 import {liquidityExecutionSetup} from './liquidity-execution-setup.js';
 import {initializeFixtureFeed} from './oracle-fixture.js';
 import {sampleClaimPrecision, auditClaimPrecision} from './listed-claim-precision.js';
-import {qualifyFundedListedDefault} from './funded-listed-default.js';
+import {qualifyFundedListedDefault,verifyFundedSettlementReceipt} from './funded-listed-default.js';
 import {qualifyListedCash} from './listed-cash-access.js';
 import {registerFinancialTestMargin} from './account-membership-setup.js';
 import {qualifyListedExecution} from './listed-execution.js';
@@ -192,7 +192,11 @@ try {
     keys.push({program:sdk.CLEARING_PROGRAM_ADDRESS,name:'listedDefault',key:settled.episode});
     for(const [label,ix] of settled.signed) {
       const landed=checks.find(row=>row.label===label)!;
-      parity.record([ix],await rpc.call('getTransaction',[landed.signature,{encoding:'json',commitment:'finalized',maxSupportedTransactionVersion:1}]));
+      const transaction=await rpc.call('getTransaction',[landed.signature,{encoding:'json',commitment:'finalized',maxSupportedTransactionVersion:1}]);
+      parity.record([ix],transaction);
+      if(label==='wider default settles complete funded venue') {
+        verifyFundedSettlementReceipt(String(landed.signature),transaction,setup.common.eventAuthority,settled.allocation);
+      }
     }
   }
   await parity.finish(directory,keys,h.read);

@@ -80,21 +80,33 @@ and replay of a settled episode. [Measured outcomes](performance.md#default-and-
 
 ### Signed fractional claim regression
 
-Use the fund and deploy procedure above with the same pinned program and
-`execution-router-funded-listed-default` probe. Run this case from the harness checkout.
+For the original solvent snapshot, use harness `122029a5`, clearing
+`69c2f5d5` and the `claim-precision` case. Two signed funding reports
+establish and close a nonzero SOL premium window. The harness saves the
+finalized margin bytes and compares both integral and fractional claims
+with the independent rational model.
+
+For signed fractional default, build `listed-venue-default` from the
+program revision below using the preceding build procedure. Run these cases
+from harness `264a1198` with the absolute artifact directory exported.
 
 ```sh
-RIVALT_LISTED_DEFAULT_CASE=claim-precision bash ops/scalable-settlement-smoke.sh
+source ops/env.sh
+export RIVALT_ROUTER_REVISION=6c030afbc9ed66ae100bbc9bff7de0e15f44412f
+export RIVALT_SETTLEMENT_PROBE=execution-router-funded-listed-default
+RIVALT_LISTED_DEFAULT_CASE=fractional-clipping bash ops/scalable-settlement-smoke.sh
+RIVALT_LISTED_DEFAULT_CASE=fractional-reduction bash ops/scalable-settlement-smoke.sh
+RIVALT_LISTED_DEFAULT_CASE=residual bash ops/scalable-settlement-smoke.sh
 ```
 
-A funded trader takes a SOL fill alongside BTC and ETH. Two signed funding
-reports establish and then close a nonzero premium window. Reconstruct each
-member's claim from the finalized journal, compare the complete book with
-RPC account bytes and compare the cash and insurance results of the native model
-with independent rational arithmetic. The native settlement reader checks
-the same margin bytes at both integral and fractional funding. All native
-checks run as part of the command. The local artifacts include the inputs
-and signatures needed to repeat them. [Measured boundary](../clearing/default-plan-verification.md#precision-of-listed-market-claims)
+Start with the funded BTC/ETH/SOL positions and measure the actual SOL funding
+index. Reconstruct frozen claims from the signed fills and funding window.
+Independently enumerate the recovery plans and compare each terminal balance
+with the expected whole-atom allocation. Decode the finalized settlement event and compare the selected
+plan, charges, per-market insurance draw and every account balance. Check the
+vault and SPL wallet delta on every withdrawal and reconcile the finalized journal in PostgreSQL.
+The integral residual case checks compatibility with previously accepted books.
+[Settlement arithmetic](../clearing/default-plan-verification.md#precision-of-listed-market-claims)
 
 ## Choosing a comparison workload
 

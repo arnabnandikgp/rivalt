@@ -6,9 +6,20 @@ import * as sdk from '@rivalt/sdk';
 import type {CanonicalHarness} from './canonical-maker-cases.js';
 import type {liquidityExecutionSetup} from './liquidity-execution-setup.js';
 import {executionTestHelpers} from './liquidity-execution-helpers.js';
+import {eventPayloads} from '../../packages/indexer/src/events.js';
 import {publishFixtureFeed} from './oracle-fixture.js';
 
 type Setup=Awaited<ReturnType<typeof liquidityExecutionSetup>>;
+export function verifyFundedSettlementReceipt(signature:string, transaction:unknown, authority:string,
+  expected:{selected:number; plans:number; spent:bigint[]; charged:bigint[]; cash:bigint[]}) {
+  const events=eventPayloads(signature,transaction,authority).filter(({payload})=>
+    payload.subarray(0,8).equals(Buffer.from(sdk.LISTED_DEFAULT_SETTLED_EVENT_DISCRIMINATOR)));
+  assert.equal(events.length,1);
+  const event=sdk.getListedDefaultSettledEventDecoder().decode(events[0].payload);
+  assert.deepEqual([event.selected,event.checkedPlans,event.spent,event.charged,event.finalCash],
+    [expected.selected,expected.plans,expected.spent,expected.charged,expected.cash]);
+}
+
 export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup, market:{
   listing:Address; funding:Address; book:Address; directory:Address; capitals:Address[]; recipient:Address;
 }, smallShock: boolean, fundingIndex: bigint, checkFrozen?: () => Promise<void>) {
@@ -117,5 +128,6 @@ export async function qualifyFundedListedDefault(h:CanonicalHarness, setup:Setup
   }
   const retained=smallShock ? 68n : 56n;
   assert.equal(await tokens(setup.vault),retained);
-  return {signed,episode,expected,withdrawals:expected.filter(amount=>amount>0n).length,retained};
+  return {signed,episode,expected,allocation:{selected:proof.selected,plans:proof.totalPlans,spent:proof.spent.map(BigInt),
+    charged:proof.charges.map(BigInt),cash:expected},withdrawals:expected.filter(amount=>amount>0n).length,retained};
 }

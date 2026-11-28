@@ -14,21 +14,24 @@ qualifications used separate program and harness revisions.
 
 ### Finding 10 · Wider market admission
 
-The signed BTC/ETH/SOL claim-precision regression is in review. Clearing
-`69c2f5d5` and harness `122029a5` produced matching fractional SOL claims
-on two financial accounts. The settlement reader accepted the other ten.
-PostgreSQL replay reconciled 217 events and 209 accounts. Next, carry scaled
-claims through the on-chain verifier's debtor allocation and insurance calculation,
-then qualify a fractional default through funded wallet exits. General admission
-remains open. [Settlement input contract](clearing/default-plan-verification.md#precision-of-listed-market-claims)
+Clearing `6c030afb` and harness `264a1198` settled two funded BTC/ETH/SOL
+defaults after actual funding left fractional claims. Across each 12-member
+book, ten owners withdrew, and PostgreSQL reconciled 243 events and all 210
+accounts. The heavier case selected from 16 plans and used 670,283 CU.
+General admission remains open. [Qualified outcomes](operations/performance.md#default-and-wallet-exits)
 
 ## Next action and open gates
 
-Prepare a reproducible mixed-wallet trace for **Finding 6**. Finding 7 will reuse
-it with independently timed maker and oracle updates. Finding 9 tracks actual
-participant costs. Findings 5 and 8 are deferred to the combined shock and
-recovery exercise. The [scorecard](operations/qualification-scorecard.md) gives
-the acceptance criteria for each finding.
+For **Finding 10**, extend exact settlement to the three-member regression in
+which sharing one recovered atom requires a denominator of 5,000,000,000.
+Check the two creditor receipts and whole-atom wallet balances against the
+rational reference. Admission must also respect the cohort and plan bounds.
+[Remaining precision limit](clearing/default-plan-verification.md#precision-of-listed-market-claims)
+
+The mixed-wallet trace, independent update clocks and role costs are in separate
+review. Findings 5 and 8 remain deferred to the combined shock and recovery
+exercise. [Wallet trace](https://github.com/arnabnandikgp/rivalt/pull/253) ·
+[Update clocks and costs](https://github.com/arnabnandikgp/rivalt/pull/255)
 
 P15B requires an independently operated maker to reconcile and exit. P16B
 requires independent review, risk calibration and authorization for a funded

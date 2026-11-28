@@ -1,5 +1,6 @@
 """Wire regressions for exact fractional collections and recovery pass units."""
 import unittest
+from fractions import Fraction
 
 from indexed_default_certificate import certificate, encode_rate_passes
 from test_market_indexed_default import frozen
@@ -12,6 +13,20 @@ class CertificateWire(unittest.TestCase):
         proof = certificate(book, [[(0, 0)] * 4 for _ in book["rows"]])
         self.assertEqual((proof["denominator"], proof["numerators"], proof["cash"]),
                          (2, [2, 2, 2, 0], [0, 0, 4, 0, 0, 0]))
+
+    def test_receipt_grid_preserves_distinct_fractional_creditors(self):
+        book = frozen([(1, [-2]), (0, [Fraction(1, 2)]), (0, [Fraction(3, 2)])])
+        proof = certificate(book, [[(0, 0)]] * 3, framed=True)
+        self.assertEqual((proof["denominator"], proof["numerators"], proof["cash"]),
+                         (0, [0, 4, 4, 0], [0, 0, 1]))
+
+    def test_one_billionth_claim_can_require_a_five_billion_payment_grid(self):
+        first = Fraction(1_000_000_001, 10**9)
+        # Collecting one atom against five pays each creditor one fifth of its claim.
+        self.assertEqual((first / 5).denominator, 5_000_000_000)
+        book = frozen([(1, [-5]), (0, [first]), (0, [5 - first])])
+        with self.assertRaisesRegex(ValueError, "fractional payment grid exceeds u32"):
+            certificate(book, [[(0, 0)]] * 3, framed=True)
 
     def test_incompatible_grids_use_individually_representable_passes(self):
         self.assertEqual(encode_rate_passes([[65536, 1], [65537, 2]], False),

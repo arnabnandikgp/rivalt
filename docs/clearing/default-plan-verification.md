@@ -36,7 +36,7 @@ settlement pool, insurance, retained fees and insurance carry. The freeze
 advances the venue and safety epochs and pauses financial activity. It makes
 no transfer from the SPL vault.
 
-For `settle_listed_default`, anyone can supply the proposed rates, every
+For `settle_listed_default`, anyone can supply the proposed recovery proof, every
 listed book in frozen market order and every financial margin account in
 stable member order. Clearing authenticates the addresses, values every
 position at the frozen indices and derives each potential winner's eligible
@@ -51,39 +51,48 @@ A fully paid book with zero insurance spend and zero residual loss cannot use
 this settlement path. After settlement each owner can withdraw that cash to its own token
 account. No oracle update or keeper signature is required for the withdrawal.
 
-The verifier accepts up to 12 financial members and eight market columns, with
-whole-atom initial claims representable as signed 32-bit integers, at most
-4,294,967,295 funded atoms per member and the
-bounded recovery plans in the indexed verifier. A fractional initial claim can
-establish insolvency even when this verifier cannot settle the resulting book.
-The local qualification venue can remain frozen on unsupported books. These
-bounds keep general wider trading gated. The signed venue workload uses one
-listed market alongside the two inline markets.
+The local verifier accepts up to 12 financial members and eight market
+columns. Per-cell claims must fit the signed 32-bit atom range after accounting
+for the fractional part. Member cash and the sum of cash, positive claims,
+settlement pools and reserves each fit the unsigned 32-bit atom range. The
+enumerated plan count, proof size and execution budget also bound settlement.
+An unsupported book can remain frozen. General wider admission remains open.
 
 ### Precision of listed-market claims
 
-A margin balance is funded in whole collateral atoms. An open position's claim
-includes funding at one billion scaled units per atom. A signed qualification
-on clearing `69c2f5d5` kept the trader solvent and the venue active. A trader
-long ten SOL lots faced an isolated maker short ten. After 3 seconds of
-nonzero funding, their SOL claims were −20.00625 and +20.00625 atoms. The
-opposing fractions cancel at market level and still belong to different accounts.
+Cash moves in whole collateral atoms. Funding can change a position's claim
+by one billionth of an atom. A signed regression on clearing `69c2f5d5`
+produced opposing SOL claims of 20.00625 atoms. The trader owed 42.00625
+atoms across all three markets. Its 42 collectible atoms gave creditors
+an exact recovery rate of 6720/6721. The earlier settlement reader rejected
+both fractional positions. [Signed regression](../operations/validation.md#signed-fractional-claim-regression)
 
-The native test ran the settlement instruction's member reader on all 12
-finalized margin images. All passed with a zero SOL funding index. At the
-observed index, ten passed and both fractional positions fell outside its
-whole-atom input domain. The ordinary trade and funding publications had
-already succeeded. The signed run ended with the venue active.
-[Settlement reader](../../programs/clearing/src/instructions/account_safety/resolution/listed/settlement.rs) · [Signed regression](../operations/validation.md#signed-fractional-claim-regression)
+Clearing reads each claim at its frozen funding index. It collects up to
+the whole part of a debtor's combined debt, limited by available cash, and
+allocates that collection in the original exact debt proportions. Fractional
+receipts forwarded to other creditors keep those proportions up to each debt
+cap. Each market can spend only whole atoms of its own insurance. If an
+initial calculation uses a fraction of an insurance atom, clearing lowers
+that market's budget to the whole amount and verifies the next calculation.
+The existing protected rounding rule then produces whole wallet balances.
 
-The exact native model can price the same book. Here the trader owed 42.00625
-atoms across BTC, ETH and SOL. The whole-cash collection rule assigns 42 atoms
-in the original debt proportions. The exact creditor recovery rate was
-6720/6721 in each market, and the final insurance draw was zero. Discarding the
-fraction at input would incorrectly report full recovery. Future on-chain
-acceptance must preserve these shares through insurance and whole-atom payout
-rounding. The model computed hypothetical balances on this solvent snapshot.
-Settlement and terminal withdrawals for fractional input remain unqualified.
+When all starting claims are integral, the verifier accepts the existing rate
+format. For fractional input, the caller sets the instruction denominator
+to zero. Each pass contains a zero tag, a positive 32-bit grid denominator
+and a 64-bit total receipt for each market, low 32-bit word first. A grid
+denominator of 480 means one unit represents 1/480 of an atom. Clearing
+reconstructs each creditor's proportional share from its own claim and checks
+that the market's total matches debtor payments, pool cash and insurance.
+Every required share must be exactly representable on that pass's grid.
+A caller cannot round away a creditor's fraction to make a proof fit.
+[On-chain reader](../../programs/clearing/src/instructions/account_safety/resolution/listed/settlement.rs) · [Verifier](../../crates/default-plan-selection/src/market_indexed/mod.rs)
+
+One remaining arithmetic limit is visible with only three members. A debtor
+owes five atoms and has one. The two claims are 1.000000001 and 3.999999999
+atoms. The first creditor should receive exactly 1,000,000,001/5,000,000,000
+atoms before wallet rounding. That reduced denominator exceeds a 32-bit grid.
+The proposer refuses this model book. A signed default for this book is still
+outside the qualified domain. [Independent boundary test](../../tests/financial/test_indexed_default_wire.py)
 
 ## Creditor protection and competing reductions
 

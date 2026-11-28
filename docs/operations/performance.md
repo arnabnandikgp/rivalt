@@ -130,6 +130,22 @@ with finalized RPC. Monetary columns below are collateral atoms.
 Both vaults retained 56 fee atoms. The fully insured run also retained 12
 unspent insurance atoms. [Funded default reproduction](validation.md#funded-venue-default-and-creditor-wallet-exits)
 
+Clearing `6c030afb`, harness `264a1198`. Both runs accrued three seconds of
+SOL funding before the price shock. Each reconciled 398 signed transactions,
+243 events and 210 accounts. All ten funded owners withdrew. Each freeze
+contained the same 7,340,248 collateral atoms.
+
+| Fractional book | Plans | Insurance spent, BTC / ETH / SOL | Forced charges, BTC / ETH / SOL | Paid to wallets | Left in vault | Settlement CU | Signed bytes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Insurance clipped to whole atoms | 1 | 1 / 5 / 0 | 0 / 0 / 0 | 7,340,180 | 68 | 225,871 | 1,121 |
+| Residual loss after insurance | 16 | 3 / 15 / 0 | 1 / 7 / 0 | 7,340,192 | 56 | 670,283 | 1,524 |
+
+The accrued SOL claim moved one terminal atom from the ETH creditor to the
+SOL debtor compared with the corresponding integral book. Both runs reconciled
+the entire vault despite that difference. On the same new binary, the integral
+14-plan residual control preserved the earlier payouts and used 601,598 CU,
+up from 399,670 on `69c2f5d5`. [Fractional qualification](validation.md#signed-fractional-claim-regression)
+
 Population alone does not determine recovery work. On the separate BTC/ETH
 profile `79724a5a`, three 75-member books needed 193, 285 and 327 finalized
 keeper transactions through restart. On `3acd4a4d`, a 128-member book needed

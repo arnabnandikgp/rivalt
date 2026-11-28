@@ -17,6 +17,15 @@ This register summarizes choices enforced by the local protocol. The [original d
 
 Record future material choices here with a date, alternatives considered, consequences for users, and the current contract. [Project status](STATUS.md) tracks open questions separately.
 
+**28 November 2026 — Verify total market receipts for fractional frozen books.**
+Carry each account's claim, including accrued funding, at its recorded
+precision through collection and insurance. Rounding a claim on entry can change which creditor
+receives an atom. Certifying a single denominator for all recovery rates can
+exceed the wire limit even when the payments themselves fit. The local listed
+verifier therefore checks total receipts and rederives each creditor's share.
+The debtor-first allocation, whole insurance draws and protected payout rounding
+continue to govern the result. [Settlement contract](clearing/default-plan-verification.md#precision-of-listed-market-claims)
+
 **27 November 2026 — Reuse the venue's collateral oracle for inactive listings.**
 The local venue authority binds the listing's index once. Clearing derives the
 independent asset guard from the publisher of the existing collateral guard.
