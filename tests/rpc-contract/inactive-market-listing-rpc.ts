@@ -34,10 +34,14 @@ import {openSettlementJournal} from './scalable-settlement-journal.js';
 const build=routerBuild(),execution=sdk.hasListedExecution(build.artifactSet),directory=process.env.RIVALT_RUN_DIR!;
 const testCash=sdk.hasListedCash(build.artifactSet);
 const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
-const scenario = process.env.RIVALT_LISTED_DEFAULT_CASE ?? 'residual';
-assert(scenario === 'insured' || scenario === 'residual' || scenario === 'claim-precision' ||
-  scenario === 'fractional-clipping' || scenario === 'fractional-reduction' || scenario === 'wide-grid' ||
-  scenario === 'cohort-admission' || scenario === 'full-charge' || scenario === 'protected-partial' || scenario === 'matched-lots' || scenario === 'backed-closed', 'Unknown listed qualification case');
+function listedScenario(input: string) {
+  const cases=['insured','residual','claim-precision','fractional-clipping','fractional-reduction','wide-grid',
+    'cohort-admission','full-charge','protected-partial','matched-lots','backed-closed'] as const;
+  const selected=cases.find(name=>name===input);
+  assert(selected,'Unknown listed qualification case: '+input);
+  return selected;
+}
+const scenario=listedScenario(process.env.RIVALT_LISTED_DEFAULT_CASE??'residual');
 const backed = scenario === 'backed-closed';
 if(backed) assert(testDefault && build.revision===BACKED_CLAIMS_REVISION);
 const cohortCase = scenario === 'cohort-admission';

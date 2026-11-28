@@ -17,6 +17,15 @@ This register summarizes choices enforced by the local protocol. The [original d
 
 Record future material choices here with a date, alternatives considered, consequences for users, and the current contract. [Project status](STATUS.md) tracks open questions separately.
 
+**29 November 2026 — Preserve unrelated positions when closed claims are fully backed.**
+A flat account can owe BTC-market collateral and hold a funded ETH-market
+receivable. When the participating debtors and market pools can make every
+payment at par, clearing may pay those creditors while other markets keep
+trading. A permissionless caller cannot use this cash mismatch alone to
+freeze the venue and close healthy inventory. If a caller proposes terminal
+resolution on that basis, the freeze and complete settlement must succeed in
+the same transaction. [Payment contract](clearing/accounting.md#ordinary-payouts-on-closed-quantity)
+
 **28 November 2026 — Check recoverable membership before opening funded listed trading.**
 The opt-in local venue reads its canonical financial registry when it switches
 from BTC/ETH to listed trading and seals the roster. Recovery capacity

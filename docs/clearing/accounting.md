@@ -98,6 +98,25 @@ example, a 300-atom payment leaves a 696-atom claim. Only funded cash can leave 
 
 ### Ordinary payouts on closed quantity
 
+On the funded listed venue, anyone may submit `settle_backed_closed_claims`
+for a flat member whose gross closed debts exceed its cash. Clearing reads
+every Financial member in stable ID order and follows claims and open lots
+from the nominated member to all connected markets and counterparties. Every
+member reached must be flat, have whole-atom claims, and have no live orders
+or reservations. For each reached market, net claims must equal its settlement
+pool. Clearing collects a debtor's gross debts together when its cash covers
+them, then pays every creditor of a market once its pool covers all its claims.
+It repeats until all reached claims are paid. If no funded payment can advance
+the calculation, the transaction refuses atomically.
+
+Payment credits the owners' margin cash. The vault and insurance balances
+stay in place until an owner withdraws. Positions, orders and claims outside
+the connected markets keep their original state. A connected open position
+requires a different settlement path. This local instruction uses the same
+12-member and eight-market roster bounds as listed default. Each member’s
+starting cash must fit 32 bits and each flat scaled claim must fit a signed
+64-bit integer. [Funded payment qualification](../operations/validation.md#backed-closed-claims-beside-open-positions)
+
 Selling part of a long or buying back part of a short makes the price profit on that quantity eligible. The remaining lots retain the same entry-cost bounds. For example, buying 1,640 lots at 61,002 atoms and selling 820 at 61,998 realizes 816,720 atoms (0.816720 test collateral). A backed payment of that amount leaves 820 lots open. The same rule applies to maker inventory.
 
 A fresh margin account stores lower and upper bounds `L,H` on the total scaled entry cost of a reference quantity `Q`. One atom is one millionth of a collateral token and `S = 10⁹` scaled units per atom. An opening fill sets both bounds to its exact gross times `S` and records its quantity. Selling part of a long or covering part of a short leaves all three fields untouched. When adding inventory to `q` surviving lots with new gross `g` and size `n`, write `floor(L*q/Q) + g*S`, `ceil(H*q/Q) + g*S` and `Q = q+n`. A flip uses the full crossing execution's gross and quantity as the new reference. A full close clears the record.

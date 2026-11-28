@@ -53,12 +53,21 @@ plans. Clearing verified the optimum in 216,269 CU. Ten withdrawals paid
 7,340,182 atoms. PostgreSQL replay matched all 210 accounts and the 66 atoms
 in the vault. [Matched inventory](operations/validation.md#matching-a-debtors-available-lots)
 
+On clearing `9803e494` and harness `250a2d73`, signed BTC and ETH closes
+left a flat trader owing 20,004 atoms and holding a 24,996-atom funded
+receivable. Clearing paid the connected claims in 115,726 CU. The BTC creditor
+withdrew 20,004 atoms. The two sides of the unrelated ten-lot SOL position
+stayed open. A paired freeze rolled back at the terminal settlement instruction. Replay matched 209 accounts, 12 Financial members and the
+vault's 7,295,996 atoms.
+[Funded payment](operations/validation.md#backed-closed-claims-beside-open-positions)
+
 ## Next action and open gates
 
-For **Finding 10**, qualify settlement of fully funded closed claims while
-preserving unrelated open positions. A flat gross debtor can qualify for a
-freeze even when the complete book pays at par with zero insurance. Wider admission also needs compatible membership, proof precision,
-maintenance liquidation and complete recovery across admitted market widths.
+For **Finding 10**, exercise permissionless maintenance liquidation on the
+funded listed venue with positions in other markets. Wider admission also
+needs recoverable claim precision and plan selection across every admitted
+book. The active closed-claim path currently requires an entirely flat,
+whole-atom connected set and a funded first payment.
 [Funded verifier](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
 
 The mixed-wallet trace, independent update clocks and role costs are in separate

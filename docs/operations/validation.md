@@ -196,6 +196,18 @@ The companion native case has a binding physical limit. A four-lot winner
 can give up eight atoms in total. Its insolvent opponent holds one lot worth
 two atoms. Three further lots face a solvent trader and cannot be seized.
 
+### Backed closed claims beside open positions
+
+Use clearing `9803e494` with the listed-default build recipe, harness `250a2d73` and
+`RIVALT_LISTED_DEFAULT_CASE=backed-closed` with the funded probe. The trader
+buys and closes one BTC and one ETH lot. It owes 20,004 BTC-market atoms,
+is owed 24,996 ETH-market atoms and has 15,961 funded atoms. A different
+trader then buys ten SOL lots from a funded maker. Check the 20,004-atom
+BTC creditor withdrawal against the SPL vault and wallet. Compare both SOL
+roots, the listed book and venue safety byte for byte through payment. Reject
+an incomplete roster and a second payment. For the paired freeze, fetch the failed finalized transaction and decode the rejected instruction. It must be the terminal settlement. Replay the finalized transactions
+into fresh PostgreSQL and reconcile all Financial members and accounts.
+
 ## Choosing a comparison workload
 
 | Change under test | Acceptance |

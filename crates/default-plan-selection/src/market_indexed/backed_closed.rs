@@ -1,5 +1,5 @@
 //! Settle a connected book of flat, whole-atom claims at par. Every affected
-//! member can pay from its funded cash and simultaneous receipts. Clearing
+//! member can pay from its cash and receipts that have already been funded. Clearing
 //! authenticates the complete roster and the settled markets' pools.
 use super::alloc::vec::Vec;
 use super::{Cell, Error, Member, Result, MEMBERS, WIDTH};

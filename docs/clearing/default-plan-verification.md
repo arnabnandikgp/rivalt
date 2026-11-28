@@ -100,6 +100,15 @@ the proposed outcome and its rounded payouts. A loose upper bound or several
 competing pairs can still require a different proof.
 [Partial-charge verifier](../../crates/default-plan-selection/src/market_indexed/partial.rs) · [Verifier](../../crates/default-plan-selection/src/market_indexed/competition.rs)
 
+### Freeze for a flat cross-market debtor
+
+A flat target whose gross debt exceeds its cash can have nonnegative net
+equity. Such a target permits a listed freeze only when the next top-level
+instruction in the same transaction settles the same venue and episode.
+Clearing checks the instructions sysvar. A zero-loss, zero-insurance result
+refuses terminal settlement, rolling back the freeze. A caller may instead
+submit the active-venue [backed closed-claim payment](accounting.md#ordinary-payouts-on-closed-quantity).
+
 ### Precision of listed-market claims
 
 Cash moves in whole collateral atoms. Funding can change a position's claim
