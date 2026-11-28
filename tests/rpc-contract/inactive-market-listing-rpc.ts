@@ -31,7 +31,8 @@ import {qualifyListedDirectory} from './listed-maker-directory.js';
 import {qualifyListedMaker} from './listed-maker-admission.js';
 import {qualifyListingIndex} from './listing-index-qualification.js';
 import {openSettlementJournal} from './scalable-settlement-journal.js';
-import {SEALED_OPENING_REVISION, SEALED_PORTFOLIO_REVISION} from './execution-router-build.js';
+import {FOUR_MARKET_REVISION, SEALED_OPENING_REVISION, SEALED_PORTFOLIO_REVISION} from './execution-router-build.js';
+import {qualifyFourMarketSet} from './funded-four-market-set.js';
 import {qualifySealedOpening} from './sealed-market-opening.js';
 
 const build=routerBuild(),execution=sdk.hasListedExecution(build.artifactSet),directory=process.env.RIVALT_RUN_DIR!;
@@ -40,13 +41,14 @@ const testDefault=build.artifactSet===sdk.LISTED_DEFAULT_ARTIFACT_SET;
 function listedScenario(input: string) {
   const cases=['insured','residual','claim-precision','fractional-clipping','fractional-reduction','wide-grid',
     'cohort-admission','terminal-roster','full-charge','protected-partial','matched-lots','backed-closed','maintenance-liquidation',
-    'sealed-opening','late-opening','sealed-portfolio'] as const;
+    'sealed-opening','late-opening','sealed-portfolio','four-market-set'] as const;
   const selected=cases.find(name=>name===input);
   assert(selected,'Unknown listed qualification case: '+input);
   return selected;
 }
 const scenario=listedScenario(process.env.RIVALT_LISTED_DEFAULT_CASE??'residual');
 const sealedOpening=scenario==='sealed-opening' || scenario==='late-opening' || scenario==='sealed-portfolio';
+const fourMarkets=scenario==='four-market-set';
 if (sealedOpening) assert(testDefault && build.revision===(scenario==='sealed-portfolio'?SEALED_PORTFOLIO_REVISION:SEALED_OPENING_REVISION));
 const maintenance=scenario==='maintenance-liquidation';
 if(maintenance) assert(testDefault && [LISTED_LIQUIDATION_REVISION,SMALL_LIQUIDATION_REVISION,TERMINAL_ROSTER_REVISION].includes(build.revision));
@@ -71,9 +73,23 @@ async function qualify() {
   const payer=await payerKey(),{h,members,lanes}=coverageProvisioning(transport,payer);
   const testFunding=sdk.hasListedFunding(build.artifactSet);
   const sealDirectory=sdk.hasListedDirectory(build.artifactSet);
-  const setup=await liquidityExecutionSetup(h,rpc,{deferActivation:sealedOpening,traderCount:execution?2:1,independentTraders:execution,recoveryCapacity:terminalRoster?23:cohortCase?13:testCash?12:execution?11:sealDirectory?10:build.artifactSet===sdk.LISTED_MAKER_ARTIFACT_SET?8:7,marketCheckpoints:true,
+  const setup=await liquidityExecutionSetup(h,rpc,{deferActivation:sealedOpening || fourMarkets,traderCount:execution?2:1,independentTraders:execution,recoveryCapacity:fourMarkets?14:terminalRoster?23:cohortCase?13:testCash?12:execution?11:sealDirectory?10:build.artifactSet===sdk.LISTED_MAKER_ARTIFACT_SET?8:7,marketCheckpoints:true,
     marginLayout:'ledger-lanes',shape:symmetricPayoutShape,verifyRejections:false});
   const {venue,primary,traderOwner:owner}=setup, [trader]=setup.roots;
+  if(fourMarkets) {
+    assert(testDefault && build.revision===FOUR_MARKET_REVISION);
+    const {sol,fourth}=await qualifyFourMarketSet(h,rpc,setup);
+    await flush();
+    const journal=await openSettlementJournal(rpc,setup,checks.map(row=>String(row.signature)),build);
+    const replay=await journal.finish(undefined,160);
+    assert.equal(replay.state.listedVenues?.[sol.directory].count,2);
+    assert.equal(replay.state.listedBooks?.[fourth.book].grossLots,'20');
+    const receipts=checks.filter(row=>String(row.label).includes('four markets') || String(row.label).includes('missing foreign'));
+    writeFileSync(directory+'/listing-result.json',json({scenario,program:build.revision,
+      harness:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),receipts,events:replay.events,reconciliation:replay.reconciliation}));
+    console.log('Reconciled four funded markets',replay.reconciliation);
+    return;
+  }
   if (sealedOpening) {
     await qualifySealedOpening(h,rpc,setup,members,scenario);
     await flush();
