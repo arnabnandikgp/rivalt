@@ -25,3 +25,10 @@ Read [project status](../STATUS.md#next-action-and-open-gates) for the next
 deliverable and external gates. Earlier intermediate cases, independent
 derivations and the original test sequence remain available in the
 [pinned findings record](https://github.com/arnabnandikgp/rivalt/blob/ef9ba31aac8fed71c917eafa50f3d29ae5762e77/docs/operations/qualification-scorecard.md).
+
+## Next qualification work
+
+1. Replay the same seeded BTC/ETH wallet requests from equal starting balances. Finding 6 covers standing reservations, repeat traders, reductions and reversals. Count offered, unsigned, landed refusals and fills separately and verify position changes from finalized events.
+2. For Finding 7 repeat that demand and underlying price path with independent maker and oracle updates. Compare the book at execution with the signed candidates and limits. Investigate unexplained fills, refusals or missed funding windows. An update landing after an order is an allowed outcome.
+3. Collect Finding 9 costs during both runs. Attribute actual transaction fees in lamports to their payers and roles, distinguish setup and ongoing spend, and reconcile market insurance, retained fees, inventory, funding and funded versus unpaid maker P&L. Label hypothetical priority fees and hedges.
+4. Run a separate local Kani pilot on fee conservation across batches and the soundness of the BTC/ETH debtor-group payout shortcut. Record symbolic bounds, reachability, runtime and whether a one-atom mutation is detected. Signed qualification covers summary freshness. Decide CI scope after measuring verification cost. Wallet work can proceed independently.

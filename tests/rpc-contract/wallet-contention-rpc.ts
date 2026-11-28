@@ -14,6 +14,8 @@ import {openCanonicalRpcHarness} from './canonical-rpc-harness.js';
 import {routerBuild} from './execution-router-build.js';
 import {liquidityExecutionSetup} from './liquidity-execution-setup.js';
 import {openSettlementJournal} from './scalable-settlement-journal.js';
+import {mixedWalletCount, mixedWalletTrace, traceDigest} from './mixed-wallet-trace.js';
+import {mixedWalletReservation} from './mixed-wallet-reservation.js';
 import {presignedBurst} from './presigned-burst.js';
 
 const placement = process.env.RIVALT_CONTENTION_MARKETS;
@@ -23,11 +25,14 @@ assert.equal(build.artifactSet, sdk.PRICE_LIMITED_MULTI_ARTIFACT_SET);
 const deployment = 'price-limited-multi-maker';
 const revision = execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8'}).trim();
 assert.equal(execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], {encoding: 'utf8'}).trim(), '');
+const mixed = process.env.RIVALT_CONTENTION_MODE === 'mixed';
+const seed = Number(process.env.RIVALT_LOAD_SEED ?? 117);
+if (mixed) assert(placement === 'split', 'Mixed-wallet demand uses both markets');
 const burstMode = process.env.RIVALT_CONTENTION_MODE === 'presigned';
 const nativeValidator = process.env.RIVALT_CONTENTION_RUNTIME === 'agave';
 if (burstMode) assert(nativeValidator && placement !== 'eth');
-const participants = burstMode ? 50 : 12, rounds = burstMode ? 1 : 4, gapMs = burstMode ? 0 : 40;
-const trace = Array.from({length: participants * rounds}, (_, id) => {
+const participants = mixed ? mixedWalletCount : burstMode ? 50 : 12, rounds = burstMode ? 1 : 4, gapMs = burstMode ? 0 : 40;
+const trace = mixed ? mixedWalletTrace(seed) : Array.from({length: participants * rounds}, (_, id) => {
   const stream = id % participants, round = Math.floor(id / participants);
   const market: 0 | 1 = placement === 'btc' ? 0 : placement === 'eth' ? 1 : stream % 2 === 0 ? 0 : 1;
   const side: 0 | 1 = (Math.floor(stream / 2) + round + (burstMode ? stream % 2 : 0)) % 2 === 0 ? 0 : 1;
@@ -37,7 +42,7 @@ const trace = Array.from({length: participants * rounds}, (_, id) => {
   assert.equal(target % indexPrice, 0n);
   return {id, stream, side, market, target, lots: target / indexPrice, dueMs: id * gapMs};
 });
-writeFileSync(directory + '/scheduled-offers.json', json({revision, build, placement, gapMs, trace}));
+writeFileSync(directory + '/scheduled-offers.json', json({revision, build, placement, gapMs: mixed ? null : gapMs, seed: mixed ? seed : null, traceHash: traceDigest(trace), trace}));
 const payers = new Map<string, Keypair>();
 const broadcasts = new Map<string, {at: number; locks: ReturnType<typeof transactionLocks>}>();
 const isOrder = (label: string) => label.startsWith('contention ');
@@ -103,8 +108,9 @@ try {
   }
   setup.roots.forEach((root, id) => { roles[root] = 'wallet margin ' + id; roles[setup.traderOwners[id].address] = 'payer ' + id; });
   const windows = [];
-  for (const wallets of nativeValidator ? [participants] : [1, participants]) {
+  for (const wallets of nativeValidator || mixed ? [participants] : [1, participants]) {
     await setup.qualify();
+    const reservation = mixed ? await mixedWalletReservation(h, setup, true) : 0n;
     let openingMarkets;
     if (nativeValidator) {
       // Four accepted publications can still have a gap between their holds.
@@ -200,6 +206,8 @@ try {
     for (const outcome of outcomes) if (outcome.status === 'rejected') throw outcome.reason;
     await flush();
     const entries = [];
+    const quantities = Array.from({length: setup.roots.length}, () => [0n, 0n]);
+    let reductions = 0, reversals = 0, fillsWithReservation = 0;
     const blocks = new Map<number, string[]>();
     for (const offer of observations.sort((left, right) => left.id - right.id)) {
       if (offer.unsigned) { entries.push({...offer, signature: null}); continue; }
@@ -228,6 +236,18 @@ try {
         assert.equal(filled.side, offer.side);
         assert.equal(filled.rootStates[0].owner, setup.traderOwners[offer.wallet].address);
         assert.equal(filled.rootStates[0].subaccountIndex, 0);
+        if (mixed) {
+          const before = quantities[offer.wallet][offer.market];
+          const after = before + (offer.side === 0 ? offer.lots : -offer.lots);
+          assert.equal(BigInt(filled.rootStates[0].positions[offer.market].lots), after);
+          if (before * after < 0n) reversals++;
+          else if (before !== 0n && (offer.side === 0 ? before < 0n : before > 0n)) reductions++;
+          quantities[offer.wallet][offer.market] = after;
+          if (offer.wallet === 1) {
+            assert(BigInt(filled.rootStates[0].reserved) > 0n);
+            fillsWithReservation++;
+          }
+        }
         gross = BigInt(filled.grossQuote); fee = BigInt(filled.fee);
         assert.equal(gross, offer.target); assert.equal(fee, (gross + 4999n) / 5000n);
       }
@@ -243,11 +263,19 @@ try {
     for (const report of reports) assert(report.ws && (report.error === null || fundingRefusal(report.error)),
       'Unexpected finalized maintenance result ' + JSON.stringify(report.error));
     assert.equal(reports.length + refreshes.filter(sample => sample.preflight).length, refreshes.length);
+    if (mixed) {
+      assert(reductions > 0 && reversals > 0 && fillsWithReservation > 0, 'Required wallet behavior missing from finalized fills');
+      await mixedWalletReservation(h, setup, false);
+      await flush();
+      writeFileSync(directory + '/mixed-wallet-result.json', json({seed, traceHash:traceDigest(trace), reservation,
+        reductions, reversals, fillsWithReservation, offers:entries.length,
+        fills:entries.filter(entry => 'error' in entry && entry.error === null).length}));
+    }
     const release = burst?.released();
     const burstRelease = release ? {slot: release.slot, previousSlot: release.previousSlot, elapsedMs: release.at - started} : undefined;
     windows.push({wallets, openingMarkets, entries, burstRelease, refreshes, reports: reports.map(({signature, error}) => ({signature, error}))});
     timedReportSignatures.clear();
-    writeFileSync(directory + '/contention-windows.json', json({revision, build, placement, gapMs, roles, windows}));
+    writeFileSync(directory + '/contention-windows.json', json({revision, build, placement, gapMs: mixed ? null : gapMs, roles, windows}));
   }
   journal = await openSettlementJournal(rpc, setup, checks.filter(Boolean).map(row => String(row.signature)), build);
   await journal.checkpoint('wallet-contention', true);

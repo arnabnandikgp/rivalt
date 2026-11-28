@@ -86,8 +86,12 @@ The report matches timetables across venues, audits fee payers, signatures, load
 Keep the wallet arrival trace and initial trader and maker funding identical
 between arms. Record the seed, per-wallet sequence, order size, side, market,
 published maker depth and source-update schedule. The controls above supply
-the scripted comparison. The mixed-wallet trace and the independent maker and
-oracle schedules are the outstanding deliverables. [Acceptance criteria](qualification-scorecard.md#findings-to-revisit)
+the scripted comparison. For the mixed trace, use the same wide-atomic artifact and wrapper as the
+wallet contention example, with `RIVALT_CONTENTION_MARKETS=split`,
+`RIVALT_CONTENTION_MODE=mixed` and `RIVALT_LOAD_SEED=117`. Repeat on a fresh
+venue with a different seed. Each run records the schedule and its SHA-256
+before provisioning. One returning trader holds an ETH limit order throughout
+the measured requests. The report counts position changes from finalized fills. [Acceptance criteria](qualification-scorecard.md#findings-to-revisit)
 
 ## Reproducing a qualification
 
