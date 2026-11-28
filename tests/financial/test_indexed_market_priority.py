@@ -1,8 +1,9 @@
 """An asymmetric book has two distinct, protected maximal-recovery allocations."""
 import unittest
+from fractions import Fraction
 from indexed_default_certificate import competing_certificate
 from test_joint_market_ties import mirror_book
-from test_market_indexed_default import frozen
+from test_market_indexed_default import candidate, expected, frozen
 
 
 def asymmetric_book(multi_lot_winner=False):
@@ -52,6 +53,29 @@ class FrozenMarketPriorityTests(unittest.TestCase):
             self.assertEqual(proof['cash'], [0, 0, 0, 1, 0, 0, 8, 7])
         with self.assertRaises(AssertionError):
             competing_certificate(book, positions, groups, bytes([3])*32, reflection=list(range(8)))
+
+    def test_a_foreign_creditor_can_gain_from_an_extra_insurance_atom(self):
+        original, _ = mirror_book()
+        debt = Fraction(17, 2)
+        rows = [(account.cash, [*account.claims, -debt if index == 6 else 0])
+                for index, account in enumerate(original.accounts)]
+        book = frozen([*rows, (0, [0, 0, debt])], reserves=[1, 1, 1])
+        _, positions = asymmetric_book()
+        groups = [(0, 0, [2, 4]), (1, 1, [3, 5])]
+        baseline = expected(book)
+        self.assertEqual((baseline['spent'], baseline['rows'][-1]['cash']), (['1', '1', '1'], '7'))
+        for split, used, foreign_cash in [((2, 1, 3, 0), '0', '7'), ((3, 0, 2, 1), '1', '9')]:
+            actions = []
+            for market, debtor, winners in groups:
+                charges = [dict(debtor=book['roster'][debtor], winner=book['roster'][winner], charge=amount)
+                           for winner, amount in zip(winners, split[2*market:2*market+2]) if amount]
+                actions.append(dict(market=book['market_roster'][market], charges=charges))
+            outcome = candidate(book, actions)
+            self.assertEqual(outcome['recovery'], ['3', '3', '0'])
+            self.assertEqual(outcome['settlement']['spent'], ['1', '1', used])
+            self.assertEqual(outcome['settlement']['rows'][-1]['cash'], foreign_cash)
+        with self.assertRaisesRegex(ValueError, 'different market insurance amounts'):
+            competing_certificate(book, positions, groups, bytes(32))
 
     def test_an_unused_third_market_cannot_override_an_existing_market_symmetry(self):
         book, positions = asymmetric_book()

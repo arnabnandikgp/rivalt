@@ -124,7 +124,8 @@ def competing_certificate(book, positions, groups, venue, episode=1, member_ids=
     if different_cost:
         assert len(book['market_roster']) >= 3
         assert len({tuple(row[6]['recovery']) for row in finalists}) == 1
-        assert len({tuple(row[6]['settlement']['spent']) for row in finalists}) == 1
+        if len({tuple(row[6]['settlement']['spent']) for row in finalists}) != 1:
+            raise ValueError('finalists spend different market insurance amounts')
         targets = {d[0] for d in domains}
         def original_market(m):
             return (book['markets'][m]['insurance'], book['markets'][m]['pool'],

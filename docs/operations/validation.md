@@ -168,6 +168,19 @@ Two scoped native cases check unequal gains of 2, 4 and 6 with charges of
 1, 2 and 3, and three debtors matched to three makers without reusing lots.
 The signed case exercised an independently funded BTC loss.
 
+On clearing `0dbe42e5` and harness `b7d7fb4c`, run `linked-inventory` to
+reverse the counterparties. Three traders bought from one BTC maker. One
+trader also sold two ETH lots to a separate ETH maker. At the freeze, the BTC
+maker owed 1,000,017 atoms. Its 1,000,002 cash and nine BTC insurance atoms
+paid each trader 333,337 of the 333,339 owed. The cross trader used 30,005
+cash and 29,999 of these receipts to pay all 60,004 owed on ETH. ETH insurance
+spent zero. The understated payout refused and the frozen state matched its
+prior bytes. Settlement used 221,813 CU and 1,081 bytes. Eleven accounts
+withdrew 8,330,000 atoms. PostgreSQL replay matched 209 accounts, 142 events
+and the remaining 42 atoms, including three of unspent ETH insurance.
+A native control refuses a full charge that would reduce a foreign creditor's
+receipt. Another reaches the complete recovery bound in two markets at once.
+
 ### Signed fractional claim regression
 
 For the original solvent snapshot, use harness `122029a5`, clearing

@@ -116,8 +116,20 @@ insurance atoms paid the makers 10,000 each. Each bore two atoms of the six-atom
 residual loss. Settlement used 196,639 CU. Ten accounts withdrew and finalized
 PostgreSQL replay reconciled 207 accounts, 131 events and the last 30 fee atoms.
 [Inventory qualification](operations/validation.md#three-funded-makers-in-one-loss-market)
-Next verify the same inventory rule with a creditor who also owes another
-market, including refusal when a recovery takes money from that creditor's market.
+On clearing `0dbe42e5` and harness `b7d7fb4c`, one BTC maker defaulted
+against three traders. One trader used 29,999 atoms of its BTC recovery to
+finish paying its 60,004-atom ETH debt. All eleven accounts with cash withdrew
+8,330,000 atoms. Replay matched 209 accounts and the remaining 42 atoms.
+[Linked signed case](operations/validation.md#three-funded-makers-in-one-loss-market)
+
+**Next decision.** Two protected plans can recover six atoms and differ in
+their use of live SOL insurance. The SOL creditor receives seven atoms if the
+reserve is preserved and nine if one insurance atom is used. Its original
+protected payout is seven. The reference enumerated 100 feasible allocations
+and the native financial engine agreed on both finalists. Decide whether a
+plan using less insurance in one market and no more elsewhere takes precedence
+when the existing rules leave those finalists tied. The funded verifier refuses
+this comparison pending a decision.
 General admission also needs recoverable claim precision and plan selection
 across every admitted book. The active closed-claim path currently requires an entirely flat,
 whole-atom connected set and a funded first payment.
