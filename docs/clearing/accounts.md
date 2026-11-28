@@ -74,11 +74,11 @@ are little-endian. Records are sorted by market ID. A flat position with a
 fractional debt or claim still occupies a record. Reusing a discharged slot
 assigns a new incarnation. Spare bytes must be zero.
 
-Registration creates an empty directory. The legacy BTC/ETH trading, cash and
-two-market default paths require that directory to stay empty. Six reserved
-records describe physical capacity. The funded listed venue qualified one
-additional market, SOL. The eight-market trading result comes from a separate
-sparse custody fixture.
+Registration creates an empty directory. The legacy two-market deployment
+requires that directory to stay empty. Cross accounts on the funded listed
+build reserve six records. Its four-market qualification used two of those
+records, alongside the two inline positions. The eight-market trading result
+comes from a separate sparse custody fixture.
 [Market slot encoding](../../crates/clearing-accounting/src/market_slots/storage.rs)
 
 The separate `listed-venue-execution` qualification build lets the venue
@@ -99,6 +99,15 @@ capitals count, including empty accounts with Financial status. Registration
 alone consumes no place. Before activation owners can deactivate empty accounts
 to fit the terminal settlement limit. Opening seals the roster for the listed
 venue’s lifetime. [Roster qualification](../operations/validation.md#funded-listed-venue-membership)
+
+To launch two listed markets on the four-market candidate, follow activation
+with two consecutive `open_funded_listed_venue` instructions in ascending
+market-ID order. Each listing supplies its own sealed maker registry, funded
+capitals, market book and price sources. The second book leaves room for 21
+financial members in terminal settlement. The signed four-market run used 14.
+After opening, a listed order supplies the listing/funding pair for each
+other listed position held open by the trader. Clearing authenticates each
+source and journals its funding checkpoint with the fill.
 
 On the funded profile, a trader can execute a signed BTC or ETH
 `execute_liquidity_route` after sealing. Append the listing and writable funding

@@ -39,7 +39,7 @@ export async function prepareFundedListing(h:CanonicalHarness, rpc:Pick<sdk.User
     guardCollateral:setup.feeds[3].feed})]);
   const registrations=(await sdk.registeredMakerPdas(listing,3)).map(([key])=>key);
   const capitals:Address[]=[];
-  const reprice:((sequence:bigint)=>Instruction)[]=[];
+  const reprice:((sequence:bigint,anchor:bigint)=>Instruction)[]=[];
   const regions=symmetricPayoutShape.asks.map((region,index)=>index===0?{...region,endLots:22_000n}:region);
   const shape={...symmetricPayoutShape,longCap:22_000n,shortCap:22_000n,asks:regions,bids:regions};
   await h.send('mint collateral for the three dedicated makers',[
@@ -61,8 +61,8 @@ export async function prepareFundedListing(h:CanonicalHarness, rpc:Pick<sdk.User
     await h.send(`admit ${symbol} maker `+instance,[await sdk.getAdmitListedMakerInstructionAsync({...common,
       authority:payer,owner:makerOwner,listing,capital,capitalBinding,registration,instance,config,price,
       pricingProgram:maker.pricingProgram,programData:maker.controlCommon.programData})],[makerOwner]);
-    reprice.push(sequence=>maker.module.getRepriceInstruction({...maker.makerCommon,config,price,actor:updater,
-      expectedControl:1n,expectedSequence:sequence,anchor:reference}));
+    reprice.push((sequence,anchor)=>maker.module.getRepriceInstruction({...maker.makerCommon,config,price,actor:updater,
+      expectedControl:1n,expectedSequence:sequence,anchor}));
   }
   const seal=await sdk.getSealListedLiquidityInstructionAsync({...common,authority:payer,listing,registry});
   await h.send(`seal ${symbol} maker directory`,[{...seal,accounts:[...seal.accounts,
@@ -81,7 +81,7 @@ export async function prepareFundedListing(h:CanonicalHarness, rpc:Pick<sdk.User
       publishFixtureFeed(guardAsset.feed,guard.address,now,{price:reference*1_000_000n,confidence:100_000n}),
       publishFixtureFeed(setup.feeds[1].feed,primary.address,now,{price:1_000_000n,confidence:1_000n}),
       publishFixtureFeed(setup.feeds[3].feed,guard.address,now,{price:1_000_000n,confidence:1_000n}),
-      ...reprice.map(build=>build(priceSequence))],[primary,guard,updater]);
+      ...reprice.map(build=>build(priceSequence,reference))],[primary,guard,updater]);
     priceSequence++;
     const input=await sdk.readListedFundingReport(rpc,venue,marketId);
     assert.equal(input.report.outcome,0,input.coverageReason??`${symbol} depth`);
@@ -93,7 +93,10 @@ export async function prepareFundedListing(h:CanonicalHarness, rpc:Pick<sdk.User
   const opening=await sdk.getOpenFundedListedVenueInstructionAsync({...common,authority:payer,listing,
     registry,membership:common.registry,directory,book,funding});
   return {listing,listingIndex,marketId,directory,book,registry,registrations,capitals,funding,primaryAsset,guardAsset,
-    opening,readFunding,sampleActive,reference};
+    opening,readFunding,sampleActive,reference,async repriceAt(anchor:bigint) {
+      await h.send('reprice '+symbol+' makers',reprice.map(build=>build(priceSequence,anchor)),[updater]);
+      priceSequence++;
+    }};
 }
 
 export async function qualifySealedOpening(h:CanonicalHarness, rpc:Pick<sdk.UserRpc,'call'>,

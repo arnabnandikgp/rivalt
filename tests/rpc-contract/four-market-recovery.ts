@@ -24,7 +24,7 @@ export async function fourMarketRecovery(h:CanonicalHarness,setup:Setup,sol:List
   const portfolio=async()=>sdk.decodeListedMargin(await raw(trader));
   const cash=(await root(trader)).cash;
   const sources=await sdk.listedPortfolioSourceAccounts(venue,[await raw(trader)]);
-  const withdraw=sdk.getWithdrawFundedAccountInstruction({...financial,owner:traderOwner,margin:trader,userToken:setup.traderToken.address,
+  const withdraw=sdk.getWithdrawFundedAccountInstruction({...financial,btcLedger:undefined,ethLedger:undefined,owner:traderOwner,margin:trader,userToken:setup.traderToken.address,
     quoteMint:setup.mint.address,guard:await guard(trader),amount:cash-11_000n});
   const wallet=await balance(setup.traderToken.address),vault=await balance(setup.vault);
   await h.send('listed cash four markets owner withdrawal',await withCheckpoints({...withdraw,accounts:[...withdraw.accounts!,...sources]}),[traderOwner]);
@@ -49,6 +49,9 @@ export async function fourMarketRecovery(h:CanonicalHarness,setup:Setup,sol:List
   const before=await portfolio(),start=debt(before);
   assert(start.equity>=0n && start.deficit>0n,'the cross trader must breach maintenance with positive equity');
   const keeper=setup.traderOwners[1];
+  // Stand a bid inside the independent liquidation band. A maker quote alone
+  // cannot move the oracle bounds or the published funding sample.
+  await sol.repriceAt(154n);
   const order=await (await listedOrderBuilder(h,setup,sol,155n))(5n,{actor:keeper,
     generation:before.records[0].generation,side:1});
   const foreign=await sdk.listedPortfolioSourceAccounts(venue,[await raw(trader)],sol.marketId);

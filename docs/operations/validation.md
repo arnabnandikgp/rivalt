@@ -100,6 +100,16 @@ positions. Independent PostgreSQL replay matched 206 accounts and the
 inline positions, 150 of SOL initial margin, 20 of SOL price loss and one of
 SOL funding. With 225 funded atoms the check refused, and with 226 it passed.
 
+For the four-market case run `RIVALT_LISTED_DEFAULT_CASE=four-market-set`
+on clearing `78c93dae` with harness `9b23ec94`. Two independent sets of
+three funded makers quote SOL (ID 2) and the synthetic ALT market (ID 258).
+The launch rolled back when the listings were reversed. The ordered launch
+cost 77,076 CU and 1,003 bytes. The owner opened BTC, ETH and SOL, bought
+ALT while holding SOL, then bought SOL while holding ALT. The two orders
+with another open listing used 550,496 and 566,178 CU. Omitting either
+required source rolled the corresponding order back. Finalized PostgreSQL
+replay matched all 222 accounts, 14 financial members and 8,600,000 vault atoms.
+
 ### Signed fractional claim regression
 
 For the original solvent snapshot, use harness `122029a5`, clearing
