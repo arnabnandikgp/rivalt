@@ -117,7 +117,7 @@ the proposed outcome and its rounded payouts. A loose upper bound or several
 competing pairs can still require a different proof.
 [Partial-charge verifier](../../crates/default-plan-selection/src/market_indexed/partial.rs) · [Verifier](../../crates/default-plan-selection/src/market_indexed/competition.rs)
 
-### Several makers in one independently funded loss market
+### Inventory shared by several debtors or winners
 
 Selected value 64 in the funded verifier requests a complete inventory allocation.
 Clearing derives each debtor's original whole-atom uninsured writeoff and each
@@ -125,14 +125,18 @@ winner's usable gain from frozen positions. The compact selector must match its
 upper bound on recovery, uniquely minimize the sum of charge squared divided by
 eligible capacity, and achieve its lower bound on forced lots. It derives the
 debtor and winner assignments in frozen member order. The caller supplies rates
-for just the baseline and terminal plan. Both cover every financial member and
+for the baseline and the jointly applied terminal plan. Both cover every financial member and
 market. Clearing verifies every proposed atom removes one atom of loss, preserves
 market insurance and reconciles the signed postings before assigning cash.
 
-This format requires one market with residual loss and no member with a nonzero
-claim in that market and another. If the selector cannot prove its optimality
-bounds, clearing refuses this format. Other certificate formats retain their
-existing coverage for linked markets. The inventory format changes no account
+Every charged market must attain its own bound. A market with a single charged
+debtor can have linked debtors or creditors in other markets. Once each maker's
+or trader's optimal charge is uniquely fixed, there is only one assignment to
+that debtor. Clearing verifies exact and rounded foreign receipts and caps
+insurance at the baseline draw. When several debtors compete in one market,
+this format requires that market to have no shared claim-bearing members
+with other markets. If those conditions or the selector's bounds fail, a
+different proof is required. The inventory format changes no account
 layout. [Funded verifier](../../crates/default-plan-selection/src/market_indexed/inventory.rs)
 
 ### Freeze for a flat cross-market debtor
