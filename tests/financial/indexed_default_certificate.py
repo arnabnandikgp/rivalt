@@ -322,7 +322,14 @@ if __name__ == '__main__':
     if 'priority_episode' in data:
         from test_indexed_market_priority import asymmetric_book
         book, positions = asymmetric_book(data.get('multi_lot_winner',False))
-        proof = competing_certificate(book, positions, [(0,0,[2,4]),(1,1,[3,5])], bytes(32), data['priority_episode'])
+        peers = None
+        if data.get('reflected'):
+            from test_joint_market_ties import mirror_book
+            original, _ = mirror_book()
+            book = frozen([(a.cash, [*a.claims, 0]) for a in original.accounts], reserves=[1,1,0], fees=[4,3,0])
+            positions = positions[:8]
+            peers = [1,0,3,2,5,4,7,6]
+        proof = competing_certificate(book, positions, [(0,0,[2,4]),(1,1,[3,5])], bytes(32), data['priority_episode'], reflection=peers)
         result = dict(proof=proof, positions=positions, rows=[(int(row['cash']),[int(v)//SCALE for v in row['claims']])
                      for row in book['rows']])
     elif 'probe' in data:

@@ -426,19 +426,25 @@ pub fn inspect_priority(
             capacities.push((member, market, capacity));
         }
     }
-    let outcome = verifier::verify_book(
-        &rows,
-        &[0; WIDTH][..ids.len()],
-        &reserves,
-        &proof.domain(),
-        Some(verifier::Episode {
-            venue: &[0; 32],
-            ordinal: episode,
-            member_ids: &members,
-            market_ids: &ids,
-            capacities: &capacities,
-        }),
-    )
-    .map_err(verification)?;
+    let context = verifier::Episode {
+        venue: &[0; 32], ordinal: episode, member_ids: &members, market_ids: &ids, capacities: &capacities,
+    };
+    let mut proof = proof.domain();
+    let pools = &[0; WIDTH][..ids.len()];
+    let outcome = if proof.selected & 128 != 0 {
+        require!(proof.denominator == 0 && proof.numerators.len() > rows.len()+1, ProofError::UnsupportedBook);
+        let labels = proof.numerators[0];
+        let columns = [labels as u16, (labels >> 16) as u16].map(|id| ids.iter().position(|&m| m == id));
+        let [Some(first), Some(second)] = columns else { return Err(ProofError::UnsupportedBook.into()) };
+        let witness = verifier::Reflection {columns: [first,second],
+            peers: proof.numerators[1..=rows.len()].iter().map(|&v| v as usize).collect()};
+        proof.numerators.drain(..=rows.len());
+        proof.selected &= 127;
+        let mut scaled = rows;
+        for cell in scaled.iter_mut().flat_map(|row| &mut row.cells) { cell.claim *= SCALE as i64; }
+        verifier::verify_scaled_with_reflection(scaled, pools, &reserves, &proof, context, Some(&witness))
+    } else {
+        verifier::verify_book(&rows, pools, &reserves, &proof, Some(context))
+    }.map_err(verification)?;
     Ok(outcome.cash)
 }
