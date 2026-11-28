@@ -423,7 +423,11 @@ impl<'a> Book<'a> {
         Err(Error::UnsupportedBook.into())
     }
 
-    fn pairs(&self, baseline: &Flow) -> Result<([Pair; WIDTH], usize, Vec<competition::Contest>)> {
+    fn pairs(
+        &self,
+        baseline: &Flow,
+        frozen: Option<Episode>,
+    ) -> Result<([Pair; WIDTH], usize, Vec<competition::Contest>)> {
         let mut pairs = [Pair::default(); WIDTH];
         let mut count = 1;
         let mut opportunities = Vec::new();
@@ -452,8 +456,30 @@ impl<'a> Book<'a> {
                     {
                         continue;
                     }
+                    // With more than two open positions, part of a winner’s
+                    // inventory may face solvent shorts. Only the insolvent
+                    // debtor’s opposing lots can contribute to this pair.
+                    let mut capacity = u64::from(cell.eligible);
+                    if let Some(episode) = frozen.filter(|_| occupied > 2) {
+                        let terms = episode
+                            .capacities
+                            .iter()
+                            .find(|(member, market, _)| *member == w && *market == m)
+                            .ok_or(Error::DefaultCharge)?;
+                        let available = cell
+                            .lots
+                            .unsigned_abs()
+                            .min(debtor.cells[m].lots.unsigned_abs());
+                        let rate = checked(terms.2.lot_rate(cell.lots.unsigned_abs()))?;
+                        capacity = capacity
+                            .min(terms.2.eligible)
+                            .min(checked(rate.capacity(available))?);
+                        if capacity == 0 {
+                            continue;
+                        }
+                    }
                     let maximum = budget
-                        .min(u64::from(cell.eligible))
+                        .min(capacity)
                         .min(cell.claim.max(0) as u64 / self.claim_scale);
                     require!(maximum > 0, Error::UnsupportedBook);
                     if pair.maximum == 0 {
@@ -486,7 +512,7 @@ impl<'a> Book<'a> {
                     .last()
                     .is_some_and(|g| g.market == m && g.second.is_none())
             {
-                require!(occupied == 2, Error::UnsupportedBook);
+                require!(occupied == 2 || frozen.is_some(), Error::UnsupportedBook);
             }
         }
         if single_only {
@@ -663,7 +689,8 @@ fn verify_settlement(
         &[0; WIDTH],
         &mut baseline,
     )?;
-    let (mut pairs, count, opportunities) = book.pairs(&baseline)?;
+    let (mut pairs, count, opportunities) =
+        book.pairs(&baseline, context.filter(|_| authenticated_freeze))?;
     let selected = usize::from(proof.selected);
     let mut splits = Vec::new();
     let mut charges = [0; WIDTH];
@@ -1122,7 +1149,7 @@ mod tests {
             &mut baseline,
         )
         .unwrap();
-        let (pairs, count, _) = book.pairs(&baseline).unwrap();
+        let (pairs, count, _) = book.pairs(&baseline, None).unwrap();
         // Six of eight residual debt atoms belong to the first debtor. Its
         // uninsured writeoff is 6 * (8 - 2) / 8 = 4.5, admitting four whole atoms.
         assert_eq!((pairs[0].maximum, count), (4, 5));

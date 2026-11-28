@@ -198,3 +198,36 @@ fn the_largest_funded_book_for_a_five_billion_grid_conserves_every_atom() {
     assert_eq!(settle(limit).unwrap().cash, [0, 0, 1, u64::from(limit)]);
     assert!(matches!(settle(limit + 1), Err(Error::UnsupportedBook)));
 }
+
+#[test]
+fn solvent_shorts_do_not_supply_forced_lots_to_an_insolvent_short() {
+    use clearing_accounting::attribution::{FrozenCapacity, LotRate};
+    use default_plan_selection::market_indexed::{verify_frozen_book, Episode};
+
+    let members = [(0, -6, -1), (0, 8, 4), (2, -2, -3)].map(|(cash, claim, lots)| Member {
+        cash,
+        cells: vec![
+            Cell { claim, lots, eligible: claim.max(0) as u32 },
+            Cell::default(),
+            Cell::default(),
+        ],
+    });
+    let capacity = FrozenCapacity::from_frozen_rate(
+        LotRate { numerator: 2, denominator: 1 }, 4, 8 * financial_core::SCALE,
+    ).unwrap();
+    let capacities = [(1, 0, capacity)];
+    let episode = Episode { venue: &[1; 32], ordinal: 1, member_ids: &[0, 1, 2],
+        market_ids: &[0, 1, 17], capacities: &capacities };
+    // The solvent short pays two atoms. Of the long's four lots, just one
+    // can close against the defaulting short. Rates for charges 0,1,2 are
+    // 2/8, 2/7 and 2/6. The other three lots belong to the solvent short.
+    let proof = RatesProof { denominator: 0, selected: 2,
+        numerators: vec![4,1,4,4, 7,2,7,7, 3,1,3,3] };
+    let verified = verify_frozen_book(&members, &[0;3], &[0;3], &proof, episode).unwrap();
+    assert_eq!(verified.cash, [0,2,0]);
+    assert_eq!(verified.charges[..3], [2,0,0]);
+    assert_eq!(verified.checked_plans, 3);
+    let wrong = RatesProof {selected: 3, ..proof.clone()};
+    assert!(verify_frozen_book(&members, &[0;3], &[0;3], &wrong, episode).is_err());
+    assert!(verify_frozen_book(&members,&[0;3],&[0;3],&proof,Episode{capacities:&[],..episode}).is_err());
+}
