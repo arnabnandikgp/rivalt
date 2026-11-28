@@ -68,7 +68,7 @@ pub fn bind(
                 }
             }
             cells.push(Cell {
-                claim: i32::try_from(claim / SCALE).map_err(|_| ClearingError::Resolution)?,
+                claim: i64::from(i32::try_from(claim / SCALE).map_err(|_| ClearingError::Resolution)?),
                 lots: row.lots[market],
                 eligible,
             });

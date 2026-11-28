@@ -4,7 +4,7 @@ use super::*;
 use crate::events::ListedDefaultSettled;
 use crate::instructions::account_cash::listed::ListedMargin;
 use clearing_accounting::attribution::FrozenCapacity;
-use default_plan_selection::market_indexed::{verify_frozen_book, Cell, Episode, Member, RatesProof};
+use default_plan_selection::market_indexed::{verify_scaled_frozen_book, Cell, Episode, Member, RatesProof};
 
 struct FrozenMembers {
     ids: Vec<u64>,
@@ -75,7 +75,6 @@ impl FrozenMembers {
                     .ok_or(ClearingError::Resolution)?,
             };
             let claim = checked(position.unpaid(frozen.reference, frozen.funding))?;
-            require!(claim % math::SCALE == 0, ClearingError::Resolution);
             self.gross[column] = self.gross[column]
                 .checked_add(position.lots.unsigned_abs())
                 .ok_or(ClearingError::Arithmetic)?;
@@ -103,7 +102,7 @@ impl FrozenMembers {
             }
             cells[column] = Cell {
                 lots: position.lots,
-                claim: i32::try_from(claim / math::SCALE).map_err(|_| ClearingError::Resolution)?,
+                claim: i64::try_from(claim).map_err(|_| ClearingError::Resolution)?,
                 eligible,
             };
         }
@@ -303,8 +302,8 @@ pub(crate) fn settle(
     let pools: Vec<_> = markets.iter().map(|m| m.settlement).collect();
     let reserves: Vec<_> = markets.iter().map(|m| m.insurance).collect();
     let market_ids: Vec<_> = markets.iter().map(|m| m.market).collect();
-    let result = verify_frozen_book(
-        &members.rows,
+    let result = verify_scaled_frozen_book(
+        members.rows,
         &pools,
         &reserves,
         &RatesProof {

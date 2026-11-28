@@ -84,3 +84,48 @@ fn unframed_rates_must_encode_both_half_atom_debt_payments() {
     let settlement = verify_book(&members, &[0; 4], &[0; 4], &proof(2), None).unwrap();
     assert_eq!(settlement.cash, [0, 0, 4, 0, 0, 0]);
 }
+
+#[test]
+fn fractional_sol_proceeds_clip_insurance_and_preserve_the_original_debt_split() {
+    use default_plan_selection::market_indexed::{verify_scaled_frozen_book, Episode};
+    const SCALE: i64 = 1_000_000_000;
+    // A separate exact-fraction calculation: the SOL maker pays floor(1819.99375)
+    // = 1819. The trader forwards it in the original 1:5 BTC/ETH debt ratio.
+    let members = || {
+        [(1_000_000, [7000*SCALE, 0, 0], [-1,0,0]),
+         (1_000_000, [0, 35000*SCALE, 0], [0,10,0]),
+         (40_174, [-7000*SCALE, -35000*SCALE, 1820*SCALE-6_250_000], [1,-10,10]),
+         (100_000, [0, 0, -(1820*SCALE-6_250_000)], [0,0,-10])]
+        .map(|(cash, claims, lots)| Member { cash, cells: (0..3).map(|m| Cell {
+            claim: claims[m], lots: lots[m], eligible: (claims[m].max(0)/SCALE) as u32,
+        }).collect() }).into()
+    };
+    let verify = |words| verify_scaled_frozen_book(members(), &[0;3], &[3,15,0],
+        &RatesProof {denominator:0, selected:0, numerators:words}, Episode {
+            venue:&[4;32], ordinal:1, member_ids:&[0,3,6,9], market_ids:&[0,1,2], capacities:&[],
+        });
+    let frame = |totals: [u64;3], unit| {
+        let mut result = vec![0,unit];
+        for total in totals {
+            result.extend([total as u32, (total>>32) as u32]);
+        }
+        result
+    };
+    // Use an exact multiple of the minimal 480 grid so high u32 words are used.
+    let grid = 480 * 1000;
+    let par = frame([7000,35000,1819].map(|atoms| atoms*u64::from(grid)), grid);
+    let clipped = frame([3_359_920,16_799_600,873_120].map(|ticks| ticks*1000), grid);
+    let correct = [par.clone(),clipped.clone()].concat();
+    let result = verify(correct.clone()).unwrap();
+    assert_eq!(result.cash, [1_007_000,1_034_999,0,98_181]);
+    assert_eq!(&result.spent[..3], &[1,5,0]);
+    assert_eq!(&result.charges[..3], &[0;3]);
+    assert!(verify(clipped).is_err());
+    assert!(verify(par).is_err());
+    let mut changed = correct.clone();
+    changed[2] -= 1;
+    assert!(verify(changed).is_err());
+    let mut changed_high_word = correct;
+    changed_high_word[5] ^= 1;
+    assert!(verify(changed_high_word).is_err());
+}

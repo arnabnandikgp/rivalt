@@ -57,7 +57,8 @@ pub struct RatesProof {
 
 #[derive(Default, Clone, Copy)]
 pub struct Cell {
-    pub claim: i32,
+    /// Whole atoms for legacy verification, scaled atoms for the listed venue.
+    pub claim: i64,
     pub lots: i64,
     pub eligible: u32,
 }
@@ -97,6 +98,7 @@ struct Flow {
 }
 
 struct Book<'a> {
+    claim_scale: u64,
     width: usize,
     rows: &'a [Member],
     principal: [u64; MEMBERS],
@@ -105,7 +107,10 @@ struct Book<'a> {
 }
 
 fn exact_share(amount: u64, weight: u64, total: u64) -> Result<u64> {
-    if weight == total || amount == 0 {
+    if weight == 0 || amount == 0 {
+        return Ok(0);
+    }
+    if weight == total {
         return Ok(amount);
     }
     let numerator = u128::from(amount) * u128::from(weight);
@@ -127,7 +132,7 @@ impl Flow {
 }
 
 impl<'a> Book<'a> {
-    fn new(rows: &'a [Member], pools: &[u64], reserves: &[u64]) -> Result<Self> {
+    fn new(rows: &'a [Member], pools: &[u64], reserves: &[u64], claim_scale: u64) -> Result<Self> {
         let width = pools.len();
         require!(
             (1..=WIDTH).contains(&width)
@@ -136,6 +141,7 @@ impl<'a> Book<'a> {
             Error::UnsupportedBook
         );
         let mut book = Self {
+            claim_scale,
             width,
             rows,
             principal: [0; MEMBERS],
@@ -144,28 +150,40 @@ impl<'a> Book<'a> {
         };
         book.reserves[..width].copy_from_slice(reserves);
         book.pools[..width].copy_from_slice(pools);
-        let mut net = [0i64; WIDTH];
+        let mut net = [0i128; WIDTH];
         let mut inventory = [0i128; WIDTH];
-        let mut gross: u128 = reserves.iter().chain(pools).map(|&v| u128::from(v)).sum();
+        let scale = u128::from(claim_scale);
+        let mut gross = reserves
+            .iter()
+            .chain(pools)
+            .map(|&v| u128::from(v))
+            .sum::<u128>()
+            * scale;
         for (i, row) in rows.iter().enumerate() {
             require!(row.cells.len() == width, Error::DefaultRoster);
-            gross += u128::from(row.cash);
+            gross += u128::from(row.cash) * scale;
             for (m, cell) in row.cells.iter().enumerate() {
-                net[m] += i64::from(cell.claim);
+                require!(
+                    (i64::from(i32::MIN) * claim_scale as i64
+                        ..=i64::from(i32::MAX) * claim_scale as i64)
+                        .contains(&cell.claim),
+                    Error::UnsupportedBook
+                );
+                net[m] += i128::from(cell.claim);
                 inventory[m] += i128::from(cell.lots);
                 if cell.claim < 0 {
-                    book.principal[i] += u64::from(cell.claim.unsigned_abs());
+                    book.principal[i] += cell.claim.unsigned_abs();
                 } else {
                     gross += cell.claim as u128;
                 }
             }
         }
         require!(
-            gross <= u128::from(u32::MAX)
+            gross <= u128::from(u32::MAX) * scale
                 && net
                     .iter()
                     .zip(book.pools)
-                    .all(|(&claim, pool)| i128::from(claim) == i128::from(pool))
+                    .all(|(&claim, pool)| claim == i128::from(pool) * i128::from(claim_scale))
                 && inventory == [0; WIDTH],
             Error::UnsupportedBook
         );
@@ -174,7 +192,19 @@ impl<'a> Book<'a> {
 
     fn gain(&self, i: usize, m: usize, pairs: &[Pair], charges: &Columns) -> u64 {
         let gain = self.rows[i].cells[m].claim.max(0) as u64;
-        gain - pairs[m].charge_of(i, charges[m])
+        gain - pairs[m].charge_of(i, charges[m]) * self.claim_scale
+    }
+
+    /// Convert a claim to the certificate's common payment grid without rounding.
+    /// Book admission bounds gross atoms and the grid denominator to u32.
+    fn on_grid(&self, claim: u64, unit: u64) -> Result<u64> {
+        if self.claim_scale == 1 {
+            return Ok(claim * unit);
+        }
+        let product = u128::from(claim) * u128::from(unit);
+        let scale = u128::from(self.claim_scale);
+        require!(product % scale == 0, Error::UnsupportedBook);
+        Ok((product / scale) as u64)
     }
 
     // Keep the original cash split. Forward new receipts by original principal
@@ -190,15 +220,16 @@ impl<'a> Book<'a> {
     ) -> Result<u16> {
         let row = &self.rows[i];
         let principal = self.principal[i];
-        let own = u64::from(row.cash).min(principal);
+        let own = u64::from(row.cash).min(principal / self.claim_scale);
         let mut remaining = [0u64; WIDTH];
         let mut open = 0u16;
         let mut weight = 0;
         for (m, cell) in row.cells.iter().enumerate().filter(|(_, c)| c.claim < 0) {
-            let owed = u64::from(cell.claim.unsigned_abs());
+            let owed = cell.claim.unsigned_abs();
             let collection = exact_share(own * flow.unit, owed, principal)?;
             let charge = if pairs[m].debtor == i { charges[m] } else { 0 };
-            remaining[m] = ((owed - charge) * flow.unit)
+            remaining[m] = self
+                .on_grid(owed - charge * self.claim_scale, flow.unit)?
                 .checked_sub(collection)
                 .ok_or(Error::DefaultCharge)?;
             flow.payments[i][m] = collection;
@@ -217,15 +248,12 @@ impl<'a> Book<'a> {
             if let Some(m) = saturated {
                 flow.payments[i][m] += remaining[m];
                 available -= remaining[m];
-                weight -= u64::from(row.cells[m].claim.unsigned_abs());
+                weight -= row.cells[m].claim.unsigned_abs();
                 open &= !(1 << m);
             } else {
                 for m in (0..self.width).filter(|&m| open & (1 << m) != 0) {
-                    flow.payments[i][m] += exact_share(
-                        available,
-                        u64::from(row.cells[m].claim.unsigned_abs()),
-                        weight,
-                    )?;
+                    flow.payments[i][m] +=
+                        exact_share(available, row.cells[m].claim.unsigned_abs(), weight)?;
                 }
                 available = 0;
             }
@@ -237,27 +265,47 @@ impl<'a> Book<'a> {
     #[inline(never)]
     fn evaluate(
         &self,
-        rates: &[u32],
+        witness: &[u32],
         pairs: &[Pair],
         charges: &Columns,
         budgets: &Columns,
         flow: &mut Flow,
     ) -> Result<Columns> {
         let unit = flow.unit;
-        require!(
-            rates.iter().all(|&rate| u64::from(rate) <= unit),
-            Error::DefaultCharge
-        );
+        // Fractional books certify total creditor receipts per market. Splitting
+        // that total over exact claims avoids a common denominator across rates.
+        let fractional = self.claim_scale != 1;
         let mut face = [0u64; WIDTH];
+        let mut paid = [0u64; WIDTH];
+        for m in 0..self.width {
+            face[m] = (0..self.rows.len())
+                .map(|i| self.gain(i, m, pairs, charges))
+                .sum();
+            let face_on_grid = self.on_grid(face[m], unit)?;
+            paid[m] = if fractional {
+                u64::from(witness[2 * m]) | (u64::from(witness[2 * m + 1]) << 32)
+            } else {
+                let rate = u64::from(witness[m]);
+                require!(
+                    rate <= unit && (face[m] != 0 || rate == unit),
+                    Error::DefaultCharge
+                );
+                face[m] * rate
+            };
+            require!(paid[m] <= face_on_grid, Error::DefaultCharge);
+        }
         flow.pools = self.pools;
         let mut backing = self.pools.map(|atoms| atoms * unit);
         let mut open = [0u16; MEMBERS];
         for (i, row) in self.rows.iter().enumerate() {
             let mut incoming = 0;
-            for (m, &rate) in rates.iter().enumerate() {
+            for m in 0..self.width {
                 let gain = self.gain(i, m, pairs, charges);
-                face[m] += gain;
-                flow.payments[i][m] = gain * u64::from(rate);
+                flow.payments[i][m] = if fractional {
+                    exact_share(paid[m], gain, face[m])?
+                } else {
+                    gain * u64::from(witness[m])
+                };
                 incoming += flow.payments[i][m];
             }
             open[i] = self.forward(i, charges, pairs, flow, incoming)?;
@@ -267,11 +315,11 @@ impl<'a> Book<'a> {
         }
         let mut drains = 0u16;
         let mut clipped = *budgets;
-        for (m, &rate) in rates.iter().enumerate() {
-            let paid = face[m] * u64::from(rate);
+        for m in 0..self.width {
+            let face_on_grid = self.on_grid(face[m], unit)?;
+            let paid = paid[m];
             require!(
-                paid == (backing[m] + budgets[m] * unit).min(face[m] * unit)
-                    && (face[m] != 0 || u64::from(rate) == unit),
+                paid == (backing[m] + budgets[m] * unit).min(face_on_grid),
                 Error::DefaultCharge
             );
             let used = paid.checked_sub(backing[m]).ok_or(Error::DefaultCharge)?;
@@ -279,8 +327,8 @@ impl<'a> Book<'a> {
             if used % unit != 0 {
                 clipped[m] = used / unit;
             }
-            flow.loss[m] = face[m] * unit - paid;
-            if u64::from(rate) == unit {
+            flow.loss[m] = face_on_grid - paid;
+            if flow.loss[m] == 0 {
                 drains |= 1 << m;
             }
         }
@@ -317,6 +365,13 @@ impl<'a> Book<'a> {
     ) -> Result<()> {
         let mut budgets = self.reserves;
         for _ in 0..=self.width {
+            if self.claim_scale != 1 {
+                require!(
+                    global_unit == 0 && words.first() == Some(&0),
+                    Error::DefaultCharge
+                );
+                *words = &words[1..];
+            }
             let unit = if global_unit == 0 {
                 let (next, rest) = words.split_first().ok_or(Error::Incomplete)?;
                 *words = rest;
@@ -326,11 +381,16 @@ impl<'a> Book<'a> {
             };
             require!(unit > 0, Error::DefaultCharge);
             flow.unit = u64::from(unit);
-            let (rates, rest) = words
-                .split_at_checked(self.width)
+            let word_count = if self.claim_scale == 1 {
+                self.width
+            } else {
+                2 * self.width
+            };
+            let (witness, rest) = words
+                .split_at_checked(word_count)
                 .ok_or(Error::Incomplete)?;
             *words = rest;
-            let clipped = self.evaluate(rates, pairs, charges, &budgets, flow)?;
+            let clipped = self.evaluate(witness, pairs, charges, &budgets, flow)?;
             if budgets == clipped {
                 return Ok(());
             }
@@ -351,7 +411,7 @@ impl<'a> Book<'a> {
                 {
                     continue;
                 }
-                let unpaid = u64::from(debtor.cells[m].claim.unsigned_abs()) * baseline.unit
+                let unpaid = self.on_grid(debtor.cells[m].claim.unsigned_abs(), baseline.unit)?
                     - baseline.payments[d][m];
                 let residual = baseline.loss[m] + baseline.spent[m] * baseline.unit;
                 let budget = ((u128::from(unpaid) * u128::from(baseline.loss[m]))
@@ -370,7 +430,7 @@ impl<'a> Book<'a> {
                     }
                     let maximum = budget
                         .min(u64::from(cell.eligible))
-                        .min(cell.claim.max(0) as u64);
+                        .min(cell.claim.max(0) as u64 / self.claim_scale);
                     require!(maximum > 0, Error::UnsupportedBook);
                     if pair.maximum == 0 {
                         *pair = Pair {
@@ -504,7 +564,7 @@ pub fn verify_book(
     proof: &RatesProof,
     context: Option<Episode>,
 ) -> Result<Verified> {
-    verify_settlement(rows, pools, reserves, proof, context, false)
+    verify_settlement(rows, pools, reserves, proof, context, false, 1)
 }
 
 /// Apply the same recovery rules to an episode whose debtor insolvency and
@@ -516,7 +576,37 @@ pub fn verify_frozen_book(
     proof: &RatesProof,
     episode: Episode,
 ) -> Result<Verified> {
-    verify_settlement(rows, pools, reserves, proof, Some(episode), true)
+    verify_settlement(rows, pools, reserves, proof, Some(episode), true, 1)
+}
+
+/// Listed positions arrive directly from the frozen funding and reference shares.
+pub fn verify_scaled_frozen_book(
+    mut rows: Vec<Member>,
+    pools: &[u64],
+    reserves: &[u64],
+    proof: &RatesProof,
+    episode: Episode,
+) -> Result<Verified> {
+    let scale = financial_core::SCALE as i64;
+    if rows
+        .iter()
+        .flat_map(|row| &row.cells)
+        .all(|cell| cell.claim % scale == 0)
+    {
+        for cell in rows.iter_mut().flat_map(|row| &mut row.cells) {
+            cell.claim /= scale;
+        }
+        return verify_frozen_book(&rows, pools, reserves, proof, episode);
+    }
+    verify_settlement(
+        &rows,
+        pools,
+        reserves,
+        proof,
+        Some(episode),
+        true,
+        scale as u64,
+    )
 }
 
 fn verify_settlement(
@@ -526,8 +616,9 @@ fn verify_settlement(
     proof: &RatesProof,
     context: Option<Episode>,
     authenticated_freeze: bool,
+    claim_scale: u64,
 ) -> Result<Verified> {
-    let book = Book::new(rows, pools, reserves)?;
+    let book = Book::new(rows, pools, reserves, claim_scale)?;
     if let Some(episode) = context {
         require!(
             episode.ordinal > 0
@@ -573,7 +664,8 @@ fn verify_settlement(
         // A previously authenticated default can finish when verified market
         // insurance alone covers the gap. An ordinary par book cannot initiate settlement.
         let incurred_loss = baseline.loss.iter().any(|&loss| loss > 0);
-        let covered_by_insurance = authenticated_freeze && baseline.spent.iter().any(|&draw| draw > 0);
+        let covered_by_insurance =
+            authenticated_freeze && baseline.spent.iter().any(|&draw| draw > 0);
         require!(
             selected == 0 && (incurred_loss || covered_by_insurance),
             Error::DefaultCharge
@@ -612,9 +704,12 @@ fn verify_settlement(
             let charge = charges[market];
             let debtor_relief = if pair.debtor == index { charge } else { 0 };
             let delta = i128::from(debtor_relief) - i128::from(pair.charge_of(index, charge));
-            let effective = i128::from(cell.claim) + delta;
+            let effective = i128::from(cell.claim) + delta * i128::from(claim_scale);
             let paid = i128::from(payout.payments[index][market]);
-            require!(paid <= effective.abs(), Error::UnsupportedBook);
+            require!(
+                paid <= (effective.abs() + i128::from(claim_scale) - 1) / i128::from(claim_scale),
+                Error::UnsupportedBook
+            );
             let movement = effective.signum() * paid;
             posting.claim_delta[market] =
                 i64::try_from(delta).map_err(|_| Error::UnsupportedBook)?;
@@ -746,9 +841,17 @@ mod tests {
         };
         let plan = verify_book(&rows, &[996, 0], &[6, 0], &proof, Some(episode)).unwrap();
         assert_eq!(plan.cash, [0, 24_010, 1_000_970]);
-        assert_eq!(plan.postings.iter().map(|p| (p.claim_delta[0],p.movement[0])).collect::<Vec<_>>(),
-            [(7492,-11504),(-7492,11510),(0,996)]);
-        assert!(plan.postings.iter().all(|p|p.claim_delta[1]==0 && p.movement[1]==0));
+        assert_eq!(
+            plan.postings
+                .iter()
+                .map(|p| (p.claim_delta[0], p.movement[0]))
+                .collect::<Vec<_>>(),
+            [(7492, -11504), (-7492, 11510), (0, 996)]
+        );
+        assert!(plan
+            .postings
+            .iter()
+            .all(|p| p.claim_delta[1] == 0 && p.movement[1] == 0));
         assert_eq!(&plan.charges[..2], &[7492, 0]);
         assert_eq!(&plan.spent[..2], &[6, 0]);
         assert!(verify_book(&rows, &[0, 996], &[6, 0], &proof, Some(episode)).is_err());
@@ -797,7 +900,11 @@ mod tests {
         assert!(verify(&rows(4, 0), &[2], &baseline(6)).is_err());
         assert!(verify(&rows(4, 1), &[1], &baseline(5)).is_err());
         let frozen = Episode {
-            venue: &[5; 32], ordinal: 1, member_ids: &[0, 1], market_ids: &[0], capacities: &[],
+            venue: &[5; 32],
+            ordinal: 1,
+            member_ids: &[0, 1],
+            market_ids: &[0],
+            capacities: &[],
         };
         let paid = verify_frozen_book(&rows(4, 0), &[0], &[3], &baseline(6), frozen).unwrap();
         assert_eq!(paid.cash, [0, 16]);
@@ -825,7 +932,7 @@ mod tests {
                 .to_vec(),
         })
         .collect::<Vec<_>>();
-        let book = Book::new(&rows, &[0; 3], &[0, 0, 0]).unwrap();
+        let book = Book::new(&rows, &[0; 3], &[0, 0, 0], 1).unwrap();
         let mut flow = Flow::empty(rows.len());
         flow.unit = 1;
         let mut pairs = [Pair::default(); WIDTH];
@@ -858,7 +965,7 @@ mod tests {
                     }],
                 }
             });
-        let book = Book::new(&rows, &[0], &[2]).unwrap();
+        let book = Book::new(&rows, &[0], &[2], 1).unwrap();
         let mut baseline = Flow::empty(rows.len());
         book.read_plan(
             &mut &[1u32][..],

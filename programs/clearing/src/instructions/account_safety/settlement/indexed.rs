@@ -68,8 +68,8 @@ fn read_member(
             .checked_add(position.lots.unsigned_abs())
             .ok_or(ClearingError::Arithmetic)?;
         cells.push(Cell {
-            claim: i32::try_from(claim / financial_core::SCALE)
-                .map_err(|_| ClearingError::Resolution)?,
+            claim: i64::from(i32::try_from(claim / financial_core::SCALE)
+                .map_err(|_| ClearingError::Resolution)?),
             lots: position.lots,
             eligible,
         });

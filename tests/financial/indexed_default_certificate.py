@@ -131,6 +131,9 @@ def competing_certificate(book, positions, groups, venue, episode=1, member_ids=
 
 def encode_rate_passes(passes, framed):
     """Preserve the exact rate and every cash share on the verifier's u32 grid."""
+    if passes and passes[0][0] == 0:
+        assert all(step[0] == 0 for step in passes)
+        return 0, [word for step in passes for word in step]
     common_unit = 1
     for unit, *_ in passes:
         if not 0 < unit <= 0xffff_ffff:
@@ -243,6 +246,10 @@ if __name__ == '__main__':
     else:
         reserves = [f // 4 for f in data['fees']]
         book = frozen(data['rows'], reserves=reserves, fees=[f-r for f,r in zip(data['fees'], reserves)])
+        if 'scaledClaims' in data:
+            for row, claims in zip(book['rows'], data['scaledClaims'], strict=True):
+                assert len(claims) == len(book['markets'])
+                row['claims'] = [str(int(value)) for value in claims]
         # Positive limits use the opposite inventory and surviving entry from signed fills.
         result = certificate(book, data['positions'], framed=any(reserves) or data.get('framed', False), venue=data.get('venue'))
     json.dump(result, sys.stdout)

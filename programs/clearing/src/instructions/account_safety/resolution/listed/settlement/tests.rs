@@ -48,18 +48,18 @@ fn read_finalized_claim_precision_accounts() {
                 gross: [0; WIDTH],
                 cash: 0,
             };
-            members.read(&view, &venue, 12, &values(funding))
+            members.read(&view, &venue, 12, &values(funding)).unwrap();
+            members.rows[0].cells[2]
         };
-        // The same address, owner, directory and entry bytes pass the integer control.
-        load(0).unwrap();
-        match expected {
-            "whole" => load(index).unwrap(),
-            "fractional" => {
-                assert_eq!(load(index).unwrap_err(), ClearingError::Resolution.into());
-                fractional += 1;
-            }
-            _ => panic!("unexpected account-image suffix"),
-        }
+        let original = load(0);
+        let funded = load(index);
+        assert_eq!(
+            funded.claim as i128,
+            i128::from(original.claim) - i128::from(original.lots) * index
+        );
+        let has_fraction = i128::from(funded.claim) % math::SCALE != 0;
+        assert_eq!(expected, if has_fraction { "fractional" } else { "whole" });
+        fractional += u32::from(has_fraction);
         count += 1;
     }
     assert_eq!((count, fractional), (12, 2));
