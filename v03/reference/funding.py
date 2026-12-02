@@ -1,7 +1,7 @@
 """Independent rational premium integration and boundary-holder allocation."""
 from fractions import Fraction
 from random import Random
-from ledger import Ledger, SCALE
+from ledger import Ledger, Rejected, SCALE
 
 RATE = 10**21
 FINE = 10**6
@@ -61,3 +61,59 @@ def differential_cases(seed):
         cmd=f"epoch {price} {integral} {covered} {duration} {cap}"
         rows.append((cmd,(ticks,remainder)))
     return rows
+
+
+def funding_payment(index_ticks):
+    """Reproduce PAY04 in rational quote subatoms at the observed funding index."""
+    w = Ledger({0: 100 * SCALE})
+    lots = 2000
+    index = Fraction(index_ticks, FINE)
+    w.apply("create_isolated", "maker", 0)
+    w.apply("deposit", "maker", lots * 500)
+    w.apply("deposit", "long", lots * 50)
+    w.apply("fill", "long", "maker", 0, lots, 110 * SCALE, 2)
+    w.apply("mark", 0, 120 * SCALE, index)
+    w.apply("withdraw", "long", 1)
+
+    def reject(amount):
+        try:
+            w.apply("pay", "maker", 0, amount, amount)
+        except Rejected:
+            return
+        raise AssertionError("ineligible funding payment passed")
+
+    def ticks(value):
+        converted = Fraction(value) * FINE
+        assert converted.denominator == 1
+        return str(int(converted))
+
+    def state():
+        maker = w.accounts["maker"]
+        leg = maker.legs[0]
+        m = w.markets[0]
+        return dict(q=str(leg.lots), basis=ticks(leg.lots * leg.entry),
+                    checkpoint=ticks(leg.lots * leg.checkpoint),
+                    trading=ticks(leg.trading), funding=ticks(leg.funding),
+                    cash=str(maker.cash), pool=ticks(m.pool * SCALE + m.pool_fraction),
+                    dust=ticks(m.dust), long_cash=str(w.accounts["long"].cash))
+
+    reject(1)
+    w.apply("mark", 0, 109 * SCALE, index)
+    w.apply("pay", "maker", 0, 0, 0)
+    checked = state()
+    w.apply("mark", 0, 110 * SCALE + 2000, index)
+    leg = w.accounts["maker"].legs[0]
+    eligible = (leg.claim(w.markets[0]) // SCALE)
+    assert eligible > 0
+    reject(eligible + 1)
+    w.apply("pay", "maker", 0, eligible, eligible)
+    reject(1)
+    return dict(checked=checked, paid=state(), atoms=str(eligible))
+
+
+if __name__ == "__main__":
+    import argparse
+    import json
+    parser = argparse.ArgumentParser(description="Replay funding payment at the finalized index in fine ticks")
+    parser.add_argument("index_ticks", type=int)
+    print(json.dumps(funding_payment(parser.parse_args().index_ticks)))

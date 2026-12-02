@@ -3,7 +3,7 @@ import unittest
 from fractions import Fraction
 from random import Random
 from pathlib import Path
-from funding import RATE, differential_cases, holder_scenario
+from funding import RATE, differential_cases, holder_scenario, funding_payment
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -11,6 +11,14 @@ ROOT = Path(__file__).resolve().parents[2]
 class FundingMath(unittest.TestCase):
     def test_turnover_preserves_epoch_attribution(self):
         self.assertEqual(holder_scenario(), [-6,-6,12])
+
+    def test_open_funding_gain_nets_trading_loss_before_payment(self):
+        result = funding_payment(7_123_456_789)
+        self.assertEqual(result["atoms"], "10")
+        self.assertEqual(result["checked"]["funding"], "14246913578000")
+        self.assertEqual(result["paid"]["funding"], "246913578000")
+        self.assertEqual(result["paid"]["pool"], "4246913578000")
+        self.assertEqual(result["paid"]["dust"], "753086422000")
 
     def test_quantized_epoch_against_rational_ledger(self):
         cases = [row for seed in range(48) for row in differential_cases(seed)]

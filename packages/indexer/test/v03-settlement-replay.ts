@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
 import * as v from "@rivalt/sdk/v03";
@@ -7,7 +8,9 @@ import {
   clearingSchema,
 } from "../../../tests/rpc-contract/v03-profile.js";
 import { programData } from "./v03-program-data.js";
-const dir = process.env.RIVALT_RUN_DIR! + "/settlement";
+const cross = process.argv[2] === "cross-payment";
+const dir =
+  process.env.RIVALT_RUN_DIR! + (cross ? "/cross-payment" : "/settlement");
 const read = (key: string) =>
   JSON.parse(readFileSync(dir + "/" + key + ".json", "utf8"));
 const s = read("summary"),
@@ -86,7 +89,7 @@ for (const [i, check] of s.stats.entries()) {
       read("simulation-" + i).value.loadedAccountsDataSize ?? null,
   });
 }
-assert.equal(rolledBack, 2); // a late withdrawal reverted a payment, and a later payout reverted the gate
+assert.equal(rolledBack, cross ? 1 : 2);
 const db = new pg.Client({ connectionString: process.env.RIVALT_DATABASE_URL });
 await db.connect();
 try {
@@ -114,8 +117,65 @@ try {
     await db.query("COMMIT");
   }
   const { rows } = await db.query(
-    "SELECT kind,payload FROM v03_settlement_events",
+    "SELECT signature,kind,payload FROM v03_settlement_events WHERE signature = ANY($1::text[]) ORDER BY log_index",
+    [s.stats.map((x: { signature: string }) => x.signature)],
   );
+  if (cross) verifyCrossPayment(rows);
+  else verifyDefaultHistory(rows);
+  writeFileSync(
+    dir + "/replay.json",
+    json({ events: rows.length, rolledBack, revertedSweeps, resources }),
+  );
+} finally {
+  await db.end();
+}
+
+function verifyCrossPayment(rows: pg.QueryResultRow[]) {
+  const result = JSON.parse(
+    execFileSync(
+      "python3",
+      ["-B", "v03/reference/scenarios.py", "cross-payment"],
+      { encoding: "utf8" },
+    ),
+  )["cross-payment"];
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].signature, rows[1].signature);
+  assert.equal(revertedSweeps, 0);
+  const [collect, pay] = rows.map((row) => {
+    assert.equal(row.kind, "claim");
+    assert.equal(row.payload.financial, s.claimant);
+    assert.deepEqual(
+      [row.payload.q, row.payload.funding, row.payload.dustCredit],
+      ["0", "0", "0"],
+    );
+    return row.payload;
+  });
+  assert.deepEqual(
+    [collect.market, pay.market, BigInt(collect.cash), BigInt(pay.cash)],
+    [0, 1, BigInt(result.cash) - 6n, BigInt(result.cash)],
+  );
+  assert.equal(BigInt(pay.sequence), BigInt(collect.sequence) + 1n);
+  assert.deepEqual(
+    [BigInt(collect.trading), BigInt(pay.trading)],
+    result.balances.map((x: string) => BigInt(x) * scale),
+  );
+  assert.equal(
+    BigInt(collect.resourceDelta),
+    BigInt(s.btcAfter) - BigInt(s.btcBefore),
+  );
+  assert.equal(BigInt(collect.resourceDelta), BigInt(result.btc_pool) * scale);
+  assert.equal(
+    BigInt(pay.resourceDelta),
+    BigInt(s.ethAfter) - BigInt(s.ethBefore),
+  );
+  assert.equal(
+    BigInt(s.ethAfter),
+    BigInt(result.eth_pool) * scale +
+      BigInt(result.eth_fraction) * (scale / 1_000_000n),
+  );
+}
+
+function verifyDefaultHistory(rows: pg.QueryResultRow[]) {
   assert.equal(rows.length, 6);
   assert.equal(revertedSweeps, 1);
   const routeFees = new Map<number, bigint>();
@@ -214,10 +274,4 @@ try {
     .reduce((sum, x) => sum + BigInt(x.payload.resourceDelta), 0n);
   assert.equal(9n * scale + scale / 2n + delta, BigInt(s.finalPool));
   assert.equal(BigInt(s.finalDust), scale / 2n);
-  writeFileSync(
-    dir + "/replay.json",
-    json({ events: rows.length, rolledBack, revertedSweeps, resources }),
-  );
-} finally {
-  await db.end();
 }

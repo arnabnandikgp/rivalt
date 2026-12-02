@@ -61,7 +61,7 @@ import { type ExpectedInstructionError } from "./instruction-errors.js";
 
 const parent = process.env.RIVALT_RUN_DIR!,
   settlementCase = process.env.RIVALT_P06_CASES,
-  dir = parent + (settlementCase === "limits" ? "/payout-limits" : settlementCase === "golden" ? "/counterparty" : settlementCase === "1" ? "/settlement" : "/fills");
+  dir = parent + (settlementCase === "cross-payment" ? "/cross-payment" : settlementCase === "limits" ? "/payout-limits" : settlementCase === "golden" ? "/counterparty" : settlementCase === "1" ? "/settlement" : "/fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -2507,7 +2507,8 @@ function settlementHarness() {
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  if (settlementCase === "limits") await verifyPayoutLimits(settlementHarness());
+  if (settlementCase === "cross-payment") await verifySettlement(settlementHarness(), true);
+  else if (settlementCase === "limits") await verifyPayoutLimits(settlementHarness());
   else if (settlementCase === "golden") await verifyCounterpartyLifecycle(settlementHarness());
   else if (process.env.RIVALT_P06_CASES === "1") await verifySettlement(settlementHarness());
   else await run();

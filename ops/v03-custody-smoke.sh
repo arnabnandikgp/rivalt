@@ -89,6 +89,10 @@ if [[ "${RIVALT_V03_FILLS:-0}" = 1 ]]; then
     node --import tsx packages/indexer/test/v03-tick-replay.ts
   fi
 fi
+if [[ "${RIVALT_V03_CROSS_PAYMENT:-0}" = 1 ]]; then
+  RIVALT_P06_CASES=cross-payment node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+  node --import tsx packages/indexer/test/v03-settlement-replay.ts cross-payment
+fi
 if [[ "${RIVALT_V03_SETTLEMENT:-0}" = 1 ]]; then
   RIVALT_P06_CASES=1 node --import tsx tests/rpc-contract/v03-fills-rpc.ts
   node --import tsx packages/indexer/test/v03-settlement-replay.ts
@@ -101,7 +105,10 @@ if [[ "${RIVALT_V03_PAYOUT_LIMITS:-0}" = 1 ]]; then
   RIVALT_P06_CASES=limits node --import tsx tests/rpc-contract/v03-fills-rpc.ts
   node --import tsx packages/indexer/test/v03-counterparty-replay.ts limits
 fi
-if [[ "${RIVALT_V03_FUNDING:-0}" = 1 ]]; then
+if [[ "${RIVALT_V03_FUNDING_CLAIMS:-0}" = 1 ]]; then
+  node --import tsx tests/rpc-contract/v03-reporter-rpc.ts
+  node --import tsx packages/indexer/test/v03-funding-replay.ts
+elif [[ "${RIVALT_V03_FUNDING:-0}" = 1 ]]; then
   node --import tsx tests/rpc-contract/v03-reporter-rpc.ts
   node --import tsx tests/rpc-contract/v03-funding-restart.ts
   node --import tsx packages/indexer/test/v03-funding-replay.ts

@@ -1,5 +1,6 @@
 /** Reconstruct priced time intervals, the index and funded allocation from finalized program events. */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
@@ -10,6 +11,15 @@ const dir = process.env.RIVALT_RUN_DIR! + "/funding";
 const read = (name: string) =>
   JSON.parse(readFileSync(dir + "/" + name + ".json", "utf8"));
 const run = read("summary");
+const lots = BigInt(run.lots ?? 1);
+const claims =
+  lots > 1n
+    ? JSON.parse(
+        execFileSync("python3", ["-B", "v03/reference/funding.py", run.index], {
+          encoding: "utf8",
+        }),
+      )
+    : undefined;
 const db = new pg.Client({ connectionString: process.env.RIVALT_DATABASE_URL });
 const rows: { sig: string; index: number; kind: string; data: string }[] = [],
   resources: unknown[] = [];
@@ -22,6 +32,7 @@ let rate = 0n,
   seq = 0n,
   seenIndex = 0n,
   paid = 0,
+  claimEvents = 0,
   finals = 0,
   revertedFinalizations = 0;
 const min = (a: bigint, b: bigint) => (a < b ? a : b);
@@ -47,7 +58,9 @@ for (const [i, check] of run.stats.entries()) {
   if (
     check.label.includes("sample ") ||
     check.label.includes("finalization") ||
-    check.label.includes("withdraw with")
+    check.label.includes("withdraw with") ||
+    check.label.includes("funding net") ||
+    check.label.includes("checkpoint funding")
   )
     resources.push({
       label: check.label,
@@ -149,22 +162,55 @@ for (const [i, check] of run.stats.entries()) {
       const e = c.parseWithdrawalCollectionEvent(bytes);
       assert.equal(e.schema, 2);
       assert.equal(e.account, run.trader);
-      assert.equal(e.lots, 1n);
-      assert.equal(e.atoms, 1n);
+      const due = lots * seenIndex;
+      const charge = (due + ticksPerAtom - 1n) / ticksPerAtom;
+      assert.equal(e.lots, lots);
+      assert.equal(e.atoms, charge);
       assert.equal(e.tradingBefore, 0n);
       assert.equal(e.fundingBefore, 0n);
       assert.equal(e.checkpointBefore, 0n);
-      assert.equal(e.checkpointAfter, seenIndex);
-      assert.equal(e.poolCredit, seenIndex);
-      assert.equal(e.dustCredit, ticksPerAtom - seenIndex);
+      assert.equal(e.checkpointAfter, due);
+      assert.equal(e.poolCredit, due);
+      assert.equal(e.dustCredit, charge * ticksPerAtom - due);
       paid++;
       row("collection", e);
+    } else if (starts(c.CLAIM_CHANGED_EVENT_DISCRIMINATOR)) {
+      assert(claims && claimEvents < 2);
+      const e = c.parseClaimChangedEvent(bytes);
+      const want = claimEvents === 0 ? claims.checked : claims.paid;
+      assert.equal(e.schema, 2);
+      assert.equal(e.market, run.id);
+      assert.equal(e.financial, run.position);
+      assert.equal(e.fundingIndex, seenIndex);
+      for (const field of [
+        "q",
+        "basis",
+        "trading",
+        "funding",
+        "checkpoint",
+        "cash",
+      ] as const)
+        assert.equal(String(e[field]), want[field], field);
+      assert.equal(
+        e.resourceDelta,
+        claimEvents === 0 ? 0n : -BigInt(claims.atoms) * ticksPerAtom,
+      );
+      assert.equal(e.dustCredit, 0n);
+      assert.equal(
+        e.price,
+        claimEvents === 0
+          ? 109n * ticksPerAtom
+          : 110_002n * (ticksPerAtom / 1000n),
+      );
+      claimEvents++;
+      row("funding_claim", e);
     }
   }
 }
 assert(seq > 5n);
 assert.equal(finals, 1);
 assert.equal(paid, 1);
+assert.equal(claimEvents, claims ? 2 : 0);
 assert.equal(revertedFinalizations, 1);
 await db.connect();
 try {
@@ -205,6 +251,8 @@ try {
       integral,
       index: seenIndex,
       revertedFinalizations,
+      claimEvents,
+      ...(claims ? { model: claims } : {}),
       resources,
     }),
   );

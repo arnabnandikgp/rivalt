@@ -2,7 +2,7 @@ from copy import deepcopy
 import unittest
 
 from ledger import Journal, Ledger, Rejected, SCALE
-from scenarios import golden, golden_relayed, payout_limits, scarce, timing
+from scenarios import cross_payment, golden, golden_relayed, payout_limits, scarce, timing
 
 
 class ReferenceTests(unittest.TestCase):
@@ -21,6 +21,10 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(last["fees"], "12160000")
         self.assertEqual(last["cash"], ["0", "1100000000", "450000000"])
         self.assertEqual((last["pool"], last["claims"]), ("0", ["0"]*4))
+
+    def test_cross_market_debt_and_partial_payment(self):
+        self.assertEqual(cross_payment(), dict(cash="97", btc_pool="5", eth_pool="3",
+                                              eth_fraction=str(SCALE//2), balances=["0","44"]))
 
     def test_scarce_pool_and_partial_close(self):
         final = payout_limits()[-1]

@@ -37,6 +37,7 @@ import * as o from "@rivalt/sdk/v03-test-oracle";
 import { readV03FundingReport } from "@rivalt/sdk/v03-funding";
 import {
   buildV03MarketOrder,
+  buildV03ProfitPayment,
   withWithdrawalAccounts,
 } from "@rivalt/sdk/v03-execution";
 import {
@@ -50,6 +51,10 @@ import type { ExpectedInstructionError } from "./instruction-errors.js";
 const parent = process.env.RIVALT_RUN_DIR!,
   dir = parent + "/funding";
 mkdirSync(dir);
+const claims = process.env.RIVALT_V03_FUNDING_CLAIMS === "1";
+const lots = claims ? 2000n : 1n;
+const fee = (lots * 110n * 2n + 9999n) / 10000n;
+const openLabel = "hold opposing positions through the funding boundary";
 const tables: AddressLookupTableAccount[] = [];
 const { h, rpc, checks, flush, ws } = await openCanonicalRpcHarness(
   process.env.RIVALT_RPC_URL!,
@@ -58,8 +63,7 @@ const { h, rpc, checks, flush, ws } = await openCanonicalRpcHarness(
   {
     deferFinality: true,
     instructionConformance: () => false,
-    lookupTables: (l) =>
-      l === "hold one long through the funding boundary" ? tables : [],
+    lookupTables: (l) => (l === openLabel ? tables : []),
     heapSize: () => 256 * 1024,
     computeUnitLimit: () => 1_400_000,
   },
@@ -177,12 +181,12 @@ const publishPrice = async (anchor: bigint) =>
     expectedSequence: m.getPriceDecoder().decode(await read(price)).sequence,
     anchor,
   });
-const mark = async (value: bigint) =>
+const mark = async (value: bigint, micro = 0n) =>
   o.getPublishInstruction({
     authority: oracle,
     feed,
     expected: o.getLocalMarkDecoder().decode(await read(feed)).sequence,
-    price: value * 1_000_000n,
+    price: value * 1_000_000n + micro,
     confidence: 0n,
   });
 const financial = [
@@ -281,13 +285,13 @@ try {
         mint,
         token: source.address,
         mintAuthority: payer,
-        amount: 501n,
+        amount: 500n * lots + 1n,
       }),
       getMintToInstruction({
         mint,
         token: wallet,
         mintAuthority: payer,
-        amount: 50n,
+        amount: 50n * lots,
       }),
     ],
     [source],
@@ -337,7 +341,7 @@ try {
       c.getInitializeExposureBudgetInstruction({
         ...govern,
         budget,
-        maximum: 8n,
+        maximum: 8n * lots,
         makerStressBps: 200,
       }),
       c.getConfigureRiskLayoutInstruction({
@@ -345,7 +349,7 @@ try {
         layout,
         tickWidth: 1_000_000_000_000n,
         shards: 1,
-        cohortBaseCap: 8n,
+        cohortBaseCap: 8n * lots,
       }),
     ],
     [provider, governance],
@@ -370,7 +374,7 @@ try {
         owner: provider,
         margin,
         wallet: source.address,
-        amount: 500n,
+        amount: 500n * lots,
       }),
     ],
     [provider, governance],
@@ -400,15 +404,15 @@ try {
           target: 0n,
           skewStep: 1n,
           skewTick: 0n,
-          longCap: 8n,
-          shortCap: 8n,
+          longCap: 8n * lots,
+          shortCap: 8n * lots,
           bidCount: 2,
           askCount: 1,
           bids: levels([
             [1n, 2n],
-            [8n, 18n],
+            [8n * lots, 18n],
           ]),
-          asks: levels([[8n, 0n]]),
+          asks: levels([[8n * lots, 0n]]),
         },
       }),
       m.getPublishInstruction({
@@ -437,8 +441,8 @@ try {
         programData,
         book,
         price,
-        amount: 500n,
-        baseLimit: 8n,
+        amount: 500n * lots,
+        baseLimit: 8n * lots,
       }),
       c.getPreparePositionRecordInstruction({
         payer,
@@ -465,7 +469,7 @@ try {
         owner,
         margin: trader,
         wallet,
-        amount: 50n,
+        amount: 50n * lots,
       }),
       c.getPrepareCrossRecordInstruction({
         payer,
@@ -546,9 +550,9 @@ try {
         signatureVersion: 2,
         market: id,
         buy: true,
-        quantity: 1n,
-        allIn: 111n,
-        maxFee: 1n,
+        quantity: lots,
+        allIn: lots * 110n + fee,
+        maxFee: fee,
         expectedMarginSequence: traderState.sequence,
         expectedSequence: exec.sequence,
         expectedGeneration: 1n,
@@ -564,7 +568,7 @@ try {
             shapeEpoch: 1n,
             controlEpoch: 1n,
             depthEpoch: 1n,
-            exactLots: 1n,
+            exactLots: lots,
           },
         ],
       },
@@ -742,7 +746,7 @@ try {
     ],
     [governance, provider],
   );
-  await h.send("hold one long through the funding boundary", [open], [owner]);
+  await h.send(openLabel, [open], [owner]);
   const locked = await bytes(financial);
   const initial = await sendSample("sample two lots covering 150 quote atoms");
   assert.deepEqual(
@@ -903,7 +907,10 @@ try {
   await h.send("withdraw with open fractional due funding", [take], [owner]);
   const paid = c.getMarginDecoder().decode(await read(trader)),
     pool = c.getSettlementShardDecoder().decode(await read(settlement));
-  assert.equal(paid.cash, state.cash - 2n);
+  const unit = 10n ** 12n,
+    credit = lots * end.fundingIndex,
+    charged = (credit + unit - 1n) / unit;
+  assert.equal(paid.cash, state.cash - charged - 1n);
   assert.equal(await cash(wallet), walletBefore + 1n);
   assert.deepEqual(
     [
@@ -912,19 +919,149 @@ try {
       paid.slots[0].trading,
       paid.slots[0].checkpoint,
     ],
-    [110n * 10n ** 12n, 0n, 0n, end.fundingIndex],
+    [lots * 110n * unit, 0n, 0n, credit],
   );
-  assert.equal(pool.poolSubatoms - beforePool.poolSubatoms, end.fundingIndex);
+  assert.equal(pool.poolSubatoms - beforePool.poolSubatoms, credit);
   assert.equal(
     pool.dustSubatoms - beforePool.dustSubatoms,
-    10n ** 12n - end.fundingIndex,
+    charged * unit - credit,
   );
   const opposed = c.getIsolatedDecoder().decode(await read(position)).core;
-  assert.equal(opposed.q, -1n);
-  assert.equal(
-    opposed.checkpoint - opposed.q * end.fundingIndex,
-    end.fundingIndex,
-  );
+  assert.equal(opposed.q, -lots);
+  assert.equal(opposed.checkpoint - opposed.q * end.fundingIndex, credit);
+  if (claims) {
+    // One materialized epoch, a funded opposing collection and a live maker position.
+    const pay = (amount: bigint, minimum = amount) =>
+      buildV03ProfitPayment(
+        {
+          signer: provider,
+          domain,
+          market,
+          marketState,
+          risk,
+          layout,
+          ledger,
+          margin,
+          record,
+          requested: amount,
+          minimum,
+        },
+        { settlement, position, pages: [pageKey] },
+      );
+    const readMaker = async () =>
+      c.getIsolatedDecoder().decode(await read(position));
+    const initial = await readMaker();
+    const custody = await cash(vault);
+    const funded = c.getCashLedgerDecoder().decode(await read(ledger));
+    assert(
+      credit > 5n * unit,
+      "epoch must produce payable funding after trading loss",
+    );
+    await reject(
+      "trading debt exceeds positive funding credit",
+      [pay(1n)],
+      [provider],
+      6012,
+    );
+    await h.send(
+      "publish favorable mark on open short",
+      [await mark(109n)],
+      [oracle],
+    );
+    await h.send("authenticate favorable mark on open short", [refresh]);
+    await h.send(
+      "checkpoint funding without realizing open trading gain",
+      [pay(0n)],
+      [provider],
+    );
+    const checked = await readMaker();
+    assert.deepEqual(
+      [
+        checked.core.q,
+        checked.core.basis,
+        checked.core.trading,
+        checked.core.checkpoint,
+        checked.core.funding,
+        checked.cash,
+      ],
+      [-lots, -110n * lots * unit, 0n, -credit, credit, initial.cash],
+    );
+    assert.deepEqual(
+      c.getSettlementShardDecoder().decode(await read(settlement)),
+      pool,
+    );
+    await h.send(
+      "publish fractional trading loss on open short",
+      [await mark(110n, 2000n)],
+      [oracle],
+    );
+    await h.send("authenticate fractional trading loss on open short", [
+      refresh,
+    ]);
+    const loss = lots * 2000n * (unit / 1_000_000n);
+    const eligible = (credit - loss) / unit;
+    assert(eligible > 0n && eligible < credit / unit);
+    await reject(
+      "one atom above net funding is ineligible",
+      [pay(eligible + 1n)],
+      [provider],
+      6012,
+    );
+    await h.send(
+      "pay funding net of same-market trading loss",
+      [pay(eligible)],
+      [provider],
+    );
+    const last = await readMaker();
+    const residual = credit - loss - eligible * unit;
+    const lastPool = c
+      .getSettlementShardDecoder()
+      .decode(await read(settlement));
+    const lastLedger = c.getCashLedgerDecoder().decode(await read(ledger));
+    assert.deepEqual(
+      [
+        last.core.q,
+        last.core.basis,
+        last.core.trading,
+        last.core.funding,
+        last.core.checkpoint,
+        last.cash,
+      ],
+      [
+        -lots,
+        checked.core.basis - loss,
+        0n,
+        residual,
+        -credit,
+        checked.cash + eligible,
+      ],
+    );
+    assert.deepEqual(
+      [
+        pool.poolSubatoms - lastPool.poolSubatoms,
+        lastPool.dustSubatoms,
+        lastLedger.activeAtoms - funded.activeAtoms,
+        funded.settlementAtoms - lastLedger.settlementAtoms,
+        lastLedger.feeAtoms,
+      ],
+      [eligible * unit, pool.dustSubatoms, eligible, eligible, funded.feeAtoms],
+    );
+    assert.equal(await cash(vault), custody);
+    // The long still has exactly the opposing open trading gain and the common epoch checkpoint.
+    const long = c.getMarginDecoder().decode(await read(trader));
+    assert.deepEqual(long, paid);
+    assert.equal(last.core.q + long.slots[0].q, 0n);
+    assert.equal(
+      loss + residual,
+      lastPool.poolSubatoms - beforePool.poolSubatoms,
+    );
+    await reject(
+      "fractional funding residue cannot fund a second atom",
+      [pay(1n)],
+      [provider],
+      6012,
+    );
+  }
   await flush();
   await captureBank("bank");
   writeFileSync(
@@ -934,6 +1071,7 @@ try {
       id,
       journal,
       index: end.fundingIndex,
+      lots,
       unchanged: financial,
       deadline,
       funding,

@@ -22,7 +22,10 @@ import type { SettlementHarness } from "./v03-fills-rpc.js";
 import { fixtureKey } from "./harness.js";
 import { clearingSchema, quoteUnits } from "./v03-profile.js";
 
-export async function verifySettlement(c: SettlementHarness) {
+export async function verifySettlement(
+  c: SettlementHarness,
+  crossPayment = false,
+) {
   const {
     h,
     read,
@@ -77,9 +80,10 @@ export async function verifySettlement(c: SettlementHarness) {
       record: await rec(makerPosition),
       shard: await isolatedPositionShard(makerPosition, 1, 16, clearingSchema),
     };
-  const claimant = await root(owner.address, 30),
+  const claimantId = crossPayment ? 32 : 30;
+  const claimant = await root(owner.address, claimantId),
     claimRecord = await rec(claimant),
-    debtor = await root(owner.address, 31),
+    debtor = await root(owner.address, claimantId + 1),
     position = await k("iso", e(debtor), bytes, zero),
     record = await rec(position),
     epoch = Buffer.alloc(8);
@@ -233,7 +237,7 @@ export async function verifySettlement(c: SettlementHarness) {
         owner,
         domain,
         margin: claimant,
-        id: 30,
+        id: claimantId,
         mode: 1,
       }),
       moveDeposit(owner, wallet, claimant, 100n),
@@ -252,7 +256,7 @@ export async function verifySettlement(c: SettlementHarness) {
         owner,
         domain,
         margin: debtor,
-        id: 31,
+        id: claimantId + 1,
         mode: 0,
       }),
       v.getCreateIsolatedPositionInstruction({
@@ -330,6 +334,151 @@ export async function verifySettlement(c: SettlementHarness) {
       { ...payInput, signer, requested, minimum },
       { settlement },
     );
+  if (crossPayment) {
+    const btc = makers[2];
+    const btcPool = await k("settle", num(0), zero);
+    const btcInputs = [{ state: c.marketState, risk: c.risk }];
+    const ethInputs = [{ state: marketState, risk }];
+    tracked.push(btcPool, c.risk, c.marketState, btc.position, btc.record);
+    const btcPage: RiskPage = {
+      market: 0,
+      side: "short",
+      index: 0n,
+      shard: btc.shard,
+    };
+    const openOrClose = async (buy: boolean, price: bigint) => {
+      await mark(0, price);
+      await reprice(btc, price, 2n);
+      const ix = await order(
+        buy,
+        1n,
+        price + (buy ? 1n : -1n),
+        [1n],
+        true,
+        [btcPage],
+        {
+          crossMargin: claimant,
+          nominees: [btc],
+          structural: 2n,
+          otherMarkets: ethInputs,
+        },
+      );
+      await prepareTable(ix);
+      await send(
+        buy
+          ? "open BTC beside flat ETH credit"
+          : "close BTC with five atoms owed",
+        [ix],
+        [owner],
+      );
+    };
+    const settleEth = (amount: bigint) =>
+      buildV03ProfitPayment(
+        { ...payInput, signer: owner, requested: amount, minimum: amount },
+        { settlement, otherMarkets: btcInputs },
+      );
+    await openOrClose(true, 100n);
+    await mark(0, 95n);
+    await refuse(
+      "ETH payment cannot bypass open BTC loss",
+      [settleEth(6n)],
+      [owner],
+      6012,
+    );
+    await openOrClose(false, 95n);
+    let current = await margin(claimant);
+    assert.deepEqual(
+      current.slots.map((s) => [s.market, s.q, s.trading]),
+      [
+        [0, 0n, -5n * scale],
+        [1, 0n, 50n * scale],
+      ],
+    );
+    assert.equal(current.cash, 96n);
+    await refuse(
+      "ETH payment cannot omit flat BTC debt",
+      [payment(owner, 6n, 6n)],
+      [owner],
+      6027,
+    );
+    await refuse(
+      "ETH payment cannot bypass flat BTC debt",
+      [settleEth(6n)],
+      [owner],
+      6012,
+    );
+    const btcBefore = v.getSettlementShardDecoder().decode(await read(btcPool));
+    const ethBefore = await sb(),
+      cashBefore = await cash(),
+      vaultBefore = await token(vault);
+    const collect = extra(
+      v.getCollectLossInstruction({ ...payInput, signer: payer }),
+      [btcPool],
+      [c.marketState, c.risk],
+    );
+    const walletBefore = await token(wallet);
+    await refuse(
+      "failed ETH minimum rolls back explicit BTC collection",
+      [collect, settleEth(50n)],
+      [owner],
+      6035,
+    );
+    await send(
+      "collect BTC debt and pay six ETH atoms atomically",
+      [collect, settleEth(6n)],
+      [owner],
+    );
+    current = await margin(claimant);
+    const btcAfter = v.getSettlementShardDecoder().decode(await read(btcPool)),
+      ethAfter = await sb(),
+      cashAfter = await cash();
+    assert.deepEqual(
+      current.slots.map((s) => [s.market, s.q, s.trading]),
+      [
+        [0, 0n, 0n],
+        [1, 0n, 44n * scale],
+      ],
+    );
+    assert.deepEqual(
+      [
+        current.cash,
+        btcAfter.poolSubatoms - btcBefore.poolSubatoms,
+        ethAfter.poolSubatoms - ethBefore.poolSubatoms,
+        btcAfter.dustSubatoms,
+        ethAfter.dustSubatoms,
+      ],
+      [
+        97n,
+        5n * scale,
+        -6n * scale,
+        btcBefore.dustSubatoms,
+        ethBefore.dustSubatoms,
+      ],
+    );
+    assert.deepEqual(
+      [
+        cashAfter.activeAtoms - cashBefore.activeAtoms,
+        cashAfter.settlementAtoms - cashBefore.settlementAtoms,
+        cashAfter.feeAtoms,
+        await token(vault),
+        await token(wallet),
+      ],
+      [1n, -1n, cashBefore.feeAtoms, vaultBefore, walletBefore],
+    );
+    await main.flush();
+    writeFileSync(
+      dir + "/summary.json",
+      serialized({
+        stats: main.checks,
+        claimant,
+        btcBefore: btcBefore.poolSubatoms,
+        ethBefore: ethBefore.poolSubatoms,
+        btcAfter: btcAfter.poolSubatoms,
+        ethAfter: ethAfter.poolSubatoms,
+      }),
+    );
+    return;
+  }
   const bundle = (withdrawAtoms: bigint) =>
     buildV03SettleAndWithdraw(
       { ...payInput, requested: 47n, minimum: 1n },

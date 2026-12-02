@@ -117,6 +117,43 @@ def golden_relayed():
     return samples
 
 
+def cross_payment():
+    w = Ledger({0: 100*SCALE, 1: 100*SCALE})
+    for who in ("seed", "opposing", "claimant", "btc_maker", "eth_maker"):
+        w.apply("deposit", who, 100)
+    # Back the opening ETH pool with a separate loss and its final fractional atom.
+    w.apply("fill", "seed", "opposing", 1, 1, 100*SCALE, 0)
+    w.apply("mark", 1, 90*SCALE + SCALE//2, 0)
+    w.apply("fill", "seed", "opposing", 1, -1, 90*SCALE + SCALE//2, 0)
+    w.apply("collect", "seed")
+    w.apply("mark", 1, 100*SCALE, 0)
+    w.apply("fill", "claimant", "eth_maker", 1, 1, 100*SCALE, 2)
+    w.apply("mark", 1, 150*SCALE, 0)
+    w.apply("fill", "claimant", "eth_maker", 1, -1, 150*SCALE, 2)
+    w.apply("fill", "claimant", "btc_maker", 0, 1, 100*SCALE, 2)
+    w.apply("mark", 0, 95*SCALE, 0)
+
+    def reject(actions):
+        before = deepcopy(w.__dict__)
+        try:
+            w.apply_atomic(actions)
+        except Rejected:
+            assert w.__dict__ == before
+            return
+        raise AssertionError("unprepared or unfunded cross payment passed")
+
+    payment = ("pay", "claimant", 1, 6, 6)
+    reject([payment])
+    w.apply("fill", "claimant", "btc_maker", 0, -1, 95*SCALE, 2)
+    reject([payment])
+    reject([("collect", "claimant"), ("pay", "claimant", 1, 50, 50)])
+    w.apply_atomic([("collect", "claimant"), payment])
+    return dict(cash=str(w.accounts["claimant"].cash),
+                btc_pool=str(w.markets[0].pool), eth_pool=str(w.markets[1].pool),
+                eth_fraction=str(w.markets[1].pool_fraction),
+                balances=[str(w.accounts["claimant"].legs[i].trading//SCALE) for i in (0,1)])
+
+
 def payout_limits():
     w, samples, record, paired = funded_relay(fully_allocated=True)
     def refused(*actions):
@@ -260,7 +297,7 @@ def scarce():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("scenario", nargs="?", default="all", choices=("all", "T06", "E01", "E02", "payout-limits"))
+    parser.add_argument("scenario", nargs="?", default="all", choices=("all", "T06", "E01", "E02", "payout-limits", "cross-payment"))
     selected = parser.parse_args().scenario
-    scenarios = {"T06": lambda: {"zero_fee": golden(), "two_bps": golden(2), "neutral_maker": golden_relayed()}, "E01": timing, "E02": scarce, "payout-limits": payout_limits}
+    scenarios = {"T06": lambda: {"zero_fee": golden(), "two_bps": golden(2), "neutral_maker": golden_relayed()}, "E01": timing, "E02": scarce, "payout-limits": payout_limits, "cross-payment": cross_payment}
     print(json.dumps({name: fn() for name, fn in scenarios.items() if selected in ("all", name)}, indent=2))
