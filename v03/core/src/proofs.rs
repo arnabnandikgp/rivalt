@@ -1821,3 +1821,54 @@ fn k20_recovery_product_is_monotone() {
     kani::cover!(withheld > 0 && rate == 9999 && next > low);
     kani::cover!(withheld == 0 && next == low);
 }
+
+#[kani::proof]
+#[kani::unwind(4)]
+fn k14_cross_step_stops_at_first_positive_normal_maintenance() {
+    use crate::cross_liquidation::{evaluate, Action};
+    use crate::default::{MarketPolicy, SettlementStatus};
+    let cash = i128::from(kani::any::<u8>());
+    kani::assume(cash <= 100);
+    let sign = if kani::any::<bool>() { 1 } else { -1 };
+    let q = 10 * sign;
+    let m = Snapshot {
+        maintenance_bps: 500,
+        initial_bps: 1000,
+        ..snapshot(100 * SCALE)
+    };
+    let rows = [(
+        1,
+        Position {
+            q,
+            basis: q * m.price,
+            ..Position::default()
+        },
+        m,
+    )];
+    let policy = [MarketPolicy {
+        market: 1,
+        status: SettlementStatus::Normal,
+        epoch: 0,
+        revision: 1,
+    }];
+    let decision = evaluate(cash, 0, &rows, &policy, 10).unwrap();
+    let surplus = cash * SCALE * BPS - 10 * m.price * m.maintenance_bps;
+    assert_eq!(decision.health.normal.surplus_bps, surplus);
+    match decision.action {
+        Action::Recovered => {
+            assert!(surplus > 0);
+            kani::cover!(cash < 100);
+        }
+        Action::Transfer { market, lots } => {
+            let count = lots * sign;
+            let relief = m.price * m.maintenance_bps;
+            assert!(surplus <= 0 && market == 1 && count >= 1 && count <= 10);
+            assert!(surplus + (count - 1) * relief <= 0);
+            assert!(count == 10 || surplus + count * relief > 0);
+            kani::cover!(count == 1 && sign > 0);
+            kani::cover!(count > 1 && count < 10 && sign < 0);
+            kani::cover!(count == 10);
+        }
+        Action::Flat => panic!("live lots cannot be classified as flat"),
+    }
+}

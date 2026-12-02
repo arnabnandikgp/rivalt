@@ -2,6 +2,7 @@
 //! cannot mutate a caller's previous state. No program entrypoints or custody.
 pub mod adl;
 pub mod cohort;
+pub mod cross_liquidation;
 pub mod default;
 pub mod funding;
 pub mod receipt;
