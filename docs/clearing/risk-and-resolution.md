@@ -2,6 +2,10 @@
 
 Clearing uses independent index prices for risk. A keeper can submit a forced trade, while the on-chain program enforces its price, margin and authority. Default is a separate transition that resolves funded cash and unpaid claims across the complete frozen cohort.
 
+## Successor primary risk cells
+
+The v0.3 layout fixes a position's shard, side, signed tick page and cell. Funding and the oracle move the liquidation threshold. Neither update requires a position write. A routed fill or isolated cash release authenticates the old record and cohort generation, derives the new location, and groups the changes by physical cell. Clearing removes every old contribution in the group before admitting the new totals against the cap. A resident that stays in the same cell retains its generation. A newly occupied cell advances its generation. Each page's occupancy mask agrees with the final member count. [Successor interval and cohort contract](../../rivalt-handoff-v0.3/01-architecture-and-math.md)
+
 ## Risk sources and account admission
 
 Risk uses independent index bounds, never maker execution prices or attested impact

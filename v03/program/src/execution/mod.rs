@@ -9,7 +9,9 @@ use rivalt_v03_core::{
 };
 mod accounts;
 use accounts::{key, Accounts};
+mod membership;
 mod nominees;
+use membership::{apply_movements, Movement};
 pub(crate) mod withdrawal;
 use nominees::Nominee;
 type Row = (u32, Position, Snapshot);
@@ -54,57 +56,6 @@ fn old_membership(
         ticks::verify_member(&a.views[idx], layout, r, l, c)?;
     }
     Ok(())
-}
-struct Movement {
-    shard: u16,
-    old: Option<(usize, Location, Contribution, u64)>,
-    new: Option<(usize, Location, Contribution)>,
-}
-impl Movement {
-    fn plan(
-        a: &mut Accounts,
-        layout: &RiskLayout,
-        r: &ExecutionRecord,
-        ip: &Isolated,
-        post: Position,
-        post_cash: u64,
-    ) -> Result<Self> {
-        let before = contribution(ip.core.financial()?, ip.cash)?;
-        let after = contribution(post, post_cash)?;
-        let old = match r.checked_old(before, layout)? {
-            Some(l) => Some((
-                a.page(layout.market, r.shard, l)?,
-                l,
-                before,
-                r.cohort_generation,
-            )),
-            None => None,
-        };
-        let new = match Location::at(after, layout.tick_width)? {
-            Some(l) => Some((a.page(layout.market, r.shard, l)?, l, after)),
-            None => None,
-        };
-        Ok(Self {
-            shard: r.shard,
-            old,
-            new,
-        })
-    }
-    fn remove(&self, a: &mut Accounts, layout: &RiskLayout) -> Result<()> {
-        if let Some((i, l, c, g)) = self.old {
-            ticks::change_cell(&mut a.views[i], layout, self.shard, l, c, false, g)?;
-        }
-        Ok(())
-    }
-    fn add(&self, a: &mut Accounts, layout: &RiskLayout) -> Result<Option<(Location, u64)>> {
-        if let Some((i, l, c)) = self.new {
-            return Ok(Some((
-                l,
-                ticks::change_cell(&mut a.views[i], layout, self.shard, l, c, true, 0)?,
-            )));
-        }
-        Ok(None)
-    }
 }
 struct Trader {
     isolated: Option<(usize, Isolated)>,
@@ -398,13 +349,7 @@ fn apply<const N: usize>(
             m.confirm(a, *c.market.address(), intent.buy, lots[i], gross[i])?;
         }
     }
-    for (_, movement) in &moves {
-        movement.remove(a, &c.layout)?;
-    }
-    let mut locations = [None; 4];
-    for (i, movement) in &moves {
-        locations[*i] = movement.add(a, &c.layout)?;
-    }
+    let locations = apply_movements(a, &c.layout, &moves)?;
     trader.commit(a, c, selected.fills.trader, locations[N])?;
     let mut pieces = Vec::with_capacity(N);
     for (i, m) in nominees.iter_mut().enumerate() {

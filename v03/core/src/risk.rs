@@ -154,8 +154,21 @@ impl Health {
     }
 }
 
-/// Inclusive lower and exclusive upper key endpoints, in subatoms per lot.
-pub fn fully_breached(long: bool, lower: i128, upper: i128, snapshot: Snapshot) -> Result<bool> {
+/// Coverage of a populated same-side canonical [lower, upper) interval.
+/// Equality is liquidatable. A boundary interval requires individual checks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Breach {
+    Safe,
+    Boundary,
+    Full,
+}
+
+pub fn classify_interval(
+    long: bool,
+    lower: i128,
+    upper: i128,
+    snapshot: Snapshot,
+) -> Result<Breach> {
     let m = snapshot.validate()?;
     if lower >= upper {
         return Err(Error::Bounds);
@@ -165,11 +178,30 @@ pub fn fully_breached(long: bool, lower: i128, upper: i128, snapshot: Snapshot) 
     } else {
         m.maintenance_bps
     };
-    let x = (BPS + shift) * m.price - BPS * m.index;
-    let endpoint = (if long { lower } else { upper })
-        .checked_mul(BPS)
-        .ok_or(Error::Arithmetic)?;
-    Ok(if long { x <= endpoint } else { x >= endpoint })
+    let coordinate = (BPS + shift) * m.price - BPS * m.index;
+    // Divide X by BPS once to compare with integer endpoints, including negative X.
+    // This avoids multiplying a near-limit endpoint by BPS.
+    let whole = coordinate.div_euclid(BPS);
+    let exact = coordinate.rem_euclid(BPS) == 0;
+    if long {
+        if whole >= upper {
+            Ok(Breach::Safe)
+        } else if whole < lower || (whole == lower && exact) {
+            Ok(Breach::Full)
+        } else {
+            Ok(Breach::Boundary)
+        }
+    } else if whole < lower {
+        Ok(Breach::Safe)
+    } else if whole >= upper {
+        Ok(Breach::Full)
+    } else {
+        Ok(Breach::Boundary)
+    }
+}
+
+pub fn fully_breached(long: bool, lower: i128, upper: i128, snapshot: Snapshot) -> Result<bool> {
+    Ok(classify_interval(long, lower, upper, snapshot)? == Breach::Full)
 }
 
 /// Conservative upper bounds (positive residual, deficit) in subatoms.

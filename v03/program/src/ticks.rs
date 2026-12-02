@@ -275,62 +275,42 @@ pub struct Cohort {
 const _: () = assert!(Cohort::INIT_SPACE == CELL_BYTES);
 
 impl Cohort {
-    fn update(
-        self,
-        value: Contribution,
-        add: bool,
-        cap: u64,
-        previous_generation: u64,
-    ) -> Result<Self> {
-        require!(value.q != 0 && value.cash >= 0, Fault::StaleMembership);
-        require!(
-            (self.members == 0 && self.q == 0 && self.w == 0 && self.cash == 0)
-                || (self.members > 0 && self.generation > 0 && self.q != 0),
-            Fault::StaleMembership
-        );
-        let mut next = self;
-        if add {
-            require!(
-                self.members == 0 || self.q.signum() == value.q.signum(),
-                Fault::StaleMembership
-            );
-            next.members = self.members.checked_add(1).ok_or(Fault::Capacity)?;
-            next.q = self.q.checked_add(value.q).ok_or(Fault::Arithmetic)?;
-            require!(next.q.unsigned_abs() <= u128::from(cap), Fault::CohortFull);
-            next.w = self.w.checked_add(value.w).ok_or(Fault::Arithmetic)?;
-            next.cash = self
-                .cash
-                .checked_add(value.cash as u128)
-                .ok_or(Fault::Arithmetic)?;
-            if self.members == 0 {
-                next.generation = self.generation.checked_add(1).ok_or(Fault::Arithmetic)?;
-            }
-        } else {
-            require!(
-                self.members > 0
-                    && self.generation == previous_generation
-                    && previous_generation > 0
-                    && self.q.signum() == value.q.signum(),
-                Fault::StaleMembership
-            );
-            next.members = self.members - 1;
-            next.q = self.q.checked_sub(value.q).ok_or(Fault::Arithmetic)?;
-            next.w = self.w.checked_sub(value.w).ok_or(Fault::Arithmetic)?;
-            next.cash = self
-                .cash
-                .checked_sub(value.cash as u128)
-                .ok_or(Fault::Arithmetic)?;
-            require!(
-                (next.members == 0 && next.q == 0 && next.w == 0 && next.cash == 0)
-                    || (next.members > 0 && next.q.signum() == self.q.signum()),
-                Fault::StaleMembership
-            );
+    fn state(self) -> rivalt_v03_core::cohort::Cohort {
+        rivalt_v03_core::cohort::Cohort {
+            members: self.members,
+            generation: self.generation,
+            q: self.q,
+            w: self.w,
+            cash: self.cash,
         }
-        if cfg!(feature = "local-fine-funding") {
-            rivalt_v03_core::funding::aggregate_envelope(next.q, next.w)
-                .map_err(|_| Fault::CohortFull)?;
+    }
+    fn from_state(state: rivalt_v03_core::cohort::Cohort) -> Self {
+        Self {
+            members: state.members,
+            generation: state.generation,
+            q: state.q,
+            w: state.w,
+            cash: state.cash,
         }
-        Ok(next)
+    }
+    fn error(err: rivalt_v03_core::cohort::Error) -> Fault {
+        use rivalt_v03_core::cohort::Error;
+        match err {
+            Error::Membership => Fault::StaleMembership,
+            Error::MemberCount => Fault::Capacity,
+            Error::BaseCapacity => Fault::CohortFull,
+            Error::Arithmetic => Fault::Arithmetic,
+        }
+    }
+    #[cfg(test)]
+    fn update(self, value: Contribution, add: bool, cap: u64, generation: u64) -> Result<Self> {
+        let change = rivalt_v03_core::cohort::MemberChange {
+            before: (!add).then_some((value, generation)),
+            after: add.then_some(value),
+        };
+        Ok(Self::from_state(
+            self.state().apply(&[change], cap).map_err(Self::error)?,
+        ))
     }
 }
 
@@ -469,18 +449,18 @@ pub(crate) fn verify_member(
     c: Contribution,
 ) -> Result<()> {
     let (_, cell) = read_cell(view, layout, record.shard, location)?;
-    cell.update(c, false, layout.cohort_base_cap, record.cohort_generation)?;
+    cell.state()
+        .remove(c, record.cohort_generation)
+        .map_err(Cohort::error)?;
     Ok(())
 }
-/// All old contributions are removed before adding the winners' new values.
-pub(crate) fn change_cell(
+/// Commit the net change once for each distinct physical cell.
+pub(crate) fn apply_cell(
     view: &mut AccountView,
     layout: &RiskLayout,
     shard: u16,
     location: Location,
-    c: Contribution,
-    add: bool,
-    previous_generation: u64,
+    changes: &[rivalt_v03_core::cohort::MemberChange],
 ) -> Result<u64> {
     use anchor_lang::BorshConfig;
     let (mut page, old) = read_cell(view, layout, shard, location)?;
@@ -488,13 +468,15 @@ pub(crate) fn change_cell(
     let (header_bytes, cells) = bytes.split_at_mut(8 + RiskTickPage::INIT_SPACE);
     let start = usize::from(location.offset) * CELL_BYTES;
     let cell = &mut cells[start..start + CELL_BYTES];
-    let mask = 1u64 << location.offset;
-    let next = old.update(c, add, layout.cohort_base_cap, previous_generation)?;
-    if next.members == 0 {
-        page.occupied &= !mask;
-    } else {
-        page.occupied |= mask;
-    }
+    let next = Cohort::from_state(
+        old.state()
+            .apply(changes, layout.cohort_base_cap)
+            .map_err(Cohort::error)?,
+    );
+    page.occupied = next
+        .state()
+        .occupancy(page.occupied, location.offset)
+        .map_err(|_| Fault::RiskLayout)?;
     <Cohort as SchemaWrite<BorshConfig>>::write(cell, &next).map_err(|_| Fault::RiskLayout)?;
     <RiskTickPage as SchemaWrite<BorshConfig>>::write(&mut header_bytes[8..], &page)
         .map_err(|_| Fault::RiskLayout)?;

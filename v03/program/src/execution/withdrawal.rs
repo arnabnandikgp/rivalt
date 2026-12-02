@@ -126,8 +126,8 @@ pub(crate) fn isolated(ctx: &mut Context<ReleasePositionCash>, amount: u64) -> R
     let movement = Movement::plan(&mut a, &c.layout, &c.record, ip, row.position, after)?;
     collect(&mut a, &mut c.ledger, *ip.address(), row, &ip.core)?;
     a.finish()?;
-    movement.remove(&mut a, &c.layout)?;
-    c.record.set_location(movement.add(&mut a, &c.layout)?);
+    let locations = apply_movements(&mut a, &c.layout, &[(0, movement)])?;
+    c.record.set_location(locations[0]);
     ip.core.apply(row.position)?;
     ip.cash = after;
     c.margin.cash = free;

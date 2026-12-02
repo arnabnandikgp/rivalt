@@ -545,3 +545,158 @@ fn fine_funding_holder_transfer_preserves_claims_and_health() {
         Contribution::isolated(settled, 50).unwrap().w
     );
 }
+
+#[kani::proof]
+fn k09_interval_classification_matches_bounded_members() {
+    use crate::risk::{classify_interval, Breach};
+    let long: bool = kani::any();
+    // A signed two-lot position can have a half-quantum key within this interval.
+    let side = if long { 1_i128 } else { -1 };
+    let q = side * 2;
+    let origin: i8 = kani::any();
+    kani::assume((-3..=3).contains(&origin));
+    let lower = i128::from(origin) * PRICE_QUANTUM;
+    let step: u8 = kani::any();
+    kani::assume(step < 4);
+    let w = side * (2 * lower + i128::from(step) * PRICE_QUANTUM);
+    let price: u8 = kani::any();
+    kani::assume((1..=4).contains(&price));
+    let funding: i8 = kani::any();
+    kani::assume((-4..=4).contains(&funding));
+    let fractional: bool = kani::any();
+    let mark = Snapshot {
+        price: i128::from(price) * PRICE_QUANTUM,
+        index: i128::from(funding) * PRICE_QUANTUM,
+        maintenance_bps: if fractional { 1250 } else { 0 },
+        initial_bps: 2500,
+    };
+    let classification = classify_interval(long, lower, lower + 2 * PRICE_QUANTUM, mark).unwrap();
+    let exact = (q * (mark.price - mark.index) - w) * BPS - 2 * mark.price * mark.maintenance_bps;
+    match classification {
+        Breach::Safe => assert!(exact > 0),
+        Breach::Full => assert!(exact <= 0),
+        Breach::Boundary => {}
+    }
+    kani::cover!(
+        classification == Breach::Full,
+        "reachable wholly eligible interval"
+    );
+    kani::cover!(
+        classification == Breach::Boundary && exact <= 0,
+        "reachable eligible boundary member"
+    );
+    kani::cover!(
+        classification == Breach::Boundary && exact > 0,
+        "reachable healthy boundary member"
+    );
+    kani::cover!(
+        classification == Breach::Safe,
+        "reachable wholly healthy interval"
+    );
+}
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn k08_move_remove_and_reoccupy_primary_cohort() {
+    use crate::cohort::{Cohort, Error as CellError};
+    let side = if kani::any::<bool>() { 1_i128 } else { -1_i128 };
+    let a_size = 1 + i128::from(kani::any::<u8>() % 8);
+    let b_size = 1 + i128::from(kani::any::<u8>() % 8);
+    let a = Contribution {
+        q: side * a_size,
+        w: i128::from(kani::any::<i8>()),
+        cash: i128::from(kani::any::<u8>()),
+    };
+    let b = Contribution {
+        q: side * b_size,
+        w: i128::from(kani::any::<i8>()),
+        cash: i128::from(kani::any::<u8>()),
+    };
+    let cap = (a_size + b_size) as u64;
+    let offset = kani::any::<u8>() % 64;
+    let prior = kani::any::<u64>() & !(1u64 << offset);
+    let first = Cohort::default().insert(a, cap).unwrap();
+    let both = first.insert(b, cap).unwrap();
+    assert_eq!(
+        (both.members, both.q, both.w, both.cash),
+        (2, a.q + b.q, a.w + b.w, (a.cash + b.cash) as u128)
+    );
+    assert_eq!(first.insert(b, cap - 1), Err(CellError::BaseCapacity));
+    assert_eq!(
+        both.remove(a, first.generation + 1),
+        Err(CellError::Membership)
+    );
+    let occupied = both.occupancy(prior, offset).unwrap();
+    assert_eq!(occupied, prior | 1u64 << offset);
+    let one = both.remove(b, both.generation).unwrap();
+    assert_eq!(one, first);
+    let empty = one.remove(a, one.generation).unwrap();
+    assert_eq!((empty.members, empty.q, empty.w, empty.cash), (0, 0, 0, 0));
+    assert_eq!(empty.occupancy(occupied, offset).unwrap(), prior);
+    let moved = Contribution { q: -a.q, ..a };
+    let other = Cohort::default().insert(moved, cap).unwrap();
+    assert_eq!(other.q, -a.q);
+    let reused = empty.insert(a, cap).unwrap();
+    assert_eq!(reused.generation, first.generation + 1);
+    assert_eq!(
+        reused.remove(a, first.generation),
+        Err(CellError::Membership)
+    );
+}
+
+#[kani::proof]
+#[kani::unwind(4)]
+fn k08_shared_cell_batch_keeps_the_resident_generation() {
+    use crate::cohort::{Cohort, MemberChange};
+    let sign = if kani::any::<bool>() { 1_i128 } else { -1_i128 };
+    let a = Contribution {
+        q: sign * 2,
+        w: i128::from(kani::any::<i8>()),
+        cash: i128::from(kani::any::<u8>()),
+    };
+    let b = Contribution {
+        q: sign * 3,
+        w: i128::from(kani::any::<i8>()),
+        cash: i128::from(kani::any::<u8>()),
+    };
+    let a1 = Contribution {
+        q: sign * 4,
+        w: a.w + 1,
+        cash: a.cash + 2,
+    };
+    let b1 = Contribution {
+        q: sign,
+        w: b.w - 3,
+        cash: b.cash,
+    };
+    let initial = Cohort::default()
+        .insert(a, 5)
+        .unwrap()
+        .insert(b, 5)
+        .unwrap();
+    let ca = MemberChange {
+        before: Some((a, 1)),
+        after: Some(a1),
+    };
+    let cb = MemberChange {
+        before: Some((b, 1)),
+        after: Some(b1),
+    };
+    let changes = if kani::any::<bool>() {
+        [ca, cb]
+    } else {
+        [cb, ca]
+    };
+    let after = initial.apply(&changes, 5).unwrap();
+    assert_eq!(
+        (
+            after.members,
+            after.q,
+            after.w,
+            after.cash,
+            after.generation
+        ),
+        (2, sign * 5, a1.w + b1.w, (a1.cash + b1.cash) as u128, 1)
+    );
+    assert!(initial.apply(&changes, 4).is_err());
+}

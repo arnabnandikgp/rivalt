@@ -1,5 +1,6 @@
 //! Pure P01 transitions. All returned plans are values; rejected calculations
 //! cannot mutate a caller's previous state. No program entrypoints or custody.
+pub mod cohort;
 pub mod funding;
 pub mod risk;
 pub mod routing;

@@ -1024,6 +1024,33 @@ async function portfolioCases(reporter: Keypair) {
     [owner],
   );
   const after = Buffer.from(await read(page));
+  const recAfter = v.getExecutionRecordDecoder().decode(await read(isoRecord));
+  assert.deepEqual(
+    [
+      recAfter.pageId,
+      recAfter.offset,
+      recAfter.incarnation,
+      recAfter.cohortGeneration,
+    ],
+    [
+      recBefore.pageId,
+      recBefore.offset,
+      recBefore.incarnation,
+      recBefore.cohortGeneration,
+    ],
+  );
+  assert.deepEqual(after.subarray(0, cell + 28), before.subarray(0, cell + 28));
+  assert.deepEqual(after.subarray(cell + 60), before.subarray(cell + 60));
+  writeFileSync(
+    dir + "/same-cell-withdrawal.json",
+    JSON.stringify({
+      members: before.readUInt32LE(cell),
+      offset: recBefore.offset,
+      generation: String(recAfter.cohortGeneration),
+      unchangedBytes: before.length - 32,
+      amount: "15",
+    }),
+  );
   assert.equal(
     i128(after, cell + 44, false) - i128(before, cell + 44, false),
     -15n,

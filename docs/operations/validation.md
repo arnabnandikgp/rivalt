@@ -10,6 +10,8 @@ For the host funding profile, run `cargo test --manifest-path v03/core/Cargo.tom
 
 For signed v0.3 impact reports, build `v03/program` with `--features local-funding-reporter`. Run `bash ops/v03-custody-smoke.sh` with `RIVALT_V03_FINE=1 RIVALT_V03_ORACLE=1 RIVALT_V03_MAKERS=1 RIVALT_V03_FUNDING=1` and the clearing, maker and oracle artifact paths. This uses fresh signed local RPC/WS, PostgreSQL and separate LiteSVM forks of captured banks. The funding restart scenario stages a signed report, interrupts another process after RPC acceptance and reopens the queue to reconcile its original signature and replay its retained pricing inputs. To check the disabled feature supply `RIVALT_V03_DISABLED_REPORTER_ELF` built with `local-fine-funding`. To reproduce FU07/L02, retain the same `RIVALT_RUN_DIR`, clearing, oracle and maker A ELF paths and run `node --import tsx tests/rpc-contract/v03-funding-population.ts 10000`. The serial SVM workload signs each funded position and compares all traders at each size. A separate full `RIVALT_V03_FILLS=1` run covers the stale-ETH gate on a signed three-market portfolio.
 
+For P05 primary-cell math, run `python3 -B v03/reference/risk_cells.py --seed 503 --cases 4096` and repeat with `--fine`. Compare the direct per-member health and sparse membership with the Rust transition. Select the `k08_` and `k09_` harnesses with Kani against `v03/core/Cargo.toml`. The signed fill suite records page bytes and the surviving generation for the isolated cash release.
+
 ## Checks by change
 
 | Change | Focused checks |
