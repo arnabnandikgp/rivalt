@@ -1,3 +1,4 @@
+import {getV03MarginDecoder, getV03IsolatedDecoder, getV03MarketRiskEntryDecoder} from "@rivalt/sdk/v03-preparation";
 /** L02: grow one actual funded bank by signing every deposit and opening fill. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -65,7 +66,8 @@ const maker = b.maker,
     funding: b.funding,
     accumulator: b.accumulator,
   };
-const risk = () => c.getMarketRiskEntryDecoder().decode(bytes(b.risk));
+const old = c.getOrderSigningDomainDecoder().decode(bytes(b.signing));
+const risk = () => getV03MarketRiskEntryDecoder(old.version).decode(bytes(b.risk));
 const original = JSON.parse(readFileSync(dir + "/summary.json", "utf8")),
   users: Address[] = [original.trader],
   records: Address[] = [b.financial[1]];
@@ -73,7 +75,6 @@ const table = new AddressLookupTableAccount({
   key: new PublicKey(b.table),
   state: AddressLookupTableAccount.deserialize(bytes(b.table)),
 });
-const old = c.getOrderSigningDomainDecoder().decode(bytes(b.signing));
 const clock = svm.getClock();
 clock.slot = BigInt(b.slot) + 1n;
 clock.unixTimestamp = risk().nextFundingTime - 56n;
@@ -234,7 +235,7 @@ const totals = () => {
     s.funding +
     s.checkpoint;
   for (const key of users) {
-    const a = c.getMarginDecoder().decode(bytes(key));
+    const a = getV03MarginDecoder(old.version).decode(bytes(key));
     assert.equal(a.slots.length, 1);
     assert.equal(a.slots[0].market, b.id);
     assert.equal(a.slots[0].q === 1n || a.slots[0].q === -1n, true);
@@ -242,7 +243,7 @@ const totals = () => {
     cash += a.cash;
     claim += value(a.slots[0]);
   }
-  const ip = c.getIsolatedDecoder().decode(bytes(maker.position));
+  const ip = getV03IsolatedDecoder(old.version).decode(bytes(maker.position));
   q += ip.core.q;
   claim += value(ip.core);
   cash += ip.cash;
@@ -370,8 +371,8 @@ for (let count = 2; count <= limit; count++) {
   );
   const buy = count % 2 === 1;
   const intent = {
-    schema: 2,
-    signatureVersion: 2,
+    schema: old.version,
+    signatureVersion: old.signatureVersion,
     genesis: old.genesis,
     market: b.id,
     buy,

@@ -21,9 +21,15 @@ export async function measureNativeFills(
   refresh: () => Promise<void>,
   verify: (kind: FillBurst, winners: number[]) => Promise<void>,
   makerKeys: readonly (readonly Address[])[],
+  listing?: {
+    signer: Keypair;
+    instruction: Instruction;
+    verify(): Promise<void>;
+  },
 ) {
   const path = dir + "/native";
   mkdirSync(path);
+  let expected = traders.length;
   let waiting = 0,
     release: () => void = () => {},
     barrier: Promise<void> = Promise.resolve(),
@@ -44,7 +50,7 @@ export async function measureNativeFills(
       payerFor: (label) => owners.get(label),
       beforeBroadcast: async () => {
         waiting++;
-        if (waiting === traders.length) {
+        if (waiting === expected) {
           start = performance.now();
           release();
         }
@@ -53,11 +59,19 @@ export async function measureNativeFills(
     },
   );
   try {
-    for (const kind of [
+    const kinds: FillBurst[] = [
       "explicit-one-lane",
       "explicit-three-lanes",
       "jit-three-candidates",
-    ] as const) {
+    ];
+    const rounds = listing ? 4 : 1;
+    for (let wave = 0; wave < rounds * kinds.length; wave++) {
+      const round = Math.floor(wave / kinds.length);
+      const kind = kinds[(wave + round) % kinds.length];
+      const filename = listing ? kind + "-round-" + round : kind;
+      const concurrentListing =
+        wave === rounds * kinds.length - 1 ? listing : undefined;
+      expected = traders.length + Number(Boolean(concurrentListing));
       await refresh();
       const instructions = await Promise.all(
         traders.map((s, i) => build(s, i, kind)),
@@ -68,14 +82,22 @@ export async function measureNativeFills(
       });
       const index = harness.checks.length;
       const operations = traders.map(async (t, i) => {
-        const label = kind + " " + i;
+        const label = filename + " " + i;
         owners.set(label, t.signer);
         await harness.h.send(label, [instructions[i]]);
         return performance.now();
       });
+      const listLabel = "list market during fills";
+      let listed: Promise<void> | undefined;
+      if (concurrentListing) {
+        owners.set(listLabel, concurrentListing.signer);
+        listed = harness.h
+          .send(listLabel, [concurrentListing.instruction])
+          .then(() => {});
+      }
       let confirmed: number[];
       try {
-        confirmed = await Promise.all(operations);
+        [confirmed] = await Promise.all([Promise.all(operations), listed]);
       } finally {
         release();
       }
@@ -85,6 +107,7 @@ export async function measureNativeFills(
         kind === "explicit-three-lanes" ? i % 3 : 0,
       );
       await verify(kind, winners);
+      await concurrentListing?.verify();
       const rows = harness.checks.slice(index).map((check, i) => {
         const hist = JSON.parse(
           readFileSync(path + "/transaction-" + (index + i) + ".json", "utf8"),
@@ -104,13 +127,13 @@ export async function measureNativeFills(
           )
           .concat(hist.meta.loadedAddresses.writable);
         const unused =
-          kind === "jit-three-candidates"
-            ? makerKeys.flatMap((keys, n) =>
-                n !== winners[i] ? [...keys] : [],
-              )
+          kind === "jit-three-candidates" && check.label !== listLabel
+            ? makerKeys.slice(1).flatMap((keys) => [...keys])
             : [];
         assert(unused.every((k) => write.includes(k)));
         return {
+          action: check.label === listLabel ? "list" : "fill",
+          confirmationMs: check.signedToConfirmedMs,
           signature: String(check.signature),
           slot: hist.slot,
           bytes: Number(check.bytes),
@@ -153,24 +176,30 @@ export async function measureNativeFills(
         Math.min(...values),
         Math.max(...values),
       ];
+      const fills = rows.filter((r) => r.action === "fill");
+      assert.equal(fills.length, traders.length);
       const report = {
         kind,
-        successful: rows.length,
+        filename,
+        round,
+        warmup: Boolean(listing) && round === 0,
+        concurrentListings: rows.length - fills.length,
+        successful: fills.length,
         elapsedMs,
-        confirmedPerSecond: (rows.length * 1000) / elapsedMs,
+        confirmedPerSecond: (fills.length * 1000) / elapsedMs,
         workers: [...workers].sort(),
         reassignments,
-        cu: range(rows.map((r) => r.cu)),
-        bytes: range(rows.map((r) => r.bytes)),
-        total: range(rows.map((r) => r.keys)),
-        writable: range(rows.map((r) => r.writable.length)),
-        loaded: range(rows.map((r) => r.loaded)),
-        unusedLanePositionRecord: range(rows.map((r) => r.unused.length)),
+        cu: range(fills.map((r) => r.cu)),
+        bytes: range(fills.map((r) => r.bytes)),
+        total: range(fills.map((r) => r.keys)),
+        writable: range(fills.map((r) => r.writable.length)),
+        loaded: range(fills.map((r) => r.loaded)),
+        unusedLanePositionRecord: range(fills.map((r) => r.unused.length)),
         shared,
       };
       reports.push(report);
       writeFileSync(
-        path + "/" + kind + ".json",
+        path + "/" + filename + ".json",
         JSON.stringify(
           { report, rows, trace: Object.fromEntries(trace) },
           null,

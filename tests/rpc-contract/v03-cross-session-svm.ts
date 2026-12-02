@@ -1,3 +1,4 @@
+import { getMarginEncoder as getOrderMarginEncoder } from "@rivalt/sdk/v03-orders";
 /** Synthetic L07 portfolios exercise the actual local SBF session gate. No fills or custody
  * movements are populated as test outcomes. The packed R12 reader is a host layout experiment. */
 import assert from "node:assert/strict";
@@ -29,6 +30,7 @@ import {
   svmInstructionError,
 } from "./instruction-errors.js";
 
+const schema = process.env.RIVALT_V03_DURABLE_INTENTS === "1" ? 6 : 5;
 const program = v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
   wallet = await fixtureKey("cross-session-sweep"),
   addressBytes = getAddressEncoder(),
@@ -66,7 +68,7 @@ function put(
 put(
   domain,
   v.getDomainEncoder().encode({
-    version: 5,
+    version: schema,
     bump: db,
     id: 0,
     mint: wallet.address,
@@ -88,7 +90,7 @@ for (let i = 0; i < 32; i++) {
     [state, sb] = await pda("mstate", n),
     [risk, rb] = await pda("risk_snap", zero, n);
   const row = {
-    version: 5,
+    version: schema,
     bump: rb,
     profile: 1,
     domain,
@@ -120,7 +122,7 @@ for (let i = 0; i < 32; i++) {
     state,
     v
       .getMarketStateEncoder()
-      .encode({ version: 5, bump: sb, market, revision: 1n, status: 2 }),
+      .encode({ version: schema, bump: sb, market, revision: 1n, status: 2 }),
   );
   markets.push({ row, risk, state, riskBytes });
 }
@@ -157,13 +159,13 @@ for (const n of [1, 2, 4, 8, 16]) {
     trading: 0n,
     funding: 0n,
     generation: 1n,
-    reservations: 0n,
+    reservations: 0n, openOrders: 0,
   }));
   const setMargin = (cash: bigint) => {
-    const bytes = Buffer.alloc(1634);
+    const bytes = Buffer.alloc(schema === 6 ? 1698 : 1634);
     Buffer.from(
-      getMarginEncoder().encode({
-        version: 5,
+      (schema === 6 ? getOrderMarginEncoder() : getMarginEncoder()).encode({
+        version: schema,
         bump,
         domain,
         owner: wallet.address,
@@ -278,7 +280,7 @@ function health(entries: Buffer[], positions: bigint[], time: bigint) {
   let equity = 60n * unit,
     maintenanceBps = 0n;
   entries.forEach((entry, i) => {
-    const risk = getV03MarketRiskEntryDecoder(5).decode(entry);
+    const risk = getV03MarketRiskEntryDecoder(schema).decode(entry);
     if (
       risk.marketId !== i ||
       clock.slot - risk.publishSlot > 4000n ||

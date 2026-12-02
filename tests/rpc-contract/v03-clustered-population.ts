@@ -27,6 +27,7 @@ import {
   type V03NomineeAccounts,
 } from "@rivalt/sdk/v03-execution";
 import {
+  getV03MarginDecoder, getV03IsolatedDecoder,
   riskPageAddress,
   riskDirectoryPath,
   isolatedPositionShard,
@@ -60,10 +61,9 @@ const table = new AddressLookupTableAccount({
   key: new PublicKey(bank.table),
   state: AddressLookupTableAccount.deserialize(bytes(bank.table)),
 });
-const layout = v.getRiskLayoutDecoder().decode(bytes(bank.layout)),
-  genesis = v
-    .getOrderSigningDomainDecoder()
-    .decode(bytes(bank.signing)).genesis;
+const layout = v.getRiskLayoutDecoder().decode(bytes(bank.layout));
+const {genesis,version: schema,signatureVersion} = v.getOrderSigningDomainDecoder().decode(bytes(bank.signing));
+assert.equal(schema,signatureVersion);
 assert.equal(layout.shards, bank.shards);
 assert.equal(layout.cohortBaseCap, 1000n);
 const ledger = () => v.getCashLedgerDecoder().decode(bytes(bank.ledger));
@@ -281,9 +281,9 @@ async function provision(id: number): Promise<Trader> {
   );
   assert.equal(vault() - physical, funded);
   assert.equal(ledger().activeAtoms - l.activeAtoms, funded);
-  assert.equal(v.getIsolatedDecoder().decode(bytes(position)).cash, funded);
+  assert.equal(getV03IsolatedDecoder(schema).decode(bytes(position)).cash, funded);
   assert.equal(getTokenDecoder().decode(bytes(token.address)).amount, 0n);
-  const shard = await isolatedPositionShard(position, 0, layout.shards, 2);
+  const shard = await isolatedPositionShard(position, 0, layout.shards, schema);
   assert.equal(
     v.getExecutionRecordDecoder().decode(bytes(record)).shard,
     shard,
@@ -314,14 +314,14 @@ async function fill(
   price: bigint,
   expected?: number,
 ) {
-  const ma = v.getMarginDecoder().decode(bytes(trader.margin)),
+  const ma = getV03MarginDecoder(schema).decode(bytes(trader.margin)),
     r = v.getExecutionRecordDecoder().decode(bytes(trader.record)),
-    ip = v.getIsolatedDecoder().decode(bytes(trader.position));
+    ip = getV03IsolatedDecoder(schema).decode(bytes(trader.position));
   const pages = [config("long", trader.shard), config("short", maker.shard)];
   for (const page of pages) await prepare(page);
   const intent = {
-    schema: 2,
-    signatureVersion: 2,
+    schema,
+    signatureVersion,
     genesis,
     market: 0,
     buy,
@@ -366,7 +366,7 @@ const probe: Trader = {
   margin: bank.probe.traderMargin,
   position: bank.probe.traderPos,
   record: bank.probe.traderRecord,
-  shard: await isolatedPositionShard(bank.probe.traderPos, 0, bank.shards, 2),
+  shard: await isolatedPositionShard(bank.probe.traderPos, 0, bank.shards, schema),
 };
 let probeFees = 0n;
 function wholeLedger(n: number, deposits = n) {
@@ -397,7 +397,7 @@ async function reconcile(n: number) {
     { q: bigint; w: bigint; cash: bigint; members: number; gen: bigint }
   >();
   for (const position of [...users.map((u) => u.position), maker.position]) {
-    const ip = v.getIsolatedDecoder().decode(bytes(position)),
+    const ip = getV03IsolatedDecoder(schema).decode(bytes(position)),
       p = ip.core;
     const record = v
       .getExecutionRecordDecoder()
@@ -417,7 +417,7 @@ async function reconcile(n: number) {
     const w = p.basis - ip.cash * scale - p.trading - p.funding - p.checkpoint;
     prev.q += p.q;
     prev.w += w;
-    prev.cash += ip.cash;
+    prev.cash += schema >= 3 ? ip.cash * scale : ip.cash;
     prev.members++;
     sums.set(point, prev);
     total += p.q;
@@ -484,8 +484,8 @@ for (let n = 1; n <= 1001; n++) {
   await fill(user, maker, true, 98n);
   users.push(user);
   counts[user.shard]++;
-  const ip = v.getIsolatedDecoder().decode(bytes(user.position)),
-    provider = v.getIsolatedDecoder().decode(bytes(maker.position));
+  const ip = getV03IsolatedDecoder(schema).decode(bytes(user.position)),
+    provider = getV03IsolatedDecoder(schema).decode(bytes(maker.position));
   assert.deepEqual(
     [
       ip.core.q,

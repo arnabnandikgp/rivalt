@@ -1673,6 +1673,18 @@ async function nativeOrders() {
     assert.equal(cl.settlementAtoms, before.settlementAtoms);
     assert.equal(await token(vault), physical);
   };
+  const listingId = v.getDomainDecoder().decode(await read(domain)).nextMarket;
+  const newMarket = await k("market", num(listingId)), newState = await k("mstate", num(listingId));
+  const listing = process.env.RIVALT_V03_SCALING === "1" ? {
+    signer: governance,
+    instruction: v.getListMarketInstruction({governance,protocol,domain,market:newMarket,marketState:newState,id:listingId,crossEligible:1}),
+    async verify() {
+      const created = v.getMarketDecoder().decode(await read(newMarket));
+      assert.deepEqual([created.id, created.domain, created.version], [listingId,domain,clearingSchema]);
+      assert.equal(v.getDomainDecoder().decode(await read(domain)).nextMarket,listingId+1);
+      assert.equal(v.getMarketStateDecoder().decode(await read(newState)).status,0);
+    },
+  } : undefined;
   await measureNativeFills(
     dir,
     users,
@@ -1681,6 +1693,7 @@ async function nativeOrders() {
     renew,
     verify,
     makers.map((m) => [m.lane, m.position, m.record]),
+    listing,
   );
 }
 

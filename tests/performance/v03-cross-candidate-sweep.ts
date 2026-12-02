@@ -19,7 +19,7 @@ const snapshot = (
   marketRevision: 1n,
   risk: {
     domain,
-    version: 4,
+    version: 6,
     marketId: id,
     price: price * 1000000n,
     maintenanceBps: 500,
@@ -44,7 +44,7 @@ const leg = (market: number, q: bigint, claim: bigint) => ({
 function sweep(count: number) {
   const index = new CrossCandidateIndex();
   const portfolios = Array.from({ length: count }, (_, i): CrossMargin => ({
-    version: 4,
+    version: 6,
     mode: 1,
     closed: 0,
     domain,
@@ -126,4 +126,5 @@ function sweep(count: number) {
   assert(out[1].falsePositives > 0 && out[2].breaches > out[1].breaches);
   return out;
 }
-console.log(JSON.stringify([1000, 10000].flatMap(sweep), null, 2));
+const sizes = process.env.RIVALT_V03_SCALING === "1" ? [1000, 10000, 100000] : [1000, 10000];
+console.log(JSON.stringify(sizes.flatMap(sweep), null, 2));

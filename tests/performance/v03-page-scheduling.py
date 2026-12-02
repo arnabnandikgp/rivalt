@@ -13,7 +13,10 @@ is_financial = (fills / "results.json").is_file() or settlement.is_file()
 if settlement.is_file():
     waves = [settlement]
 elif is_financial:
-    waves = [fills / (name + ".json") for name in ("explicit-one-lane", "explicit-three-lanes", "jit-three-candidates")]
+    samples = json.loads((fills / "results.json").read_text())
+    waves = [fills / (r.get("filename", r["kind"]) + ".json") for r in samples]
+    if len(set(waves)) != len(samples):
+        raise ValueError("Duplicate financial burst evidence")
 else:
     waves = sorted(root.glob("wave-*.json"))
     if len(waves) != 11:
