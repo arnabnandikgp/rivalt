@@ -93,6 +93,10 @@ if [[ "${RIVALT_V03_SETTLEMENT:-0}" = 1 ]]; then
   RIVALT_P06_CASES=1 node --import tsx tests/rpc-contract/v03-fills-rpc.ts
   node --import tsx packages/indexer/test/v03-settlement-replay.ts
 fi
+if [[ "${RIVALT_V03_GOLDEN:-0}" = 1 ]]; then
+  RIVALT_P06_CASES=golden node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+  node --import tsx packages/indexer/test/v03-counterparty-replay.ts
+fi
 if [[ "${RIVALT_V03_FUNDING:-0}" = 1 ]]; then
   node --import tsx tests/rpc-contract/v03-reporter-rpc.ts
   node --import tsx tests/rpc-contract/v03-funding-restart.ts

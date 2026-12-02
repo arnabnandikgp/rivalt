@@ -54,6 +54,61 @@ def golden(fee=0):
             "fees_atoms": str(w.markets[0].fees), "commits": w.sequence}
 
 
+def golden_relayed():
+    """Two owner-signed fills per pair, with fee budgets kept separate from the trade PnL."""
+    w = Ledger({0: price(100_000)})
+    parties = ("A", "B", "C", "maker")
+    for name, atoms in zip(parties, (1_004_100_000, 1_003_980_000, 1_054_080_000, cash(2_000))):
+        w.apply("create_isolated", name, 0)
+        w.apply("deposit", name, atoms)
+    w.markets[0].maker_stress_bps = 200
+    samples = []
+
+    def record(label):
+        market = w.markets[0]
+        claims = [w.accounts[p].legs[0].claim(market) if 0 in w.accounts[p].legs else 0 for p in parties]
+        assert all(value == int(value) for value in claims)
+        samples.append({"label": label, "cash": [str(w.accounts[p].cash) for p in parties[:3]],
+                        "fees": str(market.fees), "pool": str(market.pool),
+                        "claims": [str(int(x)) for x in claims]})
+
+    def paired(buyer, seller):
+        p = w.markets[0].price
+        w.apply_atomic([("fill", buyer, "maker", 0, Q//10, p, 2),
+                        ("fill", seller, "maker", 0, -Q//10, p, 2)])
+        maker = w.accounts["maker"]
+        assert maker.cash == cash(2000) and maker.legs[0].lots == 0 and maker.legs[0].claim(w.markets[0]) == 0
+
+    record("funded fixture")
+    paired("A", "B")
+    record("A buys and B sells")
+    w.apply("mark", 0, price(105_000), 0)
+    record("first mark increase")
+    paired("C", "A")
+    record("A closes against C")
+    w.apply("collect", "B")
+    record("B loss funds the market")
+    w.apply_atomic([("pay", "A", 0, cash(500), cash(500)), ("withdraw", "A", cash(1500))])
+    record("A leaves with 1500")
+    w.apply("mark", 0, price(99_000), 0)
+    record("rebound for short B")
+    w.apply("collect", "C")
+    record("C loss funds the market")
+    before = deepcopy(w.__dict__)
+    try:
+        w.apply("pay", "B", 0, cash(600), cash(600))
+    except Rejected:
+        assert w.__dict__ == before
+    else:
+        raise AssertionError("open trading gain became spendable")
+    record("open B cannot claim 600")
+    paired("B", "C")
+    record("B and C close")
+    w.apply("pay", "B", 0, cash(600), cash(600))
+    record("B receives six hundred")
+    return samples
+
+
 def timing():
     w = Ledger({0: price(100)})
     for trader in ("collected", "untouched", "maker"):
@@ -148,5 +203,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("scenario", nargs="?", default="all", choices=("all", "T06", "E01", "E02"))
     selected = parser.parse_args().scenario
-    scenarios = {"T06": lambda: {"zero_fee": golden(), "two_bps": golden(2)}, "E01": timing, "E02": scarce}
+    scenarios = {"T06": lambda: {"zero_fee": golden(), "two_bps": golden(2), "neutral_maker": golden_relayed()}, "E01": timing, "E02": scarce}
     print(json.dumps({name: fn() for name, fn in scenarios.items() if selected in ("all", name)}, indent=2))

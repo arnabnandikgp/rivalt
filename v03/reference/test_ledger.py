@@ -2,7 +2,7 @@ from copy import deepcopy
 import unittest
 
 from ledger import Journal, Ledger, Rejected, SCALE
-from scenarios import golden, scarce, timing
+from scenarios import golden, golden_relayed, scarce, timing
 
 
 class ReferenceTests(unittest.TestCase):
@@ -15,6 +15,12 @@ class ReferenceTests(unittest.TestCase):
         result=scarce()
         self.assertEqual(result["market_id"]["remaining_debt_atoms"],["0","40000000"])
         self.assertEqual(result["proportional_experiment"]["remaining_debt_atoms"],["20000000","20000000"])
+
+    def test_neutral_maker_pays_no_fee_or_residual_claim(self):
+        last = golden_relayed()[-1]
+        self.assertEqual(last["fees"], "12160000")
+        self.assertEqual(last["cash"], ["0", "1100000000", "450000000"])
+        self.assertEqual((last["pool"], last["claims"]), ("0", ["0"]*4))
 
     def test_fee_sweep_preserves_exposure_claims_and_physical_custody(self):
         w = Ledger({0: 100*SCALE, 1: 100*SCALE})
