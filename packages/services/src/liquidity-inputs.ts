@@ -10,7 +10,7 @@ export type LiquidityInputs={contextSlot:bigint;accounts:sdk.LiquidityAccountMap
 const blobDigest=(value:any)=>hash(value?[value.owner,value.executable,value.data]:null);
 const canonical=(value:any):any=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?
   Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
-export function assertLiquidityInputWire(wire:string,inputDigest:string,calculation:any) {
+export function assertLiquidityInputWire(wire:string,inputDigest:string,calculation:any,accounts?:sdk.LiquidityAccountMap) {
   const transaction=VersionedTransaction.deserialize(Buffer.from(wire,'base64')),keys=transaction.message.staticAccountKeys;
   const economic=transaction.message.compiledInstructions.filter(instruction=>keys[instruction.programIdIndex].address!=='ComputeBudget111111111111111111111111111111');
   const report=economic.at(-1);
@@ -18,8 +18,21 @@ export function assertLiquidityInputWire(wire:string,inputDigest:string,calculat
     if(economic.length!==1||!report||keys[report.programIdIndex].address!==v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS||
       !Buffer.from(report.data.subarray(0,8)).equals(Buffer.from(v03.SAMPLE_PREMIUM_DISCRIMINATOR)))throw new Error('Expected a single v0.3 premium sample');
     const [sample,end]=v03.getSamplePremiumInstructionDataDecoder().read(report.data,0);
+    const signed=v03.parseSamplePremiumInstruction({
+      programAddress:v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
+      accounts:Array.from(report.accountKeyIndexes,i=>({address:keys[i].address,role:0 as const})),
+      data:report.data,
+    });
+    const funding=accounts?.get(signed.accounts.funding.address);
+    if(!funding || funding.owner!==v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS || funding.executable ||
+      funding.data[1]!=='base64')throw new Error('Missing signed funding configuration');
+    const raw=Buffer.from(funding.data[0],'base64');
+    if(!raw.subarray(0,8).equals(Buffer.from(v03.MARKET_FUNDING_DISCRIMINATOR)))throw new Error('Invalid funding configuration');
+    const config=v03.getMarketFundingDecoder().decode(raw);
+    if(![2,3,4,5,6].includes(config.version) || config.market!==signed.accounts.market.address)
+      throw new Error('Funding configuration differs from signed market');
     const manifest=JSON.parse(calculation.manifest);
-    if(end!==report.data.length||!Array.isArray(manifest)||manifest.length!==5||manifest[0]!=='rivalt/v03/impact/2'||manifest[1]!==inputDigest||
+    if(end!==report.data.length||!Array.isArray(manifest)||manifest.length!==5||manifest[0]!=='rivalt/v03/impact/'+config.version||manifest[1]!==inputDigest||
       String(sample.bidGross)!==manifest[3]||String(sample.askGross)!==manifest[4]||
       !createHash('sha256').update(calculation.manifest).digest().equals(Buffer.from(sample.routeDigest)))throw new Error('Sample does not bind the retained funding routes');
     return;
@@ -45,11 +58,12 @@ export function assertLiquidityInputWire(wire:string,inputDigest:string,calculat
 /** Same SQL transaction as the signed original. Content-addressed inputs prevent
  * repeated ProgramData snapshots from multiplying disk usage every two seconds. */
 function maxInputs(calculation:unknown){
-  // Seven fixed market accounts and seven accounts per configured maker, before deduplication.
-  return calculation && typeof calculation==='object' && 'kind' in calculation && calculation.kind==='v03-funding-report' ? 7+32*7 : 48;
+  // Seven fixed accounts. Each maker can add its registration, position, quote pair,
+  // lane, program pair, execution record and current risk page.
+  return calculation && typeof calculation==='object' && 'kind' in calculation && calculation.kind==='v03-funding-report' ? 7+32*9 : 48;
 }
 export async function persistLiquidityInputs(client:PoolClient,runId:string,requestId:string,input:LiquidityInputs,wire:string) {
-  assertLiquidityInputWire(wire,sdk.hex(input.inputDigest),input.calculation);
+  assertLiquidityInputWire(wire,sdk.hex(input.inputDigest),input.calculation,input.accounts);
   if(input.accounts.size>maxInputs(input.calculation)||sdk.hex(await sdk.fundingSnapshotDigest(input.contextSlot,input.accounts))!==sdk.hex(input.inputDigest))
     throw new Error('Publisher input digest mismatch');
   const references=[];
@@ -69,7 +83,6 @@ export async function readLiquidityInputs(pool:Pick<Pool,'query'>,runId:string,r
   const row=(await pool.query(`SELECT inputs.*,intent.wire FROM liquidity_intent_inputs inputs JOIN service_intents intent USING(run_id,request_id)
     WHERE inputs.run_id=$1 AND inputs.request_id=$2`,[runId,requestId])).rows[0];
   if(!row||!Array.isArray(row.account_refs)||row.account_refs.length>maxInputs(row.calculation))throw new Error('Missing publisher provenance');
-  assertLiquidityInputWire(row.wire,row.input_digest,row.calculation);
   const blobs=(await pool.query('SELECT digest,payload FROM liquidity_input_blobs WHERE digest=ANY($1::text[])',[row.account_refs.map((entry:any)=>entry[1])])).rows;
   const values=new Map(blobs.map(value=>[value.digest,value.payload]));
   const accounts=new Map(row.account_refs.map(([key,digest]:[string,string])=>{
@@ -78,5 +91,6 @@ export async function readLiquidityInputs(pool:Pick<Pool,'query'>,runId:string,r
   })) as sdk.LiquidityAccountMap;
   if(accounts.size!==row.account_refs.length||sdk.hex(await sdk.fundingSnapshotDigest(BigInt(row.context_slot),accounts))!==row.input_digest)
     throw new Error('Corrupt publisher snapshot');
+  assertLiquidityInputWire(row.wire,row.input_digest,row.calculation,accounts);
   return {contextSlot:BigInt(row.context_slot),accounts,calculation:row.calculation,inputDigest:row.input_digest as string};
 }
