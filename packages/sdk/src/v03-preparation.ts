@@ -1,5 +1,6 @@
 /** Conservative destination coverage for an isolated position in a v0.3 signed search.
- * Prices and funding are subatoms per lot. Fee and cash are whole quote atoms.
+ * Prices and widths use oracle subatoms per lot. Position coefficients and the funding index
+ * use the clearing account schema's quote units. Fee and cash are whole quote atoms.
  * The caller must bind the price/size/fee bounds to the executed contract.
  */
 import {
@@ -38,8 +39,14 @@ export type Preparation =
   | { kind: "prepared"; pages: RiskPage[] }
   | { kind: "narrow-search"; envelopePagesAtLeast: bigint };
 
-const scale = 1_000_000n,
-  maxLots = 100_000_000n,
+export function v03QuoteUnits(schema: number) {
+  if (schema !== 1 && schema !== 2)
+    throw new RangeError("Unsupported clearing schema");
+  const perPriceSubatom = schema === 2 ? 1_000_000n : 1n;
+  return { perPriceSubatom, perAtom: perPriceSubatom * 1_000_000n };
+}
+
+const maxLots = 100_000_000n,
   maxPrice = 10n ** 15n,
   maxCash = 10n ** 15n;
 const i64Min = -(1n << 63n),
@@ -69,9 +76,11 @@ function interval(
 export function prepareIsolatedPages(
   participants: readonly IsolatedBounds[],
   pageBudget: number,
+  schema = 1,
 ): Preparation {
   if (!Number.isSafeInteger(pageBudget) || pageBudget < 1 || pageBudget > 64)
     throw new RangeError("Invalid transaction page budget");
+  const { perPriceSubatom: quantum, perAtom: scale } = v03QuoteUnits(schema);
   const pages = new Map<string, RiskPage>();
   const add = (page: RiskPage) => {
     pages.set(pageKey(page), page);
@@ -102,7 +111,7 @@ export function prepareIsolatedPages(
     interval([position.cash, position.cash], 0n, maxCash);
     interval(delta, -2n * maxLots, 2n * maxLots);
     interval(price, 1n, maxPrice);
-    interval(funding, -maxPrice, maxPrice);
+    interval(funding, -maxPrice * quantum, maxPrice * quantum);
     interval([feeCeiling, feeCeiling], 0n, maxCash);
     if (oldPage) {
       if (
@@ -124,11 +133,14 @@ export function prepareIsolatedPages(
       if (low > high) continue;
       let first: bigint | undefined, last: bigint | undefined;
       for (const post of [low, high]) {
-        for (const net of [price[0] - funding[1], price[1] - funding[0]]) {
+        for (const net of [
+          price[0] * quantum - funding[1],
+          price[1] * quantum - funding[0],
+        ]) {
           for (const fee of [0n, feeCeiling]) {
             const index = floorRatio(
               w + (post - q) * net + fee * scale,
-              post * width * 64n,
+              post * width * quantum * 64n,
             );
             first = first === undefined ? index : min(first, index);
             last = last === undefined ? index : max(last, index);
@@ -216,6 +228,7 @@ export async function isolatedPositionShard(
   position: Address,
   market: number,
   shards: number,
+  schema = 1,
 ) {
   if (
     !Number.isInteger(market) ||
@@ -227,7 +240,8 @@ export async function isolatedPositionShard(
   const bytes = new Uint8Array(37);
   bytes.set(getAddressEncoder().encode(position));
   new DataView(bytes.buffer).setUint32(32, market, true);
-  bytes[36] = 1; // deployment schema version
+  v03QuoteUnits(schema);
+  bytes[36] = schema;
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return new DataView(digest).getUint16(0, true) & (shards - 1);
 }

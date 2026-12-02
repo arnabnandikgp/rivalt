@@ -1,3 +1,4 @@
+import { clearingSchema, quoteUnits } from "./v03-profile.js";
 /** Real JIT and explicit routes across three funded makers and two quote programs. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -150,7 +151,7 @@ const makeMaker = async (index: number, used: Set<number>) => {
   for (let id = 100 + index * 100; id < 200 + index * 100; id++) {
     const margin = await root(signer.address, id),
       position = await ip(margin),
-      shard = await isolatedPositionShard(position, 0, 16);
+      shard = await isolatedPositionShard(position, 0, 16, clearingSchema);
     if (used.has(shard)) continue;
     used.add(shard);
     const registration = await k("maker", num(id)),
@@ -177,7 +178,9 @@ const makeMaker = async (index: number, used: Set<number>) => {
   }
   throw new RangeError("fixture needs three distinct primary shards");
 };
-const occupied = new Set([await isolatedPositionShard(traderPos, 0, 16)]);
+const occupied = new Set([
+  await isolatedPositionShard(traderPos, 0, 16, clearingSchema),
+]);
 const makers: Maker[] = [];
 for (let i = 0; i < 3; i++) makers.push(await makeMaker(i, occupied));
 type Maker = Awaited<ReturnType<typeof makeMaker>>;
@@ -213,7 +216,7 @@ const at = (side: RiskPage["side"], shard: number): RiskPage => ({
   index: side === "long" ? -1n : 0n,
 });
 const pages = [
-  at("long", await isolatedPositionShard(traderPos, 0, 16)),
+  at("long", await isolatedPositionShard(traderPos, 0, 16, clearingSchema)),
   ...makers.map((m) => at("short", m.shard)),
 ];
 const dirs = new Set<Address>();
@@ -330,6 +333,8 @@ async function order(
     isolatedPosition?: Address;
     structural?: bigint;
     fee?: bigint;
+    schema?: number;
+    signatureVersion?: number;
     expirySlot?: bigint;
     expiryTime?: bigint;
     genesis?: Uint8Array;
@@ -350,8 +355,8 @@ async function order(
     ? (ma.slots.find((s) => s.market === id)?.generation ?? 1n)
     : v.getIsolatedDecoder().decode(await read(isolated)).core.generation;
   const intent = {
-    schema: 1,
-    signatureVersion: 1,
+    schema: opts.schema ?? clearingSchema,
+    signatureVersion: opts.signatureVersion ?? clearingSchema,
     genesis:
       opts.genesis ??
       v.getOrderSigningDomainDecoder().decode(await read(signing)).genesis,
@@ -442,7 +447,7 @@ async function prepareTable(ix: Instruction) {
   assert.equal(item.state.addresses.length, keys.length);
   lookupTables.push(item);
 }
-const SCALE = 1_000_000n;
+const SCALE = quoteUnits.perAtom;
 const i128 = (b: Buffer, offset: number, signed: boolean) =>
   b.readBigUInt64LE(offset) +
   ((signed ? b.readBigInt64LE(offset + 8) : b.readBigUInt64LE(offset + 8)) <<
@@ -484,7 +489,7 @@ async function portfolioCases(reporter: Keypair) {
           price: await pda(base.producer, "price", e(book)),
           lane: await k("maker_cap", num(base.id), bytes, zero),
           record: await rec(position),
-          shard: await isolatedPositionShard(position, id, 16),
+          shard: await isolatedPositionShard(position, id, 16, clearingSchema),
         };
         return {
           id,
@@ -704,7 +709,7 @@ async function portfolioCases(reporter: Keypair) {
           authority: reporter,
           feed: x.feed,
           expected: src.sequence,
-          price: price * SCALE,
+          price: price * 1_000_000n,
           confidence: 0n,
         }),
       ],
@@ -767,7 +772,7 @@ async function portfolioCases(reporter: Keypair) {
         mark = v.getMarketRiskEntryDecoder().decode(await read(x.risk)),
         sb = await settle(x.id);
       const value = (l: typeof maker) =>
-        l.q * (mark.price - mark.fundingIndex) -
+        l.q * (mark.price * quoteUnits.perPriceSubatom - mark.fundingIndex) -
         l.basis +
         l.trading +
         l.funding +
@@ -879,7 +884,7 @@ async function portfolioCases(reporter: Keypair) {
   const isoPage: RiskPage = {
     market: 0,
     side: "long",
-    shard: await isolatedPositionShard(isolated, 0, 16),
+    shard: await isolatedPositionShard(isolated, 0, 16, clearingSchema),
     index: 0n,
   };
   const page = await riskPageAddress(isoPage);
@@ -1171,7 +1176,11 @@ async function portfolioCases(reporter: Keypair) {
   const slice = (await fractionalState()).slots[0];
   assert.deepEqual(
     [slice.q, slice.basis, slice.trading],
-    [1n, 100_500_000n, -500_000n],
+    [
+      1n,
+      100_500_000n * quoteUnits.perPriceSubatom,
+      -500_000n * quoteUnits.perPriceSubatom,
+    ],
   );
   const fracWithdraw = (amount: bigint) =>
     withWithdrawalAccounts(
@@ -1214,10 +1223,16 @@ async function portfolioCases(reporter: Keypair) {
     ledgerAfter = await cl();
   assert.deepEqual(
     [paid.cash, paid.slots[0].q, paid.slots[0].basis, paid.slots[0].trading],
-    [11n, 1n, 100_500_000n, 0n],
+    [11n, 1n, 100_500_000n * quoteUnits.perPriceSubatom, 0n],
   );
-  assert.equal(claimsAfter.poolSubatoms - claimsBefore.poolSubatoms, 500_000n);
-  assert.equal(claimsAfter.dustSubatoms - claimsBefore.dustSubatoms, 500_000n);
+  assert.equal(
+    claimsAfter.poolSubatoms - claimsBefore.poolSubatoms,
+    500_000n * quoteUnits.perPriceSubatom,
+  );
+  assert.equal(
+    claimsAfter.dustSubatoms - claimsBefore.dustSubatoms,
+    500_000n * quoteUnits.perPriceSubatom,
+  );
   assert.equal(ledgerAfter.settlementAtoms - ledgerBefore.settlementAtoms, 1n);
   assert.equal(ledgerBefore.activeAtoms - ledgerAfter.activeAtoms, 31n);
   assert.equal(await token(wallet), walletAtFraction + 30n);
@@ -1249,7 +1264,7 @@ async function reconcile(label: string) {
     sum(
       all.map(
         (l) =>
-          l.q * mark.price -
+          l.q * mark.price * quoteUnits.perPriceSubatom -
           l.basis +
           l.trading +
           l.funding +
@@ -1288,7 +1303,8 @@ async function reconcile(label: string) {
         p.core.trading -
         p.core.funding -
         p.core.checkpoint;
-    const d = (q < 0n ? -q : q) * 1_000_000_000_000n,
+    const d =
+        (q < 0n ? -q : q) * 1_000_000_000_000n * quoteUnits.perPriceSubatom,
       n = q < 0n ? -w : w;
     const tick = n / d - (n % d < 0n ? 1n : 0n);
     const offset = Number(((tick % 64n) + 64n) % 64n);
@@ -1559,6 +1575,16 @@ try {
   assert.equal(initial.fees, 0n);
   const best = await order(true, 2n, 201n);
   await prepareTable(best);
+  for (const binding of [
+    { schema: 3 - clearingSchema },
+    { signatureVersion: 3 - clearingSchema },
+  ]) {
+    await rollback(
+      "route refuse foreign " + Object.keys(binding)[0],
+      [await order(true, 2n, 201n, undefined, false, pages, binding)],
+      6025,
+    );
+  }
   await rollback(
     "route refuse missing page even with inferior executable pair",
     [
@@ -1684,7 +1710,7 @@ try {
     [3n, 1n, 0],
   );
   const extras = [
-    at("short", await isolatedPositionShard(traderPos, 0, 16)),
+    at("short", await isolatedPositionShard(traderPos, 0, 16, clearingSchema)),
     ...makers.map((m) => at("long", m.shard)),
   ];
   for (const p of extras) {
@@ -1745,7 +1771,12 @@ try {
     [await order(true, 1n, 101n, undefined, false, broad)],
     6026,
   );
-  const isolatedShard = await isolatedPositionShard(traderPos, 0, 16);
+  const isolatedShard = await isolatedPositionShard(
+    traderPos,
+    0,
+    16,
+    clearingSchema,
+  );
   const onlyA = { structural: 2n, nominees: [makers[0]] };
   const aPages = broad.filter(
     (p) => p.shard === isolatedShard || p.shard === makers[0].shard,
@@ -1795,8 +1826,8 @@ try {
   assert.deepEqual(reversal.q, [-2n, 0n, 1n, 1n]);
   const reversed = v.getIsolatedDecoder().decode(await read(traderPos));
   // Old long basis 98; 293/3 close is rounded down in subatoms. The complement preserves exact route notional.
-  assert.equal(reversed.core.trading, 666_666n);
-  assert.equal(reversed.core.basis, -195_333_334n);
+  assert.equal(reversed.core.trading, 666_666n * quoteUnits.perPriceSubatom);
+  assert.equal(reversed.core.basis, -195_333_334n * quoteUnits.perPriceSubatom);
   await h.send(
     "route buy to close short",
     [
@@ -1845,7 +1876,7 @@ try {
           authority: reporter,
           feed,
           expected: 0n,
-          price: BigInt(100 + id) * SCALE,
+          price: BigInt(100 + id) * 1_000_000n,
           confidence: 0n,
         }),
         v.getConfigureMarketInstruction({

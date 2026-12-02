@@ -87,7 +87,7 @@ pub struct ExecuteMarket {
     pub signer: Signer,
     #[account(seeds=[b"domain",&domain.id.to_le_bytes()],bump=domain.bump,constraint=domain.version==VERSION @ Fault::Version)]
     pub domain: BorshAccount<Domain>,
-    #[account(seeds=[b"sign",domain.address().as_ref()],bump=signing.bump,has_one=domain,constraint=signing.version==VERSION && signing.signature_version==1 @ Fault::Domain)]
+    #[account(seeds=[b"sign",domain.address().as_ref()],bump=signing.bump,has_one=domain,constraint=signing.version==VERSION && signing.signature_version==rivalt_v03_core::routing::SIGNATURE_VERSION @ Fault::Domain)]
     pub signing: BorshAccount<OrderSigningDomain>,
     #[account(seeds=[b"market",&market.id.to_le_bytes()],bump=market.bump,has_one=domain,constraint=market.version==VERSION @ Fault::Version)]
     pub market: BorshAccount<Market>,

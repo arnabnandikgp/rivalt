@@ -1,3 +1,4 @@
+import { clearingSchema } from "./v03-profile.js";
 /** Authenticated local marks and the immutable order signing domain over real RPC/WS. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -97,7 +98,7 @@ try {
     .getOrderSigningDomainDecoder()
     .decode(await read(signing));
   assert.deepEqual(Buffer.from(signedDomain.genesis), Buffer.from(genesis));
-  assert.equal(signedDomain.signatureVersion, 1);
+  assert.equal(signedDomain.signatureVersion, clearingSchema);
   assert.equal(signedDomain.domain, domain);
   await send("fund independent local mark publisher", [
     getTransferSolInstruction({

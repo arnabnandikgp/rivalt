@@ -1,3 +1,4 @@
+import { clearingSchema } from "../../../tests/rpc-contract/v03-profile.js";
 /** Rebuild authoritative mark history from successful finalized clearing frames. */
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -26,7 +27,7 @@ for (const [i, c] of run.stats.entries()) {
       reverted++;
       continue;
     }
-    assert.equal(event.schema, 1);
+    assert.equal(event.schema, clearingSchema);
     assert.equal(event.domain, run.domain);
     assert.equal(event.market, 0);
     assert.equal(event.source, run.feed);

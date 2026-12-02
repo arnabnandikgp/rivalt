@@ -1,3 +1,4 @@
+import { clearingSchema } from "./v03-profile.js";
 /** Finance insurance with real SPL transfers. The domain and each market reconcile independently. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -105,7 +106,7 @@ try {
     oldWallet = await token(source),
     oldLedger = await raw(ledger);
   const cl = v.getCashLedgerDecoder().decode(oldLedger);
-  assert.equal(cl.version, 3);
+  assert.equal(cl.version, clearingSchema + 2);
   assert.equal(cl.feeAtoms, 0n);
   for (const m of markets)
     await send(

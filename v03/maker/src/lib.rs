@@ -9,7 +9,7 @@ declare_id!("HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe");
 const CLEARING: Address = Address::from_str_const("CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p");
 const MAX_SLOTS: u16 = 800;
 const MAX_SECONDS: i64 = 120;
-const VERSION: u8 = 1;
+pub const VERSION: u8 = 1;
 macro_rules! local {
     ($ctx:expr) => {
         require!(

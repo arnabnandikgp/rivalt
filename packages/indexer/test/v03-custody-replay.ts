@@ -1,3 +1,4 @@
+import { clearingSchema } from "../../../tests/rpc-contract/v03-profile.js";
 /** Reconcile one fresh signed P02 run against finalized receipts and PostgreSQL. */
 import { programData } from "./v03-program-data.js";
 import assert from "node:assert/strict";
@@ -114,7 +115,7 @@ for (const [i, check] of run.stats.entries()) {
     unsolicited += 7n;
   }
   for (const { index, payload: e } of scoped) {
-    assert.equal(e.schema, 1);
+    assert.equal(e.schema, clearingSchema);
     assert.equal(e.domain, domain);
     assert.equal(e.owner, owner);
     assert.equal(e.slot, BigInt(tx.slot));

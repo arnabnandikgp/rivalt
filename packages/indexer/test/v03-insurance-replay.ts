@@ -1,3 +1,4 @@
+import { clearingSchema } from "../../../tests/rpc-contract/v03-profile.js";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
@@ -27,7 +28,7 @@ for (const [i, c] of run.stats.entries()) {
       continue;
     }
     assert.equal(e.slot, BigInt(tx.slot));
-    assert.equal(e.schema, 1);
+    assert.equal(e.schema, clearingSchema);
     assert.equal(e.funder, run.funder);
     assert.equal(e.vault, run.markets[e.market]);
     assert(e.amount > 0n);

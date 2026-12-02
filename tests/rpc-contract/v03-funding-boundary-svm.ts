@@ -1,4 +1,4 @@
-/** Fork genuine funded accounts from signed RPC and vary only LiteSVM's clock. */
+/** Fork genuine funded accounts from signed RPC and verify the schema binding and exact funding deadline in LiteSVM. */
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import {
@@ -167,6 +167,20 @@ export async function verifyDueFunding(input: {
     ),
   ];
   const before = states.map(bytes);
+  const original = svm.getAccount(input.risk);
+  assert(original.exists);
+  const other = Buffer.from(original.data);
+  other[8] = 3 - risk.version;
+  svm.setAccount({ ...original, data: other });
+  const wrongSchema = svm.simulateTransaction(tx);
+  assert(wrongSchema instanceof FailedTransactionMetadata);
+  assertInstructionError(
+    svmInstructionError(wrongSchema),
+    6004,
+    "foreign financial account schema",
+  );
+  assert.deepEqual(states.map(bytes), before);
+  svm.setAccount(original);
   clock.unixTimestamp = risk.nextFundingTime;
   clock.slot += 1n;
   svm.setClock(clock);
@@ -187,6 +201,7 @@ export async function verifyDueFunding(input: {
         refusedAt: String(risk.nextFundingTime),
         error: 6019,
         accountsCompared: states.length,
+        rejectedSchema: 3 - risk.version,
       },
       null,
       2,

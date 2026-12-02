@@ -224,14 +224,14 @@ pub(crate) fn read_book(
     let book: Book = read_published(book_info, reg.producer, key, false)?;
     let price: Price = read_published(price_info, reg.producer, price_key, false)?;
     require!(
-        book.version == VERSION
+        book.version == rivalt_v03_maker::VERSION
             && book.bump == bump
             && book.owner == reg.owner
             && book.capital == capital
             && book.domain == reg.domain
             && book.market == market
             && book.id == reg.id
-            && price.version == VERSION
+            && price.version == rivalt_v03_maker::VERSION
             && price.bump == price_bump
             && price.book == key,
         Fault::MakerBinding
@@ -444,7 +444,7 @@ pub(super) fn manage(
     let stored: Book =
         read_published(a.book.account(), a.registration.producer, a.lane.book, true)?;
     require!(
-        stored.version == VERSION
+        stored.version == rivalt_v03_maker::VERSION
             && stored.owner == a.registration.owner
             && stored.capital == a.lane.position
             && stored.id == a.registration.id

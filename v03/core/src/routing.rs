@@ -421,6 +421,8 @@ impl Publication {
     }
 }
 
+pub const SIGNATURE_VERSION: u16 = if cfg!(feature = "fine-index") { 2 } else { 1 };
+
 impl OrderGuard {
     /// The adapter supplies authenticated stored identity and canonical clock. Due
     /// funding must be finalized before either an explicit or a best-route mutation.
@@ -434,7 +436,7 @@ impl OrderGuard {
         oracle: Publication,
         next_funding_time: i64,
     ) -> Result<()> {
-        if expected.signature_version != 1
+        if expected.signature_version != SIGNATURE_VERSION
             || self.domain != expected
             || self.sequence != sequence
             || self.generation != generation
@@ -463,7 +465,7 @@ mod guard_tests {
             genesis: [1; 32],
             clearing: [2; 32],
             collateral_domain: [3; 32],
-            signature_version: 1,
+            signature_version: SIGNATURE_VERSION,
             kind: OrderKind::Best,
         };
         let order = OrderGuard {
@@ -486,6 +488,16 @@ mod guard_tests {
             order.verify(domain, 8, generation, nonce, now, oracle, next)
         };
         assert!(check(domain, 4, 2, 701).is_ok());
+        assert!(check(
+            Domain {
+                signature_version: 3 - SIGNATURE_VERSION,
+                ..domain
+            },
+            4,
+            2,
+            701
+        )
+        .is_err());
         assert!(check(domain, 4, 2, 700).is_err());
         assert!(check(domain, 5, 2, 701).is_err());
         assert!(check(domain, 4, 1, 701).is_err());

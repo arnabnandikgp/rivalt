@@ -1,8 +1,16 @@
 use anchor_lang::prelude::*;
 
-pub const VERSION: u8 = 1;
-/// Fresh creation only. A v1 ledger cannot be used with this deployment.
-pub const CASH_VERSION: u8 = 3;
+/// Fresh deployments bind all clearing-owned accounts, events and signed intents to this revision.
+pub const VERSION: u8 = if cfg!(feature = "local-fine-funding") {
+    2
+} else {
+    1
+};
+pub const CASH_VERSION: u8 = if cfg!(feature = "local-fine-funding") {
+    4
+} else {
+    3
+};
 pub const CAPACITY: usize = 16;
 pub const MAX_ATOMS: u64 = 1_000_000_000_000_000;
 pub const LOCAL_GOV: Address =

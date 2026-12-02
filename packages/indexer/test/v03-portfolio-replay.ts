@@ -1,3 +1,7 @@
+import {
+  clearingSchema,
+  quoteUnits,
+} from "../../../tests/rpc-contract/v03-profile.js";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import type { ReadonlyUint8Array } from "@solana/kit";
@@ -44,7 +48,7 @@ for (const [i, check] of s.stats.entries()) {
       revertedMovements += Number(kind === "cash");
       continue;
     }
-    assert.equal(payload.schema, 1);
+    assert.equal(payload.schema, clearingSchema);
     rows.push({
       sig: check.signature,
       index,
@@ -125,12 +129,12 @@ try {
       1,
       "1",
       "1",
-      "100500000",
-      "-500000",
-      "500000",
-      "500000",
-      "9500000",
-      "500000",
+      String(100500000n * quoteUnits.perPriceSubatom),
+      String(-500000n * quoteUnits.perPriceSubatom),
+      String(500000n * quoteUnits.perPriceSubatom),
+      String(500000n * quoteUnits.perPriceSubatom),
+      String(9500000n * quoteUnits.perPriceSubatom),
+      String(500000n * quoteUnits.perPriceSubatom),
       "2",
     ],
   );
@@ -144,7 +148,7 @@ try {
     );
     assert.equal(
       BigInt(p.poolCredit) + BigInt(p.dustCredit),
-      BigInt(p.atoms) * 1_000_000n,
+      BigInt(p.atoms) * quoteUnits.perAtom,
     );
   }
   assert.equal(event.account, result.user);

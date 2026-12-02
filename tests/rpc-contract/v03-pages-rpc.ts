@@ -1,3 +1,4 @@
+import { clearingSchema } from "./v03-profile.js";
 /** Signed preparation of real risk pages, with membership still empty until an economic transition. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -120,7 +121,10 @@ try {
   );
   const isolated = v.getExecutionRecordDecoder().decode(await raw(record)),
     packed = v.getExecutionRecordDecoder().decode(await raw(crossRecord));
-  assert.equal(isolated.shard, await isolatedPositionShard(position, 0, 16));
+  assert.equal(
+    isolated.shard,
+    await isolatedPositionShard(position, 0, 16, clearingSchema),
+  );
   assert.equal(isolated.financial, position);
   assert.equal(packed.financial, cross);
   assert.deepEqual(
@@ -154,21 +158,19 @@ try {
       );
       prepared.add(path[0].address);
     }
-    const children = path
-      .slice(1)
-      .flatMap((node, i) =>
-        prepared.has(node.address)
-          ? []
-          : [
-              v.getPrepareDirectoryChildInstruction({
-                payer,
-                parent: path[i].address,
-                node: node.address,
-                level: node.level,
-                prefix: node.prefix,
-              }),
-            ],
-      );
+    const children = path.slice(1).flatMap((node, i) =>
+      prepared.has(node.address)
+        ? []
+        : [
+            v.getPrepareDirectoryChildInstruction({
+              payer,
+              parent: path[i].address,
+              node: node.address,
+              level: node.level,
+              prefix: node.prefix,
+            }),
+          ],
+    );
     for (let i = 0; i < children.length; i += 4)
       await h.send(
         "prepare radix branch " + target.side + "/" + target.index + "/" + i,

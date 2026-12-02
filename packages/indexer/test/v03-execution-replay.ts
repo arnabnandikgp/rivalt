@@ -1,3 +1,7 @@
+import {
+  clearingSchema,
+  quoteUnits,
+} from "../../../tests/rpc-contract/v03-profile.js";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
@@ -78,7 +82,7 @@ for (const [i, check] of s.stats.entries()) {
     const route = JSON.parse(r[0].payload),
       legs = route.legs.filter((l: { lots: string }) => BigInt(l.lots) > 0n);
     assert.equal(Number(route.slot), tx.slot);
-    assert.equal(route.schema, 1);
+    assert.equal(route.schema, clearingSchema);
     assert(legs.length >= 1 && legs.length <= 2);
     const sum = (f: string) =>
       legs.reduce(
@@ -112,7 +116,7 @@ for (const [i, check] of s.stats.entries()) {
         marks.set(p.position, {
           q,
           t:
-            q * 98_000_000n -
+            q * 98n * quoteUnits.perAtom -
             BigInt(p.basis) +
             BigInt(p.trading) +
             BigInt(p.funding) +

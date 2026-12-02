@@ -24,7 +24,8 @@ pub use contexts::*;
 
 // Coarse local account bytes must never be interpreted as fine-denominated balances.
 const _: () = {
-    assert!(rivalt_v03_core::PRICE_QUANTUM == 1);
+    assert!(VERSION as u16 == rivalt_v03_core::routing::SIGNATURE_VERSION);
+    assert!((VERSION == 2) == (rivalt_v03_core::PRICE_QUANTUM == 1_000_000));
 };
 
 declare_id!("CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p");
@@ -122,7 +123,7 @@ pub mod rivalt_v03_clearing {
         binding.bump = ctx.bumps.signing;
         binding.domain = *ctx.accounts.domain.address();
         binding.genesis = genesis;
-        binding.signature_version = 1;
+        binding.signature_version = rivalt_v03_core::routing::SIGNATURE_VERSION;
         Ok(())
     }
     pub fn initialize_local_risk(

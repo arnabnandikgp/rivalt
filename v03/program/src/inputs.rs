@@ -47,11 +47,9 @@ impl MarketRiskEntry {
         now: Publication,
         revision: u64,
     ) -> Result<rivalt_v03_core::risk::Snapshot> {
+        require!(self.version == VERSION, Fault::Version);
         require!(
-            self.version == VERSION
-                && self.profile == 1
-                && self.sequence > 0
-                && self.config_revision == revision,
+            self.profile == 1 && self.sequence > 0 && self.config_revision == revision,
             Fault::StaleOracle
         );
         require!(
@@ -65,7 +63,10 @@ impl MarketRiskEntry {
         require!(now.time < self.next_funding_time, Fault::FundingDue);
         require!(self.settlement_status == 0, Fault::DefaultRestricted);
         let snapshot = rivalt_v03_core::risk::Snapshot {
-            price: self.price,
+            price: self
+                .price
+                .checked_mul(rivalt_v03_core::PRICE_QUANTUM)
+                .ok_or(Fault::Arithmetic)?,
             index: self.funding_index,
             initial_bps: self.initial_bps.into(),
             maintenance_bps: self.maintenance_bps.into(),
@@ -157,7 +158,7 @@ fn accept(
         f.sequence > 0
             && f.market == market.id
             && f.version == 1
-            && (1..=rivalt_v03_core::MAX_PRICE).contains(&f.price),
+            && (1..=rivalt_v03_core::MAX_ORACLE_PRICE).contains(&f.price),
         Fault::OracleBinding
     );
     require!(
@@ -330,7 +331,9 @@ mod tests {
         };
         assert!(r.ordinary_snapshot(boundary, 1).is_err());
         accept(&mut r, &m, 1, m.risk_feed, &f, boundary).unwrap();
-        assert_eq!(r.ordinary_snapshot(boundary, 1).unwrap().index, 321);
+        let snapshot = r.ordinary_snapshot(boundary, 1).unwrap();
+        assert_eq!(snapshot.index, 321);
+        assert_eq!(snapshot.price, f.price * rivalt_v03_core::PRICE_QUANTUM);
         for now in [
             Publication {
                 slot: 4051,

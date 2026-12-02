@@ -140,7 +140,7 @@ pub(super) fn configure(
 ) -> Result<()> {
     require!(
         tick_width > 0
-            && i128::from(tick_width) <= rivalt_v03_core::MAX_PRICE
+            && i128::from(tick_width) <= rivalt_v03_core::MAX_ORACLE_PRICE
             && shards.is_power_of_two()
             && shards <= 16
             && cap > 0,
@@ -326,6 +326,10 @@ impl Cohort {
                 Fault::StaleMembership
             );
         }
+        if cfg!(feature = "local-fine-funding") {
+            rivalt_v03_core::funding::aggregate_envelope(next.q, next.w)
+                .map_err(|_| Fault::CohortFull)?;
+        }
         Ok(next)
     }
 }
@@ -341,7 +345,9 @@ impl Location {
         if c.q == 0 {
             return Ok(None);
         }
-        let (_, page, offset) = c.tick(width.into()).map_err(|_| Fault::RiskLayout)?;
+        let (_, page, offset) = c
+            .tick(i128::from(width) * rivalt_v03_core::PRICE_QUANTUM)
+            .map_err(|_| Fault::RiskLayout)?;
         Ok(Some(Self {
             side: u8::from(c.q < 0),
             page: i64::try_from(page).map_err(|_| Fault::RiskLayout)?,

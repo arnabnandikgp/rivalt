@@ -40,6 +40,26 @@ describe("isolated execution destinations", () => {
           ).toBe(true);
         }
   });
+  it("a fine funding tick can change the authoritative destination at an exact page edge", () => {
+    const item: IsolatedBounds = {
+      ...base,
+      width: 1n,
+      position: { ...base.position, q: 0n, basis: 0n },
+      delta: [1n, 1n],
+      price: [64n, 64n],
+      funding: [0n, 1n],
+    };
+    expect(prepareIsolatedPages([item], 2, 2)).toEqual({
+      kind: "prepared",
+      pages: [0n, 1n].map((index) => ({
+        market: 1,
+        shard: 0,
+        side: "long",
+        index,
+      })),
+    });
+    expect(() => prepareIsolatedPages([item], 2, 3)).toThrow(/schema/);
+  });
   it("counts declared old pages and deduplicates candidates sharing a page", () => {
     const item = {
       ...base,

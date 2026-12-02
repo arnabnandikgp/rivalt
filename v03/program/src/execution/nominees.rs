@@ -174,7 +174,7 @@ impl Nominee {
     ) -> Result<()> {
         let (book, price) = self.publication.as_ref();
         let request = Request {
-            version: VERSION,
+            version: rivalt_v03_maker::VERSION,
             domain: self.registration.domain,
             market,
             capital: self.lane.position,

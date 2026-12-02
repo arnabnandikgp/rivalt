@@ -198,6 +198,8 @@ Page creation: payer funds rent, initialize canonical all-zero state, set alloca
 
 BTC risk key width $25, page span $1,600. K=90,012 -> tick 3600, page 56, offset 16. K=108,000 -> tick 4320, page 67, offset 32. Allocate both pages only if needed; no gap pages. For aligned $60k span ~2,400 ticks, ~38 pages/shard (39 possible if unaligned). 8 shards/side x2 sides x38=608 pages, ~4.75 MiB at 8 KiB/page, excluding headers/overflow/receipts; real sparse population may smaller. 100k positions do not require 100k risk pages; IP storage still O(N). Negative and very large funding-adjusted keys must pass checked range bounds.
 
+The successor's local fine-index build is fresh clearing schema 2 with cash ledger 4, signed intent version 2 and event schema 2. Its financial coefficients, settlement allocations and cohort W use 10¹² quote units per funded atom. Published oracle prices and initialized tick widths still use 10⁶ price subatoms per quote atom. Maker quote ABI 1 is independently versioned. Deploy into a fresh zero-balance bank. An in-place conversion would require a separately approved migration covering every balance, open and flat claim, checkpoint, index, page, signature domain and projection.
+
 ## 6. Market and funding state
 
 ```rust
