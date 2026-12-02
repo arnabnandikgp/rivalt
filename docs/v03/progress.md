@@ -5,7 +5,7 @@
 | P00 | In review, `2e797a1d`, [PR 274](https://github.com/arnabnandikgp/rivalt/pull/274) | Source survey, pinned program and harness baselines, format boundaries, ADR-011–015 and phase gates. [Baseline](baseline.md) |
 | P01 | In review, `84cb6c79`, [PR 275](https://github.com/arnabnandikgp/rivalt/pull/275) | Pure Rust position, risk, funded transfer and claims-delta plans. Python arbitrary-precision ledger checks signed exposure, physical allocations including dust, and T/S/X after every accepted action. [Economic experiments](collection.md) |
 | P02 | In review, `ab5d4974`, [PR 277](https://github.com/arnabnandikgp/rivalt/pull/277) | Separate local clearing program and collateral domain, signed SPL custody, closed identities and capacity checks. See measurements below. |
-| P03 | In progress, host planner `d3e39794` ([PR 278](https://github.com/arnabnandikgp/rivalt/pull/278)), maker adapter `f3fb00a9` | Independent weighted accounting, actual maker search with complete participant plans, page coverage and signed transport probe. Signed financial JIT and explicit execution gates remain open. |
+| P03 | In progress, host planner `d3e39794` ([PR 278](https://github.com/arnabnandikgp/rivalt/pull/278)), maker adapter `f3fb00a9` ([PR 279](https://github.com/arnabnandikgp/rivalt/pull/279)), funded lanes `02d9046a` | Independent weighted accounting, actual maker search with complete participant plans, page coverage and signed transport probe. Signed financial JIT and explicit execution gates remain open. |
 | P04–P13 | Dependent gates pending | Successor markets remain non-trading. Collective liquidation, emergency ADL, cross-default attribution, partial ADL and final claim impairment remain unavailable. |
 
 ## P01 evidence
@@ -53,4 +53,21 @@ The fresh maker A and B deployments each expose an owner-scoped book, a separate
 
 At `f3fb00a9`, 27 signed LiteSVM cases covered both producer identities, exact time/slot boundaries, expired authority and the default profile. In a separate Surfpool run, 13 signed transactions created actual isolated accounts, initialized both books and checked the original signed query after an intervening reprice. Simulation returned 2,005 atoms. Each finalized query returned 1,965 atoms from its bound program at sequence two. Each query consumed 6,490 CU, 440 signed bytes and five accounts; only the fee payer was writable. PostgreSQL 18.6 replayed four committed publications from the two producers twice and matched each final on-chain price. This test qualified price publication and read-only queries. Clearing-side consumption, fee transfer and position accounting still require signed financial execution.
 
-Next action: bind the selected plan to authenticated maker publications and funded lanes, then submit signed JIT and explicit routes with second-leg rollback and page validation.
+## P03 funded maker lanes
+
+At `02d9046a`, governance and the maker jointly bind a canonical isolated capital account to its maker program, upgradeable-loader ProgramData digest and published book. Opening a lane draws its base cap from the market's exclusive budget. The owner reprices through the scoped updater mechanism and changes structural terms through a clearing signer unique to that capital. A market stress revision cannot shrink the cap below its existing assignments. The owner approved ordinary maker exit immediately after a verified flat, obligation-free retirement. Committed backstop capital remains subject to its cooldown.
+
+The market's governance-configured maker stress rate applies to risk-increasing fills. Calculate the add-on using the **post-fill absolute position** at the authenticated mark and round it up to whole funded atoms. Add it to the separately rounded IM. A one-lot maker at $100 needs $12 at 10% IM and a 2% stress rate. At a 2.01% stress rate, $12 fails and $13 passes in a whole-dollar-atom fixture. The native checks also cover increasing an existing short and reducing a long. The independent reference and production planner agreed on 1,152 stress cases, including 384 rejected offers. The combined run checked 36,186 rows and 834 refusals over 48 seeds. Fourteen Rust financial tests, eight Python tests and four clearing tests passed. Kani verified all eleven harnesses with zero failures. K06 used symbolic maker cash and tested both acceptance and rejection against an independent two-percent stress threshold. The host selector supports one to three signed candidates and reprices explicit quantities through the same funded admission.
+
+The signed Surfpool run added 30 maker-lane transactions to the 47 custody and 13 pricing transactions. Sixteen lane transactions were expected refusals. A maker allocated 600 of its 1,000 atoms and later recovered all 1,000. A failed two-instruction retirement preserved tracked account bytes and its market cap. PostgreSQL replayed four committed custody movements and two committed budget changes twice. One reverted event of each type was excluded. The final vault contained only its original seven unsolicited atoms. The sequential lane scenario confirmed 4.26 successful transactions per second, including setup, rejection and readback time.
+
+| Finalized operation | CU | Signed bytes | Accounts / writable | Simulated loaded bytes |
+|---|---:|---:|---:|---:|
+| Register maker | 52,569 | 700 | 12 / 4 | 460,825 |
+| Fund lane | 57,766 | 845 | 17 / 6 | 463,764 |
+| Change book through clearing | 58,987 | 1,020 | 10 / 3 | 461,641 |
+| Retire and release lane | 6,291 | 501 | 9 / 5 | 372,500 |
+
+The registration used 215 bytes and 1,742,440 lamports, the lane 191 bytes and 1,620,520 lamports, and the market budget 76 bytes and 1,036,320 lamports. This qualifies funded registration, published capital and retirement. Signed atomic fills, authoritative receipt and page updates, and actual scheduler contention remain open.
+
+Next action: authenticate slot- and time-stamped local marks, bind order terms to current market and capital state, then exercise signed JIT and explicit fills with atomic rollback.
