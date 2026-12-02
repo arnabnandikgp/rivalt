@@ -79,8 +79,10 @@ if [[ "${RIVALT_V03_PAGES:-0}" = 1 ]]; then
 fi
 if [[ "${RIVALT_V03_FILLS:-0}" = 1 ]]; then
   node --import tsx tests/rpc-contract/v03-fills-rpc.ts
-  node --import tsx packages/indexer/test/v03-execution-replay.ts
-  node --import tsx packages/indexer/test/v03-portfolio-replay.ts
+  if [[ "${RIVALT_V03_PAGE_ROUTE:-0}" != 1 ]]; then
+    node --import tsx packages/indexer/test/v03-execution-replay.ts
+    node --import tsx packages/indexer/test/v03-portfolio-replay.ts
+  fi
   if [[ "${RIVALT_V03_RISK_REPLAY:-0}" = 1 ]]; then
     node --import tsx packages/indexer/test/v03-tick-replay.ts
   fi

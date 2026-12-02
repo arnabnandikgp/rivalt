@@ -40,12 +40,14 @@ import {
   type V03NomineeAccounts,
 } from "@rivalt/sdk/v03-execution";
 import {
+  prepareIsolatedPages,
   isolatedPositionShard,
   riskDirectoryPath,
   riskPageAddress,
   type RiskPage,
 } from "@rivalt/sdk/v03-preparation";
 import { verifyPortfolioFreshness } from "./v03-portfolio-freshness.js";
+import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
 import { verifyDueFunding } from "./v03-funding-boundary-svm.js";
 import { fixtureKey, payerKey } from "./harness.js";
 import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
@@ -105,6 +107,9 @@ const traderMargin = await root(owner.address, 21),
   cross = await root(owner.address, 22),
   crossRecord = await rec(cross);
 const lookupTables: AddressLookupTableAccount[] = [];
+const pageRoute = process.env.RIVALT_V03_PAGE_ROUTE === "1";
+const missingAfterReprice = "route reject newly missing best destination";
+let priceTrigger = "route JIT with live reprice";
 let changePrice: (() => Promise<void>) | undefined;
 const url = process.env.RIVALT_RPC_URL!,
   wsUrl = process.env.RIVALT_WS_URL!;
@@ -117,12 +122,12 @@ const main = await openCanonicalRpcHarness(url, wsUrl, dir, {
   instructionConformance: () => false,
   computeUnitLimit: (l) =>
     l === shortageLabel ? secondCpiBudget : measured(l) ? 1_400_000 : undefined,
-  observeOutcomes: (l) => l === shortageLabel,
+  observeOutcomes: (l) => l === shortageLabel || l === missingAfterReprice,
   measureComputeBoundary: (l) => l === shortageLabel,
   heapSize: (l) => (measured(l) ? 256 * 1024 : undefined),
   lookupTables: (l) => (measured(l) ? lookupTables : undefined),
   beforeBroadcast: async (l) => {
-    if (l === "route JIT with live reprice") await changePrice!();
+    if (l === priceTrigger) await changePrice!();
   },
 });
 const aux = await openCanonicalRpcHarness(url, wsUrl, dir + "/reprice", {
@@ -153,7 +158,8 @@ const makeMaker = async (index: number, used: Set<number>) => {
     const margin = await root(signer.address, id),
       position = await ip(margin),
       shard = await isolatedPositionShard(position, 0, 16, clearingSchema);
-    if (used.has(shard)) continue;
+    if (pageRoute && index === 2 ? shard !== makers[0].shard : used.has(shard))
+      continue;
     used.add(shard);
     const registration = await k("maker", num(id)),
       lane = await k("maker_cap", num(id), mid, zero),
@@ -279,7 +285,7 @@ const publish = (maker: Maker, expectedSequence: bigint, anchor: bigint) =>
     },
     { programAddress: maker.producer },
   );
-const amounts = [98n, 99n, 104n];
+const amounts = pageRoute ? [98n, 109n, 104n] : [98n, 99n, 104n];
 const shape = {
   mode: 1,
   ttlSlots: 800,
@@ -294,7 +300,7 @@ const shape = {
   asks: [],
 };
 const levels = Array.from({ length: 8 }, (_, i) => ({
-  endLots: i === 0 ? 1n : 0n,
+  endLots: i === 0 ? (pageRoute ? 2n : 1n) : 0n,
   offset: 0n,
   slope: 0n,
 }));
@@ -1408,7 +1414,7 @@ async function reconcile(label: string) {
     packed: crossAccount.slots.map((s) => s.q),
   };
 }
-try {
+async function run() {
   const init = { governance, protocol, market };
   await h.send(
     "configure funded market capacity and fixed primary layout",
@@ -1423,7 +1429,7 @@ try {
         ...init,
         layout,
         shards: 16,
-        tickWidth: 1_000_000_000_000n,
+        tickWidth: pageRoute ? 10_937_500n : 1_000_000_000_000n,
         cohortBaseCap: 20n,
       }),
     ],
@@ -1618,6 +1624,92 @@ try {
     ],
     [owner],
   );
+  if (pageRoute) {
+    const width = 10_937_500n;
+    const position = {
+      q: 0n,
+      basis: 0n,
+      trading: 0n,
+      funding: 0n,
+      checkpoint: 0n,
+      cash: 600n,
+    };
+    const common = {
+      market: 0,
+      width,
+      funding: [0n, 0n] as const,
+      price: [97_000_000n, 109_000_000n] as const,
+    };
+    const plan = prepareIsolatedPages(
+      [
+        {
+          ...common,
+          shard: pages[0].shard,
+          position: { ...position, cash: 1000n },
+          delta: [1n, 2n],
+          feeCeiling: 1n,
+        },
+        ...makers.map((m) => ({
+          ...common,
+          shard: m.shard,
+          position,
+          delta: [-1n, 0n] as const,
+          feeCeiling: 0n,
+        })),
+      ],
+      8,
+      clearingSchema,
+    );
+    assert(plan.kind === "prepared");
+    for (const page of plan.pages) await prepare(page);
+    await qualifySharedPageRoutes({
+      dir,
+      main,
+      rpc,
+      payer,
+      owner,
+      makers,
+      trader: traderPos,
+      tables: lookupTables,
+      pages: plan.pages,
+      tracked: [
+        traderMargin,
+        traderPos,
+        traderRecord,
+        fees,
+        ledger,
+        vault,
+        ...makers.flatMap((x) => [x.position, x.record, x.lane, x.margin]),
+        ...(await Promise.all(plan.pages.map(riskPageAddress))),
+      ],
+      read,
+      prepare,
+      prepareTable,
+      captureRiskPages,
+      order: (buy, qty, net, exact, coverage, which) =>
+        order(buy, qty, net, exact, false, coverage, {
+          nominees: which.map((i) => makers[i]),
+        }),
+      onReprice(label, sequence) {
+        priceTrigger = label;
+        changePrice = async () => {
+          await aux.h.send(
+            "signed price update C " + sequence,
+            [publish(makers[2], sequence, 97n)],
+            [makers[2].signer],
+          );
+        };
+      },
+      resetPrice: async () => {
+        await aux.h.send(
+          "restore simulated quote C",
+          [publish(makers[2], 2n, 104n)],
+          [makers[2].signer],
+        );
+      },
+    });
+    return;
+  }
   for (const target of pages) await prepare(target);
   const chosen = shortlistV03(
     makers.map((m, i) => ({ id: m.id, quantity: 1n, gross: amounts[i] })),
@@ -2063,6 +2155,9 @@ try {
       reversal,
     }),
   );
+}
+try {
+  await run();
 } finally {
   try {
     await main.flush();

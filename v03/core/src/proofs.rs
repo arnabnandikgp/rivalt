@@ -235,6 +235,49 @@ fn k21_actual_winning_page_required() {
     assert!(check_winning_pages(&required, &[old, actual]).is_ok());
 }
 
+/// The two authenticated winning positions may occupy the same physical page.
+/// Prove page coverage independently of the financial arithmetic that chooses them.
+#[kani::proof]
+#[kani::unwind(8)]
+fn k21_two_winners_and_shared_destination() {
+    use crate::routing::*;
+    let shard: u16 = kani::any();
+    let page: i64 = kani::any();
+    let first = PageId {
+        market: 7,
+        shard,
+        short: true,
+        page,
+    };
+    let second = PageId {
+        shard: kani::any(),
+        page: kani::any(),
+        ..first
+    };
+    let old = PageId {
+        short: false,
+        ..first
+    };
+    let required = [Some(old), Some(first), Some(second)];
+    assert!(check_winning_pages(&required, &[old, first, second]).is_ok());
+    assert_eq!(
+        check_winning_pages(&required, &[old, first]).is_ok(),
+        first == second
+    );
+    assert_eq!(
+        check_winning_pages(&required, &[first, second]),
+        Err(MissingPreparedPage(old))
+    );
+    kani::cover!(
+        first == second && page < 0,
+        "shared physical destination at a negative page"
+    );
+    kani::cover!(
+        first != second,
+        "distinct winning destinations both required"
+    );
+}
+
 #[kani::proof]
 #[kani::unwind(6)]
 fn k21_signed_allocation_and_aggregate_fee() {
