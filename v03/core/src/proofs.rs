@@ -1048,3 +1048,173 @@ fn k17_gross_insurance_limit_only_rolls_at_finalized_funding_epoch() {
         "an older funding snapshot cannot revive the allowance"
     );
 }
+
+#[kani::proof]
+fn k10_individual_funded_residual_keeps_exact_remainder() {
+    use crate::takeover::credit_residual;
+    // One arbitrary subatom amount within the atom and an earlier owner's carry.
+    // Explicitly include exact zero and the single-unit boundary in both profiles.
+    let part = i128::from(kani::any::<u8>()) * (SCALE / 256);
+    let edge = if kani::any() { SCALE - 1 } else { 0 };
+    let whole = i128::from(kani::any::<u8>());
+    let credit = credit_residual(edge, whole * SCALE + part).unwrap();
+    assert!(credit.retained_units >= 0 && credit.retained_units < SCALE);
+    assert_eq!(
+        credit.credit_atoms * SCALE + credit.retained_units,
+        edge + whole * SCALE + part
+    );
+    kani::cover!(
+        credit.credit_atoms == whole + 1 && credit.retained_units > 0,
+        "the same owner's fractions pay an extra whole atom"
+    );
+    kani::cover!(
+        credit.credit_atoms == 0 && credit.retained_units > 0,
+        "positive residual fully backed below one atom"
+    );
+    kani::cover!(
+        credit.credit_atoms == whole && credit.retained_units == 0 && whole > 0,
+        "exact whole-atom payout"
+    );
+}
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn k06_individual_takeover_exact_health_and_committed_receiver() {
+    use crate::takeover::{value, Receiver};
+    let price = if kani::any() {
+        95 * SCALE
+    } else if kani::any() {
+        906 * SCALE / 10
+    } else {
+        90 * SCALE
+    };
+    let snapshot = Snapshot {
+        price,
+        index: 0,
+        initial_bps: 1000,
+        maintenance_bps: 500,
+    };
+    let trader = Position::default().fill(1, 100 * SCALE, 0).unwrap();
+    let net = kani::any::<bool>();
+    let back_position = if net {
+        Position::default().fill(-1, 100 * SCALE, 0).unwrap()
+    } else {
+        Position::default()
+    };
+    let cash = i128::from(kani::any::<u8>() % 16);
+    let reserved_base = i128::from(kani::any::<bool>());
+    let receiver = Receiver {
+        position: back_position,
+        committed_cash: cash,
+        reserved_cash: 0,
+        max_base: 1,
+        reserved_base,
+        stress_atoms: 2,
+    };
+    let result = value(1, snapshot, trader, 10, 0, receiver);
+    let post_q = if net { 0 } else { 1 };
+    let im = if net {
+        0
+    } else if price == 90 * SCALE {
+        9
+    } else {
+        10
+    };
+    let equity = price - 90 * SCALE;
+    let breached = equity * 20 <= price;
+    assert_eq!(
+        result.is_ok(),
+        breached && post_q + reserved_base <= 1 && cash >= im + 2
+    );
+    if let Ok(plan) = result {
+        assert_eq!(plan.transferred, 1);
+        assert_eq!(plan.trader_closed.q, 0);
+        assert_eq!(plan.receiver_after.q, post_q);
+        assert_eq!(plan.equity, equity);
+        assert_eq!(plan.trader_closed.trading, price - 100 * SCALE);
+        kani::cover!(
+            net && plan.receiver_after.trading > 0,
+            "funded receiver nets its short at the same price"
+        );
+        kani::cover!(
+            !net && plan.equity > 0 && plan.equity < SCALE,
+            "actual transfer with subatom trader residual"
+        );
+        kani::cover!(plan.equity == 0, "full takeover at bankruptcy");
+    }
+    kani::cover!(
+        breached && !net && reserved_base == 1 && cash >= im + 2 && result.is_err(),
+        "existing reservation excludes second takeover"
+    );
+    kani::cover!(
+        breached && reserved_base == 0 && cash < im + 2 && result.is_err(),
+        "insufficient committed capital"
+    );
+    kani::cover!(
+        !breached && cash >= im + 2 && reserved_base == 0 && result.is_err(),
+        "healthy trader cannot be forced out"
+    );
+}
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn k20_individual_takeover_preserves_frozen_positive_claim() {
+    use crate::default::{MarketPolicy, SettlementStatus};
+    use crate::takeover::{value, Receiver};
+    let cash = i128::from(kani::any::<u8>() % 4);
+    let claim = 1 + i128::from(kani::any::<u8>()) * (SCALE / 256);
+    let pool = i128::from(kani::any::<u8>() % 3) * SCALE;
+    let s = Snapshot {
+        price: 100 * SCALE,
+        index: 90 * SCALE - claim,
+        maintenance_bps: 500,
+        initial_bps: 1000,
+    };
+    let trader = Position::default().fill(1, 10 * SCALE, 0).unwrap();
+    let receiver = Receiver {
+        position: Position::default(),
+        committed_cash: 12,
+        reserved_cash: 0,
+        max_base: 1,
+        reserved_base: 0,
+        stress_atoms: 2,
+    };
+    let v = value(1, s, trader, cash, 0, receiver).unwrap();
+    let frozen = v
+        .allocate(
+            MarketPolicy {
+                market: 1,
+                epoch: 1,
+                revision: 2,
+                status: SettlementStatus::Pending,
+            },
+            pool,
+            0,
+        )
+        .unwrap();
+    assert_eq!(frozen.trader_flat.q, 0);
+    assert_eq!(
+        frozen.trader_flat.trading + frozen.trader_flat.funding,
+        claim
+    );
+    assert_eq!(frozen.trader_residual.credit_atoms, cash);
+    assert_eq!(frozen.trader_residual.retained_units, 0);
+    assert_eq!(frozen.pool_units, pool);
+    assert_eq!(frozen.frozen_claim_epoch, Some(1));
+    assert_eq!(
+        (
+            frozen.journal.claims,
+            frozen.journal.resources,
+            frozen.journal.adjustment
+        ),
+        (0, 0, 0)
+    );
+    kani::cover!(
+        pool >= claim && cash > 0,
+        "frozen claim remains unpaid even with sufficient funded pool"
+    );
+    kani::cover!(
+        pool == 0 && cash > 0,
+        "market shortfall does not seize funded trader cash"
+    );
+}

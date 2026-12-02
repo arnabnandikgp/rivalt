@@ -220,9 +220,9 @@ sequenceDiagram
  C->>V: PDA-authorized withdrawal after margin checks
 ```
 
-### 5.4 Funded residual from a forced individual isolated takeover
+### 5.5 Funded residual from a forced individual isolated takeover
 
-At the common takeover mark and funding index, reserve the liquidated trader’s exact positive equity in custody. Credit whole atoms to that trader as their funded residuals accumulate. Track the remaining fraction as an exclusive funded entitlement and exclude it from market settlement resources, insurance refunds and market dust. For 10 funded atoms and one long from 100 taken over at 90.6 with no funding or fees, 9.4 atoms cover the trading loss and 0.6 atom belongs to the trader. If a later takeover produces another 0.6 for the same trader in the same collateral domain, credit one whole atom and retain 0.2 for that trader. Clearing must reject a takeover that cannot fully fund the positive residual.
+At the common takeover mark and funding index, reserve the liquidated trader’s exact positive equity in custody. Credit whole atoms to that trader as their funded residuals accumulate. Track the remaining fraction as an exclusive funded entitlement and exclude it from market settlement resources, insurance refunds and market dust. For 10 funded atoms and one long from 100 taken over at 90.6 with no funding or fees, 9.4 atoms cover the trading loss and 0.6 atom belongs to the trader. If a later takeover produces another 0.6 for the same trader in the same collateral domain, credit one whole atom and retain 0.2 for that trader. In Normal status, clearing must reject a takeover that cannot fully fund the positive residual. During an existing unresolved default, transfer the actual position and protect the trader’s already funded cash after any net trading or funding loss. Keep any net positive unpaid gain at face in its realized categories on the flat leg, attributed to that market’s default cohort. The forced transfer does not spend the settlement pool to pay that gain. With one funded atom, one atom of unpaid gain and five atoms of exact maintenance, the receiver takes the lot, the trader retains one funded atom and one atom of unpaid claim, and the pool keeps its atom.
 
 ## 6. Collective liquidation and lazy generation settlement
 

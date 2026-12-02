@@ -95,6 +95,7 @@ class Leg:
 class Account:
     cash: int = 0
     isolated_market: int | None = None
+    owner: str | None = None
     payment_delegate: tuple[str, int] | None = None
     reserved: int = 0
     legs: dict = field(default_factory=dict)
@@ -117,6 +118,8 @@ class Market:
     insurance_vault: int = 0
     insurance_surplus: int = 0
     funding_epoch: int = 0
+    exposure_limit: int = 0
+    ordinary_assigned: int = 0
     insurance_limit: int = 0
     insurance_refund: int = 0  # source-owned subatoms still physically in clearing
     restricted: bool = False
@@ -149,6 +152,10 @@ class Ledger:
         self.resolution_cases = {}
         self.claim_cancellations = []
         self.insurance_draw_epochs = []
+        self.backstops = {}
+        self.takeovers = []
+        self.residual_fractions = {}
+        self.funded_residual_cash = {}
         self.journal = []
         self.transfers = []  # independent physical movement log
         self.audit()
@@ -172,12 +179,22 @@ class Ledger:
         allocations = sum(a.cash for a in self.accounts.values()) + sum(m.pool + m.fees for m in self.markets.values())
         fractions = sum(m.pool_fraction + m.dust + self.held_for_insurance(mid) for mid, m in self.markets.items())
         require(all(0 <= m.pool_fraction < SCALE and m.dust >= 0 for m in self.markets.values()), "dust buckets")
+        allocations += sum(self.funded_residual_cash.values())
+        fractions += sum(self.residual_fractions.values())
+        for owner in set(self.residual_fractions) | set(self.funded_residual_cash) | {row["owner"] for row in self.takeovers}:
+            owed = sum(row["residual"] for row in self.takeovers if row["owner"] == owner)
+            withdrawn = -sum(amount for _, op, key, amount in self.transfers if op == "withdraw_residual" and key == owner)
+            whole, fraction = divmod(owed, SCALE)
+            require(self.funded_residual_cash.get(owner, 0) == whole - withdrawn >= 0
+                    and self.residual_fractions.get(owner, 0) == fraction, "trader residual provenance")
         require((self.vault - allocations - self.surplus) * SCALE == fractions, "funded allocations")
         require(self.vault == sum(amount for _, _, _, amount in self.transfers), "custody movements")
         sweeps = [(s, mid, -a) for s, op, mid, a in self.transfers if op == "sweep"]
         require(sweeps == [(s, mid, a) for s, op, mid, a in self.insurance_movements if op == "sweep"],
                 "fee sweep transfer pairing")
         for mid, m in self.markets.items():
+            committed = sum(c["limit"] for addr, c in self.backstops.items() if self.accounts[addr].isolated_market == mid)
+            require(0 <= m.ordinary_assigned <= m.exposure_limit - committed, "exclusive market exposure budget")
             receipts = [(op, a) for _, op, i, a in self.insurance_movements if i == mid]
             require(m.insurance_vault == sum(a for _, a in receipts) == m.insurance_funded + m.insurance_surplus,
                     "insurance physical custody")
@@ -190,8 +207,9 @@ class Ledger:
                    for s, op, m, a in self.transfers if op in ("recovery", "insurance_draw", "insurance_refund")]
         cancellations = [(s, m, op, Fraction(abs(after-before), SCALE))
                          for s, m, op, _, before, after in self.claim_cancellations]
-        require(sorted(sources + cancellations) == [(j.sequence, j.market, j.reason, j.atoms) for j in self.journal],
-                "journal provenance")
+        postings = [(j.sequence, j.market, j.reason, j.atoms) for j in self.journal]
+        require([j.sequence for j in self.journal] == sorted(j.sequence for j in self.journal)
+                and sorted(sources + cancellations) == sorted(postings), "journal provenance")
         insurance_flows = [(s, op, m, -a) for s, op, m, a in self.transfers if op in ("insurance_draw","insurance_refund")]
         require(insurance_flows == [entry for entry in self.insurance_movements if entry[1] in ("insurance_draw","insurance_refund")],
                 "insurance clearing transfer pairing")
@@ -204,12 +222,14 @@ class Ledger:
             require(0 <= market.insurance_refund < SCALE, "whole insurance refund remains unpaid")
             issued = sum(a for _, op, m, a in self.transfers if op in ("insurance_draw","insurance_refund") and m == mid)
             cost = sum(c["insured"] for (market_id, _, _), c in self.resolution_cases.items() if market_id == mid)
+            cost += sum(row["deficit"] for row in self.takeovers if row["market"] == mid)
             require(issued * SCALE == cost + self.held_for_insurance(mid), "insurance source entitlement")
         for (mid, epoch, who), case in self.resolution_cases.items():
             require(epoch == self.markets[mid].default_epoch and case["held"] >= 0 and
                     case["insured"] + case["impaired"] <= case["face"], "duplicate or out-of-epoch resolution")
-            actual = sum(abs(after-before) for _, m, op, account, before, after in self.claim_cancellations
-                         if m == mid and account == who and op == "debt_writeoff")
+            takeover_sequences = {row["seq"] for row in self.takeovers}
+            actual = sum(abs(after-before) for seq, m, op, account, before, after in self.claim_cancellations
+                         if m == mid and account == who and op == "debt_writeoff" and seq not in takeover_sequences)
             require(actual == (case["face"] if case["written"] else 0), "debt cancellation provenance")
         cases = {mid: (epoch, rev) for _, mid, epoch, rev, _, _ in self.default_evidence}
         require(len(cases) == len(self.default_evidence), "duplicate unresolved default")
@@ -314,6 +334,65 @@ class Ledger:
         self.claim_cancellations.append((self.sequence, mid, op, who, before, after))
         self.journal.append(Journal(self.sequence, mid, op, Fraction(abs(after-before), SCALE)))
 
+    def _takeover(self, mid, who, receiver):
+        m, trader, backstop = self.markets[mid], self.accounts[who], self.accounts[receiver]
+        capacity = self.backstops.get(receiver)
+        require(who != receiver and trader.isolated_market == mid and capacity
+                and backstop.isolated_market == mid, "separate funded isolated receiver required")
+        require(capacity["exit_time"] is None or self.time < capacity["exit_time"], "notice effective")
+        require(not self.backstops.get(who, {}).get("reserved_base", 0), "outstanding takeover reservations")
+        require(trader.reserved == 0, "cancel live orders before takeover")
+        old = trader.legs.get(mid)
+        require(old and old.lots != 0, "no transferable position")
+        equity, normal_surplus, _, _ = self.health(who)
+        require(normal_surplus <= 0, "healthy under full face-value maintenance")
+        transferred = old.lots
+        previous = old.claim(m)
+        risk = backstop.legs.setdefault(mid, Leg())
+        risk.fill(transferred, m.price, m.index)
+        _, _, eligible, im = self.health(receiver)
+        require(abs(risk.lots) + capacity["reserved_base"] <= capacity["limit"], "receiver capacity")
+        require(eligible >= (ceil(im / SCALE) + capacity["stress"]) * SCALE, "receiver funded margin")
+        old.fill(-transferred, m.price, m.index)
+        old.net_realized()
+        require(old.lots == 0 and old.claim(m) == previous, "marked close amount")
+        available = m.pool * SCALE + m.pool_fraction
+        frozen = previous if m.restricted and previous > 0 else 0
+        if previous > 0 and not frozen:
+            require(available >= previous, "insufficient funded market pool for the residual")
+            old.apply_subatoms(previous)
+            available -= previous
+        elif previous < 0:
+            collected = min(-previous, trader.cash * SCALE)
+            old.apply_subatoms(-collected)
+            available += collected
+        residual = max(0, equity - frozen)
+        deficit = max(0, -old.claim(m))
+        require(deficit == max(0, -equity), "remaining post-collection debt")
+        if deficit:
+            gross = ceil(Fraction(deficit, SCALE))
+            allowance = m.insurance_limit - self.gross_draws(mid, m.funding_epoch)
+            require(gross <= min(m.insurance_funded, allowance), "insufficient funded insurance")
+            self._insurance_transfer(mid, gross)
+            available += deficit
+            refund, m.insurance_refund = divmod(m.insurance_refund + gross * SCALE - deficit, SCALE)
+            if refund:
+                self._insurance_transfer(mid, -refund)
+            before = old.claim(m)
+            old.trading = old.funding = 0
+            self._cancel_claim(mid, "debt_writeoff", who, before, old.claim(m))
+        m.pool, m.pool_fraction = divmod(available, SCALE)
+        trader.cash = 0
+        owner = trader.owner
+        if residual:
+            whole, carry = divmod(self.residual_fractions.get(owner, 0) + residual, SCALE)
+            self.residual_fractions[owner] = carry
+            self.funded_residual_cash[owner] = self.funded_residual_cash.get(owner, 0) + whole
+        self.takeovers.append(dict(seq=self.sequence, market=mid, owner=owner, trader=who, receiver=receiver,
+                                   lots=transferred, price=m.price, index=m.index,
+                                   residual=residual, deficit=deficit, frozen=frozen,
+                                   claim_epoch=m.default_epoch if frozen else None))
+
     def apply(self, operation, *args):
         self.apply_atomic([(operation, *args)])
 
@@ -338,9 +417,56 @@ class Ledger:
             self.accounts[who].payment_delegate = (delegate, expiry) if delegate is not None else None
             return
         if op == "create_isolated":
-            who, mid = args
-            require(who not in self.accounts and mid in self.markets, "fresh isolated identity")
-            self.accounts[who] = Account(isolated_market=mid)
+            who, mid, *owner = args
+            require(who not in self.accounts and mid in self.markets and len(owner) <= 1, "fresh isolated identity")
+            self.accounts[who] = Account(isolated_market=mid, owner=owner[0] if owner else who)
+            return
+        if op == "configure_exposure_budget":
+            mid, total, ordinary_assigned = args
+            require(0 <= ordinary_assigned <= total <= 10**8, "invalid market exposure budget")
+            self.markets[mid].exposure_limit = total
+            self.markets[mid].ordinary_assigned = ordinary_assigned
+            return
+        if op == "commit_backstop":
+            signer, source, receiver, mid, amount, limit, stress, cooldown = args
+            root = self.accounts[source]
+            require(signer == source and root.isolated_market is None and not root.legs and
+                    root.cash - root.reserved >= amount > 0, "unencumbered source and consent required")
+            require(mid in self.markets and receiver not in self.accounts and 0 < limit <= 10**8
+                    and 0 <= stress <= amount and cooldown > 0, "invalid backstop commitment")
+            root.cash -= amount
+            self.accounts[receiver] = Account(cash=amount, isolated_market=mid, owner=signer)
+            self.backstops[receiver] = dict(limit=limit, reserved_base=0, stress=stress, source=source,
+                                            cooldown=cooldown, exit_time=None)
+            return
+        if op == "notice_backstop":
+            signer, receiver = args
+            cap = self.backstops[receiver]
+            require(cap["source"] == signer and cap["exit_time"] is None, "owner and fresh notice required")
+            cap["exit_time"] = self.time + cap["cooldown"]
+            return
+        if op == "release_backstop":
+            signer, receiver = args
+            cap, account = self.backstops[receiver], self.accounts[receiver]
+            require(cap["source"] == signer and cap["exit_time"] is not None
+                    and self.time >= cap["exit_time"], "owner and completed cooldown required")
+            require(account.reserved == 0 and not cap["reserved_base"] and all(
+                not (leg.lots or leg.trading or leg.funding) for leg in account.legs.values()),
+                "backstop still has obligations")
+            self.accounts[signer].cash += account.cash
+            account.cash = 0
+            del self.backstops[receiver]
+            return
+        if op == "takeover":
+            self._takeover(*args)
+            return
+        if op == "withdraw_residual":
+            signer, owner, amount = args
+            require(signer == owner and 0 < amount <= self.funded_residual_cash.get(owner, 0),
+                    "funded trader residual required")
+            self.funded_residual_cash[owner] -= amount
+            self.vault -= amount
+            self.transfers.append((self.sequence, op, owner, -amount))
             return
         if op == "record_default":
             who, mid = args
@@ -454,6 +580,7 @@ class Ledger:
                 self.markets[key].pool += amount
                 self.journal.append(Journal(self.sequence, key, "external_recovery", amount))
             elif op == "withdraw":
+                require(key not in self.backstops, "backstop commitment is locked")
                 self._collect(key, recognize_open=False)
                 require(amount <= self._remaining_capacity(key), "withdrawal capacity")
                 self.accounts[key].cash -= amount
@@ -485,6 +612,7 @@ class Ledger:
             participants = [(left, lots, average)] + [(name, -quantity, price) for name, quantity, price in executions]
             for who, change, fill_price in participants:
                 account = self.accounts[who]
+                require(who not in self.backstops, "backstop funds require the takeover path")
                 require(account.isolated_market in (None, mid), "foreign isolated market")
                 restricted = m.restricted or self.depends_on_restriction(who)
                 pre_risk = self.monitored_health(who)

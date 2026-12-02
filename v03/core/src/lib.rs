@@ -7,6 +7,7 @@ pub mod resolution;
 pub mod risk;
 pub mod routing;
 pub mod settlement;
+pub mod takeover;
 pub mod withdrawal;
 
 /// External price/route resolution, independent of the financial account version.

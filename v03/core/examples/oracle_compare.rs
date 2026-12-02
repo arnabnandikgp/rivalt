@@ -178,7 +178,77 @@ fn resolution_case(op: &str, a: &[i128]) -> Result<Vec<i128>> {
     ])
 }
 
+fn takeover_case(a: &[i128]) -> Result<Vec<i128>> {
+    use rivalt_v03_core::default::{MarketPolicy, SettlementStatus};
+    use rivalt_v03_core::takeover::{value, Receiver};
+    let &[q, entry, cash, trade, funding, mark, index, back_q, back_entry, back_cash, cap, reserved_base, stress, carry, pool, restricted] =
+        a
+    else {
+        return Err(Error::Bounds);
+    };
+    let position = |q, entry| Position {
+        q,
+        basis: q * entry,
+        ..Position::default()
+    };
+    let trader = Position {
+        trading: trade,
+        funding,
+        ..position(q, entry)
+    };
+    let receiver = Receiver {
+        position: position(back_q, back_entry),
+        committed_cash: back_cash,
+        reserved_cash: 0,
+        max_base: cap,
+        reserved_base,
+        stress_atoms: stress,
+    };
+    let snapshot = Snapshot {
+        price: mark,
+        index,
+        maintenance_bps: 500,
+        initial_bps: 1000,
+    };
+    let v = value(1, snapshot, trader, cash, 0, receiver)?;
+    let policy = MarketPolicy {
+        market: 1,
+        epoch: 1,
+        revision: 2,
+        status: if restricted == 1 {
+            SettlementStatus::Pending
+        } else {
+            SettlementStatus::Normal
+        },
+    };
+    let allocation = v.allocate(policy, pool, carry)?;
+    let r = allocation.trader_residual;
+    let b = v.receiver_after;
+    Ok(vec![
+        v.transferred,
+        v.equity,
+        v.maintenance_surplus_bps,
+        v.trader_closed.trading,
+        v.trader_closed.funding,
+        b.q,
+        b.basis,
+        b.checkpoint,
+        b.trading,
+        b.funding,
+        r.credit_atoms,
+        r.retained_units,
+        allocation.trader_flat.trading,
+        allocation.trader_flat.funding,
+        allocation.required_insurance_units,
+        allocation.pool_units,
+        i128::from(allocation.frozen_claim_epoch.is_some()),
+    ])
+}
+
 fn evaluate(op: &str, a: &[i128]) -> Result<Vec<i128>> {
+    if op == "takeover" {
+        return takeover_case(a);
+    }
     if matches!(op, "insurance-case" | "impair-case") {
         return resolution_case(op, a);
     }
