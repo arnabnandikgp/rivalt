@@ -1,3 +1,5 @@
+import { getV03MarginDecoder, getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import { clearingSchema } from "./v03-profile.js";
 /** Fund, allocate and retire a registered maker against the actual SPL vault and approved binary. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -109,8 +111,8 @@ const balances = async () => {
     token ? getTokenDecoder().decode(token).amount : 0n,
     getTokenDecoder().decode(await raw(vault)).amount,
     v.getCashLedgerDecoder().decode(await raw(ledger)).activeAtoms,
-    root ? v.getMarginDecoder().decode(root).cash : 0n,
-    ip ? v.getIsolatedDecoder().decode(ip).cash : 0n,
+    root ? getV03MarginDecoder(clearingSchema).decode(root).cash : 0n,
+    ip ? getV03IsolatedDecoder(clearingSchema).decode(ip).cash : 0n,
   ];
 };
 const send = async (
@@ -198,7 +200,7 @@ try {
     .decode(await raw(registration));
   assert.deepEqual(Buffer.from(registered.approvedHash), approvedHash);
   assert.equal(registered.active, 1);
-  assert.equal(v.getMarginDecoder().decode(await raw(margin)).kind, 1);
+  assert.equal(getV03MarginDecoder(clearingSchema).decode(await raw(margin)).kind, 1);
   assert.equal(await h.read(lane), null);
   const cash = {
     owner,
@@ -485,7 +487,7 @@ try {
     v.getExposureBudgetDecoder().decode(await raw(budget)).assigned,
     0n,
   );
-  assert.equal(v.getIsolatedDecoder().decode(await raw(position)).closed, 1);
+  assert.equal(getV03IsolatedDecoder(clearingSchema).decode(await raw(position)).closed, 1);
   const stopped = v.getMakerLaneDecoder().decode(await raw(lane));
   assert.deepEqual(
     [stopped.active, stopped.sequence, stopped.depthEpoch],

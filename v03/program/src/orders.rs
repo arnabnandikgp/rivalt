@@ -2,7 +2,9 @@ use super::*;
 use rivalt_v03_core::routing::{Candidate, Publication};
 
 /// The serialized candidate order is ascending registration ID. Explicit quantity is zero in JIT.
-#[derive(AnchorSerialize, AnchorDeserialize, IdlType, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(
+    AnchorSerialize, AnchorDeserialize, IdlType, InitSpace, Clone, Copy, Default, PartialEq, Eq,
+)]
 pub struct SignedCandidate {
     pub id: u32,
     pub authority_epoch: u64,

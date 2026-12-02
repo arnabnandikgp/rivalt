@@ -1,7 +1,9 @@
 use anchor_lang::prelude::*;
 
 /// Fresh deployments bind all clearing-owned accounts, events and signed intents to this revision.
-pub const VERSION: u8 = if cfg!(feature = "local-cross-sessions") {
+pub const VERSION: u8 = if cfg!(feature = "local-durable-intents") {
+    6
+} else if cfg!(feature = "local-cross-sessions") {
     5
 } else if cfg!(feature = "local-cohort-pages") {
     4
@@ -104,8 +106,36 @@ pub struct Slot {
     pub funding: i128,
     pub generation: u64,
     pub reservations: u64,
+    #[cfg(feature = "local-durable-intents")]
+    pub open_orders: u32,
 }
 impl Slot {
+    pub fn has_orders(&self) -> bool {
+        #[cfg(feature = "local-durable-intents")]
+        {
+            self.open_orders != 0
+        }
+        #[cfg(not(feature = "local-durable-intents"))]
+        {
+            false
+        }
+    }
+    pub(crate) fn adjust_orders(&mut self, opened: bool, closed: bool) -> Result<()> {
+        #[cfg(feature = "local-durable-intents")]
+        {
+            self.open_orders = self
+                .open_orders
+                .checked_sub(u32::from(closed))
+                .and_then(|n| n.checked_add(u32::from(opened)))
+                .ok_or(crate::Fault::Arithmetic)?;
+            Ok(())
+        }
+        #[cfg(not(feature = "local-durable-intents"))]
+        {
+            let _ = (opened, closed);
+            Err(crate::Fault::Profile.into())
+        }
+    }
     pub fn clear(&self) -> bool {
         self.q == 0
             && self.basis == 0
@@ -113,6 +143,7 @@ impl Slot {
             && self.trading == 0
             && self.funding == 0
             && self.reservations == 0
+            && !self.has_orders()
     }
 }
 

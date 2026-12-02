@@ -1,3 +1,4 @@
+import { getV03MarginDecoder, getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
 import { clearingSchema, quoteUnits } from "./v03-profile.js";
 /** Real JIT and explicit routes across three funded makers and two quote programs. */
 import assert from "node:assert/strict";
@@ -88,9 +89,10 @@ const settlementDirectories: Record<string, string> = {
 const cohortCase = process.env.RIVALT_P08_CASE;
 const collective = cohortCase === "receipt" || cohortCase === "golden";
 const adlCase = process.env.RIVALT_P09_CASE === "pair";
+const durableCase = process.env.RIVALT_P11_CASE === "orders";
 const crossSessionCase = process.env.RIVALT_P10_CASE === "session";
 const valuationCase = process.env.RIVALT_P09_CASE === "valuation";
-const dir = parent + "/" + (crossSessionCase ? "cross-session" : valuationCase ? "default-valuation" : adlCase ? "emergency-pair" : cohortCase === "maker" ? "cohort-maker" : cohortCase === "population" ? "cohort-population" : cohortCase === "golden" ? "cohort-conservation" : collective ? "cohort-receipt" : backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
+const dir = parent + "/" + (durableCase ? "durable-orders" : crossSessionCase ? "cross-session" : valuationCase ? "default-valuation" : adlCase ? "emergency-pair" : cohortCase === "maker" ? "cohort-maker" : cohortCase === "population" ? "cohort-population" : cohortCase === "golden" ? "cohort-conservation" : collective ? "cohort-receipt" : backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -397,11 +399,11 @@ async function order(
       ? (opts.crossMargin ?? cross)
       : (opts.isolatedMargin ?? traderMargin),
     record = await rec(packed ? margin : isolated);
-  const ma = v.getMarginDecoder().decode(await read(margin));
+  const ma = getV03MarginDecoder(clearingSchema).decode(await read(margin));
   const r = v.getExecutionRecordDecoder().decode(await read(record));
   const generation = packed
     ? (ma.slots.find((s) => s.market === id)?.generation ?? 1n)
-    : v.getIsolatedDecoder().decode(await read(isolated)).core.generation;
+    : getV03IsolatedDecoder(clearingSchema).decode(await read(isolated)).core.generation;
   const intent = {
     schema: opts.schema ?? clearingSchema,
     signatureVersion: opts.signatureVersion ?? clearingSchema,
@@ -566,9 +568,9 @@ async function portfolioCases(reporter: Keypair) {
         };
       }),
     );
-  const ma = async () => v.getMarginDecoder().decode(await read(user));
+  const ma = async () => getV03MarginDecoder(clearingSchema).decode(await read(user));
   const pos = async (address: Address) =>
-    v.getIsolatedDecoder().decode(await read(address));
+    getV03IsolatedDecoder(clearingSchema).decode(await read(address));
   const settle = async (id: number) =>
     v.getSettlementShardDecoder().decode(await read(markets[id].settlement));
   const cl = async () => v.getCashLedgerDecoder().decode(await read(ledger));
@@ -1212,7 +1214,7 @@ async function portfolioCases(reporter: Keypair) {
     [owner],
   );
   await moveMark(2, 91n);
-  const risky = async () => v.getMarginDecoder().decode(await read(distressed));
+  const risky = async () => getV03MarginDecoder(clearingSchema).decode(await read(distressed));
   track.push(
     distressed,
     distressedRecord,
@@ -1308,7 +1310,7 @@ async function portfolioCases(reporter: Keypair) {
     await h.send("portfolio fractional cost slice " + seq, [ix], [owner]);
   }
   const fractionalState = async () =>
-    v.getMarginDecoder().decode(await read(fractional));
+    getV03MarginDecoder(clearingSchema).decode(await read(fractional));
   const slice = (await fractionalState()).slots[0];
   assert.deepEqual(
     [slice.q, slice.basis, slice.trading],
@@ -1405,10 +1407,10 @@ async function captureRiskPages(name: string) {
 async function reconcile(label: string) {
   const positions = await Promise.all(
     [traderPos, ...makers.map((m) => m.position)].map(async (key) =>
-      v.getIsolatedDecoder().decode(await read(key)),
+      getV03IsolatedDecoder(clearingSchema).decode(await read(key)),
     ),
   );
-  const crossAccount = v.getMarginDecoder().decode(await read(cross)),
+  const crossAccount = getV03MarginDecoder(clearingSchema).decode(await read(cross)),
     cl = v.getCashLedgerDecoder().decode(await read(ledger)),
     fs = v.getFeeLaneDecoder().decode(await read(fees));
   const mark = v.getMarketRiskEntryDecoder().decode(await read(risk));
@@ -1432,7 +1434,7 @@ async function reconcile(label: string) {
   );
   const rootCash = await Promise.all(
     [traderMargin, ...makers.map((m) => m.margin)].map(
-      async (k) => v.getMarginDecoder().decode(await read(k)).cash,
+      async (k) => getV03MarginDecoder(clearingSchema).decode(await read(k)).cash,
     ),
   );
   assert.equal(
@@ -1642,7 +1644,7 @@ async function nativeOrders() {
       cost[i] += amounts[winner] * SCALE;
       providerLots[winner]++;
       providerCost[winner] += amounts[winner] * SCALE;
-      const ip = v.getIsolatedDecoder().decode(await read(users[i].position));
+      const ip = getV03IsolatedDecoder(clearingSchema).decode(await read(users[i].position));
       assert.deepEqual(
         [ip.core.q, ip.core.basis, ip.core.trading, ip.core.funding, ip.cash],
         [wave, cost[i], 0n, 0n, fund - wave],
@@ -1650,8 +1652,7 @@ async function nativeOrders() {
       );
     }
     for (const [i, maker] of makers.entries()) {
-      const position = v
-        .getIsolatedDecoder()
+      const position = getV03IsolatedDecoder(clearingSchema)
         .decode(await read(maker.position));
       assert.deepEqual(
         [
@@ -2367,7 +2368,7 @@ async function run() {
   );
   const reversal = await reconcile("nonintegral weighted reversal");
   assert.deepEqual(reversal.q, [-2n, 0n, 1n, 1n]);
-  const reversed = v.getIsolatedDecoder().decode(await read(traderPos));
+  const reversed = getV03IsolatedDecoder(clearingSchema).decode(await read(traderPos));
   // Old long basis 98; 293/3 close is rounded down in subatoms. The complement preserves exact route notional.
   assert.equal(reversed.core.trading, 666_666n * quoteUnits.perPriceSubatom);
   assert.equal(reversed.core.basis, -195_333_334n * quoteUnits.perPriceSubatom);
@@ -2587,7 +2588,8 @@ function settlementHarness() {
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  if (crossSessionCase) await verifyCrossSessions(settlementHarness());
+  if (durableCase) await (await import("./v03-durable-orders.js")).verifyDurableOrders(settlementHarness());
+  else if (crossSessionCase) await verifyCrossSessions(settlementHarness());
   else if (valuationCase) await verifyDefaultValuation(settlementHarness());
   else if (adlCase) await verifyAdl(settlementHarness());
   else if (cohortCase === "maker") await verifyFrozenMaker(settlementHarness());

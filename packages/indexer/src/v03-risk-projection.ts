@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type { Client } from "pg";
 import { unwrapOption } from "@solana/kit";
 import * as sdk from "@rivalt/sdk/v03";
+import * as orders from "@rivalt/sdk/v03-orders";
 import { riskPageAddress, v03QuoteUnits } from "@rivalt/sdk/v03-preparation";
 import { json } from "./events.js";
 import {
@@ -17,7 +18,7 @@ export const initializeV03RiskProjection = (db: Client) =>
 
 export type V03RiskDeployment = {
   genesis: string;
-  schema: 1 | 2 | 3 | 4 | 5;
+  schema: 1 | 2 | 3 | 4 | 5 | 6;
   start: BlockFence;
 };
 export function v03RiskNamespace(deployment: V03RiskDeployment) {
@@ -107,8 +108,36 @@ async function projectMember(
     throw Error("Missing or conflicting prior tick membership");
 }
 
+async function projectRestingOrder(db: Client, ns: string, e: orders.RestingOrderChangedEvent) {
+  const open = e.status === 1;
+  if (![1,2,3,4].includes(e.status) || open !== (e.remaining > 0n) || e.revision < 1n ||
+      e.generation < 1n || (!open && (e.risk !== 0n || e.feeLeft !== 0n)))
+    throw Error("Invalid durable order event");
+  const key = [ns,e.margin,String(e.id)];
+  const prior = (await db.query(
+    "SELECT revision,status,held,financial,market FROM v03_resting_orders WHERE deployment=$1 AND margin_address=$2 AND order_id=$3",key)).rows[0];
+  if (prior ? (BigInt(prior.revision)+1n !== e.revision || prior.status !== 1 ||
+      prior.financial !== e.financial || Number(prior.market) !== e.market) : (e.revision !== 1n || !open))
+    throw Error("Missing or conflicting durable order revision");
+  const held = e.risk + e.feeLeft;
+  const before = e.reserved + BigInt(prior?.held ?? 0) - held;
+  await db.query(`INSERT INTO v03_order_balances VALUES ($1,$2,0) ON CONFLICT DO NOTHING`,[ns,e.financial]);
+  const written = await db.query(
+    "UPDATE v03_order_balances SET reserved=$3 WHERE deployment=$1 AND financial=$2 AND reserved=$4",
+    [ns,e.financial,String(e.reserved),String(before)]);
+  if (written.rowCount !== 1) throw Error("Durable order reservations do not reconcile");
+  await db.query(`INSERT INTO v03_resting_orders VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+    ON CONFLICT(deployment,margin_address,order_id) DO UPDATE SET revision=excluded.revision,status=excluded.status,
+      held=excluded.held,trigger=excluded.trigger,trigger_price=excluded.trigger_price,expiry_slot=excluded.expiry_slot,
+      expiry_time=excluded.expiry_time,payload=excluded.payload`,
+    [...key,e.financial,e.market,String(e.revision),e.status,String(held),e.terms.trigger,String(e.terms.triggerPrice),
+     String(e.expirySlot),String(e.expiryTime),json(e)]);
+}
+
 function decodeRisk(bytes: Buffer) {
   const prefix = bytes.subarray(0, 8);
+  if (prefix.equals(Buffer.from(orders.RESTING_ORDER_CHANGED_EVENT_DISCRIMINATOR)))
+    return { kind: "resting_order" as const, event: orders.parseRestingOrderChangedEvent(bytes) };
   if (prefix.equals(Buffer.from(sdk.RISK_PAGE_PREPARED_EVENT_DISCRIMINATOR)))
     return {
       kind: "page" as const,
@@ -260,9 +289,12 @@ export async function projectV03RiskBlock(
               p.page,
             ],
           );
+        } else if (row.kind === "resting_order") {
+          if (deployment.schema !== 6) throw Error("Unexpected durable order schema");
+          await projectRestingOrder(db, ns, row.event);
         } else if (row.kind === "cross_session") {
           const e = row.event;
-          if (deployment.schema !== 5 || e.sessionId === 0n) throw Error("Invalid cross session");
+          if (deployment.schema < 5 || e.sessionId === 0n) throw Error("Invalid cross session");
           const fields = [ns,e.margin,String(e.sessionId),String(e.step),String(e.marginSequence),e.completed,
               String(e.normalSurplusBps),String(e.conservativeSurplusBps)];
           if (e.step === 0n) {
@@ -277,7 +309,7 @@ export async function projectV03RiskBlock(
           }
         } else if (row.kind === "cross_hold") {
           const e = row.event;
-          if (deployment.schema !== 5 || e.sessionId === 0n || e.defaultEpoch === 0n ||
+          if (deployment.schema < 5 || e.sessionId === 0n || e.defaultEpoch === 0n ||
               (e.added ? e.debtUnits <= 0n || e.status === 0 : e.debtUnits !== 0n))
             throw Error("Invalid cross payout restriction");
           const key = [ns,e.margin,String(e.sessionId),e.market];
@@ -289,12 +321,12 @@ export async function projectV03RiskBlock(
           }
         } else if (row.kind === "cross_collect") {
           const e = row.event;
-          if (deployment.schema !== 5 || e.remainingDebt < 0n || e.poolCredit < 0n || e.dustCredit < 0n ||
+          if (deployment.schema < 5 || e.remainingDebt < 0n || e.poolCredit < 0n || e.dustCredit < 0n ||
               e.poolCredit + e.dustCredit !== e.atoms * v03QuoteUnits(deployment.schema).perAtom)
             throw Error("Invalid cross collection allocation");
         } else if (row.kind === "cross_take") {
           const e = row.event;
-          if (deployment.schema !== 5 || e.lots === 0n || e.price <= 0n || e.previousSurplusBps > 0n)
+          if (deployment.schema < 5 || e.lots === 0n || e.price <= 0n || e.previousSurplusBps > 0n)
             throw Error("Invalid forced cross transfer");
         } else if (row.kind === "default_recovery") {
           if (

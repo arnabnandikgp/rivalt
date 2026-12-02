@@ -13,6 +13,7 @@ pub use execution::backstop::*;
 pub use execution::collective::*;
 pub use execution::cross_session::*;
 pub use execution::insurance::*;
+pub use execution::resting::*;
 pub use execution::settlement::*;
 pub use execution::takeover::*;
 mod ticks;
@@ -95,6 +96,42 @@ pub mod rivalt_v03_clearing {
     pub fn execute_route(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
         require!(cfg!(feature = "local-fills"), Fault::Profile);
         execution::execute(ctx, intent, true)
+    }
+    pub fn initialize_resting_order(
+        ctx: &mut Context<InitializeRestingOrder>,
+        id: u64,
+    ) -> Result<()> {
+        require!(
+            cfg!(feature = "local-durable-intents") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        execution::resting::initialize(ctx, id)
+    }
+    pub fn place_resting_order(
+        ctx: &mut Context<PlaceRestingOrder>,
+        terms: RestingTerms,
+        route: RouteIntent,
+        revision: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-durable-intents"), Fault::Profile);
+        execution::resting::place(ctx, terms, route, revision)
+    }
+    pub fn cancel_resting_order(
+        ctx: &mut Context<CancelRestingOrder>,
+        revision: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-durable-intents"), Fault::Profile);
+        execution::resting::cancel(ctx, revision)
+    }
+    pub fn execute_resting_order(
+        ctx: &mut Context<ExecuteMarket>,
+        id: u64,
+        revision: u64,
+        lots: u64,
+        explicit_lots: Vec<u64>,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-durable-intents"), Fault::Profile);
+        execution::resting::execute(ctx, id, revision, lots, explicit_lots)
     }
     pub fn collect_loss(ctx: &mut Context<ManageClaim>) -> Result<()> {
         require!(cfg!(feature = "local-settlement"), Fault::Profile);

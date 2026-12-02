@@ -25,15 +25,17 @@ import {
   type Isolated as ExactIsolated,
 } from "./generatedV03Exact/accounts/isolated.js";
 
+import { getIsolatedDecoder as orderIsolatedDecoder, type Isolated as OrderIsolated } from "./generatedV03Orders/accounts/isolated.js";
+import { getMarginDecoder as orderMarginDecoder } from "./generatedV03Orders/accounts/margin.js";
 import { getMarginDecoder as crossMarginDecoder } from "./generatedV03Cross/accounts/margin.js";
 import { getMarketRiskEntryDecoder as crossRiskDecoder } from "./generatedV03Cross/accounts/marketRiskEntry.js";
 
 /** Packed margin accounts reserve all 16 slots even when the serialized vector is shorter. */
 export function getV03MarginDecoder(schema: number) {
   v03QuoteUnits(schema);
-  const decoder = schema === 5 ? crossMarginDecoder() : getMarginDecoder();
+  const decoder = schema === 6 ? orderMarginDecoder() : schema === 5 ? crossMarginDecoder() : getMarginDecoder();
   return transformDecoder(decoder, (m, bytes, offset) => {
-    if (bytes.length - offset !== (schema === 5 ? 1634 : 1626) || m.version !== schema ||
+    if (bytes.length - offset !== (schema === 6 ? 1698 : schema === 5 ? 1634 : 1626) || m.version !== schema ||
         m.slots.length > 16 || !m.discriminator.every((b, i) => b === MARGIN_DISCRIMINATOR[i]))
       throw Error("Invalid packed margin for clearing schema");
     return {...m, liquidationSession: "liquidationSession" in m ? BigInt(m.liquidationSession as bigint) : 0n};
@@ -42,7 +44,7 @@ export function getV03MarginDecoder(schema: number) {
 
 export function getV03MarketRiskEntryDecoder(schema: number) {
   v03QuoteUnits(schema);
-  const decoder = schema === 5 ? crossRiskDecoder() : getMarketRiskEntryDecoder();
+  const decoder = schema >= 5 ? crossRiskDecoder() : getMarketRiskEntryDecoder();
   return transformDecoder(decoder, (r, bytes, offset) => {
     if (bytes.length - offset !== decoder.fixedSize || r.version !== schema ||
         !r.discriminator.every((b, i) => b === MARKET_RISK_ENTRY_DISCRIMINATOR[i]))
@@ -83,7 +85,7 @@ export type Preparation =
   | { kind: "narrow-search"; envelopePagesAtLeast: bigint };
 
 export function v03QuoteUnits(schema: number) {
-  if (![1,2,3,4,5].includes(schema))
+  if (![1,2,3,4,5,6].includes(schema))
     throw new RangeError("Unsupported clearing schema");
   const perPriceSubatom = schema >= 2 ? 1_000_000n : 1n;
   return { perPriceSubatom, perAtom: perPriceSubatom * 1_000_000n };
@@ -101,8 +103,8 @@ const maxLots = 100_000_000n,
 /** Bind the fixed layout to a known deployment and return funded cash in its original units. */
 export function getV03IsolatedDecoder(schema: number) {
   const { perAtom } = v03QuoteUnits(schema);
-  const decoder: FixedSizeDecoder<Isolated | ExactIsolated> =
-    schema >= 3 ? exactIsolatedDecoder() : getIsolatedDecoder();
+  const decoder: FixedSizeDecoder<Isolated | ExactIsolated | OrderIsolated> =
+    schema === 6 ? orderIsolatedDecoder() : schema >= 3 ? exactIsolatedDecoder() : getIsolatedDecoder();
   return transformDecoder(decoder, (p, bytes, offset) => {
     const fundedRemainder = "fundedRemainder" in p ? p.fundedRemainder : 0n;
     if (

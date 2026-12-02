@@ -369,7 +369,10 @@ fn transfer(
         a.risk.risk_policy_version == guard.policy_revision,
         Fault::DefaultEpoch
     );
-    require!(a.position.core.reservations == 0, Fault::Obligation);
+    require!(
+        a.position.core.reservations == 0 && !a.position.core.has_orders(),
+        Fault::Obligation
+    );
     let committed = owner_balance.is_none();
     if committed {
         verify_commitment(&a.margin, &a.position, a.market.id, &mut pages)?;

@@ -76,3 +76,17 @@ CREATE TABLE IF NOT EXISTS v03_cross_dependencies (
   FOREIGN KEY (deployment,margin_address) REFERENCES v03_cross_candidates(deployment,margin_address)
 );
 CREATE INDEX IF NOT EXISTS v03_cross_deps_by_threshold ON v03_cross_dependencies(deployment,market,side,bound);
+
+CREATE TABLE IF NOT EXISTS v03_order_balances (
+  deployment text NOT NULL, financial text NOT NULL, reserved numeric NOT NULL CHECK(reserved>=0),
+  PRIMARY KEY(deployment,financial)
+);
+CREATE TABLE IF NOT EXISTS v03_resting_orders (
+  deployment text NOT NULL, margin_address text NOT NULL, order_id numeric NOT NULL, financial text NOT NULL,
+  market bigint NOT NULL, revision numeric NOT NULL, status integer NOT NULL, held numeric NOT NULL,
+  trigger smallint NOT NULL, trigger_price numeric NOT NULL, expiry_slot numeric NOT NULL, expiry_time bigint NOT NULL,
+  payload jsonb NOT NULL, PRIMARY KEY(deployment,margin_address,order_id),
+  FOREIGN KEY(deployment,financial) REFERENCES v03_order_balances(deployment,financial)
+);
+CREATE INDEX IF NOT EXISTS v03_open_order_triggers
+  ON v03_resting_orders(deployment,market,trigger,trigger_price,margin_address,order_id) WHERE status=1;

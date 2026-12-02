@@ -1,3 +1,4 @@
+import { getV03MarginDecoder, getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
 /** Signed T06 with three independent trader wallets and a separately collateralized neutral maker. */
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
@@ -141,7 +142,7 @@ export async function createCounterpartyFixture(
   const [A, B, C] = actors;
   const cl = async () => v.getCashLedgerDecoder().decode(await read(ledger));
   const position = async (key: Address) =>
-    v.getIsolatedDecoder().decode(await read(key));
+    getV03IsolatedDecoder(clearingSchema).decode(await read(key));
   const send = (
     name: string,
     ix: Instruction[],
@@ -540,7 +541,7 @@ export async function createCounterpartyFixture(
     );
     if (unrelated) {
       assert.equal(
-        v.getMarginDecoder().decode(await read(unrelated.margin)).cash,
+        getV03MarginDecoder(clearingSchema).decode(await read(unrelated.margin)).cash,
         unrelated.amount,
         label,
       );

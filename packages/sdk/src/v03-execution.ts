@@ -10,6 +10,10 @@ import {
   type WithdrawInput,
 } from "./generatedV03/index.js";
 import { riskPageAddress, type RiskPage } from "./v03-preparation.js";
+import {
+  getExecuteRestingOrderInstruction, getPlaceRestingOrderInstruction, getCancelRestingOrderInstruction,
+  type ExecuteRestingOrderInput, type PlaceRestingOrderInput, type CancelRestingOrderInput,
+} from "./generatedV03Orders/index.js";
 import { selectMakerIds } from "./maker-shortlist.js";
 
 export type V03NomineeAccounts = {
@@ -23,6 +27,13 @@ export type V03NomineeAccounts = {
   book: Address;
   price: Address;
 };
+
+export type V03RouteCoverage = {
+    nominees: ReadonlyArray<V03NomineeAccounts>;
+    traderPosition?: Address;
+    otherMarkets?: ReadonlyArray<{ state: Address; risk: Address }>;
+    pages: ReadonlyArray<RiskPage>;
+  };
 
 /** Use depth and price only to shortlist. The wallet signs the IDs and clearing selects the actual allocation. */
 export function shortlistV03(
@@ -58,12 +69,7 @@ export function shortlistV03(
 export async function buildV03MarketOrder(
   kind: "best" | "explicit",
   input: ExecuteBestInput,
-  extension: {
-    nominees: ReadonlyArray<V03NomineeAccounts>;
-    traderPosition?: Address;
-    otherMarkets?: ReadonlyArray<{ state: Address; risk: Address }>;
-    pages: ReadonlyArray<RiskPage>;
-  },
+  extension: V03RouteCoverage,
 ): Promise<Instruction> {
   const candidates = input.intent.candidates;
   if (
@@ -91,6 +97,10 @@ export async function buildV03MarketOrder(
     kind === "best"
       ? getExecuteBestInstruction(input)
       : getExecuteRouteInstruction(input);
+  return withRouteCoverage(base, extension);
+}
+
+async function withRouteCoverage(base: Instruction, extension: V03RouteCoverage, order?: Address): Promise<Instruction> {
   const accounts = new Map<Address, AccountRole>();
   const add = (key: Address, write = false) => {
     const role = write ? AccountRole.WRITABLE : AccountRole.READONLY;
@@ -99,6 +109,7 @@ export async function buildV03MarketOrder(
       throw new RangeError("Conflicting account privileges");
     accounts.set(key, role);
   };
+  if (order) add(order, true);
   if (extension.traderPosition) add(extension.traderPosition, true);
   for (const c of extension.nominees) {
     add(c.registration);
@@ -116,12 +127,12 @@ export async function buildV03MarketOrder(
   }
   for (const page of await Promise.all(extension.pages.map(riskPageAddress)))
     add(page, true);
-  if (base.accounts.some((m) => accounts.has(m.address)))
+  if (base.accounts!.some((m) => accounts.has(m.address)))
     throw new RangeError("Duplicate fixed account");
   return {
     ...base,
     accounts: [
-      ...base.accounts,
+      ...base.accounts!,
       ...Array.from(accounts, ([address, role]) => ({ address, role })),
     ],
   };
@@ -258,4 +269,15 @@ export function buildV03SettleAndWithdraw(
     ),
   );
   return instructions;
+}
+
+export function buildV03RestingExecution(input: ExecuteRestingOrderInput, order: Address, coverage: V03RouteCoverage) {
+  return withRouteCoverage(getExecuteRestingOrderInstruction(input), coverage, order);
+}
+type OrderCoverage = Omit<V03RouteCoverage, "nominees">;
+export function buildV03RestingPlacement(input: PlaceRestingOrderInput, coverage: OrderCoverage) {
+  return withRouteCoverage(getPlaceRestingOrderInstruction(input), { ...coverage, nominees: [] });
+}
+export function buildV03RestingCancellation(input: CancelRestingOrderInput, coverage: OrderCoverage) {
+  return withRouteCoverage(getCancelRestingOrderInstruction(input), { ...coverage, nominees: [] });
 }

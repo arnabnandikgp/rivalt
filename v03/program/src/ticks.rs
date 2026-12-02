@@ -403,6 +403,13 @@ impl ExecutionRecord {
                 && self.shard < layout.shards,
             Fault::StaleMembership
         );
+        if cfg!(feature = "local-durable-intents") && self.indexed == 2 {
+            require!(
+                self.incarnation == 0 && self.cohort_generation == 0,
+                Fault::StaleMembership
+            );
+            return Ok(None);
+        }
         let old = Location::at(c, layout.tick_width)?;
         match old {
             None => {
@@ -431,7 +438,9 @@ impl ExecutionRecord {
             self.incarnation = 1;
             self.cohort_generation = gen;
         } else {
-            self.indexed = 0;
+            if self.indexed != 2 {
+                self.indexed = 0;
+            }
             self.side = 0;
             self.page_id = 0;
             self.offset = 0;

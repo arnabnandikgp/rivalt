@@ -13,6 +13,9 @@ if (!["0", "1"].includes(cohort) || (cohort === "1" && exact !== "1"))
 const cross = process.env.RIVALT_V03_CROSS_SESSIONS ?? "0";
 if (!["0", "1"].includes(cross) || (cross === "1" && cohort !== "1"))
   throw Error("Cross liquidation requires the fresh schema-5 deployment");
-export const clearingSchema = cross === "1" ? 5 :
+const orders = process.env.RIVALT_V03_DURABLE_INTENTS ?? "0";
+if (!["0","1"].includes(orders) || (orders === "1" && cross !== "1"))
+  throw Error("Durable orders require schema 6 with cross sessions");
+export const clearingSchema = orders === "1" ? 6 : cross === "1" ? 5 :
   cohort === "1" ? 4 : exact === "1" ? 3 : profile === "1" ? 2 : 1;
 export const quoteUnits = v03QuoteUnits(clearingSchema);

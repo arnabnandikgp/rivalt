@@ -18,6 +18,7 @@ pub(crate) mod backstop;
 pub(crate) mod collective;
 pub(crate) mod cross_session;
 pub(crate) mod insurance;
+pub(crate) mod resting;
 pub(crate) mod settlement;
 pub(crate) mod takeover;
 pub(crate) mod withdrawal;
@@ -69,6 +70,10 @@ fn old_membership(
     r: &ExecutionRecord,
     ip: &Isolated,
 ) -> Result<()> {
+    require!(
+        (r.indexed == 2) == ip.core.has_orders(),
+        Fault::StaleMembership
+    );
     let c = contribution(ip.core.financial()?, ip.cash, ip.fraction())?;
     if let Some(l) = r.checked_old(c, layout)? {
         let idx = a.page(layout.market, r.shard, l)?;
@@ -101,6 +106,28 @@ fn load_isolated(
     old_membership(a, layout, record, &ip)?;
     Ok((idx, ip))
 }
+struct TradingAccounts<'a> {
+    domain: &'a BorshAccount<Domain>,
+    signing: &'a BorshAccount<OrderSigningDomain>,
+    market: &'a BorshAccount<Market>,
+    risk: &'a BorshAccount<MarketRiskEntry>,
+    layout: &'a BorshAccount<RiskLayout>,
+    margin: &'a BorshAccount<Margin>,
+    record: &'a BorshAccount<ExecutionRecord>,
+}
+impl<'a> From<&'a ExecuteMarket> for TradingAccounts<'a> {
+    fn from(c: &'a ExecuteMarket) -> Self {
+        Self {
+            domain: &c.domain,
+            signing: &c.signing,
+            market: &c.market,
+            risk: &c.risk,
+            layout: &c.layout,
+            margin: &c.margin,
+            record: &c.record,
+        }
+    }
+}
 struct Trader {
     isolated: Option<(usize, Isolated)>,
     rows: Vec<Row>,
@@ -113,7 +140,7 @@ impl Trader {
     #[inline(never)]
     fn load(
         a: &mut Accounts,
-        ctx: &ExecuteMarket,
+        ctx: &TradingAccounts,
         snap: Snapshot,
         now: Publication,
     ) -> Result<Self> {
@@ -230,7 +257,8 @@ impl Trader {
     }
 }
 fn guard(
-    ctx: &ExecuteMarket,
+    ctx: &TradingAccounts,
+    signer: Address,
     intent: &RouteIntent,
     explicit: bool,
     trader: &Trader,
@@ -240,8 +268,8 @@ fn guard(
         intent.schema == VERSION
             && intent.market == ctx.market.id
             && intent.expected_margin_sequence == ctx.margin.sequence
-            && (*ctx.signer.address() == ctx.margin.owner
-                || (*ctx.signer.address() == ctx.margin.delegate
+            && (signer == ctx.margin.owner
+                || (signer == ctx.margin.delegate
                     && ctx.margin.delegate_flags & 1 != 0
                     && now.time < ctx.margin.delegate_expiry)),
         Fault::SignedOrder
@@ -294,8 +322,18 @@ pub(super) fn execute(
         Fault::SignedOrder
     );
     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
+    let signer = *ctx.accounts.signer.address();
+    run_order(&mut a, &mut ctx.accounts, intent, explicit, signer, None)
+}
+fn run_order(
+    a: &mut Accounts,
+    c: &mut ExecuteMarket,
+    intent: RouteIntent,
+    explicit: bool,
+    signer: Address,
+    stored: Option<resting::LiveOrder>,
+) -> Result<()> {
     let now = orders::now()?;
-    let c = &mut ctx.accounts;
     require!(
         (1..=3).contains(&intent.candidates.len())
             && intent.candidates.windows(2).all(|x| x[0].id < x[1].id)
@@ -310,7 +348,8 @@ pub(super) fn execute(
     } else {
         c.risk.ordinary_snapshot(now, c.market_state.revision)?
     };
-    let trader = Trader::load(&mut a, c, snap, now)?;
+    let book = TradingAccounts::from(&*c);
+    let trader = Trader::load(a, &book, snap, now)?;
     if !trader.restricted_markets.is_empty() || c.margin.active_session() != 0 {
         let q = trader.slot.q;
         require!(
@@ -318,16 +357,19 @@ pub(super) fn execute(
             Fault::DefaultRestricted
         );
     }
-    guard(c, &intent, explicit, &trader, now)?;
+    guard(&book, signer, &intent, explicit, &trader, now)?;
+    if let Some(live) = &stored {
+        live.check_trigger_and_position(&trader.slot, snap.price)?;
+    }
     let mut nominees = Vec::with_capacity(intent.candidates.len());
     let mut cache = Vec::new();
     for candidate in &intent.candidates {
-        nominees.push(Nominee::load(&mut a, c, candidate.id, snap, &mut cache)?);
+        nominees.push(Nominee::load(a, c, candidate.id, snap, &mut cache)?);
     }
     match intent.candidates.len() {
-        1 => apply::<1>(&mut a, c, &intent, explicit, now, trader, &mut nominees),
-        2 => apply::<2>(&mut a, c, &intent, explicit, now, trader, &mut nominees),
-        3 => apply::<3>(&mut a, c, &intent, explicit, now, trader, &mut nominees),
+        1 => apply::<1>(a, c, &intent, explicit, now, trader, &mut nominees, stored),
+        2 => apply::<2>(a, c, &intent, explicit, now, trader, &mut nominees, stored),
+        3 => apply::<3>(a, c, &intent, explicit, now, trader, &mut nominees, stored),
         _ => Err(Fault::SignedOrder.into()),
     }
 }
@@ -339,6 +381,7 @@ fn choose<const N: usize>(
     now: Publication,
     trader: &Trader,
     nominees: &[Box<Nominee>],
+    chunk: Option<rivalt_v03_core::intents::Chunk>,
 ) -> Result<Box<selection::Selected<N>>> {
     let limits = Limits::<N> {
         candidates: core::array::from_fn(|i| intent.candidates[i].epochs()),
@@ -357,13 +400,14 @@ fn choose<const N: usize>(
     } else {
         &[]
     };
-    let selected = selection::select(
+    let selected = selection::select_chunk(
         c.market.id,
         c.budget.maker_stress_bps,
         &limits,
         trader.participant(c.record.financial),
         core::array::from_fn(|i| nominees[i].participant(maker_restrictions)),
         core::array::from_fn(|i| nominees[i].offer(now, intent.buy)),
+        chunk,
     )
     .map_err(|_| Fault::QuoteUnavailable)?;
     Ok(Box::new(selected))
@@ -377,21 +421,35 @@ fn apply<const N: usize>(
     now: Publication,
     mut trader: Trader,
     nominees: &mut [Box<Nominee>],
+    stored: Option<resting::LiveOrder>,
 ) -> Result<()> {
-    let selected = choose::<N>(c, intent, explicit, now, &trader, nominees)?;
+    let chunk = stored.as_ref().map(|live| live.chunk);
+    let selected = choose::<N>(c, intent, explicit, now, &trader, nominees, chunk)?;
+    let settled = if let Some(live) = stored {
+        Some(live.book_fill(
+            &mut trader,
+            c,
+            selected.fills.totals,
+            selected.allocation.lots,
+        )?)
+    } else {
+        None
+    };
     let lots = selected.allocation.lots;
     let gross = selected.allocation.amounts;
     let mut moves = Vec::with_capacity(3);
     if let Some((_, ip)) = &trader.isolated {
         moves.push((
             N,
-            Movement::plan(
+            Movement::for_order_state(
                 a,
                 &c.layout,
                 &c.record,
                 ip,
                 selected.fills.trader.position,
                 selected.fills.trader.cash,
+                ip.fraction(),
+                trader.slot.has_orders(),
             )?,
         ));
     }
@@ -414,7 +472,13 @@ fn apply<const N: usize>(
         }
     }
     let locations = apply_movements(a, &c.layout, &moves)?;
+    if trader.isolated.is_some() && chunk.is_some() {
+        c.record.indexed = if trader.slot.has_orders() { 2 } else { 0 };
+    }
     trader.commit(a, c, selected.fills.trader, locations[N])?;
+    if let Some((idx, order)) = settled {
+        order.persist(a, idx, trader.reserved)?;
+    }
     let mut pieces = Vec::with_capacity(N);
     for (i, m) in nominees.iter_mut().enumerate() {
         if let Some(f) = selected.fills.makers[i] {

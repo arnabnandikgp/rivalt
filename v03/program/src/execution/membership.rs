@@ -67,10 +67,35 @@ impl Movement {
         post_cash: u64,
         post_fraction: u64,
     ) -> Result<Self> {
-        // A later resting-order profile must track reservation changes in the cohort
-        // before it can populate these pages. The current profile admits unreserved members.
+        Self::for_order_state(
+            a,
+            layout,
+            r,
+            ip,
+            post,
+            post_cash,
+            post_fraction,
+            ip.core.has_orders(),
+        )
+    }
+    pub(super) fn for_order_state(
+        a: &mut Accounts,
+        layout: &RiskLayout,
+        r: &ExecutionRecord,
+        ip: &Isolated,
+        post: Position,
+        post_cash: u64,
+        post_fraction: u64,
+        post_has_orders: bool,
+    ) -> Result<Self> {
         require!(
-            !cfg!(feature = "local-collective-receipts") || ip.core.reservations == 0,
+            (r.indexed == 2) == ip.core.has_orders(),
+            Fault::StaleMembership
+        );
+        require!(
+            !cfg!(feature = "local-collective-receipts")
+                || ip.core.reservations == 0
+                || ip.core.has_orders(),
             Fault::Obligation
         );
         let before = contribution(ip.core.financial()?, ip.cash, ip.fraction())?;
@@ -84,7 +109,11 @@ impl Movement {
             )),
             None => None,
         };
-        let new = match Location::at(after, layout.tick_width)? {
+        let new = match if post_has_orders {
+            None
+        } else {
+            Location::at(after, layout.tick_width)?
+        } {
             Some(l) => Some((a.page(layout.market, r.shard, l)?, l, after)),
             None => None,
         };

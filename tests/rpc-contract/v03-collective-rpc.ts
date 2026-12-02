@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { AccountRole, type Address, type Instruction } from "@solana/kit";
 import { getMintToInstruction } from "@solana-program/token";
+import * as orders from "@rivalt/sdk/v03-orders";
 import * as v from "@rivalt/sdk/v03";
 import {
+  buildV03RestingPlacement,
   buildV03ProfitPayment,
   withWithdrawalAccounts,
 } from "@rivalt/sdk/v03-execution";
 import {
   getV03IsolatedDecoder,
+  getV03MarginDecoder,
   riskPageAddress,
   riskDirectoryPath,
   type RiskPage,
@@ -117,7 +120,7 @@ export async function verifyCollectiveReceipt(
   c: SettlementHarness,
   golden = false,
 ) {
-  assert.equal(clearingSchema, 4);
+  assert([4,6].includes(clearingSchema));
   const {
     payer,
     domain,
@@ -232,9 +235,9 @@ export async function verifyCollectiveReceipt(
   const record = async (addr: Address) =>
     v.getExecutionRecordDecoder().decode(await read(addr));
   const pos = async (addr: Address) =>
-    getV03IsolatedDecoder(4).decode(await read(addr));
+    getV03IsolatedDecoder(clearingSchema).decode(await read(addr));
   const root = async (addr: Address) =>
-    v.getMarginDecoder().decode(await read(addr));
+    getV03MarginDecoder(clearingSchema).decode(await read(addr));
   const pool = async () =>
     v.getSettlementShardDecoder().decode(await read(settlement));
   const active = await record(A.record),
@@ -497,6 +500,19 @@ export async function verifyCollectiveReceipt(
     [A.signer],
     6023,
   );
+  if (clearingSchema === 6) {
+    const orderId=42n,order=await k("resting",e(A.margin),gen(orderId));
+    const intent=v.getExecuteBestInstructionDataDecoder().decode(staleOrder.data!).intent;
+    const {market:marketArg,...signed}=intent;
+    const place=await buildV03RestingPlacement({...f.input(A),signer:A.signer,
+      signing:await k("sign",e(domain)),order,...signed,marketArg,revision:0n,
+      terms:{limitPrice:1_000_000n,explicit:false,partial:false,reduceOnly:true,trigger:0,triggerPrice:0n}},
+      {traderPosition:A.position,pages:[stalePage]});
+    const init=orders.getInitializeRestingOrderInstruction({signer:A.signer,margin:A.margin,id:orderId,order});
+    await c.prepareTable({...place,accounts:[...init.accounts,...place.accounts!]});
+    await send("T22 refuse placement on retired cohort before materialization",[init,place],[A.signer],6023);
+    assert.equal(await c.h.read(order),null);
+  }
   assert.deepEqual(
     await Promise.all([A.position, C.position, A.record, C.record].map(read)),
     before,

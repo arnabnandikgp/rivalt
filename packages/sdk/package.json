@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./v03": "./src/generatedV03/index.ts",
+    "./v03-orders": "./src/generatedV03Orders/index.ts",
     "./v03-exact": "./src/generatedV03Exact/index.ts",
     "./v03-test-oracle": "./src/generatedV03TestOracle/index.ts",
     "./v03-maker": "./src/generatedV03Maker/index.ts",

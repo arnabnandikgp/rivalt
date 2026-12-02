@@ -3,7 +3,7 @@ import type { VersionedTransaction } from "@solana/web3.js";
 import * as v03 from "@rivalt/sdk/v03";
 export type FundingCursorAuthority = {
   kind: "v03FundingCursor";
-  schema?: 2 | 3 | 4 | 5;
+  schema?: 2 | 3 | 4 | 5 | 6;
   market: number;
   account: string;
   value: string;
@@ -32,7 +32,7 @@ export async function fundingCursorValue(
     throw new Error("Invalid funding cursor account");
   const state = v03.getFundingAccumulatorDecoder().decode(bytes);
   if (
-    ![2,3,4,5].includes(state.version) ||
+    ![2,3,4,5,6].includes(state.version) ||
     state.version !== (authority.schema ?? 2) ||
     state.bump !== bump ||
     state.market !== market

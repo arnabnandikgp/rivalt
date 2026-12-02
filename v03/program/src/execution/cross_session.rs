@@ -156,8 +156,11 @@ impl Portfolio {
     ) -> Result<Self> {
         require!(
             m.slots.len() <= CAPACITY
-                && m.slots.iter().all(|s| s.reservations == 0)
-                && m.reserved == 0,
+                && m.slots
+                    .iter()
+                    .try_fold(0u64, |sum, s| sum.checked_add(s.reservations))
+                    == Some(m.reserved)
+                && (cfg!(feature = "local-durable-intents") || m.reserved == 0),
             Fault::Obligation
         );
         let now = orders::now()?;
@@ -402,6 +405,10 @@ pub(crate) fn take(
             .accepts_new_takeover(orders::now()?.time),
         Fault::BackstopNotice
     );
+    require!(
+        c.margin.slots.iter().all(|s| !s.has_orders()),
+        Fault::Obligation
+    );
     let view = Portfolio::read(&mut a, &c.domain, &c.margin, max_lots.into(), false)?;
     view.require_recorded(&c.session)?;
     let i = view
@@ -484,6 +491,10 @@ pub(crate) fn collect(
         .rows
         .binary_search_by_key(&market, |r| r.0)
         .map_err(|_| Fault::IncompletePortfolio)?;
+    require!(
+        c.margin.slots.iter().all(|s| !s.has_orders()),
+        Fault::Obligation
+    );
     let (_, plan) = collect_portfolio(c.margin.cash.into(), c.margin.reserved.into(), &view.rows)
         .map_err(|_| Fault::Obligation)?;
     require!(plan[..i].iter().all(|r| r.atoms == 0), Fault::Obligation);

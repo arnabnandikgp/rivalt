@@ -1,3 +1,5 @@
+import { getV03MarginDecoder, getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import { clearingSchema } from "./v03-profile.js";
 /** P02 lifecycle with the fresh v0.3 program, executed by SVM or signed RPC. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -119,14 +121,14 @@ async function scenario(h: Harness, payer: Keypair) {
     return b;
   };
   const margin = async (id: Address) =>
-    v.getMarginDecoder().decode(await raw(id));
+    getV03MarginDecoder(clearingSchema).decode(await raw(id));
   const balances = async () => [
     getTokenDecoder().decode(await raw(wallet.address)).amount,
     getTokenDecoder().decode(await raw(vault)).amount,
     v.getCashLedgerDecoder().decode(await raw(ledger)).activeAtoms,
     (await margin(cross)).cash,
     (await margin(isolated)).cash,
-    v.getIsolatedDecoder().decode(await raw(position)).cash,
+    getV03IsolatedDecoder(clearingSchema).decode(await raw(position)).cash,
   ];
   const cash = {
     owner,

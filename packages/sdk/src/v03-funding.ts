@@ -175,7 +175,7 @@ export async function readV03FundingReport(
       c.getDomainDecoder(),
     );
     requireValue(
-      [2, 3, 4, 5].includes(dd.version) &&
+      [2, 3, 4, 5, 6].includes(dd.version) &&
         (expectedSchema === undefined || dd.version === expectedSchema) &&
         [a, r, f, marketConfig, state].every((x) => x.version === dd.version) &&
         dd.id === domainId &&

@@ -7,10 +7,31 @@ for (const [name, generatedFolder] of [
   ["clearing", "src/generatedV03"],
   ["clearing-exact", "src/generatedV03Exact"],
   ["clearing-cross", "src/generatedV03Cross"],
+  ["clearing-orders", "src/generatedV03Orders"],
   ["maker", "src/generatedV03Maker"],
   ["test-oracle", "src/generatedV03TestOracle"],
 ]) {
+  if (process.argv.includes("--orders") && name !== "clearing-orders") continue;
   const idl = JSON.parse(readFileSync(`v03/idl/${name}.json`, "utf8"));
+  if (name === "clearing-orders") {
+    // The new Slot field affects both financial account codecs. Publish only the
+    // distinct layout and instruction family, preserving existing client APIs.
+    const parent = JSON.parse(readFileSync("v03/idl/clearing-cross.json", "utf8"));
+    for (const field of ["instructions","accounts","events","errors","types"]) {
+      const inherited = new Map<string, unknown>(parent[field].map((row: {name:string}) => [row.name,row]));
+      for (const row of idl[field]) {
+        if (inherited.has(row.name) && !(field === "types" && row.name === "Slot")
+            && JSON.stringify(inherited.get(row.name)) !== JSON.stringify(row))
+          throw Error("Unaccounted schema-6 wire change in " + row.name);
+      }
+      for (const name of inherited.keys())
+        if (!idl[field].some((row: {name:string}) => row.name === name))
+          throw Error("Missing schema-5 definition " + name);
+      const include = field === "types" ? ["Margin","Slot","Isolated","RouteIntent","SignedCandidate"] :
+        field === "accounts" ? ["Margin","Isolated"] : [];
+      idl[field] = idl[field].filter((row: {name:string}) => !inherited.has(row.name) || include.includes(row.name));
+    }
+  }
   if (name === "clearing-exact") {
     // Only the isolated position layout differs. Instructions, events and all other
     // account codecs are shared with the generated v0.3 entry point.

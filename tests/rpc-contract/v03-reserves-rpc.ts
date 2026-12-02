@@ -106,7 +106,7 @@ try {
     oldWallet = await token(source),
     oldLedger = await raw(ledger);
   const cl = v.getCashLedgerDecoder().decode(oldLedger);
-  assert.equal(cl.version, clearingSchema === 5 ? 6 : clearingSchema + 2);
+  assert.equal(cl.version, clearingSchema >= 4 ? 6 : clearingSchema + 2);
   assert.equal(cl.feeAtoms, 0n);
   for (const m of markets)
     await send(

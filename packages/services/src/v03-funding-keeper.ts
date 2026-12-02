@@ -15,12 +15,16 @@ import { Rpc } from "../../indexer/src/rpc.js";
 import { Queue } from "./queue.js";
 const program = c.RIVALT_V03_CLEARING_PROGRAM_ADDRESS;
 
-export async function openFundingQueue(
+export async function openFundingQueue(databaseUrl: string, rpc: Rpc, runId: string, domainId: number, expectedGenesis: string) {
+  return openV03Queue(databaseUrl, rpc, runId, domainId, expectedGenesis, "v03-funding");
+}
+
+export async function openV03Queue(
   databaseUrl: string,
   rpc: Rpc,
   runId: string,
   domainId: number,
-  expectedGenesis: string,
+  expectedGenesis: string, worker: "v03-funding" | "v03-orders",
 ) {
   const pda = (
     seeds: Parameters<typeof getProgramDerivedAddress>[0]["seeds"],
@@ -57,7 +61,8 @@ export async function openFundingQueue(
   if (
     binding.bump !== bump ||
     binding.domain !== domain ||
-    ![2,3,4,5].includes(binding.version) ||
+    ![2,3,4,5,6].includes(binding.version) ||
+    (worker === "v03-orders" && binding.version !== 6) ||
     binding.signatureVersion !== binding.version ||
     getBase58Decoder().decode(binding.genesis) !== genesis
   )
@@ -76,7 +81,7 @@ export async function openFundingQueue(
       domain,
       signing,
       schema: binding.version,
-      worker: "v03-funding",
+      worker,
     });
     await pool.query(
       "INSERT INTO runs(run_id,binding,state) VALUES($1,$2,'{}') ON CONFLICT DO NOTHING",
@@ -87,9 +92,9 @@ export async function openFundingQueue(
       [runId, fingerprint],
     );
     if (stored.rowCount !== 1) throw new Error("Funding run identity changed");
-    const queue = new Queue({ pool, runId }, rpc, program, 0);
+    const queue = new Queue({ pool, runId }, rpc, program, worker === "v03-orders" ? 1 : 0);
     await queue.prepare();
-    return Object.assign(queue, { fundingSchema: binding.version as 2 | 3 | 4 | 5 });
+    return Object.assign(queue, { fundingSchema: binding.version as 2 | 3 | 4 | 5 | 6 });
   } catch (error) {
     await pool.end();
     throw error;

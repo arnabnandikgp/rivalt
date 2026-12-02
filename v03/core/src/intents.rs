@@ -133,6 +133,36 @@ pub struct Order {
     pub status: Status,
 }
 
+/// The authenticated order state used to evaluate a candidate allocation.
+#[derive(Clone, Copy)]
+pub struct Chunk {
+    pub order: Order,
+    pub revision: u64,
+    pub generation: u64,
+    pub lots: u64,
+    pub partial: bool,
+    pub buy: bool,
+    pub gross_price_subatoms: u64,
+}
+
+impl Chunk {
+    pub fn settlement(self, gross: u64, fee: u64, aggregate: u64) -> Result<(Order, u64)> {
+        let actual = u128::from(gross) * crate::PRICE_SUBATOMS_PER_ATOM as u128;
+        let limit = u128::from(self.gross_price_subatoms) * u128::from(self.lots);
+        if (self.buy && actual > limit) || (!self.buy && actual < limit) {
+            return Err(Error::Minimum);
+        }
+        self.order.fill(
+            self.revision,
+            self.generation,
+            self.lots,
+            fee,
+            aggregate,
+            self.partial,
+        )
+    }
+}
+
 impl Order {
     pub(crate) fn place(
         lots: u64,

@@ -257,7 +257,7 @@ fn participant(
     pages: &mut Accounts,
 ) -> Result<()> {
     require!(
-        margin.reserved == 0 && ip.core.reservations == 0,
+        margin.reserved == 0 && ip.core.reservations == 0 && !ip.core.has_orders(),
         Fault::Obligation
     );
     if margin.kind == 0 {

@@ -47,6 +47,26 @@ pub fn select<const N: usize>(
     makers: [Participant<'_>; N],
     books: [Book<'_>; N],
 ) -> Result<Selected<N>, Refusal> {
+    select_chunk(
+        market,
+        maker_stress_bps,
+        limits,
+        trader,
+        makers,
+        books,
+        None,
+    )
+}
+
+pub(crate) fn select_chunk<const N: usize>(
+    market: u32,
+    maker_stress_bps: u16,
+    limits: &Limits<N>,
+    trader: Participant<'_>,
+    makers: [Participant<'_>; N],
+    books: [Book<'_>; N],
+    chunk: Option<rivalt_v03_core::intents::Chunk>,
+) -> Result<Selected<N>, Refusal> {
     let side = u8::from(!limits.buy);
     if !(1..=3).contains(&N) {
         return Err(Refusal::Binding);
@@ -84,14 +104,21 @@ pub fn select<const N: usize>(
             )?);
         }
     }
-    let evaluate = |a: &Allocation| {
+    let evaluate = |lots: [u64; 3], amounts: [u64; 3]| {
         let quotes = core::array::from_fn(|i| Quote {
             candidate: books[i].current,
             live: books[i].live,
-            lots: a.lots[i],
-            gross_atoms: a.amounts[i],
+            lots: lots[i],
+            gross_atoms: amounts[i],
         });
-        plan_route(market, maker_stress_bps, limits, quotes, trader, makers)
+        let mut funded = trader;
+        if let Some(chunk) = chunk {
+            let totals = limits.check(quotes)?;
+            funded.reserved = chunk
+                .settlement(totals.gross_atoms, totals.fee_atoms, trader.reserved)?
+                .1;
+        }
+        plan_route(market, maker_stress_bps, limits, quotes, funded, makers)
     };
     if let Execution::Explicit(exact) = limits.execution {
         // Explicit orders reprice these exact legs under the same signed economic limits.
@@ -104,14 +131,7 @@ pub fn select<const N: usize>(
                 amounts[i] = curve.quote(quantity)?.0;
             }
         }
-        let quotes = core::array::from_fn(|i| Quote {
-            candidate: books[i].current,
-            live: books[i].live,
-            lots: lots[i],
-            gross_atoms: amounts[i],
-        });
-        let fills = plan_route(market, maker_stress_bps, limits, quotes, trader, makers)
-            .map_err(Refusal::Finance)?;
+        let fills = evaluate(lots, amounts).map_err(Refusal::Finance)?;
         let allocation = Allocation {
             lots,
             amounts,
@@ -134,13 +154,15 @@ pub fn select<const N: usize>(
         minimum_gross: 1,
         check_oracle_band: false,
     };
-    let allocation = select_with_filters(order, curves, filters, |a| match evaluate(a) {
-        Ok(fills) => {
-            winning = Some(fills);
-            Ok(true)
+    let allocation = select_with_filters(order, curves, filters, |a| {
+        match evaluate(a.lots, a.amounts) {
+            Ok(fills) => {
+                winning = Some(fills);
+                Ok(true)
+            }
+            Err(Finance::Minimum | Finance::Debt | Finance::Bounds) => Ok(false),
+            Err(e) => Err(Refusal::Finance(e)),
         }
-        Err(Finance::Minimum | Finance::Debt | Finance::Bounds) => Ok(false),
-        Err(e) => Err(Refusal::Finance(e)),
     })?
     .ok_or(Refusal::NoFill)?;
     let fills = winning.ok_or(Refusal::NoFill)?;

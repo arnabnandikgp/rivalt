@@ -500,7 +500,9 @@ impl Publication {
     }
 }
 
-pub const SIGNATURE_VERSION: u16 = if cfg!(feature = "cross-sessions") {
+pub const SIGNATURE_VERSION: u16 = if cfg!(feature = "durable-intents") {
+    6
+} else if cfg!(feature = "cross-sessions") {
     5
 } else if cfg!(feature = "collective-pages") {
     4

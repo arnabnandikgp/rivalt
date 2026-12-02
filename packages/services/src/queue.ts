@@ -12,8 +12,10 @@ import {persistLiquidityInputs,type LiquidityInputs} from './liquidity-inputs.js
 import {liquidityPriceSequence,type LiquidityPriceAuthority} from './liquidity-authority.js';
 import {declareDispatch,prepareDispatch,reserveDispatch} from './dispatch.js';
 
+import {assertOrderOriginal,orderRevisionValue,type OrderRevisionAuthority} from './v03-order-original.js';
+
 export const RESERVATION=20_000n;
-export type Authority=AccountAuthority | LiquidityPriceAuthority | FundingCursorAuthority;
+export type Authority=AccountAuthority | LiquidityPriceAuthority | FundingCursorAuthority | OrderRevisionAuthority;
 export function signedWire(wire:string,maxVersion:0|1=0) {
   const maximum=maxVersion===1?4096:1232;
   if(typeof wire!=='string' || wire.length>4*Math.ceil(maximum/3))throw new Error('Invalid transaction size');
@@ -59,6 +61,10 @@ export class Queue {
   async put(id:string,wire:string,authority:Authority|null,budget:string|null=null,inputs?:LiquidityInputs){
     if(!/^[a-zA-Z0-9:._-]{1,160}$/.test(id))throw new Error('Invalid request identity');
     const signed=signedWire(wire,this.maxVersion);
+    if(authority?.kind==='v03OrderRevision'){
+      if(this.program!==v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS || inputs) throw Error('Wrong durable order queue');
+      await assertOrderOriginal(signed.tx,authority);
+    }
     if(authority?.kind==='v03FundingCursor'){
       if(this.program!==v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS)throw new Error('Wrong funding queue program');
       await assertFundingCursorWire(signed.tx,authority,Boolean(inputs));
@@ -160,7 +166,7 @@ export class Queue {
             if(a.value?.owner===this.program){
               const bytes=Buffer.from(a.value.data[0],'base64');
               if(authority.kind==='v03FundingCursor' && this.program!==v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS)throw new Error('Funding authority belongs to a different program');
-              const value=authority.kind==='v03FundingCursor' ? await fundingCursorValue(authority,bytes) : await accountAuthorityValue(authority,bytes,this.marginLayout);
+              const value=authority.kind==='v03OrderRevision' ? await orderRevisionValue(authority,bytes) : authority.kind==='v03FundingCursor' ? await fundingCursorValue(authority,bytes) : await accountAuthorityValue(authority,bytes,this.marginLayout);
               // Unchanged authority rules out the economic effect, not a failed
               // landing/network fee hidden by incomplete history. Keep any fee
               // reservation until independent transaction evidence exists.
