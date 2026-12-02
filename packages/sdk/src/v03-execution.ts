@@ -3,6 +3,11 @@ import {
   getExecuteBestInstruction,
   getExecuteRouteInstruction,
   type ExecuteBestInput,
+  getSettleProfitInstruction,
+  getWithdrawInstruction,
+  getReleasePositionCashInstruction,
+  type SettleProfitInput,
+  type WithdrawInput,
 } from "./generatedV03/index.js";
 import { riskPageAddress, type RiskPage } from "./v03-preparation.js";
 import { selectMakerIds } from "./maker-shortlist.js";
@@ -159,4 +164,98 @@ export function withWithdrawalAccounts(
     ...instruction,
     accounts: [...(instruction.accounts ?? []), ...extra],
   };
+}
+
+export type ProfitPaymentAccounts = {
+  settlement: Address;
+  otherMarkets?: ReadonlyArray<{ state: Address; risk: Address }>;
+  position?: Address;
+  pages?: ReadonlyArray<Address>;
+};
+
+/** Supply the target's canonical funded pool and the current inputs for all other cross slots. */
+export function buildV03ProfitPayment(
+  input: SettleProfitInput,
+  accounts: ProfitPaymentAccounts,
+): Instruction {
+  const ix = getSettleProfitInstruction(input);
+  const extra = [
+    ...[
+      accounts.settlement,
+      ...(accounts.position ? [accounts.position] : []),
+      ...new Set(accounts.pages ?? []),
+    ].map((address) => ({ address, role: AccountRole.WRITABLE })),
+    ...(accounts.otherMarkets ?? []).flatMap((m) =>
+      [m.state, m.risk].map((address) => ({
+        address,
+        role: AccountRole.READONLY,
+      })),
+    ),
+  ];
+  const fixed = new Set(ix.accounts.map((x) => x.address));
+  if (
+    extra.some((x) => fixed.has(x.address)) ||
+    new Set(extra.map((x) => x.address)).size !== extra.length
+  )
+    throw new RangeError("Duplicate profit payment account");
+  return { ...ix, accounts: [...ix.accounts, ...extra] };
+}
+
+type WithdrawalMarket = Parameters<typeof withWithdrawalAccounts>[1][number];
+
+/** Sign and submit the returned instructions in one transaction. The owner authorizes both
+ * payment and the exact token withdrawal. Use the post-payment portfolio for debt and page coverage. */
+export function buildV03SettleAndWithdraw(
+  payment: Omit<SettleProfitInput, "signer">,
+  coverage: ProfitPaymentAccounts,
+  withdrawal: Pick<
+    WithdrawInput,
+    "owner" | "mint" | "vaultAuthority" | "vault" | "wallet" | "amount"
+  >,
+  postPaymentMarkets: WithdrawalMarket[],
+  release?: { amount: bigint; pages: Address[] },
+): Instruction[] {
+  const { owner } = withdrawal;
+  const { domain, margin, ledger } = payment;
+  const instructions = [
+    buildV03ProfitPayment({ ...payment, signer: owner }, coverage),
+  ];
+  if (release) {
+    if (
+      !coverage.position ||
+      release.amount <= 0n ||
+      release.amount > BigInt(withdrawal.amount) ||
+      postPaymentMarkets.length !== 1
+    )
+      throw new RangeError("Invalid isolated cash release");
+    instructions.push(
+      withWithdrawalAccounts(
+        getReleasePositionCashInstruction({
+          owner,
+          domain,
+          margin,
+          ledger,
+          position: coverage.position,
+          layout: payment.layout,
+          record: payment.record,
+          amount: release.amount,
+        }),
+        postPaymentMarkets,
+        release.pages,
+      ),
+    );
+  }
+  const external = getWithdrawInstruction({
+    domain,
+    margin,
+    ledger,
+    ...withdrawal,
+  });
+  instructions.push(
+    withWithdrawalAccounts(
+      external,
+      coverage.position ? [] : postPaymentMarkets,
+    ),
+  );
+  return instructions;
 }

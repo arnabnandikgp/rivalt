@@ -13,7 +13,11 @@ import {
   riskPageAddress,
   type RiskPage,
 } from "@rivalt/sdk/v03-preparation";
-import { withWithdrawalAccounts } from "@rivalt/sdk/v03-execution";
+import {
+  buildV03ProfitPayment,
+  buildV03SettleAndWithdraw,
+  withWithdrawalAccounts,
+} from "@rivalt/sdk/v03-execution";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
 import { fixtureKey } from "./harness.js";
 import { clearingSchema, quoteUnits } from "./v03-profile.js";
@@ -311,22 +315,27 @@ export async function verifySettlement(c: SettlementHarness) {
     [account.slots[0].q, account.slots[0].trading, account.cash],
     [0n, 50n * scale, 98n],
   );
+  const payInput = {
+    domain,
+    market,
+    marketState,
+    risk,
+    layout,
+    ledger,
+    margin: claimant,
+    record: claimRecord,
+  };
   const payment = (signer: Keypair, requested: bigint, minimum: bigint) =>
-    extra(
-      v.getSettleProfitInstruction({
-        signer,
-        domain,
-        market,
-        marketState,
-        risk,
-        layout,
-        ledger,
-        margin: claimant,
-        record: claimRecord,
-        requested,
-        minimum,
-      }),
-      [settlement],
+    buildV03ProfitPayment(
+      { ...payInput, signer, requested, minimum },
+      { settlement },
+    );
+  const bundle = (withdrawAtoms: bigint) =>
+    buildV03SettleAndWithdraw(
+      { ...payInput, requested: 47n, minimum: 1n },
+      { settlement },
+      { owner, mint, vaultAuthority, vault, wallet, amount: withdrawAtoms },
+      [{ id: 1, state: marketState, risk }],
     );
   const delegate = (flags: number) =>
     v.getSetDelegateInstruction({
@@ -384,10 +393,23 @@ export async function verifySettlement(c: SettlementHarness) {
     [3n, 3n],
   );
   // Consume the other six spendable atoms, leaving only half an atom of pool resources.
-  await send(
-    "partial payment down to pool floor",
-    [payment(owner, 47n, 1n)],
+  await refuse(
+    "late withdrawal above 107 reverts six-atom payment",
+    bundle(108n),
     [owner],
+    6012,
+  );
+  const walletBeforeBundle = await token(wallet),
+    grossBeforeBundle = await token(vault);
+  await send("atomic six-atom payment and withdrawal", bundle(6n), [owner]);
+  assert.deepEqual(
+    [
+      (await margin(claimant)).cash,
+      (await margin(claimant)).slots[0].trading,
+      await token(wallet),
+      await token(vault),
+    ],
+    [101n, 41n * scale, walletBeforeBundle + 6n, grossBeforeBundle - 6n],
   );
   assert.equal((await sb()).poolSubatoms, scale / 2n);
   await refuse(

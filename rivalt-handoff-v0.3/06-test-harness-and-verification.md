@@ -183,6 +183,8 @@ Use rational/BigInt off-chain. Implement 01 from equations, not by importing pro
 
 ### 3.2 Worked golden lifecycle — A/B/C (T06)
 
+On 2026-12-02 the owner selected the existing v0.3 account roles for the signed scenario. Relay each opposing pair through an independently funded neutral maker in one atomic transaction at the same price. Verify the maker finishes each pair flat and record both aggregate taker fees. Keep the direct three-account example below in the independent reference ledger. Document the separately funded fee budgets and actual balances for each profile.
+
 Zero fee and funding fixture, 10x initial leverage, 5% MMR. A/B each deposit 1000, A long .1 BTC vs B short at 100k. Price 105k, A closes against C with C deposit 1050. Verify A q=0, u=500; B remains -.1 with economic E=500. Collect B loss (cash 500, adjusted basis); fund A from market pool; A cash 1500; withdraw 1500. Vault 1550. Move oracle to 99k; collect C loss 600; B cash stays 500, U=+600, E=1100, C cash 450 and pool 600. Assert funding B open trading profit fails/no-ops. B closes .1 against C at 99k (both flat), realizes trading claim 600; fund B from pool, B cash 1100, C cash 450, pool 0. Net base zero and total lifetime A/B/C PnL +500/+100/-600. Compare T/S/X at each step: after collecting B 500/500/0, after paying A 0/0/0, after collecting C 600/600/0, after paying closed B 0/0/0. At every step compare W, cash_sum, membership, pool and funded allocations. Repeat with normal fees, separately computed values; never assert zero-fee numbers for fee-on scenario. Run U/D against core, S against actual program and E through SDK/keeper.
 
 ### 3.3 Funding and oracle tests

@@ -86,7 +86,7 @@ for (const [i, check] of s.stats.entries()) {
       read("simulation-" + i).value.loadedAccountsDataSize ?? null,
   });
 }
-assert.equal(rolledBack, 1); // the gate emitted before the later rejected payout
+assert.equal(rolledBack, 2); // a late withdrawal reverted a payment, and a later payout reverted the gate
 const db = new pg.Client({ connectionString: process.env.RIVALT_DATABASE_URL });
 await db.connect();
 try {
