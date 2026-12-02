@@ -1,6 +1,6 @@
 # Local scaling measurements
 
-The schema-6 clearing program was built from `f3fd784b`. The [numerical baseline](../../tests/performance/baselines/v03-schema6.json) includes its SHA-256, transaction sizes, compute, writable locks, rent and landing-slot counters. Native measurements used instrumented Agave 4.2.2 at `c9c6f328` with four banking workers and separate fee payers. Rates count confirmed successful actions. The harness verifies finality and reconciles financial state separately.
+The schema-6 clearing program was built from `f3fd784b`. The [numerical baseline](../../tests/performance/baselines/v03-schema6.json) includes its SHA-256, transaction sizes, compute, writable locks, rent and landing-slot counters. Repeated numerical series store their column names once alongside the rows. Native measurements used instrumented Agave 4.2.2 at `c9c6f328` with four banking workers and separate fee payers. Rates count confirmed successful actions. The harness verifies finality and reconciles financial state separately.
 
 ![Compute cost by population and portfolio width, writable conflicts by shard count, and confirmed fill rates by execution path](scaling.png)
 

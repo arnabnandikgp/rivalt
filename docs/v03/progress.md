@@ -571,6 +571,8 @@ L13 ran 100 separate markets through a logical hour at 30-second intervals in on
 
 ## P12 scaling measurements
 
+The compact report stores repeated column names once. Decoding it reproduced every field and row of the original measurements. The schema-6 baseline is 26,091 bytes and the full baseline directory is 254,525 bytes.
+
 The initial sweeps use the schema-6 clearing binary from P11 at `f3fd784b`, SHA-256 `ec375bfd59f41d58e0af13fb5dc18dde2e8fa81198657e5c57958febbfc22a2e`.
 
 | Workload | Measured result | Evidence boundary |

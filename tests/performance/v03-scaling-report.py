@@ -25,6 +25,26 @@ def envelope(directory, index, check):
                 loaded=sim["loadedAccountsDataSize"], error=check["error"])
 
 
+def table(records):
+    columns = list(records[0])
+    if any(set(record) != set(columns) for record in records):
+        raise ValueError("Inconsistent fields in measurement series")
+    return {"columns": columns, "rows": [[record[key] for key in columns] for record in records]}
+
+
+def records(series):
+    if isinstance(series, list):
+        return series
+    return [dict(zip(series["columns"], row, strict=True)) for row in series["rows"]]
+
+
+def compact(data):
+    for key in ("mixed", "packedCopies", "pages", "fills"):
+        data[key] = table(data[key])
+    data["orders"]["samples"] = table(data["orders"]["samples"])
+    return data
+
+
 def collect(args):
     root, orders = args.raw, args.orders
     def source(name):
@@ -107,14 +127,14 @@ def render(data, destination):
     ax.set(xticks=xs, ylim=(0,400), title="Starting a cross liquidation session",
            xlabel="Active portfolio legs", ylabel="Compute units (thousands)")
     ax = axes[1,0]
-    waves = [w for w in data["pages"] if w["distribution"] == "striped"]
+    waves = [w for w in records(data["pages"]) if w["distribution"] == "striped"]
     curve(ax,[w["shards"] for w in waves],[w["intersectingWritablePairs"] for w in waves],color=blue)
     ax.set(xticks=[1,4,8,16,32],title="32 concurrent page preparations",
            xlabel="Risk-directory shards", ylabel="Pairs sharing a writable account")
     ax = axes[1,1]
     kinds = ["explicit-one-lane","explicit-three-lanes","jit-three-candidates"]
     for i, kind in enumerate(kinds):
-        values=[w["confirmedPerSecond"] for w in data["fills"] if w["kind"]==kind and not w["warmup"]]
+        values=[w["confirmedPerSecond"] for w in records(data["fills"]) if w["kind"]==kind and not w["warmup"]]
         assert len(values)==3
         ax.vlines(i,min(values),max(values),color=blue,linewidth=2)
         ax.scatter([i]*3,values,color=blue,s=27)
@@ -138,6 +158,6 @@ if __name__ == "__main__":
     chart.add_argument("out",type=Path)
     args=parser.parse_args()
     if args.mode=="collect":
-        args.out.write_text(json.dumps(collect(args),separators=(",",":"))+"\n")
+        args.out.write_text(json.dumps(compact(collect(args)),separators=(",",":"))+"\n")
     else:
         render(read(args.summary),args.out)
