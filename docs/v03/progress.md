@@ -7,7 +7,7 @@
 | P02 | In review, `ab5d4974`, [PR 277](https://github.com/arnabnandikgp/rivalt/pull/277) | Separate local clearing program and collateral domain, signed SPL custody, closed identities and capacity checks. See measurements below. |
 | P03 | In review, host planner `d3e39794` ([PR 278](https://github.com/arnabnandikgp/rivalt/pull/278)), maker adapter `f3fb00a9` ([PR 279](https://github.com/arnabnandikgp/rivalt/pull/279)), funded lanes `02d9046a` ([PR 280](https://github.com/arnabnandikgp/rivalt/pull/280)), authenticated marks `a5690180` | Independent weighted accounting, actual maker search with complete participant plans, page coverage and signed transport probe. Atomic routes at `5c321233` ([PR 284](https://github.com/arnabnandikgp/rivalt/pull/284)) and E07 signed mixed-market exposure, ordinary withdrawal and below-IM reduction. The portfolio gate is in review at `d9a24ebb`. [PR 285](https://github.com/arnabnandikgp/rivalt/pull/285) |
 | P04 | Gates passed locally, in review | Fine-index arithmetic and rational boundary-holder model at `6f8a0156` ([PR 286](https://github.com/arnabnandikgp/rivalt/pull/286)). Fine financial core `57bd91d2` ([PR 287](https://github.com/arnabnandikgp/rivalt/pull/287)). Fresh schema-2 clearing at `44840348` ([PR 288](https://github.com/arnabnandikgp/rivalt/pull/288)). The local reporter and FU07/L02 passed at `d406601e` ([PR 289](https://github.com/arnabnandikgp/rivalt/pull/289)). Signed service restart and original-signature reconciliation passed at `098bacd4` ([PR 290](https://github.com/arnabnandikgp/rivalt/pull/290)). |
-| P05 | In progress | Primary cells and K08/K09 passed at `215e01ad` ([PR 291](https://github.com/arnabnandikgp/rivalt/pull/291)). Finalized risk replay `40c0ece0` ([PR 292](https://github.com/arnabnandikgp/rivalt/pull/292)) and signed JIT pages `7b1a497a` ([PR 293](https://github.com/arnabnandikgp/rivalt/pull/293)) passed. Active maintenance and sparse drift passed at `23b7059e` ([PR 294](https://github.com/arnabnandikgp/rivalt/pull/294)). Clustered population and the bounded fill probe passed below. Native scheduler and cross-candidate checks remain open. |
+| P05 | In progress | Primary cells and K08/K09 passed at `215e01ad` ([PR 291](https://github.com/arnabnandikgp/rivalt/pull/291)). Finalized risk replay `40c0ece0` ([PR 292](https://github.com/arnabnandikgp/rivalt/pull/292)) and signed JIT pages `7b1a497a` ([PR 293](https://github.com/arnabnandikgp/rivalt/pull/293)) passed. Active maintenance and sparse drift passed at `23b7059e` ([PR 294](https://github.com/arnabnandikgp/rivalt/pull/294)). Clustered population and the bounded fill probe passed at `c570ab89` ([PR 295](https://github.com/arnabnandikgp/rivalt/pull/295)). Native page preparation and competing allocation passed below. Cross-candidate and financial fill contention checks remain open. |
 | P06–P13 | Dependent gates pending | Trading requires the explicit local-fills build and activated funded market. Collective liquidation, emergency ADL, cross-default attribution, partial ADL and final claim impairment remain unavailable. |
 
 ## P01 evidence
@@ -216,3 +216,17 @@ Run `RIVALT_V03_CLUSTER=1 RIVALT_V03_RISK_SHARDS=32` with the fine-profile signe
 | 1,000 | 133,898 | 157,571 | 645 | 26 / 11 | 1,167,784 |
 
 The probe used a separate funded maker and the same trader, instruction, collateral and page identities at each checkpoint. The R08/L01 measurements cover serial in-process execution. Fresh immutable layouts can select 32 shards for L04. Existing layouts retain their configured hash mask. Five SDK preparation tests and ten clearing host tests passed.
+
+## P05 native scheduler and canonical page preparation
+
+Agave 4.2.2 (`c9c6f328`, central greedy scheduler) ran 11 bursts of 32 independent signed transactions on a new local ledger in `.local/v03/p05-native-20261202T053123Z`. All 320 distinct page preparations finalized successfully. At each shard count, the one-leaf burst shared a writable leaf across all 496 pairs and used one worker. The striped bursts produced these observations. Goodput uses the time from first submission until the client observed all 32 confirmed outcomes, with a 100 ms status poll.
+
+| Configured shards | Striped writable pairs that intersect | Assigned workers | Confirmed pages/s, one leaf | Confirmed pages/s, striped |
+|---:|---:|---:|---:|---:|
+| 1 | 496 | 1 | 63.0 | 62.9 |
+| 4 | 112 | 4 | 62.9 | 78.0 |
+| 8 | 48 | 4 | 78.6 | 62.9 |
+| 16 | 16 | 4 | 78.9 | 78.6 |
+| 32 | 0 | 4 | 63.2 | 78.2 |
+
+One additional burst raced 32 signatures for the same canonical page. One created the account and set the leaf bit. The other 31 finalized with the system program's account-already-in-use error. Reconciliation found one page at incarnation one, zero occupied cells and one rent allocation of 27,902,640 lamports. Successful instructions took 3,793–7,243 CU, 347 signed bytes, six total keys, three writable and 1,056,030 simulated loaded bytes. All 352 signatures were assigned exactly once. The corresponding landing slots reported zero unschedulable conflicts and zero runtime retries. Shared writes serialized onto one worker even when these counters were zero. The short preparations establish lock placement and BK16 outcomes. Mixed trading throughput and unused candidate locks require financial workloads.
