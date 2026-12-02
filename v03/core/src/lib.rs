@@ -3,6 +3,7 @@
 pub mod risk;
 pub mod routing;
 pub mod settlement;
+pub mod withdrawal;
 
 pub const SCALE: i128 = 1_000_000;
 pub const BPS: i128 = 10_000;
@@ -133,13 +134,20 @@ impl Position {
     }
 
     pub fn prepare(self, price: i128, index: i128) -> Result<Self> {
-        let mut p = self.realize_funding(index)?.realize_loss(price)?;
+        Ok(self
+            .realize_funding(index)?
+            .realize_loss(price)?
+            .net_realized())
+    }
+
+    pub(crate) fn net_realized(mut self) -> Self {
+        let p = &mut self;
         if p.trading.signum() != p.funding.signum() {
             let offset = p.trading.signum() * p.trading.abs().min(p.funding.abs());
             p.trading -= offset;
             p.funding += offset;
         }
-        Ok(p)
+        self
     }
 }
 

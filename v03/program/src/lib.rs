@@ -415,8 +415,21 @@ pub mod rivalt_v03_clearing {
         cash_transfer(ctx, amount, false)
     }
     pub fn withdraw(ctx: &mut Context<Cash>, amount: u64) -> Result<()> {
-        local_only!(ctx);
+        if ctx.accounts.margin.clear() {
+            local_only!(ctx);
+        } else {
+            require!(cfg!(feature = "local-fills"), Fault::Obligation);
+            execution::withdrawal::cross(ctx, amount)?;
+        }
         cash_transfer(ctx, amount, true)
+    }
+
+    pub fn release_position_cash(
+        ctx: &mut Context<ReleasePositionCash>,
+        amount: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-fills"), Fault::Profile);
+        execution::withdrawal::isolated(ctx, amount)
     }
 
     pub fn move_isolated_cash(
@@ -514,9 +527,6 @@ fn cash_transfer(ctx: &mut Context<Cash>, amount: u64, withdraw: bool) -> Result
     require!(amount > 0 && amount <= MAX_ATOMS, Fault::Amount);
     let before = a.vault.amount();
     require!(before >= a.ledger.allocated()?, Fault::Backing);
-    if withdraw {
-        require!(a.margin.clear(), Fault::Obligation);
-    }
     let (cash, total, expected) = rivalt_v03_core::settlement::external_cash(
         a.margin.cash,
         a.ledger.active_atoms,
@@ -527,6 +537,7 @@ fn cash_transfer(ctx: &mut Context<Cash>, amount: u64, withdraw: bool) -> Result
     .map_err(|_| Fault::Amount)?;
     let required = total
         .checked_add(a.ledger.fee_atoms)
+        .and_then(|v| v.checked_add(a.ledger.settlement_atoms))
         .filter(|v| *v <= MAX_ATOMS)
         .ok_or(Fault::Backing)?;
     if withdraw {

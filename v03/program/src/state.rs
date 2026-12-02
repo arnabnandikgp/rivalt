@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 
 pub const VERSION: u8 = 1;
 /// Fresh creation only. A v1 ledger cannot be used with this deployment.
-pub const CASH_VERSION: u8 = 2;
+pub const CASH_VERSION: u8 = 3;
 pub const CAPACITY: usize = 16;
 pub const MAX_ATOMS: u64 = 1_000_000_000_000_000;
 pub const LOCAL_GOV: Address =
@@ -38,12 +38,15 @@ pub struct CashLedger {
     pub shard: u16,
     pub active_atoms: u64,
     pub fee_atoms: u64,
+    /// Physical atoms allocated to settlement shards, including their fractional dust.
+    pub settlement_atoms: u64,
     pub sequence: u64,
 }
 impl CashLedger {
     pub(crate) fn allocated(&self) -> Result<u64> {
         self.active_atoms
             .checked_add(self.fee_atoms)
+            .and_then(|v| v.checked_add(self.settlement_atoms))
             .filter(|v| *v <= MAX_ATOMS)
             .ok_or(crate::Fault::Backing.into())
     }

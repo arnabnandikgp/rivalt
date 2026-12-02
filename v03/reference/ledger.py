@@ -68,6 +68,9 @@ class Leg:
         if loss < 0:
             self.trading += int(loss)
             self.entry = Fraction(market.price)
+        self.net_realized()
+
+    def net_realized(self):
         if self.trading * self.funding < 0:
             extinguish = min(abs(self.trading), abs(self.funding))
             direction = 1 if self.trading > 0 else -1
@@ -179,15 +182,43 @@ class Ledger:
         return equity, equity - mm, eligible, im
 
     def withdrawable(self, who):
+        preview = deepcopy(self)
+        try:
+            preview._collect(who, recognize_open=False)
+            return preview._remaining_capacity(who)
+        except Rejected:
+            return 0
+
+    def _remaining_capacity(self, who):
         a = self.accounts[who]
-        # An actual withdrawal first requires collection of current losses.
         for mid, leg in a.legs.items():
-            probe = deepcopy(leg)
-            probe.prepare(self.markets[mid])
-            if probe.trading + probe.funding < 0 or self.markets[mid].restricted:
-                return 0
+            require(not self.markets[mid].restricted and leg.trading + leg.funding >= 0,
+                    "unresolved obligation")
         _, _, eligible, im = self.health(who)
         return max(0, min(a.cash - a.reserved, floor(eligible / SCALE) - ceil(im / SCALE)))
+
+    def _collect(self, who, recognize_open):
+        account = self.accounts[who]
+        all_flat = all(not leg.lots for leg in account.legs.values())
+        for mid, leg in sorted(account.legs.items()):
+            market = self.markets[mid]
+            if recognize_open:
+                leg.prepare(market)
+            else:
+                leg.realize_funding(market.index)
+                leg.net_realized()
+            debt = max(0, -leg.trading - leg.funding)
+            amount = min(account.cash - account.reserved, floor(Fraction(debt, SCALE)))
+            leg.apply_payment(-amount)
+            account.cash -= amount
+            market.pool += amount
+            fraction = debt - amount * SCALE
+            if (all_flat or not recognize_open) and account.cash > account.reserved and 0 < fraction < SCALE:
+                leg.apply_subatoms(-fraction)
+                account.cash -= 1
+                whole, market.pool_fraction = divmod(market.pool_fraction + fraction, SCALE)
+                market.pool += whole
+                market.dust += SCALE - fraction
 
     def apply(self, operation, *args):
         candidate = deepcopy(self)
@@ -209,7 +240,8 @@ class Ledger:
                 self.markets[key].pool += amount
                 self.journal.append(Journal(self.sequence, key, "external_recovery", amount))
             elif op == "withdraw":
-                require(amount <= self.withdrawable(key), "withdrawal capacity")
+                self._collect(key, recognize_open=False)
+                require(amount <= self._remaining_capacity(key), "withdrawal capacity")
                 self.accounts[key].cash -= amount
             else:
                 self.accounts.setdefault(key, Account()).cash += amount
@@ -262,24 +294,7 @@ class Ledger:
             self.accounts[who].legs[mid].realize_funding(self.markets[mid].index)
             return
         if op == "collect":
-            (who,) = args
-            a = self.accounts[who]
-            for mid, leg in sorted(a.legs.items()):
-                m = self.markets[mid]
-                leg.prepare(m)
-                debt = max(0, -leg.trading - leg.funding)
-                atoms = min(a.cash - a.reserved, floor(debt / Fraction(SCALE)))
-                leg.apply_payment(-atoms)
-                a.cash -= atoms
-                m.pool += atoms
-                fraction = debt - atoms * SCALE
-                if (0 < fraction < SCALE and a.cash > a.reserved
-                        and all(other.lots == 0 for other in a.legs.values())):
-                    leg.apply_subatoms(-fraction)
-                    a.cash -= 1
-                    whole, m.pool_fraction = divmod(m.pool_fraction + fraction, SCALE)
-                    m.pool += whole
-                    m.dust += SCALE - fraction
+            self._collect(args[0], recognize_open=True)
             return
         if op == "pay":
             who, mid, requested, minimum = args

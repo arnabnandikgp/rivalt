@@ -83,3 +83,23 @@ pub(crate) fn record_budget(
     });
     Ok(())
 }
+
+#[event]
+pub struct WithdrawalCollection {
+    pub schema: u8,
+    pub domain: Address,
+    pub market: u32,
+    pub account: Address,
+    pub sequence: u64,
+    pub atoms: u64,
+    pub lots: i64,
+    pub basis: i128,
+    pub trading_before: i128,
+    pub funding_before: i128,
+    pub checkpoint_before: i128,
+    pub checkpoint_after: i128,
+    pub pool_credit: u128,
+    pub dust_credit: u128,
+    pub pool_after: u128,
+    pub dust_after: u128,
+}

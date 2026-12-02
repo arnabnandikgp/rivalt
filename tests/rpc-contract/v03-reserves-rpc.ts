@@ -57,6 +57,7 @@ const markets = await Promise.all(
       insuranceAuthority: await pda("ins_auth", mid),
       insuranceVault: await pda("ins_vault", mid, enc.encode(mint)),
       fees: await pda("fee", mid, zero),
+      settlement: await pda("settle", mid, zero),
     };
   }),
 );
@@ -80,7 +81,12 @@ const tracked = [
   vault,
   source,
   ledger,
-  ...markets.flatMap((x) => [x.insurance, x.insuranceVault, x.fees]),
+  ...markets.flatMap((x) => [
+    x.insurance,
+    x.insuranceVault,
+    x.fees,
+    x.settlement,
+  ]),
 ];
 async function send(
   label: string,
@@ -99,7 +105,7 @@ try {
     oldWallet = await token(source),
     oldLedger = await raw(ledger);
   const cl = v.getCashLedgerDecoder().decode(oldLedger);
-  assert.equal(cl.version, 2);
+  assert.equal(cl.version, 3);
   assert.equal(cl.feeAtoms, 0n);
   for (const m of markets)
     await send(

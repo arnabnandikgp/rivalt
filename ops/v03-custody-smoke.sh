@@ -80,5 +80,6 @@ fi
 if [[ "${RIVALT_V03_FILLS:-0}" = 1 ]]; then
   node --import tsx tests/rpc-contract/v03-fills-rpc.ts
   node --import tsx packages/indexer/test/v03-execution-replay.ts
+  node --import tsx packages/indexer/test/v03-portfolio-replay.ts
 fi
 printf 'Signed custody evidence in %s\n' "$RIVALT_RUN_DIR"

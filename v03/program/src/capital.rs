@@ -51,7 +51,11 @@ impl FeeLane {
             .checked_add(amount)
             .ok_or(Fault::Arithmetic)?;
         require!(
-            amount > 0 && active.checked_add(fees) == Some(total),
+            amount > 0
+                && active
+                    .checked_add(fees)
+                    .and_then(|n| n.checked_add(ledger.settlement_atoms))
+                    == Some(total),
             Fault::Backing
         );
         let fs_seq = self.sequence.checked_add(1).ok_or(Fault::Arithmetic)?;
@@ -88,6 +92,8 @@ pub struct InitializeMarketReserves {
     pub insurance: BorshAccount<MarketInsurance>,
     #[account(init,payer=governance,space=8+FeeLane::INIT_SPACE,seeds=[b"fee",&market.id.to_le_bytes(),&0u16.to_le_bytes()],bump)]
     pub fees: BorshAccount<FeeLane>,
+    #[account(init,payer=governance,space=8+SettlementShard::INIT_SPACE,seeds=[b"settle",&market.id.to_le_bytes(),&0u16.to_le_bytes()],bump)]
+    pub settlement: BorshAccount<SettlementShard>,
     pub token_program: Program<Token>,
     pub system_program: Program<System>,
 }
@@ -101,6 +107,10 @@ pub(super) fn init(ctx: &mut Context<InitializeMarketReserves>) -> Result<()> {
     i.vault_bump = ctx.bumps.insurance_vault;
     i.signer_bump = ctx.bumps.insurance_authority;
     i.sequence = 1;
+    a.settlement.version = VERSION;
+    a.settlement.bump = ctx.bumps.settlement;
+    a.settlement.domain = *a.domain.address();
+    a.settlement.market = a.market.id;
     a.fees.version = VERSION;
     a.fees.market = *a.market.address();
     a.fees.bump = ctx.bumps.fees;
@@ -202,6 +212,10 @@ mod tests {
         old.extend_from_slice(&1u64.to_le_bytes());
         assert_eq!(old.len(), 60);
         assert!(CashLedger::try_deserialize(&mut &old[..]).is_err());
+        old[8] = 2;
+        old.extend_from_slice(&0u64.to_le_bytes());
+        assert_eq!(old.len(), 68);
+        assert!(CashLedger::try_deserialize(&mut &old[..]).is_err());
     }
     #[test]
     fn funded_fees_reclassify_cash_and_keep_micro_fee_carry() {
@@ -212,6 +226,7 @@ mod tests {
             shard: 0,
             active_atoms: 5,
             fee_atoms: 0,
+            settlement_atoms: 0,
             sequence: 1,
         };
         let mut fs = FeeLane {

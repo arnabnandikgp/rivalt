@@ -61,6 +61,8 @@ export type CashLedger = {
   shard: number;
   activeAtoms: bigint;
   feeAtoms: bigint;
+  /** Physical atoms allocated to settlement shards, including their fractional dust. */
+  settlementAtoms: bigint;
   sequence: bigint;
 };
 
@@ -71,6 +73,8 @@ export type CashLedgerArgs = {
   shard: number;
   activeAtoms: number | bigint;
   feeAtoms: number | bigint;
+  /** Physical atoms allocated to settlement shards, including their fractional dust. */
+  settlementAtoms: number | bigint;
   sequence: number | bigint;
 };
 
@@ -85,6 +89,7 @@ export function getCashLedgerEncoder(): FixedSizeEncoder<CashLedgerArgs> {
       ["shard", getU16Encoder()],
       ["activeAtoms", getU64Encoder()],
       ["feeAtoms", getU64Encoder()],
+      ["settlementAtoms", getU64Encoder()],
       ["sequence", getU64Encoder()],
     ]),
     (value) => ({ ...value, discriminator: CASH_LEDGER_DISCRIMINATOR }),
@@ -101,6 +106,7 @@ export function getCashLedgerDecoder(): FixedSizeDecoder<CashLedger> {
     ["shard", getU16Decoder()],
     ["activeAtoms", getU64Decoder()],
     ["feeAtoms", getU64Decoder()],
+    ["settlementAtoms", getU64Decoder()],
     ["sequence", getU64Decoder()],
   ]);
 }
@@ -183,5 +189,5 @@ export async function fetchAllMaybeCashLedger(
 }
 
 export function getCashLedgerSize(): number {
-  return 68;
+  return 76;
 }

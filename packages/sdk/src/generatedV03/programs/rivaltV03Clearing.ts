@@ -55,6 +55,7 @@ import {
   getRiskLayoutCodec,
   getRiskTickPageCodec,
   getRoleCodec,
+  getSettlementShardCodec,
   type CashLedger,
   type CashLedgerArgs,
   type Domain,
@@ -93,6 +94,8 @@ import {
   type RiskTickPageArgs,
   type Role,
   type RoleArgs,
+  type SettlementShard,
+  type SettlementShardArgs,
 } from "../accounts/index.js";
 import {
   getActivateLocalMarketInstructionAsync,
@@ -125,6 +128,7 @@ import {
   getPrepareTickPageInstruction,
   getRefreshRiskSnapshotInstruction,
   getRegisterMakerInstructionAsync,
+  getReleasePositionCashInstructionAsync,
   getRetireMakerInstruction,
   getRetireMakerLaneInstruction,
   getSetDelegateInstruction,
@@ -163,6 +167,7 @@ import {
   parsePrepareTickPageInstruction,
   parseRefreshRiskSnapshotInstruction,
   parseRegisterMakerInstruction,
+  parseReleasePositionCashInstruction,
   parseRetireMakerInstruction,
   parseRetireMakerLaneInstruction,
   parseSetDelegateInstruction,
@@ -224,6 +229,7 @@ import {
   type ParsedPrepareTickPageInstruction,
   type ParsedRefreshRiskSnapshotInstruction,
   type ParsedRegisterMakerInstruction,
+  type ParsedReleasePositionCashInstruction,
   type ParsedRetireMakerInstruction,
   type ParsedRetireMakerLaneInstruction,
   type ParsedSetDelegateInstruction,
@@ -239,6 +245,7 @@ import {
   type PrepareTickPageInput,
   type RefreshRiskSnapshotInput,
   type RegisterMakerAsyncInput,
+  type ReleasePositionCashAsyncInput,
   type RetireMakerInput,
   type RetireMakerLaneInput,
   type SetDelegateInput,
@@ -286,6 +293,7 @@ export enum RivaltV03ClearingAccount {
   RiskLayout,
   RiskTickPage,
   Role,
+  SettlementShard,
 }
 
 export function identifyRivaltV03ClearingAccount(
@@ -501,6 +509,17 @@ export function identifyRivaltV03ClearingAccount(
   ) {
     return RivaltV03ClearingAccount.Role;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([26, 72, 44, 58, 203, 99, 183, 81]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.SettlementShard;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_ACCOUNT,
     { accountData: data, programName: "rivaltV03Clearing" },
@@ -514,6 +533,7 @@ export enum RivaltV03ClearingEvent {
   MakerBudgetChanged,
   RiskSnapshotUpdated,
   RouteExecuted,
+  WithdrawalCollection,
 }
 
 export function identifyRivaltV03ClearingEvent(
@@ -586,6 +606,17 @@ export function identifyRivaltV03ClearingEvent(
   ) {
     return RivaltV03ClearingEvent.RouteExecuted;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([176, 77, 24, 187, 13, 42, 218, 229]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.WithdrawalCollection;
+  }
   throw new Error(
     "The provided event could not be identified as a rivaltV03Clearing event.",
   );
@@ -622,6 +653,7 @@ export enum RivaltV03ClearingInstruction {
   PrepareTickPage,
   RefreshRiskSnapshot,
   RegisterMaker,
+  ReleasePositionCash,
   RetireMaker,
   RetireMakerLane,
   SetDelegate,
@@ -970,6 +1002,17 @@ export function identifyRivaltV03ClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([249, 107, 76, 14, 37, 168, 161, 101]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.ReleasePositionCash;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([32, 160, 226, 218, 211, 189, 19, 87]),
       ),
       0,
@@ -1153,6 +1196,9 @@ export type ParsedRivaltV03ClearingInstruction<
   | ({
       instructionType: RivaltV03ClearingInstruction.RegisterMaker;
     } & ParsedRegisterMakerInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.ReleasePositionCash;
+    } & ParsedReleasePositionCashInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.RetireMaker;
     } & ParsedRetireMakerInstruction<TProgram>)
@@ -1393,6 +1439,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseRegisterMakerInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.ReleasePositionCash: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.ReleasePositionCash,
+        ...parseReleasePositionCashInstruction(instruction),
+      };
+    }
     case RivaltV03ClearingInstruction.RetireMaker: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -1507,6 +1560,8 @@ export type RivaltV03ClearingPluginAccounts = {
   riskTickPage: ReturnType<typeof getRiskTickPageCodec> &
     SelfFetchFunctions<RiskTickPageArgs, RiskTickPage>;
   role: ReturnType<typeof getRoleCodec> & SelfFetchFunctions<RoleArgs, Role>;
+  settlementShard: ReturnType<typeof getSettlementShardCodec> &
+    SelfFetchFunctions<SettlementShardArgs, SettlementShard>;
 };
 
 export type RivaltV03ClearingPluginInstructions = {
@@ -1659,6 +1714,11 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getRegisterMakerInstructionAsync> &
     SelfPlanAndSendFunctions;
+  releasePositionCash: (
+    input: ReleasePositionCashAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getReleasePositionCashInstructionAsync> &
+    SelfPlanAndSendFunctions;
   retireMaker: (
     input: RetireMakerInput,
     config?: { programAddress?: Address | HasAddress },
@@ -1766,6 +1826,10 @@ export function rivaltV03ClearingProgram(
           riskLayout: addSelfFetchFunctions(client, getRiskLayoutCodec()),
           riskTickPage: addSelfFetchFunctions(client, getRiskTickPageCodec()),
           role: addSelfFetchFunctions(client, getRoleCodec()),
+          settlementShard: addSelfFetchFunctions(
+            client,
+            getSettlementShardCodec(),
+          ),
         },
         instructions: {
           activateLocalMarket: (input, instructionConfig) =>
@@ -2019,6 +2083,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getRegisterMakerInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          releasePositionCash: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getReleasePositionCashInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),

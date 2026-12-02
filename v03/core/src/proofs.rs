@@ -355,3 +355,72 @@ fn k06_funded_post_admission_and_capacity() {
         assert!(result.is_err());
     }
 }
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn withdrawal_keeps_open_basis_and_settles_funding() {
+    let loss = i128::from(kani::any::<u8>() % 8);
+    let due = i128::from(kani::any::<u8>() % 4);
+    let reserve = i128::from(kani::any::<u8>() % 4);
+    let before = Position {
+        q: 1,
+        basis: 100 * SCALE,
+        ..Position::default()
+    };
+    let snap = crate::risk::Snapshot {
+        price: (100 - loss) * SCALE,
+        index: due * SCALE,
+        maintenance_bps: 500,
+        initial_bps: 1000,
+    };
+    let rows = [(0, before, snap)];
+    let capacity = 30 - loss - due - reserve - 10;
+    let accepted = crate::withdrawal::plan(30, reserve, capacity, &rows).unwrap();
+    let c = &accepted.collections[0];
+    assert_eq!(c.position.basis, 100 * SCALE);
+    assert_eq!(
+        (c.position.q, c.position.trading, c.position.funding),
+        (1, 0, 0)
+    );
+    assert_eq!(c.position.checkpoint, due * SCALE);
+    assert_eq!(accepted.available_cash, 30 - due);
+    assert_eq!(
+        (c.atoms, c.pool_subatoms, c.dust_subatoms),
+        (due, due * SCALE, 0)
+    );
+    assert!(crate::withdrawal::plan(30, reserve, capacity + 1, &rows).is_err());
+}
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn withdrawal_open_fraction_conserves_pool_and_dust() {
+    let debt = 1 + i128::from(kani::any::<u16>());
+    let p = Position {
+        q: 1,
+        basis: 100 * SCALE,
+        ..Position::default()
+    };
+    let m = crate::risk::Snapshot {
+        price: 100 * SCALE,
+        index: debt,
+        maintenance_bps: 500,
+        initial_bps: 1000,
+    };
+    let ok = crate::withdrawal::plan(20, 0, 9, &[(0, p, m)]).unwrap();
+    let row = &ok.collections[0];
+    assert_eq!(ok.available_cash, 19);
+    assert_eq!(
+        (row.pool_subatoms, row.dust_subatoms, row.atoms),
+        (debt, SCALE - debt, 1)
+    );
+    assert_eq!(
+        (
+            row.position.q,
+            row.position.basis,
+            row.position.checkpoint,
+            row.position.funding
+        ),
+        (1, p.basis, debt, 0)
+    );
+    assert!(crate::withdrawal::plan(20, 0, 10, &[(0, p, m)]).is_err());
+}

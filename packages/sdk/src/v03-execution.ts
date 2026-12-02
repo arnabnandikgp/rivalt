@@ -121,3 +121,42 @@ export async function buildV03MarketOrder(
     ],
   };
 }
+
+/** Supply every occupied market and each pool receiving a realized debt.
+ * Isolated cash release also requires its authoritative old/new risk pages. */
+export function withWithdrawalAccounts(
+  instruction: Instruction,
+  markets: {
+    id: number;
+    state: Address;
+    risk: Address;
+    settlement?: Address;
+  }[],
+  pages: Address[] = [],
+): Instruction {
+  if (
+    markets.length > 16 ||
+    markets.some(
+      (m, i) =>
+        !Number.isSafeInteger(m.id) ||
+        m.id < 0 ||
+        (i > 0 && markets[i - 1].id >= m.id),
+    )
+  )
+    throw new RangeError("Invalid portfolio market order");
+  const extra = markets.flatMap((m) => [
+    { address: m.state, role: AccountRole.READONLY },
+    { address: m.risk, role: AccountRole.READONLY },
+    ...(m.settlement
+      ? [{ address: m.settlement, role: AccountRole.WRITABLE }]
+      : []),
+  ]);
+  for (const address of new Set(pages))
+    extra.push({ address, role: AccountRole.WRITABLE });
+  if (new Set(extra.map((m) => m.address)).size !== extra.length)
+    throw new RangeError("Duplicate withdrawal account");
+  return {
+    ...instruction,
+    accounts: [...(instruction.accounts ?? []), ...extra],
+  };
+}

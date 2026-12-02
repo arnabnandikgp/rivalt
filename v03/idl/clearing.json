@@ -1188,6 +1188,10 @@
           "writable": true
         },
         {
+          "name": "settlement",
+          "writable": true
+        },
+        {
           "name": "token_program",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
         },
@@ -2070,6 +2074,82 @@
       ]
     },
     {
+      "name": "release_position_cash",
+      "discriminator": [
+        249,
+        107,
+        76,
+        14,
+        37,
+        168,
+        161,
+        101
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "margin"
+          ]
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "margin",
+            "layout",
+            "record",
+            "ledger"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "retire_maker",
       "discriminator": [
         32,
@@ -2735,6 +2815,19 @@
         253,
         154
       ]
+    },
+    {
+      "name": "SettlementShard",
+      "discriminator": [
+        26,
+        72,
+        44,
+        58,
+        203,
+        99,
+        183,
+        81
+      ]
     }
   ],
   "events": [
@@ -2814,6 +2907,19 @@
         101,
         183,
         17
+      ]
+    },
+    {
+      "name": "WithdrawalCollection",
+      "discriminator": [
+        176,
+        77,
+        24,
+        187,
+        13,
+        42,
+        218,
+        229
       ]
     }
   ],
@@ -2963,6 +3069,13 @@
           },
           {
             "name": "fee_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "settlement_atoms",
+            "docs": [
+              "Physical atoms allocated to settlement shards, including their fractional dust."
+            ],
             "type": "u64"
           },
           {
@@ -4382,6 +4495,46 @@
       }
     },
     {
+      "name": "SettlementShard",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "shard",
+            "type": "u16"
+          },
+          {
+            "name": "pool_subatoms",
+            "type": "u128"
+          },
+          {
+            "name": "dust_subatoms",
+            "type": "u128"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "SignedCandidate",
       "docs": [
         "The serialized candidate order is ascending registration ID. Explicit quantity is zero in JIT."
@@ -4452,6 +4605,78 @@
           {
             "name": "reservations",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "WithdrawalCollection",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "account",
+            "type": "pubkey"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "atoms",
+            "type": "u64"
+          },
+          {
+            "name": "lots",
+            "type": "i64"
+          },
+          {
+            "name": "basis",
+            "type": "i128"
+          },
+          {
+            "name": "trading_before",
+            "type": "i128"
+          },
+          {
+            "name": "funding_before",
+            "type": "i128"
+          },
+          {
+            "name": "checkpoint_before",
+            "type": "i128"
+          },
+          {
+            "name": "checkpoint_after",
+            "type": "i128"
+          },
+          {
+            "name": "pool_credit",
+            "type": "u128"
+          },
+          {
+            "name": "dust_credit",
+            "type": "u128"
+          },
+          {
+            "name": "pool_after",
+            "type": "u128"
+          },
+          {
+            "name": "dust_after",
+            "type": "u128"
           }
         ]
       }

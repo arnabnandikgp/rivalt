@@ -183,3 +183,35 @@ pub struct UpdateRole {
         constraint=role.version==VERSION @ Fault::Version)]
     pub role: BorshAccount<Role>,
 }
+
+#[derive(Accounts)]
+pub struct ReleasePositionCash {
+    pub owner: Signer,
+    #[account(seeds=[b"domain",&domain.id.to_le_bytes()],bump=domain.bump,constraint=domain.version==VERSION @ Fault::Version)]
+    pub domain: BorshAccount<Domain>,
+    #[account(mut,seeds=[b"margin",owner.address().as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=owner,has_one=domain,
+        constraint=margin.version==VERSION && margin.closed==0 && margin.mode==0 && margin.kind==0 @ Fault::Mode)]
+    pub margin: Box<BorshAccount<Margin>>,
+    #[account(mut,seeds=[b"iso",margin.address().as_ref(),&position.core.market.to_le_bytes(),&position.sub_id.to_le_bytes()],bump=position.bump,has_one=margin,
+        constraint=position.version==VERSION && position.closed==0 @ Fault::Inactive)]
+    pub position: BorshAccount<Isolated>,
+    #[account(seeds=[b"risk_layout",&position.core.market.to_le_bytes()],bump=layout.bump,has_one=domain,constraint=layout.version==VERSION && layout.market==position.core.market @ Fault::RiskLayout)]
+    pub layout: BorshAccount<RiskLayout>,
+    #[account(mut,seeds=[b"exec",position.address().as_ref()],bump=record.bump,has_one=domain,constraint=record.version==VERSION && record.financial==*position.address() @ Fault::StaleMembership)]
+    pub record: BorshAccount<ExecutionRecord>,
+    #[account(mut,seeds=[b"cash",&domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=ledger.bump,has_one=domain,constraint=ledger.version==CASH_VERSION && ledger.shard==0 @ Fault::Version)]
+    pub ledger: BorshAccount<CashLedger>,
+}
+
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct SettlementShard {
+    pub version: u8,
+    pub bump: u8,
+    pub domain: Address,
+    pub market: u32,
+    pub shard: u16,
+    pub pool_subatoms: u128,
+    pub dust_subatoms: u128,
+    pub sequence: u64,
+}

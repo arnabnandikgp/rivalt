@@ -10,6 +10,7 @@ use rivalt_v03_core::{
 mod accounts;
 use accounts::{key, Accounts};
 mod nominees;
+pub(crate) mod withdrawal;
 use nominees::Nominee;
 type Row = (u32, Position, Snapshot);
 
@@ -65,10 +66,11 @@ impl Movement {
         layout: &RiskLayout,
         r: &ExecutionRecord,
         ip: &Isolated,
-        fill: Fill,
+        post: Position,
+        post_cash: u64,
     ) -> Result<Self> {
         let before = contribution(ip.core.financial()?, ip.cash)?;
-        let after = contribution(fill.position, fill.cash)?;
+        let after = contribution(post, post_cash)?;
         let old = match r.checked_old(before, layout)? {
             Some(l) => Some((
                 a.page(layout.market, r.shard, l)?,
@@ -162,28 +164,7 @@ impl Trader {
                 target = Some(*slot);
                 snap
             } else {
-                let k = key(&[b"market", &m.to_le_bytes()]);
-                let si = a.lookup(
-                    key(&[b"mstate", &m.to_le_bytes()]),
-                    false,
-                    Fault::IncompletePortfolio,
-                )?;
-                let ri = a.lookup(
-                    key(&[b"risk_snap", &ctx.domain.id.to_le_bytes(), &m.to_le_bytes()]),
-                    false,
-                    Fault::IncompletePortfolio,
-                )?;
-                let state: MarketState = a.read(si)?;
-                let risk: MarketRiskEntry = a.read(ri)?;
-                require!(
-                    state.version == VERSION
-                        && state.market == k
-                        && risk.domain == *ctx.domain.address()
-                        && risk.market == k
-                        && risk.market_id == m,
-                    Fault::IncompletePortfolio
-                );
-                risk.ordinary_snapshot(now, state.revision)?
+                a.snapshot(ctx.domain.id, *ctx.domain.address(), m, now)?
             };
             rows.push((m, slot.financial()?, input));
         }
@@ -389,12 +370,22 @@ fn apply<const N: usize>(
     if let Some((_, ip)) = &trader.isolated {
         moves.push((
             N,
-            Movement::plan(a, &c.layout, &c.record, ip, selected.fills.trader)?,
+            Movement::plan(
+                a,
+                &c.layout,
+                &c.record,
+                ip,
+                selected.fills.trader.position,
+                selected.fills.trader.cash,
+            )?,
         ));
     }
     for (i, m) in nominees.iter().enumerate() {
         if let Some(f) = selected.fills.makers[i] {
-            moves.push((i, Movement::plan(a, &c.layout, &m.record, &m.position, f)?));
+            moves.push((
+                i,
+                Movement::plan(a, &c.layout, &m.record, &m.position, f.position, f.cash)?,
+            ));
         }
     }
     let mut shards: Vec<u16> = nominees.iter().map(|n| n.record.shard).collect();

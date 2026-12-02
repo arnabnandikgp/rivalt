@@ -36,6 +36,7 @@ export * from "./preparePositionRecord.js";
 export * from "./prepareTickPage.js";
 export * from "./refreshRiskSnapshot.js";
 export * from "./registerMaker.js";
+export * from "./releasePositionCash.js";
 export * from "./retireMaker.js";
 export * from "./retireMakerLane.js";
 export * from "./setDelegate.js";

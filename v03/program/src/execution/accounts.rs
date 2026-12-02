@@ -52,6 +52,42 @@ impl Accounts {
         require!(bytes[..8] == *T::DISCRIMINATOR, Fault::Version);
         T::write(&mut bytes[8..], value).map_err(|_| Fault::Version.into())
     }
+    pub fn finish(&self) -> Result<()> {
+        require!(
+            self.used.count_ones() as usize == self.views.len(),
+            Fault::ExtraAccount
+        );
+        Ok(())
+    }
+
+    pub fn snapshot(
+        &mut self,
+        domain_id: u16,
+        domain: Address,
+        market: u32,
+        now: Publication,
+    ) -> Result<Snapshot> {
+        let id = market.to_le_bytes();
+        let market_key = key(&[b"market", &id]);
+        let si = self.lookup(key(&[b"mstate", &id]), false, Fault::IncompletePortfolio)?;
+        let ri = self.lookup(
+            key(&[b"risk_snap", &domain_id.to_le_bytes(), &id]),
+            false,
+            Fault::IncompletePortfolio,
+        )?;
+        let state: MarketState = self.read(si)?;
+        let risk: MarketRiskEntry = self.read(ri)?;
+        require!(
+            state.version == VERSION
+                && state.market == market_key
+                && risk.domain == domain
+                && risk.market == market_key
+                && risk.market_id == market,
+            Fault::IncompletePortfolio
+        );
+        risk.ordinary_snapshot(now, state.revision)
+    }
+
     pub fn page(&mut self, market: u32, shard: u16, l: Location) -> Result<usize> {
         self.lookup(l.address(market, shard).0, true, Fault::MissingPreparedPage)
     }

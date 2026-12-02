@@ -62,6 +62,7 @@ export type InitializeMarketReservesInstruction<
   TAccountInsuranceVault extends string | AccountMeta<string> = string,
   TAccountInsurance extends string | AccountMeta<string> = string,
   TAccountFees extends string | AccountMeta<string> = string,
+  TAccountSettlement extends string | AccountMeta<string> = string,
   TAccountTokenProgram extends string | AccountMeta<string> =
     "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
   TAccountSystemProgram extends string | AccountMeta<string> =
@@ -99,6 +100,9 @@ export type InitializeMarketReservesInstruction<
       TAccountFees extends string
         ? WritableAccount<TAccountFees>
         : TAccountFees,
+      TAccountSettlement extends string
+        ? WritableAccount<TAccountSettlement>
+        : TAccountSettlement,
       TAccountTokenProgram extends string
         ? ReadonlyAccount<TAccountTokenProgram>
         : TAccountTokenProgram,
@@ -153,6 +157,7 @@ export type InitializeMarketReservesAsyncInput<
     InstructionAccountInput,
   TAccountInsurance extends InstructionAccountInput = InstructionAccountInput,
   TAccountFees extends InstructionAccountInput = InstructionAccountInput,
+  TAccountSettlement extends InstructionAccountInput = InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput =
     InstructionAccountInput,
   TAccountSystemProgram extends InstructionAccountInput =
@@ -168,6 +173,7 @@ export type InitializeMarketReservesAsyncInput<
   insuranceVault: TAccountInsuranceVault;
   insurance: TAccountInsurance;
   fees: TAccountFees;
+  settlement: TAccountSettlement;
   tokenProgram?: TAccountTokenProgram;
   systemProgram?: TAccountSystemProgram;
 };
@@ -182,6 +188,7 @@ export async function getInitializeMarketReservesInstructionAsync<
   TAccountInsuranceVault extends InstructionAccountInput,
   TAccountInsurance extends InstructionAccountInput,
   TAccountFees extends InstructionAccountInput,
+  TAccountSettlement extends InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput,
   TAccountSystemProgram extends InstructionAccountInput,
   TProgramAddress extends Address = typeof RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
@@ -196,6 +203,7 @@ export async function getInitializeMarketReservesInstructionAsync<
     TAccountInsuranceVault,
     TAccountInsurance,
     TAccountFees,
+    TAccountSettlement,
     TAccountTokenProgram,
     TAccountSystemProgram
   >,
@@ -240,6 +248,10 @@ export async function getInitializeMarketReservesInstructionAsync<
     ResolvedInstructionAccountMeta<
       TAccountFees,
       InstructionAccountInputAddress<TAccountFees>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSettlement,
+      InstructionAccountInputAddress<TAccountSettlement>
     >,
     ResolvedInstructionAccountMeta<
       TAccountTokenProgram,
@@ -293,6 +305,11 @@ export async function getInitializeMarketReservesInstructionAsync<
       isWritable: true,
     },
     fees: { value: input.fees ?? null, isSigner: false, isWritable: true },
+    settlement: {
+      value: input.settlement ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
     tokenProgram: {
       value: input.tokenProgram ?? null,
       isSigner: false,
@@ -333,6 +350,7 @@ export async function getInitializeMarketReservesInstructionAsync<
       getAccountMeta("insuranceVault", accounts.insuranceVault),
       getAccountMeta("insurance", accounts.insurance),
       getAccountMeta("fees", accounts.fees),
+      getAccountMeta("settlement", accounts.settlement),
       getAccountMeta("tokenProgram", accounts.tokenProgram),
       getAccountMeta("systemProgram", accounts.systemProgram),
     ],
@@ -377,6 +395,10 @@ export async function getInitializeMarketReservesInstructionAsync<
       InstructionAccountInputAddress<TAccountFees>
     >,
     ResolvedInstructionAccountMeta<
+      TAccountSettlement,
+      InstructionAccountInputAddress<TAccountSettlement>
+    >,
+    ResolvedInstructionAccountMeta<
       TAccountTokenProgram,
       InstructionAccountInputAddress<TAccountTokenProgram>
     >,
@@ -399,6 +421,7 @@ export type InitializeMarketReservesInput<
     InstructionAccountInput,
   TAccountInsurance extends InstructionAccountInput = InstructionAccountInput,
   TAccountFees extends InstructionAccountInput = InstructionAccountInput,
+  TAccountSettlement extends InstructionAccountInput = InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput =
     InstructionAccountInput,
   TAccountSystemProgram extends InstructionAccountInput =
@@ -414,6 +437,7 @@ export type InitializeMarketReservesInput<
   insuranceVault: TAccountInsuranceVault;
   insurance: TAccountInsurance;
   fees: TAccountFees;
+  settlement: TAccountSettlement;
   tokenProgram?: TAccountTokenProgram;
   systemProgram?: TAccountSystemProgram;
 };
@@ -428,6 +452,7 @@ export function getInitializeMarketReservesInstruction<
   TAccountInsuranceVault extends InstructionAccountInput,
   TAccountInsurance extends InstructionAccountInput,
   TAccountFees extends InstructionAccountInput,
+  TAccountSettlement extends InstructionAccountInput,
   TAccountTokenProgram extends InstructionAccountInput,
   TAccountSystemProgram extends InstructionAccountInput,
   TProgramAddress extends Address = typeof RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
@@ -442,6 +467,7 @@ export function getInitializeMarketReservesInstruction<
     TAccountInsuranceVault,
     TAccountInsurance,
     TAccountFees,
+    TAccountSettlement,
     TAccountTokenProgram,
     TAccountSystemProgram
   >,
@@ -485,6 +511,10 @@ export function getInitializeMarketReservesInstruction<
   ResolvedInstructionAccountMeta<
     TAccountFees,
     InstructionAccountInputAddress<TAccountFees>
+  >,
+  ResolvedInstructionAccountMeta<
+    TAccountSettlement,
+    InstructionAccountInputAddress<TAccountSettlement>
   >,
   ResolvedInstructionAccountMeta<
     TAccountTokenProgram,
@@ -537,6 +567,11 @@ export function getInitializeMarketReservesInstruction<
       isWritable: true,
     },
     fees: { value: input.fees ?? null, isSigner: false, isWritable: true },
+    settlement: {
+      value: input.settlement ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
     tokenProgram: {
       value: input.tokenProgram ?? null,
       isSigner: false,
@@ -574,6 +609,7 @@ export function getInitializeMarketReservesInstruction<
       getAccountMeta("insuranceVault", accounts.insuranceVault),
       getAccountMeta("insurance", accounts.insurance),
       getAccountMeta("fees", accounts.fees),
+      getAccountMeta("settlement", accounts.settlement),
       getAccountMeta("tokenProgram", accounts.tokenProgram),
       getAccountMeta("systemProgram", accounts.systemProgram),
     ],
@@ -618,6 +654,10 @@ export function getInitializeMarketReservesInstruction<
       InstructionAccountInputAddress<TAccountFees>
     >,
     ResolvedInstructionAccountMeta<
+      TAccountSettlement,
+      InstructionAccountInputAddress<TAccountSettlement>
+    >,
+    ResolvedInstructionAccountMeta<
       TAccountTokenProgram,
       InstructionAccountInputAddress<TAccountTokenProgram>
     >,
@@ -644,8 +684,9 @@ export type ParsedInitializeMarketReservesInstruction<
     insuranceVault: TAccountMetas[6];
     insurance: TAccountMetas[7];
     fees: TAccountMetas[8];
-    tokenProgram: TAccountMetas[9];
-    systemProgram: TAccountMetas[10];
+    settlement: TAccountMetas[9];
+    tokenProgram: TAccountMetas[10];
+    systemProgram: TAccountMetas[11];
   };
   data: InitializeMarketReservesInstructionData;
 };
@@ -658,12 +699,12 @@ export function parseInitializeMarketReservesInstruction<
     InstructionWithAccounts<TAccountMetas> &
     InstructionWithData<ReadonlyUint8Array>,
 ): ParsedInitializeMarketReservesInstruction<TProgram, TAccountMetas> {
-  if (instruction.accounts.length < 11) {
+  if (instruction.accounts.length < 12) {
     throw new SolanaError(
       SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS,
       {
         actualAccountMetas: instruction.accounts.length,
-        expectedAccountMetas: 11,
+        expectedAccountMetas: 12,
       },
     );
   }
@@ -685,6 +726,7 @@ export function parseInitializeMarketReservesInstruction<
       insuranceVault: getNextAccount(),
       insurance: getNextAccount(),
       fees: getNextAccount(),
+      settlement: getNextAccount(),
       tokenProgram: getNextAccount(),
       systemProgram: getNextAccount(),
     },

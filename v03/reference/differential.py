@@ -46,9 +46,13 @@ def trace(seed, steps):
     commands, answers, context = [], [], []
     for step in range(steps):
         who, other = rng.sample(names,2)
-        option = rng.randrange(9)
+        option = rng.randrange(10)
         affected = []
-        if option == 8:
+        if option == 9:
+            amount = rng.randrange(1, 26)
+            op, args = "withdraw", (who, amount)
+            affected = [(who, row(w, who, op, amount))]
+        elif option == 8:
             third = next(name for name in names if name not in (who, other))
             sign = rng.choice((-1,1))
             first, second = rng.randrange(1,6), rng.randrange(1,6)
@@ -83,10 +87,10 @@ def trace(seed, steps):
             w.apply(op,*args)
         except Rejected as exc:
             assert before == w.__dict__
-            assert op == "pay", (seed,step,op,exc)
+            assert op in ("pay", "withdraw"), (seed,step,op,exc)
             accepted = False
-            reason = {"unresolved negative obligation":"reject Debt",
-                      "insufficient eligible pool or claim":"reject Minimum"}[str(exc)]
+            reason = {"unresolved negative obligation":"reject Debt", "unresolved obligation":"reject Debt",
+                      "insufficient eligible pool or claim":"reject Minimum", "withdrawal capacity":"reject Minimum"}[str(exc)]
         for actor, command in affected:
             commands.append(command)
             answers.append(expected(w,actor) if accepted else reason)

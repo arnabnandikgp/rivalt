@@ -35,6 +35,7 @@ import * as oracle from "@rivalt/sdk/v03-test-oracle";
 import {
   buildV03MarketOrder,
   shortlistV03,
+  withWithdrawalAccounts,
   type V03NomineeAccounts,
 } from "@rivalt/sdk/v03-execution";
 import {
@@ -107,19 +108,17 @@ const url = process.env.RIVALT_RPC_URL!,
   wsUrl = process.env.RIVALT_WS_URL!;
 let secondCpiBudget = 1_400_000;
 const shortageLabel = "route second maker CPI exhausts signed compute budget";
+const measured = (l: string) =>
+  l.startsWith("route ") || l.startsWith("portfolio ");
 const main = await openCanonicalRpcHarness(url, wsUrl, dir, {
   deferFinality: true,
   instructionConformance: () => false,
   computeUnitLimit: (l) =>
-    l === shortageLabel
-      ? secondCpiBudget
-      : l.startsWith("route ")
-        ? 1_400_000
-        : undefined,
+    l === shortageLabel ? secondCpiBudget : measured(l) ? 1_400_000 : undefined,
   observeOutcomes: (l) => l === shortageLabel,
   measureComputeBoundary: (l) => l === shortageLabel,
-  heapSize: (l) => (l.startsWith("route ") ? 256 * 1024 : undefined),
-  lookupTables: (l) => (l.startsWith("route ") ? lookupTables : undefined),
+  heapSize: (l) => (measured(l) ? 256 * 1024 : undefined),
+  lookupTables: (l) => (measured(l) ? lookupTables : undefined),
   beforeBroadcast: async (l) => {
     if (l === "route JIT with live reprice") await changePrice!();
   },
@@ -226,7 +225,7 @@ async function prepare(target: RiskPage) {
     await h.send("prepare root " + target.shard, [
       v.getPrepareDirectoryRootInstruction({
         payer,
-        layout,
+        layout: await k("risk_layout", num(target.market)),
         node: path[0].address,
         side: target.side === "long" ? 0 : 1,
         shard: target.shard,
@@ -325,6 +324,10 @@ async function order(
   coverage: RiskPage[] = pages,
   opts: {
     nominees?: Maker[];
+    marketId?: number;
+    crossMargin?: Address;
+    isolatedMargin?: Address;
+    isolatedPosition?: Address;
     structural?: bigint;
     fee?: bigint;
     expirySlot?: bigint;
@@ -334,20 +337,25 @@ async function order(
   } = {},
 ) {
   const nominees = opts.nominees ?? makers;
-  const margin = packed ? cross : traderMargin,
-    record = packed ? crossRecord : traderRecord;
+  const id = opts.marketId ?? 0,
+    bytes = num(id);
+  const isolated = opts.isolatedPosition ?? traderPos;
+  const margin = packed
+      ? (opts.crossMargin ?? cross)
+      : (opts.isolatedMargin ?? traderMargin),
+    record = await rec(packed ? margin : isolated);
   const ma = v.getMarginDecoder().decode(await read(margin));
   const r = v.getExecutionRecordDecoder().decode(await read(record));
   const generation = packed
-    ? (ma.slots.find((s) => s.market === 0)?.generation ?? 1n)
-    : v.getIsolatedDecoder().decode(await read(traderPos)).core.generation;
+    ? (ma.slots.find((s) => s.market === id)?.generation ?? 1n)
+    : v.getIsolatedDecoder().decode(await read(isolated)).core.generation;
   const intent = {
     schema: 1,
     signatureVersion: 1,
     genesis:
       opts.genesis ??
       v.getOrderSigningDomainDecoder().decode(await read(signing)).genesis,
-    market: 0,
+    market: id,
     buy,
     quantity: qty,
     allIn: net,
@@ -368,19 +376,19 @@ async function order(
       signer: owner,
       domain,
       signing,
-      market,
-      marketState,
-      risk,
-      layout,
-      budget,
-      fees,
+      market: await k("market", bytes),
+      marketState: await k("mstate", bytes),
+      risk: await k("risk_snap", zero, bytes),
+      layout: await k("risk_layout", bytes),
+      budget: await k("exposure_cap", bytes, zero),
+      fees: await k("fee", bytes, zero),
       ledger,
       margin,
       record,
       intent,
     },
     {
-      traderPosition: packed ? undefined : traderPos,
+      traderPosition: packed ? undefined : isolated,
       nominees: nominees as V03NomineeAccounts[],
       otherMarkets: opts.otherMarkets,
       pages: coverage,
@@ -439,6 +447,791 @@ const i128 = (b: Buffer, offset: number, signed: boolean) =>
   b.readBigUInt64LE(offset) +
   ((signed ? b.readBigInt64LE(offset + 8) : b.readBigUInt64LE(offset + 8)) <<
     64n);
+
+// Three live market positions. The earlier packed-slot sweep measures a different workload.
+async function portfolioCases(reporter: Keypair) {
+  const user = await root(owner.address, 23),
+    record = await rec(user);
+  const base = makers[1],
+    markets = await Promise.all(
+      [0, 1, 2].map(async (id) => {
+        const bytes = num(id),
+          market = await k("market", bytes),
+          state = await k("mstate", bytes),
+          risk = await k("risk_snap", zero, bytes),
+          layout = await k("risk_layout", bytes),
+          budget = await k("exposure_cap", bytes, zero),
+          fees = await k("fee", bytes, zero),
+          settlement = await k("settle", bytes, zero),
+          insurance = await k("ins", bytes),
+          feed = await pda(
+            oracle.RIVALT_V03_TEST_ORACLE_PROGRAM_ADDRESS,
+            "mark",
+            e(reporter.address),
+            bytes,
+          );
+        const position = await k("iso", e(base.margin), bytes, zero),
+          book = await pda(
+            base.producer,
+            "book",
+            e(base.signer.address),
+            e(position),
+          );
+        const maker = {
+          ...base,
+          position,
+          book,
+          price: await pda(base.producer, "price", e(book)),
+          lane: await k("maker_cap", num(base.id), bytes, zero),
+          record: await rec(position),
+          shard: await isolatedPositionShard(position, id, 16),
+        };
+        return {
+          id,
+          market,
+          state,
+          risk,
+          layout,
+          budget,
+          fees,
+          settlement,
+          insurance,
+          feed,
+          maker,
+        };
+      }),
+    );
+  const ma = async () => v.getMarginDecoder().decode(await read(user));
+  const pos = async (address: Address) =>
+    v.getIsolatedDecoder().decode(await read(address));
+  const settle = async (id: number) =>
+    v.getSettlementShardDecoder().decode(await read(markets[id].settlement));
+  const cl = async () => v.getCashLedgerDecoder().decode(await read(ledger));
+  await h.send(
+    "create dedicated three-market portfolio",
+    [
+      v.getCreateMarginInstruction({
+        owner,
+        domain,
+        margin: user,
+        id: 23,
+        mode: 1,
+      }),
+      deposit(owner, wallet, user, 63n),
+      v.getPrepareCrossRecordInstruction({ payer, margin: user, record }),
+    ],
+    [owner],
+  );
+  await h.send(
+    "fund two additional maker lanes",
+    [
+      getTransferSolInstruction({
+        source: payer,
+        destination: base.signer.address,
+        amount: 100_000_000n,
+      }),
+      getTransferSolInstruction({
+        source: payer,
+        destination: governance.address,
+        amount: 110_000_000n,
+      }),
+      getMintToInstruction({
+        mint,
+        token: base.source.address,
+        mintAuthority: payer,
+        amount: 1201n,
+      }),
+      deposit(base.signer, base.source.address, base.margin, 1200n),
+    ],
+    [base.signer],
+  );
+  const expanded = levels.map((v, i) => ({ ...v, endLots: i === 0 ? 8n : 0n }));
+  for (const x of markets.slice(1)) {
+    const { id, market, budget, layout, maker, insurance, fees, settlement } =
+      x;
+    if (id === 2) {
+      const insuranceVault = await k("ins_vault", num(id), e(mint)),
+        insuranceAuthority = await k("ins_auth", num(id));
+      await h.send(
+        "seed third market independent insurance",
+        [
+          v.getInitializeMarketReservesInstruction({
+            governance,
+            protocol,
+            domain,
+            market,
+            mint,
+            insuranceAuthority,
+            insuranceVault,
+            insurance,
+            fees,
+            settlement,
+          }),
+          v.getTopUpInsuranceInstruction({
+            funder: base.signer,
+            domain,
+            market,
+            mint,
+            insuranceAuthority,
+            insuranceVault,
+            insurance,
+            source: base.source.address,
+            amount: 1n,
+          }),
+        ],
+        [governance, base.signer],
+      );
+    }
+    await h.send(
+      "configure portfolio market " + id,
+      [
+        v.getInitializeExposureBudgetInstruction({
+          governance,
+          protocol,
+          market,
+          budget,
+          maximum: 4n,
+          makerStressBps: 200,
+        }),
+        v.getConfigureRiskLayoutInstruction({
+          governance,
+          protocol,
+          market,
+          layout,
+          shards: 16,
+          tickWidth: 1_000_000_000_000n,
+          cohortBaseCap: 20n,
+        }),
+      ],
+      [governance],
+    );
+    await h.send(
+      "publish additional market quote " + id,
+      [
+        m.getCreateBookInstruction(
+          {
+            owner: base.signer,
+            book: maker.book,
+            price: maker.price,
+            capital: maker.position,
+            domain,
+            market,
+            id: maker.id,
+            shape: {
+              ...shape,
+              longCap: 8n,
+              shortCap: 8n,
+              bids: expanded,
+              asks: expanded,
+            },
+            updater: base.signer.address,
+            expiry: 1_000_000n,
+          },
+          { programAddress: base.producer },
+        ),
+        publish(maker, 0n, BigInt(100 + id)),
+      ],
+      [base.signer],
+    );
+    await h.send(
+      "commit additional funded capital " + id,
+      [
+        v.getOpenMakerLaneInstruction({
+          governance,
+          owner: base.signer,
+          protocol,
+          registration: base.registration,
+          margin: base.margin,
+          market,
+          budget,
+          position: maker.position,
+          lane: maker.lane,
+          producer: base.producer,
+          programData: base.programData,
+          book: maker.book,
+          price: maker.price,
+          amount: 600n,
+          baseLimit: 4n,
+        }),
+        v.getPreparePositionRecordInstruction({
+          payer,
+          layout,
+          margin: base.margin,
+          position: maker.position,
+          record: maker.record,
+        }),
+      ],
+      [governance, base.signer],
+    );
+    await h.send(
+      "activate additional funded market " + id,
+      [
+        v.getActivateLocalMarketInstruction({
+          governance,
+          protocol,
+          domain,
+          market,
+          marketState: x.state,
+          risk: x.risk,
+          insurance,
+          fees,
+          budget,
+          layout,
+          revision: v.getMarketStateDecoder().decode(await read(x.state))
+            .revision,
+        }),
+      ],
+      [governance],
+    );
+    const side = id === 1 ? "long" : "short";
+    await prepare({
+      market: id,
+      side,
+      shard: maker.shard,
+      index: side === "long" ? -1n : 0n,
+    });
+  }
+  const initial = await Promise.all(
+    markets.map(async (x) => (await pos(x.maker.position)).core),
+  );
+  const moveMark = async (id: number, price: bigint) => {
+    const x = markets[id],
+      src = oracle.getLocalMarkDecoder().decode(await read(x.feed));
+    await h.send(
+      "publish portfolio mark " + id,
+      [
+        oracle.getPublishInstruction({
+          authority: reporter,
+          feed: x.feed,
+          expected: src.sequence,
+          price: price * SCALE,
+          confidence: 0n,
+        }),
+      ],
+      [reporter],
+    );
+    await h.send("authenticate portfolio mark " + id, [
+      v.getRefreshRiskSnapshotInstruction({
+        domain,
+        market: x.market,
+        marketState: x.state,
+        risk: x.risk,
+        feed: x.feed,
+      }),
+    ]);
+  };
+  const trade = async (id: number, buy: boolean, anchor: bigint) => {
+    const x = markets[id],
+      side = id === 1 ? "long" : "short";
+    const otherMarkets = (await ma()).slots
+      .filter((s) => s.market !== id)
+      .map((s) => markets[s.market]);
+    const ix = await order(
+      buy,
+      1n,
+      buy ? anchor + 1n : anchor - 1n,
+      [1n],
+      true,
+      [
+        {
+          market: id,
+          side,
+          shard: x.maker.shard,
+          index: side === "long" ? -1n : 0n,
+        },
+      ],
+      {
+        marketId: id,
+        crossMargin: user,
+        nominees: [x.maker],
+        structural: id === 0 ? 2n : 1n,
+        otherMarkets,
+      },
+    );
+    await prepareTable(ix);
+    await h.send("portfolio " + (buy ? "buy " : "sell ") + id, [ix], [owner]);
+  };
+  const verify = async () => {
+    const userState = await ma(),
+      led = await cl();
+    assert.equal(
+      await token(vault),
+      led.activeAtoms + led.feeAtoms + led.settlementAtoms + 7n,
+    );
+    const byMarket = new Map(userState.slots.map((s) => [s.market, s]));
+    let sumPool = 0n;
+    for (const x of markets) {
+      const leg = byMarket.get(x.id),
+        maker = (await pos(x.maker.position)).core,
+        before = initial[x.id],
+        mark = v.getMarketRiskEntryDecoder().decode(await read(x.risk)),
+        sb = await settle(x.id);
+      const value = (l: typeof maker) =>
+        l.q * (mark.price - mark.fundingIndex) -
+        l.basis +
+        l.trading +
+        l.funding +
+        l.checkpoint;
+      assert.equal((leg?.q ?? 0n) + maker.q, before.q);
+      assert.equal(
+        (leg ? value(leg) : 0n) + value(maker) - value(before),
+        sb.poolSubatoms,
+      );
+      sumPool += sb.poolSubatoms + sb.dustSubatoms;
+    }
+    assert.equal(sumPool, led.settlementAtoms * SCALE);
+  };
+  await trade(0, true, 99n);
+  await verify();
+  await trade(1, false, 101n);
+  await verify();
+  await trade(2, true, 102n);
+  await verify();
+  assert.deepEqual(
+    (await ma()).slots.map((s) => s.q),
+    [1n, -1n, 1n],
+  );
+  assert.equal((await ma()).cash, 60n);
+  for (const [id, p] of [
+    [0, 80n],
+    [1, 80n],
+    [2, 100n],
+  ] as const)
+    await moveMark(id, p);
+  const withd = (amount: bigint, ids = [0, 1, 2], pools: number[] = []) => {
+    const ix = v.getWithdrawInstruction({
+      owner,
+      domain,
+      margin: user,
+      ledger,
+      mint,
+      vaultAuthority,
+      vault,
+      wallet,
+      amount,
+    });
+    return withWithdrawalAccounts(
+      ix,
+      ids.map((id) => ({
+        ...markets[id],
+        settlement: pools.includes(id) ? markets[id].settlement : undefined,
+      })),
+    );
+  };
+  const track = [
+    user,
+    vault,
+    wallet,
+    ledger,
+    ...markets.map((x) => x.settlement),
+  ];
+  const refuse = async (label: string, ix: Instruction[], err: number) => {
+    const before = await Promise.all(track.map(read));
+    await h.send("portfolio refuse " + label, ix, [owner], err);
+    assert.deepEqual(await Promise.all(track.map(read)), before);
+  };
+  await refuse("missing ETH snapshot", [withd(1n, [0, 2])], 6027);
+  await refuse("withdrawal above exact capacity", [withd(14n)], 6012);
+  const walletBefore = await token(wallet);
+  await h.send("portfolio withdraw at dip", [withd(13n)], [owner]);
+  assert.equal((await ma()).cash, 47n);
+  assert.equal(await token(wallet), walletBefore + 13n);
+  assert.deepEqual(
+    (await ma()).slots.map((s) => s.basis),
+    [99n, -101n, 102n].map((n) => n * SCALE),
+  );
+  await verify();
+  await moveMark(1, 130n);
+  await refuse("adverse hedge withdrawal", [withd(1n)], 6012);
+  await moveMark(0, 99n);
+  await moveMark(1, 110n);
+  await moveMark(2, 102n);
+  const eth = markets[1].maker;
+  await h.send(
+    "reprice close for realized ETH debt",
+    [publish(eth, 1n, 110n)],
+    [eth.signer],
+  );
+  await trade(1, true, 110n);
+  await verify();
+  assert.equal((await ma()).slots[1].trading, -9n * SCALE);
+  await refuse("missing realized ETH collection", [withd(1n)], 6027);
+  await refuse(
+    "late refusal after collection",
+    [withd(1n, [0, 1, 2], [1]), withd(999n)],
+    6012,
+  );
+  const pre = await cl();
+  await h.send(
+    "portfolio collect flat ETH debt and withdraw",
+    [withd(1n, [0, 1, 2], [1])],
+    [owner],
+  );
+  await verify();
+  assert.equal((await settle(1)).poolSubatoms, 9n * SCALE);
+  assert.equal((await ma()).cash, 36n);
+  assert.equal((await cl()).activeAtoms, pre.activeAtoms - 10n);
+  assert.equal((await ma()).slots[1].trading, 0n);
+  const walletAfter = await token(wallet);
+  const isoRoot = await root(owner.address, 24),
+    isolated = await ip(isoRoot),
+    isoRecord = await rec(isolated);
+  const isoPage: RiskPage = {
+    market: 0,
+    side: "long",
+    shard: await isolatedPositionShard(isolated, 0, 16),
+    index: 0n,
+  };
+  const page = await riskPageAddress(isoPage);
+  if (!(await h.read(page))) await prepare(isoPage);
+  await h.send(
+    "fund independent withdrawal example",
+    [
+      v.getCreateMarginInstruction({
+        owner,
+        domain,
+        margin: isoRoot,
+        id: 24,
+        mode: 0,
+      }),
+      v.getCreateIsolatedPositionInstruction({
+        owner,
+        margin: isoRoot,
+        market,
+        position: isolated,
+        subId: 0,
+      }),
+      deposit(owner, wallet, isoRoot, 31n),
+      v.getMoveIsolatedCashInstruction({
+        owner,
+        margin: isoRoot,
+        position: isolated,
+        amount: 31n,
+        toPosition: true,
+      }),
+      v.getPreparePositionRecordInstruction({
+        payer,
+        layout,
+        margin: isoRoot,
+        position: isolated,
+        record: isoRecord,
+      }),
+    ],
+    [owner],
+  );
+  const maker = makers[2],
+    published = m.getPriceDecoder().decode(await read(maker.price));
+  await h.send(
+    "offer independent isolated example at 100",
+    [
+      m.getPublishInstruction(
+        {
+          actor: maker.signer,
+          book: maker.book,
+          price: maker.price,
+          expectedEpoch: 2n,
+          expectedSequence: published.sequence,
+          anchor: 100n,
+        },
+        { programAddress: maker.producer },
+      ),
+    ],
+    [maker.signer],
+  );
+  await moveMark(0, 100n);
+  const open = await order(
+    true,
+    1n,
+    101n,
+    [1n],
+    false,
+    [isoPage, at("short", maker.shard)],
+    {
+      nominees: [maker],
+      structural: 2n,
+      isolatedMargin: isoRoot,
+      isolatedPosition: isolated,
+    },
+  );
+  await prepareTable(open);
+  await h.send("portfolio isolated open at 100", [open], [owner]);
+  await moveMark(0, 95n);
+  const release = (amount: bigint, pages: Address[], signer = owner) =>
+    withWithdrawalAccounts(
+      v.getReleasePositionCashInstruction({
+        owner: signer,
+        domain,
+        margin: isoRoot,
+        position: isolated,
+        layout,
+        record: isoRecord,
+        ledger,
+        amount,
+      }),
+      [{ id: 0, state: marketState, risk }],
+      pages,
+    );
+  const external = (amount: bigint) =>
+    v.getWithdrawInstruction({
+      owner,
+      domain,
+      margin: isoRoot,
+      ledger,
+      mint,
+      vaultAuthority,
+      vault,
+      wallet,
+      amount,
+    });
+  track.push(isolated, isoRoot, isoRecord, page);
+  const protectedBefore = await Promise.all(track.map(read));
+  await h.send(
+    "portfolio refuse foreign isolated owner",
+    [release(1n, [page], base.signer)],
+    [base.signer],
+    "InvalidSeeds",
+  );
+  assert.deepEqual(await Promise.all(track.map(read)), protectedBefore);
+  await refuse(
+    "isolated open loss above admission",
+    [release(16n, [page])],
+    6012,
+  );
+  await refuse("missing isolated cash-change page", [release(15n, [])], 6022);
+  const recBefore = v.getExecutionRecordDecoder().decode(await read(isoRecord));
+  const cell = 41 + recBefore.offset * 60;
+  const before = Buffer.from(await read(page)),
+    initialWallet = await token(wallet);
+  await h.send(
+    "portfolio isolated release and withdraw 15",
+    [release(15n, [page]), external(15n)],
+    [owner],
+  );
+  const after = Buffer.from(await read(page));
+  assert.equal(
+    i128(after, cell + 44, false) - i128(before, cell + 44, false),
+    -15n,
+  );
+  assert.equal(
+    i128(after, cell + 28, true) - i128(before, cell + 28, true),
+    15n * SCALE,
+  );
+  const dip = await pos(isolated);
+  assert.deepEqual(
+    [dip.cash, dip.core.basis, dip.core.trading],
+    [15n, 100n * SCALE, 0n],
+  );
+  assert.equal(await token(wallet), initialWallet + 15n);
+  await moveMark(0, 100n);
+  await h.send(
+    "portfolio isolated rebound withdraw 5",
+    [release(5n, [page]), external(5n)],
+    [owner],
+  );
+  assert.equal((await pos(isolated)).cash, 10n);
+  assert.equal(await token(wallet), initialWallet + 20n);
+
+  const distressed = await root(owner.address, 25),
+    distressedRecord = await rec(distressed),
+    sol = markets[2];
+  await h.send(
+    "fund below-IM reduction case",
+    [
+      v.getCreateMarginInstruction({
+        owner,
+        domain,
+        margin: distressed,
+        id: 25,
+        mode: 1,
+      }),
+      deposit(owner, wallet, distressed, 24n),
+      v.getPrepareCrossRecordInstruction({
+        payer,
+        margin: distressed,
+        record: distressedRecord,
+      }),
+    ],
+    [owner],
+  );
+  const covered: RiskPage[] = [
+    { market: 2, side: "short", shard: sol.maker.shard, index: 0n },
+  ];
+  const distressedOrder = (buy: boolean, lots: bigint, limit: bigint) =>
+    order(buy, lots, limit, [lots], true, covered, {
+      marketId: 2,
+      crossMargin: distressed,
+      nominees: [sol.maker],
+      structural: 1n,
+    });
+  const opening = await distressedOrder(true, 2n, 205n);
+  await prepareTable(opening);
+  await h.send(
+    "portfolio open two SOL before adverse mark",
+    [opening],
+    [owner],
+  );
+  await moveMark(2, 91n);
+  const risky = async () => v.getMarginDecoder().decode(await read(distressed));
+  track.push(
+    distressed,
+    distressedRecord,
+    sol.maker.position,
+    sol.maker.lane,
+    await riskPageAddress(covered[0]),
+  );
+  assert.equal((await risky()).cash, 23n);
+  await h.send(
+    "publish insufficient reduction price",
+    [publish(sol.maker, 1n, 85n)],
+    [sol.maker.signer],
+  );
+  await refuse(
+    "reduction creating unfunded debt",
+    [await distressedOrder(false, 1n, 84n)],
+    6026,
+  );
+  await h.send(
+    "publish at adverse mark",
+    [publish(sol.maker, 2n, 91n)],
+    [sol.maker.signer],
+  );
+  await h.send(
+    "portfolio improve maintenance below IM",
+    [await distressedOrder(false, 1n, 90n)],
+    [owner],
+  );
+  const reduced = await risky(),
+    solLeg = reduced.slots[0];
+  assert.deepEqual(
+    [solLeg.q, solLeg.basis, solLeg.trading, reduced.cash],
+    [1n, 102n * SCALE, -11n * SCALE, 22n],
+  );
+  // Face equity changes from 1 to 0 after the fee. Exact maintenance surplus improves
+  // from -8.10 to -4.55 while initial margin is still unmet.
+  assert.equal(
+    reduced.cash * SCALE +
+      solLeg.q * 91n * SCALE -
+      solLeg.basis +
+      solLeg.trading,
+    0n,
+  );
+  const fractional = await root(owner.address, 26),
+    fractionRecord = await rec(fractional),
+    ethMarket = markets[1];
+  const shortPage: RiskPage = {
+    market: 1,
+    side: "short",
+    shard: eth.shard,
+    index: 0n,
+  };
+  await prepare(shortPage);
+  await h.send(
+    "fund open fractional withdrawal account",
+    [
+      v.getCreateMarginInstruction({
+        owner,
+        domain,
+        margin: fractional,
+        id: 26,
+        mode: 1,
+      }),
+      deposit(owner, wallet, fractional, 45n),
+      v.getPrepareCrossRecordInstruction({
+        payer,
+        margin: fractional,
+        record: fractionRecord,
+      }),
+    ],
+    [owner],
+  );
+  await moveMark(1, 100n);
+  const fractionOrder = (buy: boolean, price: bigint) =>
+    order(buy, 1n, price + (buy ? 1n : -1n), [1n], true, [shortPage], {
+      marketId: 1,
+      crossMargin: fractional,
+      nominees: [eth],
+      structural: 1n,
+    });
+  for (const [seq, price, buy] of [
+    [2n, 100n, true],
+    [3n, 101n, true],
+    [4n, 100n, false],
+  ] as const) {
+    await h.send(
+      "publish fractional cost slice " + seq,
+      [publish(eth, seq, price)],
+      [eth.signer],
+    );
+    const ix = await fractionOrder(buy, price);
+    if (seq === 2n) await prepareTable(ix);
+    await h.send("portfolio fractional cost slice " + seq, [ix], [owner]);
+  }
+  const fractionalState = async () =>
+    v.getMarginDecoder().decode(await read(fractional));
+  const slice = (await fractionalState()).slots[0];
+  assert.deepEqual(
+    [slice.q, slice.basis, slice.trading],
+    [1n, 100_500_000n, -500_000n],
+  );
+  const fracWithdraw = (amount: bigint) =>
+    withWithdrawalAccounts(
+      v.getWithdrawInstruction({
+        owner,
+        domain,
+        margin: fractional,
+        ledger,
+        mint,
+        vaultAuthority,
+        vault,
+        wallet,
+        amount,
+      }),
+      [
+        {
+          id: 1,
+          state: ethMarket.state,
+          risk: ethMarket.risk,
+          settlement: ethMarket.settlement,
+        },
+      ],
+    );
+  track.push(fractional);
+  await refuse(
+    "fractional debt and open loss both enter admission",
+    [fracWithdraw(31n)],
+    6012,
+  );
+  const claimsBefore = await settle(1),
+    ledgerBefore = await cl(),
+    walletAtFraction = await token(wallet);
+  await h.send(
+    "portfolio collect fractional realized debt on open leg",
+    [fracWithdraw(30n)],
+    [owner],
+  );
+  const paid = await fractionalState(),
+    claimsAfter = await settle(1),
+    ledgerAfter = await cl();
+  assert.deepEqual(
+    [paid.cash, paid.slots[0].q, paid.slots[0].basis, paid.slots[0].trading],
+    [11n, 1n, 100_500_000n, 0n],
+  );
+  assert.equal(claimsAfter.poolSubatoms - claimsBefore.poolSubatoms, 500_000n);
+  assert.equal(claimsAfter.dustSubatoms - claimsBefore.dustSubatoms, 500_000n);
+  assert.equal(ledgerAfter.settlementAtoms - ledgerBefore.settlementAtoms, 1n);
+  assert.equal(ledgerBefore.activeAtoms - ledgerAfter.activeAtoms, 31n);
+  assert.equal(await token(wallet), walletAtFraction + 30n);
+  return {
+    user,
+    isolated,
+    isoRoot,
+    fractional,
+    walletBefore,
+    walletAfter,
+    marketPool: 9n * SCALE,
+  };
+}
+
 async function reconcile(label: string) {
   const positions = await Promise.all(
     [traderPos, ...makers.map((m) => m.position)].map(async (key) =>
@@ -1160,12 +1953,14 @@ try {
   });
 
   const confirmedElapsedMs = performance.now() - start;
+  const portfolio = await portfolioCases(reporter);
   await main.flush();
   writeFileSync(
     dir + "/summary.json",
     serialized({
       stats: main.checks,
       confirmedElapsedMs,
+      portfolio,
       makers: makers.map((m) => m.id),
       trader: traderPos,
       cross,

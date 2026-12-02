@@ -94,6 +94,12 @@ fn evaluate(op: &str, a: &[i128]) -> Result<Vec<i128>> {
         trading,
         funding,
     };
+    let m = Snapshot {
+        price,
+        index,
+        maintenance_bps: 500,
+        initial_bps: 1000,
+    };
     let mut tail = tail;
     let mut dust = dust;
     let (p, cash, pool) = match op {
@@ -113,6 +119,15 @@ fn evaluate(op: &str, a: &[i128]) -> Result<Vec<i128>> {
                 (x.position, x.cash, x.pool)
             }
         }
+        "withdraw" => {
+            let plan = rivalt_v03_core::withdrawal::plan(cash, 0, delta, &[(0, p, m)])?;
+            let row = &plan.collections[0];
+            tail += row.pool_subatoms;
+            dust += row.dust_subatoms;
+            let whole = tail / rivalt_v03_core::SCALE;
+            tail %= rivalt_v03_core::SCALE;
+            (row.position, plan.available_cash - delta, pool + whole)
+        }
         "pay" => {
             let x = fund(p, price, index, cash, pool, delta, minimum, false)?;
             (x.position, x.cash, x.pool)
@@ -120,12 +135,6 @@ fn evaluate(op: &str, a: &[i128]) -> Result<Vec<i128>> {
         "checkpoint" => (p.realize_funding(index)?, cash, pool),
         "read" => (p, cash, pool),
         _ => return Err(Error::Bounds),
-    };
-    let m = Snapshot {
-        price,
-        index,
-        maintenance_bps: 500,
-        initial_bps: 1000,
     };
     let h = portfolio(cash, 0, &[(0, p, m)])?;
     let c = Contribution::isolated(p, cash)?;
