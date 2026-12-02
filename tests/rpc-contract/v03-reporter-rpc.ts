@@ -1,3 +1,4 @@
+import { getV03MarginDecoder, getV03IsolatedDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
 /** Signed E03 with one funded maker and a real opposing portfolio position on a fresh listed market. */
 import { clearingSchema } from "./v03-profile.js";
 import assert from "node:assert/strict";
@@ -160,7 +161,7 @@ const gateway = { domain, vault, vaultAuthority, ledger, mint };
 const cash = (k: Address) =>
   read(k).then((b) => getTokenDecoder().decode(b).amount);
 const rp = () =>
-  read(risk).then((b) => c.getMarketRiskEntryDecoder().decode(b));
+  read(risk).then((b) => getV03MarketRiskEntryDecoder(clearingSchema).decode(b));
 const fa = () =>
   read(accumulator).then((b) => c.getFundingAccumulatorDecoder().decode(b));
 const clock = async () => {
@@ -528,7 +529,7 @@ try {
   const { genesis } = c
       .getOrderSigningDomainDecoder()
       .decode(await read(signing)),
-    traderState = c.getMarginDecoder().decode(await read(trader)),
+    traderState = getV03MarginDecoder(clearingSchema).decode(await read(trader)),
     exec = c.getExecutionRecordDecoder().decode(await read(traderRecord));
   const open = await buildV03MarketOrder(
     "explicit",
@@ -892,7 +893,7 @@ try {
   assert.equal(end.nextFundingTime, deadline + 60n);
   await reject("refuse finalized epoch replay", [final(0n)], [], 6031);
   assert.deepEqual(await bytes(financial), locked);
-  const state = c.getMarginDecoder().decode(await read(trader)),
+  const state = getV03MarginDecoder(clearingSchema).decode(await read(trader)),
     beforePool = c.getSettlementShardDecoder().decode(await read(settlement)),
     walletBefore = await cash(wallet);
   const take = withWithdrawalAccounts(
@@ -906,7 +907,7 @@ try {
     [{ id, state: marketState, risk, settlement }],
   );
   await h.send("withdraw with open fractional due funding", [take], [owner]);
-  const paid = c.getMarginDecoder().decode(await read(trader)),
+  const paid = getV03MarginDecoder(clearingSchema).decode(await read(trader)),
     pool = c.getSettlementShardDecoder().decode(await read(settlement));
   const unit = 10n ** 12n,
     credit = lots * end.fundingIndex,
@@ -927,7 +928,7 @@ try {
     pool.dustSubatoms - beforePool.dustSubatoms,
     charged * unit - credit,
   );
-  const opposed = c.getIsolatedDecoder().decode(await read(position)).core;
+  const opposed = getV03IsolatedDecoder(clearingSchema).decode(await read(position)).core;
   assert.equal(opposed.q, -lots);
   assert.equal(opposed.checkpoint - opposed.q * end.fundingIndex, credit);
   if (claims) {
@@ -950,7 +951,7 @@ try {
         { settlement, position, pages: [pageKey] },
       );
     const readMaker = async () =>
-      c.getIsolatedDecoder().decode(await read(position));
+      getV03IsolatedDecoder(clearingSchema).decode(await read(position));
     const initial = await readMaker();
     const custody = await cash(vault);
     const funded = c.getCashLedgerDecoder().decode(await read(ledger));
@@ -1049,7 +1050,7 @@ try {
     );
     assert.equal(await cash(vault), custody);
     // The long still has exactly the opposing open trading gain and the common epoch checkpoint.
-    const long = c.getMarginDecoder().decode(await read(trader));
+    const long = getV03MarginDecoder(clearingSchema).decode(await read(trader));
     assert.deepEqual(long, paid);
     assert.equal(last.core.q + long.slots[0].q, 0n);
     assert.equal(

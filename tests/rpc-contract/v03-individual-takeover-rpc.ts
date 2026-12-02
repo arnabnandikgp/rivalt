@@ -1,3 +1,4 @@
+import { getV03MarginDecoder, getV03IsolatedDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
 /** Signed isolated takeovers with funded counterparties, physical insurance and default-cohort retention. */
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
@@ -69,13 +70,13 @@ async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
     committed = 2_000_000_000n,
     scale = quoteUnits.perAtom;
   const ip = async (key: Address) =>
-    v.getIsolatedDecoder().decode(await read(key));
+    getV03IsolatedDecoder(clearingSchema).decode(await read(key));
   const rootState = async (key: Address) =>
-    v.getMarginDecoder().decode(await read(key));
+    getV03MarginDecoder(clearingSchema).decode(await read(key));
   const record = async (key: Address) =>
     v.getExecutionRecordDecoder().decode(await read(key));
   const snapshot = async () =>
-    v.getMarketRiskEntryDecoder().decode(await read(risk));
+    getV03MarketRiskEntryDecoder(clearingSchema).decode(await read(risk));
   const shard = async () =>
     v.getSettlementShardDecoder().decode(await read(settlement));
   const {

@@ -32,7 +32,7 @@ for (let i = 0; i < slots.length; i += 12)
   );
 const deployment = {
   genesis: String(await rpc.call("getGenesisHash")),
-  schema: 5 as const,
+  schema: process.env.RIVALT_V03_DURABLE_INTENTS === "1" ? (6 as const) : (5 as const),
   start: { slot: blocks[0].parentSlot, blockhash: blocks[0].previousBlockhash },
 };
 const db = new pg.Client({ connectionString: process.env.RIVALT_DATABASE_URL }),

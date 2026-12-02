@@ -1,3 +1,4 @@
+import { getV03MarginDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
 import { clearingSchema } from "./v03-profile.js";
 /** Fork the finalized signed E03 bank and advance an authenticated local Clock deterministically. */
 import assert from "node:assert/strict";
@@ -51,7 +52,7 @@ const bytes = (key: Address) => {
   return Buffer.from(a.data);
 };
 const fetcher = fundingBankRpc(svm);
-const getRisk = () => c.getMarketRiskEntryDecoder().decode(bytes(bank.risk));
+const getRisk = () => getV03MarketRiskEntryDecoder(clearingSchema).decode(bytes(bank.risk));
 const getAcc = () =>
   c.getFundingAccumulatorDecoder().decode(bytes(bank.accumulator));
 const same = () => bank.financial.map(bytes);
@@ -219,7 +220,7 @@ const owner = await Keypair.fromSeed(
 );
 const [margin, record] = bank.financial,
   execution = c.getExecutionRecordDecoder().decode(bytes(record)),
-  ma = c.getMarginDecoder().decode(bytes(margin)),
+  ma = getV03MarginDecoder(clearingSchema).decode(bytes(margin)),
   maker = bank.maker;
 const close = await buildV03MarketOrder(
   "best",

@@ -1,6 +1,6 @@
 import { blockhash, type Address, type Instruction } from "@solana/kit";
 import type { Keypair } from "@solana/web3.js";
-import type { Pool } from "pg";
+import type { Client, Pool } from "pg";
 import { signCanonicalInstructions } from "@rivalt/sdk";
 import { RIVALT_V03_CLEARING_PROGRAM_ADDRESS } from "@rivalt/sdk/v03-orders";
 import {
@@ -12,7 +12,7 @@ import type { Queue } from "./queue.js";
 
 /** The market mark only shortlists work. Clearing rechecks the trigger and the full route. */
 export async function discoverRestingOrders(
-  pool: Pool,
+  pool: Client | Pool,
   deployment: string,
   market: number,
   mark: bigint,

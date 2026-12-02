@@ -1,3 +1,4 @@
+import { getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
 import assert from "node:assert/strict";
 import { withCandidateDatabase } from "../../packages/indexer/test/v03-cross-database.js";
 import {
@@ -20,7 +21,7 @@ import type { SettlementHarness } from "./v03-fills-rpc.js";
 import { clearingSchema, quoteUnits } from "./v03-profile.js";
 
 export async function verifyCrossSessions(c: SettlementHarness) {
-  assert.equal(clearingSchema, 5);
+  assert(clearingSchema === 5 || clearingSchema === 6);
   const { owner, payer, domain, ledger, mint, wallet } = c;
   const size = {
     lots: 16n,
@@ -72,9 +73,9 @@ export async function verifyCrossSessions(c: SettlementHarness) {
   }
   const [btc, eth, sol] = markets;
   const marketRisk = async (m: MarketFixture) =>
-    getV03MarketRiskEntryDecoder(5).decode(await c.read(m.risk));
+    getV03MarketRiskEntryDecoder(clearingSchema).decode(await c.read(m.risk));
   const account = async (m: Address) =>
-    getV03MarginDecoder(5).decode(await c.read(m));
+    getV03MarginDecoder(clearingSchema).decode(await c.read(m));
   const state = async (s: Address) =>
     v.getPortfolioLiquidationDecoder().decode(await c.read(s));
   const sessionKey = (m: Address, id: bigint) => {
@@ -163,7 +164,7 @@ export async function verifyCrossSessions(c: SettlementHarness) {
   ]);
   const deployment = {
     genesis: String(await rpc.call("getGenesisHash", [])),
-    schema: 5 as const,
+    schema: clearingSchema,
     start: { slot, blockhash: block.blockhash },
   };
   await withCandidateDatabase(initializeV03RiskProjection);
@@ -371,7 +372,7 @@ export async function verifyCrossSessions(c: SettlementHarness) {
   const moved = await account(recovering);
   assert.equal(moved.slots[0].q, 9n);
   assert.equal(
-    v.getIsolatedDecoder().decode(await c.read(cap.receiverPosition)).core.q,
+    getV03IsolatedDecoder(clearingSchema).decode(await c.read(cap.receiverPosition)).core.q,
     1n,
   );
   await btc.send("restarted keeper cannot replay old step", [step], [], 6042);

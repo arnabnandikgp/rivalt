@@ -62,7 +62,8 @@ class IntentLedger(Ledger):
             a.reserved += lock
             self.orders[key] = dict(mid=mid,qty=qty,limit=limit,fee=fee,held=lock,generation=generation,
                                     rev=1,expiry=expiry,reduce=reduce,trigger=trigger,open=True,
-                                    partial=bool(partial and partial[0]), placed=abs(qty), risk=lock-fee)
+                                    partial=bool(partial and partial[0]), placed=abs(qty), risk=lock-fee,
+                                    all_in=partial[1] if len(partial) > 1 else None)
             return
         o = self.orders[key]
         rev,*terms = terms
@@ -83,6 +84,11 @@ class IntentLedger(Ledger):
             require(gate is None or (m.price>=gate[1] if gate[0]=="above" else m.price<=gate[1]),"trigger not reached")
             require((price<=o["limit"] if qty>0 else price>=o["limit"]) and
                     fee<=o["fee"],"outside signed economics")
+            if o["all_in"] is not None:
+                gross = Fraction(lots * price, SCALE)
+                rate = Fraction(o["all_in"], o["placed"])
+                net = gross + fee if qty > 0 else gross - fee
+                require(net / lots <= rate if qty > 0 else net / lots >= rate, "partial all-in rate")
             old=a.legs.get(o["mid"],Leg()).lots
             require(not o["reduce"] or (old*qty<0 and abs(qty)<=abs(old)),"reduce-only")
         a.reserved -= o["held"]
@@ -109,6 +115,16 @@ class DurableOrders(unittest.TestCase):
         with self.assertRaisesRegex(Rejected,message):
             w.apply(*action)
         self.assertEqual(w.__dict__,prior)
+
+    def test_every_chunk_protects_the_signed_rate(self):
+        for qty, signed_total, acceptable in ((2,201,99),(-2,199,101)):
+            with self.subTest(qty=qty):
+                w=self.book()
+                w.apply("place_order","trader","trader",1,1,qty,100*SCALE,2,1,1000,False,None,True,signed_total)
+                self.refuses(w,"partial all-in rate","fill_order","keeper","trader",1,1,"maker",100*SCALE,1)
+                w.apply("fill_order","keeper","trader",1,1,"maker",acceptable*SCALE,1)
+                self.assertEqual((w.orders["trader",1]["fee"],w.accounts["trader"].reserved),(1,11))
+                self.refuses(w,"partial all-in rate","fill_order","keeper","trader",1,2,"maker",100*SCALE,1)
 
     def test_later_admission_and_exclusive_order_funds(self):
         w=self.book()

@@ -1,3 +1,5 @@
+import { getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
+import { clearingSchema } from "./v03-profile.js";
 /** FU03/FU05/FU08. Start from a funded maker book before governance enrolls its market. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -144,7 +146,7 @@ await send(
   }),
   [governance],
 );
-const rp = () => c.getMarketRiskEntryDecoder().decode(bytes(risk));
+const rp = () => getV03MarketRiskEntryDecoder(clearingSchema).decode(bytes(risk));
 const fa = () => c.getFundingAccumulatorDecoder().decode(bytes(accumulator));
 const publish = async () => {
   await send(

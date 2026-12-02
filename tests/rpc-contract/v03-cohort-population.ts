@@ -1,3 +1,4 @@
+import { getV03MarginDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { AccountRole, type Address, type Instruction } from "@solana/kit";
@@ -11,7 +12,7 @@ import {
 import { fixtureKey } from "./harness.js";
 import { createCounterpartyFixture } from "./v03-counterparty-rpc.js";
 import { fundReceiver, traderEntitlement } from "./v03-takeover-fixture.js";
-import { quoteUnits } from "./v03-profile.js";
+import { clearingSchema, quoteUnits } from "./v03-profile.js";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
 
 const integer64 = (n: bigint) => {
@@ -176,7 +177,7 @@ export async function verifyCohortPopulation(c: SettlementHarness) {
     const rec = (addr: Address) =>
       read(addr).then((b) => v.getExecutionRecordDecoder().decode(b));
     const ip = (addr: Address) =>
-      read(addr).then((b) => getV03IsolatedDecoder(4).decode(b));
+      read(addr).then((b) => getV03IsolatedDecoder(clearingSchema).decode(b));
     const indexed = await rec(members[0].record);
     assert.deepEqual(
       [indexed.pageId, indexed.offset, indexed.shard],
@@ -216,7 +217,7 @@ export async function verifyCohortPopulation(c: SettlementHarness) {
       origin,
       receipt,
       progress,
-      policyRevision: v.getMarketRiskEntryDecoder().decode(await read(risk))
+      policyRevision: getV03MarketRiskEntryDecoder(clearingSchema).decode(await read(risk))
         .riskPolicyVersion,
       receiverSequence: (await rec(lane.receiverRecord)).sequence,
     });
@@ -329,7 +330,7 @@ export async function verifyCohortPopulation(c: SettlementHarness) {
         },
       ]);
       assert.equal(
-        v.getMarginDecoder().decode(await read(m.margin)).cash,
+        getV03MarginDecoder(clearingSchema).decode(await read(m.margin)).cash,
         4n * quantity,
       );
       assert.equal((await ip(m.position)).core.q, 0n);

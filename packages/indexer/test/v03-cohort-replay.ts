@@ -43,7 +43,10 @@ for (let i = 0; i < slots.length; i += 12)
   );
 const deployment = {
   genesis: String(await rpc.call("getGenesisHash")),
-  schema: 4 as const,
+  schema:
+    process.env.RIVALT_V03_DURABLE_INTENTS === "1"
+      ? (6 as const)
+      : (4 as const),
   start: { slot: blocks[0].parentSlot, blockhash: blocks[0].previousBlockhash },
 };
 const ns = v03RiskNamespace(deployment);

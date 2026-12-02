@@ -110,6 +110,7 @@ export async function verifyDurableOrders(c: SettlementHarness) {
     settings: typeof terms = terms,
     buy = true,
     pages: RiskPage[] = [],
+    allIn = buy ? quantity * 100n + fee : quantity * 90n - fee,
   ) => {
     const m = await state(actor),
       r = base.getExecutionRecordDecoder().decode(await c.read(actor.record));
@@ -136,7 +137,7 @@ export async function verifyDurableOrders(c: SettlementHarness) {
         signatureVersion: 6,
         buy,
         quantity,
-        allIn: buy ? quantity * 100n + fee : quantity * 90n - fee,
+        allIn,
         maxFee: fee,
         expectedMarginSequence: m.sequence,
         expectedSequence: r.sequence,
@@ -498,9 +499,13 @@ export async function verifyDurableOrders(c: SettlementHarness) {
     record: market.B.record,
     position: market.B.position,
   };
-  await send("fund rent for fan-out accounts", [getTransferSolInstruction({
-    source: payer, destination: fan.signer.address, amount: 50_000_000n,
-  })]);
+  await send("fund rent for fan-out accounts", [
+    getTransferSolInstruction({
+      source: payer,
+      destination: fan.signer.address,
+      amount: 50_000_000n,
+    }),
+  ]);
   const nomineeBefore = await Promise.all(
     [maker.lane, maker.position].map(c.read),
   );
@@ -533,6 +538,42 @@ export async function verifyDurableOrders(c: SettlementHarness) {
     await Promise.all([maker.lane, maker.position].map(c.read)),
     nomineeBefore,
   );
+  for (const [buy, n, cap] of [
+    [true, 18n, 201n],
+    [false, 19n, 199n],
+  ] as const) {
+    const key = await orderKey(fan, n);
+    await send(
+      "place signed partial " + (buy ? "buy" : "sell") + " rate",
+      [
+        await init(fan, n),
+        await place(fan, n, 0n, 2n, 2n, terms, buy, [], cap),
+      ],
+      [fan.signer],
+    );
+    const affected = [
+      key,
+      fan.position,
+      fan.record,
+      maker.lane,
+      maker.position,
+      fees,
+      ledger,
+    ];
+    const original = await Promise.all(affected.map(c.read));
+    await submit(
+      "per-chunk limit refuses " + (buy ? "101 cost" : "99 proceeds"),
+      [await fill(fan, n, 1n, 1n, [page("long"), page("short")])],
+      [],
+      6026,
+    );
+    assert.deepEqual(await Promise.all(affected.map(c.read)), original);
+    await send(
+      "release unused partial rate reservation",
+      [await cancel(fan, n, 1n)],
+      [fan.signer],
+    );
+  }
   const physical = await c.read(await orderKey(fan, 1n));
   const orderRent = await c.h.rent(physical.length);
   await c.main.flush();

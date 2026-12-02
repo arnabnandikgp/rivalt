@@ -153,3 +153,7 @@ vault surplus. With `active-preview` it uses the current market state. With
 `frozen` it requires the newly valued episode and uses its immutable prices and
 funding. The output supplies the native settlement engine with decimal-string
 amounts. Clearing still verifies any transaction that changes balances.
+
+### Successor schema-6 resting orders
+
+The wallet signs placement or replacement with a position generation, maker candidate set, gross execution price, aggregate all-in limit and fee ceiling. The SDK exposes placement, execution and cancellation builders in `@rivalt/sdk/v03-execution` and the order account codec in `@rivalt/sdk/v03-orders`. After a partial fill, the wallet can read the revision, remaining lots, original placement basis and remaining fee allowance from the order account. It may submit a cancellation directly. A keeper may submit an authorized chunk. Clearing checks the trigger against the current authenticated mark, enforces the signed limits and repeats full admission. The indexer projects reservations from finalized transactions.

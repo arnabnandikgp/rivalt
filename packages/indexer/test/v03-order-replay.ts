@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
+import { discoverRestingOrders } from "../../services/src/v03-order-keeper.js";
 import { Rpc } from "../src/rpc.js";
 import {
   readFinalizedBlock,
@@ -66,6 +67,43 @@ try {
       { order_id: "1", revision: "2", held: "11" },
       { order_id: "2", revision: "1", held: "12" },
     ],
+  );
+  const firstPage = await discoverRestingOrders(
+    db,
+    ns,
+    10,
+    80_000_000n,
+    null,
+    1,
+  );
+  assert.deepEqual(
+    firstPage.map((r) => [r.margin_address, r.order_id]),
+    [[margin, "1"]],
+  );
+  const secondPage = await discoverRestingOrders(
+    db,
+    ns,
+    10,
+    80_000_000n,
+    { margin, id: 1n },
+    1,
+  );
+  assert.deepEqual(
+    secondPage.map((r) => [r.margin_address, r.order_id]),
+    [[margin, "2"]],
+  );
+  assert.equal(
+    (
+      await discoverRestingOrders(
+        db,
+        ns,
+        10,
+        80_000_000n,
+        { margin, id: 2n },
+        1,
+      )
+    ).length,
+    0,
   );
   await db.end();
   db = await connect();
