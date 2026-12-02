@@ -424,3 +424,88 @@ fn withdrawal_open_fraction_conserves_pool_and_dust() {
     );
     assert!(crate::withdrawal::plan(20, 0, 10, &[(0, p, m)]).is_err());
 }
+
+#[kani::proof]
+#[kani::unwind(4)]
+fn k07_common_boundary_index_and_rotating_holders() {
+    use crate::funding::{accrued, epoch_increment, Accumulation, Index, RATE_SCALE};
+    let size = i128::from(kani::any::<u8>() % 8 + 1);
+    let units = i128::from(kani::any::<u8>() % 9 + 1);
+    let sign = if kani::any::<bool>() { 1 } else { -1 };
+    // Exact hourly increment at P=8 is units/80 accounting subatoms.
+    let weighted = sign * units * (RATE_SCALE / 80) * 3600;
+    let change = epoch_increment(
+        8,
+        Accumulation {
+            weighted_rate: weighted,
+            covered_seconds: 3600,
+        },
+        3600,
+        10_000,
+    )
+    .unwrap();
+    let zero = Index { epoch: 3, ticks: 0 };
+    let first = zero.advance(3, change).unwrap();
+    let second = first.advance(4, change).unwrap();
+    assert!(first.advance(3, change).is_err());
+    let first_long = accrued(size, 0, first.ticks).unwrap();
+    let second_long = accrued(size, size * first.ticks, second.ticks).unwrap();
+    let short = accrued(-size, 0, second.ticks).unwrap();
+    assert_eq!(change.ticks, sign * units * 12_500);
+    assert_eq!(first_long, second_long);
+    assert_eq!(first_long + second_long + short, 0);
+    assert_ne!(short, 0);
+}
+
+#[kani::proof]
+#[kani::unwind(8)]
+fn k07_epoch_due_and_bounded_catchup() {
+    use crate::funding::*;
+    let cfg = Schedule {
+        seconds: 60,
+        max_hold: 10,
+        grace: 10,
+        boundary_age: 5,
+        cap_bps: 100,
+    };
+    let mut e = Epoch::empty(100, Index { epoch: 4, ticks: 1 }).unwrap();
+    let report = Premium {
+        rate: RATE_SCALE / 1000,
+        remainder: 0,
+        denominator: 1,
+    };
+    for i in 0..4 {
+        e = e.sample(cfg, 4, i as u64, 100 + 10 * i, report).unwrap();
+    }
+    let timely = Some(BoundaryMark {
+        price: 48_000,
+        published_at: 155,
+        accepted_at: 159,
+    });
+    // A sparse epoch cannot charge funding, even with an authentic boundary mark.
+    assert!(e.finalize(cfg, 4, 169, timely).is_err());
+    let degraded = e.finalize(cfg, 4, 170, timely).unwrap();
+    assert_eq!(
+        (
+            degraded.outcome,
+            degraded.observed.covered_seconds,
+            degraded.increment.ticks
+        ),
+        (Outcome::InsufficientCoverage, 40, 0)
+    );
+    let covered = e.sample(cfg, 4, 4, 140, report).unwrap();
+    let available = kani::any::<bool>();
+    let mark = if available { timely } else { None };
+    assert!(covered.finalize(cfg, 4, 159, mark).is_err());
+    assert_eq!(covered.finalize(cfg, 4, 160, mark).is_ok(), available);
+    let result = covered.finalize(cfg, 4, 300, mark).unwrap();
+    assert_eq!(result.observed.covered_seconds, 50);
+    assert_eq!(result.next.start, 160);
+    assert_eq!(result.next.index.epoch, 5);
+    assert_eq!(result.next.last, None);
+    assert_eq!(result.increment.ticks, if available { 100_000 } else { 0 });
+    assert!(result.next.finalize(cfg, 4, 300, mark).is_err());
+    let catchup = result.next.finalize(cfg, 5, 300, None).unwrap();
+    assert_eq!(catchup.next.start, 220);
+    assert_eq!(catchup.next.index.ticks, result.next.index.ticks);
+}
