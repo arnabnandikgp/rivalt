@@ -153,6 +153,10 @@ class Ledger:
         self.claim_cancellations = []
         self.insurance_draw_epochs = []
         self.backstops = {}
+        self.maker_lanes = {}
+        self.lane_fractions = {}
+        self.lane_collections = []
+        self.retired_lane_fractions = {}
         self.takeovers = []
         self.residual_fractions = {}
         self.funded_residual_cash = {}
@@ -180,9 +184,21 @@ class Ledger:
         fractions = sum(m.pool_fraction + m.dust + self.held_for_insurance(mid) for mid, m in self.markets.items())
         require(all(0 <= m.pool_fraction < SCALE and m.dust >= 0 for m in self.markets.values()), "dust buckets")
         allocations += sum(self.funded_residual_cash.values())
-        fractions += sum(self.residual_fractions.values())
+        fractions += sum(self.residual_fractions.values()) + sum(self.lane_fractions.values())
+        for lane in set(self.lane_fractions) | set(self.retired_lane_fractions) | {r["trader"] for r in self.takeovers if r["committed_lane"]}:
+            closures = [r for r in self.takeovers if r["trader"] == lane and r["committed_lane"]]
+            last = closures[-1] if closures else {"seq": 0, "residual": 0}
+            spent = sum(after - before for seq, identity, before, after in self.lane_collections
+                        if identity == lane and seq > last["seq"])
+            expected = last["residual"] % SCALE - spent
+            require(0 <= expected < SCALE, "lane fraction spent beyond backing")
+            if lane in self.retired_lane_fractions:
+                require(lane not in self.lane_fractions and self.retired_lane_fractions[lane] == expected, "retired lane residual provenance")
+            else:
+                require(self.lane_fractions.get(lane, 0) == expected, "committed lane residual provenance")
         for owner in set(self.residual_fractions) | set(self.funded_residual_cash) | {row["owner"] for row in self.takeovers}:
-            owed = sum(row["residual"] for row in self.takeovers if row["owner"] == owner)
+            owed = sum(row["residual"] for row in self.takeovers if row["owner"] == owner and not row["committed_lane"])
+            owed += sum(units for lane, units in self.retired_lane_fractions.items() if self.accounts[lane].owner == owner)
             withdrawn = -sum(amount for _, op, key, amount in self.transfers if op == "withdraw_residual" and key == owner)
             whole, fraction = divmod(owed, SCALE)
             require(self.funded_residual_cash.get(owner, 0) == whole - withdrawn >= 0
@@ -193,7 +209,7 @@ class Ledger:
         require(sweeps == [(s, mid, a) for s, op, mid, a in self.insurance_movements if op == "sweep"],
                 "fee sweep transfer pairing")
         for mid, m in self.markets.items():
-            committed = sum(c["limit"] for addr, c in self.backstops.items() if self.accounts[addr].isolated_market == mid)
+            committed = sum(c["limit"] for lanes in (self.backstops, self.maker_lanes) for addr, c in lanes.items() if self.accounts[addr].isolated_market == mid)
             require(0 <= m.ordinary_assigned <= m.exposure_limit - committed, "exclusive market exposure budget")
             receipts = [(op, a) for _, op, i, a in self.insurance_movements if i == mid]
             require(m.insurance_vault == sum(a for _, a in receipts) == m.insurance_funded + m.insurance_surplus,
@@ -253,8 +269,9 @@ class Ledger:
 
     def health(self, who):
         a = self.accounts[who]
-        equity = a.cash * SCALE
-        eligible = (a.cash - a.reserved) * SCALE
+        funded = a.cash * SCALE + self.lane_fractions.get(who, 0)
+        equity = funded
+        eligible = funded - a.reserved * SCALE
         mm = im = 0
         for mid, leg in a.legs.items():
             m = self.markets[mid]
@@ -277,6 +294,8 @@ class Ledger:
                    for mid, leg in self.accounts[who].legs.items())
 
     def withdrawable(self, who):
+        if who in self.backstops or who in self.maker_lanes:
+            return 0
         preview = deepcopy(self)
         try:
             preview._collect(who, recognize_open=False)
@@ -307,6 +326,15 @@ class Ledger:
             account.cash -= amount
             market.pool += amount
             fraction = debt - amount * SCALE
+            from_lane = min(self.lane_fractions.get(who, 0), fraction)
+            if from_lane:
+                before = leg.trading + leg.funding
+                leg.apply_subatoms(-from_lane)
+                self.lane_collections.append((self.sequence, who, before, leg.trading + leg.funding))
+                self.lane_fractions[who] -= from_lane
+                whole, market.pool_fraction = divmod(market.pool_fraction + from_lane, SCALE)
+                market.pool += whole
+                fraction -= from_lane
             if (all_flat or not recognize_open) and account.cash > account.reserved and 0 < fraction < SCALE:
                 leg.apply_subatoms(-fraction)
                 account.cash -= 1
@@ -334,13 +362,27 @@ class Ledger:
         self.claim_cancellations.append((self.sequence, mid, op, who, before, after))
         self.journal.append(Journal(self.sequence, mid, op, Fraction(abs(after-before), SCALE)))
 
+    def _credit_owner_residual(self, owner, units):
+        if units:
+            whole, carry = divmod(self.residual_fractions.get(owner, 0) + units, SCALE)
+            self.residual_fractions[owner] = carry
+            self.funded_residual_cash[owner] = self.funded_residual_cash.get(owner, 0) + whole
+
+    def _retire_capital(self, lane, source):
+        account = self.accounts[lane]
+        self.accounts[source].cash += account.cash
+        account.cash = 0
+        carry = self.lane_fractions.pop(lane, 0)
+        self.retired_lane_fractions[lane] = carry
+        self._credit_owner_residual(account.owner, carry)
+
     def _takeover(self, mid, who, receiver):
         m, trader, backstop = self.markets[mid], self.accounts[who], self.accounts[receiver]
         capacity = self.backstops.get(receiver)
         require(who != receiver and trader.isolated_market == mid and capacity
                 and backstop.isolated_market == mid, "separate funded isolated receiver required")
         require(capacity["exit_time"] is None or self.time < capacity["exit_time"], "notice effective")
-        require(not self.backstops.get(who, {}).get("reserved_base", 0), "outstanding takeover reservations")
+        require(not (self.backstops.get(who) or self.maker_lanes.get(who) or {}).get("reserved_base", 0), "outstanding takeover reservations")
         require(trader.reserved == 0, "cancel live orders before takeover")
         old = trader.legs.get(mid)
         require(old and old.lots != 0, "no transferable position")
@@ -363,7 +405,7 @@ class Ledger:
             old.apply_subatoms(previous)
             available -= previous
         elif previous < 0:
-            collected = min(-previous, trader.cash * SCALE)
+            collected = min(-previous, trader.cash * SCALE + self.lane_fractions.get(who, 0))
             old.apply_subatoms(-collected)
             available += collected
         residual = max(0, equity - frozen)
@@ -384,13 +426,14 @@ class Ledger:
         m.pool, m.pool_fraction = divmod(available, SCALE)
         trader.cash = 0
         owner = trader.owner
-        if residual:
-            whole, carry = divmod(self.residual_fractions.get(owner, 0) + residual, SCALE)
-            self.residual_fractions[owner] = carry
-            self.funded_residual_cash[owner] = self.funded_residual_cash.get(owner, 0) + whole
+        committed_lane = who in self.backstops or who in self.maker_lanes
+        if committed_lane:
+            trader.cash, self.lane_fractions[who] = divmod(residual, SCALE)
+        else:
+            self._credit_owner_residual(owner, residual)
         self.takeovers.append(dict(seq=self.sequence, market=mid, owner=owner, trader=who, receiver=receiver,
                                    lots=transferred, price=m.price, index=m.index,
-                                   residual=residual, deficit=deficit, frozen=frozen,
+                                   residual=residual, committed_lane=committed_lane, deficit=deficit, frozen=frozen,
                                    claim_epoch=m.default_epoch if frozen else None))
 
     def apply(self, operation, *args):
@@ -427,17 +470,32 @@ class Ledger:
             self.markets[mid].exposure_limit = total
             self.markets[mid].ordinary_assigned = ordinary_assigned
             return
-        if op == "commit_backstop":
-            signer, source, receiver, mid, amount, limit, stress, cooldown = args
+        if op in ("commit_backstop", "commit_maker_lane"):
+            if op == "commit_backstop":
+                signer, source, receiver, mid, amount, limit, stress, cooldown = args
+                require(cooldown > 0, "invalid backstop cooldown")
+            else:
+                signer, source, receiver, mid, amount, limit, stress = args
+                cooldown = None
             root = self.accounts[source]
             require(signer == source and root.isolated_market is None and not root.legs and
                     root.cash - root.reserved >= amount > 0, "unencumbered source and consent required")
             require(mid in self.markets and receiver not in self.accounts and 0 < limit <= 10**8
-                    and 0 <= stress <= amount and cooldown > 0, "invalid backstop commitment")
+                    and 0 <= stress <= amount, "invalid capital commitment")
             root.cash -= amount
             self.accounts[receiver] = Account(cash=amount, isolated_market=mid, owner=signer)
-            self.backstops[receiver] = dict(limit=limit, reserved_base=0, stress=stress, source=source,
+            lanes = self.backstops if op == "commit_backstop" else self.maker_lanes
+            lanes[receiver] = dict(limit=limit, reserved_base=0, stress=stress, source=source,
                                             cooldown=cooldown, exit_time=None)
+            return
+        if op == "retire_maker_lane":
+            signer, lane = args
+            cap, account = self.maker_lanes[lane], self.accounts[lane]
+            require(cap["source"] == signer and not cap["reserved_base"] and account.reserved == 0 and
+                    all(not (leg.lots or leg.trading or leg.funding) for leg in account.legs.values()),
+                    "maker lane still committed")
+            self._retire_capital(lane, signer)
+            del self.maker_lanes[lane]
             return
         if op == "notice_backstop":
             signer, receiver = args
@@ -453,8 +511,7 @@ class Ledger:
             require(account.reserved == 0 and not cap["reserved_base"] and all(
                 not (leg.lots or leg.trading or leg.funding) for leg in account.legs.values()),
                 "backstop still has obligations")
-            self.accounts[signer].cash += account.cash
-            account.cash = 0
+            self._retire_capital(receiver, signer)
             del self.backstops[receiver]
             return
         if op == "takeover":
@@ -474,7 +531,7 @@ class Ledger:
             m = self.markets[mid]
             require(a.isolated_market == mid and mid in a.legs, "isolated evidence required")
             require(not m.restricted, "already restricted")
-            equity = a.cash * SCALE + a.legs[mid].claim(m)
+            equity = a.cash * SCALE + self.lane_fractions.get(who, 0) + a.legs[mid].claim(m)
             require(equity < 0, "nonnegative isolated equity")
             m.default_epoch += 1
             m.policy_revision += 1
@@ -581,6 +638,7 @@ class Ledger:
                 self.journal.append(Journal(self.sequence, key, "external_recovery", amount))
             elif op == "withdraw":
                 require(key not in self.backstops, "backstop commitment is locked")
+                require(key not in self.maker_lanes, "maker lane still committed")
                 self._collect(key, recognize_open=False)
                 require(amount <= self._remaining_capacity(key), "withdrawal capacity")
                 self.accounts[key].cash -= amount
@@ -613,6 +671,10 @@ class Ledger:
             for who, change, fill_price in participants:
                 account = self.accounts[who]
                 require(who not in self.backstops, "backstop funds require the takeover path")
+                if who in self.maker_lanes:
+                    cap = self.maker_lanes[who]
+                    require(who != left and abs(account.legs.get(mid, Leg()).lots + change) + cap["reserved_base"] <= cap["limit"],
+                            "ordinary maker role or limit")
                 require(account.isolated_market in (None, mid), "foreign isolated market")
                 restricted = m.restricted or self.depends_on_restriction(who)
                 pre_risk = self.monitored_health(who)

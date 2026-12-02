@@ -57,6 +57,68 @@ class IndividualTakeovers(unittest.TestCase):
         self.assertEqual(w.transfers[-1][1:], ("withdraw_residual", "alice", -1))
         self.assertEqual(w.totals()[1], (0, 28_200_000, 28_200_000, 0))
 
+    def test_owner_cannot_combine_a_lane_fraction_before_verified_retirement(self):
+        for kind in ("backstop", "maker"):
+            with self.subTest(kind=kind):
+                w = funded(cap=3)
+                w.apply("configure_exposure_budget", 1, 4, 0)
+                w.apply("deposit", "alice", 10)
+                enter(w, "trader", 10, owner="alice")
+                w.apply("mark", 1, 906*SCALE//10, 0)
+                if kind == "backstop":
+                    w.apply("commit_backstop", "alice", "alice", "lane", 1, 10, 1, 0, 10)
+                    w.apply("notice_backstop", "alice", "lane")
+                    w.apply("takeover", 1, "trader", "lane")
+                    self.refused(w, "completed cooldown", "release_backstop", "alice", "lane")
+                    w.apply("mark", 1, 812*SCALE//10, 0)
+                else:
+                    w.apply("takeover", 1, "trader", "receiver")
+                    w.apply("mark", 1, 100*SCALE, 0)
+                    w.apply("commit_maker_lane", "alice", "alice", "lane", 1, 10, 1, 0)
+                    w.apply("fill", "maker", "lane", 1, -1, 100*SCALE, 2)
+                    self.refused(w, "still committed", "retire_maker_lane", "alice", "lane")
+                    w.apply("mark", 1, 906*SCALE//10, 0)
+                w.apply("takeover", 1, "lane", "receiver")
+                self.assertEqual(w.residual_fractions["alice"], 600_000)
+                self.assertEqual(w.lane_fractions["lane"], 600_000)
+                self.refused(w, "funded trader residual", "withdraw_residual", "alice", "alice", 1)
+                if kind == "backstop":
+                    self.refused(w, "completed cooldown", "release_backstop", "alice", "lane")
+                    w.apply("advance_clock", 10)
+                    w.apply("release_backstop", "alice", "lane")
+                else:
+                    w.apply("retire_maker_lane", "alice", "lane")
+                self.assertNotIn("lane", w.lane_fractions)
+                self.assertEqual(w.residual_fractions["alice"], 200_000)
+                self.assertEqual(w.funded_residual_cash["alice"], 1)
+                w.apply("withdraw_residual", "alice", "alice", 1)
+
+    def test_active_lane_fraction_is_funded_health_and_pays_its_own_debt(self):
+        for obligation in ("trading", "funding"):
+            with self.subTest(obligation=obligation):
+                w = funded(price=200, cap=3)
+                w.apply("configure_exposure_budget", 1, 4, 0)
+                w.apply("deposit", "alice", 20)
+                w.apply("commit_maker_lane", "alice", "alice", "lane", 1, 20, 1, 0)
+                w.apply("fill", "maker", "lane", 1, -1, 200*SCALE, 2)
+                w.apply("mark", 1, 1856*SCALE//10, 0)
+                w.apply("takeover", 1, "lane", "receiver")
+                self.assertEqual((w.accounts["lane"].cash, w.lane_fractions["lane"]), (5, 600_000))
+                w.apply("mark", 1, 50*SCALE, 0)
+                w.apply("fill", "maker", "lane", 1, -1, 50*SCALE, 2)
+                w.apply("mark", 1, 100*SCALE, 50*SCALE)
+                self.assertEqual(w.health("lane")[:2], (5_600_000, 600_000))
+                self.refused(w, "healthy", "takeover", 1, "lane", "receiver")
+                price, index = (496*SCALE//10, 0) if obligation == "trading" else (50*SCALE, 4*SCALE//10)
+                w.apply("mark", 1, price, index)
+                w.apply("collect", "lane")
+                self.assertEqual((w.accounts["lane"].cash, w.lane_fractions["lane"]), (5, 200_000))
+                self.assertEqual(w.accounts["lane"].legs[1].claim(w.markets[1]), 0)
+                self.assertEqual(w.withdrawable("lane"), 0)
+                w.apply("fill", "maker", "lane", 1, 1, price, 2)
+                w.apply("retire_maker_lane", "alice", "lane")
+                self.assertEqual((w.accounts["alice"].cash, w.residual_fractions["alice"]), (5, 200_000))
+
     def test_face_equity_threshold_exact_equality_and_receiver_netting(self):
         w = funded(price=95)
         enter(w, "short", 10, side=-1)
@@ -199,7 +261,7 @@ class IndividualTakeovers(unittest.TestCase):
         for quantum in (1, 10**6):
             rng = Random(70015)
             commands, expected = [], []
-            for _ in range(512):
+            for case in range(1024):
                 q = rng.choice([-3, -2, -1, 1, 2, 3])
                 entry, mark, back_entry = [rng.randint(40, 150)*SCALE for _ in range(3)]
                 index = rng.randint(-2*SCALE, 2*SCALE)
@@ -211,16 +273,19 @@ class IndividualTakeovers(unittest.TestCase):
                 pool, restricted = rng.randrange(20*SCALE), rng.randrange(2)
                 fields = (q, entry*quantum, cash, trade*quantum, funding*quantum, mark*quantum,
                           index*quantum, back_q, back_entry*quantum, back_cash, cap, reserved, stress, carry*quantum, pool*quantum, restricted)
+                lane, back = (rng.randrange(SCALE), rng.randrange(SCALE)) if case >= 512 else (0, 0)
+                if case >= 512:
+                    fields += (lane*quantum, back*quantum)
                 commands.append("takeover " + " ".join(map(str, fields)))
                 m = Market(mark, index=index)
                 old = Leg(q, Fraction(entry), trading=trade, funding=funding)
                 receiver = Leg(back_q, Fraction(back_entry) if back_q else Fraction())
-                equity = cash*SCALE + old.claim(m)
+                equity = cash*SCALE + lane + old.claim(m)
                 surplus = equity*10_000 - abs(q)*mark*500
                 receiver.fill(q, mark, index)
                 requirement = ceil(Fraction(abs(receiver.lots)*mark, 10*SCALE))
                 if (surplus > 0 or abs(receiver.lots) + reserved > cap or
-                        back_cash*SCALE + min(0, receiver.claim(m)) < (requirement+stress)*SCALE):
+                        back_cash*SCALE + back + min(0, receiver.claim(m)) < (requirement+stress)*SCALE):
                     expected.append("reject")
                     continue
                 old.fill(-q, mark, index)
@@ -232,7 +297,7 @@ class IndividualTakeovers(unittest.TestCase):
                     expected.append("reject")
                     continue
                 if not frozen:
-                    paid = max(face, -cash*SCALE)
+                    paid = max(face, -cash*SCALE-lane)
                     old.apply_subatoms(paid)
                     pool -= paid
                 funded = max(0, equity - (face if frozen else 0))

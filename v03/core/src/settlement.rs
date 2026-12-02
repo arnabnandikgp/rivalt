@@ -47,6 +47,23 @@ fn transfer(mut p: Position, cash: i128, pool: i128, paid: i128) -> Result<Trans
     })
 }
 
+/// Spend a committed lane's existing funded subatom remainder on its own prepared
+/// debt. The ordinary whole-atom collection runs first. No extra atom or dust is minted.
+pub fn collect_lane_fraction(
+    position: Position,
+    available_fraction: i128,
+) -> Result<(Position, i128, ClaimsDelta)> {
+    bounded(available_fraction, 0, SCALE - 1)?;
+    let mut prepared = position.validate()?.net_realized();
+    let prior = prepared.trading + prepared.funding;
+    let paid = available_fraction.min((-prior).max(0));
+    let trading = paid.min((-prepared.trading).max(0));
+    prepared.trading += trading;
+    prepared.funding += paid - trading;
+    let delta = ClaimsDelta::checked(prepared.trading + prepared.funding - prior, paid, 0)?;
+    Ok((prepared.validate()?, available_fraction - paid, delta))
+}
+
 pub fn collect(
     p: Position,
     price: i128,

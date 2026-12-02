@@ -1218,3 +1218,54 @@ fn k20_individual_takeover_preserves_frozen_positive_claim() {
         "market shortfall does not seize funded trader cash"
     );
 }
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn individual_funded_lane_fraction_matches_membership_and_own_loss() {
+    use crate::{
+        cohort::FundedCohort,
+        risk::{portfolio_funded, FundedContribution},
+        settlement::collect_lane_fraction,
+    };
+    let sign = if kani::any::<bool>() { 1 } else { -1 };
+    let fraction = i128::from(kani::any::<u8>() % 10) * SCALE / 10;
+    let owed = i128::from(kani::any::<u8>() % 11) * SCALE / 10;
+    let cash = 5 * SCALE + fraction;
+    let mark = 100 * SCALE;
+    let snapshot = crate::risk::Snapshot {
+        price: mark,
+        index: 0,
+        maintenance_bps: 500,
+        initial_bps: 1000,
+    };
+    let p = Position {
+        q: sign,
+        basis: sign * mark,
+        ..Position::default()
+    };
+    let h = portfolio_funded(cash, 0, &[(1, p, snapshot)]).unwrap();
+    let member = FundedContribution::from_funded(p, cash).unwrap();
+    assert_eq!(h.surplus_bps, fraction * 10_000);
+    assert_eq!(member.surplus_bps(snapshot).unwrap(), h.surplus_bps);
+    let cell = FundedCohort::default().insert(member, 1).unwrap();
+    assert_eq!(cell.cash, cash as u128);
+    let debt = if kani::any::<bool>() {
+        Position {
+            trading: -owed,
+            ..p
+        }
+    } else {
+        Position {
+            funding: -owed,
+            ..p
+        }
+    };
+    let (after, remaining, journal) = collect_lane_fraction(debt, fraction).unwrap();
+    assert_eq!(after.trading + after.funding, -owed + owed.min(fraction));
+    assert_eq!(remaining, fraction - owed.min(fraction));
+    assert_eq!(journal.resources, fraction - remaining);
+    assert_eq!(journal.adjustment, 0);
+    kani::cover!(fraction > 0 && owed > fraction);
+    kani::cover!(fraction > owed && owed > 0);
+    kani::cover!(fraction == 0 && h.surplus_bps == 0);
+}

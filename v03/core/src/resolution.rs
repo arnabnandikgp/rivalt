@@ -134,6 +134,51 @@ pub struct InsuranceBalances {
 }
 
 impl InsuranceBalances {
+    /// Checked physical draw shared by default cases and an atomic individual transfer.
+    pub(crate) fn reserve(
+        self,
+        bound_units: i128,
+        finalized_funding_epoch: u64,
+    ) -> Result<(i128, Self, ClaimsDelta)> {
+        self.validate(0)?;
+        bounded(bound_units, 1, MAX_CASH * SCALE)?;
+        let atoms = ceil_div(bound_units, SCALE)?;
+        bounded(atoms, 1, self.insurance_funded)?;
+        let budget = self.budget.charge(finalized_funding_epoch, atoms)?;
+        let held = atoms * SCALE;
+        let after = InsuranceBalances {
+            budget,
+            insurance_tokens: self.insurance_tokens - atoms,
+            insurance_funded: self.insurance_funded - atoms,
+            custody_tokens: self.custody_tokens + atoms,
+            ..self
+        }
+        .validate(held)?;
+        Ok((atoms, after, ClaimsDelta::checked(0, held, held)?))
+    }
+
+    pub(crate) fn release_reservation(
+        self,
+        held: i128,
+        face_units: i128,
+    ) -> Result<(Self, ClaimsDelta)> {
+        self.validate(held)?;
+        bounded(face_units, 1, held)?;
+        let refundable_units = self.refund_units + held - face_units;
+        let atoms = refundable_units / SCALE;
+        let refund = atoms * SCALE;
+        let after = InsuranceBalances {
+            insurance_tokens: self.insurance_tokens + atoms,
+            insurance_funded: self.insurance_funded + atoms,
+            custody_tokens: self.custody_tokens - atoms,
+            available_units: self.available_units + face_units,
+            refund_units: refundable_units % SCALE,
+            ..self
+        }
+        .validate(0)?;
+        Ok((after, ClaimsDelta::checked(0, -refund, -refund)?))
+    }
+
     fn validate(self, held_units: i128) -> Result<Self> {
         self.budget.validate()?;
         bounded(self.insurance_tokens, 0, i128::from(u64::MAX))?;
@@ -175,26 +220,13 @@ impl InsuranceReservation {
         bound_units: i128,
         finalized_funding_epoch: u64,
     ) -> Result<(Self, InsuranceBalances, ClaimsDelta)> {
-        balances.validate(0)?;
         if id.epoch == 0
             || id.market != balances.market
             || id.custody_shard != balances.custody_shard
         {
             return Err(Error::Restricted);
         }
-        bounded(bound_units, 1, MAX_CASH * SCALE)?;
-        let atoms = ceil_div(bound_units, SCALE)?;
-        bounded(atoms, 1, balances.insurance_funded)?;
-        let budget = balances.budget.charge(finalized_funding_epoch, atoms)?;
-        let held = atoms * SCALE;
-        let after = InsuranceBalances {
-            budget,
-            insurance_tokens: balances.insurance_tokens - atoms,
-            insurance_funded: balances.insurance_funded - atoms,
-            custody_tokens: balances.custody_tokens + atoms,
-            ..balances
-        }
-        .validate(held)?;
+        let (atoms, after, draw) = balances.reserve(bound_units, finalized_funding_epoch)?;
         Ok((
             Self {
                 id,
@@ -202,7 +234,7 @@ impl InsuranceReservation {
                 injected_atoms: atoms,
             },
             after,
-            ClaimsDelta::checked(0, held, held)?,
+            draw,
         ))
     }
 
@@ -214,7 +246,6 @@ impl InsuranceReservation {
         balances: InsuranceBalances,
     ) -> Result<(WrittenOffDebt, InsuranceBalances, ClaimsDelta)> {
         let held = self.held_units();
-        balances.validate(held)?;
         if balances.market != self.id.market
             || balances.custody_shard != self.id.custody_shard
             || debt.id != self.id
@@ -223,19 +254,8 @@ impl InsuranceReservation {
         {
             return Err(Error::Restricted);
         }
-        let refundable_units = balances.refund_units + held - debt.face_units;
-        let atoms = refundable_units / SCALE;
-        let refund = atoms * SCALE;
-        let after = InsuranceBalances {
-            insurance_tokens: balances.insurance_tokens + atoms,
-            insurance_funded: balances.insurance_funded + atoms,
-            custody_tokens: balances.custody_tokens - atoms,
-            available_units: balances.available_units + debt.face_units,
-            refund_units: refundable_units % SCALE,
-            ..balances
-        }
-        .validate(0)?;
+        let (after, refund) = balances.release_reservation(held, debt.face_units)?;
         debt.uncovered_units = 0;
-        Ok((debt, after, ClaimsDelta::checked(0, -refund, -refund)?))
+        Ok((debt, after, refund))
     }
 }

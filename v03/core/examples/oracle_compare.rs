@@ -3,7 +3,7 @@ use rivalt_v03_core::settlement::collect_flat_fraction;
 use rivalt_v03_core::{
     risk::{portfolio, Contribution, Snapshot},
     settlement::{collect, fund},
-    Error, Position, Result,
+    Error, Position, Result, SCALE,
 };
 use std::io::{self, BufRead};
 
@@ -180,7 +180,13 @@ fn resolution_case(op: &str, a: &[i128]) -> Result<Vec<i128>> {
 
 fn takeover_case(a: &[i128]) -> Result<Vec<i128>> {
     use rivalt_v03_core::default::{MarketPolicy, SettlementStatus};
-    use rivalt_v03_core::takeover::{value, Receiver};
+    use rivalt_v03_core::takeover::{value_funded, Receiver};
+    let (a, fractions) = a.split_at_checked(16).ok_or(Error::Bounds)?;
+    let (lane, back) = match fractions {
+        [] => (0, 0),
+        &[lane, back] => (lane, back),
+        _ => return Err(Error::Bounds),
+    };
     let &[q, entry, cash, trade, funding, mark, index, back_q, back_entry, back_cash, cap, reserved_base, stress, carry, pool, restricted] =
         a
     else {
@@ -210,7 +216,17 @@ fn takeover_case(a: &[i128]) -> Result<Vec<i128>> {
         maintenance_bps: 500,
         initial_bps: 1000,
     };
-    let v = value(1, snapshot, trader, cash, 0, receiver)?;
+    let v = value_funded(
+        1,
+        snapshot,
+        trader,
+        cash.checked_mul(SCALE)
+            .and_then(|n| n.checked_add(lane))
+            .ok_or(Error::Arithmetic)?,
+        0,
+        receiver,
+        back,
+    )?;
     let policy = MarketPolicy {
         market: 1,
         epoch: 1,

@@ -2,7 +2,8 @@
 //! A quote is not a completed liquidation. The adapter must fund the residual or cover
 //! the deficit, transfer the lot, reindex both accounts and commit all postings together.
 use crate::default::{MarketPolicy, SettlementStatus};
-use crate::risk::{net_claim, portfolio, Snapshot};
+use crate::resolution::InsuranceBalances;
+use crate::risk::{net_claim, portfolio_funded, Snapshot};
 use crate::settlement::ClaimsDelta;
 use crate::{bounded, Error, Position, Result, MAX_CASH, MAX_LOTS, SCALE};
 
@@ -20,7 +21,7 @@ pub struct Receiver {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TakeoverValue {
     market: u32,
-    trader_cash: i128,
+    trader_funded_units: i128,
     pub transferred: i128,
     pub receiver_after: Position,
     /// All remaining trading and funding obligations after the marked close, before settlement.
@@ -37,7 +38,32 @@ pub fn value(
     reserved: i128,
     receiver: Receiver,
 ) -> Result<TakeoverValue> {
-    let health = portfolio(cash, reserved, &[(market, trader, snapshot)])?;
+    bounded(cash, 0, MAX_CASH)?;
+    value_funded(
+        market,
+        snapshot,
+        trader,
+        cash * SCALE,
+        reserved,
+        receiver,
+        0,
+    )
+}
+
+/// The distressed lane and receiver each supply only their own funded balance.
+/// A trader's separate fractional entitlement is never part of position admission.
+pub fn value_funded(
+    market: u32,
+    snapshot: Snapshot,
+    trader: Position,
+    trader_funded_units: i128,
+    reserved: i128,
+    receiver: Receiver,
+    receiver_fraction: i128,
+) -> Result<TakeoverValue> {
+    let health = portfolio_funded(trader_funded_units, reserved, &[(market, trader, snapshot)])?;
+    bounded(receiver.committed_cash, 0, MAX_CASH)?;
+    bounded(receiver_fraction, 0, SCALE - 1)?;
     if reserved != 0 || trader.q == 0 || health.surplus_bps > 0 {
         return Err(Error::Restricted);
     }
@@ -50,8 +76,8 @@ pub fn value(
     if taken.q.abs() > receiver.max_base - receiver.reserved_base {
         return Err(Error::Bounds);
     }
-    let post = portfolio(
-        receiver.committed_cash,
+    let post = portfolio_funded(
+        receiver.committed_cash * SCALE + receiver_fraction,
         receiver.reserved_cash,
         &[(market, taken, snapshot)],
     )?;
@@ -64,13 +90,13 @@ pub fn value(
     // Netting against the receiver's inventory can realize PnL. Its signed economic
     // claim at the common mark must remain the same, regardless of its new cost basis.
     if net_claim(taken, snapshot)? != net_claim(receiver.position, snapshot)?
-        || closed.trading + closed.funding != health.equity - cash * SCALE
+        || closed.trading + closed.funding != health.equity - trader_funded_units
     {
         return Err(Error::Arithmetic);
     }
     Ok(TakeoverValue {
         market,
-        trader_cash: cash,
+        trader_funded_units,
         transferred: trader.q,
         receiver_after: taken,
         trader_closed: closed,
@@ -109,7 +135,59 @@ pub struct ClosureAllocation {
     pub journal: ClaimsDelta,
 }
 
+/// Distinct postings for a fully covered same-transaction transfer. A funded
+/// market draw and an extinguished trader debt have separate external journal entries.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct InsuredTakeover {
+    pub closure: ClosureAllocation,
+    pub drawn: InsuranceBalances,
+    pub settled: InsuranceBalances,
+    pub draw_journal: ClaimsDelta,
+    pub refund_journal: ClaimsDelta,
+    pub writeoff_journal: ClaimsDelta,
+}
+
 impl TakeoverValue {
+    /// Use the actual authenticated economic shortfall. The adapter must bind the
+    /// canonical source and closure identity, make both token movements, and commit
+    /// the positions and custody postings together. This does not enter a default epoch.
+    pub fn insure(
+        self,
+        policy: MarketPolicy,
+        source: InsuranceBalances,
+        owner_carry: i128,
+        funding_epoch: u64,
+    ) -> Result<InsuredTakeover> {
+        if source.market != self.market || self.equity >= 0 {
+            return Err(Error::Restricted);
+        }
+        let mut closure = self.allocate(policy, source.available_units, owner_carry)?;
+        let face = closure.required_insurance_units;
+        if face != -self.equity
+            || closure.trader_flat.q != 0
+            || closure.trader_flat.trading + closure.trader_flat.funding != -face
+        {
+            return Err(Error::Arithmetic);
+        }
+        let collected = InsuranceBalances {
+            available_units: closure.pool_units,
+            ..source
+        };
+        let (atoms, drawn, draw_journal) = collected.reserve(face, funding_epoch)?;
+        let (settled, refund_journal) = drawn.release_reservation(atoms * SCALE, face)?;
+        let writeoff_journal = ClaimsDelta::checked(face, 0, -face)?;
+        closure.trader_flat = Position::default();
+        closure.required_insurance_units = 0;
+        closure.pool_units = settled.available_units;
+        Ok(InsuredTakeover {
+            closure,
+            drawn,
+            settled,
+            draw_journal,
+            refund_journal,
+            writeoff_journal,
+        })
+    }
     /// Allocate only the trader's existing cash and this market's unreserved resources.
     /// Debts after collection remain explicit until an independently funded insurance transition.
     pub fn allocate(
@@ -130,7 +208,7 @@ impl TakeoverValue {
         if pay > pool_units {
             return Err(Error::Minimum);
         }
-        let available = self.trader_cash * SCALE;
+        let available = self.trader_funded_units;
         let collect = available.min((-claim).max(0));
         let exact_residual = available - collect + pay;
         let trader_residual = credit_residual(owner_carry, exact_residual)?;

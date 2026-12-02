@@ -212,3 +212,195 @@ fn notice_keeps_backstop_available_before_expiry_and_protects_existing_lots_afte
         .unwrap());
     assert!(notice.can_release(20, Position::default(), 0, 0).unwrap());
 }
+
+#[test]
+fn insured_gap_requires_the_full_physical_draw_and_keeps_refunds_with_the_source() {
+    use rivalt_v03_core::{
+        default::{MarketPolicy, SettlementStatus},
+        resolution::{DrawBudget, InsuranceBalances},
+    };
+    let snap = Snapshot {
+        price: 896 * SCALE / 10,
+        index: 0,
+        initial_bps: 1000,
+        maintenance_bps: 500,
+    };
+    let trader = Position::default().fill(1, 100 * SCALE, 0).unwrap();
+    let backstop = Receiver {
+        position: Position::default(),
+        committed_cash: 20,
+        reserved_cash: 0,
+        max_base: 1,
+        reserved_base: 0,
+        stress_atoms: 0,
+    };
+    let plan = value(7, snap, trader, 10, 0, backstop).unwrap();
+    let policy = MarketPolicy {
+        market: 7,
+        status: SettlementStatus::Normal,
+        epoch: 0,
+        revision: 1,
+    };
+    let source = InsuranceBalances {
+        market: 7,
+        custody_shard: 0,
+        budget: DrawBudget {
+            funding_epoch: 0,
+            limit_atoms: 1,
+            drawn_atoms: 0,
+        },
+        insurance_tokens: 3,
+        insurance_funded: 1,
+        custody_tokens: 11,
+        available_units: 0,
+        refund_units: 0,
+    };
+    let insured = plan.insure(policy, source, SCALE / 5, 0).unwrap();
+    let face = 4 * SCALE / 10;
+    assert_eq!(insured.closure.trader_flat, Position::default());
+    assert_eq!(insured.closure.trader_residual.retained_units, SCALE / 5);
+    assert_eq!(
+        (
+            insured.settled.available_units,
+            insured.settled.refund_units
+        ),
+        (10 * SCALE + face, SCALE - face)
+    );
+    assert_eq!(
+        (
+            insured.drawn.insurance_tokens,
+            insured.settled.insurance_funded,
+            insured.settled.custody_tokens
+        ),
+        (2, 0, 12)
+    );
+    assert_eq!(
+        (
+            insured.closure.journal.claims,
+            insured.writeoff_journal.adjustment,
+            insured.draw_journal.adjustment,
+            insured.refund_journal.adjustment
+        ),
+        (10 * SCALE, -face, SCALE, 0)
+    );
+    let again = InsuranceBalances {
+        insurance_funded: 1,
+        ..insured.settled
+    };
+    assert!(plan.insure(policy, again, 0, 0).is_err());
+    let renewed = plan
+        .insure(
+            policy,
+            InsuranceBalances {
+                custody_tokens: 22,
+                ..again
+            },
+            0,
+            1,
+        )
+        .unwrap();
+    assert_eq!(
+        (
+            renewed.settled.refund_units,
+            renewed.settled.insurance_funded,
+            renewed.settled.budget.drawn_atoms
+        ),
+        (SCALE / 5, 1, 1)
+    );
+    assert_eq!(renewed.refund_journal.adjustment, -SCALE);
+    assert!(plan
+        .insure(
+            policy,
+            InsuranceBalances {
+                insurance_funded: 0,
+                ..source
+            },
+            0,
+            0
+        )
+        .is_err());
+    assert!(plan
+        .insure(
+            policy,
+            InsuranceBalances {
+                market: 8,
+                ..source
+            },
+            0,
+            0
+        )
+        .is_err());
+    let deeper = value(
+        7,
+        Snapshot {
+            price: 80 * SCALE,
+            ..snap
+        },
+        trader,
+        10,
+        0,
+        backstop,
+    )
+    .unwrap();
+    assert!(deeper.insure(policy, source, 0, 0).is_err());
+    let funded = InsuranceBalances {
+        insurance_funded: 10,
+        insurance_tokens: 10,
+        budget: DrawBudget {
+            limit_atoms: 10,
+            ..source.budget
+        },
+        ..source
+    };
+    assert_eq!(
+        deeper
+            .insure(policy, funded, 0, 0)
+            .unwrap()
+            .settled
+            .available_units,
+        20 * SCALE
+    );
+}
+
+#[test]
+fn exact_funded_lane_health_matches_signed_keys_and_compressed_cash() {
+    use rivalt_v03_core::{
+        cohort::FundedCohort,
+        risk::{portfolio_funded, FundedContribution},
+    };
+    let s = Snapshot {
+        price: 100 * SCALE,
+        index: 0,
+        initial_bps: 1000,
+        maintenance_bps: 500,
+    };
+    for sign in [-1, 1] {
+        let p = Position::default().fill(sign, 100 * SCALE, 0).unwrap();
+        let cash = 56 * SCALE / 10;
+        let h = portfolio_funded(cash, 0, &[(1, p, s)]).unwrap();
+        assert_eq!(
+            (h.equity, h.surplus_bps, h.eligible, h.initial_atoms),
+            (cash, 6000 * SCALE, cash, 10)
+        );
+        assert!(!h.admits(0).unwrap());
+        let c = FundedContribution::from_funded(p, cash).unwrap();
+        assert_eq!(c.surplus_bps(s).unwrap(), h.surplus_bps);
+        assert_eq!(c.tick(SCALE).unwrap().0, if sign > 0 { 94 } else { 105 });
+        let compressed = FundedCohort::default()
+            .insert(c, 2)
+            .unwrap()
+            .insert(c, 2)
+            .unwrap();
+        assert_eq!(
+            (compressed.q, compressed.w, compressed.cash),
+            (2 * sign, 2 * c.w, (2 * cash) as u128)
+        );
+        assert_eq!(compressed.remove(c, 1).unwrap().cash, cash as u128);
+        let barely_short = portfolio_funded(10 * SCALE - 1, 0, &[(1, p, s)]).unwrap();
+        assert!(!barely_short.admits(0).unwrap());
+        assert!(portfolio_funded(10 * SCALE, 0, &[(1, p, s)])
+            .unwrap()
+            .admits(0)
+            .unwrap());
+    }
+}

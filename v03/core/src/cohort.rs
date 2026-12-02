@@ -1,8 +1,8 @@
 //! Primary-cohort membership arithmetic for the fixed risk-page wire record.
-use crate::risk::Contribution;
+use crate::risk::RiskContribution;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Cohort {
+pub struct RiskCohort<const SUBATOM_CASH: bool> {
     pub members: u32,
     pub generation: u64,
     pub q: i128,
@@ -19,15 +19,24 @@ pub enum Error {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub struct MemberChange {
-    pub before: Option<(Contribution, u64)>,
-    pub after: Option<Contribution>,
+pub struct RiskMemberChange<const SUBATOM_CASH: bool> {
+    pub before: Option<(RiskContribution<SUBATOM_CASH>, u64)>,
+    pub after: Option<RiskContribution<SUBATOM_CASH>>,
 }
 
-impl Cohort {
+pub type Cohort = RiskCohort<false>;
+pub type MemberChange = RiskMemberChange<false>;
+pub type FundedCohort = RiskCohort<true>;
+pub type FundedMemberChange = RiskMemberChange<true>;
+
+impl<const SUBATOM_CASH: bool> RiskCohort<SUBATOM_CASH> {
     /// Changes belong to distinct canonical position records. Their old membership
     /// is authenticated by clearing. An incumbent that stays in this cell keeps its generation.
-    pub fn apply(self, changes: &[MemberChange], cap: u64) -> Result<Self, Error> {
+    pub fn apply(
+        self,
+        changes: &[RiskMemberChange<SUBATOM_CASH>],
+        cap: u64,
+    ) -> Result<Self, Error> {
         if changes.is_empty() || changes.len() > 3 {
             return Err(Error::MemberCount);
         }
@@ -61,12 +70,12 @@ impl Cohort {
 
     /// Insert never changes an occupied generation. Reoccupying a previously empty
     /// cell consumes a new generation, even if the same position returns.
-    pub fn insert(self, value: Contribution, cap: u64) -> Result<Self, Error> {
+    pub fn insert(self, value: RiskContribution<SUBATOM_CASH>, cap: u64) -> Result<Self, Error> {
         self.insert_inner(value, cap, false)?.admit()
     }
     fn insert_inner(
         mut self,
-        value: Contribution,
+        value: RiskContribution<SUBATOM_CASH>,
         cap: u64,
         retained: bool,
     ) -> Result<Self, Error> {
@@ -92,10 +101,18 @@ impl Cohort {
             .ok_or(Error::Arithmetic)?;
         Ok(self)
     }
-    pub fn remove(self, value: Contribution, generation: u64) -> Result<Self, Error> {
+    pub fn remove(
+        self,
+        value: RiskContribution<SUBATOM_CASH>,
+        generation: u64,
+    ) -> Result<Self, Error> {
         self.remove_inner(value, generation)?.admit()
     }
-    fn remove_inner(mut self, value: Contribution, generation: u64) -> Result<Self, Error> {
+    fn remove_inner(
+        mut self,
+        value: RiskContribution<SUBATOM_CASH>,
+        generation: u64,
+    ) -> Result<Self, Error> {
         if !self.consistent()
             || self.members == 0
             || self.generation != generation

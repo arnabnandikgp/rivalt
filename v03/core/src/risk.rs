@@ -39,12 +39,22 @@ pub(crate) fn net_claim(position: Position, market: Snapshot) -> Result<i128> {
 
 pub fn portfolio(cash: i128, reserved: i128, legs: &[(u32, Position, Snapshot)]) -> Result<Health> {
     bounded(cash, 0, MAX_CASH)?;
-    bounded(reserved, 0, cash)?;
+    portfolio_funded(cash * SCALE, reserved, legs)
+}
+
+/// Funded cash in internal quote units, with whole-atom reservations and rounded IM.
+pub fn portfolio_funded(
+    funded_units: i128,
+    reserved: i128,
+    legs: &[(u32, Position, Snapshot)],
+) -> Result<Health> {
+    bounded(funded_units, 0, MAX_CASH * SCALE)?;
+    bounded(reserved, 0, funded_units / SCALE)?;
     if legs.len() > 16 {
         return Err(Error::Bounds);
     }
-    let mut equity = cash * SCALE;
-    let mut eligible = (cash - reserved) * SCALE;
+    let mut equity = funded_units;
+    let mut eligible = funded_units - reserved * SCALE;
     let mut maintenance = 0;
     let mut initial = 0;
     let mut previous = None;
@@ -71,11 +81,16 @@ pub fn portfolio(cash: i128, reserved: i128, legs: &[(u32, Position, Snapshot)])
 }
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
-pub struct Contribution {
+pub struct RiskContribution<const SUBATOM_CASH: bool> {
     pub q: i128,
     pub w: i128,
     pub cash: i128,
 }
+
+/// Whole-atom cash payload used by schema-1 and schema-2 risk pages.
+pub type Contribution = RiskContribution<false>;
+/// Subatom cash payload for risk cells that include an active lane's funded fraction.
+pub type FundedContribution = RiskContribution<true>;
 
 impl Contribution {
     pub fn isolated(p: Position, cash: i128) -> Result<Self> {
@@ -87,7 +102,21 @@ impl Contribution {
             cash,
         })
     }
+}
 
+impl FundedContribution {
+    pub fn from_funded(p: Position, funded_units: i128) -> Result<Self> {
+        p.validate()?;
+        bounded(funded_units, 0, MAX_CASH * SCALE)?;
+        Ok(Self {
+            q: p.q,
+            w: p.basis - funded_units - p.trading - p.funding - p.checkpoint,
+            cash: funded_units,
+        })
+    }
+}
+
+impl<const SUBATOM_CASH: bool> RiskContribution<SUBATOM_CASH> {
     pub fn tick(self, width: i128) -> Result<(i128, i128, u8)> {
         if self.q == 0 {
             return Err(Error::Flat);
