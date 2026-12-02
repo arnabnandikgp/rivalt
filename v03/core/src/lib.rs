@@ -1,0 +1,152 @@
+//! Pure P01 transitions. All returned plans are values; rejected calculations
+//! cannot mutate a caller's previous state. No program entrypoints or custody.
+pub mod risk;
+pub mod settlement;
+
+pub const SCALE: i128 = 1_000_000;
+pub const BPS: i128 = 10_000;
+pub const MAX_LOTS: i128 = 100_000_000;
+pub const MAX_PRICE: i128 = 1_000_000_000_000_000;
+pub const MAX_CASH: i128 = 1_000_000_000_000_000;
+pub const MAX_COEFFICIENT: i128 = 10_i128.pow(26);
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum Error {
+    Bounds,
+    Arithmetic,
+    Flat,
+    Debt,
+    Minimum,
+    Restricted,
+    IncompletePortfolio,
+}
+
+pub type Result<T> = core::result::Result<T, Error>;
+
+pub(crate) fn bounded(n: i128, low: i128, high: i128) -> Result<i128> {
+    if (low..=high).contains(&n) {
+        Ok(n)
+    } else {
+        Err(Error::Bounds)
+    }
+}
+
+pub(crate) fn ceil_div(n: i128, positive: i128) -> Result<i128> {
+    if positive <= 0 {
+        return Err(Error::Bounds);
+    }
+    // Avoid negating i128::MIN and avoid overflowing n + denominator - 1.
+    let whole = n.div_euclid(positive);
+    Ok(whole + i128::from(n.rem_euclid(positive) != 0))
+}
+
+#[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
+pub struct Position {
+    pub q: i128,
+    pub basis: i128,
+    pub checkpoint: i128,
+    pub trading: i128,
+    pub funding: i128,
+}
+
+impl Position {
+    pub fn validate(self) -> Result<Self> {
+        bounded(self.q, -MAX_LOTS, MAX_LOTS)?;
+        for coefficient in [self.basis, self.checkpoint, self.trading, self.funding] {
+            bounded(coefficient, -MAX_COEFFICIENT, MAX_COEFFICIENT)?;
+        }
+        if self.q == 0 && (self.basis != 0 || self.checkpoint != 0) {
+            return Err(Error::Bounds);
+        }
+        if self.q != 0 {
+            let magnitude = self.q.abs();
+            // Entry is a combination of strictly positive bounded prices.
+            // J is an exact product of q and the last common checkpoint.
+            bounded(
+                self.basis * self.q.signum(),
+                magnitude,
+                magnitude * MAX_PRICE,
+            )?;
+            if self.checkpoint % self.q != 0 || self.checkpoint.abs() > magnitude * MAX_PRICE {
+                return Err(Error::Bounds);
+            }
+        }
+        Ok(self)
+    }
+
+    pub fn open(self, price: i128) -> Result<i128> {
+        self.validate()?;
+        bounded(price, 1, MAX_PRICE)?;
+        Ok(self.q * price - self.basis)
+    }
+
+    pub fn realize_funding(mut self, index: i128) -> Result<Self> {
+        self.validate()?;
+        bounded(index, -MAX_PRICE, MAX_PRICE)?;
+        let new_checkpoint = self.q * index;
+        self.funding += self.checkpoint - new_checkpoint;
+        self.checkpoint = new_checkpoint;
+        self.validate()
+    }
+
+    pub fn fill(self, delta: i128, price: i128, index: i128) -> Result<Self> {
+        bounded(price, 1, MAX_PRICE)?;
+        bounded(delta, -2 * MAX_LOTS, 2 * MAX_LOTS)?;
+        if delta == 0 {
+            return Err(Error::Bounds);
+        }
+        let mut next = self.realize_funding(index)?;
+        let new_q = bounded(self.q + delta, -MAX_LOTS, MAX_LOTS)?;
+        if self.q == 0 || delta.signum() == self.q.signum() {
+            next.basis += delta * price;
+        } else {
+            let magnitude = self.q.abs().min(delta.abs());
+            let closed = self.q.signum() * magnitude;
+            let slice = ceil_div(self.basis * magnitude, self.q.abs())?;
+            next.trading += closed * price - slice;
+            next.basis = self.basis - slice + (delta + closed) * price;
+        }
+        next.q = new_q;
+        next.checkpoint = new_q * index;
+        next.validate()
+    }
+
+    pub fn realize_loss(mut self, price: i128) -> Result<Self> {
+        let loss = self.open(price)?.min(0);
+        self.trading += loss;
+        self.basis += loss;
+        self.validate()
+    }
+
+    pub fn prepare(self, price: i128, index: i128) -> Result<Self> {
+        let mut p = self.realize_funding(index)?.realize_loss(price)?;
+        if p.trading.signum() != p.funding.signum() {
+            let offset = p.trading.signum() * p.trading.abs().min(p.funding.abs());
+            p.trading -= offset;
+            p.funding += offset;
+        }
+        Ok(p)
+    }
+}
+
+/// The P03 adapter admits the entire post-route state before committing either side.
+/// This pair primitive verifies exposure and signed claims at one common snapshot.
+pub fn matched_fill(
+    left: Position,
+    right: Position,
+    delta: i128,
+    price: i128,
+    index: i128,
+) -> Result<(Position, Position)> {
+    let a = left.fill(delta, price, index)?;
+    let b = right.fill(-delta, price, index)?;
+    let claim =
+        |p: Position| p.trading + p.funding + p.q * (price - index) - p.basis + p.checkpoint;
+    if a.q + b.q != left.q + right.q || claim(a) + claim(b) != claim(left) + claim(right) {
+        return Err(Error::Arithmetic);
+    }
+    Ok((a, b))
+}
+
+#[cfg(kani)]
+mod proofs;

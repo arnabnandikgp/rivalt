@@ -1,0 +1,177 @@
+use crate::{bounded, ceil_div, Error, Position, Result, BPS, MAX_CASH, SCALE};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ClaimsDelta {
+    /// Signed economic claims, market settlement resources and external adjustment, in subatoms.
+    pub claims: i128,
+    pub resources: i128,
+    pub adjustment: i128,
+}
+
+impl ClaimsDelta {
+    fn checked(claims: i128, resources: i128, adjustment: i128) -> Result<Self> {
+        if claims.checked_add(adjustment) != Some(resources) {
+            return Err(Error::Arithmetic);
+        }
+        Ok(Self {
+            claims,
+            resources,
+            adjustment,
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Transfer {
+    pub position: Position,
+    pub cash: i128,
+    pub pool: i128,
+    /// Signed whole atoms transferred from pool to account.
+    pub paid: i128,
+    pub journal: ClaimsDelta,
+}
+
+fn transfer(mut p: Position, cash: i128, pool: i128, paid: i128) -> Result<Transfer> {
+    let previous_claim = p.trading + p.funding;
+    let direction = paid.signum();
+    let amount = paid.abs() * SCALE;
+    let trading = (direction * p.trading).max(0).min(amount);
+    p.trading -= direction * trading;
+    p.funding -= direction * (amount - trading);
+    Ok(Transfer {
+        position: p.validate()?,
+        cash: bounded(cash + paid, 0, MAX_CASH)?,
+        pool: bounded(pool - paid, 0, MAX_CASH)?,
+        paid,
+        journal: ClaimsDelta::checked(p.trading + p.funding - previous_claim, -paid * SCALE, 0)?,
+    })
+}
+
+pub fn collect(
+    p: Position,
+    price: i128,
+    index: i128,
+    cash: i128,
+    reserved: i128,
+    pool: i128,
+) -> Result<Transfer> {
+    bounded(cash, 0, MAX_CASH)?;
+    bounded(reserved, 0, cash)?;
+    bounded(pool, 0, MAX_CASH)?;
+    let p = p.prepare(price, index)?;
+    let owed = (-(p.trading + p.funding)).max(0) / SCALE;
+    transfer(p, cash, pool, -owed.min(cash - reserved))
+}
+
+/// Single-market primitive. A cross adapter must first check every occupied
+/// leg for current debts and supply the authoritative market gate.
+pub fn fund(
+    p: Position,
+    price: i128,
+    index: i128,
+    cash: i128,
+    pool: i128,
+    requested: i128,
+    minimum: i128,
+    restricted: bool,
+) -> Result<Transfer> {
+    bounded(cash, 0, MAX_CASH)?;
+    bounded(pool, 0, MAX_CASH)?;
+    bounded(requested, 0, MAX_CASH)?;
+    bounded(minimum, 0, requested)?;
+    if restricted {
+        return Err(Error::Restricted);
+    }
+    let p = p.prepare(price, index)?;
+    let claim = p.trading + p.funding;
+    if claim < 0 {
+        return Err(Error::Debt);
+    }
+    let paid = (claim / SCALE).min(requested).min(pool);
+    if paid < minimum {
+        return Err(Error::Minimum);
+    }
+    transfer(p, cash, pool, paid)
+}
+
+/// Checks the authorized external funding movement and returns new balances
+/// and its operation-derived X in subatoms. Source tokens cannot be reused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Recovery {
+    pub source: i128,
+    pub vault: i128,
+    pub pool: i128,
+    pub journal: ClaimsDelta,
+}
+
+pub fn external_recovery(source: i128, vault: i128, pool: i128, atoms: i128) -> Result<Recovery> {
+    bounded(source, 0, MAX_CASH)?;
+    bounded(vault, 0, MAX_CASH)?;
+    bounded(pool, 0, vault)?;
+    bounded(atoms, 1, source)?;
+    Ok(Recovery {
+        source: source - atoms,
+        vault: bounded(vault + atoms, 0, MAX_CASH)?,
+        pool: pool + atoms,
+        journal: ClaimsDelta::checked(0, atoms * SCALE, atoms * SCALE)?,
+    })
+}
+
+/// Allocate the last atom only when the entire supplied portfolio is flat.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FinalFraction {
+    pub position: Position,
+    pub cash: i128,
+    pub pool_credit_subatoms: i128,
+    pub dust_credit_subatoms: i128,
+    pub journal: ClaimsDelta,
+}
+
+pub fn collect_flat_fraction(
+    occupied: &[Position],
+    target: usize,
+    cash: i128,
+    reserved: i128,
+) -> Result<FinalFraction> {
+    bounded(cash, 1, MAX_CASH)?;
+    bounded(reserved, 0, cash - 1)?;
+    if occupied.len() > 16 || target >= occupied.len() {
+        return Err(Error::IncompletePortfolio);
+    }
+    for leg in occupied {
+        if leg.validate()?.q != 0 {
+            return Err(Error::Bounds);
+        }
+    }
+    // All legs are flat; the price and index contribute exactly zero. Net
+    // opposite realized categories before extinguishing their remaining debt.
+    let mut next = occupied[target].prepare(1, 0)?;
+    let debt = -(next.trading + next.funding);
+    bounded(debt, 1, SCALE - 1)?;
+    next.trading = 0;
+    next.funding = 0;
+    Ok(FinalFraction {
+        position: next,
+        cash: cash - 1,
+        pool_credit_subatoms: debt,
+        dust_credit_subatoms: SCALE - debt,
+        journal: ClaimsDelta::checked(
+            -(occupied[target].trading + occupied[target].funding),
+            debt,
+            0,
+        )?,
+    })
+}
+
+pub fn route_fee(total_notional: i128) -> Result<i128> {
+    bounded(total_notional, 0, 2 * crate::MAX_LOTS * crate::MAX_PRICE)?;
+    ceil_div(total_notional * 2, BPS * SCALE)
+}
+
+pub fn classify_fee(atoms: i128, previous_carry: u8) -> Result<(i128, i128, u8)> {
+    bounded(atoms, 0, MAX_CASH)?;
+    bounded(i128::from(previous_carry), 0, 3)?;
+    let units = atoms + i128::from(previous_carry);
+    let insurance = units / 4;
+    Ok((insurance, atoms - insurance, (units % 4) as u8))
+}

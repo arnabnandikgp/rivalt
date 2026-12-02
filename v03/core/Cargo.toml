@@ -1,0 +1,14 @@
+[package]
+name = "rivalt-v03-core"
+version = "0.3.0"
+edition = "2021"
+publish = false
+
+# The successor has no dependency on the predecessor Anchor or finance crates.
+[workspace]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+
+[profile.release]
+overflow-checks = true

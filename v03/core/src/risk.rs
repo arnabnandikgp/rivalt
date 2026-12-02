@@ -1,0 +1,187 @@
+use crate::{bounded, ceil_div, Error, Position, Result, BPS, MAX_CASH, MAX_PRICE, SCALE};
+
+#[derive(Clone, Copy)]
+pub struct Snapshot {
+    pub price: i128,
+    pub index: i128,
+    pub maintenance_bps: i128,
+    pub initial_bps: i128,
+}
+
+impl Snapshot {
+    pub fn validate(self) -> Result<Self> {
+        bounded(self.price, 1, MAX_PRICE)?;
+        bounded(self.index, -MAX_PRICE, MAX_PRICE)?;
+        bounded(self.maintenance_bps, 0, BPS - 1)?;
+        bounded(self.initial_bps, self.maintenance_bps, BPS)?;
+        Ok(self)
+    }
+}
+
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct Health {
+    pub equity: i128,
+    /// Exact maintenance surplus in subatoms multiplied by 10,000.
+    pub surplus_bps: i128,
+    pub eligible: i128,
+    /// The complete portfolio's initial requirement rounded up to funded atoms.
+    pub initial_atoms: i128,
+}
+
+pub fn portfolio(cash: i128, reserved: i128, legs: &[(u32, Position, Snapshot)]) -> Result<Health> {
+    bounded(cash, 0, MAX_CASH)?;
+    bounded(reserved, 0, cash)?;
+    if legs.len() > 16 {
+        return Err(Error::Bounds);
+    }
+    let mut equity = cash * SCALE;
+    let mut eligible = (cash - reserved) * SCALE;
+    let mut maintenance = 0;
+    let mut initial = 0;
+    let mut previous = None;
+    for &(market, position, snapshot) in legs {
+        // Loaders must enumerate every occupied slot, including flat claims.
+        if previous.is_some_and(|id| market <= id) {
+            return Err(Error::IncompletePortfolio);
+        }
+        previous = Some(market);
+        let m = snapshot.validate()?;
+        let open = position.open(m.price)?;
+        let claim =
+            open + position.trading + position.funding + position.checkpoint - position.q * m.index;
+        let gross = position.q.abs() * m.price;
+        equity += claim;
+        eligible += claim.min(0);
+        maintenance += gross * m.maintenance_bps;
+        initial += gross * m.initial_bps;
+    }
+    Ok(Health {
+        equity,
+        surplus_bps: equity * BPS - maintenance,
+        eligible,
+        initial_atoms: ceil_div(initial, BPS * SCALE)?,
+    })
+}
+
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct Contribution {
+    pub q: i128,
+    pub w: i128,
+    pub cash: i128,
+}
+
+impl Contribution {
+    pub fn isolated(p: Position, cash: i128) -> Result<Self> {
+        p.validate()?;
+        bounded(cash, 0, MAX_CASH)?;
+        Ok(Self {
+            q: p.q,
+            w: p.basis - cash * SCALE - p.trading - p.funding - p.checkpoint,
+            cash,
+        })
+    }
+
+    pub fn tick(self, width: i128) -> Result<(i128, i128, u8)> {
+        if self.q == 0 {
+            return Err(Error::Flat);
+        }
+        bounded(width, 1, MAX_PRICE)?;
+        let numerator = self
+            .w
+            .checked_mul(self.q.signum())
+            .ok_or(Error::Arithmetic)?;
+        let denominator = self
+            .q
+            .checked_abs()
+            .and_then(|q| q.checked_mul(width))
+            .ok_or(Error::Arithmetic)?;
+        let tick = numerator.div_euclid(denominator);
+        Ok((tick, tick.div_euclid(64), tick.rem_euclid(64) as u8))
+    }
+
+    pub fn add_member(self, other: Self) -> Result<Self> {
+        if other.q == 0 || (self.q != 0 && self.q.signum() != other.q.signum()) {
+            return Err(Error::Bounds);
+        }
+        Ok(Self {
+            q: self.q.checked_add(other.q).ok_or(Error::Arithmetic)?,
+            w: self.w.checked_add(other.w).ok_or(Error::Arithmetic)?,
+            cash: self.cash.checked_add(other.cash).ok_or(Error::Arithmetic)?,
+        })
+    }
+
+    pub fn surplus_bps(self, snapshot: Snapshot) -> Result<i128> {
+        let m = snapshot.validate()?;
+        if self.q == 0 {
+            return Err(Error::Flat);
+        }
+        let coordinate = (BPS - self.q.signum() * m.maintenance_bps) * m.price - BPS * m.index;
+        self.q
+            .checked_mul(coordinate)
+            .and_then(|x| x.checked_sub(self.w.checked_mul(BPS)?))
+            .ok_or(Error::Arithmetic)
+    }
+}
+
+/// Contribution to exact cross maintenance in subatoms times BPS. The signed
+/// virtual cash allocation includes realized claims and never authorizes cash.
+pub fn virtual_surplus(p: Position, m: Snapshot, allocation_bps: i128) -> Result<i128> {
+    let m = m.validate()?;
+    if p.q == 0 {
+        return Err(Error::Flat);
+    }
+    let g = p.open(m.price)? - p.q * m.index + p.checkpoint;
+    let mm = p.q.abs() * m.price * m.maintenance_bps;
+    allocation_bps
+        .checked_add(g * BPS - mm)
+        .ok_or(Error::Arithmetic)
+}
+
+impl Health {
+    /// Additional risk reservations are denominated in whole quote atoms.
+    pub fn admits(&self, extra_reserved_atoms: i128) -> Result<bool> {
+        bounded(extra_reserved_atoms, 0, MAX_CASH)?;
+        let required = self
+            .initial_atoms
+            .checked_add(extra_reserved_atoms)
+            .and_then(|v| v.checked_mul(SCALE))
+            .ok_or(Error::Arithmetic)?;
+        Ok(self.eligible >= required)
+    }
+}
+
+/// Inclusive lower and exclusive upper key endpoints, in subatoms per lot.
+pub fn fully_breached(long: bool, lower: i128, upper: i128, snapshot: Snapshot) -> Result<bool> {
+    let m = snapshot.validate()?;
+    if lower >= upper {
+        return Err(Error::Bounds);
+    }
+    let shift = if long {
+        -m.maintenance_bps
+    } else {
+        m.maintenance_bps
+    };
+    let x = (BPS + shift) * m.price - BPS * m.index;
+    let endpoint = (if long { lower } else { upper })
+        .checked_mul(BPS)
+        .ok_or(Error::Arithmetic)?;
+    Ok(if long { x <= endpoint } else { x >= endpoint })
+}
+
+/// Conservative upper bounds (positive residual, deficit) in subatoms.
+pub fn receipt_bounds(q: i128, lower: i128, upper: i128, y: i128) -> Result<(i128, i128)> {
+    if lower >= upper || q == 0 {
+        return Err(Error::Bounds);
+    }
+    let at = |k| {
+        y.checked_sub(k)
+            .and_then(|d| q.checked_mul(d))
+            .ok_or(Error::Arithmetic)
+    };
+    let a = at(lower)?;
+    let b = at(upper)?;
+    Ok((
+        a.max(b).max(0),
+        a.min(b).min(0).checked_neg().ok_or(Error::Arithmetic)?,
+    ))
+}
