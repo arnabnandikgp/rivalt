@@ -7,6 +7,8 @@
  */
 
 export * from "./custodyMovement.js";
+export * from "./fillApplied.js";
 export * from "./insuranceFunded.js";
 export * from "./makerBudgetChanged.js";
 export * from "./riskSnapshotUpdated.js";
+export * from "./routeExecuted.js";

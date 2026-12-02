@@ -47,7 +47,7 @@ pub struct Price {
     pub slot: u64,
     pub time: i64,
 }
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, IdlType)]
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq, IdlType)]
 pub struct Request {
     pub version: u8,
     pub domain: Address,

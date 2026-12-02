@@ -69,7 +69,7 @@ pub struct MarketState {
     pub bump: u8,
     pub market: Address,
     pub revision: u64,
-    /// Bootstrap states only: 0 Pending, 1 Halted. Neither permits fills.
+    /// 0 pending, 1 preactivation halt, 2 active, 3 postactivation halt.
     pub status: u8,
 }
 

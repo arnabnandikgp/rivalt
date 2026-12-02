@@ -1048,6 +1048,7 @@ dependencies = [
  "rivalt-v03-core",
  "rivalt-v03-maker",
  "rivalt-v03-test-oracle",
+ "solana-instruction 4.0.0",
  "solana-sha256-hasher",
 ]
 

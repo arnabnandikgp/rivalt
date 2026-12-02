@@ -215,6 +215,8 @@ pub fn select_for_clearing<E: From<QuoteError>>(
 #[derive(Clone, Copy)]
 pub struct VenueFilters {
     pub minimum_gross: u64,
+    /// Maximum aggregate route size. Each individual quote retains its own depth limit.
+    pub maximum_lots: u64,
     pub check_oracle_band: bool,
 }
 
@@ -240,6 +242,7 @@ fn select_with_budget<E: From<QuoteError>>(
         work,
         VenueFilters {
             minimum_gross: MIN_ORDER_ATOMS,
+            maximum_lots: MAX_DEPTH,
             check_oracle_band: true,
         },
     )
@@ -253,7 +256,7 @@ fn search<E: From<QuoteError>>(
     filters: VenueFilters,
 ) -> Result<Option<Allocation>, E> {
     if order.side > 1
-        || !(1..=MAX_DEPTH).contains(&order.lots)
+        || !(1..=filters.maximum_lots.min(2 * MAX_DEPTH)).contains(&order.lots)
         || (filters.check_oracle_band
             && !(price_policy::MIN_REFERENCE_PRICE..=price_policy::MAX_REFERENCE_PRICE)
                 .contains(&order.reference))

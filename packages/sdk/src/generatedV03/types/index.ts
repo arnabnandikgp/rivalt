@@ -7,4 +7,7 @@
  */
 
 export * from "./priceRegion.js";
+export * from "./routeIntent.js";
+export * from "./routeLeg.js";
+export * from "./signedCandidate.js";
 export * from "./slot.js";

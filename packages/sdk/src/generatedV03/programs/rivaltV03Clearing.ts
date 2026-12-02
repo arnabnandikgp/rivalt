@@ -95,6 +95,7 @@ import {
   type RoleArgs,
 } from "../accounts/index.js";
 import {
+  getActivateLocalMarketInstructionAsync,
   getAttachCrossMarketInstruction,
   getCloseEmptyMarginInstruction,
   getCloseIsolatedPositionInstruction,
@@ -104,6 +105,8 @@ import {
   getCreateIsolatedPositionInstruction,
   getCreateMarginInstructionAsync,
   getDepositInstruction,
+  getExecuteBestInstructionAsync,
+  getExecuteRouteInstructionAsync,
   getGrantRoleInstructionAsync,
   getInitializeDomainInstructionAsync,
   getInitializeExposureBudgetInstructionAsync,
@@ -130,6 +133,7 @@ import {
   getTransferInternalCashInstruction,
   getUpdateRoleInstructionAsync,
   getWithdrawInstruction,
+  parseActivateLocalMarketInstruction,
   parseAttachCrossMarketInstruction,
   parseCloseEmptyMarginInstruction,
   parseCloseIsolatedPositionInstruction,
@@ -139,6 +143,8 @@ import {
   parseCreateIsolatedPositionInstruction,
   parseCreateMarginInstruction,
   parseDepositInstruction,
+  parseExecuteBestInstruction,
+  parseExecuteRouteInstruction,
   parseGrantRoleInstruction,
   parseInitializeDomainInstruction,
   parseInitializeExposureBudgetInstruction,
@@ -165,6 +171,7 @@ import {
   parseTransferInternalCashInstruction,
   parseUpdateRoleInstruction,
   parseWithdrawInstruction,
+  type ActivateLocalMarketAsyncInput,
   type AttachCrossMarketInput,
   type CloseEmptyMarginInput,
   type CloseIsolatedPositionInput,
@@ -174,6 +181,8 @@ import {
   type CreateIsolatedPositionInput,
   type CreateMarginAsyncInput,
   type DepositInput,
+  type ExecuteBestAsyncInput,
+  type ExecuteRouteAsyncInput,
   type GrantRoleAsyncInput,
   type InitializeDomainAsyncInput,
   type InitializeExposureBudgetAsyncInput,
@@ -185,6 +194,7 @@ import {
   type ManageMakerLaneInput,
   type MoveIsolatedCashInput,
   type OpenMakerLaneAsyncInput,
+  type ParsedActivateLocalMarketInstruction,
   type ParsedAttachCrossMarketInstruction,
   type ParsedCloseEmptyMarginInstruction,
   type ParsedCloseIsolatedPositionInstruction,
@@ -194,6 +204,8 @@ import {
   type ParsedCreateIsolatedPositionInstruction,
   type ParsedCreateMarginInstruction,
   type ParsedDepositInstruction,
+  type ParsedExecuteBestInstruction,
+  type ParsedExecuteRouteInstruction,
   type ParsedGrantRoleInstruction,
   type ParsedInitializeDomainInstruction,
   type ParsedInitializeExposureBudgetInstruction,
@@ -497,9 +509,11 @@ export function identifyRivaltV03ClearingAccount(
 
 export enum RivaltV03ClearingEvent {
   CustodyMovement,
+  FillApplied,
   InsuranceFunded,
   MakerBudgetChanged,
   RiskSnapshotUpdated,
+  RouteExecuted,
 }
 
 export function identifyRivaltV03ClearingEvent(
@@ -516,6 +530,17 @@ export function identifyRivaltV03ClearingEvent(
     )
   ) {
     return RivaltV03ClearingEvent.CustodyMovement;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([234, 76, 136, 16, 207, 253, 162, 92]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.FillApplied;
   }
   if (
     containsBytes(
@@ -550,12 +575,24 @@ export function identifyRivaltV03ClearingEvent(
   ) {
     return RivaltV03ClearingEvent.RiskSnapshotUpdated;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([223, 139, 136, 123, 11, 101, 183, 17]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.RouteExecuted;
+  }
   throw new Error(
     "The provided event could not be identified as a rivaltV03Clearing event.",
   );
 }
 
 export enum RivaltV03ClearingInstruction {
+  ActivateLocalMarket,
   AttachCrossMarket,
   CloseEmptyMargin,
   CloseIsolatedPosition,
@@ -565,6 +602,8 @@ export enum RivaltV03ClearingInstruction {
   CreateIsolatedPosition,
   CreateMargin,
   Deposit,
+  ExecuteBest,
+  ExecuteRoute,
   GrantRole,
   InitializeDomain,
   InitializeExposureBudget,
@@ -597,6 +636,17 @@ export function identifyRivaltV03ClearingInstruction(
   instruction: { data: ReadonlyUint8Array } | ReadonlyUint8Array,
 ): RivaltV03ClearingInstruction {
   const data = "data" in instruction ? instruction.data : instruction;
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([170, 194, 140, 123, 123, 228, 130, 24]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.ActivateLocalMarket;
+  }
   if (
     containsBytes(
       data,
@@ -695,6 +745,28 @@ export function identifyRivaltV03ClearingInstruction(
     )
   ) {
     return RivaltV03ClearingInstruction.Deposit;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([35, 24, 165, 127, 125, 32, 36, 194]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.ExecuteBest;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([246, 14, 81, 121, 140, 237, 86, 23]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.ExecuteRoute;
   }
   if (
     containsBytes(
@@ -992,6 +1064,9 @@ export type ParsedRivaltV03ClearingInstruction<
   TProgram extends string = "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
 > =
   | ({
+      instructionType: RivaltV03ClearingInstruction.ActivateLocalMarket;
+    } & ParsedActivateLocalMarketInstruction<TProgram>)
+  | ({
       instructionType: RivaltV03ClearingInstruction.AttachCrossMarket;
     } & ParsedAttachCrossMarketInstruction<TProgram>)
   | ({
@@ -1018,6 +1093,12 @@ export type ParsedRivaltV03ClearingInstruction<
   | ({
       instructionType: RivaltV03ClearingInstruction.Deposit;
     } & ParsedDepositInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.ExecuteBest;
+    } & ParsedExecuteBestInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.ExecuteRoute;
+    } & ParsedExecuteRouteInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.GrantRole;
     } & ParsedGrantRoleInstruction<TProgram>)
@@ -1102,6 +1183,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
 ): ParsedRivaltV03ClearingInstruction<TProgram> {
   const instructionType = identifyRivaltV03ClearingInstruction(instruction);
   switch (instructionType) {
+    case RivaltV03ClearingInstruction.ActivateLocalMarket: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.ActivateLocalMarket,
+        ...parseActivateLocalMarketInstruction(instruction),
+      };
+    }
     case RivaltV03ClearingInstruction.AttachCrossMarket: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -1163,6 +1251,20 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
       return {
         instructionType: RivaltV03ClearingInstruction.Deposit,
         ...parseDepositInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.ExecuteBest: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.ExecuteBest,
+        ...parseExecuteBestInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.ExecuteRoute: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.ExecuteRoute,
+        ...parseExecuteRouteInstruction(instruction),
       };
     }
     case RivaltV03ClearingInstruction.GrantRole: {
@@ -1408,6 +1510,11 @@ export type RivaltV03ClearingPluginAccounts = {
 };
 
 export type RivaltV03ClearingPluginInstructions = {
+  activateLocalMarket: (
+    input: ActivateLocalMarketAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getActivateLocalMarketInstructionAsync> &
+    SelfPlanAndSendFunctions;
   attachCrossMarket: (
     input: AttachCrossMarketInput,
     config?: { programAddress?: Address | HasAddress },
@@ -1452,6 +1559,16 @@ export type RivaltV03ClearingPluginInstructions = {
     input: DepositInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getDepositInstruction> & SelfPlanAndSendFunctions;
+  executeBest: (
+    input: ExecuteBestAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getExecuteBestInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  executeRoute: (
+    input: ExecuteRouteAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getExecuteRouteInstructionAsync> &
+    SelfPlanAndSendFunctions;
   grantRole: (
     input: GrantRoleAsyncInput,
     config?: { programAddress?: Address | HasAddress },
@@ -1584,11 +1701,11 @@ export type RivaltV03ClearingPluginInstructions = {
 export type RivaltV03ClearingPluginPdas = {
   protocol: typeof findProtocolPda;
   margin: typeof findMarginPda;
+  signing: typeof findSigningPda;
   domain: typeof findDomainPda;
   vaultAuthority: typeof findVaultAuthorityPda;
   vault: typeof findVaultPda;
   ledger: typeof findLedgerPda;
-  signing: typeof findSigningPda;
   market: typeof findMarketPda;
   marketState: typeof findMarketStatePda;
   record: typeof findRecordPda;
@@ -1651,6 +1768,14 @@ export function rivaltV03ClearingProgram(
           role: addSelfFetchFunctions(client, getRoleCodec()),
         },
         instructions: {
+          activateLocalMarket: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getActivateLocalMarketInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
           attachCrossMarket: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
               client,
@@ -1719,6 +1844,22 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getDepositInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          executeBest: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getExecuteBestInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          executeRoute: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getExecuteRouteInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
@@ -1958,6 +2099,11 @@ export function rivaltV03ClearingProgram(
               programAddress:
                 pdaConfig?.programAddress ?? config.programAddress,
             }),
+          signing: (seeds, pdaConfig) =>
+            findSigningPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
           domain: (seeds, pdaConfig) =>
             findDomainPda(seeds, {
               programAddress:
@@ -1975,11 +2121,6 @@ export function rivaltV03ClearingProgram(
             }),
           ledger: (seeds, pdaConfig) =>
             findLedgerPda(seeds, {
-              programAddress:
-                pdaConfig?.programAddress ?? config.programAddress,
-            }),
-          signing: (seeds, pdaConfig) =>
-            findSigningPda(seeds, {
               programAddress:
                 pdaConfig?.programAddress ?? config.programAddress,
             }),

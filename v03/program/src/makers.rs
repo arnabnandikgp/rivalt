@@ -163,10 +163,7 @@ pub struct RetireMaker {
         constraint=margin.version==VERSION && margin.kind==1 && margin.closed==0 && margin.domain==registration.domain @ Fault::MakerBinding)]
     pub margin: Box<BorshAccount<Margin>>,
 }
-pub(crate) fn code_digest(
-    producer: &UncheckedAccount,
-    data: &UncheckedAccount,
-) -> Result<[u8; 32]> {
+pub(crate) fn code_digest(producer: &AccountView, data: &AccountView) -> Result<[u8; 32]> {
     require!(
         [MAKER_A, MAKER_B].contains(producer.address())
             && producer.executable()
@@ -191,7 +188,7 @@ pub(crate) fn code_digest(
 }
 
 fn read_published<T: Discriminator + Space + for<'a> SchemaRead<'a, BorshConfig, Dst = T>>(
-    account: &UncheckedAccount,
+    account: &AccountView,
     program: Address,
     expected: Address,
     writable: bool,
@@ -213,11 +210,11 @@ fn read_published<T: Discriminator + Space + for<'a> SchemaRead<'a, BorshConfig,
 }
 
 pub(crate) fn read_book(
-    reg: &BorshAccount<MakerRegistration>,
+    reg: &MakerRegistration,
     market: Address,
     capital: Address,
-    book_info: &UncheckedAccount,
-    price_info: &UncheckedAccount,
+    book_info: &AccountView,
+    price_info: &AccountView,
 ) -> Result<(Book, Price)> {
     let (key, bump) = find_program_address(
         &[b"book", reg.owner.as_ref(), capital.as_ref()],
@@ -248,7 +245,7 @@ pub(super) fn enroll(
 ) -> Result<()> {
     let a = &mut ctx.accounts;
     require!(
-        code_digest(&a.producer, &a.program_data)? == approved_hash,
+        code_digest(a.producer.account(), a.program_data.account())? == approved_hash,
         Fault::MakerUpgrade
     );
     let m = &mut a.margin;
@@ -277,7 +274,8 @@ pub(super) fn enroll(
 pub(super) fn open(ctx: &mut Context<OpenMakerLane>, amount: u64, base_limit: u64) -> Result<()> {
     let a = &mut ctx.accounts;
     require!(
-        code_digest(&a.producer, &a.program_data)? == a.registration.approved_hash,
+        code_digest(a.producer.account(), a.program_data.account())?
+            == a.registration.approved_hash,
         Fault::MakerUpgrade
     );
     require!(
@@ -289,8 +287,8 @@ pub(super) fn open(ctx: &mut Context<OpenMakerLane>, amount: u64, base_limit: u6
         &a.registration,
         *a.market.address(),
         *a.position.address(),
-        &a.book,
-        &a.price,
+        a.book.account(),
+        a.price.account(),
     )?;
     require!(
         price.sequence > 0 && book.structural_epoch == price.structural_epoch,
@@ -408,7 +406,8 @@ pub(super) fn manage(
 ) -> Result<()> {
     let a = &mut ctx.accounts;
     require!(
-        code_digest(&a.producer, &a.program_data)? == a.registration.approved_hash,
+        code_digest(a.producer.account(), a.program_data.account())?
+            == a.registration.approved_hash,
         Fault::MakerUpgrade
     );
     require!(
@@ -442,7 +441,8 @@ pub(super) fn manage(
         ],
         &[signer],
     )?;
-    let stored: Book = read_published(&a.book, a.registration.producer, a.lane.book, true)?;
+    let stored: Book =
+        read_published(a.book.account(), a.registration.producer, a.lane.book, true)?;
     require!(
         stored.version == VERSION
             && stored.owner == a.registration.owner

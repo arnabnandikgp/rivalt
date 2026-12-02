@@ -13,6 +13,7 @@ default = []
 local-custody = []
 local-execution = ["local-custody"]
 local-oracle = ["local-execution"]
+local-fills = ["local-oracle"]
 cpi = ["no-entrypoint"]
 no-log-ix-name = []
 no-entrypoint = []
@@ -20,6 +21,7 @@ no-idl = []
 idl-build = ["anchor-lang/idl-build", "maker-interface/idl-build"]
 
 [dependencies]
+solana-instruction = { version = "=4.0.0", features = ["syscalls"] }
 rivalt-v03-test-oracle = { path = "../test-oracle", features = ["state-only"] }
 rivalt-v03-maker = { path = "../maker", features = ["state-only"] }
 solana-sha256-hasher = { version = "=3.1.0", features = ["sha2"] }

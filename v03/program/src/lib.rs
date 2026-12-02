@@ -3,7 +3,10 @@ use anchor_lang::prelude::*;
 use anchor_spl::token::{self, TransferChecked};
 use maker_interface::canonical::LiquidityShape;
 
+mod orders;
+pub use orders::*;
 mod capital;
+mod execution;
 pub use capital::*;
 mod ticks;
 pub use ticks::*;
@@ -43,6 +46,21 @@ macro_rules! execution_only {
 pub mod rivalt_v03_clearing {
     use super::*;
 
+    pub fn activate_local_market(ctx: &mut Context<ActivateMarket>, revision: u64) -> Result<()> {
+        require!(
+            cfg!(feature = "local-fills") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        orders::activate(ctx, revision)
+    }
+    pub fn execute_best(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
+        require!(cfg!(feature = "local-fills"), Fault::Profile);
+        execution::execute(ctx, intent, false)
+    }
+    pub fn execute_route(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
+        require!(cfg!(feature = "local-fills"), Fault::Profile);
+        execution::execute(ctx, intent, true)
+    }
     pub fn initialize_market_reserves(ctx: &mut Context<InitializeMarketReserves>) -> Result<()> {
         execution_only!(ctx);
         capital::init(ctx)
@@ -274,9 +292,8 @@ pub mod rivalt_v03_clearing {
         local_only!(ctx);
         let state = &mut ctx.accounts.market_state;
         require!(
-            state.status <= 1
-                && status <= 1
-                && status != state.status
+            ((state.status <= 1 && status <= 1 && status != state.status)
+                || (state.status == 2 && status == 3))
                 && state.revision == revision,
             Fault::Market
         );
@@ -610,4 +627,8 @@ pub enum Fault {
     MissingPreparedPage,
     StaleMembership,
     CohortFull,
+    SignedOrder,
+    QuoteUnavailable,
+    IncompletePortfolio,
+    ExtraAccount,
 }

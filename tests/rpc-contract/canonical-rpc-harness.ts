@@ -2,7 +2,7 @@ import {assertInstructionError} from './instruction-errors.js';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { getBase58Decoder, getTransactionDecoder, getCompiledTransactionMessageDecoder } from '@solana/kit';
-import { Connection, VersionedTransaction, type Keypair } from '@solana/web3.js';
+import { Connection, VersionedTransaction, type AddressLookupTableAccount, type Keypair } from '@solana/web3.js';
 import * as sdk from '@rivalt/sdk';
 import { payerKey } from './harness.js';
 import type { CanonicalHarness } from './canonical-maker-cases.js';
@@ -12,6 +12,7 @@ import { WireRpc, WireSubscriptions, eventually } from './wire.js';
 export async function openCanonicalRpcHarness(url: string,wsUrl: string,runDir: string,
   options: { computeUnitLimit?: (label: string,instructions: readonly unknown[]) => number|undefined;
     heapSize?: (label:string)=>number|undefined;
+    lookupTables?: (label:string)=>AddressLookupTableAccount[]|undefined;
     maxLoadedAccounts?: (label: string) => number | undefined;
     observeOutcomes?: (label: string) => boolean;
     /** Resource-boundary probes record actual headroom, including a fully exhausted signed budget. */
@@ -63,7 +64,7 @@ const h: CanonicalHarness = {
       },
     } : connection;
     const { transaction, v0Bytes, wireBytes } = await sdk.signCanonicalInstructions(signingConnection, options.payerFor?.(label) ?? payer, instructions,
-      { computeUnitLimit, loadedAccountsDataSizeLimit: 8 * 1024 * 1024,heapSize:options.heapSize?.(label) }, signers);
+      { computeUnitLimit, loadedAccountsDataSizeLimit: 8 * 1024 * 1024,heapSize:options.heapSize?.(label) }, signers, options.lookupTables?.(label));
     const wire = transaction.serialize(), wireBase64 = Buffer.from(wire).toString('base64');
     const signedAt = performance.now();
     let confirmedMs: number | undefined;

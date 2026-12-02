@@ -8,6 +8,7 @@
     "./v03": "./src/generatedV03/index.ts",
     "./v03-test-oracle": "./src/generatedV03TestOracle/index.ts",
     "./v03-maker": "./src/generatedV03Maker/index.ts",
+    "./v03-execution": "./src/v03-execution.ts",
     "./v03-preparation": "./src/v03-preparation.ts",
     "./paged-recovery": "./src/generatedPagedRecovery/index.ts",
     "./multi-lot-book": "./src/multi-lot-book.node.ts",

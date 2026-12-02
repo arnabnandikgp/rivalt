@@ -7,6 +7,87 @@
   },
   "instructions": [
     {
+      "name": "activate_local_market",
+      "discriminator": [
+        170,
+        194,
+        140,
+        123,
+        123,
+        228,
+        130,
+        24
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk",
+            "layout"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk",
+            "insurance",
+            "fees",
+            "budget"
+          ]
+        },
+        {
+          "name": "market_state",
+          "writable": true
+        },
+        {
+          "name": "risk",
+          "writable": true
+        },
+        {
+          "name": "insurance"
+        },
+        {
+          "name": "fees"
+        },
+        {
+          "name": "budget"
+        },
+        {
+          "name": "layout"
+        }
+      ],
+      "args": [
+        {
+          "name": "revision",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "attach_cross_market",
       "discriminator": [
         116,
@@ -468,6 +549,202 @@
         {
           "name": "amount",
           "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "execute_best",
+      "discriminator": [
+        35,
+        24,
+        165,
+        127,
+        125,
+        32,
+        36,
+        194
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "signing",
+            "market",
+            "risk",
+            "layout",
+            "ledger",
+            "margin",
+            "record"
+          ]
+        },
+        {
+          "name": "signing",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "domain"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk",
+            "budget",
+            "fees"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "budget"
+        },
+        {
+          "name": "fees",
+          "writable": true
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "margin",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "intent",
+          "type": {
+            "defined": {
+              "name": "RouteIntent"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "execute_route",
+      "discriminator": [
+        246,
+        14,
+        81,
+        121,
+        140,
+        237,
+        86,
+        23
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "signing",
+            "market",
+            "risk",
+            "layout",
+            "ledger",
+            "margin",
+            "record"
+          ]
+        },
+        {
+          "name": "signing",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "domain"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk",
+            "budget",
+            "fees"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "budget"
+        },
+        {
+          "name": "fees",
+          "writable": true
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "margin",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "intent",
+          "type": {
+            "defined": {
+              "name": "RouteIntent"
+            }
+          }
         }
       ]
     },
@@ -2475,6 +2752,19 @@
       ]
     },
     {
+      "name": "FillApplied",
+      "discriminator": [
+        234,
+        76,
+        136,
+        16,
+        207,
+        253,
+        162,
+        92
+      ]
+    },
+    {
       "name": "InsuranceFunded",
       "discriminator": [
         158,
@@ -2511,6 +2801,19 @@
         31,
         252,
         36
+      ]
+    },
+    {
+      "name": "RouteExecuted",
+      "discriminator": [
+        223,
+        139,
+        136,
+        123,
+        11,
+        101,
+        183,
+        17
       ]
     }
   ],
@@ -2614,6 +2917,22 @@
     {
       "code": 6024,
       "name": "CohortFull"
+    },
+    {
+      "code": 6025,
+      "name": "SignedOrder"
+    },
+    {
+      "code": 6026,
+      "name": "QuoteUnavailable"
+    },
+    {
+      "code": 6027,
+      "name": "IncompletePortfolio"
+    },
+    {
+      "code": 6028,
+      "name": "ExtraAccount"
     }
   ],
   "types": [
@@ -2894,6 +3213,58 @@
           },
           {
             "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FillApplied",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "q",
+            "type": "i64"
+          },
+          {
+            "name": "basis",
+            "type": "i128"
+          },
+          {
+            "name": "checkpoint",
+            "type": "i128"
+          },
+          {
+            "name": "trading",
+            "type": "i128"
+          },
+          {
+            "name": "funding",
+            "type": "i128"
+          },
+          {
+            "name": "cash",
             "type": "u64"
           }
         ]
@@ -3519,7 +3890,7 @@
           {
             "name": "status",
             "docs": [
-              "Bootstrap states only: 0 Pending, 1 Halted. Neither permits fills."
+              "0 pending, 1 preactivation halt, 2 active, 3 postactivation halt."
             ],
             "type": "u8"
           }
@@ -3817,6 +4188,230 @@
           {
             "name": "enabled",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RouteExecuted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "trader",
+            "type": "pubkey"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "explicit",
+            "type": "bool"
+          },
+          {
+            "name": "buy",
+            "type": "bool"
+          },
+          {
+            "name": "lots",
+            "type": "u64"
+          },
+          {
+            "name": "gross",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "net",
+            "type": "u64"
+          },
+          {
+            "name": "risk_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "risk_revision",
+            "type": "u64"
+          },
+          {
+            "name": "legs",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "RouteLeg"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RouteIntent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "genesis",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "signature_version",
+            "type": "u16"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "buy",
+            "type": "bool"
+          },
+          {
+            "name": "quantity",
+            "type": "u64"
+          },
+          {
+            "name": "all_in",
+            "type": "u64"
+          },
+          {
+            "name": "max_fee",
+            "type": "u64"
+          },
+          {
+            "name": "expected_margin_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "expected_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "expected_generation",
+            "type": "u64"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "expiry_slot",
+            "type": "u64"
+          },
+          {
+            "name": "expiry_time",
+            "type": "i64"
+          },
+          {
+            "name": "candidates",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "SignedCandidate"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RouteLeg",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "maker",
+            "type": "u32"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "lots",
+            "type": "u64"
+          },
+          {
+            "name": "gross",
+            "type": "u64"
+          },
+          {
+            "name": "price_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "depth_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "structural_epoch",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SignedCandidate",
+      "docs": [
+        "The serialized candidate order is ascending registration ID. Explicit quantity is zero in JIT."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "id",
+            "type": "u32"
+          },
+          {
+            "name": "authority_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "control_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "shape_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "depth_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "exact_lots",
+            "type": "u64"
           }
         ]
       }

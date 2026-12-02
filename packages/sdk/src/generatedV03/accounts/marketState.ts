@@ -59,7 +59,7 @@ export type MarketState = {
   bump: number;
   market: Address;
   revision: bigint;
-  /** Bootstrap states only: 0 Pending, 1 Halted. Neither permits fills. */
+  /** 0 pending, 1 preactivation halt, 2 active, 3 postactivation halt. */
   status: number;
 };
 
@@ -68,7 +68,7 @@ export type MarketStateArgs = {
   bump: number;
   market: Address | HasAddress;
   revision: number | bigint;
-  /** Bootstrap states only: 0 Pending, 1 Halted. Neither permits fills. */
+  /** 0 pending, 1 preactivation halt, 2 active, 3 postactivation halt. */
   status: number;
 };
 

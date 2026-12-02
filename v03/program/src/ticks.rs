@@ -412,32 +412,26 @@ impl ExecutionRecord {
     }
 }
 
-/// All old contributions are removed before adding the winners' new values.
-/// The caller authenticates the old position and saved record. Every page write is transactional.
-pub(crate) fn change_cell(
-    view: &mut AccountView,
+fn read_cell(
+    view: &AccountView,
     layout: &RiskLayout,
     shard: u16,
     location: Location,
-    c: Contribution,
-    add: bool,
-    previous_generation: u64,
-) -> Result<u64> {
-    use anchor_lang::{AccountDeserialize, BorshConfig, BORSH_CONFIG};
+) -> Result<(RiskTickPage, Cohort)> {
+    use anchor_lang::{AccountDeserialize, BORSH_CONFIG};
     let (key, bump) = location.address(layout.market, shard);
     require!(
         view.address() == &key && view.owner() == &ID && view.is_writable() && !view.executable(),
         Fault::MissingPreparedPage
     );
+    let bytes = view.try_borrow()?;
     let header_len = 8 + RiskTickPage::INIT_SPACE;
-    let mut bytes = view.try_borrow_mut()?;
     require!(
         bytes.len() == header_len + TICKS * CELL_BYTES,
         Fault::RiskLayout
     );
-    let (header_bytes, cells) = bytes.split_at_mut(header_len);
-    let mut page =
-        RiskTickPage::try_deserialize(&mut &header_bytes[..]).map_err(|_| Fault::RiskLayout)?;
+    let page =
+        RiskTickPage::try_deserialize(&mut &bytes[..header_len]).map_err(|_| Fault::RiskLayout)?;
     require!(
         page.version == VERSION
             && page.market == layout.market
@@ -449,15 +443,46 @@ pub(crate) fn change_cell(
             && usize::from(location.offset) < TICKS,
         Fault::RiskLayout
     );
-    let start = usize::from(location.offset) * CELL_BYTES;
-    let cell = &mut cells[start..start + CELL_BYTES];
-    let old: Cohort = anchor_lang::wincode::config::deserialize(cell, BORSH_CONFIG)
-        .map_err(|_| Fault::RiskLayout)?;
-    let mask = 1u64 << location.offset;
+    let start = header_len + usize::from(location.offset) * CELL_BYTES;
+    let cell: Cohort =
+        anchor_lang::wincode::config::deserialize(&bytes[start..start + CELL_BYTES], BORSH_CONFIG)
+            .map_err(|_| Fault::RiskLayout)?;
     require!(
-        (page.occupied & mask != 0) == (old.members > 0),
+        (page.occupied & (1u64 << location.offset) != 0) == (cell.members > 0),
         Fault::RiskLayout
     );
+    Ok((page, cell))
+}
+
+/// Check a nominee's saved generation before its inventory is used to rank any allocation.
+pub(crate) fn verify_member(
+    view: &AccountView,
+    layout: &RiskLayout,
+    record: &ExecutionRecord,
+    location: Location,
+    c: Contribution,
+) -> Result<()> {
+    let (_, cell) = read_cell(view, layout, record.shard, location)?;
+    cell.update(c, false, layout.cohort_base_cap, record.cohort_generation)?;
+    Ok(())
+}
+/// All old contributions are removed before adding the winners' new values.
+pub(crate) fn change_cell(
+    view: &mut AccountView,
+    layout: &RiskLayout,
+    shard: u16,
+    location: Location,
+    c: Contribution,
+    add: bool,
+    previous_generation: u64,
+) -> Result<u64> {
+    use anchor_lang::BorshConfig;
+    let (mut page, old) = read_cell(view, layout, shard, location)?;
+    let mut bytes = view.try_borrow_mut()?;
+    let (header_bytes, cells) = bytes.split_at_mut(8 + RiskTickPage::INIT_SPACE);
+    let start = usize::from(location.offset) * CELL_BYTES;
+    let cell = &mut cells[start..start + CELL_BYTES];
+    let mask = 1u64 << location.offset;
     let next = old.update(c, add, layout.cohort_base_cap, previous_generation)?;
     if next.members == 0 {
         page.occupied &= !mask;

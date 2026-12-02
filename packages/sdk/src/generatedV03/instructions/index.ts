@@ -6,6 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from "./activateLocalMarket.js";
 export * from "./attachCrossMarket.js";
 export * from "./closeEmptyMargin.js";
 export * from "./closeIsolatedPosition.js";
@@ -15,6 +16,8 @@ export * from "./configureRiskLayout.js";
 export * from "./createIsolatedPosition.js";
 export * from "./createMargin.js";
 export * from "./deposit.js";
+export * from "./executeBest.js";
+export * from "./executeRoute.js";
 export * from "./grantRole.js";
 export * from "./initializeDomain.js";
 export * from "./initializeExposureBudget.js";

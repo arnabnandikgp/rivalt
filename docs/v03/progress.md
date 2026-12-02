@@ -5,8 +5,8 @@
 | P00 | In review, `2e797a1d`, [PR 274](https://github.com/arnabnandikgp/rivalt/pull/274) | Source survey, pinned program and harness baselines, format boundaries, ADR-011–015 and phase gates. [Baseline](baseline.md) |
 | P01 | In review, `84cb6c79`, [PR 275](https://github.com/arnabnandikgp/rivalt/pull/275) | Pure Rust position, risk, funded transfer and claims-delta plans. Python arbitrary-precision ledger checks signed exposure, physical allocations including dust, and T/S/X after every accepted action. [Economic experiments](collection.md) |
 | P02 | In review, `ab5d4974`, [PR 277](https://github.com/arnabnandikgp/rivalt/pull/277) | Separate local clearing program and collateral domain, signed SPL custody, closed identities and capacity checks. See measurements below. |
-| P03 | In progress, host planner `d3e39794` ([PR 278](https://github.com/arnabnandikgp/rivalt/pull/278)), maker adapter `f3fb00a9` ([PR 279](https://github.com/arnabnandikgp/rivalt/pull/279)), funded lanes `02d9046a` ([PR 280](https://github.com/arnabnandikgp/rivalt/pull/280)), authenticated marks `a5690180` | Independent weighted accounting, actual maker search with complete participant plans, page coverage and signed transport probe. Signed financial JIT and explicit execution gates remain open. |
-| P04–P13 | Dependent gates pending | Successor markets remain non-trading. Collective liquidation, emergency ADL, cross-default attribution, partial ADL and final claim impairment remain unavailable. |
+| P03 | In progress, host planner `d3e39794` ([PR 278](https://github.com/arnabnandikgp/rivalt/pull/278)), maker adapter `f3fb00a9` ([PR 279](https://github.com/arnabnandikgp/rivalt/pull/279)), funded lanes `02d9046a` ([PR 280](https://github.com/arnabnandikgp/rivalt/pull/280)), authenticated marks `a5690180` | Independent weighted accounting, actual maker search with complete participant plans, page coverage and signed transport probe. Signed financial JIT and explicit execution now pass the bounded local scenario. E07 multi-market exposure and withdrawal qualification remain open. |
+| P04–P13 | Dependent gates pending | Trading requires the explicit local-fills build and activated funded market. Collective liquidation, emergency ADL, cross-default attribution, partial ADL and final claim impairment remain unavailable. |
 
 ## P01 evidence
 
@@ -90,4 +90,20 @@ Market insurance uses a separate SPL vault and a ledger of verified funder trans
 
 Nine native clearing tests passed, including four atoms of fees across three charges and refusal of old cash-ledger bytes. The signed reserve scenario ran nine transactions after the 47 custody cases. Six succeeded and three refused. BTC received 50 funded atoms plus seven unallocated. ETH received 13 funded atoms. The domain vault and its ledger matched their starting bytes or balances. PostgreSQL replayed three committed top-ups twice and excluded one event from a reverted transfer. A top-up took 12,161 CU, 608 bytes, 12 accounts, four writable and 639,373 simulated loaded bytes. The sequential scenario confirmed 5.23 successful transactions/s. Insurance ledger, SPL vault and fee lane used 92, 165 and 69 bytes with 1,117,600, 1,488,440 and 1,000,760 lamports respectively.
 
-Next action: qualify atomic JIT and explicit fills against current maker quotes with full participant admission, actual funded fees and old/new risk-page updates.
+The reserve implementation is in review at `24927eef`. [PR 283](https://github.com/arnabnandikgp/rivalt/pull/283)
+
+### P03 atomic fills
+
+The SDK shortlisted three makers. A wallet-signed order simulated against 100 and 200, then executed against 100 and 300 after 300 repriced. Clearing committed both maker legs, the funded fee and primary tick membership. Explicit fills closed and reversed positions. The signed scenario checked the three conservation laws, current cohort generations, each maker's remaining depth and finalized event order. A second-maker CPI failure, a missing winning page and a subsequent instruction failure each preserved financial state. The last failure emitted three participant logs and one route log, all excluded from PostgreSQL. Replaying the 13 committed routes twice produced the same 43 events.
+
+| Signed operation | CU | Bytes | Accounts / writable | Simulated loaded bytes |
+|---|---:|---:|---:|---:|
+| Two-maker JIT, three signed candidates | 294,552 | 703 | 42 / 19 | 1,081,139 |
+| Two-maker explicit close with the same candidates | 264,243 | 703 | 42 / 19 | 1,081,139 |
+| Single listed maker, isolated open | 132,719 | 649 | 28 / 13 | 987,122 |
+| Cross open, four occupied slots | 143,055 | 627 | 31 / 10 | 988,522 |
+| Cross open, sixteen occupied slots | 244,627 | 709 | 55 / 10 | 1,001,774 |
+
+The cross measurements include one traded market and the remaining attached flat slots. Omitting a required market refused the fill. The 123-transaction Surfpool fill scenario finalized 109 successes including setup and 14 expected refusals. A separate LiteSVM fork of the signed state verified that identical signed bytes passed simulation one second before the funding deadline and refused at the deadline with all 12 writable financial accounts intact. Unused nominated accounts still consume locks. Scheduler retries and concurrent goodput remain open.
+
+On 2026-12-02 the owner selected finer common funding-index precision and epoch-local quantization. Funding must accrue to that boundary's position holders, with no cross-epoch remainder. The owner also selected settlement of realized debt and due funding before ordinary withdrawal, with all open losses included in post-withdrawal admission and the trading basis preserved. P03 next requires the live multi-market withdrawal gate and E07. P04 must verify the fine-unit bounds and funding epoch transitions before producing any nonzero index on-chain.

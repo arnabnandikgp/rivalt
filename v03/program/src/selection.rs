@@ -130,6 +130,7 @@ pub fn select<const N: usize>(
     };
     let mut winning = None;
     let filters = VenueFilters {
+        maximum_lots: 2 * rivalt_v03_core::MAX_LOTS as u64,
         minimum_gross: 1,
         check_oracle_band: false,
     };
@@ -227,6 +228,88 @@ mod tests {
         assert_eq!(choose(books, makers).unwrap().allocation.lots, [1, 1, 0]);
         books[0].current.id = 4;
         assert!(matches!(choose(books, makers), Err(Refusal::Binding)));
+    }
+
+    #[test]
+    fn maximum_position_reverses_across_two_independently_bounded_books() {
+        let max = rivalt_v03_core::MAX_LOTS as u64;
+        let mut levels = [PriceRegion::default(); MAX_REGIONS];
+        levels[0] = PriceRegion {
+            end_lots: max,
+            offset: 0,
+            slope: 0,
+        };
+        let shape = LiquidityShape {
+            mode: 1,
+            ttl_slots: 800,
+            skew_step: 1,
+            long_cap: max,
+            short_cap: max,
+            bid_count: 1,
+            ask_count: 1,
+            bids: levels,
+            asks: levels,
+            ..Default::default()
+        };
+        let snap = Snapshot {
+            price: SCALE,
+            index: 0,
+            initial_bps: 1000,
+            maintenance_bps: 500,
+        };
+        let existing = [(
+            0,
+            Position::default()
+                .fill(-i128::from(max), SCALE, 0)
+                .unwrap(),
+            snap,
+        )];
+        let blank = [(0, Position::default(), snap)];
+        let trader = Participant {
+            id: [9; 32],
+            cash: max,
+            reserved: 0,
+            extra_risk_reservation: 0,
+            base_limit: max,
+            legs: &existing,
+        };
+        let candidates = [1u32, 2].map(|id| Candidate {
+            id,
+            authority_epoch: 1,
+            control_epoch: 1,
+            shape_epoch: 1,
+            depth_epoch: 1,
+        });
+        let makers = [1, 2].map(|i| Participant {
+            id: [i; 32],
+            legs: &blank,
+            ..trader
+        });
+        let books = candidates.map(|current| Book {
+            current,
+            shape: &shape,
+            anchor: 1,
+            consumed: 0,
+            live: true,
+        });
+        let mut order = Limits {
+            candidates,
+            buy: true,
+            quantity: 2 * max,
+            all_in: 2 * max + 40_000,
+            max_fee: 40_000,
+            execution: Execution::Best,
+        };
+        let best = select(0, 200, &order, trader, makers, books).unwrap();
+        assert_eq!(best.allocation.lots, [max, max, 0]);
+        assert_eq!(best.fills.trader.position.q, i128::from(max));
+        order.execution = Execution::Explicit([max, max]);
+        assert_eq!(
+            select(0, 200, &order, trader, makers, books)
+                .unwrap()
+                .allocation,
+            best.allocation
+        );
     }
 
     #[test]

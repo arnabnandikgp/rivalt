@@ -1,5 +1,5 @@
 import type { Instruction } from '@solana/kit';
-import { ComputeBudgetProgram, Connection, Keypair, TransactionMessage, VersionedTransaction, type PublicKey } from '@solana/web3.js';
+import { ComputeBudgetProgram, Connection, Keypair, TransactionMessage, VersionedTransaction, type PublicKey, type AddressLookupTableAccount } from '@solana/web3.js';
 import {blockhash,type Blockhash} from '@solana/kit';
 
 export const V0_PACKET_LIMIT = 1_232;
@@ -19,6 +19,7 @@ export function compileCanonicalTransaction(
   common:{payerKey:PublicKey;recentBlockhash:Blockhash},
   instructions: Instruction[],
   budget: CanonicalTransactionBudget,
+  lookupTables?:AddressLookupTableAccount[],
 ) {
   if (!Number.isInteger(budget.computeUnitLimit) || budget.computeUnitLimit < 1 || budget.computeUnitLimit > 1_400_000
     || !Number.isInteger(budget.loadedAccountsDataSizeLimit) || budget.loadedAccountsDataSizeLimit < 1
@@ -35,7 +36,7 @@ export function compileCanonicalTransaction(
     ComputeBudgetProgram.setLoadedAccountsDataSizeLimit({ accountDataSizeLimit: budget.loadedAccountsDataSizeLimit }),
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0n }),
     ...instructions,
-  ] }).compileToV0Message());
+  ] }).compileToV0Message(lookupTables));
   const v0Bytes = v0.serialize().length;
   const transaction = v0Bytes <= V0_PACKET_LIMIT ? v0 : new VersionedTransaction(new TransactionMessage({
     ...common, instructions,
@@ -63,9 +64,10 @@ export async function signCanonicalInstructions(
   instructions: Instruction[],
   budget: CanonicalTransactionBudget,
   additionalSigners: Keypair[] = [],
+  lookupTables?:AddressLookupTableAccount[],
 ) {
   const lifetime = await connection.getLatestBlockhash('confirmed');
-  const {transaction,v0Bytes,wireBytes}=compileCanonicalTransaction({payerKey:payer.publicKey,recentBlockhash:lifetime.blockhash},instructions,budget);
+  const {transaction,v0Bytes,wireBytes}=compileCanonicalTransaction({payerKey:payer.publicKey,recentBlockhash:lifetime.blockhash},instructions,budget,lookupTables);
   const signers = [...new Map([payer, ...additionalSigners].map(signer => [signer.address, signer])).values()];
   await transaction.sign(signers);
   return { transaction, lifetime, v0Bytes, wireBytes };
