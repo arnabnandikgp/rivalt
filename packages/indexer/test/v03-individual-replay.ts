@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { unwrapOption } from "@solana/kit";
-import pg from "pg";
+import {
+  replayIndividualRows,
+  type IndividualEventRow,
+} from "./v03-individual-event-store.js";
 import * as v from "@rivalt/sdk/v03";
 import { programData } from "./v03-program-data.js";
 import { clearingSchema } from "../../../tests/rpc-contract/v03-profile.js";
@@ -20,7 +23,7 @@ const price = 89_979_000_006n * (scale / 1_000_000n),
   loss = lots * (100_000n * scale - price);
 const carry = cash * scale - loss;
 assert.equal(carry, (scale * 6n) / 10n);
-const rows: { sig: string; idx: number; kind: string; payload: string }[] = [];
+const rows: IndividualEventRow[] = [];
 let revertedTicks = 0,
   revertedClosure = 0;
 const metrics = [];
@@ -179,42 +182,16 @@ assert.deepEqual(
   ["remove", "add", "closure"],
 );
 assert.deepEqual([revertedTicks, revertedClosure], [2, 1]);
-const db = new pg.Client({ connectionString: process.env.RIVALT_DATABASE_URL });
-await db.connect();
-try {
-  await db.query(
-    "CREATE TABLE IF NOT EXISTS v03_individual_events(signature text, log_index int, kind text NOT NULL, payload jsonb NOT NULL, PRIMARY KEY(signature, log_index))",
-  );
-  for (let pass = 0; pass < 2; pass++) {
-    await db.query("BEGIN");
-    for (const row of rows)
-      await db.query(
-        "INSERT INTO v03_individual_events VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING",
-        [row.sig, row.idx, row.kind, row.payload],
-      );
-    await db.query("COMMIT");
-    const saved = await db.query(
-      "SELECT signature, log_index, kind, payload FROM v03_individual_events WHERE signature=ANY($1::text[])",
-      [run.stats.map((c: { signature: string }) => c.signature)],
-    );
-    assert.equal(saved.rowCount, 3);
-    for (const row of rows) {
-      const got = saved.rows.find(
-        (r) => r.signature === row.sig && r.log_index === row.idx,
-      );
-      assert.equal(got.kind, row.kind);
-      assert.deepEqual(got.payload, JSON.parse(row.payload));
-    }
-  }
-  writeFileSync(
-    dir + "/replay.json",
-    stringify({
-      metrics,
-      posted: rows.length,
-      revertedTicks,
-      revertedClosure,
-    }),
-  );
-} finally {
-  await db.end();
-}
+await replayIndividualRows(
+  rows,
+  run.stats.map((c: { signature: string }) => c.signature),
+);
+writeFileSync(
+  dir + "/replay.json",
+  stringify({
+    metrics,
+    posted: rows.length,
+    revertedTicks,
+    revertedClosure,
+  }),
+);

@@ -40,6 +40,12 @@ export async function createCounterpartyFixture(
   c: SettlementHarness,
   id: number,
   allocatedTarget?: bigint,
+  bookSize?: {
+    lots: bigint;
+    depth: bigint;
+    collateral: bigint;
+    balances: [bigint, bigint, bigint];
+  },
 ) {
   const {
     h,
@@ -69,6 +75,8 @@ export async function createCounterpartyFixture(
     governance,
     protocol,
   } = c;
+  const bookLots = bookSize?.lots ?? lots;
+  const bookCollateral = bookSize?.collateral ?? collateral;
   const bytes = num(id),
     market = await k("market", bytes),
     marketState = await k("mstate", bytes),
@@ -99,8 +107,13 @@ export async function createCounterpartyFixture(
       e(reporter.address),
       bytes,
     );
-  const fixtureName = id === 3 ? "v03-t06" : id >= 5 ? "v03-takeover-" + id : "v03-payout-limits";
-  const balances = [id===6 ? 1_002_000_000n : 1_004_100_000n, 1_003_980_000n, 1_054_080_000n];
+  const fixtureName =
+    id === 3 ? "v03-t06" : id >= 5 ? "v03-takeover-" + id : "v03-payout-limits";
+  const balances = bookSize?.balances ?? [
+    id === 6 ? 1_002_000_000n : 1_004_100_000n,
+    1_003_980_000n,
+    1_054_080_000n,
+  ];
   const actors = await Promise.all(
     ["A", "B", "C"].map(async (name, i) => {
       const signer = await fixtureKey(fixtureName + "-" + name),
@@ -131,7 +144,9 @@ export async function createCounterpartyFixture(
     error?: number,
   ) =>
     h.send(
-      "portfolio " + (id === 3 ? "T06 " : id >= 5 ? "individual " : "payout limits ") + name,
+      "portfolio " +
+        (id === 3 ? "T06 " : id >= 5 ? "individual " : "payout limits ") +
+        name,
       ix,
       signers,
       error,
@@ -145,7 +160,7 @@ export async function createCounterpartyFixture(
       initial.feeAtoms -
       initial.settlementAtoms -
       sum(balances) -
-      collateral;
+      bookCollateral;
     assert(amount > 0n);
     const margin = await root(c.owner.address, 44);
     await send(
@@ -189,9 +204,14 @@ export async function createCounterpartyFixture(
         mint,
         token: maker.source.address,
         mintAuthority: payer,
-        amount: collateral + 1n,
+        amount: bookCollateral + 1n,
       }),
-      moveDeposit(maker.signer, maker.source.address, maker.margin, collateral),
+      moveDeposit(
+        maker.signer,
+        maker.source.address,
+        maker.margin,
+        bookCollateral,
+      ),
     ],
     [maker.signer],
   );
@@ -232,7 +252,7 @@ export async function createCounterpartyFixture(
         protocol,
         market,
         budget,
-        maximum: lots,
+        maximum: bookLots,
         makerStressBps: 200,
       }),
       v.getConfigureRiskLayoutInstruction({
@@ -242,14 +262,14 @@ export async function createCounterpartyFixture(
         layout,
         shards: 16,
         tickWidth: width,
-        cohortBaseCap: 4n * lots,
+        cohortBaseCap: 4n * bookLots,
       }),
     ],
     [governance],
   );
   const levels = c.levels.map((r, i) => ({
     ...r,
-    endLots: i === 0 ? 4n * lots : 0n,
+    endLots: i === 0 ? (bookSize?.depth ?? 4n * lots) : 0n,
   }));
   await send(
     "publish neutral two-sided book",
@@ -267,8 +287,8 @@ export async function createCounterpartyFixture(
             ...c.shape,
             bids: levels,
             asks: levels,
-            longCap: lots,
-            shortCap: lots,
+            longCap: bookLots,
+            shortCap: bookLots,
           },
           updater: maker.signer.address,
           expiry: 1_000_000n,
@@ -296,8 +316,8 @@ export async function createCounterpartyFixture(
         programData: maker.programData,
         book,
         price: maker.price,
-        amount: collateral,
-        baseLimit: lots,
+        amount: bookCollateral,
+        baseLimit: bookLots,
       }),
       v.getPreparePositionRecordInstruction({
         payer,
@@ -479,7 +499,7 @@ export async function createCounterpartyFixture(
     );
     assert.deepEqual(
       positions.map((p) => p.cash),
-      [...cash, collateral],
+      [...cash, bookCollateral],
       label,
     );
     assert.deepEqual(
@@ -534,12 +554,12 @@ export async function createCounterpartyFixture(
         total.settlementAtoms - baseline.settlementAtoms,
         total.feeAtoms - baseline.feeAtoms,
       ],
-      [sum(cash) + collateral, expectedPool, fee],
+      [sum(cash) + bookCollateral, expectedPool, fee],
       label,
     );
     assert.equal(
       (await token(vault)) - baseVault,
-      sum(cash) + collateral + expectedPool + fee,
+      sum(cash) + bookCollateral + expectedPool + fee,
       label,
     );
     assert.equal(
@@ -641,7 +661,7 @@ export async function createCounterpartyFixture(
     seller: Actor,
     price: bigint,
     reject = false,
-    quantity = lots,
+    quantity = bookLots,
   ) => {
     const charge = feeAt(price, quantity),
       gross = quantity * price;

@@ -3,22 +3,27 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { AccountRole, unwrapOption, type Address } from "@solana/kit";
 import { getMintToInstruction } from "@solana-program/token";
-import { getTransferSolInstruction } from "@solana-program/system";
 import * as v from "@rivalt/sdk/v03";
 import * as oracle from "@rivalt/sdk/v03-test-oracle";
-import {
-  isolatedPositionShard,
-  riskDirectoryPath,
-  riskPageAddress,
-} from "@rivalt/sdk/v03-preparation";
-import { clearingSchema, quoteUnits } from "./v03-profile.js";
+import { quoteUnits } from "./v03-profile.js";
 import { createCounterpartyFixture } from "./v03-counterparty-rpc.js";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
+
+import {
+  fundReceiver,
+  traderEntitlement,
+  individualClosure,
+  takeoverPages,
+} from "./v03-takeover-fixture.js";
 
 type Scenario = "solvent" | "insured" | "pending";
 async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
   const insured = scenario === "insured",
     pending = scenario === "pending";
+  const fixture = await createCounterpartyFixture(
+    c,
+    pending ? 7 : insured ? 6 : 5,
+  );
   const {
     A: first,
     B,
@@ -36,7 +41,7 @@ async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
     settlement,
     id,
     cl,
-  } = await createCounterpartyFixture(c, pending ? 7 : insured ? 6 : 5);
+  } = fixture;
   const A = pending ? C : first;
   const {
     domain,
@@ -44,11 +49,9 @@ async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
     owner,
     zero,
     k,
-    root,
     e,
     num,
     read,
-    rec,
     governance,
     protocol,
     vault,
@@ -56,19 +59,8 @@ async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
     wallet,
   } = c;
   const { market, marketState, risk, layout } = input(A);
-  const budget = await k("exposure_cap", num(id), zero);
   const sourceId = pending ? 74 : insured ? 72 : 70;
-  const source = await root(owner.address, sourceId);
-  const receiver = await root(owner.address, sourceId + 1);
-  const receiverPosition = await k("iso", e(receiver), num(id), zero);
-  const receiverRecord = await rec(receiverPosition);
-  const capacity = await k("backstop_cap", e(receiver), num(id));
-  const residual = await k(
-    "trader_residual",
-    e(domain),
-    e(A.signer.address),
-    zero,
-  );
+  const residual = await traderEntitlement(c, A);
   const lots = 100_000n,
     committed = 2_000_000_000n,
     scale = quoteUnits.perAtom;
@@ -82,64 +74,14 @@ async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
     v.getMarketRiskEntryDecoder().decode(await read(risk));
   const shard = async () =>
     v.getSettlementShardDecoder().decode(await read(settlement));
-  const takeBudget = v.getExposureBudgetDecoder().decode(await read(budget));
-  await send(
-    "fund independent receiver source",
-    [
-      getTransferSolInstruction({
-        source: payer,
-        destination: owner.address,
-        amount: 100_000_000n,
-      }),
-      v.getCreateMarginInstruction({
-        owner,
-        domain,
-        margin: source,
-        id: sourceId,
-        mode: 0,
-      }),
-      getMintToInstruction({
-        mint,
-        token: wallet,
-        mintAuthority: payer,
-        amount: committed,
-      }),
-      c.moveDeposit(owner, wallet, source, committed),
-    ],
-    [owner],
-  );
-  await send(
-    "authorize exclusive receiver capacity",
-    [
-      v.getConfigureExposureBudgetInstruction({
-        governance,
-        protocol,
-        market,
-        budget,
-        expectedRevision: takeBudget.riskRevision,
-        maximum: takeBudget.assigned + lots,
-        makerStressBps: takeBudget.makerStressBps,
-      }),
-      v.getRegisterBackstopInstruction({
-        governance,
-        owner,
-        protocol,
-        domain,
-        market,
-        budget,
-        source,
-        margin: receiver,
-        position: receiverPosition,
-        capacity,
-        id: sourceId + 1,
-        amount: committed,
-        maxAbsBase: lots,
-        stressAtoms: 2n,
-        cooldownSeconds: 600n,
-      }),
-    ],
-    [governance, owner],
-  );
+  const {
+    budget,
+    receiver,
+    receiverPosition,
+    receiverRecord,
+    capacity,
+    destKey,
+  } = await fundReceiver(c, fixture, sourceId, owner, wallet, lots, committed);
   await send("prepare receiver record and trader entitlement", [
     v.getPreparePositionRecordInstruction({
       payer,
@@ -175,26 +117,11 @@ async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
       -lots,
     ],
   );
-  const gen = Buffer.alloc(8);
-  gen.writeBigUInt64LE(position.core.generation);
-  const closure = await k("individual_close", e(A.position), gen);
-  const dest = {
-    market: id,
-    side: "long" as const,
-    shard: await isolatedPositionShard(
-      receiverPosition,
-      id,
-      16,
-      clearingSchema,
-    ),
-    index: 0n,
-  };
-  const destKey = await riskPageAddress(dest);
-  if (!(await c.h.read(destKey))) {
-    for (const node of await riskDirectoryPath(dest))
-      if (await c.h.read(node.address)) c.dirs.add(node.address);
-    await c.prepare(dest);
-  }
+  const closure = await individualClosure(
+    c,
+    A.position,
+    position.core.generation,
+  );
   const pages = [...new Set([keys[pending ? 2 : 0], destKey])];
   const insurance = await k("ins", num(id)),
     insuranceAuthority = await k("ins_auth", num(id));
@@ -237,13 +164,7 @@ async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
       : v.getLiquidateIsolatedInstruction(fields);
     return {
       ...ix,
-      accounts: [
-        ...ix.accounts,
-        ...[settlement, ...witnesses].map((address) => ({
-          address,
-          role: AccountRole.WRITABLE,
-        })),
-      ],
+      accounts: [...ix.accounts, ...takeoverPages(settlement, witnesses)],
     };
   };
   await c.prepareTable(await build());
