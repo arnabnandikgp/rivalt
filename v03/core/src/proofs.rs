@@ -787,6 +787,18 @@ fn k20_default_valuation_keeps_negative_obligations_and_normal_health() {
     assert_eq!(result.conservative_equity, cash * SCALE + btc + eth.min(0));
     assert_eq!(result.normal.equity, cash * SCALE + btc + eth);
     assert!(result.conservative_surplus_bps <= result.normal.surplus_bps);
+    let recovery = kani::any::<u16>() % 10_001;
+    let scenario = result.stressed_surplus_bps(recovery).unwrap();
+    assert_eq!(
+        scenario,
+        (cash * SCALE + btc + eth.min(0)) * BPS + eth.max(0) * i128::from(recovery)
+    );
+    assert!(result.conservative_surplus_bps <= scenario && scenario <= result.normal.surplus_bps);
+    kani::cover!(
+        eth > 0
+            && scenario > result.conservative_surplus_bps
+            && scenario < result.normal.surplus_bps
+    );
     kani::cover!(result.conservative_surplus_bps < 0 && result.normal.surplus_bps > 0);
     kani::cover!(eth < 0 && result.conservative_equity == result.normal.equity);
 }
@@ -1599,5 +1611,77 @@ fn k11_collective_only_transfers_with_a_funded_receiver_and_full_reserves() {
         kani::cover!(capacity == 1 && previous == 0);
         kani::cover!(insured == 5);
         kani::cover!(cash == 1);
+    }
+}
+
+#[kani::proof]
+fn k13_full_adl_only_reallocates_available_opposing_profit() {
+    use crate::adl::full_pair;
+    use crate::risk::Snapshot;
+    let sign = if kani::any::<bool>() { 1 } else { -1 };
+    let lots = if kani::any::<bool>() { 3 } else { 1 };
+    let funded = i128::from(kani::any::<u8>() % 5) * SCALE + i128::from(kani::any::<bool>());
+    let price_move = i128::from(kani::any::<u8>() % 4);
+    let price = (100 - sign * price_move) * SCALE;
+    let index = i128::from(kani::any::<bool>()) * sign;
+    let before = Position {
+        q: sign * lots,
+        basis: sign * lots * 100 * SCALE,
+        ..Position::default()
+    };
+    let same_quantity = kani::any::<bool>();
+    let other_q = if same_quantity {
+        -before.q
+    } else {
+        -2 * before.q
+    };
+    let other_cost = if kani::any::<bool>() { 2 * SCALE } else { 0 };
+    let opposite = Position {
+        q: other_q,
+        basis: other_q * 100 * SCALE,
+        trading: -other_cost,
+        ..Position::default()
+    };
+    let observed_loss = lots * price_move * SCALE + sign * lots * index;
+    let deficit = observed_loss - funded;
+    let eligible = same_quantity && deficit > 0 && funded >= other_cost;
+    let snapshot = Snapshot {
+        price,
+        index,
+        initial_bps: 1000,
+        maintenance_bps: 500,
+    };
+    let plan = full_pair(snapshot, before, funded, opposite, 7 * SCALE);
+    assert_eq!(plan.is_ok(), eligible);
+    if let Ok(plan) = plan {
+        assert_eq!(plan.closed_lots, lots);
+        assert_eq!(before.q + opposite.q, 0);
+        assert_eq!(plan.opposite_after.q, 0);
+        assert_eq!(
+            plan.aggregate_notional,
+            100 * lots * SCALE - sign * (funded - sign * lots * index)
+        );
+        assert_eq!(plan.sacrificed_profit, deficit);
+        assert_eq!(
+            plan.opposite_after.trading + plan.opposite_after.funding,
+            funded - other_cost
+        );
+        assert_eq!(plan.collected_units, funded);
+        assert_eq!(plan.pool_after, 7 * SCALE + funded);
+        assert_eq!(
+            (
+                plan.journal.claims,
+                plan.journal.resources,
+                plan.journal.adjustment
+            ),
+            (funded, funded, 0)
+        );
+        kani::cover!(sign > 0 && plan.aggregate_notional % lots != 0);
+        kani::cover!(sign < 0 && plan.aggregate_notional % lots != 0);
+        kani::cover!(plan.sacrificed_profit > 0 && funded == 0);
+    } else {
+        kani::cover!(!same_quantity);
+        kani::cover!(same_quantity && deficit > 0 && funded < other_cost);
+        kani::cover!(same_quantity && deficit <= 0);
     }
 }

@@ -76,6 +76,22 @@ pub struct PolicyHealth {
     pub restricted: bool,
 }
 
+impl PolicyHealth {
+    /// Scenario valuation of affected positive claims. The exact result is measured in
+    /// quote units times BPS; evaluating a scenario neither impairs claims nor authorizes liquidation.
+    pub fn stressed_surplus_bps(self, recovery_bps: u16) -> Result<i128> {
+        let recovery = crate::bounded(i128::from(recovery_bps), 0, BPS)?;
+        let withheld = self
+            .normal
+            .equity
+            .checked_sub(self.conservative_equity)
+            .ok_or(Error::Arithmetic)?;
+        self.conservative_surplus_bps
+            .checked_add(withheld.checked_mul(recovery).ok_or(Error::Arithmetic)?)
+            .ok_or(Error::Arithmetic)
+    }
+}
+
 /// Supply every occupied market, including flat claims and reservations. The adapter omits
 /// genuinely empty slots after checking the full account and validates each policy's current revision.
 /// Admission already excludes unpaid positive claims in all markets. The temporary

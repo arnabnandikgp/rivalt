@@ -5,6 +5,9 @@ Emergency authorization, capacity evidence and on-chain settlement are P09 gates
 """
 from copy import deepcopy
 from fractions import Fraction
+from pathlib import Path
+from random import Random
+import subprocess
 import unittest
 
 from ledger import Ledger, Rejected, SCALE, require
@@ -22,8 +25,7 @@ class AuthorizedPairLedger(Ledger):
         require(not source.reserved and not winner.reserved, "occupied reservation")
         left, right = source.legs[mid], winner.legs[mid]
         require(left.lots and left.lots == -right.lots, "full opposite exposure required")
-        # This vector exercises isolated trader cash. Committed-lane fractions have separate custody.
-        require(victim not in self.lane_fractions and opposite not in self.lane_fractions, "trader cash only")
+        funded = source.cash * SCALE + self.lane_fractions.get(victim, 0)
         equity = self.health(victim)[0]
         require(equity < 0 and right.claim(market) >= -equity, "bankrupt source and sufficient opposing profit")
         price = market.price - Fraction(equity, left.lots)
@@ -33,10 +35,10 @@ class AuthorizedPairLedger(Ledger):
         for leg in (left, right):
             leg.fill(-leg.lots, price, market.index)
             leg.net_realized()
-        require(left.claim(market) == -source.cash*SCALE and self.health(opposite)[1] >= 0, "post-close equity")
-        left.apply_payment(-source.cash)
-        market.pool += source.cash
-        source.cash = 0
+        require(left.claim(market) == -funded and self.health(opposite)[1] >= 0, "post-close equity")
+        self._collect(victim, recognize_open=False)
+        require(left.claim(market) == 0 and source.cash == 0 and not self.lane_fractions.get(victim),
+                "full collection of the distressed position only")
         self.adl_event = dict(aggregate_notional=int(notional), closed_lots=quantity)
 
 
@@ -73,3 +75,53 @@ class FullPairNotional(unittest.TestCase):
             self.assertEqual((w.vault, w.markets[1].fees, w.markets[1].insurance_vault), (32, 1, 0))
             with self.assertRaises(Rejected):
                 w.apply("authorized_full_pair", 1, "distressed", "winner")
+
+    def test_full_pair_against_rational_close_prices(self):
+        manifest = Path(__file__).resolve().parents[1] / "core/Cargo.toml"
+        for quantum in (1, 10**6):
+            rng = Random(91013)
+            rows, expected = [], []
+            for _ in range(1024):
+                atom = SCALE * quantum
+                q = rng.choice((-1, 1)) * rng.randint(1, 15)
+                r = -q if rng.randrange(5) else -2*q
+                mark = rng.randint(90, 110) * atom
+                index = rng.randint(-100, 100)
+                left_entry = Fraction(rng.randrange(92*SCALE, 108*SCALE) * quantum, 1)
+                right_entry = Fraction(rng.randrange(92*SCALE, 108*SCALE) * quantum, 1)
+                left_checkpoint, right_checkpoint = rng.randint(-200, 200), rng.randint(-200, 200)
+                trading, funding = rng.randrange(-atom, atom), rng.randrange(-atom, atom)
+                right_trading, right_funding = -rng.randrange(atom), -rng.randrange(atom)
+                funded, pool = rng.randrange(8*atom), rng.randrange(4*atom)
+                rows.append("adl-full " + " ".join(map(str, [
+                    q, int(q*left_entry), q*left_checkpoint, trading, funding,
+                    r, int(r*right_entry), r*right_checkpoint, right_trading, right_funding,
+                    funded, pool, mark, index])))
+                left_funding = funding + q*(left_checkpoint-index)
+                right_due = right_funding + r*(right_checkpoint-index)
+                equity = funded + trading + left_funding + q*(mark-left_entry)
+                sacrifice = -equity
+                profit = right_trading + right_due + r*(mark-right_entry)
+                clearing_price = left_entry - Fraction(funded+trading+left_funding, q)
+                if r != -q or sacrifice <= 0 or profit < sacrifice or not quantum <= clearing_price <= 10**15*quantum:
+                    expected.append("reject")
+                    continue
+                remaining_trade = right_trading + r*(clearing_price-right_entry)
+                if remaining_trade * right_due < 0:
+                    netted = min(abs(remaining_trade), abs(right_due)) * (1 if remaining_trade > 0 else -1)
+                    remaining_trade -= netted
+                    right_due += netted
+                self.assertEqual(remaining_trade+right_due, profit-sacrifice)
+                expected.append(" ".join(map(str, map(int, [
+                    abs(q), abs(q)*clearing_price, sacrifice, remaining_trade, right_due, pool+funded, funded, funded, 0]))))
+            accepted = len(rows)-expected.count("reject")
+            self.assertGreater(accepted, 50)
+            self.assertGreater(expected.count("reject"), 100)
+            cmd = ["cargo", "run", "--quiet", "--locked", "--offline", "--manifest-path", str(manifest), "--example", "oracle_compare"]
+            if quantum > 1:
+                cmd += ["--features", "exact-lane-cash"]
+            result = subprocess.run(cmd, input="\n".join(rows)+"\n", text=True, capture_output=True, check=True)
+            actual = result.stdout.splitlines()
+            self.assertEqual(len(actual), len(expected))
+            for row, outcome, want in zip(rows, actual, expected):
+                self.assertEqual("reject" if outcome.startswith("reject ") else outcome, want, row)

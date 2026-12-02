@@ -103,7 +103,7 @@ impl DrawBudget {
         Ok(self)
     }
 
-    fn charge(mut self, finalized_epoch: u64, atoms: i128) -> Result<Self> {
+    fn current(mut self, finalized_epoch: u64) -> Result<Self> {
         self.validate()?;
         if finalized_epoch < self.funding_epoch {
             return Err(Error::Restricted);
@@ -112,9 +112,14 @@ impl DrawBudget {
             self.funding_epoch = finalized_epoch;
             self.drawn_atoms = 0;
         }
-        bounded(atoms, 1, self.limit_atoms - self.drawn_atoms)?;
-        self.drawn_atoms += atoms;
         Ok(self)
+    }
+
+    fn charge(self, finalized_epoch: u64, atoms: i128) -> Result<Self> {
+        let mut budget = self.current(finalized_epoch)?;
+        bounded(atoms, 1, budget.limit_atoms - budget.drawn_atoms)?;
+        budget.drawn_atoms += atoms;
+        Ok(budget)
     }
 }
 
@@ -134,6 +139,16 @@ pub struct InsuranceBalances {
 }
 
 impl InsuranceBalances {
+    /// Maximum funded whole-token draw at this finalized epoch. A malformed source
+    /// or regressing epoch is an error and cannot serve as evidence of exhaustion.
+    pub fn drawable_atoms(self, finalized_funding_epoch: u64) -> Result<i128> {
+        self.validate(0)?;
+        let budget = self.budget.current(finalized_funding_epoch)?;
+        Ok(self
+            .insurance_funded
+            .min(budget.limit_atoms - budget.drawn_atoms))
+    }
+
     /// Checked physical draw shared by default cases and an atomic individual transfer.
     pub fn reserve(
         self,

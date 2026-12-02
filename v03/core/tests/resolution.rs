@@ -184,3 +184,20 @@ fn refunds_never_restore_gross_allowance_and_only_finalized_epochs_reset_it() {
     let (_, paid, _) = r.settle(debt(case, 30 * SCALE), new).unwrap();
     assert_eq!(paid.budget, new.budget);
 }
+
+#[test]
+fn only_funded_gross_allowance_can_cover_an_emergency_deficit() {
+    let mut s = source();
+    s.insurance_funded = 100;
+    s.budget.limit_atoms = 60;
+    s.budget.drawn_atoms = 50;
+    s.refund_units = SCALE * 6 / 10;
+    assert_eq!(s.drawable_atoms(7), Ok(10));
+    assert!(s.reserve(10 * SCALE, 7).is_ok());
+    assert!(s.reserve(10 * SCALE + 1, 7).is_err());
+    assert_eq!(s.drawable_atoms(8), Ok(60));
+    assert!(s.reserve(60 * SCALE, 8).is_ok());
+    assert!(s.drawable_atoms(6).is_err());
+    s.insurance_tokens = 99;
+    assert!(s.drawable_atoms(7).is_err());
+}

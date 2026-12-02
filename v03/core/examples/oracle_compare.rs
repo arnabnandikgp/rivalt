@@ -263,6 +263,43 @@ fn takeover_case(a: &[i128]) -> Result<Vec<i128>> {
 }
 
 fn evaluate(op: &str, a: &[i128]) -> Result<Vec<i128>> {
+    if op == "adl-full" {
+        let &[q, b, j, t, f, r, rb, rj, rt, rf, cash, pool, price, index] = a else {
+            return Err(Error::Bounds);
+        };
+        let snapshot = Snapshot {
+            price,
+            index,
+            initial_bps: 1000,
+            maintenance_bps: 500,
+        };
+        let left = Position {
+            q,
+            basis: b,
+            checkpoint: j,
+            trading: t,
+            funding: f,
+        };
+        let right = Position {
+            q: r,
+            basis: rb,
+            checkpoint: rj,
+            trading: rt,
+            funding: rf,
+        };
+        let plan = rivalt_v03_core::adl::full_pair(snapshot, left, cash, right, pool)?;
+        return Ok(vec![
+            plan.closed_lots,
+            plan.aggregate_notional,
+            plan.sacrificed_profit,
+            plan.opposite_after.trading,
+            plan.opposite_after.funding,
+            plan.pool_after,
+            plan.journal.claims,
+            plan.journal.resources,
+            plan.journal.adjustment,
+        ]);
+    }
     if op == "receipt-reserves" {
         use rivalt_v03_core::{cohort::FundedCohort, receipt::Receipt};
         let &[q, w, lower, upper, price, index, cash, pool, insurance, count] = a else {

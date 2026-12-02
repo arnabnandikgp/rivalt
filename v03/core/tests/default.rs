@@ -93,6 +93,10 @@ fn doubtful_positive_profit_restricts_without_changing_normal_liquidation_eligib
         (-10 * SCALE, -30 * SCALE * BPS, -10 * SCALE)
     );
     assert!(pending.restricted && pending.normal.surplus_bps > 0);
+    assert_eq!(pending.stressed_surplus_bps(10_000), Ok(20 * SCALE * BPS));
+    assert_eq!(pending.stressed_surplus_bps(6_000), Ok(0));
+    assert_eq!(pending.stressed_surplus_bps(0), Ok(-30 * SCALE * BPS));
+    assert!(pending.stressed_surplus_bps(10_001).is_err());
     let unrelated = portfolio_policy(80, 0, &legs[..1], &[policy(0, false)]).unwrap();
     assert!(!unrelated.restricted);
     assert_eq!(unrelated.conservative_surplus_bps, 20 * SCALE * BPS);
