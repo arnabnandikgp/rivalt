@@ -11,6 +11,7 @@ pub use capital::*;
 pub use execution::backstop::*;
 pub use execution::insurance::*;
 pub use execution::settlement::*;
+pub use execution::takeover::*;
 mod ticks;
 pub use ticks::*;
 mod funding;
@@ -268,6 +269,19 @@ pub mod rivalt_v03_clearing {
         budget.maker_stress_bps = maker_stress_bps;
         advance(&mut budget.risk_revision)?;
         advance(&mut budget.sequence)
+    }
+
+    pub fn prepare_trader_residual(ctx: &mut Context<PrepareTraderResidual>) -> Result<()> {
+        require!(
+            cfg!(feature = "local-individual-takeover") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        execution::takeover::prepare(ctx)
+    }
+
+    pub fn liquidate_isolated(ctx: &mut Context<TakeIsolated>, guard: TakeoverGuard) -> Result<()> {
+        require!(cfg!(feature = "local-individual-takeover"), Fault::Profile);
+        execution::takeover::take(ctx, guard)
     }
 
     pub fn register_backstop(
@@ -790,4 +804,5 @@ pub enum Fault {
     DefaultEvidenceRequired,
     InsuranceLimit,
     BackstopNotice,
+    NotLiquidatable,
 }

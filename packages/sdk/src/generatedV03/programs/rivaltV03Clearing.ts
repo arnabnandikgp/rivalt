@@ -44,6 +44,7 @@ import {
   getExposureBudgetCodec,
   getFeeLaneCodec,
   getFundingAccumulatorCodec,
+  getIndividualClosureCodec,
   getInsuranceJournalCodec,
   getIsolatedCodec,
   getMakerLaneCodec,
@@ -61,6 +62,7 @@ import {
   getRiskTickPageCodec,
   getRoleCodec,
   getSettlementShardCodec,
+  getTraderResidualBalanceCodec,
   type BackstopCapacity,
   type BackstopCapacityArgs,
   type CashLedger,
@@ -77,6 +79,8 @@ import {
   type FeeLaneArgs,
   type FundingAccumulator,
   type FundingAccumulatorArgs,
+  type IndividualClosure,
+  type IndividualClosureArgs,
   type InsuranceJournal,
   type InsuranceJournalArgs,
   type Isolated,
@@ -111,6 +115,8 @@ import {
   type RoleArgs,
   type SettlementShard,
   type SettlementShardArgs,
+  type TraderResidualBalance,
+  type TraderResidualBalanceArgs,
 } from "../accounts/index.js";
 import {
   getActivateLocalMarketInstructionAsync,
@@ -137,6 +143,7 @@ import {
   getInitializeProtocolInstructionAsync,
   getInitializeSigningDomainInstructionAsync,
   getInsureFlatDefaultInstructionAsync,
+  getLiquidateIsolatedInstructionAsync,
   getListMarketInstructionAsync,
   getManageMakerLaneInstruction,
   getMoveIsolatedCashInstruction,
@@ -146,6 +153,7 @@ import {
   getPrepareDirectoryRootInstruction,
   getPreparePositionRecordInstructionAsync,
   getPrepareTickPageInstruction,
+  getPrepareTraderResidualInstruction,
   getRecordDefaultPendingInstructionAsync,
   getRefreshFundingMarkInstruction,
   getRefreshRiskSnapshotInstruction,
@@ -190,6 +198,7 @@ import {
   parseInitializeProtocolInstruction,
   parseInitializeSigningDomainInstruction,
   parseInsureFlatDefaultInstruction,
+  parseLiquidateIsolatedInstruction,
   parseListMarketInstruction,
   parseManageMakerLaneInstruction,
   parseMoveIsolatedCashInstruction,
@@ -199,6 +208,7 @@ import {
   parsePrepareDirectoryRootInstruction,
   parsePreparePositionRecordInstruction,
   parsePrepareTickPageInstruction,
+  parsePrepareTraderResidualInstruction,
   parseRecordDefaultPendingInstruction,
   parseRefreshFundingMarkInstruction,
   parseRefreshRiskSnapshotInstruction,
@@ -243,6 +253,7 @@ import {
   type InitializeProtocolAsyncInput,
   type InitializeSigningDomainAsyncInput,
   type InsureFlatDefaultAsyncInput,
+  type LiquidateIsolatedAsyncInput,
   type ListMarketAsyncInput,
   type ManageMakerLaneInput,
   type MoveIsolatedCashInput,
@@ -271,6 +282,7 @@ import {
   type ParsedInitializeProtocolInstruction,
   type ParsedInitializeSigningDomainInstruction,
   type ParsedInsureFlatDefaultInstruction,
+  type ParsedLiquidateIsolatedInstruction,
   type ParsedListMarketInstruction,
   type ParsedManageMakerLaneInstruction,
   type ParsedMoveIsolatedCashInstruction,
@@ -280,6 +292,7 @@ import {
   type ParsedPrepareDirectoryRootInstruction,
   type ParsedPreparePositionRecordInstruction,
   type ParsedPrepareTickPageInstruction,
+  type ParsedPrepareTraderResidualInstruction,
   type ParsedRecordDefaultPendingInstruction,
   type ParsedRefreshFundingMarkInstruction,
   type ParsedRefreshRiskSnapshotInstruction,
@@ -305,6 +318,7 @@ import {
   type PrepareDirectoryRootInput,
   type PreparePositionRecordAsyncInput,
   type PrepareTickPageInput,
+  type PrepareTraderResidualInput,
   type RecordDefaultPendingAsyncInput,
   type RefreshFundingMarkInput,
   type RefreshRiskSnapshotInput,
@@ -334,6 +348,7 @@ import {
   findMarketStatePda,
   findPreparePositionRecordRecordPda,
   findProtocolPda,
+  findReceiverRecordPda,
   findRecordPda,
   findRegistrationPda,
   findSigningPda,
@@ -370,6 +385,8 @@ export enum RivaltV03ClearingAccount {
   Role,
   SettlementShard,
   BackstopCapacity,
+  IndividualClosure,
+  TraderResidualBalance,
 }
 
 export function identifyRivaltV03ClearingAccount(
@@ -651,6 +668,28 @@ export function identifyRivaltV03ClearingAccount(
   ) {
     return RivaltV03ClearingAccount.BackstopCapacity;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([228, 156, 127, 204, 217, 84, 103, 210]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.IndividualClosure;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([115, 205, 174, 236, 228, 178, 15, 14]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.TraderResidualBalance;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_ACCOUNT,
     { accountData: data, programName: "rivaltV03Clearing" },
@@ -675,6 +714,7 @@ export enum RivaltV03ClearingEvent {
   TickMembershipChanged,
   WithdrawalCollection,
   BackstopChanged,
+  IsolatedTakenOver,
 }
 
 export function identifyRivaltV03ClearingEvent(
@@ -868,6 +908,17 @@ export function identifyRivaltV03ClearingEvent(
   ) {
     return RivaltV03ClearingEvent.BackstopChanged;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([156, 16, 208, 186, 39, 249, 116, 59]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.IsolatedTakenOver;
+  }
   throw new Error(
     "The provided event could not be identified as a rivaltV03Clearing event.",
   );
@@ -927,6 +978,8 @@ export enum RivaltV03ClearingInstruction {
   RegisterBackstop,
   ReleaseBackstop,
   RequestBackstopExit,
+  LiquidateIsolated,
+  PrepareTraderResidual,
 }
 
 export function identifyRivaltV03ClearingInstruction(
@@ -1516,6 +1569,28 @@ export function identifyRivaltV03ClearingInstruction(
   ) {
     return RivaltV03ClearingInstruction.RequestBackstopExit;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([37, 213, 22, 85, 93, 187, 225, 212]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.LiquidateIsolated;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([194, 23, 98, 4, 101, 232, 40, 3]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.PrepareTraderResidual;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION,
     { instructionData: data, programName: "rivaltV03Clearing" },
@@ -1683,7 +1758,13 @@ export type ParsedRivaltV03ClearingInstruction<
     } & ParsedReleaseBackstopInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.RequestBackstopExit;
-    } & ParsedRequestBackstopExitInstruction<TProgram>);
+    } & ParsedRequestBackstopExitInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.LiquidateIsolated;
+    } & ParsedLiquidateIsolatedInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.PrepareTraderResidual;
+    } & ParsedPrepareTraderResidualInstruction<TProgram>);
 
 export function parseRivaltV03ClearingInstruction<TProgram extends string>(
   instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
@@ -2062,6 +2143,20 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseRequestBackstopExitInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.LiquidateIsolated: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.LiquidateIsolated,
+        ...parseLiquidateIsolatedInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.PrepareTraderResidual: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.PrepareTraderResidual,
+        ...parsePrepareTraderResidualInstruction(instruction),
+      };
+    }
     default:
       throw new SolanaError(
         SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
@@ -2132,6 +2227,10 @@ export type RivaltV03ClearingPluginAccounts = {
     SelfFetchFunctions<SettlementShardArgs, SettlementShard>;
   backstopCapacity: ReturnType<typeof getBackstopCapacityCodec> &
     SelfFetchFunctions<BackstopCapacityArgs, BackstopCapacity>;
+  individualClosure: ReturnType<typeof getIndividualClosureCodec> &
+    SelfFetchFunctions<IndividualClosureArgs, IndividualClosure>;
+  traderResidualBalance: ReturnType<typeof getTraderResidualBalanceCodec> &
+    SelfFetchFunctions<TraderResidualBalanceArgs, TraderResidualBalance>;
 };
 
 export type RivaltV03ClearingPluginInstructions = {
@@ -2393,6 +2492,16 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getRequestBackstopExitInstruction> &
     SelfPlanAndSendFunctions;
+  liquidateIsolated: (
+    input: MakeOptional<LiquidateIsolatedAsyncInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getLiquidateIsolatedInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  prepareTraderResidual: (
+    input: MakeOptional<PrepareTraderResidualInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getPrepareTraderResidualInstruction> &
+    SelfPlanAndSendFunctions;
 };
 
 export type RivaltV03ClearingPluginPdas = {
@@ -2408,6 +2517,7 @@ export type RivaltV03ClearingPluginPdas = {
   record: typeof findRecordPda;
   preparePositionRecordRecord: typeof findPreparePositionRecordRecordPda;
   registration: typeof findRegistrationPda;
+  receiverRecord: typeof findReceiverRecordPda;
 };
 
 export type RivaltV03ClearingPluginRequirements = ClientWithRpc<
@@ -2480,6 +2590,14 @@ export function rivaltV03ClearingProgram(
           backstopCapacity: addSelfFetchFunctions(
             client,
             getBackstopCapacityCodec(),
+          ),
+          individualClosure: addSelfFetchFunctions(
+            client,
+            getIndividualClosureCodec(),
+          ),
+          traderResidualBalance: addSelfFetchFunctions(
+            client,
+            getTraderResidualBalanceCodec(),
           ),
         },
         instructions: {
@@ -2925,6 +3043,28 @@ export function rivaltV03ClearingProgram(
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
             ),
+          liquidateIsolated: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getLiquidateIsolatedInstructionAsync(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
+          prepareTraderResidual: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getPrepareTraderResidualInstruction(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
         },
         pdas: {
           protocol: (pdaConfig) =>
@@ -2984,6 +3124,11 @@ export function rivaltV03ClearingProgram(
             }),
           registration: (seeds, pdaConfig) =>
             findRegistrationPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          receiverRecord: (seeds, pdaConfig) =>
+            findReceiverRecordPda(seeds, {
               programAddress:
                 pdaConfig?.programAddress ?? config.programAddress,
             }),

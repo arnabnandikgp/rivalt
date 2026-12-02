@@ -13,6 +13,7 @@ export * from "./market.js";
 export * from "./marketState.js";
 export * from "./preparePositionRecordRecord.js";
 export * from "./protocol.js";
+export * from "./receiverRecord.js";
 export * from "./record.js";
 export * from "./registration.js";
 export * from "./signing.js";

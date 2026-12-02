@@ -15,6 +15,7 @@ use membership::{apply_movements, Movement};
 pub(crate) mod backstop;
 pub(crate) mod insurance;
 pub(crate) mod settlement;
+pub(crate) mod takeover;
 pub(crate) mod withdrawal;
 use nominees::Nominee;
 type Row = (u32, Position, Snapshot);

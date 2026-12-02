@@ -22,17 +22,25 @@ for (const [name, generatedFolder] of [
       "request_backstop_exit",
       "release_backstop",
     ]);
+    const takeover = new Set(["prepare_trader_residual", "liquidate_isolated"]);
     const instructions = idl.instructions as { name: string }[];
     idl.instructions = [
       ...instructions.filter(
-        (ix) => !insurance.has(ix.name) && !backstop.has(ix.name),
+        (ix) =>
+          !insurance.has(ix.name) &&
+          !backstop.has(ix.name) &&
+          !takeover.has(ix.name),
       ),
       ...instructions.filter((ix) => insurance.has(ix.name)),
       ...instructions.filter((ix) => backstop.has(ix.name)),
+      ...instructions.filter((ix) => takeover.has(ix.name)),
     ];
     for (const [field, name] of [
       ["accounts", "BackstopCapacity"],
       ["events", "BackstopChanged"],
+      ["accounts", "IndividualClosure"],
+      ["accounts", "TraderResidualBalance"],
+      ["events", "IsolatedTakenOver"],
     ]) {
       const rows: { name: string }[] = idl[field];
       idl[field] = [

@@ -1725,6 +1725,152 @@
       ]
     },
     {
+      "name": "liquidate_isolated",
+      "discriminator": [
+        37,
+        213,
+        22,
+        85,
+        93,
+        187,
+        225,
+        212
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk",
+            "layout",
+            "margin",
+            "record",
+            "receiver",
+            "receiver_record",
+            "residual",
+            "ledger"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "receiver",
+          "writable": true
+        },
+        {
+          "name": "receiver_position",
+          "writable": true
+        },
+        {
+          "name": "receiver_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "receiver_position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "capacity"
+        },
+        {
+          "name": "residual",
+          "writable": true
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "closure",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "guard",
+          "type": {
+            "defined": {
+              "name": "TakeoverGuard"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "list_market",
       "discriminator": [
         161,
@@ -2306,6 +2452,44 @@
           "type": "i64"
         }
       ]
+    },
+    {
+      "name": "prepare_trader_residual",
+      "discriminator": [
+        194,
+        23,
+        98,
+        4,
+        101,
+        232,
+        40,
+        3
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "margin"
+          ]
+        },
+        {
+          "name": "margin"
+        },
+        {
+          "name": "residual",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
     },
     {
       "name": "record_default_pending",
@@ -3716,6 +3900,19 @@
       ]
     },
     {
+      "name": "IndividualClosure",
+      "discriminator": [
+        228,
+        156,
+        127,
+        204,
+        217,
+        84,
+        103,
+        210
+      ]
+    },
+    {
       "name": "InsuranceJournal",
       "discriminator": [
         242,
@@ -3935,6 +4132,19 @@
         183,
         81
       ]
+    },
+    {
+      "name": "TraderResidualBalance",
+      "discriminator": [
+        115,
+        205,
+        174,
+        236,
+        228,
+        178,
+        15,
+        14
+      ]
     }
   ],
   "events": [
@@ -4053,6 +4263,19 @@
         56,
         33,
         206
+      ]
+    },
+    {
+      "name": "IsolatedTakenOver",
+      "discriminator": [
+        156,
+        16,
+        208,
+        186,
+        39,
+        249,
+        116,
+        59
       ]
     },
     {
@@ -4316,6 +4539,10 @@
     {
       "code": 6038,
       "name": "BackstopNotice"
+    },
+    {
+      "code": 6039,
+      "name": "NotLiquidatable"
     }
   ],
   "types": [
@@ -5405,6 +5632,75 @@
       }
     },
     {
+      "name": "IndividualClosure",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "receiver_position",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "i128"
+          },
+          {
+            "name": "funding_index",
+            "type": "i128"
+          },
+          {
+            "name": "funding_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "quantity",
+            "type": "i64"
+          },
+          {
+            "name": "frozen_claim_epoch",
+            "docs": [
+              "Historical attribution only. The flat position owns the actual claim."
+            ],
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "trading",
+            "type": "i128"
+          },
+          {
+            "name": "funding",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
       "name": "InsuranceFunded",
       "type": {
         "kind": "struct",
@@ -5544,6 +5840,96 @@
                 "name": "Slot"
               }
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "IsolatedTakenOver",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "closure",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "receiver_position",
+            "type": "pubkey"
+          },
+          {
+            "name": "quantity",
+            "type": "i64"
+          },
+          {
+            "name": "price",
+            "type": "i128"
+          },
+          {
+            "name": "funding_index",
+            "type": "i128"
+          },
+          {
+            "name": "surplus_bps",
+            "type": "i128"
+          },
+          {
+            "name": "equity",
+            "type": "i128"
+          },
+          {
+            "name": "cash_before",
+            "type": "u64"
+          },
+          {
+            "name": "root_credit",
+            "type": "u64"
+          },
+          {
+            "name": "residual_before",
+            "type": "u128"
+          },
+          {
+            "name": "residual_after",
+            "type": "u128"
+          },
+          {
+            "name": "pool_before",
+            "type": "u128"
+          },
+          {
+            "name": "pool_after",
+            "type": "u128"
+          },
+          {
+            "name": "frozen_claim_epoch",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "trading",
+            "type": "i128"
+          },
+          {
+            "name": "funding",
+            "type": "i128"
           }
         ]
       }
@@ -6962,6 +7348,30 @@
       }
     },
     {
+      "name": "TakeoverGuard",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "trader_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "receiver_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "policy_revision",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "TickMember",
       "type": {
         "kind": "struct",
@@ -7049,6 +7459,45 @@
                 }
               }
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "TraderResidualBalance",
+      "docs": [
+        "Funded subatom remainder across this owner's isolated takeovers in one custody shard."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "shard",
+            "type": "u16"
+          },
+          {
+            "name": "units",
+            "type": "u128"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
           }
         ]
       }

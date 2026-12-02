@@ -257,6 +257,9 @@ struct BackstopCapacity {
     max_abs_base: u64, reserved_base: u64, stress_atoms: u64,
     cooldown_seconds: i64, exit_after: i64, active: u8, sequence: u64,
 }
+// Local individual closure: the immutable individual_close PDA binds the isolated trader
+// position and its pre-transfer generation. A frozen gain remains owned by the flat leg.
+// The trader_residual PDA binds the funded subatom balance to domain, wallet and custody shard.
 struct LiquidationReceipt { // immutable
     market_id: u32, side: u8, shard: u16, page_id: i64,
     offset: u8, cohort_id: u16, incarnation: u64, generation: u64,
