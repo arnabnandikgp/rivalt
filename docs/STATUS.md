@@ -1,6 +1,6 @@
 # Project status
 
-The v0.3 successor passed the host financial and local custody gates. At `ab5d4974`, LiteSVM and signed Surfpool RPC each exercised 47 transactions. PostgreSQL reconciled seven committed cash movements. P03 atomic maker execution is next. [Progress and measurements](v03/progress.md)
+The v0.3 successor passed the host financial and local custody gates. At `ab5d4974`, LiteSVM and signed Surfpool RPC each exercised 47 transactions. PostgreSQL reconciled seven committed cash movements. P03 host route planning and weighted reversal are implemented at `d3e39794`. Signed atomic maker execution is the next gate. [Progress and measurements](v03/progress.md)
 
 The deployment results below belong to the predecessor.
 

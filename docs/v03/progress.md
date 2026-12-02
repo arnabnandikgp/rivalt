@@ -4,8 +4,9 @@
 |---|---|---|
 | P00 | In review, `2e797a1d`, [PR 274](https://github.com/arnabnandikgp/rivalt/pull/274) | Source survey, pinned program and harness baselines, format boundaries, ADR-011–015 and phase gates. [Baseline](baseline.md) |
 | P01 | In review, `84cb6c79`, [PR 275](https://github.com/arnabnandikgp/rivalt/pull/275) | Pure Rust position, risk, funded transfer and claims-delta plans. Python arbitrary-precision ledger checks signed exposure, physical allocations including dust, and T/S/X after every accepted action. [Economic experiments](collection.md) |
-| P02 | Custody and registry gates passed at `ab5d4974` | Separate local clearing program and collateral domain, signed SPL custody, closed identities and capacity checks. See measurements below. |
-| P03–P13 | Dependent gates pending | Successor markets remain non-trading. Collective liquidation, emergency ADL, cross-default attribution, partial ADL and final claim impairment remain unavailable. |
+| P02 | In review, `ab5d4974`, [PR 277](https://github.com/arnabnandikgp/rivalt/pull/277) | Separate local clearing program and collateral domain, signed SPL custody, closed identities and capacity checks. See measurements below. |
+| P03 | In progress, host planner `d3e39794` | Independent weighted accounting, actual maker search with complete participant plans, page coverage and signed transport probe. Signed financial JIT and explicit execution gates remain open. |
+| P04–P13 | Dependent gates pending | Successor markets remain non-trading. Collective liquidation, emergency ADL, cross-default attribution, partial ADL and final claim impairment remain unavailable. |
 
 ## P01 evidence
 
@@ -36,4 +37,14 @@ The same 47 signed transactions ran in LiteSVM and through Surfpool 1.7.0 RPC an
 
 A 16-slot MA used 1,626 bytes and 8,910,320 lamports of rent-exempt funding. The IP used 145 bytes and 1,386,840 lamports. The final run measured 1.30 confirmed custody actions per second across the entire sequential scenario, including setup and rejection checks. Surfpool exposed loaded data in simulation. Scheduler contention and retries require the concurrent runtime workload.
 
-Next action: implement P03's complete post-route admission and candidate/explicit maker execution against the fresh namespace. Check the two-maker reversal attribution with the owner before committing financial behavior that changes the eligible claim.
+## P03 route planning
+
+The owner selected exact route-weighted execution for the trader on 2026-12-02. A short at $100 buying one unit at $90 and one at $110 realizes zero before fees and reopens at $100 in either maker order. Makers retain their actual execution terms. A three-lot buy for seven subatoms against a one-lot short entered at one subatom realizes minus two subatoms and opens long two with a total basis of four. The funded fee is computed once on the route. All portfolio legs, including flat claims, contribute to post-fill admission. The below-IM reduction exception checks exact maintenance surplus and rejects increases in unbacked debt. The historical P01 reference compared negative face equity alone; the P03 model also checks whether a loss can be covered by free cash when positive unpaid claims are excluded.
+
+- Thirteen Rust financial/route tests, seven independent Python cases and 48 seeded traces of 160 actions passed. The differential checked 35,034 Rust rows and 450 explicit refusals, including exact aggregate notionals across two makers.
+- The predecessor maker-interface passed 28 tests. The successor selector tests and the 27-case independent predecessor curve suite passed. The successor calls the predecessor's bounded curve search with v0.3 post-route admission; no predecessor maker funding clamp enters the callback.
+- K06 verified the actual funded one-maker admission and matched execution over symbolic balances, reservations, side and nonzero sizes. Both K21 harnesses verified signed participants, aggregate fee and required winning pages in their bounded cases. The host checks for nonce, generation, signature domain, due funding and independently aged oracle/quote inputs do not establish on-chain authority.
+- Five signed v0 LiteSVM system transfers measured the incremental declaration cost for destination-page addresses. The base transfer was 277 bytes with two writable accounts. Signed exact/two-maker pages were 376 bytes/five writable; two dispersed candidates 442/seven; three clustered candidates 376/five; three dispersed candidates 508/nine. Each used 600 CU for the system transfer. These figures measure page-address overhead alone. The successor fill's price CPI, financial compute, prepared account data and concurrent retry rate still need their own evidence.
+- Unresolved predecessor compatibility questions concern its fixed ±10% execution band and 1,000-atom minimum. The underlying search exposes the two filters independently. Selecting a live successor policy requires the owner's decision. The predecessor entrypoints retain their original values.
+
+Next action: bind the selected plan to authenticated maker publications and funded lanes, then submit signed JIT and explicit routes with second-leg rollback and page validation.
