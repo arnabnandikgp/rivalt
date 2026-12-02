@@ -41,12 +41,10 @@ pub struct Selected {
 /// structural account identity, economic state or portfolio coverage abort the request.
 pub fn select(
     market: u32,
-    reference_atoms: u64,
     limits: &Limits<3>,
     trader: Participant<'_>,
     makers: [Participant<'_>; 3],
     books: [Book<'_>; 3],
-    filters: VenueFilters,
 ) -> Result<Selected, Refusal> {
     let side = u8::from(!limits.buy);
     if !matches!(limits.execution, Execution::Best) {
@@ -75,12 +73,13 @@ pub fn select(
             return Err(Refusal::Binding);
         }
         if book.live && book.current == limits.candidates[i] {
-            curves[i] = Some(ExecutionCurve::new(
+            curves[i] = Some(ExecutionCurve::new_with_ttl(
                 book.shape,
                 book.anchor,
                 side,
                 i64::try_from(inventory.q).map_err(|_| Refusal::Binding)?,
                 book.consumed,
+                800,
             )?);
         }
     }
@@ -96,11 +95,15 @@ pub fn select(
     let order = Order {
         side,
         lots: limits.quantity,
-        reference: reference_atoms,
+        reference: 0, // The shared legacy field is unused without a venue-wide band.
         all_in_limit: limits.all_in,
         max_fee: limits.max_fee,
     };
     let mut winning = None;
+    let filters = VenueFilters {
+        minimum_gross: 1,
+        check_oracle_band: false,
+    };
     let allocation = select_with_filters(order, curves, filters, |a| match evaluate(a) {
         Ok(fills) => {
             winning = Some(fills);
@@ -187,20 +190,7 @@ mod tests {
             live: true,
         });
         let mut makers = [user(1, 1000), user(2, 1000), user(3, 1000)];
-        let choose = |books, makers| {
-            select(
-                0,
-                1000,
-                &limits,
-                user(0, 1000),
-                makers,
-                books,
-                VenueFilters {
-                    minimum_gross: 1000,
-                    check_oracle_band: true,
-                },
-            )
-        };
+        let choose = |books, makers| select(0, &limits, user(0, 1000), makers, books);
         assert_eq!(choose(books, makers).unwrap().allocation.lots, [1, 1, 0]);
         books[2].anchor = 980;
         assert_eq!(choose(books, makers).unwrap().allocation.lots, [1, 0, 1]);
@@ -208,5 +198,99 @@ mod tests {
         assert_eq!(choose(books, makers).unwrap().allocation.lots, [1, 1, 0]);
         books[0].current.id = 4;
         assert!(matches!(choose(books, makers), Err(Refusal::Binding)));
+    }
+
+    #[test]
+    fn positive_sale_inside_signed_limits_uses_current_margin_mark() {
+        for (mark, bid) in [(100u64, 89u64), (1000, 999)] {
+            let mut levels = [PriceRegion::default(); MAX_REGIONS];
+            levels[0] = PriceRegion {
+                end_lots: 2,
+                offset: 0,
+                slope: 0,
+            };
+            let shape = LiquidityShape {
+                mode: 1,
+                ttl_slots: 800,
+                skew_step: 1,
+                long_cap: 2,
+                short_cap: 2,
+                bid_count: 1,
+                ask_count: 1,
+                bids: levels,
+                asks: levels,
+                ..Default::default()
+            };
+            let ids = [1, 2, 3].map(|id| Candidate {
+                id,
+                authority_epoch: 1,
+                control_epoch: 1,
+                shape_epoch: 1,
+                depth_epoch: 1,
+            });
+            let snap = Snapshot {
+                price: i128::from(mark) * SCALE,
+                index: 0,
+                initial_bps: 1000,
+                maintenance_bps: 500,
+            };
+            let old = [(0, Position::default().fill(1, snap.price, 0).unwrap(), snap)];
+            let blank = [(0, Position::default(), snap)];
+            let trader = Participant {
+                id: [9; 32],
+                cash: 1000,
+                reserved: 0,
+                extra_risk_reservation: 0,
+                base_limit: 2,
+                legs: &old,
+            };
+            let makers = [1, 2, 3].map(|id| Participant {
+                id: [id; 32],
+                legs: &blank,
+                ..trader
+            });
+            let books = core::array::from_fn(|i| Book {
+                current: ids[i],
+                shape: &shape,
+                anchor: bid,
+                consumed: 0,
+                live: i == 0,
+            });
+            let mut order = Limits {
+                candidates: ids,
+                buy: false,
+                quantity: 1,
+                all_in: bid - 1,
+                max_fee: 1,
+                execution: Execution::Best,
+            };
+            let chosen = select(0, &order, trader, makers, books).unwrap();
+            assert_eq!(chosen.fills.trader.position.q, 0);
+            assert_eq!(
+                chosen.fills.trader.position.trading,
+                (i128::from(bid) - i128::from(mark)) * SCALE
+            );
+            assert_eq!(chosen.fills.totals.all_in_atoms, bid - 1);
+            let quotes = core::array::from_fn(|i| Quote {
+                candidate: ids[i],
+                live: i == 0,
+                lots: u64::from(i == 0),
+                gross_atoms: if i == 0 { bid } else { 0 },
+            });
+            order.execution = Execution::Explicit([1, 0, 0]);
+            assert_eq!(
+                plan_route(0, &order, quotes, trader, makers)
+                    .unwrap()
+                    .trader,
+                chosen.fills.trader
+            );
+            order.all_in = bid;
+            assert!(plan_route(0, &order, quotes, trader, makers).is_err());
+            order.execution = Execution::Best;
+            assert!(matches!(
+                select(0, &order, trader, makers, books),
+                Err(Refusal::NoFill)
+            ));
+        }
     }
 }

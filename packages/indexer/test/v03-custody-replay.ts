@@ -1,4 +1,5 @@
 /** Reconcile one fresh signed P02 run against finalized receipts and PostgreSQL. */
+import { programData } from "./v03-program-data.js";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
@@ -55,32 +56,15 @@ for (const [i, check] of run.stats.entries()) {
     simulatedLoadedData: read("simulation-" + i).value.loadedAccountsDataSize,
     finalizedLoadedData: meta.loadedAccountsDataSize ?? null,
   });
-  const stack: string[] = [];
-  const scoped: {
-    index: number;
-    payload: ReturnType<typeof decoder.decode>;
-  }[] = [];
-  for (const [index, line] of (meta.logMessages as string[]).entries()) {
-    const invoked = /^Program (\w+) invoke \[(\d+)\]$/.exec(line);
-    if (invoked) {
-      assert.equal(Number(invoked[2]), stack.length + 1);
-      stack.push(invoked[1]);
-      continue;
-    }
-    if (line.startsWith("Program data: ") && stack.at(-1) === program) {
-      const bytes = Buffer.from(line.slice(14), "base64");
-      assert.equal(bytes.length, decoder.fixedSize);
-      scoped.push({ index, payload: decoder.decode(bytes) });
-    }
-    const ended = /^Program (\w+) (success|failed:.*)$/.exec(line);
-    if (ended) assert.equal(stack.pop(), ended[1]);
-  }
+  const scoped = programData(meta, program).map(({ index, bytes }) => {
+    assert.equal(bytes.length, decoder.fixedSize);
+    return { index, payload: decoder.decode(bytes) };
+  });
   if (meta.err) {
     rejected++;
     revertedLogs += scoped.length;
     continue;
   }
-  assert.equal(stack.length, 0);
   const token = (side: string) =>
     new Map<string, bigint>(
       meta[side].map((b: any) => [

@@ -1053,6 +1053,14 @@ name = "rivalt-v03-core"
 version = "0.3.0"
 
 [[package]]
+name = "rivalt-v03-maker"
+version = "0.3.0"
+dependencies = [
+ "anchor-lang",
+ "maker-interface",
+]
+
+[[package]]
 name = "rustc_version"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -3,9 +3,10 @@ anchor_version = "2.0.0-rc.2"
 solana_version = "4.1.2"
 
 [workspace]
-members = ["program"]
+members = ["program", "maker"]
 
 [programs.localnet]
+rivalt_v03_maker = "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU"
 rivalt_v03_clearing = "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p"
 
 [provider]

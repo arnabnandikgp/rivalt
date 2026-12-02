@@ -1,0 +1,23 @@
+[package]
+name = "rivalt-v03-maker"
+version = "0.3.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "rivalt_v03_maker"
+crate-type = ["cdylib", "lib"]
+
+[features]
+default = []
+local-pricing = []
+maker-b = []
+no-entrypoint = []
+cpi = ["no-entrypoint"]
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "maker-interface/idl-build"]
+
+[dependencies]
+anchor-lang = { workspace = true }
+maker-interface = { path = "../../crates/maker-interface" }

@@ -17,15 +17,6 @@ python3 ops/check-ports.py "$RIVALT_RPC_PORT" "$RIVALT_WS_PORT" "$RIVALT_PG_PORT
 container system status >/dev/null
 mkdir -p "$RIVALT_RUN_DIR"
 node ops/local-keys.mjs --missing
-node --input-type=module - "$RIVALT_RUN_DIR" <<'JS'
-import {createHash,createPrivateKey,createPublicKey} from 'node:crypto';
-import {writeFileSync} from 'node:fs';
-const seed=createHash('sha256').update('rivalt/v0.3/local-only/clearing').digest();
-const key=createPrivateKey({format:'der',type:'pkcs8',key:Buffer.concat([Buffer.from('302e020100300506032b657004220420','hex'),seed])});
-const pub=createPublicKey(key).export({format:'der',type:'spki'}).subarray(-32);
-writeFileSync(process.argv[2]+'/program.json',JSON.stringify([...seed,...pub]),{flag:'wx',mode:0o600});
-JS
-test "$(solana-keygen pubkey "$RIVALT_RUN_DIR/program.json")" = 'CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p'
 surfpool start --offline --no-deploy --no-tui --no-studio --disable-instruction-profiling \
   --port "$RIVALT_RPC_PORT" --ws-port "$RIVALT_WS_PORT" --slot-time 50 \
   --airdrop-keypair-path .local/keys/payer.json --log-path "$RIVALT_RUN_DIR/logs" > "$RIVALT_RUN_DIR/surfpool.log" 2>&1 &
@@ -45,13 +36,27 @@ for _ in {1..100}; do
   sleep 0.1
 done
 test "$ready" = 1
-solana-keygen new --silent --no-bip39-passphrase --outfile "$RIVALT_RUN_DIR/buffer.json" >/dev/null
-solana program deploy "$RIVALT_V03_ELF" --buffer "$RIVALT_RUN_DIR/buffer.json" \
-  --program-id "$RIVALT_RUN_DIR/program.json" --keypair .local/keys/payer.json --url "$RIVALT_RPC_URL" \
-  --use-rpc --max-sign-attempts 20 --output json > "$RIVALT_RUN_DIR/deployment.json"
-solana program dump 'CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p' "$RIVALT_RUN_DIR/deployed.so" --url "$RIVALT_RPC_URL"
-cmp "$RIVALT_V03_ELF" "$RIVALT_RUN_DIR/deployed.so"
+deploy_fixture() {
+  local role="$1" address="$2" binary="$3"
+  node ops/v03-local-program.mjs "$role" "$RIVALT_RUN_DIR/$role-id.json"
+  test "$(solana-keygen pubkey "$RIVALT_RUN_DIR/$role-id.json")" = "$address"
+  solana-keygen new --silent --no-bip39-passphrase --outfile "$RIVALT_RUN_DIR/$role-buffer.json" >/dev/null
+  solana program deploy "$binary" --buffer "$RIVALT_RUN_DIR/$role-buffer.json" \
+    --program-id "$RIVALT_RUN_DIR/$role-id.json" --keypair .local/keys/payer.json --url "$RIVALT_RPC_URL" \
+    --use-rpc --max-sign-attempts 20 --output json > "$RIVALT_RUN_DIR/$role-deployment.json"
+  solana program dump "$address" "$RIVALT_RUN_DIR/$role.so" --url "$RIVALT_RPC_URL"
+  cmp "$binary" "$RIVALT_RUN_DIR/$role.so"
+}
+deploy_fixture clearing CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p "$RIVALT_V03_ELF"
+if [[ "${RIVALT_V03_MAKERS:-0}" = 1 ]]; then
+  deploy_fixture maker-a HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU "${RIVALT_MAKER_A_ELF:?}"
+  deploy_fixture maker-b HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe "${RIVALT_MAKER_B_ELF:?}"
+fi
 source ops/postgres.sh
 node --import tsx tests/rpc-contract/v03-custody.ts rpc
 node --import tsx packages/indexer/test/v03-custody-replay.ts
+if [[ "${RIVALT_V03_MAKERS:-0}" = 1 ]]; then
+  node --import tsx tests/rpc-contract/v03-maker-rpc.ts
+  node --import tsx packages/indexer/test/v03-maker-replay.ts
+fi
 printf 'Signed custody evidence in %s\n' "$RIVALT_RUN_DIR"
