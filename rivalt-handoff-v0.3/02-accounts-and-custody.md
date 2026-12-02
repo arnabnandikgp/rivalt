@@ -250,11 +250,12 @@ struct MakerBudget {
     margin: Pubkey, max_abs_base: u128,
     reserved_base: u128, allocation_version: u64,
 }
+// The canonical isolated position holds committed cash once. The capacity PDA
+// binds its identity and exclusive terms to the same market exposure budget as maker lanes.
 struct BackstopCapacity {
-    margin: Pubkey, market_id: u32,
-    max_abs_base: u128, committed_cash: u128,
-    reserved_takeover_base: u128, stress_reserve: u128,
-    cooldown_until: i64, version: u64,
+    version: u8, bump: u8, margin: Pubkey, position: Pubkey, market: u32,
+    max_abs_base: u64, reserved_base: u64, stress_atoms: u64,
+    cooldown_seconds: i64, exit_after: i64, active: u8, sequence: u64,
 }
 struct LiquidationReceipt { // immutable
     market_id: u32, side: u8, shard: u16, page_id: i64,

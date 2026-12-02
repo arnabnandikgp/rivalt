@@ -6,6 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from "./backstopCapacity.js";
 export * from "./cashLedger.js";
 export * from "./defaultCase.js";
 export * from "./domain.js";

@@ -6,6 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from "./backstopChanged.js";
 export * from "./claimChanged.js";
 export * from "./custodyMovement.js";
 export * from "./defaultRecorded.js";

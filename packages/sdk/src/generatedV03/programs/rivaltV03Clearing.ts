@@ -36,6 +36,7 @@ import {
   type SelfPlanAndSendFunctions,
 } from "@solana/kit/program-client-core";
 import {
+  getBackstopCapacityCodec,
   getCashLedgerCodec,
   getDefaultCaseCodec,
   getDomainCodec,
@@ -60,6 +61,8 @@ import {
   getRiskTickPageCodec,
   getRoleCodec,
   getSettlementShardCodec,
+  type BackstopCapacity,
+  type BackstopCapacityArgs,
   type CashLedger,
   type CashLedgerArgs,
   type DefaultCase,
@@ -146,8 +149,11 @@ import {
   getRecordDefaultPendingInstructionAsync,
   getRefreshFundingMarkInstruction,
   getRefreshRiskSnapshotInstruction,
+  getRegisterBackstopInstructionAsync,
   getRegisterMakerInstructionAsync,
+  getReleaseBackstopInstructionAsync,
   getReleasePositionCashInstructionAsync,
+  getRequestBackstopExitInstruction,
   getRetireMakerInstruction,
   getRetireMakerLaneInstruction,
   getReviseMarketMaintenanceInstructionAsync,
@@ -196,8 +202,11 @@ import {
   parseRecordDefaultPendingInstruction,
   parseRefreshFundingMarkInstruction,
   parseRefreshRiskSnapshotInstruction,
+  parseRegisterBackstopInstruction,
   parseRegisterMakerInstruction,
+  parseReleaseBackstopInstruction,
   parseReleasePositionCashInstruction,
+  parseRequestBackstopExitInstruction,
   parseRetireMakerInstruction,
   parseRetireMakerLaneInstruction,
   parseReviseMarketMaintenanceInstruction,
@@ -274,8 +283,11 @@ import {
   type ParsedRecordDefaultPendingInstruction,
   type ParsedRefreshFundingMarkInstruction,
   type ParsedRefreshRiskSnapshotInstruction,
+  type ParsedRegisterBackstopInstruction,
   type ParsedRegisterMakerInstruction,
+  type ParsedReleaseBackstopInstruction,
   type ParsedReleasePositionCashInstruction,
+  type ParsedRequestBackstopExitInstruction,
   type ParsedRetireMakerInstruction,
   type ParsedRetireMakerLaneInstruction,
   type ParsedReviseMarketMaintenanceInstruction,
@@ -296,8 +308,11 @@ import {
   type RecordDefaultPendingAsyncInput,
   type RefreshFundingMarkInput,
   type RefreshRiskSnapshotInput,
+  type RegisterBackstopAsyncInput,
   type RegisterMakerAsyncInput,
+  type ReleaseBackstopAsyncInput,
   type ReleasePositionCashAsyncInput,
+  type RequestBackstopExitInput,
   type RetireMakerInput,
   type RetireMakerLaneInput,
   type ReviseMarketMaintenanceAsyncInput,
@@ -354,6 +369,7 @@ export enum RivaltV03ClearingAccount {
   RiskTickPage,
   Role,
   SettlementShard,
+  BackstopCapacity,
 }
 
 export function identifyRivaltV03ClearingAccount(
@@ -624,6 +640,17 @@ export function identifyRivaltV03ClearingAccount(
   ) {
     return RivaltV03ClearingAccount.SettlementShard;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([205, 245, 246, 16, 39, 28, 222, 18]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.BackstopCapacity;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_ACCOUNT,
     { accountData: data, programName: "rivaltV03Clearing" },
@@ -647,6 +674,7 @@ export enum RivaltV03ClearingEvent {
   RouteExecuted,
   TickMembershipChanged,
   WithdrawalCollection,
+  BackstopChanged,
 }
 
 export function identifyRivaltV03ClearingEvent(
@@ -829,6 +857,17 @@ export function identifyRivaltV03ClearingEvent(
   ) {
     return RivaltV03ClearingEvent.WithdrawalCollection;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([45, 64, 187, 226, 197, 204, 7, 200]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.BackstopChanged;
+  }
   throw new Error(
     "The provided event could not be identified as a rivaltV03Clearing event.",
   );
@@ -885,6 +924,9 @@ export enum RivaltV03ClearingInstruction {
   Withdraw,
   InitializeInsuranceJournal,
   InsureFlatDefault,
+  RegisterBackstop,
+  ReleaseBackstop,
+  RequestBackstopExit,
 }
 
 export function identifyRivaltV03ClearingInstruction(
@@ -1441,6 +1483,39 @@ export function identifyRivaltV03ClearingInstruction(
   ) {
     return RivaltV03ClearingInstruction.InsureFlatDefault;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([92, 71, 161, 36, 15, 222, 19, 249]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.RegisterBackstop;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([68, 87, 248, 89, 230, 41, 175, 58]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.ReleaseBackstop;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([73, 213, 118, 154, 78, 252, 161, 22]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.RequestBackstopExit;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION,
     { instructionData: data, programName: "rivaltV03Clearing" },
@@ -1599,7 +1674,16 @@ export type ParsedRivaltV03ClearingInstruction<
     } & ParsedInitializeInsuranceJournalInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.InsureFlatDefault;
-    } & ParsedInsureFlatDefaultInstruction<TProgram>);
+    } & ParsedInsureFlatDefaultInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.RegisterBackstop;
+    } & ParsedRegisterBackstopInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.ReleaseBackstop;
+    } & ParsedReleaseBackstopInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.RequestBackstopExit;
+    } & ParsedRequestBackstopExitInstruction<TProgram>);
 
 export function parseRivaltV03ClearingInstruction<TProgram extends string>(
   instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
@@ -1957,6 +2041,27 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseInsureFlatDefaultInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.RegisterBackstop: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.RegisterBackstop,
+        ...parseRegisterBackstopInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.ReleaseBackstop: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.ReleaseBackstop,
+        ...parseReleaseBackstopInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.RequestBackstopExit: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.RequestBackstopExit,
+        ...parseRequestBackstopExitInstruction(instruction),
+      };
+    }
     default:
       throw new SolanaError(
         SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
@@ -2025,6 +2130,8 @@ export type RivaltV03ClearingPluginAccounts = {
   role: ReturnType<typeof getRoleCodec> & SelfFetchFunctions<RoleArgs, Role>;
   settlementShard: ReturnType<typeof getSettlementShardCodec> &
     SelfFetchFunctions<SettlementShardArgs, SettlementShard>;
+  backstopCapacity: ReturnType<typeof getBackstopCapacityCodec> &
+    SelfFetchFunctions<BackstopCapacityArgs, BackstopCapacity>;
 };
 
 export type RivaltV03ClearingPluginInstructions = {
@@ -2271,6 +2378,21 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getInsureFlatDefaultInstructionAsync> &
     SelfPlanAndSendFunctions;
+  registerBackstop: (
+    input: RegisterBackstopAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getRegisterBackstopInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  releaseBackstop: (
+    input: ReleaseBackstopAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getReleaseBackstopInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  requestBackstopExit: (
+    input: RequestBackstopExitInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getRequestBackstopExitInstruction> &
+    SelfPlanAndSendFunctions;
 };
 
 export type RivaltV03ClearingPluginPdas = {
@@ -2354,6 +2476,10 @@ export function rivaltV03ClearingProgram(
           settlementShard: addSelfFetchFunctions(
             client,
             getSettlementShardCodec(),
+          ),
+          backstopCapacity: addSelfFetchFunctions(
+            client,
+            getBackstopCapacityCodec(),
           ),
         },
         instructions: {
@@ -2771,6 +2897,30 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getInsureFlatDefaultInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          registerBackstop: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRegisterBackstopInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          releaseBackstop: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getReleaseBackstopInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          requestBackstopExit: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRequestBackstopExitInstruction(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),

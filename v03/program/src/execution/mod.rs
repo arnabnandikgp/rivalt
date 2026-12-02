@@ -12,6 +12,7 @@ use accounts::{key, Accounts};
 mod membership;
 mod nominees;
 use membership::{apply_movements, Movement};
+pub(crate) mod backstop;
 pub(crate) mod insurance;
 pub(crate) mod settlement;
 pub(crate) mod withdrawal;

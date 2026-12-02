@@ -461,14 +461,14 @@ pub(super) fn manage(
 }
 
 impl ExposureBudget {
-    fn assign(&mut self, amount: u64) -> Result<()> {
+    pub(crate) fn assign(&mut self, amount: u64) -> Result<()> {
         let used = self.assigned.checked_add(amount).ok_or(Fault::Capacity)?;
         require!(amount > 0 && used <= self.maximum, Fault::Capacity);
         advance(&mut self.sequence)?;
         self.assigned = used;
         Ok(())
     }
-    fn release(&mut self, amount: u64) -> Result<()> {
+    pub(crate) fn release(&mut self, amount: u64) -> Result<()> {
         let left = self.assigned.checked_sub(amount).ok_or(Fault::Arithmetic)?;
         advance(&mut self.sequence)?;
         self.assigned = left;

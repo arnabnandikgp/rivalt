@@ -89,6 +89,10 @@ if [[ "${RIVALT_V03_FILLS:-0}" = 1 ]]; then
     node --import tsx packages/indexer/test/v03-tick-replay.ts
   fi
 fi
+if [[ "${RIVALT_V03_BACKSTOP_CAPITAL:-0}" = 1 ]]; then
+  RIVALT_P07_CASES=capital node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+  node --import tsx packages/indexer/test/v03-backstop-replay.ts
+fi
 if [[ "${RIVALT_V03_FLAT_INSURANCE:-0}" = 1 || "${RIVALT_V03_RESTRICTED_REDUCTIONS:-0}" = 1 ]]; then
   RIVALT_P06_CASES=insured node --import tsx tests/rpc-contract/v03-fills-rpc.ts
   node --import tsx packages/indexer/test/v03-flat-insurance-replay.ts

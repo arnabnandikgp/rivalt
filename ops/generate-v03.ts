@@ -17,11 +17,29 @@ for (const [name, generatedFolder] of [
       "initialize_insurance_journal",
       "insure_flat_default",
     ]);
+    const backstop = new Set([
+      "register_backstop",
+      "request_backstop_exit",
+      "release_backstop",
+    ]);
     const instructions = idl.instructions as { name: string }[];
     idl.instructions = [
-      ...instructions.filter((ix) => !insurance.has(ix.name)),
+      ...instructions.filter(
+        (ix) => !insurance.has(ix.name) && !backstop.has(ix.name),
+      ),
       ...instructions.filter((ix) => insurance.has(ix.name)),
+      ...instructions.filter((ix) => backstop.has(ix.name)),
     ];
+    for (const [field, name] of [
+      ["accounts", "BackstopCapacity"],
+      ["events", "BackstopChanged"],
+    ]) {
+      const rows: { name: string }[] = idl[field];
+      idl[field] = [
+        ...rows.filter((row) => row.name !== name),
+        ...rows.filter((row) => row.name === name),
+      ];
+    }
   }
   await createFromRoot(rootNodeFromAnchor(idl)).accept(
     renderVisitor("packages/sdk", {

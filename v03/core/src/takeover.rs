@@ -163,6 +163,17 @@ pub struct ExitNotice {
 }
 
 impl ExitNotice {
+    pub fn from_deadline(effective_at: Option<i64>) -> Result<Self> {
+        if effective_at.is_some_and(|end| end <= 0) {
+            return Err(Error::Bounds);
+        }
+        Ok(Self { effective_at })
+    }
+
+    pub fn effective_at(self) -> Option<i64> {
+        self.effective_at
+    }
+
     pub fn request(self, now: i64, cooldown: i64) -> Result<Self> {
         if self.effective_at.is_some() || now < 0 || cooldown <= 0 {
             return Err(Error::Restricted);

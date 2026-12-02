@@ -8,6 +8,7 @@ pub use orders::*;
 mod capital;
 mod execution;
 pub use capital::*;
+pub use execution::backstop::*;
 pub use execution::insurance::*;
 pub use execution::settlement::*;
 mod ticks;
@@ -269,6 +270,41 @@ pub mod rivalt_v03_clearing {
         advance(&mut budget.sequence)
     }
 
+    pub fn register_backstop(
+        ctx: &mut Context<RegisterBackstop>,
+        id: u32,
+        amount: u64,
+        max_abs_base: u64,
+        stress_atoms: u64,
+        cooldown_seconds: i64,
+    ) -> Result<()> {
+        require!(
+            cfg!(feature = "local-backstop-capital") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        execution::backstop::register(
+            ctx,
+            id,
+            amount,
+            max_abs_base,
+            stress_atoms,
+            cooldown_seconds,
+        )
+    }
+    pub fn request_backstop_exit(ctx: &mut Context<RequestBackstopExit>) -> Result<()> {
+        require!(
+            cfg!(feature = "local-backstop-capital") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        execution::backstop::request_exit(ctx)
+    }
+    pub fn release_backstop(ctx: &mut Context<ReleaseBackstop>) -> Result<()> {
+        require!(
+            cfg!(feature = "local-backstop-capital") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        execution::backstop::release(ctx)
+    }
     pub fn register_maker(
         ctx: &mut Context<EnrollMaker>,
         id: u32,
@@ -753,4 +789,5 @@ pub enum Fault {
     InsufficientFundedPool,
     DefaultEvidenceRequired,
     InsuranceLimit,
+    BackstopNotice,
 }

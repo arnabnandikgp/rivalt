@@ -2490,6 +2490,133 @@
       "args": []
     },
     {
+      "name": "register_backstop",
+      "discriminator": [
+        92,
+        71,
+        161,
+        36,
+        15,
+        222,
+        19,
+        249
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "source"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "source"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "budget"
+          ]
+        },
+        {
+          "name": "budget",
+          "writable": true
+        },
+        {
+          "name": "source",
+          "writable": true
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  103,
+                  105,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "arg",
+                "path": "id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "capacity",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "max_abs_base",
+          "type": "u64"
+        },
+        {
+          "name": "stress_atoms",
+          "type": "u64"
+        },
+        {
+          "name": "cooldown_seconds",
+          "type": "i64"
+        }
+      ]
+    },
+    {
       "name": "register_maker",
       "discriminator": [
         148,
@@ -2615,6 +2742,72 @@
       ]
     },
     {
+      "name": "release_backstop",
+      "discriminator": [
+        68,
+        87,
+        248,
+        89,
+        230,
+        41,
+        175,
+        58
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "margin"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "capacity",
+            "position"
+          ]
+        },
+        {
+          "name": "capacity",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "relations": [
+            "capacity"
+          ]
+        },
+        {
+          "name": "record",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "budget",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "release_position_cash",
       "discriminator": [
         249,
@@ -2689,6 +2882,39 @@
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "request_backstop_exit",
+      "discriminator": [
+        73,
+        213,
+        118,
+        154,
+        78,
+        252,
+        161,
+        22
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "margin"
+          ]
+        },
+        {
+          "name": "margin",
+          "relations": [
+            "capacity"
+          ]
+        },
+        {
+          "name": "capacity",
+          "writable": true
+        }
+      ],
+      "args": []
     },
     {
       "name": "retire_maker",
@@ -3386,6 +3612,19 @@
   ],
   "accounts": [
     {
+      "name": "BackstopCapacity",
+      "discriminator": [
+        205,
+        245,
+        246,
+        16,
+        39,
+        28,
+        222,
+        18
+      ]
+    },
+    {
       "name": "CashLedger",
       "discriminator": [
         127,
@@ -3699,6 +3938,19 @@
     }
   ],
   "events": [
+    {
+      "name": "BackstopChanged",
+      "discriminator": [
+        45,
+        64,
+        187,
+        226,
+        197,
+        204,
+        7,
+        200
+      ]
+    },
     {
       "name": "ClaimChanged",
       "discriminator": [
@@ -4060,9 +4312,136 @@
     {
       "code": 6037,
       "name": "InsuranceLimit"
+    },
+    {
+      "code": 6038,
+      "name": "BackstopNotice"
     }
   ],
   "types": [
+    {
+      "name": "BackstopCapacity",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "margin",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "max_abs_base",
+            "type": "u64"
+          },
+          {
+            "name": "reserved_base",
+            "type": "u64"
+          },
+          {
+            "name": "stress_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "cooldown_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "exit_after",
+            "docs": [
+              "Zero until the owner requests release."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "active",
+            "type": "u8"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BackstopChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "capacity",
+            "type": "pubkey"
+          },
+          {
+            "name": "margin",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "active",
+            "type": "u8"
+          },
+          {
+            "name": "max_abs_base",
+            "type": "u64"
+          },
+          {
+            "name": "reserved_base",
+            "type": "u64"
+          },
+          {
+            "name": "stress_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "cooldown_seconds",
+            "type": "i64"
+          },
+          {
+            "name": "exit_after",
+            "type": "i64"
+          }
+        ]
+      }
+    },
     {
       "name": "CashLedger",
       "type": {

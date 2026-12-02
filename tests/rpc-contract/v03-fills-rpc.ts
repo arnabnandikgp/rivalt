@@ -52,6 +52,7 @@ import { verifyActiveMaintenance } from "./v03-active-maintenance.js";
 import { measureNativeSettlement } from "./v03-native-settlement.js";
 import { measureNativeFills, type NativeTrader, type FillBurst } from "./v03-native-fills.js";
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
+import { verifyBackstopCapital } from "./v03-backstop-rpc.js";
 import { verifyFlatInsurance } from "./v03-flat-insurance-rpc.js";
 import { verifyPayoutLimits } from "./v03-payout-limits-rpc.js";
 import { verifyCounterpartyLifecycle } from "./v03-counterparty-rpc.js";
@@ -64,7 +65,8 @@ import { type ExpectedInstructionError } from "./instruction-errors.js";
 
 const parent = process.env.RIVALT_RUN_DIR!,
   settlementCase = process.env.RIVALT_P06_CASES,
-  dir = parent + (settlementCase === "insured" ? "/flat-insurance" : settlementCase === "cross-payment" ? "/cross-payment" : settlementCase === "limits" ? "/payout-limits" : settlementCase === "golden" ? "/counterparty" : settlementCase === "1" ? "/settlement" : "/fills");
+  backstopCase = process.env.RIVALT_P07_CASES,
+  dir = parent + (backstopCase === "capital" ? "/backstop" : settlementCase === "insured" ? "/flat-insurance" : settlementCase === "cross-payment" ? "/cross-payment" : settlementCase === "limits" ? "/payout-limits" : settlementCase === "golden" ? "/counterparty" : settlementCase === "1" ? "/settlement" : "/fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -2534,7 +2536,8 @@ function settlementHarness() {
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  if (settlementCase === "insured") await verifyFlatInsurance(settlementHarness());
+  if (backstopCase === "capital") await verifyBackstopCapital(settlementHarness());
+  else if (settlementCase === "insured") await verifyFlatInsurance(settlementHarness());
   else if (settlementCase === "cross-payment") await verifySettlement(settlementHarness(), true);
   else if (settlementCase === "limits") await verifyPayoutLimits(settlementHarness());
   else if (settlementCase === "golden") await verifyCounterpartyLifecycle(settlementHarness());
