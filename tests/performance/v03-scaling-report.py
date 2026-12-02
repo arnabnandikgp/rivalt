@@ -52,7 +52,14 @@ def collect(args):
                for line in (root / "p12-measurements/route-quality.log").read_text().splitlines()
                if line.startswith("L17 width=")]
     assert [r["width"] for r in quality] == [2, 3] and sum(r["cases"] for r in quality) == 768
+    mixed = read(args.mixed / "fills/mixed/scheduler.json")
+    assert len(mixed) == 6
+    for i, row in enumerate(mixed):
+        assert row["round"] == i and row["success"] == 13 and row["refused"] == int(i > 0)
+        assert row["remainingQueue"] == 0 and len(row["healthSurpluses"]) == 8
+        assert all(int(surplus) > 0 for surplus in row["healthSurpluses"])
     return {
+        "mixed": mixed,
         "routeQuality": quality,
         "pageDrift": {"transactions": drift_rows, "stale": drift["stale"], "simulationPage": drift["simulatedPage"],
                       "landingPage": drift["actualPage"], "maintenance": read(drift_dir / "active-maintenance.json"),
@@ -124,7 +131,7 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     cmd=parser.add_subparsers(dest="mode",required=True)
     take=cmd.add_parser("collect")
-    for arg in ("raw","financial","funding","packing","orders","drift","out"):
+    for arg in ("raw","financial","funding","packing","orders","drift","mixed","out"):
         take.add_argument("--"+arg,type=Path,required=True)
     chart=cmd.add_parser("render")
     chart.add_argument("summary",type=Path)
