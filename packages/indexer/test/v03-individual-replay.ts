@@ -15,7 +15,7 @@ const read = (name: string) =>
   JSON.parse(readFileSync(dir + "/" + name + ".json", "utf8"));
 const run = read("summary"),
   scale = BigInt(run.scale),
-  cellScale = clearingSchema === 3 ? scale : 1n,
+  cellScale = clearingSchema >= 3 ? scale : 1n,
   lots = BigInt(run.lots),
   cash = BigInt(run.originalCash);
 const stringify = (v: unknown) =>

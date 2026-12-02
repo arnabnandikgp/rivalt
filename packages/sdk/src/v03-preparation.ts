@@ -52,10 +52,16 @@ export type Preparation =
   | { kind: "narrow-search"; envelopePagesAtLeast: bigint };
 
 export function v03QuoteUnits(schema: number) {
-  if (schema !== 1 && schema !== 2 && schema !== 3)
+  if (![1,2,3,4].includes(schema))
     throw new RangeError("Unsupported clearing schema");
   const perPriceSubatom = schema >= 2 ? 1_000_000n : 1n;
   return { perPriceSubatom, perAtom: perPriceSubatom * 1_000_000n };
+}
+
+/** The schema 4 page tail stores one u64 whole-atom custody total per cell. */
+export function v03RiskPageSize(schema:number) {
+  v03QuoteUnits(schema);
+  return 41+64*60+(schema===4?64*8:0);
 }
 
 const maxLots = 100_000_000n,
@@ -65,7 +71,7 @@ const maxLots = 100_000_000n,
 export function getV03IsolatedDecoder(schema: number) {
   const { perAtom } = v03QuoteUnits(schema);
   const decoder: FixedSizeDecoder<Isolated | ExactIsolated> =
-    schema === 3 ? exactIsolatedDecoder() : getIsolatedDecoder();
+    schema >= 3 ? exactIsolatedDecoder() : getIsolatedDecoder();
   return transformDecoder(decoder, (p, bytes, offset) => {
     const fundedRemainder = "fundedRemainder" in p ? p.fundedRemainder : 0n;
     if (
@@ -141,7 +147,7 @@ export function prepareIsolatedPages(
     interval([position.q, position.q], -maxLots, maxLots);
     interval([position.cash, position.cash], 0n, maxCash);
     const fraction = position.fundedRemainder ?? 0n;
-    interval([fraction, fraction], 0n, schema === 3 ? scale - 1n : 0n);
+    interval([fraction, fraction], 0n, schema >= 3 ? scale - 1n : 0n);
     interval(
       [position.cash * scale + fraction, position.cash * scale + fraction],
       0n,

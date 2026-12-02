@@ -16,7 +16,7 @@ import { clearingSchema, quoteUnits } from "./v03-profile.js";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
 
 export async function verifyCommittedTakeover(c: SettlementHarness) {
-  assert.equal(clearingSchema, 3);
+  assert(clearingSchema >= 3);
   const f = await createCounterpartyFixture(c, 9, undefined, {
     lots: 4n,
     depth: 16n,
@@ -353,6 +353,7 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
     let q = 0n,
       w = 0n,
       cash = 0n,
+      whole = 0n,
       count = 0;
     for (const [i, key] of mainKeys.entries()) {
       const r = await rec(addr[i]);
@@ -369,6 +370,7 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
       count++;
       q += p.core.q;
       cash += units;
+      whole += p.cash;
       w +=
         p.core.basis -
         units -
@@ -380,6 +382,7 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
       [raw.readUInt32LE(off), i128(off + 12), i128(off + 28), i128(off + 44)],
       [count, q, w, cash],
     );
+    if(clearingSchema===4)assert.equal(raw.readBigUInt64LE(41+64*60+8*record.offset),whole);
   };
   await readCell();
   await mark(496n);

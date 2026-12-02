@@ -1,14 +1,18 @@
 use anchor_lang::prelude::*;
 
 /// Fresh deployments bind all clearing-owned accounts, events and signed intents to this revision.
-pub const VERSION: u8 = if cfg!(feature = "local-exact-lane-cash") {
+pub const VERSION: u8 = if cfg!(feature = "local-cohort-pages") {
+    4
+} else if cfg!(feature = "local-exact-lane-cash") {
     3
 } else if cfg!(feature = "local-fine-funding") {
     2
 } else {
     1
 };
-pub const CASH_VERSION: u8 = if cfg!(feature = "local-exact-lane-cash") {
+pub const CASH_VERSION: u8 = if cfg!(feature = "local-cohort-pages") {
+    6
+} else if cfg!(feature = "local-exact-lane-cash") {
     5
 } else if cfg!(feature = "local-fine-funding") {
     4

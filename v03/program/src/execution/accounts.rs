@@ -123,7 +123,7 @@ impl Accounts {
             );
             let bytes = v.try_borrow()?;
             require!(
-                bytes.len() == 8 + RiskTickPage::INIT_SPACE + TICKS * CELL_BYTES,
+                bytes.len() == 8 + RiskTickPage::INIT_SPACE + ticks::PAGE_DATA_BYTES,
                 Fault::ExtraAccount
             );
             let page =

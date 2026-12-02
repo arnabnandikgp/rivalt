@@ -17,7 +17,7 @@ export const initializeV03RiskProjection = (db: Client) =>
 
 export type V03RiskDeployment = {
   genesis: string;
-  schema: 1 | 2 | 3;
+  schema: 1 | 2 | 3 | 4;
   start: BlockFence;
 };
 export function v03RiskNamespace(deployment: V03RiskDeployment) {

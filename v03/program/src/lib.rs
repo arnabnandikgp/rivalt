@@ -31,7 +31,7 @@ pub use contexts::*;
 // Coarse local account bytes must never be interpreted as fine-denominated balances.
 const _: () = {
     assert!(VERSION as u16 == rivalt_v03_core::routing::SIGNATURE_VERSION);
-    assert!((VERSION == 2 || VERSION == 3) == (rivalt_v03_core::PRICE_QUANTUM == 1_000_000));
+    assert!((VERSION >= 2) == (rivalt_v03_core::PRICE_QUANTUM == 1_000_000));
 };
 
 declare_id!("CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p");

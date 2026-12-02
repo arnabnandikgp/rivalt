@@ -108,7 +108,7 @@ describe("isolated execution destinations", () => {
         index,
       })),
     });
-    expect(() => prepareIsolatedPages([item], 2, 4)).toThrow(/schema/);
+    expect(() => prepareIsolatedPages([item], 2, 5)).toThrow(/schema/);
   });
   it("subtracts funded lane fractions before choosing a page", () => {
     const item: IsolatedBounds = {
@@ -182,7 +182,7 @@ it("keeps the existing shard mapping and permits a fresh 32-shard layout", async
   const input = Buffer.alloc(37);
   const market = 0x01234567;
   input.writeUInt32LE(market, 32);
-  for (const schema of [1, 2, 3]) {
+  for (const schema of [1, 2, 3, 4]) {
     input[36] = schema;
     const hash = createHash("sha256").update(input).digest().readUInt16LE(0);
     for (const count of [1, 2, 4, 8, 16, 32]) {

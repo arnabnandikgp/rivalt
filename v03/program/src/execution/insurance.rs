@@ -178,20 +178,22 @@ impl InsuranceAccounts<'_> {
         let market_bytes = prior.market.to_le_bytes();
         let ins_bump = [self.insurance.signer_bump];
         let ins_seeds: &[&[u8]] = &[b"ins_auth", &market_bytes, &ins_bump];
-        token::transfer_checked(
-            CpiContext::new_with_signer(
-                self.token_program.address(),
-                TransferChecked {
-                    from: self.insurance_vault.try_to_cpi_handle_mut()?,
-                    to: vault.try_to_cpi_handle_mut()?,
-                    mint: self.mint.to_cpi_handle(),
-                    authority: self.insurance_authority.to_cpi_handle(),
-                },
-                &[ins_seeds],
-            ),
-            draw,
-            6,
-        )?;
+        if draw > 0 {
+            token::transfer_checked(
+                CpiContext::new_with_signer(
+                    self.token_program.address(),
+                    TransferChecked {
+                        from: self.insurance_vault.try_to_cpi_handle_mut()?,
+                        to: vault.try_to_cpi_handle_mut()?,
+                        mint: self.mint.to_cpi_handle(),
+                        authority: self.insurance_authority.to_cpi_handle(),
+                    },
+                    &[ins_seeds],
+                ),
+                draw,
+                6,
+            )?;
+        }
         self.verify_vaults(vault, drawn)?;
         if refund > 0 {
             let domain_id = domain.id.to_le_bytes();

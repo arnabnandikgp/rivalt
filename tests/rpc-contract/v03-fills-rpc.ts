@@ -43,6 +43,7 @@ import {
   prepareIsolatedPages,
   isolatedPositionShard,
   riskDirectoryPath,
+  v03RiskPageSize,
   riskPageAddress,
   type RiskPage,
 } from "@rivalt/sdk/v03-preparation";
@@ -1118,20 +1119,25 @@ async function portfolioCases(reporter: Keypair) {
     ],
   );
   assert.deepEqual(after.subarray(0, cell + 28), before.subarray(0, cell + 28));
-  assert.deepEqual(after.subarray(cell + 60), before.subarray(cell + 60));
+  const attributed = clearingSchema === 4 ? 41 + 64 * 60 + 8 * recBefore.offset : before.length;
+  assert.deepEqual(after.subarray(cell + 60, attributed), before.subarray(cell + 60, attributed));
+  if (clearingSchema === 4) {
+    assert.equal(before.readBigUInt64LE(attributed) - after.readBigUInt64LE(attributed), 15n);
+    assert.deepEqual(after.subarray(attributed + 8), before.subarray(attributed + 8));
+  }
   writeFileSync(
     dir + "/same-cell-withdrawal.json",
     JSON.stringify({
       members: before.readUInt32LE(cell),
       offset: recBefore.offset,
       generation: String(recAfter.cohortGeneration),
-      unchangedBytes: before.length - 32,
+      unchangedBytes: before.length - 32 - (clearingSchema === 4 ? 8 : 0),
       amount: "15",
     }),
   );
   assert.equal(
     i128(after, cell + 44, false) - i128(before, cell + 44, false),
-    -15n * (clearingSchema === 3 ? SCALE : 1n),
+    -15n * (clearingSchema >= 3 ? SCALE : 1n),
   );
   assert.equal(
     i128(after, cell + 28, true) - i128(before, cell + 28, true),
@@ -1372,7 +1378,7 @@ async function captureRiskPages(name: string) {
       commitment: "finalized",
       encoding: "base64",
       withContext: true,
-      filters: [{ dataSize: 3881 }],
+      filters: [{ dataSize: v03RiskPageSize(clearingSchema) }],
     },
   ]);
   assert(response.value.length > 0);
@@ -1455,7 +1461,7 @@ async function reconcile(label: string) {
     members.set(key + "/" + offset, {
       q,
       w,
-      cash: p.cash * (clearingSchema === 3 ? SCALE : 1n),
+      cash: p.cash * (clearingSchema >= 3 ? SCALE : 1n),
       gen: r.cohortGeneration,
     });
   }
@@ -2098,8 +2104,8 @@ async function run() {
   const best = await order(true, 2n, 201n);
   await prepareTable(best);
   for (const binding of [
-    { schema: 3 - clearingSchema },
-    { signatureVersion: 3 - clearingSchema },
+    { schema: clearingSchema === 1 ? 2 : 1 },
+    { signatureVersion: clearingSchema === 1 ? 2 : 1 },
   ]) {
     await rollback(
       "route refuse foreign " + Object.keys(binding)[0],

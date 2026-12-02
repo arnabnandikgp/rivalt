@@ -19,7 +19,7 @@ import { clearingSchema, quoteUnits } from "./v03-profile.js";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
 
 export async function verifyMakerTakeover(c: SettlementHarness) {
-  assert.equal(clearingSchema, 3);
+  assert(clearingSchema >= 3);
   const {
     read,
     payer,

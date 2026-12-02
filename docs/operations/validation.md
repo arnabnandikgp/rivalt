@@ -133,3 +133,5 @@ Report program and harness commits, workload denominator, result and remaining
 limits in the PR. Raw logs, transactions and evidence stay in their ignored
 local paths. Historical devnet observations and earlier fixture acceptance are
 available through the [history index](../HISTORY.md).
+
+For P08 run `cargo test --manifest-path v03/core/Cargo.toml --features collective-pages` and `python3 -B -m unittest discover -s v03/reference`. Run Kani in the same core manifest with `--features collective-pages --solver minisat` and each of `--harness k11_collective_custody_is_split_per_position`, `--harness k12_frozen_member_generation_is_consumed_once` and `--harness k19_receipt_signed_mixed_reserves_and_source_refund`. For signed whole-atom page qualification, build clearing with `--features local-cohort-pages` and use `RIVALT_V03_COHORT_PAGES=1`, `RIVALT_V03_EXACT_LANE=1` and `RIVALT_V03_RISK_REPLAY=1` with the existing fine-profile signed fill prerequisites. Replay finalized member records and compare the independently reconstructed per-member whole sum with all 64 cells of each captured page.

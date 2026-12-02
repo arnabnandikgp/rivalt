@@ -57,7 +57,7 @@ export async function openFundingQueue(
   if (
     binding.bump !== bump ||
     binding.domain !== domain ||
-    (binding.version !== 2 && binding.version !== 3) ||
+    ![2,3,4].includes(binding.version) ||
     binding.signatureVersion !== binding.version ||
     getBase58Decoder().decode(binding.genesis) !== genesis
   )
@@ -89,7 +89,7 @@ export async function openFundingQueue(
     if (stored.rowCount !== 1) throw new Error("Funding run identity changed");
     const queue = new Queue({ pool, runId }, rpc, program, 0);
     await queue.prepare();
-    return Object.assign(queue, { fundingSchema: binding.version as 2 | 3 });
+    return Object.assign(queue, { fundingSchema: binding.version as 2 | 3 | 4 });
   } catch (error) {
     await pool.end();
     throw error;

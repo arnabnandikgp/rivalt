@@ -1298,3 +1298,185 @@ fn individual_flat_lane_exhausts_only_own_funds_before_insurance() {
     kani::cover!(m.position.trading < 0 && reserved > 0 && fraction > 0);
     kani::cover!(m.pool_subatoms > 0 && m.atoms == 0 && remainder > 0);
 }
+
+#[kani::proof]
+fn k19_receipt_signed_mixed_reserves_and_source_refund() {
+    use crate::{cohort::FundedCohort, receipt::Receipt};
+    // At P=2005 the four-lot member's key is in [1980,2005] and the
+    // 21-lot member's key is in [2005,2010). Both fit the [1980,2010) cohort.
+    let credit = i128::from(kani::any::<u8>() % 101) * SCALE;
+    let debt = i128::from(kani::any::<u8>() % 105) * SCALE;
+    let reversed = kani::any::<bool>();
+    let cell = FundedCohort {
+        members: 2,
+        generation: 1,
+        q: 25,
+        w: 25 * 2005 * SCALE - credit + debt,
+        cash: (200 * SCALE) as u128,
+    };
+    let s = Snapshot {
+        price: 2005 * SCALE,
+        index: 0,
+        maintenance_bps: 500,
+        initial_bps: 1000,
+    };
+    let (receipt, entry) =
+        Receipt::commit(cell, 1980 * SCALE, 2010 * SCALE, s, 50 * SCALE, 125).unwrap();
+    let r = receipt.reserves();
+    assert_eq!(entry.claims, 200 * SCALE);
+    assert_eq!(entry.adjustment, 125 * SCALE);
+    assert_eq!(entry.resources, 325 * SCALE);
+    assert!(r.claim_units >= credit && r.refund_units >= 125 * SCALE - debt);
+    assert_eq!(
+        r.available_units + r.claim_units + r.refund_units,
+        375 * SCALE
+    );
+    let (first, last) = if reversed {
+        (-debt, credit)
+    } else {
+        (credit, -debt)
+    };
+    let (left, d1) = receipt.materialize(first).unwrap();
+    assert_eq!(left.signed_remaining(), last);
+    assert!(left.finalize(0).is_err());
+    let (empty, d2) = left.materialize(last).unwrap();
+    assert_eq!(empty.remaining(), 0);
+    assert_eq!(d1.claims + d2.claims, debt - credit);
+    assert_eq!(d1.adjustment + d2.adjustment, -debt);
+    assert_eq!(d1.resources + d2.resources, -credit);
+    let done = empty.finalize(0).unwrap();
+    assert_eq!(done.refund_atoms, 125 - debt / SCALE);
+    assert_eq!(
+        r.available_units + done.release_units,
+        250 * SCALE + debt - credit
+    );
+    assert_eq!(
+        entry.adjustment + d1.adjustment + d2.adjustment + done.journal.adjustment,
+        0
+    );
+    assert!(empty.materialize(0).is_err());
+    kani::cover!(credit > 0 && debt > 0 && !reversed);
+    kani::cover!(credit > 0 && debt > 0 && reversed);
+    kani::cover!(credit == 0 && debt > 0);
+    kani::cover!(credit > 0 && debt == 0);
+}
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn k11_collective_custody_is_split_per_position() {
+    use crate::{cohort::FundedMemberChange, receipt::CohortCash, risk::FundedContribution};
+    let cash_a = i128::from(kani::any::<u8>() % 4);
+    let cash_b = i128::from(kani::any::<u8>() % 4);
+    let frac_a = i128::from(kani::any::<u8>() % 10) * SCALE / 10;
+    let frac_b = i128::from(kani::any::<u8>() % 10) * SCALE / 10;
+    let a = cash_a * SCALE + frac_a;
+    let b = cash_b * SCALE + frac_b;
+    let change = |cash| FundedMemberChange {
+        before: None,
+        after: Some(FundedContribution { cash, q: 1, w: 0 }),
+    };
+    let book = CohortCash {
+        units: 0,
+        whole_atoms: 0,
+    }
+    .after_movements(0, 2, &[change(a), change(b)])
+    .unwrap();
+    assert_eq!(book.units, a + b);
+    assert_eq!(i128::from(book.whole_atoms), cash_a + cash_b);
+    let (active, held) = book.reclassify(2, 60, 8, 3).unwrap();
+    assert_eq!(active + held, 71);
+    assert_eq!(
+        i128::from(held - 8) * SCALE + frac_a + frac_b,
+        book.units + 3 * SCALE
+    );
+    kani::cover!(frac_a + frac_b >= SCALE);
+    kani::cover!(frac_a + frac_b == 0 && cash_a > 0);
+    kani::cover!(frac_a + frac_b > 0 && frac_a + frac_b < SCALE);
+}
+
+#[kani::proof]
+fn k12_frozen_member_generation_is_consumed_once() {
+    use crate::{
+        cohort::FundedCohort,
+        default::{MarketPolicy, SettlementStatus},
+        receipt::{Closure, FrozenMember, Generation},
+        takeover::Receiver,
+    };
+    let id = Generation {
+        market: 2,
+        custody_shard: 0,
+        risk_shard: 1,
+        short: false,
+        page: 1,
+        offset: 2,
+        incarnation: 1,
+        generation: 3,
+    };
+    let p = Position {
+        q: 1,
+        basis: 2005 * SCALE,
+        ..Position::default()
+    };
+    let units = i128::from(kani::any::<u8>() % 10) * SCALE / 10;
+    let cell = FundedCohort {
+        members: 1,
+        q: 1,
+        w: 2005 * SCALE - units,
+        cash: units as u128,
+        generation: 3,
+    };
+    let snap = Snapshot {
+        price: 2005 * SCALE,
+        index: 0,
+        initial_bps: 1000,
+        maintenance_bps: 500,
+    };
+    let receiver = Receiver {
+        position: Position::default(),
+        committed_cash: 500,
+        reserved_cash: 0,
+        max_base: 1,
+        reserved_base: 0,
+        stress_atoms: 0,
+    };
+    let policy = MarketPolicy {
+        market: 2,
+        status: SettlementStatus::Normal,
+        revision: 1,
+        epoch: 0,
+    };
+    let (mut closure, _) = Closure::plan(
+        id,
+        30 * SCALE,
+        cell,
+        snap,
+        policy,
+        receiver,
+        0,
+        130 * SCALE,
+        5,
+    )
+    .unwrap();
+    let mut m = Some(FrozenMember {
+        origin: id,
+        position: p,
+        funded_units: units,
+        reserved_atoms: 0,
+    });
+    if kani::any::<bool>() {
+        let mut foreign = m;
+        foreign.as_mut().unwrap().origin.generation += 1;
+        let before = closure;
+        assert!(closure.materialize(&mut foreign).is_err());
+        assert!(foreign.is_some());
+        assert_eq!(closure, before);
+        kani::cover!(units > 0);
+    }
+    let (paid, _) = closure.materialize(&mut m).unwrap();
+    assert_eq!(paid, units);
+    assert!(m.is_none() && closure.receipt.remaining() == 0);
+    assert!(closure.materialize(&mut m).is_err());
+    assert_eq!(closure.receipt.finalize(0).unwrap().refund_atoms, 5);
+    kani::cover!(paid > 0);
+    kani::cover!(paid == 0);
+}

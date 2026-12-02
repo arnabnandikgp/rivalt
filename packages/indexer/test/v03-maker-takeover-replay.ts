@@ -1,3 +1,4 @@
+import { clearingSchema } from "../../../tests/rpc-contract/v03-profile.js";
 /** Replay signed maker closures and distinguish the originating lane's funds from insurance refunds. */
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -143,7 +144,7 @@ for (const [i, check] of run.stats.entries()) {
         assert.equal(before.cash, first ? 20n * scale : 56n * t);
       }
     } else continue;
-    assert.deepEqual([ev.schema, ev.domain], [3, run.domain]);
+    assert.deepEqual([ev.schema, ev.domain], [clearingSchema, run.domain]);
     if ("market" in ev) assert.equal(ev.market, market.id);
     rows.push({
       sig: check.signature,

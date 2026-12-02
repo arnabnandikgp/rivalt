@@ -660,7 +660,7 @@ class Ledger:
             require(1 <= len(executions) <= 2 and fee_bps in (0, 2), "invalid route")
             require(len({left, *(name for name, _, _ in executions)}) == len(executions)+1, "duplicate participant")
             for _, quantity, price in executions:
-                require(1 <= price <= 10**15 and 0 < abs(quantity) <= 2*10**8, "fill bounds")
+                require(isinstance(price, int) and 1 <= price <= 10**15 and 0 < abs(quantity) <= 2*10**8, "fill bounds")
                 require(quantity * executions[0][1] > 0, "route direction")
             lots = sum(quantity for _, quantity, _ in executions)
             gross = sum(abs(quantity) * price for _, quantity, price in executions)

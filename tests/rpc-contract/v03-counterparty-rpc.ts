@@ -602,7 +602,7 @@ export async function createCounterpartyFixture(
       cell.count++;
       cell.q += leg.q;
       cell.w += w;
-      cell.cash += p.cash * (clearingSchema === 3 ? scale : 1n);
+      cell.cash += p.cash * (clearingSchema >= 3 ? scale : 1n);
       cells.set(key, cell);
     }
     for (const key of new Set(keys)) {

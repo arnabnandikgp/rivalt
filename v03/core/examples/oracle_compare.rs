@@ -263,6 +263,37 @@ fn takeover_case(a: &[i128]) -> Result<Vec<i128>> {
 }
 
 fn evaluate(op: &str, a: &[i128]) -> Result<Vec<i128>> {
+    if op == "receipt-reserves" {
+        use rivalt_v03_core::{cohort::FundedCohort, receipt::Receipt};
+        let &[q, w, lower, upper, price, index, cash, pool, insurance, count] = a else {
+            return Err(Error::Bounds);
+        };
+        let cell = FundedCohort {
+            members: u32::try_from(count).map_err(|_| Error::Bounds)?,
+            generation: 1,
+            q,
+            w,
+            cash: u128::try_from(cash).map_err(|_| Error::Bounds)?,
+        };
+        let snapshot = Snapshot {
+            price,
+            index,
+            initial_bps: 1000,
+            maintenance_bps: 500,
+        };
+        let (receipt, _) = Receipt::commit(cell, lower, upper, snapshot, pool, insurance)?;
+        let b = receipt.bounds();
+        let r = receipt.reserves();
+        return Ok(vec![
+            b.equity,
+            b.claims,
+            b.deficit,
+            r.draw_atoms,
+            r.claim_units,
+            r.refund_units,
+            r.available_units,
+        ]);
+    }
     if op == "takeover" {
         return takeover_case(a);
     }

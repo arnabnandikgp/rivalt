@@ -8,6 +8,13 @@ use solana_sha256_hasher::hashv;
 
 pub const TICKS: usize = 64;
 pub const CELL_BYTES: usize = 60;
+// Schema 4 keeps the 60-byte economic cells contiguous and appends each cell's active whole atoms.
+pub const PAGE_DATA_BYTES: usize = TICKS * CELL_BYTES
+    + if cfg!(feature = "local-cohort-pages") {
+        8 * TICKS
+    } else {
+        0
+    };
 pub const ROOT_LEVEL: u8 = 10;
 const MAX_RISK_SHARDS: u16 = 32;
 
@@ -107,7 +114,7 @@ pub struct PrepareTickPage {
     pub payer: Signer,
     #[account(mut,seeds=[b"rdir",&leaf.market.to_le_bytes(),&[leaf.side],&leaf.shard.to_le_bytes(),&[0],&leaf.prefix.to_le_bytes()],bump=leaf.bump,constraint=leaf.version==VERSION && leaf.level==0 @ Fault::RiskLayout)]
     pub leaf: BorshAccount<RiskDirectory>,
-    #[account(init,payer=payer,space=8+RiskTickPage::INIT_SPACE+TICKS*CELL_BYTES,seeds=[b"tick",&leaf.market.to_le_bytes(),&[leaf.side],&leaf.shard.to_le_bytes(),&page_id.to_le_bytes()],bump)]
+    #[account(init,payer=payer,space=8+RiskTickPage::INIT_SPACE+PAGE_DATA_BYTES,seeds=[b"tick",&leaf.market.to_le_bytes(),&[leaf.side],&leaf.shard.to_le_bytes(),&page_id.to_le_bytes()],bump)]
     pub page: BorshAccount<RiskTickPage>,
     pub system_program: Program<System>,
 }
@@ -440,7 +447,7 @@ fn read_cell(
     let bytes = view.try_borrow()?;
     let header_len = 8 + RiskTickPage::INIT_SPACE;
     require!(
-        bytes.len() == header_len + TICKS * CELL_BYTES,
+        bytes.len() == header_len + PAGE_DATA_BYTES,
         Fault::RiskLayout
     );
     let page =
@@ -465,6 +472,70 @@ fn read_cell(
         Fault::RiskLayout
     );
     Ok((page, cell))
+}
+
+/// Authenticate the complete historical source without enumerating individual members.
+pub(crate) fn frozen_cell(
+    view: &AccountView,
+    layout: &RiskLayout,
+    shard: u16,
+    location: Location,
+    generation: u64,
+) -> Result<(Cohort, rivalt_v03_core::receipt::CohortCash)> {
+    require!(
+        cfg!(feature = "local-cohort-pages") && shard < layout.shards,
+        Fault::RiskLayout
+    );
+    let (_, cell) = read_cell(view, layout, shard, location)?;
+    require!(
+        cell.members > 0 && cell.generation == generation,
+        Fault::StaleMembership
+    );
+    let data = view.try_borrow()?;
+    let at = 8 + RiskTickPage::INIT_SPACE + TICKS * CELL_BYTES + 8 * usize::from(location.offset);
+    let whole_atoms =
+        u64::from_le_bytes(data[at..at + 8].try_into().map_err(|_| Fault::RiskLayout)?);
+    Ok((
+        cell,
+        rivalt_v03_core::receipt::CohortCash {
+            units: i128::try_from(cell.cash).map_err(|_| Fault::Arithmetic)?,
+            whole_atoms,
+        },
+    ))
+}
+
+/// Retire this generation only as part of a funded aggregate transfer. The surrounding
+/// transaction also posts both reserves and the backstop's new risk membership.
+pub(crate) fn retire_cell(
+    view: &mut AccountView,
+    layout: &RiskLayout,
+    shard: u16,
+    location: Location,
+    old: Cohort,
+) -> Result<u64> {
+    use anchor_lang::BorshConfig;
+    require!(
+        cfg!(feature = "local-cohort-pages") && view.is_writable(),
+        Fault::MissingPreparedPage
+    );
+    let (mut page, actual) = read_cell(view, layout, shard, location)?;
+    require!(actual == old && old.members > 0, Fault::StaleMembership);
+    let generation = old.generation.checked_add(1).ok_or(Fault::Arithmetic)?;
+    let empty = Cohort {
+        generation,
+        ..Cohort::default()
+    };
+    page.occupied &= !(1u64 << location.offset);
+    let mut data = view.try_borrow_mut()?;
+    let (header, cells) = data.split_at_mut(8 + RiskTickPage::INIT_SPACE);
+    let at = usize::from(location.offset) * CELL_BYTES;
+    <Cohort as SchemaWrite<BorshConfig>>::write(&mut cells[at..at + CELL_BYTES], &empty)
+        .map_err(|_| Fault::RiskLayout)?;
+    let at = TICKS * CELL_BYTES + 8 * usize::from(location.offset);
+    cells[at..at + 8].fill(0);
+    <RiskTickPage as SchemaWrite<BorshConfig>>::write(&mut header[8..], &page)
+        .map_err(|_| Fault::RiskLayout)?;
+    Ok(generation)
 }
 
 /// Check a nominee's saved generation before its inventory is used to rank any allocation.
@@ -495,7 +566,6 @@ pub(crate) fn apply_cell(
     let mut bytes = view.try_borrow_mut()?;
     let (header_bytes, cells) = bytes.split_at_mut(8 + RiskTickPage::INIT_SPACE);
     let start = usize::from(location.offset) * CELL_BYTES;
-    let cell = &mut cells[start..start + CELL_BYTES];
     let next = Cohort::from_state(
         old.state()
             .apply(changes, layout.cohort_base_cap)
@@ -505,6 +575,26 @@ pub(crate) fn apply_cell(
         .state()
         .occupancy(page.occupied, location.offset)
         .map_err(|_| Fault::RiskLayout)?;
+    #[cfg(feature = "local-cohort-pages")]
+    {
+        let at = TICKS * CELL_BYTES + usize::from(location.offset) * 8;
+        let whole_bytes = &mut cells[at..at + 8];
+        let prior = rivalt_v03_core::receipt::CohortCash {
+            whole_atoms: u64::from_le_bytes(
+                (&*whole_bytes).try_into().map_err(|_| Fault::RiskLayout)?,
+            ),
+            units: i128::try_from(old.cash).map_err(|_| Fault::Arithmetic)?,
+        };
+        let after = prior
+            .after_movements(old.members, next.members, changes)
+            .map_err(|_| Fault::Backing)?;
+        require!(
+            u128::try_from(after.units).ok() == Some(next.cash),
+            Fault::Backing
+        );
+        whole_bytes.copy_from_slice(&after.whole_atoms.to_le_bytes());
+    }
+    let cell = &mut cells[start..start + CELL_BYTES];
     <Cohort as SchemaWrite<BorshConfig>>::write(cell, &next).map_err(|_| Fault::RiskLayout)?;
     <RiskTickPage as SchemaWrite<BorshConfig>>::write(&mut header_bytes[8..], &page)
         .map_err(|_| Fault::RiskLayout)?;

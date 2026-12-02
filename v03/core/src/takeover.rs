@@ -18,6 +18,44 @@ pub struct Receiver {
     pub stress_atoms: i128,
 }
 
+impl Receiver {
+    /// Only the receiver's own committed collateral and capacity can fund the newly assigned base.
+    pub fn accept(
+        self,
+        market: u32,
+        snapshot: Snapshot,
+        quantity: i128,
+        receiver_fraction: i128,
+    ) -> Result<Position> {
+        snapshot.validate()?;
+        bounded(self.committed_cash, 0, MAX_CASH)?;
+        bounded(receiver_fraction, 0, SCALE - 1)?;
+        bounded(self.max_base, 1, MAX_LOTS)?;
+        bounded(self.reserved_base, 0, self.max_base)?;
+        bounded(self.stress_atoms, 0, MAX_CASH)?;
+        let taken = self
+            .position
+            .fill(quantity, snapshot.price, snapshot.index)?;
+        if taken.q.abs() > self.max_base - self.reserved_base {
+            return Err(Error::Bounds);
+        }
+        let post = portfolio_funded(
+            self.committed_cash * SCALE + receiver_fraction,
+            self.reserved_cash,
+            &[(market, taken, snapshot)],
+        )?;
+        if post.eligible < (post.initial_atoms + self.stress_atoms) * SCALE {
+            return Err(Error::Minimum);
+        }
+
+        // Closing against existing inventory may realize a gain or loss at the transfer mark.
+        if net_claim(taken, snapshot)? != net_claim(self.position, snapshot)? {
+            return Err(Error::Arithmetic);
+        }
+        Ok(taken)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TakeoverValue {
     market: u32,
@@ -62,36 +100,14 @@ pub fn value_funded(
     receiver_fraction: i128,
 ) -> Result<TakeoverValue> {
     let health = portfolio_funded(trader_funded_units, reserved, &[(market, trader, snapshot)])?;
-    bounded(receiver.committed_cash, 0, MAX_CASH)?;
-    bounded(receiver_fraction, 0, SCALE - 1)?;
     if reserved != 0 || trader.q == 0 || health.surplus_bps > 0 {
         return Err(Error::Restricted);
     }
-    bounded(receiver.max_base, 1, MAX_LOTS)?;
-    bounded(receiver.reserved_base, 0, receiver.max_base)?;
-    bounded(receiver.stress_atoms, 0, MAX_CASH)?;
-    let taken = receiver
-        .position
-        .fill(trader.q, snapshot.price, snapshot.index)?;
-    if taken.q.abs() > receiver.max_base - receiver.reserved_base {
-        return Err(Error::Bounds);
-    }
-    let post = portfolio_funded(
-        receiver.committed_cash * SCALE + receiver_fraction,
-        receiver.reserved_cash,
-        &[(market, taken, snapshot)],
-    )?;
-    if post.eligible < (post.initial_atoms + receiver.stress_atoms) * SCALE {
-        return Err(Error::Minimum);
-    }
+    let taken = receiver.accept(market, snapshot, trader.q, receiver_fraction)?;
     let closed = trader
         .fill(-trader.q, snapshot.price, snapshot.index)?
         .net_realized();
-    // Netting against the receiver's inventory can realize PnL. Its signed economic
-    // claim at the common mark must remain the same, regardless of its new cost basis.
-    if net_claim(taken, snapshot)? != net_claim(receiver.position, snapshot)?
-        || closed.trading + closed.funding != health.equity - trader_funded_units
-    {
+    if closed.trading + closed.funding != health.equity - trader_funded_units {
         return Err(Error::Arithmetic);
     }
     Ok(TakeoverValue {

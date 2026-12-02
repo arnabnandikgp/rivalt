@@ -14,7 +14,7 @@ pub struct TickMember {
 }
 
 impl TickMember {
-    fn at(location: Location, generation: u64, c: Contribution) -> Result<Self> {
+    pub(super) fn at(location: Location, generation: u64, c: Contribution) -> Result<Self> {
         Ok(Self {
             side: location.side,
             page_id: location.page,

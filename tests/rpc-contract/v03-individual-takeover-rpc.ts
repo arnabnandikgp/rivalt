@@ -741,7 +741,7 @@ async function verifySolvent(c: SettlementHarness, fixture: Fixture) {
       dstRecord.cohortGeneration,
       lots,
       held.core.basis - committed * scale,
-      committed * (clearingSchema === 3 ? scale : 1n),
+      committed * (clearingSchema >= 3 ? scale : 1n),
     ],
   );
   if (keys[0] !== destKey)

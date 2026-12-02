@@ -118,7 +118,7 @@ for (const [index, check] of run.stats.entries()) {
           [before.q, before.cash, before.w],
           [
             qty,
-            qty * 10_500n * (clearingSchema === 3 ? scale : 1n),
+            qty * 10_500n * (clearingSchema >= 3 ? scale : 1n),
             qty * 89_500n * scale,
           ],
         );
@@ -130,7 +130,7 @@ for (const [index, check] of run.stats.entries()) {
           [after.q, after.cash, after.w],
           [
             qty,
-            capital[completed] * (clearingSchema === 3 ? scale : 1n),
+            capital[completed] * (clearingSchema >= 3 ? scale : 1n),
             (qty * 92_000n - capital[completed]) * scale,
           ],
         );

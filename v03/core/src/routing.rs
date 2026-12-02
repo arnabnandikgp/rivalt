@@ -500,7 +500,9 @@ impl Publication {
     }
 }
 
-pub const SIGNATURE_VERSION: u16 = if cfg!(feature = "exact-lane-cash") {
+pub const SIGNATURE_VERSION: u16 = if cfg!(feature = "collective-pages") {
+    4
+} else if cfg!(feature = "exact-lane-cash") {
     3
 } else if cfg!(feature = "fine-index") {
     2
@@ -613,7 +615,7 @@ mod guard_tests {
         assert!(check(domain, 4, 2, 701).is_ok());
         assert!(check(
             Domain {
-                signature_version: 3 - SIGNATURE_VERSION,
+                signature_version: if SIGNATURE_VERSION == 1 { 2 } else { 1 },
                 ..domain
             },
             4,

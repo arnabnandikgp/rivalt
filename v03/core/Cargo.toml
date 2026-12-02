@@ -6,6 +6,7 @@ publish = false
 
 # The successor has no dependency on the predecessor Anchor or finance crates.
 [features]
+collective-pages = ["exact-lane-cash"]
 fine-index = []
 exact-lane-cash = ["fine-index"]
 

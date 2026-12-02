@@ -135,7 +135,7 @@ pub struct InsuranceBalances {
 
 impl InsuranceBalances {
     /// Checked physical draw shared by default cases and an atomic individual transfer.
-    pub(crate) fn reserve(
+    pub fn reserve(
         self,
         bound_units: i128,
         finalized_funding_epoch: u64,

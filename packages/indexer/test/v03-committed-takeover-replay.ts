@@ -1,3 +1,4 @@
+import { clearingSchema } from "../../../tests/rpc-contract/v03-profile.js";
 /** Reconcile the active lane's exact funded cash from finalized events through owner withdrawal. */
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -101,7 +102,7 @@ for (const [i, check] of run.stats.entries()) {
       kind = "lane residual";
       assert.deepEqual(
         [ev.schema, ev.position, ev.market, ev.domain],
-        [3, run.lane, run.market, run.domain],
+        [clearingSchema, run.lane, run.market, run.domain],
       );
       assert.deepEqual(
         [ev.cash, ev.fractionBefore, ev.fractionAfter],
