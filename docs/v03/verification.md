@@ -18,6 +18,8 @@ The accepted local profiles use new accounts, signing domains and finalized proj
 
 The cumulative schema-6 signed regression recorded 185 cross-session transactions, 712 cohort-population transactions, 64 individual-takeover transactions and 57 settlement transactions in fresh Surfpool and PostgreSQL state. The 149-transaction durable-order workload also exercised keeper restart. The independent suite passed 63 tests. The coarse and schema-6 Rust core suites passed 65 and 66 tests. Seeded differential checks covered 8,640 transition attempts per precision and compared 40,082 coarse and 40,059 fine Rust outputs. The 1/2/4/8/16-leg LiteSVM benchmark reproduced all P12 metrics exactly on the rebuilt release.
 
+A separate native run exercised every input to the bounded reversal and destination-page harnesses on schema 6. All 2,048 paired-position input combinations and all 512 page cases passed. The K21 symbolic page proof also passed 527 checks and reached both long-to-short and short-to-long destinations.
+
 ## Financial and authority review
 
 * Custody transfers require a funded allocation and the configured vault authority. The withdrawal handler checks the active liquidation session, then requires the profile gate appropriate to a flat or occupied margin before moving tokens. The default build has an empty Cargo feature set. The release Cargo profile enables overflow checks.

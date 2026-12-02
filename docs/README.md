@@ -4,6 +4,7 @@ Rivalt clears perpetual futures on Solana. Independent maker programs set prices
 
 | If you want to… | Start here |
 |---|---|
+| Review the v0.3 successor and its local acceptance evidence | [Phase status](v03/progress.md), [scaling measurements](v03/scaling.md), [release verification](v03/verification.md) |
 | Run the wallet or reproduce a local workload | [Local development](operations/local-development.md) |
 | Understand accounts, withdrawals, margin and liquidation | [Clearing and source map](clearing/README.md) |
 | Publish quotes, follow a fill or understand funding | [Maker liquidity](liquidity/README.md) |
