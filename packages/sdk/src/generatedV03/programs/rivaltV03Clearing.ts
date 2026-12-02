@@ -140,6 +140,7 @@ import {
   getReleasePositionCashInstructionAsync,
   getRetireMakerInstruction,
   getRetireMakerLaneInstruction,
+  getReviseMarketMaintenanceInstructionAsync,
   getSamplePremiumInstruction,
   getSetDelegateInstruction,
   getSetMarketStatusInstructionAsync,
@@ -183,6 +184,7 @@ import {
   parseReleasePositionCashInstruction,
   parseRetireMakerInstruction,
   parseRetireMakerLaneInstruction,
+  parseReviseMarketMaintenanceInstruction,
   parseSamplePremiumInstruction,
   parseSetDelegateInstruction,
   parseSetMarketStatusInstruction,
@@ -251,6 +253,7 @@ import {
   type ParsedReleasePositionCashInstruction,
   type ParsedRetireMakerInstruction,
   type ParsedRetireMakerLaneInstruction,
+  type ParsedReviseMarketMaintenanceInstruction,
   type ParsedSamplePremiumInstruction,
   type ParsedSetDelegateInstruction,
   type ParsedSetMarketStatusInstruction,
@@ -269,6 +272,7 @@ import {
   type ReleasePositionCashAsyncInput,
   type RetireMakerInput,
   type RetireMakerLaneInput,
+  type ReviseMarketMaintenanceAsyncInput,
   type SamplePremiumInput,
   type SetDelegateInput,
   type SetMarketStatusAsyncInput,
@@ -577,6 +581,7 @@ export enum RivaltV03ClearingEvent {
   FillApplied,
   FundingFinalized,
   InsuranceFunded,
+  MaintenanceRevised,
   MakerBudgetChanged,
   PremiumSampled,
   RiskPagePrepared,
@@ -633,6 +638,17 @@ export function identifyRivaltV03ClearingEvent(
     )
   ) {
     return RivaltV03ClearingEvent.InsuranceFunded;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([216, 19, 241, 57, 156, 27, 66, 12]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.MaintenanceRevised;
   }
   if (
     containsBytes(
@@ -753,6 +769,7 @@ export enum RivaltV03ClearingInstruction {
   ReleasePositionCash,
   RetireMaker,
   RetireMakerLane,
+  ReviseMarketMaintenance,
   SamplePremium,
   SetDelegate,
   SetMarketStatus,
@@ -1166,6 +1183,17 @@ export function identifyRivaltV03ClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([82, 251, 31, 123, 11, 149, 198, 159]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.ReviseMarketMaintenance;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([200, 146, 177, 112, 25, 101, 75, 45]),
       ),
       0,
@@ -1356,6 +1384,9 @@ export type ParsedRivaltV03ClearingInstruction<
   | ({
       instructionType: RivaltV03ClearingInstruction.RetireMakerLane;
     } & ParsedRetireMakerLaneInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.ReviseMarketMaintenance;
+    } & ParsedReviseMarketMaintenanceInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.SamplePremium;
     } & ParsedSamplePremiumInstruction<TProgram>)
@@ -1633,6 +1664,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
       return {
         instructionType: RivaltV03ClearingInstruction.RetireMakerLane,
         ...parseRetireMakerLaneInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.ReviseMarketMaintenance: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.ReviseMarketMaintenance,
+        ...parseReviseMarketMaintenanceInstruction(instruction),
       };
     }
     case RivaltV03ClearingInstruction.SamplePremium: {
@@ -1928,6 +1966,11 @@ export type RivaltV03ClearingPluginInstructions = {
     input: RetireMakerLaneInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getRetireMakerLaneInstruction> &
+    SelfPlanAndSendFunctions;
+  reviseMarketMaintenance: (
+    input: ReviseMarketMaintenanceAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getReviseMarketMaintenanceInstructionAsync> &
     SelfPlanAndSendFunctions;
   samplePremium: (
     input: SamplePremiumInput,
@@ -2342,6 +2385,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getRetireMakerLaneInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          reviseMarketMaintenance: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getReviseMarketMaintenanceInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),

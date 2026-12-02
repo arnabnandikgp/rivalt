@@ -70,6 +70,17 @@ pub mod rivalt_v03_clearing {
         );
         orders::activate(ctx, revision)
     }
+    pub fn revise_market_maintenance(
+        ctx: &mut Context<ReviseMaintenance>,
+        expected_revision: u64,
+        maintenance_bps: u16,
+    ) -> Result<()> {
+        require!(
+            cfg!(feature = "local-fills") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        inputs::revise_maintenance(ctx, expected_revision, maintenance_bps)
+    }
     pub fn execute_best(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
         require!(cfg!(feature = "local-fills"), Fault::Profile);
         execution::execute(ctx, intent, false)

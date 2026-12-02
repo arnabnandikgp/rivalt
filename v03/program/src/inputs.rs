@@ -80,6 +80,75 @@ impl MarketRiskEntry {
 }
 
 #[derive(Accounts)]
+pub struct ReviseMaintenance {
+    pub governance: Signer,
+    #[account(seeds=[b"cfg"],bump=protocol.bump,has_one=governance,constraint=protocol.version==VERSION @ Fault::Version)]
+    pub protocol: BorshAccount<Protocol>,
+    #[account(seeds=[b"domain",&domain.id.to_le_bytes()],bump=domain.bump,constraint=domain.version==VERSION @ Fault::Version)]
+    pub domain: BorshAccount<Domain>,
+    #[account(mut,seeds=[b"market",&market.id.to_le_bytes()],bump=market.bump,has_one=domain,constraint=market.version==VERSION @ Fault::Version)]
+    pub market: BorshAccount<Market>,
+    #[account(mut,seeds=[b"mstate",&market.id.to_le_bytes()],bump=market_state.bump,has_one=market,constraint=market_state.version==VERSION && market_state.status==2 @ Fault::Market)]
+    pub market_state: BorshAccount<MarketState>,
+    #[account(mut,seeds=[b"risk_snap",&domain.id.to_le_bytes(),&market.id.to_le_bytes()],bump=risk.bump,has_one=domain,has_one=market,constraint=risk.version==VERSION && risk.market_id==market.id @ Fault::Version)]
+    pub risk: BorshAccount<MarketRiskEntry>,
+}
+
+#[event]
+pub struct MaintenanceRevised {
+    pub schema: u8,
+    pub slot: u64,
+    pub domain: Address,
+    pub market: u32,
+    pub previous_revision: u64,
+    pub revision: u64,
+    pub risk_sequence: u64,
+    pub previous_bps: u16,
+    pub maintenance_bps: u16,
+}
+
+pub(super) fn revise_maintenance(
+    ctx: &mut Context<ReviseMaintenance>,
+    revision: u64,
+    bps: u16,
+) -> Result<()> {
+    let a = &mut ctx.accounts;
+    let m = &mut a.market;
+    let state = &mut a.market_state;
+    let risk = &mut a.risk;
+    require!(
+        state.revision == revision
+            && risk.config_revision == revision
+            && risk.initial_bps == m.initial_bps
+            && risk.maintenance_bps == m.maintenance_bps
+            && risk.sequence > 0
+            && risk.settlement_status == 0
+            && bps != m.maintenance_bps
+            && bps < 10_000
+            && bps <= m.initial_bps,
+        Fault::Market
+    );
+    let previous_bps = m.maintenance_bps;
+    m.maintenance_bps = bps;
+    risk.maintenance_bps = bps;
+    advance(&mut state.revision)?;
+    risk.config_revision = state.revision;
+    advance(&mut risk.sequence)?;
+    emit!(MaintenanceRevised {
+        schema: VERSION,
+        slot: Clock::get()?.slot,
+        domain: *a.domain.address(),
+        market: m.id,
+        previous_revision: revision,
+        revision: state.revision,
+        risk_sequence: risk.sequence,
+        previous_bps,
+        maintenance_bps: bps,
+    });
+    Ok(())
+}
+
+#[derive(Accounts)]
 pub struct InitializeSigningDomain {
     #[account(mut)]
     pub governance: Signer,

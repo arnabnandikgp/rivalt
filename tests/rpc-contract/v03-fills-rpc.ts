@@ -47,6 +47,7 @@ import {
   type RiskPage,
 } from "@rivalt/sdk/v03-preparation";
 import { verifyPortfolioFreshness } from "./v03-portfolio-freshness.js";
+import { verifyActiveMaintenance } from "./v03-active-maintenance.js";
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
 import { verifyDueFunding } from "./v03-funding-boundary-svm.js";
 import { fixtureKey, payerKey } from "./harness.js";
@@ -1686,6 +1687,35 @@ async function run() {
       prepare,
       prepareTable,
       captureRiskPages,
+      async checkMaintenance(positions, tracked) {
+        if (process.env.RIVALT_V03_CHECK_MAINTENANCE !== "1") return;
+        for (const index of [-1024n, 4096n])
+          await prepare({ ...plan.pages[0], index });
+        const reporter = await fixtureKey("timed-mark-reporter");
+        const feed = await pda(
+          oracle.RIVALT_V03_TEST_ORACLE_PROGRAM_ADDRESS,
+          "mark",
+          e(reporter.address),
+          mid,
+        );
+        await verifyActiveMaintenance({
+          main,
+          dir,
+          read,
+          governance,
+          owner,
+          protocol,
+          domain,
+          market,
+          marketState,
+          risk,
+          layout,
+          reporter,
+          feed,
+          positions,
+          tracked: [...tracked, ...dirs],
+        });
+      },
       order: (buy, qty, net, exact, coverage, which) =>
         order(buy, qty, net, exact, false, coverage, {
           nominees: which.map((i) => makers[i]),

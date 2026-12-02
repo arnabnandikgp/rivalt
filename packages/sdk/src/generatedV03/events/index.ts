@@ -10,6 +10,7 @@ export * from "./custodyMovement.js";
 export * from "./fillApplied.js";
 export * from "./fundingFinalized.js";
 export * from "./insuranceFunded.js";
+export * from "./maintenanceRevised.js";
 export * from "./makerBudgetChanged.js";
 export * from "./premiumSampled.js";
 export * from "./riskPagePrepared.js";

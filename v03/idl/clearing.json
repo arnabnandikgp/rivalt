@@ -2414,6 +2414,76 @@
       "args": []
     },
     {
+      "name": "revise_market_maintenance",
+      "discriminator": [
+        82,
+        251,
+        31,
+        123,
+        11,
+        149,
+        198,
+        159
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk"
+          ]
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state",
+          "writable": true
+        },
+        {
+          "name": "risk",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "expected_revision",
+          "type": "u64"
+        },
+        {
+          "name": "maintenance_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
       "name": "sample_premium",
       "discriminator": [
         200,
@@ -3144,6 +3214,19 @@
         56,
         33,
         206
+      ]
+    },
+    {
+      "name": "MaintenanceRevised",
+      "discriminator": [
+        216,
+        19,
+        241,
+        57,
+        156,
+        27,
+        66,
+        12
       ]
     },
     {
@@ -4127,6 +4210,50 @@
                 8
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MaintenanceRevised",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "previous_revision",
+            "type": "u64"
+          },
+          {
+            "name": "revision",
+            "type": "u64"
+          },
+          {
+            "name": "risk_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "previous_bps",
+            "type": "u16"
+          },
+          {
+            "name": "maintenance_bps",
+            "type": "u16"
           }
         ]
       }

@@ -42,6 +42,7 @@ export * from "./registerMaker.js";
 export * from "./releasePositionCash.js";
 export * from "./retireMaker.js";
 export * from "./retireMakerLane.js";
+export * from "./reviseMarketMaintenance.js";
 export * from "./samplePremium.js";
 export * from "./setDelegate.js";
 export * from "./setMarketStatus.js";

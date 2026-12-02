@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
 import * as v from "@rivalt/sdk/v03";
 import { clearingSchema } from "../../../tests/rpc-contract/v03-profile.js";
+import { discoverV03Isolated } from "../src/v03-risk-classification.js";
 import { Rpc } from "../src/rpc.js";
 import {
   readFinalizedBlock,
@@ -130,11 +131,67 @@ try {
     /parent block/,
   );
   const outcomes = [];
+  const observedCandidates: unknown[] = [];
+  const points: (
+    | { slot: number; capture: Capture }
+    | {
+        slot: number;
+        label: string;
+        data: { owner: string; data: [string, string] }[];
+      }
+  )[] = captures.map((c) => ({ slot: c.context.slot, capture: c }));
+  if (process.env.RIVALT_V03_CHECK_MAINTENANCE === "1") {
+    for (const label of ["safe", "full", "boundary"]) {
+      const sample = read("maintenance-" + label);
+      points.push({ slot: sample.context.slot, label, data: sample.value });
+    }
+  }
   let i = 0;
-  for (const c of captures) {
-    while (i < blocks.length && blocks[i].slot <= c.context.slot)
+  for (const point of points.sort((a, b) => a.slot - b.slot)) {
+    while (i < blocks.length && blocks[i].slot <= point.slot)
       await projectV03RiskBlock(db, deployment, blocks[i++]);
-    outcomes.push(await compare(ns, c));
+    if ("capture" in point) {
+      outcomes.push(await compare(ns, point.capture));
+      continue;
+    }
+    assert(point.data.every((a) => a.owner === program));
+    const [l, r, m] = point.data.map((a) => Buffer.from(a.data[0], "base64"));
+    const layout = v.getRiskLayoutDecoder().decode(l),
+      risk = v.getMarketRiskEntryDecoder().decode(r),
+      market = v.getMarketStateDecoder().decode(m);
+    const fence = { slot: point.slot, blockhash: blocks[i - 1].blockhash };
+    const candidates = await discoverV03Isolated(
+      db,
+      deployment,
+      fence,
+      layout,
+      risk,
+      market.revision,
+    );
+    if (point.label === "safe") assert.deepEqual(candidates, []);
+    else if (point.label === "full") {
+      assert.equal(candidates.length, 1);
+      assert(candidates[0].kind === "full" && candidates[0].members === 2);
+    } else {
+      assert.equal(candidates.length, 1);
+      assert(
+        candidates[0].kind === "boundary" &&
+          candidates[0].position ===
+            read("active-maintenance").boundaryCandidate,
+      );
+    }
+    await assert.rejects(
+      discoverV03Isolated(
+        db,
+        deployment,
+        { ...fence, slot: fence.slot - 1 },
+        layout,
+        risk,
+        market.revision,
+      ),
+      /fence/,
+    );
+    observedCandidates.push({ label: point.label, candidates });
   }
   assert(outcomes[0].live >= 3);
   assert(outcomes[1].retired > 0);
@@ -180,6 +237,7 @@ try {
   assert(revertedMembers >= 2);
   const evidence = {
     blocks: blocks.length,
+    observedCandidates,
     events: once,
     checkpoints: outcomes,
     revertedMembers,

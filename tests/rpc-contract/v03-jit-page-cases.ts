@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import {
   AccountRole,
+  address,
   getI128Decoder,
   getU128Decoder,
   type Address,
@@ -40,6 +41,7 @@ type Fixture = {
   prepare: (page: RiskPage) => Promise<void>;
   prepareTable: (ix: Instruction) => Promise<void>;
   captureRiskPages: (name: string) => Promise<void>;
+  checkMaintenance: (positions: Address[], tracked: Address[]) => Promise<void>;
   order: (
     buy: boolean,
     qty: bigint,
@@ -63,8 +65,10 @@ function readCell(buffer: Buffer, start: number) {
 }
 
 async function staleNominee(f: Fixture, ix: Instruction, record: Address) {
+  const clockKey = address("SysvarC1ock11111111111111111111111111111111");
   const keys = [
     ...new Set([
+      clockKey,
       ...ix.accounts!.map((m) => m.address),
       ...f.tables.map((t) => t.key.address),
       f.payer.address,
@@ -77,10 +81,12 @@ async function staleNominee(f: Fixture, ix: Instruction, record: Address) {
   assert(response.value.every(Boolean));
   const svm = forkFundingBank({ keys, accounts: response.value });
   const clock = svm.getClock();
-  clock.slot = BigInt(response.context.slot) + 1n;
-  clock.unixTimestamp = BigInt(
-    await f.rpc.call("getBlockTime", [response.context.slot]),
+  const observed = Buffer.from(
+    response.value[keys.indexOf(clockKey)].data[0],
+    "base64",
   );
+  clock.slot = observed.readBigUInt64LE(0);
+  clock.unixTimestamp = observed.readBigInt64LE(32);
   svm.setClock(clock);
   const { tx } = await signBankTransaction(
     svm,
@@ -255,6 +261,7 @@ export async function qualifySharedPageRoutes(f: Fixture) {
   );
   assert.equal(v.getRiskTickPageDecoder().decode(bytes).occupied, 1n << 63n);
   await f.captureRiskPages("open");
+  await f.checkMaintenance([makers[0].position, makers[2].position], f.tracked);
 
   const closePages = pages.filter(
     (p) => p.side === "long" || p.shard === shared.shard,
