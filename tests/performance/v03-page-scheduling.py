@@ -7,9 +7,14 @@ import re
 import sys
 
 root = pathlib.Path(sys.argv[1])
-waves = sorted(root.glob("wave-*.json"))
-if len(waves) != 11:
-    raise ValueError("Expected hot and striped bursts for five layouts plus a same-page race")
+fills = root / "fills/native"
+is_financial = (fills / "results.json").is_file()
+if is_financial:
+    waves = [fills / (name + ".json") for name in ("explicit-one-lane", "explicit-three-lanes", "jit-three-candidates")]
+else:
+    waves = sorted(root.glob("wave-*.json"))
+    if len(waves) != 11:
+        raise ValueError("Expected hot and striped bursts for five layouts plus a same-page race")
 counters = {}
 pattern = re.compile(r"(\w+)=(\d+)i")
 with (root / "ledger/validator.log").open() as log:
@@ -32,7 +37,9 @@ for path in waves:
     writes = [set(row["writable"]) for row in rows]
     pairs = sum(bool(a & b) for a, b in itertools.combinations(writes, 2))
     workers = collections.Counter(
-        event["worker"] for row in rows for event in row["events"] if event["stage"] == "assigned"
+        event["worker"] for row in rows
+        for event in (data["trace"][row["signature"]] if is_financial else row["events"])
+        if event["stage"] == "assigned"
     )
     metrics = {key: sum(counters[s][key] for s in slots) for key in (
         "num_scheduled", "num_finished", "num_retryable",
@@ -41,5 +48,9 @@ for path in waves:
     results.append({**data["report"], "slots": sorted(slots), "intersectingWritablePairs": pairs,
                     "possiblePairs": len(rows)*(len(rows)-1)//2, "assignmentsByWorker": workers,
                     "landingSlotCounters": metrics})
-results.sort(key=lambda row: (row["shards"], row["distribution"]))
-(root / "page-scheduler-locks.json").write_text(json.dumps(results, indent=2) + "\n")
+if is_financial:
+    output = fills / "fill-scheduler-locks.json"
+else:
+    results.sort(key=lambda row: (row["shards"], row["distribution"]))
+    output = root / "page-scheduler-locks.json"
+output.write_text(json.dumps(results, indent=2) + "\n")

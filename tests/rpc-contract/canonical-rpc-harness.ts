@@ -30,6 +30,9 @@ export async function openCanonicalRpcHarness(url: string,wsUrl: string,runDir: 
     instructionConformance?: (label: string) => boolean;
     deferFinality?: boolean } = {}) {
 assert.equal(new URL(url).hostname, '127.0.0.1');
+const configuredFinality = process.env.RIVALT_RPC_FINALITY_TIMEOUT_MS;
+const finalityTimeoutMs = options.finalityTimeoutMs ?? (configuredFinality === undefined ? 15_000 : Number(configuredFinality));
+assert(Number.isSafeInteger(finalityTimeoutMs) && finalityTimeoutMs > 0, 'Invalid RPC finality timeout');
 const rpc = new WireRpc(url), connection = new Connection(url, 'confirmed');
 const ws = new WireSubscriptions(wsUrl);
 const payer = await payerKey();
@@ -95,7 +98,7 @@ const h: CanonicalHarness = {
     let finalizedAt: number;
     try {
       await eventually(() => rpc.call('getSignatureStatuses', [[signature], { searchTransactionHistory: true }]),
-        response => response.value[0]?.confirmationStatus === 'finalized', label, options.finalityTimeoutMs);
+        response => response.value[0]?.confirmationStatus === 'finalized', label, finalityTimeoutMs);
       finalizedAt = performance.now();
     } catch (error) {
       // Preserve the actual commitment/expiry state when a local runtime stalls;

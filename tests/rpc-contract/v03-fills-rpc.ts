@@ -49,6 +49,7 @@ import {
 import { checkCrossSnapshots } from "./v03-cross-snapshots.js";
 import { verifyPortfolioFreshness } from "./v03-portfolio-freshness.js";
 import { verifyActiveMaintenance } from "./v03-active-maintenance.js";
+import { measureNativeFills, type NativeTrader, type FillBurst } from "./v03-native-fills.js";
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
 import { verifyDueFunding } from "./v03-funding-boundary-svm.js";
 import { fixtureKey, payerKey } from "./harness.js";
@@ -338,6 +339,7 @@ async function order(
   coverage: RiskPage[] = pages,
   opts: {
     nominees?: Maker[];
+    traderSigner?: Keypair;
     marketId?: number;
     crossMargin?: Address;
     isolatedMargin?: Address;
@@ -389,7 +391,7 @@ async function order(
   return buildV03MarketOrder(
     exact ? "explicit" : "best",
     {
-      signer: owner,
+      signer: opts.traderSigner ?? owner,
       domain,
       signing,
       market: await k("market", bytes),
@@ -1450,6 +1452,183 @@ async function reconcile(label: string) {
     packed: crossAccount.slots.map((s) => s.q),
   };
 }
+async function nativeOrders() {
+  const users: NativeTrader[] = [];
+  const fund = 1001n;
+  for (let i = 0; i < 8; i++) {
+    const signer = await fixtureKey("native-order-wallet-" + i),
+      source = await fixtureKey("native-order-token-" + i);
+    const margin = await root(signer.address, 0),
+      position = await ip(margin),
+      record = await rec(position);
+    const shard = await isolatedPositionShard(
+      position,
+      0,
+      riskShards,
+      clearingSchema,
+    );
+    await h.send(
+      "native create funded wallet " + i,
+      [
+        getTransferSolInstruction({
+          source: payer,
+          destination: signer.address,
+          amount: 50000000n,
+        }),
+        getCreateAccountInstruction({
+          payer,
+          newAccount: source,
+          space: 165n,
+          lamports: await h.rent(165),
+          programAddress: TOKEN_PROGRAM_ADDRESS,
+        }),
+        getInitializeAccount3Instruction({
+          account: source.address,
+          mint,
+          owner: signer.address,
+        }),
+        getMintToInstruction({
+          mint,
+          token: source.address,
+          mintAuthority: payer,
+          amount: fund,
+        }),
+      ],
+      [source],
+    );
+    await h.send(
+      "native open and deposit " + i,
+      [
+        v.getCreateMarginInstruction({
+          owner: signer,
+          domain,
+          margin,
+          id: 0,
+          mode: 0,
+        }),
+        v.getCreateIsolatedPositionInstruction({
+          owner: signer,
+          margin,
+          market,
+          position,
+          subId: 0,
+        }),
+        deposit(signer, source.address, margin, fund),
+        v.getMoveIsolatedCashInstruction({
+          owner: signer,
+          margin,
+          position,
+          amount: fund,
+          toPosition: true,
+        }),
+        v.getPreparePositionRecordInstruction({
+          payer,
+          layout,
+          margin,
+          position,
+          record,
+        }),
+      ],
+      [signer],
+    );
+    const long = at("long", shard);
+    if (!(await h.read(await riskPageAddress(long)))) await prepare(long);
+    users.push({ signer, margin, position, record, shard });
+  }
+  for (const maker of makers) {
+    const short = at("short", maker.shard);
+    if (!(await h.read(await riskPageAddress(short)))) await prepare(short);
+  }
+  const build = (u: NativeTrader, i: number, kind: FillBurst) => {
+    const nominated =
+      kind === "jit-three-candidates"
+        ? makers
+        : [makers[kind === "explicit-three-lanes" ? i % 3 : 0]];
+    return order(
+      true,
+      1n,
+      105n,
+      kind === "jit-three-candidates" ? undefined : [1n],
+      false,
+      [at("long", u.shard), ...nominated.map((m) => at("short", m.shard))],
+      {
+        traderSigner: u.signer,
+        isolatedMargin: u.margin,
+        isolatedPosition: u.position,
+        nominees: nominated,
+      },
+    );
+  };
+  const template = await Promise.all(
+    users.map((u, i) => build(u, i, "jit-three-candidates")),
+  );
+  await prepareTable({
+    ...template[0],
+    accounts: template.flatMap((ix) => [...ix.accounts!]),
+  });
+  const renew = async () => {
+    for (const [i, maker] of makers.entries()) {
+      const old = m.getPriceDecoder().decode(await read(maker.price));
+      await h.send(
+        "native refresh " + i,
+        [publish(maker, old.sequence, amounts[i])],
+        [maker.signer],
+      );
+    }
+  };
+  const before = v.getCashLedgerDecoder().decode(await read(ledger)),
+    physical = await token(vault);
+  const providerLots = makers.map(() => 0n),
+    providerCost = makers.map(() => 0n),
+    cost = users.map(() => 0n);
+  let wave = 0n;
+  const verify = async (kind: FillBurst, winners: number[]) => {
+    wave++;
+    for (const [i, winner] of winners.entries()) {
+      cost[i] += amounts[winner] * SCALE;
+      providerLots[winner]++;
+      providerCost[winner] += amounts[winner] * SCALE;
+      const ip = v.getIsolatedDecoder().decode(await read(users[i].position));
+      assert.deepEqual(
+        [ip.core.q, ip.core.basis, ip.core.trading, ip.core.funding, ip.cash],
+        [wave, cost[i], 0n, 0n, fund - wave],
+        kind,
+      );
+    }
+    for (const [i, maker] of makers.entries()) {
+      const position = v
+        .getIsolatedDecoder()
+        .decode(await read(maker.position));
+      assert.deepEqual(
+        [
+          position.core.q,
+          position.core.basis,
+          position.core.trading,
+          position.core.funding,
+          position.cash,
+        ],
+        [-providerLots[i], -providerCost[i], 0n, 0n, 100000n],
+        kind,
+      );
+    }
+    const cl = v.getCashLedgerDecoder().decode(await read(ledger)),
+      fees = wave * BigInt(users.length);
+    assert.equal(cl.activeAtoms, before.activeAtoms - fees);
+    assert.equal(cl.feeAtoms, before.feeAtoms + fees);
+    assert.equal(cl.settlementAtoms, before.settlementAtoms);
+    assert.equal(await token(vault), physical);
+  };
+  await measureNativeFills(
+    dir,
+    users,
+    lookupTables,
+    build,
+    renew,
+    verify,
+    makers.map((m) => [m.lane, m.position, m.record]),
+  );
+}
+
 async function run() {
   const init = { governance, protocol, market };
   await h.send(
@@ -1661,6 +1840,11 @@ async function run() {
     ],
     [owner],
   );
+  if (process.env.RIVALT_V03_NATIVE_ORDERS === "1") {
+    assert(cluster);
+    await nativeOrders();
+    return;
+  }
   if (cluster) {
     const nominated = makers[0];
     const ix = await order(true, 1n, 99n, [1n], false, [], {
