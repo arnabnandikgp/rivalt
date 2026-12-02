@@ -18,7 +18,7 @@ PDA namespace uses short fixed ASCII prefixes and fixed-width LE numeric seeds (
 |---|---|---|---|
 | PC | ProtocolConfig | `cfg` | Governance |
 | CD | ClearingDomain | `domain, domain_id:u16` | Governance / init |
-| RA | RoleAuthority | `role, domain_id, role_tag, signer` | Governance |
+| RA | RoleAuthority | `role, domain_id, market_id:u32, role_tag, signer` (market-scoped grants) | Governance |
 | VA | VaultAuthority | `vault_auth, domain_id, shard:u16` | Clearing signer seeds |
 | V | CustodyVault | `vault, domain_id, shard, mint` | SPL Token via clearing |
 | CL | CashLedgerShard | `cash, domain_id, shard` | Clearing cash transitions |

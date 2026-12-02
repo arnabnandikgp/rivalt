@@ -1,0 +1,138 @@
+use anchor_lang::prelude::*;
+
+pub const VERSION: u8 = 1;
+pub const CAPACITY: usize = 16;
+pub const MAX_ATOMS: u64 = 1_000_000_000_000_000;
+pub const LOCAL_GOV: Address =
+    Address::from_str_const("BKAB7hYwPHfRpY9VbMnygeiKTeM7EhLEZYiufujUgRsJ");
+
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct Protocol {
+    pub version: u8,
+    pub bump: u8,
+    pub governance: Address,
+}
+
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct Domain {
+    pub version: u8,
+    pub bump: u8,
+    pub id: u16,
+    pub mint: Address,
+    pub vault: Address,
+    pub vault_bump: u8,
+    pub signer_bump: u8,
+    pub next_market: u32,
+}
+
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct CashLedger {
+    pub version: u8,
+    pub bump: u8,
+    pub domain: Address,
+    pub shard: u16,
+    pub active_atoms: u64,
+    pub sequence: u64,
+}
+
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct Market {
+    pub version: u8,
+    pub bump: u8,
+    pub domain: Address,
+    pub id: u32,
+    pub cross_eligible: u8,
+    pub risk_feed: Address,
+    pub initial_bps: u16,
+    pub maintenance_bps: u16,
+}
+
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct MarketState {
+    pub version: u8,
+    pub bump: u8,
+    pub market: Address,
+    pub revision: u64,
+    /// Bootstrap states only: 0 Pending, 1 Halted. Neither permits fills.
+    pub status: u8,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, InitSpace, IdlType, Clone, Copy, Default)]
+pub struct Slot {
+    pub market: u32,
+    pub q: i64,
+    pub basis: i128,
+    pub checkpoint: i128,
+    pub trading: i128,
+    pub funding: i128,
+    pub generation: u64,
+    pub reservations: u64,
+}
+impl Slot {
+    pub fn clear(&self) -> bool {
+        self.q == 0
+            && self.basis == 0
+            && self.checkpoint == 0
+            && self.trading == 0
+            && self.funding == 0
+            && self.reservations == 0
+    }
+}
+
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct Margin {
+    pub version: u8,
+    pub bump: u8,
+    pub domain: Address,
+    pub owner: Address,
+    pub id: u32,
+    pub mode: u8,
+    pub kind: u8,
+    pub home_shard: u16,
+    pub closed: u8,
+    pub cash: u64,
+    pub reserved: u64,
+    pub children: u16,
+    pub sequence: u64,
+    pub delegate: Address,
+    pub delegate_expiry: i64,
+    pub delegate_flags: u8,
+    #[max_len(16)]
+    pub slots: Vec<Slot>,
+}
+impl Margin {
+    pub fn clear(&self) -> bool {
+        self.closed == 0 && self.reserved == 0 && self.slots.iter().all(Slot::clear)
+    }
+}
+
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct Isolated {
+    pub version: u8,
+    pub bump: u8,
+    pub margin: Address,
+    pub sub_id: u16,
+    pub closed: u8,
+    pub cash: u64,
+    pub core: Slot,
+}
+
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct Role {
+    pub version: u8,
+    pub bump: u8,
+    pub domain: Address,
+    pub key: Address,
+    pub market: u32,
+    pub tag: u8,
+    pub expiry: i64,
+    pub enabled: u8,
+}

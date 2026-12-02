@@ -1,0 +1,432 @@
+//! Fresh local custody only. No execution, payout, or liquidation entrypoints.
+use anchor_lang::prelude::*;
+use anchor_spl::token::{self, TransferChecked};
+
+mod events;
+pub use events::*;
+mod state;
+pub use state::*;
+mod contexts;
+pub use contexts::*;
+
+declare_id!("CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p");
+
+macro_rules! local_only {
+    ($ctx:expr) => {
+        require!(
+            cfg!(feature = "local-custody") && $ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        )
+    };
+}
+
+#[program]
+pub mod rivalt_v03_clearing {
+    use super::*;
+
+    pub fn initialize_protocol(ctx: &mut Context<InitProtocol>) -> Result<()> {
+        local_only!(ctx);
+        let pc = &mut ctx.accounts.protocol;
+        pc.version = VERSION;
+        pc.bump = ctx.bumps.protocol;
+        pc.governance = *ctx.accounts.governance.address();
+        Ok(())
+    }
+
+    pub fn initialize_domain(ctx: &mut Context<InitDomain>, id: u16) -> Result<()> {
+        local_only!(ctx);
+        require!(id == 0, Fault::Domain);
+        let d = &mut ctx.accounts.domain;
+        d.version = VERSION;
+        d.bump = ctx.bumps.domain;
+        d.id = id;
+        d.mint = *ctx.accounts.mint.address();
+        d.vault = *ctx.accounts.vault.address();
+        d.vault_bump = ctx.bumps.vault;
+        d.signer_bump = ctx.bumps.vault_authority;
+        let ledger = &mut ctx.accounts.ledger;
+        ledger.version = VERSION;
+        ledger.bump = ctx.bumps.ledger;
+        ledger.domain = *d.address();
+        Ok(())
+    }
+
+    pub fn list_market(ctx: &mut Context<ListMarket>, id: u32, cross_eligible: u8) -> Result<()> {
+        local_only!(ctx);
+        let domain = &mut ctx.accounts.domain;
+        require!(
+            id == domain.next_market && cross_eligible <= 1,
+            Fault::Market
+        );
+        domain.next_market = id.checked_add(1).ok_or(Fault::Arithmetic)?;
+        let market = &mut ctx.accounts.market;
+        market.version = VERSION;
+        market.bump = ctx.bumps.market;
+        market.domain = *domain.address();
+        market.id = id;
+        market.cross_eligible = cross_eligible;
+        let state = &mut ctx.accounts.market_state;
+        state.version = VERSION;
+        state.bump = ctx.bumps.market_state;
+        state.market = *market.address();
+        state.revision = 1;
+        Ok(())
+    }
+
+    pub fn configure_market(
+        ctx: &mut Context<GovernMarket>,
+        revision: u64,
+        risk_feed: Address,
+        initial_bps: u16,
+        maintenance_bps: u16,
+    ) -> Result<()> {
+        local_only!(ctx);
+        let state = &mut ctx.accounts.market_state;
+        require!(
+            state.status == 0 && state.revision == revision,
+            Fault::Market
+        );
+        require!(
+            risk_feed != Address::default()
+                && initial_bps <= 10_000
+                && maintenance_bps < 10_000
+                && maintenance_bps <= initial_bps,
+            Fault::Market
+        );
+        let market = &mut ctx.accounts.market;
+        market.risk_feed = risk_feed;
+        market.initial_bps = initial_bps;
+        market.maintenance_bps = maintenance_bps;
+        advance(&mut state.revision)
+    }
+
+    pub fn set_market_status(
+        ctx: &mut Context<GovernMarket>,
+        revision: u64,
+        status: u8,
+    ) -> Result<()> {
+        local_only!(ctx);
+        let state = &mut ctx.accounts.market_state;
+        require!(
+            state.status <= 1
+                && status <= 1
+                && status != state.status
+                && state.revision == revision,
+            Fault::Market
+        );
+        state.status = status;
+        advance(&mut state.revision)
+    }
+
+    pub fn grant_role(
+        ctx: &mut Context<GrantRole>,
+        tag: u8,
+        key: Address,
+        expiry: i64,
+    ) -> Result<()> {
+        local_only!(ctx);
+        require!(
+            (1..=3).contains(&tag)
+                && key != Address::default()
+                && expiry > Clock::get()?.unix_timestamp,
+            Fault::Authority
+        );
+        let role = &mut ctx.accounts.role;
+        role.version = VERSION;
+        role.bump = ctx.bumps.role;
+        role.domain = *ctx.accounts.domain.address();
+        role.market = ctx.accounts.market.id;
+        role.tag = tag;
+        role.key = key;
+        role.expiry = expiry;
+        role.enabled = 1;
+        Ok(())
+    }
+
+    pub fn update_role(ctx: &mut Context<UpdateRole>, expiry: i64) -> Result<()> {
+        local_only!(ctx);
+        require!(
+            expiry == 0 || expiry > Clock::get()?.unix_timestamp,
+            Fault::Authority
+        );
+        ctx.accounts.role.expiry = expiry;
+        ctx.accounts.role.enabled = u8::from(expiry != 0);
+        Ok(())
+    }
+
+    pub fn create_margin(ctx: &mut Context<CreateMargin>, id: u32, mode: u8) -> Result<()> {
+        local_only!(ctx);
+        require!(mode <= 1, Fault::Mode);
+        let m = &mut ctx.accounts.margin;
+        m.version = VERSION;
+        m.bump = ctx.bumps.margin;
+        m.domain = *ctx.accounts.domain.address();
+        m.owner = *ctx.accounts.owner.address();
+        m.id = id;
+        m.mode = mode;
+        m.kind = 0; // Trader. Maker/backstop require separately authorized registration.
+        m.home_shard = 0;
+        m.sequence = 1;
+        Ok(())
+    }
+
+    pub fn set_delegate(
+        ctx: &mut Context<OwnerMargin>,
+        key: Address,
+        expiry: i64,
+        flags: u8,
+    ) -> Result<()> {
+        local_only!(ctx);
+        let m = &mut ctx.accounts.margin;
+        require!(
+            (flags == 0 && key == Address::default() && expiry == 0)
+                || ((1..=3).contains(&flags)
+                    && key != Address::default()
+                    && expiry > Clock::get()?.unix_timestamp),
+            Fault::Authority
+        );
+        m.delegate = key;
+        m.delegate_expiry = expiry;
+        m.delegate_flags = flags;
+        advance(&mut m.sequence)
+    }
+
+    pub fn attach_cross_market(ctx: &mut Context<CrossMarket>) -> Result<()> {
+        local_only!(ctx);
+        let m = &mut ctx.accounts.margin;
+        let id = ctx.accounts.market.id;
+        require!(m.slots.len() < CAPACITY, Fault::Capacity);
+        let offset = m
+            .slots
+            .binary_search_by_key(&id, |slot| slot.market)
+            .err()
+            .ok_or(Fault::Market)?;
+        m.slots.insert(
+            offset,
+            Slot {
+                market: id,
+                generation: 1,
+                ..Slot::default()
+            },
+        );
+        advance(&mut m.sequence)
+    }
+
+    pub fn create_isolated_position(ctx: &mut Context<CreateIsolated>, sub_id: u16) -> Result<()> {
+        local_only!(ctx);
+        let m = &mut ctx.accounts.margin;
+        m.children = m.children.checked_add(1).ok_or(Fault::Capacity)?;
+        advance(&mut m.sequence)?;
+        let ip = &mut ctx.accounts.position;
+        ip.version = VERSION;
+        ip.bump = ctx.bumps.position;
+        ip.margin = *m.address();
+        ip.sub_id = sub_id;
+        ip.core.market = ctx.accounts.market.id;
+        ip.core.generation = 1;
+        Ok(())
+    }
+
+    pub fn deposit(ctx: &mut Context<Cash>, amount: u64) -> Result<()> {
+        local_only!(ctx);
+        cash_transfer(ctx, amount, false)
+    }
+    pub fn withdraw(ctx: &mut Context<Cash>, amount: u64) -> Result<()> {
+        local_only!(ctx);
+        cash_transfer(ctx, amount, true)
+    }
+
+    pub fn move_isolated_cash(
+        ctx: &mut Context<OwnerIsolated>,
+        amount: u64,
+        to_position: bool,
+    ) -> Result<()> {
+        local_only!(ctx);
+        let m = &mut ctx.accounts.margin;
+        let ip = &mut ctx.accounts.position;
+        require!(m.clear() && ip.core.clear(), Fault::Obligation);
+        if to_position {
+            move_atoms(&mut m.cash, &mut ip.cash, amount)?;
+        } else {
+            move_atoms(&mut ip.cash, &mut m.cash, amount)?;
+        }
+        advance(&mut m.sequence)?;
+        let (source, dest, after_source, after_dest) = if to_position {
+            (*m.address(), *ip.address(), m.cash, ip.cash)
+        } else {
+            (*ip.address(), *m.address(), ip.cash, m.cash)
+        };
+        record_movement(
+            2,
+            m.domain,
+            m.owner,
+            source,
+            dest,
+            amount,
+            after_source,
+            after_dest,
+            m.sequence,
+        )
+    }
+
+    pub fn transfer_internal_cash(ctx: &mut Context<InternalTransfer>, amount: u64) -> Result<()> {
+        local_only!(ctx);
+        let source = &mut ctx.accounts.source;
+        let destination = &mut ctx.accounts.destination;
+        require!(source.clear(), Fault::Obligation);
+        move_atoms(&mut source.cash, &mut destination.cash, amount)?;
+        advance(&mut source.sequence)?;
+        advance(&mut destination.sequence)?;
+        record_movement(
+            3,
+            source.domain,
+            source.owner,
+            *source.address(),
+            *destination.address(),
+            amount,
+            source.cash,
+            destination.cash,
+            source.sequence,
+        )
+    }
+
+    pub fn close_isolated_position(ctx: &mut Context<OwnerIsolated>) -> Result<()> {
+        local_only!(ctx);
+        let ip = &mut ctx.accounts.position;
+        require!(ip.cash == 0 && ip.core.clear(), Fault::Obligation);
+        let m = &mut ctx.accounts.margin;
+        m.children = m.children.checked_sub(1).ok_or(Fault::Arithmetic)?;
+        ip.closed = 1;
+        advance(&mut ip.core.generation)?;
+        advance(&mut m.sequence)
+    }
+
+    pub fn close_empty_margin(ctx: &mut Context<OwnerMargin>) -> Result<()> {
+        local_only!(ctx);
+        let m = &mut ctx.accounts.margin;
+        require!(
+            m.clear() && m.cash == 0 && m.children == 0,
+            Fault::Obligation
+        );
+        m.closed = 1;
+        advance(&mut m.sequence)
+    }
+}
+
+fn advance(value: &mut u64) -> Result<()> {
+    *value = value.checked_add(1).ok_or(Fault::Arithmetic)?;
+    Ok(())
+}
+
+fn move_atoms(from: &mut u64, to: &mut u64, amount: u64) -> Result<()> {
+    let (left, right) =
+        rivalt_v03_core::settlement::move_funded(*from, *to, amount).map_err(|_| Fault::Amount)?;
+    *from = left;
+    *to = right;
+    Ok(())
+}
+
+fn cash_transfer(ctx: &mut Context<Cash>, amount: u64, withdraw: bool) -> Result<()> {
+    let a = &mut ctx.accounts;
+    require!(amount > 0 && amount <= MAX_ATOMS, Fault::Amount);
+    let before = a.vault.amount();
+    require!(before >= a.ledger.active_atoms, Fault::Backing);
+    if withdraw {
+        require!(a.margin.clear(), Fault::Obligation);
+    }
+    let (cash, total, expected) = rivalt_v03_core::settlement::external_cash(
+        a.margin.cash,
+        a.ledger.active_atoms,
+        before,
+        amount,
+        withdraw,
+    )
+    .map_err(|_| Fault::Amount)?;
+    if withdraw {
+        let id = a.domain.id.to_le_bytes();
+        let bump = [a.domain.signer_bump];
+        let seeds: &[&[u8]] = &[b"vault_auth", &id, &[0, 0], &bump];
+        token::transfer_checked(
+            CpiContext::new_with_signer(
+                a.token_program.address(),
+                TransferChecked {
+                    from: a.vault.try_to_cpi_handle_mut()?,
+                    to: a.wallet.try_to_cpi_handle_mut()?,
+                    mint: a.mint.to_cpi_handle(),
+                    authority: a.vault_authority.to_cpi_handle(),
+                },
+                &[seeds],
+            ),
+            amount,
+            6,
+        )?;
+    } else {
+        token::transfer_checked(
+            CpiContext::new(
+                a.token_program.address(),
+                TransferChecked {
+                    from: a.wallet.try_to_cpi_handle_mut()?,
+                    to: a.vault.try_to_cpi_handle_mut()?,
+                    mint: a.mint.to_cpi_handle(),
+                    authority: a.owner.to_cpi_handle(),
+                },
+            ),
+            amount,
+            6,
+        )?;
+    }
+    a.vault.revalidate_after_cpi()?;
+    a.wallet.revalidate_after_cpi()?;
+    require!(
+        a.vault.amount() == expected && expected >= total,
+        Fault::Backing
+    );
+    a.ledger.active_atoms = total;
+    a.margin.cash = cash;
+    advance(&mut a.ledger.sequence)?;
+    advance(&mut a.margin.sequence)?;
+    let (source, dest, src_cash, dst_cash) = if withdraw {
+        (
+            *a.margin.address(),
+            *a.wallet.address(),
+            cash,
+            a.wallet.amount(),
+        )
+    } else {
+        (
+            *a.wallet.address(),
+            *a.margin.address(),
+            a.wallet.amount(),
+            cash,
+        )
+    };
+    record_movement(
+        u8::from(withdraw),
+        *a.domain.address(),
+        *a.owner.address(),
+        source,
+        dest,
+        amount,
+        src_cash,
+        dst_cash,
+        a.margin.sequence,
+    )
+}
+
+#[error_code]
+pub enum Fault {
+    Profile,
+    Authority,
+    Domain,
+    Mint,
+    Version,
+    Inactive,
+    Mode,
+    Market,
+    Alias,
+    Amount,
+    Arithmetic,
+    Capacity,
+    Obligation,
+    Backing,
+}

@@ -168,10 +168,50 @@ pub fn route_fee(total_notional: i128) -> Result<i128> {
     ceil_div(total_notional * 2, BPS * SCALE)
 }
 
+/// Whole-atom reallocation between two disjoint funded buckets on one shard.
+pub fn move_funded(source: u64, destination: u64, amount: u64) -> Result<(u64, u64)> {
+    let cap = MAX_CASH as u64;
+    if source > cap || destination > cap || amount == 0 {
+        return Err(Error::Bounds);
+    }
+    let debit = source.checked_sub(amount).ok_or(Error::Bounds)?;
+    let credit = destination
+        .checked_add(amount)
+        .filter(|v| *v <= cap)
+        .ok_or(Error::Bounds)?;
+    Ok((debit, credit))
+}
+
 pub fn classify_fee(atoms: i128, previous_carry: u8) -> Result<(i128, i128, u8)> {
     bounded(atoms, 0, MAX_CASH)?;
     bounded(i128::from(previous_carry), 0, 3)?;
     let units = atoms + i128::from(previous_carry);
     let insurance = units / 4;
     Ok((insurance, atoms - insurance, (units % 4) as u8))
+}
+
+/// Return margin cash, shard allocation, and the required physical vault balance after SPL CPI.
+pub fn external_cash(
+    cash: u64,
+    allocated: u64,
+    vault: u64,
+    amount: u64,
+    withdraw: bool,
+) -> Result<(u64, u64, u64)> {
+    if cash > allocated || allocated > MAX_CASH as u64 || allocated > vault || amount == 0 {
+        return Err(Error::Bounds);
+    }
+    let change = |initial: u64| {
+        if withdraw {
+            initial.checked_sub(amount)
+        } else {
+            initial.checked_add(amount)
+        }
+    };
+    let cash = change(cash).ok_or(Error::Bounds)?;
+    let allocated = change(allocated)
+        .filter(|value| *value <= MAX_CASH as u64)
+        .ok_or(Error::Bounds)?;
+    let vault = change(vault).ok_or(Error::Bounds)?;
+    Ok((cash, allocated, vault))
 }

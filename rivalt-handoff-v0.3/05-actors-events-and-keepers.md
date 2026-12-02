@@ -45,6 +45,8 @@ Use versioned events with common envelope `schema_version, market_id (optional),
 | receipt | `ReceiptMaterialized`, `ReceiptFinalized` | IP/receipt IDs, exact claim/debt, remaining count/reserve, refund and released surplus |
 | ADL/default | `AdlPairExecuted`, `DefaultPendingRecorded`, `RiskPolicyChanged`, `DefaultRecoveryStarted`, `DefaultStatusResolved`, `DefaultEpochStarted`, `DefaultClaimEnumerated`, `DefaultEpochFinalized`, `DefaultClaimPaid`, `DefaultRecapitalized` | distressed/opposite IDs, quantities, mark/bankruptcy execution price, haircut, deficit, cohort/claim IDs, totals/factor if finalized, reason, evidence identity/slot, old/new settlement status and policy version, claim epoch, journal deltas |
 
+P02 encodes deposits, withdrawals, isolated cash moves and internal margin transfers in the versioned `CustodyMovement` event. Its kind is 0/1/2/3 respectively, with explicit source/destination identities, post-balances, owner, domain, sequence, slot and amount in funded atoms. Failed transaction logs carry no committed movement.
+
 Do not emit one event per member in group closure; emit one cohort event, reconstruct membership by generation and use individual materialization events later. Position delta events must include enough for off-chain index to invalidate/rebuild old certificate; if log truncation or gap detected fetch account directly. Indexer tracks active vs historical generations explicitly. Add error counters off-chain for rejected transactions; event emission inside failed transaction not authoritative. Event ABI version changes backward-compatible or explicit migration.
 
 ## 3. Keeper architecture and task ownership

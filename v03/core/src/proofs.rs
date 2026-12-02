@@ -13,6 +13,24 @@ fn snapshot(price: i128) -> Snapshot {
 
 #[kani::proof]
 #[kani::unwind(6)]
+fn k05_funded_allocation() {
+    let source = u64::from(kani::any::<u16>());
+    let destination = u64::from(kani::any::<u16>());
+    let amount = u64::from(kani::any::<u16>());
+    let result = crate::settlement::move_funded(source, destination, amount);
+    if amount > 0 && amount <= source {
+        let (left, right) = result.unwrap();
+        assert_eq!(source + destination, left + right);
+        assert_eq!(right - destination, amount);
+        assert_eq!(source - left, amount);
+    } else {
+        assert!(result.is_err());
+    }
+    assert!(crate::settlement::move_funded(1, MAX_CASH as u64, 1).is_err());
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
 fn k17_nonzero_journal_and_flat_dust() {
     use crate::settlement::{collect_flat_fraction, external_recovery};
     let n = i128::from(kani::any::<u8>()) + 1;
@@ -175,4 +193,23 @@ fn k04_k17_k18_collection_and_eligibility() {
     };
     let credit = fund(gain, 2 * SCALE, 0, cash.into(), 100, 100, 0, false).unwrap();
     assert_eq!(credit.paid, 0);
+}
+
+#[kani::proof]
+fn k05_external_cash_and_surplus() {
+    let cash = u64::from(kani::any::<u8>());
+    let sibling = u64::from(kani::any::<u8>());
+    let surplus = u64::from(kani::any::<u8>());
+    let amount = 1 + u64::from(kani::any::<u8>());
+    let allocated = cash + sibling;
+    let vault = allocated + surplus;
+    let (more, total, physical) =
+        crate::settlement::external_cash(cash, allocated, vault, amount, false).unwrap();
+    assert_eq!(
+        (more, total, physical),
+        (cash + amount, allocated + amount, vault + amount)
+    );
+    let back = crate::settlement::external_cash(more, total, physical, amount, true).unwrap();
+    assert_eq!(back, (cash, allocated, vault));
+    assert!(crate::settlement::external_cash(cash, allocated, vault, cash + 1, true).is_err());
 }
