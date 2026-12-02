@@ -137,13 +137,38 @@ try {
     ],
     [governance],
   );
-  const refresh = v.getRefreshRiskSnapshotInstruction({
+  const mixed = process.env.RIVALT_V03_NATIVE_MIXED === "1";
+  const funding = await pda(program, "fund", zero4),
+    accumulator = await pda(program, "fund_acc", zero4);
+  if (mixed)
+    await send(
+      "enroll mixed-workload market before first mark",
+      [
+        v.getInitializeFundingInstruction({
+          ...govern,
+          risk,
+          funding,
+          accumulator,
+          compressed: false,
+          impactAtoms: 150n,
+          hourlyCapBps: 100,
+          maxDeviationBps: 2500,
+          universeRevision: 1n,
+          makers: [100, 200, 300],
+        }),
+      ],
+      [governance],
+    );
+  const refreshArgs = {
     domain,
     market,
     marketState,
     risk,
     feed,
-  });
+  };
+  const refresh = mixed
+    ? v.getRefreshFundingMarkInstruction({ ...refreshArgs, funding })
+    : v.getRefreshRiskSnapshotInstruction(refreshArgs);
   const initial = await state();
   assert.equal(initial.price, 0n);
   assert.equal(initial.sequence, 0n);
@@ -188,13 +213,13 @@ try {
   await send(
     "refuse foreign source address",
     [
-      v.getRefreshRiskSnapshotInstruction({
-        domain,
-        market,
-        marketState,
-        risk,
-        feed: domain,
-      }),
+      mixed
+        ? v.getRefreshFundingMarkInstruction({
+            ...refreshArgs,
+            funding,
+            feed: domain,
+          })
+        : v.getRefreshRiskSnapshotInstruction({ ...refreshArgs, feed: domain }),
     ],
     [],
     6016,

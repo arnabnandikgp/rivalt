@@ -25,8 +25,15 @@ artifacts=("$RIVALT_V03_ELF")
 if [[ "${RIVALT_V03_NATIVE_ORDERS:-0}" = 1 ]]; then
   roles+=(maker-a maker-b timed-oracle)
   artifacts+=("${RIVALT_MAKER_A_ELF:?}" "${RIVALT_MAKER_B_ELF:?}" "${RIVALT_V03_ORACLE_ELF:?}")
+elif [[ "${RIVALT_V03_NATIVE_FUNDING:-0}" = 1 ]]; then
+  roles+=(timed-oracle)
+  artifacts+=("${RIVALT_V03_ORACLE_ELF:?}")
 fi
 program_args=()
+if [[ "${RIVALT_V03_NATIVE_FUNDING:-0}" = 1 ]]; then
+  node --import tsx tests/rpc-contract/v03-funding-schedule-native.ts genesis
+  program_args+=(--account-dir "$RIVALT_RUN_DIR/funding-genesis")
+fi
 for ((i=0; i<${#roles[@]}; i++)); do
   if [[ "$i" -gt 0 ]]; then node ops/v03-local-program.mjs "${roles[i]}" "$RIVALT_RUN_DIR/${roles[i]}-id.json"; fi
   program_args+=(--upgradeable-program "$RIVALT_RUN_DIR/${roles[i]}-id.json" "${artifacts[i]}" .local/keys/payer.json)
@@ -51,16 +58,21 @@ for ((i=0; i<${#roles[@]}; i++)); do
   solana program dump "$program" "$RIVALT_RUN_DIR/${roles[i]}.so" --url "$RIVALT_RPC_URL"
   cmp "${artifacts[i]}" "$RIVALT_RUN_DIR/${roles[i]}.so"
 done
-if [[ "${RIVALT_V03_NATIVE_ORDERS:-0}" = 1 ]]; then
-  export RIVALT_V03_FINE=1 RIVALT_V03_CLUSTER=1 RIVALT_V03_RISK_SHARDS=32 RIVALT_RPC_FINALITY_TIMEOUT_MS=60000
+if [[ "${RIVALT_V03_NATIVE_ORDERS:-0}" = 1 || "${RIVALT_V03_NATIVE_FUNDING:-0}" = 1 ]]; then
   # RPC starts before the first finalized bank on a new Agave ledger.
   for _ in {1..80}; do
     if [[ "$(solana slot --url "$RIVALT_RPC_URL" --commitment finalized)" -gt 1 ]]; then break; fi
     sleep 0.5
   done
+fi
+if [[ "${RIVALT_V03_NATIVE_ORDERS:-0}" = 1 ]]; then
+  export RIVALT_V03_FINE=1 RIVALT_V03_CLUSTER=1 RIVALT_V03_RISK_SHARDS=32 RIVALT_RPC_FINALITY_TIMEOUT_MS=60000
   for step in custody risk-rpc reserves-rpc fills-rpc; do
     node --import tsx "tests/rpc-contract/v03-$step.ts" rpc > "$RIVALT_RUN_DIR/$step.log" 2>&1
   done
+elif [[ "${RIVALT_V03_NATIVE_FUNDING:-0}" = 1 ]]; then
+  node --import tsx tests/rpc-contract/v03-funding-schedule-native.ts run > "$RIVALT_RUN_DIR/workload.log" 2>&1
+  exit 0
 else
   node --import tsx tests/rpc-contract/v03-page-scheduler.ts > "$RIVALT_RUN_DIR/workload.log" 2>&1
 fi

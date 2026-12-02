@@ -1444,11 +1444,19 @@ async function reconcile(label: string) {
   );
   assert.equal(cl.feeAtoms, fs.insuranceAtoms + fs.protocolAtoms, label);
   assert.equal(await token(vault), cl.activeAtoms + cl.feeAtoms + 7n, label);
+  await checkTickCells(label, positions, [traderRecord, ...makers.map(m => m.record)], pageKeys, 1_000_000_000_000n);
+  return {
+    q: positions.map((p) => p.core.q),
+    cash: positions.map((p) => p.cash),
+    fees: cl.feeAtoms,
+    packed: crossAccount.slots.map((s) => s.q),
+  };
+}
+async function checkTickCells(label: string, positions: Array<ReturnType<ReturnType<typeof getV03IsolatedDecoder>["decode"]>>, refs: Address[], checkedPages: Address[], width: bigint) {
   const members = new Map<
     string,
-    { q: bigint; w: bigint; cash: bigint; gen: bigint }
+    { count: number; q: bigint; w: bigint; cash: bigint; gen: bigint }
   >();
-  const refs = [traderRecord, ...makers.map((m) => m.record)];
   for (const [i, p] of positions.entries()) {
     const r = v.getExecutionRecordDecoder().decode(await read(refs[i]));
     assert.equal(r.indexed, Number(p.core.q !== 0n), label);
@@ -1456,12 +1464,12 @@ async function reconcile(label: string) {
     const q = p.core.q,
       w =
         p.core.basis -
-        p.cash * SCALE -
+        (p.cash * SCALE + p.fundedRemainder) -
         p.core.trading -
         p.core.funding -
         p.core.checkpoint;
     const d =
-        (q < 0n ? -q : q) * 1_000_000_000_000n * quoteUnits.perPriceSubatom,
+        (q < 0n ? -q : q) * width * quoteUnits.perPriceSubatom,
       n = q < 0n ? -w : w;
     const tick = n / d - (n % d < 0n ? 1n : 0n);
     const offset = Number(((tick % 64n) + 64n) % 64n);
@@ -1474,14 +1482,18 @@ async function reconcile(label: string) {
       shard: r.shard,
       index: r.pageId,
     });
+    assert(checkedPages.includes(key), "occupied page absent from the reconciliation set");
+    const previous = members.get(key + "/" + offset);
+    if (previous) assert.equal(previous.gen, r.cohortGeneration, label);
     members.set(key + "/" + offset, {
-      q,
-      w,
-      cash: p.cash * (clearingSchema >= 3 ? SCALE : 1n),
+      count: (previous?.count ?? 0) + 1,
+      q: (previous?.q ?? 0n) + q,
+      w: (previous?.w ?? 0n) + w,
+      cash: (previous?.cash ?? 0n) + (clearingSchema >= 3 ? p.cash * SCALE + p.fundedRemainder : p.cash),
       gen: r.cohortGeneration,
     });
   }
-  for (const key of pageKeys) {
+  for (const key of checkedPages) {
     const b = Buffer.from(await read(key)),
       header = v.getRiskTickPageDecoder().decode(b);
     for (let off = 0; off < 64; off++) {
@@ -1495,22 +1507,19 @@ async function reconcile(label: string) {
           i128(b, start + 28, true),
           i128(b, start + 44, false),
         ],
-        [ex ? 1 : 0, ex?.q ?? 0n, ex?.w ?? 0n, ex?.cash ?? 0n],
+        [ex?.count ?? 0, ex?.q ?? 0n, ex?.w ?? 0n, ex?.cash ?? 0n],
         label,
       );
       if (ex) assert.equal(b.readBigUInt64LE(start + 4), ex.gen);
     }
   }
-  return {
-    q: positions.map((p) => p.core.q),
-    cash: positions.map((p) => p.cash),
-    fees: cl.feeAtoms,
-    packed: crossAccount.slots.map((s) => s.q),
-  };
 }
+
 async function nativeOrders() {
   const users: NativeTrader[] = [];
   const fund = 1001n;
+  const scaling = process.env.RIVALT_V03_SCALING === "1";
+  const width = v.getRiskLayoutDecoder().decode(await read(layout)).tickWidth;
   for (let i = 0; i < 8; i++) {
     const signer = await fixtureKey("native-order-wallet-" + i),
       source = await fixtureKey("native-order-token-" + i);
@@ -1589,24 +1598,42 @@ async function nativeOrders() {
     );
     const long = at("long", shard);
     if (!(await h.read(await riskPageAddress(long)))) await prepare(long);
+    if (scaling) {
+      const positive = { ...long, index: 0n };
+      if (!(await h.read(await riskPageAddress(positive)))) await prepare(positive);
+    }
     users.push({ signer, margin, position, record, shard });
   }
   for (const maker of makers) {
     const short = at("short", maker.shard);
     if (!(await h.read(await riskPageAddress(short)))) await prepare(short);
   }
-  const build = (u: NativeTrader, i: number, kind: FillBurst) => {
+  const checkedKeys = [...new Set(await Promise.all([...users.flatMap(u=>scaling ? [at("long",u.shard), {...at("long",u.shard),index:0n}] : [at("long",u.shard)]), ...makers.map(m=>at("short",m.shard))].map(riskPageAddress)))];
+  const build = async (u: NativeTrader, i: number, kind: FillBurst) => {
     const nominated =
       kind === "jit-three-candidates"
         ? makers
         : [makers[kind === "explicit-three-lanes" ? i % 3 : 0]];
+    let traderPages = [at("long", u.shard)];
+    if (scaling) {
+      const position = getV03IsolatedDecoder(clearingSchema).decode(await read(u.position));
+      const membership = v.getExecutionRecordDecoder().decode(await read(u.record));
+      const plan = prepareIsolatedPages([{
+        market: 0, shard: u.shard, width,
+        position: { ...position.core, cash: position.cash, fundedRemainder: position.fundedRemainder },
+        oldPage: membership.indexed ? { ...traderPages[0], index: membership.pageId } : undefined,
+        delta: [1n, 1n], price: [98_000_000n, 104_000_000n], funding: [0n, 0n], feeCeiling: 1n,
+      }], 2, clearingSchema);
+      assert(plan.kind === "prepared");
+      traderPages = plan.pages;
+    }
     return order(
       true,
       1n,
       105n,
       kind === "jit-three-candidates" ? undefined : [1n],
       false,
-      [at("long", u.shard), ...nominated.map((m) => at("short", m.shard))],
+      [...traderPages, ...nominated.map((m) => at("short", m.shard))],
       {
         traderSigner: u.signer,
         isolatedMargin: u.margin,
@@ -1632,6 +1659,7 @@ async function nativeOrders() {
       );
     }
   };
+  const mixed = process.env.RIVALT_V03_NATIVE_MIXED === "1" ? await (await import("./v03-native-mixed.js")).prepareMixed(settlementHarness()) : undefined;
   const before = v.getCashLedgerDecoder().decode(await read(ledger)),
     physical = await token(vault);
   const providerLots = makers.map(() => 0n),
@@ -1672,7 +1700,14 @@ async function nativeOrders() {
     assert.equal(cl.feeAtoms, before.feeAtoms + fees);
     assert.equal(cl.settlementAtoms, before.settlementAtoms);
     assert.equal(await token(vault), physical);
+    const parties = [...users, ...makers];
+    const isolated = await Promise.all(parties.map(async party => getV03IsolatedDecoder(clearingSchema).decode(await read(party.position))));
+    await checkTickCells(kind, isolated, parties.map(p => p.record), checkedKeys, width);
   };
+  if (mixed) {
+    await mixed.run(users,lookupTables,(user,i)=>build(user,i,"jit-three-candidates"),renew,()=>verify("jit-three-candidates",users.map(()=>0)));
+    return;
+  }
   const listingId = v.getDomainDecoder().decode(await read(domain)).nextMarket;
   const newMarket = await k("market", num(listingId)), newState = await k("mstate", num(listingId));
   const listing = process.env.RIVALT_V03_SCALING === "1" ? {
@@ -1812,7 +1847,14 @@ async function run() {
             domain,
             market,
             id,
-            shape: { ...shape, bids: levels, asks: levels },
+            shape: {
+              ...shape,
+              // The funding sample needs firm, uncrossed two-sided depth.
+              bids: process.env.RIVALT_V03_NATIVE_MIXED === "1"
+                ? levels.map(level => level.endLots ? { ...level, offset: amounts[i] - 97n } : level)
+                : levels,
+              asks: levels,
+            },
             updater: signer.address,
             expiry: 1_000_000n,
           },

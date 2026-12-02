@@ -9,8 +9,33 @@ import sys
 root = pathlib.Path(sys.argv[1])
 fills = root / "fills/native"
 settlement = root / "fills/native-settlement/result.json"
-is_financial = (fills / "results.json").is_file() or settlement.is_file()
-if settlement.is_file():
+mixed = root / "fills/mixed/summary.json"
+is_financial = (fills / "results.json").is_file() or settlement.is_file() or mixed.is_file()
+if mixed.is_file():
+    waves = []
+    mixed_rounds = json.loads(mixed.read_text())
+    if len(mixed_rounds) != 6:
+        raise ValueError("Incomplete mixed workload")
+    trace = collections.defaultdict(list)
+    for line in (root / "scheduler.trace").read_text().splitlines():
+        _, stage, _, signature, worker, *_ = line.split()
+        trace[signature].append({"stage": stage, "worker": worker})
+    i = 0
+    for sample in mixed_rounds:
+        rows = []
+        for check in sample["checks"]:
+            tx = json.loads((mixed.parent / f"transaction-{i}.json").read_text())
+            i += 1
+            assert tx["transaction"]["signatures"][0] == check["signature"]
+            msg = tx["transaction"]["message"]
+            header = msg["header"]
+            writes = [key for j, key in enumerate(msg["accountKeys"])
+                      if j < header["numRequiredSignatures"] - header["numReadonlySignedAccounts"] or
+                      header["numRequiredSignatures"] <= j < len(msg["accountKeys"]) - header["numReadonlyUnsignedAccounts"]]
+            writes += tx["meta"].get("loadedAddresses", {}).get("writable", [])
+            rows.append({"slot": tx["slot"], "signature": check["signature"], "writable": writes})
+        waves.append({"report": {k: v for k, v in sample.items() if k != "checks"}, "rows": rows, "trace": trace})
+elif settlement.is_file():
     waves = [settlement]
 elif is_financial:
     samples = json.loads((fills / "results.json").read_text())
@@ -34,7 +59,7 @@ with (root / "ledger/validator.log").open() as log:
 results = []
 seen_slots = set()
 for path in waves:
-    data = json.loads(path.read_text())
+    data = path if isinstance(path, dict) else json.loads(path.read_text())
     rows = data["rows"]
     slots = {row["slot"] for row in rows}
     if slots & seen_slots:
@@ -61,7 +86,9 @@ for path in waves:
     results.append({**data["report"], **policy_locks, "slots": sorted(slots), "intersectingWritablePairs": pairs,
                     "possiblePairs": len(rows)*(len(rows)-1)//2, "assignmentsByWorker": workers,
                     "landingSlotCounters": metrics})
-if settlement.is_file():
+if mixed.is_file():
+    output = mixed.parent / "scheduler.json"
+elif settlement.is_file():
     output = settlement.parent / "scheduler.json"
 elif is_financial:
     output = fills / "fill-scheduler-locks.json"

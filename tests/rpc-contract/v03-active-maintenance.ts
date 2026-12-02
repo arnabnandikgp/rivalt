@@ -6,7 +6,8 @@ import * as v from "@rivalt/sdk/v03";
 import * as oracle from "@rivalt/sdk/v03-test-oracle";
 import { classifyV03PrimaryCell } from "../../packages/indexer/src/v03-risk-classification.js";
 import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
-import { quoteUnits } from "./v03-profile.js";
+import { clearingSchema, quoteUnits } from "./v03-profile.js";
+import {getV03IsolatedDecoder,getV03MarketRiskEntryDecoder} from "@rivalt/sdk/v03-preparation";
 
 export async function verifyActiveMaintenance(f: {
   main: Awaited<ReturnType<typeof openCanonicalRpcHarness>>;
@@ -27,7 +28,7 @@ export async function verifyActiveMaintenance(f: {
 }) {
   const { h } = f.main;
   const getRisk = async () =>
-    v.getMarketRiskEntryDecoder().decode(await f.read(f.risk));
+    getV03MarketRiskEntryDecoder(clearingSchema).decode(await f.read(f.risk));
   const state = async () =>
     v.getMarketStateDecoder().decode(await f.read(f.marketState));
   const layout = v.getRiskLayoutDecoder().decode(await f.read(f.layout));
@@ -96,11 +97,11 @@ export async function verifyActiveMaintenance(f: {
   const direct = async (s: v.MarketRiskEntry) =>
     Promise.all(
       f.positions.map(async (address) => {
-        const p = v.getIsolatedDecoder().decode(await f.read(address)),
+        const p = getV03IsolatedDecoder(clearingSchema).decode(await f.read(address)),
           q = p.core.q;
         const mark = s.price * quoteUnits.perPriceSubatom;
         const equity =
-          p.cash * quoteUnits.perAtom +
+          p.cash * quoteUnits.perAtom + p.fundedRemainder +
           q * (mark - s.fundingIndex) -
           p.core.basis +
           p.core.checkpoint +

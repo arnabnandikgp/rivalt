@@ -24,7 +24,9 @@ import {
   svmInstructionError,
 } from "./instruction-errors.js";
 import type { WireRpc } from "./wire.js";
-import { quoteUnits } from "./v03-profile.js";
+import { clearingSchema, quoteUnits } from "./v03-profile.js";
+import {getV03IsolatedDecoder} from "@rivalt/sdk/v03-preparation";
+const cellCashUnit=clearingSchema>=3?quoteUnits.perAtom:1n;
 
 type Fixture = {
   dir: string;
@@ -257,7 +259,7 @@ export async function qualifySharedPageRoutes(f: Fixture) {
   // Reprice executed A at 98 and C at 97. Each short has 600 funded atoms.
   assert.deepEqual(
     [cell.members, cell.generation, cell.q, cell.w, cell.cash],
-    [2, 1n, -2n, -1395n * quoteUnits.perAtom, 1200n],
+    [2, 1n, -2n, -1395n * quoteUnits.perAtom, 1200n * cellCashUnit],
   );
   assert.equal(v.getRiskTickPageDecoder().decode(bytes).occupied, 1n << 63n);
   await f.captureRiskPages("open");
@@ -268,13 +270,13 @@ export async function qualifySharedPageRoutes(f: Fixture) {
   );
   const close = await f.order(false, 2n, 194n, [1n, 1n], closePages, [0, 2]);
   const stale = await staleNominee(f, close, makers[2].record);
-  const aLive = v.getIsolatedDecoder().decode(await f.read(makers[0].position));
+  const aLive = getV03IsolatedDecoder(clearingSchema).decode(await f.read(makers[0].position));
   const previous = { ...shared };
   const input = {
     market: 0,
     shard: shared.shard,
     width: 10_937_500n,
-    position: { ...aLive.core, cash: aLive.cash },
+    position: { ...aLive.core, cash: aLive.cash, fundedRemainder: aLive.fundedRemainder },
     funding: [0n, 0n] as const,
     feeCeiling: 0n,
     oldPage: previous,
@@ -282,13 +284,13 @@ export async function qualifySharedPageRoutes(f: Fixture) {
   const wide = prepareIsolatedPages(
     [{ ...input, delta: [1n, 2n], price: [1n, 10n ** 15n] }],
     8,
-    2,
+    clearingSchema,
   );
   assert.equal(wide.kind, "narrow-search");
   const narrow = prepareIsolatedPages(
     [{ ...input, delta: [2n, 2n], price: [98_000_000n, 98_000_000n] }],
     2,
-    2,
+    clearingSchema,
   );
   assert(narrow.kind === "prepared");
   const opposite = narrow.pages.find((p) => p.side === "long");
@@ -314,7 +316,7 @@ export async function qualifySharedPageRoutes(f: Fixture) {
   const old = readCell(await f.read(common), start);
   assert.deepEqual(
     [old.members, old.q, old.w, old.cash],
-    [1, -1n, -697n * quoteUnits.perAtom, 600n],
+    [1, -1n, -697n * quoteUnits.perAtom, 600n * cellCashUnit],
   );
   const next = readCell(
     await f.read(await riskPageAddress(opposite)),
@@ -322,7 +324,7 @@ export async function qualifySharedPageRoutes(f: Fixture) {
   );
   assert.deepEqual(
     [next.members, next.q, next.w, next.cash],
-    [1, 1n, full.w, 600n],
+    [1, 1n, full.w, 600n * cellCashUnit],
   );
   // Close the remaining matched positions with actual trades through both funded makers.
   const traderPage: RiskPage = { ...traderOld[0], side: "short", index: 1n };
