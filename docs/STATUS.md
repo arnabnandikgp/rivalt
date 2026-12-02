@@ -1,5 +1,7 @@
 # Project status
 
+The [v0.3 implementation progress](v03/progress.md) tracks the successor. The deployment results below belong to the predecessor.
+
 The fresh local demo trades BTC and ETH with one test collateral mint. It uses
 synthetic prices and three internally operated maker instances per market.
 Default and devnet builds keep these trading paths disabled. The following
