@@ -36,7 +36,11 @@ const sum = (values: bigint[]) => values.reduce((a, b) => a + b, 0n);
 const signed128 = (b: Buffer, start: number) =>
   b.readBigUInt64LE(start) + (b.readBigInt64LE(start + 8) << 64n);
 
-export async function verifyCounterpartyLifecycle(c: SettlementHarness) {
+export async function createCounterpartyFixture(
+  c: SettlementHarness,
+  id: number,
+  allocatedTarget?: bigint,
+) {
   const {
     h,
     read,
@@ -65,8 +69,7 @@ export async function verifyCounterpartyLifecycle(c: SettlementHarness) {
     governance,
     protocol,
   } = c;
-  const id = 3,
-    bytes = num(id),
+  const bytes = num(id),
     market = await k("market", bytes),
     marketState = await k("mstate", bytes),
     risk = await k("risk_snap", zero, bytes),
@@ -96,11 +99,12 @@ export async function verifyCounterpartyLifecycle(c: SettlementHarness) {
       e(reporter.address),
       bytes,
     );
+  const fixtureName = id === 3 ? "v03-t06" : "v03-payout-limits";
   const balances = [1_004_100_000n, 1_003_980_000n, 1_054_080_000n];
   const actors = await Promise.all(
     ["A", "B", "C"].map(async (name, i) => {
-      const signer = await fixtureKey("v03-t06-" + name),
-        wallet = await fixtureKey("v03-t06-wallet-" + name),
+      const signer = await fixtureKey(fixtureName + "-" + name),
+        wallet = await fixtureKey(fixtureName + "-wallet-" + name),
         margin = await root(signer.address, 33),
         position = await k("iso", e(margin), bytes, zero),
         shard = await isolatedPositionShard(position, id, 16, clearingSchema);
@@ -120,14 +124,54 @@ export async function verifyCounterpartyLifecycle(c: SettlementHarness) {
   const cl = async () => v.getCashLedgerDecoder().decode(await read(ledger));
   const position = async (key: Address) =>
     v.getIsolatedDecoder().decode(await read(key));
-  const baseline = await cl(),
-    baseVault = await token(vault);
   const send = (
     name: string,
     ix: Instruction[],
     signers: (typeof actors)[number]["signer"][] = [],
     error?: number,
-  ) => h.send("portfolio T06 " + name, ix, signers, error);
+  ) =>
+    h.send(
+      "portfolio " + (id === 3 ? "T06 " : "payout limits ") + name,
+      ix,
+      signers,
+      error,
+    );
+  let unrelated: { margin: Address; amount: bigint } | undefined;
+  if (allocatedTarget !== undefined) {
+    const initial = await cl();
+    const amount =
+      allocatedTarget -
+      initial.activeAtoms -
+      initial.feeAtoms -
+      initial.settlementAtoms -
+      sum(balances) -
+      collateral;
+    assert(amount > 0n);
+    const margin = await root(c.owner.address, 44);
+    await send(
+      "fund unrelated ten-million-dollar allocation",
+      [
+        v.getCreateMarginInstruction({
+          owner: c.owner,
+          domain,
+          margin,
+          id: 44,
+          mode: 0,
+        }),
+        getMintToInstruction({
+          mint,
+          token: c.wallet,
+          mintAuthority: payer,
+          amount,
+        }),
+        moveDeposit(c.owner, c.wallet, margin, amount),
+      ],
+      [c.owner],
+    );
+    unrelated = { margin, amount };
+  }
+  const baseline = await cl(),
+    baseVault = await token(vault);
   await send(
     "rent and independently funded maker capital",
     [
@@ -466,6 +510,21 @@ export async function verifyCounterpartyLifecycle(c: SettlementHarness) {
       [fee, fee / 4n, fee % 4n],
       label,
     );
+    if (unrelated) {
+      assert.equal(
+        v.getMarginDecoder().decode(await read(unrelated.margin)).cash,
+        unrelated.amount,
+        label,
+      );
+      assert.equal(
+        (await token(vault)) -
+          total.activeAtoms -
+          total.feeAtoms -
+          total.settlementAtoms,
+        7n,
+        label,
+      );
+    }
     const wallets = sum(
       await Promise.all(actors.map((a) => token(a.wallet.address))),
     );
@@ -552,30 +611,47 @@ export async function verifyCounterpartyLifecycle(c: SettlementHarness) {
       claims,
     });
   };
-  const feeAt = (price: bigint) => (lots * price * 2n + 9999n) / 10_000n;
-  const makeOrder = (a: Actor, buy: boolean, price: bigint, net: bigint) =>
-    order(buy, lots, net, [lots], false, [pages[actors.indexOf(a)], pages[3]], {
-      nominees: [maker],
-      traderSigner: a.signer,
-      marketId: id,
-      isolatedMargin: a.margin,
-      isolatedPosition: a.position,
-      fee: feeAt(price),
-    });
+  const feeAt = (price: bigint, quantity: bigint) =>
+    (quantity * price * 2n + 9999n) / 10_000n;
+  const makeOrder = (
+    a: Actor,
+    buy: boolean,
+    price: bigint,
+    net: bigint,
+    quantity: bigint,
+  ) =>
+    order(
+      buy,
+      quantity,
+      net,
+      [quantity],
+      false,
+      [pages[actors.indexOf(a)], pages[3]],
+      {
+        nominees: [maker],
+        traderSigner: a.signer,
+        marketId: id,
+        isolatedMargin: a.margin,
+        isolatedPosition: a.position,
+        fee: feeAt(price, quantity),
+      },
+    );
   const relay = async (
     buyer: Actor,
     seller: Actor,
     price: bigint,
     reject = false,
+    quantity = lots,
   ) => {
-    const charge = feeAt(price),
-      gross = lots * price;
-    const buy = await makeOrder(buyer, true, price, gross + charge),
+    const charge = feeAt(price, quantity),
+      gross = quantity * price;
+    const buy = await makeOrder(buyer, true, price, gross + charge, quantity),
       sell = await makeOrder(
         seller,
         false,
         price,
         gross - charge + (reject ? 1n : 0n),
+        quantity,
       );
     const instructions = [buy, sell];
     await prepareTable({
@@ -622,15 +698,72 @@ export async function verifyCounterpartyLifecycle(c: SettlementHarness) {
       },
     ]);
   };
-  const pay = (a: Actor, amount: bigint, open = false) =>
+  const pay = (a: Actor, amount: bigint, open = false, minimum = amount) =>
     buildV03ProfitPayment(
-      { ...input(a), signer: a.signer, requested: amount, minimum: amount },
+      { ...input(a), signer: a.signer, requested: amount, minimum },
       {
         settlement,
         position: a.position,
         pages: open ? [keys[actors.indexOf(a)]] : [],
       },
     );
+  const save = async () => {
+    await main.flush();
+    writeFileSync(
+      dir + "/summary.json",
+      serialized({
+        stats: main.checks,
+        market: id,
+        traders: actors.map((a) => a.position),
+        maker: mp,
+        traces,
+      }),
+    );
+  };
+  return {
+    A,
+    B,
+    C,
+    actors,
+    balances,
+    relay,
+    refresh,
+    reprice,
+    inspect,
+    pay,
+    collect,
+    input,
+    send,
+    keys,
+    settlement,
+    id,
+    marketState,
+    risk,
+    save,
+    cl,
+  };
+}
+
+export async function verifyCounterpartyLifecycle(c: SettlementHarness) {
+  const {
+    A,
+    B,
+    C,
+    balances,
+    relay,
+    reprice,
+    inspect,
+    pay,
+    collect,
+    input,
+    send,
+    settlement,
+    id,
+    marketState,
+    risk,
+    save,
+  } = await createCounterpartyFixture(c, 3);
+  const { mint, vaultAuthority, vault, token } = c;
   const flat = [0n, 0n, 0n],
     opened = [lots, -lots, 0n],
     replaced = [0n, -lots, lots];
@@ -728,15 +861,5 @@ export async function verifyCounterpartyLifecycle(c: SettlementHarness) {
     flat,
     flat,
   );
-  await main.flush();
-  writeFileSync(
-    dir + "/summary.json",
-    serialized({
-      stats: main.checks,
-      market: id,
-      traders: actors.map((a) => a.position),
-      maker: mp,
-      traces,
-    }),
-  );
+  await save();
 }

@@ -51,6 +51,7 @@ import { verifyPortfolioFreshness } from "./v03-portfolio-freshness.js";
 import { verifyActiveMaintenance } from "./v03-active-maintenance.js";
 import { measureNativeFills, type NativeTrader, type FillBurst } from "./v03-native-fills.js";
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
+import { verifyPayoutLimits } from "./v03-payout-limits-rpc.js";
 import { verifyCounterpartyLifecycle } from "./v03-counterparty-rpc.js";
 import { verifySettlement } from "./v03-settlement-rpc.js";
 import { verifyDueFunding } from "./v03-funding-boundary-svm.js";
@@ -59,7 +60,8 @@ import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
 import { type ExpectedInstructionError } from "./instruction-errors.js";
 
 const parent = process.env.RIVALT_RUN_DIR!,
-  dir = parent + (process.env.RIVALT_P06_CASES === "golden" ? "/counterparty" : process.env.RIVALT_P06_CASES === "1" ? "/settlement" : "/fills");
+  settlementCase = process.env.RIVALT_P06_CASES,
+  dir = parent + (settlementCase === "limits" ? "/payout-limits" : settlementCase === "golden" ? "/counterparty" : settlementCase === "1" ? "/settlement" : "/fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -2505,7 +2507,8 @@ function settlementHarness() {
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  if (process.env.RIVALT_P06_CASES === "golden") await verifyCounterpartyLifecycle(settlementHarness());
+  if (settlementCase === "limits") await verifyPayoutLimits(settlementHarness());
+  else if (settlementCase === "golden") await verifyCounterpartyLifecycle(settlementHarness());
   else if (process.env.RIVALT_P06_CASES === "1") await verifySettlement(settlementHarness());
   else await run();
 } finally {

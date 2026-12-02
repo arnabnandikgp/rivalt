@@ -310,4 +310,19 @@ The full fresh run `.local/v03/p06-golden-20261202T070054Z` finalized 57 T06 tra
 | B/C pair | 309,620 | 912 | 31 / 15 | 1,299,144 |
 | A's payment, isolated release and withdrawal | 54,225 | 661 | 19 / 8 | 1,285,517 |
 
-Next qualify the partially closed gain, pool shortage and fully allocated collateral cases. P06 also requires category-netting, insurance journal, restricted-action and settlement load evidence before acceptance.
+The lifecycle is in [PR 303](https://github.com/arnabnandikgp/rivalt/pull/303) at `a1e6d2fe`.
+
+## P06 payout limits
+
+A fresh market started with $10 million of funded custody allocations. The physical vault also held seven previously observed surplus atoms. With a zero pool, a one-atom payment failed, a zero minimum made no payment, and market status stayed normal. After $350 of B's loss was collected, A received $350 against a $500 closed claim. The $150 remainder stayed on A's position until the next collection. The unrelated depositor retained its entire allocation.
+
+C later closed 40% of a profitable position and could collect the resulting $200. C withdrew $591.10 after payment, leaving exactly $660 of required IM on 0.06 BTC. The $300 open gain remained ineligible. Requesting one additional atom reverted the preceding payment. The independent ledger reconciled all three laws and the finalized harness matched 12 checkpoints. The local run `.local/v03/p06-limits-20261202T070816Z` finalized 69 transactions including seven expected refusals. PostgreSQL replayed 24 committed events twice and excluded the reverted claim change. All 21 reference tests and workspace TypeScript checking passed.
+
+| Signed operation | CU | Packet bytes | Accounts / writable | Simulated loaded bytes |
+|---|---:|---:|---:|---:|
+| Pay $350 against $500 | 24,810 | 445 | 14 / 6 | 1,184,392 |
+| Pay remaining $150 | 24,812 | 445 | 14 / 6 | 1,184,392 |
+| 40% close through the neutral maker | 307,485 | 912 | 31 / 15 | 1,299,144 |
+| Pay $200, release and withdraw to exact IM | 110,437 | 698 | 20 / 9 | 1,297,710 |
+
+Next qualify funding-credit eligibility and category netting through a finalized funding epoch. Restricted risk reductions, insurance accounting and settlement load also remain open.

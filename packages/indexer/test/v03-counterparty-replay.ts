@@ -10,7 +10,9 @@ import {
   quoteUnits,
 } from "../../../tests/rpc-contract/v03-profile.js";
 
-const dir = process.env.RIVALT_RUN_DIR! + "/counterparty";
+const limits = process.argv[2] === "limits";
+const dir =
+  process.env.RIVALT_RUN_DIR! + (limits ? "/payout-limits" : "/counterparty");
 const read = (name: string) =>
   JSON.parse(readFileSync(dir + "/" + name + ".json", "utf8"));
 const summary = read("summary"),
@@ -26,7 +28,8 @@ const rows: {
   data: string;
 }[] = [];
 let rolledRoutes = 0,
-  rolledFills = 0;
+  rolledFills = 0,
+  rolledClaims = 0;
 for (const [n, check] of summary.stats.entries()) {
   const tx = read("transaction-" + n),
     { meta } = tx,
@@ -59,6 +62,7 @@ for (const [n, check] of summary.stats.entries()) {
     if (meta.err) {
       rolledFills += Number(kind === "fill");
       rolledRoutes += Number(kind === "route");
+      rolledClaims += Number(kind === "claim");
       continue;
     }
     rows.push({
@@ -85,17 +89,22 @@ for (const [n, check] of summary.stats.entries()) {
       read("simulation-" + n).value.loadedAccountsDataSize ?? null,
   });
 }
-assert.deepEqual([rolledRoutes, rolledFills], [1, 2]);
+assert.deepEqual(
+  [rolledRoutes, rolledFills, rolledClaims],
+  limits ? [0, 0, 1] : [1, 2, 0],
+);
+const scenario = limits ? "payout-limits" : "T06";
 const model = JSON.parse(
-  execFileSync("python3", ["-B", "v03/reference/scenarios.py", "T06"], {
+  execFileSync("python3", ["-B", "v03/reference/scenarios.py", scenario], {
     encoding: "utf8",
   }),
-).T06.neutral_maker;
+)[scenario];
+const checkpoints = limits ? model : model.neutral_maker;
 const signed = summary.traces.filter(
   (t: { label: string }) => t.label !== "second order refusal rolls back first",
 );
-assert.equal(signed.length, model.length);
-for (const [i, m] of model.entries()) {
+assert.equal(signed.length, checkpoints.length);
+for (const [i, m] of checkpoints.entries()) {
   const row = signed[i];
   assert.deepEqual(
     [row.label, row.fees, row.pool, row.cash, row.claims],
@@ -136,26 +145,24 @@ try {
     await db.query("COMMIT");
   }
   const { rows: routes } = await db.query(
-    "SELECT signature,data FROM counterparty_events WHERE kind='route' ORDER BY tx_ordinal,log_index",
+    "SELECT signature,data FROM counterparty_events WHERE kind='route' AND (data->>'market')::integer=$1 ORDER BY tx_ordinal,log_index",
+    [summary.market],
   );
   const { rows: fills } = await db.query(
-    "SELECT signature,data FROM counterparty_events WHERE kind='fill' ORDER BY tx_ordinal,log_index",
+    "SELECT signature,data FROM counterparty_events WHERE kind='fill' AND (data->>'market')::integer=$1 ORDER BY tx_ordinal,log_index",
+    [summary.market],
   );
   assert.equal(routes.length, 6);
   assert.equal(fills.length, 12);
   assert.equal(new Set(routes.map((r) => r.signature)).size, 3);
   const [a, b, c] = summary.traders,
-    parties = [
-      [a, b],
-      [c, a],
-      [b, c],
-    ],
-    qty = 100_000n,
-    fees = [2_000_000n, 2_100_000n, 1_980_000n];
+    parties = [[a, b], [c, a], limits ? [a, c] : [b, c]],
+    fees = [2_000_000n, 2_100_000n, limits ? 880_000n : 1_980_000n];
   for (let i = 0; i < 3; i++) {
     const pair = routes.slice(2 * i, 2 * i + 2);
     assert.equal(pair[0].signature, pair[1].signature);
-    const price = [100_000n, 105_000n, 99_000n][i],
+    const price = [100_000n, 105_000n, limits ? 110_000n : 99_000n][i],
+      qty = limits && i === 2 ? 40_000n : 100_000n,
       gross = price * qty;
     for (const [j, { data: r }] of pair.entries()) {
       assert.deepEqual(
@@ -200,9 +207,10 @@ try {
     );
   }
   const { rows: claims } = await db.query(
-    "SELECT data FROM counterparty_events WHERE kind='claim' ORDER BY tx_ordinal,log_index",
+    "SELECT data FROM counterparty_events WHERE kind='claim' AND (data->>'market')::integer=$1 ORDER BY tx_ordinal,log_index",
+    [summary.market],
   );
-  assert.equal(claims.length, 4);
+  assert.equal(claims.length, limits ? 6 : 4);
   const dollars = 1_000_000n * quoteUnits.perAtom;
   assert.deepEqual(
     claims.map((x) => [
@@ -210,20 +218,30 @@ try {
       BigInt(x.data.resourceDelta),
       BigInt(x.data.dustCredit),
     ]),
-    [
-      [b, 500n * dollars, 0n],
-      [a, -500n * dollars, 0n],
-      [c, 600n * dollars, 0n],
-      [b, -600n * dollars, 0n],
-    ],
+    limits
+      ? [
+          [b, 350n * dollars, 0n],
+          [a, -350n * dollars, 0n],
+          [b, 150n * dollars, 0n],
+          [a, -150n * dollars, 0n],
+          [b, 500n * dollars, 0n],
+          [c, -200n * dollars, 0n],
+        ]
+      : [
+          [b, 500n * dollars, 0n],
+          [a, -500n * dollars, 0n],
+          [c, 600n * dollars, 0n],
+          [b, -600n * dollars, 0n],
+        ],
   );
-  assert.equal(rows.length, 22);
+  assert.equal(rows.length, limits ? 24 : 22);
   writeFileSync(
     dir + "/replay.json",
     json({
       committed: rows.length,
       rolledRoutes,
       rolledFills,
+      rolledClaims,
       feesOnEachSide: fees,
       resources,
     }),

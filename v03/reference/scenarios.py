@@ -54,13 +54,16 @@ def golden(fee=0):
             "fees_atoms": str(w.markets[0].fees), "commits": w.sequence}
 
 
-def golden_relayed():
+def funded_relay(fully_allocated=False):
     """Two owner-signed fills per pair, with fee budgets kept separate from the trade PnL."""
     w = Ledger({0: price(100_000)})
     parties = ("A", "B", "C", "maker")
     for name, atoms in zip(parties, (1_004_100_000, 1_003_980_000, 1_054_080_000, cash(2_000))):
         w.apply("create_isolated", name, 0)
         w.apply("deposit", name, atoms)
+    if fully_allocated:
+        w.apply("deposit", "unrelated", cash(10_000_000) - w.vault)
+        assert w.vault == cash(10_000_000) and w.surplus == 0
     w.markets[0].maker_stress_bps = 200
     samples = []
 
@@ -72,13 +75,18 @@ def golden_relayed():
                         "fees": str(market.fees), "pool": str(market.pool),
                         "claims": [str(int(x)) for x in claims]})
 
-    def paired(buyer, seller):
+    def paired(buyer, seller, lots=Q//10):
         p = w.markets[0].price
-        w.apply_atomic([("fill", buyer, "maker", 0, Q//10, p, 2),
-                        ("fill", seller, "maker", 0, -Q//10, p, 2)])
+        w.apply_atomic([("fill", buyer, "maker", 0, lots, p, 2),
+                        ("fill", seller, "maker", 0, -lots, p, 2)])
         maker = w.accounts["maker"]
         assert maker.cash == cash(2000) and maker.legs[0].lots == 0 and maker.legs[0].claim(w.markets[0]) == 0
 
+    return w, samples, record, paired
+
+
+def golden_relayed():
+    w, samples, record, paired = funded_relay()
     record("funded fixture")
     paired("A", "B")
     record("A buys and B sells")
@@ -106,6 +114,57 @@ def golden_relayed():
     record("B and C close")
     w.apply("pay", "B", 0, cash(600), cash(600))
     record("B receives six hundred")
+    return samples
+
+
+def payout_limits():
+    w, samples, record, paired = funded_relay(fully_allocated=True)
+    def refused(*actions):
+        before = deepcopy(w.__dict__)
+        try:
+            w.apply_atomic(actions)
+        except Rejected:
+            assert w.__dict__ == before
+        else:
+            raise AssertionError("unexpected successful payment or withdrawal")
+
+    record("fully allocated ten million")
+    paired("A", "B")
+    record("A and B open")
+    w.apply("mark", 0, price(105_000), 0)
+    paired("C", "A")
+    record("five hundred eligible with no pool")
+    refused(("pay", "A", 0, cash(500), 1))
+    w.apply("pay", "A", 0, cash(500), 0)
+    record("no funded payout")
+    w.apply("mark", 0, price(103_500), 0)
+    w.apply("collect", "B")
+    record("350 actually collected")
+    w.apply("mark", 0, price(105_000), 0)
+    refused(("pay", "A", 0, cash(500), cash(350)+1))
+    w.apply("pay", "A", 0, cash(500), cash(350))
+    record("150 remains unpaid")
+    refused(("pay", "A", 0, cash(150), cash(150)))
+    w.apply("collect", "B")
+    record("recovered remaining 150")
+    w.apply("pay", "A", 0, cash(150), cash(150))
+    record("first claim fully paid")
+    w.apply("mark", 0, price(110_000), 0)
+    w.apply("collect", "B")
+    record("500 backs the partial-close test")
+    refused(("pay", "C", 0, cash(500), 1))
+    paired("A", "C", lots=40_000)
+    record("40 percent close realizes 200")
+    leg = w.accounts["C"].legs[0]
+    assert (leg.trading, leg.open_pnl(w.markets[0].price)) == (cash(200)*SCALE, cash(300)*SCALE)
+    refused(("pay", "C", 0, cash(500), cash(200)+1))
+    pay = ("pay", "C", 0, cash(500), cash(200))
+    refused(pay, ("withdraw", "C", 591_100_001))
+    record("failed withdrawal restores the 200 claim")
+    w.apply_atomic([pay, ("withdraw", "C", 591_100_000)])
+    record("300 open gain remains ineligible")
+    refused(("pay", "C", 0, cash(300), 1))
+    assert w.markets[0].restricted is False and w.markets[0].pool == cash(300)
     return samples
 
 
@@ -201,7 +260,7 @@ def scarce():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("scenario", nargs="?", default="all", choices=("all", "T06", "E01", "E02"))
+    parser.add_argument("scenario", nargs="?", default="all", choices=("all", "T06", "E01", "E02", "payout-limits"))
     selected = parser.parse_args().scenario
-    scenarios = {"T06": lambda: {"zero_fee": golden(), "two_bps": golden(2), "neutral_maker": golden_relayed()}, "E01": timing, "E02": scarce}
+    scenarios = {"T06": lambda: {"zero_fee": golden(), "two_bps": golden(2), "neutral_maker": golden_relayed()}, "E01": timing, "E02": scarce, "payout-limits": payout_limits}
     print(json.dumps({name: fn() for name, fn in scenarios.items() if selected in ("all", name)}, indent=2))

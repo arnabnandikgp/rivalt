@@ -2,7 +2,7 @@ from copy import deepcopy
 import unittest
 
 from ledger import Journal, Ledger, Rejected, SCALE
-from scenarios import golden, golden_relayed, scarce, timing
+from scenarios import golden, golden_relayed, payout_limits, scarce, timing
 
 
 class ReferenceTests(unittest.TestCase):
@@ -21,6 +21,12 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(last["fees"], "12160000")
         self.assertEqual(last["cash"], ["0", "1100000000", "450000000"])
         self.assertEqual((last["pool"], last["claims"]), ("0", ["0"]*4))
+
+    def test_scarce_pool_and_partial_close(self):
+        final = payout_limits()[-1]
+        self.assertEqual(final["pool"], "300000000")
+        self.assertEqual(final["cash"][2],"660000000")
+        self.assertEqual(final["fees"],"9960000")
 
     def test_fee_sweep_preserves_exposure_claims_and_physical_custody(self):
         w = Ledger({0: 100*SCALE, 1: 100*SCALE})
