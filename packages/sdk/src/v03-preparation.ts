@@ -4,11 +4,22 @@
  * The caller must bind the price/size/fee bounds to the executed contract.
  */
 import {
+  transformDecoder,
+  type FixedSizeDecoder,
   getAddressEncoder,
   getProgramDerivedAddress,
   type Address,
 } from "@solana/kit";
-import { RIVALT_V03_CLEARING_PROGRAM_ADDRESS } from "./generatedV03/index.js";
+import {
+  getIsolatedDecoder,
+  ISOLATED_DISCRIMINATOR,
+  type Isolated,
+  RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
+} from "./generatedV03/index.js";
+import {
+  getIsolatedDecoder as exactIsolatedDecoder,
+  type Isolated as ExactIsolated,
+} from "./generatedV03Exact/accounts/isolated.js";
 
 export type RiskPage = {
   market: number;
@@ -27,6 +38,7 @@ export type IsolatedBounds = {
     trading: bigint;
     funding: bigint;
     cash: bigint;
+    fundedRemainder?: bigint;
   };
   delta: readonly [bigint, bigint];
   price: readonly [bigint, bigint];
@@ -40,15 +52,34 @@ export type Preparation =
   | { kind: "narrow-search"; envelopePagesAtLeast: bigint };
 
 export function v03QuoteUnits(schema: number) {
-  if (schema !== 1 && schema !== 2)
+  if (schema !== 1 && schema !== 2 && schema !== 3)
     throw new RangeError("Unsupported clearing schema");
-  const perPriceSubatom = schema === 2 ? 1_000_000n : 1n;
+  const perPriceSubatom = schema >= 2 ? 1_000_000n : 1n;
   return { perPriceSubatom, perAtom: perPriceSubatom * 1_000_000n };
 }
 
 const maxLots = 100_000_000n,
   maxPrice = 10n ** 15n,
   maxCash = 10n ** 15n;
+/** Bind the fixed layout to a known deployment and return funded cash in its original units. */
+export function getV03IsolatedDecoder(schema: number) {
+  const { perAtom } = v03QuoteUnits(schema);
+  const decoder: FixedSizeDecoder<Isolated | ExactIsolated> =
+    schema === 3 ? exactIsolatedDecoder() : getIsolatedDecoder();
+  return transformDecoder(decoder, (p, bytes, offset) => {
+    const fundedRemainder = "fundedRemainder" in p ? p.fundedRemainder : 0n;
+    if (
+      bytes.length - offset !== decoder.fixedSize ||
+      p.version !== schema ||
+      !p.discriminator.every((b, i) => b === ISOLATED_DISCRIMINATOR[i]) ||
+      fundedRemainder >= perAtom ||
+      p.cash * perAtom + fundedRemainder > maxCash * perAtom
+    )
+      throw new RangeError("Invalid isolated position for clearing schema");
+    return { ...p, fundedRemainder };
+  });
+}
+
 const i64Min = -(1n << 63n),
   i64Max = (1n << 63n) - 1n;
 const min = (a: bigint, b: bigint) => (a < b ? a : b);
@@ -109,6 +140,13 @@ export function prepareIsolatedPages(
     interval([width, width], 1n, maxPrice);
     interval([position.q, position.q], -maxLots, maxLots);
     interval([position.cash, position.cash], 0n, maxCash);
+    const fraction = position.fundedRemainder ?? 0n;
+    interval([fraction, fraction], 0n, schema === 3 ? scale - 1n : 0n);
+    interval(
+      [position.cash * scale + fraction, position.cash * scale + fraction],
+      0n,
+      maxCash * scale,
+    );
     interval(delta, -2n * maxLots, 2n * maxLots);
     interval(price, 1n, maxPrice);
     interval(funding, -maxPrice * quantum, maxPrice * quantum);
@@ -126,7 +164,8 @@ export function prepareIsolatedPages(
       add(oldPage);
     }
     const { q, basis, checkpoint, trading, cash } = position;
-    const w = basis - checkpoint - trading - position.funding - cash * scale;
+    const w =
+      basis - checkpoint - trading - position.funding - cash * scale - fraction;
     for (const side of ["short", "long"] as const) {
       const low = max(q + delta[0], side === "long" ? 1n : -maxLots);
       const high = min(q + delta[1], side === "long" ? maxLots : -1n);

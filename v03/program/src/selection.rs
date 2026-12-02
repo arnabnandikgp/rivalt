@@ -206,6 +206,7 @@ mod tests {
         let user = |id: u8, cash| Participant {
             id: [id; 32],
             cash,
+            funded_fraction: 0,
             reserved: 0,
             extra_risk_reservation: 0,
             restricted_markets: &[],
@@ -269,6 +270,7 @@ mod tests {
         let trader = Participant {
             id: [9; 32],
             cash: max,
+            funded_fraction: 0,
             reserved: 0,
             extra_risk_reservation: 0,
             restricted_markets: &[],
@@ -353,6 +355,7 @@ mod tests {
             let trader = Participant {
                 id: [9; 32],
                 cash: 1000,
+                funded_fraction: 0,
                 reserved: 0,
                 extra_risk_reservation: 0,
                 restricted_markets: &[],

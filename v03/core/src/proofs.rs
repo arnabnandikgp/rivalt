@@ -360,6 +360,7 @@ fn k06_funded_post_admission_and_capacity() {
     let trader = Participant {
         id: [0; 32],
         cash,
+        funded_fraction: 0,
         reserved,
         extra_risk_reservation: 0,
         restricted_markets: &[],
@@ -370,6 +371,7 @@ fn k06_funded_post_admission_and_capacity() {
     let maker = Participant {
         id: [1; 32],
         cash: maker_cash,
+        funded_fraction: 0,
         reserved: 0,
         extra_risk_reservation: 0,
         restricted_markets: &[],
@@ -1268,4 +1270,31 @@ fn individual_funded_lane_fraction_matches_membership_and_own_loss() {
     kani::cover!(fraction > 0 && owed > fraction);
     kani::cover!(fraction > owed && owed > 0);
     kani::cover!(fraction == 0 && h.surplus_bps == 0);
+}
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn individual_flat_lane_exhausts_only_own_funds_before_insurance() {
+    use crate::settlement::collect_isolated_lane;
+    let cash = i128::from(kani::any::<u8>() % 4);
+    let reserved = if kani::any::<bool>() { cash } else { 0 };
+    let fraction = i128::from(kani::any::<u8>() % 10) * SCALE / 10;
+    let due = i128::from(kani::any::<u8>() % 41) * SCALE / 10;
+    let position = Position {
+        trading: -due,
+        ..Position::default()
+    };
+    let (m, remainder) =
+        collect_isolated_lane(1, position, snapshot(SCALE), cash, reserved, fraction).unwrap();
+    let funds = (cash - reserved) * SCALE + fraction;
+    assert_eq!(m.pool_subatoms, due.min(funds));
+    assert_eq!(m.position.trading, -due + m.pool_subatoms);
+    assert_eq!(
+        m.atoms * SCALE + fraction - remainder,
+        m.pool_subatoms + m.dust_subatoms
+    );
+    assert!(m.atoms <= cash - reserved && (0..SCALE).contains(&m.dust_subatoms));
+    kani::cover!(m.dust_subatoms > 0 && fraction > 0);
+    kani::cover!(m.position.trading < 0 && reserved > 0 && fraction > 0);
+    kani::cover!(m.pool_subatoms > 0 && m.atoms == 0 && remainder > 0);
 }

@@ -1,5 +1,5 @@
 use super::*;
-use rivalt_v03_core::cohort::MemberChange;
+use ticks::MemberChange;
 
 #[derive(AnchorSerialize, AnchorDeserialize, IdlType)]
 pub struct TickMember {
@@ -56,8 +56,19 @@ impl Movement {
         post: Position,
         post_cash: u64,
     ) -> Result<Self> {
-        let before = contribution(ip.core.financial()?, ip.cash)?;
-        let after = contribution(post, post_cash)?;
+        Self::plan_funded(a, layout, r, ip, post, post_cash, ip.fraction())
+    }
+    pub(super) fn plan_funded(
+        a: &mut Accounts,
+        layout: &RiskLayout,
+        r: &ExecutionRecord,
+        ip: &Isolated,
+        post: Position,
+        post_cash: u64,
+        post_fraction: u64,
+    ) -> Result<Self> {
+        let before = contribution(ip.core.financial()?, ip.cash, ip.fraction())?;
+        let after = contribution(post, post_cash, post_fraction)?;
         let old = match r.checked_old(before, layout)? {
             Some(l) => Some((
                 a.page(layout.market, r.shard, l)?,

@@ -89,6 +89,14 @@ it("requires the signed market, accumulator and epoch to agree with the expiry w
       encode({ ...head, epoch: 4n, sequence: 0n }),
     ),
   ).toBeGreaterThan(BigInt(authority.value));
+  const fresh = encode({ ...head, version: 3 });
+  expect(await fundingCursorValue({ ...authority, schema: 3 }, fresh)).toBe(
+    BigInt(authority.value),
+  );
+  await expect(
+    fundingCursorValue({ ...authority, schema: 3 }, encode(head)),
+  ).rejects.toThrow();
+  await expect(fundingCursorValue(authority, fresh)).rejects.toThrow();
   for (const payload of [
     encode({ ...head, version: 1 }),
     encode({ ...head, bump: bump ^ 1 }),

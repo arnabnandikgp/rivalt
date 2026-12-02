@@ -602,7 +602,7 @@ export async function createCounterpartyFixture(
       cell.count++;
       cell.q += leg.q;
       cell.w += w;
-      cell.cash += p.cash;
+      cell.cash += p.cash * (clearingSchema === 3 ? scale : 1n);
       cells.set(key, cell);
     }
     for (const key of new Set(keys)) {
@@ -639,6 +639,7 @@ export async function createCounterpartyFixture(
     price: bigint,
     net: bigint,
     quantity: bigint,
+    makerSide: "long" | "short" = "short",
   ) =>
     order(
       buy,
@@ -646,7 +647,7 @@ export async function createCounterpartyFixture(
       net,
       [quantity],
       false,
-      [pages[actors.indexOf(a)], pages[3]],
+      [pages[actors.indexOf(a)], rowPage(maker, makerSide)],
       {
         nominees: [maker],
         traderSigner: a.signer,

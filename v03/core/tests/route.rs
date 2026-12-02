@@ -33,6 +33,7 @@ fn check_reversal(a: u64, b: u64) {
     let part = |id: u8, legs| Participant {
         id: [id; 32],
         cash: 200,
+        funded_fraction: 0,
         reserved: 0,
         extra_risk_reservation: 0,
         restricted_markets: &[],
@@ -140,6 +141,7 @@ fn flat_cross_claims_do_not_pay_fees_or_cancel_a_loss_in_another_market() {
     let account = |id, cash, legs| Participant {
         id: [id; 32],
         cash,
+        funded_fraction: 0,
         reserved: 0,
         extra_risk_reservation: 0,
         restricted_markets: &[],
@@ -192,6 +194,7 @@ fn funded_maker_stress_is_separate_from_im_and_maintenance() {
     let trader = Participant {
         id: [0; 32],
         cash: 11,
+        funded_fraction: 0,
         reserved: 0,
         extra_risk_reservation: 0,
         restricted_markets: &[],

@@ -1,3 +1,4 @@
+import { clearingSchema } from "./v03-profile.js";
 /** Fork the finalized signed E03 bank and advance an authenticated local Clock deterministically. */
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -233,8 +234,8 @@ const close = await buildV03MarketOrder(
     intent: {
       genesis: c.getOrderSigningDomainDecoder().decode(bytes(bank.signing))
         .genesis,
-      schema: 2,
-      signatureVersion: 2,
+      schema: clearingSchema,
+      signatureVersion: clearingSchema,
       market: bank.id,
       buy: false,
       quantity: 1n,

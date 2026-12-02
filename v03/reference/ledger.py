@@ -554,7 +554,8 @@ class Ledger:
             m, debtor = self.markets[mid], self.accounts[who]
             require(m.restricted and m.default_epoch == epoch and debtor.isolated_market == mid, "verified isolated epoch")
             leg = debtor.legs[mid]
-            require(leg.lots == 0 and debtor.cash == 0, "exhausted flat debtor required")
+            require(leg.lots == 0 and debtor.cash == 0 and self.lane_fractions.get(who, 0) == 0,
+                    "exhausted flat debtor required")
             key = (mid, epoch, who)
             face = -leg.claim(m)
             if key not in self.resolution_cases:

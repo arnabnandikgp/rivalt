@@ -1,12 +1,16 @@
 use anchor_lang::prelude::*;
 
 /// Fresh deployments bind all clearing-owned accounts, events and signed intents to this revision.
-pub const VERSION: u8 = if cfg!(feature = "local-fine-funding") {
+pub const VERSION: u8 = if cfg!(feature = "local-exact-lane-cash") {
+    3
+} else if cfg!(feature = "local-fine-funding") {
     2
 } else {
     1
 };
-pub const CASH_VERSION: u8 = if cfg!(feature = "local-fine-funding") {
+pub const CASH_VERSION: u8 = if cfg!(feature = "local-exact-lane-cash") {
+    5
+} else if cfg!(feature = "local-fine-funding") {
     4
 } else {
     3
@@ -144,6 +148,38 @@ pub struct Isolated {
     pub closed: u8,
     pub cash: u64,
     pub core: Slot,
+    #[cfg(feature = "local-exact-lane-cash")]
+    pub funded_remainder: u64,
+}
+
+impl Isolated {
+    pub(crate) fn fraction(&self) -> u64 {
+        #[cfg(feature = "local-exact-lane-cash")]
+        {
+            self.funded_remainder
+        }
+        #[cfg(not(feature = "local-exact-lane-cash"))]
+        {
+            0
+        }
+    }
+    pub(crate) fn set_fraction(&mut self, fraction: u64) -> Result<()> {
+        require!(
+            i128::from(fraction) < rivalt_v03_core::SCALE,
+            crate::Fault::Backing
+        );
+        #[cfg(feature = "local-exact-lane-cash")]
+        {
+            self.funded_remainder = fraction;
+        }
+        #[cfg(not(feature = "local-exact-lane-cash"))]
+        require!(fraction == 0, crate::Fault::Version);
+        Ok(())
+    }
+    pub(crate) fn funded_units(&self) -> Result<i128> {
+        rivalt_v03_core::risk::funded_units(self.cash.into(), self.fraction().into())
+            .map_err(|_| crate::Fault::Backing.into())
+    }
 }
 
 #[account(borsh)]

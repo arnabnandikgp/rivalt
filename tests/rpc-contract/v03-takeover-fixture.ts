@@ -22,6 +22,7 @@ export async function fundReceiver(
   wallet: Address,
   lots: bigint,
   committed: bigint,
+  stressAtoms = 2n,
 ) {
   const {
     domain,
@@ -97,7 +98,7 @@ export async function fundReceiver(
         id: sourceId + 1,
         amount: committed,
         maxAbsBase: lots,
-        stressAtoms: 2n,
+        stressAtoms,
         cooldownSeconds: 600n,
       }),
     ],

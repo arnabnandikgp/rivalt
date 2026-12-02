@@ -1,4 +1,5 @@
 /** Signed E03 with one funded maker and a real opposing portfolio position on a fresh listed market. */
+import { clearingSchema } from "./v03-profile.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -546,8 +547,8 @@ try {
       record: traderRecord,
       intent: {
         genesis,
-        schema: 2,
-        signatureVersion: 2,
+        schema: clearingSchema,
+        signatureVersion: clearingSchema,
         market: id,
         buy: true,
         quantity: lots,

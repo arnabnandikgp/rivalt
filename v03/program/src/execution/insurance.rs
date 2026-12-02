@@ -259,13 +259,15 @@ pub(crate) fn insure(
         Fault::StaleMembership
     );
     require!(
-        a.position.core.q == 0 && a.position.cash == 0 && a.position.core.reservations == 0,
+        a.position.core.q == 0
+            && a.position.funded_units()? == 0
+            && a.position.core.reservations == 0,
         Fault::Obligation
     );
     let position = a.position.core.financial()?;
     require!(
         a.record
-            .checked_old(contribution(position, 0)?, &a.layout)?
+            .checked_old(contribution(position, 0, 0)?, &a.layout)?
             .is_none(),
         Fault::StaleMembership
     );

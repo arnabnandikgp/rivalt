@@ -125,6 +125,7 @@ impl Nominee {
         Participant {
             id: self.lane.position.to_bytes(),
             cash: self.position.cash,
+            funded_fraction: self.position.fraction(),
             reserved: self.position.core.reservations,
             extra_risk_reservation: 0,
             base_limit: self.lane.base_limit - self.lane.reserved_base,

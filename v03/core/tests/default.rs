@@ -122,3 +122,27 @@ fn exceptional_valuation_nets_categories_and_includes_flat_claims() {
         }
     }
 }
+
+#[test]
+fn default_uses_the_lanes_exact_funded_remainder() {
+    let market = policy(1, false);
+    let p = Position {
+        funding: -4 * SCALE / 10,
+        ..Position::default()
+    };
+    assert_eq!(
+        market.observe_isolated_funded(6 * SCALE / 10, p, mark(1)),
+        Err(Error::NotInDefault)
+    );
+    let p = Position {
+        funding: -SCALE,
+        ..p
+    };
+    assert_eq!(
+        market
+            .observe_isolated_funded(6 * SCALE / 10, p, mark(1))
+            .unwrap()
+            .deficit,
+        4 * SCALE / 10
+    );
+}

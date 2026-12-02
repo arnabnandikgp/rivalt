@@ -330,11 +330,13 @@ pub(super) fn open(ctx: &mut Context<OpenMakerLane>, amount: u64, base_limit: u6
     record_budget(m.domain, l, &a.budget, ip.cash)
 }
 pub(super) fn retire(ctx: &mut Context<RetireLane>) -> Result<()> {
+    let remaining = ctx.remaining_accounts()?;
     let a = &mut ctx.accounts;
     let m = &mut a.margin;
     let l = &mut a.lane;
     let ip = &mut a.position;
     require!(ip.core.clear() && l.reserved_base == 0, Fault::Obligation);
+    execution::takeover::release_fraction(remaining, ip, m)?;
     let amount = ip.cash;
     if amount > 0 {
         move_atoms(&mut ip.cash, &mut m.cash, amount)?;

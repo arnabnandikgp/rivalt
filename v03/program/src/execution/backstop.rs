@@ -196,6 +196,7 @@ pub(crate) fn request_exit(ctx: &mut Context<RequestBackstopExit>) -> Result<()>
 }
 
 pub(crate) fn release(ctx: &mut Context<ReleaseBackstop>) -> Result<()> {
+    let remaining = ctx.remaining_accounts()?;
     let a = &mut ctx.accounts;
     let cap = &mut a.capacity;
     let root = &mut a.margin;
@@ -217,6 +218,7 @@ pub(crate) fn release(ctx: &mut Context<ReleaseBackstop>) -> Result<()> {
             .map_err(|_| Fault::Arithmetic)?,
         Fault::Obligation
     );
+    takeover::release_fraction(remaining, ip, root)?;
     let amount = ip.cash;
     if amount > 0 {
         move_atoms(&mut ip.cash, &mut root.cash, amount)?;

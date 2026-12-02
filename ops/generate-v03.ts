@@ -5,10 +5,26 @@ import { renderVisitor } from "@codama/renderers-js";
 
 for (const [name, generatedFolder] of [
   ["clearing", "src/generatedV03"],
+  ["clearing-exact", "src/generatedV03Exact"],
   ["maker", "src/generatedV03Maker"],
   ["test-oracle", "src/generatedV03TestOracle"],
 ]) {
   const idl = JSON.parse(readFileSync(`v03/idl/${name}.json`, "utf8"));
+  if (name === "clearing-exact") {
+    // Only the isolated position layout differs. Instructions, events and all other
+    // account codecs are shared with the generated v0.3 entry point.
+    const base = JSON.parse(readFileSync("v03/idl/clearing.json", "utf8"));
+    for (const field of ["instructions", "events", "errors", "accounts"]) {
+      if (JSON.stringify(idl[field]) !== JSON.stringify(base[field]))
+        throw new Error("Exact profile needs distinct " + field);
+    }
+    const shared = (types: {name:string}[]) => types.filter((type) => type.name !== "Isolated");
+    if (JSON.stringify(shared(base.types)) !== JSON.stringify(shared(idl.types)))
+      throw new Error("Unexpected exact-profile type change");
+    idl.types = idl.types.filter((type: {name:string})=>["Isolated", "Slot"].includes(type.name));
+    idl.accounts = idl.accounts.filter((account: {name:string})=>account.name==="Isolated");
+    idl.instructions = []; idl.events = []; idl.errors = [];
+  }
   if (name === "clearing") {
     // Codama gives the first use of a PDA seed shape its public helper name.
     // Append the new instruction family after the published schema-2 instructions
@@ -24,13 +40,14 @@ for (const [name, generatedFolder] of [
     ]);
     const takeover = new Set(["prepare_trader_residual", "liquidate_isolated"]);
     const insuredTakeover = "liquidate_isolated_insured";
+    const committed = new Set(["liquidate_committed_lane", "liquidate_committed_lane_insured"]);
     // Both entries use the same four-field Borsh struct. Keep the public
     // flattened arguments published when Codama only saw one use of it.
     const guard = idl.types.find(
       (type: { name: string }) => type.name === "TakeoverGuard",
     );
     for (const ix of idl.instructions) {
-      if (ix.name !== "liquidate_isolated" && ix.name !== insuredTakeover)
+      if (ix.name !== "liquidate_isolated" && ix.name !== insuredTakeover && !committed.has(ix.name))
         continue;
       if (
         ix.args.length !== 1 ||
@@ -47,12 +64,13 @@ for (const [name, generatedFolder] of [
           !insurance.has(ix.name) &&
           !backstop.has(ix.name) &&
           !takeover.has(ix.name) &&
-          ix.name !== insuredTakeover,
+          ix.name !== insuredTakeover && !committed.has(ix.name),
       ),
       ...instructions.filter((ix) => insurance.has(ix.name)),
       ...instructions.filter((ix) => backstop.has(ix.name)),
       ...instructions.filter((ix) => takeover.has(ix.name)),
       ...instructions.filter((ix) => ix.name === insuredTakeover),
+      ...instructions.filter((ix) => committed.has(ix.name)),
     ];
     for (const [field, name] of [
       ["accounts", "BackstopCapacity"],
@@ -61,6 +79,9 @@ for (const [name, generatedFolder] of [
       ["accounts", "TraderResidualBalance"],
       ["events", "IsolatedTakenOver"],
       ["events", "TakeoverInsured"],
+      ["events", "CommittedLaneResidual"],
+      ["events", "LaneFractionChanged"],
+      ["events", "LaneResidualReleased"],
     ]) {
       const rows: { name: string }[] = idl[field];
       idl[field] = [

@@ -243,6 +243,8 @@ mod limits_tests {
 pub struct Participant<'a> {
     pub id: [u8; 32],
     pub cash: u64,
+    /// Funded quote units owned by this committed lane. Ordinary trader entitlements stay separate.
+    pub funded_fraction: u64,
     pub reserved: u64,
     pub extra_risk_reservation: u64,
     pub base_limit: u64,
@@ -290,13 +292,18 @@ impl Participant<'_> {
         fee: u64,
         stress_bps: u16,
     ) -> Result<Fill> {
-        use crate::risk::portfolio;
+        use crate::risk::{funded_units, portfolio_funded};
         let ix = self
             .legs
             .binary_search_by_key(&market, |row| row.0)
             .map_err(|_| Error::IncompletePortfolio)?;
         let (_, old, snapshot) = self.legs[ix];
-        let before = portfolio(self.cash.into(), self.reserved.into(), self.legs)?;
+        let fraction = self.funded_fraction.into();
+        let before = portfolio_funded(
+            funded_units(self.cash.into(), fraction)?,
+            self.reserved.into(),
+            self.legs,
+        )?;
         let cash = self
             .cash
             .checked_sub(fee)
@@ -309,7 +316,11 @@ impl Participant<'_> {
         }
         let mut post = self.legs.to_vec();
         post[ix].1 = position;
-        let after = portfolio(cash.into(), self.reserved.into(), &post)?;
+        let after = portfolio_funded(
+            funded_units(cash.into(), fraction)?,
+            self.reserved.into(),
+            &post,
+        )?;
         let reduces = old.q * position.q >= 0 && position.q.abs() < old.q.abs();
         let restricted = !self.restricted_markets.is_empty();
         if restricted && !reduces {
@@ -489,7 +500,13 @@ impl Publication {
     }
 }
 
-pub const SIGNATURE_VERSION: u16 = if cfg!(feature = "fine-index") { 2 } else { 1 };
+pub const SIGNATURE_VERSION: u16 = if cfg!(feature = "exact-lane-cash") {
+    3
+} else if cfg!(feature = "fine-index") {
+    2
+} else {
+    1
+};
 
 impl OrderGuard {
     /// The adapter supplies authenticated stored identity and canonical clock. Due
@@ -680,6 +697,7 @@ mod restricted_reductions {
         Participant {
             id: [0; 32],
             cash,
+            funded_fraction: 0,
             reserved: 0,
             extra_risk_reservation: 0,
             base_limit: 10,
@@ -687,6 +705,68 @@ mod restricted_reductions {
             legs: &legs,
         }
         .plan(1, -1, price, 1, 0)
+    }
+
+    #[test]
+    fn active_lane_fraction_offsets_own_debt_against_rounded_admission() {
+        let s = Snapshot {
+            price: 100 * SCALE,
+            index: 0,
+            initial_bps: 1000,
+            maintenance_bps: 500,
+        };
+        let p = Position {
+            funding: -4 * SCALE / 10,
+            ..Position::default()
+        };
+        let rows = [(1, p, s)];
+        let lane = Participant {
+            id: [1; 32],
+            cash: 10,
+            funded_fraction: (6 * SCALE / 10) as u64,
+            reserved: 0,
+            extra_risk_reservation: 0,
+            base_limit: 2,
+            restricted_markets: &[],
+            legs: &rows,
+        };
+        let fill = lane.plan(1, 1, 100, 0, 0).unwrap();
+        assert_eq!(
+            (fill.after.eligible, fill.after.initial_atoms),
+            (102 * SCALE / 10, 10)
+        );
+        assert_eq!(
+            Participant {
+                funded_fraction: 0,
+                ..lane
+            }
+            .plan(1, 1, 100, 0, 0),
+            Err(Error::Minimum)
+        );
+        let higher = [(
+            1,
+            p,
+            Snapshot {
+                price: 100 * SCALE + crate::PRICE_QUANTUM,
+                ..s
+            },
+        )];
+        assert_eq!(
+            Participant {
+                legs: &higher,
+                ..lane
+            }
+            .plan(1, 1, 100, 0, 0),
+            Err(Error::Minimum)
+        );
+        assert_eq!(
+            Participant {
+                funded_fraction: SCALE as u64,
+                ..lane
+            }
+            .plan(1, 1, 100, 0, 0),
+            Err(Error::Bounds)
+        );
     }
 
     #[test]

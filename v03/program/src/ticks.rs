@@ -1,6 +1,9 @@
 //! Immutable risk layout, allocated-page directory and mutable per-position membership.
 use super::*;
-use rivalt_v03_core::risk::Contribution;
+const EXACT_CASH: bool = cfg!(feature = "local-exact-lane-cash");
+pub(crate) type Contribution = rivalt_v03_core::risk::RiskContribution<EXACT_CASH>;
+pub(crate) type MemberChange = rivalt_v03_core::cohort::RiskMemberChange<EXACT_CASH>;
+type StoredCohort = rivalt_v03_core::cohort::RiskCohort<EXACT_CASH>;
 use solana_sha256_hasher::hashv;
 
 pub const TICKS: usize = 64;
@@ -299,8 +302,8 @@ pub struct Cohort {
 const _: () = assert!(Cohort::INIT_SPACE == CELL_BYTES);
 
 impl Cohort {
-    fn state(self) -> rivalt_v03_core::cohort::Cohort {
-        rivalt_v03_core::cohort::Cohort {
+    fn state(self) -> StoredCohort {
+        StoredCohort {
             members: self.members,
             generation: self.generation,
             q: self.q,
@@ -308,7 +311,7 @@ impl Cohort {
             cash: self.cash,
         }
     }
-    fn from_state(state: rivalt_v03_core::cohort::Cohort) -> Self {
+    fn from_state(state: StoredCohort) -> Self {
         Self {
             members: state.members,
             generation: state.generation,
@@ -328,7 +331,7 @@ impl Cohort {
     }
     #[cfg(test)]
     fn update(self, value: Contribution, add: bool, cap: u64, generation: u64) -> Result<Self> {
-        let change = rivalt_v03_core::cohort::MemberChange {
+        let change = MemberChange {
             before: (!add).then_some((value, generation)),
             after: add.then_some(value),
         };
@@ -484,7 +487,7 @@ pub(crate) fn apply_cell(
     layout: &RiskLayout,
     shard: u16,
     location: Location,
-    changes: &[rivalt_v03_core::cohort::MemberChange],
+    changes: &[MemberChange],
 ) -> Result<u64> {
     use anchor_lang::BorshConfig;
     require!(view.is_writable(), Fault::MissingPreparedPage);

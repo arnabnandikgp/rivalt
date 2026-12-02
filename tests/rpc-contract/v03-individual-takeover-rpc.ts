@@ -4,8 +4,12 @@ import { writeFileSync } from "node:fs";
 import { AccountRole, unwrapOption, type Address } from "@solana/kit";
 import { getMintToInstruction } from "@solana-program/token";
 import * as v from "@rivalt/sdk/v03";
+import {
+  riskDirectoryPath,
+  riskPageAddress,
+} from "@rivalt/sdk/v03-preparation";
 import * as oracle from "@rivalt/sdk/v03-test-oracle";
-import { quoteUnits } from "./v03-profile.js";
+import { clearingSchema, quoteUnits } from "./v03-profile.js";
 import { createCounterpartyFixture } from "./v03-counterparty-rpc.js";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
 
@@ -230,6 +234,7 @@ async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
     B,
     C,
     maker,
+    makeOrder,
     collect,
     pay,
     send,
@@ -596,9 +601,47 @@ async function verifySolvent(c: SettlementHarness, fixture: Fixture) {
     6023,
   );
   assert.deepEqual(await capture(), beforeReverted);
-  await send(
-    "E05 transfer lot and protect exact trader fraction during notice",
-    [success],
+  // A previously signed FOK reduction has no on-chain reservation. The takeover advances
+  // the position generation and order nonce before that same signed wire reaches clearing.
+  const makerPage = {
+    market: id,
+    shard: maker.shard,
+    side: "long" as const,
+    index: 0n,
+  };
+  if (!(await c.h.read(await riskPageAddress(makerPage)))) {
+    for (const n of await riskDirectoryPath(makerPage))
+      if (await c.h.read(n.address)) c.dirs.add(n.address);
+    await c.prepare(makerPage);
+  }
+  const half = lots / 2n,
+    gross = half * 100_000n;
+  const pending = await fixture.makeOrder(
+    A,
+    false,
+    100_000n,
+    gross - (gross * 2n) / 10_000n,
+    half,
+    "long",
+  );
+  await c.prepareTable({
+    ...pending,
+    accounts: [...pending.accounts!, ...success.accounts],
+  });
+  const recordBefore = await record(A.record);
+  const orderLabel =
+    "previously signed reduction arrives after forced takeover";
+  await c.submitAcrossTransition(
+    "portfolio individual " + orderLabel,
+    () =>
+      send("E05 transfer lot and protect exact trader fraction during notice", [
+        success,
+      ]),
+    () => send(orderLabel, [pending], [A.signer]),
+  );
+  assert.equal(
+    (await record(A.record)).orderNonce,
+    recordBefore.orderNonce + 1n,
   );
   const closed = await ip(A.position),
     held = await ip(receiverPosition),
@@ -698,7 +741,7 @@ async function verifySolvent(c: SettlementHarness, fixture: Fixture) {
       dstRecord.cohortGeneration,
       lots,
       held.core.basis - committed * scale,
-      committed,
+      committed * (clearingSchema === 3 ? scale : 1n),
     ],
   );
   if (keys[0] !== destKey)

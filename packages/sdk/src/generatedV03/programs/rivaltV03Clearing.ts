@@ -143,6 +143,8 @@ import {
   getInitializeProtocolInstructionAsync,
   getInitializeSigningDomainInstructionAsync,
   getInsureFlatDefaultInstructionAsync,
+  getLiquidateCommittedLaneInstructionAsync,
+  getLiquidateCommittedLaneInsuredInstructionAsync,
   getLiquidateIsolatedInstructionAsync,
   getLiquidateIsolatedInsuredInstructionAsync,
   getListMarketInstructionAsync,
@@ -199,6 +201,8 @@ import {
   parseInitializeProtocolInstruction,
   parseInitializeSigningDomainInstruction,
   parseInsureFlatDefaultInstruction,
+  parseLiquidateCommittedLaneInstruction,
+  parseLiquidateCommittedLaneInsuredInstruction,
   parseLiquidateIsolatedInstruction,
   parseLiquidateIsolatedInsuredInstruction,
   parseListMarketInstruction,
@@ -255,6 +259,8 @@ import {
   type InitializeProtocolAsyncInput,
   type InitializeSigningDomainAsyncInput,
   type InsureFlatDefaultAsyncInput,
+  type LiquidateCommittedLaneAsyncInput,
+  type LiquidateCommittedLaneInsuredAsyncInput,
   type LiquidateIsolatedAsyncInput,
   type LiquidateIsolatedInsuredAsyncInput,
   type ListMarketAsyncInput,
@@ -285,6 +291,8 @@ import {
   type ParsedInitializeProtocolInstruction,
   type ParsedInitializeSigningDomainInstruction,
   type ParsedInsureFlatDefaultInstruction,
+  type ParsedLiquidateCommittedLaneInstruction,
+  type ParsedLiquidateCommittedLaneInsuredInstruction,
   type ParsedLiquidateIsolatedInstruction,
   type ParsedLiquidateIsolatedInsuredInstruction,
   type ParsedListMarketInstruction,
@@ -720,6 +728,9 @@ export enum RivaltV03ClearingEvent {
   BackstopChanged,
   IsolatedTakenOver,
   TakeoverInsured,
+  CommittedLaneResidual,
+  LaneFractionChanged,
+  LaneResidualReleased,
 }
 
 export function identifyRivaltV03ClearingEvent(
@@ -935,6 +946,39 @@ export function identifyRivaltV03ClearingEvent(
   ) {
     return RivaltV03ClearingEvent.TakeoverInsured;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([66, 5, 140, 118, 232, 193, 195, 120]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.CommittedLaneResidual;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([33, 13, 99, 71, 158, 66, 242, 163]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.LaneFractionChanged;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([52, 26, 135, 1, 31, 242, 201, 31]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.LaneResidualReleased;
+  }
   throw new Error(
     "The provided event could not be identified as a rivaltV03Clearing event.",
   );
@@ -997,6 +1041,8 @@ export enum RivaltV03ClearingInstruction {
   LiquidateIsolated,
   PrepareTraderResidual,
   LiquidateIsolatedInsured,
+  LiquidateCommittedLane,
+  LiquidateCommittedLaneInsured,
 }
 
 export function identifyRivaltV03ClearingInstruction(
@@ -1619,6 +1665,28 @@ export function identifyRivaltV03ClearingInstruction(
   ) {
     return RivaltV03ClearingInstruction.LiquidateIsolatedInsured;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([165, 199, 66, 203, 246, 235, 64, 221]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.LiquidateCommittedLane;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([183, 89, 28, 195, 49, 25, 125, 112]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.LiquidateCommittedLaneInsured;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION,
     { instructionData: data, programName: "rivaltV03Clearing" },
@@ -1795,7 +1863,13 @@ export type ParsedRivaltV03ClearingInstruction<
     } & ParsedPrepareTraderResidualInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.LiquidateIsolatedInsured;
-    } & ParsedLiquidateIsolatedInsuredInstruction<TProgram>);
+    } & ParsedLiquidateIsolatedInsuredInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.LiquidateCommittedLane;
+    } & ParsedLiquidateCommittedLaneInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.LiquidateCommittedLaneInsured;
+    } & ParsedLiquidateCommittedLaneInsuredInstruction<TProgram>);
 
 export function parseRivaltV03ClearingInstruction<TProgram extends string>(
   instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
@@ -2195,6 +2269,21 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseLiquidateIsolatedInsuredInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.LiquidateCommittedLane: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.LiquidateCommittedLane,
+        ...parseLiquidateCommittedLaneInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.LiquidateCommittedLaneInsured: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType:
+          RivaltV03ClearingInstruction.LiquidateCommittedLaneInsured,
+        ...parseLiquidateCommittedLaneInsuredInstruction(instruction),
+      };
+    }
     default:
       throw new SolanaError(
         SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
@@ -2544,6 +2633,16 @@ export type RivaltV03ClearingPluginInstructions = {
     input: MakeOptional<LiquidateIsolatedInsuredAsyncInput, "payer">,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getLiquidateIsolatedInsuredInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  liquidateCommittedLane: (
+    input: MakeOptional<LiquidateCommittedLaneAsyncInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getLiquidateCommittedLaneInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  liquidateCommittedLaneInsured: (
+    input: MakeOptional<LiquidateCommittedLaneInsuredAsyncInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getLiquidateCommittedLaneInsuredInstructionAsync> &
     SelfPlanAndSendFunctions;
 };
 
@@ -3112,6 +3211,28 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getLiquidateIsolatedInsuredInstructionAsync(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
+          liquidateCommittedLane: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getLiquidateCommittedLaneInstructionAsync(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
+          liquidateCommittedLaneInsured: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getLiquidateCommittedLaneInsuredInstructionAsync(
                 { ...input, payer: input.payer ?? client.payer },
                 {
                   programAddress:

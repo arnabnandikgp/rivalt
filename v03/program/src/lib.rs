@@ -31,7 +31,7 @@ pub use contexts::*;
 // Coarse local account bytes must never be interpreted as fine-denominated balances.
 const _: () = {
     assert!(VERSION as u16 == rivalt_v03_core::routing::SIGNATURE_VERSION);
-    assert!((VERSION == 2) == (rivalt_v03_core::PRICE_QUANTUM == 1_000_000));
+    assert!((VERSION == 2 || VERSION == 3) == (rivalt_v03_core::PRICE_QUANTUM == 1_000_000));
 };
 
 declare_id!("CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p");
@@ -292,6 +292,21 @@ pub mod rivalt_v03_clearing {
         execution::takeover::take_insured(ctx, guard)
     }
 
+    pub fn liquidate_committed_lane(
+        ctx: &mut Context<TakeCommittedLane>,
+        guard: TakeoverGuard,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-exact-lane-cash"), Fault::Profile);
+        execution::takeover::take_committed(ctx, guard)
+    }
+    pub fn liquidate_committed_lane_insured(
+        ctx: &mut Context<InsuredTakeCommittedLane>,
+        guard: TakeoverGuard,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-exact-lane-cash"), Fault::Profile);
+        execution::takeover::take_committed_insured(ctx, guard)
+    }
+
     pub fn register_backstop(
         ctx: &mut Context<RegisterBackstop>,
         id: u32,
@@ -321,10 +336,7 @@ pub mod rivalt_v03_clearing {
         execution::backstop::request_exit(ctx)
     }
     pub fn release_backstop(ctx: &mut Context<ReleaseBackstop>) -> Result<()> {
-        require!(
-            cfg!(feature = "local-backstop-capital") && ctx.remaining_accounts()?.is_empty(),
-            Fault::Profile
-        );
+        require!(cfg!(feature = "local-backstop-capital"), Fault::Profile);
         execution::backstop::release(ctx)
     }
     pub fn register_maker(
@@ -355,7 +367,7 @@ pub mod rivalt_v03_clearing {
         makers::manage(ctx, expected_epoch, expected_depth, shape, updater, expiry)
     }
     pub fn retire_maker_lane(ctx: &mut Context<RetireLane>) -> Result<()> {
-        execution_only!(ctx);
+        require!(cfg!(feature = "local-execution"), Fault::Profile);
         makers::retire(ctx)
     }
     pub fn retire_maker(ctx: &mut Context<RetireMaker>) -> Result<()> {

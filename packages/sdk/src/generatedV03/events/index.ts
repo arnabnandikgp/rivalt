@@ -8,6 +8,7 @@
 
 export * from "./backstopChanged.js";
 export * from "./claimChanged.js";
+export * from "./committedLaneResidual.js";
 export * from "./custodyMovement.js";
 export * from "./defaultRecorded.js";
 export * from "./feesSwept.js";
@@ -16,6 +17,8 @@ export * from "./flatDefaultInsured.js";
 export * from "./fundingFinalized.js";
 export * from "./insuranceFunded.js";
 export * from "./isolatedTakenOver.js";
+export * from "./laneFractionChanged.js";
+export * from "./laneResidualReleased.js";
 export * from "./maintenanceRevised.js";
 export * from "./makerBudgetChanged.js";
 export * from "./premiumSampled.js";

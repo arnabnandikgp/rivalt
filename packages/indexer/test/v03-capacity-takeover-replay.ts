@@ -116,7 +116,11 @@ for (const [index, check] of run.stats.entries()) {
         assert(before && !after);
         assert.deepEqual(
           [before.q, before.cash, before.w],
-          [qty, qty * 10_500n, qty * 89_500n * scale],
+          [
+            qty,
+            qty * 10_500n * (clearingSchema === 3 ? scale : 1n),
+            qty * 89_500n * scale,
+          ],
         );
       } else {
         kind = "add";
@@ -126,7 +130,7 @@ for (const [index, check] of run.stats.entries()) {
           [after.q, after.cash, after.w],
           [
             qty,
-            capital[completed],
+            capital[completed] * (clearingSchema === 3 ? scale : 1n),
             (qty * 92_000n - capital[completed]) * scale,
           ],
         );

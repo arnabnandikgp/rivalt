@@ -52,6 +52,7 @@ fn routed_admission(a: &[i128]) -> Result<Vec<i128>> {
         Ok(Participant {
             id: [id; 32],
             cash: u64::try_from(cash).map_err(|_| Error::Bounds)?,
+            funded_fraction: 0,
             reserved: 0,
             extra_risk_reservation: 0,
             restricted_markets: &[],

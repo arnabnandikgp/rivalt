@@ -244,28 +244,72 @@ pub fn collect_portfolio(
     let all_flat = rows.iter().all(|(_, position, _)| position.q == 0);
     let mut collections = Vec::with_capacity(rows.len());
     for &(market, position, snapshot) in rows {
-        let result = collect(position, snapshot.price, snapshot.index, cash, reserved, 0)?;
-        let mut p = result.position;
-        let mut atoms = -result.paid;
-        let mut credit = atoms * SCALE;
-        let mut dust = 0;
-        let debt = -(p.trading + p.funding);
-        cash = result.cash;
-        if all_flat && cash > reserved && (1..SCALE).contains(&debt) {
-            let fraction = collect_flat_fraction(&[p], 0, cash, reserved)?;
-            p = fraction.position;
-            cash = fraction.cash;
-            atoms += 1;
-            credit += fraction.pool_credit_subatoms;
-            dust = fraction.dust_credit_subatoms;
-        }
-        collections.push(crate::withdrawal::Collection {
+        let (movement, _) = collect_row(market, position, snapshot, cash, reserved, 0, all_flat)?;
+        cash -= movement.atoms;
+        collections.push(movement);
+    }
+    Ok((cash, collections))
+}
+
+fn collect_row(
+    market: u32,
+    position: Position,
+    snapshot: crate::risk::Snapshot,
+    cash: i128,
+    reserved: i128,
+    fraction: i128,
+    all_flat: bool,
+) -> Result<(crate::withdrawal::Collection, i128)> {
+    let whole = collect(position, snapshot.price, snapshot.index, cash, reserved, 0)?;
+    let mut p = whole.position;
+    let mut atoms = -whole.paid;
+    let mut credit = atoms * SCALE;
+    let mut dust = 0;
+    let mut remaining = fraction;
+    if fraction != 0 {
+        let (after, retained, journal) = collect_lane_fraction(p, fraction)?;
+        p = after;
+        remaining = retained;
+        credit += journal.resources;
+    }
+    if all_flat && whole.cash > reserved && (1..SCALE).contains(&-(p.trading + p.funding)) {
+        let final_atom = collect_flat_fraction(&[p], 0, whole.cash, reserved)?;
+        p = final_atom.position;
+        atoms += 1;
+        credit += final_atom.pool_credit_subatoms;
+        dust = final_atom.dust_credit_subatoms;
+    }
+    Ok((
+        crate::withdrawal::Collection {
             market,
             position: p,
             atoms,
             pool_subatoms: credit,
             dust_subatoms: dust,
-        });
-    }
-    Ok((cash, collections))
+        },
+        remaining,
+    ))
+}
+
+/// Use only the isolated lane's own funded cash and remainder. The movement counts whole
+/// custody atoms separately from the exact market pool and dust credits.
+pub fn collect_isolated_lane(
+    market: u32,
+    position: Position,
+    snapshot: crate::risk::Snapshot,
+    cash: i128,
+    reserved: i128,
+    fraction: i128,
+) -> Result<(crate::withdrawal::Collection, i128)> {
+    crate::risk::funded_units(cash, fraction)?;
+    snapshot.validate()?;
+    collect_row(
+        market,
+        position,
+        snapshot,
+        cash,
+        reserved,
+        fraction,
+        position.q == 0,
+    )
 }

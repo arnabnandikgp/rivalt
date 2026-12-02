@@ -30,6 +30,8 @@ export * from "./initializeMarketReserves.js";
 export * from "./initializeProtocol.js";
 export * from "./initializeSigningDomain.js";
 export * from "./insureFlatDefault.js";
+export * from "./liquidateCommittedLane.js";
+export * from "./liquidateCommittedLaneInsured.js";
 export * from "./liquidateIsolated.js";
 export * from "./liquidateIsolatedInsured.js";
 export * from "./listMarket.js";

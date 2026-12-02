@@ -1725,6 +1725,315 @@
       ]
     },
     {
+      "name": "liquidate_committed_lane",
+      "discriminator": [
+        165,
+        199,
+        66,
+        203,
+        246,
+        235,
+        64,
+        221
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk",
+            "layout",
+            "margin",
+            "record",
+            "receiver",
+            "receiver_record"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "receiver",
+          "writable": true
+        },
+        {
+          "name": "receiver_position",
+          "writable": true
+        },
+        {
+          "name": "receiver_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "receiver_position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "capacity"
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "vault"
+        },
+        {
+          "name": "closure",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "guard",
+          "type": {
+            "defined": {
+              "name": "TakeoverGuard"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "liquidate_committed_lane_insured",
+      "discriminator": [
+        183,
+        89,
+        28,
+        195,
+        49,
+        25,
+        125,
+        112
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk",
+            "layout",
+            "margin",
+            "record",
+            "receiver",
+            "receiver_record"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "receiver",
+          "writable": true
+        },
+        {
+          "name": "receiver_position",
+          "writable": true
+        },
+        {
+          "name": "receiver_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "receiver_position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "capacity"
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "closure",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "insurance",
+          "writable": true,
+          "relations": [
+            "journal"
+          ]
+        },
+        {
+          "name": "journal",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "insurance_authority",
+          "docs": [
+            "CHECK: canonical authority of the originating market insurance."
+          ]
+        },
+        {
+          "name": "insurance_vault",
+          "writable": true
+        },
+        {
+          "name": "vault_authority",
+          "docs": [
+            "CHECK: physical shard signer for refunds only."
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "guard",
+          "type": {
+            "defined": {
+              "name": "TakeoverGuard"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "liquidate_isolated",
       "discriminator": [
         37,
@@ -1751,9 +2060,7 @@
             "margin",
             "record",
             "receiver",
-            "receiver_record",
-            "residual",
-            "ledger"
+            "receiver_record"
           ]
         },
         {
@@ -1894,9 +2201,7 @@
             "margin",
             "record",
             "receiver",
-            "receiver_record",
-            "residual",
-            "ledger"
+            "receiver_record"
           ]
         },
         {
@@ -4350,6 +4655,19 @@
       ]
     },
     {
+      "name": "CommittedLaneResidual",
+      "discriminator": [
+        66,
+        5,
+        140,
+        118,
+        232,
+        193,
+        195,
+        120
+      ]
+    },
+    {
       "name": "CustodyMovement",
       "discriminator": [
         116,
@@ -4451,6 +4769,32 @@
         249,
         116,
         59
+      ]
+    },
+    {
+      "name": "LaneFractionChanged",
+      "discriminator": [
+        33,
+        13,
+        99,
+        71,
+        158,
+        66,
+        242,
+        163
+      ]
+    },
+    {
+      "name": "LaneResidualReleased",
+      "discriminator": [
+        52,
+        26,
+        135,
+        1,
+        31,
+        242,
+        201,
+        31
       ]
     },
     {
@@ -4981,6 +5325,50 @@
             "type": {
               "option": "u64"
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "CommittedLaneResidual",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "closure",
+            "type": "pubkey"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "cash",
+            "type": "u64"
+          },
+          {
+            "name": "fraction_before",
+            "type": "u64"
+          },
+          {
+            "name": "fraction_after",
+            "type": "u64"
           }
         ]
       }
@@ -6118,6 +6506,94 @@
           {
             "name": "funding",
             "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LaneFractionChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "before_units",
+            "type": "u64"
+          },
+          {
+            "name": "after_units",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LaneResidualReleased",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "margin",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "lane_units",
+            "type": "u64"
+          },
+          {
+            "name": "owner_before",
+            "type": "u128"
+          },
+          {
+            "name": "owner_after",
+            "type": "u128"
+          },
+          {
+            "name": "credit",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
           }
         ]
       }

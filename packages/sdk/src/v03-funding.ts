@@ -11,6 +11,7 @@ import {
   type ReadonlyUint8Array,
 } from "@solana/kit";
 import * as c from "./generatedV03/index.js";
+import { getV03IsolatedDecoder } from "./v03-preparation.js";
 import * as m from "./generatedV03Maker/index.js";
 import { ACCOUNT_CLOCK } from "./account-snapshot.js";
 import { readCoherentAccounts } from "./coherent-accounts.js";
@@ -92,6 +93,7 @@ export async function readV03FundingReport(
   rpc: Pick<UserRpc, "call">,
   domainId: number,
   marketId: number,
+  expectedSchema?: number,
 ) {
   const id = u32.encode(marketId),
     d = u16.encode(domainId);
@@ -168,7 +170,9 @@ export async function readV03FundingReport(
       c.getDomainDecoder(),
     );
     requireValue(
-      [a, r, f, marketConfig, state, dd].every((x) => x.version === 2) &&
+      (dd.version === 2 || dd.version === 3) &&
+        (expectedSchema === undefined || dd.version === expectedSchema) &&
+        [a, r, f, marketConfig, state].every((x) => x.version === dd.version) &&
         dd.id === domainId &&
         marketConfig.id === marketId &&
         marketConfig.domain === domain &&
@@ -238,8 +242,7 @@ export async function readV03FundingReport(
   if (initial.due) return initial.due;
   const first = initial.f;
   requireValue(
-    first.version === 2 &&
-      first.market === market &&
+    first.market === market &&
       first.makers.length > 0 &&
       first.makers.length <= 32 &&
       first.makers.every((n, i) => !i || n > first.makers[i - 1]),
@@ -262,7 +265,7 @@ export async function readV03FundingReport(
       const r = reg(discovery, registration),
         n = first.makers[i];
       requireValue(
-        r.version === 2 &&
+        r.version === first.version &&
           r.domain === domain &&
           r.id === n &&
           producers.has(r.producer),
@@ -322,7 +325,8 @@ export async function readV03FundingReport(
   if (due) return due;
   if (!current) return { kind: "stale-oracle" as const };
   requireValue(
-    f.universeRevision === first.universeRevision &&
+    f.version === first.version &&
+      f.universeRevision === first.universeRevision &&
       f.makers.length === paths.length &&
       f.makers.every((n, i) => n === first.makers[i]),
     "Funding universe changed during discovery",
@@ -338,7 +342,7 @@ export async function readV03FundingReport(
   for (const [i, k] of paths.entries()) {
     const registration = reg(accounts, k.registration);
     requireValue(
-      registration.version === 2 &&
+      registration.version === f.version &&
         registration.id === f.makers[i] &&
         registration.owner === k.owner &&
         registration.margin === k.margin &&
@@ -398,11 +402,11 @@ export async function readV03FundingReport(
       k.position,
       clearing,
       c.ISOLATED_DISCRIMINATOR,
-      c.getIsolatedDecoder(),
+      getV03IsolatedDecoder(f.version),
     );
     requireValue(
-      lane.version === 2 &&
-        ip.version === 2 &&
+      lane.version === f.version &&
+        ip.version === f.version &&
         lane.registration === k.registration &&
         lane.market === marketId &&
         lane.position === k.position &&
@@ -486,7 +490,7 @@ export async function readV03FundingReport(
       .filter(([, n]) => n !== "0");
   const routes = { bid: leg(bid.quantities), ask: leg(ask.quantities) };
   const manifest = JSON.stringify([
-    "rivalt/v03/impact/2",
+    "rivalt/v03/impact/" + f.version,
     hex(snapshot),
     routes,
     bid.gross.toString(),
@@ -512,6 +516,7 @@ export async function readV03FundingReport(
   };
   return {
     kind: "ready" as const,
+    schema: f.version,
     nextSample: a.sequence ? a.acceptedAt + (f.compressed ? 5n : 30n) : 0n,
     domain,
     market,
@@ -538,8 +543,9 @@ export async function nextV03FundingAction(
   domainId: number,
   marketId: number,
   reporter: TransactionSigner,
+  expectedSchema?: number,
 ) {
-  const x = await readV03FundingReport(rpc, domainId, marketId);
+  const x = await readV03FundingReport(rpc, domainId, marketId, expectedSchema);
   if (x.kind === "due") {
     if (x.now < x.eligibleAt)
       return { kind: "waiting" as const, until: x.eligibleAt };
@@ -579,7 +585,7 @@ export async function nextV03FundingAction(
     c.getRoleDecoder(),
   );
   if (
-    auth.version !== 2 ||
+    auth.version !== x.schema ||
     auth.bump !== bump ||
     auth.domain !== x.domain ||
     auth.market !== marketId ||

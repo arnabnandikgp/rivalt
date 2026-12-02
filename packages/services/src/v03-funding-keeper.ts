@@ -57,8 +57,8 @@ export async function openFundingQueue(
   if (
     binding.bump !== bump ||
     binding.domain !== domain ||
-    binding.version !== 2 ||
-    binding.signatureVersion !== 2 ||
+    (binding.version !== 2 && binding.version !== 3) ||
+    binding.signatureVersion !== binding.version ||
     getBase58Decoder().decode(binding.genesis) !== genesis
   )
     throw new Error("Wrong funding signing domain");
@@ -75,7 +75,7 @@ export async function openFundingQueue(
       genesis,
       domain,
       signing,
-      schema: 2,
+      schema: binding.version,
       worker: "v03-funding",
     });
     await pool.query(
@@ -89,7 +89,7 @@ export async function openFundingQueue(
     if (stored.rowCount !== 1) throw new Error("Funding run identity changed");
     const queue = new Queue({ pool, runId }, rpc, program, 0);
     await queue.prepare();
-    return queue;
+    return Object.assign(queue, { fundingSchema: binding.version as 2 | 3 });
   } catch (error) {
     await pool.end();
     throw error;
@@ -99,7 +99,7 @@ export async function openFundingQueue(
 /** Return an already-persisted original before doing discovery, signing or reserving more work.
  * Queue.step checks its finalized signature and only re-broadcasts the saved wire. */
 export async function stageFundingOriginal(
-  queue: Queue,
+  queue: Awaited<ReturnType<typeof openFundingQueue>>,
   domainId: number,
   marketId: number,
   payer: Keypair,
@@ -121,6 +121,7 @@ export async function stageFundingOriginal(
     domainId,
     marketId,
     reporter,
+    queue.fundingSchema,
   );
   if (action.kind !== "sample" && action.kind !== "finalize") return action;
   const cursor = (action.epoch << 64n) | action.sequence;
@@ -174,6 +175,7 @@ export async function stageFundingOriginal(
       wire,
       {
         kind: "v03FundingCursor",
+        schema: queue.fundingSchema,
         market: marketId,
         account: action.accumulator,
         value: String(cursor),

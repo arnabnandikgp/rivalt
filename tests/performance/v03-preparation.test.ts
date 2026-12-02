@@ -2,10 +2,57 @@ import { createHash } from "node:crypto";
 import { address } from "@solana/kit";
 import { describe, it, expect } from "vitest";
 import {
+  getV03IsolatedDecoder,
   prepareIsolatedPages,
   isolatedPositionShard,
   type IsolatedBounds,
 } from "@rivalt/sdk/v03-preparation";
+
+import * as previous from "@rivalt/sdk/v03";
+import * as exact from "@rivalt/sdk/v03-exact";
+
+it("isolated accounts bind their discriminator, layout, schema and funded balance", () => {
+  const account = {
+    version: 3,
+    bump: 1,
+    margin: address("11111111111111111111111111111111"),
+    subId: 0,
+    closed: 0,
+    cash: 5n,
+    fundedRemainder: 600_000_000_000n,
+    core: {
+      market: 0,
+      q: 1n,
+      basis: 50_000_000_000_000n,
+      checkpoint: 0n,
+      trading: 0n,
+      funding: 0n,
+      generation: 1n,
+      reservations: 0n,
+    },
+  };
+  const bytes = Buffer.from(exact.getIsolatedEncoder().encode(account));
+  const old = Buffer.from(
+    previous.getIsolatedEncoder().encode({ ...account, version: 2 }),
+  );
+  expect(getV03IsolatedDecoder(3).decode(bytes).fundedRemainder).toBe(
+    account.fundedRemainder,
+  );
+  expect(getV03IsolatedDecoder(2).decode(old).fundedRemainder).toBe(0n);
+  const wrongTag = Buffer.from(bytes);
+  wrongTag[0] ^= 1;
+  for (const b of [
+    old,
+    wrongTag,
+    Buffer.concat([bytes, Buffer.alloc(1)]),
+    exact
+      .getIsolatedEncoder()
+      .encode({ ...account, fundedRemainder: 10n ** 12n }),
+  ]) {
+    expect(() => getV03IsolatedDecoder(3).decode(b)).toThrow();
+  }
+  expect(() => getV03IsolatedDecoder(2).decode(bytes)).toThrow();
+});
 
 const base: IsolatedBounds = {
   market: 1,
@@ -61,7 +108,34 @@ describe("isolated execution destinations", () => {
         index,
       })),
     });
-    expect(() => prepareIsolatedPages([item], 2, 3)).toThrow(/schema/);
+    expect(() => prepareIsolatedPages([item], 2, 4)).toThrow(/schema/);
+  });
+  it("subtracts funded lane fractions before choosing a page", () => {
+    const item: IsolatedBounds = {
+      ...base,
+      width: 1n,
+      position: { ...base.position, q: 0n, basis: 0n, fundedRemainder: 1n },
+      delta: [1n, 1n],
+      price: [64n, 64n],
+      funding: [0n, 0n],
+    };
+    expect(prepareIsolatedPages([item], 1, 3)).toEqual({
+      kind: "prepared",
+      pages: [{ market: 1, shard: 0, side: "long", index: 0n }],
+    });
+    expect(() => prepareIsolatedPages([item], 1, 2)).toThrow(RangeError);
+    for (const [cash, fundedRemainder] of [
+      [0n, 10n ** 12n],
+      [10n ** 15n, 1n],
+    ]) {
+      expect(() =>
+        prepareIsolatedPages(
+          [{ ...item, position: { ...item.position, cash, fundedRemainder } }],
+          1,
+          3,
+        ),
+      ).toThrow(RangeError);
+    }
   });
   it("counts declared old pages and deduplicates candidates sharing a page", () => {
     const item = {
@@ -108,7 +182,7 @@ it("keeps the existing shard mapping and permits a fresh 32-shard layout", async
   const input = Buffer.alloc(37);
   const market = 0x01234567;
   input.writeUInt32LE(market, 32);
-  for (const schema of [1, 2]) {
+  for (const schema of [1, 2, 3]) {
     input[36] = schema;
     const hash = createHash("sha256").update(input).digest().readUInt16LE(0);
     for (const count of [1, 2, 4, 8, 16, 32]) {

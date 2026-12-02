@@ -7,7 +7,7 @@ use anchor_spl::{
 };
 use rivalt_v03_core::{
     default::{MarketPolicy, SettlementStatus},
-    takeover::{value, Receiver},
+    takeover::{value_funded, Receiver},
 };
 
 /// Funded subatom remainder across this owner's isolated takeovers in one custody shard.
@@ -29,7 +29,7 @@ pub struct PrepareTraderResidual {
     pub payer: Signer,
     #[account(seeds=[b"domain",&domain.id.to_le_bytes()],bump=domain.bump,constraint=domain.version==VERSION @ Fault::Version)]
     pub domain: BorshAccount<Domain>,
-    #[account(seeds=[b"margin",margin.owner.as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=domain,constraint=margin.version==VERSION && margin.kind==0 && margin.mode==0 && margin.closed==0 && margin.home_shard==0 @ Fault::Mode)]
+    #[account(seeds=[b"margin",margin.owner.as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=domain,constraint=margin.version==VERSION && margin.mode==0 && margin.closed==0 && margin.home_shard==0 @ Fault::Mode)]
     pub margin: Box<BorshAccount<Margin>>,
     #[account(init,payer=payer,space=8+TraderResidualBalance::INIT_SPACE,seeds=[b"trader_residual",domain.address().as_ref(),margin.owner.as_ref(),&0u16.to_le_bytes()],bump)]
     pub residual: Box<BorshAccount<TraderResidualBalance>>,
@@ -38,6 +38,11 @@ pub struct PrepareTraderResidual {
 
 pub(crate) fn prepare(ctx: &mut Context<PrepareTraderResidual>) -> Result<()> {
     let a = &mut ctx.accounts;
+    require!(
+        a.margin.kind == 0
+            || cfg!(feature = "local-exact-lane-cash") && matches!(a.margin.kind, 1 | 2),
+        Fault::Mode
+    );
     a.residual.version = VERSION;
     a.residual.bump = ctx.bumps.residual;
     a.residual.domain = *a.domain.address();
@@ -85,7 +90,7 @@ pub struct TakePositions {
     pub risk: Box<BorshAccount<MarketRiskEntry>>,
     #[account(seeds=[b"risk_layout",&market.id.to_le_bytes()],bump=layout.bump,has_one=domain,constraint=layout.version==VERSION && layout.market==market.id @ Fault::RiskLayout)]
     pub layout: BorshAccount<RiskLayout>,
-    #[account(mut,seeds=[b"margin",margin.owner.as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=domain,constraint=margin.version==VERSION && margin.kind==0 && margin.mode==0 && margin.closed==0 && margin.home_shard==0 @ Fault::Mode)]
+    #[account(mut,seeds=[b"margin",margin.owner.as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=domain,constraint=margin.version==VERSION && margin.mode==0 && margin.closed==0 && margin.home_shard==0 @ Fault::Mode)]
     pub margin: Box<BorshAccount<Margin>>,
     #[account(mut,seeds=[b"iso",margin.address().as_ref(),&market.id.to_le_bytes(),&position.sub_id.to_le_bytes()],bump=position.bump,has_one=margin,constraint=position.version==VERSION && position.closed==0 && position.core.market==market.id @ Fault::Inactive)]
     pub position: Box<BorshAccount<Isolated>>,
@@ -100,11 +105,6 @@ pub struct TakePositions {
     #[account(seeds=[b"backstop_cap",receiver.address().as_ref(),&market.id.to_le_bytes()],bump=capacity.bump,
         constraint=capacity.version==VERSION && capacity.active==1 && capacity.market==market.id && capacity.margin==*receiver.address() && capacity.position==*receiver_position.address() @ Fault::Inactive)]
     pub capacity: Box<BorshAccount<BackstopCapacity>>,
-    #[account(mut,seeds=[b"trader_residual",domain.address().as_ref(),margin.owner.as_ref(),&0u16.to_le_bytes()],bump=residual.bump,has_one=domain,
-        constraint=residual.version==VERSION && residual.owner==margin.owner && residual.shard==0 @ Fault::Domain)]
-    pub residual: Box<BorshAccount<TraderResidualBalance>>,
-    #[account(mut,seeds=[b"cash",&domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=ledger.bump,has_one=domain,constraint=ledger.version==CASH_VERSION && ledger.shard==0 @ Fault::Version)]
-    pub ledger: Box<BorshAccount<CashLedger>>,
 }
 
 #[derive(Accounts)]
@@ -113,6 +113,11 @@ pub struct TakeIsolated {
     #[account(mut)]
     pub payer: Signer,
     pub positions: Nested<TakePositions>,
+    #[account(mut,seeds=[b"trader_residual",positions.domain.address().as_ref(),positions.margin.owner.as_ref(),&0u16.to_le_bytes()],bump=residual.bump,constraint=residual.domain==*positions.domain.address(),
+        constraint=residual.version==VERSION && residual.owner==positions.margin.owner && residual.shard==0 @ Fault::Domain)]
+    pub residual: Box<BorshAccount<TraderResidualBalance>>,
+    #[account(mut,seeds=[b"cash",&positions.domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=ledger.bump,constraint=ledger.domain==*positions.domain.address(),constraint=ledger.version==CASH_VERSION && ledger.shard==0 @ Fault::Version)]
+    pub ledger: Box<BorshAccount<CashLedger>>,
     #[account(constraint=*vault.address()==positions.domain.vault @ Fault::Backing)]
     pub vault: Box<Account<TokenAccount>>,
     #[account(init,payer=payer,space=8+IndividualClosure::INIT_SPACE,seeds=[b"individual_close",positions.position.address().as_ref(),&guard.generation.to_le_bytes()],bump)]
@@ -126,6 +131,58 @@ pub struct InsuredTakeIsolated {
     #[account(mut)]
     pub payer: Signer,
     pub positions: Nested<TakePositions>,
+    #[account(mut,seeds=[b"trader_residual",positions.domain.address().as_ref(),positions.margin.owner.as_ref(),&0u16.to_le_bytes()],bump=residual.bump,constraint=residual.domain==*positions.domain.address(),
+        constraint=residual.version==VERSION && residual.owner==positions.margin.owner && residual.shard==0 @ Fault::Domain)]
+    pub residual: Box<BorshAccount<TraderResidualBalance>>,
+    #[account(mut,seeds=[b"cash",&positions.domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=ledger.bump,constraint=ledger.domain==*positions.domain.address(),constraint=ledger.version==CASH_VERSION && ledger.shard==0 @ Fault::Version)]
+    pub ledger: Box<BorshAccount<CashLedger>>,
+    #[account(mut,constraint=*vault.address()==positions.domain.vault @ Fault::Backing,token::mint=mint,token::authority=vault_authority)]
+    pub vault: Box<Account<TokenAccount>>,
+    #[account(init,payer=payer,space=8+IndividualClosure::INIT_SPACE,seeds=[b"individual_close",positions.position.address().as_ref(),&guard.generation.to_le_bytes()],bump)]
+    pub closure: Box<BorshAccount<IndividualClosure>>,
+    pub system_program: Program<System>,
+    #[account(mut,seeds=[b"ins",&positions.market.id.to_le_bytes()],bump=insurance.bump,
+        constraint=insurance.version==VERSION && insurance.market==*positions.market.address() @ Fault::Market)]
+    pub insurance: Box<BorshAccount<MarketInsurance>>,
+    #[account(mut,seeds=[b"ins_journal",positions.domain.address().as_ref(),&positions.market.id.to_le_bytes(),&0u16.to_le_bytes()],bump=journal.bump,has_one=insurance,
+        constraint=journal.version==VERSION && journal.shard==0 && journal.domain==*positions.domain.address() && journal.market==*positions.market.address() @ Fault::Version)]
+    pub journal: Box<BorshAccount<InsuranceJournal>>,
+    #[account(constraint=*mint.address()==positions.domain.mint @ Fault::Mint)]
+    pub mint: Box<Account<Mint>>,
+    /// CHECK: canonical authority of the originating market insurance.
+    #[account(seeds=[b"ins_auth",&positions.market.id.to_le_bytes()],bump=insurance.signer_bump)]
+    pub insurance_authority: UncheckedAccount,
+    #[account(mut,seeds=[b"ins_vault",&positions.market.id.to_le_bytes(),mint.address().as_ref()],bump=insurance.vault_bump,constraint=*insurance_vault.address()==insurance.vault @ Fault::Backing,token::mint=mint,token::authority=insurance_authority)]
+    pub insurance_vault: Box<Account<TokenAccount>>,
+    /// CHECK: physical shard signer for refunds only.
+    #[account(seeds=[b"vault_auth",&positions.domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=positions.domain.signer_bump)]
+    pub vault_authority: UncheckedAccount,
+    pub token_program: Program<Token>,
+}
+
+#[derive(Accounts)]
+#[instruction(guard:TakeoverGuard)]
+pub struct TakeCommittedLane {
+    #[account(mut)]
+    pub payer: Signer,
+    pub positions: Nested<TakePositions>,
+    #[account(mut,seeds=[b"cash",&positions.domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=ledger.bump,constraint=ledger.domain==*positions.domain.address(),constraint=ledger.version==CASH_VERSION && ledger.shard==0 @ Fault::Version)]
+    pub ledger: Box<BorshAccount<CashLedger>>,
+    #[account(constraint=*vault.address()==positions.domain.vault @ Fault::Backing)]
+    pub vault: Box<Account<TokenAccount>>,
+    #[account(init,payer=payer,space=8+IndividualClosure::INIT_SPACE,seeds=[b"individual_close",positions.position.address().as_ref(),&guard.generation.to_le_bytes()],bump)]
+    pub closure: Box<BorshAccount<IndividualClosure>>,
+    pub system_program: Program<System>,
+}
+
+#[derive(Accounts)]
+#[instruction(guard:TakeoverGuard)]
+pub struct InsuredTakeCommittedLane {
+    #[account(mut)]
+    pub payer: Signer,
+    pub positions: Nested<TakePositions>,
+    #[account(mut,seeds=[b"cash",&positions.domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=ledger.bump,constraint=ledger.domain==*positions.domain.address(),constraint=ledger.version==CASH_VERSION && ledger.shard==0 @ Fault::Version)]
+    pub ledger: Box<BorshAccount<CashLedger>>,
     #[account(mut,constraint=*vault.address()==positions.domain.vault @ Fault::Backing,token::mint=mint,token::authority=vault_authority)]
     pub vault: Box<Account<TokenAccount>>,
     #[account(init,payer=payer,space=8+IndividualClosure::INIT_SPACE,seeds=[b"individual_close",positions.position.address().as_ref(),&guard.generation.to_le_bytes()],bump)]
@@ -180,6 +237,8 @@ pub(crate) fn take(ctx: &mut Context<TakeIsolated>, guard: TakeoverGuard) -> Res
     let a = &mut ctx.accounts;
     transfer(
         &mut a.positions,
+        &mut a.ledger,
+        Some(&mut a.residual),
         &mut a.vault,
         &mut a.closure,
         ctx.bumps.closure,
@@ -207,6 +266,57 @@ pub(crate) fn take_insured(
     };
     transfer(
         &mut a.positions,
+        &mut a.ledger,
+        Some(&mut a.residual),
+        &mut a.vault,
+        &mut a.closure,
+        ctx.bumps.closure,
+        guard,
+        pages,
+        Some(fund),
+    )
+}
+
+#[inline(never)]
+pub(crate) fn take_committed(
+    ctx: &mut Context<TakeCommittedLane>,
+    guard: TakeoverGuard,
+) -> Result<()> {
+    let pages = Accounts::new(ctx.remaining_accounts()?)?;
+    let a = &mut ctx.accounts;
+    transfer(
+        &mut a.positions,
+        &mut a.ledger,
+        None,
+        &mut a.vault,
+        &mut a.closure,
+        ctx.bumps.closure,
+        guard,
+        pages,
+        None,
+    )
+}
+
+#[inline(never)]
+pub(crate) fn take_committed_insured(
+    ctx: &mut Context<InsuredTakeCommittedLane>,
+    guard: TakeoverGuard,
+) -> Result<()> {
+    let pages = Accounts::new(ctx.remaining_accounts()?)?;
+    let a = &mut ctx.accounts;
+    let fund = InsuranceAccounts {
+        insurance: &mut a.insurance,
+        journal: &mut a.journal,
+        mint: &a.mint,
+        insurance_authority: &a.insurance_authority,
+        insurance_vault: &mut a.insurance_vault,
+        vault_authority: &a.vault_authority,
+        token_program: &a.token_program,
+    };
+    transfer(
+        &mut a.positions,
+        &mut a.ledger,
+        None,
         &mut a.vault,
         &mut a.closure,
         ctx.bumps.closure,
@@ -236,6 +346,8 @@ pub struct TakeoverInsured {
 #[inline(never)]
 fn transfer(
     a: &mut TakePositions,
+    ledger: &mut CashLedger,
+    owner_balance: Option<&mut TraderResidualBalance>,
     vault: &mut Account<TokenAccount>,
     case: &mut BorshAccount<IndividualClosure>,
     bump: u8,
@@ -258,6 +370,15 @@ fn transfer(
         Fault::DefaultEpoch
     );
     require!(a.position.core.reservations == 0, Fault::Obligation);
+    let committed = owner_balance.is_none();
+    if committed {
+        verify_victim_commitment(a, &mut pages)?;
+    } else {
+        require!(
+            a.margin.kind == 0 && a.position.fraction() == 0,
+            Fault::Mode
+        );
+    }
     let now = orders::now()?;
     require!(
         a.capacity.notice()?.accepts_new_takeover(now.time),
@@ -274,11 +395,11 @@ fn transfer(
         },
         epoch: a.risk.default_epoch,
     };
-    let valuation = value(
+    let valuation = value_funded(
         a.market.id,
         snapshot,
         a.position.core.financial()?,
-        a.position.cash.into(),
+        a.position.funded_units()?,
         0,
         Receiver {
             position: a.receiver_position.core.financial()?,
@@ -288,6 +409,7 @@ fn transfer(
             reserved_base: a.capacity.reserved_base.into(),
             stress_atoms: a.capacity.stress_atoms.into(),
         },
+        a.receiver_position.fraction().into(),
     )
     .map_err(|e| match e {
         rivalt_v03_core::Error::Restricted => Fault::NotLiquidatable,
@@ -297,16 +419,19 @@ fn transfer(
     let (shard_idx, mut shard) =
         withdrawal::settlement_shard(&mut pages, *a.domain.address(), a.market.id)?;
     let pool_before = shard.pool_subatoms;
-    let residual_before = a.residual.units;
+    let residual_before = owner_balance
+        .as_ref()
+        .map_or(u128::from(a.position.fraction()), |owner| owner.units);
     let pool = i128::try_from(pool_before).map_err(|_| Fault::Backing)?;
     let carry = i128::try_from(residual_before).map_err(|_| Fault::Backing)?;
-    let total = a.ledger.allocated()?;
+    let owner_carry = if committed { 0 } else { carry };
+    let total = ledger.allocated()?;
     require!(vault.amount() >= total, Fault::Backing);
     let (allocation, face, net_draw) = if let Some(mut fund) = insurance {
         require!(valuation.equity < 0, Fault::NoVerifiedDeficit);
-        let prior = fund.balances(a.market.id, a.ledger.shard, vault, pool_before)?;
+        let prior = fund.balances(a.market.id, ledger.shard, vault, pool_before)?;
         let plan = valuation
-            .insure(policy, prior, carry, a.risk.funding_epoch)
+            .insure(policy, prior, owner_carry, a.risk.funding_epoch)
             .map_err(|_| Fault::InsuranceLimit)?;
         let face = plan.writeoff_journal.claims;
         let movement = fund.transfer(&a.domain, vault, prior, plan.drawn, plan.settled, face)?;
@@ -331,7 +456,7 @@ fn transfer(
         });
         (plan.closure, face, net)
     } else {
-        let plan = valuation.allocate(policy, pool, carry).map_err(|e| {
+        let plan = valuation.allocate(policy, pool, owner_carry).map_err(|e| {
             if e == rivalt_v03_core::Error::Minimum {
                 Fault::InsufficientFundedPool
             } else {
@@ -354,13 +479,18 @@ fn transfer(
     let moves = [
         (
             0,
-            Movement::plan(
+            Movement::plan_funded(
                 &mut pages,
                 &a.layout,
                 &a.record,
                 &a.position,
                 allocation.trader_flat,
-                0,
+                if committed { credit } else { 0 },
+                if committed {
+                    allocation.trader_residual.retained_units as u64
+                } else {
+                    0
+                },
             )?,
         ),
         (
@@ -382,37 +512,44 @@ fn transfer(
     let quantity = a.position.core.q;
     a.position.core.apply(allocation.trader_flat)?;
     a.receiver_position.core.apply(valuation.receiver_after)?;
-    a.position.cash = 0;
-    a.margin.cash = a
-        .margin
-        .cash
-        .checked_add(credit)
-        .filter(|v| *v <= MAX_ATOMS)
-        .ok_or(Fault::Arithmetic)?;
+    let remainder =
+        u64::try_from(allocation.trader_residual.retained_units).map_err(|_| Fault::Arithmetic)?;
+    let root_credit = if let Some(owner) = owner_balance {
+        a.position.cash = 0;
+        a.margin.cash = a
+            .margin
+            .cash
+            .checked_add(credit)
+            .filter(|v| *v <= MAX_ATOMS)
+            .ok_or(Fault::Arithmetic)?;
+        owner.units = remainder.into();
+        advance(&mut owner.sequence)?;
+        credit
+    } else {
+        a.position.cash = credit;
+        a.position.set_fraction(remainder)?;
+        0
+    };
     advance(&mut a.margin.sequence)?;
     advance(&mut a.receiver.sequence)?;
     advance(&mut a.record.sequence)?;
     advance(&mut a.receiver_record.sequence)?;
     advance(&mut a.record.order_nonce)?;
     advance(&mut a.receiver_record.order_nonce)?;
-    let settled = i128::from(a.ledger.settlement_atoms) + i128::from(cash) - i128::from(credit)
+    let settled = i128::from(ledger.settlement_atoms) + i128::from(cash) - i128::from(credit)
         + i128::from(net_draw);
-    a.ledger.settlement_atoms = u64::try_from(settled).map_err(|_| Fault::Backing)?;
-    a.ledger.active_atoms = a
-        .ledger
+    ledger.settlement_atoms = u64::try_from(settled).map_err(|_| Fault::Backing)?;
+    ledger.active_atoms = ledger
         .active_atoms
         .checked_sub(cash)
         .and_then(|v| v.checked_add(credit))
         .ok_or(Fault::Backing)?;
     require!(
-        Some(a.ledger.allocated()?) == total.checked_add(net_draw)
-            && vault.amount() >= a.ledger.allocated()?,
+        Some(ledger.allocated()?) == total.checked_add(net_draw)
+            && vault.amount() >= ledger.allocated()?,
         Fault::Backing
     );
-    advance(&mut a.ledger.sequence)?;
-    a.residual.units =
-        u128::try_from(allocation.trader_residual.retained_units).map_err(|_| Fault::Arithmetic)?;
-    advance(&mut a.residual.sequence)?;
+    advance(&mut ledger.sequence)?;
     shard.pool_subatoms = u128::try_from(allocation.pool_units).map_err(|_| Fault::Backing)?;
     advance(&mut shard.sequence)?;
     pages.write(shard_idx, &shard)?;
@@ -430,6 +567,19 @@ fn transfer(
     case.frozen_claim_epoch = allocation.frozen_claim_epoch;
     case.trading = allocation.trader_flat.trading;
     case.funding = allocation.trader_flat.funding;
+    if committed {
+        emit!(CommittedLaneResidual {
+            schema: VERSION,
+            domain: *a.domain.address(),
+            position: case.position,
+            market: a.market.id,
+            closure: *case.address(),
+            generation: a.position.core.generation,
+            cash: credit,
+            fraction_before: u64::try_from(residual_before).map_err(|_| Fault::Arithmetic)?,
+            fraction_after: remainder
+        });
+    }
     emit!(IsolatedTakenOver {
         schema: VERSION,
         domain: *a.domain.address(),
@@ -443,14 +593,187 @@ fn transfer(
         surplus_bps: valuation.maintenance_surplus_bps,
         equity: valuation.equity,
         cash_before: cash,
-        root_credit: credit,
+        root_credit,
         residual_before,
-        residual_after: a.residual.units,
+        residual_after: remainder.into(),
         pool_before,
         pool_after: shard.pool_subatoms,
         frozen_claim_epoch: case.frozen_claim_epoch,
         trading: case.trading,
         funding: case.funding,
+    });
+    Ok(())
+}
+
+#[event]
+pub struct CommittedLaneResidual {
+    pub schema: u8,
+    pub domain: Address,
+    pub position: Address,
+    pub market: u32,
+    pub closure: Address,
+    pub generation: u64,
+    pub cash: u64,
+    pub fraction_before: u64,
+    pub fraction_after: u64,
+}
+
+fn verify_victim_commitment(a: &TakePositions, pages: &mut Accounts) -> Result<()> {
+    require!(
+        a.position.sub_id == 0 && a.margin.home_shard == 0,
+        Fault::Mode
+    );
+    let market = a.market.id.to_le_bytes();
+    let position = *a.position.address();
+    let (active, reserved) = match a.margin.kind {
+        1 => {
+            let id = a.margin.id.to_le_bytes();
+            let idx = pages.witness(
+                key(&[b"maker_cap", &id, &market, &0u16.to_le_bytes()]),
+                Fault::MakerBinding,
+            )?;
+            let lane: MakerLane = pages.read(idx)?;
+            require!(
+                lane.version == VERSION
+                    && lane.market == a.market.id
+                    && lane.position == position
+                    && lane.registration == key(&[b"maker", &id]),
+                Fault::MakerBinding
+            );
+            (lane.active, lane.reserved_base)
+        }
+        backstop::BACKSTOP => {
+            let idx = pages.witness(
+                key(&[b"backstop_cap", a.margin.address().as_ref(), &market]),
+                Fault::MakerBinding,
+            )?;
+            let lane: BackstopCapacity = pages.read(idx)?;
+            require!(
+                lane.version == VERSION
+                    && lane.market == a.market.id
+                    && lane.position == position
+                    && lane.margin == *a.margin.address(),
+                Fault::MakerBinding
+            );
+            (lane.active, lane.reserved_base)
+        }
+        _ => return Err(Fault::Mode.into()),
+    };
+    require!(active == 1, Fault::Inactive);
+    require!(reserved == 0, Fault::Obligation);
+    Ok(())
+}
+
+#[event]
+pub struct LaneResidualReleased {
+    pub schema: u8,
+    pub domain: Address,
+    pub position: Address,
+    pub margin: Address,
+    pub owner: Address,
+    pub lane_units: u64,
+    pub owner_before: u128,
+    pub owner_after: u128,
+    pub credit: u64,
+    pub sequence: u64,
+}
+
+/// Called from the maker and backstop retirement handlers after their obligation checks.
+/// All backed remainders reside in the clearing shard's settlement allocation until a
+/// full atom becomes active cash. Only that reclassification needs the cash ledger.
+pub(crate) fn release_fraction(
+    views: Vec<AccountView>,
+    ip: &mut BorshAccount<Isolated>,
+    root: &mut BorshAccount<Margin>,
+) -> Result<()> {
+    let mut a = Accounts::new(views)?;
+    let fraction = ip.fraction();
+    if fraction == 0 {
+        return a.finish();
+    }
+    require!(
+        cfg!(feature = "local-exact-lane-cash")
+            && root.home_shard == 0
+            && ip.core.clear()
+            && ip.margin == *root.address(),
+        Fault::Obligation
+    );
+    let idx = a.lookup(
+        key(&[
+            b"trader_residual",
+            root.domain.as_ref(),
+            root.owner.as_ref(),
+            &0u16.to_le_bytes(),
+        ]),
+        true,
+        Fault::Domain,
+    )?;
+    let mut owner: TraderResidualBalance = a.read(idx)?;
+    require!(
+        owner.version == VERSION
+            && owner.domain == root.domain
+            && owner.owner == root.owner
+            && owner.shard == 0,
+        Fault::Domain
+    );
+    let prior = owner.units;
+    let normalized = rivalt_v03_core::takeover::credit_residual(
+        i128::try_from(prior).map_err(|_| Fault::Backing)?,
+        fraction.into(),
+    )
+    .map_err(|_| Fault::Backing)?;
+    let credit = u64::try_from(normalized.credit_atoms).map_err(|_| Fault::Arithmetic)?;
+    if credit > 0 {
+        let did = a.witness(root.domain, Fault::Domain)?;
+        let d: Domain = a.read(did)?;
+        require!(
+            d.version == VERSION && key(&[b"domain", &d.id.to_le_bytes()]) == root.domain,
+            Fault::Domain
+        );
+        let lid = a.lookup(
+            key(&[b"cash", &d.id.to_le_bytes(), &0u16.to_le_bytes()]),
+            true,
+            Fault::Backing,
+        )?;
+        let mut ledger: CashLedger = a.read(lid)?;
+        require!(
+            ledger.version == CASH_VERSION && ledger.domain == root.domain && ledger.shard == 0,
+            Fault::Version
+        );
+        let total = ledger.allocated()?;
+        ledger.settlement_atoms = ledger
+            .settlement_atoms
+            .checked_sub(credit)
+            .ok_or(Fault::Backing)?;
+        ledger.active_atoms = ledger
+            .active_atoms
+            .checked_add(credit)
+            .ok_or(Fault::Arithmetic)?;
+        require!(ledger.allocated()? == total, Fault::Backing);
+        advance(&mut ledger.sequence)?;
+        a.write(lid, &ledger)?;
+        root.cash = root
+            .cash
+            .checked_add(credit)
+            .filter(|v| *v <= MAX_ATOMS)
+            .ok_or(Fault::Arithmetic)?;
+    }
+    owner.units = u128::try_from(normalized.retained_units).map_err(|_| Fault::Arithmetic)?;
+    advance(&mut owner.sequence)?;
+    a.write(idx, &owner)?;
+    ip.set_fraction(0)?;
+    a.finish()?;
+    emit!(LaneResidualReleased {
+        schema: VERSION,
+        domain: root.domain,
+        position: *ip.address(),
+        margin: *root.address(),
+        owner: root.owner,
+        lane_units: fraction,
+        owner_before: prior,
+        owner_after: owner.units,
+        credit,
+        sequence: owner.sequence
     });
     Ok(())
 }

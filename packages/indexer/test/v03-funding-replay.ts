@@ -1,3 +1,4 @@
+import { clearingSchema } from "../../../tests/rpc-contract/v03-profile.js";
 /** Reconstruct priced time intervals, the index and funded allocation from finalized program events. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -92,7 +93,7 @@ for (const [i, check] of run.stats.entries()) {
     if (starts(c.PREMIUM_SAMPLED_EVENT_DISCRIMINATOR)) {
       const e = c.parsePremiumSampledEvent(bytes);
       assert.equal(e.market, run.id);
-      assert.equal(e.schema, 2);
+      assert.equal(e.schema, clearingSchema);
       assert.equal(e.reporter, run.reporter);
       assert.equal(e.epoch, 0n);
       assert.equal(e.sequence, ++seq);
@@ -127,7 +128,7 @@ for (const [i, check] of run.stats.entries()) {
     } else if (starts(c.FUNDING_FINALIZED_EVENT_DISCRIMINATOR)) {
       const e = c.parseFundingFinalizedEvent(bytes);
       assert.equal(e.market, run.id);
-      assert.equal(e.schema, 2);
+      assert.equal(e.schema, clearingSchema);
       assert.equal(e.epoch, 0n);
       assert.equal(e.previous, 0n);
       assert.equal(e.reason, 0);
@@ -160,7 +161,7 @@ for (const [i, check] of run.stats.entries()) {
       row("finalize", e);
     } else if (starts(c.WITHDRAWAL_COLLECTION_EVENT_DISCRIMINATOR)) {
       const e = c.parseWithdrawalCollectionEvent(bytes);
-      assert.equal(e.schema, 2);
+      assert.equal(e.schema, clearingSchema);
       assert.equal(e.account, run.trader);
       const due = lots * seenIndex;
       const charge = (due + ticksPerAtom - 1n) / ticksPerAtom;
@@ -178,7 +179,7 @@ for (const [i, check] of run.stats.entries()) {
       assert(claims && claimEvents < 2);
       const e = c.parseClaimChangedEvent(bytes);
       const want = claimEvents === 0 ? claims.checked : claims.paid;
-      assert.equal(e.schema, 2);
+      assert.equal(e.schema, clearingSchema);
       assert.equal(e.market, run.id);
       assert.equal(e.financial, run.position);
       assert.equal(e.fundingIndex, seenIndex);

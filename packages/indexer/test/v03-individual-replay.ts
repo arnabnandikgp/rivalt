@@ -15,6 +15,7 @@ const read = (name: string) =>
   JSON.parse(readFileSync(dir + "/" + name + ".json", "utf8"));
 const run = read("summary"),
   scale = BigInt(run.scale),
+  cellScale = clearingSchema === 3 ? scale : 1n,
   lots = BigInt(run.lots),
   cash = BigInt(run.originalCash);
 const stringify = (v: unknown) =>
@@ -78,7 +79,7 @@ for (const [i, check] of run.stats.entries()) {
         assert(before && !after);
         assert.deepEqual(
           [before.q, before.cash, before.w],
-          [lots, cash, lots * 100_000n * scale - cash * scale],
+          [lots, cash * cellScale, lots * 100_000n * scale - cash * scale],
         );
       } else {
         assert.equal(ev.position, run.receiver);
@@ -86,7 +87,7 @@ for (const [i, check] of run.stats.entries()) {
         const committed = 2_000_000_000n;
         assert.deepEqual(
           [after.q, after.cash, after.w],
-          [lots, committed, lots * price - committed * scale],
+          [lots, committed * cellScale, lots * price - committed * scale],
         );
       }
       rows.push({

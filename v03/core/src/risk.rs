@@ -37,6 +37,13 @@ pub(crate) fn net_claim(position: Position, market: Snapshot) -> Result<i128> {
     )
 }
 
+/// Stored whole funded atoms and the same lane's backed remainder in quote units.
+pub fn funded_units(atoms: i128, fraction: i128) -> Result<i128> {
+    bounded(atoms, 0, MAX_CASH)?;
+    bounded(fraction, 0, SCALE - 1)?;
+    bounded(atoms * SCALE + fraction, 0, MAX_CASH * SCALE)
+}
+
 pub fn portfolio(cash: i128, reserved: i128, legs: &[(u32, Position, Snapshot)]) -> Result<Health> {
     bounded(cash, 0, MAX_CASH)?;
     portfolio_funded(cash * SCALE, reserved, legs)

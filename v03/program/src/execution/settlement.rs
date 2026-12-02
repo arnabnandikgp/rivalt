@@ -67,7 +67,7 @@ pub(crate) fn record(ctx: &mut Context<RecordDefault>, epoch: u64) -> Result<()>
     let now = orders::now()?;
     let market = c.risk.ordinary_snapshot(now, c.market_state.revision)?;
     let financial = c.position.core.financial()?;
-    let contribution = contribution(financial, c.position.cash)?;
+    let contribution = contribution(financial, c.position.cash, c.position.fraction())?;
     if let Some(location) = c.record.checked_old(contribution, &c.layout)? {
         let view = remaining.witness(
             location.address(c.market.id, c.record.shard).0,
@@ -89,7 +89,7 @@ pub(crate) fn record(ctx: &mut Context<RecordDefault>, epoch: u64) -> Result<()>
         revision: c.risk.risk_policy_version,
     };
     let plan = policy
-        .observe_isolated(c.position.cash.into(), financial, market)
+        .observe_isolated_funded(c.position.funded_units()?, financial, market)
         .map_err(|e| match e {
             rivalt_v03_core::Error::NotInDefault => Fault::NoVerifiedDeficit,
             _ => Fault::Arithmetic,
@@ -175,6 +175,18 @@ pub struct ClaimChanged {
     pub shard_sequence: Option<u64>,
 }
 
+#[event]
+pub struct LaneFractionChanged {
+    pub schema: u8,
+    pub domain: Address,
+    pub position: Address,
+    pub market: u32,
+    pub generation: u64,
+    pub before_units: u64,
+    pub after_units: u64,
+    pub sequence: u64,
+}
+
 #[derive(Clone, Copy)]
 pub(crate) enum Action {
     Collect,
@@ -196,16 +208,37 @@ fn collect_rows(
     cash: u64,
     reserved: u64,
     rows: &[Row],
+    fraction: &mut u64,
 ) -> Result<Vec<Change>> {
-    let (_, plan) =
-        rivalt_v03_core::settlement::collect_portfolio(cash.into(), reserved.into(), rows)
-            .map_err(|_| Fault::Obligation)?;
+    let plan = if *fraction > 0 {
+        require!(
+            c.margin.mode == 0 && c.margin.kind != 0 && rows.len() == 1,
+            Fault::Mode
+        );
+        let (market, position, snapshot) = rows[0];
+        let (row, remainder) = rivalt_v03_core::settlement::collect_isolated_lane(
+            market,
+            position,
+            snapshot,
+            cash.into(),
+            reserved.into(),
+            (*fraction).into(),
+        )
+        .map_err(|_| Fault::Obligation)?;
+        *fraction = u64::try_from(remainder).map_err(|_| Fault::Arithmetic)?;
+        vec![row]
+    } else {
+        let (_, plan) =
+            rivalt_v03_core::settlement::collect_portfolio(cash.into(), reserved.into(), rows)
+                .map_err(|_| Fault::Obligation)?;
+        plan
+    };
     let mut balance = cash;
     let mut changes = Vec::with_capacity(plan.len());
     for row in plan {
         let paid = u64::try_from(row.atoms).map_err(|_| Fault::Arithmetic)?;
         balance = balance.checked_sub(paid).ok_or(Fault::Backing)?;
-        let sequence = if paid > 0 {
+        let sequence = if row.pool_subatoms > 0 {
             Some(withdrawal::credit_collection(a, &mut c.ledger, &row)?.sequence)
         } else {
             None
@@ -355,7 +388,11 @@ pub(crate) fn manage(ctx: &mut Context<ManageClaim>, action: Action) -> Result<(
         );
         (c.margin.cash, c.margin.reserved)
     };
-    let health = rivalt_v03_core::risk::portfolio(cash.into(), reserved.into(), &rows)
+    let mut fraction = isolated.as_ref().map_or(0, |(_, ip)| ip.fraction());
+    let prior_fraction = fraction;
+    let units = rivalt_v03_core::risk::funded_units(cash.into(), fraction.into())
+        .map_err(|_| Fault::Backing)?;
+    let health = rivalt_v03_core::risk::portfolio_funded(units, reserved.into(), &rows)
         .map_err(|_| Fault::IncompletePortfolio)?;
     // A verified unresolved isolated deficit must enter the market-wide gate before an
     // ordinary settlement mutation can commit. The two instructions can share a transaction.
@@ -364,7 +401,7 @@ pub(crate) fn manage(ctx: &mut Context<ManageClaim>, action: Action) -> Result<(
         Fault::DefaultEvidenceRequired
     );
     let changes = match action {
-        Action::Collect => collect_rows(&mut a, c, cash, reserved, &rows)?,
+        Action::Collect => collect_rows(&mut a, c, cash, reserved, &rows, &mut fraction)?,
         Action::Pay { requested, minimum } => pay(&mut a, c, cash, &rows, requested, minimum)?,
     };
     let next_sequence = c.record.sequence.checked_add(1).ok_or(Fault::Arithmetic)?;
@@ -382,12 +419,20 @@ pub(crate) fn manage(ctx: &mut Context<ManageClaim>, action: Action) -> Result<(
         funded |= change.shard_sequence.is_some();
         let slot = if let Some((idx, ip)) = &mut isolated {
             // Movement::plan records the next sequence. Plan from the untouched record.
-            let movement =
-                Movement::plan(&mut a, &c.layout, &c.record, ip, change.after, change.cash)?;
+            let movement = Movement::plan_funded(
+                &mut a,
+                &c.layout,
+                &c.record,
+                ip,
+                change.after,
+                change.cash,
+                fraction,
+            )?;
             let locations = apply_movements(&mut a, &c.layout, &[(0, movement)])?;
             c.record.set_location(locations[0]);
             ip.core.apply(change.after)?;
             ip.cash = change.cash;
+            ip.set_fraction(fraction)?;
             a.write(*idx, ip)?;
             ip.core
         } else {
@@ -396,6 +441,18 @@ pub(crate) fn manage(ctx: &mut Context<ManageClaim>, action: Action) -> Result<(
             c.margin.cash = change.cash;
             c.margin.slots[row_index]
         };
+        if prior_fraction != fraction {
+            emit!(LaneFractionChanged {
+                schema: VERSION,
+                domain: *c.domain.address(),
+                position: c.record.financial,
+                market: target,
+                generation: slot.generation,
+                before_units: prior_fraction,
+                after_units: fraction,
+                sequence: next_sequence
+            });
+        }
         emit!(ClaimChanged {
             schema: VERSION,
             domain: *c.domain.address(),

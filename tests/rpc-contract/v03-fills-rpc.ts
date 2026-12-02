@@ -53,6 +53,8 @@ import { measureNativeSettlement } from "./v03-native-settlement.js";
 import { measureNativeFills, type NativeTrader, type FillBurst } from "./v03-native-fills.js";
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
 import { verifyIndividualTakeover } from "./v03-individual-takeover-rpc.js";
+import { verifyMakerTakeover } from "./v03-maker-takeover-rpc.js";
+import { verifyCommittedTakeover } from "./v03-committed-takeover-rpc.js";
 import { verifyTakeoverCapacity } from "./v03-capacity-takeover-rpc.js";
 import { verifyBackstopCapital } from "./v03-backstop-rpc.js";
 import { verifyFlatInsurance } from "./v03-flat-insurance-rpc.js";
@@ -65,10 +67,18 @@ import { eventually } from "./wire.js";
 import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
 import { type ExpectedInstructionError } from "./instruction-errors.js";
 
-const parent = process.env.RIVALT_RUN_DIR!,
-  settlementCase = process.env.RIVALT_P06_CASES,
-  backstopCase = process.env.RIVALT_P07_CASES,
-  dir = parent + (backstopCase === "capacity" ? "/individual-capacity" : backstopCase === "pending" ? "/individual-pending" : backstopCase === "insured" ? "/individual-insurance" : backstopCase === "individual" ? "/individual" : backstopCase === "capital" ? "/backstop" : settlementCase === "insured" ? "/flat-insurance" : settlementCase === "cross-payment" ? "/cross-payment" : settlementCase === "limits" ? "/payout-limits" : settlementCase === "golden" ? "/counterparty" : settlementCase === "1" ? "/settlement" : "/fills");
+const parent = process.env.RIVALT_RUN_DIR!;
+const settlementCase = process.env.RIVALT_P06_CASES;
+const backstopCase = process.env.RIVALT_P07_CASES;
+const backstopDirectories: Record<string, string> = {
+  maker: "committed-maker", committed: "committed-backstop", capacity: "individual-capacity",
+  pending: "individual-pending", insured: "individual-insurance", individual: "individual", capital: "backstop",
+};
+const settlementDirectories: Record<string, string> = {
+  insured: "flat-insurance", "cross-payment": "cross-payment", limits: "payout-limits",
+  golden: "counterparty", "1": "settlement",
+};
+const dir = parent + "/" + (backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -133,17 +143,19 @@ let secondCpiBudget = 1_400_000;
 const shortageLabel = "route second maker CPI exhausts signed compute budget";
 const measured = (l: string) =>
   l.startsWith("route ") || l.startsWith("portfolio ");
+let interleaved: { label: string; action: () => Promise<void> } | undefined;
 const main = await openCanonicalRpcHarness(url, wsUrl, dir, {
   deferFinality: true,
   instructionConformance: () => false,
   computeUnitLimit: (l) =>
     l === shortageLabel ? secondCpiBudget : measured(l) ? 1_400_000 : undefined,
-  observeOutcomes: (l) => l === shortageLabel || l === missingAfterReprice,
+  observeOutcomes: (l) => l === shortageLabel || l === missingAfterReprice || l === interleaved?.label,
   measureComputeBoundary: (l) => l === shortageLabel,
   heapSize: (l) => (measured(l) ? 256 * 1024 : undefined),
   lookupTables: (l) => (measured(l) ? lookupTables : undefined),
   beforeBroadcast: async (l) => {
     if (l === priceTrigger) await changePrice!();
+    if (l === interleaved?.label) await interleaved.action();
   },
 });
 const aux = await openCanonicalRpcHarness(url, wsUrl, dir + "/reprice", {
@@ -1119,7 +1131,7 @@ async function portfolioCases(reporter: Keypair) {
   );
   assert.equal(
     i128(after, cell + 44, false) - i128(before, cell + 44, false),
-    -15n,
+    -15n * (clearingSchema === 3 ? SCALE : 1n),
   );
   assert.equal(
     i128(after, cell + 28, true) - i128(before, cell + 28, true),
@@ -1443,7 +1455,7 @@ async function reconcile(label: string) {
     members.set(key + "/" + offset, {
       q,
       w,
-      cash: p.cash,
+      cash: p.cash * (clearingSchema === 3 ? SCALE : 1n),
       gen: r.cohortGeneration,
     });
   }
@@ -2528,17 +2540,36 @@ async function run() {
     }),
   );
 }
+async function submitAcrossTransition(
+  label: string, action: () => Promise<void>, submit: () => Promise<void>,
+) {
+  interleaved = { label, action };
+  try {
+    await submit();
+    await main.flush();
+  } finally {
+    interleaved = undefined;
+  }
+  const check = main.checks.find(row => row.label === label);
+  assert(check);
+  assert.equal(check.simulationError, null);
+  const error = check.error as { InstructionError?: [number, { Custom: number }] } | null;
+  assert.equal(error?.InstructionError?.[1]?.Custom, 6025);
+  assert.deepEqual(check.signatureWsError, check.error);
+}
 function settlementHarness() {
   return {
     h, read, root, k, num, zero, e, pda, domain, ledger, owner, payer, mint,
     wallet, vault, vaultAuthority, makers, order, prepare, dirs, prepareTable,
     moveDeposit: deposit, token, rec, main, dir, serialized, mid, layout, risk, marketState,
-    governance, protocol, publish, shape, levels,
+    governance, protocol, publish, shape, levels, submitAcrossTransition,
   };
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  if (backstopCase === "capacity") await verifyTakeoverCapacity(settlementHarness());
+  if (backstopCase === "maker") await verifyMakerTakeover(settlementHarness());
+  else if (backstopCase === "committed") await verifyCommittedTakeover(settlementHarness());
+  else if (backstopCase === "capacity") await verifyTakeoverCapacity(settlementHarness());
   else if (backstopCase === "pending" || backstopCase === "insured") await verifyIndividualTakeover(settlementHarness(), backstopCase);
   else if (backstopCase === "individual") await verifyIndividualTakeover(settlementHarness());
   else if (backstopCase === "capital") await verifyBackstopCapital(settlementHarness());

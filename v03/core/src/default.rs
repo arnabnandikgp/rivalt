@@ -1,5 +1,5 @@
 //! P06 status-only plans and exact maintenance under the initial zero-recovery policy.
-use crate::risk::{net_claim, portfolio, Health, Snapshot};
+use crate::risk::{funded_units, net_claim, portfolio, portfolio_funded, Health, Snapshot};
 use crate::{Error, Position, Result, BPS};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,11 +39,20 @@ impl MarketPolicy {
         position: Position,
         market: Snapshot,
     ) -> Result<DefaultEvidence> {
+        self.observe_isolated_funded(funded_units(cash, 0)?, position, market)
+    }
+
+    pub fn observe_isolated_funded(
+        self,
+        units: i128,
+        position: Position,
+        market: Snapshot,
+    ) -> Result<DefaultEvidence> {
         self.validate()?;
         if self.status != SettlementStatus::Normal {
             return Err(Error::Restricted);
         }
-        let normal = portfolio(cash, 0, &[(self.market, position, market)])?;
+        let normal = portfolio_funded(units, 0, &[(self.market, position, market)])?;
         if normal.equity >= 0 {
             return Err(Error::NotInDefault);
         }

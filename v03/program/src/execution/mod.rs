@@ -1,12 +1,13 @@
 //! Atomic wallet-signed local execution. Compute the complete financial allocation before writing.
 use super::*;
 use rivalt_v03_core::{
-    risk::{Contribution, Snapshot},
+    risk::Snapshot,
     routing::{
         Candidate, Execution, Fill, Limits, OrderGuard, OrderKind, Participant, Publication,
     },
     Position,
 };
+use ticks::Contribution;
 mod accounts;
 use accounts::{key, Accounts};
 mod membership;
@@ -45,8 +46,19 @@ impl Slot {
         Ok(())
     }
 }
-fn contribution(p: Position, cash: u64) -> Result<Contribution> {
-    Contribution::isolated(p, cash.into()).map_err(|_| Fault::Arithmetic.into())
+fn contribution(p: Position, cash: u64, fraction: u64) -> Result<Contribution> {
+    #[cfg(feature = "local-exact-lane-cash")]
+    let result = Contribution::from_funded(
+        p,
+        rivalt_v03_core::risk::funded_units(cash.into(), fraction.into())
+            .map_err(|_| Fault::Backing)?,
+    );
+    #[cfg(not(feature = "local-exact-lane-cash"))]
+    let result = {
+        require!(fraction == 0, Fault::Version);
+        Contribution::isolated(p, cash.into())
+    };
+    result.map_err(|_| Fault::Arithmetic.into())
 }
 fn old_membership(
     a: &mut Accounts,
@@ -54,7 +66,7 @@ fn old_membership(
     r: &ExecutionRecord,
     ip: &Isolated,
 ) -> Result<()> {
-    let c = contribution(ip.core.financial()?, ip.cash)?;
+    let c = contribution(ip.core.financial()?, ip.cash, ip.fraction())?;
     if let Some(l) = r.checked_old(c, layout)? {
         let idx = a.page(layout.market, r.shard, l)?;
         ticks::verify_member(&a.views[idx], layout, r, l, c)?;
@@ -177,6 +189,7 @@ impl Trader {
         Participant {
             id: id.to_bytes(),
             cash: self.cash,
+            funded_fraction: 0,
             reserved: self.reserved,
             extra_risk_reservation: 0,
             base_limit: rivalt_v03_core::MAX_LOTS as u64,
