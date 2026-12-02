@@ -259,7 +259,14 @@ pub struct Fill {
 }
 
 impl Participant<'_> {
-    fn plan(&self, market: u32, quantity: i128, gross: u64, fee: u64) -> Result<Fill> {
+    fn plan(
+        &self,
+        market: u32,
+        quantity: i128,
+        gross: u64,
+        fee: u64,
+        stress_bps: u16,
+    ) -> Result<Fill> {
         use crate::risk::portfolio;
         let ix = self
             .legs
@@ -280,8 +287,16 @@ impl Participant<'_> {
         let mut post = self.legs.to_vec();
         post[ix].1 = position;
         let after = portfolio(cash.into(), self.reserved.into(), &post)?;
-        if !after.admits(self.extra_risk_reservation.into())? {
-            let reduces = old.q * position.q >= 0 && position.q.abs() < old.q.abs();
+        let reduces = old.q * position.q >= 0 && position.q.abs() < old.q.abs();
+        let stress = if reduces {
+            0
+        } else {
+            crate::ceil_div(
+                position.q.abs() * snapshot.price * i128::from(stress_bps),
+                crate::SCALE * crate::BPS,
+            )?
+        };
+        if !after.admits(i128::from(self.extra_risk_reservation) + stress)? {
             if !reduces
                 || after.surplus_bps < before.surplus_bps
                 || after.equity.min(0) < before.equity.min(0)
@@ -309,11 +324,13 @@ pub struct Fills<const N: usize> {
 /// portfolio snapshots. No plan, depth or financial mutation escapes a refusal.
 pub fn plan_route<const N: usize>(
     market: u32,
+    maker_stress_bps: u16,
     limits: &Limits<N>,
     quotes: [Quote; N],
     trader: Participant<'_>,
     makers: [Participant<'_>; N],
 ) -> Result<Fills<N>> {
+    crate::bounded(i128::from(maker_stress_bps), 0, crate::BPS)?;
     let totals = limits.check(quotes)?;
     let side = if limits.buy { 1 } else { -1 };
     let trade = trader.plan(
@@ -321,6 +338,7 @@ pub fn plan_route<const N: usize>(
         side * i128::from(limits.quantity),
         totals.gross_atoms,
         totals.fee_atoms,
+        0,
     )?;
     let index = trader
         .legs
@@ -347,6 +365,7 @@ pub fn plan_route<const N: usize>(
             -side * i128::from(quotes[i].lots),
             quotes[i].gross_atoms,
             0,
+            maker_stress_bps,
         )?);
     }
     Ok(Fills {

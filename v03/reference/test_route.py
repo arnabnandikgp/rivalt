@@ -23,3 +23,19 @@ class TestWeightedReversal(TestCase):
         leg.fill(3,Fraction(7,3),0)
         self.assertEqual((leg.lots,leg.entry,leg.trading),(2,2,-2))
         self.assertEqual(leg.trading-leg.entry*leg.lots,-6)
+
+    def test_market_stress_changes_maker_admission_only(self):
+        from ledger import Rejected
+        for cash, bps, admit in [(11,200,False), (12,200,True), (14,200,True),
+                                 (12,201,False), (13,201,True)]:
+            w=Ledger({0:100*S})
+            w.markets[0].maker_stress_bps=bps
+            w.apply("deposit","taker",11)
+            w.apply("deposit","maker",cash)
+            if admit:
+                w.apply("fill","taker","maker",0,1,100*S,2)
+                self.assertEqual(w.health("maker")[1],(cash-5)*S)
+            else:
+                with self.assertRaises(Rejected):
+                    w.apply("fill","taker","maker",0,1,100*S,2)
+                self.assertFalse(w.accounts["maker"].legs)

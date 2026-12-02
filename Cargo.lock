@@ -1046,6 +1046,8 @@ dependencies = [
  "anchor-spl",
  "maker-interface",
  "rivalt-v03-core",
+ "rivalt-v03-maker",
+ "solana-sha256-hasher",
 ]
 
 [[package]]

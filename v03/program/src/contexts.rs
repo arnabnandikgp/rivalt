@@ -91,7 +91,7 @@ pub struct CreateIsolated {
     #[account(mut)]
     pub owner: Signer,
     #[account(mut,seeds=[b"margin",owner.address().as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=owner,
-        constraint=margin.version==VERSION && margin.closed==0 && margin.mode==0 @ Fault::Mode)]
+        constraint=margin.version==VERSION && margin.closed==0 && margin.mode==0 && margin.kind==0 @ Fault::Mode)]
     pub margin: Box<BorshAccount<Margin>>,
     #[account(seeds=[b"market",&market.id.to_le_bytes()],bump=market.bump,constraint=market.version==VERSION && market.domain==margin.domain @ Fault::Version)]
     pub market: BorshAccount<Market>,
@@ -104,7 +104,7 @@ pub struct CreateIsolated {
 pub struct OwnerIsolated {
     pub owner: Signer,
     #[account(mut,seeds=[b"margin",owner.address().as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=owner,
-        constraint=margin.version==VERSION && margin.closed==0 && margin.mode==0 @ Fault::Mode)]
+        constraint=margin.version==VERSION && margin.closed==0 && margin.mode==0 && margin.kind==0 @ Fault::Mode)]
     pub margin: Box<BorshAccount<Margin>>,
     #[account(mut,seeds=[b"iso",margin.address().as_ref(),&position.core.market.to_le_bytes(),&position.sub_id.to_le_bytes()],bump=position.bump,has_one=margin,
         constraint=position.version==VERSION && position.closed==0 @ Fault::Inactive)]

@@ -98,6 +98,67 @@
       "args": []
     },
     {
+      "name": "configure_exposure_budget",
+      "discriminator": [
+        235,
+        238,
+        183,
+        201,
+        147,
+        159,
+        32,
+        235
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "relations": [
+            "budget"
+          ]
+        },
+        {
+          "name": "budget",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "expected_revision",
+          "type": "u64"
+        },
+        {
+          "name": "maximum",
+          "type": "u64"
+        },
+        {
+          "name": "maker_stress_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
       "name": "configure_market",
       "discriminator": [
         235,
@@ -592,6 +653,65 @@
       ]
     },
     {
+      "name": "initialize_exposure_budget",
+      "discriminator": [
+        122,
+        148,
+        103,
+        198,
+        148,
+        55,
+        245,
+        103
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "budget",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "maximum",
+          "type": "u64"
+        },
+        {
+          "name": "maker_stress_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
       "name": "initialize_protocol",
       "discriminator": [
         188,
@@ -736,6 +856,98 @@
       ]
     },
     {
+      "name": "manage_maker_lane",
+      "discriminator": [
+        156,
+        210,
+        19,
+        109,
+        245,
+        5,
+        43,
+        57
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "registration"
+          ]
+        },
+        {
+          "name": "registration",
+          "relations": [
+            "lane"
+          ]
+        },
+        {
+          "name": "lane",
+          "writable": true
+        },
+        {
+          "name": "controller",
+          "docs": [
+            "CHECK: canonical signer scoped to this capital. Never the collateral signer."
+          ]
+        },
+        {
+          "name": "producer",
+          "docs": [
+            "CHECK: exact approved loader digest and program identity verified before CPI."
+          ],
+          "relations": [
+            "registration"
+          ]
+        },
+        {
+          "name": "program_data",
+          "docs": [
+            "CHECK: exact executable's ProgramData."
+          ],
+          "relations": [
+            "registration"
+          ]
+        },
+        {
+          "name": "book",
+          "docs": [
+            "CHECK: canonical book verified at lane creation, checked again after CPI."
+          ],
+          "writable": true,
+          "relations": [
+            "lane"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "expected_epoch",
+          "type": "u64"
+        },
+        {
+          "name": "expected_depth",
+          "type": "u64"
+        },
+        {
+          "name": "shape",
+          "type": {
+            "defined": {
+              "name": "LiquidityShape"
+            }
+          }
+        },
+        {
+          "name": "updater",
+          "type": "pubkey"
+        },
+        {
+          "name": "expiry",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "move_isolated_cash",
       "discriminator": [
         32,
@@ -777,6 +989,337 @@
           "type": "bool"
         }
       ]
+    },
+    {
+      "name": "open_maker_lane",
+      "discriminator": [
+        213,
+        134,
+        216,
+        15,
+        72,
+        213,
+        235,
+        137
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "registration",
+            "margin"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "registration"
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "registration"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "budget"
+          ]
+        },
+        {
+          "name": "budget",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "lane",
+          "writable": true
+        },
+        {
+          "name": "producer",
+          "docs": [
+            "CHECK: exact registration, loader identity and digest."
+          ],
+          "relations": [
+            "registration"
+          ]
+        },
+        {
+          "name": "program_data",
+          "docs": [
+            "CHECK: canonical ProgramData proven from the executable header."
+          ],
+          "relations": [
+            "registration"
+          ]
+        },
+        {
+          "name": "book",
+          "docs": [
+            "CHECK: pinned producer, owner, PDA, discriminator, size, domain and capital below."
+          ]
+        },
+        {
+          "name": "price",
+          "docs": [
+            "CHECK: pinned producer, canonical PDA, book and live structural epoch below."
+          ]
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "base_limit",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "register_maker",
+      "discriminator": [
+        148,
+        253,
+        56,
+        234,
+        31,
+        33,
+        225,
+        11
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "domain"
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  103,
+                  105,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              },
+              {
+                "kind": "arg",
+                "path": "id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "registration",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  107,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "producer",
+          "docs": [
+            "CHECK: exact local allowlist, executable loader header and linked ProgramData below."
+          ]
+        },
+        {
+          "name": "program_data",
+          "docs": [
+            "CHECK: authenticated against the upgradeable-loader program header and signed hash."
+          ]
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "id",
+          "type": "u32"
+        },
+        {
+          "name": "approved_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "retire_maker",
+      "discriminator": [
+        32,
+        160,
+        226,
+        218,
+        211,
+        189,
+        19,
+        87
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "registration",
+            "margin"
+          ]
+        },
+        {
+          "name": "registration",
+          "writable": true
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "registration"
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "retire_maker_lane",
+      "discriminator": [
+        31,
+        222,
+        97,
+        207,
+        150,
+        218,
+        47,
+        255
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "registration",
+            "margin"
+          ]
+        },
+        {
+          "name": "budget",
+          "writable": true
+        },
+        {
+          "name": "registration",
+          "relations": [
+            "lane"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "registration",
+            "position"
+          ]
+        },
+        {
+          "name": "lane",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "relations": [
+            "lane"
+          ]
+        }
+      ],
+      "args": []
     },
     {
       "name": "set_delegate",
@@ -1071,6 +1614,19 @@
       ]
     },
     {
+      "name": "ExposureBudget",
+      "discriminator": [
+        40,
+        78,
+        157,
+        206,
+        244,
+        6,
+        41,
+        70
+      ]
+    },
+    {
       "name": "Isolated",
       "discriminator": [
         103,
@@ -1081,6 +1637,32 @@
         182,
         83,
         62
+      ]
+    },
+    {
+      "name": "MakerLane",
+      "discriminator": [
+        0,
+        192,
+        181,
+        94,
+        74,
+        132,
+        164,
+        112
+      ]
+    },
+    {
+      "name": "MakerRegistration",
+      "discriminator": [
+        231,
+        196,
+        106,
+        151,
+        199,
+        213,
+        13,
+        66
       ]
     },
     {
@@ -1162,6 +1744,19 @@
         22,
         116
       ]
+    },
+    {
+      "name": "MakerBudgetChanged",
+      "discriminator": [
+        214,
+        121,
+        107,
+        171,
+        3,
+        198,
+        98,
+        182
+      ]
     }
   ],
   "errors": [
@@ -1220,6 +1815,14 @@
     {
       "code": 6013,
       "name": "Backing"
+    },
+    {
+      "code": 6014,
+      "name": "MakerBinding"
+    },
+    {
+      "code": 6015,
+      "name": "MakerUpgrade"
     }
   ],
   "types": [
@@ -1351,6 +1954,49 @@
       }
     },
     {
+      "name": "ExposureBudget",
+      "docs": [
+        "Exclusive base budgets are distributed here. Ordinary fills need only the lane."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "maximum",
+            "type": "u64"
+          },
+          {
+            "name": "maker_stress_bps",
+            "type": "u16"
+          },
+          {
+            "name": "risk_revision",
+            "type": "u64"
+          },
+          {
+            "name": "assigned",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "Isolated",
       "type": {
         "kind": "struct",
@@ -1386,6 +2032,260 @@
                 "name": "Slot"
               }
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LiquidityShape",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mode",
+            "docs": [
+              "0 disabled, 1 enabled, 3 enabled and maker-inventory reduce-only."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "ttl_slots",
+            "type": "u16"
+          },
+          {
+            "name": "target",
+            "type": "i64"
+          },
+          {
+            "name": "skew_step",
+            "type": "u64"
+          },
+          {
+            "name": "skew_tick",
+            "type": "u64"
+          },
+          {
+            "name": "long_cap",
+            "type": "u64"
+          },
+          {
+            "name": "short_cap",
+            "type": "u64"
+          },
+          {
+            "name": "bid_count",
+            "type": "u8"
+          },
+          {
+            "name": "ask_count",
+            "type": "u8"
+          },
+          {
+            "name": "bids",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "PriceRegion"
+                  }
+                },
+                8
+              ]
+            }
+          },
+          {
+            "name": "asks",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "PriceRegion"
+                  }
+                },
+                8
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MakerBudgetChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "lane",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "risk_revision",
+            "type": "u64"
+          },
+          {
+            "name": "active",
+            "type": "u8"
+          },
+          {
+            "name": "base_limit",
+            "type": "u64"
+          },
+          {
+            "name": "reserved_base",
+            "type": "u64"
+          },
+          {
+            "name": "committed_cash",
+            "type": "u64"
+          },
+          {
+            "name": "market_assigned",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MakerLane",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "registration",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "book",
+            "type": "pubkey"
+          },
+          {
+            "name": "price",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_limit",
+            "type": "u64"
+          },
+          {
+            "name": "reserved_base",
+            "type": "u64"
+          },
+          {
+            "name": "depth_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "consumed_bid",
+            "type": "u64"
+          },
+          {
+            "name": "consumed_ask",
+            "type": "u64"
+          },
+          {
+            "name": "active",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MakerRegistration",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "id",
+            "type": "u32"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "margin",
+            "type": "pubkey"
+          },
+          {
+            "name": "producer",
+            "type": "pubkey"
+          },
+          {
+            "name": "program_data",
+            "type": "pubkey"
+          },
+          {
+            "name": "approved_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "authority_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "active",
+            "type": "u8"
           }
         ]
       }
@@ -1539,6 +2439,26 @@
               "Bootstrap states only: 0 Pending, 1 Halted. Neither permits fills."
             ],
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceRegion",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "end_lots",
+            "type": "u64"
+          },
+          {
+            "name": "offset",
+            "type": "u64"
+          },
+          {
+            "name": "slope",
+            "type": "u64"
           }
         ]
       }

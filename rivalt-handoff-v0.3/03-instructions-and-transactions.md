@@ -47,7 +47,7 @@ flowchart LR
 | `transfer_internal_cash` | owner S | domain, required risk data | source/dest MA/IP, TP/RD, CL if needed | Same domain; post source health; different custody shard requires actual backing transfer. |
 | `close_empty_account` | owner S | CD | MA/IP | Only flat, both realized categories zero, no cash/reservation/receipt/epoch claims; replay identity retained. |
 
-`deposit` can fund MA then allocate in a second instruction; atomic bundle if desired. Do not expose a stale-generation cash amount as spendable. Maker/backstop withdrawals additionally validate committed budgets and cooldown. Cross new leg created in a free slot on fill; existing slot reused only when no obligations. Isolated order-bearing IP excluded from group tick on first order, reinsert when safe; group eligibility isn't a substitute for individual margin checks.
+`deposit` can fund MA then allocate in a second instruction; atomic bundle if desired. Do not expose a stale-generation cash amount as spendable. Maker and backstop withdrawals validate committed budgets. On 2026-12-02 the owner approved immediate release for an ordinary maker after clearing verifies the lane is flat, both claim categories and all reservations are zero, and the capacity allocation is retired. Only committed backstop capital has a cooldown. Cross new leg created in a free slot on fill; existing slot reused only when no obligations. Isolated order-bearing IP excluded from group tick on first order, reinsert when safe; group eligibility isn't a substitute for individual margin checks.
 
 ## 4. Execution and order management
 

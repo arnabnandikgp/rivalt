@@ -59,4 +59,8 @@ if [[ "${RIVALT_V03_MAKERS:-0}" = 1 ]]; then
   node --import tsx tests/rpc-contract/v03-maker-rpc.ts
   node --import tsx packages/indexer/test/v03-maker-replay.ts
 fi
+if [[ "${RIVALT_V03_LANES:-0}" = 1 ]]; then
+  node --import tsx tests/rpc-contract/v03-lanes-rpc.ts
+  RIVALT_RUN_DIR="$RIVALT_RUN_DIR/funded-lane" node --import tsx packages/indexer/test/v03-custody-replay.ts
+fi
 printf 'Signed custody evidence in %s\n' "$RIVALT_RUN_DIR"

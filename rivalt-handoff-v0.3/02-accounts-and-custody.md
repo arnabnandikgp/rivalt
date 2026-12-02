@@ -238,6 +238,9 @@ For isolated use direct authoritative market data; for cross pack 8/16/32 market
 ## 7. Backstop, receipts and default state
 
 ```rust
+// The local exclusive market budget holds the assigned and maximum base lots, maker
+// stress bps and governance risk revision. Opening a lane debits this capacity;
+// retirement returns it exactly once, after verifying zero economic obligations.
 struct MakerBudget {
     maker_id: u32, market_id: u32, lane: u16,
     margin: Pubkey, max_abs_base: u128,

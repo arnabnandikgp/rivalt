@@ -109,6 +109,7 @@ fn validate_updater(key: Address, expiry: u64, now: u64) -> Result<()> {
     );
     Ok(())
 }
+#[cfg(not(feature = "state-only"))]
 #[program]
 pub mod rivalt_v03_maker {
     use super::*;

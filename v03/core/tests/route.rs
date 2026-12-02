@@ -46,6 +46,7 @@ fn check_reversal(a: u64, b: u64) {
     };
     let result = plan_route(
         0,
+        0,
         &limits,
         [quote(12, a), quote(13, b)],
         part(0, &trader),
@@ -70,6 +71,7 @@ fn check_reversal(a: u64, b: u64) {
     let mut tight = part(2, &blank);
     tight.base_limit = 0;
     assert!(plan_route(
+        0,
         0,
         &limits,
         [quote(12, a), quote(13, b)],
@@ -146,6 +148,7 @@ fn flat_cross_claims_do_not_pay_fees_or_cancel_a_loss_in_another_market() {
     for cash in [0, 1, 15] {
         assert!(plan_route(
             0,
+            0,
             &limit,
             quotes,
             account(0, cash, &cross),
@@ -154,6 +157,7 @@ fn flat_cross_claims_do_not_pay_fees_or_cancel_a_loss_in_another_market() {
         .is_err());
     }
     let ok = plan_route(
+        0,
         0,
         &limit,
         quotes,
@@ -165,5 +169,90 @@ fn flat_cross_claims_do_not_pay_fees_or_cancel_a_loss_in_another_market() {
     assert_eq!(ok.trader.after.equity, 110 * SCALE);
     let mut reserved = account(0, 16, &cross);
     reserved.extra_risk_reservation = 1;
-    assert!(plan_route(0, &limit, quotes, reserved, [account(1, 100, &blank)]).is_err());
+    assert!(plan_route(0, 0, &limit, quotes, reserved, [account(1, 100, &blank)]).is_err());
+}
+
+#[test]
+fn funded_maker_stress_is_separate_from_im_and_maintenance() {
+    let snap = Snapshot {
+        price: 100 * SCALE,
+        index: 0,
+        initial_bps: 1000,
+        maintenance_bps: 500,
+    };
+    let legs = [(0, Position::default(), snap)];
+    let trader = Participant {
+        id: [0; 32],
+        cash: 11,
+        reserved: 0,
+        extra_risk_reservation: 0,
+        base_limit: 4,
+        legs: &legs,
+    };
+    let order = Limits {
+        candidates: [candidate(1)],
+        buy: true,
+        quantity: 1,
+        all_in: 101,
+        max_fee: 1,
+        execution: Execution::Best,
+    };
+    let quotes = [Quote {
+        candidate: candidate(1),
+        live: true,
+        lots: 1,
+        gross_atoms: 100,
+    }];
+    let run = |rate, cash| {
+        plan_route(
+            0,
+            rate,
+            &order,
+            quotes,
+            trader,
+            [Participant {
+                id: [1; 32],
+                cash,
+                ..trader
+            }],
+        )
+    };
+    assert!(run(200, 11).is_err());
+    let exact = run(200, 12).unwrap().makers[0].unwrap();
+    assert_eq!(exact.after, run(0, 12).unwrap().makers[0].unwrap().after);
+    assert!(run(200, 14).is_ok());
+    assert!(run(201, 12).is_err());
+    assert!(run(201, 13).is_ok());
+    assert!(run(10001, 1000).is_err());
+
+    // Same one-lot sell now increases the maker's short to two lots.
+    let short = [(
+        0,
+        Position::default().fill(-1, 100 * SCALE, 0).unwrap(),
+        snap,
+    )];
+    let with_inventory = |legs, cash, rate| {
+        plan_route(
+            0,
+            rate,
+            &order,
+            quotes,
+            trader,
+            [Participant {
+                id: [1; 32],
+                cash,
+                legs,
+                ..trader
+            }],
+        )
+    };
+    assert!(with_inventory(&short, 23, 200).is_err());
+    assert!(with_inventory(&short, 24, 200).is_ok());
+    // A pure reduction from long two to long one is assessed under ordinary reduction rules.
+    let long = [(
+        0,
+        Position::default().fill(2, 100 * SCALE, 0).unwrap(),
+        snap,
+    )];
+    assert!(with_inventory(&long, 10, 10_000).is_ok());
 }

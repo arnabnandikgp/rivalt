@@ -8,7 +8,10 @@
 
 export * from "./cashLedger.js";
 export * from "./domain.js";
+export * from "./exposureBudget.js";
 export * from "./isolated.js";
+export * from "./makerLane.js";
+export * from "./makerRegistration.js";
 export * from "./margin.js";
 export * from "./market.js";
 export * from "./marketState.js";

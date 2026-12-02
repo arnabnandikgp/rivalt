@@ -42,3 +42,44 @@ pub(crate) fn record_movement(
     });
     Ok(())
 }
+
+#[event]
+pub struct MakerBudgetChanged {
+    pub schema: u8,
+    pub slot: u64,
+    pub domain: Address,
+    pub market: u32,
+    pub lane: Address,
+    pub position: Address,
+    pub sequence: u64,
+    pub risk_revision: u64,
+    pub active: u8,
+    pub base_limit: u64,
+    pub reserved_base: u64,
+    pub committed_cash: u64,
+    pub market_assigned: u64,
+}
+
+pub(crate) fn record_budget(
+    domain: Address,
+    lane: &BorshAccount<super::MakerLane>,
+    budget: &BorshAccount<super::ExposureBudget>,
+    cash: u64,
+) -> Result<()> {
+    emit!(MakerBudgetChanged {
+        schema: super::VERSION,
+        slot: Clock::get()?.slot,
+        domain,
+        market: lane.market,
+        lane: *lane.address(),
+        position: lane.position,
+        sequence: lane.sequence,
+        risk_revision: budget.risk_revision,
+        active: lane.active,
+        base_limit: lane.base_limit,
+        reserved_base: lane.reserved_base,
+        committed_cash: cash,
+        market_assigned: budget.assigned
+    });
+    Ok(())
+}

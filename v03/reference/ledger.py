@@ -98,6 +98,7 @@ class Account:
 @dataclass
 class Market:
     price: int
+    maker_stress_bps: int = 0
     index: int = 0
     im: int = 1000
     mm: int = 500
@@ -248,7 +249,10 @@ class Ledger:
                 leg.fill(change, fill_price, m.index)
                 require(abs(leg.lots) <= 10**8, "post position size")
                 equity, surplus, eligible, im = self.health(who)
-                if eligible < ceil(im / SCALE) * SCALE:
+                reduces = old_q * leg.lots >= 0 and abs(leg.lots) < abs(old_q)
+                extra = 0 if who == left or reduces else ceil(Fraction(
+                    abs(leg.lots) * m.price * m.maker_stress_bps, BPS * SCALE))
+                if eligible < (ceil(im / SCALE) + extra) * SCALE:
                     require(old_q * leg.lots >= 0 and abs(leg.lots) < abs(old_q)
                             and surplus >= pre_surplus and min(0, equity) >= min(0, pre_equity)
                             and min(0, eligible) >= min(0, pre_eligible), "post-fill admission")

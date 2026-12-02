@@ -12,5 +12,6 @@ export * from "./margin.js";
 export * from "./market.js";
 export * from "./marketState.js";
 export * from "./protocol.js";
+export * from "./registration.js";
 export * from "./vault.js";
 export * from "./vaultAuthority.js";

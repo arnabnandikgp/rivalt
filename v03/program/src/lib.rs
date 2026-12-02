@@ -1,8 +1,11 @@
 //! Fresh local custody only. No execution, payout, or liquidation entrypoints.
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, TransferChecked};
+use maker_interface::canonical::LiquidityShape;
 
+mod makers;
 pub mod selection;
+pub use makers::*;
 mod events;
 pub use events::*;
 mod state;
@@ -21,9 +24,92 @@ macro_rules! local_only {
     };
 }
 
+macro_rules! execution_only {
+    ($ctx:expr) => {
+        require!(
+            cfg!(feature = "local-execution") && $ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        )
+    };
+}
+
 #[program]
 pub mod rivalt_v03_clearing {
     use super::*;
+
+    pub fn initialize_exposure_budget(
+        ctx: &mut Context<CreateExposureBudget>,
+        maximum: u64,
+        maker_stress_bps: u16,
+    ) -> Result<()> {
+        execution_only!(ctx);
+        require!(maximum > 0 && maker_stress_bps <= 10_000, Fault::Capacity);
+        let budget = &mut ctx.accounts.budget;
+        budget.version = VERSION;
+        budget.bump = ctx.bumps.budget;
+        budget.market = *ctx.accounts.market.address();
+        budget.maximum = maximum;
+        budget.maker_stress_bps = maker_stress_bps;
+        budget.risk_revision = 1;
+        budget.sequence = 1;
+        Ok(())
+    }
+
+    pub fn configure_exposure_budget(
+        ctx: &mut Context<ConfigureExposureBudget>,
+        expected_revision: u64,
+        maximum: u64,
+        maker_stress_bps: u16,
+    ) -> Result<()> {
+        execution_only!(ctx);
+        let budget = &mut ctx.accounts.budget;
+        require!(
+            budget.risk_revision == expected_revision
+                && maximum >= budget.assigned
+                && maker_stress_bps <= 10_000,
+            Fault::Capacity
+        );
+        budget.maximum = maximum;
+        budget.maker_stress_bps = maker_stress_bps;
+        advance(&mut budget.risk_revision)?;
+        advance(&mut budget.sequence)
+    }
+
+    pub fn register_maker(
+        ctx: &mut Context<EnrollMaker>,
+        id: u32,
+        approved_hash: [u8; 32],
+    ) -> Result<()> {
+        execution_only!(ctx);
+        makers::enroll(ctx, id, approved_hash)
+    }
+    pub fn open_maker_lane(
+        ctx: &mut Context<OpenMakerLane>,
+        amount: u64,
+        base_limit: u64,
+    ) -> Result<()> {
+        execution_only!(ctx);
+        makers::open(ctx, amount, base_limit)
+    }
+    pub fn manage_maker_lane(
+        ctx: &mut Context<ManageMakerLane>,
+        expected_epoch: u64,
+        expected_depth: u64,
+        shape: LiquidityShape,
+        updater: Address,
+        expiry: u64,
+    ) -> Result<()> {
+        execution_only!(ctx);
+        makers::manage(ctx, expected_epoch, expected_depth, shape, updater, expiry)
+    }
+    pub fn retire_maker_lane(ctx: &mut Context<RetireLane>) -> Result<()> {
+        execution_only!(ctx);
+        makers::retire(ctx)
+    }
+    pub fn retire_maker(ctx: &mut Context<RetireMaker>) -> Result<()> {
+        execution_only!(ctx);
+        makers::retire_root(ctx)
+    }
 
     pub fn initialize_protocol(ctx: &mut Context<InitProtocol>) -> Result<()> {
         local_only!(ctx);
@@ -306,7 +392,7 @@ pub mod rivalt_v03_clearing {
         local_only!(ctx);
         let m = &mut ctx.accounts.margin;
         require!(
-            m.clear() && m.cash == 0 && m.children == 0,
+            m.kind == 0 && m.clear() && m.cash == 0 && m.children == 0,
             Fault::Obligation
         );
         m.closed = 1;
@@ -430,4 +516,6 @@ pub enum Fault {
     Capacity,
     Obligation,
     Backing,
+    MakerBinding,
+    MakerUpgrade,
 }

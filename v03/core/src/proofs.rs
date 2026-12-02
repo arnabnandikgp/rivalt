@@ -322,9 +322,10 @@ fn k06_funded_post_admission_and_capacity() {
         base_limit: 4,
         legs: &legs,
     };
+    let maker_cash = u64::from(kani::any::<u8>());
     let maker = Participant {
         id: [1; 32],
-        cash: 100,
+        cash: maker_cash,
         reserved: 0,
         extra_risk_reservation: 0,
         base_limit: 4,
@@ -336,14 +337,16 @@ fn k06_funded_post_admission_and_capacity() {
         lots: lots as u64,
         gross_atoms: 20 * lots as u64,
     };
-    let result = plan_route(0, &limits, [quote], trader, [maker]);
-    if i128::from(cash) >= i128::from(reserved) + 1 + 10 * lots {
+    let result = plan_route(0, 200, &limits, [quote], trader, [maker]);
+    if i128::from(cash) >= i128::from(reserved) + 1 + 10 * lots
+        && i128::from(maker_cash) >= 10 * lots + (2 * lots + 4) / 5
+    {
         let ok = result.unwrap();
         assert_eq!(ok.trader.cash, cash - 1);
         assert_eq!(ok.trader.position.q, sign * lots);
         let matched = ok.makers[0].unwrap();
         assert_eq!(matched.position.q, -sign * lots);
-        assert_eq!(matched.cash, 100);
+        assert_eq!(matched.cash, maker_cash);
         assert_eq!(
             ok.trader.after.eligible,
             i128::from(cash - reserved - 1) * SCALE

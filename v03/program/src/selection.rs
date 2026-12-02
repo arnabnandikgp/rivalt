@@ -32,22 +32,23 @@ pub struct Book<'a> {
     pub live: bool,
 }
 
-pub struct Selected {
+pub struct Selected<const N: usize = 3> {
     pub allocation: Allocation,
-    pub fills: Fills<3>,
+    pub fills: Fills<N>,
 }
 
 /// An unavailable quote may lose to another candidate. Integrity errors in
 /// structural account identity, economic state or portfolio coverage abort the request.
-pub fn select(
+pub fn select<const N: usize>(
     market: u32,
-    limits: &Limits<3>,
+    maker_stress_bps: u16,
+    limits: &Limits<N>,
     trader: Participant<'_>,
-    makers: [Participant<'_>; 3],
-    books: [Book<'_>; 3],
-) -> Result<Selected, Refusal> {
+    makers: [Participant<'_>; N],
+    books: [Book<'_>; N],
+) -> Result<Selected<N>, Refusal> {
     let side = u8::from(!limits.buy);
-    if !matches!(limits.execution, Execution::Best) {
+    if !(1..=3).contains(&N) {
         return Err(Refusal::Binding);
     }
     let mut curves = [None; 3];
@@ -90,8 +91,36 @@ pub fn select(
             lots: a.lots[i],
             gross_atoms: a.amounts[i],
         });
-        plan_route(market, limits, quotes, trader, makers)
+        plan_route(market, maker_stress_bps, limits, quotes, trader, makers)
     };
+    if let Execution::Explicit(exact) = limits.execution {
+        // Explicit orders reprice these exact legs under the same signed economic limits.
+        let mut lots = [0; 3];
+        let mut amounts = [0; 3];
+        for (i, quantity) in exact.into_iter().enumerate() {
+            if quantity > 0 {
+                let curve = curves[i].ok_or(Refusal::NoFill)?;
+                lots[i] = quantity;
+                amounts[i] = curve.quote(quantity)?.0;
+            }
+        }
+        let quotes = core::array::from_fn(|i| Quote {
+            candidate: books[i].current,
+            live: books[i].live,
+            lots: lots[i],
+            gross_atoms: amounts[i],
+        });
+        let fills = plan_route(market, maker_stress_bps, limits, quotes, trader, makers)
+            .map_err(Refusal::Finance)?;
+        let allocation = Allocation {
+            lots,
+            amounts,
+            gross: fills.totals.gross_atoms,
+            fee: fills.totals.fee_atoms,
+            all_in: fills.totals.all_in_atoms,
+        };
+        return Ok(Selected { allocation, fills });
+    }
     let order = Order {
         side,
         lots: limits.quantity,
@@ -190,7 +219,7 @@ mod tests {
             live: true,
         });
         let mut makers = [user(1, 1000), user(2, 1000), user(3, 1000)];
-        let choose = |books, makers| select(0, &limits, user(0, 1000), makers, books);
+        let choose = |books, makers| select(0, 0, &limits, user(0, 1000), makers, books);
         assert_eq!(choose(books, makers).unwrap().allocation.lots, [1, 1, 0]);
         books[2].anchor = 980;
         assert_eq!(choose(books, makers).unwrap().allocation.lots, [1, 0, 1]);
@@ -264,7 +293,7 @@ mod tests {
                 max_fee: 1,
                 execution: Execution::Best,
             };
-            let chosen = select(0, &order, trader, makers, books).unwrap();
+            let chosen = select(0, 0, &order, trader, makers, books).unwrap();
             assert_eq!(chosen.fills.trader.position.q, 0);
             assert_eq!(
                 chosen.fills.trader.position.trading,
@@ -277,18 +306,38 @@ mod tests {
                 lots: u64::from(i == 0),
                 gross_atoms: if i == 0 { bid } else { 0 },
             });
+            let narrow = Limits {
+                candidates: [ids[0]],
+                buy: order.buy,
+                quantity: order.quantity,
+                all_in: order.all_in,
+                max_fee: order.max_fee,
+                execution: Execution::Best,
+            };
+            assert_eq!(
+                select(0, 0, &narrow, trader, [makers[0]], [books[0]])
+                    .unwrap()
+                    .allocation,
+                chosen.allocation
+            );
             order.execution = Execution::Explicit([1, 0, 0]);
             assert_eq!(
-                plan_route(0, &order, quotes, trader, makers)
+                select(0, 0, &order, trader, makers, books)
+                    .unwrap()
+                    .allocation,
+                chosen.allocation
+            );
+            assert_eq!(
+                plan_route(0, 0, &order, quotes, trader, makers)
                     .unwrap()
                     .trader,
                 chosen.fills.trader
             );
             order.all_in = bid;
-            assert!(plan_route(0, &order, quotes, trader, makers).is_err());
+            assert!(plan_route(0, 0, &order, quotes, trader, makers).is_err());
             order.execution = Execution::Best;
             assert!(matches!(
-                select(0, &order, trader, makers, books),
+                select(0, 0, &order, trader, makers, books),
                 Err(Refusal::NoFill)
             ));
         }

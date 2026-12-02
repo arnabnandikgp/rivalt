@@ -6,4 +6,5 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from "./priceRegion.js";
 export * from "./slot.js";

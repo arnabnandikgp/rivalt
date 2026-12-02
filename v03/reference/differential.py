@@ -1,6 +1,7 @@
 """Seeded reachable-state differential test of the pure Rust leg primitives."""
 import argparse
 from copy import deepcopy
+from fractions import Fraction
 from math import ceil
 from pathlib import Path
 import random
@@ -98,6 +99,39 @@ def trace(seed, steps):
     return commands, answers, context
 
 
+def maker_stress_cases(seed):
+    rng = random.Random(433 + seed)
+    cases = []
+    for _ in range(8):
+        lots = rng.choice((-4,-3,-1,1,2,5))
+        execution = rng.randint(50,150)
+        mark = (execution + rng.randint(-3,3))*SCALE + rng.randint(0,SCALE-1)
+        stress = rng.choice((0,1,100,200,201,2500,10000))
+        notional = Fraction(abs(lots)*mark, SCALE)
+        im = ceil(notional/10)
+        maker_loss = max(Fraction(0), Fraction(lots*(mark-execution*SCALE),SCALE))
+        required = im + ceil(notional*stress/BPS) + ceil(maker_loss)
+        for maker_cash in (max(1,required-1),required,required+1):
+            w = Ledger({0:mark})
+            w.markets[0].maker_stress_bps = stress
+            w.apply("deposit","taker",1000)
+            w.apply("deposit","maker",maker_cash)
+            initial = deepcopy(w.__dict__)
+            cmd = f"route-admit {mark} {execution} {lots} 1000 {maker_cash} {stress}"
+            try:
+                w.apply("fill","taker","maker",0,lots,execution*SCALE,2)
+                assert maker_cash >= required
+                a, b = w.accounts["taker"], w.accounts["maker"]
+                _, h, e, _ = w.health("maker")
+                wanted = " ".join(map(str, (w.markets[0].fees, a.legs[0].lots, b.legs[0].lots,
+                                             a.cash,b.cash,int(e),int(h*BPS))))
+            except Rejected as exc:
+                assert str(exc) == "post-fill admission" and initial == w.__dict__ and maker_cash < required
+                wanted = "reject Minimum"
+            cases.append((cmd,wanted,(seed,lots,stress,maker_cash)))
+    return cases
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--seeds",type=int,default=24)
@@ -113,6 +147,10 @@ def main():
         commands.extend(lines)
         expected_rows.extend(expected_result)
         context.extend(cases)
+        for cmd, wanted, case in maker_stress_cases(seed):
+            commands.append(cmd)
+            expected_rows.append(wanted)
+            context.append(case)
     result=subprocess.run(cargo,input="\n".join(commands)+"\n",text=True,stdout=subprocess.PIPE,check=True)
     actual=result.stdout.splitlines()
     if len(actual)!=len(expected_rows):

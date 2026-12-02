@@ -7,7 +7,81 @@ use rivalt_v03_core::{
 };
 use std::io::{self, BufRead};
 
+fn routed_admission(a: &[i128]) -> Result<Vec<i128>> {
+    use rivalt_v03_core::routing::{plan_route, Candidate, Execution, Limits, Participant, Quote};
+    let &[mark, unit_atoms, delta, trader_cash, maker_cash, stress] = a else {
+        return Err(Error::Bounds);
+    };
+    let quantity =
+        u64::try_from(delta.checked_abs().ok_or(Error::Bounds)?).map_err(|_| Error::Bounds)?;
+    let gross_atoms = quantity
+        .checked_mul(u64::try_from(unit_atoms).map_err(|_| Error::Bounds)?)
+        .ok_or(Error::Bounds)?;
+    let candidate = Candidate {
+        id: 1,
+        authority_epoch: 1,
+        control_epoch: 1,
+        shape_epoch: 1,
+        depth_epoch: 1,
+    };
+    let limits = Limits {
+        candidates: [candidate],
+        buy: delta > 0,
+        quantity,
+        all_in: if delta > 0 { u64::MAX } else { 0 },
+        max_fee: u64::MAX,
+        execution: Execution::Explicit([quantity]),
+    };
+    let quote = Quote {
+        candidate,
+        live: true,
+        lots: quantity,
+        gross_atoms,
+    };
+    let leg = [(
+        0,
+        Position::default(),
+        Snapshot {
+            price: mark,
+            index: 0,
+            initial_bps: 1000,
+            maintenance_bps: 500,
+        },
+    )];
+    let participant = |id, cash| -> Result<Participant<'_>> {
+        Ok(Participant {
+            id: [id; 32],
+            cash: u64::try_from(cash).map_err(|_| Error::Bounds)?,
+            reserved: 0,
+            extra_risk_reservation: 0,
+            base_limit: 100_000_000,
+            legs: &leg,
+        })
+    };
+    let fills = plan_route(
+        0,
+        u16::try_from(stress).map_err(|_| Error::Bounds)?,
+        &limits,
+        [quote],
+        participant(0, trader_cash)?,
+        [participant(1, maker_cash)?],
+    )?;
+    let maker = fills.makers[0].ok_or(Error::Bounds)?;
+    Ok(vec![
+        i128::from(fills.totals.fee_atoms),
+        fills.trader.position.q,
+        maker.position.q,
+        i128::from(fills.trader.cash),
+        i128::from(maker.cash),
+        maker.after.eligible,
+        maker.after.surplus_bps,
+    ])
+}
+
 fn evaluate(op: &str, a: &[i128]) -> Result<Vec<i128>> {
+    if op == "route-admit" {
+        return routed_admission(a);
+    }
     let &[q, basis, checkpoint, trading, funding, cash, pool, price, index, delta, execution, minimum, tail, dust] =
         a
     else {
