@@ -283,16 +283,19 @@ class Ledger:
             im += Fraction(notional * m.im, BPS)
         return equity, equity - mm, eligible, im
 
+    def market_restricted(self, mid):
+        return self.markets[mid].restricted
+
     def monitored_health(self, who, recovery=Fraction(0)):
         require(0 <= recovery <= 1, "invalid recovery valuation")
         equity, surplus, _, _ = self.health(who)
         withheld = sum(max(0, leg.claim(self.markets[mid])) for mid, leg in self.accounts[who].legs.items()
-                       if self.markets[mid].restricted)
+                       if self.market_restricted(mid))
         discount = withheld * (1 - recovery)
         return equity - discount, surplus - discount
 
     def depends_on_restriction(self, who):
-        return any(self.markets[mid].restricted and (leg.lots or leg.trading or leg.funding)
+        return any(self.market_restricted(mid) and (leg.lots or leg.trading or leg.funding)
                    for mid, leg in self.accounts[who].legs.items())
 
     def withdrawable(self, who):
@@ -401,7 +404,7 @@ class Ledger:
         old.net_realized()
         require(old.lots == 0 and old.claim(m) == previous, "marked close amount")
         available = m.pool * SCALE + m.pool_fraction
-        frozen = previous if m.restricted and previous > 0 else 0
+        frozen = previous if self.market_restricted(mid) and previous > 0 else 0
         if previous > 0 and not frozen:
             require(available >= previous, "insufficient funded market pool for the residual")
             old.apply_subatoms(previous)
@@ -679,7 +682,7 @@ class Ledger:
                     require(who != left and abs(account.legs.get(mid, Leg()).lots + change) + cap["reserved_base"] <= cap["limit"],
                             "ordinary maker role or limit")
                 require(account.isolated_market in (None, mid), "foreign isolated market")
-                restricted = m.restricted or self.depends_on_restriction(who)
+                restricted = self.market_restricted(mid) or self.depends_on_restriction(who)
                 pre_risk = self.monitored_health(who)
                 leg = account.legs.setdefault(mid, Leg())
                 old_q = leg.lots
@@ -728,7 +731,7 @@ class Ledger:
                     "claimant or payment delegate required")
             require(0 <= minimum <= requested, "invalid minimum")
             a, m = self.accounts[who], self.markets[mid]
-            require(not m.restricted, "default gate")
+            require(not self.market_restricted(mid), "default gate")
             # Non-target legs are check-only. Caller must supply a collect action if needed.
             for other, leg in a.legs.items():
                 checked = leg if other == mid else deepcopy(leg)

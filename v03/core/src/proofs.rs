@@ -1823,7 +1823,7 @@ fn k20_recovery_product_is_monotone() {
 }
 
 #[kani::proof]
-#[kani::unwind(4)]
+#[kani::unwind(6)]
 fn k14_cross_step_stops_at_first_positive_normal_maintenance() {
     use crate::cross_liquidation::{evaluate, Action};
     use crate::default::{MarketPolicy, SettlementStatus};

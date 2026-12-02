@@ -12,14 +12,43 @@ class SessionLedger(Ledger):
         super().__init__(markets)
         self.sessions = {}
         self.serials = {}
+        self.debtor_markets = {}
+
+    def market_restricted(self, mid):
+        return super().market_restricted(mid) or any(mid in holds for holds in self.debtor_markets.values())
+
+    def debts(self, who):
+        result = set()
+        for mid, original in self.accounts[who].legs.items():
+            leg = deepcopy(original)
+            leg.prepare(self.markets[mid])
+            if leg.trading + leg.funding < 0:
+                result.add(mid)
+        return result
 
     def _apply(self, op, args):
         if op in ("fill", "route"):
-            participants = args[:2] if op == "fill" else [args[0], *(r[0] for r in args[2])]
-            require(not any(who in self.sessions for who in participants), "liquidation session lock")
+            if op == "fill":
+                left, right, mid, quantity, _, _ = args
+                changes = [(left, quantity), (right, -quantity)]
+            else:
+                left, mid, route, _ = args
+                changes = [(left, sum(q for _,q,_ in route)), *((name,-q) for name,q,_ in route)]
+            for who, delta in changes:
+                if who in self.sessions:
+                    old = self.accounts[who].legs.get(mid, Leg()).lots
+                    require(old * delta < 0 and abs(delta) <= abs(old), "liquidation session lock")
         if op == "withdraw":
             require(args[0] not in self.sessions, "liquidation session lock")
-        if op not in ("begin_cross", "take_cross", "finish_cross"):
+        if op == "collect" and args[0] in self.sessions:
+            who = args[0]
+            before = self.debtor_markets[who]
+            if self.health(who)[0] < 0:
+                require(self.debts(who) <= before, "record newly verified debtor markets first")
+            super()._apply(op, args)
+            self.debtor_markets[who] = before & self.debts(who)
+            return
+        if op not in ("begin_cross", "record_cross_deficit", "take_cross", "finish_cross"):
             return super()._apply(op, args)
         who, serial, step, *rest = args
         a = self.accounts[who]
@@ -32,13 +61,19 @@ class SessionLedger(Ledger):
             require(surplus <= 0 and (active or economic < 0), "exact normal maintenance required")
             self.serials[who] = serial
             self.sessions[who] = (serial, 0)
+            self.debtor_markets[who] = self.debts(who) if economic < 0 else set()
             return
         require(self.sessions.get(who) == (serial, step), "stale session or step")
+        if op == "record_cross_deficit":
+            require(economic < 0, "verified full portfolio deficit required")
+            self.debtor_markets[who] |= self.debts(who)
+            return
         if op == "finish_cross":
             require(not active or surplus > 0, "live breach")
             if not active:
-                self._collect(who, recognize_open=False)
-                require(all(leg.trading + leg.funding >= 0 for leg in a.legs.values()), "unresolved flat debt")
+                require(not self.debts(who), "unresolved flat debt")
+            require(not self.debtor_markets[who], "collect and reconcile default restrictions first")
+            del self.debtor_markets[who]
             del self.sessions[who]
             return
         mid, requested, recv = rest
@@ -118,9 +153,18 @@ class CrossSessions(unittest.TestCase):
         saved.audit()
 
     def test_two_market_loss_uses_shared_cash_once_and_keeps_unresolved_account_locked(self):
-        w = SessionLedger({1:100*SCALE, 2:100*SCALE})
+        w = SessionLedger({1:100*SCALE, 2:100*SCALE, 3:100*SCALE})
         for who, atoms in (("trader",62),("maker",1000),("backer",100)):
             w.apply("deposit",who,atoms)
+        for mid in (1,2,3):
+            claimant, peer = "claimant"+str(mid), "peer"+str(mid)
+            w.apply("deposit",claimant,100)
+            w.apply("deposit",peer,100)
+            w.apply("fill",claimant,peer,mid,1,100*SCALE,0)
+            w.apply("mark",mid,105*SCALE,0)
+            w.apply("fill",claimant,peer,mid,-1,105*SCALE,0)
+            w.apply("collect",peer)
+            w.apply("mark",mid,100*SCALE,0)
         for mid in (1,2):
             w.apply("configure_exposure_budget",mid,1,0)
             w.apply("commit_backstop","backer","backer","r"+str(mid),mid,50,1,0,30)
@@ -128,16 +172,57 @@ class CrossSessions(unittest.TestCase):
         for mid in (1,2):
             w.apply("mark",mid,50*SCALE,0)
         w.apply("begin_cross","trader",1,0)
+        self.assertEqual(w.debtor_markets["trader"],{1,2})
+        for mid in (1,2):
+            self.refuses(w,"default gate","pay","claimant"+str(mid),mid,1,1)
+        w.apply("pay","claimant3",3,1,1)
+        w.apply("withdraw","claimant3",1)
         self.refuses(w,"invalid selected","take_cross","trader",1,0,2,1,"r2")
         w.apply("take_cross","trader",1,0,1,1,"r1")
         self.refuses(w,"eligible funded receiver","take_cross","trader",1,1,2,1,"r1")
         w.apply("take_cross","trader",1,1,2,1,"r2")
+        # The five atoms already in each pool belong to earlier settled losses.
+        before = deepcopy(w.__dict__)
+        with self.assertRaisesRegex(Rejected, "default gate"):
+            w.apply_atomic([("collect","trader"),("pay","claimant2",2,1,1)])
+        self.assertEqual(w.__dict__, before)
         w.apply("collect","trader")
-        self.assertEqual([w.markets[m].pool for m in (1,2)],[50,10])
+        self.assertEqual([w.markets[m].pool for m in (1,2)],[55,15])
+        self.assertEqual(w.debtor_markets["trader"], {2})
+        w.apply("pay","claimant1",1,1,1)
+        self.refuses(w,"default gate","pay","claimant2",2,1,1)
         self.assertEqual([w.accounts["trader"].legs[m].trading for m in (1,2)],[0,-40*SCALE])
         self.assertEqual(w.accounts["trader"].cash,0)
         self.refuses(w,"unresolved flat debt","finish_cross","trader",1,2)
         w.apply("deposit","trader",40)
+        w.apply("collect","trader")
         w.apply("finish_cross","trader",1,2)
-        self.assertEqual([w.markets[m].pool for m in (1,2)],[50,50])
+        self.assertEqual([w.markets[m].pool for m in (1,2)],[54,55])
+        self.assertFalse(w.market_restricted(2))
+        w.audit()
+
+    def test_overlap_and_safe_reduction_preserve_the_other_default(self):
+        w = SessionLedger({1:100*SCALE, 2:100*SCALE})
+        w.apply("deposit","maker",1000)
+        w.apply("create_isolated","isolated",1)
+        for who in ("first","second","isolated"):
+            w.apply("deposit",who,11)
+            w.apply("fill",who,"maker",1,1,100*SCALE,2)
+        w.apply("mark",1,80*SCALE,0)
+        w.apply("begin_cross","first",1,0)
+        w.apply("begin_cross","second",1,0)
+        self.refuses(w, "liquidation session lock","fill","first","maker",1,1,80*SCALE,0)
+        w.apply("fill","first","maker",1,-1,80*SCALE,0)
+        self.assertEqual(w.accounts["first"].legs[1].lots,0)
+        w.apply("deposit","first",10)
+        w.apply("collect","first")
+        w.apply("finish_cross","first",1,0)
+        self.assertEqual(w.debtor_markets["second"],{1})
+        self.assertTrue(w.market_restricted(1))
+        w.apply("record_default","isolated",1)
+        w.apply("deposit","second",10)
+        w.apply("collect","second")
+        self.assertEqual(w.debtor_markets["second"],set())
+        self.assertTrue(w.market_restricted(1))
+        self.assertFalse(w.market_restricted(2))
         w.audit()
