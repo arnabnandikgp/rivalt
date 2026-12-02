@@ -2,7 +2,11 @@
  * Prices and funding are subatoms per lot. Fee and cash are whole quote atoms.
  * The caller must bind the price/size/fee bounds to the executed contract.
  */
-import { getProgramDerivedAddress } from "@solana/kit";
+import {
+  getAddressEncoder,
+  getProgramDerivedAddress,
+  type Address,
+} from "@solana/kit";
 import { RIVALT_V03_CLEARING_PROGRAM_ADDRESS } from "./generatedV03/index.js";
 
 export type RiskPage = {
@@ -152,8 +156,7 @@ export function prepareIsolatedPages(
   return { kind: "prepared", pages: [...pages.values()] };
 }
 
-/** Page PDA seeds use signed i64 little endian. The sign-bit-biased encoding is only for radix directories. */
-export async function riskPageAddress(page: RiskPage) {
+function pageSeeds(page: RiskPage) {
   if (
     !Number.isInteger(page.market) ||
     page.market < 0 ||
@@ -161,6 +164,7 @@ export async function riskPageAddress(page: RiskPage) {
     !Number.isInteger(page.shard) ||
     page.shard < 0 ||
     page.shard > 65535 ||
+    !["long", "short"].includes(page.side) ||
     page.index < i64Min ||
     page.index > i64Max
   )
@@ -171,16 +175,59 @@ export async function riskPageAddress(page: RiskPage) {
   new DataView(market.buffer).setUint32(0, page.market, true);
   new DataView(shard.buffer).setUint16(0, page.shard, true);
   new DataView(index.buffer).setBigInt64(0, page.index, true);
+  return {
+    namespace: [market, Uint8Array.of(page.side === "long" ? 0 : 1), shard],
+    index,
+  };
+}
+
+/** Page identity uses signed little endian. Only the directory maps signed order to unsigned. */
+export async function riskPageAddress(page: RiskPage) {
+  const { namespace, index } = pageSeeds(page);
   return (
     await getProgramDerivedAddress({
       programAddress: RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
-      seeds: [
-        "tick",
-        market,
-        Uint8Array.of(page.side === "long" ? 0 : 1),
-        shard,
-        index,
-      ],
+      seeds: ["tick", ...namespace, index],
     })
   )[0];
+}
+
+/** Root through leaf in creation order. A node's bit names the next node or the page. */
+export async function riskDirectoryPath(page: RiskPage) {
+  const { namespace } = pageSeeds(page);
+  const biased = BigInt.asUintN(64, page.index) ^ (1n << 63n);
+  return Promise.all(
+    Array.from({ length: 11 }, async (_, i) => {
+      const level = 10 - i;
+      const prefix = biased >> BigInt((level + 1) * 6);
+      const digit = Number((biased >> BigInt(level * 6)) & 63n);
+      const bytes = new Uint8Array(8);
+      new DataView(bytes.buffer).setBigUint64(0, prefix, true);
+      const [address] = await getProgramDerivedAddress({
+        programAddress: RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
+        seeds: ["rdir", ...namespace, Uint8Array.of(level), bytes],
+      });
+      return { level, prefix, digit, address };
+    }),
+  );
+}
+
+export async function isolatedPositionShard(
+  position: Address,
+  market: number,
+  shards: number,
+) {
+  if (
+    !Number.isInteger(market) ||
+    market < 0 ||
+    market > 0xffff_ffff ||
+    ![1, 2, 4, 8, 16].includes(shards)
+  )
+    throw new RangeError("Invalid risk shard namespace");
+  const bytes = new Uint8Array(37);
+  bytes.set(getAddressEncoder().encode(position));
+  new DataView(bytes.buffer).setUint32(32, market, true);
+  bytes[36] = 1; // deployment schema version
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return new DataView(digest).getUint16(0, true) & (shards - 1);
 }

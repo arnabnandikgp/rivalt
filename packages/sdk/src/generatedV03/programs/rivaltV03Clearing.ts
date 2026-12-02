@@ -17,6 +17,7 @@ import {
   SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
   SolanaError,
   type Address,
+  type ClientWithPayer,
   type ClientWithRpc,
   type ClientWithTransactionPlanning,
   type ClientWithTransactionSending,
@@ -37,6 +38,7 @@ import {
 import {
   getCashLedgerCodec,
   getDomainCodec,
+  getExecutionRecordCodec,
   getExposureBudgetCodec,
   getIsolatedCodec,
   getMakerLaneCodec,
@@ -47,11 +49,16 @@ import {
   getMarketStateCodec,
   getOrderSigningDomainCodec,
   getProtocolCodec,
+  getRiskDirectoryCodec,
+  getRiskLayoutCodec,
+  getRiskTickPageCodec,
   getRoleCodec,
   type CashLedger,
   type CashLedgerArgs,
   type Domain,
   type DomainArgs,
+  type ExecutionRecord,
+  type ExecutionRecordArgs,
   type ExposureBudget,
   type ExposureBudgetArgs,
   type Isolated,
@@ -72,6 +79,12 @@ import {
   type OrderSigningDomainArgs,
   type Protocol,
   type ProtocolArgs,
+  type RiskDirectory,
+  type RiskDirectoryArgs,
+  type RiskLayout,
+  type RiskLayoutArgs,
+  type RiskTickPage,
+  type RiskTickPageArgs,
   type Role,
   type RoleArgs,
 } from "../accounts/index.js";
@@ -81,6 +94,7 @@ import {
   getCloseIsolatedPositionInstruction,
   getConfigureExposureBudgetInstructionAsync,
   getConfigureMarketInstructionAsync,
+  getConfigureRiskLayoutInstructionAsync,
   getCreateIsolatedPositionInstruction,
   getCreateMarginInstructionAsync,
   getDepositInstruction,
@@ -94,6 +108,11 @@ import {
   getManageMakerLaneInstruction,
   getMoveIsolatedCashInstruction,
   getOpenMakerLaneInstructionAsync,
+  getPrepareCrossRecordInstructionAsync,
+  getPrepareDirectoryChildInstruction,
+  getPrepareDirectoryRootInstruction,
+  getPreparePositionRecordInstructionAsync,
+  getPrepareTickPageInstruction,
   getRefreshRiskSnapshotInstruction,
   getRegisterMakerInstructionAsync,
   getRetireMakerInstruction,
@@ -108,6 +127,7 @@ import {
   parseCloseIsolatedPositionInstruction,
   parseConfigureExposureBudgetInstruction,
   parseConfigureMarketInstruction,
+  parseConfigureRiskLayoutInstruction,
   parseCreateIsolatedPositionInstruction,
   parseCreateMarginInstruction,
   parseDepositInstruction,
@@ -121,6 +141,11 @@ import {
   parseManageMakerLaneInstruction,
   parseMoveIsolatedCashInstruction,
   parseOpenMakerLaneInstruction,
+  parsePrepareCrossRecordInstruction,
+  parsePrepareDirectoryChildInstruction,
+  parsePrepareDirectoryRootInstruction,
+  parsePreparePositionRecordInstruction,
+  parsePrepareTickPageInstruction,
   parseRefreshRiskSnapshotInstruction,
   parseRegisterMakerInstruction,
   parseRetireMakerInstruction,
@@ -135,6 +160,7 @@ import {
   type CloseIsolatedPositionInput,
   type ConfigureExposureBudgetAsyncInput,
   type ConfigureMarketAsyncInput,
+  type ConfigureRiskLayoutAsyncInput,
   type CreateIsolatedPositionInput,
   type CreateMarginAsyncInput,
   type DepositInput,
@@ -153,6 +179,7 @@ import {
   type ParsedCloseIsolatedPositionInstruction,
   type ParsedConfigureExposureBudgetInstruction,
   type ParsedConfigureMarketInstruction,
+  type ParsedConfigureRiskLayoutInstruction,
   type ParsedCreateIsolatedPositionInstruction,
   type ParsedCreateMarginInstruction,
   type ParsedDepositInstruction,
@@ -166,6 +193,11 @@ import {
   type ParsedManageMakerLaneInstruction,
   type ParsedMoveIsolatedCashInstruction,
   type ParsedOpenMakerLaneInstruction,
+  type ParsedPrepareCrossRecordInstruction,
+  type ParsedPrepareDirectoryChildInstruction,
+  type ParsedPrepareDirectoryRootInstruction,
+  type ParsedPreparePositionRecordInstruction,
+  type ParsedPrepareTickPageInstruction,
   type ParsedRefreshRiskSnapshotInstruction,
   type ParsedRegisterMakerInstruction,
   type ParsedRetireMakerInstruction,
@@ -175,6 +207,11 @@ import {
   type ParsedTransferInternalCashInstruction,
   type ParsedUpdateRoleInstruction,
   type ParsedWithdrawInstruction,
+  type PrepareCrossRecordAsyncInput,
+  type PrepareDirectoryChildInput,
+  type PrepareDirectoryRootInput,
+  type PreparePositionRecordAsyncInput,
+  type PrepareTickPageInput,
   type RefreshRiskSnapshotInput,
   type RegisterMakerAsyncInput,
   type RetireMakerInput,
@@ -191,7 +228,9 @@ import {
   findMarginPda,
   findMarketPda,
   findMarketStatePda,
+  findPreparePositionRecordRecordPda,
   findProtocolPda,
+  findRecordPda,
   findRegistrationPda,
   findSigningPda,
   findVaultAuthorityPda,
@@ -204,6 +243,7 @@ export const RIVALT_V03_CLEARING_PROGRAM_ADDRESS =
 export enum RivaltV03ClearingAccount {
   CashLedger,
   Domain,
+  ExecutionRecord,
   ExposureBudget,
   Isolated,
   MakerLane,
@@ -214,6 +254,9 @@ export enum RivaltV03ClearingAccount {
   MarketState,
   OrderSigningDomain,
   Protocol,
+  RiskDirectory,
+  RiskLayout,
+  RiskTickPage,
   Role,
 }
 
@@ -242,6 +285,17 @@ export function identifyRivaltV03ClearingAccount(
     )
   ) {
     return RivaltV03ClearingAccount.Domain;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([133, 201, 182, 206, 224, 111, 45, 168]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.ExecutionRecord;
   }
   if (
     containsBytes(
@@ -357,6 +411,39 @@ export function identifyRivaltV03ClearingAccount(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([139, 128, 90, 58, 64, 155, 140, 140]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.RiskDirectory;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([251, 42, 132, 124, 43, 216, 240, 214]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.RiskLayout;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([238, 177, 195, 156, 207, 197, 64, 131]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.RiskTickPage;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([46, 219, 197, 24, 233, 249, 253, 154]),
       ),
       0,
@@ -424,6 +511,7 @@ export enum RivaltV03ClearingInstruction {
   CloseIsolatedPosition,
   ConfigureExposureBudget,
   ConfigureMarket,
+  ConfigureRiskLayout,
   CreateIsolatedPosition,
   CreateMargin,
   Deposit,
@@ -437,6 +525,11 @@ export enum RivaltV03ClearingInstruction {
   ManageMakerLane,
   MoveIsolatedCash,
   OpenMakerLane,
+  PrepareCrossRecord,
+  PrepareDirectoryChild,
+  PrepareDirectoryRoot,
+  PreparePositionRecord,
+  PrepareTickPage,
   RefreshRiskSnapshot,
   RegisterMaker,
   RetireMaker,
@@ -506,6 +599,17 @@ export function identifyRivaltV03ClearingInstruction(
     )
   ) {
     return RivaltV03ClearingInstruction.ConfigureMarket;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([1, 83, 85, 71, 13, 123, 34, 84]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.ConfigureRiskLayout;
   }
   if (
     containsBytes(
@@ -654,6 +758,61 @@ export function identifyRivaltV03ClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([231, 1, 228, 224, 229, 212, 172, 2]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.PrepareCrossRecord;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([54, 176, 45, 16, 14, 53, 132, 255]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.PrepareDirectoryChild;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([245, 184, 120, 68, 48, 199, 119, 65]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.PrepareDirectoryRoot;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([79, 3, 230, 252, 157, 180, 157, 189]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.PreparePositionRecord;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([20, 97, 74, 161, 90, 250, 122, 198]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.PrepareTickPage;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([96, 255, 218, 190, 227, 253, 105, 8]),
       ),
       0,
@@ -774,6 +933,9 @@ export type ParsedRivaltV03ClearingInstruction<
       instructionType: RivaltV03ClearingInstruction.ConfigureMarket;
     } & ParsedConfigureMarketInstruction<TProgram>)
   | ({
+      instructionType: RivaltV03ClearingInstruction.ConfigureRiskLayout;
+    } & ParsedConfigureRiskLayoutInstruction<TProgram>)
+  | ({
       instructionType: RivaltV03ClearingInstruction.CreateIsolatedPosition;
     } & ParsedCreateIsolatedPositionInstruction<TProgram>)
   | ({
@@ -812,6 +974,21 @@ export type ParsedRivaltV03ClearingInstruction<
   | ({
       instructionType: RivaltV03ClearingInstruction.OpenMakerLane;
     } & ParsedOpenMakerLaneInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.PrepareCrossRecord;
+    } & ParsedPrepareCrossRecordInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.PrepareDirectoryChild;
+    } & ParsedPrepareDirectoryChildInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.PrepareDirectoryRoot;
+    } & ParsedPrepareDirectoryRootInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.PreparePositionRecord;
+    } & ParsedPreparePositionRecordInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.PrepareTickPage;
+    } & ParsedPrepareTickPageInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.RefreshRiskSnapshot;
     } & ParsedRefreshRiskSnapshotInstruction<TProgram>)
@@ -878,6 +1055,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
       return {
         instructionType: RivaltV03ClearingInstruction.ConfigureMarket,
         ...parseConfigureMarketInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.ConfigureRiskLayout: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.ConfigureRiskLayout,
+        ...parseConfigureRiskLayoutInstruction(instruction),
       };
     }
     case RivaltV03ClearingInstruction.CreateIsolatedPosition: {
@@ -971,6 +1155,41 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseOpenMakerLaneInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.PrepareCrossRecord: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.PrepareCrossRecord,
+        ...parsePrepareCrossRecordInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.PrepareDirectoryChild: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.PrepareDirectoryChild,
+        ...parsePrepareDirectoryChildInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.PrepareDirectoryRoot: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.PrepareDirectoryRoot,
+        ...parsePrepareDirectoryRootInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.PreparePositionRecord: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.PreparePositionRecord,
+        ...parsePreparePositionRecordInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.PrepareTickPage: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.PrepareTickPage,
+        ...parsePrepareTickPageInstruction(instruction),
+      };
+    }
     case RivaltV03ClearingInstruction.RefreshRiskSnapshot: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -1059,6 +1278,8 @@ export type RivaltV03ClearingPluginAccounts = {
     SelfFetchFunctions<CashLedgerArgs, CashLedger>;
   domain: ReturnType<typeof getDomainCodec> &
     SelfFetchFunctions<DomainArgs, Domain>;
+  executionRecord: ReturnType<typeof getExecutionRecordCodec> &
+    SelfFetchFunctions<ExecutionRecordArgs, ExecutionRecord>;
   exposureBudget: ReturnType<typeof getExposureBudgetCodec> &
     SelfFetchFunctions<ExposureBudgetArgs, ExposureBudget>;
   isolated: ReturnType<typeof getIsolatedCodec> &
@@ -1079,6 +1300,12 @@ export type RivaltV03ClearingPluginAccounts = {
     SelfFetchFunctions<OrderSigningDomainArgs, OrderSigningDomain>;
   protocol: ReturnType<typeof getProtocolCodec> &
     SelfFetchFunctions<ProtocolArgs, Protocol>;
+  riskDirectory: ReturnType<typeof getRiskDirectoryCodec> &
+    SelfFetchFunctions<RiskDirectoryArgs, RiskDirectory>;
+  riskLayout: ReturnType<typeof getRiskLayoutCodec> &
+    SelfFetchFunctions<RiskLayoutArgs, RiskLayout>;
+  riskTickPage: ReturnType<typeof getRiskTickPageCodec> &
+    SelfFetchFunctions<RiskTickPageArgs, RiskTickPage>;
   role: ReturnType<typeof getRoleCodec> & SelfFetchFunctions<RoleArgs, Role>;
 };
 
@@ -1107,6 +1334,11 @@ export type RivaltV03ClearingPluginInstructions = {
     input: ConfigureMarketAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getConfigureMarketInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  configureRiskLayout: (
+    input: ConfigureRiskLayoutAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getConfigureRiskLayoutInstructionAsync> &
     SelfPlanAndSendFunctions;
   createIsolatedPosition: (
     input: CreateIsolatedPositionInput,
@@ -1172,6 +1404,31 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getOpenMakerLaneInstructionAsync> &
     SelfPlanAndSendFunctions;
+  prepareCrossRecord: (
+    input: MakeOptional<PrepareCrossRecordAsyncInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getPrepareCrossRecordInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  prepareDirectoryChild: (
+    input: MakeOptional<PrepareDirectoryChildInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getPrepareDirectoryChildInstruction> &
+    SelfPlanAndSendFunctions;
+  prepareDirectoryRoot: (
+    input: MakeOptional<PrepareDirectoryRootInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getPrepareDirectoryRootInstruction> &
+    SelfPlanAndSendFunctions;
+  preparePositionRecord: (
+    input: MakeOptional<PreparePositionRecordAsyncInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getPreparePositionRecordInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  prepareTickPage: (
+    input: MakeOptional<PrepareTickPageInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getPrepareTickPageInstruction> &
+    SelfPlanAndSendFunctions;
   refreshRiskSnapshot: (
     input: RefreshRiskSnapshotInput,
     config?: { programAddress?: Address | HasAddress },
@@ -1226,12 +1483,15 @@ export type RivaltV03ClearingPluginPdas = {
   signing: typeof findSigningPda;
   market: typeof findMarketPda;
   marketState: typeof findMarketStatePda;
+  record: typeof findRecordPda;
+  preparePositionRecordRecord: typeof findPreparePositionRecordRecordPda;
   registration: typeof findRegistrationPda;
 };
 
 export type RivaltV03ClearingPluginRequirements = ClientWithRpc<
   GetAccountInfoApi & GetMultipleAccountsApi
 > &
+  ClientWithPayer &
   ClientWithTransactionPlanning &
   ClientWithTransactionSending;
 
@@ -1246,6 +1506,10 @@ export function rivaltV03ClearingProgram(
         accounts: {
           cashLedger: addSelfFetchFunctions(client, getCashLedgerCodec()),
           domain: addSelfFetchFunctions(client, getDomainCodec()),
+          executionRecord: addSelfFetchFunctions(
+            client,
+            getExecutionRecordCodec(),
+          ),
           exposureBudget: addSelfFetchFunctions(
             client,
             getExposureBudgetCodec(),
@@ -1268,6 +1532,9 @@ export function rivaltV03ClearingProgram(
             getOrderSigningDomainCodec(),
           ),
           protocol: addSelfFetchFunctions(client, getProtocolCodec()),
+          riskDirectory: addSelfFetchFunctions(client, getRiskDirectoryCodec()),
+          riskLayout: addSelfFetchFunctions(client, getRiskLayoutCodec()),
+          riskTickPage: addSelfFetchFunctions(client, getRiskTickPageCodec()),
           role: addSelfFetchFunctions(client, getRoleCodec()),
         },
         instructions: {
@@ -1307,6 +1574,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getConfigureMarketInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          configureRiskLayout: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getConfigureRiskLayoutInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
@@ -1414,6 +1689,61 @@ export function rivaltV03ClearingProgram(
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
+            ),
+          prepareCrossRecord: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getPrepareCrossRecordInstructionAsync(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
+          prepareDirectoryChild: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getPrepareDirectoryChildInstruction(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
+          prepareDirectoryRoot: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getPrepareDirectoryRootInstruction(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
+          preparePositionRecord: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getPreparePositionRecordInstructionAsync(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
+          prepareTickPage: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getPrepareTickPageInstruction(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
             ),
           refreshRiskSnapshot: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
@@ -1534,6 +1864,16 @@ export function rivaltV03ClearingProgram(
               programAddress:
                 pdaConfig?.programAddress ?? config.programAddress,
             }),
+          record: (seeds, pdaConfig) =>
+            findRecordPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          preparePositionRecordRecord: (seeds, pdaConfig) =>
+            findPreparePositionRecordRecordPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
           registration: (seeds, pdaConfig) =>
             findRegistrationPda(seeds, {
               programAddress:
@@ -1547,3 +1887,5 @@ export function rivaltV03ClearingProgram(
     });
   };
 }
+
+type MakeOptional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;

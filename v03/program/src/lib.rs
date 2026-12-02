@@ -1,8 +1,10 @@
-//! Fresh local custody only. No execution, payout, or liquidation entrypoints.
+//! Fresh v0.3 clearing accounts and explicitly gated local instructions.
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, TransferChecked};
 use maker_interface::canonical::LiquidityShape;
 
+mod ticks;
+pub use ticks::*;
 mod inputs;
 pub use inputs::*;
 mod makers;
@@ -39,6 +41,43 @@ macro_rules! execution_only {
 pub mod rivalt_v03_clearing {
     use super::*;
 
+    pub fn configure_risk_layout(
+        ctx: &mut Context<ConfigureRiskLayout>,
+        tick_width: u64,
+        shards: u16,
+        cohort_base_cap: u64,
+    ) -> Result<()> {
+        execution_only!(ctx);
+        ticks::configure(ctx, tick_width, shards, cohort_base_cap)
+    }
+    pub fn prepare_directory_root(
+        ctx: &mut Context<PrepareDirectoryRoot>,
+        side: u8,
+        shard: u16,
+    ) -> Result<()> {
+        execution_only!(ctx);
+        ticks::root(ctx, side, shard)
+    }
+    pub fn prepare_directory_child(
+        ctx: &mut Context<PrepareDirectoryChild>,
+        level: u8,
+        prefix: u64,
+    ) -> Result<()> {
+        execution_only!(ctx);
+        ticks::child(ctx, level, prefix)
+    }
+    pub fn prepare_tick_page(ctx: &mut Context<PrepareTickPage>, page_id: i64) -> Result<()> {
+        execution_only!(ctx);
+        ticks::page(ctx, page_id)
+    }
+    pub fn prepare_position_record(ctx: &mut Context<PreparePositionRecord>) -> Result<()> {
+        execution_only!(ctx);
+        ticks::prepare_position(ctx)
+    }
+    pub fn prepare_cross_record(ctx: &mut Context<PrepareCrossRecord>) -> Result<()> {
+        execution_only!(ctx);
+        ticks::prepare_cross(ctx)
+    }
     pub fn initialize_signing_domain(
         ctx: &mut Context<InitializeSigningDomain>,
         genesis: [u8; 32],
@@ -553,4 +592,8 @@ pub enum Fault {
     StaleOracle,
     FundingDue,
     DefaultRestricted,
+    RiskLayout,
+    MissingPreparedPage,
+    StaleMembership,
+    CohortFull,
 }

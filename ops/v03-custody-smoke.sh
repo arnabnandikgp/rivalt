@@ -70,4 +70,7 @@ if [[ "${RIVALT_V03_ORACLE:-0}" = 1 ]]; then
   node --import tsx tests/rpc-contract/v03-risk-rpc.ts
   node --import tsx packages/indexer/test/v03-risk-replay.ts
 fi
+if [[ "${RIVALT_V03_PAGES:-0}" = 1 ]]; then
+  node --import tsx tests/rpc-contract/v03-pages-rpc.ts
+fi
 printf 'Signed custody evidence in %s\n' "$RIVALT_RUN_DIR"

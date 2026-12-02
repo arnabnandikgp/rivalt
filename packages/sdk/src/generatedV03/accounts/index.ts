@@ -8,6 +8,7 @@
 
 export * from "./cashLedger.js";
 export * from "./domain.js";
+export * from "./executionRecord.js";
 export * from "./exposureBudget.js";
 export * from "./isolated.js";
 export * from "./makerLane.js";
@@ -18,4 +19,7 @@ export * from "./marketRiskEntry.js";
 export * from "./marketState.js";
 export * from "./orderSigningDomain.js";
 export * from "./protocol.js";
+export * from "./riskDirectory.js";
+export * from "./riskLayout.js";
+export * from "./riskTickPage.js";
 export * from "./role.js";

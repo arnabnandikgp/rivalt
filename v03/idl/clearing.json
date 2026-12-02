@@ -231,6 +231,69 @@
       ]
     },
     {
+      "name": "configure_risk_layout",
+      "discriminator": [
+        1,
+        83,
+        85,
+        71,
+        13,
+        123,
+        34,
+        84
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "layout",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "tick_width",
+          "type": "u64"
+        },
+        {
+          "name": "shards",
+          "type": "u16"
+        },
+        {
+          "name": "cohort_base_cap",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "create_isolated_position",
       "discriminator": [
         200,
@@ -1253,6 +1316,234 @@
       ]
     },
     {
+      "name": "prepare_cross_record",
+      "discriminator": [
+        231,
+        1,
+        228,
+        224,
+        229,
+        212,
+        172,
+        2
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "margin"
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "margin"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "prepare_directory_child",
+      "discriminator": [
+        54,
+        176,
+        45,
+        16,
+        14,
+        53,
+        132,
+        255
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "parent",
+          "writable": true
+        },
+        {
+          "name": "node",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "level",
+          "type": "u8"
+        },
+        {
+          "name": "prefix",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "prepare_directory_root",
+      "discriminator": [
+        245,
+        184,
+        120,
+        68,
+        48,
+        199,
+        119,
+        65
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "node",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "side",
+          "type": "u8"
+        },
+        {
+          "name": "shard",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "prepare_position_record",
+      "discriminator": [
+        79,
+        3,
+        230,
+        252,
+        157,
+        180,
+        157,
+        189
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "margin",
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position"
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "prepare_tick_page",
+      "discriminator": [
+        20,
+        97,
+        74,
+        161,
+        90,
+        250,
+        122,
+        198
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "leaf",
+          "writable": true
+        },
+        {
+          "name": "page",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "page_id",
+          "type": "i64"
+        }
+      ]
+    },
+    {
       "name": "refresh_risk_snapshot",
       "discriminator": [
         96,
@@ -1802,6 +2093,19 @@
       ]
     },
     {
+      "name": "ExecutionRecord",
+      "discriminator": [
+        133,
+        201,
+        182,
+        206,
+        224,
+        111,
+        45,
+        168
+      ]
+    },
+    {
       "name": "ExposureBudget",
       "discriminator": [
         40,
@@ -1929,6 +2233,45 @@
         72,
         131,
         40
+      ]
+    },
+    {
+      "name": "RiskDirectory",
+      "discriminator": [
+        139,
+        128,
+        90,
+        58,
+        64,
+        155,
+        140,
+        140
+      ]
+    },
+    {
+      "name": "RiskLayout",
+      "discriminator": [
+        251,
+        42,
+        132,
+        124,
+        43,
+        216,
+        240,
+        214
+      ]
+    },
+    {
+      "name": "RiskTickPage",
+      "discriminator": [
+        238,
+        177,
+        195,
+        156,
+        207,
+        197,
+        64,
+        131
       ]
     },
     {
@@ -2070,6 +2413,22 @@
     {
       "code": 6020,
       "name": "DefaultRestricted"
+    },
+    {
+      "code": 6021,
+      "name": "RiskLayout"
+    },
+    {
+      "code": 6022,
+      "name": "MissingPreparedPage"
+    },
+    {
+      "code": 6023,
+      "name": "StaleMembership"
+    },
+    {
+      "code": 6024,
+      "name": "CohortFull"
     }
   ],
   "types": [
@@ -2196,6 +2555,74 @@
           {
             "name": "next_market",
             "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExecutionRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "financial",
+            "type": "pubkey"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "cross",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "shard",
+            "type": "u16"
+          },
+          {
+            "name": "indexed",
+            "type": "u8"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "page_id",
+            "type": "i64"
+          },
+          {
+            "name": "offset",
+            "type": "u8"
+          },
+          {
+            "name": "incarnation",
+            "type": "u64"
+          },
+          {
+            "name": "cohort_generation",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "order_nonce",
+            "type": "u64"
           }
         ]
       }
@@ -2867,6 +3294,82 @@
       }
     },
     {
+      "name": "RiskDirectory",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "shard",
+            "type": "u16"
+          },
+          {
+            "name": "level",
+            "type": "u8"
+          },
+          {
+            "name": "prefix",
+            "type": "u64"
+          },
+          {
+            "name": "allocated",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RiskLayout",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "tick_width",
+            "type": "u64"
+          },
+          {
+            "name": "shards",
+            "type": "u16"
+          },
+          {
+            "name": "cohort_base_cap",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "RiskSnapshotUpdated",
       "type": {
         "kind": "struct",
@@ -2921,6 +3424,49 @@
           },
           {
             "name": "risk_policy_version",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RiskTickPage",
+      "docs": [
+        "The 64 fixed-size cohort records follow this Borsh header; ordinary moves edit only their own cells."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "shard",
+            "type": "u16"
+          },
+          {
+            "name": "page_id",
+            "type": "i64"
+          },
+          {
+            "name": "incarnation",
+            "type": "u64"
+          },
+          {
+            "name": "occupied",
             "type": "u64"
           }
         ]
