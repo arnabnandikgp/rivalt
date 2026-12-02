@@ -12,6 +12,7 @@ use accounts::{key, Accounts};
 mod membership;
 mod nominees;
 use membership::{apply_movements, Movement};
+pub(crate) mod settlement;
 pub(crate) mod withdrawal;
 use nominees::Nominee;
 type Row = (u32, Position, Snapshot);
@@ -57,6 +58,31 @@ fn old_membership(
     }
     Ok(())
 }
+fn load_isolated(
+    a: &mut Accounts,
+    margin: Address,
+    market: u32,
+    layout: &RiskLayout,
+    record: &ExecutionRecord,
+) -> Result<(usize, Isolated)> {
+    let idx = a.lookup(record.financial, true, Fault::StaleMembership)?;
+    let ip: Isolated = a.read(idx)?;
+    require!(
+        ip.version == VERSION
+            && ip.closed == 0
+            && ip.margin == margin
+            && ip.core.market == market
+            && key(&[
+                b"iso",
+                margin.as_ref(),
+                &market.to_le_bytes(),
+                &ip.sub_id.to_le_bytes()
+            ]) == record.financial,
+        Fault::StaleMembership
+    );
+    old_membership(a, layout, record, &ip)?;
+    Ok((idx, ip))
+}
 struct Trader {
     isolated: Option<(usize, Isolated)>,
     rows: Vec<Row>,
@@ -74,22 +100,8 @@ impl Trader {
     ) -> Result<Self> {
         let market = ctx.market.id;
         if ctx.margin.mode == 0 {
-            let idx = a.lookup(ctx.record.financial, true, Fault::StaleMembership)?;
-            let ip: Isolated = a.read(idx)?;
-            require!(
-                ip.version == VERSION
-                    && ip.closed == 0
-                    && ip.margin == *ctx.margin.address()
-                    && ip.core.market == market
-                    && key(&[
-                        b"iso",
-                        ctx.margin.address().as_ref(),
-                        &market.to_le_bytes(),
-                        &ip.sub_id.to_le_bytes()
-                    ]) == ctx.record.financial,
-                Fault::StaleMembership
-            );
-            old_membership(a, &ctx.layout, &ctx.record, &ip)?;
+            let (idx, ip) =
+                load_isolated(a, *ctx.margin.address(), market, &ctx.layout, &ctx.record)?;
             let rows = vec![(market, ip.core.financial()?, snap)];
             let slot = ip.core;
             return Ok(Self {
@@ -115,7 +127,10 @@ impl Trader {
                 target = Some(*slot);
                 snap
             } else {
-                a.snapshot(ctx.domain.id, *ctx.domain.address(), m, now)?
+                let (snapshot, restricted) =
+                    a.policy_snapshot(ctx.domain.id, *ctx.domain.address(), m, now)?;
+                require!(!restricted || slot.clear(), Fault::DefaultRestricted);
+                snapshot
             };
             rows.push((m, slot.financial()?, input));
         }

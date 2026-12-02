@@ -73,3 +73,62 @@ fn open_funding_tail_is_funded_separately_from_market_dust() {
         (100 * SCALE, 1, 0)
     );
 }
+
+#[test]
+fn collect_shared_cash_once_even_when_the_same_keeper_repeats_the_request() {
+    use rivalt_v03_core::settlement::collect_portfolio;
+    let debt = Position {
+        trading: -50 * SCALE,
+        ..Default::default()
+    };
+    let rows = [(1, debt, market(100, 0)), (2, debt, market(120, 0))];
+    let (cash, first) = collect_portfolio(63, 3, &rows).unwrap();
+    assert_eq!(cash, 3);
+    assert_eq!((first[0].atoms, first[1].atoms), (50, 10));
+    assert_eq!(
+        (first[0].position.trading, first[1].position.trading),
+        (0, -40 * SCALE)
+    );
+    let next = [
+        (1, first[0].position, rows[0].2),
+        (2, first[1].position, rows[1].2),
+    ];
+    let (again, second) = collect_portfolio(cash, 3, &next).unwrap();
+    assert_eq!(again, 3);
+    assert!(second
+        .iter()
+        .all(|c| c.atoms == 0 && c.pool_subatoms == 0 && c.dust_subatoms == 0));
+    assert!(collect_portfolio(63, 3, &[rows[1], rows[0]]).is_err());
+}
+
+#[test]
+fn permissionless_fraction_needs_a_flat_portfolio_and_funded_unreserved_cash() {
+    use rivalt_v03_core::settlement::collect_portfolio;
+    let debt = Position {
+        funding: -2 * SCALE / 5,
+        ..Default::default()
+    };
+    let open = Position {
+        q: 1,
+        basis: 100 * SCALE,
+        ..Default::default()
+    };
+    let rows = [(1, debt, market(100, 0)), (2, open, market(100, 0))];
+    let (cash, uncollected) = collect_portfolio(2, 1, &rows).unwrap();
+    assert_eq!(
+        (cash, uncollected[0].atoms, uncollected[0].position.funding),
+        (2, 0, -2 * SCALE / 5)
+    );
+    let (cash, collected) = collect_portfolio(2, 1, &rows[..1]).unwrap();
+    assert_eq!(
+        (
+            cash,
+            collected[0].atoms,
+            collected[0].pool_subatoms,
+            collected[0].dust_subatoms
+        ),
+        (1, 1, 2 * SCALE / 5, 3 * SCALE / 5)
+    );
+    let (_, reserved) = collect_portfolio(1, 1, &rows[..1]).unwrap();
+    assert_eq!(reserved[0].atoms, 0);
+}

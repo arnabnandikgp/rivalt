@@ -27,6 +27,9 @@ class DefaultCases(unittest.TestCase):
         with self.assertRaisesRegex(Rejected, "isolated evidence"):
             w.apply("record_default", "hedge", 0)
         before = deepcopy(w.__dict__)
+        with self.assertRaisesRegex(Rejected, "record verified isolated deficit"):
+            w.apply("collect", "eth-short")
+        self.assertEqual(w.__dict__, before)
         with self.assertRaises(Rejected):
             w.apply_atomic([("record_default", "eth-short", 1), ("withdraw", "eth-short", 1)])
         self.assertEqual(w.__dict__, before)

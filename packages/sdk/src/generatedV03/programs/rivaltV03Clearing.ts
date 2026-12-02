@@ -37,6 +37,7 @@ import {
 } from "@solana/kit/program-client-core";
 import {
   getCashLedgerCodec,
+  getDefaultCaseCodec,
   getDomainCodec,
   getExecutionRecordCodec,
   getExposureBudgetCodec,
@@ -60,6 +61,8 @@ import {
   getSettlementShardCodec,
   type CashLedger,
   type CashLedgerArgs,
+  type DefaultCase,
+  type DefaultCaseArgs,
   type Domain,
   type DomainArgs,
   type ExecutionRecord,
@@ -108,6 +111,7 @@ import {
   getAttachCrossMarketInstruction,
   getCloseEmptyMarginInstruction,
   getCloseIsolatedPositionInstruction,
+  getCollectLossInstruction,
   getConfigureExposureBudgetInstructionAsync,
   getConfigureMarketInstructionAsync,
   getConfigureRiskLayoutInstructionAsync,
@@ -134,6 +138,7 @@ import {
   getPrepareDirectoryRootInstruction,
   getPreparePositionRecordInstructionAsync,
   getPrepareTickPageInstruction,
+  getRecordDefaultPendingInstructionAsync,
   getRefreshFundingMarkInstruction,
   getRefreshRiskSnapshotInstruction,
   getRegisterMakerInstructionAsync,
@@ -144,6 +149,7 @@ import {
   getSamplePremiumInstruction,
   getSetDelegateInstruction,
   getSetMarketStatusInstructionAsync,
+  getSettleProfitInstruction,
   getTopUpInsuranceInstruction,
   getTransferInternalCashInstruction,
   getUpdateRoleInstructionAsync,
@@ -152,6 +158,7 @@ import {
   parseAttachCrossMarketInstruction,
   parseCloseEmptyMarginInstruction,
   parseCloseIsolatedPositionInstruction,
+  parseCollectLossInstruction,
   parseConfigureExposureBudgetInstruction,
   parseConfigureMarketInstruction,
   parseConfigureRiskLayoutInstruction,
@@ -178,6 +185,7 @@ import {
   parsePrepareDirectoryRootInstruction,
   parsePreparePositionRecordInstruction,
   parsePrepareTickPageInstruction,
+  parseRecordDefaultPendingInstruction,
   parseRefreshFundingMarkInstruction,
   parseRefreshRiskSnapshotInstruction,
   parseRegisterMakerInstruction,
@@ -188,6 +196,7 @@ import {
   parseSamplePremiumInstruction,
   parseSetDelegateInstruction,
   parseSetMarketStatusInstruction,
+  parseSettleProfitInstruction,
   parseTopUpInsuranceInstruction,
   parseTransferInternalCashInstruction,
   parseUpdateRoleInstruction,
@@ -196,6 +205,7 @@ import {
   type AttachCrossMarketInput,
   type CloseEmptyMarginInput,
   type CloseIsolatedPositionInput,
+  type CollectLossInput,
   type ConfigureExposureBudgetAsyncInput,
   type ConfigureMarketAsyncInput,
   type ConfigureRiskLayoutAsyncInput,
@@ -221,6 +231,7 @@ import {
   type ParsedAttachCrossMarketInstruction,
   type ParsedCloseEmptyMarginInstruction,
   type ParsedCloseIsolatedPositionInstruction,
+  type ParsedCollectLossInstruction,
   type ParsedConfigureExposureBudgetInstruction,
   type ParsedConfigureMarketInstruction,
   type ParsedConfigureRiskLayoutInstruction,
@@ -247,6 +258,7 @@ import {
   type ParsedPrepareDirectoryRootInstruction,
   type ParsedPreparePositionRecordInstruction,
   type ParsedPrepareTickPageInstruction,
+  type ParsedRecordDefaultPendingInstruction,
   type ParsedRefreshFundingMarkInstruction,
   type ParsedRefreshRiskSnapshotInstruction,
   type ParsedRegisterMakerInstruction,
@@ -257,6 +269,7 @@ import {
   type ParsedSamplePremiumInstruction,
   type ParsedSetDelegateInstruction,
   type ParsedSetMarketStatusInstruction,
+  type ParsedSettleProfitInstruction,
   type ParsedTopUpInsuranceInstruction,
   type ParsedTransferInternalCashInstruction,
   type ParsedUpdateRoleInstruction,
@@ -266,6 +279,7 @@ import {
   type PrepareDirectoryRootInput,
   type PreparePositionRecordAsyncInput,
   type PrepareTickPageInput,
+  type RecordDefaultPendingAsyncInput,
   type RefreshFundingMarkInput,
   type RefreshRiskSnapshotInput,
   type RegisterMakerAsyncInput,
@@ -276,6 +290,7 @@ import {
   type SamplePremiumInput,
   type SetDelegateInput,
   type SetMarketStatusAsyncInput,
+  type SettleProfitInput,
   type TopUpInsuranceInput,
   type TransferInternalCashInput,
   type UpdateRoleAsyncInput,
@@ -301,6 +316,7 @@ export const RIVALT_V03_CLEARING_PROGRAM_ADDRESS =
 
 export enum RivaltV03ClearingAccount {
   CashLedger,
+  DefaultCase,
   Domain,
   ExecutionRecord,
   ExposureBudget,
@@ -338,6 +354,17 @@ export function identifyRivaltV03ClearingAccount(
     )
   ) {
     return RivaltV03ClearingAccount.CashLedger;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([158, 232, 136, 202, 203, 147, 149, 26]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.DefaultCase;
   }
   if (
     containsBytes(
@@ -577,7 +604,9 @@ export function identifyRivaltV03ClearingAccount(
 }
 
 export enum RivaltV03ClearingEvent {
+  ClaimChanged,
   CustodyMovement,
+  DefaultRecorded,
   FillApplied,
   FundingFinalized,
   InsuranceFunded,
@@ -599,12 +628,34 @@ export function identifyRivaltV03ClearingEvent(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([23, 183, 96, 46, 212, 238, 227, 195]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.ClaimChanged;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([116, 161, 100, 235, 107, 225, 22, 116]),
       ),
       0,
     )
   ) {
     return RivaltV03ClearingEvent.CustodyMovement;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([194, 7, 198, 102, 252, 0, 249, 43]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.DefaultRecorded;
   }
   if (
     containsBytes(
@@ -737,6 +788,7 @@ export enum RivaltV03ClearingInstruction {
   AttachCrossMarket,
   CloseEmptyMargin,
   CloseIsolatedPosition,
+  CollectLoss,
   ConfigureExposureBudget,
   ConfigureMarket,
   ConfigureRiskLayout,
@@ -763,6 +815,7 @@ export enum RivaltV03ClearingInstruction {
   PrepareDirectoryRoot,
   PreparePositionRecord,
   PrepareTickPage,
+  RecordDefaultPending,
   RefreshFundingMark,
   RefreshRiskSnapshot,
   RegisterMaker,
@@ -773,6 +826,7 @@ export enum RivaltV03ClearingInstruction {
   SamplePremium,
   SetDelegate,
   SetMarketStatus,
+  SettleProfit,
   TopUpInsurance,
   TransferInternalCash,
   UpdateRole,
@@ -826,6 +880,17 @@ export function identifyRivaltV03ClearingInstruction(
     )
   ) {
     return RivaltV03ClearingInstruction.CloseIsolatedPosition;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([47, 245, 158, 140, 104, 252, 109, 86]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.CollectLoss;
   }
   if (
     containsBytes(
@@ -1117,6 +1182,17 @@ export function identifyRivaltV03ClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([203, 73, 230, 99, 149, 22, 16, 72]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.RecordDefaultPending;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([22, 153, 241, 216, 30, 226, 147, 204]),
       ),
       0,
@@ -1227,6 +1303,17 @@ export function identifyRivaltV03ClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([100, 43, 80, 76, 97, 29, 211, 71]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.SettleProfit;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([165, 190, 109, 199, 163, 71, 49, 110]),
       ),
       0,
@@ -1288,6 +1375,9 @@ export type ParsedRivaltV03ClearingInstruction<
   | ({
       instructionType: RivaltV03ClearingInstruction.CloseIsolatedPosition;
     } & ParsedCloseIsolatedPositionInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.CollectLoss;
+    } & ParsedCollectLossInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.ConfigureExposureBudget;
     } & ParsedConfigureExposureBudgetInstruction<TProgram>)
@@ -1367,6 +1457,9 @@ export type ParsedRivaltV03ClearingInstruction<
       instructionType: RivaltV03ClearingInstruction.PrepareTickPage;
     } & ParsedPrepareTickPageInstruction<TProgram>)
   | ({
+      instructionType: RivaltV03ClearingInstruction.RecordDefaultPending;
+    } & ParsedRecordDefaultPendingInstruction<TProgram>)
+  | ({
       instructionType: RivaltV03ClearingInstruction.RefreshFundingMark;
     } & ParsedRefreshFundingMarkInstruction<TProgram>)
   | ({
@@ -1396,6 +1489,9 @@ export type ParsedRivaltV03ClearingInstruction<
   | ({
       instructionType: RivaltV03ClearingInstruction.SetMarketStatus;
     } & ParsedSetMarketStatusInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.SettleProfit;
+    } & ParsedSettleProfitInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.TopUpInsurance;
     } & ParsedTopUpInsuranceInstruction<TProgram>)
@@ -1440,6 +1536,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
       return {
         instructionType: RivaltV03ClearingInstruction.CloseIsolatedPosition,
         ...parseCloseIsolatedPositionInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.CollectLoss: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.CollectLoss,
+        ...parseCollectLossInstruction(instruction),
       };
     }
     case RivaltV03ClearingInstruction.ConfigureExposureBudget: {
@@ -1624,6 +1727,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parsePrepareTickPageInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.RecordDefaultPending: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.RecordDefaultPending,
+        ...parseRecordDefaultPendingInstruction(instruction),
+      };
+    }
     case RivaltV03ClearingInstruction.RefreshFundingMark: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -1694,6 +1804,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseSetMarketStatusInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.SettleProfit: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.SettleProfit,
+        ...parseSettleProfitInstruction(instruction),
+      };
+    }
     case RivaltV03ClearingInstruction.TopUpInsurance: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -1745,6 +1862,8 @@ export type RivaltV03ClearingPlugin = {
 export type RivaltV03ClearingPluginAccounts = {
   cashLedger: ReturnType<typeof getCashLedgerCodec> &
     SelfFetchFunctions<CashLedgerArgs, CashLedger>;
+  defaultCase: ReturnType<typeof getDefaultCaseCodec> &
+    SelfFetchFunctions<DefaultCaseArgs, DefaultCase>;
   domain: ReturnType<typeof getDomainCodec> &
     SelfFetchFunctions<DomainArgs, Domain>;
   executionRecord: ReturnType<typeof getExecutionRecordCodec> &
@@ -1809,6 +1928,10 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getCloseIsolatedPositionInstruction> &
     SelfPlanAndSendFunctions;
+  collectLoss: (
+    input: CollectLossInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getCollectLossInstruction> & SelfPlanAndSendFunctions;
   configureExposureBudget: (
     input: ConfigureExposureBudgetAsyncInput,
     config?: { programAddress?: Address | HasAddress },
@@ -1938,6 +2061,11 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getPrepareTickPageInstruction> &
     SelfPlanAndSendFunctions;
+  recordDefaultPending: (
+    input: MakeOptional<RecordDefaultPendingAsyncInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getRecordDefaultPendingInstructionAsync> &
+    SelfPlanAndSendFunctions;
   refreshFundingMark: (
     input: RefreshFundingMarkInput,
     config?: { programAddress?: Address | HasAddress },
@@ -1986,6 +2114,10 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getSetMarketStatusInstructionAsync> &
     SelfPlanAndSendFunctions;
+  settleProfit: (
+    input: SettleProfitInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getSettleProfitInstruction> & SelfPlanAndSendFunctions;
   topUpInsurance: (
     input: TopUpInsuranceInput,
     config?: { programAddress?: Address | HasAddress },
@@ -2039,6 +2171,7 @@ export function rivaltV03ClearingProgram(
       rivaltV03Clearing: <RivaltV03ClearingPlugin>{
         accounts: {
           cashLedger: addSelfFetchFunctions(client, getCashLedgerCodec()),
+          defaultCase: addSelfFetchFunctions(client, getDefaultCaseCodec()),
           domain: addSelfFetchFunctions(client, getDomainCodec()),
           executionRecord: addSelfFetchFunctions(
             client,
@@ -2114,6 +2247,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getCloseIsolatedPositionInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          collectLoss: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getCollectLossInstruction(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
@@ -2341,6 +2482,17 @@ export function rivaltV03ClearingProgram(
                 },
               ),
             ),
+          recordDefaultPending: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRecordDefaultPendingInstructionAsync(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
           refreshFundingMark: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
               client,
@@ -2417,6 +2569,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getSetMarketStatusInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          settleProfit: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getSettleProfitInstruction(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),

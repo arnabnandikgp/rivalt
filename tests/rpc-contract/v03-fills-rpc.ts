@@ -51,13 +51,14 @@ import { verifyPortfolioFreshness } from "./v03-portfolio-freshness.js";
 import { verifyActiveMaintenance } from "./v03-active-maintenance.js";
 import { measureNativeFills, type NativeTrader, type FillBurst } from "./v03-native-fills.js";
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
+import { verifySettlement } from "./v03-settlement-rpc.js";
 import { verifyDueFunding } from "./v03-funding-boundary-svm.js";
 import { fixtureKey, payerKey } from "./harness.js";
 import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
 import { type ExpectedInstructionError } from "./instruction-errors.js";
 
 const parent = process.env.RIVALT_RUN_DIR!,
-  dir = parent + "/fills";
+  dir = parent + (process.env.RIVALT_P06_CASES === "1" ? "/settlement" : "/fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -2493,8 +2494,17 @@ async function run() {
     }),
   );
 }
+function settlementHarness() {
+  return {
+    h, read, root, k, num, zero, e, pda, domain, ledger, owner, payer, mint,
+    wallet, vault, vaultAuthority, makers, order, prepare, dirs, prepareTable,
+    moveDeposit: deposit, token, rec, main, dir, serialized, mid, layout, risk, marketState,
+  };
+}
+export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  await run();
+  if (process.env.RIVALT_P06_CASES === "1") await verifySettlement(settlementHarness());
+  else await run();
 } finally {
   try {
     await main.flush();

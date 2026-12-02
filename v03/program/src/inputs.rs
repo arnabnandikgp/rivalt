@@ -47,6 +47,15 @@ impl MarketRiskEntry {
         now: Publication,
         revision: u64,
     ) -> Result<rivalt_v03_core::risk::Snapshot> {
+        require!(self.settlement_status == 0, Fault::DefaultRestricted);
+        self.current_snapshot(now, revision)
+    }
+
+    pub fn current_snapshot(
+        &self,
+        now: Publication,
+        revision: u64,
+    ) -> Result<rivalt_v03_core::risk::Snapshot> {
         require!(self.version == VERSION, Fault::Version);
         require!(
             (self.profile == 1
@@ -65,7 +74,12 @@ impl MarketRiskEntry {
             Fault::StaleOracle
         );
         require!(now.time < self.next_funding_time, Fault::FundingDue);
-        require!(self.settlement_status == 0, Fault::DefaultRestricted);
+        require!(
+            self.settlement_status <= 1
+                && self.risk_policy_version > 0
+                && (self.settlement_status == 0 || self.default_epoch > 0),
+            Fault::DefaultRestricted
+        );
         let snapshot = rivalt_v03_core::risk::Snapshot {
             price: self
                 .price

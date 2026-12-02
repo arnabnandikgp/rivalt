@@ -7,6 +7,7 @@
  */
 
 export * from "./cashLedger.js";
+export * from "./defaultCase.js";
 export * from "./domain.js";
 export * from "./executionRecord.js";
 export * from "./exposureBudget.js";

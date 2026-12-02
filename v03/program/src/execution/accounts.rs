@@ -18,15 +18,21 @@ impl Accounts {
         Ok(Self { views, used: 0 })
     }
     pub fn lookup(&mut self, key: Address, writable: bool, missing: Fault) -> Result<usize> {
+        let index = self.witness(key, missing)?;
+        require!(
+            self.views[index].is_writable() == writable,
+            Fault::ExtraAccount
+        );
+        Ok(index)
+    }
+    // Solana unions account privileges across instructions. A canonical read-only witness may
+    // also be writable to another instruction in an atomic record-and-collect transaction.
+    pub fn witness(&mut self, key: Address, missing: Fault) -> Result<usize> {
         let index = self
             .views
             .iter()
             .position(|a| *a.address() == key)
             .ok_or(missing)?;
-        require!(
-            self.views[index].is_writable() == writable,
-            Fault::ExtraAccount
-        );
         self.used |= 1u64 << index;
         Ok(index)
     }
@@ -67,6 +73,18 @@ impl Accounts {
         market: u32,
         now: Publication,
     ) -> Result<Snapshot> {
+        let (snapshot, restricted) = self.policy_snapshot(domain_id, domain, market, now)?;
+        require!(!restricted, Fault::DefaultRestricted);
+        Ok(snapshot)
+    }
+
+    pub fn policy_snapshot(
+        &mut self,
+        domain_id: u16,
+        domain: Address,
+        market: u32,
+        now: Publication,
+    ) -> Result<(Snapshot, bool)> {
         let id = market.to_le_bytes();
         let market_key = key(&[b"market", &id]);
         let si = self.lookup(key(&[b"mstate", &id]), false, Fault::IncompletePortfolio)?;
@@ -85,7 +103,10 @@ impl Accounts {
                 && risk.market_id == market,
             Fault::IncompletePortfolio
         );
-        risk.ordinary_snapshot(now, state.revision)
+        Ok((
+            risk.current_snapshot(now, state.revision)?,
+            risk.settlement_status != 0,
+        ))
     }
 
     pub fn page(&mut self, market: u32, shard: u16, l: Location) -> Result<usize> {

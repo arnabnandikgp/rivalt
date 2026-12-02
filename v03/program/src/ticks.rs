@@ -251,7 +251,10 @@ pub(super) fn page(ctx: &mut Context<PrepareTickPage>, page_id: i64) -> Result<(
     Ok(())
 }
 pub fn position_shard(key: Address, market: u32, shards: u16) -> Result<u16> {
-    require!(shards.is_power_of_two() && shards <= MAX_RISK_SHARDS, Fault::RiskLayout);
+    require!(
+        shards.is_power_of_two() && shards <= MAX_RISK_SHARDS,
+        Fault::RiskLayout
+    );
     let h = hashv(&[key.as_ref(), &market.to_le_bytes(), &[VERSION]]).to_bytes();
     Ok(u16::from_le_bytes([h[0], h[1]]) & (shards - 1))
 }
@@ -428,7 +431,7 @@ fn read_cell(
     use anchor_lang::{AccountDeserialize, BORSH_CONFIG};
     let (key, bump) = location.address(layout.market, shard);
     require!(
-        view.address() == &key && view.owner() == &ID && view.is_writable() && !view.executable(),
+        view.address() == &key && view.owner() == &ID && !view.executable(),
         Fault::MissingPreparedPage
     );
     let bytes = view.try_borrow()?;
@@ -484,6 +487,7 @@ pub(crate) fn apply_cell(
     changes: &[rivalt_v03_core::cohort::MemberChange],
 ) -> Result<u64> {
     use anchor_lang::BorshConfig;
+    require!(view.is_writable(), Fault::MissingPreparedPage);
     let (mut page, old) = read_cell(view, layout, shard, location)?;
     let mut bytes = view.try_borrow_mut()?;
     let (header_bytes, cells) = bytes.split_at_mut(8 + RiskTickPage::INIT_SPACE);

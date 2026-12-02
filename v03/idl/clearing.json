@@ -179,6 +179,65 @@
       "args": []
     },
     {
+      "name": "collect_loss",
+      "discriminator": [
+        47,
+        245,
+        158,
+        140,
+        104,
+        252,
+        109,
+        86
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk",
+            "layout",
+            "ledger",
+            "margin",
+            "record"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "margin",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "configure_exposure_budget",
       "discriminator": [
         235,
@@ -2033,6 +2092,96 @@
       ]
     },
     {
+      "name": "record_default_pending",
+      "discriminator": [
+        203,
+        73,
+        230,
+        99,
+        149,
+        22,
+        16,
+        72
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk",
+            "margin",
+            "layout",
+            "record"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk",
+          "writable": true
+        },
+        {
+          "name": "margin",
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "record",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "evidence",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "epoch",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "refresh_funding_mark",
       "discriminator": [
         22,
@@ -2649,6 +2798,74 @@
       ]
     },
     {
+      "name": "settle_profit",
+      "discriminator": [
+        100,
+        43,
+        80,
+        76,
+        97,
+        29,
+        211,
+        71
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk",
+            "layout",
+            "ledger",
+            "margin",
+            "record"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "margin",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "requested",
+          "type": "u64"
+        },
+        {
+          "name": "minimum",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "top_up_insurance",
       "discriminator": [
         165,
@@ -2887,6 +3104,19 @@
         5,
         130,
         155
+      ]
+    },
+    {
+      "name": "DefaultCase",
+      "discriminator": [
+        158,
+        232,
+        136,
+        202,
+        203,
+        147,
+        149,
+        26
       ]
     },
     {
@@ -3165,6 +3395,19 @@
   ],
   "events": [
     {
+      "name": "ClaimChanged",
+      "discriminator": [
+        23,
+        183,
+        96,
+        46,
+        212,
+        238,
+        227,
+        195
+      ]
+    },
+    {
       "name": "CustodyMovement",
       "discriminator": [
         116,
@@ -3175,6 +3418,19 @@
         225,
         22,
         116
+      ]
+    },
+    {
+      "name": "DefaultRecorded",
+      "discriminator": [
+        194,
+        7,
+        198,
+        102,
+        252,
+        0,
+        249,
+        43
       ]
     },
     {
@@ -3453,6 +3709,22 @@
     {
       "code": 6032,
       "name": "FundingBoundary"
+    },
+    {
+      "code": 6033,
+      "name": "NoVerifiedDeficit"
+    },
+    {
+      "code": 6034,
+      "name": "DefaultEpoch"
+    },
+    {
+      "code": 6035,
+      "name": "InsufficientFundedPool"
+    },
+    {
+      "code": 6036,
+      "name": "DefaultEvidenceRequired"
     }
   ],
   "types": [
@@ -3495,6 +3767,91 @@
           {
             "name": "sequence",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClaimChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "financial",
+            "type": "pubkey"
+          },
+          {
+            "name": "caller",
+            "type": "pubkey"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "q",
+            "type": "i64"
+          },
+          {
+            "name": "price",
+            "type": "i128"
+          },
+          {
+            "name": "funding_index",
+            "type": "i128"
+          },
+          {
+            "name": "basis",
+            "type": "i128"
+          },
+          {
+            "name": "checkpoint",
+            "type": "i128"
+          },
+          {
+            "name": "trading",
+            "type": "i128"
+          },
+          {
+            "name": "funding",
+            "type": "i128"
+          },
+          {
+            "name": "cash",
+            "type": "u64"
+          },
+          {
+            "name": "resource_delta",
+            "docs": [
+              "Signed pool resource movement, excluding dust. The claims change has the same sign."
+            ],
+            "type": "i128"
+          },
+          {
+            "name": "dust_credit",
+            "type": "u128"
+          },
+          {
+            "name": "shard_sequence",
+            "type": {
+              "option": "u64"
+            }
           }
         ]
       }
@@ -3550,6 +3907,126 @@
           {
             "name": "destination_after",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DefaultCase",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "policy_revision",
+            "type": "u64"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "record_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "source_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "funding_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "observed_slot",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "i128"
+          },
+          {
+            "name": "funding_index",
+            "type": "i128"
+          },
+          {
+            "name": "q",
+            "type": "i64"
+          },
+          {
+            "name": "cash",
+            "type": "u64"
+          },
+          {
+            "name": "deficit",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DefaultRecorded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "evidence",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "policy_revision",
+            "type": "u64"
+          },
+          {
+            "name": "risk_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "deficit",
+            "type": "i128"
           }
         ]
       }

@@ -8,6 +8,7 @@ pub use orders::*;
 mod capital;
 mod execution;
 pub use capital::*;
+pub use execution::settlement::*;
 mod ticks;
 pub use ticks::*;
 mod funding;
@@ -88,6 +89,25 @@ pub mod rivalt_v03_clearing {
     pub fn execute_route(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
         require!(cfg!(feature = "local-fills"), Fault::Profile);
         execution::execute(ctx, intent, true)
+    }
+    pub fn collect_loss(ctx: &mut Context<ManageClaim>) -> Result<()> {
+        require!(cfg!(feature = "local-settlement"), Fault::Profile);
+        execution::settlement::manage(ctx, execution::settlement::Action::Collect)
+    }
+    pub fn settle_profit(
+        ctx: &mut Context<ManageClaim>,
+        requested: u64,
+        minimum: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-settlement"), Fault::Profile);
+        execution::settlement::manage(
+            ctx,
+            execution::settlement::Action::Pay { requested, minimum },
+        )
+    }
+    pub fn record_default_pending(ctx: &mut Context<RecordDefault>, epoch: u64) -> Result<()> {
+        require!(cfg!(feature = "local-settlement"), Fault::Profile);
+        execution::settlement::record(ctx, epoch)
     }
     pub fn initialize_market_reserves(ctx: &mut Context<InitializeMarketReserves>) -> Result<()> {
         execution_only!(ctx);
@@ -410,7 +430,12 @@ pub mod rivalt_v03_clearing {
         let m = &mut ctx.accounts.margin;
         require!(
             (flags == 0 && key == Address::default() && expiry == 0)
-                || ((1..=3).contains(&flags)
+                || ((1..=if cfg!(feature = "local-settlement") {
+                    7
+                } else {
+                    3
+                })
+                    .contains(&flags)
                     && key != Address::default()
                     && expiry > Clock::get()?.unix_timestamp),
             Fault::Authority
@@ -693,4 +718,8 @@ pub enum Fault {
     StaleReport,
     FundingSequence,
     FundingBoundary,
+    NoVerifiedDeficit,
+    DefaultEpoch,
+    InsufficientFundedPool,
+    DefaultEvidenceRequired,
 }

@@ -359,7 +359,11 @@ class Ledger:
             self.accounts[who].legs[mid].realize_funding(self.markets[mid].index)
             return
         if op == "collect":
-            self._collect(args[0], recognize_open=True)
+            who = args[0]
+            mid = self.accounts[who].isolated_market
+            if mid is not None and not self.markets[mid].restricted:
+                require(self.health(who)[0] >= 0, "record verified isolated deficit before collection")
+            self._collect(who, recognize_open=True)
             return
         if op in ("pay", "pay_as"):
             # "pay" is the claimant's own authenticated action in existing fixtures.
@@ -378,6 +382,7 @@ class Ledger:
             for other, leg in a.legs.items():
                 checked = leg if other == mid else deepcopy(leg)
                 checked.prepare(self.markets[other])
+                require(other == mid or checked == leg, "prepare non-target settlement leg first")
                 require(checked.trading + checked.funding >= 0, "unresolved negative obligation")
             l = a.legs[mid]
             atoms = min(requested, (l.trading + l.funding) // SCALE, m.pool)

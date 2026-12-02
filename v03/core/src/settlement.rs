@@ -215,3 +215,40 @@ pub fn external_cash(
     let vault = change(vault).ok_or(Error::Bounds)?;
     Ok((cash, allocated, vault))
 }
+
+/// Complete permissionless collection plan. Each pool receives an incremental credit, with
+/// the adapter checking its actual capacity and exact identity before committing the plan.
+pub fn collect_portfolio(
+    mut cash: i128,
+    reserved: i128,
+    rows: &[(u32, Position, crate::risk::Snapshot)],
+) -> Result<(i128, Vec<crate::withdrawal::Collection>)> {
+    crate::risk::portfolio(cash, reserved, rows)?;
+    let all_flat = rows.iter().all(|(_, position, _)| position.q == 0);
+    let mut collections = Vec::with_capacity(rows.len());
+    for &(market, position, snapshot) in rows {
+        let result = collect(position, snapshot.price, snapshot.index, cash, reserved, 0)?;
+        let mut p = result.position;
+        let mut atoms = -result.paid;
+        let mut credit = atoms * SCALE;
+        let mut dust = 0;
+        let debt = -(p.trading + p.funding);
+        cash = result.cash;
+        if all_flat && cash > reserved && (1..SCALE).contains(&debt) {
+            let fraction = collect_flat_fraction(&[p], 0, cash, reserved)?;
+            p = fraction.position;
+            cash = fraction.cash;
+            atoms += 1;
+            credit += fraction.pool_credit_subatoms;
+            dust = fraction.dust_credit_subatoms;
+        }
+        collections.push(crate::withdrawal::Collection {
+            market,
+            position: p,
+            atoms,
+            pool_subatoms: credit,
+            dust_subatoms: dust,
+        });
+    }
+    Ok((cash, collections))
+}
