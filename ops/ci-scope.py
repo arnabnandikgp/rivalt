@@ -12,6 +12,7 @@ CLIENT_INPUTS = {
     "tests/financial/maker_curve_reference.py", "tests/financial/test_maker_curve_contract.py",
 }
 SHARED_FINANCIAL = {"reference", "clearing", "makers", "pages", "indexed"}
+V03_NATIVE = ("v03/core/", "v03/program/", "v03/maker/", "v03/test-oracle/")
 RUST_CONFIG = {"Anchor.toml", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"}
 PROBES = {
     "tests/fixtures/clearing-math/": "clearing-math-probe",
@@ -54,6 +55,8 @@ def scope(paths):
     shared = tooling or bool(RUST_CONFIG.intersection(paths))
     checks = set()
     probes = set()
+    if shared or any(path.startswith(V03_NATIVE) or path.startswith("crates/maker-interface/") for path in paths):
+        checks.add("v03")
     if shared:
         checks.update(SHARED_FINANCIAL)
         probes.update(PROBES.values())

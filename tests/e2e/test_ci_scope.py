@@ -46,8 +46,12 @@ class ScopeTests(unittest.TestCase):
 
     def test_shared_economics_preserves_broad_coverage(self):
         for path in ("crates/clearing-accounting/src/lib.rs", "crates/risk-engine/src/lib.rs",
-                     "crates/financial-core/src/settlement.rs", "Cargo.lock"):
+                     "crates/financial-core/src/settlement.rs"):
             self.assertEqual(scope([path])["financial"], ["clearing", "indexed", "makers", "pages", "reference"])
+        self.assertIn("v03", scope(["Cargo.lock"])["financial"])
+        self.assertIn("v03", scope(["crates/maker-interface/src/lib.rs"])["financial"])
+        for component in ("core", "program", "maker", "test-oracle"):
+            self.assertEqual(scope([f"v03/{component}/src/lib.rs"])["financial"], ["v03"])
         self.assertEqual(scope(["crates/settlement-transport/src/lib.rs"])["financial"], ["pages"])
         self.assertEqual(scope(["programs/maker-a/src/lib.rs"])["financial"], ["makers"])
         self.assertEqual(scope(["crates/clearing-accounting/src/price_policy.rs"])["client"], "full")

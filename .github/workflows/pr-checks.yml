@@ -111,6 +111,13 @@ jobs:
         run: |
           cargo test --locked -p maker_a -p maker_b --lib --features maker-liquidity-qualification
           cargo test --locked -p maker_a -p maker_b --lib
+      - name: Successor clearing, maker and oracle programs
+        if: contains(fromJSON(needs.scope.outputs.financial), 'v03')
+        run: |
+          cargo test --locked -p rivalt-v03-clearing --lib
+          cargo test --locked -p rivalt-v03-clearing --lib --features local-durable-intents
+          cargo test --locked -p rivalt-v03-maker --lib --features local-pricing
+          cargo test --locked -p rivalt-v03-test-oracle --lib --features local-marks
       - name: Settlement transport
         if: contains(fromJSON(needs.scope.outputs.financial), 'pages')
         run: cargo test --locked -p rivalt-settlement-pages
