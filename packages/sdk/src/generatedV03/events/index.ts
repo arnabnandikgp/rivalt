@@ -8,3 +8,4 @@
 
 export * from "./custodyMovement.js";
 export * from "./makerBudgetChanged.js";
+export * from "./riskSnapshotUpdated.js";

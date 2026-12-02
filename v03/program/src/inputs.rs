@@ -1,0 +1,409 @@
+use super::*;
+use anchor_lang::AccountDeserialize;
+use rivalt_v03_core::routing::Publication;
+use rivalt_v03_test_oracle::{LocalMark, ID as TEST_ORACLE};
+
+/// Per-domain chain binding is immutable. The SDK checks this against getGenesisHash.
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct OrderSigningDomain {
+    pub version: u8,
+    pub bump: u8,
+    pub domain: Address,
+    pub genesis: [u8; 32],
+    pub signature_version: u16,
+}
+
+#[account(borsh)]
+#[derive(InitSpace)]
+pub struct MarketRiskEntry {
+    pub version: u8,
+    pub bump: u8,
+    pub profile: u8,
+    pub domain: Address,
+    pub market: Address,
+    pub market_id: u32,
+    pub source: Address,
+    pub source_sequence: u64,
+    pub publish_slot: u64,
+    pub publish_time: i64,
+    pub price: i128,
+    pub confidence: u128,
+    pub confidence_bps: u16,
+    pub config_revision: u64,
+    pub initial_bps: u16,
+    pub maintenance_bps: u16,
+    pub funding_index: i128,
+    pub funding_epoch: u64,
+    pub next_funding_time: i64,
+    pub settlement_status: u8,
+    pub risk_policy_version: u64,
+    pub default_epoch: u64,
+    pub sequence: u64,
+}
+impl MarketRiskEntry {
+    pub fn ordinary_snapshot(
+        &self,
+        now: Publication,
+        revision: u64,
+    ) -> Result<rivalt_v03_core::risk::Snapshot> {
+        require!(
+            self.version == VERSION
+                && self.profile == 1
+                && self.sequence > 0
+                && self.config_revision == revision,
+            Fault::StaleOracle
+        );
+        require!(
+            Publication {
+                slot: self.publish_slot,
+                time: self.publish_time
+            }
+            .live(now, 4000, 600),
+            Fault::StaleOracle
+        );
+        require!(now.time < self.next_funding_time, Fault::FundingDue);
+        require!(self.settlement_status == 0, Fault::DefaultRestricted);
+        let snapshot = rivalt_v03_core::risk::Snapshot {
+            price: self.price,
+            index: self.funding_index,
+            initial_bps: self.initial_bps.into(),
+            maintenance_bps: self.maintenance_bps.into(),
+        };
+        snapshot.validate().map_err(|_| Fault::Market.into())
+    }
+}
+
+#[derive(Accounts)]
+pub struct InitializeSigningDomain {
+    #[account(mut)]
+    pub governance: Signer,
+    #[account(seeds=[b"cfg"],bump=protocol.bump,has_one=governance,constraint=protocol.version==VERSION @ Fault::Version)]
+    pub protocol: BorshAccount<Protocol>,
+    #[account(seeds=[b"domain",&domain.id.to_le_bytes()],bump=domain.bump,constraint=domain.version==VERSION @ Fault::Version)]
+    pub domain: BorshAccount<Domain>,
+    #[account(init,payer=governance,space=8+OrderSigningDomain::INIT_SPACE,seeds=[b"sign",domain.address().as_ref()],bump)]
+    pub signing: BorshAccount<OrderSigningDomain>,
+    pub system_program: Program<System>,
+}
+#[derive(Accounts)]
+pub struct InitializeRisk {
+    #[account(mut)]
+    pub governance: Signer,
+    #[account(seeds=[b"cfg"],bump=protocol.bump,has_one=governance,constraint=protocol.version==VERSION @ Fault::Version)]
+    pub protocol: BorshAccount<Protocol>,
+    #[account(seeds=[b"domain",&domain.id.to_le_bytes()],bump=domain.bump,constraint=domain.version==VERSION @ Fault::Version)]
+    pub domain: BorshAccount<Domain>,
+    #[account(seeds=[b"market",&market.id.to_le_bytes()],bump=market.bump,has_one=domain,constraint=market.version==VERSION @ Fault::Version)]
+    pub market: BorshAccount<Market>,
+    #[account(seeds=[b"mstate",&market.id.to_le_bytes()],bump=market_state.bump,has_one=market,constraint=market_state.version==VERSION @ Fault::Version)]
+    pub market_state: BorshAccount<MarketState>,
+    #[account(init,payer=governance,space=8+MarketRiskEntry::INIT_SPACE,seeds=[b"risk_snap",&domain.id.to_le_bytes(),&market.id.to_le_bytes()],bump)]
+    pub risk: BorshAccount<MarketRiskEntry>,
+    pub system_program: Program<System>,
+}
+#[derive(Accounts)]
+pub struct RefreshRisk {
+    #[account(seeds=[b"domain",&domain.id.to_le_bytes()],bump=domain.bump,constraint=domain.version==VERSION @ Fault::Version)]
+    pub domain: BorshAccount<Domain>,
+    #[account(seeds=[b"market",&market.id.to_le_bytes()],bump=market.bump,has_one=domain,constraint=market.version==VERSION @ Fault::Version)]
+    pub market: BorshAccount<Market>,
+    #[account(seeds=[b"mstate",&market.id.to_le_bytes()],bump=market_state.bump,has_one=market,constraint=market_state.version==VERSION @ Fault::Version)]
+    pub market_state: BorshAccount<MarketState>,
+    #[account(mut,seeds=[b"risk_snap",&domain.id.to_le_bytes(),&market.id.to_le_bytes()],bump=risk.bump,has_one=domain,has_one=market,
+        constraint=risk.version==VERSION && risk.profile==1 && risk.market_id==market.id @ Fault::Version)]
+    pub risk: BorshAccount<MarketRiskEntry>,
+    /// CHECK: exact governance-configured source, owner, PDA, layout and runtime publication clocks.
+    #[account(address=market.risk_feed @ Fault::OracleBinding)]
+    pub feed: UncheckedAccount,
+}
+
+pub(super) fn initialize(ctx: &mut Context<InitializeRisk>, confidence_bps: u16) -> Result<()> {
+    let a = &mut ctx.accounts;
+    require!(
+        a.market_state.status == 0
+            && a.market.risk_feed != Address::default()
+            && confidence_bps < 10_000,
+        Fault::Market
+    );
+    let now = Clock::get()?.unix_timestamp;
+    require!(now >= 0, Fault::StaleOracle);
+    let r = &mut a.risk;
+    r.version = VERSION;
+    r.bump = ctx.bumps.risk;
+    r.profile = 1;
+    r.domain = *a.domain.address();
+    r.market = *a.market.address();
+    r.market_id = a.market.id;
+    r.confidence_bps = confidence_bps;
+    r.config_revision = a.market_state.revision;
+    r.risk_policy_version = 1;
+    r.next_funding_time = now
+        .checked_sub(now % 3600)
+        .and_then(|start| start.checked_add(3600))
+        .ok_or(Fault::Arithmetic)?;
+    Ok(())
+}
+
+fn accept(
+    r: &mut MarketRiskEntry,
+    market: &Market,
+    revision: u64,
+    source: Address,
+    f: &LocalMark,
+    now: Publication,
+) -> Result<()> {
+    require!(
+        f.sequence > 0
+            && f.market == market.id
+            && f.version == 1
+            && (1..=rivalt_v03_core::MAX_PRICE).contains(&f.price),
+        Fault::OracleBinding
+    );
+    require!(
+        f.confidence
+            .checked_mul(10_000)
+            .is_some_and(|x| x <= (f.price as u128) * u128::from(r.confidence_bps)),
+        Fault::OracleConfidence
+    );
+    require!(
+        Publication {
+            slot: f.slot,
+            time: f.time
+        }
+        .live(now, 4000, 600)
+            && f.slot >= r.publish_slot
+            && f.time >= r.publish_time,
+        Fault::StaleOracle
+    );
+    let permitted_sequence = if r.sequence == 0 {
+        true
+    } else if r.source == source {
+        f.sequence > r.source_sequence
+    } else {
+        revision > r.config_revision
+    };
+    require!(permitted_sequence, Fault::StaleOracle);
+    advance(&mut r.sequence)?;
+    r.source = source;
+    r.source_sequence = f.sequence;
+    r.publish_slot = f.slot;
+    r.publish_time = f.time;
+    r.price = f.price;
+    r.confidence = f.confidence;
+    r.initial_bps = market.initial_bps;
+    r.maintenance_bps = market.maintenance_bps;
+    r.config_revision = revision;
+    Ok(())
+}
+
+pub(super) fn refresh(ctx: &mut Context<RefreshRisk>) -> Result<()> {
+    let a = &mut ctx.accounts;
+    require!(
+        *a.feed.owner() == TEST_ORACLE && !a.feed.executable() && !a.feed.is_writable(),
+        Fault::OracleBinding
+    );
+    let bytes = a.feed.try_borrow()?;
+    require!(
+        bytes.len() == 8 + LocalMark::INIT_SPACE,
+        Fault::OracleBinding
+    );
+    let f = LocalMark::try_deserialize(&mut &bytes[..]).map_err(|_| Fault::OracleBinding)?;
+    let (canonical, bump) = find_program_address(
+        &[b"mark", f.authority.as_ref(), &a.market.id.to_le_bytes()],
+        &TEST_ORACLE,
+    );
+    require!(
+        canonical == *a.feed.address() && bump == f.bump,
+        Fault::OracleBinding
+    );
+    let clock = Clock::get()?;
+    accept(
+        &mut a.risk,
+        &a.market,
+        a.market_state.revision,
+        canonical,
+        &f,
+        Publication {
+            slot: clock.slot,
+            time: clock.unix_timestamp,
+        },
+    )?;
+    emit!(RiskSnapshotUpdated {
+        schema: VERSION,
+        domain: *a.domain.address(),
+        market: a.market.id,
+        source: canonical,
+        source_sequence: f.sequence,
+        publish_slot: f.slot,
+        publish_time: f.time,
+        slot: clock.slot,
+        price: f.price,
+        confidence: f.confidence,
+        config_revision: a.market_state.revision,
+        sequence: a.risk.sequence,
+        risk_policy_version: a.risk.risk_policy_version
+    });
+    Ok(())
+}
+
+#[event]
+pub struct RiskSnapshotUpdated {
+    pub schema: u8,
+    pub domain: Address,
+    pub market: u32,
+    pub source: Address,
+    pub source_sequence: u64,
+    pub publish_slot: u64,
+    pub publish_time: i64,
+    pub slot: u64,
+    pub price: i128,
+    pub confidence: u128,
+    pub config_revision: u64,
+    pub sequence: u64,
+    pub risk_policy_version: u64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn market() -> Market {
+        Market {
+            version: VERSION,
+            bump: 1,
+            domain: Address::default(),
+            id: 7,
+            cross_eligible: 1,
+            risk_feed: Address::new_from_array([8; 32]),
+            initial_bps: 1000,
+            maintenance_bps: 500,
+        }
+    }
+    fn entry() -> MarketRiskEntry {
+        MarketRiskEntry {
+            version: VERSION,
+            bump: 1,
+            profile: 1,
+            domain: Address::default(),
+            market: Address::default(),
+            market_id: 7,
+            source: Address::default(),
+            source_sequence: 0,
+            publish_slot: 0,
+            publish_time: 0,
+            price: 0,
+            confidence: 0,
+            confidence_bps: 100,
+            config_revision: 1,
+            initial_bps: 0,
+            maintenance_bps: 0,
+            funding_index: 321,
+            funding_epoch: 8,
+            next_funding_time: 10_000,
+            settlement_status: 0,
+            risk_policy_version: 4,
+            default_epoch: 2,
+            sequence: 0,
+        }
+    }
+    fn mark() -> LocalMark {
+        LocalMark {
+            version: 1,
+            bump: 1,
+            authority: Address::default(),
+            market: 7,
+            sequence: 1,
+            price: 100,
+            confidence: 1,
+            slot: 50,
+            time: 100,
+        }
+    }
+    #[test]
+    fn check_both_publication_clocks_and_due_funding_independently() {
+        let mut r = entry();
+        let m = market();
+        let f = mark();
+        let boundary = Publication {
+            slot: 4050,
+            time: 700,
+        };
+        assert!(r.ordinary_snapshot(boundary, 1).is_err());
+        accept(&mut r, &m, 1, m.risk_feed, &f, boundary).unwrap();
+        assert_eq!(r.ordinary_snapshot(boundary, 1).unwrap().index, 321);
+        for now in [
+            Publication {
+                slot: 4051,
+                ..boundary
+            },
+            Publication {
+                time: 701,
+                ..boundary
+            },
+            Publication {
+                slot: 49,
+                time: 100,
+            },
+            Publication { slot: 50, time: 99 },
+        ] {
+            assert!(r.ordinary_snapshot(now, 1).is_err());
+        }
+        assert!(r.ordinary_snapshot(boundary, 2).is_err());
+        r.next_funding_time = 700;
+        assert!(r.ordinary_snapshot(boundary, 1).is_err());
+        assert!(r
+            .ordinary_snapshot(
+                Publication {
+                    time: 699,
+                    ..boundary
+                },
+                1
+            )
+            .is_ok());
+    }
+    #[test]
+    fn refresh_preserves_funding_and_default_policy_even_with_a_new_source() {
+        let m = market();
+        let now = Publication {
+            slot: 500,
+            time: 600,
+        };
+        let mut r = entry();
+        r.settlement_status = 1;
+        let mut f = mark();
+        accept(&mut r, &m, 1, m.risk_feed, &f, now).unwrap();
+        assert!(r.ordinary_snapshot(now, 1).is_err());
+        assert_eq!(
+            (
+                r.settlement_status,
+                r.risk_policy_version,
+                r.default_epoch,
+                r.funding_index,
+                r.funding_epoch,
+                r.next_funding_time
+            ),
+            (1, 4, 2, 321, 8, 10_000)
+        );
+        assert!(accept(&mut r, &m, 1, m.risk_feed, &f, now).is_err());
+        let mut replacement = market();
+        replacement.risk_feed = Address::new_from_array([9; 32]);
+        assert!(accept(&mut r, &replacement, 1, replacement.risk_feed, &f, now).is_err());
+        f.time -= 1;
+        assert!(accept(&mut r, &replacement, 2, replacement.risk_feed, &f, now).is_err());
+        f.time += 1;
+        accept(&mut r, &replacement, 2, replacement.risk_feed, &f, now).unwrap();
+        assert_eq!(
+            (
+                r.sequence,
+                r.source_sequence,
+                r.settlement_status,
+                r.risk_policy_version
+            ),
+            (2, 1, 1, 4)
+        );
+        f.sequence += 1;
+        f.confidence = u128::MAX;
+        assert!(accept(&mut r, &replacement, 2, replacement.risk_feed, &f, now).is_err());
+        assert_eq!((r.sequence, r.confidence), (2, 1));
+    }
+}

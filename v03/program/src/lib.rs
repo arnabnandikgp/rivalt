@@ -3,6 +3,8 @@ use anchor_lang::prelude::*;
 use anchor_spl::token::{self, TransferChecked};
 use maker_interface::canonical::LiquidityShape;
 
+mod inputs;
+pub use inputs::*;
 mod makers;
 pub mod selection;
 pub use makers::*;
@@ -36,6 +38,34 @@ macro_rules! execution_only {
 #[program]
 pub mod rivalt_v03_clearing {
     use super::*;
+
+    pub fn initialize_signing_domain(
+        ctx: &mut Context<InitializeSigningDomain>,
+        genesis: [u8; 32],
+    ) -> Result<()> {
+        execution_only!(ctx);
+        require!(genesis != [0; 32], Fault::Domain);
+        let binding = &mut ctx.accounts.signing;
+        binding.version = VERSION;
+        binding.bump = ctx.bumps.signing;
+        binding.domain = *ctx.accounts.domain.address();
+        binding.genesis = genesis;
+        binding.signature_version = 1;
+        Ok(())
+    }
+    pub fn initialize_local_risk(
+        ctx: &mut Context<InitializeRisk>,
+        confidence_bps: u16,
+    ) -> Result<()> {
+        execution_only!(ctx);
+        require!(cfg!(feature = "local-oracle"), Fault::Profile);
+        inputs::initialize(ctx, confidence_bps)
+    }
+    pub fn refresh_risk_snapshot(ctx: &mut Context<RefreshRisk>) -> Result<()> {
+        execution_only!(ctx);
+        require!(cfg!(feature = "local-oracle"), Fault::Profile);
+        inputs::refresh(ctx)
+    }
 
     pub fn initialize_exposure_budget(
         ctx: &mut Context<CreateExposureBudget>,
@@ -518,4 +548,9 @@ pub enum Fault {
     Backing,
     MakerBinding,
     MakerUpgrade,
+    OracleBinding,
+    OracleConfidence,
+    StaleOracle,
+    FundingDue,
+    DefaultRestricted,
 }

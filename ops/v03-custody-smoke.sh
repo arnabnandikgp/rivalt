@@ -52,6 +52,9 @@ if [[ "${RIVALT_V03_MAKERS:-0}" = 1 ]]; then
   deploy_fixture maker-a HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU "${RIVALT_MAKER_A_ELF:?}"
   deploy_fixture maker-b HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe "${RIVALT_MAKER_B_ELF:?}"
 fi
+if [[ "${RIVALT_V03_ORACLE:-0}" = 1 ]]; then
+  deploy_fixture timed-oracle AWqbTy4VD8rjA7YbinnbfxhcnvfrnmuscG1pNixtpUwJ "${RIVALT_V03_ORACLE_ELF:?}"
+fi
 source ops/postgres.sh
 node --import tsx tests/rpc-contract/v03-custody.ts rpc
 node --import tsx packages/indexer/test/v03-custody-replay.ts
@@ -62,5 +65,9 @@ fi
 if [[ "${RIVALT_V03_LANES:-0}" = 1 ]]; then
   node --import tsx tests/rpc-contract/v03-lanes-rpc.ts
   RIVALT_RUN_DIR="$RIVALT_RUN_DIR/funded-lane" node --import tsx packages/indexer/test/v03-custody-replay.ts
+fi
+if [[ "${RIVALT_V03_ORACLE:-0}" = 1 ]]; then
+  node --import tsx tests/rpc-contract/v03-risk-rpc.ts
+  node --import tsx packages/indexer/test/v03-risk-replay.ts
 fi
 printf 'Signed custody evidence in %s\n' "$RIVALT_RUN_DIR"

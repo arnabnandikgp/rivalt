@@ -14,6 +14,8 @@ export * from "./makerLane.js";
 export * from "./makerRegistration.js";
 export * from "./margin.js";
 export * from "./market.js";
+export * from "./marketRiskEntry.js";
 export * from "./marketState.js";
+export * from "./orderSigningDomain.js";
 export * from "./protocol.js";
 export * from "./role.js";

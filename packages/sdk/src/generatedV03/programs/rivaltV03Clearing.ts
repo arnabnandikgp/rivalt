@@ -43,7 +43,9 @@ import {
   getMakerRegistrationCodec,
   getMarginCodec,
   getMarketCodec,
+  getMarketRiskEntryCodec,
   getMarketStateCodec,
+  getOrderSigningDomainCodec,
   getProtocolCodec,
   getRoleCodec,
   type CashLedger,
@@ -62,8 +64,12 @@ import {
   type MarginArgs,
   type Market,
   type MarketArgs,
+  type MarketRiskEntry,
+  type MarketRiskEntryArgs,
   type MarketState,
   type MarketStateArgs,
+  type OrderSigningDomain,
+  type OrderSigningDomainArgs,
   type Protocol,
   type ProtocolArgs,
   type Role,
@@ -81,11 +87,14 @@ import {
   getGrantRoleInstructionAsync,
   getInitializeDomainInstructionAsync,
   getInitializeExposureBudgetInstructionAsync,
+  getInitializeLocalRiskInstructionAsync,
   getInitializeProtocolInstructionAsync,
+  getInitializeSigningDomainInstructionAsync,
   getListMarketInstructionAsync,
   getManageMakerLaneInstruction,
   getMoveIsolatedCashInstruction,
   getOpenMakerLaneInstructionAsync,
+  getRefreshRiskSnapshotInstruction,
   getRegisterMakerInstructionAsync,
   getRetireMakerInstruction,
   getRetireMakerLaneInstruction,
@@ -105,11 +114,14 @@ import {
   parseGrantRoleInstruction,
   parseInitializeDomainInstruction,
   parseInitializeExposureBudgetInstruction,
+  parseInitializeLocalRiskInstruction,
   parseInitializeProtocolInstruction,
+  parseInitializeSigningDomainInstruction,
   parseListMarketInstruction,
   parseManageMakerLaneInstruction,
   parseMoveIsolatedCashInstruction,
   parseOpenMakerLaneInstruction,
+  parseRefreshRiskSnapshotInstruction,
   parseRegisterMakerInstruction,
   parseRetireMakerInstruction,
   parseRetireMakerLaneInstruction,
@@ -129,7 +141,9 @@ import {
   type GrantRoleAsyncInput,
   type InitializeDomainAsyncInput,
   type InitializeExposureBudgetAsyncInput,
+  type InitializeLocalRiskAsyncInput,
   type InitializeProtocolAsyncInput,
+  type InitializeSigningDomainAsyncInput,
   type ListMarketAsyncInput,
   type ManageMakerLaneInput,
   type MoveIsolatedCashInput,
@@ -145,11 +159,14 @@ import {
   type ParsedGrantRoleInstruction,
   type ParsedInitializeDomainInstruction,
   type ParsedInitializeExposureBudgetInstruction,
+  type ParsedInitializeLocalRiskInstruction,
   type ParsedInitializeProtocolInstruction,
+  type ParsedInitializeSigningDomainInstruction,
   type ParsedListMarketInstruction,
   type ParsedManageMakerLaneInstruction,
   type ParsedMoveIsolatedCashInstruction,
   type ParsedOpenMakerLaneInstruction,
+  type ParsedRefreshRiskSnapshotInstruction,
   type ParsedRegisterMakerInstruction,
   type ParsedRetireMakerInstruction,
   type ParsedRetireMakerLaneInstruction,
@@ -158,6 +175,7 @@ import {
   type ParsedTransferInternalCashInstruction,
   type ParsedUpdateRoleInstruction,
   type ParsedWithdrawInstruction,
+  type RefreshRiskSnapshotInput,
   type RegisterMakerAsyncInput,
   type RetireMakerInput,
   type RetireMakerLaneInput,
@@ -175,6 +193,7 @@ import {
   findMarketStatePda,
   findProtocolPda,
   findRegistrationPda,
+  findSigningPda,
   findVaultAuthorityPda,
   findVaultPda,
 } from "../pdas/index.js";
@@ -191,7 +210,9 @@ export enum RivaltV03ClearingAccount {
   MakerRegistration,
   Margin,
   Market,
+  MarketRiskEntry,
   MarketState,
+  OrderSigningDomain,
   Protocol,
   Role,
 }
@@ -292,12 +313,34 @@ export function identifyRivaltV03ClearingAccount(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([130, 126, 177, 0, 82, 121, 170, 13]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.MarketRiskEntry;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([0, 125, 123, 215, 95, 96, 164, 194]),
       ),
       0,
     )
   ) {
     return RivaltV03ClearingAccount.MarketState;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([98, 116, 34, 233, 142, 15, 157, 99]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.OrderSigningDomain;
   }
   if (
     containsBytes(
@@ -330,6 +373,7 @@ export function identifyRivaltV03ClearingAccount(
 export enum RivaltV03ClearingEvent {
   CustodyMovement,
   MakerBudgetChanged,
+  RiskSnapshotUpdated,
 }
 
 export function identifyRivaltV03ClearingEvent(
@@ -358,6 +402,17 @@ export function identifyRivaltV03ClearingEvent(
   ) {
     return RivaltV03ClearingEvent.MakerBudgetChanged;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([240, 3, 252, 101, 106, 31, 252, 36]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.RiskSnapshotUpdated;
+  }
   throw new Error(
     "The provided event could not be identified as a rivaltV03Clearing event.",
   );
@@ -375,11 +430,14 @@ export enum RivaltV03ClearingInstruction {
   GrantRole,
   InitializeDomain,
   InitializeExposureBudget,
+  InitializeLocalRisk,
   InitializeProtocol,
+  InitializeSigningDomain,
   ListMarket,
   ManageMakerLane,
   MoveIsolatedCash,
   OpenMakerLane,
+  RefreshRiskSnapshot,
   RegisterMaker,
   RetireMaker,
   RetireMakerLane,
@@ -519,12 +577,34 @@ export function identifyRivaltV03ClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([57, 4, 168, 117, 28, 100, 123, 236]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.InitializeLocalRisk;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([188, 233, 252, 106, 134, 146, 202, 91]),
       ),
       0,
     )
   ) {
     return RivaltV03ClearingInstruction.InitializeProtocol;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([62, 83, 162, 51, 66, 75, 126, 213]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.InitializeSigningDomain;
   }
   if (
     containsBytes(
@@ -569,6 +649,17 @@ export function identifyRivaltV03ClearingInstruction(
     )
   ) {
     return RivaltV03ClearingInstruction.OpenMakerLane;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([96, 255, 218, 190, 227, 253, 105, 8]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.RefreshRiskSnapshot;
   }
   if (
     containsBytes(
@@ -701,8 +792,14 @@ export type ParsedRivaltV03ClearingInstruction<
       instructionType: RivaltV03ClearingInstruction.InitializeExposureBudget;
     } & ParsedInitializeExposureBudgetInstruction<TProgram>)
   | ({
+      instructionType: RivaltV03ClearingInstruction.InitializeLocalRisk;
+    } & ParsedInitializeLocalRiskInstruction<TProgram>)
+  | ({
       instructionType: RivaltV03ClearingInstruction.InitializeProtocol;
     } & ParsedInitializeProtocolInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.InitializeSigningDomain;
+    } & ParsedInitializeSigningDomainInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.ListMarket;
     } & ParsedListMarketInstruction<TProgram>)
@@ -715,6 +812,9 @@ export type ParsedRivaltV03ClearingInstruction<
   | ({
       instructionType: RivaltV03ClearingInstruction.OpenMakerLane;
     } & ParsedOpenMakerLaneInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.RefreshRiskSnapshot;
+    } & ParsedRefreshRiskSnapshotInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.RegisterMaker;
     } & ParsedRegisterMakerInstruction<TProgram>)
@@ -822,11 +922,25 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseInitializeExposureBudgetInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.InitializeLocalRisk: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.InitializeLocalRisk,
+        ...parseInitializeLocalRiskInstruction(instruction),
+      };
+    }
     case RivaltV03ClearingInstruction.InitializeProtocol: {
       assertIsInstructionWithAccounts(instruction);
       return {
         instructionType: RivaltV03ClearingInstruction.InitializeProtocol,
         ...parseInitializeProtocolInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.InitializeSigningDomain: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.InitializeSigningDomain,
+        ...parseInitializeSigningDomainInstruction(instruction),
       };
     }
     case RivaltV03ClearingInstruction.ListMarket: {
@@ -855,6 +969,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
       return {
         instructionType: RivaltV03ClearingInstruction.OpenMakerLane,
         ...parseOpenMakerLaneInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.RefreshRiskSnapshot: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.RefreshRiskSnapshot,
+        ...parseRefreshRiskSnapshotInstruction(instruction),
       };
     }
     case RivaltV03ClearingInstruction.RegisterMaker: {
@@ -950,8 +1071,12 @@ export type RivaltV03ClearingPluginAccounts = {
     SelfFetchFunctions<MarginArgs, Margin>;
   market: ReturnType<typeof getMarketCodec> &
     SelfFetchFunctions<MarketArgs, Market>;
+  marketRiskEntry: ReturnType<typeof getMarketRiskEntryCodec> &
+    SelfFetchFunctions<MarketRiskEntryArgs, MarketRiskEntry>;
   marketState: ReturnType<typeof getMarketStateCodec> &
     SelfFetchFunctions<MarketStateArgs, MarketState>;
+  orderSigningDomain: ReturnType<typeof getOrderSigningDomainCodec> &
+    SelfFetchFunctions<OrderSigningDomainArgs, OrderSigningDomain>;
   protocol: ReturnType<typeof getProtocolCodec> &
     SelfFetchFunctions<ProtocolArgs, Protocol>;
   role: ReturnType<typeof getRoleCodec> & SelfFetchFunctions<RoleArgs, Role>;
@@ -1012,10 +1137,20 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getInitializeExposureBudgetInstructionAsync> &
     SelfPlanAndSendFunctions;
+  initializeLocalRisk: (
+    input: InitializeLocalRiskAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getInitializeLocalRiskInstructionAsync> &
+    SelfPlanAndSendFunctions;
   initializeProtocol: (
     input: InitializeProtocolAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getInitializeProtocolInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  initializeSigningDomain: (
+    input: InitializeSigningDomainAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getInitializeSigningDomainInstructionAsync> &
     SelfPlanAndSendFunctions;
   listMarket: (
     input: ListMarketAsyncInput,
@@ -1036,6 +1171,11 @@ export type RivaltV03ClearingPluginInstructions = {
     input: OpenMakerLaneAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getOpenMakerLaneInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  refreshRiskSnapshot: (
+    input: RefreshRiskSnapshotInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getRefreshRiskSnapshotInstruction> &
     SelfPlanAndSendFunctions;
   registerMaker: (
     input: RegisterMakerAsyncInput,
@@ -1083,6 +1223,7 @@ export type RivaltV03ClearingPluginPdas = {
   vaultAuthority: typeof findVaultAuthorityPda;
   vault: typeof findVaultPda;
   ledger: typeof findLedgerPda;
+  signing: typeof findSigningPda;
   market: typeof findMarketPda;
   marketState: typeof findMarketStatePda;
   registration: typeof findRegistrationPda;
@@ -1117,7 +1258,15 @@ export function rivaltV03ClearingProgram(
           ),
           margin: addSelfFetchFunctions(client, getMarginCodec()),
           market: addSelfFetchFunctions(client, getMarketCodec()),
+          marketRiskEntry: addSelfFetchFunctions(
+            client,
+            getMarketRiskEntryCodec(),
+          ),
           marketState: addSelfFetchFunctions(client, getMarketStateCodec()),
+          orderSigningDomain: addSelfFetchFunctions(
+            client,
+            getOrderSigningDomainCodec(),
+          ),
           protocol: addSelfFetchFunctions(client, getProtocolCodec()),
           role: addSelfFetchFunctions(client, getRoleCodec()),
         },
@@ -1210,10 +1359,26 @@ export function rivaltV03ClearingProgram(
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
             ),
+          initializeLocalRisk: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getInitializeLocalRiskInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
           initializeProtocol: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
               client,
               getInitializeProtocolInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          initializeSigningDomain: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getInitializeSigningDomainInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
@@ -1246,6 +1411,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getOpenMakerLaneInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          refreshRiskSnapshot: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRefreshRiskSnapshotInstruction(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
@@ -1343,6 +1516,11 @@ export function rivaltV03ClearingProgram(
             }),
           ledger: (seeds, pdaConfig) =>
             findLedgerPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          signing: (seeds, pdaConfig) =>
+            findSigningPda(seeds, {
               programAddress:
                 pdaConfig?.programAddress ?? config.programAddress,
             }),

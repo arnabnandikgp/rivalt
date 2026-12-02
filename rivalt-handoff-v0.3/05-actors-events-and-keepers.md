@@ -83,6 +83,8 @@ Workers use on-chain clocks, commitment policy, bounded queues, per-account conf
 
 User requested generous freshness thresholds to accelerate local experimentation. Keep them in clearly named `LOCAL_DEV_RELAXED` profile, not hardcoded across all environments. Time AND slot checks are upper bounds; slot age isn't wall time, runtime slot length varies. Current authenticated feed may have independent built-in limits; adapter must respect its security checks, not forge timestamps. For local test fixtures use explicitly test-only mock oracle program, disabled outside test deployment. Never use stale or zero prices to bypass exact financial math. Production settings below are placeholders for calibration, not safe defaults certified by testing.
 
+The successor local test oracle stamps every signed update with the actual runtime slot and timestamp. Clearing authenticates the configured source PDA, program, publication sequence and confidence before accepting a mark. A refresh preserves the existing funding index, epoch boundary and settlement policy. The local order domain binds its chain genesis once under governance.
+
 | Setting | LOCAL_DEV_RELAXED proposed | STAGING_STRICT starting experiment |
 |---|---:|---:|
 | Oracle refresh target | 2–5s or on feed update | on update / ~1s target |

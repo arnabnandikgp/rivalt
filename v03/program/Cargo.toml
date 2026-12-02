@@ -12,6 +12,7 @@ crate-type = ["cdylib", "lib"]
 default = []
 local-custody = []
 local-execution = ["local-custody"]
+local-oracle = ["local-execution"]
 cpi = ["no-entrypoint"]
 no-log-ix-name = []
 no-entrypoint = []
@@ -19,6 +20,7 @@ no-idl = []
 idl-build = ["anchor-lang/idl-build", "maker-interface/idl-build"]
 
 [dependencies]
+rivalt-v03-test-oracle = { path = "../test-oracle", features = ["state-only"] }
 rivalt-v03-maker = { path = "../maker", features = ["state-only"] }
 solana-sha256-hasher = { version = "=3.1.0", features = ["sha2"] }
 rivalt-v03-core = { path = "../core" }

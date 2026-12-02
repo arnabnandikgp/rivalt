@@ -712,6 +712,73 @@
       ]
     },
     {
+      "name": "initialize_local_risk",
+      "discriminator": [
+        57,
+        4,
+        168,
+        117,
+        28,
+        100,
+        123,
+        236
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "confidence_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
       "name": "initialize_protocol",
       "discriminator": [
         188,
@@ -752,6 +819,83 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "initialize_signing_domain",
+      "discriminator": [
+        62,
+        83,
+        162,
+        51,
+        66,
+        75,
+        126,
+        213
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "domain"
+        },
+        {
+          "name": "signing",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "domain"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "genesis",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "list_market",
@@ -1107,6 +1251,50 @@
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "refresh_risk_snapshot",
+      "discriminator": [
+        96,
+        255,
+        218,
+        190,
+        227,
+        253,
+        105,
+        8
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk",
+          "writable": true
+        },
+        {
+          "name": "feed",
+          "docs": [
+            "CHECK: exact governance-configured source, owner, PDA, layout and runtime publication clocks."
+          ],
+          "address": "market.risk_feed"
+        }
+      ],
+      "args": []
     },
     {
       "name": "register_maker",
@@ -1692,6 +1880,19 @@
       ]
     },
     {
+      "name": "MarketRiskEntry",
+      "discriminator": [
+        130,
+        126,
+        177,
+        0,
+        82,
+        121,
+        170,
+        13
+      ]
+    },
+    {
       "name": "MarketState",
       "discriminator": [
         0,
@@ -1702,6 +1903,19 @@
         96,
         164,
         194
+      ]
+    },
+    {
+      "name": "OrderSigningDomain",
+      "discriminator": [
+        98,
+        116,
+        34,
+        233,
+        142,
+        15,
+        157,
+        99
       ]
     },
     {
@@ -1756,6 +1970,19 @@
         198,
         98,
         182
+      ]
+    },
+    {
+      "name": "RiskSnapshotUpdated",
+      "discriminator": [
+        240,
+        3,
+        252,
+        101,
+        106,
+        31,
+        252,
+        36
       ]
     }
   ],
@@ -1823,6 +2050,26 @@
     {
       "code": 6015,
       "name": "MakerUpgrade"
+    },
+    {
+      "code": 6016,
+      "name": "OracleBinding"
+    },
+    {
+      "code": 6017,
+      "name": "OracleConfidence"
+    },
+    {
+      "code": 6018,
+      "name": "StaleOracle"
+    },
+    {
+      "code": 6019,
+      "name": "FundingDue"
+    },
+    {
+      "code": 6020,
+      "name": "DefaultRestricted"
     }
   ],
   "types": [
@@ -2413,6 +2660,106 @@
       }
     },
     {
+      "name": "MarketRiskEntry",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "profile",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "market_id",
+            "type": "u32"
+          },
+          {
+            "name": "source",
+            "type": "pubkey"
+          },
+          {
+            "name": "source_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "publish_slot",
+            "type": "u64"
+          },
+          {
+            "name": "publish_time",
+            "type": "i64"
+          },
+          {
+            "name": "price",
+            "type": "i128"
+          },
+          {
+            "name": "confidence",
+            "type": "u128"
+          },
+          {
+            "name": "confidence_bps",
+            "type": "u16"
+          },
+          {
+            "name": "config_revision",
+            "type": "u64"
+          },
+          {
+            "name": "initial_bps",
+            "type": "u16"
+          },
+          {
+            "name": "maintenance_bps",
+            "type": "u16"
+          },
+          {
+            "name": "funding_index",
+            "type": "i128"
+          },
+          {
+            "name": "funding_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "next_funding_time",
+            "type": "i64"
+          },
+          {
+            "name": "settlement_status",
+            "type": "u8"
+          },
+          {
+            "name": "risk_policy_version",
+            "type": "u64"
+          },
+          {
+            "name": "default_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "MarketState",
       "type": {
         "kind": "struct",
@@ -2439,6 +2786,42 @@
               "Bootstrap states only: 0 Pending, 1 Halted. Neither permits fills."
             ],
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OrderSigningDomain",
+      "docs": [
+        "Per-domain chain binding is immutable. The SDK checks this against getGenesisHash."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "genesis",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "signature_version",
+            "type": "u16"
           }
         ]
       }
@@ -2479,6 +2862,66 @@
           {
             "name": "governance",
             "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RiskSnapshotUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "source",
+            "type": "pubkey"
+          },
+          {
+            "name": "source_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "publish_slot",
+            "type": "u64"
+          },
+          {
+            "name": "publish_time",
+            "type": "i64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "i128"
+          },
+          {
+            "name": "confidence",
+            "type": "u128"
+          },
+          {
+            "name": "config_revision",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "risk_policy_version",
+            "type": "u64"
           }
         ]
       }

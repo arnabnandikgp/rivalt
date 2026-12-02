@@ -1047,6 +1047,7 @@ dependencies = [
  "maker-interface",
  "rivalt-v03-core",
  "rivalt-v03-maker",
+ "rivalt-v03-test-oracle",
  "solana-sha256-hasher",
 ]
 
@@ -1060,6 +1061,13 @@ version = "0.3.0"
 dependencies = [
  "anchor-lang",
  "maker-interface",
+]
+
+[[package]]
+name = "rivalt-v03-test-oracle"
+version = "0.3.0"
+dependencies = [
+ "anchor-lang",
 ]
 
 [[package]]

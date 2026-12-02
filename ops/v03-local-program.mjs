@@ -2,7 +2,7 @@
 import { createHash, createPrivateKey, createPublicKey } from "node:crypto";
 import { writeFileSync } from "node:fs";
 const [role, file] = process.argv.slice(2);
-if (!["clearing", "maker-a", "maker-b"].includes(role) || !file)
+if (!["clearing", "maker-a", "maker-b", "timed-oracle"].includes(role) || !file)
   throw Error("Unknown v0.3 local program");
 const seed = createHash("sha256")
   .update("rivalt/v0.3/local-only/" + role)

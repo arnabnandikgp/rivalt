@@ -1,0 +1,22 @@
+[package]
+name = "rivalt-v03-test-oracle"
+version = "0.3.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "rivalt_v03_test_oracle"
+crate-type = ["cdylib", "lib"]
+
+[features]
+default = []
+local-marks = []
+no-entrypoint = []
+state-only = ["no-entrypoint"]
+cpi = ["no-entrypoint"]
+no-log-ix-name = []
+no-idl = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = { workspace = true }
