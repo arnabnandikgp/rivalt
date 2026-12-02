@@ -543,6 +543,8 @@ L17 (P12): candidate widths 2/3/4/6 etc only where feasible, max two selected; e
 
 Independent reconciler must calculate X from named accepted journal operations, not use `X=S-T`. Inject intentionally corrupted cash credit, omitted pool debit, wrong market attribution, duplicated receipt, fabricated journal reason and missing write-off; monitor must fail even if other two laws pass. For Kani, assert feasible inputs succeed or explicit valid rejection; check nonvacuity, numeric domains, unwind limits. Do not claim whole-system proof from small harnesses.
 
+For the P06 flat-insurance subset of BK09/CONS05, close and exhaust three isolated debtors with 0.4 atom left on each. With two atoms of gross allowance, verify two full draws, one SPL refund to the originating fund, a 0.2-atom backed refund remainder and refusal of the third draw. Reconcile actual token instructions and per-case T/S/X, including a transaction that fails after a valid draw instruction. Check that only a newly finalized market funding epoch renews the allowance. Collective reserve release and final claim impairment retain their separate acceptance gates.
+
 ### 13.3 Profit policy tests
 
 | ID | Scenario / expected result | Layers / phase |

@@ -1239,6 +1239,73 @@
       ]
     },
     {
+      "name": "initialize_insurance_journal",
+      "discriminator": [
+        245,
+        139,
+        60,
+        184,
+        102,
+        31,
+        102,
+        245
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "insurance"
+          ]
+        },
+        {
+          "name": "insurance"
+        },
+        {
+          "name": "journal",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "limit",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "initialize_local_risk",
       "discriminator": [
         57,
@@ -1505,6 +1572,155 @@
               32
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "insure_flat_default",
+      "discriminator": [
+        115,
+        192,
+        56,
+        184,
+        200,
+        76,
+        124,
+        93
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk",
+            "margin",
+            "layout",
+            "record",
+            "ledger",
+            "settlement",
+            "journal",
+            "evidence"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk",
+            "insurance",
+            "journal"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "insurance",
+          "writable": true,
+          "relations": [
+            "journal"
+          ]
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "insurance_authority",
+          "docs": [
+            "CHECK: Canonical insurance authority of this market."
+          ]
+        },
+        {
+          "name": "insurance_vault",
+          "writable": true,
+          "address": "insurance.vault"
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "vault_authority",
+          "docs": [
+            "CHECK: canonical vault signing authority; only clearing supplies its signer seeds."
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "settlement",
+          "writable": true
+        },
+        {
+          "name": "journal",
+          "writable": true
+        },
+        {
+          "name": "evidence"
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "epoch",
+          "type": "u64"
+        },
+        {
+          "name": "generation",
+          "type": "u64"
+        },
+        {
+          "name": "record_sequence",
+          "type": "u64"
         }
       ]
     },
@@ -3261,6 +3477,19 @@
       ]
     },
     {
+      "name": "InsuranceJournal",
+      "discriminator": [
+        242,
+        27,
+        62,
+        93,
+        203,
+        176,
+        187,
+        148
+      ]
+    },
+    {
       "name": "Isolated",
       "discriminator": [
         103,
@@ -3533,6 +3762,19 @@
         253,
         162,
         92
+      ]
+    },
+    {
+      "name": "FlatDefaultInsured",
+      "discriminator": [
+        154,
+        86,
+        66,
+        76,
+        143,
+        20,
+        236,
+        195
       ]
     },
     {
@@ -3814,6 +4056,10 @@
     {
       "code": 6036,
       "name": "DefaultEvidenceRequired"
+    },
+    {
+      "code": 6037,
+      "name": "InsuranceLimit"
     }
   ],
   "types": [
@@ -4428,6 +4674,94 @@
       }
     },
     {
+      "name": "FlatDefaultInsured",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "record_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "funding_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "source",
+            "type": "pubkey"
+          },
+          {
+            "name": "destination",
+            "type": "pubkey"
+          },
+          {
+            "name": "draw",
+            "type": "u64"
+          },
+          {
+            "name": "refund",
+            "type": "u64"
+          },
+          {
+            "name": "face_units",
+            "type": "i128"
+          },
+          {
+            "name": "refund_units",
+            "type": "u128"
+          },
+          {
+            "name": "available_units",
+            "type": "u128"
+          },
+          {
+            "name": "source_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "custody_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "funded_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "gross_drawn",
+            "type": "u64"
+          },
+          {
+            "name": "journal_sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "FundingAccumulator",
       "type": {
         "kind": "struct",
@@ -4723,6 +5057,70 @@
           {
             "name": "funded",
             "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InsuranceJournal",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "insurance",
+            "type": "pubkey"
+          },
+          {
+            "name": "shard",
+            "type": "u16"
+          },
+          {
+            "name": "limit_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "funding_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "gross_drawn",
+            "type": "u64"
+          },
+          {
+            "name": "refund_units",
+            "type": "u128"
+          },
+          {
+            "name": "drawn_total",
+            "type": "u128"
+          },
+          {
+            "name": "refunded_total",
+            "type": "u128"
+          },
+          {
+            "name": "written_off_units",
+            "type": "u128"
           },
           {
             "name": "sequence",

@@ -13,6 +13,7 @@ export * from "./executionRecord.js";
 export * from "./exposureBudget.js";
 export * from "./feeLane.js";
 export * from "./fundingAccumulator.js";
+export * from "./insuranceJournal.js";
 export * from "./isolated.js";
 export * from "./makerLane.js";
 export * from "./makerRegistration.js";

@@ -11,6 +11,7 @@ export * from "./custodyMovement.js";
 export * from "./defaultRecorded.js";
 export * from "./feesSwept.js";
 export * from "./fillApplied.js";
+export * from "./flatDefaultInsured.js";
 export * from "./fundingFinalized.js";
 export * from "./insuranceFunded.js";
 export * from "./maintenanceRevised.js";

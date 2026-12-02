@@ -116,6 +116,9 @@ class Market:
     insurance_funded: int = 0
     insurance_vault: int = 0
     insurance_surplus: int = 0
+    funding_epoch: int = 0
+    insurance_limit: int = 0
+    insurance_refund: int = 0  # source-owned subatoms still physically in clearing
     restricted: bool = False
     default_epoch: int = 0
     policy_revision: int = 1
@@ -126,13 +129,13 @@ class Journal:
     sequence: int
     market: int
     reason: str
-    atoms: int
+    atoms: int | Fraction
 
     def adjustment(self):
-        # Only external recovery is supported at this phase. Each entry arises
-        # from a measured external inflow; deposits and fees cannot issue X.
-        require(self.reason == "external_recovery", "unknown journal reason")
-        return self.atoms * SCALE
+        signs = {"external_recovery": 1, "insurance_draw": 1, "insurance_refund": -1,
+                 "debt_writeoff": -1, "claim_impairment": 1}
+        require(self.reason in signs and self.atoms > 0, "unknown or empty journal reason")
+        return signs[self.reason] * self.atoms * SCALE
 
 
 class Ledger:
@@ -143,9 +146,16 @@ class Ledger:
         self.time = 0
         self.default_evidence = []
         self.insurance_movements = []
+        self.resolution_cases = {}
+        self.claim_cancellations = []
+        self.insurance_draw_epochs = []
         self.journal = []
         self.transfers = []  # independent physical movement log
         self.audit()
+
+    def held_for_insurance(self, mid):
+        return (self.markets[mid].insurance_refund +
+                sum(case['held'] for (market, _, _), case in self.resolution_cases.items() if market == mid))
 
     def totals(self):
         result = {}
@@ -153,14 +163,14 @@ class Ledger:
             legs = [a.legs[mid] for a in self.accounts.values() if mid in a.legs]
             signed = sum(l.claim(market) for l in legs)
             journal = sum(j.adjustment() for j in self.journal if j.market == mid)
-            result[mid] = (sum(l.lots for l in legs), signed, market.pool * SCALE + market.pool_fraction, journal)
+            result[mid] = (sum(l.lots for l in legs), signed, market.pool * SCALE + market.pool_fraction + self.held_for_insurance(mid), journal)
         return result
 
     def audit(self):
         require(all(0 <= a.reserved <= a.cash for a in self.accounts.values()), "invalid cash")
         require(all(m.pool >= 0 and m.fees >= 0 and m.price > 0 for m in self.markets.values()), "invalid market")
         allocations = sum(a.cash for a in self.accounts.values()) + sum(m.pool + m.fees for m in self.markets.values())
-        fractions = sum(m.pool_fraction + m.dust for m in self.markets.values())
+        fractions = sum(m.pool_fraction + m.dust + self.held_for_insurance(mid) for mid, m in self.markets.items())
         require(all(0 <= m.pool_fraction < SCALE and m.dust >= 0 for m in self.markets.values()), "dust buckets")
         require((self.vault - allocations - self.surplus) * SCALE == fractions, "funded allocations")
         require(self.vault == sum(amount for _, _, _, amount in self.transfers), "custody movements")
@@ -176,8 +186,31 @@ class Ledger:
             require(m.swept_fees == sum(a for op, a in receipts if op == "sweep")
                     and 0 <= m.swept_fees <= m.lifetime_fees // 4
                     and m.fees + m.swept_fees == m.lifetime_fees, "originating market fee allocation")
-        sources = [(s, m, a) for s, op, m, a in self.transfers if op == "recovery"]
-        require(sources == [(j.sequence, j.market, j.atoms) for j in self.journal], "journal provenance")
+        sources = [(s, m, "external_recovery" if op == "recovery" else op, abs(a))
+                   for s, op, m, a in self.transfers if op in ("recovery", "insurance_draw", "insurance_refund")]
+        cancellations = [(s, m, op, Fraction(abs(after-before), SCALE))
+                         for s, m, op, _, before, after in self.claim_cancellations]
+        require(sorted(sources + cancellations) == [(j.sequence, j.market, j.reason, j.atoms) for j in self.journal],
+                "journal provenance")
+        insurance_flows = [(s, op, m, -a) for s, op, m, a in self.transfers if op in ("insurance_draw","insurance_refund")]
+        require(insurance_flows == [entry for entry in self.insurance_movements if entry[1] in ("insurance_draw","insurance_refund")],
+                "insurance clearing transfer pairing")
+        tagged_draws = [(seq,mid,amount) for seq,mid,_,amount in self.insurance_draw_epochs]
+        require(tagged_draws == [(seq,mid,amount) for seq,op,mid,amount in self.transfers if op == "insurance_draw"],
+                "gross draw history")
+        for mid, market in self.markets.items():
+            for epoch in {e for _,i,e,_ in self.insurance_draw_epochs if i == mid}:
+                require(self.gross_draws(mid,epoch) <= market.insurance_limit, "gross funding-epoch limit")
+            require(0 <= market.insurance_refund < SCALE, "whole insurance refund remains unpaid")
+            issued = sum(a for _, op, m, a in self.transfers if op in ("insurance_draw","insurance_refund") and m == mid)
+            cost = sum(c["insured"] for (market_id, _, _), c in self.resolution_cases.items() if market_id == mid)
+            require(issued * SCALE == cost + self.held_for_insurance(mid), "insurance source entitlement")
+        for (mid, epoch, who), case in self.resolution_cases.items():
+            require(epoch == self.markets[mid].default_epoch and case["held"] >= 0 and
+                    case["insured"] + case["impaired"] <= case["face"], "duplicate or out-of-epoch resolution")
+            actual = sum(abs(after-before) for _, m, op, account, before, after in self.claim_cancellations
+                         if m == mid and account == who and op == "debt_writeoff")
+            require(actual == (case["face"] if case["written"] else 0), "debt cancellation provenance")
         cases = {mid: (epoch, rev) for _, mid, epoch, rev, _, _ in self.default_evidence}
         require(len(cases) == len(self.default_evidence), "duplicate unresolved default")
         for seq, mid, epoch, rev, who, deficit in self.default_evidence:
@@ -261,6 +294,26 @@ class Ledger:
                 market.pool += whole
                 market.dust += SCALE - fraction
 
+    def gross_draws(self, mid, epoch):
+        return sum(amount for _,market,funding_epoch,amount in self.insurance_draw_epochs
+                   if market == mid and funding_epoch == epoch)
+
+    def _insurance_transfer(self, mid, into_clearing):
+        m = self.markets[mid]
+        kind = "insurance_draw" if into_clearing > 0 else "insurance_refund"
+        self.vault += into_clearing
+        if into_clearing > 0:
+            self.insurance_draw_epochs.append((self.sequence, mid, m.funding_epoch, into_clearing))
+        m.insurance_vault -= into_clearing
+        m.insurance_funded -= into_clearing
+        self.transfers.append((self.sequence, kind, mid, into_clearing))
+        self.insurance_movements.append((self.sequence, kind, mid, -into_clearing))
+        self.journal.append(Journal(self.sequence, mid, kind, abs(into_clearing)))
+
+    def _cancel_claim(self, mid, op, who, before, after):
+        self.claim_cancellations.append((self.sequence, mid, op, who, before, after))
+        self.journal.append(Journal(self.sequence, mid, op, Fraction(abs(after-before), SCALE)))
+
     def apply(self, operation, *args):
         self.apply_atomic([(operation, *args)])
 
@@ -301,6 +354,71 @@ class Ledger:
             m.policy_revision += 1
             m.restricted = True
             self.default_evidence.append((self.sequence, mid, m.default_epoch, m.policy_revision, who, -equity))
+            return
+        if op == "set_initial_insurance_limit":
+            mid, limit = args
+            require(not any(m == mid for _,m,_,_ in self.insurance_draw_epochs) and 0 <= limit <= 10**15, "initial draw cap")
+            self.markets[mid].insurance_limit = limit
+            return
+        if op == "finalized_funding_epoch":
+            mid, epoch = args
+            require(epoch == self.markets[mid].funding_epoch+1, "nonsequential finalized funding epoch")
+            self.markets[mid].funding_epoch = epoch
+            return
+        if op in ("reserve_insurance", "writeoff_flat", "settle_insurance", "impair_only_claim"):
+            # Pure P06 verification of resolution arithmetic. Calls are absent from the program ABI.
+            mid, epoch, who, *extra = args
+            m, debtor = self.markets[mid], self.accounts[who]
+            require(m.restricted and m.default_epoch == epoch and debtor.isolated_market == mid, "verified isolated epoch")
+            leg = debtor.legs[mid]
+            require(leg.lots == 0 and debtor.cash == 0, "exhausted flat debtor required")
+            key = (mid, epoch, who)
+            face = -leg.claim(m)
+            if key not in self.resolution_cases:
+                require(face > 0, "no unpaid debt")
+                self.resolution_cases[key] = dict(face=face, held=0, written=False, insured=0, impaired=0)
+            case = self.resolution_cases[key]
+            if op == "reserve_insurance":
+                # The test driver supplies the upper bound. Cohort certification is a later gate.
+                (bound,) = extra
+                require(not case["written"] and not case["held"] and bound >= face == case["face"] > 0,
+                        "duplicate or insufficient deficit reservation")
+                atoms = ceil(Fraction(bound, SCALE))
+                allowance = m.insurance_limit-self.gross_draws(mid,m.funding_epoch)
+                require(0 < atoms <= min(m.insurance_funded, allowance), "no full funded reservation")
+                case["held"] = atoms * SCALE
+                self._insurance_transfer(mid, atoms)
+            elif op == "writeoff_flat":
+                require(not case["written"] and face == case["face"], "already written or stale debt")
+                before = leg.claim(m)
+                leg.trading = leg.funding = 0
+                case["written"] = True
+                self._cancel_claim(mid, op="debt_writeoff", who=who, before=before, after=leg.claim(m))
+            elif op == "settle_insurance":
+                cost = case["face"]
+                require(case["written"] and case["held"] >= cost > 0 and not (case["insured"] or case["impaired"]),
+                        "no unused complete reservation")
+                units = m.pool*SCALE + m.pool_fraction + cost
+                m.pool, m.pool_fraction = divmod(units, SCALE)
+                refund, m.insurance_refund = divmod(m.insurance_refund + case["held"] - cost, SCALE)
+                case["held"], case["insured"] = 0, cost
+                if refund:
+                    self._insurance_transfer(mid, -refund)
+            else:
+                # No enumeration or haircut policy is enabled. Only a complete, sole flat
+                # creditor has an unambiguous mathematical impairment in this test model.
+                (creditor,) = extra
+                require(case["written"] and not (case["held"] or case["insured"] or case["impaired"]), "already resolved")
+                participants = [(owner, a.legs[mid]) for owner,a in self.accounts.items() if mid in a.legs]
+                require(all(not l.lots for _,l in participants) and
+                        [owner for owner,l in participants if l.claim(m) > 0] == [creditor], "complete sole flat claimant required")
+                target = self.accounts[creditor].legs[mid]
+                before = target.claim(m)
+                require(before >= case["face"], "insufficient unpaid claim")
+                target.net_realized()
+                target.apply_subatoms(case["face"])
+                case["impaired"] = case["face"]
+                self._cancel_claim(mid, "claim_impairment", creditor, before, target.claim(m))
             return
         if op in ("insurance_top_up", "insurance_surplus", "sweep"):
             mid = args[0]

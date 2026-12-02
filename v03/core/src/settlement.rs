@@ -9,7 +9,7 @@ pub struct ClaimsDelta {
 }
 
 impl ClaimsDelta {
-    fn checked(claims: i128, resources: i128, adjustment: i128) -> Result<Self> {
+    pub(crate) fn checked(claims: i128, resources: i128, adjustment: i128) -> Result<Self> {
         if claims.checked_add(adjustment) != Some(resources) {
             return Err(Error::Arithmetic);
         }

@@ -78,7 +78,109 @@ fn routed_admission(a: &[i128]) -> Result<Vec<i128>> {
     ])
 }
 
+fn resolution_case(op: &str, a: &[i128]) -> Result<Vec<i128>> {
+    use rivalt_v03_core::default::{MarketPolicy, SettlementStatus};
+    use rivalt_v03_core::resolution::{
+        CaseId, DrawBudget, InsuranceBalances, InsuranceReservation, WrittenOffDebt,
+    };
+    let &[face, bound, cap, tokens, funded, vault, available, carry, gross_before, epoch] = a
+    else {
+        return Err(Error::Bounds);
+    };
+    let position = Position {
+        trading: face.checked_neg().ok_or(Error::Arithmetic)?,
+        ..Position::default()
+    };
+    let market = Snapshot {
+        price: rivalt_v03_core::SCALE,
+        index: 0,
+        initial_bps: 1000,
+        maintenance_bps: 500,
+    };
+    let evidence = MarketPolicy {
+        market: 1,
+        epoch: 0,
+        revision: 1,
+        status: SettlementStatus::Normal,
+    }
+    .observe_isolated(0, position, market)?;
+    let id = CaseId {
+        market: 1,
+        custody_shard: 0,
+        epoch: evidence.policy.epoch,
+        obligation: [2; 32],
+        generation: 1,
+    };
+    let (debt, _, write_off) = WrittenOffDebt::from_flat_position(id, evidence, position, 0)?;
+    if op == "impair-case" {
+        let (closed, remaining, loss) = debt.impair(
+            1,
+            1,
+            Position {
+                trading: bound,
+                ..Position::default()
+            },
+            face,
+        )?;
+        return Ok(vec![
+            closed.uncovered_units(),
+            remaining.trading,
+            write_off.claims,
+            write_off.adjustment,
+            loss.claims,
+            loss.adjustment,
+        ]);
+    }
+    let before = InsuranceBalances {
+        market: 1,
+        custody_shard: 0,
+        budget: DrawBudget {
+            funding_epoch: 0,
+            limit_atoms: cap,
+            drawn_atoms: gross_before,
+        },
+        insurance_tokens: tokens,
+        insurance_funded: funded,
+        custody_tokens: vault,
+        available_units: available,
+        refund_units: carry,
+    };
+    let (reserve, drawn, draw) = InsuranceReservation::draw(
+        id,
+        before,
+        bound,
+        u64::try_from(epoch).map_err(|_| Error::Bounds)?,
+    )?;
+    let held = reserve.held_units();
+    let (closed, after, refund) = reserve.settle(debt, drawn)?;
+    Ok(vec![
+        drawn.insurance_tokens,
+        drawn.insurance_funded,
+        drawn.custody_tokens,
+        held,
+        draw.claims,
+        draw.resources,
+        draw.adjustment,
+        write_off.claims,
+        write_off.resources,
+        write_off.adjustment,
+        after.insurance_tokens,
+        after.insurance_funded,
+        after.custody_tokens,
+        after.available_units,
+        after.refund_units,
+        refund.claims,
+        refund.resources,
+        refund.adjustment,
+        closed.uncovered_units(),
+        after.budget.drawn_atoms,
+    ])
+}
+
 fn evaluate(op: &str, a: &[i128]) -> Result<Vec<i128>> {
+    if matches!(op, "insurance-case" | "impair-case") {
+        return resolution_case(op, a);
+    }
     if op == "policy-health" {
         use rivalt_v03_core::default::{portfolio_policy, MarketPolicy, SettlementStatus};
         let (&cash, rest) = a.split_first().ok_or(Error::Bounds)?;

@@ -819,3 +819,230 @@ fn k20_isolated_evidence_requires_strict_negative_equity() {
     kani::cover!(debt > cash);
     kani::cover!(debt == cash);
 }
+
+#[kani::proof]
+#[kani::unwind(34)]
+fn k17_insurance_source_refund_and_exclusive_market_cash() {
+    use crate::default::{DefaultEvidence, MarketPolicy, SettlementStatus};
+    use crate::resolution::{
+        CaseId, DrawBudget, InsuranceBalances, InsuranceReservation, WrittenOffDebt,
+    };
+    // Tenths of an atom expose fractional loss, reserve overestimation and whole carry release.
+    let tenths = i128::from(kani::any::<u8>() % 30) + 1;
+    let face = tenths * (SCALE / 10);
+    let excess = i128::from(kani::any::<u8>() % 15) * (SCALE / 10);
+    let carry = i128::from(kani::any::<u8>() % 10) * (SCALE / 10);
+    let cap = i128::from(kani::any::<u8>() % 8);
+    let id = CaseId {
+        market: 1,
+        custody_shard: 0,
+        epoch: 1,
+        obligation: [2; 32],
+        generation: 3,
+    };
+    let policy = MarketPolicy {
+        market: 1,
+        epoch: 1,
+        revision: 2,
+        status: SettlementStatus::Pending,
+    };
+    let evidence = DefaultEvidence {
+        policy,
+        deficit: face,
+    };
+    let before = InsuranceBalances {
+        market: 1,
+        custody_shard: 0,
+        budget: DrawBudget {
+            funding_epoch: 1,
+            limit_atoms: cap,
+            drawn_atoms: 0,
+        },
+        insurance_tokens: 12,
+        insurance_funded: 5,
+        custody_tokens: 9,
+        available_units: 3 * SCALE,
+        refund_units: carry,
+    };
+    let atoms = (face + excess + SCALE - 1) / SCALE;
+    let result = InsuranceReservation::draw(id, before, face + excess, 1);
+    if atoms > cap || atoms > 5 {
+        assert!(result.is_err());
+        kani::cover!(true, "bounded source or cap refuses the full draw");
+        return;
+    }
+    let (reserve, drawn, draw) = result.unwrap();
+    let position = Position {
+        funding: -face,
+        ..Position::default()
+    };
+    let (debt, empty, writeoff) =
+        WrittenOffDebt::from_flat_position(id, evidence, position, 0).unwrap();
+    assert_eq!(
+        draw.resources,
+        (before.insurance_tokens - drawn.insurance_tokens) * SCALE
+    );
+    assert_eq!(draw.adjustment, draw.resources);
+    assert_eq!(writeoff.claims, empty.funding - position.funding);
+    assert!(WrittenOffDebt::from_flat_position(id, evidence, empty, 0).is_err());
+    let (closed, after, refund) = reserve.settle(debt, drawn).unwrap();
+    assert_eq!(closed.uncovered_units(), 0);
+    assert_eq!(after.budget.drawn_atoms, atoms);
+    assert!(closed
+        .impair(
+            1,
+            1,
+            Position {
+                trading: face,
+                ..empty
+            },
+            face
+        )
+        .is_err());
+    assert_eq!(
+        before.insurance_tokens + before.custody_tokens,
+        after.insurance_tokens + after.custody_tokens
+    );
+    assert_eq!(
+        before.insurance_tokens - before.insurance_funded,
+        after.insurance_tokens - after.insurance_funded
+    );
+    assert_eq!(after.available_units - before.available_units, face);
+    assert_eq!(
+        before.insurance_funded * SCALE + carry,
+        after.insurance_funded * SCALE + after.refund_units + face
+    );
+    assert_eq!(after.refund_units, (carry + atoms * SCALE - face) % SCALE);
+    assert_eq!(
+        refund.resources,
+        (after.custody_tokens - drawn.custody_tokens) * SCALE
+    );
+    assert_eq!(
+        draw.adjustment + writeoff.adjustment + refund.adjustment,
+        after.refund_units - carry
+    );
+    kani::cover!(
+        refund.adjustment < 0 && after.refund_units > 0,
+        "whole source refund and protected fractional carry"
+    );
+    kani::cover!(
+        refund.adjustment == 0 && face < SCALE,
+        "small funded deficit retains source-owned fraction"
+    );
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn k17_impairment_spends_only_unfunded_credit_and_remaining_deficit() {
+    use crate::default::{DefaultEvidence, MarketPolicy, SettlementStatus};
+    use crate::resolution::{CaseId, WrittenOffDebt};
+    let face = i128::from(kani::any::<u8>()) + 1;
+    let credit = i128::from(kani::any::<u8>());
+    let payment = i128::from(kani::any::<u8>());
+    let id = CaseId {
+        market: 1,
+        custody_shard: 0,
+        epoch: 1,
+        obligation: [2; 32],
+        generation: 3,
+    };
+    let evidence = DefaultEvidence {
+        policy: MarketPolicy {
+            market: 1,
+            epoch: 1,
+            revision: 2,
+            status: SettlementStatus::Pending,
+        },
+        deficit: face,
+    };
+    let (debt, _, writeoff) = WrittenOffDebt::from_flat_position(
+        id,
+        evidence,
+        Position {
+            trading: -face,
+            ..Position::default()
+        },
+        0,
+    )
+    .unwrap();
+    let original = Position {
+        trading: -3,
+        funding: credit + 3,
+        ..Position::default()
+    };
+    let result = debt.impair(1, 1, original, payment);
+    if payment > 0 && payment <= face && payment <= credit {
+        let (remaining, after, loss) = result.unwrap();
+        assert_eq!(after.trading + after.funding, credit - payment);
+        assert_eq!(loss.claims, -payment);
+        assert_eq!(loss.resources, 0);
+        assert_eq!(
+            writeoff.adjustment + loss.adjustment,
+            -remaining.uncovered_units()
+        );
+        let over = remaining.uncovered_units() + 1;
+        assert!(remaining.impair(1, 1, original, over).is_err());
+        kani::cover!(
+            payment < face,
+            "partial impairment consumes only its verified budget"
+        );
+        kani::cover!(
+            payment == face,
+            "complete impairment exhausts the obligation"
+        );
+    } else {
+        assert!(result.is_err());
+        kani::cover!(credit < payment, "unfunded credit is a finite bound");
+    }
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn k17_gross_insurance_limit_only_rolls_at_finalized_funding_epoch() {
+    use crate::resolution::{CaseId, DrawBudget, InsuranceBalances, InsuranceReservation};
+    let spent = i128::from(kani::any::<u8>() % 61);
+    let draw = i128::from(kani::any::<u8>() % 64) + 1;
+    let finalized = u64::from(kani::any::<u8>() % 3);
+    let id = CaseId {
+        market: 3,
+        custody_shard: 0,
+        epoch: 19,
+        obligation: [2; 32],
+        generation: 1,
+    };
+    let balances = InsuranceBalances {
+        market: 3,
+        custody_shard: 0,
+        budget: DrawBudget {
+            funding_epoch: 1,
+            limit_atoms: 60,
+            drawn_atoms: spent,
+        },
+        insurance_tokens: 100,
+        insurance_funded: 100,
+        custody_tokens: 0,
+        available_units: 0,
+        refund_units: 0,
+    };
+    let result = InsuranceReservation::draw(id, balances, draw * SCALE, finalized);
+    let gross = if finalized == 1 { spent + draw } else { draw };
+    if finalized < 1 || gross > 60 {
+        assert!(result.is_err());
+    } else {
+        let (_, after, _) = result.unwrap();
+        assert_eq!(after.budget.funding_epoch, finalized);
+        assert_eq!(after.budget.drawn_atoms, gross);
+        kani::cover!(
+            finalized == 2 && spent + draw > 60,
+            "only the finalized next epoch admits this draw"
+        );
+    }
+    kani::cover!(
+        finalized == 1 && spent + draw > 60,
+        "gross use in the same epoch refuses the second draw"
+    );
+    kani::cover!(
+        finalized == 0,
+        "an older funding snapshot cannot revive the allowance"
+    );
+}

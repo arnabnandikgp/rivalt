@@ -113,6 +113,8 @@ Do not permit position mutations after a due epoch before required finalization;
 | `settle_and_withdraw` | owner S | combined current risk/status, mint, VA | combined settle/withdraw sets | Atomic bundle; if signed minimum withdrawal fails all changes roll back. |
 | `sweep_fees` | permissionless or operations S | M/CD, VA/IA | FS, CL, V, IV, IL | Actual fee allocation transfer; Law II; no T/S change. |
 | `top_up_insurance` | funder S | M, mint | IV, IL, source token | Actual transfer and reserve credit, not market S until drawn. |
+| `initialize_insurance_journal` | governance S | market, domain, IL | new insurance journal | Initialize the source-specific sidecar and gross allowance once. |
+| `insure_flat_default` | permissionless | current M/MS/RP, verified Pending epoch case, mint, risk layout, VA and IA | isolated debtor, margin, execution record, IV, IL, V, CL, SB, journal | Local fully insured case. Verify flat, exhausted, unreserved debt and generation. Transfer the entire draw, cancel exact debt and return whole source-owned refunds atomically. Preserve the market gate. |
 | `draw_insurance` | internal liquidation/default only | M, IA/VA | IV, IL, V, CL, SB/reserve journal | Verified bad debt/reservation, caps, actual funds; injection (0,+I,+I) to S. |
 
 The successor SDK exposes `buildV03ProfitPayment` and `buildV03SettleAndWithdraw` from `@rivalt/sdk/v03-execution`. Submit the latter's instructions together as one owner-signed transaction. Its payment and withdrawal share domain, ledger and margin. Supply the post-payment market accounts needed for debt settlement and admission. For isolated collateral, an explicit release from the position can precede the owner's external withdrawal.

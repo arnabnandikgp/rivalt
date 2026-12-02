@@ -1,0 +1,527 @@
+/** Two real closed isolated positions with fractional insured debt in the same market. */
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { getMintToInstruction } from "@solana-program/token";
+import { AccountRole, type Address, type Instruction } from "@solana/kit";
+import type { Keypair } from "@solana/web3.js";
+import * as v from "@rivalt/sdk/v03";
+import * as m from "@rivalt/sdk/v03-maker";
+import * as oracle from "@rivalt/sdk/v03-test-oracle";
+import {
+  isolatedPositionShard,
+  riskDirectoryPath,
+  riskPageAddress,
+  type RiskPage,
+} from "@rivalt/sdk/v03-preparation";
+import { withWithdrawalAccounts } from "@rivalt/sdk/v03-execution";
+import { clearingSchema, quoteUnits } from "./v03-profile.js";
+import { fixtureKey } from "./harness.js";
+import type { ExpectedInstructionError } from "./instruction-errors.js";
+import type { SettlementHarness } from "./v03-fills-rpc.js";
+
+export async function verifyFlatInsurance(c: SettlementHarness) {
+  const {
+    h,
+    read,
+    k,
+    num,
+    zero,
+    e,
+    pda,
+    owner,
+    domain,
+    governance,
+    protocol,
+    payer,
+    mint,
+    ledger,
+    vault,
+    vaultAuthority,
+    token,
+    wallet,
+    main,
+    dir,
+    serialized,
+  } = c;
+  const units = quoteUnits.perAtom,
+    mid = num(1);
+  const market = await k("market", mid),
+    marketState = await k("mstate", mid),
+    risk = await k("risk_snap", zero, mid),
+    layout = await k("risk_layout", mid),
+    settlement = await k("settle", mid, zero),
+    insurance = await k("ins", mid),
+    insuranceAuthority = await k("ins_auth", mid),
+    insuranceVault = await k("ins_vault", mid, e(mint)),
+    journal = await k("ins_journal", e(domain), mid, zero);
+  const epoch = 1n,
+    word = Buffer.alloc(8);
+  word.writeBigUInt64LE(epoch);
+  const evidence = await k("default_case", e(domain), mid, word);
+  const send = (
+    label: string,
+    ix: Instruction[],
+    signers: Keypair[] = [],
+    err?: ExpectedInstructionError,
+  ) => h.send("portfolio insured default " + label, ix, signers, err);
+  const base = c.makers[1],
+    pos = await k("iso", e(base.margin), mid, zero),
+    book = await pda(base.producer, "book", e(base.signer.address), e(pos));
+  const maker = {
+    ...base,
+    position: pos,
+    book,
+    price: await pda(base.producer, "price", e(book)),
+    record: await c.rec(pos),
+    lane: await k("maker_cap", num(base.id), mid, zero),
+    shard: await isolatedPositionShard(pos, 1, 16, clearingSchema),
+  };
+  const pages: RiskPage[] = [
+    { market: 1, shard: maker.shard, side: "short", index: 0n },
+    { market: 1, shard: maker.shard, side: "long", index: -1n },
+  ];
+  const ensure = async (page: RiskPage) => {
+    const pk = await riskPageAddress(page);
+    if (!(await h.read(pk))) {
+      for (const node of await riskDirectoryPath(page))
+        if (await h.read(node.address)) c.dirs.add(node.address);
+      await c.prepare(page);
+    }
+    return pk;
+  };
+  for (const page of pages) await ensure(page);
+  const reporter = await fixtureKey("timed-mark-reporter"),
+    feed = await pda(
+      oracle.RIVALT_V03_TEST_ORACLE_PROGRAM_ADDRESS,
+      "mark",
+      e(reporter.address),
+      mid,
+    );
+  const mark = async (price: bigint) => {
+    const previous = oracle.getLocalMarkDecoder().decode(await read(feed));
+    await send(
+      "publish " + price,
+      [
+        oracle.getPublishInstruction({
+          authority: reporter,
+          feed,
+          expected: previous.sequence,
+          price,
+          confidence: 0n,
+        }),
+      ],
+      [reporter],
+    );
+    await send("verify " + price, [
+      v.getRefreshRiskSnapshotInstruction({
+        domain,
+        market,
+        marketState,
+        risk,
+        feed,
+      }),
+    ]);
+  };
+  const quote = async (price: bigint) =>
+    send(
+      "quote " + price,
+      [
+        c.publish(
+          maker,
+          m.getPriceDecoder().decode(await read(maker.price)).sequence,
+          price,
+        ),
+      ],
+      [maker.signer],
+    );
+  const input = { domain, market, marketState, risk, layout, ledger };
+  const pool = async () =>
+    v.getSettlementShardDecoder().decode(await read(settlement));
+  const cash = async () => v.getCashLedgerDecoder().decode(await read(ledger));
+  const insured = async () =>
+    v.getMarketInsuranceDecoder().decode(await read(insurance));
+  const bookState = async () =>
+    v.getInsuranceJournalDecoder().decode(await read(journal));
+  const getPos = async (pk: Address) =>
+    v.getIsolatedDecoder().decode(await read(pk));
+  await send(
+    "configure two-atom gross funding epoch budget",
+    [
+      v.getInitializeInsuranceJournalInstruction({
+        governance,
+        protocol,
+        domain,
+        market,
+        insurance,
+        journal,
+        limit: 2n,
+      }),
+    ],
+    [governance],
+  );
+  await send("mint collateral to depositor's local test wallet", [
+    getMintToInstruction({
+      mint,
+      token: wallet,
+      mintAuthority: payer,
+      amount: 113n,
+    }),
+  ]);
+  await send(
+    "fund source with 20 designated insurance atoms",
+    [
+      v.getTopUpInsuranceInstruction({
+        funder: owner,
+        domain,
+        market,
+        mint,
+        insuranceAuthority,
+        insuranceVault,
+        insurance,
+        source: wallet,
+        amount: 20n,
+      }),
+    ],
+    [owner],
+  );
+  const actors = [];
+  for (const id of [38, 39, 40]) {
+    const margin = await c.root(owner.address, id),
+      position = await k("iso", e(margin), mid, zero),
+      record = await c.rec(position),
+      shard = await isolatedPositionShard(position, 1, 16, clearingSchema),
+      page: RiskPage = { market: 1, shard, side: "short", index: 0n };
+    const pageKey = await ensure(page);
+    await send(
+      "fund isolated account " + id,
+      [
+        v.getCreateMarginInstruction({ owner, domain, margin, id, mode: 0 }),
+        v.getCreateIsolatedPositionInstruction({
+          owner,
+          margin,
+          position,
+          market,
+          subId: 0,
+        }),
+        c.moveDeposit(owner, wallet, margin, 31n),
+        v.getMoveIsolatedCashInstruction({
+          owner,
+          margin,
+          position,
+          amount: 31n,
+          toPosition: true,
+        }),
+        v.getPreparePositionRecordInstruction({
+          payer,
+          layout,
+          margin,
+          position,
+          record,
+        }),
+      ],
+      [owner],
+    );
+    actors.push({ margin, position, record, page, pageKey });
+  }
+  type Actor = (typeof actors)[number];
+  const trade = async (actor: Actor, buy: boolean, price: bigint) => {
+    const ix = await c.order(
+      buy,
+      1n,
+      price + (buy ? 1n : -1n),
+      [1n],
+      false,
+      [actor.page, ...pages],
+      {
+        marketId: 1,
+        isolatedMargin: actor.margin,
+        isolatedPosition: actor.position,
+        nominees: [maker],
+      },
+    );
+    await c.prepareTable(ix);
+    await send(
+      (buy ? "close" : "open") + " actual short " + actor.margin,
+      [ix],
+      [owner],
+    );
+  };
+  const collect = (actor: Actor, open: boolean) => {
+    const ix = v.getCollectLossInstruction({
+      ...input,
+      signer: payer,
+      margin: actor.margin,
+      record: actor.record,
+    });
+    return {
+      ...ix,
+      accounts: [
+        ...ix.accounts,
+        ...[actor.position, ...(open ? [actor.pageKey] : [settlement])].map(
+          (address) => ({ address, role: AccountRole.WRITABLE }),
+        ),
+      ],
+    };
+  };
+  const insure = async (
+    actor: Actor,
+    source: Address = insuranceVault,
+    offset = 0n,
+  ) => {
+    const ip = await getPos(actor.position),
+      r = v.getExecutionRecordDecoder().decode(await read(actor.record));
+    return v.getInsureFlatDefaultInstruction({
+      ...input,
+      ...actor,
+      insurance,
+      insuranceAuthority,
+      insuranceVault: source,
+      mint,
+      vault,
+      vaultAuthority,
+      settlement,
+      journal,
+      evidence,
+      epoch,
+      generation: ip.core.generation + offset,
+      recordSequence: r.sequence,
+    });
+  };
+  await mark(100_000_000n);
+  await quote(100n);
+  for (const a of actors) await trade(a, false, 100n);
+  await mark(100_600_000n);
+  for (const a of actors) {
+    await send("recognize six tenths of open loss", [collect(a, true)]);
+    const release = withWithdrawalAccounts(
+      v.getReleasePositionCashInstruction({
+        owner,
+        domain,
+        margin: a.margin,
+        position: a.position,
+        layout,
+        record: a.record,
+        ledger,
+        amount: 1n,
+      }),
+      [{ id: 1, state: marketState, risk, settlement }],
+      [a.pageKey],
+    );
+    await send(
+      "release one atom after fractional realized debt collection",
+      [release],
+      [owner],
+    );
+    const ip = await getPos(a.position);
+    assert.deepEqual(
+      [ip.cash, ip.core.q, ip.core.trading, ip.core.basis],
+      [28n, -1n, 0n, (-1006n * units) / 10n],
+    );
+  }
+  await mark(129_000_000n);
+  await quote(128n);
+  for (const a of actors) {
+    await trade(a, true, 128n);
+    const ip = await getPos(a.position);
+    assert.deepEqual(
+      [ip.core.q, ip.cash, ip.core.trading],
+      [0n, 27n, (-274n * units) / 10n],
+    );
+  }
+  const first = actors[0];
+  await send("commit verified flat default gate", [
+    v.getRecordDefaultPendingInstruction({
+      ...input,
+      payer,
+      margin: first.margin,
+      position: first.position,
+      record: first.record,
+      evidence,
+      epoch,
+    }),
+  ]);
+  await send(
+    "residual cash must be collected before the draw",
+    [await insure(first)],
+    [],
+    6012,
+  );
+  for (const a of actors) {
+    await send("exhaust isolated cash before insurance", [collect(a, false)]);
+    const ip = await getPos(a.position);
+    assert.deepEqual(
+      [ip.core.q, ip.cash, ip.core.trading],
+      [0n, 0n, (-4n * units) / 10n],
+    );
+  }
+  const start = {
+    pool: await pool(),
+    cash: await cash(),
+    fund: await insured(),
+    vault: await token(vault),
+    source: await token(insuranceVault),
+  };
+  const keys = [
+    ...actors.flatMap((a) => [a.position, a.margin, a.record]),
+    journal,
+    ledger,
+    settlement,
+    vault,
+    insurance,
+    insuranceVault,
+    risk,
+    evidence,
+  ];
+  const snap = () => Promise.all(keys.map(read));
+  const stale = await insure(first);
+  const before = await snap();
+  const wrongSource = await k("ins_vault", num(0), e(mint));
+  const otherBalance = await token(wrongSource);
+  await send(
+    "reject another market's insurance vault",
+    [await insure(first, wrongSource)],
+    [],
+    "InvalidSeeds",
+  );
+  assert.equal(await token(wrongSource), otherBalance);
+  assert.deepEqual(await snap(), before);
+  await send(
+    "reject stale position generation",
+    [await insure(first, insuranceVault, 1n)],
+    [],
+    6023,
+  );
+  assert.deepEqual(await snap(), before);
+  await send(
+    "late replay rolls back the token draw and debt writeoff",
+    [stale, stale],
+    [],
+    6023,
+  );
+  assert.deepEqual(await snap(), before);
+  const states = [];
+  const journalBytes = (await read(journal)).length;
+  const journalRent = await h.rent(journalBytes);
+  for (const [i, a] of actors.slice(0, 2).entries()) {
+    const n = BigInt(i + 1);
+    const priorPosition = await getPos(a.position),
+      priorPool = await pool(),
+      priorBook = await bookState();
+    await send("fully insure closed debtor " + n, [await insure(a)]);
+    const j = await bookState(),
+      sb = await pool(),
+      cl = await cash(),
+      fund = await insured(),
+      ip = await getPos(a.position);
+    assert.deepEqual(
+      [
+        j.drawnTotal,
+        j.refundedTotal,
+        j.grossDrawn,
+        j.refundUnits,
+        j.writtenOffUnits,
+      ],
+      [
+        n,
+        n - 1n,
+        n,
+        ((i === 0 ? 6n : 2n) * units) / 10n,
+        (n * 4n * units) / 10n,
+      ],
+    );
+    assert.deepEqual(
+      [ip.core.q, ip.core.trading, ip.core.funding, ip.cash],
+      [0n, 0n, 0n, 0n],
+    );
+    assert.deepEqual(
+      [
+        sb.poolSubatoms - start.pool.poolSubatoms,
+        sb.dustSubatoms,
+        cl.settlementAtoms - start.cash.settlementAtoms,
+        cl.activeAtoms,
+        cl.feeAtoms,
+      ],
+      [
+        (n * 4n * units) / 10n,
+        start.pool.dustSubatoms,
+        1n,
+        start.cash.activeAtoms,
+        start.cash.feeAtoms,
+      ],
+    );
+    assert.deepEqual(
+      [await token(vault), await token(insuranceVault), fund.funded],
+      [start.vault + 1n, start.source - 1n, start.fund.funded - 1n],
+    );
+    assert.equal(
+      v.getMarketRiskEntryDecoder().decode(await read(risk)).settlementStatus,
+      1,
+    );
+    const claimChange =
+      ip.core.trading +
+      ip.core.funding -
+      priorPosition.core.trading -
+      priorPosition.core.funding;
+    const resourceChange =
+      sb.poolSubatoms +
+      j.refundUnits -
+      priorPool.poolSubatoms -
+      priorBook.refundUnits;
+    const journalChange =
+      (j.drawnTotal -
+        priorBook.drawnTotal -
+        (j.refundedTotal - priorBook.refundedTotal)) *
+        units -
+      (j.writtenOffUnits - priorBook.writtenOffUnits);
+    assert.equal(ip.core.q, priorPosition.core.q);
+    assert.equal(claimChange + journalChange, resourceChange);
+    assert.equal(
+      (await token(insuranceVault)) - fund.funded,
+      start.source - start.fund.funded,
+    );
+    assert.equal(
+      (await token(vault)) - cl.activeAtoms - cl.feeAtoms - cl.settlementAtoms,
+      start.vault -
+        start.cash.activeAtoms -
+        start.cash.feeAtoms -
+        start.cash.settlementAtoms,
+    );
+    states.push({
+      position: a.position,
+      source: await token(insuranceVault),
+      custody: await token(vault),
+      journal: j,
+      available: sb.poolSubatoms,
+      sequence: v.getExecutionRecordDecoder().decode(await read(a.record))
+        .sequence,
+    });
+  }
+  const after = await snap();
+  await send(
+    "gross cap refuses third despite returned token",
+    [await insure(actors[2])],
+    [],
+    6037,
+  );
+  assert.deepEqual(await snap(), after);
+  await send(
+    "consumed debt cannot be insured again",
+    [await insure(first)],
+    [],
+    6033,
+  );
+  assert.deepEqual(await snap(), after);
+  await main.flush();
+  writeFileSync(
+    dir + "/summary.json",
+    serialized({
+      stats: main.checks,
+      market: 1,
+      start,
+      states,
+      journalBytes,
+      journalRent,
+      positions: actors.map((a) => a.position),
+    }),
+  );
+}

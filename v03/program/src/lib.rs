@@ -8,6 +8,7 @@ pub use orders::*;
 mod capital;
 mod execution;
 pub use capital::*;
+pub use execution::insurance::*;
 pub use execution::settlement::*;
 mod ticks;
 pub use ticks::*;
@@ -108,6 +109,28 @@ pub mod rivalt_v03_clearing {
     pub fn record_default_pending(ctx: &mut Context<RecordDefault>, epoch: u64) -> Result<()> {
         require!(cfg!(feature = "local-settlement"), Fault::Profile);
         execution::settlement::record(ctx, epoch)
+    }
+    pub fn initialize_insurance_journal(
+        ctx: &mut Context<InitializeInsuranceJournal>,
+        limit: u64,
+    ) -> Result<()> {
+        require!(
+            cfg!(feature = "local-flat-insurance") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        execution::insurance::initialize(ctx, limit)
+    }
+    pub fn insure_flat_default(
+        ctx: &mut Context<InsureFlatDefault>,
+        epoch: u64,
+        generation: u64,
+        record_sequence: u64,
+    ) -> Result<()> {
+        require!(
+            cfg!(feature = "local-flat-insurance") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        execution::insurance::insure(ctx, epoch, generation, record_sequence)
     }
     pub fn initialize_market_reserves(ctx: &mut Context<InitializeMarketReserves>) -> Result<()> {
         execution_only!(ctx);
@@ -729,4 +752,5 @@ pub enum Fault {
     DefaultEpoch,
     InsufficientFundedPool,
     DefaultEvidenceRequired,
+    InsuranceLimit,
 }

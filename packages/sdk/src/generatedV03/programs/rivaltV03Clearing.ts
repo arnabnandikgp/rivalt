@@ -43,6 +43,7 @@ import {
   getExposureBudgetCodec,
   getFeeLaneCodec,
   getFundingAccumulatorCodec,
+  getInsuranceJournalCodec,
   getIsolatedCodec,
   getMakerLaneCodec,
   getMakerRegistrationCodec,
@@ -73,6 +74,8 @@ import {
   type FeeLaneArgs,
   type FundingAccumulator,
   type FundingAccumulatorArgs,
+  type InsuranceJournal,
+  type InsuranceJournalArgs,
   type Isolated,
   type IsolatedArgs,
   type MakerLane,
@@ -125,10 +128,12 @@ import {
   getInitializeDomainInstructionAsync,
   getInitializeExposureBudgetInstructionAsync,
   getInitializeFundingInstructionAsync,
+  getInitializeInsuranceJournalInstructionAsync,
   getInitializeLocalRiskInstructionAsync,
   getInitializeMarketReservesInstructionAsync,
   getInitializeProtocolInstructionAsync,
   getInitializeSigningDomainInstructionAsync,
+  getInsureFlatDefaultInstructionAsync,
   getListMarketInstructionAsync,
   getManageMakerLaneInstruction,
   getMoveIsolatedCashInstruction,
@@ -173,10 +178,12 @@ import {
   parseInitializeDomainInstruction,
   parseInitializeExposureBudgetInstruction,
   parseInitializeFundingInstruction,
+  parseInitializeInsuranceJournalInstruction,
   parseInitializeLocalRiskInstruction,
   parseInitializeMarketReservesInstruction,
   parseInitializeProtocolInstruction,
   parseInitializeSigningDomainInstruction,
+  parseInsureFlatDefaultInstruction,
   parseListMarketInstruction,
   parseManageMakerLaneInstruction,
   parseMoveIsolatedCashInstruction,
@@ -221,10 +228,12 @@ import {
   type InitializeDomainAsyncInput,
   type InitializeExposureBudgetAsyncInput,
   type InitializeFundingAsyncInput,
+  type InitializeInsuranceJournalAsyncInput,
   type InitializeLocalRiskAsyncInput,
   type InitializeMarketReservesAsyncInput,
   type InitializeProtocolAsyncInput,
   type InitializeSigningDomainAsyncInput,
+  type InsureFlatDefaultAsyncInput,
   type ListMarketAsyncInput,
   type ManageMakerLaneInput,
   type MoveIsolatedCashInput,
@@ -247,10 +256,12 @@ import {
   type ParsedInitializeDomainInstruction,
   type ParsedInitializeExposureBudgetInstruction,
   type ParsedInitializeFundingInstruction,
+  type ParsedInitializeInsuranceJournalInstruction,
   type ParsedInitializeLocalRiskInstruction,
   type ParsedInitializeMarketReservesInstruction,
   type ParsedInitializeProtocolInstruction,
   type ParsedInitializeSigningDomainInstruction,
+  type ParsedInsureFlatDefaultInstruction,
   type ParsedListMarketInstruction,
   type ParsedManageMakerLaneInstruction,
   type ParsedMoveIsolatedCashInstruction,
@@ -326,6 +337,7 @@ export enum RivaltV03ClearingAccount {
   ExposureBudget,
   FeeLane,
   FundingAccumulator,
+  InsuranceJournal,
   Isolated,
   MakerLane,
   MakerRegistration,
@@ -424,6 +436,17 @@ export function identifyRivaltV03ClearingAccount(
     )
   ) {
     return RivaltV03ClearingAccount.FundingAccumulator;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([242, 27, 62, 93, 203, 176, 187, 148]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.InsuranceJournal;
   }
   if (
     containsBytes(
@@ -613,6 +636,7 @@ export enum RivaltV03ClearingEvent {
   DefaultRecorded,
   FeesSwept,
   FillApplied,
+  FlatDefaultInsured,
   FundingFinalized,
   InsuranceFunded,
   MaintenanceRevised,
@@ -683,6 +707,17 @@ export function identifyRivaltV03ClearingEvent(
     )
   ) {
     return RivaltV03ClearingEvent.FillApplied;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([154, 86, 66, 76, 143, 20, 236, 195]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.FlatDefaultInsured;
   }
   if (
     containsBytes(
@@ -848,6 +883,8 @@ export enum RivaltV03ClearingInstruction {
   TransferInternalCash,
   UpdateRole,
   Withdraw,
+  InitializeInsuranceJournal,
+  InsureFlatDefault,
 }
 
 export function identifyRivaltV03ClearingInstruction(
@@ -1382,6 +1419,28 @@ export function identifyRivaltV03ClearingInstruction(
   ) {
     return RivaltV03ClearingInstruction.Withdraw;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([245, 139, 60, 184, 102, 31, 102, 245]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.InitializeInsuranceJournal;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([115, 192, 56, 184, 200, 76, 124, 93]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.InsureFlatDefault;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION,
     { instructionData: data, programName: "rivaltV03Clearing" },
@@ -1534,7 +1593,13 @@ export type ParsedRivaltV03ClearingInstruction<
     } & ParsedUpdateRoleInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.Withdraw;
-    } & ParsedWithdrawInstruction<TProgram>);
+    } & ParsedWithdrawInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.InitializeInsuranceJournal;
+    } & ParsedInitializeInsuranceJournalInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.InsureFlatDefault;
+    } & ParsedInsureFlatDefaultInstruction<TProgram>);
 
 export function parseRivaltV03ClearingInstruction<TProgram extends string>(
   instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
@@ -1877,6 +1942,21 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseWithdrawInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.InitializeInsuranceJournal: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType:
+          RivaltV03ClearingInstruction.InitializeInsuranceJournal,
+        ...parseInitializeInsuranceJournalInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.InsureFlatDefault: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.InsureFlatDefault,
+        ...parseInsureFlatDefaultInstruction(instruction),
+      };
+    }
     default:
       throw new SolanaError(
         SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
@@ -1912,6 +1992,8 @@ export type RivaltV03ClearingPluginAccounts = {
     SelfFetchFunctions<FeeLaneArgs, FeeLane>;
   fundingAccumulator: ReturnType<typeof getFundingAccumulatorCodec> &
     SelfFetchFunctions<FundingAccumulatorArgs, FundingAccumulator>;
+  insuranceJournal: ReturnType<typeof getInsuranceJournalCodec> &
+    SelfFetchFunctions<InsuranceJournalArgs, InsuranceJournal>;
   isolated: ReturnType<typeof getIsolatedCodec> &
     SelfFetchFunctions<IsolatedArgs, Isolated>;
   makerLane: ReturnType<typeof getMakerLaneCodec> &
@@ -2179,6 +2261,16 @@ export type RivaltV03ClearingPluginInstructions = {
     input: WithdrawInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getWithdrawInstruction> & SelfPlanAndSendFunctions;
+  initializeInsuranceJournal: (
+    input: InitializeInsuranceJournalAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getInitializeInsuranceJournalInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  insureFlatDefault: (
+    input: InsureFlatDefaultAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getInsureFlatDefaultInstructionAsync> &
+    SelfPlanAndSendFunctions;
 };
 
 export type RivaltV03ClearingPluginPdas = {
@@ -2227,6 +2319,10 @@ export function rivaltV03ClearingProgram(
           fundingAccumulator: addSelfFetchFunctions(
             client,
             getFundingAccumulatorCodec(),
+          ),
+          insuranceJournal: addSelfFetchFunctions(
+            client,
+            getInsuranceJournalCodec(),
           ),
           isolated: addSelfFetchFunctions(client, getIsolatedCodec()),
           makerLane: addSelfFetchFunctions(client, getMakerLaneCodec()),
@@ -2659,6 +2755,22 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getWithdrawInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          initializeInsuranceJournal: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getInitializeInsuranceJournalInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          insureFlatDefault: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getInsureFlatDefaultInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),

@@ -9,6 +9,20 @@ for (const [name, generatedFolder] of [
   ["test-oracle", "src/generatedV03TestOracle"],
 ]) {
   const idl = JSON.parse(readFileSync(`v03/idl/${name}.json`, "utf8"));
+  if (name === "clearing") {
+    // Codama gives the first use of a PDA seed shape its public helper name.
+    // Append the new instruction family after the published schema-2 instructions
+    // to preserve both record PDA helpers and existing instruction enum ordinals.
+    const insurance = new Set([
+      "initialize_insurance_journal",
+      "insure_flat_default",
+    ]);
+    const instructions = idl.instructions as { name: string }[];
+    idl.instructions = [
+      ...instructions.filter((ix) => !insurance.has(ix.name)),
+      ...instructions.filter((ix) => insurance.has(ix.name)),
+    ];
+  }
   await createFromRoot(rootNodeFromAnchor(idl)).accept(
     renderVisitor("packages/sdk", {
       generatedFolder,

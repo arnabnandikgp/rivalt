@@ -3,6 +3,7 @@
 pub mod cohort;
 pub mod default;
 pub mod funding;
+pub mod resolution;
 pub mod risk;
 pub mod routing;
 pub mod settlement;
