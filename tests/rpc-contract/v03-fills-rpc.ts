@@ -46,6 +46,7 @@ import {
   riskPageAddress,
   type RiskPage,
 } from "@rivalt/sdk/v03-preparation";
+import { checkCrossSnapshots } from "./v03-cross-snapshots.js";
 import { verifyPortfolioFreshness } from "./v03-portfolio-freshness.js";
 import { verifyActiveMaintenance } from "./v03-active-maintenance.js";
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
@@ -796,10 +797,14 @@ async function portfolioCases(reporter: Keypair) {
     }
     assert.equal(sumPool, led.settlementAtoms * SCALE);
   };
+  const crossDiscovery = process.env.RIVALT_V03_CROSS_CANDIDATES === "1"
+    ? checkCrossSnapshots(rpc,main.flush,dir,user,markets) : undefined;
   await trade(0, true, 99n);
   await verify();
+  if (crossDiscovery) assert.deepEqual((await crossDiscovery.check("one live leg")).dependencies,[0]);
   await trade(1, false, 101n);
   await verify();
+  if (crossDiscovery) assert.deepEqual((await crossDiscovery.check("add ETH short")).dependencies,[0,1]);
   await trade(2, true, 102n);
   await verify();
   assert.deepEqual(
@@ -807,6 +812,23 @@ async function portfolioCases(reporter: Keypair) {
     [1n, -1n, 1n],
   );
   assert.equal((await ma()).cash, 60n);
+  if (crossDiscovery) {
+    for (const [id,price] of [99n,101n,102n].entries()) await moveMark(id,price);
+    const atEntry=await crossDiscovery.check("refresh all three legs at entry",true);
+    assert.equal(atEntry.kind,"clear");
+    assert.equal(atEntry.normalSurplusBps,449000n*SCALE);
+    await moveMark(0,79n);
+    const dip=await crossDiscovery.check("persistent BTC breach with healthy shared margin");
+    assert.equal(dip.kind,"breached-leg");
+    assert.deepEqual(dip.hints,[0]);
+    assert.equal(dip.normalSurplusBps,259000n*SCALE);
+    assert.deepEqual(crossDiscovery.index.affected(1),[user]);
+    await moveMark(1,145n);
+    const adverse=await crossDiscovery.check("other market turns the portfolio unhealthy");
+    assert.equal(adverse.kind,"exact-breach");
+    assert.equal(adverse.normalSurplusBps,-203000n*SCALE);
+    assert(adverse.hints.includes(0));
+  }
   for (const [id, p] of [
     [0, 80n],
     [1, 80n],
@@ -880,6 +902,12 @@ async function portfolioCases(reporter: Keypair) {
   await trade(1, true, 110n);
   await verify();
   assert.equal((await ma()).slots[1].trading, -9n * SCALE);
+  if (crossDiscovery) {
+    const flat=await crossDiscovery.check("closed ETH retains nine atoms of debt");
+    assert.deepEqual(flat.dependencies,[0,1,2]);
+    assert.equal(flat.allocations.has(1),false);
+    assert.deepEqual(crossDiscovery.index.affected(1),[user]);
+  }
   await refuse("missing realized ETH collection", [withd(1n)], 6027);
   await refuse(
     "late refusal after collection",
@@ -897,6 +925,11 @@ async function portfolioCases(reporter: Keypair) {
   assert.equal((await ma()).cash, 36n);
   assert.equal((await cl()).activeAtoms, pre.activeAtoms - 10n);
   assert.equal((await ma()).slots[1].trading, 0n);
+  if (crossDiscovery) {
+    const settled=await crossDiscovery.check("collected flat ETH leaves the dependency set");
+    assert.deepEqual(settled.dependencies,[0,2]);
+    assert.deepEqual(crossDiscovery.index.affected(1),[]);
+  }
   const walletAfter = await token(wallet);
   const isoRoot = await root(owner.address, 24),
     isolated = await ip(isoRoot),

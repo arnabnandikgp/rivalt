@@ -8,6 +8,8 @@ For fresh fine clearing, select `local-fine-funding` when building the SBF and s
 
 Set `RIVALT_V03_CLUSTER=1 RIVALT_V03_RISK_SHARDS=32` on the fine-profile signed fills runner for R08/L01. It provisions the market and makers through Surfpool, then funds distinct wallets in a signed LiteSVM fork and compares a fixed fill at 1, 100 and 1,000 open traders. The result file records each resource dimension separately.
 
+Set `RIVALT_V03_CROSS_CANDIDATES=1` on the fine signed fills runner for the R09/R10 prototype. The signed scenario checks a hedged virtual breach, a whole-portfolio breach on an ETH-only update, and the lifetime of a flat ETH claim dependency. Run `node node_modules/vitest/vitest.mjs run packages/indexer/src/v03-cross-candidates.test.ts` for deterministic cold rebuilds and stale input refusals.
+
 For the native BK16/L04 page workload, set `RIVALT_AGAVE_VALIDATOR` to the instrumented Agave 4.2.2 binary, `RIVALT_V03_ELF` to the pinned fine clearing build and `RIVALT_RUN_DIR` to a new `.local/` path. Run `bash ops/v03-native-pages.sh`. The runner verifies deployed ELF bytes and retains signed transactions, finalized outcomes, per-signature scheduler events and per-slot conflict counters. It uses 32 independent fee payers with fresh layouts of 1, 4, 8, 16 and 32 shards.
 
 Set `RIVALT_V03_RISK_REPLAY=1` with the fine-profile signed fills runner to reconstruct primary risk cells from complete finalized blocks in PostgreSQL. The fixture compares every cell of every allocated page against finalized account bytes at two checkpoints, repeats ingestion and checks excluded reverted membership logs.
