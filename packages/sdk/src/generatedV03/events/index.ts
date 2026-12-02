@@ -8,6 +8,7 @@
 
 export * from "./backstopChanged.js";
 export * from "./claimChanged.js";
+export * from "./cohortTakenOver.js";
 export * from "./committedLaneResidual.js";
 export * from "./custodyMovement.js";
 export * from "./defaultRecorded.js";
@@ -22,6 +23,8 @@ export * from "./laneResidualReleased.js";
 export * from "./maintenanceRevised.js";
 export * from "./makerBudgetChanged.js";
 export * from "./premiumSampled.js";
+export * from "./receiptFinalized.js";
+export * from "./receiptMemberSettled.js";
 export * from "./riskPagePrepared.js";
 export * from "./riskSnapshotUpdated.js";
 export * from "./routeExecuted.js";

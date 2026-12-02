@@ -89,6 +89,20 @@ if [[ "${RIVALT_V03_FILLS:-0}" = 1 ]]; then
     node --import tsx packages/indexer/test/v03-tick-replay.ts
   fi
 fi
+if [[ "${RIVALT_V03_COHORT_RECEIPTS:-0}" = 1 ]]; then
+  RIVALT_P08_CASE=receipt node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+  node --import tsx packages/indexer/test/v03-cohort-replay.ts
+fi
+if [[ "${RIVALT_V03_COHORT_POPULATION:-0}" = 1 ]]; then
+  RIVALT_P08_CASE=population node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+fi
+if [[ "${RIVALT_V03_COHORT_GOLDEN:-0}" = 1 ]]; then
+  RIVALT_P08_CASE=golden node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+  RIVALT_P08_CASE=golden node --import tsx packages/indexer/test/v03-cohort-replay.ts
+fi
+if [[ "${RIVALT_V03_COHORT_MAKER:-0}" = 1 ]]; then
+  RIVALT_P08_CASE=maker node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+fi
 if [[ "${RIVALT_V03_MAKER_TAKEOVER:-0}" = 1 ]]; then
   RIVALT_P07_CASES=maker node --import tsx tests/rpc-contract/v03-fills-rpc.ts
   node --import tsx packages/indexer/test/v03-maker-takeover-replay.ts

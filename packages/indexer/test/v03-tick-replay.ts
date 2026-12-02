@@ -1,4 +1,4 @@
-import {v03RiskPageSize} from "@rivalt/sdk/v03-preparation";
+import { v03RiskPageSize } from "@rivalt/sdk/v03-preparation";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
@@ -50,10 +50,14 @@ async function compare(ns: string, capture: Capture) {
     "SELECT * FROM v03_risk_totals WHERE deployment=$1",
     [ns],
   );
-  const wholeAtoms=new Map<string,bigint>();
-  if(clearingSchema===4){
-    const rows=await db.query("SELECT address,cell,sum(trunc((ref->>'cash')::numeric / 1000000000000)) AS whole FROM v03_risk_members WHERE deployment=$1 AND ref IS NOT NULL GROUP BY address,cell",[ns]);
-    for(const row of rows.rows)wholeAtoms.set(row.address+"/"+row.cell,BigInt(row.whole));
+  const wholeAtoms = new Map<string, bigint>();
+  if (clearingSchema === 4) {
+    const rows = await db.query(
+      "SELECT address,cell,sum(trunc((ref->>'cash')::numeric / 1000000000000)) AS whole FROM v03_risk_members JOIN v03_risk_cells USING(deployment,address,incarnation,cell) WHERE deployment=$1 AND (ref->>'generation')::numeric=generation GROUP BY address,cell",
+      [ns],
+    );
+    for (const row of rows.rows)
+      wholeAtoms.set(row.address + "/" + row.cell, BigInt(row.whole));
   }
   const cells = new Map(
     totals.rows.map((row) => [row.address + "/" + row.cell, row]),
@@ -91,7 +95,11 @@ async function compare(ns: string, capture: Capture) {
         ],
         pubkey + "/" + i,
       );
-      if(clearingSchema===4)assert.equal(buf.readBigUInt64LE(41+64*60+i*8),wholeAtoms.get(pubkey+"/"+i)??0n);
+      if (clearingSchema === 4)
+        assert.equal(
+          buf.readBigUInt64LE(41 + 64 * 60 + i * 8),
+          wholeAtoms.get(pubkey + "/" + i) ?? 0n,
+        );
       if (members) {
         live += members;
         mask |= 1n << BigInt(i);

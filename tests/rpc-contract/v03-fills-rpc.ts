@@ -55,6 +55,9 @@ import { measureNativeFills, type NativeTrader, type FillBurst } from "./v03-nat
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
 import { verifyIndividualTakeover } from "./v03-individual-takeover-rpc.js";
 import { verifyMakerTakeover } from "./v03-maker-takeover-rpc.js";
+import { verifyFrozenMaker } from "./v03-cohort-maker.js";
+import { verifyCohortPopulation } from "./v03-cohort-population.js";
+import { verifyCollectiveReceipt } from "./v03-collective-rpc.js";
 import { verifyCommittedTakeover } from "./v03-committed-takeover-rpc.js";
 import { verifyTakeoverCapacity } from "./v03-capacity-takeover-rpc.js";
 import { verifyBackstopCapital } from "./v03-backstop-rpc.js";
@@ -79,7 +82,9 @@ const settlementDirectories: Record<string, string> = {
   insured: "flat-insurance", "cross-payment": "cross-payment", limits: "payout-limits",
   golden: "counterparty", "1": "settlement",
 };
-const dir = parent + "/" + (backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
+const cohortCase = process.env.RIVALT_P08_CASE;
+const collective = cohortCase === "receipt" || cohortCase === "golden";
+const dir = parent + "/" + (cohortCase === "maker" ? "cohort-maker" : cohortCase === "population" ? "cohort-population" : cohortCase === "golden" ? "cohort-conservation" : collective ? "cohort-receipt" : backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -2547,7 +2552,7 @@ async function run() {
   );
 }
 async function submitAcrossTransition(
-  label: string, action: () => Promise<void>, submit: () => Promise<void>,
+  label: string, action: () => Promise<void>, submit: () => Promise<void>, expectedError = 6025,
 ) {
   interleaved = { label, action };
   try {
@@ -2560,7 +2565,7 @@ async function submitAcrossTransition(
   assert(check);
   assert.equal(check.simulationError, null);
   const error = check.error as { InstructionError?: [number, { Custom: number }] } | null;
-  assert.equal(error?.InstructionError?.[1]?.Custom, 6025);
+  assert.equal(error?.InstructionError?.[1]?.Custom, expectedError);
   assert.deepEqual(check.signatureWsError, check.error);
 }
 function settlementHarness() {
@@ -2573,7 +2578,10 @@ function settlementHarness() {
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  if (backstopCase === "maker") await verifyMakerTakeover(settlementHarness());
+  if (cohortCase === "maker") await verifyFrozenMaker(settlementHarness());
+  else if (cohortCase === "population") await verifyCohortPopulation(settlementHarness());
+  else if (collective) await verifyCollectiveReceipt(settlementHarness(), cohortCase === "golden");
+  else if (backstopCase === "maker") await verifyMakerTakeover(settlementHarness());
   else if (backstopCase === "committed") await verifyCommittedTakeover(settlementHarness());
   else if (backstopCase === "capacity") await verifyTakeoverCapacity(settlementHarness());
   else if (backstopCase === "pending" || backstopCase === "insured") await verifyIndividualTakeover(settlementHarness(), backstopCase);

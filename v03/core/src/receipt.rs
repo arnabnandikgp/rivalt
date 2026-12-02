@@ -74,7 +74,7 @@ impl Bounds {
         bounded(self.deficit, 0, MAX_CASH * SCALE)?;
         let draw_atoms = ceil_div(self.deficit, SCALE)?;
         if draw_atoms > insurance_atoms {
-            return Err(Error::Minimum);
+            return Err(Error::InsuranceCapacity);
         }
         let drawn = draw_atoms * SCALE;
         let refund = if self.exact_deficit {
@@ -318,6 +318,7 @@ impl Closure {
         insurance_atoms: i128,
     ) -> Result<(Self, crate::settlement::ClaimsDelta)> {
         use crate::default::SettlementStatus;
+        policy.validate()?;
         if origin.incarnation == 0
             || origin.offset >= 64
             || origin.generation != cell.generation
@@ -333,7 +334,12 @@ impl Closure {
         let upper = lower.checked_add(width).ok_or(Error::Arithmetic)?;
         let (receipt, journal) =
             Receipt::commit(cell, lower, upper, snapshot, available, insurance_atoms)?;
-        let receiver_after = receiver.accept(origin.market, snapshot, cell.q, receiver_fraction)?;
+        let receiver_after = receiver
+            .accept(origin.market, snapshot, cell.q, receiver_fraction)
+            .map_err(|e| match e {
+                Error::Minimum | Error::Bounds => Error::ReceiverCapacity,
+                other => other,
+            })?;
         Ok((
             Self {
                 origin,

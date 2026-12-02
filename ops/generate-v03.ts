@@ -40,6 +40,7 @@ for (const [name, generatedFolder] of [
     ]);
     const takeover = new Set(["prepare_trader_residual", "liquidate_isolated"]);
     const insuredTakeover = "liquidate_isolated_insured";
+    const collective = new Set(["liquidate_cohort", "materialize_receipt", "finalize_receipt"]);
     const committed = new Set(["liquidate_committed_lane", "liquidate_committed_lane_insured"]);
     // Both entries use the same four-field Borsh struct. Keep the public
     // flattened arguments published when Codama only saw one use of it.
@@ -64,13 +65,14 @@ for (const [name, generatedFolder] of [
           !insurance.has(ix.name) &&
           !backstop.has(ix.name) &&
           !takeover.has(ix.name) &&
-          ix.name !== insuredTakeover && !committed.has(ix.name),
+          ix.name !== insuredTakeover && !committed.has(ix.name) && !collective.has(ix.name),
       ),
       ...instructions.filter((ix) => insurance.has(ix.name)),
       ...instructions.filter((ix) => backstop.has(ix.name)),
       ...instructions.filter((ix) => takeover.has(ix.name)),
       ...instructions.filter((ix) => ix.name === insuredTakeover),
       ...instructions.filter((ix) => committed.has(ix.name)),
+      ...instructions.filter((ix) => collective.has(ix.name)),
     ];
     for (const [field, name] of [
       ["accounts", "BackstopCapacity"],
@@ -82,6 +84,11 @@ for (const [name, generatedFolder] of [
       ["events", "CommittedLaneResidual"],
       ["events", "LaneFractionChanged"],
       ["events", "LaneResidualReleased"],
+      ["accounts", "LiquidationReceipt"],
+      ["accounts", "LiquidationSettlement"],
+      ["events", "CohortTakenOver"],
+      ["events", "ReceiptMemberSettled"],
+      ["events", "ReceiptFinalized"],
     ]) {
       const rows: { name: string }[] = idl[field];
       idl[field] = [

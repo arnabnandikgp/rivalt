@@ -23,6 +23,7 @@ import {
   isolatedPositionShard,
   type RiskPage,
 } from "@rivalt/sdk/v03-preparation";
+import { refreshPortfolioMark } from "./v03-portfolio-freshness.js";
 import { fixtureKey } from "./harness.js";
 import { clearingSchema, quoteUnits } from "./v03-profile.js";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
@@ -42,6 +43,9 @@ export async function createCounterpartyFixture(
   allocatedTarget?: bigint,
   bookSize?: {
     lots: bigint;
+    tickWidth?: bigint;
+    shards?: number;
+    funding?: boolean;
     depth: bigint;
     collateral: bigint;
     balances: [bigint, bigint, bigint];
@@ -75,6 +79,7 @@ export async function createCounterpartyFixture(
     governance,
     protocol,
   } = c;
+  const shardCount = bookSize?.shards ?? 16;
   const bookLots = bookSize?.lots ?? lots;
   const bookCollateral = bookSize?.collateral ?? collateral;
   const bytes = num(id),
@@ -98,7 +103,7 @@ export async function createCounterpartyFixture(
       price: await pda(base.producer, "price", e(book)),
       record: await rec(mp),
       lane: await k("maker_cap", num(base.id), bytes, zero),
-      shard: await isolatedPositionShard(mp, id, 16, clearingSchema),
+      shard: await isolatedPositionShard(mp, id, shardCount, clearingSchema),
     };
   const reporter = await fixtureKey("timed-mark-reporter"),
     feed = await pda(
@@ -120,7 +125,7 @@ export async function createCounterpartyFixture(
         wallet = await fixtureKey(fixtureName + "-wallet-" + name),
         margin = await root(signer.address, 33),
         position = await k("iso", e(margin), bytes, zero),
-        shard = await isolatedPositionShard(position, id, 16, clearingSchema);
+        shard = await isolatedPositionShard(position, id, shardCount, clearingSchema);
       return {
         name,
         signer,
@@ -260,8 +265,8 @@ export async function createCounterpartyFixture(
         protocol,
         market,
         layout,
-        shards: 16,
-        tickWidth: width,
+        shards: shardCount,
+        tickWidth: bookSize?.tickWidth ?? width,
         cohortBaseCap: 4n * bookLots,
       }),
     ],
@@ -329,6 +334,8 @@ export async function createCounterpartyFixture(
     ],
     [governance, maker.signer],
   );
+  const funding = bookSize?.funding ? await k("fund", bytes) : undefined;
+  if (funding) await send("configure market funding before activation",[v.getInitializeFundingInstruction({governance,protocol,domain,market,marketState,risk,funding,accumulator:await k("fund_acc",bytes),compressed:false,impactAtoms:100n,hourlyCapBps:100,maxDeviationBps:2500,universeRevision:1n,makers:[maker.id]})],[governance]);
   let mark = 100_000n;
   const refresh = async (price: bigint) => {
     const src = oracle.getLocalMarkDecoder().decode(await read(feed));
@@ -346,8 +353,9 @@ export async function createCounterpartyFixture(
       [reporter],
     );
     await send("authenticate mark " + price, [
-      v.getRefreshRiskSnapshotInstruction({
+      refreshPortfolioMark({
         domain,
+        funding,
         market,
         marketState,
         risk,
@@ -377,7 +385,7 @@ export async function createCounterpartyFixture(
     ],
     [governance],
   );
-  for (const a of actors) {
+  const provision = async (a: typeof A) => {
     await send(
       "provision " + a.name,
       [
@@ -442,7 +450,8 @@ export async function createCounterpartyFixture(
       ],
       [a.signer],
     );
-  }
+  };
+  for (const a of actors) await provision(a);
   type Actor = typeof A;
   const rowPage = (a: { shard: number }, side: "long" | "short"): RiskPage => ({
     market: id,
@@ -748,6 +757,7 @@ export async function createCounterpartyFixture(
     actors,
     balances,
     relay,
+    provision,
     refresh,
     makeOrder,
     maker,

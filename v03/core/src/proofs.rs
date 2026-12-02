@@ -1480,3 +1480,124 @@ fn k12_frozen_member_generation_is_consumed_once() {
     kani::cover!(paid > 0);
     kani::cover!(paid == 0);
 }
+
+#[kani::proof]
+fn k10_collective_single_sign_bounds_are_exact() {
+    use crate::receipt::Bounds;
+    let short = kani::any::<bool>();
+    let above = kani::any::<bool>();
+    let lower = (if above { 100 } else { 96 }) * SCALE;
+    let key1 = lower + i128::from(kani::any::<u8>() % 4) * SCALE;
+    let key2 = lower + i128::from(kani::any::<u8>() % 4) * SCALE;
+    let sign = if short { -1 } else { 1 };
+    let s = Snapshot {
+        price: 100 * SCALE,
+        index: 0,
+        maintenance_bps: 500,
+        initial_bps: 1000,
+    };
+    let e1 = sign * (s.price - key1);
+    let e2 = 2 * sign * (s.price - key2);
+    let b = Bounds::from_interval(
+        3 * sign,
+        sign * (key1 + 2 * key2),
+        lower,
+        lower + 4 * SCALE,
+        s,
+    )
+    .unwrap();
+    assert!(b.exact_deficit);
+    assert_eq!(b.claims, e1.max(0) + e2.max(0));
+    assert_eq!(b.deficit, (-e1).max(0) + (-e2).max(0));
+    assert_eq!(b.equity, e1 + e2);
+    kani::cover!(short && b.deficit > 0);
+    kani::cover!(short && b.claims > 0);
+    kani::cover!(!short && b.deficit > 0);
+    kani::cover!(!short && b.claims > 0);
+}
+
+#[kani::proof]
+#[kani::unwind(5)]
+fn k11_collective_only_transfers_with_a_funded_receiver_and_full_reserves() {
+    use crate::{
+        cohort::FundedCohort,
+        default::{MarketPolicy, SettlementStatus},
+        receipt::{Closure, Generation},
+        takeover::Receiver,
+    };
+    let previous = if kani::any::<bool>() { -1 } else { 0 };
+    let capacity = if kani::any::<bool>() { 3 } else { 1 };
+    let available = if kani::any::<bool>() { 20 } else { 100 };
+    let insured = if kani::any::<bool>() { 6 } else { 5 };
+    let cash = if kani::any::<bool>() { 1 } else { 10 };
+    let snapshot = Snapshot {
+        price: 101 * SCALE,
+        index: 0,
+        initial_bps: 1000,
+        maintenance_bps: 500,
+    };
+    let receiver = Receiver {
+        position: Position {
+            q: previous,
+            basis: previous * 105 * SCALE,
+            ..Position::default()
+        },
+        committed_cash: available,
+        reserved_cash: 0,
+        max_base: capacity,
+        reserved_base: 0,
+        stress_atoms: 0,
+    };
+    let cell = FundedCohort {
+        members: 2,
+        generation: 1,
+        q: 2,
+        w: 202 * SCALE,
+        cash: (cash * SCALE) as u128,
+    };
+    let origin = Generation {
+        market: 1,
+        custody_shard: 0,
+        risk_shard: 0,
+        short: false,
+        page: 0,
+        offset: 25,
+        incarnation: 1,
+        generation: 1,
+    };
+    let policy = MarketPolicy {
+        market: 1,
+        revision: 1,
+        status: SettlementStatus::Normal,
+        epoch: 0,
+    };
+    let result = Closure::plan(
+        origin,
+        4 * SCALE,
+        cell,
+        snapshot,
+        policy,
+        receiver,
+        0,
+        0,
+        insured,
+    );
+    // At 101 within [100,104), Dmax=6 and Rmax=2. The entire draw stays refundable.
+    let expected_q = previous + cell.q;
+    let admitted = expected_q <= capacity
+        && available >= (expected_q * 101 + 9) / 10
+        && insured >= 6
+        && cash >= 2;
+    assert_eq!(result.is_ok(), admitted);
+    if let Ok((closure, _)) = result {
+        assert_eq!(closure.receiver_after.q, expected_q);
+        assert_eq!(closure.receipt.reserves().draw_atoms, 6);
+        assert_eq!(closure.receipt.bounds().equity, 0);
+        kani::cover!(previous < 0);
+        kani::cover!(previous == 0);
+    } else {
+        kani::cover!(capacity == 1 && previous == 0);
+        kani::cover!(insured == 5);
+        kani::cover!(cash == 1);
+    }
+}

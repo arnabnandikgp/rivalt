@@ -297,7 +297,16 @@ pub(super) fn prepare_cross(ctx: &mut Context<PrepareCrossRecord>) -> Result<()>
 }
 
 #[derive(
-    AnchorSerialize, AnchorDeserialize, InitSpace, Default, Clone, Copy, PartialEq, Eq, Debug,
+    AnchorSerialize,
+    AnchorDeserialize,
+    InitSpace,
+    IdlType,
+    Default,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Debug,
 )]
 pub struct Cohort {
     pub members: u32,

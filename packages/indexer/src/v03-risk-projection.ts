@@ -121,6 +121,23 @@ function decodeRisk(bytes: Buffer) {
       kind: "member" as const,
       event: sdk.parseTickMembershipChangedEvent(bytes),
     };
+  if (prefix.equals(Buffer.from(sdk.COHORT_TAKEN_OVER_EVENT_DISCRIMINATOR)))
+    return {
+      kind: "closure" as const,
+      event: sdk.parseCohortTakenOverEvent(bytes),
+    };
+  if (
+    prefix.equals(Buffer.from(sdk.RECEIPT_MEMBER_SETTLED_EVENT_DISCRIMINATOR))
+  )
+    return {
+      kind: "receipt_member" as const,
+      event: sdk.parseReceiptMemberSettledEvent(bytes),
+    };
+  if (prefix.equals(Buffer.from(sdk.RECEIPT_FINALIZED_EVENT_DISCRIMINATOR)))
+    return {
+      kind: "receipt_final" as const,
+      event: sdk.parseReceiptFinalizedEvent(bytes),
+    };
   return null;
 }
 
@@ -218,6 +235,90 @@ export async function projectV03RiskBlock(
               p.page,
             ],
           );
+        } else if (row.kind === "closure") {
+          const { origin, market, nextGeneration } = row.event;
+          if (
+            deployment.schema !== 4 ||
+            nextGeneration !== origin.generation + 1n ||
+            origin.sourcePage !==
+              (await pageAddress(
+                market,
+                origin.riskShard,
+                origin.side,
+                origin.pageId,
+              ))
+          )
+            throw Error("Invalid retired cohort");
+          const updated = await db.query(
+            `UPDATE v03_risk_cells SET generation=$6
+             WHERE deployment=$1 AND address=$2 AND incarnation=$3 AND cell=$4 AND generation=$5`,
+            [
+              ns,
+              origin.sourcePage,
+              String(origin.incarnation),
+              origin.offset,
+              String(origin.generation),
+              String(nextGeneration),
+            ],
+          );
+          if (updated.rowCount !== 1)
+            throw Error("Missing active generation at closure");
+          const e = row.event;
+          await db.query(
+            `INSERT INTO v03_receipt_balances
+            (deployment,receipt,market,domain,members_remaining,signed_remaining,claim_reserved,refund_reserved,written_off,sequence)
+            VALUES($1,$2,$3,$4,$5,$6,$7,$8,0,1)`,
+            [
+              ns,
+              e.receipt,
+              e.market,
+              e.domain,
+              e.members,
+              String(e.equity),
+              String(e.claimReserve),
+              String(e.refundReserve),
+            ],
+          );
+        } else if (row.kind === "receipt_member") {
+          const e = row.event;
+          const posted = await db.query(
+            `UPDATE v03_receipt_balances
+            SET members_remaining=$5,signed_remaining=$6,claim_reserved=claim_reserved-$7,written_off=written_off+$8,sequence=$9
+            WHERE deployment=$1 AND receipt=$2 AND market=$3 AND domain=$4 AND NOT finalized
+              AND members_remaining=$5::bigint+1 AND signed_remaining=$6::numeric+$7::numeric-$8::numeric
+              AND claim_reserved>=$7 AND sequence=$9::numeric-1`,
+            [
+              ns,
+              e.receipt,
+              e.market,
+              e.domain,
+              e.remaining,
+              String(e.signedRemaining),
+              String(e.funded),
+              String(e.debtWrittenOff),
+              String(e.sequence),
+            ],
+          );
+          if (posted.rowCount !== 1)
+            throw Error("Receipt member does not reconcile with frozen totals");
+        } else if (row.kind === "receipt_final") {
+          const e = row.event;
+          const posted = await db.query(
+            `UPDATE v03_receipt_balances
+            SET finalized=true,claim_reserved=0,refund_reserved=0,sequence=$5
+            WHERE deployment=$1 AND receipt=$2 AND market=$3 AND domain=$4 AND NOT finalized AND members_remaining=0
+              AND signed_remaining=0 AND sequence=$5::numeric-1 AND written_off=$6`,
+            [
+              ns,
+              e.receipt,
+              e.market,
+              e.domain,
+              String(e.sequence),
+              String(e.writtenOff),
+            ],
+          );
+          if (posted.rowCount !== 1)
+            throw Error("Receipt finalized with unreconciled members");
         } else {
           await projectMember(db, ns, row.event);
         }

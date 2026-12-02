@@ -37,6 +37,8 @@ pub enum Error {
     Restricted,
     IncompletePortfolio,
     NotInDefault,
+    InsuranceCapacity,
+    ReceiverCapacity,
 }
 
 pub type Result<T> = core::result::Result<T, Error>;

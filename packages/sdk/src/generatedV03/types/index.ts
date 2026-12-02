@@ -6,7 +6,9 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from "./cohort.js";
 export * from "./priceRegion.js";
+export * from "./receiptKey.js";
 export * from "./routeIntent.js";
 export * from "./routeLeg.js";
 export * from "./signedCandidate.js";

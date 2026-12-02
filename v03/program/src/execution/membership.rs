@@ -67,6 +67,12 @@ impl Movement {
         post_cash: u64,
         post_fraction: u64,
     ) -> Result<Self> {
+        // A later resting-order profile must track reservation changes in the cohort
+        // before it can populate these pages. The current profile admits unreserved members.
+        require!(
+            !cfg!(feature = "local-collective-receipts") || ip.core.reservations == 0,
+            Fault::Obligation
+        );
         let before = contribution(ip.core.financial()?, ip.cash, ip.fraction())?;
         let after = contribution(post, post_cash, post_fraction)?;
         let old = match r.checked_old(before, layout)? {

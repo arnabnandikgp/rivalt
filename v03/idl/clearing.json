@@ -855,6 +855,122 @@
       ]
     },
     {
+      "name": "finalize_receipt",
+      "discriminator": [
+        41,
+        43,
+        175,
+        190,
+        232,
+        64,
+        155,
+        172
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "ledger",
+            "settlement",
+            "journal"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "insurance",
+            "journal"
+          ]
+        },
+        {
+          "name": "insurance",
+          "writable": true,
+          "relations": [
+            "journal"
+          ]
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "insurance_authority"
+        },
+        {
+          "name": "insurance_vault",
+          "writable": true,
+          "address": "insurance.vault"
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "vault_authority"
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "settlement",
+          "writable": true
+        },
+        {
+          "name": "journal",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "receipt",
+          "relations": [
+            "progress"
+          ]
+        },
+        {
+          "name": "progress",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  112,
+                  116,
+                  95,
+                  115,
+                  101,
+                  116,
+                  116,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "receipt"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "grant_role",
       "discriminator": [
         218,
@@ -1725,6 +1841,187 @@
       ]
     },
     {
+      "name": "liquidate_cohort",
+      "discriminator": [
+        138,
+        29,
+        49,
+        214,
+        35,
+        210,
+        196,
+        241
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "ledger",
+            "settlement",
+            "journal"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "insurance",
+            "journal"
+          ]
+        },
+        {
+          "name": "insurance",
+          "writable": true,
+          "relations": [
+            "journal"
+          ]
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "insurance_authority"
+        },
+        {
+          "name": "insurance_vault",
+          "writable": true,
+          "address": "insurance.vault"
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "vault_authority"
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "settlement",
+          "writable": true
+        },
+        {
+          "name": "journal",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "receiver",
+          "writable": true
+        },
+        {
+          "name": "receiver_position",
+          "writable": true
+        },
+        {
+          "name": "receiver_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "receiver_position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "capacity"
+        },
+        {
+          "name": "receipt",
+          "writable": true
+        },
+        {
+          "name": "progress",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  112,
+                  116,
+                  95,
+                  115,
+                  101,
+                  116,
+                  116,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "receipt"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "origin",
+          "type": {
+            "defined": {
+              "name": "ReceiptKey"
+            }
+          }
+        },
+        {
+          "name": "policy_revision",
+          "type": "u64"
+        },
+        {
+          "name": "receiver_sequence",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "liquidate_committed_lane",
       "discriminator": [
         165,
@@ -2543,6 +2840,107 @@
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "materialize_receipt",
+      "discriminator": [
+        96,
+        150,
+        53,
+        70,
+        129,
+        50,
+        58,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "margin",
+            "record",
+            "ledger"
+          ]
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "receipt",
+          "relations": [
+            "progress"
+          ]
+        },
+        {
+          "name": "progress",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  112,
+                  116,
+                  95,
+                  115,
+                  101,
+                  116,
+                  116,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "receipt"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
     },
     {
       "name": "move_isolated_cash",
@@ -4419,6 +4817,32 @@
       ]
     },
     {
+      "name": "LiquidationReceipt",
+      "discriminator": [
+        74,
+        164,
+        77,
+        86,
+        42,
+        241,
+        13,
+        206
+      ]
+    },
+    {
+      "name": "LiquidationSettlement",
+      "discriminator": [
+        215,
+        159,
+        218,
+        111,
+        210,
+        154,
+        29,
+        38
+      ]
+    },
+    {
       "name": "MakerLane",
       "discriminator": [
         0,
@@ -4655,6 +5079,19 @@
       ]
     },
     {
+      "name": "CohortTakenOver",
+      "discriminator": [
+        214,
+        95,
+        192,
+        71,
+        122,
+        73,
+        176,
+        74
+      ]
+    },
+    {
       "name": "CommittedLaneResidual",
       "discriminator": [
         66,
@@ -4834,6 +5271,32 @@
         228,
         212,
         75
+      ]
+    },
+    {
+      "name": "ReceiptFinalized",
+      "discriminator": [
+        78,
+        111,
+        25,
+        158,
+        198,
+        5,
+        208,
+        9
+      ]
+    },
+    {
+      "name": "ReceiptMemberSettled",
+      "discriminator": [
+        234,
+        50,
+        59,
+        49,
+        41,
+        50,
+        154,
+        216
       ]
     },
     {
@@ -5325,6 +5788,130 @@
             "type": {
               "option": "u64"
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Cohort",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "members",
+            "type": "u32"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "q",
+            "type": "i128"
+          },
+          {
+            "name": "w",
+            "type": "i128"
+          },
+          {
+            "name": "cash",
+            "type": "u128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CohortTakenOver",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "receipt",
+            "type": "pubkey"
+          },
+          {
+            "name": "origin",
+            "type": {
+              "defined": {
+                "name": "ReceiptKey"
+              }
+            }
+          },
+          {
+            "name": "next_generation",
+            "type": "u64"
+          },
+          {
+            "name": "receiver_position",
+            "type": "pubkey"
+          },
+          {
+            "name": "quantity",
+            "type": "i128"
+          },
+          {
+            "name": "members",
+            "type": "u32"
+          },
+          {
+            "name": "cash_units",
+            "type": "u128"
+          },
+          {
+            "name": "active_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "price",
+            "type": "i128"
+          },
+          {
+            "name": "funding_index",
+            "type": "i128"
+          },
+          {
+            "name": "equity",
+            "type": "i128"
+          },
+          {
+            "name": "claim_reserve",
+            "type": "i128"
+          },
+          {
+            "name": "refund_reserve",
+            "type": "i128"
+          },
+          {
+            "name": "insurance_draw",
+            "type": "u64"
+          },
+          {
+            "name": "available",
+            "type": "i128"
+          },
+          {
+            "name": "journal_t",
+            "type": "i128"
+          },
+          {
+            "name": "journal_s",
+            "type": "i128"
+          },
+          {
+            "name": "journal_x",
+            "type": "i128"
           }
         ]
       }
@@ -6599,6 +7186,154 @@
       }
     },
     {
+      "name": "LiquidationReceipt",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "origin",
+            "type": {
+              "defined": {
+                "name": "ReceiptKey"
+              }
+            }
+          },
+          {
+            "name": "receiver",
+            "type": "pubkey"
+          },
+          {
+            "name": "width",
+            "type": "i128"
+          },
+          {
+            "name": "price",
+            "type": "i128"
+          },
+          {
+            "name": "funding_index",
+            "type": "i128"
+          },
+          {
+            "name": "initial_bps",
+            "type": "u16"
+          },
+          {
+            "name": "maintenance_bps",
+            "type": "u16"
+          },
+          {
+            "name": "funding_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "policy_revision",
+            "type": "u64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "cell",
+            "type": {
+              "defined": {
+                "name": "Cohort"
+              }
+            }
+          },
+          {
+            "name": "active_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "pool_before",
+            "type": "i128"
+          },
+          {
+            "name": "draw_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "claim_bound",
+            "type": "i128"
+          },
+          {
+            "name": "refund_bound",
+            "type": "i128"
+          },
+          {
+            "name": "equity",
+            "type": "i128"
+          },
+          {
+            "name": "deficit_bound",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LiquidationSettlement",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "receipt",
+            "type": "pubkey"
+          },
+          {
+            "name": "remaining",
+            "type": "u32"
+          },
+          {
+            "name": "signed_remaining",
+            "type": "i128"
+          },
+          {
+            "name": "paid_units",
+            "type": "i128"
+          },
+          {
+            "name": "written_off_units",
+            "type": "i128"
+          },
+          {
+            "name": "finalized",
+            "type": "bool"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "LiquidityShape",
       "type": {
         "kind": "struct",
@@ -7448,6 +8183,170 @@
           {
             "name": "governance",
             "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReceiptFinalized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "receipt",
+            "type": "pubkey"
+          },
+          {
+            "name": "source",
+            "type": "pubkey"
+          },
+          {
+            "name": "paid",
+            "type": "i128"
+          },
+          {
+            "name": "written_off",
+            "type": "i128"
+          },
+          {
+            "name": "released",
+            "type": "i128"
+          },
+          {
+            "name": "refunded_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "source_carry",
+            "type": "u128"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "journal_t",
+            "type": "i128"
+          },
+          {
+            "name": "journal_s",
+            "type": "i128"
+          },
+          {
+            "name": "journal_x",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReceiptKey",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "source_page",
+            "type": "pubkey"
+          },
+          {
+            "name": "risk_shard",
+            "type": "u16"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "page_id",
+            "type": "i64"
+          },
+          {
+            "name": "offset",
+            "type": "u8"
+          },
+          {
+            "name": "incarnation",
+            "type": "u64"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReceiptMemberSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "receipt",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "quantity",
+            "type": "i64"
+          },
+          {
+            "name": "funded",
+            "type": "i128"
+          },
+          {
+            "name": "debt_written_off",
+            "type": "i128"
+          },
+          {
+            "name": "signed_remaining",
+            "type": "i128"
+          },
+          {
+            "name": "remaining",
+            "type": "u32"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "journal_t",
+            "type": "i128"
+          },
+          {
+            "name": "journal_s",
+            "type": "i128"
+          },
+          {
+            "name": "journal_x",
+            "type": "i128"
           }
         ]
       }

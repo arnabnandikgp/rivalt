@@ -11,7 +11,11 @@ import {
   type ReadonlyUint8Array,
 } from "@solana/kit";
 import * as c from "./generatedV03/index.js";
-import { getV03IsolatedDecoder } from "./v03-preparation.js";
+import {
+  getV03IsolatedDecoder,
+  riskPageAddress,
+  v03RiskPageSize,
+} from "./v03-preparation.js";
 import * as m from "./generatedV03Maker/index.js";
 import { ACCOUNT_CLOCK } from "./account-snapshot.js";
 import { readCoherentAccounts } from "./coherent-accounts.js";
@@ -170,7 +174,7 @@ export async function readV03FundingReport(
       c.getDomainDecoder(),
     );
     requireValue(
-      [2,3,4].includes(dd.version) &&
+      [2, 3, 4].includes(dd.version) &&
         (expectedSchema === undefined || dd.version === expectedSchema) &&
         [a, r, f, marketConfig, state].every((x) => x.version === dd.version) &&
         dd.id === domainId &&
@@ -294,6 +298,7 @@ export async function readV03FundingReport(
         registration,
         margin,
         position,
+        record: await pda(clearing, "exec", pk.encode(position)),
         book,
         price: await pda(r.producer, "price", pk.encode(book)),
         lane: await pda(
@@ -309,8 +314,33 @@ export async function readV03FundingReport(
       };
     }),
   );
+  const membership = (a: LiquidityAccountMap, key: Address) =>
+    decoded(
+      a,
+      key,
+      clearing,
+      c.EXECUTION_RECORD_DISCRIMINATOR,
+      c.getExecutionRecordDecoder(),
+    );
+  const pageOf = (r: c.ExecutionRecord) =>
+    riskPageAddress({
+      market: marketId,
+      side: r.side === 0 ? "long" : "short",
+      shard: r.shard,
+      index: r.pageId,
+    });
+  const pages: Address[] = [];
+  if (first.version === 4) {
+    const observed = await get(paths.map((x) => x.record));
+    for (const x of paths) {
+      if (!observed.get(x.record)) continue;
+      const r = membership(observed, x.record);
+      if (r.indexed === 1) pages.push(await pageOf(r));
+    }
+  }
   const accounts = await get([
     ...fixed,
+    ...(first.version === 4 ? [...paths.map((x) => x.record), ...pages] : []),
     ...paths.flatMap((x) => [
       x.registration,
       x.position,
@@ -419,6 +449,58 @@ export async function readV03FundingReport(
       "Invalid registered lane",
     );
     if (!lane.active || ip.closed) continue;
+    if (f.version === 4 && (ip.core.q !== 0n || accounts.get(k.record))) {
+      const saved = membership(accounts, k.record);
+      requireValue(
+        saved.version === 4 &&
+          saved.domain === domain &&
+          saved.financial === k.position &&
+          saved.cross === 0 &&
+          saved.market === marketId &&
+          saved.indexed === Number(ip.core.q !== 0n),
+        "Invalid inventory membership",
+      );
+      if (saved.indexed) {
+        const page = accounts.get(await pageOf(saved));
+        requireValue(
+          page?.owner === clearing &&
+            !page.executable &&
+            page.data[1] === "base64",
+          "Funding inventory page changed during discovery",
+        );
+        const bytes = fromBase64(page.data[0]);
+        requireValue(
+          bytes.length === v03RiskPageSize(4) &&
+            hex(bytes.subarray(0, 8)) === hex(c.RISK_TICK_PAGE_DISCRIMINATOR),
+          "Invalid funding inventory page",
+        );
+        const header = c.getRiskTickPageDecoder().decode(bytes);
+        requireValue(
+          header.version === 4 &&
+            header.shard === saved.shard &&
+            header.market === marketId &&
+            header.pageId === saved.pageId &&
+            header.side === saved.side &&
+            saved.side === Number(ip.core.q < 0n) &&
+            saved.offset < 64 &&
+            saved.cohortGeneration > 0n,
+          "Invalid funding inventory reference",
+        );
+        const data = new DataView(
+          bytes.buffer,
+          bytes.byteOffset,
+          bytes.byteLength,
+        );
+        const offset = 41 + 60 * saved.offset;
+        // A retired position cannot supply a quote until its frozen receipt has been materialized.
+        if (
+          header.incarnation !== saved.incarnation ||
+          !data.getUint32(offset, true) ||
+          data.getBigUint64(offset + 4, true) !== saved.cohortGeneration
+        )
+          continue;
+      }
+    }
     const book = decoded(
       accounts,
       k.book,

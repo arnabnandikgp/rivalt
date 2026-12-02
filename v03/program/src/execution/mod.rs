@@ -14,6 +14,7 @@ mod membership;
 mod nominees;
 use membership::{apply_movements, Movement};
 pub(crate) mod backstop;
+pub(crate) mod collective;
 pub(crate) mod insurance;
 pub(crate) mod settlement;
 pub(crate) mod takeover;

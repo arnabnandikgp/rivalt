@@ -12,6 +12,7 @@ export * from "./margin.js";
 export * from "./market.js";
 export * from "./marketState.js";
 export * from "./preparePositionRecordRecord.js";
+export * from "./progress.js";
 export * from "./protocol.js";
 export * from "./receiverRecord.js";
 export * from "./record.js";

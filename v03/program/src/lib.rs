@@ -9,6 +9,7 @@ mod capital;
 mod execution;
 pub use capital::*;
 pub use execution::backstop::*;
+pub use execution::collective::*;
 pub use execution::insurance::*;
 pub use execution::settlement::*;
 pub use execution::takeover::*;
@@ -305,6 +306,26 @@ pub mod rivalt_v03_clearing {
     ) -> Result<()> {
         require!(cfg!(feature = "local-exact-lane-cash"), Fault::Profile);
         execution::takeover::take_committed_insured(ctx, guard)
+    }
+
+    pub fn liquidate_cohort(
+        ctx: &mut Context<CloseCohort>,
+        origin: ReceiptKey,
+        policy_revision: u64,
+        receiver_sequence: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-collective-receipts"), Fault::Profile);
+        execution::collective::close(ctx, origin, policy_revision, receiver_sequence)
+    }
+
+    pub fn materialize_receipt(ctx: &mut Context<MaterializeReceipt>) -> Result<()> {
+        require!(cfg!(feature = "local-collective-receipts"), Fault::Profile);
+        execution::collective::materialize(ctx)
+    }
+
+    pub fn finalize_receipt(ctx: &mut Context<FinalizeReceipt>) -> Result<()> {
+        require!(cfg!(feature = "local-collective-receipts"), Fault::Profile);
+        execution::collective::finalize(ctx)
     }
 
     pub fn register_backstop(

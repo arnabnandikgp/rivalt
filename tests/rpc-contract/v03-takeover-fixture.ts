@@ -39,7 +39,7 @@ export async function fundReceiver(
     read,
   } = c;
   const { id, send } = fixture;
-  const { market } = fixture.input(fixture.A);
+  const { market, layout } = fixture.input(fixture.A);
   const budget = await k("exposure_cap", num(id), zero);
   const source = await root(owner.address, sourceId);
   const receiver = await root(owner.address, sourceId + 1);
@@ -110,7 +110,7 @@ export async function fundReceiver(
     shard: await isolatedPositionShard(
       receiverPosition,
       id,
-      16,
+      v.getRiskLayoutDecoder().decode(await read(layout)).shards,
       clearingSchema,
     ),
     index: 0n,

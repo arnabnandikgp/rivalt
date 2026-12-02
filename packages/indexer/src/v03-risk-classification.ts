@@ -141,8 +141,8 @@ export async function discoverV03Isolated(
         continue;
       }
       const members = await db.query(
-        "SELECT position,sequence,ref FROM v03_risk_members WHERE deployment=$1 AND address=$2 AND cell=$3 ORDER BY position",
-        [ns, cell.address, cell.cell],
+        "SELECT position,sequence,ref FROM v03_risk_members WHERE deployment=$1 AND address=$2 AND cell=$3 AND (ref->>'generation')::numeric=$4 ORDER BY position",
+        [ns, cell.address, cell.cell, identity.generation],
       );
       for (const m of members.rows) {
         if (m.ref.generation !== identity.generation)

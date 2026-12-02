@@ -17,6 +17,8 @@ export * from "./fundingAccumulator.js";
 export * from "./individualClosure.js";
 export * from "./insuranceJournal.js";
 export * from "./isolated.js";
+export * from "./liquidationReceipt.js";
+export * from "./liquidationSettlement.js";
 export * from "./makerLane.js";
 export * from "./makerRegistration.js";
 export * from "./margin.js";
