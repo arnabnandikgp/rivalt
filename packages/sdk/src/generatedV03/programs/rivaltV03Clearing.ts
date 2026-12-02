@@ -59,6 +59,7 @@ import {
   getMarketRiskEntryCodec,
   getMarketStateCodec,
   getOrderSigningDomainCodec,
+  getPortfolioLiquidationCodec,
   getProtocolCodec,
   getRiskDirectoryCodec,
   getRiskLayoutCodec,
@@ -112,6 +113,8 @@ import {
   type MarketStateArgs,
   type OrderSigningDomain,
   type OrderSigningDomainArgs,
+  type PortfolioLiquidation,
+  type PortfolioLiquidationArgs,
   type Protocol,
   type ProtocolArgs,
   type RiskDirectory,
@@ -132,8 +135,10 @@ import {
   getAdlPairInstructionAsync,
   getAttachCrossMarketInstruction,
   getAuthorizeEmergencyAdlInstructionAsync,
+  getBeginCrossLiquidationInstructionAsync,
   getCloseEmptyMarginInstruction,
   getCloseIsolatedPositionInstruction,
+  getCollectCrossDebtInstruction,
   getCollectLossInstruction,
   getConfigureExposureBudgetInstructionAsync,
   getConfigureMarketInstructionAsync,
@@ -146,6 +151,7 @@ import {
   getExecuteRouteInstructionAsync,
   getFinalizeFundingInstruction,
   getFinalizeReceiptInstructionAsync,
+  getFinishCrossLiquidationInstruction,
   getGrantRoleInstructionAsync,
   getInitializeDomainInstructionAsync,
   getInitializeExposureBudgetInstructionAsync,
@@ -159,6 +165,7 @@ import {
   getLiquidateCohortInstructionAsync,
   getLiquidateCommittedLaneInstructionAsync,
   getLiquidateCommittedLaneInsuredInstructionAsync,
+  getLiquidateCrossLegInstructionAsync,
   getLiquidateIsolatedInstructionAsync,
   getLiquidateIsolatedInsuredInstructionAsync,
   getListMarketInstructionAsync,
@@ -172,6 +179,7 @@ import {
   getPreparePositionRecordInstructionAsync,
   getPrepareTickPageInstruction,
   getPrepareTraderResidualInstruction,
+  getRecordCrossDeficitInstruction,
   getRecordDefaultPendingInstructionAsync,
   getRefreshFundingMarkInstruction,
   getRefreshRiskSnapshotInstruction,
@@ -196,8 +204,10 @@ import {
   parseAdlPairInstruction,
   parseAttachCrossMarketInstruction,
   parseAuthorizeEmergencyAdlInstruction,
+  parseBeginCrossLiquidationInstruction,
   parseCloseEmptyMarginInstruction,
   parseCloseIsolatedPositionInstruction,
+  parseCollectCrossDebtInstruction,
   parseCollectLossInstruction,
   parseConfigureExposureBudgetInstruction,
   parseConfigureMarketInstruction,
@@ -210,6 +220,7 @@ import {
   parseExecuteRouteInstruction,
   parseFinalizeFundingInstruction,
   parseFinalizeReceiptInstruction,
+  parseFinishCrossLiquidationInstruction,
   parseGrantRoleInstruction,
   parseInitializeDomainInstruction,
   parseInitializeExposureBudgetInstruction,
@@ -223,6 +234,7 @@ import {
   parseLiquidateCohortInstruction,
   parseLiquidateCommittedLaneInstruction,
   parseLiquidateCommittedLaneInsuredInstruction,
+  parseLiquidateCrossLegInstruction,
   parseLiquidateIsolatedInstruction,
   parseLiquidateIsolatedInsuredInstruction,
   parseListMarketInstruction,
@@ -236,6 +248,7 @@ import {
   parsePreparePositionRecordInstruction,
   parsePrepareTickPageInstruction,
   parsePrepareTraderResidualInstruction,
+  parseRecordCrossDeficitInstruction,
   parseRecordDefaultPendingInstruction,
   parseRefreshFundingMarkInstruction,
   parseRefreshRiskSnapshotInstruction,
@@ -260,8 +273,10 @@ import {
   type AdlPairAsyncInput,
   type AttachCrossMarketInput,
   type AuthorizeEmergencyAdlAsyncInput,
+  type BeginCrossLiquidationAsyncInput,
   type CloseEmptyMarginInput,
   type CloseIsolatedPositionInput,
+  type CollectCrossDebtInput,
   type CollectLossInput,
   type ConfigureExposureBudgetAsyncInput,
   type ConfigureMarketAsyncInput,
@@ -274,6 +289,7 @@ import {
   type ExecuteRouteAsyncInput,
   type FinalizeFundingInput,
   type FinalizeReceiptAsyncInput,
+  type FinishCrossLiquidationInput,
   type GrantRoleAsyncInput,
   type InitializeDomainAsyncInput,
   type InitializeExposureBudgetAsyncInput,
@@ -287,6 +303,7 @@ import {
   type LiquidateCohortAsyncInput,
   type LiquidateCommittedLaneAsyncInput,
   type LiquidateCommittedLaneInsuredAsyncInput,
+  type LiquidateCrossLegAsyncInput,
   type LiquidateIsolatedAsyncInput,
   type LiquidateIsolatedInsuredAsyncInput,
   type ListMarketAsyncInput,
@@ -298,8 +315,10 @@ import {
   type ParsedAdlPairInstruction,
   type ParsedAttachCrossMarketInstruction,
   type ParsedAuthorizeEmergencyAdlInstruction,
+  type ParsedBeginCrossLiquidationInstruction,
   type ParsedCloseEmptyMarginInstruction,
   type ParsedCloseIsolatedPositionInstruction,
+  type ParsedCollectCrossDebtInstruction,
   type ParsedCollectLossInstruction,
   type ParsedConfigureExposureBudgetInstruction,
   type ParsedConfigureMarketInstruction,
@@ -312,6 +331,7 @@ import {
   type ParsedExecuteRouteInstruction,
   type ParsedFinalizeFundingInstruction,
   type ParsedFinalizeReceiptInstruction,
+  type ParsedFinishCrossLiquidationInstruction,
   type ParsedGrantRoleInstruction,
   type ParsedInitializeDomainInstruction,
   type ParsedInitializeExposureBudgetInstruction,
@@ -325,6 +345,7 @@ import {
   type ParsedLiquidateCohortInstruction,
   type ParsedLiquidateCommittedLaneInstruction,
   type ParsedLiquidateCommittedLaneInsuredInstruction,
+  type ParsedLiquidateCrossLegInstruction,
   type ParsedLiquidateIsolatedInstruction,
   type ParsedLiquidateIsolatedInsuredInstruction,
   type ParsedListMarketInstruction,
@@ -338,6 +359,7 @@ import {
   type ParsedPreparePositionRecordInstruction,
   type ParsedPrepareTickPageInstruction,
   type ParsedPrepareTraderResidualInstruction,
+  type ParsedRecordCrossDeficitInstruction,
   type ParsedRecordDefaultPendingInstruction,
   type ParsedRefreshFundingMarkInstruction,
   type ParsedRefreshRiskSnapshotInstruction,
@@ -364,6 +386,7 @@ import {
   type PreparePositionRecordAsyncInput,
   type PrepareTickPageInput,
   type PrepareTraderResidualInput,
+  type RecordCrossDeficitInput,
   type RecordDefaultPendingAsyncInput,
   type RefreshFundingMarkInput,
   type RefreshRiskSnapshotInput,
@@ -399,6 +422,7 @@ import {
   findReceiverRecordPda,
   findRecordPda,
   findRegistrationPda,
+  findSessionPda,
   findSigningPda,
   findVaultAuthorityPda,
   findVaultPda,
@@ -438,6 +462,7 @@ export enum RivaltV03ClearingAccount {
   LiquidationReceipt,
   LiquidationSettlement,
   AdlAuthorization,
+  PortfolioLiquidation,
 }
 
 export function identifyRivaltV03ClearingAccount(
@@ -774,6 +799,17 @@ export function identifyRivaltV03ClearingAccount(
   ) {
     return RivaltV03ClearingAccount.AdlAuthorization;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([64, 54, 174, 109, 139, 232, 188, 111]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.PortfolioLiquidation;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_ACCOUNT,
     { accountData: data, programName: "rivaltV03Clearing" },
@@ -809,6 +845,10 @@ export enum RivaltV03ClearingEvent {
   AdlAuthorized,
   AdlPairClosed,
   DefaultRecoveryEntered,
+  CrossSessionChanged,
+  CrossPayoutGateChanged,
+  CrossLegTaken,
+  CrossDebtCollected,
 }
 
 export function identifyRivaltV03ClearingEvent(
@@ -1123,6 +1163,50 @@ export function identifyRivaltV03ClearingEvent(
   ) {
     return RivaltV03ClearingEvent.DefaultRecoveryEntered;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([211, 9, 161, 96, 37, 199, 31, 142]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.CrossSessionChanged;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([105, 236, 101, 91, 80, 184, 255, 93]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.CrossPayoutGateChanged;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([116, 31, 45, 53, 184, 24, 104, 41]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.CrossLegTaken;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([6, 134, 1, 65, 126, 8, 38, 138]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.CrossDebtCollected;
+  }
   throw new Error(
     "The provided event could not be identified as a rivaltV03Clearing event.",
   );
@@ -1193,6 +1277,11 @@ export enum RivaltV03ClearingInstruction {
   AdlPair,
   AuthorizeEmergencyAdl,
   EnterDefaultRecovery,
+  BeginCrossLiquidation,
+  CollectCrossDebt,
+  FinishCrossLiquidation,
+  LiquidateCrossLeg,
+  RecordCrossDeficit,
 }
 
 export function identifyRivaltV03ClearingInstruction(
@@ -1903,6 +1992,61 @@ export function identifyRivaltV03ClearingInstruction(
   ) {
     return RivaltV03ClearingInstruction.EnterDefaultRecovery;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([72, 132, 191, 222, 125, 126, 106, 171]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.BeginCrossLiquidation;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([34, 186, 130, 92, 196, 59, 146, 39]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.CollectCrossDebt;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([232, 241, 51, 251, 18, 222, 164, 131]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.FinishCrossLiquidation;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([161, 185, 94, 236, 135, 210, 66, 35]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.LiquidateCrossLeg;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([187, 176, 128, 49, 238, 213, 109, 44]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.RecordCrossDeficit;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION,
     { instructionData: data, programName: "rivaltV03Clearing" },
@@ -2103,7 +2247,22 @@ export type ParsedRivaltV03ClearingInstruction<
     } & ParsedAuthorizeEmergencyAdlInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.EnterDefaultRecovery;
-    } & ParsedEnterDefaultRecoveryInstruction<TProgram>);
+    } & ParsedEnterDefaultRecoveryInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.BeginCrossLiquidation;
+    } & ParsedBeginCrossLiquidationInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.CollectCrossDebt;
+    } & ParsedCollectCrossDebtInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.FinishCrossLiquidation;
+    } & ParsedFinishCrossLiquidationInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.LiquidateCrossLeg;
+    } & ParsedLiquidateCrossLegInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.RecordCrossDeficit;
+    } & ParsedRecordCrossDeficitInstruction<TProgram>);
 
 export function parseRivaltV03ClearingInstruction<TProgram extends string>(
   instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
@@ -2560,6 +2719,41 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseEnterDefaultRecoveryInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.BeginCrossLiquidation: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.BeginCrossLiquidation,
+        ...parseBeginCrossLiquidationInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.CollectCrossDebt: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.CollectCrossDebt,
+        ...parseCollectCrossDebtInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.FinishCrossLiquidation: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.FinishCrossLiquidation,
+        ...parseFinishCrossLiquidationInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.LiquidateCrossLeg: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.LiquidateCrossLeg,
+        ...parseLiquidateCrossLegInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.RecordCrossDeficit: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.RecordCrossDeficit,
+        ...parseRecordCrossDeficitInstruction(instruction),
+      };
+    }
     default:
       throw new SolanaError(
         SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
@@ -2640,6 +2834,8 @@ export type RivaltV03ClearingPluginAccounts = {
     SelfFetchFunctions<LiquidationSettlementArgs, LiquidationSettlement>;
   adlAuthorization: ReturnType<typeof getAdlAuthorizationCodec> &
     SelfFetchFunctions<AdlAuthorizationArgs, AdlAuthorization>;
+  portfolioLiquidation: ReturnType<typeof getPortfolioLiquidationCodec> &
+    SelfFetchFunctions<PortfolioLiquidationArgs, PortfolioLiquidation>;
 };
 
 export type RivaltV03ClearingPluginInstructions = {
@@ -2955,6 +3151,31 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getEnterDefaultRecoveryInstructionAsync> &
     SelfPlanAndSendFunctions;
+  beginCrossLiquidation: (
+    input: MakeOptional<BeginCrossLiquidationAsyncInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getBeginCrossLiquidationInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  collectCrossDebt: (
+    input: CollectCrossDebtInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getCollectCrossDebtInstruction> &
+    SelfPlanAndSendFunctions;
+  finishCrossLiquidation: (
+    input: FinishCrossLiquidationInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getFinishCrossLiquidationInstruction> &
+    SelfPlanAndSendFunctions;
+  liquidateCrossLeg: (
+    input: LiquidateCrossLegAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getLiquidateCrossLegInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  recordCrossDeficit: (
+    input: RecordCrossDeficitInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getRecordCrossDeficitInstruction> &
+    SelfPlanAndSendFunctions;
 };
 
 export type RivaltV03ClearingPluginPdas = {
@@ -2974,6 +3195,7 @@ export type RivaltV03ClearingPluginPdas = {
   progress: typeof findProgressPda;
   oppositeRecord: typeof findOppositeRecordPda;
   authorization: typeof findAuthorizationPda;
+  session: typeof findSessionPda;
 };
 
 export type RivaltV03ClearingPluginRequirements = ClientWithRpc<
@@ -3066,6 +3288,10 @@ export function rivaltV03ClearingProgram(
           adlAuthorization: addSelfFetchFunctions(
             client,
             getAdlAuthorizationCodec(),
+          ),
+          portfolioLiquidation: addSelfFetchFunctions(
+            client,
+            getPortfolioLiquidationCodec(),
           ),
         },
         instructions: {
@@ -3617,6 +3843,49 @@ export function rivaltV03ClearingProgram(
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
             ),
+          beginCrossLiquidation: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getBeginCrossLiquidationInstructionAsync(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
+          collectCrossDebt: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getCollectCrossDebtInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          finishCrossLiquidation: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getFinishCrossLiquidationInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          liquidateCrossLeg: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getLiquidateCrossLegInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          recordCrossDeficit: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRecordCrossDeficitInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
         },
         pdas: {
           protocol: (pdaConfig) =>
@@ -3696,6 +3965,11 @@ export function rivaltV03ClearingProgram(
             }),
           authorization: (seeds, pdaConfig) =>
             findAuthorizationPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          session: (seeds, pdaConfig) =>
+            findSessionPda(seeds, {
               programAddress:
                 pdaConfig?.programAddress ?? config.programAddress,
             }),

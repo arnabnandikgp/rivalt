@@ -382,7 +382,7 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
       [raw.readUInt32LE(off), i128(off + 12), i128(off + 28), i128(off + 44)],
       [count, q, w, cash],
     );
-    if(clearingSchema===4)assert.equal(raw.readBigUInt64LE(41+64*60+8*record.offset),whole);
+    if(clearingSchema>=4)assert.equal(raw.readBigUInt64LE(41+64*60+8*record.offset),whole);
   };
   await readCell();
   await mark(496n);

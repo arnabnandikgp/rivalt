@@ -10,6 +10,9 @@ if (!["0", "1"].includes(exact) || (exact === "1" && profile !== "1"))
 const cohort = process.env.RIVALT_V03_COHORT_PAGES ?? "0";
 if (!["0", "1"].includes(cohort) || (cohort === "1" && exact !== "1"))
   throw Error("Cohort pages require exact funded lane cash");
-export const clearingSchema =
+const cross = process.env.RIVALT_V03_CROSS_SESSIONS ?? "0";
+if (!["0", "1"].includes(cross) || (cross === "1" && cohort !== "1"))
+  throw Error("Cross liquidation requires the fresh schema-5 deployment");
+export const clearingSchema = cross === "1" ? 5 :
   cohort === "1" ? 4 : exact === "1" ? 3 : profile === "1" ? 2 : 1;
 export const quoteUnits = v03QuoteUnits(clearingSchema);

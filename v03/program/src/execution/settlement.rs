@@ -65,7 +65,8 @@ pub(crate) fn record(ctx: &mut Context<RecordDefault>, epoch: u64) -> Result<()>
     let mut remaining = Accounts::new(ctx.remaining_accounts()?)?;
     let c = &mut ctx.accounts;
     let now = orders::now()?;
-    let market = c.risk.ordinary_snapshot(now, c.market_state.revision)?;
+    require!(!c.risk.has_isolated_default(), Fault::DefaultRestricted);
+    let market = c.risk.current_snapshot(now, c.market_state.revision)?;
     let financial = c.position.core.financial()?;
     let contribution = contribution(financial, c.position.cash, c.position.fraction())?;
     if let Some(location) = c.record.checked_old(contribution, &c.layout)? {
@@ -94,10 +95,19 @@ pub(crate) fn record(ctx: &mut Context<RecordDefault>, epoch: u64) -> Result<()>
             rivalt_v03_core::Error::NotInDefault => Fault::NoVerifiedDeficit,
             _ => Fault::Arithmetic,
         })?;
-    require!(plan.policy.epoch == epoch, Fault::DefaultEpoch);
+    // A cross-only hold already opened the market epoch. Its first independently
+    // proven isolated case joins it without rotating outstanding claim membership.
+    let (case_epoch, revision) = if c.risk.settlement_status == 0 {
+        (plan.policy.epoch, plan.policy.revision)
+    } else {
+        require!(c.risk.settlement_status == 1, Fault::DefaultEpoch);
+        (c.risk.default_epoch, c.risk.risk_policy_version)
+    };
+    require!(case_epoch == epoch, Fault::DefaultEpoch);
     c.risk.default_epoch = epoch;
-    c.risk.risk_policy_version = plan.policy.revision;
+    c.risk.risk_policy_version = revision;
     c.risk.settlement_status = 1;
+    c.risk.mark_isolated_default();
     advance(&mut c.risk.sequence)?;
     let evidence = &mut c.evidence;
     evidence.version = VERSION;
@@ -105,7 +115,7 @@ pub(crate) fn record(ctx: &mut Context<RecordDefault>, epoch: u64) -> Result<()>
     evidence.domain = *c.domain.address();
     evidence.market = c.market.id;
     evidence.epoch = epoch;
-    evidence.policy_revision = plan.policy.revision;
+    evidence.policy_revision = revision;
     evidence.position = *c.position.address();
     evidence.generation = c.position.core.generation;
     evidence.record_sequence = c.record.sequence;
@@ -397,9 +407,14 @@ pub(crate) fn manage(ctx: &mut Context<ManageClaim>, action: Action) -> Result<(
     // A verified unresolved isolated deficit must enter the market-wide gate before an
     // ordinary settlement mutation can commit. The two instructions can share a transaction.
     require!(
-        isolated.is_none() || health.equity >= 0 || c.risk.settlement_status != 0,
+        isolated.is_none() || health.equity >= 0 || c.risk.has_isolated_default(),
         Fault::DefaultEvidenceRequired
     );
+    if cfg!(feature = "local-cross-sessions") && c.margin.mode == 1 {
+        // A session collection retires only this case's proven obligations in the same commit.
+        require!(c.margin.active_session() == 0, Fault::LiquidationSession);
+        require!(health.equity >= 0, Fault::CrossDefaultRequired);
+    }
     let changes = match action {
         Action::Collect => collect_rows(&mut a, c, cash, reserved, &rows, &mut fraction)?,
         Action::Pay { requested, minimum } => pay(&mut a, c, cash, &rows, requested, minimum)?,

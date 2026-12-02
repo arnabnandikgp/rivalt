@@ -29,6 +29,7 @@ export * from "./marketInsurance.js";
 export * from "./marketRiskEntry.js";
 export * from "./marketState.js";
 export * from "./orderSigningDomain.js";
+export * from "./portfolioLiquidation.js";
 export * from "./protocol.js";
 export * from "./riskDirectory.js";
 export * from "./riskLayout.js";

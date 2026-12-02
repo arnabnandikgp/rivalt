@@ -1,7 +1,9 @@
 use anchor_lang::prelude::*;
 
 /// Fresh deployments bind all clearing-owned accounts, events and signed intents to this revision.
-pub const VERSION: u8 = if cfg!(feature = "local-cohort-pages") {
+pub const VERSION: u8 = if cfg!(feature = "local-cross-sessions") {
+    5
+} else if cfg!(feature = "local-cohort-pages") {
     4
 } else if cfg!(feature = "local-exact-lane-cash") {
     3
@@ -135,10 +137,34 @@ pub struct Margin {
     pub delegate_flags: u8,
     #[max_len(16)]
     pub slots: Vec<Slot>,
+    #[cfg(feature = "local-cross-sessions")]
+    pub liquidation_session: u64,
 }
 impl Margin {
+    pub(crate) fn active_session(&self) -> u64 {
+        #[cfg(feature = "local-cross-sessions")]
+        {
+            self.liquidation_session
+        }
+        #[cfg(not(feature = "local-cross-sessions"))]
+        {
+            0
+        }
+    }
+    pub(crate) fn set_session(&mut self, id: u64) -> Result<()> {
+        #[cfg(feature = "local-cross-sessions")]
+        {
+            self.liquidation_session = id;
+        }
+        #[cfg(not(feature = "local-cross-sessions"))]
+        require!(id == 0, crate::Fault::Profile);
+        Ok(())
+    }
     pub fn clear(&self) -> bool {
-        self.closed == 0 && self.reserved == 0 && self.slots.iter().all(Slot::clear)
+        self.closed == 0
+            && self.active_session() == 0
+            && self.reserved == 0
+            && self.slots.iter().all(Slot::clear)
     }
 }
 

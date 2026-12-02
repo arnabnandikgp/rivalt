@@ -19,6 +19,7 @@ export * from "./protocol.js";
 export * from "./receiverRecord.js";
 export * from "./record.js";
 export * from "./registration.js";
+export * from "./session.js";
 export * from "./signing.js";
 export * from "./vault.js";
 export * from "./vaultAuthority.js";

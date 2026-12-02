@@ -51,7 +51,7 @@ async function compare(ns: string, capture: Capture) {
     [ns],
   );
   const wholeAtoms = new Map<string, bigint>();
-  if (clearingSchema === 4) {
+  if (clearingSchema >= 4) {
     const rows = await db.query(
       "SELECT address,cell,sum(trunc((ref->>'cash')::numeric / 1000000000000)) AS whole FROM v03_risk_members JOIN v03_risk_cells USING(deployment,address,incarnation,cell) WHERE deployment=$1 AND (ref->>'generation')::numeric=generation GROUP BY address,cell",
       [ns],
@@ -95,7 +95,7 @@ async function compare(ns: string, capture: Capture) {
         ],
         pubkey + "/" + i,
       );
-      if (clearingSchema === 4)
+      if (clearingSchema >= 4)
         assert.equal(
           buf.readBigUInt64LE(41 + 64 * 60 + i * 8),
           wholeAtoms.get(pubkey + "/" + i) ?? 0n,

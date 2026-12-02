@@ -89,6 +89,10 @@ if [[ "${RIVALT_V03_FILLS:-0}" = 1 ]]; then
     node --import tsx packages/indexer/test/v03-tick-replay.ts
   fi
 fi
+if [[ "${RIVALT_V03_CROSS_SESSIONS:-0}" = 1 ]]; then
+  RIVALT_P10_CASE=session node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+  node --import tsx packages/indexer/test/v03-cross-session-replay.ts
+fi
 if [[ "${RIVALT_V03_DEFAULT_VALUATION:-0}" = 1 ]]; then
   RIVALT_P09_CASE=valuation node --import tsx tests/rpc-contract/v03-fills-rpc.ts
 fi

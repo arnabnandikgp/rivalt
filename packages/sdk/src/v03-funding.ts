@@ -13,6 +13,7 @@ import {
 import * as c from "./generatedV03/index.js";
 import {
   getV03IsolatedDecoder,
+  getV03MarketRiskEntryDecoder,
   riskPageAddress,
   v03RiskPageSize,
 } from "./v03-preparation.js";
@@ -150,7 +151,7 @@ export async function readV03FundingReport(
       risk,
       clearing,
       c.MARKET_RISK_ENTRY_DISCRIMINATOR,
-      c.getMarketRiskEntryDecoder(),
+      getV03MarketRiskEntryDecoder(f.version),
     );
     const marketConfig = decoded(
       accounts,
@@ -174,7 +175,7 @@ export async function readV03FundingReport(
       c.getDomainDecoder(),
     );
     requireValue(
-      [2, 3, 4].includes(dd.version) &&
+      [2, 3, 4, 5].includes(dd.version) &&
         (expectedSchema === undefined || dd.version === expectedSchema) &&
         [a, r, f, marketConfig, state].every((x) => x.version === dd.version) &&
         dd.id === domainId &&
@@ -330,7 +331,7 @@ export async function readV03FundingReport(
       index: r.pageId,
     });
   const pages: Address[] = [];
-  if (first.version === 4) {
+  if (first.version >= 4) {
     const observed = await get(paths.map((x) => x.record));
     for (const x of paths) {
       if (!observed.get(x.record)) continue;
@@ -340,7 +341,7 @@ export async function readV03FundingReport(
   }
   const accounts = await get([
     ...fixed,
-    ...(first.version === 4 ? [...paths.map((x) => x.record), ...pages] : []),
+    ...(first.version >= 4 ? [...paths.map((x) => x.record), ...pages] : []),
     ...paths.flatMap((x) => [
       x.registration,
       x.position,
@@ -449,10 +450,10 @@ export async function readV03FundingReport(
       "Invalid registered lane",
     );
     if (!lane.active || ip.closed) continue;
-    if (f.version === 4 && (ip.core.q !== 0n || accounts.get(k.record))) {
+    if (f.version >= 4 && (ip.core.q !== 0n || accounts.get(k.record))) {
       const saved = membership(accounts, k.record);
       requireValue(
-        saved.version === 4 &&
+        saved.version === f.version &&
           saved.domain === domain &&
           saved.financial === k.position &&
           saved.cross === 0 &&
@@ -476,7 +477,7 @@ export async function readV03FundingReport(
         );
         const header = c.getRiskTickPageDecoder().decode(bytes);
         requireValue(
-          header.version === 4 &&
+          header.version === f.version &&
             header.shard === saved.shard &&
             header.market === marketId &&
             header.pageId === saved.pageId &&

@@ -55,6 +55,7 @@ import { measureNativeFills, type NativeTrader, type FillBurst } from "./v03-nat
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
 import { verifyIndividualTakeover } from "./v03-individual-takeover-rpc.js";
 import { verifyMakerTakeover } from "./v03-maker-takeover-rpc.js";
+import { verifyCrossSessions } from "./v03-cross-session.js";
 import { verifyDefaultValuation } from "./v03-default-valuation.js";
 import { verifyAdl } from "./v03-adl-rpc.js";
 import { verifyFrozenMaker } from "./v03-cohort-maker.js";
@@ -87,8 +88,9 @@ const settlementDirectories: Record<string, string> = {
 const cohortCase = process.env.RIVALT_P08_CASE;
 const collective = cohortCase === "receipt" || cohortCase === "golden";
 const adlCase = process.env.RIVALT_P09_CASE === "pair";
+const crossSessionCase = process.env.RIVALT_P10_CASE === "session";
 const valuationCase = process.env.RIVALT_P09_CASE === "valuation";
-const dir = parent + "/" + (valuationCase ? "default-valuation" : adlCase ? "emergency-pair" : cohortCase === "maker" ? "cohort-maker" : cohortCase === "population" ? "cohort-population" : cohortCase === "golden" ? "cohort-conservation" : collective ? "cohort-receipt" : backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
+const dir = parent + "/" + (crossSessionCase ? "cross-session" : valuationCase ? "default-valuation" : adlCase ? "emergency-pair" : cohortCase === "maker" ? "cohort-maker" : cohortCase === "population" ? "cohort-population" : cohortCase === "golden" ? "cohort-conservation" : collective ? "cohort-receipt" : backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -1131,9 +1133,9 @@ async function portfolioCases(reporter: Keypair) {
     ],
   );
   assert.deepEqual(after.subarray(0, cell + 28), before.subarray(0, cell + 28));
-  const attributed = clearingSchema === 4 ? 41 + 64 * 60 + 8 * recBefore.offset : before.length;
+  const attributed = clearingSchema >= 4 ? 41 + 64 * 60 + 8 * recBefore.offset : before.length;
   assert.deepEqual(after.subarray(cell + 60, attributed), before.subarray(cell + 60, attributed));
-  if (clearingSchema === 4) {
+  if (clearingSchema >= 4) {
     assert.equal(before.readBigUInt64LE(attributed) - after.readBigUInt64LE(attributed), 15n);
     assert.deepEqual(after.subarray(attributed + 8), before.subarray(attributed + 8));
   }
@@ -1143,7 +1145,7 @@ async function portfolioCases(reporter: Keypair) {
       members: before.readUInt32LE(cell),
       offset: recBefore.offset,
       generation: String(recAfter.cohortGeneration),
-      unchangedBytes: before.length - 32 - (clearingSchema === 4 ? 8 : 0),
+      unchangedBytes: before.length - 32 - (clearingSchema >= 4 ? 8 : 0),
       amount: "15",
     }),
   );
@@ -2585,7 +2587,8 @@ function settlementHarness() {
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  if (valuationCase) await verifyDefaultValuation(settlementHarness());
+  if (crossSessionCase) await verifyCrossSessions(settlementHarness());
+  else if (valuationCase) await verifyDefaultValuation(settlementHarness());
   else if (adlCase) await verifyAdl(settlementHarness());
   else if (cohortCase === "maker") await verifyFrozenMaker(settlementHarness());
   else if (cohortCase === "population") await verifyCohortPopulation(settlementHarness());

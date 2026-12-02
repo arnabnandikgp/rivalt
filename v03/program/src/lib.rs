@@ -11,6 +11,7 @@ pub use capital::*;
 pub use execution::adl::*;
 pub use execution::backstop::*;
 pub use execution::collective::*;
+pub use execution::cross_session::*;
 pub use execution::insurance::*;
 pub use execution::settlement::*;
 pub use execution::takeover::*;
@@ -353,6 +354,48 @@ pub mod rivalt_v03_clearing {
         execution::adl::pair(ctx, guard)
     }
 
+    pub fn begin_cross_liquidation(
+        ctx: &mut Context<BeginCrossLiquidation>,
+        session_id: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-cross-sessions"), Fault::Profile);
+        execution::cross_session::begin(ctx, session_id)
+    }
+    pub fn liquidate_cross_leg(
+        ctx: &mut Context<TakeCrossLeg>,
+        step: u64,
+        margin_sequence: u64,
+        receiver_sequence: u64,
+        max_lots: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-cross-sessions"), Fault::Profile);
+        execution::cross_session::take(ctx, step, margin_sequence, receiver_sequence, max_lots)
+    }
+    pub fn record_cross_deficit(
+        ctx: &mut Context<ManageCrossLiquidation>,
+        step: u64,
+        margin_sequence: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-cross-sessions"), Fault::Profile);
+        execution::cross_session::record_debtor_markets(ctx, step, margin_sequence)
+    }
+    pub fn collect_cross_debt(
+        ctx: &mut Context<CollectCrossDebt>,
+        step: u64,
+        margin_sequence: u64,
+        market: u32,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-cross-sessions"), Fault::Profile);
+        execution::cross_session::collect(ctx, step, margin_sequence, market)
+    }
+    pub fn finish_cross_liquidation(
+        ctx: &mut Context<ManageCrossLiquidation>,
+        step: u64,
+        margin_sequence: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-cross-sessions"), Fault::Profile);
+        execution::cross_session::finish(ctx, step, margin_sequence)
+    }
     pub fn enter_default_recovery(ctx: &mut Context<EnterDefaultRecovery>) -> Result<()> {
         require!(cfg!(feature = "local-emergency-adl"), Fault::Profile);
         execution::adl::enter_recovery(ctx)
@@ -601,6 +644,7 @@ pub mod rivalt_v03_clearing {
         local_only!(ctx);
         let m = &mut ctx.accounts.margin;
         let id = ctx.accounts.market.id;
+        require!(m.active_session() == 0, Fault::LiquidationSession);
         require!(m.slots.len() < CAPACITY, Fault::Capacity);
         let offset = m
             .slots
@@ -638,6 +682,10 @@ pub mod rivalt_v03_clearing {
         cash_transfer(ctx, amount, false)
     }
     pub fn withdraw(ctx: &mut Context<Cash>, amount: u64) -> Result<()> {
+        require!(
+            ctx.accounts.margin.active_session() == 0,
+            Fault::LiquidationSession
+        );
         if ctx.accounts.margin.clear() {
             local_only!(ctx);
         } else {
@@ -878,4 +926,6 @@ pub enum Fault {
     NotLiquidatable,
     IneligibleAdlPair,
     OrdinaryTakeoverAvailable,
+    LiquidationSession,
+    CrossDefaultRequired,
 }

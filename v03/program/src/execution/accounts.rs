@@ -85,14 +85,30 @@ impl Accounts {
         market: u32,
         now: Publication,
     ) -> Result<(Snapshot, bool)> {
+        let (snapshot, policy) = self.cross_policy_input(domain_id, domain, market, now, false)?;
+        Ok((
+            snapshot,
+            policy.status != rivalt_v03_core::default::SettlementStatus::Normal,
+        ))
+    }
+    pub(super) fn cross_policy_input(
+        &mut self,
+        domain_id: u16,
+        domain: Address,
+        market: u32,
+        now: Publication,
+        writable_risk: bool,
+    ) -> Result<(Snapshot, rivalt_v03_core::default::MarketPolicy)> {
+        use rivalt_v03_core::default::{MarketPolicy, SettlementStatus};
         let id = market.to_le_bytes();
         let market_key = key(&[b"market", &id]);
         let si = self.lookup(key(&[b"mstate", &id]), false, Fault::IncompletePortfolio)?;
-        let ri = self.lookup(
-            key(&[b"risk_snap", &domain_id.to_le_bytes(), &id]),
-            false,
-            Fault::IncompletePortfolio,
-        )?;
+        let risk_key = key(&[b"risk_snap", &domain_id.to_le_bytes(), &id]);
+        let ri = if writable_risk {
+            self.witness(risk_key, Fault::IncompletePortfolio)?
+        } else {
+            self.lookup(risk_key, false, Fault::IncompletePortfolio)?
+        };
         let state: MarketState = self.read(si)?;
         let risk: MarketRiskEntry = self.read(ri)?;
         require!(
@@ -105,7 +121,16 @@ impl Accounts {
         );
         Ok((
             risk.current_snapshot(now, state.revision)?,
-            risk.settlement_status != 0,
+            MarketPolicy {
+                market,
+                status: if risk.settlement_status == 0 {
+                    SettlementStatus::Normal
+                } else {
+                    SettlementStatus::Pending
+                },
+                epoch: risk.default_epoch,
+                revision: risk.risk_policy_version,
+            },
         ))
     }
 

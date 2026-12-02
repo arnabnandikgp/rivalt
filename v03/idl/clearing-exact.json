@@ -442,6 +442,78 @@
       ]
     },
     {
+      "name": "begin_cross_liquidation",
+      "discriminator": [
+        72,
+        132,
+        191,
+        222,
+        125,
+        126,
+        106,
+        171
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "margin"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true
+        },
+        {
+          "name": "session",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  113,
+                  95,
+                  115,
+                  101,
+                  115,
+                  115,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "margin"
+              },
+              {
+                "kind": "arg",
+                "path": "session_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "session_id",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "close_empty_margin",
       "discriminator": [
         235,
@@ -501,6 +573,58 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "collect_cross_debt",
+      "discriminator": [
+        34,
+        186,
+        130,
+        92,
+        196,
+        59,
+        146,
+        39
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "margin",
+            "session",
+            "ledger"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "session"
+          ]
+        },
+        {
+          "name": "session",
+          "writable": true
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "step",
+          "type": "u64"
+        },
+        {
+          "name": "margin_sequence",
+          "type": "u64"
+        },
+        {
+          "name": "market",
+          "type": "u32"
+        }
+      ]
     },
     {
       "name": "collect_loss",
@@ -1380,6 +1504,49 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "finish_cross_liquidation",
+      "discriminator": [
+        232,
+        241,
+        51,
+        251,
+        18,
+        222,
+        164,
+        131
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "margin",
+            "session"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "session"
+          ]
+        },
+        {
+          "name": "session",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "step",
+          "type": "u64"
+        },
+        {
+          "name": "margin_sequence",
+          "type": "u64"
+        }
+      ]
     },
     {
       "name": "grant_role",
@@ -2742,6 +2909,99 @@
       ]
     },
     {
+      "name": "liquidate_cross_leg",
+      "discriminator": [
+        161,
+        185,
+        94,
+        236,
+        135,
+        210,
+        66,
+        35
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "margin",
+            "session",
+            "market",
+            "layout",
+            "receiver",
+            "receiver_record"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "session"
+          ]
+        },
+        {
+          "name": "session",
+          "writable": true
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "receiver",
+          "writable": true
+        },
+        {
+          "name": "receiver_position",
+          "writable": true
+        },
+        {
+          "name": "receiver_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "receiver_position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "capacity"
+        }
+      ],
+      "args": [
+        {
+          "name": "step",
+          "type": "u64"
+        },
+        {
+          "name": "margin_sequence",
+          "type": "u64"
+        },
+        {
+          "name": "receiver_sequence",
+          "type": "u64"
+        },
+        {
+          "name": "max_lots",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "liquidate_isolated",
       "discriminator": [
         37,
@@ -3779,6 +4039,49 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "record_cross_deficit",
+      "discriminator": [
+        187,
+        176,
+        128,
+        49,
+        238,
+        213,
+        109,
+        44
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "margin",
+            "session"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "session"
+          ]
+        },
+        {
+          "name": "session",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "step",
+          "type": "u64"
+        },
+        {
+          "name": "margin_sequence",
+          "type": "u64"
+        }
+      ]
     },
     {
       "name": "record_default_pending",
@@ -5384,6 +5687,19 @@
       ]
     },
     {
+      "name": "PortfolioLiquidation",
+      "discriminator": [
+        64,
+        54,
+        174,
+        109,
+        139,
+        232,
+        188,
+        111
+      ]
+    },
+    {
       "name": "Protocol",
       "discriminator": [
         45,
@@ -5552,6 +5868,58 @@
         193,
         195,
         120
+      ]
+    },
+    {
+      "name": "CrossDebtCollected",
+      "discriminator": [
+        6,
+        134,
+        1,
+        65,
+        126,
+        8,
+        38,
+        138
+      ]
+    },
+    {
+      "name": "CrossLegTaken",
+      "discriminator": [
+        116,
+        31,
+        45,
+        53,
+        184,
+        24,
+        104,
+        41
+      ]
+    },
+    {
+      "name": "CrossPayoutGateChanged",
+      "discriminator": [
+        105,
+        236,
+        101,
+        91,
+        80,
+        184,
+        255,
+        93
+      ]
+    },
+    {
+      "name": "CrossSessionChanged",
+      "discriminator": [
+        211,
+        9,
+        161,
+        96,
+        37,
+        199,
+        31,
+        142
       ]
     },
     {
@@ -6009,6 +6377,14 @@
     {
       "code": 6041,
       "name": "OrdinaryTakeoverAvailable"
+    },
+    {
+      "code": 6042,
+      "name": "LiquidationSession"
+    },
+    {
+      "code": 6043,
+      "name": "CrossDefaultRequired"
     }
   ],
   "types": [
@@ -6663,6 +7039,202 @@
           {
             "name": "fraction_after",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CrossDebtCollected",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "margin",
+            "type": "pubkey"
+          },
+          {
+            "name": "session_id",
+            "type": "u64"
+          },
+          {
+            "name": "step",
+            "type": "u64"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "cash",
+            "type": "u64"
+          },
+          {
+            "name": "atoms",
+            "type": "u64"
+          },
+          {
+            "name": "pool_credit",
+            "type": "i128"
+          },
+          {
+            "name": "dust_credit",
+            "type": "i128"
+          },
+          {
+            "name": "remaining_debt",
+            "type": "i128"
+          },
+          {
+            "name": "ledger_sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CrossLegTaken",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "margin",
+            "type": "pubkey"
+          },
+          {
+            "name": "session_id",
+            "type": "u64"
+          },
+          {
+            "name": "step",
+            "type": "u64"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "receiver",
+            "type": "pubkey"
+          },
+          {
+            "name": "lots",
+            "type": "i64"
+          },
+          {
+            "name": "price",
+            "type": "i128"
+          },
+          {
+            "name": "funding_index",
+            "type": "i128"
+          },
+          {
+            "name": "previous_surplus_bps",
+            "type": "i128"
+          },
+          {
+            "name": "source_quantity",
+            "type": "i64"
+          },
+          {
+            "name": "receiver_quantity",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CrossPayoutGateChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "margin",
+            "type": "pubkey"
+          },
+          {
+            "name": "session_id",
+            "type": "u64"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "added",
+            "type": "bool"
+          },
+          {
+            "name": "debt_units",
+            "type": "i128"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "default_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "policy_revision",
+            "type": "u64"
+          },
+          {
+            "name": "risk_sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CrossSessionChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "margin",
+            "type": "pubkey"
+          },
+          {
+            "name": "session_id",
+            "type": "u64"
+          },
+          {
+            "name": "step",
+            "type": "u64"
+          },
+          {
+            "name": "margin_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "completed",
+            "type": "bool"
+          },
+          {
+            "name": "normal_surplus_bps",
+            "type": "i128"
+          },
+          {
+            "name": "conservative_surplus_bps",
+            "type": "i128"
           }
         ]
       }
@@ -8789,6 +9361,52 @@
           {
             "name": "signature_version",
             "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PortfolioLiquidation",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "margin",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "started_slot",
+            "type": "u64"
+          },
+          {
+            "name": "step",
+            "type": "u64"
+          },
+          {
+            "name": "completed",
+            "type": "bool"
+          },
+          {
+            "name": "held_markets",
+            "type": {
+              "vec": "u32"
+            }
           }
         ]
       }

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { Client } from "pg";
 import { unwrapOption } from "@solana/kit";
 import * as sdk from "@rivalt/sdk/v03";
-import { riskPageAddress } from "@rivalt/sdk/v03-preparation";
+import { riskPageAddress, v03QuoteUnits } from "@rivalt/sdk/v03-preparation";
 import { json } from "./events.js";
 import {
   validateBlockChain,
@@ -17,7 +17,7 @@ export const initializeV03RiskProjection = (db: Client) =>
 
 export type V03RiskDeployment = {
   genesis: string;
-  schema: 1 | 2 | 3 | 4;
+  schema: 1 | 2 | 3 | 4 | 5;
   start: BlockFence;
 };
 export function v03RiskNamespace(deployment: V03RiskDeployment) {
@@ -155,6 +155,14 @@ function decodeRisk(bytes: Buffer) {
       kind: "default_recovery" as const,
       event: sdk.parseDefaultRecoveryEnteredEvent(bytes),
     };
+  if (prefix.equals(Buffer.from(sdk.CROSS_SESSION_CHANGED_EVENT_DISCRIMINATOR)))
+    return { kind: "cross_session" as const, event: sdk.parseCrossSessionChangedEvent(bytes) };
+  if (prefix.equals(Buffer.from(sdk.CROSS_PAYOUT_GATE_CHANGED_EVENT_DISCRIMINATOR)))
+    return { kind: "cross_hold" as const, event: sdk.parseCrossPayoutGateChangedEvent(bytes) };
+  if (prefix.equals(Buffer.from(sdk.CROSS_LEG_TAKEN_EVENT_DISCRIMINATOR)))
+    return { kind: "cross_take" as const, event: sdk.parseCrossLegTakenEvent(bytes) };
+  if (prefix.equals(Buffer.from(sdk.CROSS_DEBT_COLLECTED_EVENT_DISCRIMINATOR)))
+    return { kind: "cross_collect" as const, event: sdk.parseCrossDebtCollectedEvent(bytes) };
   return null;
 }
 
@@ -252,9 +260,45 @@ export async function projectV03RiskBlock(
               p.page,
             ],
           );
+        } else if (row.kind === "cross_session") {
+          const e = row.event;
+          if (deployment.schema !== 5 || e.sessionId === 0n) throw Error("Invalid cross session");
+          const fields = [ns,e.margin,String(e.sessionId),String(e.step),String(e.marginSequence),e.completed,
+              String(e.normalSurplusBps),String(e.conservativeSurplusBps)];
+          if (e.step === 0n) {
+            if (e.completed || e.normalSurplusBps > 0n) throw Error("Invalid initial cross session");
+            await db.query("INSERT INTO v03_cross_sessions VALUES($1,$2,$3,$4,$5,$6,$7,$8)", fields);
+          } else {
+            const saved = await db.query(
+              `UPDATE v03_cross_sessions SET step=$4,margin_sequence=$5,completed=$6,normal_surplus=$7,conservative_surplus=$8
+               WHERE deployment=$1 AND margin_address=$2 AND session_id=$3 AND step=$4::numeric-1
+                 AND margin_sequence<$5 AND NOT completed`, fields);
+            if (saved.rowCount !== 1) throw Error("Missing cross session step");
+          }
+        } else if (row.kind === "cross_hold") {
+          const e = row.event;
+          if (deployment.schema !== 5 || e.sessionId === 0n || e.defaultEpoch === 0n ||
+              (e.added ? e.debtUnits <= 0n || e.status === 0 : e.debtUnits !== 0n))
+            throw Error("Invalid cross payout restriction");
+          const key = [ns,e.margin,String(e.sessionId),e.market];
+          if (e.added) await db.query("INSERT INTO v03_cross_holds VALUES($1,$2,$3,$4)", key);
+          else {
+            const saved = await db.query(
+              "DELETE FROM v03_cross_holds WHERE deployment=$1 AND margin_address=$2 AND session_id=$3 AND market=$4",key);
+            if (saved.rowCount !== 1) throw Error("Missing prior cross payout restriction");
+          }
+        } else if (row.kind === "cross_collect") {
+          const e = row.event;
+          if (deployment.schema !== 5 || e.remainingDebt < 0n || e.poolCredit < 0n || e.dustCredit < 0n ||
+              e.poolCredit + e.dustCredit !== e.atoms * v03QuoteUnits(deployment.schema).perAtom)
+            throw Error("Invalid cross collection allocation");
+        } else if (row.kind === "cross_take") {
+          const e = row.event;
+          if (deployment.schema !== 5 || e.lots === 0n || e.price <= 0n || e.previousSurplusBps > 0n)
+            throw Error("Invalid forced cross transfer");
         } else if (row.kind === "default_recovery") {
           if (
-            deployment.schema !== 4 ||
+            deployment.schema < 4 ||
             row.event.deficit <= 0n ||
             row.event.epoch === 0n
           )
@@ -262,7 +306,7 @@ export async function projectV03RiskBlock(
         } else if (row.kind === "adl_authorized") {
           const e = row.event;
           if (
-            deployment.schema !== 4 ||
+            deployment.schema < 4 ||
             e.observedDeficit <= 0n ||
             e.epoch <= 0n
           )
@@ -282,7 +326,7 @@ export async function projectV03RiskBlock(
         } else if (row.kind === "adl_pair") {
           const e = row.event;
           if (
-            deployment.schema !== 4 ||
+            deployment.schema < 4 ||
             e.source === e.opposite ||
             e.closedLots <= 0n ||
             e.aggregateNotional <= 0n ||
@@ -311,7 +355,7 @@ export async function projectV03RiskBlock(
         } else if (row.kind === "closure") {
           const { origin, market, nextGeneration } = row.event;
           if (
-            deployment.schema !== 4 ||
+            deployment.schema < 4 ||
             nextGeneration !== origin.generation + 1n ||
             origin.sourcePage !==
               (await pageAddress(

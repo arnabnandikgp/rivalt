@@ -40,8 +40,56 @@ pub struct MarketRiskEntry {
     pub risk_policy_version: u64,
     pub default_epoch: u64,
     pub sequence: u64,
+    #[cfg(feature = "local-cross-sessions")]
+    pub cross_holds: u32,
+    #[cfg(feature = "local-cross-sessions")]
+    pub isolated_default: bool,
 }
 impl MarketRiskEntry {
+    pub(crate) fn has_isolated_default(&self) -> bool {
+        #[cfg(feature = "local-cross-sessions")]
+        {
+            self.isolated_default
+        }
+        #[cfg(not(feature = "local-cross-sessions"))]
+        {
+            self.settlement_status != 0
+        }
+    }
+    pub(crate) fn mark_isolated_default(&mut self) {
+        #[cfg(feature = "local-cross-sessions")]
+        {
+            self.isolated_default = true;
+        }
+    }
+    pub(crate) fn change_cross_hold(&mut self, add: bool) -> Result<()> {
+        #[cfg(feature = "local-cross-sessions")]
+        {
+            self.cross_holds = if add {
+                self.cross_holds.checked_add(1)
+            } else {
+                self.cross_holds.checked_sub(1)
+            }
+            .ok_or(Fault::Arithmetic)?;
+            if self.settlement_status == 0 && add {
+                self.settlement_status = 1;
+                advance(&mut self.default_epoch)?;
+                advance(&mut self.risk_policy_version)?;
+            } else if self.cross_holds == 0 && !self.isolated_default && !add {
+                require!(self.settlement_status == 1, Fault::DefaultEpoch);
+                self.settlement_status = 0;
+                advance(&mut self.risk_policy_version)?;
+            }
+            advance(&mut self.sequence)?;
+        }
+        #[cfg(not(feature = "local-cross-sessions"))]
+        {
+            let _ = add;
+            return Err(Fault::Profile.into());
+        }
+        #[allow(unreachable_code)]
+        Ok(())
+    }
     /// Recovery preserves the detecting case's epoch and advances its policy revision once.
     pub(crate) fn accepts_evidence_revision(&self, original: u64) -> bool {
         match self.settlement_status {
@@ -404,12 +452,67 @@ mod tests {
             funding_index: 321,
             funding_epoch: 8,
             next_funding_time: 10_000,
+            #[cfg(feature = "local-cross-sessions")]
+            cross_holds: 0,
+            #[cfg(feature = "local-cross-sessions")]
+            isolated_default: false,
             settlement_status: 0,
             risk_policy_version: 4,
             default_epoch: 2,
             sequence: 0,
         }
     }
+    #[cfg(feature = "local-cross-sessions")]
+    #[test]
+    fn release_only_the_last_cross_case_and_keep_isolated_evidence() {
+        let mut r = entry();
+        r.change_cross_hold(true).unwrap();
+        assert_eq!(
+            (
+                r.cross_holds,
+                r.settlement_status,
+                r.default_epoch,
+                r.risk_policy_version
+            ),
+            (1, 1, 3, 5)
+        );
+        r.change_cross_hold(true).unwrap();
+        r.change_cross_hold(false).unwrap();
+        assert_eq!(
+            (
+                r.cross_holds,
+                r.settlement_status,
+                r.default_epoch,
+                r.risk_policy_version
+            ),
+            (1, 1, 3, 5)
+        );
+        r.change_cross_hold(false).unwrap();
+        assert_eq!(
+            (
+                r.cross_holds,
+                r.settlement_status,
+                r.default_epoch,
+                r.risk_policy_version
+            ),
+            (0, 0, 3, 6)
+        );
+        assert!(r.change_cross_hold(false).is_err());
+        r.change_cross_hold(true).unwrap();
+        r.mark_isolated_default();
+        r.change_cross_hold(false).unwrap();
+        assert_eq!(
+            (
+                r.cross_holds,
+                r.settlement_status,
+                r.default_epoch,
+                r.risk_policy_version
+            ),
+            (0, 1, 4, 7)
+        );
+        assert!(r.has_isolated_default());
+    }
+
     fn mark() -> LocalMark {
         LocalMark {
             version: 1,

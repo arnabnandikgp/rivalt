@@ -344,3 +344,7 @@ The 4,393-byte tick page retains the 41-byte header and 64 contiguous 60-byte ce
 ### Emergency ADL authorization on local schema 4
 
 The permission PDA uses `adl_auth, evidence_address, guardian_role_address, nonce_le_u64`. It stores the domain, market, detecting evidence, current policy revision and distressed generation, guardian role, nominated keeper, optional named backstop, expiry and single-use flag. The role must remain active at execution. Only a successful whole-pair close consumes the permission. Entering explicit Recovery increments the market risk-policy revision and preserves its evidence epoch, account balances and claims.
+
+### P10 local cross-session layout
+
+Fresh schema 5 extends `Margin` with a `u64` active session ID and `MarketRiskEntry` with a `u32` cross-case count and an independent isolated-default flag. `PortfolioLiquidation` binds domain, margin, session ID, start slot, committed step, completion and up to 16 debtor market IDs. A new epoch opens on the first restriction. A verified isolated case joins an already pending cross epoch. The last cross-case release restores ordinary payout eligibility only if independent isolated evidence is absent. This local profile requires fresh accounts and signature version 5. It retains the existing cash ledger’s version 6.

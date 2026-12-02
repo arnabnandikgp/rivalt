@@ -48,3 +48,31 @@ CREATE TABLE IF NOT EXISTS v03_adl_authorizations (
       OR (close_signature IS NOT NULL AND closed_lots IS NOT NULL AND closed_lots > 0
           AND aggregate_notional IS NOT NULL AND aggregate_notional > 0))
 );
+
+CREATE TABLE IF NOT EXISTS v03_cross_sessions (
+  deployment text NOT NULL, margin_address text NOT NULL, session_id numeric NOT NULL,
+  step numeric NOT NULL, margin_sequence numeric NOT NULL, completed boolean NOT NULL,
+  normal_surplus numeric NOT NULL, conservative_surplus numeric NOT NULL,
+  PRIMARY KEY (deployment,margin_address,session_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS v03_cross_session_active
+  ON v03_cross_sessions (deployment,margin_address) WHERE NOT completed;
+CREATE TABLE IF NOT EXISTS v03_cross_holds (
+  deployment text NOT NULL, margin_address text NOT NULL, session_id numeric NOT NULL,
+  market bigint NOT NULL, PRIMARY KEY (deployment,margin_address,session_id,market),
+  FOREIGN KEY (deployment,margin_address,session_id)
+    REFERENCES v03_cross_sessions (deployment,margin_address,session_id) DEFERRABLE INITIALLY DEFERRED
+);
+
+CREATE TABLE IF NOT EXISTS v03_cross_candidates (
+  deployment text NOT NULL, margin_address text NOT NULL, origin jsonb NOT NULL, latest jsonb NOT NULL,
+  state text NOT NULL CHECK (state IN ('clear','breached-leg','exact-breach','policy-review')),
+  PRIMARY KEY (deployment,margin_address)
+);
+CREATE TABLE IF NOT EXISTS v03_cross_dependencies (
+  deployment text NOT NULL, margin_address text NOT NULL, market bigint NOT NULL,
+  side smallint NOT NULL CHECK (side IN (-1,0,1)), bound numeric, policy text NOT NULL,
+  PRIMARY KEY (deployment,margin_address,market),
+  FOREIGN KEY (deployment,margin_address) REFERENCES v03_cross_candidates(deployment,margin_address)
+);
+CREATE INDEX IF NOT EXISTS v03_cross_deps_by_threshold ON v03_cross_dependencies(deployment,market,side,bound);

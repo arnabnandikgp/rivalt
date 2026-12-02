@@ -6,6 +6,7 @@ import { renderVisitor } from "@codama/renderers-js";
 for (const [name, generatedFolder] of [
   ["clearing", "src/generatedV03"],
   ["clearing-exact", "src/generatedV03Exact"],
+  ["clearing-cross", "src/generatedV03Cross"],
   ["maker", "src/generatedV03Maker"],
   ["test-oracle", "src/generatedV03TestOracle"],
 ]) {
@@ -25,10 +26,25 @@ for (const [name, generatedFolder] of [
     idl.accounts = idl.accounts.filter((account: {name:string})=>account.name==="Isolated");
     idl.instructions = []; idl.events = []; idl.errors = [];
   }
+  if (name === "clearing-cross") {
+    const exact = JSON.parse(readFileSync("v03/idl/clearing-exact.json", "utf8"));
+    for (const field of ["instructions", "events", "errors", "accounts"]) {
+      if (JSON.stringify(idl[field]) !== JSON.stringify(exact[field]))
+        throw new Error("Cross profile needs distinct " + field);
+    }
+    const distinct = ["Margin", "MarketRiskEntry"];
+    const shared = (types: { name: string }[]) => types.filter(t => !distinct.includes(t.name));
+    if (JSON.stringify(shared(idl.types)) !== JSON.stringify(shared(exact.types)))
+      throw new Error("Unexpected cross-profile type change");
+    idl.types = idl.types.filter((t: {name:string}) => [...distinct, "Slot"].includes(t.name));
+    idl.accounts = idl.accounts.filter((a: {name:string}) => distinct.includes(a.name));
+    idl.instructions = []; idl.events = []; idl.errors = [];
+  }
   if (name === "clearing") {
     // Codama gives the first use of a PDA seed shape its public helper name.
     // Append the new instruction family after the published schema-2 instructions
     // to preserve both record PDA helpers and existing instruction enum ordinals.
+    const cross = new Set(["begin_cross_liquidation", "collect_cross_debt", "finish_cross_liquidation", "liquidate_cross_leg", "record_cross_deficit"]);
     const insurance = new Set([
       "initialize_insurance_journal",
       "insure_flat_default",
@@ -63,7 +79,7 @@ for (const [name, generatedFolder] of [
     idl.instructions = [
       ...instructions.filter(
         (ix) =>
-          !insurance.has(ix.name) &&
+          !cross.has(ix.name) && !insurance.has(ix.name) &&
           !backstop.has(ix.name) &&
           !takeover.has(ix.name) &&
           ix.name !== insuredTakeover && !committed.has(ix.name) && !collective.has(ix.name) && !adl.has(ix.name),
@@ -75,6 +91,7 @@ for (const [name, generatedFolder] of [
       ...instructions.filter((ix) => committed.has(ix.name)),
       ...instructions.filter((ix) => collective.has(ix.name)),
       ...instructions.filter((ix) => adl.has(ix.name)),
+      ...instructions.filter((ix) => cross.has(ix.name)),
     ];
     for (const [field, name] of [
       ["accounts", "BackstopCapacity"],
@@ -95,6 +112,11 @@ for (const [name, generatedFolder] of [
       ["events", "AdlAuthorized"],
       ["events", "AdlPairClosed"],
       ["events", "DefaultRecoveryEntered"],
+      ["accounts", "PortfolioLiquidation"],
+      ["events", "CrossSessionChanged"],
+      ["events", "CrossPayoutGateChanged"],
+      ["events", "CrossLegTaken"],
+      ["events", "CrossDebtCollected"],
     ]) {
       const rows: { name: string }[] = idl[field];
       idl[field] = [

@@ -12,6 +12,10 @@ import {
 } from "@solana/kit";
 import {
   getIsolatedDecoder,
+  getMarginDecoder,
+  getMarketRiskEntryDecoder,
+  MARGIN_DISCRIMINATOR,
+  MARKET_RISK_ENTRY_DISCRIMINATOR,
   ISOLATED_DISCRIMINATOR,
   type Isolated,
   RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
@@ -20,6 +24,33 @@ import {
   getIsolatedDecoder as exactIsolatedDecoder,
   type Isolated as ExactIsolated,
 } from "./generatedV03Exact/accounts/isolated.js";
+
+import { getMarginDecoder as crossMarginDecoder } from "./generatedV03Cross/accounts/margin.js";
+import { getMarketRiskEntryDecoder as crossRiskDecoder } from "./generatedV03Cross/accounts/marketRiskEntry.js";
+
+/** Packed margin accounts reserve all 16 slots even when the serialized vector is shorter. */
+export function getV03MarginDecoder(schema: number) {
+  v03QuoteUnits(schema);
+  const decoder = schema === 5 ? crossMarginDecoder() : getMarginDecoder();
+  return transformDecoder(decoder, (m, bytes, offset) => {
+    if (bytes.length - offset !== (schema === 5 ? 1634 : 1626) || m.version !== schema ||
+        m.slots.length > 16 || !m.discriminator.every((b, i) => b === MARGIN_DISCRIMINATOR[i]))
+      throw Error("Invalid packed margin for clearing schema");
+    return {...m, liquidationSession: "liquidationSession" in m ? BigInt(m.liquidationSession as bigint) : 0n};
+  });
+}
+
+export function getV03MarketRiskEntryDecoder(schema: number) {
+  v03QuoteUnits(schema);
+  const decoder = schema === 5 ? crossRiskDecoder() : getMarketRiskEntryDecoder();
+  return transformDecoder(decoder, (r, bytes, offset) => {
+    if (bytes.length - offset !== decoder.fixedSize || r.version !== schema ||
+        !r.discriminator.every((b, i) => b === MARKET_RISK_ENTRY_DISCRIMINATOR[i]))
+      throw Error("Invalid market risk entry for clearing schema");
+    return {...r, crossHolds: "crossHolds" in r ? Number(r.crossHolds) : 0,
+      isolatedDefault: "isolatedDefault" in r ? Boolean(r.isolatedDefault) : r.settlementStatus !== 0};
+  });
+}
 
 export type RiskPage = {
   market: number;
@@ -52,7 +83,7 @@ export type Preparation =
   | { kind: "narrow-search"; envelopePagesAtLeast: bigint };
 
 export function v03QuoteUnits(schema: number) {
-  if (![1,2,3,4].includes(schema))
+  if (![1,2,3,4,5].includes(schema))
     throw new RangeError("Unsupported clearing schema");
   const perPriceSubatom = schema >= 2 ? 1_000_000n : 1n;
   return { perPriceSubatom, perAtom: perPriceSubatom * 1_000_000n };
@@ -61,7 +92,7 @@ export function v03QuoteUnits(schema: number) {
 /** The schema 4 page tail stores one u64 whole-atom custody total per cell. */
 export function v03RiskPageSize(schema:number) {
   v03QuoteUnits(schema);
-  return 41+64*60+(schema===4?64*8:0);
+  return 41+64*60+(schema>=4?64*8:0);
 }
 
 const maxLots = 100_000_000n,

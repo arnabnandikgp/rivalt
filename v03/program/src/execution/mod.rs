@@ -16,6 +16,7 @@ use membership::{apply_movements, Movement};
 pub(crate) mod adl;
 pub(crate) mod backstop;
 pub(crate) mod collective;
+pub(crate) mod cross_session;
 pub(crate) mod insurance;
 pub(crate) mod settlement;
 pub(crate) mod takeover;
@@ -310,7 +311,7 @@ pub(super) fn execute(
         c.risk.ordinary_snapshot(now, c.market_state.revision)?
     };
     let trader = Trader::load(&mut a, c, snap, now)?;
-    if !trader.restricted_markets.is_empty() {
+    if !trader.restricted_markets.is_empty() || c.margin.active_session() != 0 {
         let q = trader.slot.q;
         require!(
             q != 0 && intent.buy == (q < 0) && intent.quantity <= q.unsigned_abs(),
