@@ -2,6 +2,8 @@
 
 Use the smallest check that exercises the changed behavior. For a financial transition, derive expected values independently and verify the actual handler. Select the binary and helper expected by each harness. The fresh-demo installer and historical smoke wrappers have distinct artifact formats. For an integrated claim, submit the signed transaction, fetch its finalized RPC result, inspect the account and token changes, and replay the finalized history through PostgreSQL. A local calculation, simulation, submitted signature and wallet receipt establish different facts.
 
+For the fresh v0.3 custody profile, build the separate program with the pinned SBF tools and the `local-custody` feature. Set `RIVALT_V03_ELF` to that build and run `bash ops/v03-custody-smoke.sh`. The runner creates a fresh loopback validator and PostgreSQL instance, verifies deployed bytes, signs the lifecycle transactions, checks finalized state and reconciles the event history. [Successor evidence](../v03/progress.md)
+
 ## Checks by change
 
 | Change | Focused checks |

@@ -1,6 +1,8 @@
 # Project status
 
-The [v0.3 implementation progress](v03/progress.md) tracks the successor. The deployment results below belong to the predecessor.
+The v0.3 successor passed the host financial and local custody gates. At `ab5d4974`, LiteSVM and signed Surfpool RPC each exercised 47 transactions. PostgreSQL reconciled seven committed cash movements. P03 atomic maker execution is next. [Progress and measurements](v03/progress.md)
+
+The deployment results below belong to the predecessor.
 
 The fresh local demo trades BTC and ETH with one test collateral mint. It uses
 synthetic prices and three internally operated maker instances per market.

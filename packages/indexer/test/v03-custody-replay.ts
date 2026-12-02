@@ -29,6 +29,8 @@ const encoded = (value: unknown) =>
   JSON.stringify(value, (_, v) => (typeof v === "bigint" ? v.toString() : v));
 const movements: { signature: string; index: number; payload: string }[] = [];
 const resources: Record<string, unknown>[] = [];
+const tokenProgram = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+let unsolicited = 0n;
 let rejected = 0,
   revertedLogs = 0;
 for (const [i, check] of run.stats.entries()) {
@@ -92,6 +94,19 @@ for (const [i, check] of run.stats.entries()) {
     if (physical.has(address)) assert.equal(physical.get(address), value);
   for (const [address, value] of post)
     if (physical.has(address)) physical.set(address, value);
+  if (check.label === "unallocated token donation") {
+    const transfer = msg.instructions.find(
+      (ix: { programIdIndex: number }) =>
+        keys[ix.programIdIndex] === tokenProgram,
+    );
+    assert(transfer);
+    assert.equal(keys[transfer.accounts[0]], wallet);
+    assert.equal(keys[transfer.accounts[2]], vault);
+    assert.equal(pre.get(wallet)! - post.get(wallet)!, 7n);
+    assert.equal(post.get(vault)! - pre.get(vault)!, 7n);
+    assert.equal(scoped.length, 0);
+    unsolicited += 7n;
+  }
   for (const { index, payload: e } of scoped) {
     assert.equal(e.schema, 1);
     assert.equal(e.domain, domain);
@@ -106,6 +121,14 @@ for (const [i, check] of run.stats.entries()) {
     } else {
       assert([2, 3].includes(e.kind));
       assert.equal(pre.size + post.size, 0);
+      for (const group of meta.innerInstructions ?? []) {
+        assert(
+          group.instructions.every(
+            (ix: { programIdIndex: number }) =>
+              keys[ix.programIdIndex] !== tokenProgram,
+          ),
+        );
+      }
       assert(internal.has(e.source) && internal.has(e.destination));
     }
     for (const [key, delta, after] of [
@@ -123,8 +146,9 @@ for (const [i, check] of run.stats.entries()) {
     }
     movements.push({ signature: check.signature, index, payload: encoded(e) });
   }
-  assert(
-    [...internal.values()].reduce((a, b) => a + b, 0n) <= physical.get(vault)!,
+  assert.equal(
+    [...internal.values()].reduce((a, b) => a + b, 0n) + unsolicited,
+    physical.get(vault),
   );
 }
 assert(revertedLogs > 0);
