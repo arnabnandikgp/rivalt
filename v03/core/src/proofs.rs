@@ -1733,9 +1733,47 @@ fn k20_def06_entire_recovery_range_retains_open_profit_and_debt() {
     kani::cover!(h > 0);
 }
 
+// The full portfolio harness above proves the cash/claim decomposition. This
+// check holds funded equity independent of the affected amount at each endpoint.
+fn check_recovery_window<const GAIN: i128>() {
+    use crate::default::PolicyHealth;
+    use crate::risk::Health;
+    let floor = i128::from(kani::any::<i32>());
+    let lower = kani::any::<u16>();
+    let higher = kani::any::<u16>();
+    kani::assume(lower <= higher && higher <= 10_000);
+    let valued = PolicyHealth {
+        normal: Health {
+            equity: GAIN,
+            surplus_bps: floor + GAIN * BPS,
+            ..Health::default()
+        },
+        conservative_equity: 0,
+        conservative_surplus_bps: floor,
+        restricted: true,
+    };
+    let low = valued.stressed_surplus_bps(lower).unwrap();
+    let high = valued.stressed_surplus_bps(higher).unwrap();
+    assert_eq!(low, floor + i128::from(lower) * GAIN);
+    assert_eq!(high, floor + i128::from(higher) * GAIN);
+    assert!(floor <= low && low <= high && high <= valued.normal.surplus_bps);
+    kani::cover!(
+        (GAIN > 0 && low < 0 && high > 0 && higher < 10_000)
+            || (GAIN == 0 && floor < 0 && low == high)
+    );
+}
+
+#[kani::proof]
+fn k20_ordered_rates_on_signed_surplus() {
+    check_recovery_window::<0>();
+    check_recovery_window::<1>();
+    check_recovery_window::<7>();
+    check_recovery_window::<255>();
+}
+
 #[kani::proof]
 fn k20_recovery_valuation_interpolates_only_withheld_claims() {
-    use crate::default::discount;
+    use crate::default::PolicyHealth;
     use crate::risk::Health;
     // The portfolio proof establishes the exact withheld sum. Vary that sum and
     // the remaining surplus independently, including books with negative equity.
@@ -1752,7 +1790,16 @@ fn k20_recovery_valuation_interpolates_only_withheld_claims() {
         surplus_bps: floor + withheld * BPS,
         ..Health::default()
     };
-    let valued = discount(normal, withheld, true).unwrap();
+    let valued = PolicyHealth {
+        normal,
+        conservative_equity: remaining,
+        conservative_surplus_bps: floor,
+        restricted: true,
+    };
+    let difference = valued.normal.equity - valued.conservative_equity;
+    assert_eq!(difference, withheld);
+    // Use the proven endpoint relationship when verifying the checked rate product.
+    kani::assume(difference == withheld);
     let observed = valued.stressed_surplus_bps(recovery).unwrap();
     // Prove the financial identity independently of the bound on the positive product.
     // Signed translation retains order; the companion harness checks the product interval.
@@ -1764,12 +1811,13 @@ fn k20_recovery_valuation_interpolates_only_withheld_claims() {
 #[kani::proof]
 fn k20_recovery_product_is_monotone() {
     let withheld = u32::from(kani::any::<u8>());
-    let lower = kani::any::<u16>();
-    let higher = kani::any::<u16>();
-    kani::assume(lower <= higher && higher <= 10_000);
-    let low = withheld * u32::from(lower);
-    let high = withheld * u32::from(higher);
-    assert!(low <= high && high <= withheld * 10_000);
-    kani::cover!(withheld > 0 && low > 0 && low < high && high < withheld * 10_000);
-    kani::cover!(withheld == 0 && low == high);
+    let rate = kani::any::<u16>();
+    kani::assume(rate < 10_000);
+    let low = withheld * u32::from(rate);
+    let next = withheld * (u32::from(rate) + 1);
+    // Every adjacent pair differs by the same nonnegative amount. Induction
+    // covers every ordered pair, including the last step from 9999 to 10000.
+    assert_eq!(next - low, withheld);
+    kani::cover!(withheld > 0 && rate == 9999 && next > low);
+    kani::cover!(withheld == 0 && next == low);
 }

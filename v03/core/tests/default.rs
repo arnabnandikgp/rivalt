@@ -150,3 +150,36 @@ fn default_uses_the_lanes_exact_funded_remainder() {
         4 * SCALE / 10
     );
 }
+
+#[test]
+fn all_eight_bit_claim_amounts_and_every_recovery_rate_preserve_signed_surplus() {
+    use rivalt_v03_core::{default::PolicyHealth, risk::Health};
+    for gain in 0..=255i128 {
+        let cash = 23 * SCALE;
+        let debt = 47 * SCALE;
+        let positive = gain * SCALE;
+        let maintenance = 125 * SCALE;
+        let remaining = cash - debt;
+        let normal = Health {
+            equity: remaining + positive,
+            surplus_bps: (remaining + positive) * BPS - maintenance,
+            ..Health::default()
+        };
+        let book = PolicyHealth {
+            normal,
+            conservative_equity: remaining,
+            conservative_surplus_bps: remaining * BPS - maintenance,
+            restricted: true,
+        };
+        let mut previous = book.conservative_surplus_bps;
+        for rate in 0..=10_000u16 {
+            let value = book.stressed_surplus_bps(rate).unwrap();
+            assert_eq!(
+                value,
+                cash * BPS - debt * BPS + positive * i128::from(rate) - maintenance
+            );
+            assert!(previous <= value && value <= normal.surplus_bps);
+            previous = value;
+        }
+    }
+}
