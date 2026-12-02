@@ -40,6 +40,7 @@ for (const [name, generatedFolder] of [
     ]);
     const takeover = new Set(["prepare_trader_residual", "liquidate_isolated"]);
     const insuredTakeover = "liquidate_isolated_insured";
+    const adl = new Set(["authorize_emergency_adl", "adl_pair", "enter_default_recovery"]);
     const collective = new Set(["liquidate_cohort", "materialize_receipt", "finalize_receipt"]);
     const committed = new Set(["liquidate_committed_lane", "liquidate_committed_lane_insured"]);
     // Both entries use the same four-field Borsh struct. Keep the public
@@ -65,7 +66,7 @@ for (const [name, generatedFolder] of [
           !insurance.has(ix.name) &&
           !backstop.has(ix.name) &&
           !takeover.has(ix.name) &&
-          ix.name !== insuredTakeover && !committed.has(ix.name) && !collective.has(ix.name),
+          ix.name !== insuredTakeover && !committed.has(ix.name) && !collective.has(ix.name) && !adl.has(ix.name),
       ),
       ...instructions.filter((ix) => insurance.has(ix.name)),
       ...instructions.filter((ix) => backstop.has(ix.name)),
@@ -73,6 +74,7 @@ for (const [name, generatedFolder] of [
       ...instructions.filter((ix) => ix.name === insuredTakeover),
       ...instructions.filter((ix) => committed.has(ix.name)),
       ...instructions.filter((ix) => collective.has(ix.name)),
+      ...instructions.filter((ix) => adl.has(ix.name)),
     ];
     for (const [field, name] of [
       ["accounts", "BackstopCapacity"],
@@ -89,6 +91,10 @@ for (const [name, generatedFolder] of [
       ["events", "CohortTakenOver"],
       ["events", "ReceiptMemberSettled"],
       ["events", "ReceiptFinalized"],
+      ["accounts", "AdlAuthorization"],
+      ["events", "AdlAuthorized"],
+      ["events", "AdlPairClosed"],
+      ["events", "DefaultRecoveryEntered"],
     ]) {
       const rows: { name: string }[] = idl[field];
       idl[field] = [

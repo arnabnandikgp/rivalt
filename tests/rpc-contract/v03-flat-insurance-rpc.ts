@@ -46,6 +46,7 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
   } = c;
   const units = quoteUnits.perAtom,
     mid = num(1);
+  const explicitRecovery = process.env.RIVALT_V03_ADL_FLAT === "1";
   const rollover = process.env.RIVALT_V03_INSURANCE_ROLLOVER === "1";
   const funding = rollover ? await k("fund", mid) : undefined;
   const market = await k("market", mid),
@@ -439,6 +440,23 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
       epoch,
     }),
   ]);
+  if(explicitRecovery){
+    const role=await k("role",zero,mid,Uint8Array.of(2),e(owner.address));
+    await send("grant market guardian for flat recovery",[v.getGrantRoleInstruction({governance,protocol,domain,market,role,tag:2,key:owner.address,expiry:4_000_000_000n})],[governance]);
+    const authorization=await k("adl_auth",e(evidence),e(role),word);
+    const source={...input,domain,market,marketState,risk,layout,role,evidence,guardian:owner,margin:first.margin,position:first.position,record:first.record};
+    const bytes=await read(first.position);
+    const prior=v.getMarketRiskEntryDecoder().decode(await read(risk));
+    const empty=v.getDefaultCaseDecoder().decode(await read(evidence));
+    assert.equal(empty.q,0n);
+    assert(empty.deficit>0n);
+    await send("flat verified debt has no base for emergency ADL",[v.getAuthorizeEmergencyAdlInstruction({...source,authorization,nonce:1n,keeper:payer.address,expiresAt:3_999_999_999n,reportDigest:new Uint8Array(32).fill(1),namedBackstop:null})],[owner],6034);
+    assert.equal(await h.read(authorization),null);
+    await send("explicit scoped recovery of verified flat debt",[v.getEnterDefaultRecoveryInstruction(source)],[owner]);
+    const next=v.getMarketRiskEntryDecoder().decode(await read(risk));
+    assert.deepEqual([next.settlementStatus,next.defaultEpoch,next.riskPolicyVersion],[2,prior.defaultEpoch,prior.riskPolicyVersion+1n]);
+    assert.deepEqual(await read(first.position),bytes);
+  }
   if (full && thin) {
     const portfolio = async (key: Address) =>
       v.getMarginDecoder().decode(await read(key));
@@ -514,7 +532,7 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
     );
     assert.equal(
       v.getMarketRiskEntryDecoder().decode(await read(risk)).settlementStatus,
-      1,
+      explicitRecovery ? 2 : 1,
     );
     writeFileSync(
       dir + "/restricted-reductions.json",
@@ -642,7 +660,7 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
     );
     assert.equal(
       v.getMarketRiskEntryDecoder().decode(await read(risk)).settlementStatus,
-      1,
+      explicitRecovery ? 2 : 1,
     );
     const claimChange =
       ip.core.trading +
@@ -746,7 +764,7 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
         fresh.settlementStatus,
         fresh.defaultEpoch,
       ],
-      [1n, previous.fundingIndex, 1, epoch],
+      [1n, previous.fundingIndex, explicitRecovery ? 2 : 1, epoch],
     );
     assert.equal((await bookState()).grossDrawn, 2n);
     await send("fully insure third debtor after finalized funding rollover", [

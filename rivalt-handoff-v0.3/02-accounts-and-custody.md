@@ -340,3 +340,7 @@ Clearing version 3 appends an eight-byte funded remainder to `Isolated`. The rem
 ### Collective custody on fresh local schema 4
 
 The 4,393-byte tick page retains the 41-byte header and 64 contiguous 60-byte cells. A final array of 64 little-endian u64 values holds the sum of whole active member atoms for each cell. Every authenticated membership change updates both the exact funded total and the whole sum. Closing a cohort reclassifies exactly those whole active atoms into settlement. Its funded fractions already reside in settlement. Local clearing, event and signature versions are 4, the cash ledger is version 6 and the isolated position retains the schema-3 funded remainder. Initialize a fresh domain. Previous page bytes retain their own layout and economic meaning.
+
+### Emergency ADL authorization on local schema 4
+
+The permission PDA uses `adl_auth, evidence_address, guardian_role_address, nonce_le_u64`. It stores the domain, market, detecting evidence, current policy revision and distressed generation, guardian role, nominated keeper, optional named backstop, expiry and single-use flag. The role must remain active at execution. Only a successful whole-pair close consumes the permission. Entering explicit Recovery increments the market risk-policy revision and preserves its evidence epoch, account balances and claims.

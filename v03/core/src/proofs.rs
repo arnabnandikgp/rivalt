@@ -787,7 +787,13 @@ fn k20_default_valuation_keeps_negative_obligations_and_normal_health() {
     assert_eq!(result.conservative_equity, cash * SCALE + btc + eth.min(0));
     assert_eq!(result.normal.equity, cash * SCALE + btc + eth);
     assert!(result.conservative_surplus_bps <= result.normal.surplus_bps);
-    let recovery = kani::any::<u16>() % 10_001;
+    let recovery = if kani::any::<bool>() {
+        6_000
+    } else if kani::any::<bool>() {
+        0
+    } else {
+        10_000
+    };
     let scenario = result.stressed_surplus_bps(recovery).unwrap();
     assert_eq!(
         scenario,
@@ -1635,7 +1641,7 @@ fn k13_full_adl_only_reallocates_available_opposing_profit() {
     } else {
         -2 * before.q
     };
-    let other_cost = if kani::any::<bool>() { 2 * SCALE } else { 0 };
+    let other_cost = i128::from(kani::any::<i8>() % 3) * SCALE;
     let opposite = Position {
         q: other_q,
         basis: other_q * 100 * SCALE,
@@ -1644,7 +1650,8 @@ fn k13_full_adl_only_reallocates_available_opposing_profit() {
     };
     let observed_loss = lots * price_move * SCALE + sign * lots * index;
     let deficit = observed_loss - funded;
-    let eligible = same_quantity && deficit > 0 && funded >= other_cost;
+    let open_gain = lots * price_move * SCALE;
+    let eligible = same_quantity && deficit > 0 && open_gain >= deficit && funded >= other_cost;
     let snapshot = Snapshot {
         price,
         index,
@@ -1682,6 +1689,64 @@ fn k13_full_adl_only_reallocates_available_opposing_profit() {
     } else {
         kani::cover!(!same_quantity);
         kani::cover!(same_quantity && deficit > 0 && funded < other_cost);
+        kani::cover!(
+            same_quantity && deficit > open_gain && funded >= other_cost && other_cost < 0
+        );
         kani::cover!(same_quantity && deficit <= 0);
     }
+}
+
+#[kani::proof]
+fn k20_def06_entire_recovery_range_retains_open_profit_and_debt() {
+    use crate::default::{portfolio_policy, MarketPolicy, SettlementStatus};
+    let recovery = kani::any::<u16>();
+    kani::assume(recovery <= 10_000);
+    let mark = crate::risk::Snapshot {
+        price: 100 * SCALE,
+        index: 0,
+        initial_bps: 1000,
+        maintenance_bps: 1000,
+    };
+    let legs = [
+        (
+            0,
+            Position {
+                q: 1,
+                basis: 150 * SCALE,
+                ..Position::default()
+            },
+            mark,
+        ),
+        (
+            1,
+            Position {
+                q: 1,
+                basis: 50 * SCALE,
+                ..Position::default()
+            },
+            mark,
+        ),
+    ];
+    let policies = [
+        MarketPolicy {
+            market: 0,
+            status: SettlementStatus::Normal,
+            epoch: 0,
+            revision: 1,
+        },
+        MarketPolicy {
+            market: 1,
+            status: SettlementStatus::Pending,
+            epoch: 1,
+            revision: 2,
+        },
+    ];
+    let observed = portfolio_policy(40, 0, &legs, &policies).unwrap();
+    let h = observed.stressed_surplus_bps(recovery).unwrap();
+    assert_eq!(h, (50 * i128::from(recovery) - 30 * BPS) * SCALE);
+    assert_eq!(observed.normal.eligible, -10 * SCALE);
+    assert_eq!(observed.normal.surplus_bps, 20 * BPS * SCALE);
+    kani::cover!(h < 0);
+    kani::cover!(h == 0 && recovery == 6000);
+    kani::cover!(h > 0);
 }

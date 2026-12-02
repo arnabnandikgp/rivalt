@@ -7,7 +7,9 @@
  */
 
 export * from "./activateLocalMarket.js";
+export * from "./adlPair.js";
 export * from "./attachCrossMarket.js";
+export * from "./authorizeEmergencyAdl.js";
 export * from "./closeEmptyMargin.js";
 export * from "./closeIsolatedPosition.js";
 export * from "./collectLoss.js";
@@ -17,6 +19,7 @@ export * from "./configureRiskLayout.js";
 export * from "./createIsolatedPosition.js";
 export * from "./createMargin.js";
 export * from "./deposit.js";
+export * from "./enterDefaultRecovery.js";
 export * from "./executeBest.js";
 export * from "./executeRoute.js";
 export * from "./finalizeFunding.js";

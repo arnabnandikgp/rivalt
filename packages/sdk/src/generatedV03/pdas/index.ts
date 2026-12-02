@@ -6,11 +6,13 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from "./authorization.js";
 export * from "./domain.js";
 export * from "./ledger.js";
 export * from "./margin.js";
 export * from "./market.js";
 export * from "./marketState.js";
+export * from "./oppositeRecord.js";
 export * from "./preparePositionRecordRecord.js";
 export * from "./progress.js";
 export * from "./protocol.js";

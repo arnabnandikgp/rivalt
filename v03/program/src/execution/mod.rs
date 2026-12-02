@@ -13,6 +13,7 @@ use accounts::{key, Accounts};
 mod membership;
 mod nominees;
 use membership::{apply_movements, Movement};
+pub(crate) mod adl;
 pub(crate) mod backstop;
 pub(crate) mod collective;
 pub(crate) mod insurance;
@@ -117,7 +118,7 @@ impl Trader {
     ) -> Result<Self> {
         let market = ctx.market.id;
         let mut restricted_markets = Vec::new();
-        if ctx.risk.settlement_status == 1 {
+        if ctx.risk.settlement_status != 0 {
             restricted_markets.push(market);
         }
         if ctx.margin.mode == 0 {
@@ -350,7 +351,7 @@ fn choose<const N: usize>(
             Execution::Best
         },
     };
-    let maker_restrictions = if c.risk.settlement_status == 1 {
+    let maker_restrictions = if c.risk.settlement_status != 0 {
         core::slice::from_ref(&c.market.id)
     } else {
         &[]

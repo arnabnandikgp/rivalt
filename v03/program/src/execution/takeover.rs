@@ -372,7 +372,7 @@ fn transfer(
     require!(a.position.core.reservations == 0, Fault::Obligation);
     let committed = owner_balance.is_none();
     if committed {
-        verify_victim_commitment(a, &mut pages)?;
+        verify_commitment(&a.margin, &a.position, a.market.id, &mut pages)?;
     } else {
         require!(
             a.margin.kind == 0 && a.position.fraction() == 0,
@@ -388,7 +388,7 @@ fn transfer(
     let policy = MarketPolicy {
         market: a.market.id,
         revision: a.risk.risk_policy_version,
-        status: if a.risk.settlement_status == 1 {
+        status: if a.risk.settlement_status != 0 {
             SettlementStatus::Pending
         } else {
             SettlementStatus::Normal
@@ -618,16 +618,18 @@ pub struct CommittedLaneResidual {
     pub fraction_after: u64,
 }
 
-fn verify_victim_commitment(a: &TakePositions, pages: &mut Accounts) -> Result<()> {
-    require!(
-        a.position.sub_id == 0 && a.margin.home_shard == 0,
-        Fault::Mode
-    );
-    let market = a.market.id.to_le_bytes();
-    let position = *a.position.address();
-    let (active, reserved) = match a.margin.kind {
+pub(super) fn verify_commitment(
+    margin: &BorshAccount<Margin>,
+    ip: &BorshAccount<Isolated>,
+    mid: u32,
+    pages: &mut Accounts,
+) -> Result<()> {
+    require!(ip.sub_id == 0 && margin.home_shard == 0, Fault::Mode);
+    let market = mid.to_le_bytes();
+    let position = *ip.address();
+    let (active, reserved) = match margin.kind {
         1 => {
-            let id = a.margin.id.to_le_bytes();
+            let id = margin.id.to_le_bytes();
             let idx = pages.witness(
                 key(&[b"maker_cap", &id, &market, &0u16.to_le_bytes()]),
                 Fault::MakerBinding,
@@ -635,7 +637,7 @@ fn verify_victim_commitment(a: &TakePositions, pages: &mut Accounts) -> Result<(
             let lane: MakerLane = pages.read(idx)?;
             require!(
                 lane.version == VERSION
-                    && lane.market == a.market.id
+                    && lane.market == mid
                     && lane.position == position
                     && lane.registration == key(&[b"maker", &id]),
                 Fault::MakerBinding
@@ -644,15 +646,15 @@ fn verify_victim_commitment(a: &TakePositions, pages: &mut Accounts) -> Result<(
         }
         backstop::BACKSTOP => {
             let idx = pages.witness(
-                key(&[b"backstop_cap", a.margin.address().as_ref(), &market]),
+                key(&[b"backstop_cap", margin.address().as_ref(), &market]),
                 Fault::MakerBinding,
             )?;
             let lane: BackstopCapacity = pages.read(idx)?;
             require!(
                 lane.version == VERSION
-                    && lane.market == a.market.id
+                    && lane.market == mid
                     && lane.position == position
-                    && lane.margin == *a.margin.address(),
+                    && lane.margin == *margin.address(),
                 Fault::MakerBinding
             );
             (lane.active, lane.reserved_base)

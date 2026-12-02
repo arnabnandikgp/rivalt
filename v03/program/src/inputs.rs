@@ -42,6 +42,17 @@ pub struct MarketRiskEntry {
     pub sequence: u64,
 }
 impl MarketRiskEntry {
+    /// Recovery preserves the detecting case's epoch and advances its policy revision once.
+    pub(crate) fn accepts_evidence_revision(&self, original: u64) -> bool {
+        match self.settlement_status {
+            1 => self.risk_policy_version == original,
+            2 if cfg!(feature = "local-emergency-adl") => {
+                original.checked_add(1) == Some(self.risk_policy_version)
+            }
+            _ => false,
+        }
+    }
+
     pub fn ordinary_snapshot(
         &self,
         now: Publication,
@@ -75,7 +86,8 @@ impl MarketRiskEntry {
         );
         require!(now.time < self.next_funding_time, Fault::FundingDue);
         require!(
-            self.settlement_status <= 1
+            (self.settlement_status <= 1
+                || (cfg!(feature = "local-emergency-adl") && self.settlement_status == 2))
                 && self.risk_policy_version > 0
                 && (self.settlement_status == 0 || self.default_epoch > 0),
             Fault::DefaultRestricted

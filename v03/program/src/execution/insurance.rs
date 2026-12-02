@@ -99,7 +99,7 @@ pub struct InsureFlatDefault {
     #[account(mut,seeds=[b"ins_journal",domain.address().as_ref(),&market.id.to_le_bytes(),&0u16.to_le_bytes()],bump=journal.bump,has_one=insurance,has_one=market,has_one=domain,constraint=journal.version==VERSION && journal.shard==0 @ Fault::Version)]
     pub journal: Box<BorshAccount<InsuranceJournal>>,
     #[account(seeds=[b"default_case",domain.address().as_ref(),&market.id.to_le_bytes(),&epoch.to_le_bytes()],bump=evidence.bump,has_one=domain,
-        constraint=evidence.version==VERSION && evidence.market==market.id && evidence.epoch==epoch && evidence.policy_revision==risk.risk_policy_version @ Fault::DefaultEpoch)]
+        constraint=evidence.version==VERSION && evidence.market==market.id && evidence.epoch==epoch && risk.accepts_evidence_revision(evidence.policy_revision) @ Fault::DefaultEpoch)]
     pub evidence: Box<BorshAccount<DefaultCase>>,
     pub token_program: Program<Token>,
 }
@@ -253,7 +253,8 @@ pub(crate) fn insure(
 ) -> Result<()> {
     let a = &mut ctx.accounts;
     require!(
-        a.risk.default_epoch == epoch && a.risk.settlement_status == 1,
+        a.risk.default_epoch == epoch
+            && a.risk.accepts_evidence_revision(a.evidence.policy_revision),
         Fault::DefaultEpoch
     );
     require!(

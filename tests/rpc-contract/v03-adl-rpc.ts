@@ -1,0 +1,452 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { AccountRole, type Address, type Instruction } from "@solana/kit";
+import { getMintToInstruction } from "@solana-program/token";
+import * as v from "@rivalt/sdk/v03";
+import { getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import { programData } from "../../packages/indexer/src/v03-program-data.js";
+import { createCounterpartyFixture } from "./v03-counterparty-rpc.js";
+import { fundReceiver } from "./v03-takeover-fixture.js";
+import { quoteUnits } from "./v03-profile.js";
+import type { SettlementHarness } from "./v03-fills-rpc.js";
+
+const scale = quoteUnits.perAtom;
+const nonce = (i: bigint) => {
+  const bytes = Buffer.alloc(8);
+  bytes.writeBigUInt64LE(i);
+  return bytes;
+};
+const withPages = (ix: Instruction, keys: Address[], role: AccountRole) => ({
+  ...ix,
+  accounts: [
+    ...ix.accounts!,
+    ...Array.from(new Set(keys), (address) => ({ address, role })),
+  ],
+});
+
+async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
+  const protectedCredit = id === 7 || id === 6,
+    t17 = id === 8;
+  const size = t17 ? 10n : protectedCredit ? 1n : 3n;
+  const entry = t17 ? 1000n : 100n,
+    mark = t17 ? 880n : protectedCredit ? 98n : 99n;
+  const cash = t17 ? 1000n : 1n;
+  const fee = (q: bigint, p: bigint) => (q * p * 2n + 9_999n) / 10_000n;
+  const f = await createCounterpartyFixture(c, id, undefined, {
+    lots: size,
+    depth: size * 4n,
+    shards: 1,
+    collateral: t17 ? 1500n : 50n,
+    balances: [cash + fee(size, entry), 40n, 40n],
+  });
+  const { A, B, maker, send } = f;
+  const receiver =
+    id === 6
+      ? await fundReceiver(c, f, 211, c.owner, c.wallet, 1n, 1n, 1n)
+      : undefined;
+  const accounts = f.input(A);
+  if (receiver)
+    await send("prepare the named one-atom receiver record", [
+      v.getPreparePositionRecordInstruction({
+        payer: c.payer,
+        layout: accounts.layout,
+        margin: receiver.receiver,
+        position: receiver.receiverPosition,
+        record: receiver.receiverRecord,
+      }),
+    ]);
+  const { domain, market, risk } = accounts;
+  const ip = async (key: Address) =>
+    getV03IsolatedDecoder(4).decode(await c.read(key));
+  const rec = async (key: Address) =>
+    v.getExecutionRecordDecoder().decode(await c.read(key));
+  const pool = async () =>
+    v.getSettlementShardDecoder().decode(await c.read(f.settlement));
+  const policy = async () =>
+    v.getMarketRiskEntryDecoder().decode(await c.read(risk));
+  const insurance = await c.k("ins", c.num(id)),
+    insuranceVault = await c.k("ins_vault", c.num(id), c.e(c.mint));
+  const journal = await c.k("ins_journal", c.e(domain), c.num(id), c.zero);
+  const role = await c.k(
+    "role",
+    c.zero,
+    c.num(id),
+    Uint8Array.of(2),
+    c.e(c.owner.address),
+  );
+  await send(
+    "assign a market-scoped guardian and gross insurance budget",
+    [
+      v.getGrantRoleInstruction({
+        governance: c.governance,
+        protocol: c.protocol,
+        domain,
+        market,
+        role,
+        tag: 2,
+        key: c.owner.address,
+        expiry: 4_000_000_000n,
+      }),
+      v.getInitializeInsuranceJournalInstruction({
+        governance: c.governance,
+        protocol: c.protocol,
+        domain,
+        market,
+        insurance,
+        journal,
+        limit: id === 7 ? 0n : 500n,
+      }),
+    ],
+    [c.governance],
+  );
+  const pages = (["long", "short"] as const).map((side) => ({
+    market: id,
+    shard: 0,
+    side,
+    index: 0n,
+  }));
+  const fill = async (
+    actor: typeof A,
+    buy: boolean,
+    q: bigint,
+    price: bigint,
+  ) => {
+    await f.reprice(price);
+    const feeAtoms = fee(q, price);
+    const ix = await c.order(
+      buy,
+      q,
+      q * price + (buy ? feeAtoms : -feeAtoms),
+      [q],
+      false,
+      pages,
+      {
+        marketId: id,
+        nominees: [maker],
+        isolatedMargin: actor.margin,
+        isolatedPosition: actor.position,
+        traderSigner: actor.signer,
+        fee: feeAtoms,
+      },
+    );
+    await c.prepareTable(ix);
+    await send(
+      "open or close " + actor.name + " at " + price,
+      [ix],
+      [actor.signer],
+    );
+  };
+  if (protectedCredit) {
+    await fill(B, false, 1n, 100n);
+    await fill(B, true, 1n, 98n);
+    assert.equal((await ip(B.position)).core.trading, 2n * scale);
+  }
+  await fill(A, true, size, entry);
+  if (protectedCredit) await fill(B, false, 1n, id === 6 ? 99n : 98n);
+  await f.refresh(mark);
+  assert.equal((await ip(A.position)).cash, cash);
+  const evidence = await c.k("default_case", c.e(domain), c.num(id), nonce(1n));
+  const observed = v.getRecordDefaultPendingInstruction({
+    ...accounts,
+    payer: c.payer,
+    position: A.position,
+    evidence,
+    epoch: 1n,
+  });
+  await send("record the verified unresolved open default", [
+    withPages(observed, [f.keys[0]], AccountRole.READONLY),
+  ]);
+  const deficit = size * (entry - mark) - cash;
+  assert.equal(
+    v.getDefaultCaseDecoder().decode(await c.read(evidence)).deficit,
+    deficit * scale,
+  );
+  const authorization = await c.k(
+    "adl_auth",
+    c.e(evidence),
+    c.e(role),
+    nonce(1n),
+  );
+  const permit = v.getAuthorizeEmergencyAdlInstruction({
+    ...accounts,
+    guardian: c.owner,
+    role,
+    position: A.position,
+    evidence,
+    authorization,
+    nonce: 1n,
+    keeper: c.payer.address,
+    expiresAt: 3_999_999_999n,
+    namedBackstop: receiver?.receiver ?? null,
+    reportDigest: createHash("sha256")
+      .update(
+        c.serialized({
+          evidence,
+          insuranceVault,
+          balance: await c.token(insuranceVault),
+          journal,
+          deficit,
+        }),
+      )
+      .digest(),
+  });
+  await send(
+    "authorize one keeper for the current verified isolated default",
+    [withPages(permit, [f.keys[0]], AccountRole.READONLY)],
+    [c.owner],
+  );
+  const opposite = protectedCredit ? B : maker;
+  const makerBinding = [maker.lane];
+  const build = async () => {
+    const ix = v.getAdlPairInstruction({
+      ...accounts,
+      keeper: c.payer,
+      evidence,
+      role,
+      authorization,
+      position: A.position,
+      opposite: opposite.margin,
+      oppositePosition: opposite.position,
+      oppositeRecord: opposite.record,
+      settlement: f.settlement,
+      vault: c.vault,
+      ledger: c.ledger,
+      insurance,
+      insuranceVault,
+      journal,
+      sourceSequence: (await rec(A.record)).sequence,
+      oppositeSequence: (await rec(opposite.record)).sequence,
+      oppositeGeneration: (await ip(opposite.position)).core.generation,
+    });
+    const financial = withPages(
+      ix,
+      [f.keys[0], f.keys[1]],
+      AccountRole.WRITABLE,
+    );
+    const bound = protectedCredit
+      ? financial
+      : withPages(financial, makerBinding, AccountRole.READONLY);
+    return receiver
+      ? withPages(
+          bound,
+          [
+            receiver.receiver,
+            receiver.receiverPosition,
+            receiver.receiverRecord,
+            receiver.capacity,
+          ],
+          AccountRole.READONLY,
+        )
+      : bound;
+  };
+  const pair = await build();
+  await c.prepareTable(pair);
+  const held = [
+    A.position,
+    opposite.position,
+    role,
+    A.record,
+    opposite.record,
+    f.keys[0],
+    f.keys[1],
+    f.settlement,
+    authorization,
+    c.ledger,
+    risk,
+    insuranceVault,
+    c.vault,
+  ];
+  const state = () => Promise.all(held.map(c.read));
+  const before = await state();
+  if (id === 7) {
+    await send(
+      "refuse zero open profit despite previous two-atom gain",
+      [pair],
+      [],
+      6040,
+    );
+    assert.deepEqual(await state(), before);
+    assert.equal((await policy()).settlementStatus, 1);
+    assert.equal((await ip(B.position)).core.trading, 2n * scale);
+    const recover = withPages(
+      v.getEnterDefaultRecoveryInstruction({
+        ...accounts,
+        guardian: c.owner,
+        role,
+        evidence,
+        position: A.position,
+      }),
+      [f.keys[0]],
+      AccountRole.READONLY,
+    );
+    await send(
+      "late failed recovery preserves the pending restriction",
+      [recover, recover],
+      [c.owner],
+      6020,
+    );
+    assert.deepEqual(await state(), before);
+    const old = await policy();
+    await send(
+      "enter explicit scoped recovery without reducing claims",
+      [recover],
+      [c.owner],
+    );
+    const next = await policy();
+    assert.deepEqual(
+      [next.settlementStatus, next.defaultEpoch, next.riskPolicyVersion],
+      [2, old.defaultEpoch, old.riskPolicyVersion + 1n],
+    );
+    const frozen = await state();
+    held.forEach((key, i) => {
+      if (key !== risk) assert.deepEqual(frozen[i], before[i]);
+    });
+    await send(
+      "ordinary payment of previous gains stays frozen in recovery",
+      [f.pay(B, 1n, true)],
+      [B.signer],
+      6020,
+    );
+    assert.deepEqual(await state(), frozen);
+    return { id, evidence, authorization, closed: false };
+  }
+  if (id === 9) {
+    await send(
+      "revoked guardian cannot exercise an outstanding authorization",
+      [
+        v.getUpdateRoleInstruction({
+          governance: c.governance,
+          protocol: c.protocol,
+          domain,
+          role,
+          expiry: 0n,
+        }),
+        pair,
+      ],
+      [c.governance],
+      6001,
+    );
+    assert.deepEqual(await state(), before);
+    const amount = 3n;
+    await send(
+      "refuse ADL after same-transaction sufficient insurance top-up",
+      [
+        getMintToInstruction({
+          mint: c.mint,
+          token: c.wallet,
+          mintAuthority: c.payer,
+          amount,
+        }),
+        v.getTopUpInsuranceInstruction({
+          funder: c.owner,
+          source: c.wallet,
+          domain,
+          market,
+          mint: c.mint,
+          insuranceAuthority: await c.k("ins_auth", c.num(id)),
+          insuranceVault,
+          insurance,
+          amount,
+        }),
+        pair,
+      ],
+      [c.owner],
+      6041,
+    );
+    assert.deepEqual(await state(), before);
+    await send(
+      "rollback an actual full close and its consumed authorization",
+      [pair, pair],
+      [],
+      6001,
+    );
+    assert.deepEqual(await state(), before);
+  }
+  const beforePool = (await pool()).poolSubatoms;
+  const fundedBefore = (await ip(opposite.position)).cash;
+  const sourceTokens = await c.token(insuranceVault);
+  await send("settle exact matched emergency pair " + id, [pair]);
+  assert.deepEqual(
+    [
+      (await ip(A.position)).cash,
+      (await ip(A.position)).core.q,
+      (await ip(A.position)).core.trading,
+    ],
+    [0n, 0n, 0n],
+  );
+  assert.deepEqual(
+    [
+      (await ip(opposite.position)).cash,
+      (await ip(opposite.position)).core.q,
+      (await ip(opposite.position)).core.trading,
+    ],
+    [fundedBefore, 0n, (id === 6 ? 2n : cash) * scale],
+  );
+  assert.equal((await pool()).poolSubatoms - beforePool, cash * scale);
+  assert.equal(await c.token(insuranceVault), sourceTokens);
+  assert.equal(
+    v.getAdlAuthorizationDecoder().decode(await c.read(authorization)).used,
+    1,
+  );
+  await send("refuse consumed ADL permit", [pair], [], 6001);
+  await c.main.flush();
+  const index = c.main.checks.findIndex((row) =>
+    String(row.label).endsWith("settle exact matched emergency pair " + id),
+  );
+  const tx = JSON.parse(
+    readFileSync(c.dir + "/transaction-" + index + ".json", "utf8"),
+  );
+  const events = programData(
+    tx.meta,
+    v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
+  ).filter((data) =>
+    data.bytes
+      .subarray(0, 8)
+      .equals(Buffer.from(v.ADL_PAIR_CLOSED_EVENT_DISCRIMINATOR)),
+  );
+  assert.equal(events.length, 1);
+  const ev = v.getAdlPairClosedEventDecoder().decode(events[0].bytes);
+  const gross = (entry * size - cash) * scale;
+  assert.deepEqual(
+    [
+      ev.closedLots,
+      ev.aggregateNotional,
+      ev.sacrifice,
+      ev.collected,
+      ev.claimsDelta,
+      ev.resourcesDelta,
+      ev.externalDelta,
+    ],
+    [
+      size,
+      gross,
+      deficit * scale,
+      cash * scale,
+      cash * scale,
+      cash * scale,
+      0n,
+    ],
+  );
+  return {
+    id,
+    evidence,
+    authorization,
+    closed: true,
+    index,
+    gross,
+    lots: size,
+    deficit,
+    cash,
+  };
+}
+
+export async function verifyAdl(c: SettlementHarness) {
+  const outcomes = [];
+  for (const id of [9, 8, 7, 6] as const) outcomes.push(await exercise(c, id));
+  await c.main.flush();
+  writeFileSync(
+    c.dir + "/summary.json",
+    c.serialized({ outcomes, stats: c.main.checks }),
+  );
+}

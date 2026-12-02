@@ -36,6 +36,7 @@ import {
   type SelfPlanAndSendFunctions,
 } from "@solana/kit/program-client-core";
 import {
+  getAdlAuthorizationCodec,
   getBackstopCapacityCodec,
   getCashLedgerCodec,
   getDefaultCaseCodec,
@@ -65,6 +66,8 @@ import {
   getRoleCodec,
   getSettlementShardCodec,
   getTraderResidualBalanceCodec,
+  type AdlAuthorization,
+  type AdlAuthorizationArgs,
   type BackstopCapacity,
   type BackstopCapacityArgs,
   type CashLedger,
@@ -126,7 +129,9 @@ import {
 } from "../accounts/index.js";
 import {
   getActivateLocalMarketInstructionAsync,
+  getAdlPairInstructionAsync,
   getAttachCrossMarketInstruction,
+  getAuthorizeEmergencyAdlInstructionAsync,
   getCloseEmptyMarginInstruction,
   getCloseIsolatedPositionInstruction,
   getCollectLossInstruction,
@@ -136,6 +141,7 @@ import {
   getCreateIsolatedPositionInstruction,
   getCreateMarginInstructionAsync,
   getDepositInstruction,
+  getEnterDefaultRecoveryInstructionAsync,
   getExecuteBestInstructionAsync,
   getExecuteRouteInstructionAsync,
   getFinalizeFundingInstruction,
@@ -187,7 +193,9 @@ import {
   getUpdateRoleInstructionAsync,
   getWithdrawInstruction,
   parseActivateLocalMarketInstruction,
+  parseAdlPairInstruction,
   parseAttachCrossMarketInstruction,
+  parseAuthorizeEmergencyAdlInstruction,
   parseCloseEmptyMarginInstruction,
   parseCloseIsolatedPositionInstruction,
   parseCollectLossInstruction,
@@ -197,6 +205,7 @@ import {
   parseCreateIsolatedPositionInstruction,
   parseCreateMarginInstruction,
   parseDepositInstruction,
+  parseEnterDefaultRecoveryInstruction,
   parseExecuteBestInstruction,
   parseExecuteRouteInstruction,
   parseFinalizeFundingInstruction,
@@ -248,7 +257,9 @@ import {
   parseUpdateRoleInstruction,
   parseWithdrawInstruction,
   type ActivateLocalMarketAsyncInput,
+  type AdlPairAsyncInput,
   type AttachCrossMarketInput,
+  type AuthorizeEmergencyAdlAsyncInput,
   type CloseEmptyMarginInput,
   type CloseIsolatedPositionInput,
   type CollectLossInput,
@@ -258,6 +269,7 @@ import {
   type CreateIsolatedPositionInput,
   type CreateMarginAsyncInput,
   type DepositInput,
+  type EnterDefaultRecoveryAsyncInput,
   type ExecuteBestAsyncInput,
   type ExecuteRouteAsyncInput,
   type FinalizeFundingInput,
@@ -283,7 +295,9 @@ import {
   type MoveIsolatedCashInput,
   type OpenMakerLaneAsyncInput,
   type ParsedActivateLocalMarketInstruction,
+  type ParsedAdlPairInstruction,
   type ParsedAttachCrossMarketInstruction,
+  type ParsedAuthorizeEmergencyAdlInstruction,
   type ParsedCloseEmptyMarginInstruction,
   type ParsedCloseIsolatedPositionInstruction,
   type ParsedCollectLossInstruction,
@@ -293,6 +307,7 @@ import {
   type ParsedCreateIsolatedPositionInstruction,
   type ParsedCreateMarginInstruction,
   type ParsedDepositInstruction,
+  type ParsedEnterDefaultRecoveryInstruction,
   type ParsedExecuteBestInstruction,
   type ParsedExecuteRouteInstruction,
   type ParsedFinalizeFundingInstruction,
@@ -371,11 +386,13 @@ import {
   type WithdrawInput,
 } from "../instructions/index.js";
 import {
+  findAuthorizationPda,
   findDomainPda,
   findLedgerPda,
   findMarginPda,
   findMarketPda,
   findMarketStatePda,
+  findOppositeRecordPda,
   findPreparePositionRecordRecordPda,
   findProgressPda,
   findProtocolPda,
@@ -420,6 +437,7 @@ export enum RivaltV03ClearingAccount {
   TraderResidualBalance,
   LiquidationReceipt,
   LiquidationSettlement,
+  AdlAuthorization,
 }
 
 export function identifyRivaltV03ClearingAccount(
@@ -745,6 +763,17 @@ export function identifyRivaltV03ClearingAccount(
   ) {
     return RivaltV03ClearingAccount.LiquidationSettlement;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([8, 185, 12, 184, 2, 130, 79, 35]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.AdlAuthorization;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_ACCOUNT,
     { accountData: data, programName: "rivaltV03Clearing" },
@@ -777,6 +806,9 @@ export enum RivaltV03ClearingEvent {
   CohortTakenOver,
   ReceiptMemberSettled,
   ReceiptFinalized,
+  AdlAuthorized,
+  AdlPairClosed,
+  DefaultRecoveryEntered,
 }
 
 export function identifyRivaltV03ClearingEvent(
@@ -1058,6 +1090,39 @@ export function identifyRivaltV03ClearingEvent(
   ) {
     return RivaltV03ClearingEvent.ReceiptFinalized;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([98, 162, 100, 62, 247, 122, 22, 26]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.AdlAuthorized;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([239, 47, 223, 21, 155, 226, 236, 192]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.AdlPairClosed;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([39, 112, 37, 42, 85, 125, 6, 227]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.DefaultRecoveryEntered;
+  }
   throw new Error(
     "The provided event could not be identified as a rivaltV03Clearing event.",
   );
@@ -1125,6 +1190,9 @@ export enum RivaltV03ClearingInstruction {
   FinalizeReceipt,
   LiquidateCohort,
   MaterializeReceipt,
+  AdlPair,
+  AuthorizeEmergencyAdl,
+  EnterDefaultRecovery,
 }
 
 export function identifyRivaltV03ClearingInstruction(
@@ -1802,6 +1870,39 @@ export function identifyRivaltV03ClearingInstruction(
   ) {
     return RivaltV03ClearingInstruction.MaterializeReceipt;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([200, 246, 25, 158, 157, 180, 53, 100]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.AdlPair;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([147, 189, 159, 96, 102, 137, 13, 31]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.AuthorizeEmergencyAdl;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([1, 114, 252, 88, 108, 237, 245, 80]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.EnterDefaultRecovery;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION,
     { instructionData: data, programName: "rivaltV03Clearing" },
@@ -1993,7 +2094,16 @@ export type ParsedRivaltV03ClearingInstruction<
     } & ParsedLiquidateCohortInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.MaterializeReceipt;
-    } & ParsedMaterializeReceiptInstruction<TProgram>);
+    } & ParsedMaterializeReceiptInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.AdlPair;
+    } & ParsedAdlPairInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.AuthorizeEmergencyAdl;
+    } & ParsedAuthorizeEmergencyAdlInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.EnterDefaultRecovery;
+    } & ParsedEnterDefaultRecoveryInstruction<TProgram>);
 
 export function parseRivaltV03ClearingInstruction<TProgram extends string>(
   instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
@@ -2429,6 +2539,27 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseMaterializeReceiptInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.AdlPair: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.AdlPair,
+        ...parseAdlPairInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.AuthorizeEmergencyAdl: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.AuthorizeEmergencyAdl,
+        ...parseAuthorizeEmergencyAdlInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.EnterDefaultRecovery: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.EnterDefaultRecovery,
+        ...parseEnterDefaultRecoveryInstruction(instruction),
+      };
+    }
     default:
       throw new SolanaError(
         SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
@@ -2507,6 +2638,8 @@ export type RivaltV03ClearingPluginAccounts = {
     SelfFetchFunctions<LiquidationReceiptArgs, LiquidationReceipt>;
   liquidationSettlement: ReturnType<typeof getLiquidationSettlementCodec> &
     SelfFetchFunctions<LiquidationSettlementArgs, LiquidationSettlement>;
+  adlAuthorization: ReturnType<typeof getAdlAuthorizationCodec> &
+    SelfFetchFunctions<AdlAuthorizationArgs, AdlAuthorization>;
 };
 
 export type RivaltV03ClearingPluginInstructions = {
@@ -2808,6 +2941,20 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getMaterializeReceiptInstructionAsync> &
     SelfPlanAndSendFunctions;
+  adlPair: (
+    input: AdlPairAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getAdlPairInstructionAsync> & SelfPlanAndSendFunctions;
+  authorizeEmergencyAdl: (
+    input: AuthorizeEmergencyAdlAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getAuthorizeEmergencyAdlInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  enterDefaultRecovery: (
+    input: EnterDefaultRecoveryAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getEnterDefaultRecoveryInstructionAsync> &
+    SelfPlanAndSendFunctions;
 };
 
 export type RivaltV03ClearingPluginPdas = {
@@ -2825,6 +2972,8 @@ export type RivaltV03ClearingPluginPdas = {
   registration: typeof findRegistrationPda;
   receiverRecord: typeof findReceiverRecordPda;
   progress: typeof findProgressPda;
+  oppositeRecord: typeof findOppositeRecordPda;
+  authorization: typeof findAuthorizationPda;
 };
 
 export type RivaltV03ClearingPluginRequirements = ClientWithRpc<
@@ -2913,6 +3062,10 @@ export function rivaltV03ClearingProgram(
           liquidationSettlement: addSelfFetchFunctions(
             client,
             getLiquidationSettlementCodec(),
+          ),
+          adlAuthorization: addSelfFetchFunctions(
+            client,
+            getAdlAuthorizationCodec(),
           ),
         },
         instructions: {
@@ -3440,6 +3593,30 @@ export function rivaltV03ClearingProgram(
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
             ),
+          adlPair: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getAdlPairInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          authorizeEmergencyAdl: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getAuthorizeEmergencyAdlInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          enterDefaultRecovery: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getEnterDefaultRecoveryInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
         },
         pdas: {
           protocol: (pdaConfig) =>
@@ -3509,6 +3686,16 @@ export function rivaltV03ClearingProgram(
             }),
           progress: (seeds, pdaConfig) =>
             findProgressPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          oppositeRecord: (seeds, pdaConfig) =>
+            findOppositeRecordPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          authorization: (seeds, pdaConfig) =>
+            findAuthorizationPda(seeds, {
               programAddress:
                 pdaConfig?.programAddress ?? config.programAddress,
             }),

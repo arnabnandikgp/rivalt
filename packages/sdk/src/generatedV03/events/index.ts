@@ -6,12 +6,15 @@
  * @see https://github.com/codama-idl/codama
  */
 
+export * from "./adlAuthorized.js";
+export * from "./adlPairClosed.js";
 export * from "./backstopChanged.js";
 export * from "./claimChanged.js";
 export * from "./cohortTakenOver.js";
 export * from "./committedLaneResidual.js";
 export * from "./custodyMovement.js";
 export * from "./defaultRecorded.js";
+export * from "./defaultRecoveryEntered.js";
 export * from "./feesSwept.js";
 export * from "./fillApplied.js";
 export * from "./flatDefaultInsured.js";

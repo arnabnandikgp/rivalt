@@ -117,3 +117,7 @@ episode settles at par with zero forced reductions. Starting terminal settlement
 from an ordinary book still requires the original loss checks. General
 market admission still requires a recovery path for the financial books a
 venue can reach. [Funded venue default contract](clearing/default-plan-verification.md#default-on-a-funded-venue-with-a-listed-market)
+
+### 3 December 2026 · Limit v0.3 emergency ADL to profit on the current exposure
+
+Both positions close at the same exact aggregate bankruptcy notional. For three lots the aggregate can be 299 atoms even when the per-lot price falls between ticks. Ordinary orders retain their tick requirement. The opposing position must earn the full sacrifice at the authenticated current mark and have enough net claim to absorb it. A short entered at 98 cannot cover a one-atom sacrifice at 98 using two atoms from an earlier trade. A short entered at 99 can cover the same sacrifice and retain both earlier atoms. An ineligible pair leaves the deficit pending for insurance or explicit market recovery. Any later impairment of earlier claims requires its own complete-cohort recovery authorization. [Successor financial contract](../rivalt-handoff-v0.3/01-architecture-and-math.md)

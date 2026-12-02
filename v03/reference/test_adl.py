@@ -23,11 +23,13 @@ class AuthorizedPairLedger(Ledger):
         require(victim != opposite and source.isolated_market == winner.isolated_market == mid,
                 "isolated pair required")
         require(not source.reserved and not winner.reserved, "occupied reservation")
+        require(market.restricted and any(m == mid and epoch == market.default_epoch and debtor == victim
+                    for _, m, epoch, _, debtor, _ in self.default_evidence), "verified pending source required")
         left, right = source.legs[mid], winner.legs[mid]
         require(left.lots and left.lots == -right.lots, "full opposite exposure required")
         funded = source.cash * SCALE + self.lane_fractions.get(victim, 0)
         equity = self.health(victim)[0]
-        require(equity < 0 and right.claim(market) >= -equity, "bankrupt source and sufficient opposing profit")
+        require(equity < 0 and right.open_pnl(market.price) >= -equity and right.claim(market) >= -equity, "bankrupt source and sufficient opposing profit")
         price = market.price - Fraction(equity, left.lots)
         quantity = abs(left.lots)
         notional = quantity * price
@@ -66,6 +68,7 @@ class FullPairNotional(unittest.TestCase):
             with self.assertRaises(Rejected):
                 w.apply("fill", "distressed", "winner", 1, -3*side, Fraction(aggregate, 3), 2)
             self.assertEqual(before, w.__dict__)
+            w.apply("record_default", "distressed", 1)
             w.apply("authorized_full_pair", 1, "distressed", "winner")
             self.assertEqual(w.adl_event, dict(aggregate_notional=aggregate, closed_lots=3))
             self.assertEqual(w.accounts["distressed"].cash, 0)
@@ -91,7 +94,7 @@ class FullPairNotional(unittest.TestCase):
                 right_entry = Fraction(rng.randrange(92*SCALE, 108*SCALE) * quantum, 1)
                 left_checkpoint, right_checkpoint = rng.randint(-200, 200), rng.randint(-200, 200)
                 trading, funding = rng.randrange(-atom, atom), rng.randrange(-atom, atom)
-                right_trading, right_funding = -rng.randrange(atom), -rng.randrange(atom)
+                right_trading, right_funding = rng.randrange(-3*atom, 3*atom), rng.randrange(-atom, atom)
                 funded, pool = rng.randrange(8*atom), rng.randrange(4*atom)
                 rows.append("adl-full " + " ".join(map(str, [
                     q, int(q*left_entry), q*left_checkpoint, trading, funding,
@@ -103,7 +106,7 @@ class FullPairNotional(unittest.TestCase):
                 sacrifice = -equity
                 profit = right_trading + right_due + r*(mark-right_entry)
                 clearing_price = left_entry - Fraction(funded+trading+left_funding, q)
-                if r != -q or sacrifice <= 0 or profit < sacrifice or not quantum <= clearing_price <= 10**15*quantum:
+                if r != -q or sacrifice <= 0 or r*(mark-right_entry) < sacrifice or profit < sacrifice or not quantum <= clearing_price <= 10**15*quantum:
                     expected.append("reject")
                     continue
                 remaining_trade = right_trading + r*(clearing_price-right_entry)
@@ -125,3 +128,30 @@ class FullPairNotional(unittest.TestCase):
             self.assertEqual(len(actual), len(expected))
             for row, outcome, want in zip(rows, actual, expected):
                 self.assertEqual("reject" if outcome.startswith("reject ") else outcome, want, row)
+
+    def test_realized_claim_from_completed_trade_survives_ineligible_and_boundary_closes(self):
+        for entry in (98, 99):
+            w = AuthorizedPairLedger({1: 100*SCALE})
+            w.markets[1].im, w.markets[1].mm = 30, 15
+            for name, balance in (("debtor",2), ("opposite",20), ("relay",40), ("early",40)):
+                w.apply("create_isolated", name, 1)
+                w.apply("deposit", name, balance)
+            w.apply("fill", "debtor", "relay", 1, 1, 100*SCALE, 2)
+            w.apply("fill", "early", "opposite", 1, 1, 100*SCALE, 2)
+            w.apply("mark", 1, 98*SCALE, 0)
+            w.apply("fill", "early", "opposite", 1, -1, 98*SCALE, 2)
+            w.apply("fill", "relay", "opposite", 1, 1, entry*SCALE, 2)
+            w.apply("record_default", "debtor", 1)
+            self.assertEqual(w.accounts["opposite"].legs[1].trading, 2*SCALE)
+            if entry == 98:
+                before = deepcopy(w.__dict__)
+                with self.assertRaises(Rejected):
+                    w.apply("authorized_full_pair", 1, "debtor", "opposite")
+                self.assertEqual(w.__dict__, before)
+                self.assertEqual(w.health("debtor")[0], -SCALE)
+                self.assertTrue(w.markets[1].restricted)
+            else:
+                w.apply("authorized_full_pair", 1, "debtor", "opposite")
+                self.assertEqual(w.accounts["opposite"].legs[1].lots, 0)
+                self.assertEqual(w.accounts["opposite"].legs[1].trading, 2*SCALE)
+                self.assertEqual(w.markets[1].pool, 1)

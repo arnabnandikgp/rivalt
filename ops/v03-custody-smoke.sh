@@ -89,6 +89,10 @@ if [[ "${RIVALT_V03_FILLS:-0}" = 1 ]]; then
     node --import tsx packages/indexer/test/v03-tick-replay.ts
   fi
 fi
+if [[ "${RIVALT_V03_ADL:-0}" = 1 ]]; then
+  RIVALT_P09_CASE=pair node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+  node --import tsx packages/indexer/test/v03-adl-replay.ts
+fi
 if [[ "${RIVALT_V03_COHORT_RECEIPTS:-0}" = 1 ]]; then
   RIVALT_P08_CASE=receipt node --import tsx tests/rpc-contract/v03-fills-rpc.ts
   node --import tsx packages/indexer/test/v03-cohort-replay.ts

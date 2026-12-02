@@ -8,6 +8,7 @@ pub use orders::*;
 mod capital;
 mod execution;
 pub use capital::*;
+pub use execution::adl::*;
 pub use execution::backstop::*;
 pub use execution::collective::*;
 pub use execution::insurance::*;
@@ -326,6 +327,35 @@ pub mod rivalt_v03_clearing {
     pub fn finalize_receipt(ctx: &mut Context<FinalizeReceipt>) -> Result<()> {
         require!(cfg!(feature = "local-collective-receipts"), Fault::Profile);
         execution::collective::finalize(ctx)
+    }
+
+    pub fn authorize_emergency_adl(
+        ctx: &mut Context<AuthorizeAdl>,
+        nonce: u64,
+        keeper: Address,
+        expires_at: i64,
+        report_digest: [u8; 32],
+        named_backstop: Option<Address>,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-emergency-adl"), Fault::Profile);
+        execution::adl::authorize(
+            ctx,
+            nonce,
+            keeper,
+            expires_at,
+            report_digest,
+            named_backstop,
+        )
+    }
+
+    pub fn adl_pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Result<()> {
+        require!(cfg!(feature = "local-emergency-adl"), Fault::Profile);
+        execution::adl::pair(ctx, guard)
+    }
+
+    pub fn enter_default_recovery(ctx: &mut Context<EnterDefaultRecovery>) -> Result<()> {
+        require!(cfg!(feature = "local-emergency-adl"), Fault::Profile);
+        execution::adl::enter_recovery(ctx)
     }
 
     pub fn register_backstop(
@@ -846,4 +876,6 @@ pub enum Fault {
     InsuranceLimit,
     BackstopNotice,
     NotLiquidatable,
+    IneligibleAdlPair,
+    OrdinaryTakeoverAvailable,
 }

@@ -88,6 +88,178 @@
       ]
     },
     {
+      "name": "adl_pair",
+      "discriminator": [
+        200,
+        246,
+        25,
+        158,
+        157,
+        180,
+        53,
+        100
+      ],
+      "accounts": [
+        {
+          "name": "keeper",
+          "signer": true,
+          "relations": [
+            "authorization"
+          ]
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "role",
+            "risk",
+            "evidence",
+            "margin",
+            "layout",
+            "record",
+            "opposite",
+            "opposite_record",
+            "authorization",
+            "ledger",
+            "settlement",
+            "journal"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk",
+            "insurance",
+            "journal"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "role"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "evidence",
+          "relations": [
+            "authorization"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "relations": [
+            "evidence"
+          ]
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "opposite",
+          "writable": true
+        },
+        {
+          "name": "opposite_position",
+          "writable": true
+        },
+        {
+          "name": "opposite_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "opposite_position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authorization",
+          "writable": true
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "settlement",
+          "writable": true
+        },
+        {
+          "name": "insurance",
+          "relations": [
+            "journal"
+          ]
+        },
+        {
+          "name": "insurance_vault",
+          "address": "insurance.vault"
+        },
+        {
+          "name": "journal"
+        }
+      ],
+      "args": [
+        {
+          "name": "guard",
+          "type": {
+            "defined": {
+              "name": "AdlPairGuard"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "attach_cross_market",
       "discriminator": [
         116,
@@ -116,6 +288,158 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "authorize_emergency_adl",
+      "discriminator": [
+        147,
+        189,
+        159,
+        96,
+        102,
+        137,
+        13,
+        31
+      ],
+      "accounts": [
+        {
+          "name": "guardian",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "role",
+            "risk",
+            "evidence",
+            "margin",
+            "layout",
+            "record"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "role"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "evidence"
+        },
+        {
+          "name": "margin",
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "relations": [
+            "evidence"
+          ]
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "record",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authorization",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  100,
+                  108,
+                  95,
+                  97,
+                  117,
+                  116,
+                  104
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "evidence"
+              },
+              {
+                "kind": "account",
+                "path": "role"
+              },
+              {
+                "kind": "arg",
+                "path": "nonce"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "nonce",
+          "type": "u64"
+        },
+        {
+          "name": "keeper",
+          "type": "pubkey"
+        },
+        {
+          "name": "expires_at",
+          "type": "i64"
+        },
+        {
+          "name": "report_digest",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "named_backstop",
+          "type": {
+            "option": "pubkey"
+          }
+        }
+      ]
     },
     {
       "name": "close_empty_margin",
@@ -610,6 +934,93 @@
           "type": "u64"
         }
       ]
+    },
+    {
+      "name": "enter_default_recovery",
+      "discriminator": [
+        1,
+        114,
+        252,
+        88,
+        108,
+        237,
+        245,
+        80
+      ],
+      "accounts": [
+        {
+          "name": "guardian",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "role",
+            "risk",
+            "evidence",
+            "margin",
+            "layout",
+            "record"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "role"
+        },
+        {
+          "name": "risk",
+          "writable": true
+        },
+        {
+          "name": "evidence"
+        },
+        {
+          "name": "margin",
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "relations": [
+            "evidence"
+          ]
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "record",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
     },
     {
       "name": "execute_best",
@@ -4674,6 +5085,19 @@
   ],
   "accounts": [
     {
+      "name": "AdlAuthorization",
+      "discriminator": [
+        8,
+        185,
+        12,
+        184,
+        2,
+        130,
+        79,
+        35
+      ]
+    },
+    {
       "name": "BackstopCapacity",
       "discriminator": [
         205,
@@ -5053,6 +5477,32 @@
   ],
   "events": [
     {
+      "name": "AdlAuthorized",
+      "discriminator": [
+        98,
+        162,
+        100,
+        62,
+        247,
+        122,
+        22,
+        26
+      ]
+    },
+    {
+      "name": "AdlPairClosed",
+      "discriminator": [
+        239,
+        47,
+        223,
+        21,
+        155,
+        226,
+        236,
+        192
+      ]
+    },
+    {
       "name": "BackstopChanged",
       "discriminator": [
         45,
@@ -5128,6 +5578,19 @@
         0,
         249,
         43
+      ]
+    },
+    {
+      "name": "DefaultRecoveryEntered",
+      "discriminator": [
+        39,
+        112,
+        37,
+        42,
+        85,
+        125,
+        6,
+        227
       ]
     },
     {
@@ -5538,9 +6001,253 @@
     {
       "code": 6039,
       "name": "NotLiquidatable"
+    },
+    {
+      "code": 6040,
+      "name": "IneligibleAdlPair"
+    },
+    {
+      "code": 6041,
+      "name": "OrdinaryTakeoverAvailable"
     }
   ],
   "types": [
+    {
+      "name": "AdlAuthorization",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "evidence",
+            "type": "pubkey"
+          },
+          {
+            "name": "guardian_role",
+            "type": "pubkey"
+          },
+          {
+            "name": "named_backstop",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "keeper",
+            "type": "pubkey"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "policy_revision",
+            "type": "u64"
+          },
+          {
+            "name": "used",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdlAuthorized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "evidence",
+            "type": "pubkey"
+          },
+          {
+            "name": "authorization",
+            "type": "pubkey"
+          },
+          {
+            "name": "guardian",
+            "type": "pubkey"
+          },
+          {
+            "name": "keeper",
+            "type": "pubkey"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "report_digest",
+            "docs": [
+              "Digest of the keeper's retained report on insurance and ordinary receiver capacity."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "named_backstop",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "observed_deficit",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdlPairClosed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "authorization",
+            "type": "pubkey"
+          },
+          {
+            "name": "source",
+            "type": "pubkey"
+          },
+          {
+            "name": "opposite",
+            "type": "pubkey"
+          },
+          {
+            "name": "closed_lots",
+            "type": "u64"
+          },
+          {
+            "name": "aggregate_notional",
+            "type": "i128"
+          },
+          {
+            "name": "sacrifice",
+            "type": "i128"
+          },
+          {
+            "name": "collected",
+            "type": "i128"
+          },
+          {
+            "name": "price",
+            "type": "i128"
+          },
+          {
+            "name": "funding_index",
+            "type": "i128"
+          },
+          {
+            "name": "funding_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "opposite_trading",
+            "type": "i128"
+          },
+          {
+            "name": "opposite_funding",
+            "type": "i128"
+          },
+          {
+            "name": "pool_after",
+            "type": "i128"
+          },
+          {
+            "name": "claims_delta",
+            "type": "i128"
+          },
+          {
+            "name": "resources_delta",
+            "type": "i128"
+          },
+          {
+            "name": "external_delta",
+            "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdlPairGuard",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "source_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "opposite_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "opposite_generation",
+            "type": "u64"
+          }
+        ]
+      }
+    },
     {
       "name": "BackstopCapacity",
       "type": {
@@ -6131,6 +6838,54 @@
           {
             "name": "deficit",
             "type": "i128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DefaultRecoveryEntered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "evidence",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "guardian",
+            "type": "pubkey"
+          },
+          {
+            "name": "deficit",
+            "type": "i128"
+          },
+          {
+            "name": "risk_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "policy_revision",
+            "type": "u64"
           }
         ]
       }

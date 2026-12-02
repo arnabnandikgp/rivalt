@@ -131,6 +131,40 @@ fn ineligible_pairs_and_capacity_bounds_refuse() {
     };
     assert_eq!(
         full_pair(market(2, 0), debtor, 0, credit, 0),
-        Err(Error::Bounds)
+        Err(Error::Restricted)
     );
+}
+
+#[test]
+fn previous_realized_profit_is_protected_and_exact_open_profit_can_cover() {
+    let left = opened(1, 100);
+    for (trading, funding) in [(2 * SCALE, 0), (0, 2 * SCALE)] {
+        let old_credit = Position {
+            trading,
+            funding,
+            ..opened(-1, 98)
+        };
+        assert_eq!(
+            full_pair(market(98, 0), left, SCALE, old_credit, 0),
+            Err(Error::Restricted)
+        );
+        let enough = Position {
+            basis: -99 * SCALE,
+            ..old_credit
+        };
+        let plan = full_pair(market(98, 0), left, SCALE, enough, 0).unwrap();
+        assert_eq!(plan.sacrificed_profit, SCALE);
+        assert_eq!(
+            (plan.opposite_after.trading, plan.opposite_after.funding),
+            (trading, funding)
+        );
+        let one_tick_short = Position {
+            basis: -99 * SCALE + PRICE_QUANTUM,
+            ..old_credit
+        };
+        assert_eq!(
+            full_pair(market(98, 0), left, SCALE, one_tick_short, 0),
+            Err(Error::Restricted)
+        );
+    }
 }

@@ -38,3 +38,13 @@ CREATE TABLE IF NOT EXISTS v03_receipt_balances (
   finalized boolean NOT NULL DEFAULT false, sequence numeric NOT NULL,
   PRIMARY KEY (deployment, receipt)
 );
+
+CREATE TABLE IF NOT EXISTS v03_adl_authorizations (
+  deployment text NOT NULL, permit_address text NOT NULL, market bigint NOT NULL, domain text NOT NULL,
+  epoch numeric NOT NULL, evidence text NOT NULL, keeper text NOT NULL,
+  close_signature text, closed_lots numeric, aggregate_notional numeric,
+  PRIMARY KEY (deployment, permit_address),
+  CHECK ((close_signature IS NULL AND closed_lots IS NULL AND aggregate_notional IS NULL)
+      OR (close_signature IS NOT NULL AND closed_lots IS NOT NULL AND closed_lots > 0
+          AND aggregate_notional IS NOT NULL AND aggregate_notional > 0))
+);

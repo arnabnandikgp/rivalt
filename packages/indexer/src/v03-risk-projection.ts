@@ -138,6 +138,23 @@ function decodeRisk(bytes: Buffer) {
       kind: "receipt_final" as const,
       event: sdk.parseReceiptFinalizedEvent(bytes),
     };
+  if (prefix.equals(Buffer.from(sdk.ADL_AUTHORIZED_EVENT_DISCRIMINATOR)))
+    return {
+      kind: "adl_authorized" as const,
+      event: sdk.parseAdlAuthorizedEvent(bytes),
+    };
+  if (prefix.equals(Buffer.from(sdk.ADL_PAIR_CLOSED_EVENT_DISCRIMINATOR)))
+    return {
+      kind: "adl_pair" as const,
+      event: sdk.parseAdlPairClosedEvent(bytes),
+    };
+  if (
+    prefix.equals(Buffer.from(sdk.DEFAULT_RECOVERY_ENTERED_EVENT_DISCRIMINATOR))
+  )
+    return {
+      kind: "default_recovery" as const,
+      event: sdk.parseDefaultRecoveryEnteredEvent(bytes),
+    };
   return null;
 }
 
@@ -235,6 +252,62 @@ export async function projectV03RiskBlock(
               p.page,
             ],
           );
+        } else if (row.kind === "default_recovery") {
+          if (
+            deployment.schema !== 4 ||
+            row.event.deficit <= 0n ||
+            row.event.epoch === 0n
+          )
+            throw Error("Invalid scoped default recovery");
+        } else if (row.kind === "adl_authorized") {
+          const e = row.event;
+          if (
+            deployment.schema !== 4 ||
+            e.observedDeficit <= 0n ||
+            e.epoch <= 0n
+          )
+            throw Error("Invalid emergency authorization");
+          await db.query(
+            "INSERT INTO v03_adl_authorizations(deployment,permit_address,market,domain,epoch,evidence,keeper) VALUES($1,$2,$3,$4,$5,$6,$7)",
+            [
+              ns,
+              e.authorization,
+              e.market,
+              e.domain,
+              String(e.epoch),
+              e.evidence,
+              e.keeper,
+            ],
+          );
+        } else if (row.kind === "adl_pair") {
+          const e = row.event;
+          if (
+            deployment.schema !== 4 ||
+            e.source === e.opposite ||
+            e.closedLots <= 0n ||
+            e.aggregateNotional <= 0n ||
+            e.sacrifice <= 0n ||
+            e.collected < 0n ||
+            e.externalDelta !== 0n ||
+            e.claimsDelta !== e.collected ||
+            e.resourcesDelta !== e.collected
+          )
+            throw Error("Invalid paired emergency settlement");
+          const updated = await db.query(
+            "UPDATE v03_adl_authorizations SET close_signature=$6,closed_lots=$7,aggregate_notional=$8 WHERE deployment=$1 AND permit_address=$2 AND market=$3 AND domain=$4 AND epoch=$5 AND close_signature IS NULL",
+            [
+              ns,
+              e.authorization,
+              e.market,
+              e.domain,
+              String(e.epoch),
+              signature,
+              String(e.closedLots),
+              String(e.aggregateNotional),
+            ],
+          );
+          if (updated.rowCount !== 1)
+            throw Error("Missing or consumed ADL authorization");
         } else if (row.kind === "closure") {
           const { origin, market, nextGeneration } = row.event;
           if (

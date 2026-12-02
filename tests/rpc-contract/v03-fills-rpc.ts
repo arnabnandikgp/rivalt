@@ -55,6 +55,7 @@ import { measureNativeFills, type NativeTrader, type FillBurst } from "./v03-nat
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
 import { verifyIndividualTakeover } from "./v03-individual-takeover-rpc.js";
 import { verifyMakerTakeover } from "./v03-maker-takeover-rpc.js";
+import { verifyAdl } from "./v03-adl-rpc.js";
 import { verifyFrozenMaker } from "./v03-cohort-maker.js";
 import { verifyCohortPopulation } from "./v03-cohort-population.js";
 import { verifyCollectiveReceipt } from "./v03-collective-rpc.js";
@@ -84,7 +85,8 @@ const settlementDirectories: Record<string, string> = {
 };
 const cohortCase = process.env.RIVALT_P08_CASE;
 const collective = cohortCase === "receipt" || cohortCase === "golden";
-const dir = parent + "/" + (cohortCase === "maker" ? "cohort-maker" : cohortCase === "population" ? "cohort-population" : cohortCase === "golden" ? "cohort-conservation" : collective ? "cohort-receipt" : backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
+const adlCase = process.env.RIVALT_P09_CASE === "pair";
+const dir = parent + "/" + (adlCase ? "emergency-pair" : cohortCase === "maker" ? "cohort-maker" : cohortCase === "population" ? "cohort-population" : cohortCase === "golden" ? "cohort-conservation" : collective ? "cohort-receipt" : backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -2424,8 +2426,8 @@ async function run() {
           marketState: state,
           revision,
           riskFeed: feed,
-          initialBps: 1000,
-          maintenanceBps: 500,
+          initialBps: process.env.RIVALT_V03_ADL === "1" && (id === 6 || id === 7 || id === 9) ? 30 : 1000,
+          maintenanceBps: process.env.RIVALT_V03_ADL === "1" && (id === 6 || id === 7 || id === 9) ? 15 : 500,
         }),
         v.getInitializeLocalRiskInstruction({
           governance,
@@ -2581,7 +2583,8 @@ function settlementHarness() {
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  if (cohortCase === "maker") await verifyFrozenMaker(settlementHarness());
+  if (adlCase) await verifyAdl(settlementHarness());
+  else if (cohortCase === "maker") await verifyFrozenMaker(settlementHarness());
   else if (cohortCase === "population") await verifyCohortPopulation(settlementHarness());
   else if (collective) await verifyCollectiveReceipt(settlementHarness(), cohortCase === "golden");
   else if (backstopCase === "maker") await verifyMakerTakeover(settlementHarness());

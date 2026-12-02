@@ -45,7 +45,15 @@ pub fn full_pair(
     let source_claim = net_claim(distressed, snapshot)?;
     let opposite_claim = net_claim(opposite, snapshot)?;
     let equity = distressed_units + source_claim;
-    if distressed.q == 0 || opposite.q != -distressed.q || equity >= 0 || opposite_claim < -equity {
+    // A worse execution price can consume current open trading profit only.
+    // Already-earned trading or funding credit cannot make an unprofitable exposure eligible.
+    let current_profit = opposite.open(snapshot.price)?;
+    if distressed.q == 0
+        || opposite.q != -distressed.q
+        || equity >= 0
+        || current_profit < -equity
+        || opposite_claim < -equity
+    {
         return Err(Error::Restricted);
     }
     let lots = distressed.q.abs();
