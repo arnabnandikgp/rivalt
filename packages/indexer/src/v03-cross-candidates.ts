@@ -111,7 +111,34 @@ function values(margin: CrossMargin, inputs: readonly CrossSnapshot[]) {
     (n, l) => n + l.claim * bps - l.maintenance,
     cash * bps,
   );
-  return { legs, effective, normal };
+  return { cash, legs, effective, normal };
+}
+/** Read-only sensitivity to a common recovery rate for markets with outstanding defaults.
+ * Negative claims always enter in full. Recovery rates never authorize payment or liquidation. */
+export function crossPolicyValuation(
+  margin: CrossMargin & Pick<Margin, "reserved">,
+  snapshots: readonly CrossSnapshot[],
+  recoveryBps: bigint,
+) {
+  if (recoveryBps < 0n || recoveryBps > bps)
+    throw Error("Invalid recovery fraction");
+  const { cash, normal, legs } = values(margin, snapshots);
+  if (margin.reserved < 0n || margin.reserved > margin.cash)
+    throw Error("Invalid reserved cash");
+  let discount = 0n,
+    admission = cash - margin.reserved * v03QuoteUnits(margin.version).perAtom;
+  for (const leg of legs) {
+    if (![0, 1, 2].includes(leg.risk.settlementStatus))
+      throw Error("Unsupported settlement status");
+    if (leg.claim < 0n) admission += leg.claim;
+    else if (leg.risk.settlementStatus !== 0)
+      discount += leg.claim * (bps - recoveryBps);
+  }
+  return {
+    normalSurplusBps: normal,
+    scenarioSurplusBps: normal - discount,
+    admission,
+  };
 }
 function refresh(
   margin: CrossMargin,

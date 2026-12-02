@@ -283,11 +283,13 @@ class Ledger:
             im += Fraction(notional * m.im, BPS)
         return equity, equity - mm, eligible, im
 
-    def monitored_health(self, who):
+    def monitored_health(self, who, recovery=Fraction(0)):
+        require(0 <= recovery <= 1, "invalid recovery valuation")
         equity, surplus, _, _ = self.health(who)
         withheld = sum(max(0, leg.claim(self.markets[mid])) for mid, leg in self.accounts[who].legs.items()
                        if self.markets[mid].restricted)
-        return equity - withheld, surplus - withheld
+        discount = withheld * (1 - recovery)
+        return equity - discount, surplus - discount
 
     def depends_on_restriction(self, who):
         return any(self.markets[mid].restricted and (leg.lots or leg.trading or leg.funding)

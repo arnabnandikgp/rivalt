@@ -787,24 +787,6 @@ fn k20_default_valuation_keeps_negative_obligations_and_normal_health() {
     assert_eq!(result.conservative_equity, cash * SCALE + btc + eth.min(0));
     assert_eq!(result.normal.equity, cash * SCALE + btc + eth);
     assert!(result.conservative_surplus_bps <= result.normal.surplus_bps);
-    let recovery = if kani::any::<bool>() {
-        6_000
-    } else if kani::any::<bool>() {
-        0
-    } else {
-        10_000
-    };
-    let scenario = result.stressed_surplus_bps(recovery).unwrap();
-    assert_eq!(
-        scenario,
-        (cash * SCALE + btc + eth.min(0)) * BPS + eth.max(0) * i128::from(recovery)
-    );
-    assert!(result.conservative_surplus_bps <= scenario && scenario <= result.normal.surplus_bps);
-    kani::cover!(
-        eth > 0
-            && scenario > result.conservative_surplus_bps
-            && scenario < result.normal.surplus_bps
-    );
     kani::cover!(result.conservative_surplus_bps < 0 && result.normal.surplus_bps > 0);
     kani::cover!(eth < 0 && result.conservative_equity == result.normal.equity);
 }
@@ -1749,4 +1731,45 @@ fn k20_def06_entire_recovery_range_retains_open_profit_and_debt() {
     kani::cover!(h < 0);
     kani::cover!(h == 0 && recovery == 6000);
     kani::cover!(h > 0);
+}
+
+#[kani::proof]
+fn k20_recovery_valuation_interpolates_only_withheld_claims() {
+    use crate::default::discount;
+    use crate::risk::Health;
+    // The portfolio proof establishes the exact withheld sum. Vary that sum and
+    // the remaining surplus independently, including books with negative equity.
+    let withheld = i128::from(kani::any::<u8>());
+    let remaining = i128::from(kani::any::<i16>());
+    // A free signed lower endpoint subsumes every individual maintenance/cash
+    // combination in the specified bounded portfolio, including fractional margin.
+    let floor = i128::from(kani::any::<i32>());
+    let recovery = kani::any::<u16>();
+    kani::assume(recovery <= 10_000);
+    let face = remaining + withheld;
+    let normal = Health {
+        equity: face,
+        surplus_bps: floor + withheld * BPS,
+        ..Health::default()
+    };
+    let valued = discount(normal, withheld, true).unwrap();
+    let observed = valued.stressed_surplus_bps(recovery).unwrap();
+    // Prove the financial identity independently of the bound on the positive product.
+    // Signed translation retains order; the companion harness checks the product interval.
+    assert_eq!(observed, floor + withheld * i128::from(recovery));
+    kani::cover!(withheld > 0 && floor < 0 && observed > 0 && recovery < 10_000);
+    kani::cover!(withheld == 0 && observed < 0);
+}
+
+#[kani::proof]
+fn k20_recovery_product_is_monotone() {
+    let withheld = u32::from(kani::any::<u8>());
+    let lower = kani::any::<u16>();
+    let higher = kani::any::<u16>();
+    kani::assume(lower <= higher && higher <= 10_000);
+    let low = withheld * u32::from(lower);
+    let high = withheld * u32::from(higher);
+    assert!(low <= high && high <= withheld * 10_000);
+    kani::cover!(withheld > 0 && low > 0 && low < high && high < withheld * 10_000);
+    kani::cover!(withheld == 0 && low == high);
 }

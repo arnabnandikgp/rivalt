@@ -55,6 +55,7 @@ import { measureNativeFills, type NativeTrader, type FillBurst } from "./v03-nat
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
 import { verifyIndividualTakeover } from "./v03-individual-takeover-rpc.js";
 import { verifyMakerTakeover } from "./v03-maker-takeover-rpc.js";
+import { verifyDefaultValuation } from "./v03-default-valuation.js";
 import { verifyAdl } from "./v03-adl-rpc.js";
 import { verifyFrozenMaker } from "./v03-cohort-maker.js";
 import { verifyCohortPopulation } from "./v03-cohort-population.js";
@@ -86,7 +87,8 @@ const settlementDirectories: Record<string, string> = {
 const cohortCase = process.env.RIVALT_P08_CASE;
 const collective = cohortCase === "receipt" || cohortCase === "golden";
 const adlCase = process.env.RIVALT_P09_CASE === "pair";
-const dir = parent + "/" + (adlCase ? "emergency-pair" : cohortCase === "maker" ? "cohort-maker" : cohortCase === "population" ? "cohort-population" : cohortCase === "golden" ? "cohort-conservation" : collective ? "cohort-receipt" : backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
+const valuationCase = process.env.RIVALT_P09_CASE === "valuation";
+const dir = parent + "/" + (valuationCase ? "default-valuation" : adlCase ? "emergency-pair" : cohortCase === "maker" ? "cohort-maker" : cohortCase === "population" ? "cohort-population" : cohortCase === "golden" ? "cohort-conservation" : collective ? "cohort-receipt" : backstopDirectories[backstopCase ?? ""] ?? settlementDirectories[settlementCase ?? ""] ?? "fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -2583,7 +2585,8 @@ function settlementHarness() {
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  if (adlCase) await verifyAdl(settlementHarness());
+  if (valuationCase) await verifyDefaultValuation(settlementHarness());
+  else if (adlCase) await verifyAdl(settlementHarness());
   else if (cohortCase === "maker") await verifyFrozenMaker(settlementHarness());
   else if (cohortCase === "population") await verifyCohortPopulation(settlementHarness());
   else if (collective) await verifyCollectiveReceipt(settlementHarness(), cohortCase === "golden");

@@ -51,6 +51,26 @@ class DefaultCases(unittest.TestCase):
         self.assertEqual(w.accounts["btc-only"].cash,5)
         self.assertFalse(w.markets[0].restricted)
 
+    def test_def06_only_the_restricted_positive_claim_is_discounted(self):
+        from fractions import Fraction
+        w = Ledger({0: 250*SCALE, 1: 150*SCALE})
+        w.apply("create_isolated", "eth-debtor", 1)
+        for who, atoms in (("hedge", 42), ("btc-maker", 200), ("eth-maker", 200), ("eth-debtor", 17)):
+            w.apply("deposit", who, atoms)
+        w.apply("fill", "hedge", "btc-maker", 0, 1, 250*SCALE, 2)
+        w.apply("fill", "hedge", "eth-maker", 1, 1, 150*SCALE, 2)
+        w.apply("fill", "eth-debtor", "eth-maker", 1, -1, 150*SCALE, 2)
+        w.apply("mark", 0, 200*SCALE, 0)
+        w.apply("mark", 1, 200*SCALE, 0)
+        hedge = deepcopy(w.accounts["hedge"])
+        self.assertEqual((hedge.cash, w.health("hedge")[1:3]), (40, (20*SCALE, -10*SCALE)))
+        w.apply("record_default", "eth-debtor", 1)
+        for fraction, expected in ((1, 20), (Fraction(3, 5), 0), (0, -30)):
+            self.assertEqual(w.monitored_health("hedge", fraction)[1], expected*SCALE)
+        self.assertEqual(w.accounts["hedge"], hedge)
+        self.assertEqual(w.withdrawable("hedge"), 0)
+        w.audit()
+
     def test_restricted_closes_follow_funded_admission_then_both_valuations(self):
         w = Ledger({1: 100*SCALE})
         w.apply("create_isolated", "defaulted", 1)

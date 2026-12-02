@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { address } from "@solana/kit";
 import {
   CrossCandidateIndex,
+  crossPolicyValuation,
   type CrossMargin,
   type CrossRisk,
 } from "./v03-cross-candidates.js";
@@ -163,4 +164,19 @@ describe("cross discovery at a finalized bank", () => {
       /identity/,
     );
   });
+});
+
+it("values the restricted gain at the scenario rate and debits whole-account reserves once", () => {
+  const cross = {
+    ...margin(42n, [leg(0, 1n, 250n), leg(1, 1n, 150n)]),
+    reserved: 2n,
+  };
+  const markets = [entry(0, 200n), entry(1, 200n, 2n, 2, 3n)];
+  const result = crossPolicyValuation(cross, markets, 6000n);
+  expect(result).toEqual({
+    normalSurplusBps: 22n * unit * 10000n,
+    scenarioSurplusBps: 2n * unit * 10000n,
+    admission: -10n * unit,
+  });
+  expect(() => crossPolicyValuation(cross, markets, 10001n)).toThrow();
 });
