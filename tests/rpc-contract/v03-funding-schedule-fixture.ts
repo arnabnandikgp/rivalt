@@ -15,6 +15,7 @@ import { fixtureKey } from "./harness.js";
 export async function scheduleFixture(
   start: bigint,
   put: (key: Address, data: ReadonlyUint8Array, owner?: Address) => void,
+  count = 100,
 ) {
   const program = v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
     oracleProgram = o.RIVALT_V03_TEST_ORACLE_PROGRAM_ADDRESS;
@@ -22,7 +23,6 @@ export async function scheduleFixture(
     reporter = await fixtureKey("funding-schedule-reporter"),
     oracle = await fixtureKey("funding-schedule-oracle");
   const version = 6,
-    count = 100,
     zero = getU16Encoder().encode(0);
   const pda = (
     ...seeds: Parameters<typeof getProgramDerivedAddress>[0]["seeds"]

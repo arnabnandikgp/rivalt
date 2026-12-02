@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import type { Address } from "@solana/kit";
 import * as v from "@rivalt/sdk/v03";
+import { getV03MarginDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
+import { clearingSchema } from "./v03-profile.js";
 import { CrossCandidateIndex } from "../../packages/indexer/src/v03-cross-candidates.js";
 import type { WireRpc } from "./wire.js";
 
@@ -34,10 +36,10 @@ export function checkCrossSnapshots(
         return Buffer.from(a.data[0], "base64");
       },
     );
-    const ma = v.getMarginDecoder().decode(bytes[0]);
+    const ma = getV03MarginDecoder(clearingSchema).decode(bytes[0]);
     const dependencies = markets.map((m, i) => {
       const state = v.getMarketStateDecoder().decode(bytes[1 + i * 2]),
-        risk = v.getMarketRiskEntryDecoder().decode(bytes[2 + i * 2]);
+        risk = getV03MarketRiskEntryDecoder(clearingSchema).decode(bytes[2 + i * 2]);
       assert.equal(state.market, m.market);
       assert.equal(risk.market, m.market);
       assert.equal(risk.marketId, m.id);

@@ -27,6 +27,8 @@ fn k05_funded_allocation() {
         assert!(result.is_err());
     }
     assert!(crate::settlement::move_funded(1, MAX_CASH as u64, 1).is_err());
+    kani::cover!(amount > 0 && amount == source);
+    kani::cover!(amount > source);
 }
 
 #[kani::proof]
@@ -49,6 +51,7 @@ fn k17_nonzero_journal_and_flat_dust() {
     assert_eq!(plan.dust_credit_subatoms + plan.pool_credit_subatoms, SCALE);
     assert_eq!(plan.cash, 0);
     assert!(collect_flat_fraction(&[plan.position], 0, 2, 0).is_err());
+    kani::cover!(plan.pool_credit_subatoms > 0 && plan.dust_credit_subatoms > 0);
 }
 
 #[kani::proof]
@@ -81,6 +84,8 @@ fn k14_two_legs_with_flat_claim() {
     let h = portfolio(i128::from(cash), 0, &[(0, a, m), (1, b, m), (2, f, m)]).unwrap();
     assert_eq!(h1 + h2, h.surplus_bps);
     assert!(h.surplus_bps > 0 || h1 <= 0 || h2 <= 0);
+    kani::cover!(flat_debt > 0 && h.surplus_bps <= 0);
+    kani::cover!(flat_debt > 0 && h.surplus_bps > 0);
 }
 
 #[kani::proof]
@@ -103,6 +108,8 @@ fn k01_key_and_signed_floor() {
     assert!(tick * 2 * SCALE <= key && key < (tick + 1) * 2 * SCALE);
     assert_eq!(tick, page * 64 + i128::from(slot));
     assert_eq!(Contribution::default().tick(1), Err(Error::Flat));
+    kani::cover!(short && tick > 0);
+    kani::cover!(!short && tick < 0);
 }
 
 #[kani::proof]
@@ -122,6 +129,8 @@ fn k02_fee_ceiling_and_bounds() {
     }
     .fill(1, 1, 0)
     .is_err());
+    kani::cover!(multiple > 0 && tail == 0);
+    kani::cover!(multiple > 0 && tail > 0);
 }
 
 #[kani::proof]
@@ -160,6 +169,9 @@ fn k03_pair_reduction_and_reversal() {
             + b.checkpoint,
         0
     );
+    kani::cover!(a.q == 0);
+    kani::cover!(partial && a.q == side);
+    kani::cover!(a.q == -side);
 }
 
 #[kani::proof]
@@ -193,6 +205,8 @@ fn k04_k17_k18_collection_and_eligibility() {
     };
     let credit = fund(gain, 2 * SCALE, 0, cash.into(), 100, 100, 0, false).unwrap();
     assert_eq!(credit.paid, 0);
+    kani::cover!(debt > cash && moved > 0);
+    kani::cover!(debt > 0 && debt <= cash);
 }
 
 #[kani::proof]
@@ -212,6 +226,7 @@ fn k05_external_cash_and_surplus() {
     let back = crate::settlement::external_cash(more, total, physical, amount, true).unwrap();
     assert_eq!(back, (cash, allocated, vault));
     assert!(crate::settlement::external_cash(cash, allocated, vault, cash + 1, true).is_err());
+    kani::cover!(cash == 0 && sibling > 0 && surplus > 0);
 }
 
 #[kani::proof]
@@ -233,6 +248,8 @@ fn k21_actual_winning_page_required() {
         Err(MissingPreparedPage(actual))
     );
     assert!(check_winning_pages(&required, &[old, actual]).is_ok());
+    kani::cover!(old.short && !actual.short);
+    kani::cover!(!old.short && actual.short);
 }
 
 /// The two authenticated winning positions may occupy the same physical page.
@@ -325,6 +342,8 @@ fn k21_signed_allocation_and_aggregate_fee() {
     limits.max_fee = 1;
     quotes[selected].candidate.id = 4;
     assert!(limits.check(quotes).is_err());
+    kani::cover!(buy && third && gross > 1);
+    kani::cover!(!buy && !third && gross > 1);
 }
 
 #[kani::proof]
@@ -385,6 +404,8 @@ fn k06_funded_post_admission_and_capacity() {
         gross_atoms: 20 * lots as u64,
     };
     let result = plan_route(0, 200, &limits, [quote], trader, [maker]);
+    kani::cover!(result.is_ok() && lots == 4 && reserved > 0);
+    kani::cover!(result.is_err() && cash > reserved && maker_cash == 0);
     if i128::from(cash) >= i128::from(reserved) + 1 + 10 * lots
         && i128::from(maker_cash) >= 10 * lots + (2 * lots + 4) / 5
     {
@@ -436,6 +457,7 @@ fn withdrawal_keeps_open_basis_and_settles_funding() {
         (due, due * SCALE, 0)
     );
     assert!(crate::withdrawal::plan(30, reserve, capacity + 1, &rows).is_err());
+    kani::cover!(loss > 0 && due > 0 && reserve > 0 && capacity > 0);
 }
 
 #[kani::proof]
@@ -470,6 +492,7 @@ fn withdrawal_open_fraction_conserves_pool_and_dust() {
         (1, p.basis, debt, 0)
     );
     assert!(crate::withdrawal::plan(20, 0, 10, &[(0, p, m)]).is_err());
+    kani::cover!(row.pool_subatoms > 0 && row.dust_subatoms > 0 && ok.available_cash == 19);
 }
 
 #[kani::proof]
@@ -502,6 +525,8 @@ fn k07_common_boundary_index_and_rotating_holders() {
     assert_eq!(first_long, second_long);
     assert_eq!(first_long + second_long + short, 0);
     assert_ne!(short, 0);
+    kani::cover!(first_long < 0 && second_long < 0 && short > 0);
+    kani::cover!(first_long > 0 && second_long > 0 && short < 0);
 }
 
 #[kani::proof]
@@ -555,6 +580,8 @@ fn k07_epoch_due_and_bounded_catchup() {
     let catchup = result.next.finalize(cfg, 5, 300, None).unwrap();
     assert_eq!(catchup.next.start, 220);
     assert_eq!(catchup.next.index.ticks, result.next.index.ticks);
+    kani::cover!(available && result.increment.ticks > 0);
+    kani::cover!(!available && result.increment.ticks == 0);
 }
 
 #[cfg(feature = "fine-index")]
@@ -591,6 +618,8 @@ fn fine_funding_holder_transfer_preserves_claims_and_health() {
         Contribution::isolated(joined, 50).unwrap().w,
         Contribution::isolated(settled, 50).unwrap().w
     );
+    kani::cover!(quantity > 0 && settled.funding < 0);
+    kani::cover!(quantity < 0 && settled.funding > 0);
 }
 
 #[kani::proof]
@@ -689,6 +718,7 @@ fn k08_move_remove_and_reoccupy_primary_cohort() {
         reused.remove(a, first.generation),
         Err(CellError::Membership)
     );
+    kani::cover!(reused.generation > first.generation && offset == 63 && side < 0);
 }
 
 #[kani::proof]
@@ -746,6 +776,8 @@ fn k08_shared_cell_batch_keeps_the_resident_generation() {
         (2, sign * 5, a1.w + b1.w, (a1.cash + b1.cash) as u128, 1)
     );
     assert!(initial.apply(&changes, 4).is_err());
+    kani::cover!(sign < 0 && after.members == 2);
+    kani::cover!(sign > 0 && after.members == 2);
 }
 
 #[kani::proof]

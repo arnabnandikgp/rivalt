@@ -49,7 +49,8 @@ function data(key: Address) {
   assert(a.exists);
   return a.data;
 }
-const { payer, reporter, oracle, markets } = await scheduleFixture(start, put);
+const bounds = process.argv.includes("--report-bounds");
+const { payer, reporter, oracle, markets } = await scheduleFixture(start, put, bounds ? 4 : 100);
 const count = markets.length;
 svm.airdrop(payer.address, lamports(2_000_000_000n));
 const costs = new Map<
@@ -133,8 +134,10 @@ for (let round = 0; round < 120; round++) {
       await send("refresh", v.getRefreshFundingMarkInstruction(m));
     }
     if (m.id === count - 1 && round >= 60) continue; // Deliberately miss half of one market's observations.
-    const quote = m.id % 2 === 0 ? [204n, 206n] : [194n, 196n]; // +/-2% premium, 1/8 per hour -> +/-0.25 atom.
-    const ix = v.getSamplePremiumInstruction({
+    const quote = bounds
+      ? [[250n,250n], [150n,150n], [200n,200n], [250n,250n]][m.id]
+      : (m.id % 2 === 0 ? [204n, 206n] : [194n, 196n]);
+    const report = {
       ...m,
       reporter,
       epoch: 0n,
@@ -153,8 +156,20 @@ for (let round = 0; round < 120; round++) {
       routeDigest: createHash("sha256")
         .update(m.market + "/" + round)
         .digest(),
-    });
+    };
+    const ix = v.getSamplePremiumInstruction(report);
+    if (bounds && round === 0 && m.id === 0) {
+      const before = Buffer.from(data(m.accumulator));
+      const authenticated = Buffer.from(data(m.risk));
+      await send("exceeds configured deviation", v.getSamplePremiumInstruction({
+        ...report, bidGross: 251n, askGross: 251n,
+      }), [reporter], 6029);
+      assert.deepEqual(Buffer.from(data(m.accumulator)), before);
+      assert.deepEqual(Buffer.from(data(m.risk)), authenticated);
+    }
+    const beforeMark = bounds ? Buffer.from(data(m.risk)) : undefined;
     await send("sample", ix, [reporter]);
+    if (beforeMark) assert.deepEqual(Buffer.from(data(m.risk)), beforeMark);
     if (m.id === 0 && round === 0) {
       const before = Buffer.from(data(m.accumulator));
       await send("duplicate", ix, [reporter], 6031);
@@ -164,6 +179,7 @@ for (let round = 0; round < 120; round++) {
   largestRoundMs = Math.max(largestRoundMs, performance.now() - roundStart);
 }
 move(3600);
+const finalIndices: string[] = [];
 for (const m of markets) {
   const acc = v.getFundingAccumulatorDecoder().decode(data(m.accumulator));
   const missing = m.id === count - 1;
@@ -195,11 +211,14 @@ for (const m of markets) {
   assert.equal(outcome.coverage, missing ? 1830 : 3600);
   assert.equal(outcome.reason, missing ? 1 : 0);
   const risk = getMarketRiskEntryDecoder().decode(data(m.risk));
+  assert.equal(risk.price, 100_000_000n);
+  finalIndices.push(String(risk.fundingIndex));
   assert.equal(risk.fundingEpoch, 1n);
   assert.equal(risk.nextFundingTime, start + 7200n);
   assert.equal(
     risk.fundingIndex,
-    missing ? 0n : (m.id % 2 === 0 ? 1n : -1n) * 250_000_000_000n,
+    bounds ? [1_000_000_000_000n, -1_000_000_000_000n, 0n, 0n][m.id]
+      : missing ? 0n : (m.id % 2 === 0 ? 1n : -1n) * 250_000_000_000n,
   );
   assert.equal(
     v.getFundingAccumulatorDecoder().decode(data(m.accumulator)).sequence,
@@ -208,6 +227,7 @@ for (const m of markets) {
 }
 const report = {
   runtime: "serial LiteSVM",
+  ...(bounds ? { finalIndices, maxDeviationBps: 2500, hourlyCapBps: 100 } : {}),
   markets: count,
   intervalSeconds: 30,
   logicalSeconds: 3600,
@@ -220,7 +240,7 @@ const report = {
   instructions: Object.fromEntries(costs),
 };
 writeFileSync(
-  process.env.RIVALT_RUN_DIR! + "/funding-schedule.json",
+  process.env.RIVALT_RUN_DIR! + (bounds ? "/funding-report-bounds.json" : "/funding-schedule.json"),
   JSON.stringify(report, null, 2),
 );
 console.log(JSON.stringify(report));

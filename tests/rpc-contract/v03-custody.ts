@@ -28,6 +28,7 @@ import {
 import { LiteSVM, FailedTransactionMetadata } from "litesvm";
 import { signCanonicalInstructions } from "@rivalt/sdk";
 import * as v from "@rivalt/sdk/v03";
+import { signBankTransaction } from "./v03-funding-bank.js";
 import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
 import {
   assertInstructionError,
@@ -592,6 +593,9 @@ if (runtime === "svm") {
     svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
   svm.addProgramFromFile(program, process.env.RIVALT_V03_ELF!);
   svm.airdrop(payer.address, lamports(5_000_000_000n));
+  const guardElf = process.env.RIVALT_V03_DEFAULT_GUARD_ELF;
+  const guardLabels = ["deposit USDC", "fund isolated root", "allocate isolated capital", "withdraw cross cash"];
+  const guarded: { label: string; bytes: number; cu: number; error: number }[] = [];
   const h: Harness = {
     async read(id) {
       const a = svm.getAccount(id);
@@ -625,6 +629,27 @@ if (runtime === "svm") {
         const a = svm.getAccount(k.address);
         return n + (a.exists ? a.data.length : 0);
       }, 0);
+      if (guardElf && guardLabels.includes(label)) {
+        assert.equal(clearingSchema, 1);
+        const disabled = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
+        disabled.addProgramFromFile(program, guardElf);
+        disabled.setClock(svm.getClock());
+        // Prestate comes from successful signed setup in the enabled bank.
+        const saved = keys.map(({address}) => svm.getAccount(address));
+        for (const account of saved) {
+          if (account.exists && !account.executable)
+            disabled.setAccount(account);
+        }
+        const attempt = await signBankTransaction(disabled, payer, [...ix], [...signers]);
+        const refusal = disabled.sendTransaction(attempt.tx);
+        assert(refusal instanceof FailedTransactionMetadata, label);
+        assertInstructionError(svmInstructionError(refusal), 6000, label);
+        for (const account of saved) {
+          if (account.exists && !account.executable && account.address !== payer.address)
+            assert.deepEqual(disabled.getAccount(account.address), account, label);
+        }
+        guarded.push({ label, bytes: attempt.wire.length, cu: Number(refusal.meta().computeUnitsConsumed()), error: 6000 });
+      }
       const result = svm.sendTransaction(
         getTransactionDecoder().decode(transaction.serialize()),
       );
@@ -669,10 +694,15 @@ if (runtime === "svm") {
     assert.equal(await h.read(protocol), null);
     writeFileSync(dir + "/default-gate.json", JSON.stringify(stats, null, 2));
   } else {
+    const result = await scenario(h, payer);
+    if (guardElf) {
+      assert.deepEqual(guarded.map(check => check.label), guardLabels);
+      writeFileSync(dir + "/funded-release-guards.json", JSON.stringify(guarded));
+    }
     writeFileSync(
       dir + "/custody.json",
       JSON.stringify(
-        { backend: runtime, ...(await scenario(h, payer)), stats },
+        { backend: runtime, ...result, stats },
         null,
         2,
       ),

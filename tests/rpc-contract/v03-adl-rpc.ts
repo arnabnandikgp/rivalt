@@ -4,11 +4,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { AccountRole, type Address, type Instruction } from "@solana/kit";
 import { getMintToInstruction } from "@solana-program/token";
 import * as v from "@rivalt/sdk/v03";
-import { getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import { getV03IsolatedDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
 import { programData } from "../../packages/indexer/src/v03-program-data.js";
 import { createCounterpartyFixture } from "./v03-counterparty-rpc.js";
 import { fundReceiver } from "./v03-takeover-fixture.js";
-import { quoteUnits } from "./v03-profile.js";
+import { clearingSchema, quoteUnits } from "./v03-profile.js";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
 
 const scale = quoteUnits.perAtom;
@@ -58,13 +58,13 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
     ]);
   const { domain, market, risk } = accounts;
   const ip = async (key: Address) =>
-    getV03IsolatedDecoder(4).decode(await c.read(key));
+    getV03IsolatedDecoder(clearingSchema).decode(await c.read(key));
   const rec = async (key: Address) =>
     v.getExecutionRecordDecoder().decode(await c.read(key));
   const pool = async () =>
     v.getSettlementShardDecoder().decode(await c.read(f.settlement));
   const policy = async () =>
-    v.getMarketRiskEntryDecoder().decode(await c.read(risk));
+    getV03MarketRiskEntryDecoder(clearingSchema).decode(await c.read(risk));
   const insurance = await c.k("ins", c.num(id)),
     insuranceVault = await c.k("ins_vault", c.num(id), c.e(c.mint));
   const journal = await c.k("ins_journal", c.e(domain), c.num(id), c.zero);
@@ -144,6 +144,11 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   }
   await fill(A, true, size, entry);
   if (protectedCredit) await fill(B, false, 1n, id === 6 ? 99n : 98n);
+  if (id === 9) {
+    // B has one profitable opposing lot. C and the maker keep the whole market matched.
+    await fill(B, false, 1n, entry);
+    await fill(f.C, true, 1n, entry);
+  }
   await f.refresh(mark);
   assert.equal((await ip(A.position)).cash, cash);
   const evidence = await c.k("default_case", c.e(domain), c.num(id), nonce(1n));
@@ -198,7 +203,7 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   );
   const opposite = protectedCredit ? B : maker;
   const makerBinding = [maker.lane];
-  const build = async () => {
+  const build = async (counterparty = opposite) => {
     const ix = v.getAdlPairInstruction({
       ...accounts,
       keeper: c.payer,
@@ -206,9 +211,9 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
       role,
       authorization,
       position: A.position,
-      opposite: opposite.margin,
-      oppositePosition: opposite.position,
-      oppositeRecord: opposite.record,
+      opposite: counterparty.margin,
+      oppositePosition: counterparty.position,
+      oppositeRecord: counterparty.record,
       settlement: f.settlement,
       vault: c.vault,
       ledger: c.ledger,
@@ -216,15 +221,15 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
       insuranceVault,
       journal,
       sourceSequence: (await rec(A.record)).sequence,
-      oppositeSequence: (await rec(opposite.record)).sequence,
-      oppositeGeneration: (await ip(opposite.position)).core.generation,
+      oppositeSequence: (await rec(counterparty.record)).sequence,
+      oppositeGeneration: (await ip(counterparty.position)).core.generation,
     });
     const financial = withPages(
       ix,
       [f.keys[0], f.keys[1]],
       AccountRole.WRITABLE,
     );
-    const bound = protectedCredit
+    const bound = counterparty.position !== maker.position
       ? financial
       : withPages(financial, makerBinding, AccountRole.READONLY);
     return receiver
@@ -248,6 +253,10 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
     role,
     A.record,
     opposite.record,
+    B.position,
+    B.record,
+    f.C.position,
+    f.C.record,
     f.keys[0],
     f.keys[1],
     f.settlement,
@@ -312,6 +321,12 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
     return { id, evidence, authorization, closed: false };
   }
   if (id === 9) {
+    assert.equal((await ip(B.position)).core.q, -1n);
+    const partial = await build(B);
+    await c.prepareTable(partial);
+    await send("refuse partial ADL against one profitable opposing lot", [partial], [], 6040);
+    assert.deepEqual(await state(), before);
+    await c.prepareTable(pair);
     await send(
       "revoked guardian cannot exercise an outstanding authorization",
       [

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
+import { clearingSchema } from "../../../tests/rpc-contract/v03-profile.js";
 import { Rpc } from "../src/rpc.js";
 import {
   readFinalizedBlock,
   type FinalizedBlock,
 } from "../src/finalized-block.js";
 import {
+  type V03RiskDeployment,
   initializeV03RiskProjection,
   projectV03RiskBlock,
   v03RiskNamespace,
@@ -30,9 +32,9 @@ for (let i = 0; i < slots.length; i += 12)
       slots.slice(i, i + 12).map((s) => readFinalizedBlock(rpc, s, 1)),
     )),
   );
-const deployment = {
+const deployment: V03RiskDeployment = {
   genesis: String(await rpc.call("getGenesisHash")),
-  schema: 4 as const,
+  schema: clearingSchema,
   start: { slot: blocks[0].parentSlot, blockhash: blocks[0].previousBlockhash },
 };
 const db = new pg.Client({ connectionString: process.env.RIVALT_DATABASE_URL }),
