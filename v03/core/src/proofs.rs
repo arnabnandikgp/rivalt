@@ -1872,3 +1872,62 @@ fn k14_cross_step_stops_at_first_positive_normal_maintenance() {
         Action::Flat => panic!("live lots cannot be classified as flat"),
     }
 }
+
+#[kani::proof]
+fn k15_terminal_order_releases_only_its_funded_reservation_once() {
+    use crate::intents::{Order, Status};
+    let risk = u64::from(kani::any::<u8>());
+    let fee = u64::from(kani::any::<u8>()) + 1;
+    let sibling = u64::from(kani::any::<u8>());
+    let lots = u64::from(kani::any::<u8>()) + 1;
+    let total = risk + fee + sibling;
+    let order = Order::place(lots, risk, fee, 1, total).unwrap();
+    let fill = kani::any::<bool>();
+    let (next, remaining) = if fill {
+        order.full_fill(1, 1, lots, 1, total).unwrap()
+    } else {
+        order.cancel(1, total, false).unwrap()
+    };
+    assert_eq!(remaining, sibling);
+    assert_eq!(next.remaining, 0);
+    assert_eq!(next.held().unwrap(), 0);
+    assert_eq!(next.revision, 2);
+    assert_eq!(
+        next.status,
+        if fill {
+            Status::Filled
+        } else {
+            Status::Cancelled
+        }
+    );
+    assert!(next.full_fill(2, 1, lots, 1, remaining).is_err());
+    assert!(next.cancel(2, remaining, false).is_err());
+    assert!(order.full_fill(1, 2, lots, 1, total).is_err());
+    assert!(order.cancel(0, total, false).is_err());
+    kani::cover!(fill && risk > 0 && sibling > 0);
+    kani::cover!(!fill && risk > 0 && sibling > 0);
+    kani::cover!(fill && risk == 0 && fee == 1 && sibling == 0);
+}
+
+#[kani::proof]
+fn k15_partial_reservations_round_from_original_and_ignore_fill_partition() {
+    use crate::intents::{Order, Status};
+    let risk = u64::from(kani::any::<u8>());
+    let sibling = u64::from(kani::any::<u8>());
+    let order = Order::place(4, risk, 4, 1, risk + 4).unwrap();
+    let total = risk + 4 + sibling;
+    let (three, a) = order.fill(1, 1, 1, 1, total, true).unwrap();
+    let (two, b) = three.fill(2, 1, 1, 1, a, true).unwrap();
+    let (direct, c) = order.fill(1, 1, 2, 2, total, true).unwrap();
+    assert_eq!(two.held().unwrap(), direct.held().unwrap());
+    assert_eq!(b, c);
+    assert_eq!(b, sibling + (risk + 1) / 2 + 2);
+    assert_eq!(two.remaining, 2);
+    assert_eq!(two.status, Status::Open);
+    assert!(two.fill(2, 1, 2, 1, b, true).is_err());
+    assert!(order.fill(1, 1, 1, 1, total, false).is_err());
+    let (done, rest) = two.fill(3, 1, 2, 1, b, true).unwrap();
+    assert_eq!((done.status, rest), (Status::Filled, sibling));
+    kani::cover!(risk % 2 == 1 && sibling > 0);
+    kani::cover!(risk == 2 && three.risk_atoms == 2 && two.risk_atoms == 1);
+}

@@ -13,7 +13,7 @@
 | P08 | Gates passed locally, in review | [PR 309](https://github.com/arnabnandikgp/rivalt/pull/309), stacked on P07. Receipt arithmetic and exact page accounting at `124cdd3c`; signed transfers, member settlement, refund and the 1/10/100-member workload at `cd5530bd`. All five Kani harnesses and the signed CONS07/CONS08 cases passed. |
 | P09 | Gates passed locally, in review, [PR 310](https://github.com/arnabnandikgp/rivalt/pull/310) | Signed full-pair ADL, scoped Recovery, flat insurance and finalized replay passed. Signed DEF06 and the exact portfolio K20 proof passed. General valuation ordering also passed the independent mathematical check. |
 | P10 | Gates passed locally, in review in [PR 311](https://github.com/arnabnandikgp/rivalt/pull/311) | Planner at `d2778a5a`, scoped reference decisions at `d19d6b1c`, signed program and durable discovery at `8c3bb319`. Fresh local schema 5 required. |
-| P11 | In progress | Durable orders, direct cancellation, keeper restart and finalized replay. The reservation policy for future mark movement awaits an owner decision. |
+| P11 | In progress | Durable orders, direct cancellation, keeper restart and finalized replay. The owner approved fixed placement-time reservations with current execution admission. Partial-fill remainder treatment is under review. |
 | P12–P13 | Dependent gates pending | Trading requires the explicit local-fills build and activated funded market. Collective liquidation requires the explicit local schema-4 profile. Emergency ADL requires the local emergency profile. Cross-case attribution requires the local session profile. Partial ADL and final claim impairment remain gated. |
 
 ## P01 evidence
@@ -553,3 +553,9 @@ The signed schema-5 workload at `8c3bb319` completed 185 transactions, including
 | Finish after recovery | 14,277 | 375 | 8 / 3 | 1,894,680 |
 
 Eleven program host tests passed. The L07 LiteSVM sweep used synthetic portfolios at exact maintenance equality. Beginning a session for 1/2/4/8/16 legs used 31,462/54,037/98,996/187,399/373,880 CU with three writable accounts each. The 16-leg transaction used 486 bytes and 39 accounts, and created a 167-byte session PDA. One additional funded atom prevented each begin. A stale entry, omitted snapshot and duplicate witness all refused. The R12 host experiment compared aligned 8/16/32-entry buffers with individual entries and independently calculated exact equity and surplus. Staleness in a middle entry invalidated the book. Alternate packed market accounts remain a research layout. Runtime contention qualification remains in P12.
+
+## P11 durable intents
+
+The funded reservation model uses the placement mark, signed price and fee ceiling. A two-lot order with 20 atoms of risk and two fee atoms holds 22. After a one-lot execution at 100 against an 80 mark, ten risk atoms and one fee atom stay locked. In the independent ledger a sibling order kept all 12 of its atoms. At 52 funded atoms the first chunk succeeded, the second failed and an 18-atom deposit allowed it to complete. Failed replacement preserved the original order. The reference ledger checked all three conservation laws on each committed operation.
+
+The core suite passed 66 native Rust tests with `cargo test --locked --offline --manifest-path v03/core/Cargo.toml --features cross-sessions`. The independent suite passed 58 tests with `python3 -B -m unittest discover -s v03/reference`. K15 terminal and partial-fill harnesses reported zero failures across 125 and 140 properties respectively and reached all five covers. The terminal harness had two unreachable checks. These results cover the pure order plan and financial route. Signed instruction execution, order event replay, keeper recovery, T22 and the load gates are pending.

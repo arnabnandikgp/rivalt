@@ -5,6 +5,7 @@ pub mod cohort;
 pub mod cross_liquidation;
 pub mod default;
 pub mod funding;
+pub mod intents;
 pub mod receipt;
 pub mod resolution;
 pub mod risk;
