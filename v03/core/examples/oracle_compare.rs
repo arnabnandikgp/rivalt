@@ -79,6 +79,60 @@ fn routed_admission(a: &[i128]) -> Result<Vec<i128>> {
 }
 
 fn evaluate(op: &str, a: &[i128]) -> Result<Vec<i128>> {
+    if op == "policy-health" {
+        use rivalt_v03_core::default::{portfolio_policy, MarketPolicy, SettlementStatus};
+        let (&cash, rest) = a.split_first().ok_or(Error::Bounds)?;
+        let (&reserved, rows) = rest.split_first().ok_or(Error::Bounds)?;
+        if rows.len() % 10 != 0 {
+            return Err(Error::Bounds);
+        }
+        let mut legs = Vec::new();
+        let mut policies = Vec::new();
+        for (id, row) in rows.chunks_exact(10).enumerate() {
+            let &[q, basis, checkpoint, trading, funding, price, index, maintenance_bps, initial_bps, pending] =
+                row
+            else {
+                return Err(Error::Bounds);
+            };
+            let status = match pending {
+                0 => SettlementStatus::Normal,
+                1 => SettlementStatus::Pending,
+                _ => return Err(Error::Bounds),
+            };
+            legs.push((
+                id as u32,
+                Position {
+                    q,
+                    basis,
+                    checkpoint,
+                    trading,
+                    funding,
+                },
+                Snapshot {
+                    price,
+                    index,
+                    maintenance_bps,
+                    initial_bps,
+                },
+            ));
+            policies.push(MarketPolicy {
+                market: id as u32,
+                status,
+                epoch: pending as u64,
+                revision: 1 + pending as u64,
+            });
+        }
+        let h = portfolio_policy(cash, reserved, &legs, &policies)?;
+        return Ok(vec![
+            h.normal.equity,
+            h.normal.surplus_bps,
+            h.normal.eligible,
+            h.normal.initial_atoms,
+            h.conservative_equity,
+            h.conservative_surplus_bps,
+            i128::from(h.restricted),
+        ]);
+    }
     if op == "route-admit" {
         return routed_admission(a);
     }

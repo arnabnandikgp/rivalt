@@ -743,3 +743,79 @@ fn k08_shared_cell_batch_keeps_the_resident_generation() {
     );
     assert!(initial.apply(&changes, 4).is_err());
 }
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn k20_default_valuation_keeps_negative_obligations_and_normal_health() {
+    use crate::default::{portfolio_policy, MarketPolicy, SettlementStatus};
+    let cash = i128::from(kani::any::<u8>());
+    let btc = i128::from(kani::any::<i8>()) * SCALE;
+    let eth = i128::from(kani::any::<i8>()) * SCALE;
+    let position = Position {
+        trading: eth,
+        ..Position::default()
+    };
+    let m = snapshot(SCALE);
+    let a = MarketPolicy {
+        market: 0,
+        status: SettlementStatus::Normal,
+        epoch: 0,
+        revision: 1,
+    };
+    let b = MarketPolicy {
+        market: 1,
+        status: SettlementStatus::Pending,
+        epoch: 1,
+        revision: 2,
+    };
+    let legs = [
+        (
+            0,
+            Position {
+                trading: btc,
+                ..Position::default()
+            },
+            m,
+        ),
+        (1, position, m),
+    ];
+    let result = portfolio_policy(cash, 0, &legs, &[a, b]).unwrap();
+    assert_eq!(result.conservative_equity, cash * SCALE + btc + eth.min(0));
+    assert_eq!(result.normal.equity, cash * SCALE + btc + eth);
+    assert!(result.conservative_surplus_bps <= result.normal.surplus_bps);
+    kani::cover!(result.conservative_surplus_bps < 0 && result.normal.surplus_bps > 0);
+    kani::cover!(eth < 0 && result.conservative_equity == result.normal.equity);
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn k20_isolated_evidence_requires_strict_negative_equity() {
+    use crate::default::{MarketPolicy, SettlementStatus};
+    let cash = i128::from(kani::any::<u8>());
+    let debt = i128::from(kani::any::<u8>());
+    let p = Position {
+        trading: -debt * SCALE,
+        ..Position::default()
+    };
+    let policy = MarketPolicy {
+        market: 1,
+        status: SettlementStatus::Normal,
+        epoch: 0,
+        revision: 1,
+    };
+    let result = policy.observe_isolated(cash, p, snapshot(SCALE));
+    if debt > cash {
+        let case = result.unwrap();
+        assert_eq!(case.deficit, (debt - cash) * SCALE);
+        assert_eq!(case.policy.epoch, 1);
+        assert_eq!(case.policy.revision, 2);
+        assert!(case
+            .policy
+            .observe_isolated(cash, p, snapshot(SCALE))
+            .is_err());
+    } else {
+        assert_eq!(result, Err(Error::NotInDefault));
+    }
+    kani::cover!(debt > cash);
+    kani::cover!(debt == cash);
+}

@@ -28,6 +28,15 @@ pub struct Health {
     pub initial_atoms: i128,
 }
 
+/// Signed unsettled market value, including open trading and pending funding.
+/// Call after validating the full snapshot (in particular its common funding index).
+pub(crate) fn net_claim(position: Position, market: Snapshot) -> Result<i128> {
+    Ok(
+        position.open(market.price)? + position.trading + position.funding + position.checkpoint
+            - position.q * market.index,
+    )
+}
+
 pub fn portfolio(cash: i128, reserved: i128, legs: &[(u32, Position, Snapshot)]) -> Result<Health> {
     bounded(cash, 0, MAX_CASH)?;
     bounded(reserved, 0, cash)?;
@@ -46,9 +55,7 @@ pub fn portfolio(cash: i128, reserved: i128, legs: &[(u32, Position, Snapshot)])
         }
         previous = Some(market);
         let m = snapshot.validate()?;
-        let open = position.open(m.price)?;
-        let claim =
-            open + position.trading + position.funding + position.checkpoint - position.q * m.index;
+        let claim = net_claim(position, m)?;
         let gross = position.q.abs() * m.price;
         equity += claim;
         eligible += claim.min(0);

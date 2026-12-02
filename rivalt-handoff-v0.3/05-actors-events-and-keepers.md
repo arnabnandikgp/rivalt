@@ -9,7 +9,7 @@ Signatures authorize spending and intents, not correctness of a keeper calculati
 | Actor | Authorized actions | Not authorized |
 |---|---|---|
 | Trader owner | Create MA/IP, deposit/allocate, withdraw, place/cancel/replace order, submit fill, settle profit, materialize | Force liquidation of healthy user, credit own unpaid profit without pool |
-| Delegated trader | Scoped signed execution/cancel, limited by expiry | Withdraw or change authority by default |
+| Delegated trader | Scoped signed execution/cancel and explicitly granted claimant profit-payment requests, limited by expiry | Withdraw or change authority by default |
 | Maker authority | Commit own cash, manage own quote program, quote/reserve/fill through clearing, withdraw surplus | Arbitrary clearing mutation, access user vault, ignore caps |
 | Backstop authority | Commit funded capital, opt into takeover rules, manage capacity/cooldown | Withdraw committed capital, bypass IM, choose arbitrary seizure |
 | Router / SDK | Shortlist/preview candidates, prepare bounded risk pages, relay signed intent; clearing selects final route | Sign on behalf of user without delegation, invent fill terms |

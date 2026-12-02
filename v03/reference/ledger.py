@@ -94,6 +94,8 @@ class Leg:
 @dataclass
 class Account:
     cash: int = 0
+    isolated_market: int | None = None
+    payment_delegate: tuple[str, int] | None = None
     reserved: int = 0
     legs: dict = field(default_factory=dict)
 
@@ -110,6 +112,8 @@ class Market:
     dust: int = 0
     fees: int = 0
     restricted: bool = False
+    default_epoch: int = 0
+    policy_revision: int = 1
 
 
 @dataclass(frozen=True)
@@ -131,6 +135,8 @@ class Ledger:
         self.markets = {i: Market(price) for i, price in markets.items()}
         self.accounts = {}
         self.vault = self.surplus = self.sequence = 0
+        self.time = 0
+        self.default_evidence = []
         self.journal = []
         self.transfers = []  # independent physical movement log
         self.audit()
@@ -154,6 +160,14 @@ class Ledger:
         require(self.vault == sum(amount for _, _, _, amount in self.transfers), "custody movements")
         sources = [(s, m, a) for s, op, m, a in self.transfers if op == "recovery"]
         require(sources == [(j.sequence, j.market, j.atoms) for j in self.journal], "journal provenance")
+        cases = {mid: (epoch, rev) for _, mid, epoch, rev, _, _ in self.default_evidence}
+        require(len(cases) == len(self.default_evidence), "duplicate unresolved default")
+        for seq, mid, epoch, rev, who, deficit in self.default_evidence:
+            require(0 < seq <= self.sequence and deficit > 0 and self.accounts[who].isolated_market == mid,
+                    "unverified default evidence")
+        for mid, market in self.markets.items():
+            require((market.restricted, market.default_epoch, market.policy_revision) ==
+                    (mid in cases, *cases.get(mid, (0, 1))), "default policy provenance")
         for exposure, claims, settlement, adjustment in self.totals().values():
             require(exposure == 0, "signed exposure")
             require(claims - settlement + adjustment == 0, "signed claims")
@@ -181,6 +195,16 @@ class Ledger:
             im += Fraction(notional * m.im, BPS)
         return equity, equity - mm, eligible, im
 
+    def monitored_health(self, who):
+        equity, surplus, _, _ = self.health(who)
+        withheld = sum(max(0, leg.claim(self.markets[mid])) for mid, leg in self.accounts[who].legs.items()
+                       if self.markets[mid].restricted)
+        return equity - withheld, surplus - withheld
+
+    def depends_on_restriction(self, who):
+        return any(self.markets[mid].restricted and (leg.lots or leg.trading or leg.funding)
+                   for mid, leg in self.accounts[who].legs.items())
+
     def withdrawable(self, who):
         preview = deepcopy(self)
         try:
@@ -192,8 +216,7 @@ class Ledger:
     def _remaining_capacity(self, who):
         a = self.accounts[who]
         for mid, leg in a.legs.items():
-            require(not self.markets[mid].restricted and leg.trading + leg.funding >= 0,
-                    "unresolved obligation")
+            require(leg.trading + leg.funding >= 0, "unresolved obligation")
         _, _, eligible, im = self.health(who)
         return max(0, min(a.cash - a.reserved, floor(eligible / SCALE) - ceil(im / SCALE)))
 
@@ -221,13 +244,46 @@ class Ledger:
                 market.dust += SCALE - fraction
 
     def apply(self, operation, *args):
+        self.apply_atomic([(operation, *args)])
+
+    def apply_atomic(self, actions):
         candidate = deepcopy(self)
-        candidate.sequence += 1
-        candidate._apply(operation, args)
-        candidate.audit()
+        for operation, *args in actions:
+            candidate.sequence += 1
+            candidate._apply(operation, args)
+            candidate.audit()
         self.__dict__.update(candidate.__dict__)
 
     def _apply(self, op, args):
+        if op == "advance_clock":
+            (new_time,) = args
+            require(new_time >= self.time, "clock rewind")
+            self.time = new_time
+            return
+        if op == "set_payment_delegate":
+            signer, who, delegate, expiry = args
+            require(signer == who and (delegate and expiry > self.time or delegate is None and expiry == 0),
+                    "owner and current delegation required")
+            self.accounts[who].payment_delegate = (delegate, expiry) if delegate is not None else None
+            return
+        if op == "create_isolated":
+            who, mid = args
+            require(who not in self.accounts and mid in self.markets, "fresh isolated identity")
+            self.accounts[who] = Account(isolated_market=mid)
+            return
+        if op == "record_default":
+            who, mid = args
+            a = self.accounts[who]
+            m = self.markets[mid]
+            require(a.isolated_market == mid and mid in a.legs, "isolated evidence required")
+            require(not m.restricted, "already restricted")
+            equity = a.cash * SCALE + a.legs[mid].claim(m)
+            require(equity < 0, "nonnegative isolated equity")
+            m.default_epoch += 1
+            m.policy_revision += 1
+            m.restricted = True
+            self.default_evidence.append((self.sequence, mid, m.default_epoch, m.policy_revision, who, -equity))
+            return
         if op in ("deposit", "withdraw", "surplus", "recovery"):
             key, amount = args
             require(isinstance(amount, int) and amount > 0, "invalid transfer")
@@ -271,6 +327,9 @@ class Ledger:
             participants = [(left, lots, average)] + [(name, -quantity, price) for name, quantity, price in executions]
             for who, change, fill_price in participants:
                 account = self.accounts[who]
+                require(account.isolated_market in (None, mid), "foreign isolated market")
+                restricted = m.restricted or self.depends_on_restriction(who)
+                pre_risk = self.monitored_health(who)
                 leg = account.legs.setdefault(mid, Leg())
                 old_q = leg.lots
                 pre_equity, pre_surplus, pre_eligible, _ = self.health(who)
@@ -282,6 +341,12 @@ class Ledger:
                 require(abs(leg.lots) <= 10**8, "post position size")
                 equity, surplus, eligible, im = self.health(who)
                 reduces = old_q * leg.lots >= 0 and abs(leg.lots) < abs(old_q)
+                if restricted:
+                    risk_equity, risk_surplus = self.monitored_health(who)
+                    require(reduces and surplus >= pre_surplus and risk_surplus >= pre_risk[1]
+                            and min(0, risk_equity) >= min(0, pre_risk[0])
+                            and min(0, equity) >= min(0, pre_equity) and min(0, eligible) >= min(0, pre_eligible),
+                            "restricted risk increase or unsafe reduction")
                 extra = 0 if who == left or reduces else ceil(Fraction(
                     abs(leg.lots) * m.price * m.maker_stress_bps, BPS * SCALE))
                 if eligible < (ceil(im / SCALE) + extra) * SCALE:
@@ -296,8 +361,16 @@ class Ledger:
         if op == "collect":
             self._collect(args[0], recognize_open=True)
             return
-        if op == "pay":
-            who, mid, requested, minimum = args
+        if op in ("pay", "pay_as"):
+            # "pay" is the claimant's own authenticated action in existing fixtures.
+            if op == "pay":
+                who, mid, requested, minimum = args
+                signer = who
+            else:
+                signer, who, mid, requested, minimum = args
+            grant = self.accounts[who].payment_delegate
+            require(signer == who or grant and signer == grant[0] and self.time < grant[1],
+                    "claimant or payment delegate required")
             require(0 <= minimum <= requested, "invalid minimum")
             a, m = self.accounts[who], self.markets[mid]
             require(not m.restricted, "default gate")

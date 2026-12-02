@@ -38,7 +38,7 @@ flowchart LR
 | Handler | Authority | R | W | Effects |
 |---|---|---|---|---|
 | `create_margin` | owner S | CD | MA | Fixed mode/kind, custody shard, capacity; maker/backstop creation additionally approved. |
-| `set_delegate` | owner S | CD | MA | Scoped trading/cancel only, expiry and replay; no withdrawal by default. |
+| `set_delegate` | owner S | CD | MA | Owner grants expiring trade, cancel and ordinary profit-payment permissions separately. Existing trade/cancel grants retain their scope. Withdrawal requires the owner. |
 | `create_isolated_position` | owner S | MA, M | IP, MA count | Empty, unallocated, no tick. |
 | `deposit` | owner/source token authority S | CD, VA, mint | wallet token, V, CL, MA | SPL transfer exact received amount, credit cash once. No health needed for pure free deposit. |
 | `allocate_isolated` | owner S | M, risk P/F | MA, IP, old/new TP, RD if transition | Move free cash into IP; recompute risk key, no token CPI. |
@@ -109,7 +109,7 @@ Do not permit position mutations after a due epoch before required finalization;
 | `realize_funding` | permissionless or internal | M, RP/F | MA/IP | u_F+=G, J=qF; no cash; no trading rebase. Epoch gate. |
 | `net_realized_categories` | internal/permissionless | M | MA/IP | Offset same-market opposite signed realized amounts equally; no cross-market netting or positive open U conversion. |
 | `collect_loss` | permissionless | M, MS, RP/F; all cross inputs if cross | MA/IP, SB, CL, TP/CO cash_sum, reservation state if permitted | Loss-only rebase/funding realization and category netting; debit min collectible cash, credit market pool; preserve E/W, journal (+x,+x,0). |
-| `settle_profit` | owner/delegate/permissionless policy | M, authoritative MS/RP, current P/F and all relevant cross inputs | MA/IP, SB, CL, TP/CO cash_sum | Normal status only; current debt checks, realized eligible positive category only, min/request/pool bound; journal (-x,-x,0); no token CPI. |
+| `settle_profit` | claimant owner S or current delegate S with profit-payment scope | M, authoritative MS/RP, current P/F and all relevant cross inputs | MA/IP, SB, CL, TP/CO cash_sum | Credit the claimant’s funded balance only. Normal status, current debt checks, realized eligible positive category and min/request/pool bound; journal (-x,-x,0); no token CPI. |
 | `settle_and_withdraw` | owner S | combined current risk/status, mint, VA | combined settle/withdraw sets | Atomic bundle; if signed minimum withdrawal fails all changes roll back. |
 | `sweep_fees` | permissionless or operations S | M/CD, VA/IA | FS, CL, V, IV, IL | Actual fee allocation transfer; Law II; no T/S change. |
 | `top_up_insurance` | funder S | M, mint | IV, IL, source token | Actual transfer and reserve credit, not market S until drawn. |
