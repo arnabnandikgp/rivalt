@@ -16,6 +16,35 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(result["market_id"]["remaining_debt_atoms"],["0","40000000"])
         self.assertEqual(result["proportional_experiment"]["remaining_debt_atoms"],["20000000","20000000"])
 
+    def test_fee_sweep_preserves_exposure_claims_and_physical_custody(self):
+        w = Ledger({0: 100*SCALE, 1: 100*SCALE})
+        for name in ("a", "b"):
+            w.apply("deposit", name, 200)
+        w.apply("insurance_top_up", 0, 11)
+        w.apply("insurance_surplus", 0, 7)
+        for i in range(5):
+            w.apply("fill", "a", "b", 0, 1 if i%2 == 0 else -1, 100*SCALE, 2)
+        claims = w.totals()
+        before = deepcopy(w.__dict__)
+        with self.assertRaisesRegex(Rejected, "no accrued"):
+            w.apply_atomic([("sweep", 0), ("sweep", 0)])
+        self.assertEqual(w.__dict__, before)
+        with self.assertRaises(Rejected):
+            w.apply("sweep", 1)
+        w.apply("sweep", 0)
+        self.assertEqual(w.totals(), claims)
+        self.assertEqual((w.vault, w.markets[0].fees, w.markets[0].insurance_vault, w.markets[0].insurance_funded),
+                         (399, 4, 19, 12))
+        for i in range(3):
+            w.apply("fill", "a", "b", 0, -1 if i%2 == 0 else 1, 100*SCALE, 2)
+        w.apply("sweep", 0)
+        self.assertEqual((w.vault,w.markets[0].fees,w.markets[0].insurance_funded),(398,6,13))
+        self.assertEqual(w.totals(), claims)
+        damaged = deepcopy(w)
+        damaged.markets[1].insurance_funded += 1
+        with self.assertRaises(Rejected):
+            damaged.audit()
+
     def test_final_dust_and_repeat(self):
         w=Ledger({0:SCALE})
         for a in ("a","b"):

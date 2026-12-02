@@ -21,7 +21,8 @@ const events: {
     payload: string;
   }[] = [],
   resources = [];
-let rolledBack = 0;
+let rolledBack = 0,
+  revertedSweeps = 0;
 for (const [i, check] of s.stats.entries()) {
   const tx = read("transaction-" + i),
     meta = tx.meta,
@@ -33,7 +34,8 @@ for (const [i, check] of s.stats.entries()) {
     meta,
     v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
   )) {
-    let kind: string, payload: v.DefaultRecordedEvent | v.ClaimChangedEvent;
+    let kind: string,
+      payload: v.DefaultRecordedEvent | v.ClaimChangedEvent | v.FeesSweptEvent;
     if (
       bytes
         .subarray(0, 8)
@@ -48,9 +50,15 @@ for (const [i, check] of s.stats.entries()) {
     ) {
       kind = "claim";
       payload = v.parseClaimChangedEvent(bytes);
+    } else if (
+      bytes.subarray(0, 8).equals(Buffer.from(v.FEES_SWEPT_EVENT_DISCRIMINATOR))
+    ) {
+      kind = "sweep";
+      payload = v.parseFeesSweptEvent(bytes);
     } else continue;
     if (meta.err) {
-      rolledBack++;
+      if (kind === "sweep") revertedSweeps++;
+      else rolledBack++;
       continue;
     }
     assert.equal(payload.schema, clearingSchema);
@@ -108,7 +116,57 @@ try {
   const { rows } = await db.query(
     "SELECT kind,payload FROM v03_settlement_events",
   );
-  assert.equal(rows.length, 4);
+  assert.equal(rows.length, 6);
+  assert.equal(revertedSweeps, 1);
+  const routeFees = new Map<number, bigint>();
+  // Derive fees separately from the finalized filled-route history in both signed workloads.
+  for (const name of ["fills", "settlement"]) {
+    const path = process.env.RIVALT_RUN_DIR! + "/" + name;
+    const trace = JSON.parse(readFileSync(path + "/summary.json", "utf8"));
+    for (const [i, check] of trace.stats.entries()) {
+      if (check.error) continue;
+      const tx = JSON.parse(
+        readFileSync(path + "/transaction-" + i + ".json", "utf8"),
+      );
+      for (const { bytes } of programData(
+        tx.meta,
+        v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
+      )) {
+        if (
+          !bytes
+            .subarray(0, 8)
+            .equals(Buffer.from(v.ROUTE_EXECUTED_EVENT_DISCRIMINATOR))
+        )
+          continue;
+        const route = v.parseRouteExecutedEvent(bytes);
+        routeFees.set(
+          route.market,
+          (routeFees.get(route.market) ?? 0n) + route.fee,
+        );
+      }
+    }
+  }
+  for (const snapshot of s.sweeps) {
+    const x = rows.find(
+      (row) => row.kind === "sweep" && row.payload.market === snapshot.market,
+    )!.payload;
+    const total = routeFees.get(snapshot.market)!;
+    assert.equal(total, BigInt(snapshot.totalFees));
+    const allocated = total / 4n;
+    assert.deepEqual(
+      [BigInt(x.amount), BigInt(x.protocolAtoms), BigInt(x.carry)],
+      [allocated, total - allocated, total % 4n],
+    );
+    assert.equal(
+      BigInt(snapshot.sourceBefore) - BigInt(x.sourceBalance),
+      allocated,
+    );
+    assert.equal(
+      BigInt(x.destinationBalance) - BigInt(snapshot.insuranceBefore),
+      allocated,
+    );
+    assert.equal(BigInt(x.funded) - BigInt(snapshot.fundedBefore), allocated);
+  }
   const gate = rows.find((x) => x.kind === "gate")!.payload;
   assert.deepEqual(
     [gate.market, gate.position, gate.evidence, gate.deficit, gate.epoch],
@@ -158,7 +216,7 @@ try {
   assert.equal(BigInt(s.finalDust), scale / 2n);
   writeFileSync(
     dir + "/replay.json",
-    json({ events: rows.length, rolledBack, resources }),
+    json({ events: rows.length, rolledBack, revertedSweeps, resources }),
   );
 } finally {
   await db.end();

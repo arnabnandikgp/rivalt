@@ -596,11 +596,19 @@ export async function verifySettlement(c: SettlementHarness) {
     [owner],
   );
   assert.equal((await margin(claimant)).slots[0].trading, 41n * scale);
+  const sweeps = await verifyInsuranceSweep(c, [
+    claimant,
+    position,
+    evidence,
+    risk,
+    settlement,
+  ]);
   await main.flush();
   writeFileSync(
     dir + "/summary.json",
     serialized({
       stats: main.checks,
+      sweeps,
       claimant,
       position,
       evidence,
@@ -609,4 +617,138 @@ export async function verifySettlement(c: SettlementHarness) {
       finalDust: (await sb()).dustSubatoms,
     }),
   );
+}
+
+async function verifyInsuranceSweep(
+  c: SettlementHarness,
+  financial: Address[],
+) {
+  const {
+    h,
+    k,
+    num,
+    e,
+    zero,
+    mint,
+    vault,
+    vaultAuthority,
+    domain,
+    ledger,
+    token,
+    read,
+  } = c;
+  const markets = await Promise.all(
+    [0, 1].map(async (id) => ({
+      market: await k("market", num(id)),
+      fees: await k("fee", num(id), zero),
+      insurance: await k("ins", num(id)),
+      insuranceVault: await k("ins_vault", num(id), e(mint)),
+      insuranceAuthority: await k("ins_auth", num(id)),
+    })),
+  );
+  const sweep = (id: number, dest = markets[id].insuranceVault) =>
+    v.getSweepFeesInstruction({
+      ...markets[id],
+      domain,
+      ledger,
+      mint,
+      vault,
+      vaultAuthority,
+      insuranceVault: dest,
+    });
+  const protectedBytes = () => Promise.all(financial.map(read));
+  const beforeFinancial = await protectedBytes();
+  const tracked = [
+    vault,
+    ledger,
+    ...markets.flatMap((m) => [m.fees, m.insurance, m.insuranceVault]),
+  ];
+  const bytes = () => Promise.all(tracked.map(read));
+  const beforeFailure = await bytes();
+  await h.send(
+    "portfolio settlement refuse another market insurance vault",
+    [sweep(0, markets[1].insuranceVault)],
+    [],
+    "InvalidSeeds",
+  );
+  assert.deepEqual(await bytes(), beforeFailure);
+  await h.send(
+    "portfolio settlement roll back fee sweep on repeat",
+    [sweep(0), sweep(0)],
+    [],
+    6009,
+  );
+  assert.deepEqual(await bytes(), beforeFailure);
+  const result = [];
+  for (const [id, market] of markets.entries()) {
+    const fee = async () =>
+      v.getFeeLaneDecoder().decode(await read(market.fees));
+    const insurance = async () =>
+      v.getMarketInsuranceDecoder().decode(await read(market.insurance));
+    const old = await fee(),
+      funded = (await insurance()).funded,
+      oldLed = v.getCashLedgerDecoder().decode(await read(ledger));
+    const source = await token(vault),
+      dest = await token(market.insuranceVault);
+    const other = await token(markets[1 - id].insuranceVault);
+    const sum = old.protocolAtoms + old.insuranceAtoms;
+    assert.equal(old.insuranceAtoms, sum / 4n);
+    assert.equal(BigInt(old.insuranceCarry), sum % 4n);
+    assert(old.insuranceAtoms > 0n);
+    await h.send("portfolio settlement sweep actual fees " + id, [sweep(id)]);
+    const next = await fee(),
+      led = v.getCashLedgerDecoder().decode(await read(ledger));
+    assert.deepEqual(
+      [
+        next.insuranceAtoms,
+        next.protocolAtoms,
+        next.insuranceCarry,
+        next.sequence,
+      ],
+      [0n, old.protocolAtoms, old.insuranceCarry, old.sequence + 1n],
+    );
+    assert.deepEqual(
+      [
+        await token(vault),
+        await token(market.insuranceVault),
+        (await insurance()).funded,
+      ],
+      [
+        source - old.insuranceAtoms,
+        dest + old.insuranceAtoms,
+        funded + old.insuranceAtoms,
+      ],
+    );
+    assert.deepEqual(
+      [
+        led.activeAtoms,
+        led.settlementAtoms,
+        led.feeAtoms,
+        await token(markets[1 - id].insuranceVault),
+      ],
+      [
+        oldLed.activeAtoms,
+        oldLed.settlementAtoms,
+        oldLed.feeAtoms - old.insuranceAtoms,
+        other,
+      ],
+    );
+    assert.deepEqual(await protectedBytes(), beforeFinancial);
+    const paid = await bytes();
+    await h.send(
+      "portfolio settlement reject empty accrued fees " + id,
+      [sweep(id)],
+      [],
+      6009,
+    );
+    assert.deepEqual(await bytes(), paid);
+    result.push({
+      market: id,
+      totalFees: sum,
+      sourceBefore: source,
+      insuranceBefore: dest,
+      fundedBefore: funded,
+    });
+  }
+  return result;
 }

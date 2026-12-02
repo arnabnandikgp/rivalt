@@ -113,6 +113,13 @@ pub mod rivalt_v03_clearing {
         execution_only!(ctx);
         capital::init(ctx)
     }
+    pub fn sweep_fees(ctx: &mut Context<SweepFees>) -> Result<()> {
+        require!(
+            cfg!(feature = "local-settlement") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        capital::sweep(ctx)
+    }
     pub fn top_up_insurance(ctx: &mut Context<TopUpInsurance>, amount: u64) -> Result<()> {
         execution_only!(ctx);
         capital::top_up(ctx, amount)

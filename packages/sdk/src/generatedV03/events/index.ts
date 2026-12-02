@@ -9,6 +9,7 @@
 export * from "./claimChanged.js";
 export * from "./custodyMovement.js";
 export * from "./defaultRecorded.js";
+export * from "./feesSwept.js";
 export * from "./fillApplied.js";
 export * from "./fundingFinalized.js";
 export * from "./insuranceFunded.js";

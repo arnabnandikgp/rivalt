@@ -197,6 +197,120 @@ pub struct InsuranceFunded {
     pub sequence: u64,
 }
 
+#[derive(Accounts)]
+pub struct SweepFees {
+    #[account(seeds=[b"domain",&domain.id.to_le_bytes()],bump=domain.bump,constraint=domain.version==VERSION @ Fault::Version)]
+    pub domain: BorshAccount<Domain>,
+    #[account(seeds=[b"market",&market.id.to_le_bytes()],bump=market.bump,has_one=domain,constraint=market.version==VERSION @ Fault::Version)]
+    pub market: BorshAccount<Market>,
+    #[account(mut,seeds=[b"ins",&market.id.to_le_bytes()],bump=insurance.bump,has_one=market,constraint=insurance.version==VERSION @ Fault::Version)]
+    pub insurance: BorshAccount<MarketInsurance>,
+    #[account(address=domain.mint @ Fault::Mint)]
+    pub mint: Box<Account<Mint>>,
+    /// CHECK: Canonical insurance authority of this market.
+    #[account(seeds=[b"ins_auth",&market.id.to_le_bytes()],bump=insurance.signer_bump)]
+    pub insurance_authority: UncheckedAccount,
+    #[account(mut,seeds=[b"ins_vault",&market.id.to_le_bytes(),mint.address().as_ref()],bump=insurance.vault_bump,address=insurance.vault @ Fault::Backing,token::mint=mint,token::authority=insurance_authority)]
+    pub insurance_vault: Box<Account<TokenAccount>>,
+    #[account(mut,seeds=[b"cash",&domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=ledger.bump,has_one=domain,
+        constraint=ledger.version==CASH_VERSION && ledger.shard==0 @ Fault::Version)]
+    pub ledger: BorshAccount<CashLedger>,
+    /// CHECK: canonical vault signing authority; only clearing supplies its signer seeds.
+    #[account(seeds=[b"vault_auth",&domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=domain.signer_bump)]
+    pub vault_authority: UncheckedAccount,
+    #[account(mut,seeds=[b"vault",&domain.id.to_le_bytes(),&0u16.to_le_bytes(),mint.address().as_ref()],bump=domain.vault_bump,
+        address=domain.vault @ Fault::Mint,token::mint=mint,token::authority=vault_authority)]
+    pub vault: Box<Account<TokenAccount>>,
+    #[account(mut,seeds=[b"fee",&market.id.to_le_bytes(),&0u16.to_le_bytes()],bump=fees.bump,has_one=market,constraint=fees.version==VERSION && fees.shard==0 @ Fault::Version)]
+    pub fees: BorshAccount<FeeLane>,
+    pub token_program: Program<Token>,
+}
+
+pub(super) fn sweep(ctx: &mut Context<SweepFees>) -> Result<()> {
+    let a = &mut ctx.accounts;
+    let amount = a.fees.insurance_atoms;
+    require!(amount > 0, Fault::Amount);
+    let allocated = a.ledger.allocated()?;
+    let source = a.vault.amount();
+    let destination = a.insurance_vault.amount();
+    require!(
+        source >= allocated && destination >= a.insurance.funded && a.fees.insurance_carry < 4,
+        Fault::Backing
+    );
+    let (remaining, funded) =
+        rivalt_v03_core::settlement::move_funded(a.ledger.fee_atoms, a.insurance.funded, amount)
+            .map_err(|_| Fault::Backing)?;
+    let id = a.domain.id.to_le_bytes();
+    let bump = [a.domain.signer_bump];
+    let seeds: &[&[u8]] = &[b"vault_auth", &id, &[0, 0], &bump];
+    token::transfer_checked(
+        CpiContext::new_with_signer(
+            a.token_program.address(),
+            TransferChecked {
+                from: a.vault.try_to_cpi_handle_mut()?,
+                to: a.insurance_vault.try_to_cpi_handle_mut()?,
+                mint: a.mint.to_cpi_handle(),
+                authority: a.vault_authority.to_cpi_handle(),
+            },
+            &[seeds],
+        ),
+        amount,
+        6,
+    )?;
+    a.vault.revalidate_after_cpi()?;
+    a.insurance_vault.revalidate_after_cpi()?;
+    require!(
+        source.checked_sub(amount) == Some(a.vault.amount())
+            && destination.checked_add(amount) == Some(a.insurance_vault.amount()),
+        Fault::Backing
+    );
+    a.ledger.fee_atoms = remaining;
+    a.insurance.funded = funded;
+    a.fees.insurance_atoms = 0;
+    advance(&mut a.ledger.sequence)?;
+    advance(&mut a.insurance.sequence)?;
+    advance(&mut a.fees.sequence)?;
+    require!(
+        allocated.checked_sub(amount) == Some(a.ledger.allocated()?),
+        Fault::Backing
+    );
+    emit!(FeesSwept {
+        schema: VERSION,
+        domain: *a.domain.address(),
+        market: a.market.id,
+        shard: a.fees.shard,
+        amount,
+        source: *a.vault.address(),
+        insurance_vault: *a.insurance_vault.address(),
+        funded,
+        protocol_atoms: a.fees.protocol_atoms,
+        carry: a.fees.insurance_carry,
+        source_balance: a.vault.amount(),
+        destination_balance: a.insurance_vault.amount(),
+        fee_sequence: a.fees.sequence,
+        insurance_sequence: a.insurance.sequence
+    });
+    Ok(())
+}
+
+#[event]
+pub struct FeesSwept {
+    pub schema: u8,
+    pub domain: Address,
+    pub market: u32,
+    pub shard: u16,
+    pub amount: u64,
+    pub source: Address,
+    pub insurance_vault: Address,
+    pub funded: u64,
+    pub protocol_atoms: u64,
+    pub carry: u8,
+    pub source_balance: u64,
+    pub destination_balance: u64,
+    pub fee_sequence: u64,
+    pub insurance_sequence: u64,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -111,6 +111,11 @@ class Market:
     pool_fraction: int = 0
     dust: int = 0
     fees: int = 0
+    lifetime_fees: int = 0
+    swept_fees: int = 0
+    insurance_funded: int = 0
+    insurance_vault: int = 0
+    insurance_surplus: int = 0
     restricted: bool = False
     default_epoch: int = 0
     policy_revision: int = 1
@@ -137,6 +142,7 @@ class Ledger:
         self.vault = self.surplus = self.sequence = 0
         self.time = 0
         self.default_evidence = []
+        self.insurance_movements = []
         self.journal = []
         self.transfers = []  # independent physical movement log
         self.audit()
@@ -158,6 +164,18 @@ class Ledger:
         require(all(0 <= m.pool_fraction < SCALE and m.dust >= 0 for m in self.markets.values()), "dust buckets")
         require((self.vault - allocations - self.surplus) * SCALE == fractions, "funded allocations")
         require(self.vault == sum(amount for _, _, _, amount in self.transfers), "custody movements")
+        sweeps = [(s, mid, -a) for s, op, mid, a in self.transfers if op == "sweep"]
+        require(sweeps == [(s, mid, a) for s, op, mid, a in self.insurance_movements if op == "sweep"],
+                "fee sweep transfer pairing")
+        for mid, m in self.markets.items():
+            receipts = [(op, a) for _, op, i, a in self.insurance_movements if i == mid]
+            require(m.insurance_vault == sum(a for _, a in receipts) == m.insurance_funded + m.insurance_surplus,
+                    "insurance physical custody")
+            require(m.insurance_funded == sum(a for op, a in receipts if op != "insurance_surplus"),
+                    "insurance reserve provenance")
+            require(m.swept_fees == sum(a for op, a in receipts if op == "sweep")
+                    and 0 <= m.swept_fees <= m.lifetime_fees // 4
+                    and m.fees + m.swept_fees == m.lifetime_fees, "originating market fee allocation")
         sources = [(s, m, a) for s, op, m, a in self.transfers if op == "recovery"]
         require(sources == [(j.sequence, j.market, j.atoms) for j in self.journal], "journal provenance")
         cases = {mid: (epoch, rev) for _, mid, epoch, rev, _, _ in self.default_evidence}
@@ -284,6 +302,28 @@ class Ledger:
             m.restricted = True
             self.default_evidence.append((self.sequence, mid, m.default_epoch, m.policy_revision, who, -equity))
             return
+        if op in ("insurance_top_up", "insurance_surplus", "sweep"):
+            mid = args[0]
+            m = self.markets[mid]
+            if op == "sweep":
+                # Derive cumulative entitlement from gross historic fees independently of the program's carry.
+                amount = m.lifetime_fees // 4 - m.swept_fees
+                require(amount > 0, "no accrued insurance fees")
+                self.vault -= amount
+                self.transfers.append((self.sequence, op, mid, -amount))
+                m.fees -= amount
+                m.swept_fees += amount
+            else:
+                amount = args[1]
+                require(isinstance(amount, int) and amount > 0, "invalid insurance deposit")
+            m.insurance_vault += amount
+            require(m.insurance_vault <= 10**15, "insurance vault bound")
+            self.insurance_movements.append((self.sequence, op, mid, amount))
+            if op == "insurance_surplus":
+                m.insurance_surplus += amount
+            else:
+                m.insurance_funded += amount
+            return
         if op in ("deposit", "withdraw", "surplus", "recovery"):
             key, amount = args
             require(isinstance(amount, int) and amount > 0, "invalid transfer")
@@ -337,6 +377,7 @@ class Ledger:
                     require(account.cash-account.reserved >= fee, "unfunded fee")
                     account.cash -= fee
                     m.fees += fee
+                    m.lifetime_fees += fee
                 leg.fill(change, fill_price, m.index)
                 require(abs(leg.lots) <= 10**8, "post position size")
                 equity, surplus, eligible, im = self.health(who)

@@ -49,6 +49,7 @@ export * from "./samplePremium.js";
 export * from "./setDelegate.js";
 export * from "./setMarketStatus.js";
 export * from "./settleProfit.js";
+export * from "./sweepFees.js";
 export * from "./topUpInsurance.js";
 export * from "./transferInternalCash.js";
 export * from "./updateRole.js";

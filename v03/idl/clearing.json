@@ -2866,6 +2866,82 @@
       ]
     },
     {
+      "name": "sweep_fees",
+      "discriminator": [
+        175,
+        225,
+        98,
+        71,
+        118,
+        66,
+        34,
+        148
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "ledger"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "insurance",
+            "fees"
+          ]
+        },
+        {
+          "name": "insurance",
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "insurance_authority",
+          "docs": [
+            "CHECK: Canonical insurance authority of this market."
+          ]
+        },
+        {
+          "name": "insurance_vault",
+          "writable": true,
+          "address": "insurance.vault"
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "vault_authority",
+          "docs": [
+            "CHECK: canonical vault signing authority; only clearing supplies its signer seeds."
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "fees",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "top_up_insurance",
       "discriminator": [
         165,
@@ -3431,6 +3507,19 @@
         0,
         249,
         43
+      ]
+    },
+    {
+      "name": "FeesSwept",
+      "discriminator": [
+        96,
+        218,
+        115,
+        136,
+        74,
+        170,
+        202,
+        172
       ]
     },
     {
@@ -4217,6 +4306,70 @@
           },
           {
             "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeesSwept",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "shard",
+            "type": "u16"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "source",
+            "type": "pubkey"
+          },
+          {
+            "name": "insurance_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "funded",
+            "type": "u64"
+          },
+          {
+            "name": "protocol_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "carry",
+            "type": "u8"
+          },
+          {
+            "name": "source_balance",
+            "type": "u64"
+          },
+          {
+            "name": "destination_balance",
+            "type": "u64"
+          },
+          {
+            "name": "fee_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "insurance_sequence",
             "type": "u64"
           }
         ]

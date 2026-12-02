@@ -150,6 +150,7 @@ import {
   getSetDelegateInstruction,
   getSetMarketStatusInstructionAsync,
   getSettleProfitInstruction,
+  getSweepFeesInstruction,
   getTopUpInsuranceInstruction,
   getTransferInternalCashInstruction,
   getUpdateRoleInstructionAsync,
@@ -197,6 +198,7 @@ import {
   parseSetDelegateInstruction,
   parseSetMarketStatusInstruction,
   parseSettleProfitInstruction,
+  parseSweepFeesInstruction,
   parseTopUpInsuranceInstruction,
   parseTransferInternalCashInstruction,
   parseUpdateRoleInstruction,
@@ -270,6 +272,7 @@ import {
   type ParsedSetDelegateInstruction,
   type ParsedSetMarketStatusInstruction,
   type ParsedSettleProfitInstruction,
+  type ParsedSweepFeesInstruction,
   type ParsedTopUpInsuranceInstruction,
   type ParsedTransferInternalCashInstruction,
   type ParsedUpdateRoleInstruction,
@@ -291,6 +294,7 @@ import {
   type SetDelegateInput,
   type SetMarketStatusAsyncInput,
   type SettleProfitInput,
+  type SweepFeesInput,
   type TopUpInsuranceInput,
   type TransferInternalCashInput,
   type UpdateRoleAsyncInput,
@@ -607,6 +611,7 @@ export enum RivaltV03ClearingEvent {
   ClaimChanged,
   CustodyMovement,
   DefaultRecorded,
+  FeesSwept,
   FillApplied,
   FundingFinalized,
   InsuranceFunded,
@@ -656,6 +661,17 @@ export function identifyRivaltV03ClearingEvent(
     )
   ) {
     return RivaltV03ClearingEvent.DefaultRecorded;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([96, 218, 115, 136, 74, 170, 202, 172]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.FeesSwept;
   }
   if (
     containsBytes(
@@ -827,6 +843,7 @@ export enum RivaltV03ClearingInstruction {
   SetDelegate,
   SetMarketStatus,
   SettleProfit,
+  SweepFees,
   TopUpInsurance,
   TransferInternalCash,
   UpdateRole,
@@ -1314,6 +1331,17 @@ export function identifyRivaltV03ClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([175, 225, 98, 71, 118, 66, 34, 148]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.SweepFees;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([165, 190, 109, 199, 163, 71, 49, 110]),
       ),
       0,
@@ -1492,6 +1520,9 @@ export type ParsedRivaltV03ClearingInstruction<
   | ({
       instructionType: RivaltV03ClearingInstruction.SettleProfit;
     } & ParsedSettleProfitInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.SweepFees;
+    } & ParsedSweepFeesInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.TopUpInsurance;
     } & ParsedTopUpInsuranceInstruction<TProgram>)
@@ -1811,6 +1842,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseSettleProfitInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.SweepFees: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.SweepFees,
+        ...parseSweepFeesInstruction(instruction),
+      };
+    }
     case RivaltV03ClearingInstruction.TopUpInsurance: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -2118,6 +2156,10 @@ export type RivaltV03ClearingPluginInstructions = {
     input: SettleProfitInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getSettleProfitInstruction> & SelfPlanAndSendFunctions;
+  sweepFees: (
+    input: SweepFeesInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getSweepFeesInstruction> & SelfPlanAndSendFunctions;
   topUpInsurance: (
     input: TopUpInsuranceInput,
     config?: { programAddress?: Address | HasAddress },
@@ -2577,6 +2619,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getSettleProfitInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          sweepFees: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getSweepFeesInstruction(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
