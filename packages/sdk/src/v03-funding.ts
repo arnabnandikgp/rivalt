@@ -210,6 +210,7 @@ export async function readV03FundingReport(
         ? {
             kind: "due" as const,
             epoch: a.epoch,
+            sequence: a.sequence,
             now,
             eligibleAt,
             domain,
@@ -521,6 +522,12 @@ export async function readV03FundingReport(
     report,
     routes,
     manifest,
+    inputs: {
+      contextSlot: fence,
+      accounts,
+      inputDigest: snapshot,
+      calculation: { kind: "v03-funding-report", manifest },
+    },
   };
 }
 
@@ -538,22 +545,56 @@ export async function nextV03FundingAction(
       return { kind: "waiting" as const, until: x.eligibleAt };
     return {
       kind: "finalize" as const,
+      epoch: x.epoch,
+      sequence: x.sequence,
+      accumulator: x.accumulator,
       instruction: c.getFinalizeFundingInstruction({ ...x, epoch: x.epoch }),
     };
   }
   if (x.kind !== "ready") return x;
   if (x.report.observedTime < x.nextSample)
     return { kind: "waiting" as const, until: x.nextSample };
-  const role = await pda(
-    clearing,
-    "role",
-    u16.encode(domainId),
-    u32.encode(marketId),
-    Uint8Array.of(1),
-    pk.encode(reporter.address),
+  const [role, bump] = await getProgramDerivedAddress({
+    programAddress: clearing,
+    seeds: [
+      "role",
+      u16.encode(domainId),
+      u32.encode(marketId),
+      Uint8Array.of(1),
+      pk.encode(reporter.address),
+    ],
+  });
+  const grant = await readCoherentAccounts(
+    rpc,
+    [role],
+    "confirmed",
+    x.inputs.contextSlot,
   );
+  if (!grant.value[0]) return { kind: "reporter-unavailable" as const };
+  const auth = decoded(
+    new Map([[role, grant.value[0]]]),
+    role,
+    clearing,
+    c.ROLE_DISCRIMINATOR,
+    c.getRoleDecoder(),
+  );
+  if (
+    auth.version !== 2 ||
+    auth.bump !== bump ||
+    auth.domain !== x.domain ||
+    auth.market !== marketId ||
+    auth.tag !== 1 ||
+    auth.key !== reporter.address ||
+    auth.enabled !== 1 ||
+    auth.expiry <= x.report.observedTime
+  )
+    return { kind: "reporter-unavailable" as const };
   return {
     kind: "sample" as const,
+    epoch: x.report.epoch,
+    sequence: x.report.sequence,
+    accumulator: x.accumulator,
+    inputs: x.inputs,
     instruction: c.getSamplePremiumInstruction({
       ...x,
       ...x.report,

@@ -160,6 +160,32 @@ await send(
   }),
   [provider],
 );
+// The Clock sysvar can be ahead of RPC's bank context. Only the RPC context is a valid read fence.
+const contactBank = {
+  async call(method: string, params: unknown[] = []) {
+    const response = await fetcher.call(method, params);
+    const bankSlot = response.context.slot - 1;
+    assert(
+      Number((params[1] as { minContextSlot: number }).minContextSlot) <=
+        bankSlot,
+    );
+    return { ...response, context: { slot: bankSlot } };
+  },
+};
+const validReporter = await nextV03FundingAction(
+  contactBank,
+  bank.domainId,
+  bank.id,
+  reporter,
+);
+assert.equal(validReporter.kind, "sample");
+const missingGrant = await nextV03FundingAction(
+  contactBank,
+  bank.domainId,
+  bank.id,
+  provider,
+);
+assert.equal(missingGrant.kind, "reporter-unavailable");
 for (const t of [3n, 11n, 20n, 29n, 38n, 47n, 55n]) {
   move(start + t);
   const x = await readV03FundingReport(fetcher, bank.domainId, bank.id);

@@ -5,13 +5,15 @@ import * as sdk from '@rivalt/sdk';
 import type {Pool} from 'pg';
 import { Rpc, integer } from '../../indexer/src/rpc.js';
 import { json } from '../../indexer/src/events.js';
-import {accountAuthorityValue, type AccountAuthority} from './account-authority.js';
+import * as v03 from '@rivalt/sdk/v03';
+import {accountAuthorityValue,type AccountAuthority} from './account-authority.js';
+import {assertFundingCursorWire,fundingCursorValue,type FundingCursorAuthority} from './v03-funding-original.js';
 import {persistLiquidityInputs,type LiquidityInputs} from './liquidity-inputs.js';
 import {liquidityPriceSequence,type LiquidityPriceAuthority} from './liquidity-authority.js';
 import {declareDispatch,prepareDispatch,reserveDispatch} from './dispatch.js';
 
 export const RESERVATION=20_000n;
-export type Authority=AccountAuthority | LiquidityPriceAuthority;
+export type Authority=AccountAuthority | LiquidityPriceAuthority | FundingCursorAuthority;
 export function signedWire(wire:string,maxVersion:0|1=0) {
   const maximum=maxVersion===1?4096:1232;
   if(typeof wire!=='string' || wire.length>4*Math.ceil(maximum/3))throw new Error('Invalid transaction size');
@@ -56,7 +58,12 @@ export class Queue {
   }
   async put(id:string,wire:string,authority:Authority|null,budget:string|null=null,inputs?:LiquidityInputs){
     if(!/^[a-zA-Z0-9:._-]{1,160}$/.test(id))throw new Error('Invalid request identity');
-    const signed=signedWire(wire,this.maxVersion),c=await this.store.pool.connect();
+    const signed=signedWire(wire,this.maxVersion);
+    if(authority?.kind==='v03FundingCursor'){
+      if(this.program!==v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS)throw new Error('Wrong funding queue program');
+      await assertFundingCursorWire(signed.tx,authority,Boolean(inputs));
+    }
+    const c=await this.store.pool.connect();
     try{
       await c.query('BEGIN');
       await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[`${this.store.runId}/intent/${id}`]);
@@ -70,7 +77,11 @@ export class Queue {
       }
       const r=(await c.query(`INSERT INTO service_intents(run_id,request_id,signature,wire,blockhash,authority,budget) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *`,[this.store.runId,id,signed.signature,wire,signed.blockhash,authority?json(authority):null,budget])).rows[0];
       await declareDispatch(c,this.store.runId,id,wire);
-      if(inputs){if(this.maxVersion!==1)throw new Error('Input provenance requires the canonical queue');await persistLiquidityInputs(c,this.store.runId,id,inputs,wire);}
+      if(inputs){
+        const successor = typeof inputs.calculation==='object' && inputs.calculation!==null && 'kind' in inputs.calculation && inputs.calculation.kind==='v03-funding-report';
+        if(successor ? this.program!==v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS : this.maxVersion!==1 || this.program!==sdk.CLEARING_PROGRAM_ADDRESS)throw new Error('Publisher provenance belongs to a different queue');
+        await persistLiquidityInputs(c,this.store.runId,id,inputs,wire);
+      }
       // PostgreSQL delivers this hint only after the signed bytes are committed.
       await c.query("SELECT pg_notify('rivalt_intents',$1)",[this.store.runId]);
       await c.query('COMMIT');return r;
@@ -148,7 +159,8 @@ export class Queue {
             const a=await this.rpc.call('getAccountInfo',[authority.account,{encoding:'base64',commitment:'finalized',minContextSlot:integer(valid.context.slot)}]);
             if(a.value?.owner===this.program){
               const bytes=Buffer.from(a.value.data[0],'base64');
-              const value=await accountAuthorityValue(authority,bytes,this.marginLayout);
+              if(authority.kind==='v03FundingCursor' && this.program!==v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS)throw new Error('Funding authority belongs to a different program');
+              const value=authority.kind==='v03FundingCursor' ? await fundingCursorValue(authority,bytes) : await accountAuthorityValue(authority,bytes,this.marginLayout);
               // Unchanged authority rules out the economic effect, not a failed
               // landing/network fee hidden by incomplete history. Keep any fee
               // reservation until independent transaction evidence exists.
