@@ -495,8 +495,11 @@ async function prepareTable(ix: Instruction) {
   lookupTables.push(item);
 }
 const insuranceRollover = process.env.RIVALT_V03_INSURANCE_ROLLOVER === "1";
+const cohortMakerFunding = process.env.RIVALT_V03_COHORT_MAKER === "1";
 const fundingFor = async (id: number) =>
-  insuranceRollover && id === 1 ? k("fund", num(id)) : undefined;
+  (insuranceRollover && id === 1) || (cohortMakerFunding && id === 10)
+    ? k("fund", num(id))
+    : undefined;
 const SCALE = quoteUnits.perAtom;
 const i128 = (b: Buffer, offset: number, signed: boolean) =>
   b.readBigUInt64LE(offset) +
@@ -2438,12 +2441,12 @@ async function run() {
     );
     const funding = await fundingFor(id);
     if (funding) {
-      await h.send("enable hourly insurance-market funding", [
+      await h.send("configure hourly funding before first market observation " + id, [
         v.getInitializeFundingInstruction({
           governance, protocol, domain, market: other, marketState: state,
           risk: input, funding, accumulator: await k("fund_acc", bytes),
-          compressed: false, impactAtoms: 150n, hourlyCapBps: 100,
-          maxDeviationBps: 2500, universeRevision: 1n, makers: [makers[1].id],
+          compressed: false, impactAtoms: id === 10 ? 100n : 150n, hourlyCapBps: 100,
+          maxDeviationBps: 2500, universeRevision: 1n, makers: [makers[id === 10 ? 0 : 1].id],
         }),
       ], [governance]);
     }

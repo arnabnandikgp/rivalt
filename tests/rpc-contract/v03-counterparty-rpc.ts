@@ -335,7 +335,6 @@ export async function createCounterpartyFixture(
     [governance, maker.signer],
   );
   const funding = bookSize?.funding ? await k("fund", bytes) : undefined;
-  if (funding) await send("configure market funding before activation",[v.getInitializeFundingInstruction({governance,protocol,domain,market,marketState,risk,funding,accumulator:await k("fund_acc",bytes),compressed:false,impactAtoms:100n,hourlyCapBps:100,maxDeviationBps:2500,universeRevision:1n,makers:[maker.id]})],[governance]);
   let mark = 100_000n;
   const refresh = async (price: bigint) => {
     const src = oracle.getLocalMarkDecoder().decode(await read(feed));
