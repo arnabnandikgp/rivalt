@@ -14,6 +14,8 @@ class ResolutionTests(unittest.TestCase):
         self.assertEqual((first["refund"], second["refund"]), ("600000", "200000"))
         self.assertEqual((first["insurance_funded"], second["insurance_funded"]), ("249", "249"))
         self.assertEqual((first["dust"], second["dust"]), ("0", "0"))
+        third = fractional_refunds(rollover=True)[2]
+        self.assertEqual((third["insurance_funded"], third["refund"], third["dust"]), ("248", "800000", "0"))
         paths = alternatives()
         self.assertEqual((paths["insurance"]["available"], paths["impairment"]["available"]), ("210", "10"))
         self.assertEqual([p["winner_cash"] for p in paths.values()], ["1000", "1000"])

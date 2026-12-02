@@ -51,6 +51,39 @@ class DefaultCases(unittest.TestCase):
         self.assertEqual(w.accounts["btc-only"].cash,5)
         self.assertFalse(w.markets[0].restricted)
 
+    def test_restricted_closes_follow_funded_admission_then_both_valuations(self):
+        w = Ledger({1: 100*SCALE})
+        w.apply("create_isolated", "defaulted", 1)
+        for name, amount in (("defaulted", 10), ("counter", 1000), ("full", 101),
+                             ("thin", 2), ("maker", 1000), ("fresh", 500)):
+            w.apply("deposit", name, amount)
+        w.apply("fill", "counter", "defaulted", 1, 1, 100*SCALE, 0)
+        w.apply("fill", "full", "maker", 1, 1, 100*SCALE, 2)
+        w.apply("mark", 1, SCALE, 0)
+        w.apply("fill", "thin", "maker", 1, 2, SCALE, 2)
+        w.apply("mark", 1, 130*SCALE, 0)
+        w.apply("record_default", "defaulted", 1)
+        w.apply("mark", 1, 100*SCALE, 0)
+        self.assertEqual(w.health("full")[1], 95*SCALE)
+        before = deepcopy(w.__dict__)
+        with self.assertRaisesRegex(Rejected, "restricted risk increase"):
+            w.apply("fill", "full", "fresh", 1, -1, 94*SCALE, 2)
+        self.assertEqual(w.__dict__, before)
+        w.apply("fill", "full", "maker", 1, -1, 94*SCALE, 2)
+        self.assertEqual((w.accounts["full"].cash, w.health("full")[1:3]), (99,(93*SCALE,93*SCALE)))
+        w.apply("mark", 1, 10*SCALE, 0)
+        self.assertEqual(w.monitored_health("thin"), (SCALE,0))
+        before = deepcopy(w.__dict__)
+        with self.assertRaisesRegex(Rejected, "default-aware"):
+            w.apply("fill", "thin", "maker", 1, -1, 12*SCALE, 2)
+        self.assertEqual(w.__dict__, before)
+        w.apply("mark", 1, 30*SCALE, 0)
+        w.apply("fill", "thin", "maker", 1, -1, 30*SCALE, 2)
+        self.assertEqual(w.monitored_health("thin"), (0,-3*SCALE//2))
+        self.assertEqual(w.health("thin")[2:], (0,3*SCALE))
+        self.assertEqual(w.accounts["thin"].legs[1].lots, 1)
+        w.audit()
+
     def test_flat_unpaid_claim_keeps_its_dependency_and_funded_cash(self):
         w=venue()
         w.apply("deposit","eth-close",100)
@@ -97,6 +130,45 @@ class DefaultCases(unittest.TestCase):
         with self.assertRaisesRegex(Rejected, "minimum|insufficient"):
             w.apply("pay", "alice", 0, 50, 50)
         self.assertFalse(w.markets[0].restricted)
+
+    def test_two_fifty_atom_claims_eighty_funded_atoms_and_default_ordering(self):
+        from itertools import permutations
+
+        w = Ledger({0: 100*SCALE})
+        w.apply("create_isolated", "debtor", 0)
+        for name, cash in (("alice",101), ("bob",101), ("debtor",81), ("maker",1000)):
+            w.apply("deposit", name, cash)
+        for name in ("alice", "bob"):
+            w.apply("fill", name, "maker", 0, 1, 100*SCALE, 2)
+        w.apply("fill", "debtor", "maker", 0, -1, 100*SCALE, 2)
+        w.apply("mark", 0, 150*SCALE, 0)
+        for name in ("alice", "bob"):
+            w.apply("fill", name, "maker", 0, -1, 150*SCALE, 2)
+        w.apply("mark", 0, 180*SCALE, 0)
+        w.apply("collect", "debtor")
+        w.apply("mark", 0, 181*SCALE, 0)
+        self.assertEqual(w.markets[0].pool,80)
+        for sequence in permutations(("alice", "bob", "gate")):
+            book = deepcopy(w)
+            available, pending = 80, False
+            for actor in sequence:
+                if actor == "gate":
+                    book.apply("record_default", "debtor", 0)
+                    pending = True
+                elif pending:
+                    before = deepcopy(book.__dict__)
+                    with self.assertRaisesRegex(Rejected,"default gate"):
+                        book.apply("pay", actor, 0, 50, 1)
+                    self.assertEqual(book.__dict__, before)
+                else:
+                    funded = min(available,50)
+                    book.apply("pay", actor, 0, 50, 1)
+                    available -= funded
+                    self.assertEqual(book.accounts[actor].cash,99+funded)
+                    self.assertEqual(book.accounts[actor].legs[0].trading,(50-funded)*SCALE)
+            self.assertEqual(book.markets[0].pool,available)
+            self.assertEqual(book.vault,w.vault)
+            book.audit()
 
     def test_rust_policy_health_against_rational_accounts(self):
         import pathlib

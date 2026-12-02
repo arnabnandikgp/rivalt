@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { getBase58Encoder } from "@solana/kit";
 
 import pg from "pg";
@@ -20,11 +20,20 @@ const model = JSON.parse(
   execFileSync("python3", ["-B", "v03/reference/resolution.py"], {
     encoding: "utf8",
   }),
-).fractional_refunds;
+)[summary.rollover ? "funding_rollover" : "fractional_refunds"];
 const scale = quoteUnits.perAtom;
 const events: { signature: string; logIndex: number; payload: string }[] = [];
+const closes = existsSync(dir + "/restricted-reductions.json")
+  ? read("restricted-reductions")
+  : undefined;
+const reductionRows: {
+  signature: string;
+  logIndex: number;
+  payload: string;
+}[] = [];
 const resources = [];
 let rolledBack = 0;
+let finalizedFundingEpoch = 0n;
 const exhausted = new Map<string, bigint>();
 let previousAvailable = BigInt(summary.start.pool.poolSubatoms),
   previousCarry = 0n;
@@ -46,6 +55,49 @@ for (const [i, check] of summary.stats.entries()) {
     meta,
     v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
   )) {
+    if (
+      !meta.err &&
+      bytes
+        .subarray(0, 8)
+        .equals(Buffer.from(v.FUNDING_FINALIZED_EVENT_DISCRIMINATOR))
+    ) {
+      const e = v.parseFundingFinalizedEvent(bytes);
+      assert.equal(e.market, summary.market);
+      assert.equal(e.epoch, finalizedFundingEpoch);
+      assert.equal(e.increment, 0n);
+      finalizedFundingEpoch++;
+    }
+    if (
+      closes &&
+      !meta.err &&
+      bytes
+        .subarray(0, 8)
+        .equals(Buffer.from(v.FILL_APPLIED_EVENT_DISCRIMINATOR)) &&
+      (check.label.endsWith("fully funded restricted close at 94") ||
+        check.label.endsWith(
+          "accept below-IM reduction improving both valuations",
+        ))
+    ) {
+      const fill = v.parseFillAppliedEvent(bytes);
+      if (fill.position === closes.full || fill.position === closes.thin) {
+        const funded = fill.position === closes.full;
+        const expected = funded
+          ? [0n, 0n, -6n * scale, 99n]
+          : [1n, scale, 29n * scale, 0n];
+        assert.deepEqual(
+          [fill.q, fill.basis, fill.trading, fill.cash],
+          expected,
+        );
+        const raw = funded ? closes.closed : closes.remaining;
+        assert.equal(fill.q, BigInt(raw.q));
+        assert.equal(fill.trading, BigInt(raw.trading));
+      } else assert.equal(fill.position, closes.maker);
+      reductionRows.push({
+        signature: check.signature,
+        logIndex: index,
+        payload: stringify(fill),
+      });
+    }
     if (
       !meta.err &&
       bytes
@@ -93,7 +145,8 @@ for (const [i, check] of summary.stats.entries()) {
     assert.equal(e.epoch, 1n);
     assert.equal(e.journalSequence, BigInt(n + 1));
     assert.equal(e.recordSequence, BigInt(state.sequence));
-    assert.equal(e.grossDrawn, BigInt(n + 1));
+    assert.equal(e.fundingEpoch, finalizedFundingEpoch);
+    assert.equal(e.grossDrawn, n === 2 ? 1n : BigInt(n + 1));
     assert.equal(e.faceUnits, (scale * 4n) / 10n);
     assert.equal(e.refundUnits, BigInt(expected.refund) * (scale / 1000000n));
     assert.equal(
@@ -126,7 +179,7 @@ for (const [i, check] of summary.stats.entries()) {
     const wanted = [[e.source, e.destination, 1n]];
     if (n === 1) wanted.push([e.destination, e.source, 1n]);
     assert.deepEqual(transfers, wanted);
-    assert.deepEqual([e.draw, e.refund], [1n, BigInt(n)]);
+    assert.deepEqual([e.draw, e.refund], [1n, n === 1 ? 1n : 0n]);
     const oldClaim = exhausted.get(e.position);
     assert(oldClaim !== undefined && oldClaim < 0n);
     assert.equal(e.faceUnits, -oldClaim);
@@ -156,8 +209,12 @@ for (const [i, check] of summary.stats.entries()) {
     });
   }
 }
-assert.deepEqual([events.length, rolledBack], [2, 1]);
-assert.equal(exhausted.get(summary.positions[2]), (-4n * scale) / 10n);
+assert.deepEqual(
+  [events.length, rolledBack, finalizedFundingEpoch],
+  [model.length, 1, summary.rollover ? 1n : 0n],
+);
+if (summary.rollover) assert.equal(exhausted.size, 0);
+else assert.equal(exhausted.get(summary.positions[2]), (-4n * scale) / 10n);
 const db = new pg.Client({ connectionString: process.env.RIVALT_DATABASE_URL });
 await db.connect();
 try {
@@ -184,14 +241,54 @@ try {
     }
     await db.query("COMMIT");
   }
+  if (closes) {
+    assert.equal(reductionRows.length, 4);
+    for (let pass = 0; pass < 2; pass++) {
+      for (const row of reductionRows) {
+        await db.query(
+          "INSERT INTO market_execution VALUES($1,$2,'fill',$3) ON CONFLICT DO NOTHING",
+          [row.signature, row.logIndex, row.payload],
+        );
+      }
+    }
+    const matched = await db.query(
+      "SELECT signature,log_index,payload FROM market_execution WHERE signature=ANY($1::text[]) AND kind='fill'",
+      [
+        summary.stats
+          .filter(
+            (s: { label: string }) =>
+              s.label.includes("during default") ||
+              s.label.includes("below-IM reduction") ||
+              s.label.endsWith("fully funded restricted close at 94"),
+          )
+          .map((s: { signature: string }) => s.signature),
+      ],
+    );
+    assert.equal(matched.rowCount, reductionRows.length);
+    for (const row of reductionRows) {
+      const saved = matched.rows.find(
+        (r) => r.signature === row.signature && r.log_index === row.logIndex,
+      );
+      assert.deepEqual(saved?.payload, JSON.parse(row.payload));
+    }
+  }
   const sums = await db.query(
     "SELECT count(*)::int AS n, SUM((payload->>'draw')::numeric)::text AS draw, SUM((payload->>'refund')::numeric)::text AS refund FROM v03_flat_insurance WHERE signature=ANY($1::text[])",
     [summary.stats.map((s: { signature: string }) => s.signature)],
   );
-  assert.deepEqual(sums.rows[0], { n: 2, draw: "2", refund: "1" });
+  assert.deepEqual(sums.rows[0], {
+    n: model.length,
+    draw: String(model.length),
+    refund: "1",
+  });
   writeFileSync(
     dir + "/replay.json",
-    stringify({ events: events.length, rolledBack, resources }),
+    stringify({
+      events: events.length,
+      rolledBack,
+      ...(closes ? { reductionRows: reductionRows.length } : {}),
+      resources,
+    }),
   );
 } finally {
   await db.end();

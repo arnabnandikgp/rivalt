@@ -158,7 +158,7 @@ const h: CanonicalHarness = {
       // require confirmed execution now, and require flush before any pass claim.
       verifications.push(verify().catch(error => { verificationError ??= error; }));
       const confirmed = await eventually(() => rpc.call('getSignatureStatuses', [[signature], { searchTransactionHistory: true }]),
-        response => ['confirmed', 'finalized'].includes(response.value[0]?.confirmationStatus), `confirmed ${label}`);
+        response => ['confirmed', 'finalized'].includes(response.value[0]?.confirmationStatus), `confirmed ${label}`, finalityTimeoutMs);
       confirmedMs = performance.now() - signedAt;
       if (observeOutcome) { /* Preserve an observed rejection without hiding RPC/resource failures. */ }
       else if (expectedError === undefined) assert.equal(confirmed.value[0].err, null, label);

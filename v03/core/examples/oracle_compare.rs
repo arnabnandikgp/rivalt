@@ -54,6 +54,7 @@ fn routed_admission(a: &[i128]) -> Result<Vec<i128>> {
             cash: u64::try_from(cash).map_err(|_| Error::Bounds)?,
             reserved: 0,
             extra_risk_reservation: 0,
+            restricted_markets: &[],
             base_limit: 100_000_000,
             legs: &leg,
         })

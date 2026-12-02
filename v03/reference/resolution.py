@@ -35,11 +35,15 @@ def protected(w, action):
     raise AssertionError(f"unexpectedly committed {action[0]}")
 
 
-def fractional_refunds():
-    w = closed_market(2*SCALE//5, count=2)
+def fractional_refunds(rollover=False):
+    count = 3 if rollover else 2
+    w = closed_market(2*SCALE//5, count=count, cap=2)
     out = []
-    for i in range(2):
+    for i in range(count):
         key = (1, 1, f"short-{i}")
+        if i == 2:
+            protected(w, ("reserve_insurance", *key, 2*SCALE//5))
+            w.apply("finalized_funding_epoch", 1, 1)
         for op,args in (("reserve_insurance",(2*SCALE//5,)), ("writeoff_flat",()), ("settle_insurance",())):
             w.apply(op,*key,*args)
         m = w.markets[1]
@@ -75,4 +79,4 @@ def alternatives():
 
 
 if __name__ == "__main__":
-    print(json.dumps(dict(fractional_refunds=fractional_refunds(), alternatives=alternatives()), indent=2))
+    print(json.dumps(dict(fractional_refunds=fractional_refunds(), funding_rollover=fractional_refunds(True), alternatives=alternatives()), indent=2))

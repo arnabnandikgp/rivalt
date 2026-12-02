@@ -208,6 +208,7 @@ mod tests {
             cash,
             reserved: 0,
             extra_risk_reservation: 0,
+            restricted_markets: &[],
             base_limit: 3,
             legs: &rows,
         };
@@ -270,6 +271,7 @@ mod tests {
             cash: max,
             reserved: 0,
             extra_risk_reservation: 0,
+            restricted_markets: &[],
             base_limit: max,
             legs: &existing,
         };
@@ -353,6 +355,7 @@ mod tests {
                 cash: 1000,
                 reserved: 0,
                 extra_risk_reservation: 0,
+                restricted_markets: &[],
                 base_limit: 2,
                 legs: &old,
             };

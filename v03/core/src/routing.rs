@@ -246,6 +246,8 @@ pub struct Participant<'a> {
     pub reserved: u64,
     pub extra_risk_reservation: u64,
     pub base_limit: u64,
+    /// Market IDs with an authoritative Pending policy affecting this participant.
+    pub restricted_markets: &'a [u32],
     /// Canonical complete occupied portfolio, including the target row and flat claims.
     pub legs: &'a [(u32, Position, crate::risk::Snapshot)],
 }
@@ -259,6 +261,27 @@ pub struct Fill {
 }
 
 impl Participant<'_> {
+    fn monitored_health(
+        &self,
+        rows: &[(u32, Position, crate::risk::Snapshot)],
+        normal: crate::risk::Health,
+    ) -> Result<crate::default::PolicyHealth> {
+        let mut withheld = 0i128;
+        let mut matched = 0;
+        for &(market, position, snapshot) in rows {
+            if self.restricted_markets.contains(&market) {
+                withheld = withheld
+                    .checked_add(crate::risk::net_claim(position, snapshot)?.max(0))
+                    .ok_or(Error::Arithmetic)?;
+                matched += 1;
+            }
+        }
+        if matched != self.restricted_markets.len() {
+            return Err(Error::IncompletePortfolio);
+        }
+        crate::default::discount(normal, withheld, true)
+    }
+
     fn plan(
         &self,
         market: u32,
@@ -288,6 +311,10 @@ impl Participant<'_> {
         post[ix].1 = position;
         let after = portfolio(cash.into(), self.reserved.into(), &post)?;
         let reduces = old.q * position.q >= 0 && position.q.abs() < old.q.abs();
+        let restricted = !self.restricted_markets.is_empty();
+        if restricted && !reduces {
+            return Err(Error::Minimum);
+        }
         let stress = if reduces {
             0
         } else {
@@ -303,6 +330,15 @@ impl Participant<'_> {
                 || after.eligible.min(0) < before.eligible.min(0)
             {
                 return Err(Error::Minimum);
+            }
+            if restricted {
+                let prior = self.monitored_health(self.legs, before)?;
+                let next = self.monitored_health(&post, after)?;
+                if next.conservative_surplus_bps < prior.conservative_surplus_bps
+                    || next.conservative_equity.min(0) < prior.conservative_equity.min(0)
+                {
+                    return Err(Error::Minimum);
+                }
             }
         }
         Ok(Fill {
@@ -614,5 +650,90 @@ mod guard_tests {
         ] {
             assert!(!OrderGuard::local_quote_live(now, stale));
         }
+    }
+}
+
+#[cfg(any(test, kani))]
+mod restricted_reductions {
+    use super::Participant;
+    use crate::{risk::Snapshot, Error, Position, SCALE};
+
+    // Each case compares the participant plan with whole-atom cash and exact half-atom maintenance.
+    fn sell_one(
+        cash: u64,
+        lots: i128,
+        entry: i128,
+        mark: i128,
+        price: u64,
+    ) -> crate::Result<super::Fill> {
+        let snapshot = Snapshot {
+            price: mark * SCALE,
+            index: 0,
+            initial_bps: 1000,
+            maintenance_bps: 500,
+        };
+        let legs = [(
+            1,
+            Position::default().fill(lots, entry * SCALE, 0)?,
+            snapshot,
+        )];
+        Participant {
+            id: [0; 32],
+            cash,
+            reserved: 0,
+            extra_risk_reservation: 0,
+            base_limit: 10,
+            restricted_markets: &[1],
+            legs: &legs,
+        }
+        .plan(1, -1, price, 1, 0)
+    }
+
+    #[test]
+    fn funded_close_and_both_below_margin_valuations() {
+        let closed = sell_one(100, 1, 100, 100, 94).unwrap();
+        assert_eq!(
+            (closed.cash, closed.position.trading, closed.after.eligible),
+            (99, -6 * SCALE, 93 * SCALE)
+        );
+        assert!(closed.after.surplus_bps < closed.before.surplus_bps);
+        assert_eq!(sell_one(1, 2, 1, 10, 12), Err(Error::Minimum));
+        let partial = sell_one(1, 2, 1, 30, 30).unwrap();
+        assert_eq!(
+            (
+                partial.cash,
+                partial.position.q,
+                partial.after.initial_atoms
+            ),
+            (0, 1, 3)
+        );
+        assert_eq!(sell_one(100, -1, 100, 100, 100), Err(Error::Minimum));
+    }
+
+    #[cfg(kani)]
+    #[kani::proof]
+    #[kani::unwind(5)]
+    fn k20_restricted_voluntary_reduction() {
+        let cash = u64::from(kani::any::<u8>() % 16) + 1;
+        let mark: u64 = if kani::any() { 10 } else { 30 };
+        let price = mark + u64::from(kani::any::<bool>()) * 2;
+        let result = sell_one(cash, 2, 1, i128::from(mark), price);
+        // Remaining positive ETH profit has zero value under the Pending policy.
+        // Post cash is cash-1. Closing one lot releases mark/20 atoms of exact MM.
+        let funded = cash - 1 >= mark / 10;
+        let improves_both = mark >= 20;
+        assert_eq!(result.is_ok(), funded || improves_both);
+        kani::cover!(
+            funded && !improves_both && result.is_ok(),
+            "funded close tolerates lower monitored surplus"
+        );
+        kani::cover!(
+            !funded && improves_both && result.is_ok(),
+            "below IM and improving both valuations"
+        );
+        kani::cover!(
+            !funded && !improves_both && price > mark && result.is_err(),
+            "face health improves while monitored health deteriorates"
+        );
     }
 }

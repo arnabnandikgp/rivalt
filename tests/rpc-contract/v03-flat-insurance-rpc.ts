@@ -1,4 +1,4 @@
-/** Two real closed isolated positions with fractional insured debt in the same market. */
+/** Three real closed isolated positions compete for a bounded insurance fund. */
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { getMintToInstruction } from "@solana-program/token";
@@ -15,6 +15,7 @@ import {
 } from "@rivalt/sdk/v03-preparation";
 import { withWithdrawalAccounts } from "@rivalt/sdk/v03-execution";
 import { clearingSchema, quoteUnits } from "./v03-profile.js";
+import { refreshPortfolioMark } from "./v03-portfolio-freshness.js";
 import { fixtureKey } from "./harness.js";
 import type { ExpectedInstructionError } from "./instruction-errors.js";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
@@ -45,6 +46,8 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
   } = c;
   const units = quoteUnits.perAtom,
     mid = num(1);
+  const rollover = process.env.RIVALT_V03_INSURANCE_ROLLOVER === "1";
+  const funding = rollover ? await k("fund", mid) : undefined;
   const market = await k("market", mid),
     marketState = await k("mstate", mid),
     risk = await k("risk_snap", zero, mid),
@@ -113,8 +116,9 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
       [reporter],
     );
     await send("verify " + price, [
-      v.getRefreshRiskSnapshotInstruction({
+      refreshPortfolioMark({
         domain,
+        funding,
         market,
         marketState,
         risk,
@@ -328,6 +332,101 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
       [0n, 27n, (-274n * units) / 10n],
     );
   }
+  // Keep both counterparties' pre-default positions in the real clearing book.
+  const reductions = process.env.RIVALT_V03_RESTRICTED_REDUCTIONS === "1";
+  const openCross = async (id: number, atoms: bigint) => {
+    const account = await c.root(owner.address, id);
+    await send(
+      "fund restricted-reduction account " + id,
+      [
+        v.getCreateMarginInstruction({
+          owner,
+          domain,
+          margin: account,
+          id,
+          mode: 1,
+        }),
+        c.moveDeposit(owner, wallet, account, atoms),
+        v.getPrepareCrossRecordInstruction({
+          payer,
+          margin: account,
+          record: await c.rec(account),
+        }),
+      ],
+      [owner],
+    );
+    return account;
+  };
+  const crossFill = async (
+    account: Address,
+    buy: boolean,
+    lots: bigint,
+    price: bigint,
+    label: string,
+    error?: number,
+    best = false,
+  ) => {
+    const ix = await c.order(
+      buy,
+      lots,
+      price * lots + (buy ? 1n : -1n),
+      best ? undefined : [lots],
+      true,
+      pages,
+      {
+        marketId: 1,
+        crossMargin: account,
+        nominees: [maker],
+      },
+    );
+    await c.prepareTable(ix);
+    const watched = [
+      account,
+      await c.rec(account),
+      maker.position,
+      maker.record,
+      maker.lane,
+      ledger,
+      settlement,
+      risk,
+      ...(await Promise.all(pages.map(riskPageAddress))),
+    ];
+    const before = error ? await Promise.all(watched.map(read)) : undefined;
+    await send(label, [ix], [owner], error);
+    if (before)
+      assert.deepEqual(await Promise.all(watched.map(read)), before, label);
+  };
+  let full: Address | undefined, thin: Address | undefined;
+  if (reductions) {
+    await send("mint actual capital for two closing portfolios", [
+      getMintToInstruction({
+        mint,
+        token: wallet,
+        mintAuthority: payer,
+        amount: 103n,
+      }),
+    ]);
+    full = await openCross(41, 101n);
+    thin = await openCross(42, 2n);
+    await mark(100_000_000n);
+    await quote(100n);
+    await crossFill(
+      full,
+      true,
+      1n,
+      100n,
+      "open fully funded long before restriction",
+    );
+    await mark(1_000_000n);
+    await quote(1n);
+    await crossFill(
+      thin,
+      true,
+      2n,
+      1n,
+      "open two small lots before restriction",
+    );
+  }
   const first = actors[0];
   await send("commit verified flat default gate", [
     v.getRecordDefaultPendingInstruction({
@@ -340,6 +439,94 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
       epoch,
     }),
   ]);
+  if (full && thin) {
+    const portfolio = async (key: Address) =>
+      v.getMarginDecoder().decode(await read(key));
+    await mark(100_000_000n);
+    await quote(94n);
+    const prior = await portfolio(full),
+      priorMaker = await getPos(maker.position);
+    assert.deepEqual(
+      [prior.cash, prior.slots[0].q, prior.slots[0].basis],
+      [100n, 1n, 100n * units],
+    );
+    await crossFill(
+      full,
+      true,
+      1n,
+      94n,
+      "reject increased exposure during default",
+      6020,
+    );
+    await crossFill(
+      full,
+      false,
+      2n,
+      94n,
+      "reject a reversal during default",
+      6020,
+    );
+    await crossFill(
+      full,
+      false,
+      1n,
+      94n,
+      "fully funded restricted close at 94",
+    );
+    const closed = await portfolio(full),
+      closer = await getPos(maker.position);
+    assert.deepEqual(
+      [closed.cash, closed.slots[0].q, closed.slots[0].trading],
+      [99n, 0n, -6n * units],
+    );
+    assert.equal(closer.core.q, priorMaker.core.q + 1n);
+    assert.equal(closer.cash, priorMaker.cash);
+    await mark(10_000_000n);
+    await quote(12n);
+    await crossFill(
+      thin,
+      false,
+      1n,
+      12n,
+      "reject below-IM reduction worsening default-aware health",
+      6026,
+    );
+    await mark(30_000_000n);
+    await quote(30n);
+    await crossFill(
+      thin,
+      false,
+      1n,
+      30n,
+      "accept below-IM reduction improving both valuations",
+      undefined,
+      true,
+    );
+    const after = await portfolio(thin);
+    assert.deepEqual(
+      [
+        after.cash,
+        after.slots[0].q,
+        after.slots[0].basis,
+        after.slots[0].trading,
+      ],
+      [0n, 1n, units, 29n * units],
+    );
+    assert.equal(
+      v.getMarketRiskEntryDecoder().decode(await read(risk)).settlementStatus,
+      1,
+    );
+    writeFileSync(
+      dir + "/restricted-reductions.json",
+      serialized({
+        full,
+        thin,
+        maker: maker.position,
+        closed: closed.slots[0],
+        remaining: after.slots[0],
+      }),
+    );
+  }
   await send(
     "residual cash must be collected before the draw",
     [await insure(first)],
@@ -511,12 +698,116 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
     6033,
   );
   assert.deepEqual(await snap(), after);
+  if (funding) {
+    const riskState = async () =>
+      v.getMarketRiskEntryDecoder().decode(await read(risk));
+    const previous = await riskState();
+    assert.equal(previous.fundingEpoch, 0n);
+    // Move only the local runtime clock. The actual on-chain instruction must finalize the epoch.
+    await main.flush();
+    await main.rpc.call("surfnet_timeTravel", [
+      {
+        absoluteTimestamp: Number(previous.nextFundingTime + 121n) * 1000,
+      },
+    ]);
+    await mark(previous.price);
+    const atBoundary = await snap();
+    const third = actors[2];
+    await send(
+      "elapsed hour alone cannot renew insurance",
+      [await insure(third)],
+      [],
+      6019,
+    );
+    assert.deepEqual(await snap(), atBoundary);
+    const finalize = v.getFinalizeFundingInstruction({
+      domain,
+      market,
+      risk,
+      funding,
+      accumulator: await k("fund_acc", mid),
+      epoch: 0n,
+    });
+    await send(
+      "rolled-back finalization leaves cap exhausted",
+      [finalize, finalize],
+      [],
+      6031,
+    );
+    assert.deepEqual(await snap(), atBoundary);
+    await send("finalize uncovered market funding epoch after grace", [
+      finalize,
+    ]);
+    const fresh = await riskState();
+    assert.deepEqual(
+      [
+        fresh.fundingEpoch,
+        fresh.fundingIndex,
+        fresh.settlementStatus,
+        fresh.defaultEpoch,
+      ],
+      [1n, previous.fundingIndex, 1, epoch],
+    );
+    assert.equal((await bookState()).grossDrawn, 2n);
+    await send("fully insure third debtor after finalized funding rollover", [
+      await insure(third),
+    ]);
+    const j = await bookState(),
+      sb = await pool(),
+      fund = await insured();
+    assert.deepEqual(
+      [
+        j.fundingEpoch,
+        j.grossDrawn,
+        j.drawnTotal,
+        j.refundedTotal,
+        j.refundUnits,
+        j.writtenOffUnits,
+      ],
+      [1n, 1n, 3n, 1n, (8n * units) / 10n, (12n * units) / 10n],
+    );
+    assert.deepEqual(
+      [
+        sb.poolSubatoms - start.pool.poolSubatoms,
+        sb.dustSubatoms,
+        await token(vault),
+        await token(insuranceVault),
+        fund.funded,
+      ],
+      [
+        (12n * units) / 10n,
+        start.pool.dustSubatoms,
+        start.vault + 2n,
+        start.source - 2n,
+        start.fund.funded - 2n,
+      ],
+    );
+    const finalPosition = await getPos(third.position);
+    assert.deepEqual(
+      [
+        finalPosition.cash,
+        finalPosition.core.trading,
+        finalPosition.core.funding,
+      ],
+      [0n, 0n, 0n],
+    );
+    states.push({
+      position: third.position,
+      source: await token(insuranceVault),
+      custody: await token(vault),
+      journal: j,
+      available: sb.poolSubatoms,
+      sequence: v.getExecutionRecordDecoder().decode(await read(third.record))
+        .sequence,
+    });
+  }
   await main.flush();
   writeFileSync(
     dir + "/summary.json",
     serialized({
       stats: main.checks,
       market: 1,
+      rollover,
       start,
       states,
       journalBytes,

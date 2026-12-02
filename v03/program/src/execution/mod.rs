@@ -87,6 +87,7 @@ fn load_isolated(
 struct Trader {
     isolated: Option<(usize, Isolated)>,
     rows: Vec<Row>,
+    restricted_markets: Vec<u32>,
     slot: Slot,
     cash: u64,
     reserved: u64,
@@ -100,6 +101,10 @@ impl Trader {
         now: Publication,
     ) -> Result<Self> {
         let market = ctx.market.id;
+        let mut restricted_markets = Vec::new();
+        if ctx.risk.settlement_status == 1 {
+            restricted_markets.push(market);
+        }
         if ctx.margin.mode == 0 {
             let (idx, ip) =
                 load_isolated(a, *ctx.margin.address(), market, &ctx.layout, &ctx.record)?;
@@ -107,6 +112,7 @@ impl Trader {
             let slot = ip.core;
             return Ok(Self {
                 rows,
+                restricted_markets,
                 slot,
                 cash: ip.cash,
                 reserved: slot.reservations,
@@ -130,7 +136,13 @@ impl Trader {
             } else {
                 let (snapshot, restricted) =
                     a.policy_snapshot(ctx.domain.id, *ctx.domain.address(), m, now)?;
-                require!(!restricted || slot.clear(), Fault::DefaultRestricted);
+                if restricted && !slot.clear() {
+                    require!(
+                        cfg!(feature = "local-restricted-reductions"),
+                        Fault::DefaultRestricted
+                    );
+                    restricted_markets.push(m);
+                }
                 snapshot
             };
             rows.push((m, slot.financial()?, input));
@@ -152,6 +164,7 @@ impl Trader {
         };
         Ok(Self {
             isolated: None,
+            restricted_markets,
             rows,
             slot,
             cash: ctx.margin.cash,
@@ -165,6 +178,7 @@ impl Trader {
             reserved: self.reserved,
             extra_risk_reservation: 0,
             base_limit: rivalt_v03_core::MAX_LOTS as u64,
+            restricted_markets: &self.restricted_markets,
             legs: &self.rows,
         }
     }
@@ -273,8 +287,19 @@ pub(super) fn execute(
                 .all(|x| explicit || x.exact_lots == 0),
         Fault::SignedOrder
     );
-    let snap = c.risk.ordinary_snapshot(now, c.market_state.revision)?;
+    let snap = if cfg!(feature = "local-restricted-reductions") {
+        c.risk.current_snapshot(now, c.market_state.revision)?
+    } else {
+        c.risk.ordinary_snapshot(now, c.market_state.revision)?
+    };
     let trader = Trader::load(&mut a, c, snap, now)?;
+    if !trader.restricted_markets.is_empty() {
+        let q = trader.slot.q;
+        require!(
+            q != 0 && intent.buy == (q < 0) && intent.quantity <= q.unsigned_abs(),
+            Fault::DefaultRestricted
+        );
+    }
     guard(c, &intent, explicit, &trader, now)?;
     let mut nominees = Vec::with_capacity(intent.candidates.len());
     let mut cache = Vec::new();
@@ -309,12 +334,17 @@ fn choose<const N: usize>(
             Execution::Best
         },
     };
+    let maker_restrictions = if c.risk.settlement_status == 1 {
+        core::slice::from_ref(&c.market.id)
+    } else {
+        &[]
+    };
     let selected = selection::select(
         c.market.id,
         c.budget.maker_stress_bps,
         &limits,
         trader.participant(c.record.financial),
-        core::array::from_fn(|i| nominees[i].participant()),
+        core::array::from_fn(|i| nominees[i].participant(maker_restrictions)),
         core::array::from_fn(|i| nominees[i].offer(now, intent.buy)),
     )
     .map_err(|_| Fault::QuoteUnavailable)?;

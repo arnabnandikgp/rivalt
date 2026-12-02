@@ -35,6 +35,7 @@ fn check_reversal(a: u64, b: u64) {
         cash: 200,
         reserved: 0,
         extra_risk_reservation: 0,
+        restricted_markets: &[],
         base_limit: 10,
         legs,
     };
@@ -141,6 +142,7 @@ fn flat_cross_claims_do_not_pay_fees_or_cancel_a_loss_in_another_market() {
         cash,
         reserved: 0,
         extra_risk_reservation: 0,
+        restricted_markets: &[],
         base_limit: 10,
         legs,
     };
@@ -192,6 +194,7 @@ fn funded_maker_stress_is_separate_from_im_and_maintenance() {
         cash: 11,
         reserved: 0,
         extra_risk_reservation: 0,
+        restricted_markets: &[],
         base_limit: 4,
         legs: &legs,
     };

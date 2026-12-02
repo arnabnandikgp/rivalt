@@ -47,8 +47,9 @@ import {
   type RiskPage,
 } from "@rivalt/sdk/v03-preparation";
 import { checkCrossSnapshots } from "./v03-cross-snapshots.js";
-import { verifyPortfolioFreshness } from "./v03-portfolio-freshness.js";
+import { refreshPortfolioMark, verifyPortfolioFreshness } from "./v03-portfolio-freshness.js";
 import { verifyActiveMaintenance } from "./v03-active-maintenance.js";
+import { measureNativeSettlement } from "./v03-native-settlement.js";
 import { measureNativeFills, type NativeTrader, type FillBurst } from "./v03-native-fills.js";
 import { qualifySharedPageRoutes } from "./v03-jit-page-cases.js";
 import { verifyFlatInsurance } from "./v03-flat-insurance-rpc.js";
@@ -57,6 +58,7 @@ import { verifyCounterpartyLifecycle } from "./v03-counterparty-rpc.js";
 import { verifySettlement } from "./v03-settlement-rpc.js";
 import { verifyDueFunding } from "./v03-funding-boundary-svm.js";
 import { fixtureKey, payerKey } from "./harness.js";
+import { eventually } from "./wire.js";
 import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
 import { type ExpectedInstructionError } from "./instruction-errors.js";
 
@@ -463,8 +465,16 @@ async function prepareTable(ix: Instruction) {
     state: AddressLookupTableAccount.deserialize(await read(table.address)),
   });
   assert.equal(item.state.addresses.length, keys.length);
+  await eventually(
+    () => rpc.call("getSlot", [{ commitment: "confirmed" }]),
+    bankSlot => bankSlot > item.state.lastExtendedSlot,
+    "lookup table addresses active in the confirmed bank",
+  );
   lookupTables.push(item);
 }
+const insuranceRollover = process.env.RIVALT_V03_INSURANCE_ROLLOVER === "1";
+const fundingFor = async (id: number) =>
+  insuranceRollover && id === 1 ? k("fund", num(id)) : undefined;
 const SCALE = quoteUnits.perAtom;
 const i128 = (b: Buffer, offset: number, signed: boolean) =>
   b.readBigUInt64LE(offset) +
@@ -514,6 +524,7 @@ async function portfolioCases(reporter: Keypair) {
           market,
           state,
           risk,
+          funding: await fundingFor(id),
           layout,
           budget,
           fees,
@@ -568,7 +579,8 @@ async function portfolioCases(reporter: Keypair) {
     ],
     [base.signer],
   );
-  const expanded = levels.map((v, i) => ({ ...v, endLots: i === 0 ? 8n : 0n }));
+  const depth = process.env.RIVALT_V03_RESTRICTED_REDUCTIONS === "1" ? 16n : 8n;
+  const expanded = levels.map((v, i) => ({ ...v, endLots: i === 0 ? depth : 0n }));
   for (const x of markets.slice(1)) {
     const { id, market, budget, layout, maker, insurance, fees, settlement } =
       x;
@@ -734,8 +746,9 @@ async function portfolioCases(reporter: Keypair) {
       [reporter],
     );
     await h.send("authenticate portfolio mark " + id, [
-      v.getRefreshRiskSnapshotInstruction({
+      refreshPortfolioMark({
         domain,
+        funding: x.funding,
         market: x.market,
         marketState: x.state,
         risk: x.risk,
@@ -1847,7 +1860,9 @@ async function run() {
   );
   if (process.env.RIVALT_V03_NATIVE_ORDERS === "1") {
     assert(cluster);
-    await nativeOrders();
+    const mode = process.env.RIVALT_V03_NATIVE_SETTLEMENT;
+    if (mode) await measureNativeSettlement(settlementHarness(), mode);
+    else await nativeOrders();
     return;
   }
   if (cluster) {
@@ -2394,11 +2409,22 @@ async function run() {
       ],
       [reporter, governance],
     );
+    const funding = await fundingFor(id);
+    if (funding) {
+      await h.send("enable hourly insurance-market funding", [
+        v.getInitializeFundingInstruction({
+          governance, protocol, domain, market: other, marketState: state,
+          risk: input, funding, accumulator: await k("fund_acc", bytes),
+          compressed: false, impactAtoms: 150n, hourlyCapBps: 100,
+          maxDeviationBps: 2500, universeRevision: 1n, makers: [makers[1].id],
+        }),
+      ], [governance]);
+    }
     await h.send(
       "authenticate and attach occupied market " + id,
       [
-        v.getRefreshRiskSnapshotInstruction({
-          domain,
+        refreshPortfolioMark({
+          domain, funding,
           market: other,
           marketState: state,
           risk: input,

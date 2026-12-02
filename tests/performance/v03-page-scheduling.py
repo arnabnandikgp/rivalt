@@ -8,8 +8,11 @@ import sys
 
 root = pathlib.Path(sys.argv[1])
 fills = root / "fills/native"
-is_financial = (fills / "results.json").is_file()
-if is_financial:
+settlement = root / "fills/native-settlement/result.json"
+is_financial = (fills / "results.json").is_file() or settlement.is_file()
+if settlement.is_file():
+    waves = [settlement]
+elif is_financial:
     waves = [fills / (name + ".json") for name in ("explicit-one-lane", "explicit-three-lanes", "jit-three-candidates")]
 else:
     waves = sorted(root.glob("wave-*.json"))
@@ -41,14 +44,23 @@ for path in waves:
         for event in (data["trace"][row["signature"]] if is_financial else row["events"])
         if event["stage"] == "assigned"
     )
+    policy_locks = {}
+    if settlement.is_file():
+        read_write_pairs = sum(bool(set(a["writable"]) & set(b["readonly"]) or
+                                    set(b["writable"]) & set(a["readonly"]))
+                               for a,b in itertools.combinations(rows,2))
+        policy_locks = {"readWritePairs": read_write_pairs,
+                        "reassignments": sum(workers.values()) - len(rows)}
     metrics = {key: sum(counters[s][key] for s in slots) for key in (
         "num_scheduled", "num_finished", "num_retryable",
         "num_unschedulable_conflicts", "num_unschedulable_threads",
     )}
-    results.append({**data["report"], "slots": sorted(slots), "intersectingWritablePairs": pairs,
+    results.append({**data["report"], **policy_locks, "slots": sorted(slots), "intersectingWritablePairs": pairs,
                     "possiblePairs": len(rows)*(len(rows)-1)//2, "assignmentsByWorker": workers,
                     "landingSlotCounters": metrics})
-if is_financial:
+if settlement.is_file():
+    output = settlement.parent / "scheduler.json"
+elif is_financial:
     output = fills / "fill-scheduler-locks.json"
 else:
     results.sort(key=lambda row: (row["shards"], row["distribution"]))

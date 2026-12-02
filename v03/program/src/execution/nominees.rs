@@ -121,13 +121,14 @@ impl Nominee {
             row,
         }))
     }
-    pub(super) fn participant(&self) -> Participant<'_> {
+    pub(super) fn participant<'a>(&'a self, restricted_markets: &'a [u32]) -> Participant<'a> {
         Participant {
             id: self.lane.position.to_bytes(),
             cash: self.position.cash,
             reserved: self.position.core.reservations,
             extra_risk_reservation: 0,
             base_limit: self.lane.base_limit - self.lane.reserved_base,
+            restricted_markets,
             legs: &self.row,
         }
     }

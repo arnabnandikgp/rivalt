@@ -501,16 +501,15 @@ class Ledger:
                 equity, surplus, eligible, im = self.health(who)
                 reduces = old_q * leg.lots >= 0 and abs(leg.lots) < abs(old_q)
                 if restricted:
-                    risk_equity, risk_surplus = self.monitored_health(who)
-                    require(reduces and surplus >= pre_surplus and risk_surplus >= pre_risk[1]
-                            and min(0, risk_equity) >= min(0, pre_risk[0])
-                            and min(0, equity) >= min(0, pre_equity) and min(0, eligible) >= min(0, pre_eligible),
-                            "restricted risk increase or unsafe reduction")
+                    require(reduces, "restricted risk increase")
                 extra = 0 if who == left or reduces else ceil(Fraction(
                     abs(leg.lots) * m.price * m.maker_stress_bps, BPS * SCALE))
                 if eligible < (ceil(im / SCALE) + extra) * SCALE:
-                    require(old_q * leg.lots >= 0 and abs(leg.lots) < abs(old_q)
-                            and surplus >= pre_surplus and min(0, equity) >= min(0, pre_equity)
+                    if restricted:
+                        risk_equity, risk_surplus = self.monitored_health(who)
+                        require(risk_surplus >= pre_risk[1] and min(0, risk_equity) >= min(0, pre_risk[0]),
+                                "unsafe default-aware reduction below initial margin")
+                    require(reduces and surplus >= pre_surplus and min(0, equity) >= min(0, pre_equity)
                             and min(0, eligible) >= min(0, pre_eligible), "post-fill admission")
             return
         if op == "checkpoint":

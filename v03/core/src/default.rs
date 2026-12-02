@@ -95,6 +95,10 @@ pub fn portfolio_policy(
                 .ok_or(Error::Arithmetic)?;
         }
     }
+    discount(normal, withheld, restricted)
+}
+
+pub(crate) fn discount(normal: Health, withheld: i128, restricted: bool) -> Result<PolicyHealth> {
     Ok(PolicyHealth {
         normal,
         conservative_equity: normal

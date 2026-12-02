@@ -19,7 +19,20 @@ type Market = {
   state: Address;
   risk: Address;
   feed: Address;
+  funding?: Address;
 };
+export function refreshPortfolioMark(input: {
+  domain: Address;
+  market: Address;
+  marketState: Address;
+  risk: Address;
+  feed: Address;
+  funding?: Address;
+}) {
+  return input.funding
+    ? c.getRefreshFundingMarkInstruction({ ...input, funding: input.funding })
+    : c.getRefreshRiskSnapshotInstruction(input);
+}
 export async function verifyPortfolioFreshness(
   rpc: WireRpc,
   dir: string,
@@ -35,7 +48,9 @@ export async function verifyPortfolioFreshness(
       payer.address,
       reporter.address,
       ...instruction.accounts!.map((m) => m.address),
-      ...markets.flatMap((x) => [x.feed, x.market]),
+      ...markets.flatMap((x) =>
+        x.funding ? [x.feed, x.market, x.funding] : [x.feed, x.market],
+      ),
     ]),
   ].filter((k) => k !== TOKEN_PROGRAM_ADDRESS);
   const result = await rpc.call("getMultipleAccounts", [
@@ -81,8 +96,9 @@ export async function verifyPortfolioFreshness(
         [reporter],
       ],
       [
-        c.getRefreshRiskSnapshotInstruction({
+        refreshPortfolioMark({
           domain,
+          funding: x.funding,
           market: x.market,
           risk: x.risk,
           marketState: x.state,

@@ -362,6 +362,7 @@ fn k06_funded_post_admission_and_capacity() {
         cash,
         reserved,
         extra_risk_reservation: 0,
+        restricted_markets: &[],
         base_limit: 4,
         legs: &legs,
     };
@@ -371,6 +372,7 @@ fn k06_funded_post_admission_and_capacity() {
         cash: maker_cash,
         reserved: 0,
         extra_risk_reservation: 0,
+        restricted_markets: &[],
         base_limit: 4,
         legs: &legs,
     };
