@@ -234,7 +234,7 @@ export async function isolatedPositionShard(
     !Number.isInteger(market) ||
     market < 0 ||
     market > 0xffff_ffff ||
-    ![1, 2, 4, 8, 16].includes(shards)
+    ![1, 2, 4, 8, 16, 32].includes(shards)
   )
     throw new RangeError("Invalid risk shard namespace");
   const bytes = new Uint8Array(37);

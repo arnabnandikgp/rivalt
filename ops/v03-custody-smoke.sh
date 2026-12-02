@@ -79,7 +79,9 @@ if [[ "${RIVALT_V03_PAGES:-0}" = 1 ]]; then
 fi
 if [[ "${RIVALT_V03_FILLS:-0}" = 1 ]]; then
   node --import tsx tests/rpc-contract/v03-fills-rpc.ts
-  if [[ "${RIVALT_V03_PAGE_ROUTE:-0}" != 1 ]]; then
+  if [[ "${RIVALT_V03_CLUSTER:-0}" = 1 ]]; then
+    node --import tsx tests/rpc-contract/v03-clustered-population.ts
+  elif [[ "${RIVALT_V03_PAGE_ROUTE:-0}" != 1 ]]; then
     node --import tsx packages/indexer/test/v03-execution-replay.ts
     node --import tsx packages/indexer/test/v03-portfolio-replay.ts
   fi

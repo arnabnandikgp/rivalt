@@ -36,6 +36,9 @@ export function forkFundingBank(
   svm.addProgramFromFile(clearing, clearingElf);
   svm.addProgramFromFile(testOracle, process.env.RIVALT_V03_ORACLE_ELF!);
   svm.addProgramFromFile(producer, process.env.RIVALT_MAKER_A_ELF!);
+  const secondary = address("HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe");
+  if (bank.keys.includes(secondary))
+    svm.addProgramFromFile(secondary, process.env.RIVALT_MAKER_B_ELF!);
   for (const [i, key] of bank.keys.entries()) {
     const raw = bank.accounts[i],
       data = Buffer.from(raw.data[0], "base64");

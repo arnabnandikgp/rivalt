@@ -1,6 +1,9 @@
+import { createHash } from "node:crypto";
+import { address } from "@solana/kit";
 import { describe, it, expect } from "vitest";
 import {
   prepareIsolatedPages,
+  isolatedPositionShard,
   type IsolatedBounds,
 } from "@rivalt/sdk/v03-preparation";
 
@@ -98,4 +101,23 @@ describe("isolated execution destinations", () => {
       pages: [{ market: 1, shard: 0, side: "long", index: -1n }],
     });
   });
+});
+
+it("keeps the existing shard mapping and permits a fresh 32-shard layout", async () => {
+  const position = address("11111111111111111111111111111111");
+  const input = Buffer.alloc(37);
+  const market = 0x01234567;
+  input.writeUInt32LE(market, 32);
+  for (const schema of [1, 2]) {
+    input[36] = schema;
+    const hash = createHash("sha256").update(input).digest().readUInt16LE(0);
+    for (const count of [1, 2, 4, 8, 16, 32]) {
+      expect(await isolatedPositionShard(position, market, count, schema)).toBe(
+        hash % count,
+      );
+    }
+  }
+  await expect(isolatedPositionShard(position, market, 64)).rejects.toThrow(
+    RangeError,
+  );
 });

@@ -109,6 +109,8 @@ const traderMargin = await root(owner.address, 21),
   crossRecord = await rec(cross);
 const lookupTables: AddressLookupTableAccount[] = [];
 const pageRoute = process.env.RIVALT_V03_PAGE_ROUTE === "1";
+const cluster = process.env.RIVALT_V03_CLUSTER === "1";
+const riskShards = cluster ? Number(process.env.RIVALT_V03_RISK_SHARDS ?? 32) : 16;
 const missingAfterReprice = "route reject newly missing best destination";
 let priceTrigger = "route JIT with live reprice";
 let changePrice: (() => Promise<void>) | undefined;
@@ -158,8 +160,8 @@ const makeMaker = async (index: number, used: Set<number>) => {
   for (let id = 100 + index * 100; id < 200 + index * 100; id++) {
     const margin = await root(signer.address, id),
       position = await ip(margin),
-      shard = await isolatedPositionShard(position, 0, 16, clearingSchema);
-    if (pageRoute && index === 2 ? shard !== makers[0].shard : used.has(shard))
+      shard = await isolatedPositionShard(position, 0, riskShards, clearingSchema);
+    if (!cluster && (pageRoute && index === 2 ? shard !== makers[0].shard : used.has(shard)))
       continue;
     used.add(shard);
     const registration = await k("maker", num(id)),
@@ -187,7 +189,7 @@ const makeMaker = async (index: number, used: Set<number>) => {
   throw new RangeError("fixture needs three distinct primary shards");
 };
 const occupied = new Set([
-  await isolatedPositionShard(traderPos, 0, 16, clearingSchema),
+  await isolatedPositionShard(traderPos, 0, riskShards, clearingSchema),
 ]);
 const makers: Maker[] = [];
 for (let i = 0; i < 3; i++) makers.push(await makeMaker(i, occupied));
@@ -224,7 +226,7 @@ const at = (side: RiskPage["side"], shard: number): RiskPage => ({
   index: side === "long" ? -1n : 0n,
 });
 const pages = [
-  at("long", await isolatedPositionShard(traderPos, 0, 16, clearingSchema)),
+  at("long", await isolatedPositionShard(traderPos, 0, riskShards, clearingSchema)),
   ...makers.map((m) => at("short", m.shard)),
 ];
 const dirs = new Set<Address>();
@@ -293,15 +295,15 @@ const shape = {
   target: 0n,
   skewStep: 1n,
   skewTick: 0n,
-  longCap: 1n,
-  shortCap: 1n,
+  longCap: cluster ? 4000n : 1n,
+  shortCap: cluster ? 4000n : 1n,
   bidCount: 1,
   askCount: 1,
   bids: [],
   asks: [],
 };
 const levels = Array.from({ length: 8 }, (_, i) => ({
-  endLots: i === 0 ? (pageRoute ? 2n : 1n) : 0n,
+  endLots: i === 0 ? (cluster ? 4000n : pageRoute ? 2n : 1n) : 0n,
   offset: 0n,
   slope: 0n,
 }));
@@ -902,7 +904,7 @@ async function portfolioCases(reporter: Keypair) {
   const isoPage: RiskPage = {
     market: 0,
     side: "long",
-    shard: await isolatedPositionShard(isolated, 0, 16, clearingSchema),
+    shard: await isolatedPositionShard(isolated, 0, riskShards, clearingSchema),
     index: 0n,
   };
   const page = await riskPageAddress(isoPage);
@@ -1423,15 +1425,15 @@ async function run() {
       v.getInitializeExposureBudgetInstruction({
         ...init,
         budget,
-        maximum: 6n,
+        maximum: cluster ? 6000n : 6n,
         makerStressBps: 200,
       }),
       v.getConfigureRiskLayoutInstruction({
         ...init,
         layout,
-        shards: 16,
+        shards: riskShards,
         tickWidth: pageRoute ? 10_937_500n : 1_000_000_000_000n,
-        cohortBaseCap: 20n,
+        cohortBaseCap: cluster ? 1000n : 20n,
       }),
     ],
     [governance],
@@ -1469,6 +1471,7 @@ async function run() {
       id,
       approvedHash,
     } = maker;
+    const capital = cluster ? 100_000n : 600n;
     await h.send(
       "provision provider wallet " + i,
       [
@@ -1493,7 +1496,7 @@ async function run() {
           mint,
           token: source.address,
           mintAuthority: payer,
-          amount: 600n,
+          amount: capital,
         }),
       ],
       [source],
@@ -1513,7 +1516,7 @@ async function run() {
           id,
           approvedHash,
         }),
-        deposit(signer, source.address, margin, 600n),
+        deposit(signer, source.address, margin, capital),
       ],
       [signer, governance],
     );
@@ -1556,8 +1559,8 @@ async function run() {
           programData,
           book,
           price,
-          amount: 600n,
-          baseLimit: 2n,
+          amount: capital,
+          baseLimit: cluster ? 2000n : 2n,
         }),
         v.getPreparePositionRecordInstruction({
           payer,
@@ -1625,6 +1628,93 @@ async function run() {
     ],
     [owner],
   );
+  if (cluster) {
+    const nominated = makers[0];
+    const ix = await order(true, 1n, 99n, [1n], false, [], {
+      nominees: [nominated],
+    });
+    const probeIx = await order(true, 1n, 100n, [1n], false, [], {
+      nominees: [makers[1]],
+    });
+    await prepareTable({
+      ...ix,
+      accounts: [...ix.accounts!, ...probeIx.accounts!],
+    });
+    await main.flush();
+    const clock = address("SysvarC1ock11111111111111111111111111111111");
+    const keys = [
+      ...new Set([
+        ...ix.accounts!.map((m) => m.address),
+        ...probeIx.accounts!.map((m) => m.address),
+        payer.address,
+        clock,
+        mint,
+        vault,
+        wallet,
+        layout,
+        ...lookupTables.map((t) => t.key.address),
+      ]),
+    ];
+    const snapshot = await rpc.call("getMultipleAccounts", [
+      keys,
+      { encoding: "base64", commitment: "finalized" },
+    ]);
+    assert(snapshot.value.every(Boolean));
+    const provider = ({
+      id,
+      registration,
+      lane,
+      position,
+      record,
+      producer,
+      programData,
+      book,
+      price,
+      shard,
+    }: Maker) => ({
+      id,
+      registration,
+      lane,
+      position,
+      record,
+      producer,
+      programData,
+      book,
+      price,
+      shard,
+    });
+    writeFileSync(
+      dir + "/cluster-bank.json",
+      serialized({
+        keys,
+        accounts: snapshot.value,
+        slot: snapshot.context.slot,
+        domain,
+        signing,
+        market,
+        marketState,
+        risk,
+        layout,
+        budget,
+        fees,
+        ledger,
+        vault,
+        mint,
+        vaultAuthority,
+        table: lookupTables[0].key.address,
+        clock,
+        shards: riskShards,
+        probe: {
+          traderMargin,
+          traderPos,
+          traderRecord,
+          maker: provider(makers[1]),
+        },
+        maker: provider(nominated),
+      }),
+    );
+    return;
+  }
   if (pageRoute) {
     const width = 10_937_500n;
     const position = {
@@ -1890,7 +1980,7 @@ async function run() {
     [3n, 1n, 0],
   );
   const extras = [
-    at("short", await isolatedPositionShard(traderPos, 0, 16, clearingSchema)),
+    at("short", await isolatedPositionShard(traderPos, 0, riskShards, clearingSchema)),
     ...makers.map((m) => at("long", m.shard)),
   ];
   for (const p of extras) {

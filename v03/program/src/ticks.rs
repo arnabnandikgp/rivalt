@@ -6,6 +6,7 @@ use solana_sha256_hasher::hashv;
 pub const TICKS: usize = 64;
 pub const CELL_BYTES: usize = 60;
 pub const ROOT_LEVEL: u8 = 10;
+const MAX_RISK_SHARDS: u16 = 32;
 
 #[account(borsh)]
 #[derive(InitSpace)]
@@ -142,7 +143,7 @@ pub(super) fn configure(
         tick_width > 0
             && i128::from(tick_width) <= rivalt_v03_core::MAX_ORACLE_PRICE
             && shards.is_power_of_two()
-            && shards <= 16
+            && shards <= MAX_RISK_SHARDS
             && cap > 0,
         Fault::RiskLayout
     );
@@ -250,7 +251,7 @@ pub(super) fn page(ctx: &mut Context<PrepareTickPage>, page_id: i64) -> Result<(
     Ok(())
 }
 pub fn position_shard(key: Address, market: u32, shards: u16) -> Result<u16> {
-    require!(shards.is_power_of_two() && shards <= 16, Fault::RiskLayout);
+    require!(shards.is_power_of_two() && shards <= MAX_RISK_SHARDS, Fault::RiskLayout);
     let h = hashv(&[key.as_ref(), &market.to_le_bytes(), &[VERSION]]).to_bytes();
     Ok(u16::from_le_bytes([h[0], h[1]]) & (shards - 1))
 }

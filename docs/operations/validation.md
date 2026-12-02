@@ -6,6 +6,8 @@ For the fresh v0.3 custody profile, build the separate program with the pinned S
 
 For fresh fine clearing, select `local-fine-funding` when building the SBF and set `RIVALT_V03_FINE=1` on the full signed runner above. It checks the selected binary and expected clearing/account/event revision. Each run initializes a new empty validator.
 
+Set `RIVALT_V03_CLUSTER=1 RIVALT_V03_RISK_SHARDS=32` on the fine-profile signed fills runner for R08/L01. It provisions the market and makers through Surfpool, then funds distinct wallets in a signed LiteSVM fork and compares a fixed fill at 1, 100 and 1,000 open traders. The result file records each resource dimension separately.
+
 Set `RIVALT_V03_RISK_REPLAY=1` with the fine-profile signed fills runner to reconstruct primary risk cells from complete finalized blocks in PostgreSQL. The fixture compares every cell of every allocated page against finalized account bytes at two checkpoints, repeats ingestion and checks excluded reverted membership logs.
 
 Set `RIVALT_V03_PAGE_ROUTE=1` with the fine signed fills and risk replay options for JIT06–09/11. The fixture signs repricing between simulation and broadcast, checks the exact shared-cell and reversal balances, and runs the stale-generation refusal separately in a forked LiteSVM bank.
