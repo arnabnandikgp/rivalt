@@ -34,6 +34,10 @@ Partial ADL, cross-account ADL, spreading loss across unrelated markets, a claim
 
 Production and funded deployment require independent review, calibration and authorization. The independently operated maker gate and the 24-hour endurance qualification are outstanding. The P12 mixed measurements describe short local bursts. The [scaling report](scaling.md) records the offered workload, measured limits, search refusals and unsupported alternatives.
 
+## Formal verification
+
+All 44 bounded Kani harnesses passed on the local durable-intents profile. The verifiers reported zero failures across 17,735 generated checks, including 303 unreachable checks. All 117 feasibility covers were reached. Eighteen harnesses gained explicit witnesses in `4db3937d`. The other 26 retained their verified bodies. An optional Z3 cross-check of K21 stopped during CBMC’s SMT conversion with `map::at: key not found`. The recorded route result uses Minisat. The paired-position proof used Minisat. [Per-harness counts](proof-inventory.csv)
+
 ## Reproduction
 
 Run `python3 -B -m unittest discover -s v03/reference` for the independent arithmetic and seeded Rust comparisons. With the local schema-6 clearing and oracle ELF paths, run `node --import tsx tests/rpc-contract/v03-funding-schedule.ts --report-bounds`. The default local guard uses `RIVALT_V03_DEFAULT=1 node --import tsx tests/rpc-contract/v03-custody.ts svm` with the feature-free clearing ELF.
