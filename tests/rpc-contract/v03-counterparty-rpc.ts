@@ -99,8 +99,8 @@ export async function createCounterpartyFixture(
       e(reporter.address),
       bytes,
     );
-  const fixtureName = id === 3 ? "v03-t06" : id === 5 ? "v03-takeover" : "v03-payout-limits";
-  const balances = [1_004_100_000n, 1_003_980_000n, 1_054_080_000n];
+  const fixtureName = id === 3 ? "v03-t06" : id >= 5 ? "v03-takeover-" + id : "v03-payout-limits";
+  const balances = [id===6 ? 1_002_000_000n : 1_004_100_000n, 1_003_980_000n, 1_054_080_000n];
   const actors = await Promise.all(
     ["A", "B", "C"].map(async (name, i) => {
       const signer = await fixtureKey(fixtureName + "-" + name),
@@ -131,7 +131,7 @@ export async function createCounterpartyFixture(
     error?: number,
   ) =>
     h.send(
-      "portfolio " + (id === 3 ? "T06 " : id === 5 ? "individual " : "payout limits ") + name,
+      "portfolio " + (id === 3 ? "T06 " : id >= 5 ? "individual " : "payout limits ") + name,
       ix,
       signers,
       error,
@@ -728,6 +728,7 @@ export async function createCounterpartyFixture(
     balances,
     relay,
     refresh,
+    makeOrder,
     maker,
     reporter,
     feed,

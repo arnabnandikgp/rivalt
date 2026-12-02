@@ -104,15 +104,142 @@ pub struct InsureFlatDefault {
     pub token_program: Program<Token>,
 }
 
-fn verify_vaults(a: &mut InsureFlatDefault, plan: InsuranceBalances) -> Result<()> {
-    a.vault.revalidate_after_cpi()?;
-    a.insurance_vault.revalidate_after_cpi()?;
-    require!(
-        i128::from(a.vault.amount()) == plan.custody_tokens
-            && i128::from(a.insurance_vault.amount()) == plan.insurance_tokens,
-        Fault::Backing
-    );
-    Ok(())
+/// Shared physical insurance settlement. Each entry point validates its PDAs and passes
+/// balances derived from the independently verified obligation.
+pub(super) struct InsuranceAccounts<'a> {
+    pub insurance: &'a mut BorshAccount<MarketInsurance>,
+    pub journal: &'a mut BorshAccount<InsuranceJournal>,
+    pub mint: &'a Account<Mint>,
+    pub insurance_authority: &'a UncheckedAccount,
+    pub insurance_vault: &'a mut Account<TokenAccount>,
+    pub vault_authority: &'a UncheckedAccount,
+    pub token_program: &'a Program<Token>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct InsuranceMovement {
+    pub draw: u64,
+    pub refund: u64,
+}
+
+impl InsuranceAccounts<'_> {
+    pub(super) fn balances(
+        &self,
+        market: u32,
+        shard: u16,
+        vault: &Account<TokenAccount>,
+        available: u128,
+    ) -> Result<InsuranceBalances> {
+        Ok(InsuranceBalances {
+            market,
+            custody_shard: shard,
+            budget: DrawBudget {
+                funding_epoch: self.journal.funding_epoch,
+                limit_atoms: self.journal.limit_atoms.into(),
+                drawn_atoms: self.journal.gross_drawn.into(),
+            },
+            insurance_tokens: self.insurance_vault.amount().into(),
+            insurance_funded: self.insurance.funded.into(),
+            custody_tokens: vault.amount().into(),
+            available_units: i128::try_from(available).map_err(|_| Fault::Backing)?,
+            refund_units: i128::try_from(self.journal.refund_units).map_err(|_| Fault::Backing)?,
+        })
+    }
+
+    fn verify_vaults(
+        &mut self,
+        vault: &mut Account<TokenAccount>,
+        plan: InsuranceBalances,
+    ) -> Result<()> {
+        vault.revalidate_after_cpi()?;
+        self.insurance_vault.revalidate_after_cpi()?;
+        require!(
+            i128::from(vault.amount()) == plan.custody_tokens
+                && i128::from(self.insurance_vault.amount()) == plan.insurance_tokens,
+            Fault::Backing
+        );
+        Ok(())
+    }
+
+    #[inline(never)]
+    pub(super) fn transfer(
+        &mut self,
+        domain: &Domain,
+        vault: &mut Account<TokenAccount>,
+        prior: InsuranceBalances,
+        drawn: InsuranceBalances,
+        after: InsuranceBalances,
+        face: i128,
+    ) -> Result<InsuranceMovement> {
+        let draw = u64::try_from(prior.insurance_tokens - drawn.insurance_tokens)
+            .map_err(|_| Fault::Arithmetic)?;
+        let refund = u64::try_from(after.insurance_tokens - drawn.insurance_tokens)
+            .map_err(|_| Fault::Arithmetic)?;
+        let market_bytes = prior.market.to_le_bytes();
+        let ins_bump = [self.insurance.signer_bump];
+        let ins_seeds: &[&[u8]] = &[b"ins_auth", &market_bytes, &ins_bump];
+        token::transfer_checked(
+            CpiContext::new_with_signer(
+                self.token_program.address(),
+                TransferChecked {
+                    from: self.insurance_vault.try_to_cpi_handle_mut()?,
+                    to: vault.try_to_cpi_handle_mut()?,
+                    mint: self.mint.to_cpi_handle(),
+                    authority: self.insurance_authority.to_cpi_handle(),
+                },
+                &[ins_seeds],
+            ),
+            draw,
+            6,
+        )?;
+        self.verify_vaults(vault, drawn)?;
+        if refund > 0 {
+            let domain_id = domain.id.to_le_bytes();
+            let vault_bump = [domain.signer_bump];
+            let vault_seeds: &[&[u8]] = &[b"vault_auth", &domain_id, &[0, 0], &vault_bump];
+            token::transfer_checked(
+                CpiContext::new_with_signer(
+                    self.token_program.address(),
+                    TransferChecked {
+                        from: vault.try_to_cpi_handle_mut()?,
+                        to: self.insurance_vault.try_to_cpi_handle_mut()?,
+                        mint: self.mint.to_cpi_handle(),
+                        authority: self.vault_authority.to_cpi_handle(),
+                    },
+                    &[vault_seeds],
+                ),
+                refund,
+                6,
+            )?;
+            self.verify_vaults(vault, after)?;
+        }
+
+        self.insurance.funded =
+            u64::try_from(after.insurance_funded).map_err(|_| Fault::Backing)?;
+        advance(&mut self.insurance.sequence)?;
+        advance(&mut self.journal.sequence)?;
+        self.journal.funding_epoch = after.budget.funding_epoch;
+        self.journal.gross_drawn =
+            u64::try_from(after.budget.drawn_atoms).map_err(|_| Fault::Arithmetic)?;
+        self.journal.refund_units =
+            u128::try_from(after.refund_units).map_err(|_| Fault::Arithmetic)?;
+        self.journal.drawn_total = self
+            .journal
+            .drawn_total
+            .checked_add(u128::from(draw))
+            .ok_or(Fault::Arithmetic)?;
+        self.journal.refunded_total = self
+            .journal
+            .refunded_total
+            .checked_add(u128::from(refund))
+            .ok_or(Fault::Arithmetic)?;
+        self.journal.written_off_units = self
+            .journal
+            .written_off_units
+            .checked_add(u128::try_from(face).map_err(|_| Fault::Arithmetic)?)
+            .ok_or(Fault::Arithmetic)?;
+        Ok(InsuranceMovement { draw, refund })
+    }
 }
 
 #[inline(never)]
@@ -167,67 +294,34 @@ pub(crate) fn insure(
     };
     let (debt, empty, writeoff) = WrittenOffDebt::from_flat_position(id, evidence, position, 0)
         .map_err(|_| Fault::Obligation)?;
-    let prior = InsuranceBalances {
-        market: a.market.id,
-        custody_shard: a.ledger.shard,
-        budget: DrawBudget {
-            funding_epoch: a.journal.funding_epoch,
-            limit_atoms: a.journal.limit_atoms.into(),
-            drawn_atoms: a.journal.gross_drawn.into(),
-        },
-        insurance_tokens: a.insurance_vault.amount().into(),
-        insurance_funded: a.insurance.funded.into(),
-        custody_tokens: a.vault.amount().into(),
-        available_units: i128::try_from(a.settlement.pool_subatoms).map_err(|_| Fault::Backing)?,
-        refund_units: i128::try_from(a.journal.refund_units).map_err(|_| Fault::Backing)?,
+    let mut fund = InsuranceAccounts {
+        insurance: &mut a.insurance,
+        journal: &mut a.journal,
+        mint: &a.mint,
+        insurance_authority: &a.insurance_authority,
+        insurance_vault: &mut a.insurance_vault,
+        vault_authority: &a.vault_authority,
+        token_program: &a.token_program,
     };
+    let prior = fund.balances(
+        a.market.id,
+        a.ledger.shard,
+        &a.vault,
+        a.settlement.pool_subatoms,
+    )?;
     let allocated = a.ledger.allocated()?;
     require!(a.vault.amount() >= allocated, Fault::Backing);
     let (reserve, drawn, _) = InsuranceReservation::draw(id, prior, face, a.risk.funding_epoch)
         .map_err(|_| Fault::InsuranceLimit)?;
     let (_, after, _) = reserve.settle(debt, drawn).map_err(|_| Fault::Backing)?;
-    let draw = u64::try_from(prior.insurance_tokens - drawn.insurance_tokens)
-        .map_err(|_| Fault::Arithmetic)?;
-    let refund = u64::try_from(after.insurance_tokens - drawn.insurance_tokens)
-        .map_err(|_| Fault::Arithmetic)?;
-    let market_bytes = a.market.id.to_le_bytes();
-    let ins_bump = [a.insurance.signer_bump];
-    let ins_seeds: &[&[u8]] = &[b"ins_auth", &market_bytes, &ins_bump];
-    token::transfer_checked(
-        CpiContext::new_with_signer(
-            a.token_program.address(),
-            TransferChecked {
-                from: a.insurance_vault.try_to_cpi_handle_mut()?,
-                to: a.vault.try_to_cpi_handle_mut()?,
-                mint: a.mint.to_cpi_handle(),
-                authority: a.insurance_authority.to_cpi_handle(),
-            },
-            &[ins_seeds],
-        ),
-        draw,
-        6,
+    let InsuranceMovement { draw, refund } = fund.transfer(
+        &a.domain,
+        &mut a.vault,
+        prior,
+        drawn,
+        after,
+        writeoff.claims,
     )?;
-    verify_vaults(a, drawn)?;
-    if refund > 0 {
-        let domain_id = a.domain.id.to_le_bytes();
-        let vault_bump = [a.domain.signer_bump];
-        let vault_seeds: &[&[u8]] = &[b"vault_auth", &domain_id, &[0, 0], &vault_bump];
-        token::transfer_checked(
-            CpiContext::new_with_signer(
-                a.token_program.address(),
-                TransferChecked {
-                    from: a.vault.try_to_cpi_handle_mut()?,
-                    to: a.insurance_vault.try_to_cpi_handle_mut()?,
-                    mint: a.mint.to_cpi_handle(),
-                    authority: a.vault_authority.to_cpi_handle(),
-                },
-                &[vault_seeds],
-            ),
-            refund,
-            6,
-        )?;
-        verify_vaults(a, after)?;
-    }
     let net = draw.checked_sub(refund).ok_or(Fault::Arithmetic)?;
     a.ledger.settlement_atoms = a
         .ledger
@@ -239,7 +333,6 @@ pub(crate) fn insure(
             && a.vault.amount() >= a.ledger.allocated()?,
         Fault::Backing
     );
-    a.insurance.funded = u64::try_from(after.insurance_funded).map_err(|_| Fault::Backing)?;
     a.settlement.pool_subatoms =
         u128::try_from(after.available_units).map_err(|_| Fault::Backing)?;
     a.position.core.apply(empty)?;
@@ -247,27 +340,6 @@ pub(crate) fn insure(
     advance(&mut a.margin.sequence)?;
     advance(&mut a.settlement.sequence)?;
     advance(&mut a.ledger.sequence)?;
-    advance(&mut a.insurance.sequence)?;
-    advance(&mut a.journal.sequence)?;
-    a.journal.funding_epoch = after.budget.funding_epoch;
-    a.journal.gross_drawn =
-        u64::try_from(after.budget.drawn_atoms).map_err(|_| Fault::Arithmetic)?;
-    a.journal.refund_units = u128::try_from(after.refund_units).map_err(|_| Fault::Arithmetic)?;
-    a.journal.drawn_total = a
-        .journal
-        .drawn_total
-        .checked_add(u128::from(draw))
-        .ok_or(Fault::Arithmetic)?;
-    a.journal.refunded_total = a
-        .journal
-        .refunded_total
-        .checked_add(u128::from(refund))
-        .ok_or(Fault::Arithmetic)?;
-    a.journal.written_off_units = a
-        .journal
-        .written_off_units
-        .checked_add(u128::try_from(writeoff.claims).map_err(|_| Fault::Arithmetic)?)
-        .ok_or(Fault::Arithmetic)?;
     emit!(FlatDefaultInsured {
         schema: VERSION,
         domain: *a.domain.address(),

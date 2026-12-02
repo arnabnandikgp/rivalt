@@ -31,6 +31,7 @@ export * from "./initializeProtocol.js";
 export * from "./initializeSigningDomain.js";
 export * from "./insureFlatDefault.js";
 export * from "./liquidateIsolated.js";
+export * from "./liquidateIsolatedInsured.js";
 export * from "./listMarket.js";
 export * from "./manageMakerLane.js";
 export * from "./moveIsolatedCash.js";

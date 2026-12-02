@@ -144,6 +144,7 @@ import {
   getInitializeSigningDomainInstructionAsync,
   getInsureFlatDefaultInstructionAsync,
   getLiquidateIsolatedInstructionAsync,
+  getLiquidateIsolatedInsuredInstructionAsync,
   getListMarketInstructionAsync,
   getManageMakerLaneInstruction,
   getMoveIsolatedCashInstruction,
@@ -199,6 +200,7 @@ import {
   parseInitializeSigningDomainInstruction,
   parseInsureFlatDefaultInstruction,
   parseLiquidateIsolatedInstruction,
+  parseLiquidateIsolatedInsuredInstruction,
   parseListMarketInstruction,
   parseManageMakerLaneInstruction,
   parseMoveIsolatedCashInstruction,
@@ -254,6 +256,7 @@ import {
   type InitializeSigningDomainAsyncInput,
   type InsureFlatDefaultAsyncInput,
   type LiquidateIsolatedAsyncInput,
+  type LiquidateIsolatedInsuredAsyncInput,
   type ListMarketAsyncInput,
   type ManageMakerLaneInput,
   type MoveIsolatedCashInput,
@@ -283,6 +286,7 @@ import {
   type ParsedInitializeSigningDomainInstruction,
   type ParsedInsureFlatDefaultInstruction,
   type ParsedLiquidateIsolatedInstruction,
+  type ParsedLiquidateIsolatedInsuredInstruction,
   type ParsedListMarketInstruction,
   type ParsedManageMakerLaneInstruction,
   type ParsedMoveIsolatedCashInstruction,
@@ -715,6 +719,7 @@ export enum RivaltV03ClearingEvent {
   WithdrawalCollection,
   BackstopChanged,
   IsolatedTakenOver,
+  TakeoverInsured,
 }
 
 export function identifyRivaltV03ClearingEvent(
@@ -919,6 +924,17 @@ export function identifyRivaltV03ClearingEvent(
   ) {
     return RivaltV03ClearingEvent.IsolatedTakenOver;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([25, 185, 173, 80, 82, 159, 207, 225]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.TakeoverInsured;
+  }
   throw new Error(
     "The provided event could not be identified as a rivaltV03Clearing event.",
   );
@@ -980,6 +996,7 @@ export enum RivaltV03ClearingInstruction {
   RequestBackstopExit,
   LiquidateIsolated,
   PrepareTraderResidual,
+  LiquidateIsolatedInsured,
 }
 
 export function identifyRivaltV03ClearingInstruction(
@@ -1591,6 +1608,17 @@ export function identifyRivaltV03ClearingInstruction(
   ) {
     return RivaltV03ClearingInstruction.PrepareTraderResidual;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([252, 199, 76, 45, 248, 82, 218, 58]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.LiquidateIsolatedInsured;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION,
     { instructionData: data, programName: "rivaltV03Clearing" },
@@ -1764,7 +1792,10 @@ export type ParsedRivaltV03ClearingInstruction<
     } & ParsedLiquidateIsolatedInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.PrepareTraderResidual;
-    } & ParsedPrepareTraderResidualInstruction<TProgram>);
+    } & ParsedPrepareTraderResidualInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.LiquidateIsolatedInsured;
+    } & ParsedLiquidateIsolatedInsuredInstruction<TProgram>);
 
 export function parseRivaltV03ClearingInstruction<TProgram extends string>(
   instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
@@ -2157,6 +2188,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parsePrepareTraderResidualInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.LiquidateIsolatedInsured: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.LiquidateIsolatedInsured,
+        ...parseLiquidateIsolatedInsuredInstruction(instruction),
+      };
+    }
     default:
       throw new SolanaError(
         SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
@@ -2501,6 +2539,11 @@ export type RivaltV03ClearingPluginInstructions = {
     input: MakeOptional<PrepareTraderResidualInput, "payer">,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getPrepareTraderResidualInstruction> &
+    SelfPlanAndSendFunctions;
+  liquidateIsolatedInsured: (
+    input: MakeOptional<LiquidateIsolatedInsuredAsyncInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getLiquidateIsolatedInsuredInstructionAsync> &
     SelfPlanAndSendFunctions;
 };
 
@@ -3058,6 +3101,17 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getPrepareTraderResidualInstruction(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
+          liquidateIsolatedInsured: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getLiquidateIsolatedInsuredInstructionAsync(
                 { ...input, payer: input.payer ?? client.payer },
                 {
                   programAddress:

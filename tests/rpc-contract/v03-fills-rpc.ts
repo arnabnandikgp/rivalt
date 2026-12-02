@@ -67,7 +67,7 @@ import { type ExpectedInstructionError } from "./instruction-errors.js";
 const parent = process.env.RIVALT_RUN_DIR!,
   settlementCase = process.env.RIVALT_P06_CASES,
   backstopCase = process.env.RIVALT_P07_CASES,
-  dir = parent + (backstopCase === "individual" ? "/individual" : backstopCase === "capital" ? "/backstop" : settlementCase === "insured" ? "/flat-insurance" : settlementCase === "cross-payment" ? "/cross-payment" : settlementCase === "limits" ? "/payout-limits" : settlementCase === "golden" ? "/counterparty" : settlementCase === "1" ? "/settlement" : "/fills");
+  dir = parent + (backstopCase === "pending" ? "/individual-pending" : backstopCase === "insured" ? "/individual-insurance" : backstopCase === "individual" ? "/individual" : backstopCase === "capital" ? "/backstop" : settlementCase === "insured" ? "/flat-insurance" : settlementCase === "cross-payment" ? "/cross-payment" : settlementCase === "limits" ? "/payout-limits" : settlementCase === "golden" ? "/counterparty" : settlementCase === "1" ? "/settlement" : "/fills");
 mkdirSync(dir);
 mkdirSync(dir + "/reprice");
 const local = (name: string) =>
@@ -2537,7 +2537,8 @@ function settlementHarness() {
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;
 try {
-  if (backstopCase === "individual") await verifyIndividualTakeover(settlementHarness());
+  if (backstopCase === "pending" || backstopCase === "insured") await verifyIndividualTakeover(settlementHarness(), backstopCase);
+  else if (backstopCase === "individual") await verifyIndividualTakeover(settlementHarness());
   else if (backstopCase === "capital") await verifyBackstopCapital(settlementHarness());
   else if (settlementCase === "insured") await verifyFlatInsurance(settlementHarness());
   else if (settlementCase === "cross-payment") await verifySettlement(settlementHarness(), true);

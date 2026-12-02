@@ -1,6 +1,10 @@
-//! Individual liquidation of a solvent isolated trader into an exclusively funded backstop.
+//! Individual liquidation of an ordinary isolated trader into an exclusively funded backstop.
+use super::insurance::InsuranceAccounts;
 use super::*;
-use anchor_spl::token::TokenAccount;
+use anchor_spl::{
+    mint::Mint,
+    token::{Token, TokenAccount},
+};
 use rivalt_v03_core::{
     default::{MarketPolicy, SettlementStatus},
     takeover::{value, Receiver},
@@ -70,10 +74,7 @@ pub struct IndividualClosure {
 }
 
 #[derive(Accounts)]
-#[instruction(guard:TakeoverGuard)]
-pub struct TakeIsolated {
-    #[account(mut)]
-    pub payer: Signer,
+pub struct TakePositions {
     #[account(seeds=[b"domain",&domain.id.to_le_bytes()],bump=domain.bump,constraint=domain.version==VERSION @ Fault::Version)]
     pub domain: BorshAccount<Domain>,
     #[account(seeds=[b"market",&market.id.to_le_bytes()],bump=market.bump,has_one=domain,constraint=market.version==VERSION @ Fault::Version)]
@@ -104,11 +105,49 @@ pub struct TakeIsolated {
     pub residual: Box<BorshAccount<TraderResidualBalance>>,
     #[account(mut,seeds=[b"cash",&domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=ledger.bump,has_one=domain,constraint=ledger.version==CASH_VERSION && ledger.shard==0 @ Fault::Version)]
     pub ledger: Box<BorshAccount<CashLedger>>,
-    #[account(address=domain.vault @ Fault::Backing)]
+}
+
+#[derive(Accounts)]
+#[instruction(guard:TakeoverGuard)]
+pub struct TakeIsolated {
+    #[account(mut)]
+    pub payer: Signer,
+    pub positions: Nested<TakePositions>,
+    #[account(constraint=*vault.address()==positions.domain.vault @ Fault::Backing)]
     pub vault: Box<Account<TokenAccount>>,
-    #[account(init,payer=payer,space=8+IndividualClosure::INIT_SPACE,seeds=[b"individual_close",position.address().as_ref(),&guard.generation.to_le_bytes()],bump)]
+    #[account(init,payer=payer,space=8+IndividualClosure::INIT_SPACE,seeds=[b"individual_close",positions.position.address().as_ref(),&guard.generation.to_le_bytes()],bump)]
     pub closure: Box<BorshAccount<IndividualClosure>>,
     pub system_program: Program<System>,
+}
+
+#[derive(Accounts)]
+#[instruction(guard:TakeoverGuard)]
+pub struct InsuredTakeIsolated {
+    #[account(mut)]
+    pub payer: Signer,
+    pub positions: Nested<TakePositions>,
+    #[account(mut,constraint=*vault.address()==positions.domain.vault @ Fault::Backing,token::mint=mint,token::authority=vault_authority)]
+    pub vault: Box<Account<TokenAccount>>,
+    #[account(init,payer=payer,space=8+IndividualClosure::INIT_SPACE,seeds=[b"individual_close",positions.position.address().as_ref(),&guard.generation.to_le_bytes()],bump)]
+    pub closure: Box<BorshAccount<IndividualClosure>>,
+    pub system_program: Program<System>,
+    #[account(mut,seeds=[b"ins",&positions.market.id.to_le_bytes()],bump=insurance.bump,
+        constraint=insurance.version==VERSION && insurance.market==*positions.market.address() @ Fault::Market)]
+    pub insurance: Box<BorshAccount<MarketInsurance>>,
+    #[account(mut,seeds=[b"ins_journal",positions.domain.address().as_ref(),&positions.market.id.to_le_bytes(),&0u16.to_le_bytes()],bump=journal.bump,has_one=insurance,
+        constraint=journal.version==VERSION && journal.shard==0 && journal.domain==*positions.domain.address() && journal.market==*positions.market.address() @ Fault::Version)]
+    pub journal: Box<BorshAccount<InsuranceJournal>>,
+    #[account(constraint=*mint.address()==positions.domain.mint @ Fault::Mint)]
+    pub mint: Box<Account<Mint>>,
+    /// CHECK: canonical authority of the originating market insurance.
+    #[account(seeds=[b"ins_auth",&positions.market.id.to_le_bytes()],bump=insurance.signer_bump)]
+    pub insurance_authority: UncheckedAccount,
+    #[account(mut,seeds=[b"ins_vault",&positions.market.id.to_le_bytes(),mint.address().as_ref()],bump=insurance.vault_bump,constraint=*insurance_vault.address()==insurance.vault @ Fault::Backing,token::mint=mint,token::authority=insurance_authority)]
+    pub insurance_vault: Box<Account<TokenAccount>>,
+    /// CHECK: physical shard signer for refunds only.
+    #[account(seeds=[b"vault_auth",&positions.domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=positions.domain.signer_bump)]
+    pub vault_authority: UncheckedAccount,
+    pub token_program: Program<Token>,
 }
 
 #[event]
@@ -137,8 +176,73 @@ pub struct IsolatedTakenOver {
 
 #[inline(never)]
 pub(crate) fn take(ctx: &mut Context<TakeIsolated>, guard: TakeoverGuard) -> Result<()> {
-    let mut pages = Accounts::new(ctx.remaining_accounts()?)?;
+    let pages = Accounts::new(ctx.remaining_accounts()?)?;
     let a = &mut ctx.accounts;
+    transfer(
+        &mut a.positions,
+        &mut a.vault,
+        &mut a.closure,
+        ctx.bumps.closure,
+        guard,
+        pages,
+        None,
+    )
+}
+
+#[inline(never)]
+pub(crate) fn take_insured(
+    ctx: &mut Context<InsuredTakeIsolated>,
+    guard: TakeoverGuard,
+) -> Result<()> {
+    let pages = Accounts::new(ctx.remaining_accounts()?)?;
+    let a = &mut ctx.accounts;
+    let fund = InsuranceAccounts {
+        insurance: &mut a.insurance,
+        journal: &mut a.journal,
+        mint: &a.mint,
+        insurance_authority: &a.insurance_authority,
+        insurance_vault: &mut a.insurance_vault,
+        vault_authority: &a.vault_authority,
+        token_program: &a.token_program,
+    };
+    transfer(
+        &mut a.positions,
+        &mut a.vault,
+        &mut a.closure,
+        ctx.bumps.closure,
+        guard,
+        pages,
+        Some(fund),
+    )
+}
+
+#[event]
+pub struct TakeoverInsured {
+    pub schema: u8,
+    pub domain: Address,
+    pub market: u32,
+    pub closure: Address,
+    pub source: Address,
+    pub custody: Address,
+    pub draw: u64,
+    pub refund: u64,
+    pub face_units: i128,
+    pub source_refund_units: u128,
+    pub gross_drawn: u64,
+    pub funding_epoch: u64,
+    pub journal_sequence: u64,
+}
+
+#[inline(never)]
+fn transfer(
+    a: &mut TakePositions,
+    vault: &mut Account<TokenAccount>,
+    case: &mut BorshAccount<IndividualClosure>,
+    bump: u8,
+    guard: TakeoverGuard,
+    mut pages: Accounts,
+    insurance: Option<InsuranceAccounts>,
+) -> Result<()> {
     require!(
         a.position.address() != a.receiver_position.address(),
         Fault::Alias
@@ -194,39 +298,59 @@ pub(crate) fn take(ctx: &mut Context<TakeIsolated>, guard: TakeoverGuard) -> Res
         withdrawal::settlement_shard(&mut pages, *a.domain.address(), a.market.id)?;
     let pool_before = shard.pool_subatoms;
     let residual_before = a.residual.units;
-    let allocation = valuation
-        .allocate(
-            policy,
-            i128::try_from(pool_before).map_err(|_| Fault::Backing)?,
-            i128::try_from(residual_before).map_err(|_| Fault::Backing)?,
-        )
-        .map_err(|e| {
+    let pool = i128::try_from(pool_before).map_err(|_| Fault::Backing)?;
+    let carry = i128::try_from(residual_before).map_err(|_| Fault::Backing)?;
+    let total = a.ledger.allocated()?;
+    require!(vault.amount() >= total, Fault::Backing);
+    let (allocation, face, net_draw) = if let Some(mut fund) = insurance {
+        require!(valuation.equity < 0, Fault::NoVerifiedDeficit);
+        let prior = fund.balances(a.market.id, a.ledger.shard, vault, pool_before)?;
+        let plan = valuation
+            .insure(policy, prior, carry, a.risk.funding_epoch)
+            .map_err(|_| Fault::InsuranceLimit)?;
+        let face = plan.writeoff_journal.claims;
+        let movement = fund.transfer(&a.domain, vault, prior, plan.drawn, plan.settled, face)?;
+        let net = movement
+            .draw
+            .checked_sub(movement.refund)
+            .ok_or(Fault::Backing)?;
+        emit!(TakeoverInsured {
+            schema: VERSION,
+            domain: *a.domain.address(),
+            market: a.market.id,
+            closure: *case.address(),
+            source: *fund.insurance_vault.address(),
+            custody: *vault.address(),
+            draw: movement.draw,
+            refund: movement.refund,
+            face_units: face,
+            source_refund_units: fund.journal.refund_units,
+            gross_drawn: fund.journal.gross_drawn,
+            funding_epoch: a.risk.funding_epoch,
+            journal_sequence: fund.journal.sequence
+        });
+        (plan.closure, face, net)
+    } else {
+        let plan = valuation.allocate(policy, pool, carry).map_err(|e| {
             if e == rivalt_v03_core::Error::Minimum {
                 Fault::InsufficientFundedPool
             } else {
                 Fault::Arithmetic
             }
         })?;
-    require!(
-        allocation.required_insurance_units == 0,
-        Fault::InsuranceLimit
-    );
+        require!(plan.required_insurance_units == 0, Fault::InsuranceLimit);
+        (plan, 0, 0)
+    };
     let credit =
         u64::try_from(allocation.trader_residual.credit_atoms).map_err(|_| Fault::Arithmetic)?;
     let cash = a.position.cash;
     let scale = rivalt_v03_core::SCALE;
-    // Custody allocation changes are derived from real cash and the exact entitlement.
-    // This check includes the old carry when accumulated fractions release a whole atom.
-    let carry = i128::try_from(residual_before).map_err(|_| Fault::Backing)?;
-    let pool = i128::try_from(pool_before).map_err(|_| Fault::Backing)?;
+    // Collections come from trader cash. Only the actual insurance loss belongs to the pool.
     require!(
-        (i128::from(cash) - i128::from(credit)) * scale
+        (i128::from(cash) - i128::from(credit)) * scale + face
             == allocation.pool_units - pool + allocation.trader_residual.retained_units - carry,
         Fault::Backing
     );
-    let total = a.ledger.allocated()?;
-    require!(a.vault.amount() >= total, Fault::Backing);
-
     let moves = [
         (
             0,
@@ -271,7 +395,8 @@ pub(crate) fn take(ctx: &mut Context<TakeIsolated>, guard: TakeoverGuard) -> Res
     advance(&mut a.receiver_record.sequence)?;
     advance(&mut a.record.order_nonce)?;
     advance(&mut a.receiver_record.order_nonce)?;
-    let settled = i128::from(a.ledger.settlement_atoms) + i128::from(cash) - i128::from(credit);
+    let settled = i128::from(a.ledger.settlement_atoms) + i128::from(cash) - i128::from(credit)
+        + i128::from(net_draw);
     a.ledger.settlement_atoms = u64::try_from(settled).map_err(|_| Fault::Backing)?;
     a.ledger.active_atoms = a
         .ledger
@@ -279,7 +404,11 @@ pub(crate) fn take(ctx: &mut Context<TakeIsolated>, guard: TakeoverGuard) -> Res
         .checked_sub(cash)
         .and_then(|v| v.checked_add(credit))
         .ok_or(Fault::Backing)?;
-    require!(a.ledger.allocated()? == total, Fault::Backing);
+    require!(
+        Some(a.ledger.allocated()?) == total.checked_add(net_draw)
+            && vault.amount() >= a.ledger.allocated()?,
+        Fault::Backing
+    );
     advance(&mut a.ledger.sequence)?;
     a.residual.units =
         u128::try_from(allocation.trader_residual.retained_units).map_err(|_| Fault::Arithmetic)?;
@@ -287,9 +416,8 @@ pub(crate) fn take(ctx: &mut Context<TakeIsolated>, guard: TakeoverGuard) -> Res
     shard.pool_subatoms = u128::try_from(allocation.pool_units).map_err(|_| Fault::Backing)?;
     advance(&mut shard.sequence)?;
     pages.write(shard_idx, &shard)?;
-    let case = &mut a.closure;
     case.version = VERSION;
-    case.bump = ctx.bumps.closure;
+    case.bump = bump;
     case.position = *a.position.address();
     case.receiver_position = *a.receiver_position.address();
     case.generation = guard.generation;

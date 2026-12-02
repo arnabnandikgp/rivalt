@@ -11,4 +11,5 @@ export * from "./routeIntent.js";
 export * from "./routeLeg.js";
 export * from "./signedCandidate.js";
 export * from "./slot.js";
+export * from "./takeoverGuard.js";
 export * from "./tickMember.js";

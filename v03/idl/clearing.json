@@ -1845,10 +1845,7 @@
           "writable": true
         },
         {
-          "name": "vault",
-          "relations": [
-            "domain"
-          ]
+          "name": "vault"
         },
         {
           "name": "closure",
@@ -1857,6 +1854,184 @@
         {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "guard",
+          "type": {
+            "defined": {
+              "name": "TakeoverGuard"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "liquidate_isolated_insured",
+      "discriminator": [
+        252,
+        199,
+        76,
+        45,
+        248,
+        82,
+        218,
+        58
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk",
+            "layout",
+            "margin",
+            "record",
+            "receiver",
+            "receiver_record",
+            "residual",
+            "ledger"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "position"
+          ]
+        },
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "receiver",
+          "writable": true
+        },
+        {
+          "name": "receiver_position",
+          "writable": true
+        },
+        {
+          "name": "receiver_record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "receiver_position"
+              }
+            ]
+          }
+        },
+        {
+          "name": "capacity"
+        },
+        {
+          "name": "residual",
+          "writable": true
+        },
+        {
+          "name": "ledger",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "closure",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "insurance",
+          "writable": true,
+          "relations": [
+            "journal"
+          ]
+        },
+        {
+          "name": "journal",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "insurance_authority",
+          "docs": [
+            "CHECK: canonical authority of the originating market insurance."
+          ]
+        },
+        {
+          "name": "insurance_vault",
+          "writable": true
+        },
+        {
+          "name": "vault_authority",
+          "docs": [
+            "CHECK: physical shard signer for refunds only."
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
         }
       ],
       "args": [
@@ -4354,6 +4529,19 @@
         101,
         183,
         17
+      ]
+    },
+    {
+      "name": "TakeoverInsured",
+      "discriminator": [
+        25,
+        185,
+        173,
+        80,
+        82,
+        159,
+        207,
+        225
       ]
     },
     {
@@ -7366,6 +7554,66 @@
           },
           {
             "name": "policy_revision",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TakeoverInsured",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "closure",
+            "type": "pubkey"
+          },
+          {
+            "name": "source",
+            "type": "pubkey"
+          },
+          {
+            "name": "custody",
+            "type": "pubkey"
+          },
+          {
+            "name": "draw",
+            "type": "u64"
+          },
+          {
+            "name": "refund",
+            "type": "u64"
+          },
+          {
+            "name": "face_units",
+            "type": "i128"
+          },
+          {
+            "name": "source_refund_units",
+            "type": "u128"
+          },
+          {
+            "name": "gross_drawn",
+            "type": "u64"
+          },
+          {
+            "name": "funding_epoch",
+            "type": "u64"
+          },
+          {
+            "name": "journal_sequence",
             "type": "u64"
           }
         ]

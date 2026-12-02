@@ -284,6 +284,14 @@ pub mod rivalt_v03_clearing {
         execution::takeover::take(ctx, guard)
     }
 
+    pub fn liquidate_isolated_insured(
+        ctx: &mut Context<InsuredTakeIsolated>,
+        guard: TakeoverGuard,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-insured-takeover"), Fault::Profile);
+        execution::takeover::take_insured(ctx, guard)
+    }
+
     pub fn register_backstop(
         ctx: &mut Context<RegisterBackstop>,
         id: u32,

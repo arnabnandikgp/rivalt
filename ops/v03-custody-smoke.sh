@@ -89,6 +89,14 @@ if [[ "${RIVALT_V03_FILLS:-0}" = 1 ]]; then
     node --import tsx packages/indexer/test/v03-tick-replay.ts
   fi
 fi
+if [[ "${RIVALT_V03_PENDING_TAKEOVER:-0}" = 1 ]]; then
+  RIVALT_P07_CASES=pending node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+  node --import tsx packages/indexer/test/v03-pending-takeover-replay.ts
+fi
+if [[ "${RIVALT_V03_INSURED_TAKEOVER:-0}" = 1 ]]; then
+  RIVALT_P07_CASES=insured node --import tsx tests/rpc-contract/v03-fills-rpc.ts
+  node --import tsx packages/indexer/test/v03-takeover-insurance-replay.ts
+fi
 if [[ "${RIVALT_V03_INDIVIDUAL_TAKEOVER:-0}" = 1 ]]; then
   RIVALT_P07_CASES=individual node --import tsx tests/rpc-contract/v03-fills-rpc.ts
   node --import tsx packages/indexer/test/v03-individual-replay.ts

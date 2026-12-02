@@ -22,5 +22,6 @@ export * from "./premiumSampled.js";
 export * from "./riskPagePrepared.js";
 export * from "./riskSnapshotUpdated.js";
 export * from "./routeExecuted.js";
+export * from "./takeoverInsured.js";
 export * from "./tickMembershipChanged.js";
 export * from "./withdrawalCollection.js";
