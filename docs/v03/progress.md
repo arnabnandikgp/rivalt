@@ -5,7 +5,7 @@
 | P00 | In review, `2e797a1d`, [PR 274](https://github.com/arnabnandikgp/rivalt/pull/274) | Source survey, pinned program and harness baselines, format boundaries, ADR-011–015 and phase gates. [Baseline](baseline.md) |
 | P01 | In review, `84cb6c79`, [PR 275](https://github.com/arnabnandikgp/rivalt/pull/275) | Pure Rust position, risk, funded transfer and claims-delta plans. Python arbitrary-precision ledger checks signed exposure, physical allocations including dust, and T/S/X after every accepted action. [Economic experiments](collection.md) |
 | P02 | In review, `ab5d4974`, [PR 277](https://github.com/arnabnandikgp/rivalt/pull/277) | Separate local clearing program and collateral domain, signed SPL custody, closed identities and capacity checks. See measurements below. |
-| P03 | In progress, host planner `d3e39794` ([PR 278](https://github.com/arnabnandikgp/rivalt/pull/278)), maker adapter `f3fb00a9` ([PR 279](https://github.com/arnabnandikgp/rivalt/pull/279)), funded lanes `02d9046a` | Independent weighted accounting, actual maker search with complete participant plans, page coverage and signed transport probe. Signed financial JIT and explicit execution gates remain open. |
+| P03 | In progress, host planner `d3e39794` ([PR 278](https://github.com/arnabnandikgp/rivalt/pull/278)), maker adapter `f3fb00a9` ([PR 279](https://github.com/arnabnandikgp/rivalt/pull/279)), funded lanes `02d9046a` ([PR 280](https://github.com/arnabnandikgp/rivalt/pull/280)), authenticated marks `a5690180` | Independent weighted accounting, actual maker search with complete participant plans, page coverage and signed transport probe. Signed financial JIT and explicit execution gates remain open. |
 | P04–P13 | Dependent gates pending | Successor markets remain non-trading. Collective liquidation, emergency ADL, cross-default attribution, partial ADL and final claim impairment remain unavailable. |
 
 ## P01 evidence
@@ -70,4 +70,10 @@ The signed Surfpool run added 30 maker-lane transactions to the 47 custody and 1
 
 The registration used 215 bytes and 1,742,440 lamports, the lane 191 bytes and 1,620,520 lamports, and the market budget 76 bytes and 1,036,320 lamports. This qualifies funded registration, published capital and retirement. Signed atomic fills, authoritative receipt and page updates, and actual scheduler contention remain open.
 
-Next action: authenticate slot- and time-stamped local marks, bind order terms to current market and capital state, then exercise signed JIT and explicit fills with atomic rollback.
+## P03 authenticated execution inputs
+
+At `a5690180`, one immutable domain record binds the chain genesis and signature version. The explicitly local oracle stamps signed publications with both runtime clocks. Permissionless clearing refresh authenticates the configured producer, source PDA, sequence, price and confidence and preserves funding, settlement status and risk-policy version. The pure ordinary snapshot reader refuses restricted markets and due funding. P04 still owns funding reports, coverage, finalization and the degraded fallback.
+
+Six clearing host tests passed. The signed Surfpool scenario added 18 transactions to the 47 custody transactions. Seven expected refusals preserved all tracked accounts. A source at exactly 100 bps confidence passed. A single subatom over the bound failed. PostgreSQL replayed the two committed observations twice and excluded the first refresh in a reverted pair. Final source sequence four produced clearing sequence two at 98,000,000 subatoms per lot. The source, risk entry and signing binding used 102, 238 and 76 bytes and held 1,168,400, 1,859,280 and 1,036,320 lamports. Signed publication cost 1,590 CU / 409 bytes / five accounts / two writable. Refresh cost 4,910 CU / 404 bytes / eight accounts / two writable, with 425,787 simulated loaded bytes. The sequential scenario confirmed 5.27 successful transactions per second. Scheduler contention remains unqualified.
+
+Next action: prepare authoritative old and possible destination pages for signed routes, then apply the same checked financial plan to JIT and explicit FOK execution.
