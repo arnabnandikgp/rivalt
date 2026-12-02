@@ -1,6 +1,6 @@
 use super::*;
 use anchor_lang::AccountDeserialize;
-use rivalt_v03_core::routing::Publication;
+use rivalt_v03_core::routing::{Publication, LOCAL_DEV_RELAXED};
 use rivalt_v03_test_oracle::{LocalMark, ID as TEST_ORACLE};
 
 /// Per-domain chain binding is immutable. The SDK checks this against getGenesisHash.
@@ -49,7 +49,11 @@ impl MarketRiskEntry {
     ) -> Result<rivalt_v03_core::risk::Snapshot> {
         require!(self.version == VERSION, Fault::Version);
         require!(
-            self.profile == 1 && self.sequence > 0 && self.config_revision == revision,
+            (self.profile == 1
+                || (cfg!(feature = "local-funding-reporter")
+                    && self.profile == funding::FUNDED_PROFILE))
+                && self.sequence > 0
+                && self.config_revision == revision,
             Fault::StaleOracle
         );
         require!(
@@ -57,7 +61,7 @@ impl MarketRiskEntry {
                 slot: self.publish_slot,
                 time: self.publish_time
             }
-            .live(now, 4000, 600),
+            .within(now, LOCAL_DEV_RELAXED.oracle),
             Fault::StaleOracle
         );
         require!(now.time < self.next_funding_time, Fault::FundingDue);
@@ -172,7 +176,7 @@ fn accept(
             slot: f.slot,
             time: f.time
         }
-        .live(now, 4000, 600)
+        .within(now, LOCAL_DEV_RELAXED.oracle)
             && f.slot >= r.publish_slot
             && f.time >= r.publish_time,
         Fault::StaleOracle
@@ -200,50 +204,54 @@ fn accept(
 
 pub(super) fn refresh(ctx: &mut Context<RefreshRisk>) -> Result<()> {
     let a = &mut ctx.accounts;
+    refresh_mark(
+        &mut a.risk,
+        &a.market,
+        a.market_state.revision,
+        a.feed.account(),
+        orders::now()?,
+    )
+}
+pub(super) fn refresh_mark(
+    risk: &mut MarketRiskEntry,
+    market: &Market,
+    revision: u64,
+    feed: &AccountView,
+    now: Publication,
+) -> Result<()> {
     require!(
-        *a.feed.owner() == TEST_ORACLE && !a.feed.executable() && !a.feed.is_writable(),
+        *feed.owner() == TEST_ORACLE && !feed.executable() && !feed.is_writable(),
         Fault::OracleBinding
     );
-    let bytes = a.feed.try_borrow()?;
+    let bytes = feed.try_borrow()?;
     require!(
         bytes.len() == 8 + LocalMark::INIT_SPACE,
         Fault::OracleBinding
     );
     let f = LocalMark::try_deserialize(&mut &bytes[..]).map_err(|_| Fault::OracleBinding)?;
     let (canonical, bump) = find_program_address(
-        &[b"mark", f.authority.as_ref(), &a.market.id.to_le_bytes()],
+        &[b"mark", f.authority.as_ref(), &market.id.to_le_bytes()],
         &TEST_ORACLE,
     );
     require!(
-        canonical == *a.feed.address() && bump == f.bump,
+        canonical == *feed.address() && bump == f.bump,
         Fault::OracleBinding
     );
-    let clock = Clock::get()?;
-    accept(
-        &mut a.risk,
-        &a.market,
-        a.market_state.revision,
-        canonical,
-        &f,
-        Publication {
-            slot: clock.slot,
-            time: clock.unix_timestamp,
-        },
-    )?;
+    accept(risk, market, revision, canonical, &f, now)?;
     emit!(RiskSnapshotUpdated {
         schema: VERSION,
-        domain: *a.domain.address(),
-        market: a.market.id,
+        domain: risk.domain,
+        market: market.id,
         source: canonical,
         source_sequence: f.sequence,
         publish_slot: f.slot,
         publish_time: f.time,
-        slot: clock.slot,
+        slot: now.slot,
         price: f.price,
         confidence: f.confidence,
-        config_revision: a.market_state.revision,
-        sequence: a.risk.sequence,
-        risk_policy_version: a.risk.risk_policy_version
+        config_revision: revision,
+        sequence: risk.sequence,
+        risk_policy_version: risk.risk_policy_version
     });
     Ok(())
 }

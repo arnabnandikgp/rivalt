@@ -45,6 +45,7 @@ import {
   riskPageAddress,
   type RiskPage,
 } from "@rivalt/sdk/v03-preparation";
+import { verifyPortfolioFreshness } from "./v03-portfolio-freshness.js";
 import { verifyDueFunding } from "./v03-funding-boundary-svm.js";
 import { fixtureKey, payerKey } from "./harness.js";
 import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
@@ -835,6 +836,16 @@ async function portfolioCases(reporter: Keypair) {
     await h.send("portfolio refuse " + label, ix, [owner], err);
     assert.deepEqual(await Promise.all(track.map(read)), before);
   };
+  await verifyPortfolioFreshness(
+    rpc,
+    dir,
+    domain,
+    markets,
+    withd(1n),
+    payer,
+    owner,
+    reporter,
+  );
   await refuse("missing ETH snapshot", [withd(1n, [0, 2])], 6027);
   await refuse("withdrawal above exact capacity", [withd(14n)], 6012);
   const walletBefore = await token(wallet);

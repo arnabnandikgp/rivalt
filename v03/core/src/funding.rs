@@ -32,7 +32,11 @@ impl ReportedDepth {
         max_deviation_bps: u16,
     ) -> Result<Premium> {
         let required = impact_lots(target_atoms, oracle)?;
-        if self.lots != required || self.ask_depth < required || self.bid_depth < required {
+        let depth = required..=(2 * MAX_LOTS) as u64;
+        if self.lots != required
+            || !depth.contains(&self.ask_depth)
+            || !depth.contains(&self.bid_depth)
+        {
             return Err(Error::Bounds);
         }
         impact_from_gross(

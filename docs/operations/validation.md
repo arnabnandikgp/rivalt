@@ -8,6 +8,8 @@ For fresh fine clearing, select `local-fine-funding` when building the SBF and s
 
 For the host funding profile, run `cargo test --manifest-path v03/core/Cargo.toml --features fine-index` and `python3 -B v03/reference/differential.py --seeds 48 --steps 160 --fine`. Omit the feature and the Python `--fine` flag to reproduce the coarse comparator.
 
+For signed v0.3 impact reports, build `v03/program` with `--features local-funding-reporter`. Run `bash ops/v03-custody-smoke.sh` with `RIVALT_V03_FINE=1 RIVALT_V03_ORACLE=1 RIVALT_V03_MAKERS=1 RIVALT_V03_FUNDING=1` and the clearing, maker and oracle artifact paths. This uses fresh signed local RPC/WS, PostgreSQL and separate LiteSVM forks of captured banks. To check the disabled feature supply `RIVALT_V03_DISABLED_REPORTER_ELF` built with `local-fine-funding`. To reproduce FU07/L02, retain the same `RIVALT_RUN_DIR`, clearing, oracle and maker A ELF paths and run `node --import tsx tests/rpc-contract/v03-funding-population.ts 10000`. The serial SVM workload signs each funded position and compares all traders at each size. A separate full `RIVALT_V03_FILLS=1` run covers the stale-ETH gate on a signed three-market portfolio.
+
 ## Checks by change
 
 | Change | Focused checks |

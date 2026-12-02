@@ -406,7 +406,39 @@ pub struct Publication {
     pub time: i64,
 }
 
+/// One age bound requires both clocks to pass.
+#[derive(Clone, Copy)]
+pub struct AgeLimit {
+    pub slots: u64,
+    pub seconds: i64,
+}
+
+#[derive(Clone, Copy)]
+pub struct FreshnessProfile {
+    pub oracle: AgeLimit,
+    pub quote: AgeLimit,
+    pub report: AgeLimit,
+}
+
+pub const LOCAL_DEV_RELAXED: FreshnessProfile = FreshnessProfile {
+    oracle: AgeLimit {
+        slots: 4_000,
+        seconds: 600,
+    },
+    quote: AgeLimit {
+        slots: 800,
+        seconds: 120,
+    },
+    report: AgeLimit {
+        slots: 800,
+        seconds: 120,
+    },
+};
+
 impl Publication {
+    pub fn within(self, now: Self, age: AgeLimit) -> bool {
+        self.live(now, age.slots, age.seconds)
+    }
     pub fn live(self, now: Self, max_slots: u64, max_seconds: i64) -> bool {
         max_seconds >= 0
             && self.time >= 0
@@ -445,20 +477,58 @@ impl OrderGuard {
             || now.slot >= self.expiry_slot
             || now.time >= self.expiry_time
             || now.time >= next_funding_time
-            || !oracle.live(now, 4000, 600)
+            || !oracle.within(now, LOCAL_DEV_RELAXED.oracle)
         {
             return Err(Error::Restricted);
         }
         Ok(())
     }
     pub fn local_quote_live(now: Publication, quote: Publication) -> bool {
-        quote.live(now, 800, 120)
+        quote.within(now, LOCAL_DEV_RELAXED.quote)
     }
 }
 
 #[cfg(test)]
 mod guard_tests {
     use super::*;
+    #[test]
+    fn both_age_limits_are_inclusive_in_local_and_strict_test_profiles() {
+        let published = Publication { slot: 10, time: 10 };
+        for limit in [
+            LOCAL_DEV_RELAXED.oracle,
+            LOCAL_DEV_RELAXED.quote,
+            LOCAL_DEV_RELAXED.report,
+            AgeLimit {
+                slots: 40,
+                seconds: 5,
+            },
+            AgeLimit {
+                slots: 80,
+                seconds: 10,
+            },
+        ] {
+            let end = Publication {
+                slot: 10 + limit.slots,
+                time: 10 + limit.seconds,
+            };
+            assert!(published.within(end, limit));
+            assert!(!published.within(
+                Publication {
+                    slot: end.slot + 1,
+                    ..end
+                },
+                limit
+            ));
+            assert!(!published.within(
+                Publication {
+                    time: end.time + 1,
+                    ..end
+                },
+                limit
+            ));
+        }
+    }
+
     #[test]
     fn structural_funding_and_freshness_guards_are_independent() {
         let domain = Domain {

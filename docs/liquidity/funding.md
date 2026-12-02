@@ -1,6 +1,14 @@
 # Published-depth funding
 
-## Source of the funding price
+## Successor funding
+
+The v0.3 `local-funding-reporter` build uses fresh clearing schema 2. Governance enrolls a pending market before its first price observation and sets its eligible maker IDs, impact target, price deviation and hourly cap. A trader's liquidation mark continues to come from the independent oracle.
+
+The keeper reads both sides of each approved maker's current book in one coherent bank, accounts for consumed depth and inventory limits, and routes each side across at most two makers. It samples the smallest executable lot count that covers the configured notional. At a $100 mark, a $150 target requires two lots on each side. It skips an insufficient side. A market-scoped reporter signs the observed slot and time, oracle sequence, maker-set revision, lots, gross notionals, depth and route digest. Clearing computes the premium from the authenticated oracle and validates the scope, age, replay cursor, spread and bounds. Route completeness remains a reporter attestation. The future verification path requires maker quote evidence and proof of universe coverage.
+
+The normal local schedule samples every 30 seconds, caps each hold at 60 seconds and requires 80% coverage over an hour. After the boundary, any signer can advance one epoch. If coverage or the pre-boundary price is missing, a 120-second grace precedes the zero fallback. The 60-second test schedule uses 5-second samples, a 10-second hold and 10-second grace. Clearing uses the signed common index in units of 10⁻¹² funded atoms per lot and records the discarded fraction for that epoch. Realization and collection can occur later through admitted account instructions. [Economic equations](../../rivalt-handoff-v0.3/01-architecture-and-math.md) · [Local timing and trust](../../rivalt-handoff-v0.3/05-actors-events-and-keepers.md)
+
+## Predecessor funding price
 
 ```mermaid
 flowchart LR

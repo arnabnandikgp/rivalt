@@ -28,9 +28,9 @@ function bound(value: bigint, lower: bigint, upper: bigint): bigint {
   return value;
 }
 
-export function validateCanonicalShape(shape: CanonicalShape): void {
+export function validateCanonicalShape(shape: CanonicalShape, maxTtlSlots = 150): void {
   if (![0, 1, 3].includes(shape.mode)
-      || !Number.isInteger(shape.ttlSlots) || shape.ttlSlots < 1 || shape.ttlSlots > 150
+      || !Number.isInteger(shape.ttlSlots) || shape.ttlSlots < 1 || shape.ttlSlots > maxTtlSlots
       || shape.bids.length + shape.asks.length === 0) throw new Error('canonical shape');
   bound(shape.target, -MAX_POSITION, MAX_POSITION);
   bound(shape.skewStep, 1n, MAX_POSITION);
@@ -78,8 +78,9 @@ export function quoteCanonical(
   lots: bigint,
   inventory: bigint,
   consumed: bigint,
+  maxTtlSlots = 150,
 ): Readonly<{ gross: bigint; remaining: bigint }> {
-  validateCanonicalShape(shape);
+  validateCanonicalShape(shape, maxTtlSlots);
   if (shape.mode === 0 || (side !== 0 && side !== 1)) throw new Error('canonical side/mode');
   bound(anchor, 1n, MAX_PRICE);
   bound(inventory, -MAX_POSITION, MAX_POSITION);

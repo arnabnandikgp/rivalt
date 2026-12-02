@@ -227,6 +227,7 @@ fn reported_routes_both_cover_the_configured_impact_notional() {
     assert!(report(1, 2, 2).premium(150, p, 2000).is_err());
     assert!(report(2, 1, 2).premium(150, p, 2000).is_err());
     assert!(report(2, 2, 1).premium(150, p, 2000).is_err());
+    assert!(report(2, 2, u64::MAX).premium(150, p, 2000).is_err());
 }
 
 #[cfg(feature = "fine-index")]

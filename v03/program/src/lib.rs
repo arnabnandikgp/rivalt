@@ -10,6 +10,8 @@ mod execution;
 pub use capital::*;
 mod ticks;
 pub use ticks::*;
+mod funding;
+pub use funding::*;
 mod inputs;
 pub use inputs::*;
 mod makers;
@@ -43,6 +45,15 @@ macro_rules! execution_only {
     ($ctx:expr) => {
         require!(
             cfg!(feature = "local-execution") && $ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        )
+    };
+}
+
+macro_rules! funding_only {
+    ($ctx:expr) => {
+        require!(
+            cfg!(feature = "local-funding-reporter") && $ctx.remaining_accounts()?.is_empty(),
             Fault::Profile
         )
     };
@@ -125,6 +136,25 @@ pub mod rivalt_v03_clearing {
         binding.genesis = genesis;
         binding.signature_version = rivalt_v03_core::routing::SIGNATURE_VERSION;
         Ok(())
+    }
+    pub fn initialize_funding(
+        ctx: &mut Context<InitializeFunding>,
+        params: FundingParameters,
+    ) -> Result<()> {
+        funding_only!(ctx);
+        funding::initialize(ctx, params)
+    }
+    pub fn refresh_funding_mark(ctx: &mut Context<RefreshFundingMark>) -> Result<()> {
+        funding_only!(ctx);
+        funding::refresh(ctx)
+    }
+    pub fn sample_premium(ctx: &mut Context<SamplePremium>, report: ImpactReport) -> Result<()> {
+        funding_only!(ctx);
+        funding::sample(ctx, report)
+    }
+    pub fn finalize_funding(ctx: &mut Context<FinalizeFunding>, epoch: u64) -> Result<()> {
+        funding_only!(ctx);
+        funding::finalize(ctx, epoch)
     }
     pub fn initialize_local_risk(
         ctx: &mut Context<InitializeRisk>,
@@ -648,4 +678,8 @@ pub enum Fault {
     QuoteUnavailable,
     IncompletePortfolio,
     ExtraAccount,
+    FundingReport,
+    StaleReport,
+    FundingSequence,
+    FundingBoundary,
 }

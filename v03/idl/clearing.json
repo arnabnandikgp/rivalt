@@ -749,6 +749,53 @@
       ]
     },
     {
+      "name": "finalize_funding",
+      "discriminator": [
+        129,
+        81,
+        184,
+        191,
+        58,
+        224,
+        149,
+        90
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "risk",
+            "funding",
+            "accumulator"
+          ]
+        },
+        {
+          "name": "risk",
+          "writable": true
+        },
+        {
+          "name": "funding",
+          "writable": true
+        },
+        {
+          "name": "accumulator",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "epoch",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "grant_role",
       "discriminator": [
         218,
@@ -1048,6 +1095,87 @@
         {
           "name": "maker_stress_bps",
           "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "initialize_funding",
+      "discriminator": [
+        242,
+        17,
+        236,
+        72,
+        101,
+        254,
+        45,
+        232
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "risk"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk",
+          "writable": true
+        },
+        {
+          "name": "funding",
+          "writable": true
+        },
+        {
+          "name": "accumulator",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "FundingParameters"
+            }
+          }
         }
       ]
     },
@@ -1905,6 +2033,54 @@
       ]
     },
     {
+      "name": "refresh_funding_mark",
+      "discriminator": [
+        22,
+        153,
+        241,
+        216,
+        30,
+        226,
+        147,
+        204
+      ],
+      "accounts": [
+        {
+          "name": "domain",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk",
+            "funding"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk",
+          "writable": true
+        },
+        {
+          "name": "funding",
+          "writable": true
+        },
+        {
+          "name": "feed",
+          "docs": [
+            "CHECK: the shared risk adapter authenticates owner, binding, discriminator, PDA, clocks and confidence."
+          ],
+          "address": "market.risk_feed"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "refresh_risk_snapshot",
       "discriminator": [
         96,
@@ -2236,6 +2412,67 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "sample_premium",
+      "discriminator": [
+        200,
+        146,
+        177,
+        112,
+        25,
+        101,
+        75,
+        45
+      ],
+      "accounts": [
+        {
+          "name": "reporter",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "role"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk",
+            "funding",
+            "accumulator"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "role"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "funding"
+        },
+        {
+          "name": "accumulator",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "report",
+          "type": {
+            "defined": {
+              "name": "ImpactReport"
+            }
+          }
+        }
+      ]
     },
     {
       "name": "set_delegate",
@@ -2635,6 +2872,19 @@
       ]
     },
     {
+      "name": "FundingAccumulator",
+      "discriminator": [
+        251,
+        204,
+        54,
+        250,
+        248,
+        132,
+        212,
+        22
+      ]
+    },
+    {
       "name": "Isolated",
       "discriminator": [
         103,
@@ -2697,6 +2947,19 @@
         227,
         198,
         154
+      ]
+    },
+    {
+      "name": "MarketFunding",
+      "discriminator": [
+        156,
+        157,
+        93,
+        167,
+        83,
+        115,
+        176,
+        112
       ]
     },
     {
@@ -2858,6 +3121,19 @@
       ]
     },
     {
+      "name": "FundingFinalized",
+      "discriminator": [
+        134,
+        79,
+        94,
+        217,
+        14,
+        226,
+        241,
+        93
+      ]
+    },
+    {
       "name": "InsuranceFunded",
       "discriminator": [
         158,
@@ -2881,6 +3157,19 @@
         198,
         98,
         182
+      ]
+    },
+    {
+      "name": "PremiumSampled",
+      "discriminator": [
+        127,
+        80,
+        202,
+        88,
+        99,
+        228,
+        212,
+        75
       ]
     },
     {
@@ -3039,6 +3328,22 @@
     {
       "code": 6028,
       "name": "ExtraAccount"
+    },
+    {
+      "code": 6029,
+      "name": "FundingReport"
+    },
+    {
+      "code": 6030,
+      "name": "StaleReport"
+    },
+    {
+      "code": 6031,
+      "name": "FundingSequence"
+    },
+    {
+      "code": 6032,
+      "name": "FundingBoundary"
     }
   ],
   "types": [
@@ -3379,6 +3684,270 @@
           {
             "name": "cash",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FundingAccumulator",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "accepted_at",
+            "type": "i64"
+          },
+          {
+            "name": "last_rate",
+            "type": "i128"
+          },
+          {
+            "name": "integral",
+            "type": "i128"
+          },
+          {
+            "name": "coverage",
+            "type": "u32"
+          },
+          {
+            "name": "observed_slot",
+            "type": "u64"
+          },
+          {
+            "name": "observed_time",
+            "type": "i64"
+          },
+          {
+            "name": "last_digest",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "FundingFinalized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "boundary",
+            "type": "i64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "time",
+            "type": "i64"
+          },
+          {
+            "name": "reason",
+            "type": "u8"
+          },
+          {
+            "name": "observed_price",
+            "type": "i128"
+          },
+          {
+            "name": "published",
+            "type": "i64"
+          },
+          {
+            "name": "accepted",
+            "type": "i64"
+          },
+          {
+            "name": "source",
+            "type": "pubkey"
+          },
+          {
+            "name": "source_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "seconds",
+            "type": "u32"
+          },
+          {
+            "name": "cap_bps",
+            "type": "u16"
+          },
+          {
+            "name": "coverage",
+            "type": "u32"
+          },
+          {
+            "name": "integral",
+            "type": "i128"
+          },
+          {
+            "name": "previous",
+            "type": "i128"
+          },
+          {
+            "name": "increment",
+            "type": "i128"
+          },
+          {
+            "name": "remainder",
+            "type": "i128"
+          },
+          {
+            "name": "denominator",
+            "type": "i128"
+          },
+          {
+            "name": "index",
+            "type": "i128"
+          },
+          {
+            "name": "next_boundary",
+            "type": "i64"
+          },
+          {
+            "name": "risk_sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FundingParameters",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "compressed",
+            "type": "bool"
+          },
+          {
+            "name": "impact_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "hourly_cap_bps",
+            "type": "u16"
+          },
+          {
+            "name": "max_deviation_bps",
+            "type": "u16"
+          },
+          {
+            "name": "universe_revision",
+            "type": "u64"
+          },
+          {
+            "name": "makers",
+            "type": {
+              "vec": "u32"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ImpactReport",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "observed_slot",
+            "type": "u64"
+          },
+          {
+            "name": "observed_time",
+            "type": "i64"
+          },
+          {
+            "name": "oracle_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "oracle_source",
+            "type": "pubkey"
+          },
+          {
+            "name": "universe_revision",
+            "type": "u64"
+          },
+          {
+            "name": "impact_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "lots",
+            "type": "u64"
+          },
+          {
+            "name": "bid_depth",
+            "type": "u64"
+          },
+          {
+            "name": "ask_depth",
+            "type": "u64"
+          },
+          {
+            "name": "bid_gross",
+            "type": "u64"
+          },
+          {
+            "name": "ask_gross",
+            "type": "u64"
+          },
+          {
+            "name": "route_digest",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           }
         ]
       }
@@ -3840,6 +4409,80 @@
       }
     },
     {
+      "name": "MarketFunding",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "compressed",
+            "type": "bool"
+          },
+          {
+            "name": "impact_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "hourly_cap_bps",
+            "type": "u16"
+          },
+          {
+            "name": "max_deviation_bps",
+            "type": "u16"
+          },
+          {
+            "name": "universe_revision",
+            "type": "u64"
+          },
+          {
+            "name": "makers",
+            "type": {
+              "vec": "u32"
+            }
+          },
+          {
+            "name": "boundary_price",
+            "type": "i128"
+          },
+          {
+            "name": "boundary_published",
+            "type": "i64"
+          },
+          {
+            "name": "boundary_accepted",
+            "type": "i64"
+          },
+          {
+            "name": "boundary_source",
+            "type": "pubkey"
+          },
+          {
+            "name": "boundary_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "latest_accepted",
+            "type": "i64"
+          },
+          {
+            "name": "latest_accepted_slot",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "MarketInsurance",
       "type": {
         "kind": "struct",
@@ -4042,6 +4685,119 @@
           {
             "name": "signature_version",
             "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PremiumSampled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "reporter",
+            "type": "pubkey"
+          },
+          {
+            "name": "epoch",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "accepted_slot",
+            "type": "u64"
+          },
+          {
+            "name": "accepted_time",
+            "type": "i64"
+          },
+          {
+            "name": "observed_slot",
+            "type": "u64"
+          },
+          {
+            "name": "observed_time",
+            "type": "i64"
+          },
+          {
+            "name": "impact_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "lots",
+            "type": "u64"
+          },
+          {
+            "name": "bid_gross",
+            "type": "u64"
+          },
+          {
+            "name": "ask_gross",
+            "type": "u64"
+          },
+          {
+            "name": "bid_depth",
+            "type": "u64"
+          },
+          {
+            "name": "ask_depth",
+            "type": "u64"
+          },
+          {
+            "name": "oracle",
+            "type": "i128"
+          },
+          {
+            "name": "source",
+            "type": "pubkey"
+          },
+          {
+            "name": "source_sequence",
+            "type": "u64"
+          },
+          {
+            "name": "universe_revision",
+            "type": "u64"
+          },
+          {
+            "name": "digest",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "rate",
+            "type": "i128"
+          },
+          {
+            "name": "remainder",
+            "type": "i128"
+          },
+          {
+            "name": "denominator",
+            "type": "i128"
+          },
+          {
+            "name": "covered",
+            "type": "u32"
+          },
+          {
+            "name": "integral",
+            "type": "i128"
           }
         ]
       }
