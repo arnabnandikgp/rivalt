@@ -12,6 +12,8 @@ export * from "./fundingFinalized.js";
 export * from "./insuranceFunded.js";
 export * from "./makerBudgetChanged.js";
 export * from "./premiumSampled.js";
+export * from "./riskPagePrepared.js";
 export * from "./riskSnapshotUpdated.js";
 export * from "./routeExecuted.js";
+export * from "./tickMembershipChanged.js";
 export * from "./withdrawalCollection.js";

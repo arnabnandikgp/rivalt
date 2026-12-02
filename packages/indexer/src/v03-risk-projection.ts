@@ -1,0 +1,237 @@
+import { readFileSync } from "node:fs";
+import type { Client } from "pg";
+import { unwrapOption } from "@solana/kit";
+import * as sdk from "@rivalt/sdk/v03";
+import { riskPageAddress } from "@rivalt/sdk/v03-preparation";
+import { json } from "./events.js";
+import {
+  validateBlockChain,
+  type BlockFence,
+  type FinalizedBlock,
+} from "./finalized-block.js";
+import { programData } from "./v03-program-data.js";
+
+const program = sdk.RIVALT_V03_CLEARING_PROGRAM_ADDRESS;
+export const initializeV03RiskProjection = (db: Client) =>
+  db.query(readFileSync(new URL("./v03-risk.sql", import.meta.url), "utf8"));
+
+export type V03RiskDeployment = {
+  genesis: string;
+  schema: 1 | 2;
+  start: BlockFence;
+};
+export function v03RiskNamespace(deployment: V03RiskDeployment) {
+  return [
+    deployment.genesis,
+    program,
+    deployment.schema,
+    deployment.start.slot,
+    deployment.start.blockhash,
+  ].join("/");
+}
+
+function pageAddress(
+  market: number,
+  shard: number,
+  side: number,
+  page: bigint,
+) {
+  if (side !== 0 && side !== 1) throw Error("Invalid risk page side");
+  return riskPageAddress({
+    market,
+    shard,
+    side: side === 0 ? "long" : "short",
+    index: page,
+  });
+}
+
+async function projectMember(
+  db: Client,
+  ns: string,
+  event: sdk.TickMembershipChangedEvent,
+) {
+  const prior = unwrapOption(event.before),
+    next = unwrapOption(event.after);
+  let address: string | null = null;
+  for (const ref of [prior, next]) {
+    if (!ref) continue;
+    if (
+      !ref.generation ||
+      !ref.incarnation ||
+      !ref.q ||
+      ref.offset > 63 ||
+      Number(ref.q < 0n) !== ref.side
+    )
+      throw Error("Invalid isolated risk reference");
+    const page = await pageAddress(
+      event.market,
+      event.shard,
+      ref.side,
+      ref.pageId,
+    );
+    await db.query(
+      `INSERT INTO v03_risk_cells VALUES ($1,$2,$3,$4,$5)
+      ON CONFLICT (deployment,address,incarnation,cell) DO UPDATE
+      SET generation=greatest(v03_risk_cells.generation,EXCLUDED.generation)`,
+      [ns, page, String(ref.incarnation), ref.offset, String(ref.generation)],
+    );
+    if (ref === next) address = page;
+  }
+  // New execution records are prepared flat at sequence one. Every subsequent
+  // isolated fill or risk-aware cash release publishes exactly one transition.
+  if (event.sequence === 2n && prior === null) {
+    await db.query(
+      "INSERT INTO v03_risk_members(deployment,position,domain,market,shard,sequence) VALUES($1,$2,$3,$4,$5,1)",
+      [ns, event.position, event.domain, event.market, event.shard],
+    );
+  }
+  const result = await db.query(
+    `UPDATE v03_risk_members SET sequence=$6,ref=$7,address=$8,incarnation=$9,cell=$10
+    WHERE deployment=$1 AND position=$2 AND domain=$3 AND market=$4 AND shard=$5
+      AND sequence=$6::numeric-1 AND ref IS NOT DISTINCT FROM $11::jsonb`,
+    [
+      ns,
+      event.position,
+      event.domain,
+      event.market,
+      event.shard,
+      String(event.sequence),
+      next && json(next),
+      address,
+      next && String(next.incarnation),
+      next?.offset ?? null,
+      prior && json(prior),
+    ],
+  );
+  if (result.rowCount !== 1)
+    throw Error("Missing or conflicting prior tick membership");
+}
+
+function decodeRisk(bytes: Buffer) {
+  const prefix = bytes.subarray(0, 8);
+  if (prefix.equals(Buffer.from(sdk.RISK_PAGE_PREPARED_EVENT_DISCRIMINATOR)))
+    return {
+      kind: "page" as const,
+      event: sdk.parseRiskPagePreparedEvent(bytes),
+    };
+  if (
+    prefix.equals(Buffer.from(sdk.TICK_MEMBERSHIP_CHANGED_EVENT_DISCRIMINATOR))
+  )
+    return {
+      kind: "member" as const,
+      event: sdk.parseTickMembershipChangedEvent(bytes),
+    };
+  return null;
+}
+
+/** Apply a complete finalized block from readFinalizedBlock. The caller supplies a dedicated client.
+ * Bind start to the finalized parent of the fresh deployment's ingestion range. */
+export async function projectV03RiskBlock(
+  db: Client,
+  deployment: V03RiskDeployment,
+  block: FinalizedBlock,
+) {
+  const ns = v03RiskNamespace(deployment);
+  const fence = { slot: block.slot, blockhash: block.blockhash };
+  validateBlockChain([block], null, fence);
+  await db.query("BEGIN");
+  try {
+    await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
+      ns,
+    ]);
+    const previous = await db.query(
+      "SELECT slot,blockhash,manifest FROM v03_risk_blocks WHERE deployment=$1 AND slot=$2",
+      [ns, block.slot],
+    );
+    if (previous.rowCount) {
+      if (
+        previous.rows[0].blockhash !== block.blockhash ||
+        previous.rows[0].manifest !== block.signatureDigest
+      )
+        throw Error("Conflicting finalized risk block");
+      await db.query("COMMIT");
+      return;
+    }
+    const last = (
+      await db.query(
+        "SELECT slot,blockhash FROM v03_risk_blocks WHERE deployment=$1 ORDER BY slot DESC LIMIT 1",
+        [ns],
+      )
+    ).rows[0];
+    validateBlockChain(
+      [block],
+      last
+        ? { slot: Number(last.slot), blockhash: last.blockhash }
+        : deployment.start,
+      fence,
+    );
+    for (const { signature, tx } of block.transactions) {
+      if (tx.transaction.signatures[0] !== signature)
+        throw Error("Incorrect finalized risk transaction identity");
+      if (tx.meta.err !== null) continue;
+      const keys = [
+        ...tx.transaction.message.accountKeys,
+        ...(tx.meta.loadedAddresses?.readonly ?? []),
+        ...(tx.meta.loadedAddresses?.writable ?? []),
+      ];
+      if (!keys.includes(program)) continue;
+      if (
+        !Array.isArray(tx.meta.logMessages) ||
+        tx.meta.logMessages.some((s: string) => s.startsWith("Log truncated"))
+      )
+        throw Error("Incomplete finalized risk logs");
+      const expectsClearing = tx.transaction.message.instructions.some(
+        (ix: { programIdIndex: number }) =>
+          tx.transaction.message.accountKeys[ix.programIdIndex] === program,
+      );
+      if (
+        expectsClearing &&
+        !tx.meta.logMessages.includes("Program " + program + " invoke [1]")
+      )
+        throw Error("Missing clearing invocation in finalized risk logs");
+      for (const { index, bytes } of programData(tx.meta, program)) {
+        const row = decodeRisk(bytes);
+        if (!row) continue;
+        if (row.event.schema !== deployment.schema)
+          throw Error("Risk event schema mismatch");
+        await db.query(
+          "INSERT INTO v03_risk_events VALUES($1,$2,$3,$4,$5,$6)",
+          [ns, signature, index, block.slot, row.kind, json(row.event)],
+        );
+        if (row.kind === "page") {
+          const p = row.event;
+          if (
+            p.page !==
+              (await pageAddress(p.market, p.shard, p.side, p.pageId)) ||
+            p.incarnation !== 1n
+          )
+            throw Error("Noncanonical prepared risk page");
+          await db.query(
+            "INSERT INTO v03_risk_pages VALUES($1,$2,$3,$4,$5,$6,$7)",
+            [
+              ns,
+              p.market,
+              p.shard,
+              p.side,
+              String(p.pageId),
+              String(p.incarnation),
+              p.page,
+            ],
+          );
+        } else {
+          await projectMember(db, ns, row.event);
+        }
+      }
+    }
+    await db.query("INSERT INTO v03_risk_blocks VALUES($1,$2,$3,$4)", [
+      ns,
+      block.slot,
+      block.blockhash,
+      block.signatureDigest,
+    ]);
+    await db.query("COMMIT");
+  } catch (error) {
+    await db.query("ROLLBACK");
+    throw error;
+  }
+}

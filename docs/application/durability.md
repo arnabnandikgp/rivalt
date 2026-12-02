@@ -10,6 +10,10 @@ Each invocation resumes the oldest unresolved original for its market before pre
 
 Run one iteration with `node --import tsx packages/services/src/v03-funding-main.ts`. Supply `RIVALT_RPC_URL`, `RIVALT_DATABASE_URL`, `RIVALT_RUN_ID`, `RIVALT_EXPECTED_GENESIS`, `RIVALT_DOMAIN_ID`, `RIVALT_MARKET_INDEX`, and private local `RIVALT_PAYER_PATH` and `RIVALT_SIGNER_PATH` keypair paths. Reuse the run ID to recover the original. A permissionless finalization uses only the fee payer's signature.
 
+## Successor sparse risk pages
+
+On a fresh successor deployment, start `projectV03RiskBlock` at the finalized parent of the ingestion range and feed it full blocks from `readFinalizedBlock` on the same genesis. Initialize its PostgreSQL tables with `initializeV03RiskProjection`. The program emits `RiskPagePrepared` and `TickMembershipChanged` with canonical page identity, isolated position sequence, prior/new generation and signed member contributions. Scope replay to the current deployment and starting fence. A missing parent, incomplete invocation or discontinuity in a position's history aborts the block. Ingestion resumes from the last committed block. The `v03_risk_totals` view retains touched cell generations and sums current members. Check finalized page bytes to reconcile the index. Cross-margin discovery and later collective closures have separate phase gates.
+
 ## Publication frontiers
 
 - **Covered:** the complete authenticated finalized block prefix durably stored

@@ -1,7 +1,48 @@
 use super::*;
 use rivalt_v03_core::cohort::MemberChange;
 
+#[derive(AnchorSerialize, AnchorDeserialize, IdlType)]
+pub struct TickMember {
+    pub side: u8,
+    pub page_id: i64,
+    pub offset: u8,
+    pub incarnation: u64,
+    pub generation: u64,
+    pub q: i128,
+    pub w: i128,
+    pub cash: u128,
+}
+
+impl TickMember {
+    fn at(location: Location, generation: u64, c: Contribution) -> Result<Self> {
+        Ok(Self {
+            side: location.side,
+            page_id: location.page,
+            offset: location.offset,
+            incarnation: 1,
+            generation,
+            q: c.q,
+            w: c.w,
+            cash: u128::try_from(c.cash).map_err(|_| Fault::Arithmetic)?,
+        })
+    }
+}
+
+#[event]
+pub struct TickMembershipChanged {
+    pub schema: u8,
+    pub domain: Address,
+    pub market: u32,
+    pub shard: u16,
+    pub position: Address,
+    pub sequence: u64,
+    pub before: Option<TickMember>,
+    pub after: Option<TickMember>,
+}
+
 pub(super) struct Movement {
+    position: Address,
+    sequence: u64,
     shard: u16,
     old: Option<(usize, Location, Contribution, u64)>,
     new: Option<(usize, Location, Contribution)>,
@@ -31,6 +72,8 @@ impl Movement {
             None => None,
         };
         Ok(Self {
+            position: r.financial,
+            sequence: r.sequence.checked_add(1).ok_or(Fault::Arithmetic)?,
             shard: r.shard,
             old,
             new,
@@ -106,6 +149,27 @@ pub(super) fn apply_movements(
         for i in arrivals.into_iter().flatten() {
             locations[i] = Some((cell.location, generation));
         }
+    }
+    for (participant, change) in moves {
+        let before = change
+            .old
+            .map(|(_, l, c, g)| TickMember::at(l, g, c))
+            .transpose()?;
+        let after = match (change.new, locations[*participant]) {
+            (Some((_, l, c)), Some((actual, g))) if actual == l => Some(TickMember::at(l, g, c)?),
+            (None, None) => None,
+            _ => return Err(Fault::StaleMembership.into()),
+        };
+        emit!(TickMembershipChanged {
+            schema: VERSION,
+            domain: layout.domain,
+            market: layout.market,
+            shard: change.shard,
+            position: change.position,
+            sequence: change.sequence,
+            before,
+            after,
+        });
     }
     Ok(locations)
 }

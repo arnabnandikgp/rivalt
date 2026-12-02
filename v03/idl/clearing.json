@@ -3173,6 +3173,19 @@
       ]
     },
     {
+      "name": "RiskPagePrepared",
+      "discriminator": [
+        69,
+        204,
+        227,
+        145,
+        209,
+        167,
+        37,
+        156
+      ]
+    },
+    {
       "name": "RiskSnapshotUpdated",
       "discriminator": [
         240,
@@ -3196,6 +3209,19 @@
         101,
         183,
         17
+      ]
+    },
+    {
+      "name": "TickMembershipChanged",
+      "discriminator": [
+        34,
+        32,
+        7,
+        3,
+        69,
+        125,
+        186,
+        105
       ]
     },
     {
@@ -4919,6 +4945,42 @@
       }
     },
     {
+      "name": "RiskPagePrepared",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "shard",
+            "type": "u16"
+          },
+          {
+            "name": "page_id",
+            "type": "i64"
+          },
+          {
+            "name": "incarnation",
+            "type": "u64"
+          },
+          {
+            "name": "page",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
       "name": "RiskSnapshotUpdated",
       "type": {
         "kind": "struct",
@@ -5361,6 +5423,98 @@
           {
             "name": "reservations",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TickMember",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "page_id",
+            "type": "i64"
+          },
+          {
+            "name": "offset",
+            "type": "u8"
+          },
+          {
+            "name": "incarnation",
+            "type": "u64"
+          },
+          {
+            "name": "generation",
+            "type": "u64"
+          },
+          {
+            "name": "q",
+            "type": "i128"
+          },
+          {
+            "name": "w",
+            "type": "i128"
+          },
+          {
+            "name": "cash",
+            "type": "u128"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TickMembershipChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "domain",
+            "type": "pubkey"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "shard",
+            "type": "u16"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          },
+          {
+            "name": "before",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "TickMember"
+                }
+              }
+            }
+          },
+          {
+            "name": "after",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "TickMember"
+                }
+              }
+            }
           }
         ]
       }

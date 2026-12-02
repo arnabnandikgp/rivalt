@@ -579,8 +579,10 @@ export enum RivaltV03ClearingEvent {
   InsuranceFunded,
   MakerBudgetChanged,
   PremiumSampled,
+  RiskPagePrepared,
   RiskSnapshotUpdated,
   RouteExecuted,
+  TickMembershipChanged,
   WithdrawalCollection,
 }
 
@@ -658,6 +660,17 @@ export function identifyRivaltV03ClearingEvent(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([69, 204, 227, 145, 209, 167, 37, 156]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.RiskPagePrepared;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([240, 3, 252, 101, 106, 31, 252, 36]),
       ),
       0,
@@ -675,6 +688,17 @@ export function identifyRivaltV03ClearingEvent(
     )
   ) {
     return RivaltV03ClearingEvent.RouteExecuted;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([34, 32, 7, 3, 69, 125, 186, 105]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.TickMembershipChanged;
   }
   if (
     containsBytes(

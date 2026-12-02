@@ -213,6 +213,17 @@ pub(super) fn child(
     );
     Ok(())
 }
+#[event]
+pub struct RiskPagePrepared {
+    pub schema: u8,
+    pub market: u32,
+    pub side: u8,
+    pub shard: u16,
+    pub page_id: i64,
+    pub incarnation: u64,
+    pub page: Address,
+}
+
 pub(super) fn page(ctx: &mut Context<PrepareTickPage>, page_id: i64) -> Result<()> {
     let a = &mut ctx.accounts;
     let n = &mut a.leaf;
@@ -227,6 +238,15 @@ pub(super) fn page(ctx: &mut Context<PrepareTickPage>, page_id: i64) -> Result<(
     p.shard = n.shard;
     p.page_id = page_id;
     p.incarnation = 1;
+    emit!(RiskPagePrepared {
+        schema: VERSION,
+        market: p.market,
+        side: p.side,
+        shard: p.shard,
+        page_id: p.page_id,
+        incarnation: p.incarnation,
+        page: *p.address(),
+    });
     Ok(())
 }
 pub fn position_shard(key: Address, market: u32, shards: u16) -> Result<u16> {

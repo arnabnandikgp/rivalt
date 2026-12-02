@@ -1285,6 +1285,25 @@ async function portfolioCases(reporter: Keypair) {
   };
 }
 
+async function captureRiskPages(name: string) {
+  if (process.env.RIVALT_V03_RISK_REPLAY !== "1") return;
+  await main.flush();
+  const response = await rpc.call("getProgramAccounts", [
+    program,
+    {
+      commitment: "finalized",
+      encoding: "base64",
+      withContext: true,
+      filters: [{ dataSize: 3881 }],
+    },
+  ]);
+  assert(response.value.length > 0);
+  writeFileSync(
+    dir + "/risk-pages-" + name + ".json",
+    JSON.stringify(response),
+  );
+}
+
 async function reconcile(label: string) {
   const positions = await Promise.all(
     [traderPos, ...makers.map((m) => m.position)].map(async (key) =>
@@ -1715,6 +1734,7 @@ try {
   const start = performance.now();
   await h.send("route JIT with live reprice", [best], [owner]);
   const open = await reconcile("after reprice and commit");
+  await captureRiskPages("open");
   assert.deepEqual(open.q, [2n, -1n, 0n, -1n]);
   assert.deepEqual(open.cash, [999n, 600n, 600n, 600n]);
   assert.equal(open.fees, 1n);
@@ -2023,6 +2043,7 @@ try {
 
   const confirmedElapsedMs = performance.now() - start;
   const portfolio = await portfolioCases(reporter);
+  await captureRiskPages("end");
   await main.flush();
   writeFileSync(
     dir + "/summary.json",
