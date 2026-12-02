@@ -10,7 +10,7 @@ pub struct Snapshot {
 
 impl Snapshot {
     pub fn validate(self) -> Result<Self> {
-        bounded(self.price, 1, MAX_PRICE)?;
+        crate::validate_price(self.price)?;
         bounded(self.index, -MAX_PRICE, MAX_PRICE)?;
         bounded(self.maintenance_bps, 0, BPS - 1)?;
         bounded(self.initial_bps, self.maintenance_bps, BPS)?;
@@ -103,11 +103,15 @@ impl Contribution {
         if other.q == 0 || (self.q != 0 && self.q.signum() != other.q.signum()) {
             return Err(Error::Bounds);
         }
-        Ok(Self {
+        let next = Self {
             q: self.q.checked_add(other.q).ok_or(Error::Arithmetic)?,
             w: self.w.checked_add(other.w).ok_or(Error::Arithmetic)?,
             cash: self.cash.checked_add(other.cash).ok_or(Error::Arithmetic)?,
-        })
+        };
+        if cfg!(feature = "fine-index") {
+            crate::funding::aggregate_envelope(next.q, next.w)?;
+        }
+        Ok(next)
     }
 
     pub fn surplus_bps(self, snapshot: Snapshot) -> Result<i128> {

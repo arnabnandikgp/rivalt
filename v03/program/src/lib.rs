@@ -22,6 +22,11 @@ pub use state::*;
 mod contexts;
 pub use contexts::*;
 
+// Coarse local account bytes must never be interpreted as fine-denominated balances.
+const _: () = {
+    assert!(rivalt_v03_core::PRICE_QUANTUM == 1);
+};
+
 declare_id!("CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p");
 
 macro_rules! local_only {

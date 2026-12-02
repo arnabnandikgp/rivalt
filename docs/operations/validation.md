@@ -4,6 +4,8 @@ Use the smallest check that exercises the changed behavior. For a financial tran
 
 For the fresh v0.3 custody profile, build the separate program with the pinned SBF tools and the `local-custody` feature. Set `RIVALT_V03_ELF` to that build and run `bash ops/v03-custody-smoke.sh`. The runner creates a fresh loopback validator and PostgreSQL instance, verifies deployed bytes, signs the lifecycle transactions, checks finalized state and reconciles the event history. Set `RIVALT_V03_PAGES=1` with a local-execution artifact for signed radix-path, allocation and rollback coverage. Set `RIVALT_V03_RESERVES=1` to include actual market insurance transfers and their finalized PostgreSQL projection. Use `RIVALT_V03_FILLS=1` with `local-fills`, both local maker binaries, the local price source and reserves for actual v0 lookup-table execution, PostgreSQL route replay and the separate LiteSVM funding-deadline fork. The same run exercises live BTC/ETH/SOL positions, full-portfolio withdrawals, signed isolated deallocation and finalized withdrawal collections, including separate settlement and dust. [Successor evidence](../v03/progress.md)
 
+For the host funding profile, run `cargo test --manifest-path v03/core/Cargo.toml --features fine-index` and `python3 -B v03/reference/differential.py --seeds 48 --steps 160 --fine`. Omit the feature and the Python `--fine` flag to reproduce the coarse comparator.
+
 ## Checks by change
 
 | Change | Focused checks |

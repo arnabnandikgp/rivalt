@@ -1,4 +1,4 @@
-use rivalt_v03_core::{funding::*, MAX_LOTS, MAX_PRICE};
+use rivalt_v03_core::{funding::*, MAX_LOTS, MAX_ORACLE_PRICE as MAX_PRICE};
 
 fn sample(rate: i128) -> Accumulation {
     Accumulation {
@@ -209,7 +209,7 @@ fn two_lot_impact_uses_exact_aggregate_notional() {
 
 #[test]
 fn reported_routes_both_cover_the_configured_impact_notional() {
-    use rivalt_v03_core::SCALE;
+    use rivalt_v03_core::PRICE_SUBATOMS_PER_ATOM as SCALE;
     let p = 100 * SCALE;
     let report = |lots, bid, ask| ReportedDepth {
         lots,
@@ -227,4 +227,59 @@ fn reported_routes_both_cover_the_configured_impact_notional() {
     assert!(report(1, 2, 2).premium(150, p, 2000).is_err());
     assert!(report(2, 1, 2).premium(150, p, 2000).is_err());
     assert!(report(2, 2, 1).premium(150, p, 2000).is_err());
+}
+
+#[cfg(feature = "fine-index")]
+#[test]
+fn epoch_holders_collect_and_withdraw_in_the_fine_account_denomination() {
+    use rivalt_v03_core::{
+        risk::{portfolio, Snapshot},
+        withdrawal, Position, SCALE,
+    };
+    let delta = epoch_increment(100, sample(RATE_SCALE * 48 / 1000), 3600, 10_000).unwrap();
+    let qty = 10_000_000;
+    let price = 100 * INDEX_TICKS_PER_SUBATOM;
+    let start = Position::default();
+    let first = start
+        .fill(qty, price, 0)
+        .unwrap()
+        .fill(-qty, price, delta.ticks)
+        .unwrap();
+    let second = start.fill(qty, price, delta.ticks).unwrap();
+    let contra = start
+        .fill(-qty, price, 0)
+        .unwrap()
+        .realize_funding(2 * delta.ticks)
+        .unwrap();
+    let mark = Snapshot {
+        price,
+        index: 2 * delta.ticks,
+        maintenance_bps: 500,
+        initial_bps: 1000,
+    };
+    let end = second.realize_funding(mark.index).unwrap();
+    assert_eq!(
+        (first.funding, end.funding, contra.funding),
+        (-6 * SCALE, -6 * SCALE, 12 * SCALE)
+    );
+    assert_eq!(
+        portfolio(110, 0, &[(1, second, mark)]).unwrap().eligible,
+        104 * SCALE
+    );
+    let withdrawal = withdrawal::plan(110, 0, 4, &[(1, second, mark)]).unwrap();
+    let c = &withdrawal.collections[0];
+    assert_eq!(
+        (c.atoms, c.pool_subatoms, c.dust_subatoms),
+        (6, 6 * SCALE, 0)
+    );
+    assert_eq!(
+        (
+            c.position.q,
+            c.position.basis,
+            c.position.checkpoint,
+            c.position.funding
+        ),
+        (qty, second.basis, qty * mark.index, 0)
+    );
+    assert!(withdrawal::plan(110, 0, 5, &[(1, second, mark)]).is_err());
 }

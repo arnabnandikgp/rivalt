@@ -6,12 +6,21 @@ pub mod routing;
 pub mod settlement;
 pub mod withdrawal;
 
-pub const SCALE: i128 = 1_000_000;
+/// External price/route resolution, independent of the financial account version.
+pub const PRICE_SUBATOMS_PER_ATOM: i128 = 1_000_000;
+pub const MAX_ORACLE_PRICE: i128 = 1_000_000_000_000_000;
+pub const COEFFICIENT_LIMIT_SUBATOMS: i128 = 10_i128.pow(26);
+/// Common internal quote units per external price subatom, fixed at build time.
+#[cfg(feature = "fine-index")]
+pub const PRICE_QUANTUM: i128 = funding::INDEX_TICKS_PER_SUBATOM;
+#[cfg(not(feature = "fine-index"))]
+pub const PRICE_QUANTUM: i128 = 1;
+pub const SCALE: i128 = PRICE_SUBATOMS_PER_ATOM * PRICE_QUANTUM;
 pub const BPS: i128 = 10_000;
 pub const MAX_LOTS: i128 = 100_000_000;
-pub const MAX_PRICE: i128 = 1_000_000_000_000_000;
+pub const MAX_PRICE: i128 = MAX_ORACLE_PRICE * PRICE_QUANTUM;
 pub const MAX_CASH: i128 = 1_000_000_000_000_000;
-pub const MAX_COEFFICIENT: i128 = 10_i128.pow(26);
+pub const MAX_COEFFICIENT: i128 = COEFFICIENT_LIMIT_SUBATOMS * PRICE_QUANTUM;
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Error {
@@ -32,6 +41,14 @@ pub(crate) fn bounded(n: i128, low: i128, high: i128) -> Result<i128> {
     } else {
         Err(Error::Bounds)
     }
+}
+
+pub(crate) fn validate_price(value: i128) -> Result<()> {
+    bounded(value, PRICE_QUANTUM, MAX_PRICE)?;
+    if value % PRICE_QUANTUM != 0 {
+        return Err(Error::Bounds);
+    }
+    Ok(())
 }
 
 pub(crate) fn ceil_div(n: i128, positive: i128) -> Result<i128> {
@@ -67,9 +84,12 @@ impl Position {
             // J is an exact product of q and the last common checkpoint.
             bounded(
                 self.basis * self.q.signum(),
-                magnitude,
+                magnitude * PRICE_QUANTUM,
                 magnitude * MAX_PRICE,
             )?;
+            if self.basis % PRICE_QUANTUM != 0 {
+                return Err(Error::Bounds);
+            }
             if self.checkpoint % self.q != 0 || self.checkpoint.abs() > magnitude * MAX_PRICE {
                 return Err(Error::Bounds);
             }
@@ -79,7 +99,7 @@ impl Position {
 
     pub fn open(self, price: i128) -> Result<i128> {
         self.validate()?;
-        bounded(price, 1, MAX_PRICE)?;
+        validate_price(price)?;
         Ok(self.q * price - self.basis)
     }
 
@@ -93,7 +113,7 @@ impl Position {
     }
 
     pub fn fill(self, delta: i128, price: i128, index: i128) -> Result<Self> {
-        bounded(price, 1, MAX_PRICE)?;
+        validate_price(price)?;
         bounded(delta, -2 * MAX_LOTS, 2 * MAX_LOTS)?;
         self.fill_notional(delta, delta.abs() * price, index)
     }
@@ -106,7 +126,10 @@ impl Position {
         if size == 0 {
             return Err(Error::Bounds);
         }
-        bounded(gross, size, size * MAX_PRICE)?;
+        bounded(gross, size * PRICE_QUANTUM, size * MAX_PRICE)?;
+        if gross % PRICE_QUANTUM != 0 {
+            return Err(Error::Bounds);
+        }
         let signed = delta.signum() * gross;
         let mut next = self.realize_funding(index)?;
         let new_q = bounded(self.q + delta, -MAX_LOTS, MAX_LOTS)?;
@@ -114,8 +137,9 @@ impl Position {
             let closed = self.q.abs().min(size);
             // On partial close the whole incoming gross is integral. On reversal
             // the entire old basis is integral. Only one of these terms can be fractional.
-            let closed_execution = (-signed * closed).div_euclid(size);
-            let cost = ceil_div(self.basis * closed, self.q.abs())?;
+            let closed_execution =
+                (-signed * closed).div_euclid(size * PRICE_QUANTUM) * PRICE_QUANTUM;
+            let cost = ceil_div(self.basis * closed, self.q.abs() * PRICE_QUANTUM)? * PRICE_QUANTUM;
             let realized = closed_execution - cost;
             next.trading += realized;
             next.basis += signed + realized;

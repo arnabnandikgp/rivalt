@@ -145,7 +145,7 @@ pub fn collect_flat_fraction(
     }
     // All legs are flat; the price and index contribute exactly zero. Net
     // opposite realized categories before extinguishing their remaining debt.
-    let mut next = occupied[target].prepare(1, 0)?;
+    let mut next = occupied[target].prepare(crate::PRICE_QUANTUM, 0)?;
     let debt = -(next.trading + next.funding);
     bounded(debt, 1, SCALE - 1)?;
     next.trading = 0;

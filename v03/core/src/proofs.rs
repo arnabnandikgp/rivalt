@@ -59,16 +59,16 @@ fn k14_two_legs_with_flat_claim() {
     let flat_debt = kani::any::<u8>() & 15;
     let split = i8::from(kani::any::<bool>()) * 17 - 8;
     let mark = kani::any::<u8>() & 15;
-    let m = snapshot(i128::from(mark) + 1);
+    let m = snapshot((i128::from(mark) + 1) * PRICE_QUANTUM);
     let a = Position {
         q: 2,
-        basis: 40,
+        basis: 40 * PRICE_QUANTUM,
         trading: 5,
         ..Position::default()
     };
     let b = Position {
         q: -1,
-        basis: -30,
+        basis: -30 * PRICE_QUANTUM,
         ..Position::default()
     };
     let f = Position {
@@ -139,17 +139,17 @@ fn k03_pair_reduction_and_reversal() {
     } else {
         3
     };
-    let first = i128::from(price) + 1;
-    let last = first + 3;
+    let first = (i128::from(price) + 1) * PRICE_QUANTUM;
+    let last = first + 3 * PRICE_QUANTUM;
     let mut a = Position::default()
         .fill(side, first, 0)
         .unwrap()
-        .fill(side, first + 1, 1)
+        .fill(side, first + PRICE_QUANTUM, 1)
         .unwrap();
     let mut b = Position::default()
         .fill(-side, first, 0)
         .unwrap()
-        .fill(-side, first + 1, 1)
+        .fill(-side, first + PRICE_QUANTUM, 1)
         .unwrap();
     a = a.fill(-side * delta, last, -1).unwrap();
     b = b.fill(side * delta, last, -1).unwrap();
@@ -221,7 +221,7 @@ fn k21_actual_winning_page_required() {
     let n = u64::from(kani::any::<u8>());
     let short: bool = kani::any();
     let sign = if short { -1 } else { 1 };
-    let price = i128::from(n) + 1;
+    let price = (i128::from(n) + 1) * PRICE_QUANTUM;
     let before = Position::default().fill(sign, price, 0).unwrap();
     let after = before.fill(-2 * sign, price, 0).unwrap();
     let old = destination(1, 0, 1, before, 1).unwrap().unwrap();
@@ -508,4 +508,40 @@ fn k07_epoch_due_and_bounded_catchup() {
     let catchup = result.next.finalize(cfg, 5, 300, None).unwrap();
     assert_eq!(catchup.next.start, 220);
     assert_eq!(catchup.next.index.ticks, result.next.index.ticks);
+}
+
+#[cfg(feature = "fine-index")]
+#[kani::proof]
+#[kani::unwind(6)]
+fn fine_funding_holder_transfer_preserves_claims_and_health() {
+    let increment = 1 + i128::from(kani::any::<u8>());
+    let sign = if kani::any::<bool>() { 1 } else { -1 };
+    let quantity = 3 * sign;
+    let mark = 100 * SCALE;
+    let start = Position::default();
+    let first = start.fill(quantity, mark, 0).unwrap();
+    let contra = start.fill(-quantity, mark, 0).unwrap();
+    let exited = first.fill(-quantity, mark, increment).unwrap();
+    let joined = start.fill(quantity, mark, increment).unwrap();
+    let last = 2 * increment;
+    let settled = joined.realize_funding(last).unwrap();
+    let opposed = contra.realize_funding(last).unwrap();
+    let charge = quantity * increment;
+    assert_eq!(
+        (exited.q, exited.funding, exited.checkpoint),
+        (0, -charge, 0)
+    );
+    assert_eq!((settled.funding, opposed.funding), (-charge, 2 * charge));
+    assert_eq!(exited.funding + settled.funding + opposed.funding, 0);
+    let snapshot = Snapshot {
+        index: last,
+        ..snapshot(mark)
+    };
+    let health = |p| crate::risk::portfolio(50, 0, &[(1, p, snapshot)]).unwrap();
+    assert_eq!(health(joined), health(settled));
+    assert_eq!(health(settled).equity, 50 * SCALE - charge);
+    assert_eq!(
+        Contribution::isolated(joined, 50).unwrap().w,
+        Contribution::isolated(settled, 50).unwrap().w
+    );
 }

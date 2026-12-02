@@ -1,7 +1,7 @@
 //! Funding index ticks are one millionth of a quote accounting subatom per lot.
 //! Price inputs remain in the maker/oracle accounting unit. Index and claim
 //! products retain the finer denomination through settlement and risk adapters.
-use crate::{bounded, Error, Result, BPS, MAX_LOTS, MAX_PRICE};
+use crate::{bounded, Error, Result, BPS, MAX_LOTS, MAX_ORACLE_PRICE as MAX_PRICE};
 
 pub const INDEX_TICKS_PER_SUBATOM: i128 = 1_000_000;
 pub const RATE_SCALE: i128 = 10_i128.pow(21);
@@ -12,7 +12,7 @@ const SECONDS_PER_HOUR: i128 = 3_600;
 pub fn impact_lots(target_atoms: u64, oracle: i128) -> Result<u64> {
     let target = bounded(i128::from(target_atoms), 1, crate::MAX_CASH)?;
     bounded(oracle, 1, MAX_PRICE)?;
-    let lots = crate::ceil_div(target * crate::SCALE, oracle)?;
+    let lots = crate::ceil_div(target * crate::PRICE_SUBATOMS_PER_ATOM, oracle)?;
     Ok(bounded(lots, 1, MAX_LOTS)? as u64)
 }
 
@@ -38,8 +38,8 @@ impl ReportedDepth {
         impact_from_gross(
             oracle,
             i128::from(required),
-            i128::from(self.bid_gross_atoms) * crate::SCALE,
-            i128::from(self.ask_gross_atoms) * crate::SCALE,
+            i128::from(self.bid_gross_atoms) * crate::PRICE_SUBATOMS_PER_ATOM,
+            i128::from(self.ask_gross_atoms) * crate::PRICE_SUBATOMS_PER_ATOM,
             max_deviation_bps,
         )
     }
@@ -405,8 +405,8 @@ impl Epoch {
 /// Bounds for valuing 16 positions in a common fine quote denomination.
 /// Trading/realized funding each have the original economic coefficient limit.
 /// One leg's open and pending components each fit twice size × price/index.
-pub const MAX_CLAIM_TICKS: i128 = crate::MAX_COEFFICIENT * INDEX_TICKS_PER_SUBATOM;
-pub const TICKS_PER_ATOM: i128 = crate::SCALE * INDEX_TICKS_PER_SUBATOM;
+pub const MAX_CLAIM_TICKS: i128 = crate::COEFFICIENT_LIMIT_SUBATOMS * INDEX_TICKS_PER_SUBATOM;
+pub const TICKS_PER_ATOM: i128 = crate::PRICE_SUBATOMS_PER_ATOM * INDEX_TICKS_PER_SUBATOM;
 const MAX_LEG_CLAIM: i128 = 2 * MAX_CLAIM_TICKS + 4 * MAX_LOTS * MAX_INDEX;
 const MAX_PORTFOLIO_EQUITY: i128 = crate::MAX_CASH * TICKS_PER_ATOM + 16 * MAX_LEG_CLAIM;
 const _: () = {

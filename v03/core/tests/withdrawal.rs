@@ -24,7 +24,7 @@ fn rebound_preserves_buying_power_until_open_loss_is_separately_collected() {
 #[test]
 fn market_allocations_and_final_fraction_have_independent_sources() {
     let a = Position {
-        trading: -400_000,
+        trading: -(2 * SCALE / 5),
         ..Position::default()
     };
     let b = Position {
@@ -39,7 +39,7 @@ fn market_allocations_and_final_fraction_have_independent_sources() {
             ok.collections[0].pool_subatoms,
             ok.collections[0].dust_subatoms
         ),
-        (400_000, 600_000)
+        ((2 * SCALE / 5), (3 * SCALE / 5))
     );
     assert_eq!(
         (ok.collections[1].atoms, ok.collections[1].pool_subatoms),
@@ -56,7 +56,7 @@ fn open_funding_tail_is_funded_separately_from_market_dust() {
         0,
         p,
         Snapshot {
-            index: 400_000,
+            index: (2 * SCALE / 5),
             ..market(100, 0)
         },
     )];
@@ -66,7 +66,7 @@ fn open_funding_tail_is_funded_separately_from_market_dust() {
     let row = &plan.collections[0];
     assert_eq!(
         (row.atoms, row.pool_subatoms, row.dust_subatoms),
-        (1, 400_000, 600_000)
+        (1, (2 * SCALE / 5), (3 * SCALE / 5))
     );
     assert_eq!(
         (row.position.basis, row.position.q, row.position.funding),

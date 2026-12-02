@@ -5,6 +5,9 @@ edition = "2021"
 publish = false
 
 # The successor has no dependency on the predecessor Anchor or finance crates.
+[features]
+fine-index = []
+
 [workspace]
 
 [lints.rust]

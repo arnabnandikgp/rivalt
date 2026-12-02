@@ -1,4 +1,4 @@
-use rivalt_v03_core::{risk::Snapshot, routing::*, Position, SCALE};
+use rivalt_v03_core::{risk::Snapshot, routing::*, Position, PRICE_QUANTUM, SCALE};
 
 fn candidate(id: u32) -> Candidate {
     Candidate {
@@ -87,12 +87,18 @@ fn exact_route_price_is_invariant_to_maker_order() {
 }
 #[test]
 fn fractional_close_credit_rounds_down_and_reopen_retains_exact_remainder() {
-    let short = Position::default().fill(-1, 1, 0).unwrap();
-    let long = short.fill_notional(3, 7, 0).unwrap();
-    assert_eq!((long.q, long.basis, long.trading), (2, 4, -2));
-    let long = Position::default().fill(1, 1, 0).unwrap();
-    let short = long.fill_notional(-3, 7, 0).unwrap();
-    assert_eq!((short.q, short.basis, short.trading), (-2, -5, 1));
+    let short = Position::default().fill(-1, PRICE_QUANTUM, 0).unwrap();
+    let long = short.fill_notional(3, 7 * PRICE_QUANTUM, 0).unwrap();
+    assert_eq!(
+        (long.q, long.basis, long.trading),
+        (2, 4 * PRICE_QUANTUM, -2 * PRICE_QUANTUM)
+    );
+    let long = Position::default().fill(1, PRICE_QUANTUM, 0).unwrap();
+    let short = long.fill_notional(-3, 7 * PRICE_QUANTUM, 0).unwrap();
+    assert_eq!(
+        (short.q, short.basis, short.trading),
+        (-2, -5 * PRICE_QUANTUM, PRICE_QUANTUM)
+    );
 }
 
 #[test]
