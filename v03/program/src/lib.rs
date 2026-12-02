@@ -2,6 +2,7 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, TransferChecked};
 
+pub mod selection;
 mod events;
 pub use events::*;
 mod state;

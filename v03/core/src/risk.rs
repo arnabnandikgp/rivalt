@@ -1,6 +1,6 @@
 use crate::{bounded, ceil_div, Error, Position, Result, BPS, MAX_CASH, MAX_PRICE, SCALE};
 
-#[derive(Clone, Copy)]
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub struct Snapshot {
     pub price: i128,
     pub index: i128,

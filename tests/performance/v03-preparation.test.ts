@@ -1,0 +1,81 @@
+import { describe, it, expect } from "vitest";
+import {
+  prepareIsolatedPages,
+  type IsolatedBounds,
+} from "@rivalt/sdk/v03-preparation";
+
+const base: IsolatedBounds = {
+  market: 1,
+  shard: 0,
+  width: 2n,
+  position: {
+    q: 2n,
+    basis: 200n,
+    checkpoint: 0n,
+    trading: 0n,
+    funding: 0n,
+    cash: 0n,
+  },
+  delta: [-4n, 2n],
+  price: [50n, 150n],
+  funding: [-10n, 10n],
+  feeCeiling: 0n,
+};
+describe("isolated execution destinations", () => {
+  it("contains independent post-fill destinations on both sides of flat", () => {
+    const plan = prepareIsolatedPages([base], 64);
+    expect(plan.kind).toBe("prepared");
+    if (plan.kind !== "prepared") throw Error();
+    const found = new Set(plan.pages.map((p) => p.side + "/" + p.index));
+    for (let d = -4; d <= 2; d++)
+      for (let p = 50; p <= 150; p++)
+        for (let f = -10; f <= 10; f++) {
+          const q = 2 + d;
+          if (!q) continue;
+          // Economic equity at mark p before/after a fill there is identical. Solve E=q*(P-F-K).
+          const equity = 2 * (p - 100 - f);
+          const key = p - f - equity / q;
+          expect(
+            found.has((q > 0 ? "long/" : "short/") + Math.floor(key / 128)),
+          ).toBe(true);
+        }
+  });
+  it("counts declared old pages and deduplicates candidates sharing a page", () => {
+    const item = {
+      ...base,
+      delta: [0n, 0n] as const,
+      oldPage: { market: 1, shard: 0, side: "long" as const, index: -2n },
+    };
+    const result = prepareIsolatedPages([item, item], 2);
+    expect(result).toEqual({
+      kind: "prepared",
+      pages: [item.oldPage, { market: 1, shard: 0, side: "long", index: 0n }],
+    });
+    expect(prepareIsolatedPages([item], 1).kind).toBe("narrow-search");
+  });
+  it("requires a narrower signed range near a reversal and preserves negative page floor", () => {
+    const wide = {
+      ...base,
+      feeCeiling: 100n,
+      position: { ...base.position, cash: 500n },
+    };
+    expect(prepareIsolatedPages([wide], 64).kind).toBe("narrow-search");
+    const exact = {
+      ...wide,
+      delta: [-3n, -3n] as const,
+      price: [100n, 100n] as const,
+      funding: [0n, 0n] as const,
+      feeCeiling: 0n,
+    };
+    expect(prepareIsolatedPages([exact], 1).kind).toBe("prepared");
+    const negative = {
+      ...base,
+      position: { ...base.position, q: 1n, basis: 999999n, cash: 1n },
+      delta: [0n, 0n] as const,
+    };
+    expect(prepareIsolatedPages([negative], 1)).toEqual({
+      kind: "prepared",
+      pages: [{ market: 1, shard: 0, side: "long", index: -1n }],
+    });
+  });
+});

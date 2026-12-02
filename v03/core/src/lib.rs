@@ -1,6 +1,7 @@
 //! Pure P01 transitions. All returned plans are values; rejected calculations
 //! cannot mutate a caller's previous state. No program entrypoints or custody.
 pub mod risk;
+pub mod routing;
 pub mod settlement;
 
 pub const SCALE: i128 = 1_000_000;
@@ -92,19 +93,32 @@ impl Position {
     pub fn fill(self, delta: i128, price: i128, index: i128) -> Result<Self> {
         bounded(price, 1, MAX_PRICE)?;
         bounded(delta, -2 * MAX_LOTS, 2 * MAX_LOTS)?;
-        if delta == 0 {
+        self.fill_notional(delta, delta.abs() * price, index)
+    }
+
+    /// One financial fill at exact gross subatoms. Aggregate all taker executions
+    /// before splitting closed and reopened quantity. Each maker supplies its own gross.
+    pub fn fill_notional(self, delta: i128, gross: i128, index: i128) -> Result<Self> {
+        bounded(delta, -2 * MAX_LOTS, 2 * MAX_LOTS)?;
+        let size = delta.abs();
+        if size == 0 {
             return Err(Error::Bounds);
         }
+        bounded(gross, size, size * MAX_PRICE)?;
+        let signed = delta.signum() * gross;
         let mut next = self.realize_funding(index)?;
         let new_q = bounded(self.q + delta, -MAX_LOTS, MAX_LOTS)?;
-        if self.q == 0 || delta.signum() == self.q.signum() {
-            next.basis += delta * price;
+        if self.q != 0 && delta.signum() != self.q.signum() {
+            let closed = self.q.abs().min(size);
+            // On partial close the whole incoming gross is integral. On reversal
+            // the entire old basis is integral. Only one of these terms can be fractional.
+            let closed_execution = (-signed * closed).div_euclid(size);
+            let cost = ceil_div(self.basis * closed, self.q.abs())?;
+            let realized = closed_execution - cost;
+            next.trading += realized;
+            next.basis += signed + realized;
         } else {
-            let magnitude = self.q.abs().min(delta.abs());
-            let closed = self.q.signum() * magnitude;
-            let slice = ceil_div(self.basis * magnitude, self.q.abs())?;
-            next.trading += closed * price - slice;
-            next.basis = self.basis - slice + (delta + closed) * price;
+            next.basis += signed;
         }
         next.q = new_q;
         next.checkpoint = new_q * index;

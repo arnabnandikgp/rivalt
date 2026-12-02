@@ -24,6 +24,7 @@ fn evaluate(op: &str, a: &[i128]) -> Result<Vec<i128>> {
     let mut dust = dust;
     let (p, cash, pool) = match op {
         "fill" => (p.fill(delta, execution, index)?, cash, pool),
+        "gross" => (p.fill_notional(delta, execution, index)?, cash, pool),
         "collect" => {
             let x = collect(p, price, index, cash, 0, pool)?;
             let debt = -(x.position.trading + x.position.funding);

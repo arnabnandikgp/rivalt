@@ -1,0 +1,186 @@
+/** Conservative destination coverage for an isolated position in a v0.3 signed search.
+ * Prices and funding are subatoms per lot. Fee and cash are whole quote atoms.
+ * The caller must bind the price/size/fee bounds to the executed contract.
+ */
+import { getProgramDerivedAddress } from "@solana/kit";
+import { RIVALT_V03_CLEARING_PROGRAM_ADDRESS } from "./generatedV03/index.js";
+
+export type RiskPage = {
+  market: number;
+  shard: number;
+  side: "long" | "short";
+  index: bigint;
+};
+export type IsolatedBounds = {
+  market: number;
+  shard: number;
+  width: bigint;
+  position: {
+    q: bigint;
+    basis: bigint;
+    checkpoint: bigint;
+    trading: bigint;
+    funding: bigint;
+    cash: bigint;
+  };
+  delta: readonly [bigint, bigint];
+  price: readonly [bigint, bigint];
+  funding: readonly [bigint, bigint];
+  feeCeiling: bigint;
+  // Current authoritative membership, as read from the IP. Flat/non-indexed IPs have none.
+  oldPage?: RiskPage;
+};
+export type Preparation =
+  | { kind: "prepared"; pages: RiskPage[] }
+  | { kind: "narrow-search"; envelopePagesAtLeast: bigint };
+
+const scale = 1_000_000n,
+  maxLots = 100_000_000n,
+  maxPrice = 10n ** 15n,
+  maxCash = 10n ** 15n;
+const i64Min = -(1n << 63n),
+  i64Max = (1n << 63n) - 1n;
+const min = (a: bigint, b: bigint) => (a < b ? a : b);
+const max = (a: bigint, b: bigint) => (a > b ? a : b);
+const pageKey = (p: RiskPage) => [p.market, p.shard, p.side, p.index].join("/");
+function floorRatio(n: bigint, d: bigint): bigint {
+  if (d < 0n) return floorRatio(-n, -d);
+  const q = n / d;
+  return n % d < 0n ? q - 1n : q;
+}
+function interval(
+  [lo, hi]: readonly [bigint, bigint],
+  lower: bigint,
+  upper: bigint,
+) {
+  if (lo < lower || hi > upper || lo > hi)
+    throw new RangeError("Invalid signed search interval");
+}
+
+/** For nonzero q+d, K'=(W+d*(p-F)+fee*SCALE)/(q+d). At fixed p,F,fee
+ * this ratio is monotone (or constant) on each side of the zero denominator.
+ * Exact interval corners therefore enclose every admissible price/quantity pair.
+ * Coarse bounds can require narrowing before signing. Never truncate a range.
+ */
+export function prepareIsolatedPages(
+  participants: readonly IsolatedBounds[],
+  pageBudget: number,
+): Preparation {
+  if (!Number.isSafeInteger(pageBudget) || pageBudget < 1 || pageBudget > 64)
+    throw new RangeError("Invalid transaction page budget");
+  const pages = new Map<string, RiskPage>();
+  const add = (page: RiskPage) => {
+    pages.set(pageKey(page), page);
+  };
+  for (const item of participants) {
+    const {
+      market,
+      shard,
+      width,
+      position,
+      delta,
+      price,
+      funding,
+      feeCeiling,
+      oldPage,
+    } = item;
+    if (
+      !Number.isInteger(market) ||
+      market < 0 ||
+      market > 0xffff_ffff ||
+      !Number.isInteger(shard) ||
+      shard < 0 ||
+      shard > 65535
+    )
+      throw new RangeError("Invalid page namespace");
+    interval([width, width], 1n, maxPrice);
+    interval([position.q, position.q], -maxLots, maxLots);
+    interval([position.cash, position.cash], 0n, maxCash);
+    interval(delta, -2n * maxLots, 2n * maxLots);
+    interval(price, 1n, maxPrice);
+    interval(funding, -maxPrice, maxPrice);
+    interval([feeCeiling, feeCeiling], 0n, maxCash);
+    if (oldPage) {
+      if (
+        oldPage.market !== market ||
+        oldPage.shard !== shard ||
+        oldPage.index < i64Min ||
+        oldPage.index > i64Max ||
+        position.q === 0n ||
+        oldPage.side !== (position.q > 0n ? "long" : "short")
+      )
+        throw new RangeError("Old membership mismatch");
+      add(oldPage);
+    }
+    const { q, basis, checkpoint, trading, cash } = position;
+    const w = basis - checkpoint - trading - position.funding - cash * scale;
+    for (const side of ["short", "long"] as const) {
+      const low = max(q + delta[0], side === "long" ? 1n : -maxLots);
+      const high = min(q + delta[1], side === "long" ? maxLots : -1n);
+      if (low > high) continue;
+      let first: bigint | undefined, last: bigint | undefined;
+      for (const post of [low, high]) {
+        for (const net of [price[0] - funding[1], price[1] - funding[0]]) {
+          for (const fee of [0n, feeCeiling]) {
+            const index = floorRatio(
+              w + (post - q) * net + fee * scale,
+              post * width * 64n,
+            );
+            first = first === undefined ? index : min(first, index);
+            last = last === undefined ? index : max(last, index);
+          }
+        }
+      }
+      const start = first!,
+        end = last!;
+      if (start < i64Min || end > i64Max)
+        throw new RangeError("Risk page exceeds signed i64 identity");
+      if (end - start + 1n > BigInt(pageBudget))
+        return {
+          kind: "narrow-search",
+          envelopePagesAtLeast: end - start + 1n,
+        };
+      for (let index = start; index <= end; index++)
+        add({ market, shard, side, index });
+    }
+    if (pages.size > pageBudget)
+      return {
+        kind: "narrow-search",
+        envelopePagesAtLeast: BigInt(pages.size),
+      };
+  }
+  return { kind: "prepared", pages: [...pages.values()] };
+}
+
+/** Page PDA seeds use signed i64 little endian. The sign-bit-biased encoding is only for radix directories. */
+export async function riskPageAddress(page: RiskPage) {
+  if (
+    !Number.isInteger(page.market) ||
+    page.market < 0 ||
+    page.market > 0xffff_ffff ||
+    !Number.isInteger(page.shard) ||
+    page.shard < 0 ||
+    page.shard > 65535 ||
+    page.index < i64Min ||
+    page.index > i64Max
+  )
+    throw new RangeError("Invalid risk page identity");
+  const market = new Uint8Array(4),
+    shard = new Uint8Array(2),
+    index = new Uint8Array(8);
+  new DataView(market.buffer).setUint32(0, page.market, true);
+  new DataView(shard.buffer).setUint16(0, page.shard, true);
+  new DataView(index.buffer).setBigInt64(0, page.index, true);
+  return (
+    await getProgramDerivedAddress({
+      programAddress: RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
+      seeds: [
+        "tick",
+        market,
+        Uint8Array.of(page.side === "long" ? 0 : 1),
+        shard,
+        index,
+      ],
+    })
+  )[0];
+}

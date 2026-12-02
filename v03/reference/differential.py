@@ -45,9 +45,18 @@ def trace(seed, steps):
     commands, answers, context = [], [], []
     for step in range(steps):
         who, other = rng.sample(names,2)
-        option = rng.randrange(8)
+        option = rng.randrange(9)
         affected = []
-        if option < 4:
+        if option == 8:
+            third = next(name for name in names if name not in (who, other))
+            sign = rng.choice((-1,1))
+            first, second = rng.randrange(1,6), rng.randrange(1,6)
+            p0, p1 = rng.randrange(1,8*SCALE), rng.randrange(1,8*SCALE)
+            op, args = "route", (who,0,[(other,sign*first,p0),(third,sign*second,p1)],0)
+            affected = [(who,row(w,who,"gross",sign*(first+second),first*p0+second*p1)),
+                        (other,row(w,other,"fill",-sign*first,p0)),
+                        (third,row(w,third,"fill",-sign*second,p1))]
+        elif option < 4:
             lots = rng.choice((-5,-3,-1,1,2,4))
             # Include mixed prices and exact subatom remainders.
             fill = rng.randint(1,8*SCALE)

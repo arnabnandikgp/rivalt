@@ -56,10 +56,9 @@ class Leg:
             # signed cost in the residual inventory. Fraction division is exact.
             realized = floor(closed * (price - self.entry))
             self.trading += realized
-            if old * remaining > 0:
-                self.entry = Fraction(basis - closed * price + realized, remaining)
-            else:
-                self.entry = Fraction(price if remaining else 0)
+            # Match the cash flows at the exact rational execution price. The
+            # closed entitlement is integral; the reopen retains its remainder.
+            self.entry = Fraction(basis + delta * price + realized, remaining) if remaining else Fraction(0)
         self.lots = remaining
         self.checkpoint = index if remaining else 0
 
@@ -219,29 +218,40 @@ class Ledger:
             require(price > 0, "invalid mark")
             self.markets[mid].price, self.markets[mid].index = price, index
             return
-        if op == "fill":
-            left, right, mid, lots, price, fee_bps = args
-            require(1 <= price <= 10**15 and 0 < abs(lots) <= 2*10**8, "fill bounds")
-            require(left != right and fee_bps in (0, 2), "invalid fill")
+        if op in ("fill", "route"):
+            if op == "fill":
+                left, right, mid, lots, price, fee_bps = args
+                executions = [(right, lots, price)]
+            else:
+                left, mid, executions, fee_bps = args
+            require(1 <= len(executions) <= 2 and fee_bps in (0, 2), "invalid route")
+            require(len({left, *(name for name, _, _ in executions)}) == len(executions)+1, "duplicate participant")
+            for _, quantity, price in executions:
+                require(1 <= price <= 10**15 and 0 < abs(quantity) <= 2*10**8, "fill bounds")
+                require(quantity * executions[0][1] > 0, "route direction")
+            lots = sum(quantity for _, quantity, _ in executions)
+            gross = sum(abs(quantity) * price for _, quantity, price in executions)
+            require(abs(lots) <= 2*10**8, "route size")
+            average = Fraction(gross, abs(lots))
+            fee = ceil(Fraction(gross * fee_bps, BPS*SCALE))
             m = self.markets[mid]
-            fee = ceil(Fraction(abs(lots) * price * fee_bps, BPS * SCALE))
-            self.accounts[left].cash -= fee
-            m.fees += fee
-            for who, change in ((left, lots), (right, -lots)):
+            participants = [(left, lots, average)] + [(name, -quantity, price) for name, quantity, price in executions]
+            for who, change, fill_price in participants:
                 account = self.accounts[who]
                 leg = account.legs.setdefault(mid, Leg())
                 old_q = leg.lots
-                # Restore this fill's fee for the pre-trade comparison.
-                pre_equity, pre_surplus, _, _ = self.health(who)
+                pre_equity, pre_surplus, pre_eligible, _ = self.health(who)
                 if who == left:
-                    pre_equity += fee * SCALE
-                    pre_surplus += fee * SCALE
-                leg.fill(change, price, m.index)
+                    require(account.cash-account.reserved >= fee, "unfunded fee")
+                    account.cash -= fee
+                    m.fees += fee
+                leg.fill(change, fill_price, m.index)
+                require(abs(leg.lots) <= 10**8, "post position size")
                 equity, surplus, eligible, im = self.health(who)
                 if eligible < ceil(im / SCALE) * SCALE:
                     require(old_q * leg.lots >= 0 and abs(leg.lots) < abs(old_q)
-                            and surplus >= pre_surplus and min(0, equity) >= min(0, pre_equity),
-                            "post-fill admission")
+                            and surplus >= pre_surplus and min(0, equity) >= min(0, pre_equity)
+                            and min(0, eligible) >= min(0, pre_eligible), "post-fill admission")
             return
         if op == "checkpoint":
             who, mid = args

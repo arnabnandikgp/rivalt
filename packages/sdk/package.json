@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./v03": "./src/generatedV03/index.ts",
+    "./v03-preparation": "./src/v03-preparation.ts",
     "./paged-recovery": "./src/generatedPagedRecovery/index.ts",
     "./multi-lot-book": "./src/multi-lot-book.node.ts",
     "./frozen-order": "./src/frozen-order.node.ts"

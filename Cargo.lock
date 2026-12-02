@@ -1044,6 +1044,7 @@ version = "0.3.0"
 dependencies = [
  "anchor-lang",
  "anchor-spl",
+ "maker-interface",
  "rivalt-v03-core",
 ]
 

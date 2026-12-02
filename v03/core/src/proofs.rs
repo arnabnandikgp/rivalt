@@ -213,3 +213,142 @@ fn k05_external_cash_and_surplus() {
     assert_eq!(back, (cash, allocated, vault));
     assert!(crate::settlement::external_cash(cash, allocated, vault, cash + 1, true).is_err());
 }
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn k21_actual_winning_page_required() {
+    use crate::routing::*;
+    let n = u64::from(kani::any::<u8>());
+    let short: bool = kani::any();
+    let sign = if short { -1 } else { 1 };
+    let price = i128::from(n) + 1;
+    let before = Position::default().fill(sign, price, 0).unwrap();
+    let after = before.fill(-2 * sign, price, 0).unwrap();
+    let old = destination(1, 0, 1, before, 1).unwrap().unwrap();
+    let actual = destination(1, 0, 1, after, 1).unwrap().unwrap();
+    let required = [Some(old), Some(actual)];
+    assert_ne!(old.short, actual.short);
+    assert_eq!(
+        check_winning_pages(&required, &[old]),
+        Err(MissingPreparedPage(actual))
+    );
+    assert!(check_winning_pages(&required, &[old, actual]).is_ok());
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn k21_signed_allocation_and_aggregate_fee() {
+    use crate::routing::*;
+    let gross = u64::from(kani::any::<u8>()) + 1;
+    let third: bool = kani::any();
+    let buy: bool = kani::any();
+    let selected = if third { 2 } else { 1 };
+    let ids = [1, 2, 3].map(|id| Candidate {
+        id,
+        authority_epoch: 1,
+        shape_epoch: 1,
+        control_epoch: 1,
+        depth_epoch: 1,
+    });
+    let mut quotes = ids.map(|candidate| Quote {
+        candidate,
+        live: true,
+        lots: 0,
+        gross_atoms: 0,
+    });
+    quotes[0].lots = 1;
+    quotes[0].gross_atoms = gross;
+    quotes[selected].lots = 1;
+    quotes[selected].gross_atoms = gross;
+    let net = if buy { 2 * gross + 1 } else { 2 * gross - 1 };
+    let mut limits = Limits {
+        candidates: ids,
+        buy,
+        quantity: 2,
+        all_in: net,
+        max_fee: 1,
+        execution: Execution::Best,
+    };
+    assert_eq!(
+        limits.check(quotes).unwrap(),
+        RouteTotals {
+            gross_atoms: 2 * gross,
+            fee_atoms: 1,
+            all_in_atoms: net
+        }
+    );
+    limits.max_fee = 0;
+    assert!(limits.check(quotes).is_err());
+    limits.max_fee = 1;
+    quotes[selected].candidate.id = 4;
+    assert!(limits.check(quotes).is_err());
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn k06_funded_post_admission_and_capacity() {
+    use crate::routing::*;
+    let lots = i128::from(kani::any::<u8>() % 4) + 1;
+    let sign = if kani::any::<bool>() { 1 } else { -1 };
+    let cash = u64::from(kani::any::<u8>());
+    let reserved = u64::from(kani::any::<u8>());
+    let candidate = Candidate {
+        id: 1,
+        authority_epoch: 1,
+        control_epoch: 1,
+        shape_epoch: 1,
+        depth_epoch: 1,
+    };
+    let limits = Limits {
+        candidates: [candidate],
+        buy: sign > 0,
+        quantity: lots as u64,
+        all_in: if sign > 0 { 1000 } else { 0 },
+        max_fee: 1,
+        execution: Execution::Best,
+    };
+    let snap = crate::risk::Snapshot {
+        price: 20 * SCALE,
+        index: 0,
+        initial_bps: 5000,
+        maintenance_bps: 2500,
+    };
+    let legs = [(0, Position::default(), snap)];
+    let trader = Participant {
+        id: [0; 32],
+        cash,
+        reserved,
+        extra_risk_reservation: 0,
+        base_limit: 4,
+        legs: &legs,
+    };
+    let maker = Participant {
+        id: [1; 32],
+        cash: 100,
+        reserved: 0,
+        extra_risk_reservation: 0,
+        base_limit: 4,
+        legs: &legs,
+    };
+    let quote = Quote {
+        candidate,
+        live: true,
+        lots: lots as u64,
+        gross_atoms: 20 * lots as u64,
+    };
+    let result = plan_route(0, &limits, [quote], trader, [maker]);
+    if i128::from(cash) >= i128::from(reserved) + 1 + 10 * lots {
+        let ok = result.unwrap();
+        assert_eq!(ok.trader.cash, cash - 1);
+        assert_eq!(ok.trader.position.q, sign * lots);
+        let matched = ok.makers[0].unwrap();
+        assert_eq!(matched.position.q, -sign * lots);
+        assert_eq!(matched.cash, 100);
+        assert_eq!(
+            ok.trader.after.eligible,
+            i128::from(cash - reserved - 1) * SCALE
+        );
+    } else {
+        assert!(result.is_err());
+    }
+}
