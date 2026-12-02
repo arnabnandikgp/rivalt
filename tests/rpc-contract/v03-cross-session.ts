@@ -166,7 +166,7 @@ export async function verifyCrossSessions(c: SettlementHarness) {
     genesis: String(await rpc.call("getGenesisHash", [])),
     schema: clearingSchema,
     start: { slot, blockhash: block.blockhash },
-  };
+  } as const;
   await withCandidateDatabase(initializeV03RiskProjection);
   const observe = async (key: Address) => {
     await c.main.flush();
