@@ -40,11 +40,13 @@ import {
   getDomainCodec,
   getExecutionRecordCodec,
   getExposureBudgetCodec,
+  getFeeLaneCodec,
   getIsolatedCodec,
   getMakerLaneCodec,
   getMakerRegistrationCodec,
   getMarginCodec,
   getMarketCodec,
+  getMarketInsuranceCodec,
   getMarketRiskEntryCodec,
   getMarketStateCodec,
   getOrderSigningDomainCodec,
@@ -61,6 +63,8 @@ import {
   type ExecutionRecordArgs,
   type ExposureBudget,
   type ExposureBudgetArgs,
+  type FeeLane,
+  type FeeLaneArgs,
   type Isolated,
   type IsolatedArgs,
   type MakerLane,
@@ -71,6 +75,8 @@ import {
   type MarginArgs,
   type Market,
   type MarketArgs,
+  type MarketInsurance,
+  type MarketInsuranceArgs,
   type MarketRiskEntry,
   type MarketRiskEntryArgs,
   type MarketState,
@@ -102,6 +108,7 @@ import {
   getInitializeDomainInstructionAsync,
   getInitializeExposureBudgetInstructionAsync,
   getInitializeLocalRiskInstructionAsync,
+  getInitializeMarketReservesInstructionAsync,
   getInitializeProtocolInstructionAsync,
   getInitializeSigningDomainInstructionAsync,
   getListMarketInstructionAsync,
@@ -119,6 +126,7 @@ import {
   getRetireMakerLaneInstruction,
   getSetDelegateInstruction,
   getSetMarketStatusInstructionAsync,
+  getTopUpInsuranceInstruction,
   getTransferInternalCashInstruction,
   getUpdateRoleInstructionAsync,
   getWithdrawInstruction,
@@ -135,6 +143,7 @@ import {
   parseInitializeDomainInstruction,
   parseInitializeExposureBudgetInstruction,
   parseInitializeLocalRiskInstruction,
+  parseInitializeMarketReservesInstruction,
   parseInitializeProtocolInstruction,
   parseInitializeSigningDomainInstruction,
   parseListMarketInstruction,
@@ -152,6 +161,7 @@ import {
   parseRetireMakerLaneInstruction,
   parseSetDelegateInstruction,
   parseSetMarketStatusInstruction,
+  parseTopUpInsuranceInstruction,
   parseTransferInternalCashInstruction,
   parseUpdateRoleInstruction,
   parseWithdrawInstruction,
@@ -168,6 +178,7 @@ import {
   type InitializeDomainAsyncInput,
   type InitializeExposureBudgetAsyncInput,
   type InitializeLocalRiskAsyncInput,
+  type InitializeMarketReservesAsyncInput,
   type InitializeProtocolAsyncInput,
   type InitializeSigningDomainAsyncInput,
   type ListMarketAsyncInput,
@@ -187,6 +198,7 @@ import {
   type ParsedInitializeDomainInstruction,
   type ParsedInitializeExposureBudgetInstruction,
   type ParsedInitializeLocalRiskInstruction,
+  type ParsedInitializeMarketReservesInstruction,
   type ParsedInitializeProtocolInstruction,
   type ParsedInitializeSigningDomainInstruction,
   type ParsedListMarketInstruction,
@@ -204,6 +216,7 @@ import {
   type ParsedRetireMakerLaneInstruction,
   type ParsedSetDelegateInstruction,
   type ParsedSetMarketStatusInstruction,
+  type ParsedTopUpInsuranceInstruction,
   type ParsedTransferInternalCashInstruction,
   type ParsedUpdateRoleInstruction,
   type ParsedWithdrawInstruction,
@@ -218,6 +231,7 @@ import {
   type RetireMakerLaneInput,
   type SetDelegateInput,
   type SetMarketStatusAsyncInput,
+  type TopUpInsuranceInput,
   type TransferInternalCashInput,
   type UpdateRoleAsyncInput,
   type WithdrawInput,
@@ -245,11 +259,13 @@ export enum RivaltV03ClearingAccount {
   Domain,
   ExecutionRecord,
   ExposureBudget,
+  FeeLane,
   Isolated,
   MakerLane,
   MakerRegistration,
   Margin,
   Market,
+  MarketInsurance,
   MarketRiskEntry,
   MarketState,
   OrderSigningDomain,
@@ -312,6 +328,17 @@ export function identifyRivaltV03ClearingAccount(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([231, 187, 47, 162, 156, 68, 221, 219]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.FeeLane;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([103, 169, 71, 192, 114, 182, 83, 62]),
       ),
       0,
@@ -362,6 +389,17 @@ export function identifyRivaltV03ClearingAccount(
     )
   ) {
     return RivaltV03ClearingAccount.Market;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([136, 154, 147, 167, 3, 11, 151, 225]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.MarketInsurance;
   }
   if (
     containsBytes(
@@ -459,6 +497,7 @@ export function identifyRivaltV03ClearingAccount(
 
 export enum RivaltV03ClearingEvent {
   CustodyMovement,
+  InsuranceFunded,
   MakerBudgetChanged,
   RiskSnapshotUpdated,
 }
@@ -477,6 +516,17 @@ export function identifyRivaltV03ClearingEvent(
     )
   ) {
     return RivaltV03ClearingEvent.CustodyMovement;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([158, 72, 23, 80, 138, 56, 33, 206]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.InsuranceFunded;
   }
   if (
     containsBytes(
@@ -519,6 +569,7 @@ export enum RivaltV03ClearingInstruction {
   InitializeDomain,
   InitializeExposureBudget,
   InitializeLocalRisk,
+  InitializeMarketReserves,
   InitializeProtocol,
   InitializeSigningDomain,
   ListMarket,
@@ -536,6 +587,7 @@ export enum RivaltV03ClearingInstruction {
   RetireMakerLane,
   SetDelegate,
   SetMarketStatus,
+  TopUpInsurance,
   TransferInternalCash,
   UpdateRole,
   Withdraw,
@@ -687,6 +739,17 @@ export function identifyRivaltV03ClearingInstruction(
     )
   ) {
     return RivaltV03ClearingInstruction.InitializeLocalRisk;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([185, 28, 133, 64, 95, 170, 141, 72]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.InitializeMarketReserves;
   }
   if (
     containsBytes(
@@ -879,6 +942,17 @@ export function identifyRivaltV03ClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([165, 190, 109, 199, 163, 71, 49, 110]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.TopUpInsurance;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([165, 37, 22, 127, 153, 115, 111, 40]),
       ),
       0,
@@ -957,6 +1031,9 @@ export type ParsedRivaltV03ClearingInstruction<
       instructionType: RivaltV03ClearingInstruction.InitializeLocalRisk;
     } & ParsedInitializeLocalRiskInstruction<TProgram>)
   | ({
+      instructionType: RivaltV03ClearingInstruction.InitializeMarketReserves;
+    } & ParsedInitializeMarketReservesInstruction<TProgram>)
+  | ({
       instructionType: RivaltV03ClearingInstruction.InitializeProtocol;
     } & ParsedInitializeProtocolInstruction<TProgram>)
   | ({
@@ -1007,6 +1084,9 @@ export type ParsedRivaltV03ClearingInstruction<
   | ({
       instructionType: RivaltV03ClearingInstruction.SetMarketStatus;
     } & ParsedSetMarketStatusInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.TopUpInsurance;
+    } & ParsedTopUpInsuranceInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.TransferInternalCash;
     } & ParsedTransferInternalCashInstruction<TProgram>)
@@ -1111,6 +1191,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
       return {
         instructionType: RivaltV03ClearingInstruction.InitializeLocalRisk,
         ...parseInitializeLocalRiskInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.InitializeMarketReserves: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.InitializeMarketReserves,
+        ...parseInitializeMarketReservesInstruction(instruction),
       };
     }
     case RivaltV03ClearingInstruction.InitializeProtocol: {
@@ -1232,6 +1319,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseSetMarketStatusInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.TopUpInsurance: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.TopUpInsurance,
+        ...parseTopUpInsuranceInstruction(instruction),
+      };
+    }
     case RivaltV03ClearingInstruction.TransferInternalCash: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -1282,6 +1376,8 @@ export type RivaltV03ClearingPluginAccounts = {
     SelfFetchFunctions<ExecutionRecordArgs, ExecutionRecord>;
   exposureBudget: ReturnType<typeof getExposureBudgetCodec> &
     SelfFetchFunctions<ExposureBudgetArgs, ExposureBudget>;
+  feeLane: ReturnType<typeof getFeeLaneCodec> &
+    SelfFetchFunctions<FeeLaneArgs, FeeLane>;
   isolated: ReturnType<typeof getIsolatedCodec> &
     SelfFetchFunctions<IsolatedArgs, Isolated>;
   makerLane: ReturnType<typeof getMakerLaneCodec> &
@@ -1292,6 +1388,8 @@ export type RivaltV03ClearingPluginAccounts = {
     SelfFetchFunctions<MarginArgs, Margin>;
   market: ReturnType<typeof getMarketCodec> &
     SelfFetchFunctions<MarketArgs, Market>;
+  marketInsurance: ReturnType<typeof getMarketInsuranceCodec> &
+    SelfFetchFunctions<MarketInsuranceArgs, MarketInsurance>;
   marketRiskEntry: ReturnType<typeof getMarketRiskEntryCodec> &
     SelfFetchFunctions<MarketRiskEntryArgs, MarketRiskEntry>;
   marketState: ReturnType<typeof getMarketStateCodec> &
@@ -1373,6 +1471,11 @@ export type RivaltV03ClearingPluginInstructions = {
     input: InitializeLocalRiskAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getInitializeLocalRiskInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  initializeMarketReserves: (
+    input: InitializeMarketReservesAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getInitializeMarketReservesInstructionAsync> &
     SelfPlanAndSendFunctions;
   initializeProtocol: (
     input: InitializeProtocolAsyncInput,
@@ -1457,6 +1560,11 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getSetMarketStatusInstructionAsync> &
     SelfPlanAndSendFunctions;
+  topUpInsurance: (
+    input: TopUpInsuranceInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getTopUpInsuranceInstruction> &
+    SelfPlanAndSendFunctions;
   transferInternalCash: (
     input: TransferInternalCashInput,
     config?: { programAddress?: Address | HasAddress },
@@ -1514,6 +1622,7 @@ export function rivaltV03ClearingProgram(
             client,
             getExposureBudgetCodec(),
           ),
+          feeLane: addSelfFetchFunctions(client, getFeeLaneCodec()),
           isolated: addSelfFetchFunctions(client, getIsolatedCodec()),
           makerLane: addSelfFetchFunctions(client, getMakerLaneCodec()),
           makerRegistration: addSelfFetchFunctions(
@@ -1522,6 +1631,10 @@ export function rivaltV03ClearingProgram(
           ),
           margin: addSelfFetchFunctions(client, getMarginCodec()),
           market: addSelfFetchFunctions(client, getMarketCodec()),
+          marketInsurance: addSelfFetchFunctions(
+            client,
+            getMarketInsuranceCodec(),
+          ),
           marketRiskEntry: addSelfFetchFunctions(
             client,
             getMarketRiskEntryCodec(),
@@ -1638,6 +1751,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getInitializeLocalRiskInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          initializeMarketReserves: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getInitializeMarketReservesInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
@@ -1789,6 +1910,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getSetMarketStatusInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          topUpInsurance: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getTopUpInsuranceInstruction(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),

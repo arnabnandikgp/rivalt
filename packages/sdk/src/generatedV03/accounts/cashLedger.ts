@@ -60,6 +60,7 @@ export type CashLedger = {
   domain: Address;
   shard: number;
   activeAtoms: bigint;
+  feeAtoms: bigint;
   sequence: bigint;
 };
 
@@ -69,6 +70,7 @@ export type CashLedgerArgs = {
   domain: Address | HasAddress;
   shard: number;
   activeAtoms: number | bigint;
+  feeAtoms: number | bigint;
   sequence: number | bigint;
 };
 
@@ -82,6 +84,7 @@ export function getCashLedgerEncoder(): FixedSizeEncoder<CashLedgerArgs> {
       ["domain", getAddressEncoder()],
       ["shard", getU16Encoder()],
       ["activeAtoms", getU64Encoder()],
+      ["feeAtoms", getU64Encoder()],
       ["sequence", getU64Encoder()],
     ]),
     (value) => ({ ...value, discriminator: CASH_LEDGER_DISCRIMINATOR }),
@@ -97,6 +100,7 @@ export function getCashLedgerDecoder(): FixedSizeDecoder<CashLedger> {
     ["domain", getAddressDecoder()],
     ["shard", getU16Decoder()],
     ["activeAtoms", getU64Decoder()],
+    ["feeAtoms", getU64Decoder()],
     ["sequence", getU64Decoder()],
   ]);
 }
@@ -179,5 +183,5 @@ export async function fetchAllMaybeCashLedger(
 }
 
 export function getCashLedgerSize(): number {
-  return 60;
+  return 68;
 }

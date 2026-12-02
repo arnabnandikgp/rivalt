@@ -82,4 +82,12 @@ Governance fixes tick width, shard count and primary-cohort capacity. Anyone can
 
 Seven native clearing tests passed. Signed Surfpool and WS finalized 27 preparation transactions, including two expected refusals, after 47 custody transactions and their PostgreSQL replay. The signed cases allocated six pages and 52 nodes across both sides, adjacent negative pages and both signed 64-bit extremes. A bad leaf in the second instruction reverted the first allocation and the directory bit. A primary page used 3,881 bytes and held 20,365,720 lamports. Directory nodes used 34 bytes and held 822,960 lamports each. Signed single-page preparation used 3,459 CU, 347 bytes, six accounts, three writable accounts and 502,310 simulated loaded bytes. The sequential run confirmed 7.98 successful preparation transactions per second. Fill measurements and runtime lock scheduling are still open.
 
-Next action: fund the separate market insurance vault, establish fee allocation accounting and verify both as prerequisites for atomic JIT and explicit fills.
+The signed primary-page implementation is in review at `cac6866c`. [PR 282](https://github.com/arnabnandikgp/rivalt/pull/282)
+
+### P03 funded insurance and fee custody
+
+Market insurance uses a separate SPL vault and a ledger of verified funder transfers. Direct donations remain unallocated. Deposits and withdrawals reconcile the domain vault against active plus fee allocations. Fee accrual moves funded trader cash to the market lane with the approved 25% insurance carry. The accrual function has native coverage. Signed fill and fee-sweep evidence remain open.
+
+Nine native clearing tests passed, including four atoms of fees across three charges and refusal of old cash-ledger bytes. The signed reserve scenario ran nine transactions after the 47 custody cases. Six succeeded and three refused. BTC received 50 funded atoms plus seven unallocated. ETH received 13 funded atoms. The domain vault and its ledger matched their starting bytes or balances. PostgreSQL replayed three committed top-ups twice and excluded one event from a reverted transfer. A top-up took 12,161 CU, 608 bytes, 12 accounts, four writable and 639,373 simulated loaded bytes. The sequential scenario confirmed 5.23 successful transactions/s. Insurance ledger, SPL vault and fee lane used 92, 165 and 69 bytes with 1,117,600, 1,488,440 and 1,000,760 lamports respectively.
+
+Next action: qualify atomic JIT and explicit fills against current maker quotes with full participant admission, actual funded fees and old/new risk-page updates.

@@ -842,6 +842,86 @@
       ]
     },
     {
+      "name": "initialize_market_reserves",
+      "discriminator": [
+        185,
+        28,
+        133,
+        64,
+        95,
+        170,
+        141,
+        72
+      ],
+      "accounts": [
+        {
+          "name": "governance",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "protocol"
+          ]
+        },
+        {
+          "name": "protocol",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "insurance_authority",
+          "docs": [
+            "CHECK: Canonical signer for this market's physically separate insurance."
+          ]
+        },
+        {
+          "name": "insurance_vault",
+          "writable": true
+        },
+        {
+          "name": "insurance",
+          "writable": true
+        },
+        {
+          "name": "fees",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "initialize_protocol",
       "discriminator": [
         188,
@@ -1905,6 +1985,72 @@
       ]
     },
     {
+      "name": "top_up_insurance",
+      "discriminator": [
+        165,
+        190,
+        109,
+        199,
+        163,
+        71,
+        49,
+        110
+      ],
+      "accounts": [
+        {
+          "name": "funder",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "relations": [
+            "insurance"
+          ]
+        },
+        {
+          "name": "insurance",
+          "writable": true
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "domain"
+          ]
+        },
+        {
+          "name": "insurance_authority",
+          "docs": [
+            "CHECK: Canonical insurance authority of this market."
+          ]
+        },
+        {
+          "name": "insurance_vault",
+          "writable": true,
+          "address": "insurance.vault"
+        },
+        {
+          "name": "source",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "transfer_internal_cash",
       "discriminator": [
         165,
@@ -2119,6 +2265,19 @@
       ]
     },
     {
+      "name": "FeeLane",
+      "discriminator": [
+        231,
+        187,
+        47,
+        162,
+        156,
+        68,
+        221,
+        219
+      ]
+    },
+    {
       "name": "Isolated",
       "discriminator": [
         103,
@@ -2181,6 +2340,19 @@
         227,
         198,
         154
+      ]
+    },
+    {
+      "name": "MarketInsurance",
+      "discriminator": [
+        136,
+        154,
+        147,
+        167,
+        3,
+        11,
+        151,
+        225
       ]
     },
     {
@@ -2300,6 +2472,19 @@
         225,
         22,
         116
+      ]
+    },
+    {
+      "name": "InsuranceFunded",
+      "discriminator": [
+        158,
+        72,
+        23,
+        80,
+        138,
+        56,
+        33,
+        206
       ]
     },
     {
@@ -2455,6 +2640,10 @@
           },
           {
             "name": "active_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "fee_atoms",
             "type": "u64"
           },
           {
@@ -2661,6 +2850,86 @@
           },
           {
             "name": "assigned",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeeLane",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "shard",
+            "type": "u16"
+          },
+          {
+            "name": "protocol_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "insurance_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "insurance_carry",
+            "type": "u8"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InsuranceFunded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "schema",
+            "type": "u8"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "market",
+            "type": "u32"
+          },
+          {
+            "name": "funder",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "funded",
             "type": "u64"
           },
           {
@@ -3082,6 +3351,46 @@
           {
             "name": "maintenance_bps",
             "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketInsurance",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "signer_bump",
+            "type": "u8"
+          },
+          {
+            "name": "funded",
+            "type": "u64"
+          },
+          {
+            "name": "sequence",
+            "type": "u64"
           }
         ]
       }

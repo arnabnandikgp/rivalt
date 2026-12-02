@@ -3,6 +3,8 @@ use anchor_lang::prelude::*;
 use anchor_spl::token::{self, TransferChecked};
 use maker_interface::canonical::LiquidityShape;
 
+mod capital;
+pub use capital::*;
 mod ticks;
 pub use ticks::*;
 mod inputs;
@@ -41,6 +43,14 @@ macro_rules! execution_only {
 pub mod rivalt_v03_clearing {
     use super::*;
 
+    pub fn initialize_market_reserves(ctx: &mut Context<InitializeMarketReserves>) -> Result<()> {
+        execution_only!(ctx);
+        capital::init(ctx)
+    }
+    pub fn top_up_insurance(ctx: &mut Context<TopUpInsurance>, amount: u64) -> Result<()> {
+        execution_only!(ctx);
+        capital::top_up(ctx, amount)
+    }
     pub fn configure_risk_layout(
         ctx: &mut Context<ConfigureRiskLayout>,
         tick_width: u64,
@@ -201,7 +211,7 @@ pub mod rivalt_v03_clearing {
         d.vault_bump = ctx.bumps.vault;
         d.signer_bump = ctx.bumps.vault_authority;
         let ledger = &mut ctx.accounts.ledger;
-        ledger.version = VERSION;
+        ledger.version = CASH_VERSION;
         ledger.bump = ctx.bumps.ledger;
         ledger.domain = *d.address();
         Ok(())
@@ -486,7 +496,7 @@ fn cash_transfer(ctx: &mut Context<Cash>, amount: u64, withdraw: bool) -> Result
     let a = &mut ctx.accounts;
     require!(amount > 0 && amount <= MAX_ATOMS, Fault::Amount);
     let before = a.vault.amount();
-    require!(before >= a.ledger.active_atoms, Fault::Backing);
+    require!(before >= a.ledger.allocated()?, Fault::Backing);
     if withdraw {
         require!(a.margin.clear(), Fault::Obligation);
     }
@@ -498,6 +508,10 @@ fn cash_transfer(ctx: &mut Context<Cash>, amount: u64, withdraw: bool) -> Result
         withdraw,
     )
     .map_err(|_| Fault::Amount)?;
+    let required = total
+        .checked_add(a.ledger.fee_atoms)
+        .filter(|v| *v <= MAX_ATOMS)
+        .ok_or(Fault::Backing)?;
     if withdraw {
         let id = a.domain.id.to_le_bytes();
         let bump = [a.domain.signer_bump];
@@ -534,7 +548,7 @@ fn cash_transfer(ctx: &mut Context<Cash>, amount: u64, withdraw: bool) -> Result
     a.vault.revalidate_after_cpi()?;
     a.wallet.revalidate_after_cpi()?;
     require!(
-        a.vault.amount() == expected && expected >= total,
+        a.vault.amount() == expected && expected >= required,
         Fault::Backing
     );
     a.ledger.active_atoms = total;

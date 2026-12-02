@@ -130,7 +130,7 @@ pub struct Cash {
         constraint=margin.version==VERSION && margin.closed==0 @ Fault::Inactive)]
     pub margin: Box<BorshAccount<Margin>>,
     #[account(mut,seeds=[b"cash",&domain.id.to_le_bytes(),&0u16.to_le_bytes()],bump=ledger.bump,has_one=domain,
-        constraint=ledger.version==VERSION && ledger.shard==0 @ Fault::Version)]
+        constraint=ledger.version==CASH_VERSION && ledger.shard==0 @ Fault::Version)]
     pub ledger: BorshAccount<CashLedger>,
     #[account(address=domain.mint @ Fault::Mint)]
     pub mint: Box<Account<Mint>>,
