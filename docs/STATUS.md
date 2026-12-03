@@ -14,11 +14,12 @@ qualifications used separate program and harness revisions.
 
 ## Next action and open gates
 
-Prepare a reproducible mixed-wallet trace for **Finding 6**. Finding 7 will reuse
-it with independently timed maker and oracle updates. Finding 9 tracks actual
-participant costs. Findings 5 and 8 are deferred to the combined shock and
-recovery exercise. The [scorecard](operations/qualification-scorecard.md) gives
-the acceptance criteria for each finding.
+The predecessor PRs produced a repeat-wallet trace, an independent maker-clock
+comparison and participant cost accounting for Findings 6, 7 and 9. The next
+qualification step on v0.3 is to replay that demand under both clock schedules
+and reconcile the finalized fills and costs. The [predecessor handoff](operations/predecessor-handoff.md)
+also identifies a fee-batching proof and deferred regression cases. Findings
+5 and 8 remain deferred to the combined shock and recovery exercise.
 
 P15B requires an independently operated maker to reconcile and exit. P16B
 requires independent review, risk calibration and authorization for a funded
