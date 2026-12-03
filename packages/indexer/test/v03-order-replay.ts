@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
 import { discoverRestingOrders } from "../../services/src/v03-order-keeper.js";
@@ -216,3 +217,10 @@ try {
 } finally {
   await db.end();
 }
+
+// Resume the public indexer entry point from the populated finalized projection.
+execFileSync(process.execPath, ["--import", "tsx", "packages/indexer/src/main.ts"], {
+  stdio: "inherit",
+  env: {...process.env, RIVALT_EXPECTED_GENESIS: binding.genesis,
+    RIVALT_START_SLOT: String(binding.start.slot), RIVALT_START_BLOCKHASH: binding.start.blockhash},
+});

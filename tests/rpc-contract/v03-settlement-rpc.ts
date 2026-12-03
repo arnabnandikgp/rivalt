@@ -8,6 +8,9 @@ import * as v from "@rivalt/sdk/v03";
 import * as m from "@rivalt/sdk/v03-maker";
 import * as oracle from "@rivalt/sdk/v03-test-oracle";
 import {
+  getV03MarginDecoder,
+  getV03IsolatedDecoder,
+  getV03MarketRiskEntryDecoder,
   isolatedPositionShard,
   riskDirectoryPath,
   riskPageAddress,
@@ -90,9 +93,9 @@ export async function verifySettlement(
   epoch.writeBigUInt64LE(1n);
   const evidence = await k("default_case", e(domain), bytes, epoch);
   const currentRisk = async () =>
-    v.getMarketRiskEntryDecoder().decode(await read(risk));
+    getV03MarketRiskEntryDecoder(clearingSchema).decode(await read(risk));
   const margin = async (key: Address) =>
-    v.getMarginDecoder().decode(await read(key));
+    getV03MarginDecoder(clearingSchema).decode(await read(key));
   const sb = async () =>
     v.getSettlementShardDecoder().decode(await read(settlement));
   const cash = async () => v.getCashLedgerDecoder().decode(await read(ledger));
@@ -571,7 +574,7 @@ export async function verifySettlement(
   await mark(1, 100n);
   await reprice(maker, 100n, 1n);
   await trade(false, 100n, true);
-  const ip = v.getIsolatedDecoder().decode(await read(position));
+  const ip = getV03IsolatedDecoder(clearingSchema).decode(await read(position));
   assert.deepEqual(
     [ip.core.q, ip.core.basis, ip.cash],
     [-1n, -100n * scale, 30n],
@@ -615,7 +618,7 @@ export async function verifySettlement(
   await send("permissionless collect thirty backed atoms", [
     extra(v.getCollectLossInstruction(common), [position, pageKey, settlement]),
   ]);
-  const collected = v.getIsolatedDecoder().decode(await read(position));
+  const collected = getV03IsolatedDecoder(clearingSchema).decode(await read(position));
   assert.deepEqual(
     [
       collected.cash,

@@ -134,7 +134,7 @@ function verifyCrossPayment(rows: pg.QueryResultRow[]) {
   const result = JSON.parse(
     execFileSync(
       "python3",
-      ["-B", "v03/reference/scenarios.py", "cross-payment"],
+      ["-B", "tests/reference/scenarios.py", "cross-payment"],
       { encoding: "utf8" },
     ),
   )["cross-payment"];

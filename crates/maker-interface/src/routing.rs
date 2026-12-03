@@ -1,9 +1,8 @@
 //! Select an ordinary full-size order from three registered canonical curves.
 //! Price bounds prune splits. Only the caller's financial admission can accept one.
-pub mod marginal;
 use crate::canonical::{ExecutionCurve, MAX_DEPTH};
 use crate::{QuoteError, QuoteResult};
-use financial_core::{fee_total, price_policy, MIN_ORDER_ATOMS};
+use rivalt_v03_core::MAX_CASH;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Allocation {
@@ -21,7 +20,11 @@ impl Allocation {
             .iter()
             .try_fold(0u64, |sum, amount| sum.checked_add(*amount))
             .ok_or(QuoteError::Arithmetic)?;
-        let fee = fee_total(gross).map_err(|_| QuoteError::Arithmetic)?;
+        if i128::from(gross) > MAX_CASH {
+            return Err(QuoteError::Arithmetic);
+        }
+        // Aggregate taker fee of two basis points, rounded up to a whole atom.
+        let fee = gross.div_ceil(5_000);
         let all_in = if side == 0 {
             gross.checked_add(fee)
         } else {
@@ -63,7 +66,6 @@ impl Allocation {
 pub struct Order {
     pub side: u8,
     pub lots: u64,
-    pub reference: u64,
     pub all_in_limit: u64,
     pub max_fee: u64,
 }
@@ -93,6 +95,7 @@ impl SearchWork {
         admissions: 4,
     };
 
+    #[cfg(test)]
     const DEFAULT: Self = Self {
         intervals: 65_536,
         quotes: 131_072,
@@ -136,14 +139,11 @@ fn first_true(
     Ok(start)
 }
 
-/// Marginal prices are monotone. Valid endpoint prices form a prefix and the
-/// intersection of the two average-price bands is one interval. Neither
-/// property is assumed for maker margin, trader margin or gross-lot headroom.
+/// Valid endpoint prices form a prefix of each monotone curve.
 fn price_domain(
     work: &mut SearchWork,
     curve: ExecutionCurve,
     order: Order,
-    check_oracle_band: bool,
 ) -> QuoteResult<(u64, u64)> {
     if curve.side() != order.side {
         return Err(QuoteError::Binding);
@@ -156,51 +156,10 @@ fn price_domain(
             Err(error) => Err(error),
         }
     })? - 1;
-    if !check_oracle_band {
-        return Ok((1, upper));
-    }
-    let mut relative = |quantity, multiplier| -> QuoteResult<std::cmp::Ordering> {
-        let gross = u128::from(SearchWork::gross(&mut work.quotes, curve, quantity)?)
-            * u128::from(price_policy::EXECUTION_DENOMINATOR);
-        let boundary = u128::from(order.reference) * u128::from(quantity) * u128::from(multiplier);
-        Ok(gross.cmp(&boundary))
-    };
-    let lower_band = price_policy::EXECUTION_LOWER_NUMERATOR;
-    let upper_band = price_policy::EXECUTION_UPPER_NUMERATOR;
-    if order.side == 0 {
-        Ok((
-            first_true(1, upper, |quantity| {
-                Ok(!relative(quantity, lower_band)?.is_lt())
-            })?,
-            first_true(1, upper, |quantity| {
-                Ok(relative(quantity, upper_band)?.is_gt())
-            })? - 1,
-        ))
-    } else {
-        Ok((
-            first_true(1, upper, |quantity| {
-                Ok(!relative(quantity, upper_band)?.is_gt())
-            })?,
-            first_true(1, upper, |quantity| {
-                Ok(relative(quantity, lower_band)?.is_lt())
-            })? - 1,
-        ))
-    }
+    Ok((1, upper))
 }
 
-/// Each array entry corresponds to its sealed instance ID. Clearing must verify
-/// membership before marking an entry unavailable. Admission errors abort the
-/// search; Ok(false) means this specific composition is financially ineligible.
-pub fn select<E: From<QuoteError>>(
-    order: Order,
-    books: [Option<ExecutionCurve>; 3],
-    admit: impl FnMut(&Allocation) -> Result<bool, E>,
-) -> Result<Option<Allocation>, E> {
-    select_with_budget(order, books, admit, SearchWork::DEFAULT)
-}
-
-/// Per-order bounds for the SBF entrypoint. Reaching a bound aborts the whole
-/// search, even if an earlier singleton was eligible.
+/// Evaluate current curves under the same bounded search budget on every invocation.
 pub fn select_for_clearing<E: From<QuoteError>>(
     order: Order,
     books: [Option<ExecutionCurve>; 3],
@@ -209,57 +168,14 @@ pub fn select_for_clearing<E: From<QuoteError>>(
     select_with_budget(order, books, admit, SearchWork::CLEARING)
 }
 
-/// Venue filters are independent of the signed all-in bound and admission callback.
-/// Callers with a conditional minimum pass the proven minimum and check the precise
-/// participant class in admission. Legacy entrypoints preserve their original filters.
-#[derive(Clone, Copy)]
-pub struct VenueFilters {
-    pub minimum_gross: u64,
-    /// Maximum aggregate route size. Each individual quote retains its own depth limit.
-    pub maximum_lots: u64,
-    pub check_oracle_band: bool,
-}
-
-pub fn select_with_filters<E: From<QuoteError>>(
-    order: Order,
-    books: [Option<ExecutionCurve>; 3],
-    filters: VenueFilters,
-    admit: impl FnMut(&Allocation) -> Result<bool, E>,
-) -> Result<Option<Allocation>, E> {
-    search(order, books, admit, SearchWork::CLEARING, filters)
-}
-
 fn select_with_budget<E: From<QuoteError>>(
-    order: Order,
-    books: [Option<ExecutionCurve>; 3],
-    admit: impl FnMut(&Allocation) -> Result<bool, E>,
-    work: SearchWork,
-) -> Result<Option<Allocation>, E> {
-    search(
-        order,
-        books,
-        admit,
-        work,
-        VenueFilters {
-            minimum_gross: MIN_ORDER_ATOMS,
-            maximum_lots: MAX_DEPTH,
-            check_oracle_band: true,
-        },
-    )
-}
-
-fn search<E: From<QuoteError>>(
     order: Order,
     books: [Option<ExecutionCurve>; 3],
     mut admit: impl FnMut(&Allocation) -> Result<bool, E>,
     mut work: SearchWork,
-    filters: VenueFilters,
 ) -> Result<Option<Allocation>, E> {
     if order.side > 1
-        || !(1..=filters.maximum_lots.min(2 * MAX_DEPTH)).contains(&order.lots)
-        || (filters.check_oracle_band
-            && !(price_policy::MIN_REFERENCE_PRICE..=price_policy::MAX_REFERENCE_PRICE)
-                .contains(&order.reference))
+        || !(1..=2 * MAX_DEPTH).contains(&order.lots)
     {
         return Err(QuoteError::Bounds.into());
     }
@@ -275,7 +191,7 @@ fn search<E: From<QuoteError>>(
         {
             return Ok(true); // Even the optimistic candidate cannot improve the result.
         }
-        if candidate.gross >= filters.minimum_gross && candidate.fee <= order.max_fee {
+        if candidate.gross >= 1 && candidate.fee <= order.max_fee {
             SearchWork::spend(admissions)?;
             if admit(&candidate)? {
                 *best = Some(candidate);
@@ -288,7 +204,7 @@ fn search<E: From<QuoteError>>(
         let Some(curve) = curve else {
             continue;
         };
-        let (lower, upper) = price_domain(&mut work, *curve, order, filters.check_oracle_band)?;
+        let (lower, upper) = price_domain(&mut work, *curve, order)?;
         domains[instance] = (lower, upper);
         if (lower..=upper).contains(&order.lots) {
             let mut lots = [0; 3];
@@ -372,7 +288,7 @@ fn search<E: From<QuoteError>>(
                         endpoints[0].fee.min(endpoints[1].fee),
                     )
                 };
-                if max_gross < filters.minimum_gross || min_fee > order.max_fee {
+                if max_gross < 1 || min_fee > order.max_fee {
                     continue;
                 }
                 let middle = lower + (upper - lower) / 2;

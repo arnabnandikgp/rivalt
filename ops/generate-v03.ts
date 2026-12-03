@@ -27,6 +27,7 @@ function applyMakerInputChecks(folder: string) {
 }
 
 for (const [name, generatedFolder] of [
+  ["clearing-orders", "src/generated"],
   ["clearing", "src/generatedV03"],
   ["clearing-exact", "src/generatedV03Exact"],
   ["clearing-cross", "src/generatedV03Cross"],
@@ -35,11 +36,12 @@ for (const [name, generatedFolder] of [
   ["test-oracle", "src/generatedV03TestOracle"],
 ]) {
   if (process.argv.includes("--orders") && name !== "clearing-orders") continue;
-  const idl = JSON.parse(readFileSync(`v03/idl/${name}.json`, "utf8"));
-  if (name === "clearing-orders") {
+  const idl = JSON.parse(readFileSync(`idl/${name}.json`, "utf8"));
+  const primary = generatedFolder === "src/generated";
+  if (name === "clearing-orders" && !primary) {
     // The new Slot field affects both financial account codecs. Publish only the
     // distinct layout and instruction family, preserving existing client APIs.
-    const parent = JSON.parse(readFileSync("v03/idl/clearing-cross.json", "utf8"));
+    const parent = JSON.parse(readFileSync("idl/clearing-cross.json", "utf8"));
     for (const field of ["instructions","accounts","events","errors","types"]) {
       const inherited = new Map<string, unknown>(parent[field].map((row: {name:string}) => [row.name,row]));
       for (const row of idl[field]) {
@@ -58,7 +60,7 @@ for (const [name, generatedFolder] of [
   if (name === "clearing-exact") {
     // Only the isolated position layout differs. Instructions, events and all other
     // account codecs are shared with the generated v0.3 entry point.
-    const base = JSON.parse(readFileSync("v03/idl/clearing.json", "utf8"));
+    const base = JSON.parse(readFileSync("idl/clearing.json", "utf8"));
     for (const field of ["instructions", "events", "errors", "accounts"]) {
       if (JSON.stringify(idl[field]) !== JSON.stringify(base[field]))
         throw new Error("Exact profile needs distinct " + field);
@@ -71,7 +73,7 @@ for (const [name, generatedFolder] of [
     idl.instructions = []; idl.events = []; idl.errors = [];
   }
   if (name === "clearing-cross") {
-    const exact = JSON.parse(readFileSync("v03/idl/clearing-exact.json", "utf8"));
+    const exact = JSON.parse(readFileSync("idl/clearing-exact.json", "utf8"));
     for (const field of ["instructions", "events", "errors", "accounts"]) {
       if (JSON.stringify(idl[field]) !== JSON.stringify(exact[field]))
         throw new Error("Cross profile needs distinct " + field);
@@ -84,7 +86,7 @@ for (const [name, generatedFolder] of [
     idl.accounts = idl.accounts.filter((a: {name:string}) => distinct.includes(a.name));
     idl.instructions = []; idl.events = []; idl.errors = [];
   }
-  if (name === "clearing") {
+  if (name === "clearing" || primary) {
     // Codama gives the first use of a PDA seed shape its public helper name.
     // Append the new instruction family after the published schema-2 instructions
     // to preserve both record PDA helpers and existing instruction enum ordinals.
@@ -201,14 +203,14 @@ for (const [name, generatedFolder] of [
       syncPackageJson: false,
     }),
   );
-  if (name === "clearing") applyMakerInputChecks(generatedFolder);
+  if (name === "clearing" || primary) applyMakerInputChecks(generatedFolder);
   if (name === "clearing-orders") {
     const path = `packages/sdk/${generatedFolder}/instructions/placeRestingOrder.ts`;
     const source = readFileSync(path, "utf8");
     const args = /\(value\) => \(\{\s*\.\.\.value,/;
     if (!args.test(source)) throw Error("Unrecognized generated placement encoder");
     writeFileSync(path, source.replace("import {", 'import { checkedOrderPlacement } from "../../v03-order-inputs.js";\nimport {')
-      .replace(args, "(value) => ({ ...checkedOrderPlacement(value),"));
+      .replace(args, "(value) => ({ ...checkedOrderPlacement(value, " + (primary ? "value.route.genesis" : "value.genesis") + "),"));
     const seedPath = `packages/sdk/${generatedFolder}/pdas/order.ts`;
     const seeds = readFileSync(seedPath, "utf8");
     const seed = "getU64Encoder().encode(seeds.id)";

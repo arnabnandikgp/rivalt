@@ -1,3 +1,8 @@
+import { clearingSchema } from "./v03-profile.js";
+import {
+  getV03MarginDecoder,
+  getV03IsolatedDecoder,
+} from "@rivalt/sdk/v03-preparation";
 /** Signed capital lifecycle against the same market budget as three real ordinary makers. */
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
@@ -54,11 +59,11 @@ export async function verifyBackstopCapital(c: SettlementHarness) {
   const capBudget = async () =>
     v.getExposureBudgetDecoder().decode(await read(budget));
   const marginState = async (key: Address) =>
-    v.getMarginDecoder().decode(await read(key));
+    getV03MarginDecoder(clearingSchema).decode(await read(key));
   const cap = async () =>
     v.getBackstopCapacityDecoder().decode(await read(primary.capacity));
   const ip = async () =>
-    v.getIsolatedDecoder().decode(await read(primary.position));
+    getV03IsolatedDecoder(clearingSchema).decode(await read(primary.position));
   const currentLedger = async () =>
     v.getCashLedgerDecoder().decode(await read(ledger));
   const watched = [

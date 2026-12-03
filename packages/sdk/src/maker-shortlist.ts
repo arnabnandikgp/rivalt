@@ -1,52 +1,5 @@
-import type { LiquidityAdapter } from './liquidity-adapter.js';
-import type { LiquidityRouteInput } from './liquidity-route.js';
-import { quoteCanonical } from './canonical-quote.js';
-import { MAX_POSITION_LOTS } from './quantity-limits.js';
-import { EXECUTION_DENOMINATOR, EXECUTION_LOWER_NUMERATOR, EXECUTION_UPPER_NUMERATOR } from './price-policy.js';
-import { lastTrue } from './quantity-search.js';
-
 type MakerDepth = { id: number; quantity: bigint; gross: bigint };
 const min = (left: bigint, right: bigint) => left < right ? left : right;
-
-// An upper bound on a leg, before clearing checks whole-account margin, fees and signed limits.
-export function makerDepth(input: LiquidityRouteInput, maker: LiquidityAdapter): MakerDepth {
-  const { side, lots, marketIndex, snapshot, trader } = input;
-  const id = maker.config.instance;
-  const empty = { id, quantity: 0n, gross: 0n };
-  if (maker.capital.owner === snapshot.roots[trader].owner ||
-      (maker.unavailable !== null && maker.unavailable !== 'stale-publication')) return empty;
-
-  const market = snapshot.marketStates[marketIndex];
-  if (market.upper <= 0n) return empty;
-  const inventory = maker.capital.positions[marketIndex].lots;
-  const reducing = side === 0 ? inventory : -inventory;
-  const inventoryCap = side === 0 ? maker.shape.shortCap : maker.shape.longCap;
-  const fundedCap = min(MAX_POSITION_LOTS, maker.capital.cash * 10n / market.upper);
-  let quantity = min(lots, maker.depthHints(side).at(-1) ?? 0n);
-  quantity = min(quantity, reducing + min(inventoryCap, fundedCap));
-  if (maker.shape.mode === 3) quantity = min(quantity, reducing);
-  if (quantity <= 0n) return empty;
-
-  const consumed = side === 0 ? maker.registrationState.buyConsumed : maker.registrationState.sellConsumed;
-  const quote = (size: bigint) => {
-    try { return quoteCanonical(maker.shape, maker.price.anchor, side, size, inventory, consumed).gross; }
-    catch { return null; }
-  };
-  // Successive asks increase and bids decrease. Numeric price validity and
-  // the adverse side of the average execution collar therefore define prefixes.
-  const allowed = (gross: bigint | null, size: bigint) => gross !== null && (side === 0
-    ? gross * EXECUTION_DENOMINATOR <= size * market.referencePrice * EXECUTION_UPPER_NUMERATOR
-    : gross * EXECUTION_DENOMINATOR >= size * market.referencePrice * EXECUTION_LOWER_NUMERATOR);
-  let gross = quote(quantity);
-  if (!allowed(gross, quantity)) {
-    quantity = lastTrue(1n, quantity, size => allowed(quote(size), size));
-    if (quantity === 0n) return empty;
-    gross = quote(quantity);
-  }
-  if (gross === null || gross * EXECUTION_DENOMINATOR < quantity * market.referencePrice * EXECUTION_LOWER_NUMERATOR ||
-      gross * EXECUTION_DENOMINATOR > quantity * market.referencePrice * EXECUTION_UPPER_NUMERATOR) return empty;
-  return { id, quantity, gross };
-}
 
 /** Order fees are monotone in gross. Rank by average price and only admit a
  * preferred maker if the remaining leg slots can still cover the target.

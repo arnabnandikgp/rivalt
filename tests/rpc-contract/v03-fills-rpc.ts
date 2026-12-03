@@ -160,7 +160,6 @@ const measured = (l: string) =>
 let interleaved: { label: string; action: () => Promise<void> } | undefined;
 const main = await openCanonicalRpcHarness(url, wsUrl, dir, {
   deferFinality: true,
-  instructionConformance: () => false,
   computeUnitLimit: (l) =>
     l === shortageLabel ? secondCpiBudget : measured(l) ? 1_400_000 : undefined,
   observeOutcomes: (l) => l === shortageLabel || l === missingAfterReprice || l === interleaved?.label,
@@ -173,8 +172,7 @@ const main = await openCanonicalRpcHarness(url, wsUrl, dir, {
   },
 });
 const aux = await openCanonicalRpcHarness(url, wsUrl, dir + "/reprice", {
-  instructionConformance: () => false,
-});
+  });
 const { h, rpc } = main;
 const read = async (key: Address) => {
   const bytes = await h.read(key);

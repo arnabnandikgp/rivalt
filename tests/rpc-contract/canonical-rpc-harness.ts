@@ -5,8 +5,7 @@ import { getBase58Decoder, getTransactionDecoder, getCompiledTransactionMessageD
 import { Connection, VersionedTransaction, type AddressLookupTableAccount, type Keypair } from '@solana/web3.js';
 import * as sdk from '@rivalt/sdk';
 import { payerKey } from './harness.js';
-import type { CanonicalHarness } from './canonical-maker-cases.js';
-import { CanonicalConformance } from './canonical-maker-conformance.js';
+import type { Harness } from './harness.js';
 import { WireRpc, WireSubscriptions, eventually } from './wire.js';
 
 export async function openCanonicalRpcHarness(url: string,wsUrl: string,runDir: string,
@@ -25,9 +24,6 @@ export async function openCanonicalRpcHarness(url: string,wsUrl: string,runDir: 
     finalityTimeoutMs?: number;
     signedOriginal?: (label: string, signature: string) => void;
     payerFor?: (label: string) => Keypair | undefined;
-    /** Deliberately malformed metas have no equivalent generated IDL builder.
-     * Their actual RPC/WS rejection is still verified and retained. */
-    instructionConformance?: (label: string) => boolean;
     deferFinality?: boolean } = {}) {
 assert.equal(new URL(url).hostname, '127.0.0.1');
 const configuredFinality = process.env.RIVALT_RPC_FINALITY_TIMEOUT_MS;
@@ -40,13 +36,11 @@ const checks: Record<string, unknown>[] = [];
 const serialize = (value: unknown) => JSON.stringify(value, (_, item) => typeof item === 'bigint' ? item.toString() : item, 2)+'\n';
 await ws.ready();
 const subscription = await ws.call('logsSubscribe', ['all', { commitment: 'confirmed' }]);
-const conformance = new CanonicalConformance();
-let latestHistory: any;
 let nextTransaction = 0;
 let verificationError: unknown;
 const verifications: Promise<void>[] = [];
 const flush = async () => { await Promise.all(verifications); if (verificationError) throw verificationError; };
-const h: CanonicalHarness = {
+const h: Harness = {
   async rent(size) { return BigInt(await rpc.call('getMinimumBalanceForRentExemption', [size])); },
   async read(key) {
     const response = await rpc.call('getAccountInfo', [key, { encoding: 'base64', commitment: options.deferFinality ? 'confirmed' : 'finalized' }]);
@@ -149,8 +143,6 @@ const h: CanonicalHarness = {
       signedToFinalizedMs: finalizedAt - signedAt, finalizedReceiptFetchMs: receiptFetchedAt - finalizedAt,
       finalizedToWsAuditMs: performance.now() - finalizedAt,
       loadedAccounts, feeLamports: String(history.meta.fee), signatures: transaction.signatures.length, ws: true, wsErrorMatchesFinalized, wsError: notification.params.result.value.err, signatureWsError: signatureNotification.params.result.value.err };
-    conformance.record(options.instructionConformance?.(label) === false ? [] : instructions, history);
-    latestHistory = history;
     };
     if (options.deferFinality) {
       // Live qualification cannot wait 32 slots between every independent
@@ -165,18 +157,6 @@ const h: CanonicalHarness = {
       else assertInstructionError(confirmed.value[0].err?.InstructionError?.[1], expectedError, label);
     } else await verify();
   },
-  async quote(label, instruction, expected) {
-    const transactionIndex = nextTransaction;
-    await h.send(label, [instruction]);
-    await flush();
-    const history = options.deferFinality ? await rpc.call('getTransaction', [checks[transactionIndex].signature,
-      { encoding: 'json', commitment: 'finalized', maxSupportedTransactionVersion: 1 }]) : latestHistory;
-    assert.equal(history.meta.returnData.programId, instruction.programAddress);
-    const raw = Buffer.from(history.meta.returnData.data[0], 'base64');
-    assert.equal(raw.length, 204);
-    const quote = sdk.makerA.getMakerQuoteResponseDecoder().decode(raw);
-    assert.equal(quote.gross, expected, label);
-  },
 };
-return { rpc,ws,h,checks,conformance,flush };
+return { rpc,ws,h,checks,flush };
 }

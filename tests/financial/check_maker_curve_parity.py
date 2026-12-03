@@ -1,10 +1,4 @@
-"""Compare independent P29B pricing expectations against actual native Rust code.
-
-Run after cargo build --locked -p maker-interface --bin curve-reference-driver.
-The rust/sdk selections are host parity. Explicit sbf-a/sbf-b selections execute
-the deployed program artifacts in LiteSVM; neither selection claims RPC acceptance.
-No broad inherited tests run.
-"""
+"""Compare independently computed curve vectors with Rust and TypeScript quotes."""
 import itertools
 from dataclasses import replace
 import argparse
@@ -32,7 +26,7 @@ def wire_shape(curve):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--implementation", choices=("rust", "rust-ladder", "sdk", "both", "sbf-a", "sbf-b"), default="both")
+    parser.add_argument("--implementation", choices=("rust", "rust-ladder", "sdk", "both"), default="both")
     selected = parser.parse_args().implementation
     cases, expected = [], []
 
@@ -84,18 +78,15 @@ def main():
                         target=-100_000_000, step=1, tick=tick)
         case(extreme, 1_000_000, side, lots, inventory, consumed)
 
-    binary = Path(__file__).resolve().parents[2] / "target/debug/curve-reference-driver"
+    rust_driver = ["cargo", "run", "--locked", "--quiet", "-p", "maker-interface", "--bin", "curve-reference-driver", "--"]
     root = Path(__file__).resolve().parents[2]
     commands = {}
     if selected in ("rust", "both"):
-        commands["Rust"] = [str(binary)]
+        commands["Rust"] = rust_driver
     if selected == "rust-ladder":
-        commands["Rust consecutive quantity"] = [str(binary), "--ladder"]
+        commands["Rust consecutive quantity"] = [*rust_driver, "--ladder"]
     if selected in ("sdk", "both"):
         commands["SDK"] = ["node", "--import", "tsx", str(root / "tests/financial/maker-curve-sdk-driver.ts")]
-    if selected in ("sbf-a", "sbf-b"):
-        commands[selected] = ["env", f"RIVALT_CANONICAL_PROGRAM=maker_{selected[-1]}", "node", "--import", "tsx",
-                              str(root / "tests/rpc-contract/canonical-maker-svm-driver.ts")]
     for name, command in commands.items():
         result = subprocess.run(command, input="\n".join(cases) + "\n", text=True,
                                 capture_output=True, check=True, cwd=root)

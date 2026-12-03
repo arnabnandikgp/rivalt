@@ -17,20 +17,14 @@ import {
   fixEncoderSize,
   getAddressDecoder,
   getAddressEncoder,
-  getBooleanDecoder,
-  getBooleanEncoder,
   getBytesDecoder,
   getBytesEncoder,
-  getI128Decoder,
-  getI128Encoder,
-  getI64Decoder,
-  getI64Encoder,
   getStructDecoder,
   getStructEncoder,
   getU16Decoder,
   getU16Encoder,
-  getU64Decoder,
-  getU64Encoder,
+  getU32Decoder,
+  getU32Encoder,
   getU8Decoder,
   getU8Encoder,
   transformEncoder,
@@ -50,12 +44,6 @@ import {
   type MaybeEncodedAccount,
   type ReadonlyUint8Array,
 } from "@solana/kit";
-import {
-  getOracleStateDecoder,
-  getOracleStateEncoder,
-  type OracleState,
-  type OracleStateArgs,
-} from "../types/index.js";
 
 export const MARKET_DISCRIMINATOR: ReadonlyUint8Array = new Uint8Array([
   219, 190, 213, 55, 0, 227, 198, 154,
@@ -67,51 +55,25 @@ export function getMarketDiscriminatorBytes(): ReadonlyUint8Array {
 
 export type Market = {
   discriminator: ReadonlyUint8Array;
-  schemaVersion: number;
-  /** Scoped journal revision; never a financial signing or risk parameter. */
-  revision: bigint;
-  venue: Address;
-  index: number;
-  symbol: ReadonlyUint8Array;
-  lotsPerUnit: bigint;
-  crossEligible: boolean;
-  termsEpoch: bigint;
-  configEpoch: bigint;
-  fundingIndexScaled: bigint;
-  fundingTime: bigint;
-  grossLots: bigint;
-  observationSequence: bigint;
-  referencePrice: bigint;
-  lower: bigint;
-  upper: bigint;
-  validFrom: bigint;
-  validUntil: bigint;
-  oracle: OracleState;
+  version: number;
   bump: number;
+  domain: Address;
+  id: number;
+  crossEligible: number;
+  riskFeed: Address;
+  initialBps: number;
+  maintenanceBps: number;
 };
 
 export type MarketArgs = {
-  schemaVersion: number;
-  /** Scoped journal revision; never a financial signing or risk parameter. */
-  revision: number | bigint;
-  venue: Address | HasAddress;
-  index: number;
-  symbol: ReadonlyUint8Array;
-  lotsPerUnit: number | bigint;
-  crossEligible: boolean;
-  termsEpoch: number | bigint;
-  configEpoch: number | bigint;
-  fundingIndexScaled: number | bigint;
-  fundingTime: number | bigint;
-  grossLots: number | bigint;
-  observationSequence: number | bigint;
-  referencePrice: number | bigint;
-  lower: number | bigint;
-  upper: number | bigint;
-  validFrom: number | bigint;
-  validUntil: number | bigint;
-  oracle: OracleStateArgs;
+  version: number;
   bump: number;
+  domain: Address | HasAddress;
+  id: number;
+  crossEligible: number;
+  riskFeed: Address | HasAddress;
+  initialBps: number;
+  maintenanceBps: number;
 };
 
 /** Gets the encoder for {@link MarketArgs} account data. */
@@ -119,26 +81,14 @@ export function getMarketEncoder(): FixedSizeEncoder<MarketArgs> {
   return transformEncoder(
     getStructEncoder([
       ["discriminator", fixEncoderSize(getBytesEncoder(), 8)],
-      ["schemaVersion", getU16Encoder()],
-      ["revision", getU64Encoder()],
-      ["venue", getAddressEncoder()],
-      ["index", getU8Encoder()],
-      ["symbol", fixEncoderSize(getBytesEncoder(), 8)],
-      ["lotsPerUnit", getU64Encoder()],
-      ["crossEligible", getBooleanEncoder()],
-      ["termsEpoch", getU64Encoder()],
-      ["configEpoch", getU64Encoder()],
-      ["fundingIndexScaled", getI128Encoder()],
-      ["fundingTime", getI64Encoder()],
-      ["grossLots", getU64Encoder()],
-      ["observationSequence", getU64Encoder()],
-      ["referencePrice", getU64Encoder()],
-      ["lower", getU64Encoder()],
-      ["upper", getU64Encoder()],
-      ["validFrom", getU64Encoder()],
-      ["validUntil", getU64Encoder()],
-      ["oracle", getOracleStateEncoder()],
+      ["version", getU8Encoder()],
       ["bump", getU8Encoder()],
+      ["domain", getAddressEncoder()],
+      ["id", getU32Encoder()],
+      ["crossEligible", getU8Encoder()],
+      ["riskFeed", getAddressEncoder()],
+      ["initialBps", getU16Encoder()],
+      ["maintenanceBps", getU16Encoder()],
     ]),
     (value) => ({ ...value, discriminator: MARKET_DISCRIMINATOR }),
   );
@@ -148,26 +98,14 @@ export function getMarketEncoder(): FixedSizeEncoder<MarketArgs> {
 export function getMarketDecoder(): FixedSizeDecoder<Market> {
   return getStructDecoder([
     ["discriminator", fixDecoderSize(getBytesDecoder(), 8)],
-    ["schemaVersion", getU16Decoder()],
-    ["revision", getU64Decoder()],
-    ["venue", getAddressDecoder()],
-    ["index", getU8Decoder()],
-    ["symbol", fixDecoderSize(getBytesDecoder(), 8)],
-    ["lotsPerUnit", getU64Decoder()],
-    ["crossEligible", getBooleanDecoder()],
-    ["termsEpoch", getU64Decoder()],
-    ["configEpoch", getU64Decoder()],
-    ["fundingIndexScaled", getI128Decoder()],
-    ["fundingTime", getI64Decoder()],
-    ["grossLots", getU64Decoder()],
-    ["observationSequence", getU64Decoder()],
-    ["referencePrice", getU64Decoder()],
-    ["lower", getU64Decoder()],
-    ["upper", getU64Decoder()],
-    ["validFrom", getU64Decoder()],
-    ["validUntil", getU64Decoder()],
-    ["oracle", getOracleStateDecoder()],
+    ["version", getU8Decoder()],
     ["bump", getU8Decoder()],
+    ["domain", getAddressDecoder()],
+    ["id", getU32Decoder()],
+    ["crossEligible", getU8Decoder()],
+    ["riskFeed", getAddressDecoder()],
+    ["initialBps", getU16Decoder()],
+    ["maintenanceBps", getU16Decoder()],
   ]);
 }
 
@@ -246,5 +184,5 @@ export async function fetchAllMaybeMarket(
 }
 
 export function getMarketSize(): number {
-  return 455;
+  return 83;
 }

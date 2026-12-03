@@ -17,14 +17,12 @@ import {
   fixEncoderSize,
   getAddressDecoder,
   getAddressEncoder,
-  getBooleanDecoder,
-  getBooleanEncoder,
   getBytesDecoder,
   getBytesEncoder,
   getStructDecoder,
   getStructEncoder,
-  getU16Decoder,
-  getU16Encoder,
+  getU32Decoder,
+  getU32Encoder,
   getU64Decoder,
   getU64Encoder,
   getU8Decoder,
@@ -58,47 +56,31 @@ export function getMakerRegistrationDiscriminatorBytes(): ReadonlyUint8Array {
 
 export type MakerRegistration = {
   discriminator: ReadonlyUint8Array;
-  schemaVersion: number;
-  /** Scoped journal revision; never a financial signing or risk parameter. */
-  revision: bigint;
-  venue: Address;
-  market: Address;
-  capital: Address;
-  owner: Address;
-  pricingProgram: Address;
-  programData: Address;
-  config: Address;
-  price: Address;
-  approvedHash: ReadonlyUint8Array;
-  instance: number;
-  authorityEpoch: bigint;
-  depthEpoch: bigint;
-  buyConsumed: bigint;
-  sellConsumed: bigint;
-  quarantined: boolean;
+  version: number;
   bump: number;
+  id: number;
+  domain: Address;
+  owner: Address;
+  margin: Address;
+  producer: Address;
+  programData: Address;
+  approvedHash: ReadonlyUint8Array;
+  authorityEpoch: bigint;
+  active: number;
 };
 
 export type MakerRegistrationArgs = {
-  schemaVersion: number;
-  /** Scoped journal revision; never a financial signing or risk parameter. */
-  revision: number | bigint;
-  venue: Address | HasAddress;
-  market: Address | HasAddress;
-  capital: Address | HasAddress;
-  owner: Address | HasAddress;
-  pricingProgram: Address | HasAddress;
-  programData: Address | HasAddress;
-  config: Address | HasAddress;
-  price: Address | HasAddress;
-  approvedHash: ReadonlyUint8Array;
-  instance: number;
-  authorityEpoch: number | bigint;
-  depthEpoch: number | bigint;
-  buyConsumed: number | bigint;
-  sellConsumed: number | bigint;
-  quarantined: boolean;
+  version: number;
   bump: number;
+  id: number;
+  domain: Address | HasAddress;
+  owner: Address | HasAddress;
+  margin: Address | HasAddress;
+  producer: Address | HasAddress;
+  programData: Address | HasAddress;
+  approvedHash: ReadonlyUint8Array;
+  authorityEpoch: number | bigint;
+  active: number;
 };
 
 /** Gets the encoder for {@link MakerRegistrationArgs} account data. */
@@ -106,24 +88,17 @@ export function getMakerRegistrationEncoder(): FixedSizeEncoder<MakerRegistratio
   return transformEncoder(
     getStructEncoder([
       ["discriminator", fixEncoderSize(getBytesEncoder(), 8)],
-      ["schemaVersion", getU16Encoder()],
-      ["revision", getU64Encoder()],
-      ["venue", getAddressEncoder()],
-      ["market", getAddressEncoder()],
-      ["capital", getAddressEncoder()],
-      ["owner", getAddressEncoder()],
-      ["pricingProgram", getAddressEncoder()],
-      ["programData", getAddressEncoder()],
-      ["config", getAddressEncoder()],
-      ["price", getAddressEncoder()],
-      ["approvedHash", fixEncoderSize(getBytesEncoder(), 32)],
-      ["instance", getU8Encoder()],
-      ["authorityEpoch", getU64Encoder()],
-      ["depthEpoch", getU64Encoder()],
-      ["buyConsumed", getU64Encoder()],
-      ["sellConsumed", getU64Encoder()],
-      ["quarantined", getBooleanEncoder()],
+      ["version", getU8Encoder()],
       ["bump", getU8Encoder()],
+      ["id", getU32Encoder()],
+      ["domain", getAddressEncoder()],
+      ["owner", getAddressEncoder()],
+      ["margin", getAddressEncoder()],
+      ["producer", getAddressEncoder()],
+      ["programData", getAddressEncoder()],
+      ["approvedHash", fixEncoderSize(getBytesEncoder(), 32)],
+      ["authorityEpoch", getU64Encoder()],
+      ["active", getU8Encoder()],
     ]),
     (value) => ({ ...value, discriminator: MAKER_REGISTRATION_DISCRIMINATOR }),
   );
@@ -133,24 +108,17 @@ export function getMakerRegistrationEncoder(): FixedSizeEncoder<MakerRegistratio
 export function getMakerRegistrationDecoder(): FixedSizeDecoder<MakerRegistration> {
   return getStructDecoder([
     ["discriminator", fixDecoderSize(getBytesDecoder(), 8)],
-    ["schemaVersion", getU16Decoder()],
-    ["revision", getU64Decoder()],
-    ["venue", getAddressDecoder()],
-    ["market", getAddressDecoder()],
-    ["capital", getAddressDecoder()],
-    ["owner", getAddressDecoder()],
-    ["pricingProgram", getAddressDecoder()],
-    ["programData", getAddressDecoder()],
-    ["config", getAddressDecoder()],
-    ["price", getAddressDecoder()],
-    ["approvedHash", fixDecoderSize(getBytesDecoder(), 32)],
-    ["instance", getU8Decoder()],
-    ["authorityEpoch", getU64Decoder()],
-    ["depthEpoch", getU64Decoder()],
-    ["buyConsumed", getU64Decoder()],
-    ["sellConsumed", getU64Decoder()],
-    ["quarantined", getBooleanDecoder()],
+    ["version", getU8Decoder()],
     ["bump", getU8Decoder()],
+    ["id", getU32Decoder()],
+    ["domain", getAddressDecoder()],
+    ["owner", getAddressDecoder()],
+    ["margin", getAddressDecoder()],
+    ["producer", getAddressDecoder()],
+    ["programData", getAddressDecoder()],
+    ["approvedHash", fixDecoderSize(getBytesDecoder(), 32)],
+    ["authorityEpoch", getU64Decoder()],
+    ["active", getU8Decoder()],
   ]);
 }
 
@@ -245,5 +213,5 @@ export async function fetchAllMaybeMakerRegistration(
 }
 
 export function getMakerRegistrationSize(): number {
-  return 341;
+  return 215;
 }

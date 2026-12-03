@@ -1,3 +1,7 @@
+import {
+  getV03MarginDecoder,
+  getV03MarketRiskEntryDecoder,
+} from "@rivalt/sdk/v03-preparation";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { AccountRole } from "@solana/kit";
@@ -7,7 +11,7 @@ import { withWithdrawalAccounts } from "@rivalt/sdk/v03-execution";
 import { crossPolicyValuation } from "../../packages/indexer/src/v03-cross-candidates.js";
 import { createCounterpartyFixture } from "./v03-counterparty-rpc.js";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
-import { quoteUnits } from "./v03-profile.js";
+import { clearingSchema, quoteUnits } from "./v03-profile.js";
 
 export async function verifyDefaultValuation(c: SettlementHarness) {
   const size = {
@@ -84,9 +88,9 @@ export async function verifyDefaultValuation(c: SettlementHarness) {
         return Buffer.from(row.data[0], "base64");
       },
     );
-    const ma = v.getMarginDecoder().decode(bytes[0]);
+    const ma = getV03MarginDecoder(clearingSchema).decode(bytes[0]);
     const markets = [btc, eth].map((m, i) => {
-      const risk = v.getMarketRiskEntryDecoder().decode(bytes[2 + 2 * i]);
+      const risk = getV03MarketRiskEntryDecoder(clearingSchema).decode(bytes[2 + 2 * i]);
       const state = v.getMarketStateDecoder().decode(bytes[1 + 2 * i]);
       assert.deepEqual(
         [risk.marketId, risk.market, state.market, risk.settlementStatus],

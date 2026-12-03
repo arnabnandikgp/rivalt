@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { AccountRole, type Address } from "@solana/kit";
 import * as v from "@rivalt/sdk/v03";
-import { getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import {
+  getV03MarginDecoder,
+  getV03MarketRiskEntryDecoder,
+  getV03IsolatedDecoder,
+} from "@rivalt/sdk/v03-preparation";
 import * as oracle from "@rivalt/sdk/v03-test-oracle";
 import { createCounterpartyFixture } from "./v03-counterparty-rpc.js";
 import {
@@ -51,11 +55,11 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
   const rec = async (key: Address) =>
     v.getExecutionRecordDecoder().decode(await read(key));
   const root = async (key: Address) =>
-    v.getMarginDecoder().decode(await read(key));
+    getV03MarginDecoder(clearingSchema).decode(await read(key));
   const pool = async () =>
     v.getSettlementShardDecoder().decode(await read(settlement));
   const current = async () =>
-    v.getMarketRiskEntryDecoder().decode(await read(risk));
+    getV03MarketRiskEntryDecoder(clearingSchema).decode(await read(risk));
   const carry = await traderEntitlement(c, A);
   const cCarry = await traderEntitlement(c, C);
   const residual = async (key: Address) =>

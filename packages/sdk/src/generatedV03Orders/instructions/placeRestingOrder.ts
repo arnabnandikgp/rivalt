@@ -193,7 +193,7 @@ export function getPlaceRestingOrderInstructionDataEncoder(): Encoder<PlaceResti
       ["candidates", getArrayEncoder(getSignedCandidateEncoder())],
       ["revision", getU64Encoder()],
     ]),
-    (value) => ({ ...checkedOrderPlacement(value), discriminator: PLACE_RESTING_ORDER_DISCRIMINATOR }),
+    (value) => ({ ...checkedOrderPlacement(value, value.genesis), discriminator: PLACE_RESTING_ORDER_DISCRIMINATOR }),
   );
 }
 

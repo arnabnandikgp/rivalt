@@ -34,7 +34,6 @@ const { h, rpc, checks, flush, ws } = await openCanonicalRpcHarness(
   process.env.RIVALT_WS_URL!,
   dir,
   {
-    instructionConformance: () => false,
     deferFinality: true,
     async beforeBroadcast(label) {
       if (label.startsWith("signed read ")) {

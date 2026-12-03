@@ -48,11 +48,6 @@ CREATE TABLE IF NOT EXISTS service_dispatch_access (
   FOREIGN KEY(run_id,request_id) REFERENCES service_intents(run_id,request_id)
 );
 CREATE INDEX IF NOT EXISTS service_dispatch_resource ON service_dispatch_access(run_id,address);
-CREATE TABLE IF NOT EXISTS maker_heartbeats (
-  run_id text NOT NULL REFERENCES runs, maker_id integer NOT NULL CHECK(maker_id IN (0,1)),
-  owner text NOT NULL, process_id integer NOT NULL, seen_at timestamptz NOT NULL DEFAULT now(),
-  snapshot jsonb NOT NULL, PRIMARY KEY(run_id,maker_id)
-);
 CREATE OR REPLACE FUNCTION immutable_intent() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF (NEW.run_id,NEW.request_id,NEW.signature,NEW.wire,NEW.blockhash,NEW.authority,NEW.budget,NEW.created_at)

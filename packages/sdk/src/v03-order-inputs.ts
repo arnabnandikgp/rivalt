@@ -1,7 +1,7 @@
 import type { ReadonlyUint8Array } from "@solana/kit";
 
-export function checkedOrderPlacement<T extends {genesis: ReadonlyUint8Array; terms: {trigger: number}}>(value: T): T {
-  if (value.genesis.length !== 32) throw new RangeError("Order genesis must be 32 bytes");
+export function checkedOrderPlacement<T extends {terms: {trigger: number}}>(value: T, genesis: ReadonlyUint8Array): T {
+  if (genesis.length !== 32) throw new RangeError("Order genesis must be 32 bytes");
   if (![0, 1, 2].includes(value.terms.trigger)) throw new RangeError("Unsupported order trigger");
   return value;
 }

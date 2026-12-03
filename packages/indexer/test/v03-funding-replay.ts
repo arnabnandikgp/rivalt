@@ -16,7 +16,7 @@ const lots = BigInt(run.lots ?? 1);
 const claims =
   lots > 1n
     ? JSON.parse(
-        execFileSync("python3", ["-B", "v03/reference/funding.py", run.index], {
+        execFileSync("python3", ["-B", "tests/reference/funding.py", run.index], {
           encoding: "utf8",
         }),
       )

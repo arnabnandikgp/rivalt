@@ -64,7 +64,6 @@ const { h, rpc, checks, flush, ws } = await openCanonicalRpcHarness(
   dir,
   {
     deferFinality: true,
-    instructionConformance: () => false,
     lookupTables: (l) => (l === openLabel ? tables : []),
     heapSize: () => 256 * 1024,
     computeUnitLimit: () => 1_400_000,

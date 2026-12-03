@@ -32,21 +32,9 @@ importers:
 
   apps/trader:
     dependencies:
-      '@rivalt/sdk':
+      '@rivalt/local-demo':
         specifier: workspace:*
-        version: link:../../packages/sdk
-      '@solana-program/token':
-        specifier: 0.18.0
-        version: 0.18.0(@solana/kit@8.5.0(typescript@5.9.3))
-      '@solana/kit':
-        specifier: 8.5.0
-        version: 8.5.0(typescript@5.9.3)
-      '@solana/wallet-adapter':
-        specifier: 3.1.1
-        version: 3.1.1(@solana/kit@8.5.0(typescript@5.9.3))(@solana/web3.js@3.1.1(typescript@5.9.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
-      '@solana/web3.js':
-        specifier: 3.1.1
-        version: 3.1.1(typescript@5.9.3)
+        version: link:../../packages/local-demo
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -72,9 +60,6 @@ importers:
       '@solana/kit':
         specifier: 8.5.0
         version: 8.5.0(typescript@5.9.3)
-      fastify:
-        specifier: 5.12.7
-        version: 5.12.7
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -85,6 +70,9 @@ importers:
 
   packages/local-demo:
     dependencies:
+      '@rivalt/maker-kit':
+        specifier: workspace:*
+        version: link:../maker-kit
       '@rivalt/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -106,19 +94,12 @@ importers:
       '@rivalt/sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@rivalt/services':
-        specifier: workspace:*
-        version: link:../services
       '@solana/kit':
         specifier: 8.5.0
         version: 8.5.0(typescript@5.9.3)
       '@solana/web3.js':
         specifier: 3.1.1
         version: 3.1.1(typescript@5.9.3)
-    devDependencies:
-      '@types/pg':
-        specifier: 8.23.1
-        version: 8.23.1
 
   packages/sdk:
     dependencies:
@@ -143,9 +124,6 @@ importers:
       '@solana/web3.js':
         specifier: 3.1.1
         version: 3.1.1(typescript@5.9.3)
-      fastify:
-        specifier: 5.12.7
-        version: 5.12.7
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -156,46 +134,6 @@ importers:
 
   tests/browser:
     dependencies:
-      '@rivalt/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
-      '@solana-program/system':
-        specifier: 0.16.0
-        version: 0.16.0(@solana/kit@8.5.0(typescript@5.9.3))
-      '@solana-program/token':
-        specifier: 0.18.0
-        version: 0.18.0(@solana/kit@8.5.0(typescript@5.9.3))
-      '@solana/kit':
-        specifier: 8.5.0
-        version: 8.5.0(typescript@5.9.3)
-      '@solana/web3.js':
-        specifier: 3.1.1
-        version: 3.1.1(typescript@5.9.3)
-      playwright-core:
-        specifier: 1.64.1
-        version: 1.64.1
-    devDependencies:
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
-
-  tests/load:
-    dependencies:
-      '@rivalt/sdk':
-        specifier: workspace:*
-        version: link:../../packages/sdk
-      '@solana-program/system':
-        specifier: 0.16.0
-        version: 0.16.0(@solana/kit@8.5.0(typescript@5.9.3))
-      '@solana-program/token':
-        specifier: 0.18.0
-        version: 0.18.0(@solana/kit@8.5.0(typescript@5.9.3))
-      '@solana/kit':
-        specifier: 8.5.0
-        version: 8.5.0(typescript@5.9.3)
-      '@solana/web3.js':
-        specifier: 3.1.1
-        version: 3.1.1(typescript@5.9.3)
       playwright-core:
         specifier: 1.64.1
         version: 1.64.1
@@ -205,15 +143,9 @@ importers:
       '@rivalt/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@solana-program/token':
-        specifier: 0.18.0
-        version: 0.18.0(@solana/kit@8.5.0(typescript@5.9.3))
       '@solana/kit':
         specifier: 8.5.0
         version: 8.5.0(typescript@5.9.3)
-      '@solana/web3.js':
-        specifier: 3.1.1
-        version: 3.1.1(typescript@5.9.3)
 
   tests/rpc-contract:
     dependencies:
@@ -229,21 +161,12 @@ importers:
       '@solana/kit':
         specifier: 8.5.0
         version: 8.5.0(typescript@5.9.3)
-      '@solana/wallet-adapter':
-        specifier: 3.1.1
-        version: 3.1.1(@solana/kit@8.5.0(typescript@5.9.3))(@solana/web3.js@3.1.1(typescript@5.9.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
       '@solana/web3.js':
         specifier: 3.1.1
         version: 3.1.1(typescript@5.9.3)
       litesvm:
         specifier: 1.6.1
         version: 1.6.1(typescript@5.9.3)
-      react:
-        specifier: 19.3.0
-        version: 19.3.0
-      react-dom:
-        specifier: 19.3.0
-        version: 19.3.0(react@19.3.0)
 
 packages:
 

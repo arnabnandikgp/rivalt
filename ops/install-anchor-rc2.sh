@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Isolated candidate CLI. Does not replace .tools/bin/anchor or global installs.
+# Install the workspace CLI under the local tool directory.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source ops/env.sh

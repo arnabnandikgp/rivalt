@@ -713,7 +713,7 @@ if (runtime === "svm") {
     process.env.RIVALT_RPC_URL!,
     process.env.RIVALT_WS_URL!,
     dir,
-    { instructionConformance: () => false, deferFinality: true },
+    { deferFinality: true },
   );
   try {
     const started = performance.now();

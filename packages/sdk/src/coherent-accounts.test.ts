@@ -1,8 +1,8 @@
 import {expect,it} from 'vitest';
-import {testAddress} from '../test-support/liquidity-fixture.js';
+import {getAddressDecoder} from '@solana/kit';
 import {readCoherentAccounts} from './coherent-accounts.js';
 
-const keys = Array.from({length:201},(_,index) => testAddress(index+1));
+const keys = Array.from({length:201},(_,index) => getAddressDecoder().decode(new Uint8Array(32).fill(index+1)));
 it('discards the entire mixed-slot read and fences all three replacement batches', async () => {
   const slots = [10,11,10,12,12,12];
   const fences: number[] = [];

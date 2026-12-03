@@ -8,6 +8,11 @@
     "@solana/kit": "8.5.0",
     "@solana/web3.js": "3.1.1",
     "@solana-program/token": "0.18.0",
-    "@solana-program/system": "0.16.0"
+    "@solana-program/system": "0.16.0",
+    "@rivalt/maker-kit": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/trader.ts",
+    "./chain": "./src/chain.ts"
   }
 }

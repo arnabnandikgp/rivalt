@@ -50,7 +50,7 @@ const { h, rpc, checks, flush, ws } = await openCanonicalRpcHarness(
   process.env.RIVALT_RPC_URL!,
   process.env.RIVALT_WS_URL!,
   dir,
-  { instructionConformance: () => false, deferFinality: true },
+  { deferFinality: true },
 );
 const read = async (k: Address) => {
   const b = await h.read(k);

@@ -36,7 +36,6 @@ const { h, rpc, ws, flush } = await openCanonicalRpcHarness(
   process.env.RIVALT_WS_URL!,
   setup,
   {
-    instructionConformance: () => false,
     deferFinality: true,
     finalityTimeoutMs: 60000,
   },

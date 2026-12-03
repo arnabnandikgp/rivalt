@@ -167,7 +167,6 @@ export async function prepareMixed(c: SettlementHarness) {
         {
           deferFinality: true,
           finalityTimeoutMs: 60000,
-          instructionConformance: () => false,
           lookupTables: () => tables,
           heapSize: () => 256 * 1024,
           computeUnitLimit: () => 1400000,
