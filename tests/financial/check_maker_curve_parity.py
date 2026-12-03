@@ -78,13 +78,13 @@ def main():
                         target=-100_000_000, step=1, tick=tick)
         case(extreme, 1_000_000, side, lots, inventory, consumed)
 
-    binary = Path(__file__).resolve().parents[2] / "target/debug/curve-reference-driver"
+    rust_driver = ["cargo", "run", "--locked", "--quiet", "-p", "maker-interface", "--bin", "curve-reference-driver", "--"]
     root = Path(__file__).resolve().parents[2]
     commands = {}
     if selected in ("rust", "both"):
-        commands["Rust"] = [str(binary)]
+        commands["Rust"] = rust_driver
     if selected == "rust-ladder":
-        commands["Rust consecutive quantity"] = [str(binary), "--ladder"]
+        commands["Rust consecutive quantity"] = [*rust_driver, "--ladder"]
     if selected in ("sdk", "both"):
         commands["SDK"] = ["node", "--import", "tsx", str(root / "tests/financial/maker-curve-sdk-driver.ts")]
     for name, command in commands.items():

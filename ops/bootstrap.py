@@ -21,14 +21,8 @@ for item in json.loads((root / "ops/toolchain-downloads.json").read_text()):
         urllib.request.urlretrieve(item["url"], archive)
     if hashlib.sha256(archive.read_bytes()).hexdigest() != item["sha256"]:
         raise SystemExit(f"Checksum mismatch: {archive}; remove it before retrying")
-    if name == "anchor":
-        target = tools / "bin"
-        target.mkdir(exist_ok=True)
-        (target / "anchor").write_bytes(archive.read_bytes())
-        (target / "anchor").chmod(0o755)
-    else:
-        target = tools / item.get("directory", name)
-        target.mkdir(exist_ok=True)
-        with tarfile.open(archive) as stream:
-            stream.extractall(target, filter="data")
+    target = tools / item.get("directory", name)
+    target.mkdir(exist_ok=True)
+    with tarfile.open(archive) as stream:
+        stream.extractall(target, filter="data")
     print(f"Verified {name}: {item['sha256']}", flush=True)

@@ -1,11 +1,5 @@
 BEGIN;
 SELECT pg_advisory_xact_lock(hashtextextended('rivalt/schema',0));
-CREATE TABLE IF NOT EXISTS liquidity_maker_heartbeats (
-  run_id text NOT NULL REFERENCES runs, market_index integer NOT NULL CHECK(market_index IN (0,1)),
-  instance integer NOT NULL CHECK(instance BETWEEN 0 AND 2), registration text NOT NULL,
-  updater text NOT NULL, process_id integer NOT NULL, seen_at timestamptz NOT NULL DEFAULT now(),
-  snapshot jsonb NOT NULL, PRIMARY KEY(run_id,market_index,instance), UNIQUE(run_id,registration)
-);
 -- Shared code/input bytes are retained once by content hash, not once per tick.
 CREATE TABLE IF NOT EXISTS liquidity_input_blobs (digest text PRIMARY KEY, payload jsonb NOT NULL);
 CREATE TABLE IF NOT EXISTS liquidity_intent_inputs (

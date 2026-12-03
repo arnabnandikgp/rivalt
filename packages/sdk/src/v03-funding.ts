@@ -18,7 +18,7 @@ import {
   v03RiskPageSize,
 } from "./v03-preparation.js";
 import * as m from "./generatedV03Maker/index.js";
-import { ACCOUNT_CLOCK } from "./account-snapshot.js";
+import { ACCOUNT_CLOCK } from "./funding-publisher.js";
 import { readCoherentAccounts } from "./coherent-accounts.js";
 import { fundingClock, fundingSnapshotDigest } from "./funding-publisher.js";
 import {
@@ -32,7 +32,7 @@ import {
   rpcInteger,
   type UserRpc,
 } from "./wallet-client.js";
-import type { LiquidityAccountMap } from "./liquidity-adapter.js";
+import type { LiquidityAccountMap } from "./funding-publisher.js";
 
 // Local deployment only. These limits mirror the clearing core's LOCAL_DEV_RELAXED.
 const LOCAL_DEV_RELAXED = {

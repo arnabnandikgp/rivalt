@@ -1,17 +1,63 @@
-import {setTimeout as delay} from 'node:timers/promises';
-import {accountApi} from './account-api.js';
-import {accountDeployment,type AccountDeployment} from '@rivalt/sdk';
-import {LiquidityIndexer} from './liquidity-indexer.js';
-const required=(name:string)=>{const value=process.env[name];if(!value)throw new Error(`Missing ${name}`);return value;};
-const profile=required('RIVALT_ACCOUNT_PROFILE');
-if(profile!=='liquidity-execution-qualification')throw new Error('Explicit qualified local account profile required');
-const config={rpcUrl:required('RIVALT_RPC_URL'),wsUrl:required('RIVALT_WS_URL'),databaseUrl:required('RIVALT_DATABASE_URL'),
-  runId:required('RIVALT_RUN_ID'),venue:required('RIVALT_VENUE'),anchor:required('RIVALT_INIT_SIGNATURE')};
-const deployment=(process.env.RIVALT_ACCOUNT_DEPLOYMENT??'selected') as AccountDeployment;accountDeployment(deployment);
-const indexer=new LiquidityIndexer({...config,profile,deployment});
-const app=accountApi(indexer);let stopping=false;
-for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>{stopping=true;});
+import pg from "pg";
+import { Rpc, integer } from "./rpc.js";
+import { readFinalizedBlock } from "./finalized-block.js";
+import {
+  initializeV03RiskProjection,
+  projectV03RiskBlock,
+  v03RiskNamespace,
+} from "./v03-risk-projection.js";
+
+function required(name: string) {
+  const value = process.env[name];
+  if (!value) throw Error("Missing " + name);
+  return value;
+}
+const rpc = new Rpc(required("RIVALT_RPC_URL"));
+const genesis = required("RIVALT_EXPECTED_GENESIS");
+if ((await rpc.call("getGenesisHash")) !== genesis)
+  throw Error("Unexpected genesis");
+const slot = integer(Number(required("RIVALT_START_SLOT")));
+const start = { slot, blockhash: required("RIVALT_START_BLOCKHASH") };
+const anchor = await readFinalizedBlock(rpc, slot, 1);
+if (anchor.blockhash !== start.blockhash)
+  throw Error("Unexpected starting block");
+const deployment = { genesis, schema: 6 as const, start };
+const db = new pg.Client({ connectionString: required("RIVALT_DATABASE_URL") });
+await db.connect();
 try {
-  await indexer.open();await app.listen({host:'127.0.0.1',port:Number(process.env.RIVALT_API_PORT??18092)});
-  while(!stopping){try{await indexer.cycle();}catch{console.error('Account indexer recovery required; checkpoint retained');}await delay(1000);}
-}finally{await app.close();await indexer.close();}
+  await initializeV03RiskProjection(db);
+  const { rows } = await db.query(
+    "SELECT MAX(slot) AS slot FROM v03_risk_blocks WHERE deployment=$1",
+    [v03RiskNamespace(deployment)],
+  );
+  const head = integer(
+    await rpc.call("getSlot", [{ commitment: "finalized" }]),
+  );
+  let next = integer(Number(rows[0].slot ?? start.slot)) + 1;
+  while (next <= head) {
+    const end = Math.min(head, next + 255);
+    const slots: number[] = await rpc.call("getBlocks", [
+      next,
+      end,
+      { commitment: "finalized" },
+    ]);
+    for (const slot of slots)
+      await projectV03RiskBlock(
+        db,
+        deployment,
+        await readFinalizedBlock(rpc, integer(slot), 1),
+      );
+    next = end + 1;
+  }
+  // A successful scan must actually reach the captured bank, even if RPC omits a whole trailing range.
+  if (head > start.slot && head >= Number(rows[0].slot ?? start.slot)) {
+    const { rowCount } = await db.query(
+      "SELECT 1 FROM v03_risk_blocks WHERE deployment=$1 AND slot=$2",
+      [v03RiskNamespace(deployment), head],
+    );
+    if (rowCount !== 1) throw Error("Incomplete finalized range");
+  }
+  console.log("Finalized risk projection caught up through slot", head);
+} finally {
+  await db.end();
+}

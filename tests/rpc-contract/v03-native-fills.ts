@@ -43,7 +43,6 @@ export async function measureNativeFills(
     {
       deferFinality: true,
       finalityTimeoutMs: 60000,
-      instructionConformance: () => false,
       lookupTables: () => table,
       heapSize: () => 256 * 1024,
       computeUnitLimit: () => 1400000,

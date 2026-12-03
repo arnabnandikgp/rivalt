@@ -1,10 +1,5 @@
 [
   {
-    "name": "anchor",
-    "url": "https://github.com/otter-sec/anchor/releases/download/v1.2.1/anchor-1.2.1-aarch64-apple-darwin",
-    "sha256": "7b4a31228b531e93d642c0f42bd2eb852a3b110b32c0e9a127ea3ae7674c5cd5"
-  },
-  {
     "name": "agave",
     "url": "https://github.com/anza-xyz/agave/releases/download/v4.1.2/solana-release-aarch64-apple-darwin.tar.bz2",
     "sha256": "51a44318e6fb8be0cfa69cdfdb3252f4c76a5eb2866740694e91de3d2fc5a75b"

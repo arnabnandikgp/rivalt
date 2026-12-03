@@ -4,6 +4,8 @@
 
 This package supersedes the v0.2 handoff and earlier isolated-only design where inconsistent. All seven numbered documents are integrated; no separate amendment sheet is needed. It describes a Solana perpetual venue with competing programmable makers, a common clearing program, lazy financial accounting, sparse risk ticks, collective isolated liquidation, and native cross-margin account representation. It is meant to seed an implementation agent, not to assert that the current repository already implements these features.
 
+The program and client paths in document 07 refer to the [pinned predecessor](https://github.com/arnabnandikgp/rivalt/tree/36d3524b028df19ca73c49cbf0e5b5c808522571). Current source locations and release evidence are in the [repository map](../../README.md) and [status](../STATUS.md).
+
 ## Reading order and authority
 
 | File | Purpose |

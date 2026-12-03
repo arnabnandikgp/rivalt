@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
+# Build the gated default binary and the schema-6 local qualification binaries.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source ops/env.sh
-export PATH="$PWD/.tools/anchor-v2-rc2/bin:$PATH"
-bash ops/build-liquidity-execution.sh
-bash ops/build-settlement-helper.sh
-for program in clearing maker_a maker_b; do
-  NO_DNA=1 anchor idl build -p "$program" -o "packages/sdk/idl/$program.json" -- --locked
-done
-pnpm generate
-python3 ops/anchor_rc2_wire_contract.py
+build() {
+  local manifest="$1" profile="$2"
+  shift 2
+  cargo build-sbf --manifest-path "$manifest" --tools-version v1.52 --arch v0 \
+    --sbf-out-dir "$PWD/.local/v03/$profile" "$@" -- --locked
+}
+build programs/clearing/Cargo.toml default
+build programs/clearing/Cargo.toml orders --features local-durable-intents
+build programs/maker/Cargo.toml maker-default
+build programs/maker/Cargo.toml maker-a --features local-pricing
+build programs/maker/Cargo.toml maker-b --features local-pricing,maker-b
+build tests/fixtures/test-oracle/Cargo.toml oracle --features local-marks

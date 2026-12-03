@@ -284,7 +284,6 @@ export async function measureNativeSettlement(
     path,
     {
       deferFinality: true,
-      instructionConformance: () => false,
       observeOutcomes: () => true,
       computeUnitLimit: () => 400000,
       payerFor: (label) => requested.find((r) => r.label === label)!.signer,

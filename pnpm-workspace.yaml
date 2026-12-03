@@ -2,7 +2,6 @@ packages:
   - packages/*
   - apps/*
   - tests/browser
-  - tests/load
   - tests/performance
   - tests/rpc-contract
 onlyBuiltDependencies:

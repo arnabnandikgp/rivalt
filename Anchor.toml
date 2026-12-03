@@ -12,4 +12,4 @@ rivalt_v03_clearing = "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p"
 
 [provider]
 cluster = "localnet"
-wallet = ".local/v03/p02-governance.json"
+wallet = ".local/keys/payer.json"

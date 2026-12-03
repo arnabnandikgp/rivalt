@@ -6,4 +6,4 @@
  * @see https://github.com/codama-idl/codama
  */
 
-export * from "./clearing.js";
+export * from "./rivaltV03Clearing.js";

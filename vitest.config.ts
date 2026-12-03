@@ -1,4 +1,5 @@
-import { configDefaults, defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
-// Fresh operator checkouts and retained local evidence are not workspace tests.
-export default defineConfig({ test: { exclude: [...configDefaults.exclude, '.local/**', '.tools/**'] } });
+export default defineConfig({
+  test: { include: ['packages/**/*.test.ts', 'tests/**/*.test.ts', 'apps/**/*.test.ts'] },
+});

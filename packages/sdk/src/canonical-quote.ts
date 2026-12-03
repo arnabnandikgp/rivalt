@@ -1,4 +1,4 @@
-import { MAX_PRICE } from './price-policy.js';
+const MAX_PRICE = 1_000_000n; // Marginal quote atoms per lot.
 /** Profile-4 canonical arithmetic. A quote is not capital admission or a reservation. */
 import {MAX_POSITION_LOTS as MAX_POSITION,MAX_MAKER_DEPTH_LOTS as MAX_DEPTH} from './quantity-limits.js';
 export type CanonicalRegion = Readonly<{
