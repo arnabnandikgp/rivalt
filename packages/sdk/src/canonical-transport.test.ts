@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blockhash, address, getCompiledTransactionMessageDecoder, getTransactionDecoder } from '@solana/kit';
-import { Keypair, VersionedTransaction } from '@solana/web3.js';
+import { AddressLookupTableAccount, Keypair, VersionedTransaction } from '@solana/web3.js';
 import { fitsCanonicalPacket,signCanonicalInstructions } from './canonical-transport.js';
 
 const connection = { getLatestBlockhash: async () => ({ blockhash: blockhash('11111111111111111111111111111111'), lastValidBlockHeight: 100n }) };
@@ -15,6 +15,16 @@ describe('canonical transaction version and resource selection', () => {
     expect(result.wireBytes).toBe(result.transaction.serialize().length);
     expect(result.wireBytes).toBeLessThanOrEqual(1232);
     expect(result.transaction.message.compiledInstructions).toHaveLength(4);
+  });
+  it('keeps an inline account when one lookup entry would increase the transaction size', async () => {
+    const [payer, account, key] = await Promise.all([30, 31, 32].map(seed => Keypair.fromSeed(new Uint8Array(32).fill(seed))));
+    const ix = {...instruction(32), accounts: [{address: account.address, role: 0 as const}]};
+    const table = new AddressLookupTableAccount({key: key.publicKey, state: {
+      addresses: [account.publicKey], deactivationSlot: 2n**64n-1n, lastExtendedSlot: 0n, lastExtendedSlotStartIndex: 0,
+    }});
+    const plain = await signCanonicalInstructions(connection, payer, [ix], budget);
+    const result = await signCanonicalInstructions(connection, payer, [ix], budget, [], [table]);
+    expect(result.transaction.serialize()).toEqual(plain.transaction.serialize());
   });
   it('selects v1 above the v0 limit with explicit header budgets and both decoders', async () => {
     const payer = await Keypair.fromSeed(new Uint8Array(32).fill(30));

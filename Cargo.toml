@@ -1,5 +1,6 @@
 [workspace]
-members = ["programs/clearing", "crates/financial-core", "crates/clearing-accounting", "crates/risk-engine", "crates/default-plan-selection", "crates/maker-interface", "crates/settlement-transport", "programs/maker-a", "programs/maker-b", "tests/fixtures/hostile-maker", "tests/fixtures/oracle", "tests/fixtures/clearing-math", "tests/programs/default-proof", "tests/programs/frozen-plan"]
+members = ["v03/program", "v03/maker", "v03/test-oracle", "programs/clearing", "crates/financial-core", "crates/clearing-accounting", "crates/risk-engine", "crates/default-plan-selection", "crates/maker-interface", "crates/settlement-transport", "programs/maker-a", "programs/maker-b", "tests/fixtures/hostile-maker", "tests/fixtures/oracle", "tests/fixtures/clearing-math", "tests/programs/default-proof", "tests/programs/frozen-plan"]
+exclude = ["v03/core"]
 resolver = "2"
 
 [workspace.dependencies]

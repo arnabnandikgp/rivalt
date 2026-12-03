@@ -1039,6 +1039,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "rivalt-v03-clearing"
+version = "0.3.0"
+dependencies = [
+ "anchor-lang",
+ "anchor-spl",
+ "maker-interface",
+ "rivalt-v03-core",
+ "rivalt-v03-maker",
+ "rivalt-v03-test-oracle",
+ "solana-instruction 4.0.0",
+ "solana-sha256-hasher",
+]
+
+[[package]]
+name = "rivalt-v03-core"
+version = "0.3.0"
+
+[[package]]
+name = "rivalt-v03-maker"
+version = "0.3.0"
+dependencies = [
+ "anchor-lang",
+ "maker-interface",
+]
+
+[[package]]
+name = "rivalt-v03-test-oracle"
+version = "0.3.0"
+dependencies = [
+ "anchor-lang",
+]
+
+[[package]]
 name = "rustc_version"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

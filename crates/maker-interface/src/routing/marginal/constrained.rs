@@ -86,7 +86,7 @@ pub(super) fn select(
     };
     for (index, curve) in curves.iter().enumerate() {
         if let Some(curve) = curve {
-            let (low, high) = price_domain(&mut search.work, *curve, order)?;
+            let (low, high) = price_domain(&mut search.work, *curve, order, true)?;
             search.domains[index] = Domain { low, high };
         }
     }

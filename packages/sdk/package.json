@@ -5,6 +5,14 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./v03": "./src/generatedV03/index.ts",
+    "./v03-orders": "./src/generatedV03Orders/index.ts",
+    "./v03-exact": "./src/generatedV03Exact/index.ts",
+    "./v03-test-oracle": "./src/generatedV03TestOracle/index.ts",
+    "./v03-maker": "./src/generatedV03Maker/index.ts",
+    "./v03-execution": "./src/v03-execution.ts",
+    "./v03-funding": "./src/v03-funding.ts",
+    "./v03-preparation": "./src/v03-preparation.ts",
     "./paged-recovery": "./src/generatedPagedRecovery/index.ts",
     "./multi-lot-book": "./src/multi-lot-book.node.ts",
     "./frozen-order": "./src/frozen-order.node.ts"

@@ -87,6 +87,12 @@ struct SearchWork {
 }
 
 impl SearchWork {
+    const CLEARING: Self = Self {
+        intervals: 24,
+        quotes: 512,
+        admissions: 4,
+    };
+
     const DEFAULT: Self = Self {
         intervals: 65_536,
         quotes: 131_072,
@@ -137,6 +143,7 @@ fn price_domain(
     work: &mut SearchWork,
     curve: ExecutionCurve,
     order: Order,
+    check_oracle_band: bool,
 ) -> QuoteResult<(u64, u64)> {
     if curve.side() != order.side {
         return Err(QuoteError::Binding);
@@ -149,6 +156,9 @@ fn price_domain(
             Err(error) => Err(error),
         }
     })? - 1;
+    if !check_oracle_band {
+        return Ok((1, upper));
+    }
     let mut relative = |quantity, multiplier| -> QuoteResult<std::cmp::Ordering> {
         let gross = u128::from(SearchWork::gross(&mut work.quotes, curve, quantity)?)
             * u128::from(price_policy::EXECUTION_DENOMINATOR);
@@ -196,28 +206,60 @@ pub fn select_for_clearing<E: From<QuoteError>>(
     books: [Option<ExecutionCurve>; 3],
     admit: impl FnMut(&Allocation) -> Result<bool, E>,
 ) -> Result<Option<Allocation>, E> {
-    select_with_budget(
-        order,
-        books,
-        admit,
-        SearchWork {
-            intervals: 24,
-            quotes: 512,
-            admissions: 4,
-        },
-    )
+    select_with_budget(order, books, admit, SearchWork::CLEARING)
+}
+
+/// Venue filters are independent of the signed all-in bound and admission callback.
+/// Callers with a conditional minimum pass the proven minimum and check the precise
+/// participant class in admission. Legacy entrypoints preserve their original filters.
+#[derive(Clone, Copy)]
+pub struct VenueFilters {
+    pub minimum_gross: u64,
+    /// Maximum aggregate route size. Each individual quote retains its own depth limit.
+    pub maximum_lots: u64,
+    pub check_oracle_band: bool,
+}
+
+pub fn select_with_filters<E: From<QuoteError>>(
+    order: Order,
+    books: [Option<ExecutionCurve>; 3],
+    filters: VenueFilters,
+    admit: impl FnMut(&Allocation) -> Result<bool, E>,
+) -> Result<Option<Allocation>, E> {
+    search(order, books, admit, SearchWork::CLEARING, filters)
 }
 
 fn select_with_budget<E: From<QuoteError>>(
     order: Order,
     books: [Option<ExecutionCurve>; 3],
+    admit: impl FnMut(&Allocation) -> Result<bool, E>,
+    work: SearchWork,
+) -> Result<Option<Allocation>, E> {
+    search(
+        order,
+        books,
+        admit,
+        work,
+        VenueFilters {
+            minimum_gross: MIN_ORDER_ATOMS,
+            maximum_lots: MAX_DEPTH,
+            check_oracle_band: true,
+        },
+    )
+}
+
+fn search<E: From<QuoteError>>(
+    order: Order,
+    books: [Option<ExecutionCurve>; 3],
     mut admit: impl FnMut(&Allocation) -> Result<bool, E>,
     mut work: SearchWork,
+    filters: VenueFilters,
 ) -> Result<Option<Allocation>, E> {
     if order.side > 1
-        || !(1..=MAX_DEPTH).contains(&order.lots)
-        || !(price_policy::MIN_REFERENCE_PRICE..=price_policy::MAX_REFERENCE_PRICE)
-            .contains(&order.reference)
+        || !(1..=filters.maximum_lots.min(2 * MAX_DEPTH)).contains(&order.lots)
+        || (filters.check_oracle_band
+            && !(price_policy::MIN_REFERENCE_PRICE..=price_policy::MAX_REFERENCE_PRICE)
+                .contains(&order.reference))
     {
         return Err(QuoteError::Bounds.into());
     }
@@ -233,7 +275,7 @@ fn select_with_budget<E: From<QuoteError>>(
         {
             return Ok(true); // Even the optimistic candidate cannot improve the result.
         }
-        if candidate.gross >= MIN_ORDER_ATOMS && candidate.fee <= order.max_fee {
+        if candidate.gross >= filters.minimum_gross && candidate.fee <= order.max_fee {
             SearchWork::spend(admissions)?;
             if admit(&candidate)? {
                 *best = Some(candidate);
@@ -246,7 +288,7 @@ fn select_with_budget<E: From<QuoteError>>(
         let Some(curve) = curve else {
             continue;
         };
-        let (lower, upper) = price_domain(&mut work, *curve, order)?;
+        let (lower, upper) = price_domain(&mut work, *curve, order, filters.check_oracle_band)?;
         domains[instance] = (lower, upper);
         if (lower..=upper).contains(&order.lots) {
             let mut lots = [0; 3];
@@ -330,7 +372,7 @@ fn select_with_budget<E: From<QuoteError>>(
                         endpoints[0].fee.min(endpoints[1].fee),
                     )
                 };
-                if max_gross < MIN_ORDER_ATOMS || min_fee > order.max_fee {
+                if max_gross < filters.minimum_gross || min_fee > order.max_fee {
                     continue;
                 }
                 let middle = lower + (upper - lower) / 2;

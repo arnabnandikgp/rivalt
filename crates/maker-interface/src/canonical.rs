@@ -62,8 +62,12 @@ pub struct LiquidityShape {
 
 impl LiquidityShape {
     pub fn validate(&self) -> QuoteResult<()> {
+        self.validate_with_ttl(MAX_TTL_SLOTS)
+    }
+
+    pub fn validate_with_ttl(&self, max_slots: u16) -> QuoteResult<()> {
         if !matches!(self.mode, 0 | 1 | 3)
-            || !(1..=MAX_TTL_SLOTS).contains(&self.ttl_slots)
+            || !(1..=max_slots).contains(&self.ttl_slots)
             || self.target.unsigned_abs() > MAX_LOTS as u64
             || !(1..=MAX_LOTS as u64).contains(&self.skew_step)
             || self.skew_tick > 1_000
@@ -510,7 +514,14 @@ impl<'shape> ExecutionCurve<'shape> {
         inventory: i64,
         consumed: u64,
     ) -> QuoteResult<Self> {
-        shape.validate()?;
+        Self::new_with_ttl(shape, anchor, side, inventory, consumed, MAX_TTL_SLOTS)
+    }
+
+    pub fn new_with_ttl(
+        shape: &'shape LiquidityShape, anchor: u64, side: u8,
+        inventory: i64, consumed: u64, max_slots: u16,
+    ) -> QuoteResult<Self> {
+        shape.validate_with_ttl(max_slots)?;
         if side > 1 || !(1..=MAX_PRICE).contains(&anchor) {
             return Err(QuoteError::Bounds);
         }
@@ -604,6 +615,13 @@ impl<'shape> ExecutionCurve<'shape> {
         let change = potential_marginal(self.shape, before, direction)?;
         i64::try_from(spread + change - direction * i128::from(self.anchor))
             .map_err(|_| QuoteError::Arithmetic)
+    }
+
+    pub fn quote(self, lots: u64) -> QuoteResult<(u64, u64)> {
+        if lots == 0 || lots > self.capacity {
+            return Err(QuoteError::Capacity);
+        }
+        quote_validated_amount(self.shape, self.anchor, self.side, lots, self.inventory, self.consumed)
     }
 
     pub(crate) fn gross(self, lots: u64) -> QuoteResult<u64> {

@@ -23,20 +23,40 @@ export function allocateFundingSide(makers: readonly FundingCurve[], reference: 
   quantity: bigint, side: 0 | 1, metrics: FundingSearchMetrics = { quantityQuotes: 0, compositions: 0 }): FundingAllocation | null {
   requireValue(makers.length >= 3 && makers.length <= MAX_REGISTERED_MAKERS && reference >= MIN_REFERENCE_PRICE && reference <= MAX_REFERENCE_PRICE
     && quantity > 0n && quantity <= MAX_FUNDING_SAMPLE_LOTS && (side === 0 || side === 1), 'Invalid funding allocation domain.');
-  const table = makers.map(maker => {
+  return allocateSide(makers, reference, quantity, side, metrics);
+}
+
+export type PublishedFundingCurve = FundingCurve & { baseLimit: bigint };
+
+/** Successor funding samples cover the target on each side using the published
+ * firm quantity and independent lane headroom. The reporter bounds the aggregate
+ * VWAP against the authenticated mark after choosing the best pair. */
+export function allocatePublishedFundingSide(makers: readonly PublishedFundingCurve[], quantity: bigint, side: 0 | 1) {
+  requireValue(makers.length <= 32 && quantity > 0n && quantity <= 100_000_000n && (side === 0 || side === 1), 'Invalid published funding domain.');
+  return allocateSide(makers, null, quantity, side, { quantityQuotes: 0, compositions: 0 }, makers.map(m => m.baseLimit));
+}
+
+function allocateSide(makers: readonly FundingCurve[], reference: bigint | null, quantity: bigint, side: 0 | 1,
+  metrics: FundingSearchMetrics, limits?: readonly bigint[]): FundingAllocation | null {
+  const maxTtl = limits ? 800 : 150;
+  const table = makers.map((maker, index) => {
     const { shape, inventory, anchor } = maker;
-    validateCanonicalShape(shape);
+    validateCanonicalShape(shape, maxTtl);
     const consumed = side === 0 ? maker.buyConsumed : maker.sellConsumed;
     const regions = side === 0 ? shape.asks : shape.bids;
     let upper = minimum(quantity, (regions.at(-1)?.endLots ?? 0n) - consumed,
       side === 0 ? inventory + shape.shortCap : shape.longCap - inventory);
+    if (limits) {
+      requireValue(limits[index] >= 0n && limits[index] <= 100_000_000n, 'Invalid maker lane limit.');
+      upper = minimum(upper, limits[index] + (side === 0 ? inventory : -inventory));
+    }
     if (shape.mode === 3) upper = minimum(upper, side === 0 ? inventory : -inventory);
     if (shape.mode === 0 || upper <= 0n) return null;
     const cache = new Map<bigint, bigint | null>();
     const read = (lots: bigint) => {
       if (!cache.has(lots)) {
         metrics.quantityQuotes++;
-        try { cache.set(lots, quoteCanonical(shape, anchor, side, lots, inventory, consumed).gross); }
+        try { cache.set(lots, quoteCanonical(shape, anchor, side, lots, inventory, consumed, maxTtl).gross); }
         catch { cache.set(lots, null); }
       }
       return cache.get(lots)!;
@@ -44,6 +64,7 @@ export function allocateFundingSide(makers: readonly FundingCurve[], reference: 
     if (read(1n) === null) return null;
     upper = lastTrue(1n, upper, lots => read(lots) !== null);
     const quote = (lots: bigint) => { const gross = read(lots); requireValue(gross !== null, 'Invalid bounded funding quote.'); return gross; };
+    if (reference === null) return { lower: 1n, upper, quote };
     const lowerBand = (lots: bigint) => quote(lots) * EXECUTION_DENOMINATOR >= lots * reference * EXECUTION_LOWER_NUMERATOR;
     const upperBand = (lots: bigint) => quote(lots) * EXECUTION_DENOMINATOR <= lots * reference * EXECUTION_UPPER_NUMERATOR;
     const lower = firstTrue(1n, upper, side === 0 ? lowerBand : upperBand);

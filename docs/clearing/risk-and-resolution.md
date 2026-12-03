@@ -2,6 +2,10 @@
 
 Clearing uses independent index prices for risk. A keeper can submit a forced trade, while the on-chain program enforces its price, margin and authority. Default is a separate transition that resolves funded cash and unpaid claims across the complete frozen cohort.
 
+## Successor primary risk cells
+
+The v0.3 layout fixes a position's shard, side, signed tick page and cell. Funding and the oracle move the liquidation threshold. Neither update requires a position write. A routed fill or isolated cash release authenticates the old record and cohort generation, derives the new location, and groups the changes by physical cell. Clearing removes every old contribution in the group before admitting the new totals against the cap. A resident that stays in the same cell retains its generation. A newly occupied cell advances its generation. Each page's occupancy mask agrees with the final member count. [Successor interval and cohort contract](../../rivalt-handoff-v0.3/01-architecture-and-math.md)
+
 ## Risk sources and account admission
 
 Risk uses independent index bounds, never maker execution prices or attested impact
@@ -322,3 +326,7 @@ remain separately reported.
 The `venue-default-application` profile can bind a verified plan after clearing values the complete original membership. The caller supplies the episode, current prepared revision, rate witness and every authenticated frozen page in ordinal order. Clearing reconstructs each winner's capacity from its frozen entry, verifies the selection, and checks that claim adjustments sum to zero per market, individual cash postings conserve collateral and total payments equal the available pools plus insurance spent. The binding stores these results once in the frozen rows.
 
 The common settlement controller applies the stored postings to the actual margin accounts and reconciles custody before moving the venue to Resolved. Owners may then sign their own SPL withdrawals. This profile operates on the venue’s BTC and ETH settlement header. The indexed verifier’s separate width and numeric bounds still apply. [Funded acceptance](https://github.com/arnabnandikgp/rivalt/blob/ef9ba31aac8fed71c917eafa50f3d29ae5762e77/docs/operations/qualification-scorecard.md#applying-the-verified-payouts-on-the-venue)
+
+### Active v0.3 maintenance revisions
+
+The local successor accepts `revise_market_maintenance` from governance for an active market in normal settlement. It checks the expected market revision, current risk parameters and the configured IM bound. It updates M, MS and RP atomically and emits `MaintenanceRevised`. Mark age and funding checkpoints retain their original clocks. A maintenance revision changes the eligibility threshold while every member keeps its exact key. The finalized indexer requires the checkpoint for its supplied snapshot and returns full cohort or exact boundary-member candidates. Clearing owns any subsequent financial decision. [Verification](../v03/progress.md)

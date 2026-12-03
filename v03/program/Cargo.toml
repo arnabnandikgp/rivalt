@@ -1,0 +1,45 @@
+[package]
+name = "rivalt-v03-clearing"
+version = "0.3.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "rivalt_v03_clearing"
+crate-type = ["cdylib", "lib"]
+
+[features]
+default = []
+local-custody = []
+local-execution = ["local-custody"]
+local-oracle = ["local-execution"]
+local-fills = ["local-oracle"]
+local-fine-funding = ["local-fills", "rivalt-v03-core/fine-index"]
+local-funding-reporter = ["local-fine-funding"]
+local-settlement = ["local-funding-reporter"]
+local-flat-insurance = ["local-settlement"]
+local-restricted-reductions = ["local-flat-insurance"]
+local-durable-intents = ["local-cross-sessions", "rivalt-v03-core/durable-intents"]
+local-cross-sessions = ["local-emergency-adl", "rivalt-v03-core/cross-sessions"]
+local-emergency-adl = ["local-collective-receipts"]
+local-collective-receipts = ["local-cohort-pages"]
+local-cohort-pages = ["local-exact-lane-cash", "rivalt-v03-core/collective-pages"]
+local-exact-lane-cash = ["local-insured-takeover", "rivalt-v03-core/exact-lane-cash"]
+local-insured-takeover = ["local-individual-takeover"]
+local-individual-takeover = ["local-backstop-capital"]
+local-backstop-capital = ["local-restricted-reductions"]
+cpi = ["no-entrypoint"]
+no-log-ix-name = []
+no-entrypoint = []
+no-idl = []
+idl-build = ["anchor-lang/idl-build", "maker-interface/idl-build"]
+
+[dependencies]
+solana-instruction = { version = "=4.0.0", features = ["syscalls"] }
+rivalt-v03-test-oracle = { path = "../test-oracle", features = ["state-only"] }
+rivalt-v03-maker = { path = "../maker", features = ["state-only"] }
+solana-sha256-hasher = { version = "=3.1.0", features = ["sha2"] }
+rivalt-v03-core = { path = "../core" }
+maker-interface = { path = "../../crates/maker-interface" }
+anchor-lang = { workspace = true }
+anchor-spl = { workspace = true }

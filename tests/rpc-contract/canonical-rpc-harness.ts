@@ -2,7 +2,7 @@ import {assertInstructionError} from './instruction-errors.js';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { getBase58Decoder, getTransactionDecoder, getCompiledTransactionMessageDecoder } from '@solana/kit';
-import { Connection, VersionedTransaction, type Keypair } from '@solana/web3.js';
+import { Connection, VersionedTransaction, type AddressLookupTableAccount, type Keypair } from '@solana/web3.js';
 import * as sdk from '@rivalt/sdk';
 import { payerKey } from './harness.js';
 import type { CanonicalHarness } from './canonical-maker-cases.js';
@@ -12,6 +12,7 @@ import { WireRpc, WireSubscriptions, eventually } from './wire.js';
 export async function openCanonicalRpcHarness(url: string,wsUrl: string,runDir: string,
   options: { computeUnitLimit?: (label: string,instructions: readonly unknown[]) => number|undefined;
     heapSize?: (label:string)=>number|undefined;
+    lookupTables?: (label:string)=>AddressLookupTableAccount[]|undefined;
     maxLoadedAccounts?: (label: string) => number | undefined;
     observeOutcomes?: (label: string) => boolean;
     /** Resource-boundary probes record actual headroom, including a fully exhausted signed budget. */
@@ -29,6 +30,9 @@ export async function openCanonicalRpcHarness(url: string,wsUrl: string,runDir: 
     instructionConformance?: (label: string) => boolean;
     deferFinality?: boolean } = {}) {
 assert.equal(new URL(url).hostname, '127.0.0.1');
+const configuredFinality = process.env.RIVALT_RPC_FINALITY_TIMEOUT_MS;
+const finalityTimeoutMs = options.finalityTimeoutMs ?? (configuredFinality === undefined ? 15_000 : Number(configuredFinality));
+assert(Number.isSafeInteger(finalityTimeoutMs) && finalityTimeoutMs > 0, 'Invalid RPC finality timeout');
 const rpc = new WireRpc(url), connection = new Connection(url, 'confirmed');
 const ws = new WireSubscriptions(wsUrl);
 const payer = await payerKey();
@@ -63,7 +67,7 @@ const h: CanonicalHarness = {
       },
     } : connection;
     const { transaction, v0Bytes, wireBytes } = await sdk.signCanonicalInstructions(signingConnection, options.payerFor?.(label) ?? payer, instructions,
-      { computeUnitLimit, loadedAccountsDataSizeLimit: 8 * 1024 * 1024,heapSize:options.heapSize?.(label) }, signers);
+      { computeUnitLimit, loadedAccountsDataSizeLimit: 8 * 1024 * 1024,heapSize:options.heapSize?.(label) }, signers, options.lookupTables?.(label));
     const wire = transaction.serialize(), wireBase64 = Buffer.from(wire).toString('base64');
     const signedAt = performance.now();
     let confirmedMs: number | undefined;
@@ -94,7 +98,7 @@ const h: CanonicalHarness = {
     let finalizedAt: number;
     try {
       await eventually(() => rpc.call('getSignatureStatuses', [[signature], { searchTransactionHistory: true }]),
-        response => response.value[0]?.confirmationStatus === 'finalized', label, options.finalityTimeoutMs);
+        response => response.value[0]?.confirmationStatus === 'finalized', label, finalityTimeoutMs);
       finalizedAt = performance.now();
     } catch (error) {
       // Preserve the actual commitment/expiry state when a local runtime stalls;
@@ -154,7 +158,7 @@ const h: CanonicalHarness = {
       // require confirmed execution now, and require flush before any pass claim.
       verifications.push(verify().catch(error => { verificationError ??= error; }));
       const confirmed = await eventually(() => rpc.call('getSignatureStatuses', [[signature], { searchTransactionHistory: true }]),
-        response => ['confirmed', 'finalized'].includes(response.value[0]?.confirmationStatus), `confirmed ${label}`);
+        response => ['confirmed', 'finalized'].includes(response.value[0]?.confirmationStatus), `confirmed ${label}`, finalityTimeoutMs);
       confirmedMs = performance.now() - signedAt;
       if (observeOutcome) { /* Preserve an observed rejection without hiding RPC/resource failures. */ }
       else if (expectedError === undefined) assert.equal(confirmed.value[0].err, null, label);

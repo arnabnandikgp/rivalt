@@ -108,7 +108,7 @@ export function withFundingCheckpoints(instruction:Instruction,addresses:readonl
   return {...instruction,accounts:[...instruction.accounts??[],...addresses.map(address=>({address,role:AccountRole.READONLY}))]};
 }
 
-function fundingClock(accounts:LiquidityAccountMap) {
+export function fundingClock(accounts:LiquidityAccountMap) {
   const rawClock = accounts.get(ACCOUNT_CLOCK);
   requireValue(rawClock?.owner === 'Sysvar1111111111111111111111111111111111111' && !rawClock.executable
     && rawClock.data[1] === 'base64', 'Invalid funding Clock owner.');
