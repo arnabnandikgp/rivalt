@@ -15,3 +15,5 @@
 The [acceptance design](../design/06-test-harness-and-verification.md) assigns matrix cases by phase. The [phase record](../verification/progress.md) gives feature-specific commands, [scaling](../verification/scaling.md) identifies workload and artifact boundaries, and [current status](../STATUS.md) records what ran for the cutover. Retain raw ledgers, receipts, traces and SQL data in ignored local directories.
 
 The scheduler harness uses the [Agave 4.2.2 instrumentation patch](../../tests/performance/agave-4.2.2-scheduler.patch) at source revision c9c6f328. The [native workload report](../verification/scaling.md) documents the validator flags and attribution.
+
+Run the flat-insurance and cross-payment scenarios on separate fresh ledgers. The insurance scenario intentionally leaves ETH in DefaultPending. The cross-payment fixture begins with an ordinary ETH fill and requires an active market. Each flag can be passed individually to `pnpm qualify:local`.
