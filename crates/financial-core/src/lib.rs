@@ -1,445 +1,210 @@
-//! Rivalt checked accounting primitives for the bounded two-market clearing engine.
-//! All quote amounts are atoms unless named `scaled`.
-//! No runtime, oracle, token, or authority assumptions are supplied by this crate.
-pub mod clearing;
-pub mod backing;
-pub mod fee_lanes;
-#[cfg(feature = "parallel-market-prototype")]
-pub mod gross_capacity;
-pub mod liquidation;
-pub mod liquidity;
-pub mod margin;
-pub mod oracle;
-pub use clearing_accounting::price_policy;
-pub use risk_engine::{orders, withdrawal};
-pub mod route;
+//! Pure P01 transitions. All returned plans are values; rejected calculations
+//! cannot mutate a caller's previous state. No program entrypoints or custody.
+pub mod adl;
+pub mod cohort;
+pub mod cross_liquidation;
+pub mod default;
+pub mod funding;
+pub mod intents;
+pub mod receipt;
+pub mod resolution;
+pub mod risk;
+pub mod routing;
 pub mod settlement;
+pub mod takeover;
+pub mod withdrawal;
 
-pub const LOTS_PER_BTC: i64 = 1_000_000;
-pub const MAX_GROSS_LOTS: u64 = 200_000_000;
-use clearing_accounting::{add, mul, sub};
-pub use clearing_accounting::{cash_add, cash_sub, scaled, Error, Result, MAX_CASH, MAX_FUNDING, MAX_LOTS, MAX_PRICE, MAX_SCALED, SCALE};
-pub use risk_engine::{funded_opening_limit, funded_position_limit, IM_BPS, MM_BPS};
-pub const MAX_PARTICIPANTS: usize = 64;
-pub const MIN_ORDER_ATOMS: u64 = 1_000;
+/// External price/route resolution, independent of the financial account version.
+pub const PRICE_SUBATOMS_PER_ATOM: i128 = 1_000_000;
+pub const MAX_ORACLE_PRICE: i128 = 1_000_000_000_000_000;
+pub const COEFFICIENT_LIMIT_SUBATOMS: i128 = 10_i128.pow(26);
+/// Common internal quote units per external price subatom, fixed at build time.
+#[cfg(feature = "fine-index")]
+pub const PRICE_QUANTUM: i128 = funding::INDEX_TICKS_PER_SUBATOM;
+#[cfg(not(feature = "fine-index"))]
+pub const PRICE_QUANTUM: i128 = 1;
+pub const SCALE: i128 = PRICE_SUBATOMS_PER_ATOM * PRICE_QUANTUM;
+pub const BPS: i128 = 10_000;
+pub const MAX_LOTS: i128 = 100_000_000;
+pub const MAX_PRICE: i128 = MAX_ORACLE_PRICE * PRICE_QUANTUM;
+pub const MAX_CASH: i128 = 1_000_000_000_000_000;
+pub const MAX_COEFFICIENT: i128 = COEFFICIENT_LIMIT_SUBATOMS * PRICE_QUANTUM;
 
-fn next_generation(previous: i64, next: i64, generation: u64) -> Result<u64> {
-    if previous != next && (previous == 0 || next == 0 || previous.signum() != next.signum()) {
-        generation.checked_add(1).ok_or(Error::Overflow)
-    } else { Ok(generation) }
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum Error {
+    Bounds,
+    Arithmetic,
+    Flat,
+    Debt,
+    Minimum,
+    Restricted,
+    IncompletePortfolio,
+    NotInDefault,
+    InsuranceCapacity,
+    ReceiverCapacity,
 }
 
-pub fn fee_total(notional: u64) -> Result<u64> {
-    if notional > MAX_CASH {
+pub type Result<T> = core::result::Result<T, Error>;
+
+pub(crate) fn bounded(n: i128, low: i128, high: i128) -> Result<i128> {
+    if (low..=high).contains(&n) {
+        Ok(n)
+    } else {
+        Err(Error::Bounds)
+    }
+}
+
+pub(crate) fn validate_price(value: i128) -> Result<()> {
+    bounded(value, PRICE_QUANTUM, MAX_PRICE)?;
+    if value % PRICE_QUANTUM != 0 {
         return Err(Error::Bounds);
     }
-    Ok(notional / 5_000 + u64::from(notional % 5_000 != 0))
-}
-pub fn fee_increment(prefix: u64, notional: u64) -> Result<(u64, u64)> {
-    let next = cash_add(prefix, notional)?;
-    Ok((next, fee_total(next)? - fee_total(prefix)?))
+    Ok(())
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Participant {
-    pub id: u64,
-    pub cash: u64,
-    pub lots: i64,
-    pub virtual_scaled: i128,
-    pub funding_checkpoint: i128,
-    pub generation: u64,
-    pub reserved: u64,
+pub(crate) fn ceil_div(n: i128, positive: i128) -> Result<i128> {
+    if positive <= 0 {
+        return Err(Error::Bounds);
+    }
+    // Avoid negating i128::MIN and avoid overflowing n + denominator - 1.
+    let whole = n.div_euclid(positive);
+    Ok(whole + i128::from(n.rem_euclid(positive) != 0))
 }
-impl Participant {
-    fn position(&self) -> margin::Position {
-        margin::Position { lots: self.lots, virtual_scaled: self.virtual_scaled,
-            funding_checkpoint: self.funding_checkpoint, generation: self.generation }
+
+#[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
+pub struct Position {
+    pub q: i128,
+    pub basis: i128,
+    pub checkpoint: i128,
+    pub trading: i128,
+    pub funding: i128,
+}
+
+impl Position {
+    pub fn validate(self) -> Result<Self> {
+        bounded(self.q, -MAX_LOTS, MAX_LOTS)?;
+        for coefficient in [self.basis, self.checkpoint, self.trading, self.funding] {
+            bounded(coefficient, -MAX_COEFFICIENT, MAX_COEFFICIENT)?;
+        }
+        if self.q == 0 && (self.basis != 0 || self.checkpoint != 0) {
+            return Err(Error::Bounds);
+        }
+        if self.q != 0 {
+            let magnitude = self.q.abs();
+            // Entry is a combination of strictly positive bounded prices.
+            // J is an exact product of q and the last common checkpoint.
+            bounded(
+                self.basis * self.q.signum(),
+                magnitude * PRICE_QUANTUM,
+                magnitude * MAX_PRICE,
+            )?;
+            if self.basis % PRICE_QUANTUM != 0 {
+                return Err(Error::Bounds);
+            }
+            if self.checkpoint % self.q != 0 || self.checkpoint.abs() > magnitude * MAX_PRICE {
+                return Err(Error::Bounds);
+            }
+        }
+        Ok(self)
     }
-    pub fn validate(&self) -> Result<()> {
-        if self.cash > MAX_CASH || self.reserved > MAX_CASH { return Err(Error::Bounds); }
-        self.position().validate()
-    }
-    pub fn accrued(&self, funding: i128) -> Result<Self> {
+
+    pub fn open(self, price: i128) -> Result<i128> {
         self.validate()?;
-        if funding.unsigned_abs() > MAX_FUNDING as u128 {
-            return Err(Error::Bounds);
-        }
-        let mut next = *self;
-        next.virtual_scaled = sub(
-            self.virtual_scaled,
-            mul(
-                i128::from(self.lots),
-                sub(funding, self.funding_checkpoint)?,
-            )?,
-        )?;
-        next.funding_checkpoint = funding;
-        next.validate()?;
-        Ok(next)
+        validate_price(price)?;
+        Ok(self.q * price - self.basis)
     }
-    pub fn unpaid(&self, price: u64, funding: i128) -> Result<i128> {
-        if self.cash > MAX_CASH || self.reserved > MAX_CASH { return Err(Error::Bounds); }
-        self.position().unpaid(price, funding)
-    }
-    pub fn risk_equity(&self, lower: u64, upper: u64, funding: i128) -> Result<i128> {
-        let price = risk_engine::Risk { lower, upper, funding }.adverse_price(self.lots)?;
-        add(scaled(self.cash)?, self.unpaid(price, funding)?.min(0))
-    }
-    pub fn margin(&self, upper: u64, bps: u64) -> Result<u64> {
+
+    pub fn realize_funding(mut self, index: i128) -> Result<Self> {
         self.validate()?;
-        risk_engine::margin_atoms(self.lots, upper, bps)
+        bounded(index, -MAX_PRICE, MAX_PRICE)?;
+        let new_checkpoint = self.q * index;
+        self.funding += self.checkpoint - new_checkpoint;
+        self.checkpoint = new_checkpoint;
+        self.validate()
     }
-    pub fn admissible(&self, lower: u64, upper: u64, funding: i128) -> Result<()> {
-        let required = cash_add(self.margin(upper, IM_BPS)?, self.reserved)?;
-        if self.risk_equity(lower, upper, funding)? < scaled(required)? {
-            return Err(Error::Health);
-        }
-        Ok(())
+
+    pub fn fill(self, delta: i128, price: i128, index: i128) -> Result<Self> {
+        validate_price(price)?;
+        bounded(delta, -2 * MAX_LOTS, 2 * MAX_LOTS)?;
+        self.fill_notional(delta, delta.abs() * price, index)
     }
-    pub fn withdraw(&self, amount: u64, lower: u64, upper: u64, funding: i128) -> Result<Self> {
-        if amount == 0 {
+
+    /// One financial fill at exact gross subatoms. Aggregate all taker executions
+    /// before splitting closed and reopened quantity. Each maker supplies its own gross.
+    pub fn fill_notional(self, delta: i128, gross: i128, index: i128) -> Result<Self> {
+        bounded(delta, -2 * MAX_LOTS, 2 * MAX_LOTS)?;
+        let size = delta.abs();
+        if size == 0 {
             return Err(Error::Bounds);
         }
-        let mut next = self.accrued(funding)?;
-        next.cash = cash_sub(next.cash, amount)?;
-        next.admissible(lower, upper, funding)?;
-        Ok(next)
-    }
-    pub fn reserve(&self, reserve: u64, lower: u64, upper: u64, funding: i128) -> Result<Self> {
-        let mut next = self.accrued(funding)?;
-        next.reserved = reserve;
-        next.admissible(lower, upper, funding)?;
-        Ok(next)
-    }
-    /// Generation advances on flat/open and flip boundaries. Old protection never revives.
-    pub fn with_lots(&self, lots: i64) -> Result<Self> {
-        let mut next = *self;
-        next.generation = next_generation(self.lots, lots, self.generation)?;
-        next.lots = lots;
-        next.validate()?;
-        Ok(next)
-    }
-
-    /// One side of a quoted fill, with no fee or synthetic counterparty. Paired
-    /// fills and isolated-maker funding admission share these exact arithmetic
-    /// and generation rules. Health/reservations must still be checked by callers.
-    pub fn quoted_fill(&self, side: u8, lots: u64, notional: u64, funding: i128) -> Result<Self> {
-        if side > 1 || lots == 0 || lots > MAX_LOTS as u64 || notional == 0 || notional > MAX_CASH {
+        bounded(gross, size * PRICE_QUANTUM, size * MAX_PRICE)?;
+        if gross % PRICE_QUANTUM != 0 {
             return Err(Error::Bounds);
         }
-        let accrued = self.accrued(funding)?;
-        let delta = if side == 0 { lots as i64 } else { -(lots as i64) };
-        let mut next = accrued.with_lots(accrued.lots.checked_add(delta).ok_or(Error::Overflow)?)?;
-        next.virtual_scaled = if side == 0 { sub(next.virtual_scaled,scaled(notional)?)? }
-            else { add(next.virtual_scaled,scaled(notional)?)? };
-        next.validate()?;
-        Ok(next)
-    }
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Pools {
-    pub vault: u64,
-    pub settlement: u64,
-    pub insurance: u64,
-    pub fees: u64,
-}
-
-/// Paired candidate states; callers commit only after every route leg and health check passes.
-pub fn fill(
-    buyer: Participant,
-    seller: Participant,
-    lots: u64,
-    notional: u64,
-    funding: i128,
-) -> Result<(Participant, Participant)> {
-    if buyer.id == seller.id {
-        return Err(Error::Bounds);
-    }
-    Ok((buyer.quoted_fill(0,lots,notional,funding)?,seller.quoted_fill(1,lots,notional,funding)?))
-}
-pub fn charge_fee(
-    p: Participant,
-    pools: Pools,
-    prefix: u64,
-    notional: u64,
-) -> Result<(Participant, Pools, u64)> {
-    p.validate()?;
-    let (prefix, fee) = fee_increment(prefix, notional)?;
-    let mut next = p;
-    let mut pools = pools;
-    next.cash = cash_sub(next.cash, fee)?;
-    pools.fees = cash_add(pools.fees, fee)?;
-    Ok((next, pools, prefix))
-}
-pub fn collect(
-    p: Participant,
-    pools: Pools,
-    amount: u64,
-    price: u64,
-    funding: i128,
-) -> Result<(Participant, Pools)> {
-    let mut p = p.accrued(funding)?;
-    if amount == 0 || scaled(amount)? > -p.unpaid(price, funding)?.min(0) {
-        return Err(Error::Entitlement);
-    }
-    let mut pools = pools;
-    p.cash = cash_sub(p.cash, amount)?;
-    p.virtual_scaled = add(p.virtual_scaled, scaled(amount)?)?;
-    pools.settlement = cash_add(pools.settlement, amount)?;
-    p.validate()?;
-    Ok((p, pools))
-}
-pub fn settle(
-    p: Participant,
-    pools: Pools,
-    amount: u64,
-    price: u64,
-    funding: i128,
-) -> Result<(Participant, Pools)> {
-    let mut p = p.accrued(funding)?;
-    if amount == 0 || scaled(amount)? > p.unpaid(price, funding)? {
-        return Err(Error::Entitlement);
-    }
-    let mut pools = pools;
-    pools.settlement = cash_sub(pools.settlement, amount)?;
-    p.cash = cash_add(p.cash, amount)?;
-    p.virtual_scaled = sub(p.virtual_scaled, scaled(amount)?)?;
-    p.validate()?;
-    Ok((p, pools))
-}
-pub fn reconcile(cohort: &[Participant], pools: Pools, price: u64, funding: i128) -> Result<()> {
-    validate_cohort(cohort)?;
-    if [pools.vault, pools.settlement, pools.insurance, pools.fees]
-        .iter()
-        .any(|n| *n > MAX_CASH)
-    {
-        return Err(Error::Bounds);
-    }
-    let mut cash =
-        u128::from(pools.settlement) + u128::from(pools.insurance) + u128::from(pools.fees);
-    let (mut lots, mut unpaid) = (0i128, 0i128);
-    for p in cohort {
-        p.validate()?;
-        cash += u128::from(p.cash);
-        lots = add(lots, i128::from(p.lots))?;
-        unpaid = add(unpaid, p.unpaid(price, funding)?)?;
-    }
-    if cash != u128::from(pools.vault) || lots != 0 || unpaid != scaled(pools.settlement)? {
-        return Err(Error::Invariant);
-    }
-    Ok(())
-}
-
-/// Admission cap separate from reconciliation: distressed positions still reconcile.
-pub fn exposure_capacity(cohort: &[Participant]) -> Result<()> {
-    validate_cohort(cohort)?;
-    let mut gross = 0u64;
-    for p in cohort {
-        p.validate()?;
-        gross = gross
-            .checked_add(p.lots.unsigned_abs())
-            .ok_or(Error::Overflow)?;
-    }
-    if gross > MAX_GROSS_LOTS {
-        return Err(Error::Bounds);
-    }
-    Ok(())
-}
-fn validate_cohort(cohort: &[Participant]) -> Result<()> {
-    if cohort.is_empty() || cohort.len() > MAX_PARTICIPANTS {
-        return Err(Error::Cohort);
-    }
-    for (i, p) in cohort.iter().enumerate() {
-        if cohort[..i].iter().any(|other| other.id == p.id) {
-            return Err(Error::Cohort);
-        }
-    }
-    Ok(())
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Protection {
-    pub generation: u64,
-    pub side: i8,
-    pub remaining: u64,
-}
-impl Protection {
-    pub fn consume(self, p: &Participant, child_remaining: u64, lots: u64) -> Result<Self> {
-        if p.generation != self.generation || p.lots.signum() != i64::from(self.side) || p.lots == 0
-        {
-            return Err(Error::Generation);
-        }
-        let available = self
-            .remaining
-            .min(p.lots.unsigned_abs())
-            .min(child_remaining);
-        if lots == 0 || lots > available {
-            return Err(Error::Bounds);
-        }
-        Ok(Self {
-            remaining: self.remaining - lots,
-            ..self
-        })
-    }
-}
-
-/// Exact a*b/d without a*b overflow, for b <= d <= 64 * (MAX_SCALED + max mark).
-/// Each bit keeps r < d, so 2*r+b < 3*d < 2^96. Quotient never exceeds a.
-pub fn mul_div_rem(a: u128, b: u128, d: u128) -> Result<(u128, u128)> {
-    if d == 0 || b > d || d > (1u128 << 96) / 3 {
-        return Err(Error::Bounds);
-    }
-    let (mut q, mut r) = (0u128, 0u128);
-    for bit in (0..128).rev() {
-        let value = r * 2 + if (a >> bit) & 1 == 1 { b } else { 0 };
-        q = q
-            .checked_mul(2)
-            .and_then(|v| v.checked_add(value / d))
-            .ok_or(Error::Overflow)?;
-        r = value % d;
-    }
-    Ok((q, r))
-}
-/// Largest remainder in the caller's integer unit; deterministic stable-ID ties.
-pub fn apportion(total: u128, weights: &[(u64, u128)]) -> Result<Vec<u128>> {
-    if weights.is_empty() || weights.len() > MAX_PARTICIPANTS {
-        return Err(Error::Cohort);
-    }
-    let mut denominator = 0u128;
-    for (i, (id, w)) in weights.iter().enumerate() {
-        if weights[..i].iter().any(|(other, _)| other == id) {
-            return Err(Error::Cohort);
-        }
-        denominator = denominator.checked_add(*w).ok_or(Error::Overflow)?;
-    }
-    if denominator == 0 {
-        return if total == 0 {
-            Ok(vec![0; weights.len()])
+        let signed = delta.signum() * gross;
+        let mut next = self.realize_funding(index)?;
+        let new_q = bounded(self.q + delta, -MAX_LOTS, MAX_LOTS)?;
+        if self.q != 0 && delta.signum() != self.q.signum() {
+            let closed = self.q.abs().min(size);
+            // On partial close the whole incoming gross is integral. On reversal
+            // the entire old basis is integral. Only one of these terms can be fractional.
+            let closed_execution =
+                (-signed * closed).div_euclid(size * PRICE_QUANTUM) * PRICE_QUANTUM;
+            let cost = ceil_div(self.basis * closed, self.q.abs() * PRICE_QUANTUM)? * PRICE_QUANTUM;
+            let realized = closed_execution - cost;
+            next.trading += realized;
+            next.basis += signed + realized;
         } else {
-            Err(Error::Entitlement)
-        };
+            next.basis += signed;
+        }
+        next.q = new_q;
+        next.checkpoint = new_q * index;
+        next.validate()
     }
-    if total > denominator {
-        return Err(Error::Entitlement);
+
+    pub fn realize_loss(mut self, price: i128) -> Result<Self> {
+        let loss = self.open(price)?.min(0);
+        self.trading += loss;
+        self.basis += loss;
+        self.validate()
     }
-    let mut allocations = Vec::with_capacity(weights.len());
-    let mut rank = Vec::with_capacity(weights.len());
-    let mut assigned = 0;
-    for (i, &(id, w)) in weights.iter().enumerate() {
-        let (q, r) = mul_div_rem(total, w, denominator)?;
-        allocations.push(q);
-        rank.push((i, r, id));
-        assigned += q;
+
+    pub fn prepare(self, price: i128, index: i128) -> Result<Self> {
+        Ok(self
+            .realize_funding(index)?
+            .realize_loss(price)?
+            .net_realized())
     }
-    rank.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.2.cmp(&b.2)));
-    let remainder = usize::try_from(total - assigned).map_err(|_| Error::Overflow)?;
-    if remainder > rank.len() {
-        return Err(Error::Invariant);
+
+    pub(crate) fn net_realized(mut self) -> Self {
+        let p = &mut self;
+        if p.trading.signum() != p.funding.signum() {
+            let offset = p.trading.signum() * p.trading.abs().min(p.funding.abs());
+            p.trading -= offset;
+            p.funding += offset;
+        }
+        self
     }
-    for &(i, _, _) in rank.iter().take(remainder) {
-        allocations[i] += 1;
-    }
-    Ok(allocations)
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DefaultResult {
-    pub participants: Vec<Participant>,
-    pub pools: Pools,
-    pub collected: Vec<u64>,
-    pub insured_scaled: Vec<i128>,
-    pub impaired_scaled: Vec<i128>,
-    /// Explicit terminal claim transfers, sum exactly zero; each abs < one atom.
-    pub rounding_scaled: Vec<i128>,
-    pub paid: Vec<u64>,
+/// The P03 adapter admits the entire post-route state before committing either side.
+/// This pair primitive verifies exposure and signed claims at one common snapshot.
+pub fn matched_fill(
+    left: Position,
+    right: Position,
+    delta: i128,
+    price: i128,
+    index: i128,
+) -> Result<(Position, Position)> {
+    let a = left.fill(delta, price, index)?;
+    let b = right.fill(-delta, price, index)?;
+    let claim =
+        |p: Position| p.trading + p.funding + p.q * (price - index) - p.basis + p.checkpoint;
+    if a.q + b.q != left.q + right.q || claim(a) + claim(b) != claim(left) + claim(right) {
+        return Err(Error::Arithmetic);
+    }
+    Ok((a, b))
 }
-/// Pure whole-cohort closeout math. Operational freeze/pages/authority arrive in P09.
-/// Input must already be the *complete* registry; this pure function cannot authenticate it.
-pub fn closeout(
-    cohort: &[Participant],
-    pools: Pools,
-    price: u64,
-    funding: i128,
-) -> Result<DefaultResult> {
-    reconcile(cohort, pools, price, funding)?;
-    let mut out = DefaultResult {
-        participants: cohort.to_vec(),
-        pools,
-        collected: vec![0; cohort.len()],
-        insured_scaled: vec![0; cohort.len()],
-        impaired_scaled: vec![0; cohort.len()],
-        rounding_scaled: vec![0; cohort.len()],
-        paid: vec![0; cohort.len()],
-    };
-    for (i, old) in cohort.iter().enumerate() {
-        let mut p = old.with_lots(0)?;
-        p.virtual_scaled = old.unpaid(price, funding)?;
-        p.funding_checkpoint = funding;
-        p.reserved = 0;
-        // These temporary valued claims have the larger derived-claim bound,
-        // not the ordinary open-position stored-v bound. Final returned v is 0.
-        let collectable = u64::try_from((-p.virtual_scaled.min(0)) / SCALE)
-            .map_err(|_| Error::Overflow)?
-            .min(p.cash);
-        if collectable != 0 {
-            p.cash = cash_sub(p.cash, collectable)?;
-            p.virtual_scaled = add(p.virtual_scaled, scaled(collectable)?)?;
-            out.pools.settlement = cash_add(out.pools.settlement, collectable)?;
-        }
-        out.collected[i] = collectable;
-        out.participants[i] = p;
-    }
-    let debt_weights: Vec<_> = out
-        .participants
-        .iter()
-        .map(|p| (p.id, (-p.virtual_scaled.min(0)) as u128))
-        .collect();
-    let debt: u128 = debt_weights.iter().map(|(_, w)| w).sum();
-    // Only whole atoms can move from I to P; any residual fraction enters impairment.
-    let insured = (debt / SCALE as u128).min(u128::from(out.pools.insurance)) as u64;
-    out.pools.insurance -= insured;
-    out.pools.settlement = cash_add(out.pools.settlement, insured)?;
-    let insurance = apportion(scaled(insured)? as u128, &debt_weights)?;
-    for (i, amount) in insurance.into_iter().enumerate() {
-        out.insured_scaled[i] = amount as i128;
-        out.participants[i].virtual_scaled =
-            add(out.participants[i].virtual_scaled, amount as i128)?;
-    }
-    let remaining_debt = debt - scaled(insured)? as u128;
-    let claim_weights: Vec<_> = out
-        .participants
-        .iter()
-        .map(|p| (p.id, p.virtual_scaled.max(0) as u128))
-        .collect();
-    let impairments = apportion(remaining_debt, &claim_weights)?;
-    for (i, amount) in impairments.into_iter().enumerate() {
-        out.impaired_scaled[i] = amount as i128;
-        out.participants[i].virtual_scaled =
-            sub(out.participants[i].virtual_scaled.max(0), amount as i128)?;
-    }
-    // Entitlements now sum to P*SCALE. Floor each and distribute the remaining
-    // cash atoms by fractional remainder and stable ID. No cash bucket is created.
-    let claims: Vec<_> = out
-        .participants
-        .iter()
-        .map(|p| (p.id, p.virtual_scaled as u128))
-        .collect();
-    let payments = apportion(u128::from(out.pools.settlement), &claims)?;
-    for (i, payment) in payments.into_iter().enumerate() {
-        let payment = u64::try_from(payment).map_err(|_| Error::Overflow)?;
-        let p = &mut out.participants[i];
-        out.rounding_scaled[i] = sub(scaled(payment)?, p.virtual_scaled)?;
-        if out.rounding_scaled[i].unsigned_abs() >= SCALE as u128 {
-            return Err(Error::Invariant);
-        }
-        p.cash = cash_add(p.cash, payment)?;
-        p.virtual_scaled = 0;
-        out.paid[i] = payment;
-    }
-    out.pools.settlement = 0;
-    if out.rounding_scaled.iter().sum::<i128>() != 0 {
-        return Err(Error::Invariant);
-    }
-    reconcile(&out.participants, out.pools, price, funding)?;
-    Ok(out)
-}
+
+#[cfg(kani)]
+mod proofs;

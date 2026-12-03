@@ -6,9 +6,8 @@ publish = false
 
 [features]
 default = []
-wide-maker-discovery = []
 idl-build = ["anchor-lang/idl-build"]
 
 [dependencies]
 anchor-lang = { workspace = true }
-financial-core = { path = "../financial-core" }
+rivalt-v03-core = { path = "../financial-core" }

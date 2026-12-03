@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 
-CORE = Path(__file__).resolve().parents[1] / "v03/core"
+CORE = Path(__file__).resolve().parents[1] / "crates/financial-core"
 PROOF = re.compile(r"#\[kani::proof\]\s*(?:#\[[^\n]+\]\s*)*fn\s+(\w+)")
 Z3 = {"k20_recovery_product_is_monotone", "k20_recovery_valuation_interpolates_only_withheld_claims"}
 
