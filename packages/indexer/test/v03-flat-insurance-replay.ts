@@ -17,7 +17,7 @@ const read = (name: string) =>
   JSON.parse(readFileSync(dir + "/" + name + ".json", "utf8"));
 const summary = read("summary");
 const model = JSON.parse(
-  execFileSync("python3", ["-B", "v03/reference/resolution.py"], {
+  execFileSync("python3", ["-B", "tests/reference/resolution.py"], {
     encoding: "utf8",
   }),
 )[summary.rollover ? "funding_rollover" : "fractional_refunds"];

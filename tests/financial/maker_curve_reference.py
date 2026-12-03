@@ -3,7 +3,6 @@ from dataclasses import dataclass
 
 MAX_POSITION = 100_000_000
 MAX_DEPTH = MAX_POSITION
-MAX_ROUTE = MAX_POSITION
 MAX_PRICE = 1_000_000
 
 

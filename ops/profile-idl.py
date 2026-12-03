@@ -22,4 +22,4 @@ for filename in sys.argv[1:]:
         if not names <= present:
             raise ValueError(f"Unexpected order family in {path.name} {section}")
         contract[section] = [row for row in contract[section] if row["name"] not in names]
-    path.write_text(json.dumps(contract, indent=2, ensure_ascii=False) + "\n")
+    path.write_text(json.dumps(contract, indent=2, ensure_ascii=False))

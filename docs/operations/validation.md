@@ -13,3 +13,5 @@
 | Actual writable-account scheduling | `ops/v03-native-pages.sh` with a fresh `RIVALT_RUN_DIR`, `RIVALT_V03_ELF` and the instrumented Agave 4.2.2 validator in `RIVALT_AGAVE_VALIDATOR` |
 
 The [acceptance design](../design/06-test-harness-and-verification.md) assigns matrix cases by phase. The [phase record](../verification/progress.md) gives feature-specific commands, [scaling](../verification/scaling.md) identifies workload and artifact boundaries, and [current status](../STATUS.md) records what ran for the cutover. Retain raw ledgers, receipts, traces and SQL data in ignored local directories.
+
+The scheduler harness uses the [Agave 4.2.2 instrumentation patch](../../tests/performance/agave-4.2.2-scheduler.patch) at source revision c9c6f328. The [native workload report](../verification/scaling.md) documents the validator flags and attribution.

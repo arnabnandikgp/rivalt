@@ -95,7 +95,7 @@ assert.deepEqual(
 );
 const scenario = limits ? "payout-limits" : "T06";
 const model = JSON.parse(
-  execFileSync("python3", ["-B", "v03/reference/scenarios.py", scenario], {
+  execFileSync("python3", ["-B", "tests/reference/scenarios.py", scenario], {
     encoding: "utf8",
   }),
 )[scenario];

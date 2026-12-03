@@ -28,7 +28,7 @@ Rust/Cargo 1.97.1, Anchor language/SPL/CLI 2.0.0-rc.2, Agave CLI 4.1.2, Node 24.
 | Same-bank simulations, clearing `b7e4458b`, harness `6ddfcaee` | Deep buy JIT/explicit 475,479/203,585 CU. Fragmented buy 513,261/243,571 CU. |
 | Separate signed v1 build `f0b8a599` and wallet `c5d51f9c` | Three-maker fill 399,121 CU, 1,238 bytes, 25 accounts. Different packet format and executed width from the proposed v0 target. |
 
-The last three rows are historical observations from [the performance guide](../operations/performance.md). P00 reran host tests. Fresh SBF, signed RPC/WS, PostgreSQL and scheduler measurements start at their corresponding gates. The existing installation has separate artifact hashes per qualified profile. Capture runtime, seed, successful unique action count, CU, signed bytes, resolved and writable keys, loaded data, rent, retries by reason and confirmation window from P02 on. Unknown measurements stay null. Preserve ignored evidence and use a fresh data directory per arm.
+The last three rows are historical observations from [the performance guide](https://github.com/arnabnandikgp/rivalt/blob/36d3524b028df19ca73c49cbf0e5b5c808522571/docs/operations/performance.md). P00 reran host tests. Fresh SBF, signed RPC/WS, PostgreSQL and scheduler measurements start at their corresponding gates. The existing installation has separate artifact hashes per qualified profile. Capture runtime, seed, successful unique action count, CU, signed bytes, resolved and writable keys, loaded data, rent, retries by reason and confirmation window from P02 on. Unknown measurements stay null. Preserve ignored evidence and use a fresh data directory per arm.
 
 ## Deployment and numeric boundary
 

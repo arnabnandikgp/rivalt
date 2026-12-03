@@ -24,3 +24,5 @@ The release was compared with the merged v0.3 workspace before replacing the pro
 | Signed route comparison | Live-repriced JIT measured 318,556 CU versus 318,673 on the merged control. The explicit close measured 292,376 versus 292,368 CU. Both paths used 703 bytes and 42 loaded accounts in both runs. |
 
 The full prior formal inventory, stress qualifications and scale sweeps are tied to their original revisions in the [verification report](verification/verification.md) and [scaling report](verification/scaling.md). The next action is review of the root-workspace cutover PR.
+
+The root workspace at `90198739` passed a clean frozen install, SDK regeneration, TypeScript typecheck, 41 client tests and the browser production build. The CLI also regenerated the six IDLs from Rust and matched the published files byte for byte with the profile compatibility filter. The reorganization uses the existing Anchor 2.0.0-rc.2 pin.
