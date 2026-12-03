@@ -36,6 +36,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -247,6 +248,8 @@ export type AdlPairAsyncInput<
   sourceSequence: AdlPairInstructionDataArgs["sourceSequence"];
   oppositeSequence: AdlPairInstructionDataArgs["oppositeSequence"];
   oppositeGeneration: AdlPairInstructionDataArgs["oppositeGeneration"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getAdlPairInstructionAsync<
@@ -499,6 +502,30 @@ export async function getAdlPairInstructionAsync<
     );
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("keeper", accounts.keeper),
@@ -522,6 +549,7 @@ export async function getAdlPairInstructionAsync<
       getAccountMeta("insurance", accounts.insurance),
       getAccountMeta("insuranceVault", accounts.insuranceVault),
       getAccountMeta("journal", accounts.journal),
+      ...remainingAccounts,
     ],
     data: getAdlPairInstructionDataEncoder().encode(
       args as AdlPairInstructionDataArgs,
@@ -667,6 +695,8 @@ export type AdlPairInput<
   sourceSequence: AdlPairInstructionDataArgs["sourceSequence"];
   oppositeSequence: AdlPairInstructionDataArgs["oppositeSequence"];
   oppositeGeneration: AdlPairInstructionDataArgs["oppositeGeneration"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getAdlPairInstruction<
@@ -893,6 +923,30 @@ export function getAdlPairInstruction<
   // Original args.
   const args = { ...input };
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("keeper", accounts.keeper),
@@ -916,6 +970,7 @@ export function getAdlPairInstruction<
       getAccountMeta("insurance", accounts.insurance),
       getAccountMeta("insuranceVault", accounts.insuranceVault),
       getAccountMeta("journal", accounts.journal),
+      ...remainingAccounts,
     ],
     data: getAdlPairInstructionDataEncoder().encode(
       args as AdlPairInstructionDataArgs,

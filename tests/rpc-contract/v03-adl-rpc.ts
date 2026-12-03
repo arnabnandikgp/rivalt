@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { AccountRole, type Address, type Instruction } from "@solana/kit";
 import { getMintToInstruction } from "@solana-program/token";
 import * as v from "@rivalt/sdk/v03";
+import * as orders from "@rivalt/sdk/v03-orders";
+import { buildV03RestingPlacement, buildV03RestingCancellation } from "@rivalt/sdk/v03-execution";
 import { getV03IsolatedDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
 import { programData } from "../../packages/indexer/src/v03-program-data.js";
 import { createCounterpartyFixture } from "./v03-counterparty-rpc.js";
@@ -149,6 +151,27 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
     await fill(B, false, 1n, entry);
     await fill(f.C, true, 1n, entry);
   }
+  const orderState = async (address: Address) => orders.getRestingOrderDecoder().decode(await c.read(address));
+  const place = async (actor: typeof B, reduceOnly: boolean, idSeed: bigint) => {
+    const address = await c.k("resting", c.e(actor.margin), nonce(idSeed));
+    const route = await c.order(true, 1n, 101n, undefined, false, [], {
+      marketId: id, nominees: [maker], isolatedMargin: actor.margin,
+      isolatedPosition: actor.position, traderSigner: actor.signer,
+    });
+    const { market: marketArg, ...intent } = v.getExecuteBestInstructionDataDecoder().decode(route.data!).intent;
+    const init = orders.getInitializeRestingOrderInstruction({ signer: actor.signer, margin: actor.margin, order: address, id: idSeed });
+    const ix = await buildV03RestingPlacement({ ...f.input(actor), ...intent, marketArg,
+      signing: await c.k("sign", c.e(domain)), signer: actor.signer, order: address, revision: 0n,
+      terms: { explicit: false, reduceOnly, partial: false, trigger: 0, triggerPrice: 0n, limitPrice: 100_000_000n },
+    }, { traderPosition: actor.position, pages: (await rec(actor.record)).indexed === 1 ? [pages[1]] : [] });
+    await c.prepareTable({ ...ix, accounts: [...init.accounts, ...ix.accounts!] });
+    await send("place live order on " + actor.name, [init, ix], [actor.signer]);
+    assert.equal((await orderState(address)).status, 1);
+    return address;
+  };
+  const testOrders = clearingSchema === 6 && protectedCredit;
+  const boundOrders = testOrders ? [await place(B, true, 1n), await place(B, true, 2n)] : [];
+  const sibling = testOrders ? await place(f.C, false, 1n) : undefined;
   await f.refresh(mark);
   assert.equal((await ip(A.position)).cash, cash);
   const evidence = await c.k("default_case", c.e(domain), c.num(id), nonce(1n));
@@ -203,9 +226,10 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   );
   const opposite = protectedCredit ? B : maker;
   const makerBinding = [maker.lane];
-  const build = async (counterparty = opposite) => {
+  const build = async (counterparty = opposite, witnesses = boundOrders) => {
     const ix = v.getAdlPairInstruction({
       ...accounts,
+      writableWitnesses: witnesses,
       keeper: c.payer,
       evidence,
       role,
@@ -226,7 +250,7 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
     });
     const financial = withPages(
       ix,
-      [f.keys[0], f.keys[1]],
+      testOrders ? [f.keys[0]] : [f.keys[0], f.keys[1]],
       AccountRole.WRITABLE,
     );
     const bound = counterparty.position !== maker.position
@@ -248,6 +272,7 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   const pair = await build();
   await c.prepareTable(pair);
   const held = [
+    ...boundOrders, ...(sibling ? [sibling] : []),
     A.position,
     opposite.position,
     role,
@@ -268,6 +293,23 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   ];
   const state = () => Promise.all(held.map(c.read));
   const before = await state();
+  if (sibling && id === 6) {
+    const cancel = await buildV03RestingCancellation({ ...f.input(B), signer: c.payer,
+      order: boundOrders[0], revision: 1n }, { traderPosition: B.position,
+      otherMarkets: [{ state: accounts.marketState, risk }], pages: [] });
+    const cases: [string, Instruction[], number][] = [
+      ["refuse standalone keeper cancellation on the healthy opposite", [cancel], 6001],
+      ["reject incomplete ADL order witnesses", [await build(B, boundOrders.slice(1))], 6012],
+      ["reject another position's live order", [await build(B, [...boundOrders, sibling])], 6025],
+      ["restore both live orders on a later instruction failure", [pair, pair], 6001],
+    ];
+    for (const [label, instructions, error] of cases) {
+      await c.prepareTable({ ...instructions[0], accounts: instructions.flatMap(ix => [...ix.accounts!]) });
+      await send(label, instructions, [], error);
+      assert.deepEqual(await state(), before);
+    }
+    await c.prepareTable(pair);
+  }
   if (id === 7) {
     await send(
       "refuse zero open profit despite previous two-atom gain",
@@ -422,6 +464,17 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   );
   assert.equal(events.length, 1);
   const ev = v.getAdlPairClosedEventDecoder().decode(events[0].bytes);
+  if (sibling) {
+    assert.deepEqual(await c.read(sibling), before[held.indexOf(sibling)]);
+    assert.equal((await ip(B.position)).core.reservations, 0n);
+    const closedOrders = await Promise.all(boundOrders.map(orderState));
+    assert.deepEqual(closedOrders.map(o => [o.status, o.revision, o.risk, o.feeLeft]), [[3, 2n, 0n, 0n], [3, 2n, 0n, 0n]]);
+    const cancellations = programData(tx.meta, v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS)
+      .filter(e => e.bytes.subarray(0, 8).equals(Buffer.from(orders.RESTING_ORDER_CHANGED_EVENT_DISCRIMINATOR)))
+      .map(e => orders.getRestingOrderChangedEventDecoder().decode(e.bytes));
+    assert.deepEqual(cancellations.map(o => [o.margin, o.id, o.status, o.revision]), [[B.margin, 1n, 3, 2n], [B.margin, 2n, 3, 2n]]);
+    assert.equal(cancellations[1].reserved, 0n);
+  }
   const gross = (entry * size - cash) * scale;
   assert.deepEqual(
     [
@@ -448,6 +501,7 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
     evidence,
     authorization,
     closed: true,
+    cancelledMargin: sibling ? B.margin : undefined,
     index,
     gross,
     lots: size,

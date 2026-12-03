@@ -256,10 +256,7 @@ fn participant(
     ip: &BorshAccount<Isolated>,
     pages: &mut Accounts,
 ) -> Result<()> {
-    require!(
-        margin.reserved == 0 && ip.core.reservations == 0 && !ip.core.has_orders(),
-        Fault::Obligation
-    );
+    require!(margin.reserved == 0, Fault::Obligation);
     if margin.kind == 0 {
         require!(ip.fraction() == 0, Fault::Backing);
     } else {
@@ -391,6 +388,10 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
             && a.opposite_position.core.generation == guard.opposite_generation,
         Fault::StaleMembership
     );
+    require!(
+        a.position.core.reservations == 0 && !a.position.core.has_orders(),
+        Fault::Obligation
+    );
     participant(&a.margin, &a.position, &mut pages)?;
     participant(&a.opposite, &a.opposite_position, &mut pages)?;
     let snapshot = a.risk.current_snapshot(now, a.market_state.revision)?;
@@ -433,6 +434,14 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
     } else {
         require!(!affordable, Fault::OrdinaryTakeoverAvailable);
     }
+    // A full pair retires the opposite exposure's generation. Only orders
+    // bound to that generation can be cancelled by this authorization.
+    let (opposite_slot, cancellations) = resting::plan_adl_orders(
+        &mut pages,
+        *a.opposite.address(),
+        *a.opposite_position.address(),
+        a.opposite_position.core,
+    )?;
     let moves = [
         (
             0,
@@ -448,19 +457,22 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
         ),
         (
             1,
-            Movement::plan(
+            Movement::for_order_state(
                 &mut pages,
                 &a.layout,
                 &a.opposite_record,
                 &a.opposite_position,
                 plan.opposite_after,
                 a.opposite_position.cash,
+                a.opposite_position.fraction(),
+                opposite_slot.has_orders(),
             )?,
         ),
     ];
     pages.finish()?;
     let locations = apply_movements(&mut pages, &a.layout, &moves)?;
     a.record.set_location(locations[0]);
+    a.opposite_record.indexed = if opposite_slot.has_orders() { 2 } else { 0 };
     a.opposite_record.set_location(locations[1]);
     let allocated = a.ledger.allocated()?;
     let cash = a.position.cash;
@@ -481,6 +493,7 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
     a.position.cash = 0;
     a.position.set_fraction(0)?;
     a.position.core.apply(Position::default())?;
+    a.opposite_position.core = opposite_slot;
     a.opposite_position.core.apply(plan.opposite_after)?;
     a.settlement.pool_subatoms = plan.pool_after.try_into().map_err(|_| Fault::Backing)?;
     advance(&mut a.record.sequence)?;
@@ -492,6 +505,9 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
     advance(&mut a.ledger.sequence)?;
     advance(&mut a.settlement.sequence)?;
     a.authorization.used = 1;
+    for (idx, order, reserved) in cancellations {
+        order.persist(&mut pages, idx, reserved)?;
+    }
     emit!(AdlPairClosed {
         schema: VERSION,
         domain: *a.domain.address(),

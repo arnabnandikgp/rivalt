@@ -85,13 +85,13 @@ export async function openV03Queue(
     });
     await pool.query(
       `INSERT INTO runs(run_id,binding,state) VALUES($1,$2,'{}')
-       ON CONFLICT (run_id) DO UPDATE SET binding=excluded.binding
-       WHERE $3::boolean AND runs.binding=(excluded.binding - 'worker')`,
-      [runId, fingerprint, worker === "v03-funding"],
+       ON CONFLICT (run_id) DO NOTHING`,
+      [runId, fingerprint],
     );
     const stored = await pool.query(
-      "SELECT 1 FROM runs WHERE run_id=$1 AND binding=$2::jsonb",
-      [runId, fingerprint],
+      `SELECT 1 FROM runs WHERE run_id=$1 AND
+         (binding=$2::jsonb OR ($3::boolean AND binding=($2::jsonb - 'worker')))`,
+      [runId, fingerprint, worker === "v03-funding"],
     );
     if (stored.rowCount !== 1) throw new Error("Funding run identity changed");
     const queue = new Queue({ pool, runId }, rpc, program, worker === "v03-orders" ? 1 : 0);

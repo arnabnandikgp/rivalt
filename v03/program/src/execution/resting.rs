@@ -493,6 +493,54 @@ pub(crate) fn cancel(ctx: &mut Context<CancelRestingOrder>, revision: u64) -> Re
     Ok(())
 }
 
+/// The complete live-order set is proved by the slot count and reservation sum.
+#[inline(never)]
+pub(super) fn plan_adl_orders(
+    accounts: &mut Accounts,
+    margin: Address,
+    financial: Address,
+    slot: Slot,
+) -> Result<(Slot, Vec<(usize, RestingOrder, u64)>)> {
+    if !slot.has_orders() {
+        require!(slot.reservations == 0, Fault::Obligation);
+        return Ok((slot, Vec::new()));
+    }
+    let mut unseen = slot;
+    let mut after = slot;
+    let mut changes = Vec::new();
+    for index in 0..accounts.views.len() {
+        let view = &accounts.views[index];
+        if view.owner() != &ID || view.executable()
+            || !view.try_borrow()?.starts_with(RestingOrder::DISCRIMINATOR)
+        {
+            continue;
+        }
+        let mut order: RestingOrder = accounts.read(index)?;
+        let old = order.active()?;
+        require!(
+            order.margin == margin && order.financial == financial && order.market == slot.market
+                && order.generation != 0 && order.generation <= slot.generation,
+            Fault::SignedOrder
+        );
+        let (key, bump) = find_program_address(&[b"resting", margin.as_ref(), &order.id.to_le_bytes()], &ID);
+        require!(view.address() == &key && order.bump == bump, Fault::SignedOrder);
+        let held = old.held().map_err(|_| Fault::Arithmetic)?;
+        change_slot(&mut unseen, held, 0, false, true)?;
+        if order.generation < slot.generation {
+            accounts.witness(key, Fault::Obligation)?;
+            continue;
+        }
+        accounts.lookup(key, true, Fault::Obligation)?;
+        let (next, reserved) = old.cancel(order.revision, after.reservations, false)
+            .map_err(|_| Fault::SignedOrder)?;
+        change_slot(&mut after, held, 0, false, true)?;
+        order.update(next);
+        changes.push((index, order, reserved));
+    }
+    require!(!unseen.has_orders() && unseen.reservations == 0, Fault::Obligation);
+    Ok((after, changes))
+}
+
 pub(super) struct LiveOrder {
     index: usize,
     stored: RestingOrder,

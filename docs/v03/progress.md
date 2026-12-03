@@ -600,3 +600,5 @@ The [verification guide](verification.md) records A09–A12, release hashes, dis
 ### 3 December pre-merge review
 
 The P11 schema-6 preparation regression was moved to its owning PR in `7bca7007`. The review amendment applies the owner's aggregate-rounding decision to ordinary collection, withdrawals and cross-session recovery. The K17 two-market proof and the independent ledger cover exact pool credits, market-ID priority and funded dust. The fresh signed workload checks missing-witness and late-instruction rollback and reconciles the default holds in PostgreSQL. Historical P10 runs above used one market per session step. The current build commits all credited markets in one step. The next action is the owner's integration decision. [Verification](verification.md)
+
+Review commit `27f00b15` implements aggregate cross-market collection. Its follow-up verifies the owner’s narrowly scoped ADL cancellation decision and immutable funding-run restart. The signed scope and binary hash are in the verification guide. The tested ADL closes two live orders on the opposing generation. High-fan-out placement remains an open design decision before final integration.

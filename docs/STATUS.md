@@ -36,6 +36,8 @@ qualifications used separate program and harness revisions.
 
 PR 312's schema-6 preparation test now passes on its own branch. Cross-account collection debits shared collateral once, credits each market exactly and reconciles dust atomically. Withdrawal applies the same rule to due realized obligations. The one-atom example passed in the independent ledger. Signed schema-6 tests cover the two-market debit, missing-shard rollback and release of the fully paid market's hold. The stack awaits owner authorization for integration. [Verification](v03/verification.md)
 
+The approved schema-6 emergency ADL pair released two live orders on the retiring opposing exposure, preserved a sibling’s order and reverted every cancellation on a later instruction failure. Finalized PostgreSQL replay reproduced both terminal order revisions. The funding keeper recovered a pending signed original using its immutable pre-worker run binding. The high-fan-out placement policy remains open: the current isolated position has no enforced live-order cap, and a pair exceeding transaction limits cannot commit. [Verification](v03/verification.md)
+
 ## Next action and open gates
 
 Prepare a reproducible mixed-wallet trace for **Finding 6**. Finding 7 will reuse

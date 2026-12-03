@@ -10,19 +10,20 @@ from random import Random
 import subprocess
 import unittest
 
-from ledger import Ledger, Rejected, SCALE, require
+from ledger import Rejected, SCALE, require
+from test_durable_intents import IntentLedger
 
 
-class AuthorizedPairLedger(Ledger):
+class AuthorizedPairLedger(IntentLedger):
     def _apply(self, op, args):
         if op != "authorized_full_pair":
             return super()._apply(op, args)
-        mid, victim, opposite = args
+        mid, victim, opposite, *witnesses = args
         market = self.markets[mid]
         source, winner = self.accounts[victim], self.accounts[opposite]
         require(victim != opposite and source.isolated_market == winner.isolated_market == mid,
                 "isolated pair required")
-        require(not source.reserved and not winner.reserved, "occupied reservation")
+        require(not source.reserved, "distressed reservation")
         require(market.restricted and any(m == mid and epoch == market.default_epoch and debtor == victim
                     for _, m, epoch, _, debtor, _ in self.default_evidence), "verified pending source required")
         left, right = source.legs[mid], winner.legs[mid]
@@ -34,6 +35,16 @@ class AuthorizedPairLedger(Ledger):
         quantity = abs(left.lots)
         notional = quantity * price
         require(1 <= price <= 10**15 and notional.denominator == 1, "unsupported notional")
+        live = {key for key, order in self.orders.items()
+                if key[0] == opposite and order["open"] and order["mid"] == mid}
+        require(len(witnesses) == len(live) and set(witnesses) == live, "incomplete or unrelated orders")
+        for key in live:
+            order = self.orders[key]
+            if order["generation"] == self.generations.get((opposite, mid), 1):
+                winner.reserved -= order["held"]
+                order.update(open=False, held=0, rev=order["rev"]+1)
+        for who in (victim, opposite):
+            self.generations[who, mid] = self.generations.get((who, mid), 1) + 1
         for leg in (left, right):
             leg.fill(-leg.lots, price, market.index)
             leg.net_realized()
@@ -78,6 +89,30 @@ class FullPairNotional(unittest.TestCase):
             self.assertEqual((w.vault, w.markets[1].fees, w.markets[1].insurance_vault), (32, 1, 0))
             with self.assertRaises(Rejected):
                 w.apply("authorized_full_pair", 1, "distressed", "winner")
+
+    def test_adl_cancels_only_the_retired_exposure_atomically(self):
+        w = self.world(1)
+        w.apply("create_isolated", "sibling", 1)
+        w.apply("deposit", "sibling", 30)
+        for owner, number, reduce in (("winner", 1, True), ("winner", 2, True), ("sibling", 1, False)):
+            w.apply("place_order", owner, owner, number, 1, 1, 99*SCALE, 1, 1, 1000, reduce, None, False, 100)
+        w.apply("mark", 1, 99*SCALE, 0)
+        w.apply("record_default", "distressed", 1)
+        witnesses = (("winner", 1), ("winner", 2))
+        call = ("authorized_full_pair", 1, "distressed", "winner")
+        before = deepcopy(w.__dict__)
+        for actions in ([call+witnesses[:1]], [call+witnesses+(("sibling", 1),)],
+                        [call+witnesses+witnesses[:1]], [call+witnesses, call+witnesses],
+                        [("cancel_order", "keeper", "winner", 1, 1)]):
+            with self.assertRaises(Rejected):
+                w.apply_atomic(actions)
+            self.assertEqual(w.__dict__, before)
+        w.apply(*call, *witnesses)
+        self.assertEqual(w.accounts["winner"].reserved, 0)
+        self.assertEqual([w.orders[k]["rev"] for k in witnesses], [2, 2])
+        self.assertEqual(w.orders["sibling", 1], before["orders"]["sibling", 1])
+        self.assertEqual(w.accounts["sibling"].reserved, before["accounts"]["sibling"].reserved)
+        self.assertEqual(w.accounts["winner"].legs[1].trading, SCALE)
 
     def test_full_pair_against_rational_close_prices(self):
         manifest = Path(__file__).resolve().parents[1] / "core/Cargo.toml"

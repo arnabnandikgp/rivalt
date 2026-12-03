@@ -30,6 +30,17 @@ class InterruptedRpc extends Rpc {
   }
 }
 const genesis = await rpc.call("getGenesisHash");
+if (!mode) {
+  const bootstrap = await openFundingQueue(process.env.RIVALT_DATABASE_URL!, rpc, runId + "-bootstrap", bank.domainId, genesis);
+  try {
+    // Seed an authentic legacy run before staging its first signed original.
+    await bootstrap.store.pool.query(
+      "INSERT INTO runs(run_id,binding,state) SELECT $1,binding-'worker','{}' FROM runs WHERE run_id=$2",
+      [runId, runId + "-bootstrap"]);
+  } finally {
+    await bootstrap.store.pool.end();
+  }
+}
 const queue = await openFundingQueue(
   process.env.RIVALT_DATABASE_URL!,
   mode === "interrupt" ? new InterruptedRpc(rpc.url) : rpc,
@@ -91,8 +102,7 @@ try {
     assert.equal(row.attempts, 0);
     assert(row.request_id.includes(":sample:"));
     assert.equal(signedWire(row.wire).signature, row.signature);
-    // Restore the exact pre-worker binding representation with the signed original still pending.
-    await pool.query("UPDATE runs SET binding=binding-'worker' WHERE run_id=$1", [runId]);
+    assert.equal((await pool.query("SELECT binding ? 'worker' AS tagged FROM runs WHERE run_id=$1", [runId])).rows[0].tagged, false);
     await assert.rejects(openV03Queue(process.env.RIVALT_DATABASE_URL!, rpc, runId, bank.domainId, genesis, "v03-orders"),
       /Funding run identity changed/);
     run("stage");

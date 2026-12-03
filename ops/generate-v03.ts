@@ -177,7 +177,7 @@ for (const [name, generatedFolder] of [
   const root = rootNodeFromAnchor(idl);
   const dynamic = new Set([
     "executeBest", "executeRoute", "placeRestingOrder", "cancelRestingOrder", "executeRestingOrder",
-    "collectLoss", "settleProfit", "withdraw", "releasePositionCash",
+    "adlPair", "collectLoss", "settleProfit", "withdraw", "releasePositionCash",
     "liquidateIsolated", "liquidateIsolatedInsured", "liquidateCommittedLane", "liquidateCommittedLaneInsured",
     "retireMakerLane", "releaseBackstop", "beginCrossLiquidation", "collectCrossDebt",
     "recordCrossDeficit", "finishCrossLiquidation", "liquidateCrossLeg",
