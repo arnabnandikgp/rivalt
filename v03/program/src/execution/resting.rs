@@ -329,6 +329,10 @@ pub(crate) fn place(
     };
     let trader = Trader::load(&mut a, &book, snap, now)?;
     guard(&book, signer, &route, terms.explicit, &trader, now)?;
+    #[cfg(feature = "local-durable-intents")]
+    if creating && c.margin.mode == 0 {
+        require!(trader.slot.open_orders < MAX_ISOLATED_ORDERS, Fault::Capacity);
+    }
     let placement = Placement {
         market: route.market,
         signed_lots: i128::from(route.quantity) * if route.buy { 1 } else { -1 },
@@ -493,6 +497,48 @@ pub(crate) fn cancel(ctx: &mut Context<CancelRestingOrder>, revision: u64) -> Re
     Ok(())
 }
 
+pub(super) const MAX_ISOLATED_ORDERS: u32 = 16;
+
+#[derive(AnchorSerialize, AnchorDeserialize, IdlType)]
+pub struct CancelledAdlOrder {
+    pub id: u64,
+    pub revision: u64,
+    pub released: u64,
+}
+
+#[event]
+pub struct AdlOrdersReleased {
+    pub schema: u8,
+    pub margin: Address,
+    pub financial: Address,
+    pub market: u32,
+    pub reserved_after: u64,
+    pub orders: Vec<CancelledAdlOrder>,
+}
+
+pub(super) struct AdlOrderChanges {
+    writes: Vec<(usize, RestingOrder, CancelledAdlOrder)>,
+}
+
+impl AdlOrderChanges {
+    #[inline(never)]
+    pub(super) fn commit(self, accounts: &mut Accounts, margin: Address, financial: Address, slot: &Slot) -> Result<()> {
+        if self.writes.is_empty() {
+            return Ok(());
+        }
+        let mut orders = Vec::with_capacity(self.writes.len());
+        for (index, order, receipt) in self.writes {
+            accounts.write(index, &order)?;
+            orders.push(receipt);
+        }
+        emit!(AdlOrdersReleased {
+            schema: VERSION, margin, financial, market: slot.market,
+            reserved_after: slot.reservations, orders
+        });
+        Ok(())
+    }
+}
+
 /// The complete live-order set is proved by the slot count and reservation sum.
 #[inline(never)]
 pub(super) fn plan_adl_orders(
@@ -500,10 +546,11 @@ pub(super) fn plan_adl_orders(
     margin: Address,
     financial: Address,
     slot: Slot,
-) -> Result<(Slot, Vec<(usize, RestingOrder, u64)>)> {
+    exhausts_collateral: bool,
+) -> Result<(Slot, AdlOrderChanges)> {
     if !slot.has_orders() {
         require!(slot.reservations == 0, Fault::Obligation);
-        return Ok((slot, Vec::new()));
+        return Ok((slot, AdlOrderChanges { writes: Vec::new() }));
     }
     let mut unseen = slot;
     let mut after = slot;
@@ -516,9 +563,12 @@ pub(super) fn plan_adl_orders(
             continue;
         }
         let mut order: RestingOrder = accounts.read(index)?;
+        if order.margin != margin || order.financial != financial {
+            continue;
+        }
         let old = order.active()?;
         require!(
-            order.margin == margin && order.financial == financial && order.market == slot.market
+            order.market == slot.market
                 && order.generation != 0 && order.generation <= slot.generation,
             Fault::SignedOrder
         );
@@ -526,7 +576,7 @@ pub(super) fn plan_adl_orders(
         require!(view.address() == &key && order.bump == bump, Fault::SignedOrder);
         let held = old.held().map_err(|_| Fault::Arithmetic)?;
         change_slot(&mut unseen, held, 0, false, true)?;
-        if order.generation < slot.generation {
+        if !exhausts_collateral && order.generation < slot.generation {
             accounts.witness(key, Fault::Obligation)?;
             continue;
         }
@@ -535,10 +585,12 @@ pub(super) fn plan_adl_orders(
             .map_err(|_| Fault::SignedOrder)?;
         change_slot(&mut after, held, 0, false, true)?;
         order.update(next);
-        changes.push((index, order, reserved));
+        require!(reserved == after.reservations, Fault::Backing);
+        let receipt = CancelledAdlOrder { id: order.id, revision: next.revision, released: held };
+        changes.push((index, order, receipt));
     }
     require!(!unseen.has_orders() && unseen.reservations == 0, Fault::Obligation);
-    Ok((after, changes))
+    Ok((after, AdlOrderChanges { writes: changes }))
 }
 
 pub(super) struct LiveOrder {

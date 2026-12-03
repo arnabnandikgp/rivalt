@@ -51,6 +51,10 @@ class IntentLedger(Ledger):
             require(type(all_in) is int and all_in >= 0, "invalid signed all-in bound")
             require(signer==owner and key not in self.orders and qty and limit>0 and fee>0 and
                     expiry>self.time and generation==self.generations.get((owner,mid),1),"invalid order")
+            if a.isolated_market is not None:
+                live = sum(key[0] == owner and order["mid"] == mid and order["open"]
+                           for key, order in self.orders.items())
+                require(live < 16, "isolated live-order cap")
             m = self.markets[mid]
             old = a.legs.get(mid,Leg())
             require(not reduce or (old.lots*qty<0 and abs(qty)<=abs(old.lots)), "order could increase exposure")
@@ -117,6 +121,24 @@ class DurableOrders(unittest.TestCase):
         with self.assertRaisesRegex(Rejected,message):
             w.apply(*action)
         self.assertEqual(w.__dict__,prior)
+
+    def test_isolated_capacity_counts_open_orders_and_releases_one_slot(self):
+        w = IntentLedger({1: 100*SCALE})
+        for owner in ("isolated", "cross"):
+            if owner == "isolated":
+                w.apply("create_isolated", owner, 1)
+            w.apply("deposit", owner, 1000)
+            terms = (1, 1, 100*SCALE, 1, 1, 1000, False, None, True, 101)
+            for n in range(16):
+                w.apply("place_order", owner, owner, n, *terms)
+            if owner == "isolated":
+                self.refuses(w, "live-order cap", "place_order", owner, owner, 16, *terms)
+                w.apply("replace_order", owner, owner, 0, 1, *terms)
+                self.assertEqual(w.orders[owner, 0]["rev"], 2)
+                w.apply("cancel_order", owner, owner, 0, 2)
+            w.apply("place_order", owner, owner, 16, *terms)
+            self.assertEqual(sum(key[0] == owner and order["open"] for key, order in w.orders.items()),
+                             16 if owner == "isolated" else 17)
 
     def test_every_chunk_protects_the_signed_rate(self):
         for qty, signed_total, acceptable in ((2,201,99),(-2,199,101)):

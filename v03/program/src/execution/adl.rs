@@ -110,21 +110,13 @@ pub(crate) fn authorize(
     let snapshot = a.risk.current_snapshot(now, a.market_state.revision)?;
     let position = a.position.core.financial()?;
     let contribution = contribution(position, a.position.cash, a.position.fraction())?;
-    let location = a
-        .record
-        .checked_old(contribution, &a.layout)?
-        .ok_or(Fault::StaleMembership)?;
-    let page = pages.witness(
-        location.address(a.market.id, a.record.shard).0,
-        Fault::MissingPreparedPage,
-    )?;
-    ticks::verify_member(
-        &pages.views[page],
-        &a.layout,
-        &a.record,
-        location,
-        contribution,
-    )?;
+    if let Some(location) = a.record.checked_old(contribution, &a.layout)? {
+        require!(!a.position.core.has_orders(), Fault::StaleMembership);
+        let page = pages.witness(location.address(a.market.id, a.record.shard).0, Fault::MissingPreparedPage)?;
+        ticks::verify_member(&pages.views[page], &a.layout, &a.record, location, contribution)?;
+    } else {
+        require!(a.record.indexed == 2 && a.position.core.has_orders(), Fault::StaleMembership);
+    }
     pages.finish()?;
     let health = rivalt_v03_core::risk::portfolio_funded(
         a.position.funded_units()?,
@@ -388,10 +380,6 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
             && a.opposite_position.core.generation == guard.opposite_generation,
         Fault::StaleMembership
     );
-    require!(
-        a.position.core.reservations == 0 && !a.position.core.has_orders(),
-        Fault::Obligation
-    );
     participant(&a.margin, &a.position, &mut pages)?;
     participant(&a.opposite, &a.opposite_position, &mut pages)?;
     let snapshot = a.risk.current_snapshot(now, a.market_state.revision)?;
@@ -436,23 +424,22 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
     }
     // A full pair retires the opposite exposure's generation. Only orders
     // bound to that generation can be cancelled by this authorization.
-    let (opposite_slot, cancellations) = resting::plan_adl_orders(
+    let (source_slot, source_orders) = resting::plan_adl_orders(
+        &mut pages, *a.margin.address(), *a.position.address(), a.position.core, true,
+    )?;
+    require!(!source_slot.has_orders() && source_slot.reservations == 0, Fault::Backing);
+    let (opposite_slot, opposite_orders) = resting::plan_adl_orders(
         &mut pages,
         *a.opposite.address(),
         *a.opposite_position.address(),
         a.opposite_position.core,
+        false,
     )?;
     let moves = [
         (
             0,
-            Movement::plan_funded(
-                &mut pages,
-                &a.layout,
-                &a.record,
-                &a.position,
-                Position::default(),
-                0,
-                0,
+            Movement::for_order_state(
+                &mut pages, &a.layout, &a.record, &a.position, Position::default(), 0, 0, false,
             )?,
         ),
         (
@@ -471,6 +458,7 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
     ];
     pages.finish()?;
     let locations = apply_movements(&mut pages, &a.layout, &moves)?;
+    a.record.indexed = 0;
     a.record.set_location(locations[0]);
     a.opposite_record.indexed = if opposite_slot.has_orders() { 2 } else { 0 };
     a.opposite_record.set_location(locations[1]);
@@ -492,6 +480,7 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
     );
     a.position.cash = 0;
     a.position.set_fraction(0)?;
+    a.position.core = source_slot;
     a.position.core.apply(Position::default())?;
     a.opposite_position.core = opposite_slot;
     a.opposite_position.core.apply(plan.opposite_after)?;
@@ -505,9 +494,8 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
     advance(&mut a.ledger.sequence)?;
     advance(&mut a.settlement.sequence)?;
     a.authorization.used = 1;
-    for (idx, order, reserved) in cancellations {
-        order.persist(&mut pages, idx, reserved)?;
-    }
+    source_orders.commit(&mut pages, *a.margin.address(), *a.position.address(), &source_slot)?;
+    opposite_orders.commit(&mut pages, *a.opposite.address(), *a.opposite_position.address(), &opposite_slot)?;
     emit!(AdlPairClosed {
         schema: VERSION,
         domain: *a.domain.address(),

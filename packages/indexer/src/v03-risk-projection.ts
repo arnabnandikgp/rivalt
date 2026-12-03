@@ -134,8 +134,31 @@ async function projectRestingOrder(db: Client, ns: string, e: orders.RestingOrde
      String(e.expirySlot),String(e.expiryTime),json(e)]);
 }
 
+async function projectAdlOrders(db: Client, ns: string, e: orders.AdlOrdersReleasedEvent) {
+  const before = e.orders.reduce((total, o) => total + o.released, e.reservedAfter);
+  if (!e.orders.length || new Set(e.orders.map(o => o.id)).size !== e.orders.length)
+    throw Error("Invalid ADL cancellation set");
+  let remaining = before;
+  for (const o of e.orders) {
+    remaining -= o.released;
+    const terminal = json({ revision: o.revision, status: 3, remaining: 0n, risk: 0n, feeLeft: 0n, reserved: remaining });
+    const result = await db.query(
+      `UPDATE v03_resting_orders SET revision=$6, status=3, held=0, payload=payload || $8::jsonb
+       WHERE deployment=$1 AND margin_address=$2 AND financial=$3 AND market=$4 AND order_id=$5
+       AND status=1 AND revision+1=$6 AND held=$7`,
+      [ns, e.margin, e.financial, e.market, String(o.id), String(o.revision), String(o.released), terminal]);
+    if (result.rowCount !== 1) throw Error("Missing live order or incorrect ADL release");
+  }
+  const balance = await db.query(
+    "UPDATE v03_order_balances SET reserved=$3 WHERE deployment=$1 AND financial=$2 AND reserved=$4",
+    [ns, e.financial, String(e.reservedAfter), String(before)]);
+  if (balance.rowCount !== 1) throw Error("ADL reservation release does not reconcile");
+}
+
 function decodeRisk(bytes: Buffer) {
   const prefix = bytes.subarray(0, 8);
+  if (prefix.equals(Buffer.from(orders.ADL_ORDERS_RELEASED_EVENT_DISCRIMINATOR)))
+    return { kind: "adl_orders" as const, event: orders.parseAdlOrdersReleasedEvent(bytes) };
   if (prefix.equals(Buffer.from(orders.RESTING_ORDER_CHANGED_EVENT_DISCRIMINATOR)))
     return { kind: "resting_order" as const, event: orders.parseRestingOrderChangedEvent(bytes) };
   if (prefix.equals(Buffer.from(sdk.RISK_PAGE_PREPARED_EVENT_DISCRIMINATOR)))
@@ -261,6 +284,7 @@ export async function projectV03RiskBlock(
       )
         throw Error("Missing clearing invocation in finalized risk logs");
       const allocations = new Map<string, { market: number; backing: bigint; credit: bigint; dust: bigint }>();
+      const releases = new Map<string, number>();
       const perAtom = v03QuoteUnits(deployment.schema).perAtom;
       for (const { index, bytes } of programData(tx.meta, program)) {
         const row = decodeRisk(bytes);
@@ -291,6 +315,11 @@ export async function projectV03RiskBlock(
               p.page,
             ],
           );
+        } else if (row.kind === "adl_orders") {
+          const e = row.event;
+          if (deployment.schema !== 6 || releases.has(e.financial)) throw Error("Unexpected ADL order batch");
+          releases.set(e.financial, e.market);
+          await projectAdlOrders(db, ns, e);
         } else if (row.kind === "resting_order") {
           if (deployment.schema !== 6) throw Error("Unexpected durable order schema");
           await projectRestingOrder(db, ns, row.event);
@@ -372,6 +401,9 @@ export async function projectV03RiskBlock(
           );
         } else if (row.kind === "adl_pair") {
           const e = row.event;
+          for (const key of [e.source, e.opposite])
+            if (releases.get(key) === e.market) releases.delete(key);
+          if (releases.size) throw Error("Order release outside the matched ADL pair");
           if (
             deployment.schema < 4 ||
             e.source === e.opposite ||
@@ -487,6 +519,7 @@ export async function projectV03RiskBlock(
           await projectMember(db, ns, row.event);
         }
       }
+      if (releases.size) throw Error("ADL order release lacks a committed pair");
       if (allocations.size) throw Error("Missing cross collection session checkpoint");
     }
     await db.query("INSERT INTO v03_risk_blocks VALUES($1,$2,$3,$4)", [

@@ -522,10 +522,10 @@ export async function verifyDurableOrders(c: SettlementHarness) {
     );
   }
   await send(
-    "seventeenth reservation exceeds funded capacity",
+    "seventeenth isolated order exceeds the live-order cap",
     [await init(fan, 17n), await place(fan, 17n, 0n, 1n, 1n)],
     [fan.signer],
-    6012,
+    6011,
   );
   assert.equal(await c.h.read(await orderKey(fan, 17n)), null);
   for (let n = 1n; n <= 16n; n++)

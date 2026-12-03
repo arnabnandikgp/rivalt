@@ -119,6 +119,7 @@ export function identifyRivaltV03ClearingAccount(
 
 export enum RivaltV03ClearingEvent {
   RestingOrderChanged,
+  AdlOrdersReleased,
 }
 
 export function identifyRivaltV03ClearingEvent(
@@ -135,6 +136,17 @@ export function identifyRivaltV03ClearingEvent(
     )
   ) {
     return RivaltV03ClearingEvent.RestingOrderChanged;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([112, 21, 210, 214, 148, 15, 26, 177]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingEvent.AdlOrdersReleased;
   }
   throw new Error(
     "The provided event could not be identified as a rivaltV03Clearing event.",

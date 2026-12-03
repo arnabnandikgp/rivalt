@@ -169,6 +169,11 @@ for (const [name, generatedFolder] of [
       ];
     }
   }
+  // Preserve the published client event enum when schema 6 gains a compact ADL receipt.
+  if (name === "clearing-orders") {
+    idl.events.sort((a: { name: string }, b: { name: string }) =>
+      Number(a.name === "AdlOrdersReleased") - Number(b.name === "AdlOrdersReleased"));
+  }
   // Anchor's field expressions identify accounts through live account data.
   // Codama cannot treat those expressions as literal Solana addresses.
   for (const ix of idl.instructions)

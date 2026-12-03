@@ -506,7 +506,9 @@ async function prepareTable(ix: Instruction) {
     bankSlot => bankSlot > item.state.lastExtendedSlot,
     "lookup table addresses active in the confirmed bank",
   );
-  lookupTables.push(item);
+  // This freshly activated table covers the current instruction. Older tables
+  // may each cover one of its keys and add a separate lookup descriptor.
+  lookupTables.unshift(item);
 }
 const insuranceRollover = process.env.RIVALT_V03_INSURANCE_ROLLOVER === "1";
 const cohortMakerFunding = process.env.RIVALT_V03_COHORT_MAKER === "1";
