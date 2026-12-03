@@ -35,6 +35,7 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type ResolvedInstructionAccount,
@@ -135,6 +136,8 @@ export type CollectCrossDebtInput<
   step: CollectCrossDebtInstructionDataArgs["step"];
   marginSequence: CollectCrossDebtInstructionDataArgs["marginSequence"];
   market: CollectCrossDebtInstructionDataArgs["market"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getCollectCrossDebtInstruction<
@@ -202,12 +205,37 @@ export function getCollectCrossDebtInstruction<
   // Original args.
   const args = { ...input };
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("domain", accounts.domain),
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("session", accounts.session),
       getAccountMeta("ledger", accounts.ledger),
+      ...remainingAccounts,
     ],
     data: getCollectCrossDebtInstructionDataEncoder().encode(
       args as CollectCrossDebtInstructionDataArgs,

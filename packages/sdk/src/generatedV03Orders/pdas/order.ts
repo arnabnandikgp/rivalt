@@ -6,6 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+import { checkedOrderId } from "../../v03-order-inputs.js";
 import {
   getAddressEncoder,
   getBytesEncoder,
@@ -40,7 +41,7 @@ export async function findOrderPda(
         new Uint8Array([114, 101, 115, 116, 105, 110, 103]),
       ),
       getAddressEncoder().encode(seeds.margin),
-      getU64Encoder().encode(seeds.id),
+      getU64Encoder().encode(checkedOrderId(seeds.id)),
     ],
   });
 }

@@ -30,14 +30,23 @@ export function compileCanonicalTransaction(
   if (instructions.some(ix => ix.programAddress === ComputeBudgetProgram.programId.toBase58())) {
     throw new Error('Pass resource limits through the budget, not compute-budget instructions');
   }
-  const v0 = new VersionedTransaction(new TransactionMessage({ ...common, instructions: [
+  const message = new TransactionMessage({ ...common, instructions: [
     ...(budget.heapSize===undefined?[]:[ComputeBudgetProgram.requestHeapFrame({bytes:budget.heapSize})]),
     ComputeBudgetProgram.setComputeUnitLimit({ units: budget.computeUnitLimit }),
     ComputeBudgetProgram.setLoadedAccountsDataSizeLimit({ accountDataSizeLimit: budget.loadedAccountsDataSizeLimit }),
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0n }),
     ...instructions,
-  ] }).compileToV0Message(lookupTables));
-  const v0Bytes = v0.serialize().length;
+  ] });
+  let v0 = new VersionedTransaction(message.compileToV0Message());
+  let v0Bytes = v0.serialize().length;
+  if (lookupTables?.length) {
+    const indexed = new VersionedTransaction(message.compileToV0Message(lookupTables));
+    const indexedBytes = indexed.serialize().length;
+    if (indexedBytes < v0Bytes) {
+      v0 = indexed;
+      v0Bytes = indexedBytes;
+    }
+  }
   const transaction = v0Bytes <= V0_PACKET_LIMIT ? v0 : new VersionedTransaction(new TransactionMessage({
     ...common, instructions,
   }).compileToV1Message({ ...budget, priorityFeeLamports: 0n }));

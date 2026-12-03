@@ -179,6 +179,7 @@ class Ledger:
 
     def audit(self):
         require(all(0 <= a.reserved <= a.cash for a in self.accounts.values()), "invalid cash")
+        require(all(type(m.maker_stress_bps) is int and 0 <= m.maker_stress_bps <= BPS for m in self.markets.values()), "invalid maker stress rate")
         require(all(m.pool >= 0 and m.fees >= 0 and m.price > 0 for m in self.markets.values()), "invalid market")
         allocations = sum(a.cash for a in self.accounts.values()) + sum(m.pool + m.fees for m in self.markets.values())
         fractions = sum(m.pool_fraction + m.dust + self.held_for_insurance(mid) for mid, m in self.markets.items())
@@ -325,6 +326,27 @@ class Ledger:
             else:
                 leg.realize_funding(market.index)
                 leg.net_realized()
+        if account.isolated_market is None:
+            debts = [(mid, max(0, -leg.trading - leg.funding)) for mid, leg in sorted(account.legs.items())]
+            total = Fraction(sum(debt for _, debt in debts), SCALE)
+            rounded = ceil(total) if all_flat or not recognize_open else floor(total)
+            atoms = min(account.cash - account.reserved, rounded)
+            account.cash -= atoms
+            remaining = atoms * SCALE
+            for mid, debt in debts:
+                credit = min(remaining, debt)
+                if credit:
+                    market = self.markets[mid]
+                    account.legs[mid].apply_subatoms(-credit)
+                    whole, market.pool_fraction = divmod(market.pool_fraction + credit, SCALE)
+                    market.pool += whole
+                    remaining -= credit
+                    last = market
+            if remaining:
+                last.dust += remaining
+            return
+        for mid, leg in sorted(account.legs.items()):
+            market = self.markets[mid]
             debt = max(0, -leg.trading - leg.funding)
             amount = min(account.cash - account.reserved, floor(Fraction(debt, SCALE)))
             leg.apply_payment(-amount)

@@ -36,6 +36,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -150,6 +151,8 @@ export type ReleasePositionCashAsyncInput<
   record?: TAccountRecord;
   ledger: TAccountLedger;
   amount: ReleasePositionCashInstructionDataArgs["amount"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getReleasePositionCashInstructionAsync<
@@ -253,6 +256,30 @@ export async function getReleasePositionCashInstructionAsync<
     );
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("owner", accounts.owner),
@@ -262,6 +289,7 @@ export async function getReleasePositionCashInstructionAsync<
       getAccountMeta("layout", accounts.layout),
       getAccountMeta("record", accounts.record),
       getAccountMeta("ledger", accounts.ledger),
+      ...remainingAccounts,
     ],
     data: getReleasePositionCashInstructionDataEncoder().encode(
       args as ReleasePositionCashInstructionDataArgs,
@@ -317,6 +345,8 @@ export type ReleasePositionCashInput<
   record: TAccountRecord;
   ledger: TAccountLedger;
   amount: ReleasePositionCashInstructionDataArgs["amount"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getReleasePositionCashInstruction<
@@ -405,6 +435,30 @@ export function getReleasePositionCashInstruction<
   // Original args.
   const args = { ...input };
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("owner", accounts.owner),
@@ -414,6 +468,7 @@ export function getReleasePositionCashInstruction<
       getAccountMeta("layout", accounts.layout),
       getAccountMeta("record", accounts.record),
       getAccountMeta("ledger", accounts.ledger),
+      ...remainingAccounts,
     ],
     data: getReleasePositionCashInstructionDataEncoder().encode(
       args as ReleasePositionCashInstructionDataArgs,

@@ -117,7 +117,7 @@ export async function measureNativeSettlement(
   );
   const short: RiskPage = {
     market: 0,
-    shard: await isolatedPositionShard(debtor.position, 0, 32, clearingSchema),
+    shard: await isolatedPositionShard(debtor.position, 0, v.getRiskLayoutDecoder().decode(await read(layout)).shards, clearingSchema),
     side: "short",
     index: 0n,
   };

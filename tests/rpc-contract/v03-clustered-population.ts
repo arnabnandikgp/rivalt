@@ -405,6 +405,10 @@ async function reconcile(n: number) {
     const key = await riskPageAddress(
       config(p.q > 0n ? "long" : "short", record.shard),
     );
+    const expected = config(p.q > 0n ? "long" : "short", await isolatedPositionShard(position, 0, bank.shards, schema));
+    assert.equal(record.shard, expected.shard);
+    assert.equal(record.pageId, expected.index);
+    assert(configs.has(key));
     const point = key + "/" + record.offset;
     const prev = sums.get(point) ?? {
       q: 0n,
@@ -501,7 +505,11 @@ for (let n = 1; n <= 1001; n++) {
   if ([1, 100, 1000].includes(n)) {
     await reconcile(n);
     const open = await fill(probe, bank.probe.maker, true, 99n);
+    assert.equal(getV03IsolatedDecoder(schema).decode(bytes(probe.position)).core.q, 1n);
     const close = await fill(probe, bank.probe.maker, false, 99n);
+    const probeState = getV03IsolatedDecoder(schema).decode(bytes(probe.position));
+    assert.deepEqual([probeState.core.q, probeState.core.basis], [0n, 0n]);
+    assert.equal(v.getExecutionRecordDecoder().decode(bytes(probe.record)).indexed, 0);
     probeFees += 2n;
     resources.push({ openTraders: n, open, close });
     await reconcile(n);

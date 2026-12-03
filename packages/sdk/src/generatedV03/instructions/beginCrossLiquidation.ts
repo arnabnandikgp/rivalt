@@ -141,6 +141,8 @@ export type BeginCrossLiquidationAsyncInput<
   session?: TAccountSession;
   systemProgram?: TAccountSystemProgram;
   sessionId: BeginCrossLiquidationInstructionDataArgs["sessionId"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getBeginCrossLiquidationInstructionAsync<
@@ -242,6 +244,30 @@ export async function getBeginCrossLiquidationInstructionAsync<
       "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("payer", accounts.payer),
@@ -249,6 +275,7 @@ export async function getBeginCrossLiquidationInstructionAsync<
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("session", accounts.session),
       getAccountMeta("systemProgram", accounts.systemProgram),
+      ...remainingAccounts,
     ],
     data: getBeginCrossLiquidationInstructionDataEncoder().encode(
       args as BeginCrossLiquidationInstructionDataArgs,
@@ -293,6 +320,8 @@ export type BeginCrossLiquidationInput<
   session: TAccountSession;
   systemProgram?: TAccountSystemProgram;
   sessionId: BeginCrossLiquidationInstructionDataArgs["sessionId"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getBeginCrossLiquidationInstruction<
@@ -377,6 +406,30 @@ export function getBeginCrossLiquidationInstruction<
       "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("payer", accounts.payer),
@@ -384,6 +437,7 @@ export function getBeginCrossLiquidationInstruction<
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("session", accounts.session),
       getAccountMeta("systemProgram", accounts.systemProgram),
+      ...remainingAccounts,
     ],
     data: getBeginCrossLiquidationInstructionDataEncoder().encode(
       args as BeginCrossLiquidationInstructionDataArgs,

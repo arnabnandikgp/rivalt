@@ -28,6 +28,8 @@ Use dedicated risk snapshots. For new hot markets with independently distributed
 
 ## Reproduction
 
+The collector verifies the clearing binary across the six supplied schema-6 runs. Supply the full source revision and measured host description with `--clearing-revision` and `--host`. Archived schema-2 settlement races retain their original profile.
+
 Run against fresh local state with the schema-6 ELF and the pinned maker and oracle binaries. Give each validator its own ignored directory for the ledger and signed transactions. Reproduce the selector and cohort sweeps with:
 
 ```sh

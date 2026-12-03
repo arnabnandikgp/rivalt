@@ -1,7 +1,30 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { rootNodeFromAnchor } from "@codama/nodes-from-anchor";
-import { createFromRoot } from "codama";
+import { argumentValueNode, createFromRoot, instructionRemainingAccountsNode } from "codama";
 import { renderVisitor } from "@codama/renderers-js";
+
+// Preserve Kit's fixed-width wire types while checking values it would silently coerce.
+// Refuse to generate if a renderer update changes the expected codec or async argument boundary.
+function applyMakerInputChecks(folder: string) {
+  const validators = {
+    registerMaker: "makerRegistrationInput", manageMakerLane: "makerLaneInput",
+    initializeExposureBudget: "makerBudgetInput", configureExposureBudget: "makerBudgetInput",
+  };
+  for (const [name, validator] of Object.entries(validators)) {
+    const path = `packages/sdk/${folder}/instructions/${name}.ts`;
+    let source = readFileSync(path, "utf8");
+    if (!/\(value\) => \(\{\s*\.\.\.value,/.test(source))
+      throw Error("Unrecognized generated instruction encoder for " + name);
+    source = source.replace("import {", `import { ${validator} } from "../../v03-maker-inputs.js";\nimport {`);
+    source = source.replace(/(\(value\) => \(\{\s*)\.\.\.value,/, `$1...${validator}(value),`);
+    if (name === "registerMaker") {
+      if (source.split("const args = { ...input };").length !== 3)
+        throw Error("Unrecognized registerMaker builder arguments");
+      source = source.replaceAll("const args = { ...input };", "const args = makerRegistrationInput(input);");
+    }
+    writeFileSync(path, source);
+  }
+}
 
 for (const [name, generatedFolder] of [
   ["clearing", "src/generatedV03"],
@@ -146,7 +169,26 @@ for (const [name, generatedFolder] of [
       ];
     }
   }
-  await createFromRoot(rootNodeFromAnchor(idl)).accept(
+  // Anchor's field expressions identify accounts through live account data.
+  // Codama cannot treat those expressions as literal Solana addresses.
+  for (const ix of idl.instructions)
+    for (const account of ix.accounts)
+      if (account.address?.includes(".")) delete account.address;
+  const root = rootNodeFromAnchor(idl);
+  const dynamic = new Set([
+    "executeBest", "executeRoute", "placeRestingOrder", "cancelRestingOrder", "executeRestingOrder",
+    "collectLoss", "settleProfit", "withdraw", "releasePositionCash",
+    "liquidateIsolated", "liquidateIsolatedInsured", "liquidateCommittedLane", "liquidateCommittedLaneInsured",
+    "retireMakerLane", "releaseBackstop", "beginCrossLiquidation", "collectCrossDebt",
+    "recordCrossDeficit", "finishCrossLiquidation", "liquidateCrossLeg",
+  ]);
+  const instructions = (root.program.instructions ?? []).map(ix => dynamic.has(ix.name) ? {
+    ...ix, remainingAccounts: [
+      instructionRemainingAccountsNode(argumentValueNode("readonlyWitnesses"), { isOptional: true }),
+      instructionRemainingAccountsNode(argumentValueNode("writableWitnesses"), { isOptional: true, isWritable: true }),
+    ],
+  } : ix);
+  await createFromRoot({...root, program: {...root.program, instructions}}).accept(
     renderVisitor("packages/sdk", {
       generatedFolder,
       kitImportStrategy: "rootOnly",
@@ -154,4 +196,33 @@ for (const [name, generatedFolder] of [
       syncPackageJson: false,
     }),
   );
+  if (name === "clearing") applyMakerInputChecks(generatedFolder);
+  if (name === "clearing-orders") {
+    const path = `packages/sdk/${generatedFolder}/instructions/placeRestingOrder.ts`;
+    const source = readFileSync(path, "utf8");
+    const args = /\(value\) => \(\{\s*\.\.\.value,/;
+    if (!args.test(source)) throw Error("Unrecognized generated placement encoder");
+    writeFileSync(path, source.replace("import {", 'import { checkedOrderPlacement } from "../../v03-order-inputs.js";\nimport {')
+      .replace(args, "(value) => ({ ...checkedOrderPlacement(value),"));
+    const seedPath = `packages/sdk/${generatedFolder}/pdas/order.ts`;
+    const seeds = readFileSync(seedPath, "utf8");
+    const seed = "getU64Encoder().encode(seeds.id)";
+    if (!seeds.includes(seed)) throw Error("Unrecognized generated order PDA seed");
+    writeFileSync(seedPath, seeds.replace("import {", 'import { checkedOrderId } from "../../v03-order-inputs.js";\nimport {')
+      .replace(seed, "getU64Encoder().encode(checkedOrderId(seeds.id))"));
+  }
+  if (name === "clearing-exact") {
+    const path = `packages/sdk/${generatedFolder}/accounts/isolated.ts`;
+    const source = readFileSync(path, "utf8");
+    const decoder = "    getIsolatedDecoder(),";
+    if (source.split(decoder).length !== 2) throw Error("Unrecognized typed isolated fetch");
+    writeFileSync(path, source.replace("  transformEncoder,", "  transformDecoder,\n  transformEncoder,")
+      .replace(decoder, `    transformDecoder(getIsolatedDecoder(), (p, bytes, offset) => {
+      if (bytes.length - offset !== getIsolatedSize() || ![3, 4, 5].includes(p.version)
+          || !p.discriminator.every((b, i) => b === ISOLATED_DISCRIMINATOR[i])
+          || p.fundedRemainder >= 10n ** 12n || p.cash * 10n ** 12n + p.fundedRemainder > 10n ** 27n)
+        throw new RangeError("Invalid exact isolated account");
+      return p;
+    }),`));
+  }
 }

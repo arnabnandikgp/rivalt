@@ -54,7 +54,7 @@ export type RefreshFundingMarkInstruction<
   TAccountMarketState extends string | AccountMeta<string> = string,
   TAccountRisk extends string | AccountMeta<string> = string,
   TAccountFunding extends string | AccountMeta<string> = string,
-  TAccountFeed extends string | AccountMeta<string> = "market.risk_feed",
+  TAccountFeed extends string | AccountMeta<string> = string,
   TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
   InstructionWithData<ReadonlyUint8Array> &
@@ -128,7 +128,7 @@ export type RefreshFundingMarkInput<
   risk: TAccountRisk;
   funding: TAccountFunding;
   /** CHECK: the shared risk adapter authenticates owner, binding, discriminator, PDA, clocks and confidence. */
-  feed?: TAccountFeed;
+  feed: TAccountFeed;
 };
 
 export function getRefreshFundingMarkInstruction<
@@ -210,11 +210,6 @@ export function getRefreshFundingMarkInstruction<
     keyof typeof originalAccounts,
     ResolvedInstructionAccount
   >;
-
-  // Resolve default values.
-  if (!accounts.feed.value) {
-    accounts.feed.value = "market.risk_feed" as Address<"market.risk_feed">;
-  }
 
   return Object.freeze({
     accounts: [

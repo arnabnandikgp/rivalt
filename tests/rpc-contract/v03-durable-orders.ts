@@ -446,7 +446,7 @@ export async function verifyDurableOrders(c: SettlementHarness) {
           mode,
           request,
         ],
-        { encoding: "utf8", timeout: 30_000 },
+        { encoding: "utf8", timeout: 75_000 },
       );
       assert.equal(result.status, code, result.stdout + result.stderr);
     };

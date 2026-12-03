@@ -63,7 +63,7 @@ pub struct TakeoverValue {
     pub transferred: i128,
     pub receiver_after: Position,
     /// All remaining trading and funding obligations after the marked close, before settlement.
-    pub trader_closed: Position,
+    trader_closed: Position,
     pub equity: i128,
     pub maintenance_surplus_bps: i128,
 }
@@ -164,6 +164,10 @@ pub struct InsuredTakeover {
 }
 
 impl TakeoverValue {
+    pub fn trader_closed(&self) -> Position {
+        self.trader_closed
+    }
+
     /// Use the actual authenticated economic shortfall. The adapter must bind the
     /// canonical source and closure identity, make both token movements, and commit
     /// the positions and custody postings together. This does not enter a default epoch.

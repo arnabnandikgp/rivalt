@@ -152,7 +152,6 @@ impl Portfolio {
         domain: &BorshAccount<Domain>,
         m: &Margin,
         limit: i128,
-        writable_risk: bool,
     ) -> Result<Self> {
         require!(
             m.slots.len() <= CAPACITY
@@ -167,13 +166,8 @@ impl Portfolio {
         let mut rows = Vec::with_capacity(m.slots.len());
         let mut policies = Vec::with_capacity(m.slots.len());
         for slot in &m.slots {
-            let (snapshot, policy) = a.cross_policy_input(
-                domain.id,
-                *domain.address(),
-                slot.market,
-                now,
-                writable_risk,
-            )?;
+            let (snapshot, policy) =
+                a.cross_policy_input(domain.id, *domain.address(), slot.market, now)?;
             rows.push((slot.market, slot.financial()?, snapshot));
             policies.push(policy);
         }
@@ -295,7 +289,7 @@ pub(crate) fn begin(ctx: &mut Context<BeginCrossLiquidation>, id: u64) -> Result
         c.margin.active_session() == 0 && id != 0 && c.margin.sequence.checked_add(1) == Some(id),
         Fault::LiquidationSession
     );
-    let view = Portfolio::read(&mut a, &c.domain, &c.margin, 1, true)?;
+    let view = Portfolio::read(&mut a, &c.domain, &c.margin, 1)?;
     let h = view.evaluation.health;
     require!(
         h.normal.surplus_bps <= 0 && (h.normal.equity < 0 || view.rows.iter().any(|r| r.1.q != 0)),
@@ -315,7 +309,7 @@ pub(crate) fn begin(ctx: &mut Context<BeginCrossLiquidation>, id: u64) -> Result
     }
     a.finish()?;
     // A newly restricted market can revalue other positive claims; emit post-commit valuation.
-    let post = Portfolio::read(&mut a, &c.domain, &c.margin, 1, true)?
+    let post = Portfolio::read(&mut a, &c.domain, &c.margin, 1)?
         .evaluation
         .health;
     signal(
@@ -335,12 +329,12 @@ pub(crate) fn record_debtor_markets(
     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
     let c = &mut ctx.accounts;
     guard(&c.margin, &c.session, step, sequence)?;
-    let view = Portfolio::read(&mut a, &c.domain, &c.margin, 1, true)?;
+    let view = Portfolio::read(&mut a, &c.domain, &c.margin, 1)?;
     view.register_debts(&mut a, &c.domain, &mut c.session)?;
     a.finish()?;
     advance(&mut c.session.step)?;
     advance(&mut c.margin.sequence)?;
-    let h = Portfolio::read(&mut a, &c.domain, &c.margin, 1, true)?
+    let h = Portfolio::read(&mut a, &c.domain, &c.margin, 1)?
         .evaluation
         .health;
     signal(
@@ -360,7 +354,7 @@ pub(crate) fn finish(
     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
     let c = &mut ctx.accounts;
     guard(&c.margin, &c.session, step, sequence)?;
-    let view = Portfolio::read(&mut a, &c.domain, &c.margin, 1, false)?;
+    let view = Portfolio::read(&mut a, &c.domain, &c.margin, 1)?;
     let h = view.evaluation.health;
     require!(c.session.held_markets.is_empty(), Fault::DefaultRestricted);
     let flat = view.rows.iter().all(|r| r.1.q == 0);
@@ -409,7 +403,7 @@ pub(crate) fn take(
         c.margin.slots.iter().all(|s| !s.has_orders()),
         Fault::Obligation
     );
-    let view = Portfolio::read(&mut a, &c.domain, &c.margin, max_lots.into(), false)?;
+    let view = Portfolio::read(&mut a, &c.domain, &c.margin, max_lots.into())?;
     view.require_recorded(&c.session)?;
     let i = view
         .rows
@@ -485,55 +479,59 @@ pub(crate) fn collect(
     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
     let c = &mut ctx.accounts;
     guard(&c.margin, &c.session, step, sequence)?;
-    let view = Portfolio::read(&mut a, &c.domain, &c.margin, 1, true)?;
+    let view = Portfolio::read(&mut a, &c.domain, &c.margin, 1)?;
     view.require_recorded(&c.session)?;
-    let i = view
-        .rows
-        .binary_search_by_key(&market, |r| r.0)
-        .map_err(|_| Fault::IncompletePortfolio)?;
     require!(
         c.margin.slots.iter().all(|s| !s.has_orders()),
         Fault::Obligation
     );
-    let (_, plan) = collect_portfolio(c.margin.cash.into(), c.margin.reserved.into(), &view.rows)
-        .map_err(|_| Fault::Obligation)?;
-    require!(plan[..i].iter().all(|r| r.atoms == 0), Fault::Obligation);
-    let row = &plan[i];
-    let remaining = (-(row.position.trading + row.position.funding)).max(0);
-    let release = remaining == 0 && c.session.held_markets.contains(&market);
-    require!(
-        release || row.atoms > 0 || row.position != view.rows[i].1,
-        Fault::Obligation
-    );
-    let atoms = u64::try_from(row.atoms).map_err(|_| Fault::Arithmetic)?;
-    if atoms > 0 {
-        withdrawal::credit_collection(&mut a, &mut c.ledger, row)?;
+    let (cash_after, plan) =
+        collect_portfolio(c.margin.cash.into(), c.margin.reserved.into(), &view.rows)
+            .map_err(|_| Fault::Obligation)?;
+    if cash_after != i128::from(c.margin.cash) {
         advance(&mut c.ledger.sequence)?;
     }
-    c.margin.cash = c.margin.cash.checked_sub(atoms).ok_or(Fault::Backing)?;
-    c.margin.slots[i].apply(row.position)?;
-    if release {
-        change_hold(&mut a, &c.domain, &mut c.session, market, remaining, false)?;
+    advance(&mut c.session.step)?;
+    let mut started = false;
+    for (i, row) in plan.iter().enumerate() {
+        let remaining = (-(row.position.trading + row.position.funding)).max(0);
+        let release = remaining == 0 && c.session.held_markets.contains(&row.market);
+        if !release && row.pool_subatoms == 0 && row.position == view.rows[i].1 {
+            continue;
+        }
+        if !started {
+            require!(market == row.market, Fault::Obligation);
+            started = true;
+        }
+        let atoms = u64::try_from(row.atoms).map_err(|_| Fault::Arithmetic)?;
+        if row.pool_subatoms > 0 {
+            withdrawal::credit_collection(&mut a, &mut c.ledger, row)?;
+        }
+        c.margin.cash = c.margin.cash.checked_sub(atoms).ok_or(Fault::Backing)?;
+        c.margin.slots[i].apply(row.position)?;
+        if release {
+            change_hold(&mut a, &c.domain, &mut c.session, row.market, 0, false)?;
+        }
+        emit!(CrossDebtCollected {
+            schema: VERSION,
+            margin: c.session.margin,
+            session_id: c.session.id,
+            step: c.session.step,
+            market: row.market,
+            cash: c.margin.cash,
+            atoms,
+            pool_credit: row.pool_subatoms,
+            dust_credit: row.dust_subatoms,
+            remaining_debt: remaining,
+            ledger_sequence: c.ledger.sequence
+        });
     }
+    require!(started, Fault::Obligation);
     a.finish()?;
     advance(&mut c.margin.sequence)?;
-    advance(&mut c.session.step)?;
-    let h = Portfolio::read(&mut a, &c.domain, &c.margin, 1, true)?
-        .evaluation
-        .health;
-    emit!(CrossDebtCollected {
-        schema: VERSION,
-        margin: c.session.margin,
-        session_id: c.session.id,
-        step: c.session.step,
-        market,
-        cash: c.margin.cash,
-        atoms,
-        pool_credit: row.pool_subatoms,
-        dust_credit: row.dust_subatoms,
-        remaining_debt: remaining,
-        ledger_sequence: c.ledger.sequence
-    });
+    let post = Portfolio::read(&mut a, &c.domain, &c.margin, 1)?;
+    post.require_recorded(&c.session)?;
+    let h = post.evaluation.health;
     signal(
         &c.session,
         &c.margin,

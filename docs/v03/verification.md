@@ -1,11 +1,13 @@
 # Successor verification and release boundaries
 
-The accepted local profiles use new accounts, signing domains and finalized projections. The enabled schema-6 release rebuilt with the pinned toolchain matches the P12 measured artifact byte for byte. The default release is a separate binary. Neither build has been deployed to a funded venue.
+The accepted local profiles use new accounts, signing domains and finalized projections. The original P13 schema-6 release matched the measured P12 artifact byte for byte. The pre-merge cross-market collection amendment has a separate artifact and signed verification. The default release is a separate binary. Neither build has been deployed to a funded venue.
 
 | Release | SHA-256 | Test boundary |
 |---|---|---|
 | Default features | `ad8bd7e9952cddc3904d18945c02af7072bdcd0f69e8d7921c2cce625c860d3c` | Signed local bootstrap refused with 6000. Depositing, moving funded cash between accounts, allocating isolated capital and withdrawing also refused with 6000 on genuine funded prestate. The local-custody control executed the same four requests. |
 | `local-durable-intents` | `ec375bfd59f41d58e0af13fb5dc18dde2e8fa81198657e5c57958febbfc22a2e` | Local schema 6 with funded maker lanes, three-candidate JIT, at most two executed legs, full-pair isolated emergency ADL, cross sessions and durable orders. |
+
+The pre-merge schema-6 build is `0d2279f651c4d15f64276300d13bad542db4efd8952bf65b9bdc5e6c2ba098e7`. P12 throughput and contention measurements refer to the original binary above. The amended two-market workflow verifies per-market credits and rollback against live account bytes. The signed cross-session workload recorded 209 transactions, including 13 expected refusals, and replayed 1,350 finalized blocks twice. Atomic BTC/ETH attribution took 115,101 CU and 423 transaction bytes. The two-market fractional withdrawal took 54,957 CU and 702 bytes. The independent suite passed 64 tests. The additional K17 two-market proof passed 887 checks with 17 unreachable checks and all three covers satisfied.
 
 ## Stress results
 
@@ -36,10 +38,10 @@ Production and funded deployment require independent review, calibration and aut
 
 ## Formal verification
 
-All 44 bounded Kani harnesses passed on the local durable-intents profile. The verifiers reported zero failures across 17,735 generated checks, including 303 unreachable checks. All 117 feasibility covers were reached. Eighteen harnesses gained explicit witnesses in `4db3937d`. The other 26 retained their verified bodies. An optional Z3 cross-check of K21 stopped during CBMC’s SMT conversion with `map::at: key not found`. The recorded route result uses Minisat. The paired-position proof used Minisat. [Per-harness counts](proof-inventory.csv)
+All 44 bounded Kani harnesses in the original P13 inventory passed on the local durable-intents profile. The verifiers reported zero failures across 17,735 generated checks, including 303 unreachable checks. All 117 feasibility covers were reached. Eighteen harnesses gained explicit witnesses in `4db3937d`. The other 26 retained their verified bodies. An optional Z3 cross-check of K21 stopped during CBMC’s SMT conversion with `map::at: key not found`. The recorded route result uses Minisat. The paired-position proof used Minisat. [Per-harness counts](proof-inventory.csv)
 
 ## Reproduction
 
-Run `python3 -B -m unittest discover -s v03/reference` for the independent arithmetic and seeded Rust comparisons. With the local schema-6 clearing and oracle ELF paths, run `node --import tsx tests/rpc-contract/v03-funding-schedule.ts --report-bounds`. The default local guard uses `RIVALT_V03_DEFAULT=1 node --import tsx tests/rpc-contract/v03-custody.ts svm` with the feature-free clearing ELF.
+Run `python3 -B -m unittest discover -s v03/reference` for the independent arithmetic and seeded Rust comparisons. With the local schema-6 clearing and oracle ELF paths, run `node --import tsx tests/rpc-contract/v03-funding-schedule.ts --report-bounds`. The default local guard uses `RIVALT_V03_DEFAULT=1 node --import tsx tests/rpc-contract/v03-custody.ts svm` with the feature-free clearing ELF. For the four funded refusals, run the same LiteSVM script with `RIVALT_V03_ELF` set to the schema-1 local-custody control, `RIVALT_V03_DEFAULT_GUARD_ELF` set to the default ELF, and a fresh `RIVALT_RUN_DIR`. Use the default setting of zero for `RIVALT_V03_DEFAULT` on this second run.
 
 Run `python3 -B ops/v03-proof-inventory.py --run "$RIVALT_RUN_DIR"` with Kani 0.68.0, CBMC 6.11.0 and Z3 on the verification PATH. The inventory discovers Rust proof harnesses, uses Z3 for the two bounded recovery products and Minisat for the other harnesses, and checks every feasibility cover. Use `--logs` with the complete transcripts to regenerate the compact results. Independently run `z3 v03/reference/recovery-valuation.smt2` for the general recovery inequality and its two witnesses. The observed answers were `unsat`, `sat`, `sat`.

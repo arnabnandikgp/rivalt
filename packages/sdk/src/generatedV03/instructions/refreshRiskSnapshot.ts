@@ -53,7 +53,7 @@ export type RefreshRiskSnapshotInstruction<
   TAccountMarket extends string | AccountMeta<string> = string,
   TAccountMarketState extends string | AccountMeta<string> = string,
   TAccountRisk extends string | AccountMeta<string> = string,
-  TAccountFeed extends string | AccountMeta<string> = "market.risk_feed",
+  TAccountFeed extends string | AccountMeta<string> = string,
   TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
   InstructionWithData<ReadonlyUint8Array> &
@@ -122,7 +122,7 @@ export type RefreshRiskSnapshotInput<
   marketState: TAccountMarketState;
   risk: TAccountRisk;
   /** CHECK: exact governance-configured source, owner, PDA, layout and runtime publication clocks. */
-  feed?: TAccountFeed;
+  feed: TAccountFeed;
 };
 
 export function getRefreshRiskSnapshotInstruction<
@@ -193,11 +193,6 @@ export function getRefreshRiskSnapshotInstruction<
     keyof typeof originalAccounts,
     ResolvedInstructionAccount
   >;
-
-  // Resolve default values.
-  if (!accounts.feed.value) {
-    accounts.feed.value = "market.risk_feed" as Address<"market.risk_feed">;
-  }
 
   return Object.freeze({
     accounts: [

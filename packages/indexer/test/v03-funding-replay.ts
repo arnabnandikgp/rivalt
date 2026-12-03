@@ -107,6 +107,7 @@ for (const [i, check] of run.stats.entries()) {
         Buffer.from(e.digest),
       );
       assert.equal(e.lots, 2n);
+      assert(e.denominator > 0n);
       assert(e.bidDepth >= e.lots && e.askDepth >= e.lots);
       assert.equal(e.impactAtoms, 150n);
       weighted(e.acceptedTime);
@@ -137,7 +138,8 @@ for (const [i, check] of run.stats.entries()) {
       weighted(e.boundary);
       assert.equal(BigInt(e.coverage), covered);
       assert.equal(e.integral, integral);
-      assert(5n * covered >= 4n * 60n);
+      assert(e.denominator > 0n && BigInt(e.seconds) > 0n);
+      assert(5n * covered >= 4n * BigInt(e.seconds));
       const den = 8n * covered * rateScale,
         cap = BigInt(e.capBps),
         mag = integral < 0n ? -integral : integral;

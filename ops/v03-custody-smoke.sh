@@ -13,6 +13,13 @@ export RIVALT_WS_URL="ws://127.0.0.1:$RIVALT_WS_PORT"
 export RIVALT_RUN_DIR="${RIVALT_RUN_DIR:-.local/v03/p02-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 test ! -e "$RIVALT_RUN_DIR"
 test -f "$RIVALT_V03_ELF"
+if [[ ${RIVALT_V03_CLUSTER:-0} == 1 && ( ${RIVALT_V03_PAGE_ROUTE:-0} == 1 || ${RIVALT_V03_RISK_REPLAY:-0} == 1 ) ]]; then
+  echo "Run the cluster population and the captured page-route or tick replay workloads separately" >&2
+  exit 2
+fi
+if [[ ${RIVALT_V03_CLUSTER:-0} == 1 || ${RIVALT_V03_PAGE_ROUTE:-0} == 1 || ${RIVALT_V03_RISK_REPLAY:-0} == 1 ]]; then
+  export RIVALT_V03_FILLS=1
+fi
 python3 ops/check-ports.py "$RIVALT_RPC_PORT" "$RIVALT_WS_PORT" "$RIVALT_PG_PORT"
 container system status >/dev/null
 mkdir -p "$RIVALT_RUN_DIR"
@@ -48,11 +55,11 @@ deploy_fixture() {
   cmp "$binary" "$RIVALT_RUN_DIR/$role.so"
 }
 deploy_fixture clearing CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p "$RIVALT_V03_ELF"
-if [[ "${RIVALT_V03_MAKERS:-0}" = 1 ]]; then
+if [[ ${RIVALT_V03_MAKERS:-0} == 1 || ${RIVALT_V03_LANES:-0} == 1 || ${RIVALT_V03_FILLS:-0} == 1 || ${RIVALT_V03_BACKSTOP_CAPITAL:-0} == 1 ]]; then
   deploy_fixture maker-a HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU "${RIVALT_MAKER_A_ELF:?}"
   deploy_fixture maker-b HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe "${RIVALT_MAKER_B_ELF:?}"
 fi
-if [[ "${RIVALT_V03_ORACLE:-0}" = 1 ]]; then
+if [[ ${RIVALT_V03_ORACLE:-0} == 1 || ${RIVALT_V03_FILLS:-0} == 1 || ${RIVALT_V03_BACKSTOP_CAPITAL:-0} == 1 ]]; then
   deploy_fixture timed-oracle AWqbTy4VD8rjA7YbinnbfxhcnvfrnmuscG1pNixtpUwJ "${RIVALT_V03_ORACLE_ELF:?}"
 fi
 source ops/postgres.sh

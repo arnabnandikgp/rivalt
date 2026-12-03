@@ -68,8 +68,7 @@ export type LiquidateCohortInstruction<
   TAccountInsurance extends string | AccountMeta<string> = string,
   TAccountMint extends string | AccountMeta<string> = string,
   TAccountInsuranceAuthority extends string | AccountMeta<string> = string,
-  TAccountInsuranceVault extends string | AccountMeta<string> =
-    "insurance.vault",
+  TAccountInsuranceVault extends string | AccountMeta<string> = string,
   TAccountLedger extends string | AccountMeta<string> = string,
   TAccountVaultAuthority extends string | AccountMeta<string> = string,
   TAccountVault extends string | AccountMeta<string> = string,
@@ -249,7 +248,7 @@ export type LiquidateCohortAsyncInput<
   insurance: TAccountInsurance;
   mint: TAccountMint;
   insuranceAuthority: TAccountInsuranceAuthority;
-  insuranceVault?: TAccountInsuranceVault;
+  insuranceVault: TAccountInsuranceVault;
   ledger: TAccountLedger;
   vaultAuthority: TAccountVaultAuthority;
   vault: TAccountVault;
@@ -528,10 +527,6 @@ export async function getLiquidateCohortInstructionAsync<
   const args = { ...input };
 
   // Resolve default values.
-  if (!accounts.insuranceVault.value) {
-    accounts.insuranceVault.value =
-      "insurance.vault" as Address<"insurance.vault">;
-  }
   if (!accounts.tokenProgram.value) {
     accounts.tokenProgram.value =
       "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" as Address<"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">;
@@ -728,7 +723,7 @@ export type LiquidateCohortInput<
   insurance: TAccountInsurance;
   mint: TAccountMint;
   insuranceAuthority: TAccountInsuranceAuthority;
-  insuranceVault?: TAccountInsuranceVault;
+  insuranceVault: TAccountInsuranceVault;
   ledger: TAccountLedger;
   vaultAuthority: TAccountVaultAuthority;
   vault: TAccountVault;
@@ -1005,10 +1000,6 @@ export function getLiquidateCohortInstruction<
   const args = { ...input };
 
   // Resolve default values.
-  if (!accounts.insuranceVault.value) {
-    accounts.insuranceVault.value =
-      "insurance.vault" as Address<"insurance.vault">;
-  }
   if (!accounts.tokenProgram.value) {
     accounts.tokenProgram.value =
       "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" as Address<"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">;

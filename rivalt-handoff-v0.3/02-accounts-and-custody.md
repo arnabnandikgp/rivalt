@@ -242,9 +242,11 @@ For isolated use direct authoritative market data; for cross pack 8/16/32 market
 ## 7. Backstop, receipts and default state
 
 ```rust
-// The local exclusive market budget holds the assigned and maximum base lots, maker
-// stress bps and governance risk revision. Opening a lane debits this capacity;
-// retirement returns it exactly once, after verifying zero economic obligations.
+// Opening a lane consumes available market capacity. Verified retirement releases it once.
+struct ExposureBudget {
+    market_id: u32, maximum: u64, assigned: u64, maker_stress_bps: u16, risk_revision: u64,
+}
+// This maker's capacity is isolated in the named market and lane.
 struct MakerBudget {
     maker_id: u32, market_id: u32, lane: u16,
     margin: Pubkey, max_abs_base: u128,
@@ -335,7 +337,7 @@ The fresh version 3 cash ledger is 76 bytes including its discriminator. Its act
 
 ### Fresh exact funded lane accounts
 
-Clearing version 3 appends an eight-byte funded remainder to `Isolated`. The remainder is less than one atom and belongs to the originating committed lane. In this profile, funded equity is whole cash times 10¹² plus that remainder. Tick cells retain 60 bytes and record their cash sum in those same exact units. Cash-ledger version 5 backs the settlement pools, ordinary dust, owner residuals, active-lane residuals and source-owned insurance refunds with its whole settlement allocation. Whole capacity can move from settlement to active only after deducting the exact corresponding entitlement. Each position, market and owner is counted once. All accounts and order-signing domains are freshly initialized. Schema 1 and 2 bytes retain their original meanings.
+Clearing version 3 appends an eight-byte funded remainder to `Isolated`. The remainder is less than one atom and belongs to the originating committed lane. In this profile, funded cash is whole cash times 10¹² plus that remainder. Tick cells retain 60 bytes and record their cash sum in those same exact units. Cash-ledger version 5 backs the settlement pools, ordinary dust, owner residuals, active-lane residuals and source-owned insurance refunds with its whole settlement allocation. Whole capacity can move from settlement to active only after deducting the exact corresponding entitlement. Each position, market and owner is counted once. All accounts and order-signing domains are freshly initialized. Schema 1 and 2 bytes retain their original meanings.
 
 ### Collective custody on fresh local schema 4
 

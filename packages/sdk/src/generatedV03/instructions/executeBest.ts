@@ -34,6 +34,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -180,6 +181,8 @@ export type ExecuteBestAsyncInput<
   margin: TAccountMargin;
   record: TAccountRecord;
   intent: ExecuteBestInstructionDataArgs["intent"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getExecuteBestInstructionAsync<
@@ -322,6 +325,30 @@ export async function getExecuteBestInstructionAsync<
     );
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("signer", accounts.signer),
@@ -336,6 +363,7 @@ export async function getExecuteBestInstructionAsync<
       getAccountMeta("ledger", accounts.ledger),
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("record", accounts.record),
+      ...remainingAccounts,
     ],
     data: getExecuteBestInstructionDataEncoder().encode(
       args as ExecuteBestInstructionDataArgs,
@@ -421,6 +449,8 @@ export type ExecuteBestInput<
   margin: TAccountMargin;
   record: TAccountRecord;
   intent: ExecuteBestInstructionDataArgs["intent"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getExecuteBestInstruction<
@@ -548,6 +578,30 @@ export function getExecuteBestInstruction<
   // Original args.
   const args = { ...input };
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("signer", accounts.signer),
@@ -562,6 +616,7 @@ export function getExecuteBestInstruction<
       getAccountMeta("ledger", accounts.ledger),
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("record", accounts.record),
+      ...remainingAccounts,
     ],
     data: getExecuteBestInstructionDataEncoder().encode(
       args as ExecuteBestInstructionDataArgs,

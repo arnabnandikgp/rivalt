@@ -336,9 +336,17 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
     6039,
   );
   const readCell = async () => {
+    const position = await ip(lv.position);
+    const layout = v.getRiskLayoutDecoder().decode(await read(input(A).layout));
+    const p = position.core, qAbs = p.q < 0n ? -p.q : p.q;
+    const wUnits = p.basis - position.cash * scale - position.fundedRemainder - p.trading - p.funding - p.checkpoint;
+    const denominator = qAbs * layout.tickWidth * quoteUnits.perPriceSubatom;
+    const numerator = p.q < 0n ? -wUnits : wUnits;
+    const expectedTick = numerator / denominator - (numerator % denominator < 0n ? 1n : 0n);
     const record = await rec(lv.record),
       raw = Buffer.from(await read(lane.destKey)),
       off = 41 + record.offset * 60;
+    assert.equal(64n * record.pageId + BigInt(record.offset), expectedTick);
     const i128 = (offset: number) =>
       raw.readBigUInt64LE(offset) + (raw.readBigInt64LE(offset + 8) << 64n);
     // Independent per-cell membership, including participants sharing the lane's shard.
@@ -440,23 +448,14 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
     ],
     [A.signer],
   );
-  const ix = v.getReleaseBackstopInstruction({
-    owner: A.signer,
-    margin: lv.margin,
-    position: lv.position,
-    capacity: lane.capacity,
-    record: lv.record,
-    budget: lane.budget,
-  });
-  const release = {
-    ...ix,
-    accounts: [
-      ...ix.accounts,
-      { address: carry, role: AccountRole.WRITABLE },
-      { address: domain, role: AccountRole.READONLY },
-      { address: ledger, role: AccountRole.WRITABLE },
-    ],
+  const retirement = {
+    owner: A.signer, margin: lv.margin, position: lv.position,
+    capacity: lane.capacity, record: lv.record, budget: lane.budget,
   };
+  const ix = v.getReleaseBackstopInstruction(retirement);
+  const release = v.getReleaseBackstopInstruction({
+    ...retirement, readonlyWitnesses: [domain], writableWitnesses: [carry, ledger],
+  });
   await send(
     "notice protects the funded fraction",
     [release],

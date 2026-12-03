@@ -55,7 +55,7 @@ try {
     );
     assert.deepEqual(
       sessions.rows.find((row) => row.margin_address === unresolved.margin),
-      { margin_address: unresolved.margin, step: "2", completed: false },
+      { margin_address: unresolved.margin, step: "1", completed: false },
     );
     const holds = await db.query(
       "SELECT margin_address, market FROM v03_cross_holds WHERE deployment=$1",
@@ -65,7 +65,7 @@ try {
       { margin_address: unresolved.margin, market: String(eth) },
     ]);
     const posts = await db.query(
-      "SELECT payload FROM v03_risk_events WHERE deployment=$1 AND kind='cross_collect' ORDER BY slot,log_index",
+      "SELECT signature,payload FROM v03_risk_events WHERE deployment=$1 AND kind='cross_collect' ORDER BY slot,log_index",
       [ns],
     );
     assert.deepEqual(
@@ -75,6 +75,8 @@ try {
         ["10", "40000000000000"],
       ],
     );
+    assert.equal(posts.rows[0].signature, posts.rows[1].signature);
+    assert.equal(posts.rows[0].payload.step, posts.rows[1].payload.step);
     const refused = stats
       .filter((s: { error: unknown }) => s.error !== null)
       .map((s: { signature: string }) => s.signature);

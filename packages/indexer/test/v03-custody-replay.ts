@@ -214,31 +214,32 @@ try {
     );
     assert.deepEqual(
       rows.map(({ payload: e }) => [
-        e.active,
+        e.sequence, e.active,
         e.baseLimit,
         e.marketAssigned,
         e.committedCash,
         e.riskRevision,
       ]),
       [
-        [1, "8", "8", "600", "1"],
-        [0, "8", "0", "0", "2"],
+        ["1", 1, "8", "8", "600", "1"],
+        ["3", 0, "8", "0", "0", "2"],
       ],
     );
     assert.equal(revertedBudgets, 1);
   }
+  const signatures = movements.map(m => m.signature);
   const result = await db.query(`WITH flows AS (
-    SELECT payload->>'source' AS account,-(payload->>'amount')::numeric AS delta FROM custody_events
-    UNION ALL SELECT payload->>'destination',(payload->>'amount')::numeric FROM custody_events
-  ) SELECT account,sum(delta)::text AS cash FROM flows GROUP BY account`);
+    SELECT payload->>'source' AS account,-(payload->>'amount')::numeric AS delta FROM custody_events WHERE signature=ANY($1::text[])
+    UNION ALL SELECT payload->>'destination',(payload->>'amount')::numeric FROM custody_events WHERE signature=ANY($1::text[])
+  ) SELECT account,sum(delta)::text AS cash FROM flows GROUP BY account`, [signatures]);
   const cash = new Map(result.rows.map((r) => [r.account, r.cash]));
   for (const [key, value] of internal)
     assert.equal(cash.get(key), String(value));
   const count = Number(
     (
       await db.query(
-        "SELECT count(*) FROM custody_events WHERE payload->>'owner'=$1",
-        [owner],
+        "SELECT count(*) FROM custody_events WHERE signature=ANY($1::text[])",
+        [signatures],
       )
     ).rows[0].count,
   );

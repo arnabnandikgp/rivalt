@@ -6,6 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+import { makerBudgetInput } from "../../v03-maker-inputs.js";
 import {
   combineCodec,
   fixDecoderSize,
@@ -105,7 +106,7 @@ export function getConfigureExposureBudgetInstructionDataEncoder(): FixedSizeEnc
       ["makerStressBps", getU16Encoder()],
     ]),
     (value) => ({
-      ...value,
+      ...makerBudgetInput(value),
       discriminator: CONFIGURE_EXPOSURE_BUDGET_DISCRIMINATOR,
     }),
   );

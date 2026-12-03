@@ -3,7 +3,7 @@ use rivalt_v03_core::settlement::collect_flat_fraction;
 use rivalt_v03_core::{
     risk::{portfolio, Contribution, Snapshot},
     settlement::{collect, fund},
-    Error, Position, Result, SCALE,
+    Error, Position, Result,
 };
 use std::io::{self, BufRead};
 
@@ -193,18 +193,23 @@ fn takeover_case(a: &[i128]) -> Result<Vec<i128>> {
     else {
         return Err(Error::Bounds);
     };
-    let position = |q, entry| Position {
-        q,
-        basis: q * entry,
-        ..Position::default()
+    if !matches!(restricted, 0 | 1) {
+        return Err(Error::Bounds);
+    }
+    let position = |q: i128, entry: i128| -> Result<Position> {
+        Ok(Position {
+            q,
+            basis: q.checked_mul(entry).ok_or(Error::Arithmetic)?,
+            ..Position::default()
+        })
     };
     let trader = Position {
         trading: trade,
         funding,
-        ..position(q, entry)
+        ..position(q, entry)?
     };
     let receiver = Receiver {
-        position: position(back_q, back_entry),
+        position: position(back_q, back_entry)?,
         committed_cash: back_cash,
         reserved_cash: 0,
         max_base: cap,
@@ -221,9 +226,7 @@ fn takeover_case(a: &[i128]) -> Result<Vec<i128>> {
         1,
         snapshot,
         trader,
-        cash.checked_mul(SCALE)
-            .and_then(|n| n.checked_add(lane))
-            .ok_or(Error::Arithmetic)?,
+        rivalt_v03_core::risk::funded_units(cash, lane)?,
         0,
         receiver,
         back,
@@ -245,8 +248,8 @@ fn takeover_case(a: &[i128]) -> Result<Vec<i128>> {
         v.transferred,
         v.equity,
         v.maintenance_surplus_bps,
-        v.trader_closed.trading,
-        v.trader_closed.funding,
+        v.trader_closed().trading,
+        v.trader_closed().funding,
         b.q,
         b.basis,
         b.checkpoint,

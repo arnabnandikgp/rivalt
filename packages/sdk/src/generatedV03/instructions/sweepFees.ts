@@ -53,8 +53,7 @@ export type SweepFeesInstruction<
   TAccountInsurance extends string | AccountMeta<string> = string,
   TAccountMint extends string | AccountMeta<string> = string,
   TAccountInsuranceAuthority extends string | AccountMeta<string> = string,
-  TAccountInsuranceVault extends string | AccountMeta<string> =
-    "insurance.vault",
+  TAccountInsuranceVault extends string | AccountMeta<string> = string,
   TAccountLedger extends string | AccountMeta<string> = string,
   TAccountVaultAuthority extends string | AccountMeta<string> = string,
   TAccountVault extends string | AccountMeta<string> = string,
@@ -153,7 +152,7 @@ export type SweepFeesInput<
   mint: TAccountMint;
   /** CHECK: Canonical insurance authority of this market. */
   insuranceAuthority: TAccountInsuranceAuthority;
-  insuranceVault?: TAccountInsuranceVault;
+  insuranceVault: TAccountInsuranceVault;
   ledger: TAccountLedger;
   /** CHECK: canonical vault signing authority; only clearing supplies its signer seeds. */
   vaultAuthority: TAccountVaultAuthority;
@@ -290,10 +289,6 @@ export function getSweepFeesInstruction<
   >;
 
   // Resolve default values.
-  if (!accounts.insuranceVault.value) {
-    accounts.insuranceVault.value =
-      "insurance.vault" as Address<"insurance.vault">;
-  }
   if (!accounts.tokenProgram.value) {
     accounts.tokenProgram.value =
       "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" as Address<"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">;

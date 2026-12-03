@@ -464,8 +464,14 @@ const kit = (ix: TransactionInstruction): Instruction => ({
   })),
   data: ix.data,
 });
+let lastTableSlot = -1;
 async function prepareTable(ix: Instruction) {
-  const slot = await rpc.call("getSlot", [{ commitment: "finalized" }]);
+  const slot = await eventually(
+    () => rpc.call("getSlot", [{ commitment: "finalized" }]),
+    current => current > lastTableSlot,
+    "distinct finalized slot for the next lookup table",
+  );
+  lastTableSlot = slot;
   const [create, table] = await AddressLookupTableProgram.createLookupTable({
     authority: payer.publicKey,
     payer: payer.publicKey,
@@ -1476,6 +1482,7 @@ async function checkTickCells(label: string, positions: Array<ReturnType<ReturnT
     assert.equal(r.pageId, (tick - BigInt(offset)) / 64n);
     assert.equal(r.offset, offset);
     assert.equal(r.side, Number(q < 0n));
+    assert.equal(r.shard, await isolatedPositionShard(r.financial, 0, riskShards, clearingSchema), label);
     const key = await riskPageAddress({
       market: 0,
       side: q < 0n ? "short" : "long",

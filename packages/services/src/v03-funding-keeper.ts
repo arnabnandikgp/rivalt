@@ -84,8 +84,10 @@ export async function openV03Queue(
       worker,
     });
     await pool.query(
-      "INSERT INTO runs(run_id,binding,state) VALUES($1,$2,'{}') ON CONFLICT DO NOTHING",
-      [runId, fingerprint],
+      `INSERT INTO runs(run_id,binding,state) VALUES($1,$2,'{}')
+       ON CONFLICT (run_id) DO UPDATE SET binding=excluded.binding
+       WHERE $3::boolean AND runs.binding=(excluded.binding - 'worker')`,
+      [runId, fingerprint, worker === "v03-funding"],
     );
     const stored = await pool.query(
       "SELECT 1 FROM runs WHERE run_id=$1 AND binding=$2::jsonb",

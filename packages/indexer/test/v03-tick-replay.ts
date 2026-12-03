@@ -53,7 +53,7 @@ async function compare(ns: string, capture: Capture) {
   const wholeAtoms = new Map<string, bigint>();
   if (clearingSchema >= 4) {
     const rows = await db.query(
-      "SELECT address,cell,sum(trunc((ref->>'cash')::numeric / 1000000000000)) AS whole FROM v03_risk_members JOIN v03_risk_cells USING(deployment,address,incarnation,cell) WHERE deployment=$1 AND (ref->>'generation')::numeric=generation GROUP BY address,cell",
+      "SELECT address,cell,sum(div((ref->>'cash')::numeric, 1000000000000)) AS whole FROM v03_risk_members JOIN v03_risk_cells USING(deployment,address,incarnation,cell) WHERE deployment=$1 AND (ref->>'generation')::numeric=generation GROUP BY address,cell",
       [ns],
     );
     for (const row of rows.rows)

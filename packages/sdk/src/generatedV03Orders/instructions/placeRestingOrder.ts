@@ -6,6 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+import { checkedOrderPlacement } from "../../v03-order-inputs.js";
 import {
   combineCodec,
   fixDecoderSize,
@@ -48,6 +49,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -191,7 +193,7 @@ export function getPlaceRestingOrderInstructionDataEncoder(): Encoder<PlaceResti
       ["candidates", getArrayEncoder(getSignedCandidateEncoder())],
       ["revision", getU64Encoder()],
     ]),
-    (value) => ({ ...value, discriminator: PLACE_RESTING_ORDER_DISCRIMINATOR }),
+    (value) => ({ ...checkedOrderPlacement(value), discriminator: PLACE_RESTING_ORDER_DISCRIMINATOR }),
   );
 }
 
@@ -267,6 +269,8 @@ export type PlaceRestingOrderAsyncInput<
   expiryTime: PlaceRestingOrderInstructionDataArgs["expiryTime"];
   candidates: PlaceRestingOrderInstructionDataArgs["candidates"];
   revision: PlaceRestingOrderInstructionDataArgs["revision"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getPlaceRestingOrderInstructionAsync<
@@ -395,6 +399,30 @@ export async function getPlaceRestingOrderInstructionAsync<
     );
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("signer", accounts.signer),
@@ -407,6 +435,7 @@ export async function getPlaceRestingOrderInstructionAsync<
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("record", accounts.record),
       getAccountMeta("order", accounts.order),
+      ...remainingAccounts,
     ],
     data: getPlaceRestingOrderInstructionDataEncoder().encode(
       args as PlaceRestingOrderInstructionDataArgs,
@@ -496,6 +525,8 @@ export type PlaceRestingOrderInput<
   expiryTime: PlaceRestingOrderInstructionDataArgs["expiryTime"];
   candidates: PlaceRestingOrderInstructionDataArgs["candidates"];
   revision: PlaceRestingOrderInstructionDataArgs["revision"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getPlaceRestingOrderInstruction<
@@ -609,6 +640,30 @@ export function getPlaceRestingOrderInstruction<
   // Original args.
   const args = { ...input, market: input.marketArg };
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("signer", accounts.signer),
@@ -621,6 +676,7 @@ export function getPlaceRestingOrderInstruction<
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("record", accounts.record),
       getAccountMeta("order", accounts.order),
+      ...remainingAccounts,
     ],
     data: getPlaceRestingOrderInstructionDataEncoder().encode(
       args as PlaceRestingOrderInstructionDataArgs,

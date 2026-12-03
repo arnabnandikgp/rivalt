@@ -324,7 +324,7 @@ fn accept(
             && f.time >= r.publish_time,
         Fault::StaleOracle
     );
-    let permitted_sequence = if r.sequence == 0 {
+    let permitted_sequence = if r.source_sequence == 0 {
         true
     } else if r.source == source {
         f.sequence > r.source_sequence
@@ -570,6 +570,21 @@ mod tests {
             )
             .is_ok());
     }
+    #[test]
+    fn first_mark_after_an_empty_epoch_still_requires_monotone_source_updates() {
+        let mut r = entry();
+        r.sequence = 1;
+        let m = market();
+        let f = mark();
+        let now = Publication {
+            slot: f.slot,
+            time: f.time,
+        };
+        accept(&mut r, &m, 1, m.risk_feed, &f, now).unwrap();
+        assert_eq!((r.sequence, r.source_sequence), (2, 1));
+        assert!(accept(&mut r, &m, 1, m.risk_feed, &f, now).is_err());
+    }
+
     #[test]
     fn refresh_preserves_funding_and_default_policy_even_with_a_new_source() {
         let m = market();

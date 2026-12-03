@@ -127,6 +127,8 @@ async function withRouteCoverage(base: Instruction, extension: V03RouteCoverage,
   }
   for (const page of await Promise.all(extension.pages.map(riskPageAddress)))
     add(page, true);
+  if (accounts.size > 64)
+    throw new RangeError("Clearing accepts at most 64 remaining accounts. Narrow page coverage or rebuild an explicit route.");
   if (base.accounts!.some((m) => accounts.has(m.address)))
     throw new RangeError("Duplicate fixed account");
   return {

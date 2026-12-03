@@ -6,6 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+import { makerRegistrationInput } from "../../v03-maker-inputs.js";
 import {
   combineCodec,
   fixDecoderSize,
@@ -129,7 +130,7 @@ export function getRegisterMakerInstructionDataEncoder(): FixedSizeEncoder<Regis
       ["id", getU32Encoder()],
       ["approvedHash", fixEncoderSize(getBytesEncoder(), 32)],
     ]),
-    (value) => ({ ...value, discriminator: REGISTER_MAKER_DISCRIMINATOR }),
+    (value) => ({ ...makerRegistrationInput(value), discriminator: REGISTER_MAKER_DISCRIMINATOR }),
   );
 }
 
@@ -299,7 +300,7 @@ export async function getRegisterMakerInstructionAsync<
   >;
 
   // Original args.
-  const args = { ...input };
+  const args = makerRegistrationInput(input);
 
   // Resolve default values.
   if (!accounts.protocol.value) {
@@ -531,7 +532,7 @@ export function getRegisterMakerInstruction<
   >;
 
   // Original args.
-  const args = { ...input };
+  const args = makerRegistrationInput(input);
 
   // Resolve default values.
   if (!accounts.systemProgram.value) {

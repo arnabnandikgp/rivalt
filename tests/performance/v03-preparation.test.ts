@@ -50,6 +50,8 @@ it("isolated accounts bind their discriminator, layout, schema and funded balanc
       .encode({ ...account, fundedRemainder: 10n ** 12n }),
   ]) {
     expect(() => getV03IsolatedDecoder(3).decode(b)).toThrow();
+    expect(() => exact.decodeIsolated({address: account.margin, programAddress: previous.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
+      executable: false, lamports: 0n, space: BigInt(b.length), data: b} as Parameters<typeof exact.decodeIsolated>[0])).toThrow();
   }
   expect(() => getV03IsolatedDecoder(2).decode(bytes)).toThrow();
 });
@@ -196,4 +198,13 @@ it("keeps the existing shard mapping and permits a fresh 32-shard layout", async
   await expect(isolatedPositionShard(position, market, 64)).rejects.toThrow(
     RangeError,
   );
+});
+
+it("refuses maker configuration that would be truncated on the wire", () => {
+  for (const makerStressBps of [200.9, NaN, -1, 10001])
+    expect(() => previous.getInitializeExposureBudgetInstructionDataEncoder().encode({ maximum: 1n, makerStressBps })).toThrow();
+  const encode = (id: number, bytes: number) => previous.getRegisterMakerInstructionDataEncoder().encode({id, approvedHash: new Uint8Array(bytes)});
+  for (const id of [0.9, NaN, -1, 2**32]) expect(() => encode(id, 32)).toThrow();
+  for (const n of [31, 33]) expect(() => encode(1, n)).toThrow();
+  expect(encode(1, 32).length).toBe(44);
 });

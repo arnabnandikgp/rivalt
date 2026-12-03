@@ -39,12 +39,13 @@ fn market_allocations_and_final_fraction_have_independent_sources() {
             ok.collections[0].pool_subatoms,
             ok.collections[0].dust_subatoms
         ),
-        ((2 * SCALE / 5), (3 * SCALE / 5))
+        ((2 * SCALE / 5), 0)
     );
     assert_eq!(
         (ok.collections[1].atoms, ok.collections[1].pool_subatoms),
         (2, 2 * SCALE)
     );
+    assert_eq!(ok.collections[1].dust_subatoms, 3 * SCALE / 5);
     assert!(plan(5, 1, 2, &rows).is_err());
     assert!(plan(5, 1, 1, &[rows[1], rows[0]]).is_err());
 }
@@ -131,4 +132,61 @@ fn permissionless_fraction_needs_a_flat_portfolio_and_funded_unreserved_cash() {
     );
     let (_, reserved) = collect_portfolio(1, 1, &rows[..1]).unwrap();
     assert_eq!(reserved[0].atoms, 0);
+}
+
+#[test]
+fn cross_fractional_debts_allocate_in_priority_order_and_round_only_once() {
+    use rivalt_v03_core::settlement::collect_portfolio;
+    for a in 0..=15 {
+        for b in 0..=15 {
+            for cash in 0..=3 {
+                for reserve in 0..=cash {
+                    let unit = SCALE / 10;
+                    let rows = [
+                        (
+                            1,
+                            Position {
+                                trading: -a * unit,
+                                ..Default::default()
+                            },
+                            market(1, 0),
+                        ),
+                        (
+                            2,
+                            Position {
+                                funding: -b * unit,
+                                ..Default::default()
+                            },
+                            market(1, 0),
+                        ),
+                    ];
+                    let (left, plan) = collect_portfolio(cash, reserve, &rows).unwrap();
+                    let expected = ((a + b + 9) / 10).min(cash - reserve);
+                    let btc = a.min(expected * 10);
+                    let eth = b.min(expected * 10 - btc);
+                    assert_eq!(cash - left, expected);
+                    assert_eq!(
+                        (plan[0].pool_subatoms, plan[1].pool_subatoms),
+                        (btc * unit, eth * unit)
+                    );
+                    assert_eq!(
+                        (plan[0].position.trading, plan[1].position.funding),
+                        ((btc - a) * unit, (eth - b) * unit)
+                    );
+                    assert_eq!(plan.iter().map(|r| r.atoms).sum::<i128>(), expected);
+                    assert_eq!(
+                        plan.iter()
+                            .map(|r| r.dust_subatoms + r.pool_subatoms)
+                            .sum::<i128>(),
+                        expected * SCALE
+                    );
+                    if a + b <= (cash - reserve) * 10 {
+                        assert!(plan
+                            .iter()
+                            .all(|r| r.position.trading == 0 && r.position.funding == 0));
+                    }
+                }
+            }
+        }
+    }
 }

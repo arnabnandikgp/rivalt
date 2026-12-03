@@ -505,7 +505,7 @@ try {
     [owner],
   );
   await send(
-    "refuse retired maker reuse",
+    "refuse a second registration retirement",
     [v.getRetireMakerInstruction(root)],
     [owner],
     6014,

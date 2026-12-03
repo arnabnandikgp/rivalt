@@ -6,6 +6,7 @@
  * @see https://github.com/codama-idl/codama
  */
 
+import { makerLaneInput } from "../../v03-maker-inputs.js";
 import {
   combineCodec,
   fixDecoderSize,
@@ -168,7 +169,7 @@ export function getManageMakerLaneInstructionDataEncoder(): FixedSizeEncoder<Man
       ["updater", getAddressEncoder()],
       ["expiry", getU64Encoder()],
     ]),
-    (value) => ({ ...value, discriminator: MANAGE_MAKER_LANE_DISCRIMINATOR }),
+    (value) => ({ ...makerLaneInput(value), discriminator: MANAGE_MAKER_LANE_DISCRIMINATOR }),
   );
 }
 

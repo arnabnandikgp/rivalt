@@ -57,7 +57,7 @@ fn collect(
     row: &Collection,
     previous: &Slot,
 ) -> Result<()> {
-    if row.atoms == 0 {
+    if row.pool_subatoms == 0 {
         return Ok(());
     }
     let sb = credit_collection(a, ledger, row)?;

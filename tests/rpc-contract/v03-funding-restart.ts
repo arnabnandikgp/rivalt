@@ -8,7 +8,7 @@ import { readV03FundingReport } from "@rivalt/sdk/v03-funding";
 import { Rpc } from "../../packages/indexer/src/rpc.js";
 import { programData } from "../../packages/indexer/test/v03-program-data.js";
 import {
-  openFundingQueue,
+  openFundingQueue, openV03Queue,
   stageFundingOriginal,
 } from "../../packages/services/src/v03-funding-keeper.js";
 import { readLiquidityInputs } from "../../packages/services/src/liquidity-inputs.js";
@@ -91,6 +91,10 @@ try {
     assert.equal(row.attempts, 0);
     assert(row.request_id.includes(":sample:"));
     assert.equal(signedWire(row.wire).signature, row.signature);
+    // Restore the exact pre-worker binding representation with the signed original still pending.
+    await pool.query("UPDATE runs SET binding=binding-'worker' WHERE run_id=$1", [runId]);
+    await assert.rejects(openV03Queue(process.env.RIVALT_DATABASE_URL!, rpc, runId, bank.domainId, genesis, "v03-orders"),
+      /Funding run identity changed/);
     run("stage");
     assert.equal((await queue.get(row.request_id)).signature, row.signature);
     const ws = new WireSubscriptions(process.env.RIVALT_WS_URL!);

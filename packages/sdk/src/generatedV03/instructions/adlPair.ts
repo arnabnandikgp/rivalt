@@ -77,8 +77,7 @@ export type AdlPairInstruction<
   TAccountVault extends string | AccountMeta<string> = string,
   TAccountSettlement extends string | AccountMeta<string> = string,
   TAccountInsurance extends string | AccountMeta<string> = string,
-  TAccountInsuranceVault extends string | AccountMeta<string> =
-    "insurance.vault",
+  TAccountInsuranceVault extends string | AccountMeta<string> = string,
   TAccountJournal extends string | AccountMeta<string> = string,
   TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
@@ -243,7 +242,7 @@ export type AdlPairAsyncInput<
   vault: TAccountVault;
   settlement: TAccountSettlement;
   insurance: TAccountInsurance;
-  insuranceVault?: TAccountInsuranceVault;
+  insuranceVault: TAccountInsuranceVault;
   journal: TAccountJournal;
   sourceSequence: AdlPairInstructionDataArgs["sourceSequence"];
   oppositeSequence: AdlPairInstructionDataArgs["oppositeSequence"];
@@ -499,10 +498,6 @@ export async function getAdlPairInstructionAsync<
       { programAddress },
     );
   }
-  if (!accounts.insuranceVault.value) {
-    accounts.insuranceVault.value =
-      "insurance.vault" as Address<"insurance.vault">;
-  }
 
   return Object.freeze({
     accounts: [
@@ -667,7 +662,7 @@ export type AdlPairInput<
   vault: TAccountVault;
   settlement: TAccountSettlement;
   insurance: TAccountInsurance;
-  insuranceVault?: TAccountInsuranceVault;
+  insuranceVault: TAccountInsuranceVault;
   journal: TAccountJournal;
   sourceSequence: AdlPairInstructionDataArgs["sourceSequence"];
   oppositeSequence: AdlPairInstructionDataArgs["oppositeSequence"];
@@ -897,12 +892,6 @@ export function getAdlPairInstruction<
 
   // Original args.
   const args = { ...input };
-
-  // Resolve default values.
-  if (!accounts.insuranceVault.value) {
-    accounts.insuranceVault.value =
-      "insurance.vault" as Address<"insurance.vault">;
-  }
 
   return Object.freeze({
     accounts: [

@@ -36,6 +36,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -287,6 +288,8 @@ export type LiquidateIsolatedInsuredAsyncInput<
   traderSequence: LiquidateIsolatedInsuredInstructionDataArgs["traderSequence"];
   receiverSequence: LiquidateIsolatedInsuredInstructionDataArgs["receiverSequence"];
   policyRevision: LiquidateIsolatedInsuredInstructionDataArgs["policyRevision"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getLiquidateIsolatedInsuredInstructionAsync<
@@ -591,6 +594,30 @@ export async function getLiquidateIsolatedInsuredInstructionAsync<
       "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" as Address<"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">;
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("payer", accounts.payer),
@@ -618,6 +645,7 @@ export async function getLiquidateIsolatedInsuredInstructionAsync<
       getAccountMeta("insuranceVault", accounts.insuranceVault),
       getAccountMeta("vaultAuthority", accounts.vaultAuthority),
       getAccountMeta("tokenProgram", accounts.tokenProgram),
+      ...remainingAccounts,
     ],
     data: getLiquidateIsolatedInsuredInstructionDataEncoder().encode(
       args as LiquidateIsolatedInsuredInstructionDataArgs,
@@ -793,6 +821,8 @@ export type LiquidateIsolatedInsuredInput<
   traderSequence: LiquidateIsolatedInsuredInstructionDataArgs["traderSequence"];
   receiverSequence: LiquidateIsolatedInsuredInstructionDataArgs["receiverSequence"];
   policyRevision: LiquidateIsolatedInsuredInstructionDataArgs["policyRevision"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getLiquidateIsolatedInsuredInstruction<
@@ -1073,6 +1103,30 @@ export function getLiquidateIsolatedInsuredInstruction<
       "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" as Address<"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">;
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("payer", accounts.payer),
@@ -1100,6 +1154,7 @@ export function getLiquidateIsolatedInsuredInstruction<
       getAccountMeta("insuranceVault", accounts.insuranceVault),
       getAccountMeta("vaultAuthority", accounts.vaultAuthority),
       getAccountMeta("tokenProgram", accounts.tokenProgram),
+      ...remainingAccounts,
     ],
     data: getLiquidateIsolatedInsuredInstructionDataEncoder().encode(
       args as LiquidateIsolatedInsuredInstructionDataArgs,

@@ -236,19 +236,67 @@ pub fn external_cash(
 /// Complete permissionless collection plan. Each pool receives an incremental credit, with
 /// the adapter checking its actual capacity and exact identity before committing the plan.
 pub fn collect_portfolio(
-    mut cash: i128,
+    cash: i128,
     reserved: i128,
     rows: &[(u32, Position, crate::risk::Snapshot)],
 ) -> Result<(i128, Vec<crate::withdrawal::Collection>)> {
+    collect_sorted(cash, reserved, rows, false)
+}
+
+/// Allocate exact debt in market-ID order. Custody moves in whole atoms once for
+/// the complete portfolio; a later market may receive credit without another debit.
+pub(crate) fn collect_sorted(
+    cash: i128,
+    reserved: i128,
+    rows: &[(u32, Position, crate::risk::Snapshot)],
+    withdrawal: bool,
+) -> Result<(i128, Vec<crate::withdrawal::Collection>)> {
     crate::risk::portfolio(cash, reserved, rows)?;
-    let all_flat = rows.iter().all(|(_, position, _)| position.q == 0);
-    let mut collections = Vec::with_capacity(rows.len());
-    for &(market, position, snapshot) in rows {
-        let (movement, _) = collect_row(market, position, snapshot, cash, reserved, 0, all_flat)?;
-        cash -= movement.atoms;
-        collections.push(movement);
+    let round_up = withdrawal || rows.iter().all(|(_, p, _)| p.q == 0);
+    let mut total = 0i128;
+    let mut plan = Vec::with_capacity(rows.len());
+    for &(market, position, snap) in rows {
+        let position = if withdrawal {
+            position.realize_funding(snap.index)?.net_realized()
+        } else {
+            position.prepare(snap.price, snap.index)?
+        };
+        let debt = (-(position.trading + position.funding)).max(0);
+        total = total.checked_add(debt).ok_or(Error::Arithmetic)?;
+        plan.push(crate::withdrawal::Collection {
+            market,
+            position,
+            atoms: 0,
+            pool_subatoms: debt,
+            dust_subatoms: 0,
+        });
     }
-    Ok((cash, collections))
+    let required = total / SCALE + i128::from(round_up && total % SCALE != 0);
+    if withdrawal && required > cash - reserved {
+        return Err(Error::Debt);
+    }
+    let debit = required.min(cash - reserved);
+    let backing = debit * SCALE;
+    let mut allocated = 0;
+    for row in &mut plan {
+        let credit = row.pool_subatoms.min(backing - allocated);
+        row.pool_subatoms = credit;
+        if credit == 0 {
+            continue;
+        }
+        let p = &mut row.position;
+        let trading = credit.min((-p.trading).max(0));
+        p.trading += trading;
+        p.funding += credit - trading;
+        p.validate()?;
+        let previous_atoms = ceil_div(allocated, SCALE)?;
+        allocated += credit;
+        row.atoms = ceil_div(allocated, SCALE)? - previous_atoms;
+        if allocated == total {
+            row.dust_subatoms = backing - allocated;
+        }
+    }
+    Ok((cash - debit, plan))
 }
 
 fn collect_row(

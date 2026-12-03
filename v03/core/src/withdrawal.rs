@@ -2,7 +2,7 @@
 use crate::{
     bounded,
     risk::{portfolio, Snapshot},
-    Error, Position, Result, MAX_CASH, SCALE,
+    Error, Position, Result, MAX_CASH,
 };
 
 #[derive(Debug)]
@@ -30,35 +30,12 @@ pub fn plan(
     bounded(cash, 0, MAX_CASH)?;
     bounded(reserved, 0, cash)?;
     bounded(amount, 1, cash - reserved)?;
-    if rows.len() > 16 || rows.windows(2).any(|pair| pair[0].0 >= pair[1].0) {
-        return Err(Error::IncompletePortfolio);
-    }
-    let mut available = cash;
-    let mut collections = Vec::with_capacity(rows.len());
-    let mut post = Vec::with_capacity(rows.len());
-    for &(market, position, snapshot) in rows {
-        snapshot.validate()?;
-        let mut p = position.realize_funding(snapshot.index)?.net_realized();
-        let debt = (-(p.trading + p.funding)).max(0);
-        let fraction = debt % SCALE;
-        let atoms = debt / SCALE + i128::from(fraction != 0);
-        if atoms > available - reserved {
-            return Err(Error::Debt);
-        }
-        available -= atoms;
-        if debt != 0 {
-            p.trading = 0;
-            p.funding = 0;
-        }
-        post.push((market, p, snapshot));
-        collections.push(Collection {
-            market,
-            position: p,
-            atoms,
-            pool_subatoms: debt,
-            dust_subatoms: atoms * SCALE - debt,
-        });
-    }
+    let (available, collections) = crate::settlement::collect_sorted(cash, reserved, rows, true)?;
+    let post: Vec<_> = collections
+        .iter()
+        .zip(rows)
+        .map(|(row, &(_, _, snap))| (row.market, row.position, snap))
+        .collect();
     if amount > available - reserved
         || !portfolio(available - amount, reserved, &post)?.admits(0)?
     {

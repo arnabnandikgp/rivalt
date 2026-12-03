@@ -33,6 +33,7 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -146,6 +147,8 @@ export type CollectLossInput<
   ledger: TAccountLedger;
   margin: TAccountMargin;
   record: TAccountRecord;
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getCollectLossInstruction<
@@ -245,6 +248,33 @@ export function getCollectLossInstruction<
     ResolvedInstructionAccount
   >;
 
+  // Original args.
+  const args = { ...input };
+
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("signer", accounts.signer),
@@ -256,6 +286,7 @@ export function getCollectLossInstruction<
       getAccountMeta("ledger", accounts.ledger),
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("record", accounts.record),
+      ...remainingAccounts,
     ],
     data: getCollectLossInstructionDataEncoder().encode({}),
     programAddress,

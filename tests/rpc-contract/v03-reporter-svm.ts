@@ -61,7 +61,10 @@ const before = same(),
   start = initial.nextFundingTime - 60n;
 const clock = svm.getClock();
 clock.slot = BigInt(bank.slot) + 1n;
-clock.unixTimestamp = start + 3n;
+const capturedTime = o.getLocalMarkDecoder().decode(bytes(bank.feed)).time;
+const firstSample = capturedTime > start + 3n ? capturedTime - start : 3n;
+assert(firstSample < 12n, "captured bank is too late for the required funding coverage");
+clock.unixTimestamp = start + firstSample;
 svm.setClock(clock);
 const move = (time: bigint, slots = 1n) => {
   assert(time >= clock.unixTimestamp);
@@ -188,7 +191,7 @@ const missingGrant = await nextV03FundingAction(
   provider,
 );
 assert.equal(missingGrant.kind, "reporter-unavailable");
-for (const t of [3n, 11n, 20n, 29n, 38n, 47n, 55n]) {
+for (const t of [firstSample, ...[11n, 20n, 29n, 38n, 47n, 55n].filter(t => t >= firstSample + 5n)]) {
   move(start + t);
   const x = await readV03FundingReport(fetcher, bank.domainId, bank.id);
   assert(x.kind === "ready", x.kind);
@@ -287,7 +290,9 @@ assertInstructionError(
   "JIT12 due funding on enrolled market",
 );
 assert.deepEqual(same(), before);
-await send("negative capped boundary", finalize(1n));
+const boundaryAction = await nextV03FundingAction(fetcher, bank.domainId, bank.id, reporter);
+assert(boundaryAction.kind === "finalize");
+await send("negative capped boundary", boundaryAction.instruction);
 const afterFinal = await signBankTransaction(
   svm,
   payer,

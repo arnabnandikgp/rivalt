@@ -252,7 +252,7 @@ export async function verifyCrossSessions(c: SettlementHarness) {
     [sol.pay(sol.A, 1n)],
     [sol.A.signer],
   );
-  const collect = async (m: MarketFixture, release: boolean) =>
+  const collect = async (m: MarketFixture, release: boolean, shards = both.map(s => s.settlement)) =>
     witness(
       v.getCollectCrossDebtInstruction({
         ...case1,
@@ -262,7 +262,7 @@ export async function verifyCrossSessions(c: SettlementHarness) {
       }),
       both,
       release ? [m.risk] : [],
-      [m.settlement],
+      shards,
     );
   const observed = [
     margin,
@@ -280,6 +280,8 @@ export async function verifyCrossSessions(c: SettlementHarness) {
     [],
     6012,
   );
+  await btc.send("missing ETH settlement shard rolls back the entire collection", [await collect(btc, true, [btc.settlement])], [], 6027);
+  assert.deepEqual(await snapshots(observed), before);
   const first = await collect(btc, true),
     late = eth.pay(eth.A, 1n);
   await c.prepareTable({
@@ -300,14 +302,14 @@ export async function verifyCrossSessions(c: SettlementHarness) {
       (await marketRisk(btc)).settlementStatus,
       (await marketRisk(eth)).crossHolds,
     ],
-    [10n, 0, 1],
+    [0n, 0, 1],
   );
   await btc.send(
     "BTC claimant can draw after committed BTC collection",
     [btc.pay(btc.A, 1n)],
     [btc.A.signer],
   );
-  await eth.send("apply last ten atoms to ETH", [await collect(eth, false)]);
+  await eth.send("refuse replay of the committed collection step", [first], [], 6042);
   const debtor = await account(margin);
   assert.deepEqual(
     [debtor.cash, debtor.slots.find((s) => s.market === eth.id)!.trading],
@@ -437,6 +439,41 @@ export async function verifyCrossSessions(c: SettlementHarness) {
     [owner],
     6012,
   );
+  // Two solvent markets share one physical atom when due realized debts are withdrawn.
+  // Open the positions through normal signed execution, then realize both dips.
+  await btc.reprice(100n);
+  const fractional = await create(89, 62n);
+  await buy(fractional, btc, [], 1n);
+  await buy(fractional, sol, [btc], 1n);
+  await btc.refresh(99n, 600_000n);
+  await sol.refresh(99n, 500_000n);
+  const prepare = v.getCollectLossInstruction({
+    ...btc.input(btc.A), signer: payer, margin: fractional, record: await c.rec(fractional),
+    readonlyWitnesses: [sol.marketState, sol.risk],
+  });
+  await btc.send("recognize two open losses below one aggregate atom", [prepare]);
+  const unit = quoteUnits.perAtom;
+  assert.deepEqual((await account(fractional)).slots.map(s => s.trading), [-4n*unit/10n, -unit/2n]);
+  await btc.refresh(100n);
+  await sol.refresh(100n);
+  const withdrawFraction = (complete: boolean) => withWithdrawalAccounts(v.getWithdrawInstruction({
+    owner, domain, margin: fractional, ledger, mint, vaultAuthority: c.vaultAuthority,
+    vault: c.vault, wallet, amount: 1n,
+  }), [btc, sol].map(m => ({id: m.id, state: m.marketState, risk: m.risk,
+      settlement: complete || m === btc ? m.settlement : undefined})));
+  const observedFraction = [fractional, ledger, btc.settlement, sol.settlement, c.vault, wallet];
+  const previous = await snapshots(observedFraction);
+  await btc.send("fractional withdrawal refuses missing final shard", [withdrawFraction(false)], [owner], 6027);
+  assert.deepEqual(await snapshots(observedFraction), previous);
+  const shard = async (m: MarketFixture) => v.getSettlementShardDecoder().decode(await c.read(m.settlement));
+  const beforeShards = await Promise.all([btc, sol].map(shard));
+  await btc.send("one funded atom backs two fractional market credits", [withdrawFraction(true)], [owner]);
+  const afterShards = await Promise.all([btc, sol].map(shard));
+  assert.deepEqual(afterShards.map((s,i) => s.poolSubatoms - beforeShards[i].poolSubatoms), [4n*unit/10n, unit/2n]);
+  assert.deepEqual(afterShards.map((s,i) => s.dustSubatoms - beforeShards[i].dustSubatoms), [0n, unit/10n]);
+  const after = await account(fractional);
+  assert.equal(after.cash, 58n);
+  assert.deepEqual(after.slots.map(s => [s.q,s.trading,s.funding]), [[1n,0n,0n],[1n,0n,0n]]);
   await c.main.flush();
   writeFileSync(
     c.dir + "/summary.json",

@@ -25,12 +25,12 @@ fn mark_transfers_signed_base_and_preserves_only_backed_residuals() {
     assert_eq!(
         (
             plan.transferred,
-            plan.trader_closed.q,
+            plan.trader_closed().q,
             plan.receiver_after.q
         ),
         (1, 0, 1)
     );
-    assert_eq!(plan.trader_closed.trading, -94 * SCALE / 10);
+    assert_eq!(plan.trader_closed().trading, -94 * SCALE / 10);
     assert_eq!(plan.equity, 6 * SCALE / 10);
     assert_eq!(plan.receiver_after.basis, snapshot.price);
     let first = credit_residual(0, plan.equity).unwrap();
@@ -285,20 +285,11 @@ fn insured_gap_requires_the_full_physical_draw_and_keeps_refunds_with_the_source
     );
     let again = InsuranceBalances {
         insurance_funded: 1,
+        custody_tokens: 22,
         ..insured.settled
     };
     assert!(plan.insure(policy, again, 0, 0).is_err());
-    let renewed = plan
-        .insure(
-            policy,
-            InsuranceBalances {
-                custody_tokens: 22,
-                ..again
-            },
-            0,
-            1,
-        )
-        .unwrap();
+    let renewed = plan.insure(policy, again, 0, 1).unwrap();
     assert_eq!(
         (
             renewed.settled.refund_units,

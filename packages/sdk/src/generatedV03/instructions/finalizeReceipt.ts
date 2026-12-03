@@ -56,8 +56,7 @@ export type FinalizeReceiptInstruction<
   TAccountInsurance extends string | AccountMeta<string> = string,
   TAccountMint extends string | AccountMeta<string> = string,
   TAccountInsuranceAuthority extends string | AccountMeta<string> = string,
-  TAccountInsuranceVault extends string | AccountMeta<string> =
-    "insurance.vault",
+  TAccountInsuranceVault extends string | AccountMeta<string> = string,
   TAccountLedger extends string | AccountMeta<string> = string,
   TAccountVaultAuthority extends string | AccountMeta<string> = string,
   TAccountVault extends string | AccountMeta<string> = string,
@@ -172,7 +171,7 @@ export type FinalizeReceiptAsyncInput<
   insurance: TAccountInsurance;
   mint: TAccountMint;
   insuranceAuthority: TAccountInsuranceAuthority;
-  insuranceVault?: TAccountInsuranceVault;
+  insuranceVault: TAccountInsuranceVault;
   ledger: TAccountLedger;
   vaultAuthority: TAccountVaultAuthority;
   vault: TAccountVault;
@@ -350,10 +349,6 @@ export async function getFinalizeReceiptInstructionAsync<
   >;
 
   // Resolve default values.
-  if (!accounts.insuranceVault.value) {
-    accounts.insuranceVault.value =
-      "insurance.vault" as Address<"insurance.vault">;
-  }
   if (!accounts.tokenProgram.value) {
     accounts.tokenProgram.value =
       "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" as Address<"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">;
@@ -475,7 +470,7 @@ export type FinalizeReceiptInput<
   insurance: TAccountInsurance;
   mint: TAccountMint;
   insuranceAuthority: TAccountInsuranceAuthority;
-  insuranceVault?: TAccountInsuranceVault;
+  insuranceVault: TAccountInsuranceVault;
   ledger: TAccountLedger;
   vaultAuthority: TAccountVaultAuthority;
   vault: TAccountVault;
@@ -651,10 +646,6 @@ export function getFinalizeReceiptInstruction<
   >;
 
   // Resolve default values.
-  if (!accounts.insuranceVault.value) {
-    accounts.insuranceVault.value =
-      "insurance.vault" as Address<"insurance.vault">;
-  }
   if (!accounts.tokenProgram.value) {
     accounts.tokenProgram.value =
       "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" as Address<"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">;

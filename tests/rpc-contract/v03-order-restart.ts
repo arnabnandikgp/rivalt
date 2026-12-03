@@ -24,7 +24,16 @@ const q = await openV03Queue(
   "v03-orders",
 );
 try {
-  await q.step(id);
+  const deadline = Date.now() + 60_000;
+  for (;;) {
+    await q.step(id);
+    if (mode !== "recover") break;
+    const original = await q.get(id);
+    if (original?.status === "finalized") break;
+    if (!original || !["pending","unresolved"].includes(original.status) || Date.now() >= deadline)
+      throw Error("Could not finalize the original order: " + (original?.status ?? "missing"));
+    await new Promise(r => setTimeout(r, 250));
+  }
 } finally {
   await q.store.pool.end();
 }

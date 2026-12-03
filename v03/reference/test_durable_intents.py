@@ -33,6 +33,8 @@ class IntentLedger(Ledger):
         signer,owner,number,*terms = args
         key = owner,number
         a = self.accounts[owner]
+        if op != "place_order":
+            require(key in self.orders, "unknown order")
         if op == "replace_order":
             old = self.orders[key]
             revision, *new_terms = terms
@@ -44,7 +46,9 @@ class IntentLedger(Ledger):
             self.orders[key]["rev"] = revision + 1
             return
         if op == "place_order":
-            mid,qty,limit,fee,generation,expiry,reduce,trigger,*partial = terms
+            require(len(terms) == 10, "signed all-in bound required")
+            mid,qty,limit,fee,generation,expiry,reduce,trigger,partial,all_in = terms
+            require(type(all_in) is int and all_in >= 0, "invalid signed all-in bound")
             require(signer==owner and key not in self.orders and qty and limit>0 and fee>0 and
                     expiry>self.time and generation==self.generations.get((owner,mid),1),"invalid order")
             m = self.markets[mid]
@@ -62,8 +66,7 @@ class IntentLedger(Ledger):
             a.reserved += lock
             self.orders[key] = dict(mid=mid,qty=qty,limit=limit,fee=fee,held=lock,generation=generation,
                                     rev=1,expiry=expiry,reduce=reduce,trigger=trigger,open=True,
-                                    partial=bool(partial and partial[0]), placed=abs(qty), risk=lock-fee,
-                                    all_in=partial[1] if len(partial) > 1 else None)
+                                    partial=partial, placed=abs(qty), risk=lock-fee, all_in=all_in)
             return
         o = self.orders[key]
         rev,*terms = terms
@@ -84,11 +87,10 @@ class IntentLedger(Ledger):
             require(gate is None or (m.price>=gate[1] if gate[0]=="above" else m.price<=gate[1]),"trigger not reached")
             require((price<=o["limit"] if qty>0 else price>=o["limit"]) and
                     fee<=o["fee"],"outside signed economics")
-            if o["all_in"] is not None:
-                gross = Fraction(lots * price, SCALE)
-                rate = Fraction(o["all_in"], o["placed"])
-                net = gross + fee if qty > 0 else gross - fee
-                require(net / lots <= rate if qty > 0 else net / lots >= rate, "partial all-in rate")
+            gross = Fraction(lots * price, SCALE)
+            rate = Fraction(o["all_in"], o["placed"])
+            net = gross + fee if qty > 0 else gross - fee
+            require(net / lots <= rate if qty > 0 else net / lots >= rate, "partial all-in rate")
             old=a.legs.get(o["mid"],Leg()).lots
             require(not o["reduce"] or (old*qty<0 and abs(qty)<=abs(old)),"reduce-only")
         a.reserved -= o["held"]
@@ -128,8 +130,8 @@ class DurableOrders(unittest.TestCase):
 
     def test_later_admission_and_exclusive_order_funds(self):
         w=self.book()
-        w.apply("place_order","trader","trader",1,1,1,100*SCALE,1,1,1000,False,None)
-        w.apply("place_order","trader","trader",2,2,1,110*SCALE,1,1,1000,False,None)
+        w.apply("place_order","trader","trader",1,1,1,100*SCALE,1,1,1000,False,None,False,101)
+        w.apply("place_order","trader","trader",2,2,1,110*SCALE,1,1,1000,False,None,False,111)
         self.assertEqual(w.accounts["trader"].reserved,23)
         w.apply("mark",1,80*SCALE,0)
         self.refuses(w,"post-fill admission","fill_order","keeper","trader",1,1,"maker",100*SCALE)
@@ -147,7 +149,7 @@ class DurableOrders(unittest.TestCase):
     def test_stop_expiry_and_reopened_exposure(self):
         w=self.book()
         w.apply("fill","trader","maker",1,1,100*SCALE,2)
-        w.apply("place_order","trader","trader",1,1,-1,90*SCALE,1,1,1000,True,("below",95*SCALE))
+        w.apply("place_order","trader","trader",1,1,-1,90*SCALE,1,1,1000,True,("below",95*SCALE),False,89)
         self.refuses(w,"trigger not reached","fill_order","keeper","trader",1,1,"maker",94*SCALE)
         w.apply("fill","trader","maker",1,-1,100*SCALE,2)
         w.apply("fill","trader","maker",1,1,100*SCALE,2)
@@ -161,8 +163,8 @@ class DurableOrders(unittest.TestCase):
     def test_partial_then_later_fill_keeps_sibling_cash_and_current_admission(self):
         w = self.book()
         w.apply("deposit", "trader", 12)
-        w.apply("place_order", "trader", "trader", 1, 1, 2, 100*SCALE, 2, 1, 1000, False, None, True)
-        w.apply("place_order", "trader", "trader", 2, 2, 1, 110*SCALE, 1, 1, 1000, False, None)
+        w.apply("place_order", "trader", "trader", 1, 1, 2, 100*SCALE, 2, 1, 1000, False, None, True, 202)
+        w.apply("place_order", "trader", "trader", 2, 2, 1, 110*SCALE, 1, 1, 1000, False, None, False, 111)
         w.apply("mark", 1, 80*SCALE, 0)
         w.apply("fill_order", "keeper", "trader", 1, 1, "maker", 100*SCALE, 1)
         o = w.orders["trader", 1]
@@ -176,12 +178,12 @@ class DurableOrders(unittest.TestCase):
 
     def test_replace_races_and_rollback(self):
         w = self.book()
-        terms = (1, 2, 100*SCALE, 2, 1, 1000, False, None)
+        terms = (1, 2, 100*SCALE, 2, 1, 1000, False, None, False, 202)
         w.apply("place_order", "trader", "trader", 1, *terms)
         self.refuses(w, "unsigned partial", "fill_order", "keeper", "trader", 1, 1, "maker", 100*SCALE, 1)
         self.refuses(w, "insufficient unreserved cash", "replace_order", "trader", "trader", 1, 1,
-                     1, 8, 100*SCALE, 2, 1, 1000, False, None)
-        w.apply("replace_order", "trader", "trader", 1, 1, 1, 1, 100*SCALE, 1, 1, 1000, False, None)
+                     1, 8, 100*SCALE, 2, 1, 1000, False, None, False, 802)
+        w.apply("replace_order", "trader", "trader", 1, 1, 1, 1, 100*SCALE, 1, 1, 1000, False, None, False, 101)
         self.assertEqual(w.accounts["trader"].reserved, 11)
         self.refuses(w, "stale order", "fill_order", "keeper", "trader", 1, 1, "maker", 100*SCALE)
         w.apply("cancel_order", "trader", "trader", 1, 2)

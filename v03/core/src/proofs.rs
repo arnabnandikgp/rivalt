@@ -1162,10 +1162,10 @@ fn k06_individual_takeover_exact_health_and_committed_receiver() {
     );
     if let Ok(plan) = result {
         assert_eq!(plan.transferred, 1);
-        assert_eq!(plan.trader_closed.q, 0);
+        assert_eq!(plan.trader_closed().q, 0);
         assert_eq!(plan.receiver_after.q, post_q);
         assert_eq!(plan.equity, equity);
-        assert_eq!(plan.trader_closed.trading, price - 100 * SCALE);
+        assert_eq!(plan.trader_closed().trading, price - 100 * SCALE);
         kani::cover!(
             net && plan.receiver_after.trading > 0,
             "funded receiver nets its short at the same price"
@@ -1962,4 +1962,51 @@ fn k15_partial_reservations_round_from_original_and_ignore_fill_partition() {
     assert_eq!((done.status, rest), (Status::Filled, sibling));
     kani::cover!(risk % 2 == 1 && sibling > 0);
     kani::cover!(risk == 2 && three.risk_atoms == 2 && two.risk_atoms == 1);
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+fn k17_cross_fractional_debts_share_atomic_backing() {
+    let a = if kani::any() {
+        SCALE / 2
+    } else {
+        2 * SCALE / 5
+    };
+    let b = if kani::any() {
+        3 * SCALE / 5
+    } else {
+        SCALE / 2
+    };
+    let rows = [
+        (
+            1,
+            Position {
+                trading: -a,
+                ..Default::default()
+            },
+            snapshot(SCALE),
+        ),
+        (
+            2,
+            Position {
+                funding: -b,
+                ..Default::default()
+            },
+            snapshot(SCALE),
+        ),
+    ];
+    let (cash, plan) = settlement::collect_portfolio(1, 0, &rows).unwrap();
+    let paid = b.min(SCALE - a);
+    assert_eq!(cash, 0);
+    assert_eq!((plan[0].pool_subatoms, plan[1].pool_subatoms), (a, paid));
+    assert_eq!(plan[1].dust_subatoms, SCALE - a - paid);
+    assert_eq!(plan[0].dust_subatoms, 0);
+    assert_eq!(plan[0].atoms + plan[1].atoms, 1);
+    assert_eq!(
+        (plan[0].position.trading, plan[1].position.funding),
+        (0, paid - b)
+    );
+    kani::cover!(a + b < SCALE && plan[1].dust_subatoms > 0);
+    kani::cover!(a + b == SCALE);
+    kani::cover!(a + b > SCALE && plan[1].position.funding < 0);
 }

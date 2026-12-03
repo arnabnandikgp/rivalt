@@ -34,6 +34,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -131,6 +132,8 @@ export type ReleaseBackstopAsyncInput<
   position: TAccountPosition;
   record?: TAccountRecord;
   budget: TAccountBudget;
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getReleaseBackstopInstructionAsync<
@@ -215,6 +218,9 @@ export async function getReleaseBackstopInstructionAsync<
     ResolvedInstructionAccount
   >;
 
+  // Original args.
+  const args = { ...input };
+
   // Resolve default values.
   if (!accounts.record.value) {
     accounts.record.value = await findPreparePositionRecordRecordPda(
@@ -228,6 +234,30 @@ export async function getReleaseBackstopInstructionAsync<
     );
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("owner", accounts.owner),
@@ -236,6 +266,7 @@ export async function getReleaseBackstopInstructionAsync<
       getAccountMeta("position", accounts.position),
       getAccountMeta("record", accounts.record),
       getAccountMeta("budget", accounts.budget),
+      ...remainingAccounts,
     ],
     data: getReleaseBackstopInstructionDataEncoder().encode({}),
     programAddress,
@@ -282,6 +313,8 @@ export type ReleaseBackstopInput<
   position: TAccountPosition;
   record: TAccountRecord;
   budget: TAccountBudget;
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getReleaseBackstopInstruction<
@@ -364,6 +397,33 @@ export function getReleaseBackstopInstruction<
     ResolvedInstructionAccount
   >;
 
+  // Original args.
+  const args = { ...input };
+
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("owner", accounts.owner),
@@ -372,6 +432,7 @@ export function getReleaseBackstopInstruction<
       getAccountMeta("position", accounts.position),
       getAccountMeta("record", accounts.record),
       getAccountMeta("budget", accounts.budget),
+      ...remainingAccounts,
     ],
     data: getReleaseBackstopInstructionDataEncoder().encode({}),
     programAddress,

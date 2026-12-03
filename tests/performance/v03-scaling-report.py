@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+from hashlib import sha256
 import re
 from pathlib import Path
 
@@ -47,6 +48,17 @@ def compact(data):
 
 def collect(args):
     root, orders = args.raw, args.orders
+    if not re.fullmatch("[0-9a-f]{40}", args.clearing_revision) or not args.host.strip():
+        raise ValueError("Supply the measured host and full source revision")
+    hashes = set()
+    for run in (args.financial, args.funding, args.packing, args.orders, args.drift, args.mixed):
+        digest = sha256((run / "clearing.so").read_bytes()).hexdigest()
+        hashes.add(digest)
+        manifest = run / "artifacts.sha256"
+        if manifest.exists() and not any(line.split()[0] == digest for line in manifest.read_text().splitlines()):
+            raise ValueError(f"{run}: dumped clearing program differs from artifact manifest")
+    if len(hashes) != 1:
+        raise ValueError("Schema-6 runs do not share the same clearing binary")
     def source(name):
         return read(root / name)
     fills = read(args.financial / "fills/native/fill-scheduler-locks.json")
@@ -86,10 +98,10 @@ def collect(args):
                       "replay": read(drift_dir / "tick-replay.json")},
         "settlementContention": {"schema": 2, "payments": source("p06-agave-payments-20261202T090400Z/fills/native-settlement/scheduler.json"),
                                  "defaultGate": source("p06-agave-gate-20261202T090030Z/fills/native-settlement/scheduler.json")},
-        "clearingRevision": "f3fd784b147781fa1322726ba8fbe34c05943f0b",
-        "clearingSha256": "ec375bfd59f41d58e0af13fb5dc18dde2e8fa81198657e5c57958febbfc22a2e",
+        "clearingRevision": args.clearing_revision,
+        "clearingSha256": hashes.pop(),
         "validator": (args.financial / "validator-version.txt").read_text().strip(),
-        "host": "Apple M3, 16 GiB, local APFS",
+        "host": args.host,
         "traders": source("p12-cluster-bank-20261202/fills/cluster-results.json")["resources"],
         "fundingPopulation": raw_population["measured"],
         "markets": source("p11-funding-bound-20261202/funding/market-count.json"),
@@ -153,6 +165,8 @@ if __name__ == "__main__":
     take=cmd.add_parser("collect")
     for arg in ("raw","financial","funding","packing","orders","drift","mixed","out"):
         take.add_argument("--"+arg,type=Path,required=True)
+    take.add_argument("--host", required=True)
+    take.add_argument("--clearing-revision", required=True)
     chart=cmd.add_parser("render")
     chart.add_argument("summary",type=Path)
     chart.add_argument("out",type=Path)

@@ -201,9 +201,7 @@ const makeMark = async () => {
     "refresh",
   );
 };
-const footprint = () => {
-  const digest = createHash("sha256");
-  for (const key of [
+const footprintAccounts = () => [
     ...users,
     ...records,
     maker.position,
@@ -212,8 +210,10 @@ const footprint = () => {
     acct.pageKey,
     gate.ledger,
     gate.vault,
-  ])
-    digest.update(bytes(key));
+  ];
+const footprint = () => {
+  const digest = createHash("sha256");
+  for (const key of footprintAccounts()) digest.update(bytes(key));
   return digest.digest("hex");
 };
 const totals = () => {
@@ -312,7 +312,7 @@ async function qualify() {
   profiles.push({
     traderPositions: users.length,
     activeMakerPositions: balance.makers,
-    accountsCompared: 2 * users.length + 5,
+    accountsCompared: footprintAccounts().length,
     setupAndCheckMs: performance.now() - setupStart,
   });
   writeFileSync(

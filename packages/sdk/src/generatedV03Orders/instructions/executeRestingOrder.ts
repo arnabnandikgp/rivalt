@@ -38,6 +38,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -197,6 +198,8 @@ export type ExecuteRestingOrderAsyncInput<
   revision: ExecuteRestingOrderInstructionDataArgs["revision"];
   lots: ExecuteRestingOrderInstructionDataArgs["lots"];
   explicitLots: ExecuteRestingOrderInstructionDataArgs["explicitLots"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getExecuteRestingOrderInstructionAsync<
@@ -339,6 +342,30 @@ export async function getExecuteRestingOrderInstructionAsync<
     );
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("signer", accounts.signer),
@@ -353,6 +380,7 @@ export async function getExecuteRestingOrderInstructionAsync<
       getAccountMeta("ledger", accounts.ledger),
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("record", accounts.record),
+      ...remainingAccounts,
     ],
     data: getExecuteRestingOrderInstructionDataEncoder().encode(
       args as ExecuteRestingOrderInstructionDataArgs,
@@ -441,6 +469,8 @@ export type ExecuteRestingOrderInput<
   revision: ExecuteRestingOrderInstructionDataArgs["revision"];
   lots: ExecuteRestingOrderInstructionDataArgs["lots"];
   explicitLots: ExecuteRestingOrderInstructionDataArgs["explicitLots"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getExecuteRestingOrderInstruction<
@@ -568,6 +598,30 @@ export function getExecuteRestingOrderInstruction<
   // Original args.
   const args = { ...input };
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("signer", accounts.signer),
@@ -582,6 +636,7 @@ export function getExecuteRestingOrderInstruction<
       getAccountMeta("ledger", accounts.ledger),
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("record", accounts.record),
+      ...remainingAccounts,
     ],
     data: getExecuteRestingOrderInstructionDataEncoder().encode(
       args as ExecuteRestingOrderInstructionDataArgs,

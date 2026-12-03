@@ -260,6 +260,8 @@ export async function projectV03RiskBlock(
         !tx.meta.logMessages.includes("Program " + program + " invoke [1]")
       )
         throw Error("Missing clearing invocation in finalized risk logs");
+      const allocations = new Map<string, { market: number; backing: bigint; credit: bigint; dust: bigint }>();
+      const perAtom = v03QuoteUnits(deployment.schema).perAtom;
       for (const { index, bytes } of programData(tx.meta, program)) {
         const row = decodeRisk(bytes);
         if (!row) continue;
@@ -295,6 +297,11 @@ export async function projectV03RiskBlock(
         } else if (row.kind === "cross_session") {
           const e = row.event;
           if (deployment.schema < 5 || e.sessionId === 0n) throw Error("Invalid cross session");
+          const key = [e.margin, e.sessionId, e.step].join("/");
+          const batch = allocations.get(key);
+          if (batch && batch.backing !== batch.credit + batch.dust)
+            throw Error("Cross collection does not reconcile with funded custody");
+          allocations.delete(key);
           const fields = [ns,e.margin,String(e.sessionId),String(e.step),String(e.marginSequence),e.completed,
               String(e.normalSurplusBps),String(e.conservativeSurplusBps)];
           if (e.step === 0n) {
@@ -321,9 +328,17 @@ export async function projectV03RiskBlock(
           }
         } else if (row.kind === "cross_collect") {
           const e = row.event;
-          if (deployment.schema < 5 || e.remainingDebt < 0n || e.poolCredit < 0n || e.dustCredit < 0n ||
-              e.poolCredit + e.dustCredit !== e.atoms * v03QuoteUnits(deployment.schema).perAtom)
+          const key = [e.margin, e.sessionId, e.step].join("/");
+          const prior = allocations.get(key);
+          if (deployment.schema < 5 || e.remainingDebt < 0n || e.poolCredit < 0n ||
+              e.dustCredit < 0n || e.dustCredit >= perAtom || (e.dustCredit > 0n && e.poolCredit === 0n) ||
+              (prior && (e.market <= prior.market || (prior.dust > 0n && e.poolCredit > 0n))))
             throw Error("Invalid cross collection allocation");
+          const backing = (prior?.backing ?? 0n) + e.atoms * perAtom;
+          const credit = (prior?.credit ?? 0n) + e.poolCredit;
+          if (backing < credit || backing - credit >= perAtom)
+            throw Error("Cross collection prefix exceeds its funded backing");
+          allocations.set(key, {market: e.market, backing, credit, dust: (prior?.dust ?? 0n) + e.dustCredit});
         } else if (row.kind === "cross_take") {
           const e = row.event;
           if (deployment.schema < 5 || e.lots === 0n || e.price <= 0n || e.previousSurplusBps > 0n)
@@ -472,6 +487,7 @@ export async function projectV03RiskBlock(
           await projectMember(db, ns, row.event);
         }
       }
+      if (allocations.size) throw Error("Missing cross collection session checkpoint");
     }
     await db.query("INSERT INTO v03_risk_blocks VALUES($1,$2,$3,$4)", [
       ns,

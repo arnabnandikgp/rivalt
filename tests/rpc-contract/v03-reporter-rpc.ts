@@ -70,6 +70,7 @@ const { h, rpc, checks, flush, ws } = await openCanonicalRpcHarness(
     computeUnitLimit: () => 1_400_000,
   },
 );
+try {
 const read = async (k: Address) => {
   const b = await h.read(k);
   assert(b, k);
@@ -169,7 +170,11 @@ const clock = async () => {
   return b.readBigInt64LE(32);
 };
 const waitUntil = async (target: bigint) => {
-  while ((await clock()) < target) await new Promise((r) => setTimeout(r, 220));
+  const timeout = Date.now() + 120_000;
+  while ((await clock()) < target) {
+    if (Date.now() >= timeout) throw Error("Validator Clock failed to reach " + target);
+    await new Promise((r) => setTimeout(r, 220));
+  }
 };
 const refresh = c.getRefreshFundingMarkInstruction({ ...accounts, feed });
 const final = (epoch: bigint) =>
@@ -220,8 +225,8 @@ const observation = async () => {
   assert(x.kind === "ready", x.kind);
   return x;
 };
-const sendSample = async (label: string) => {
-  const x = await observation();
+const sendSample = async (label: string, observed?: Awaited<ReturnType<typeof observation>>) => {
+  const x = observed ?? await observation();
   await h.send(
     label,
     [
@@ -257,7 +262,6 @@ const kit = (i: TransactionInstruction): Instruction => ({
 });
 const json = (v: unknown) =>
   JSON.stringify(v, (_, x) => (typeof x === "bigint" ? String(x) : x), 2);
-try {
   await h.send(
     "fund local market actors",
     [provider, reporter, oracle, governance].map((x) =>
@@ -710,6 +714,7 @@ try {
       }),
     );
   }
+  await flush();
   await captureBank("pending");
   const t = await clock();
   if (t % 60n > 2n) await waitUntil(t + 60n - (t % 60n));
@@ -861,7 +866,10 @@ try {
       [provider, oracle],
     );
     await h.send("authenticate published mark " + sampleAt, [refresh]);
-    const accepted = await sendSample("sample positive premium " + sampleAt);
+    const observed = await readV03FundingReport(rpc, dom.id, id);
+    if (observed.kind === "due") break;
+    assert(observed.kind === "ready", observed.kind);
+    const accepted = await sendSample("sample positive premium " + sampleAt, observed);
     assert.deepEqual(
       [accepted.report.bidGross, accepted.report.askGross],
       [208n, 228n],

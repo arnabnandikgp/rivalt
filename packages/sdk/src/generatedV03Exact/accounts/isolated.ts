@@ -27,6 +27,7 @@ import {
   getU64Encoder,
   getU8Decoder,
   getU8Encoder,
+  transformDecoder,
   transformEncoder,
   type Account,
   type Address,
@@ -131,7 +132,13 @@ export function decodeIsolated<TAddress extends string = string>(
 ): Account<Isolated, TAddress> | MaybeAccount<Isolated, TAddress> {
   return decodeAccount(
     encodedAccount as MaybeEncodedAccount<TAddress>,
-    getIsolatedDecoder(),
+    transformDecoder(getIsolatedDecoder(), (p, bytes, offset) => {
+      if (bytes.length - offset !== getIsolatedSize() || ![3, 4, 5].includes(p.version)
+          || !p.discriminator.every((b, i) => b === ISOLATED_DISCRIMINATOR[i])
+          || p.fundedRemainder >= 10n ** 12n || p.cash * 10n ** 12n + p.fundedRemainder > 10n ** 27n)
+        throw new RangeError("Invalid exact isolated account");
+      return p;
+    }),
   );
 }
 

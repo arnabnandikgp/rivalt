@@ -242,6 +242,7 @@ try {
     await db.query("COMMIT");
   }
   if (closes) {
+    await db.query("CREATE TABLE IF NOT EXISTS market_execution(signature text,log_index int,kind text,payload jsonb,PRIMARY KEY(signature,log_index))");
     assert.equal(reductionRows.length, 4);
     for (let pass = 0; pass < 2; pass++) {
       for (const row of reductionRows) {

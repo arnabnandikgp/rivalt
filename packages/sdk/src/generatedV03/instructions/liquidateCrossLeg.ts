@@ -34,6 +34,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type ResolvedInstructionAccount,
@@ -172,6 +173,8 @@ export type LiquidateCrossLegAsyncInput<
   marginSequence: LiquidateCrossLegInstructionDataArgs["marginSequence"];
   receiverSequence: LiquidateCrossLegInstructionDataArgs["receiverSequence"];
   maxLots: LiquidateCrossLegInstructionDataArgs["maxLots"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getLiquidateCrossLegInstructionAsync<
@@ -305,6 +308,30 @@ export async function getLiquidateCrossLegInstructionAsync<
     );
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("domain", accounts.domain),
@@ -316,6 +343,7 @@ export async function getLiquidateCrossLegInstructionAsync<
       getAccountMeta("receiverPosition", accounts.receiverPosition),
       getAccountMeta("receiverRecord", accounts.receiverRecord),
       getAccountMeta("capacity", accounts.capacity),
+      ...remainingAccounts,
     ],
     data: getLiquidateCrossLegInstructionDataEncoder().encode(
       args as LiquidateCrossLegInstructionDataArgs,
@@ -388,6 +416,8 @@ export type LiquidateCrossLegInput<
   marginSequence: LiquidateCrossLegInstructionDataArgs["marginSequence"];
   receiverSequence: LiquidateCrossLegInstructionDataArgs["receiverSequence"];
   maxLots: LiquidateCrossLegInstructionDataArgs["maxLots"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getLiquidateCrossLegInstruction<
@@ -506,6 +536,30 @@ export function getLiquidateCrossLegInstruction<
   // Original args.
   const args = { ...input };
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("domain", accounts.domain),
@@ -517,6 +571,7 @@ export function getLiquidateCrossLegInstruction<
       getAccountMeta("receiverPosition", accounts.receiverPosition),
       getAccountMeta("receiverRecord", accounts.receiverRecord),
       getAccountMeta("capacity", accounts.capacity),
+      ...remainingAccounts,
     ],
     data: getLiquidateCrossLegInstructionDataEncoder().encode(
       args as LiquidateCrossLegInstructionDataArgs,

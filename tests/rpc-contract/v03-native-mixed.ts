@@ -465,8 +465,7 @@ export async function prepareMixed(c: SettlementHarness) {
           writeFileSync(path + "/summary.json", c.serialized(reports));
         }
       } finally {
-        await bench.flush();
-        bench.ws.close();
+        try { await bench.flush(); } finally { bench.ws.close(); }
       }
     },
   };

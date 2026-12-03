@@ -36,6 +36,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -232,6 +233,8 @@ export type LiquidateCommittedLaneAsyncInput<
   traderSequence: LiquidateCommittedLaneInstructionDataArgs["traderSequence"];
   receiverSequence: LiquidateCommittedLaneInstructionDataArgs["receiverSequence"];
   policyRevision: LiquidateCommittedLaneInstructionDataArgs["policyRevision"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getLiquidateCommittedLaneInstructionAsync<
@@ -448,6 +451,30 @@ export async function getLiquidateCommittedLaneInstructionAsync<
       "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("payer", accounts.payer),
@@ -467,6 +494,7 @@ export async function getLiquidateCommittedLaneInstructionAsync<
       getAccountMeta("vault", accounts.vault),
       getAccountMeta("closure", accounts.closure),
       getAccountMeta("systemProgram", accounts.systemProgram),
+      ...remainingAccounts,
     ],
     data: getLiquidateCommittedLaneInstructionDataEncoder().encode(
       args as LiquidateCommittedLaneInstructionDataArgs,
@@ -588,6 +616,8 @@ export type LiquidateCommittedLaneInput<
   traderSequence: LiquidateCommittedLaneInstructionDataArgs["traderSequence"];
   receiverSequence: LiquidateCommittedLaneInstructionDataArgs["receiverSequence"];
   policyRevision: LiquidateCommittedLaneInstructionDataArgs["policyRevision"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getLiquidateCommittedLaneInstruction<
@@ -780,6 +810,30 @@ export function getLiquidateCommittedLaneInstruction<
       "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("payer", accounts.payer),
@@ -799,6 +853,7 @@ export function getLiquidateCommittedLaneInstruction<
       getAccountMeta("vault", accounts.vault),
       getAccountMeta("closure", accounts.closure),
       getAccountMeta("systemProgram", accounts.systemProgram),
+      ...remainingAccounts,
     ],
     data: getLiquidateCommittedLaneInstructionDataEncoder().encode(
       args as LiquidateCommittedLaneInstructionDataArgs,

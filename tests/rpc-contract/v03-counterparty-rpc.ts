@@ -143,13 +143,16 @@ export async function createCounterpartyFixture(
   const cl = async () => v.getCashLedgerDecoder().decode(await read(ledger));
   const position = async (key: Address) =>
     getV03IsolatedDecoder(clearingSchema).decode(await read(key));
-  const send = (
+  const send = async (
     name: string,
     ix: Instruction[],
     signers: (typeof actors)[number]["signer"][] = [],
     error?: number,
-  ) =>
-    h.send(
+  ) => {
+    const writable = error === undefined ? [] : [...new Set(ix.flatMap(i => (i.accounts ?? [])
+      .filter(a => a.role === AccountRole.WRITABLE || a.role === AccountRole.WRITABLE_SIGNER).map(a => a.address)))];
+    const before = await Promise.all(writable.map(key => h.read(key)));
+    const result = await h.send(
       "portfolio " +
         (id === 3 ? "T06 " : id >= 5 ? "individual " : "payout limits ") +
         name,
@@ -157,6 +160,9 @@ export async function createCounterpartyFixture(
       signers,
       error,
     );
+    if (writable.length) assert.deepEqual(await Promise.all(writable.map(key => h.read(key))), before, name);
+    return result;
+  };
   let unrelated: { margin: Address; amount: bigint } | undefined;
   if (allocatedTarget !== undefined) {
     const initial = await cl();
@@ -337,7 +343,7 @@ export async function createCounterpartyFixture(
   );
   const funding = bookSize?.funding ? await k("fund", bytes) : undefined;
   let mark = 100_000n;
-  const refresh = async (price: bigint) => {
+  const refresh = async (price: bigint, fractionalMillionths = 0n) => {
     const src = oracle.getLocalMarkDecoder().decode(await read(feed));
     await send(
       "publish mark " + price,
@@ -346,7 +352,7 @@ export async function createCounterpartyFixture(
           authority: reporter,
           feed,
           expected: src.sequence,
-          price: price * 1_000_000n,
+          price: price * 1_000_000n + fractionalMillionths,
           confidence: 0n,
         }),
       ],

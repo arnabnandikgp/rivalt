@@ -35,6 +35,7 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -148,6 +149,8 @@ export type CancelRestingOrderInput<
   record: TAccountRecord;
   order: TAccountOrder;
   revision: CancelRestingOrderInstructionDataArgs["revision"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getCancelRestingOrderInstruction<
@@ -232,6 +235,30 @@ export function getCancelRestingOrderInstruction<
   // Original args.
   const args = { ...input };
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("signer", accounts.signer),
@@ -241,6 +268,7 @@ export function getCancelRestingOrderInstruction<
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("record", accounts.record),
       getAccountMeta("order", accounts.order),
+      ...remainingAccounts,
     ],
     data: getCancelRestingOrderInstructionDataEncoder().encode(
       args as CancelRestingOrderInstructionDataArgs,
