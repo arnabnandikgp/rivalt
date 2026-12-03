@@ -9,6 +9,9 @@ import * as m from "@rivalt/sdk/v03-maker";
 import * as oracle from "@rivalt/sdk/v03-test-oracle";
 import { buildV03ProfitPayment } from "@rivalt/sdk/v03-execution";
 import {
+  getV03MarginDecoder,
+  getV03IsolatedDecoder,
+  getV03MarketRiskEntryDecoder,
   isolatedPositionShard,
   riskPageAddress,
   type RiskPage,
@@ -194,9 +197,9 @@ export async function measureNativeSettlement(
   const page = await riskPageAddress(short);
   const bind = { domain, market, marketState, risk, layout, ledger };
   const ip = async () =>
-    v.getIsolatedDecoder().decode(await read(debtor.position));
+    getV03IsolatedDecoder(clearingSchema).decode(await read(debtor.position));
   const ma = async (t: typeof a) =>
-    v.getMarginDecoder().decode(await read(t.margin));
+    getV03MarginDecoder(clearingSchema).decode(await read(t.margin));
   const pool = async () =>
     v.getSettlementShardDecoder().decode(await read(settlement));
   const cash = async () => v.getCashLedgerDecoder().decode(await read(ledger));
@@ -229,7 +232,7 @@ export async function measureNativeSettlement(
     );
   }
   await mark(181n);
-  const priorPolicy = v.getMarketRiskEntryDecoder().decode(await read(risk));
+  const priorPolicy = getV03MarketRiskEntryDecoder(clearingSchema).decode(await read(risk));
   assert.equal(priorPolicy.settlementStatus, 0);
   const epoch = Buffer.alloc(8);
   epoch.writeBigUInt64LE(1n);
@@ -407,7 +410,7 @@ export async function measureNativeSettlement(
         [99n + paid, (50n - paid) * unit],
       );
     }
-    const policy = v.getMarketRiskEntryDecoder().decode(await read(risk)),
+    const policy = getV03MarketRiskEntryDecoder(clearingSchema).decode(await read(risk)),
       observed = v.getDefaultCaseDecoder().decode(await read(evidence));
     assert.deepEqual(
       [policy.settlementStatus, policy.riskPolicyVersion, observed.deficit],

@@ -1,9 +1,14 @@
+import {
+  getV03MarginDecoder,
+  getV03IsolatedDecoder,
+  getV03MarketRiskEntryDecoder,
+} from "@rivalt/sdk/v03-preparation";
 /** Signed A02/T19 at one million lots per BTC. */
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import type { Address } from "@solana/kit";
 import * as v from "@rivalt/sdk/v03";
-import { quoteUnits } from "./v03-profile.js";
+import { clearingSchema, quoteUnits } from "./v03-profile.js";
 import { createCounterpartyFixture } from "./v03-counterparty-rpc.js";
 import {
   traderEntitlement,
@@ -47,11 +52,11 @@ export async function verifyTakeoverCapacity(c: SettlementHarness) {
   );
   const { payer, domain, read, vault } = c;
   const ip = async (key: Address) =>
-    v.getIsolatedDecoder().decode(await read(key));
+    getV03IsolatedDecoder(clearingSchema).decode(await read(key));
   const rec = async (key: Address) =>
     v.getExecutionRecordDecoder().decode(await read(key));
   const margin = async (key: Address) =>
-    v.getMarginDecoder().decode(await read(key));
+    getV03MarginDecoder(clearingSchema).decode(await read(key));
   const pool = async () =>
     v.getSettlementShardDecoder().decode(await read(settlement));
   const budget = v.getExposureBudgetDecoder().decode(await read(r1.budget));
@@ -182,7 +187,7 @@ export async function verifyTakeoverCapacity(c: SettlementHarness) {
       generation: p.core.generation,
       traderSequence: (await rec(trader.record)).sequence,
       receiverSequence: (await rec(receiver.receiverRecord)).sequence,
-      policyRevision: v.getMarketRiskEntryDecoder().decode(await read(risk))
+      policyRevision: getV03MarketRiskEntryDecoder(clearingSchema).decode(await read(risk))
         .riskPolicyVersion,
     });
     return {

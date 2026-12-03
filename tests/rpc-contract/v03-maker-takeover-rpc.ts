@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { AccountRole, type Address } from "@solana/kit";
 import * as v from "@rivalt/sdk/v03";
-import { getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import {
+  getV03MarginDecoder,
+  getV03MarketRiskEntryDecoder,
+  getV03IsolatedDecoder,
+} from "@rivalt/sdk/v03-preparation";
 import * as oracle from "@rivalt/sdk/v03-test-oracle";
 import {
   riskPageAddress,
@@ -39,7 +43,7 @@ export async function verifyMakerTakeover(c: SettlementHarness) {
   const rec = async (key: Address) =>
     v.getExecutionRecordDecoder().decode(await read(key));
   const root = async (key: Address) =>
-    v.getMarginDecoder().decode(await read(key));
+    getV03MarginDecoder(clearingSchema).decode(await read(key));
   const scale = quoteUnits.perAtom,
     t = scale / 10n;
   const cases = [];
@@ -141,7 +145,7 @@ export async function verifyMakerTakeover(c: SettlementHarness) {
     const pool = async () =>
       v.getSettlementShardDecoder().decode(await read(settlement));
     const current = async () =>
-      v.getMarketRiskEntryDecoder().decode(await read(risk));
+      getV03MarketRiskEntryDecoder(clearingSchema).decode(await read(risk));
     const mark = async (tenths: bigint) => {
       const s = oracle.getLocalMarkDecoder().decode(await read(f.feed));
       await send(

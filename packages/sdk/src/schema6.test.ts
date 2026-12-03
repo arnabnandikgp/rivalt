@@ -37,7 +37,20 @@ test("root schema-6 codecs agree with the published order signing domain", () =>
     ],
     liquidationSession: 0n,
   };
+  margin.slots.push({
+    ...margin.slots[0],
+    market: 2,
+    q: 0n,
+    trading: 50n,
+    openOrders: 0,
+  });
   const encoded = sdk.getMarginEncoder().encode(margin);
+  const allocated = new Uint8Array(1698);
+  allocated.set(encoded);
+  expect(sdk.getV03MarginDecoder(6).decode(allocated).slots).toEqual(
+    margin.slots,
+  );
+  expect(() => sdk.getV03MarginDecoder(5).decode(allocated)).toThrow();
   expect(encoded).toEqual(orders.getMarginEncoder().encode(margin));
   expect(sdk.getMarginDecoder().decode(encoded)).toMatchObject(margin);
   expect(sdk.getIsolatedSize()).toBe(orders.getIsolatedSize());
