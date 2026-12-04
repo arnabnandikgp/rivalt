@@ -127,6 +127,35 @@ fn redeem(w: &mut Book, owner: &str, face: Amount) {
 }
 
 #[test]
+fn matched_counterparty_changes_when_the_same_award_can_be_paid() {
+    for (name, payable) in [("paired_alice", true), ("paired_bob", false)] {
+        let mut w = book(name);
+        w.apply(Step::WriteOff("debtor")).unwrap();
+        w.apply(Step::Seal).unwrap();
+        let terms = w.terms().unwrap();
+        assert_eq!(terms.gross, atom(2));
+        assert_eq!(terms.initial_reserve, atom(1));
+        assert_eq!(w.historical("alice"), atom(1));
+        assert_eq!(w.cash("alice"), Some(&atom(40)));
+        assert_eq!(w.cash("bob"), Some(&atom(40)));
+        if payable {
+            redeem(&mut w, "alice", atom(2));
+            assert_eq!(w.cash("alice"), Some(&atom(41)));
+        } else {
+            reject(
+                &mut w,
+                Step::Redeem {
+                    owner: "alice",
+                    signer: "alice",
+                    face: atom(2),
+                },
+            );
+            assert_eq!(w.terms().unwrap().remaining, atom(1));
+        }
+    }
+}
+
+#[test]
 fn equal_flat_claims_paid_in_both_orders() {
     for names in [["alice", "bob"], ["bob", "alice"]] {
         let mut w = book("flat");

@@ -10,6 +10,26 @@ from test_adl import AuthorizedPairLedger
 
 
 class MarkPair(AuthorizedPairLedger):
+    profit_priority = False
+
+    def selected(self, debtor, mid):
+        market = self.markets[mid]
+        quantity = self.accounts[debtor].legs[mid].lots
+        eligible = []
+        # The fixture registers each isolated account before it acquires any exposure.
+        for name, account in self.accounts.items():
+            if name == debtor or account.isolated_market != mid or account.reserved:
+                continue
+            leg = account.legs.get(mid)
+            if (leg and leg.lots == -quantity and leg.open_pnl(market.price) >= 0
+                    and self.health(name)[1] > 0):
+                eligible.append(name)
+        if not eligible:
+            return None
+        if self.profit_priority:
+            return max(eligible, key=lambda name: self.accounts[name].legs[mid].open_pnl(market.price))
+        return eligible[0]
+
     def _apply(self, op, args):
         if op != "research_mark_pair":
             return super()._apply(op,args)
@@ -26,6 +46,8 @@ class MarkPair(AuthorizedPairLedger):
         left,right = (self.accounts[name].legs[mid] for name in (debtor,counterparty))
         require(left.lots and left.lots==-right.lots and self.health(counterparty)[1]>0,
                 "full matched healthy opposite required")
+        require(right.open_pnl(mark) >= 0, "opposing open loss outside approved trial")
+        require(counterparty == self.selected(debtor, mid), "different earlier eligible source")
         for name,leg in ((debtor,left),(counterparty,right)):
             value = leg.claim(m)
             leg.fill(-leg.lots,mark,index)
@@ -42,6 +64,42 @@ def refused(w,*action):
         assert before==w.__dict__
         return
     raise AssertionError(action)
+
+
+class ProfitPriorityPair(MarkPair):
+    """Counterfactual comparator with registration order breaking equal-profit ties."""
+    profit_priority = True
+
+
+def select_opposite(chosen, candidate_entry=98):
+    """Give the same bankrupt long two possible healthy counterparts at the same mark."""
+    model = ProfitPriorityPair if chosen == "alice" else MarkPair
+    venue = model({1: 100 * SCALE})
+    venue.markets[1].im, venue.markets[1].mm = 30, 15
+    for name, cash in (("debtor", 1), ("bob", 40), ("alice", 40), ("long", 40)):
+        venue.apply("create_isolated", name, 1)
+        venue.apply("deposit", name, cash)
+    # Zero fees isolate the change in claim timing for the cross-language oracle.
+    venue.apply("fill", "alice", "debtor", 1, -1, 100 * SCALE, 0)
+    venue.apply("mark", 1, candidate_entry * SCALE, 0)
+    venue.apply("fill", "long", "bob", 1, 1, candidate_entry * SCALE, 0)
+    if candidate_entry != 98:
+        venue.apply("mark", 1, 98 * SCALE, 0)
+    venue.apply("record_default", "debtor", 1)
+    action = ("research_mark_pair", 1, 1, "debtor", chosen, 98 * SCALE, 0)
+    if chosen == "bob" and candidate_entry == 98:
+        refused(venue, "research_mark_pair", 1, 1, "debtor", "alice", 98*SCALE, 0)
+    if chosen == "bob" and candidate_entry < 98:
+        # Healthy in funded terms despite losing money on the current short.
+        assert venue.health(chosen)[1] > 0
+        refused(venue, *action)
+        assert venue.accounts[chosen].legs[1].lots == -1
+    else:
+        venue.apply(*action)
+        assert venue.accounts[chosen].legs[1].lots == 0
+        assert venue.accounts[chosen].cash == 40 and venue.markets[1].pool == 1
+    venue.audit()
+    return venue
 
 
 def scenario(side, replacement, prepaid):
@@ -105,6 +163,55 @@ def scenario(side, replacement, prepaid):
                 historical_profit_impairment_atoms=int(impaired), deficit_still_pending_atoms=int(still_owed))
 
 
+def selection_sweep():
+    """Twelve independently initialized books with the same four registration ranks."""
+    result = {}
+    for model in (MarkPair, ProfitPriorityPair):
+        removed = [0] * 4
+        payable, locked = 0, 0
+        forgone = [0] * 4
+        for trial in range(12):
+            early_gain = trial % 4
+            venue = model({1: 100 * SCALE})
+            venue.markets[1].im, venue.markets[1].mm = 30, 15
+            sellers = [f"short-{rank}" for rank in range(4)]
+            for who in ["debtor", *sellers, *[f"long-{n}" for n in range(3)]]:
+                venue.apply("create_isolated", who, 1)
+                venue.apply("deposit", who, 1 if who == "debtor" else 40)
+            venue.apply("fill", sellers[early_gain], "debtor", 1, -1, 100*SCALE, 0)
+            venue.apply("mark", 1, 98*SCALE, 0)
+            for n, who in enumerate(s for s in sellers if s != sellers[early_gain]):
+                venue.apply("fill", f"long-{n}", who, 1, 1, 98*SCALE, 0)
+            venue.apply("record_default", "debtor", 1)
+            chosen = venue.selected("debtor", 1)
+            prior = deepcopy(venue)
+            venue.apply("research_mark_pair", 1, 1, "debtor", chosen, 98*SCALE, 0)
+            assert all(venue.accounts[s].cash == prior.accounts[s].cash for s in sellers)
+            legs = [venue.accounts[s].legs[1] for s in sellers]
+            market = venue.markets[1]
+            face = sum(leg.claim(market) for leg in legs)
+            reserve = venue.markets[1].pool
+            assert face == 2*SCALE and reserve == 1
+            payable += reserve * sum(leg.trading for leg in legs) // face
+            locked += reserve * sum(leg.open_pnl(market.price) for leg in legs) // face
+            venue.apply("mark", 1, 96*SCALE, 0)
+            prior.apply("mark", 1, 96*SCALE, 0)
+            for i, who in enumerate(sellers):
+                old, new = prior.accounts[who].legs[1], venue.accounts[who].legs[1]
+                removed[i] += abs(old.lots-new.lots)
+                forgone[i] += int((old.claim(prior.markets[1])-new.claim(venue.markets[1]))/SCALE)
+            venue.audit()
+        assert sum(removed)==12 and sum(forgone)==24 and payable+locked==12
+        result["profit_priority" if model.profit_priority else "canonical"] = dict(
+            independent_defaults=12, forced_lots_by_registration_rank=removed,
+            foregone_hedge_pnl_at_96_atoms_by_rank=forgone,
+            immediately_payable_atoms=int(payable), locked_awards_atoms=int(locked))
+    return result
+
+
 if __name__=="__main__":
-    print(json.dumps([scenario(side,swap,prepaid) for side in [1,-1] for swap,prepaid in
-                      [(True,False),(True,True),(False,False)]],indent=2))
+    result = selection_sweep() if sys.argv[1:] == ["--selection"] else [
+        scenario(side, swap, prepaid) for side in [1,-1]
+        for swap,prepaid in [(True,False),(True,True),(False,False)]
+    ]
+    print(json.dumps(result,indent=2))

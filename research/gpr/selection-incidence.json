@@ -1,0 +1,36 @@
+{
+  "canonical": {
+    "independent_defaults": 12,
+    "forced_lots_by_registration_rank": [
+      12,
+      0,
+      0,
+      0
+    ],
+    "foregone_hedge_pnl_at_96_atoms_by_rank": [
+      24,
+      0,
+      0,
+      0
+    ],
+    "immediately_payable_atoms": 3,
+    "locked_awards_atoms": 9
+  },
+  "profit_priority": {
+    "independent_defaults": 12,
+    "forced_lots_by_registration_rank": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "foregone_hedge_pnl_at_96_atoms_by_rank": [
+      6,
+      6,
+      6,
+      6
+    ],
+    "immediately_payable_atoms": 12,
+    "locked_awards_atoms": 0
+  }
+}

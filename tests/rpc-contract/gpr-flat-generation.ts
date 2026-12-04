@@ -677,6 +677,325 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     await c.prepareTable(withRegistry);
     return withRegistry;
   };
+  const seal = (rows: Address[], second = false, resolved?: Address) =>
+    ix(
+      "seal_flat_generation",
+      [
+        sig(payer.address, true),
+        r(domain),
+        r(market),
+        r(marketState),
+        w(risk),
+        r(second ? evidence2 : evidence),
+        r(journal),
+        w(settlement),
+        r(ledger),
+        w(registry),
+        w(second ? generation2 : generation),
+        r(SYSTEM_PROGRAM_ADDRESS),
+        ...(paged ? [r(second ? scan2 : scan)] : []),
+        ...(resolved ? [r(resolved)] : []),
+        ...rows.map(w),
+      ],
+      second ? word2 : word,
+    );
+  const redeem = (who: typeof alice, source: Address, target = generation) =>
+    ix("redeem_flat_generation", [
+      sig(who.signer.address),
+      r(domain),
+      r(market),
+      w(registry),
+      w(target),
+      w(ledger),
+      w(who.margin),
+      r(source),
+    ]);
+  if (process.env.RIVALT_GPR_MARK_PAIR === "1") {
+    assert(!paged && !overlap);
+    const byProfit = process.env.RIVALT_GPR_PROFIT_COMPARATOR === "1";
+    const chosen = byProfit ? newAccount : bob,
+      otherTrader = byProfit ? bob : newAccount;
+    const pairRole = await k(
+      "role",
+      zero,
+      mid,
+      Uint8Array.of(2),
+      e(governance.address),
+    );
+    await send(
+      "appoint independent emergency guardian",
+      [
+        v.getGrantRoleInstruction({
+          ...common,
+          role: pairRole,
+          tag: 2,
+          key: governance.address,
+          expiry: 4_000_000_000n,
+        }),
+      ],
+      [governance],
+    );
+    const units = quoteUnits.perAtom;
+    const source = {
+      ...common,
+      margin: debtor.margin,
+      position: debtor.position,
+      record: debtor.record,
+      evidence,
+    };
+    const link = await k("gpr_mark_pair", e(evidence));
+    // The earlier registered independent signer buys a fresh hedge at 200.
+    // The later source already owns a 100-atom gain on its long from 100.
+    await send(
+      "open profitable long",
+      [await order(newAccount, debtor, true, 100n)],
+      [newAccount.signer],
+    );
+    await mark(200n);
+    await send(
+      "publish hedge quote",
+      [c.publish(freshMaker, 1n, 200n)],
+      [freshMaker.signer],
+    );
+    await send(
+      "open earlier registered zero-profit hedge",
+      [await order(bob, freshMaker, true, 200n)],
+      [bob.signer],
+    );
+    const record = async (address: Address) =>
+      v.getExecutionRecordDecoder().decode(await read(address));
+    const tick = async (address: Address) => {
+      const row = await record(address);
+      assert.equal(row.indexed, 1);
+      return riskPageAddress({
+        market: id,
+        shard: row.shard,
+        side: row.side === 0 ? "long" : "short",
+        index: row.pageId,
+      });
+    };
+    const srcPage = await tick(debtor.record);
+    await send("verify open bankruptcy", [
+      append(
+        v.getRecordDefaultPendingInstruction({ ...source, payer, epoch: 1n }),
+        r(srcPage),
+      ),
+    ]);
+    await send(
+      "enter open recovery",
+      [
+        append(
+          v.getEnterDefaultRecoveryInstruction({
+            ...source,
+            guardian: governance,
+            role: pairRole,
+          }),
+          r(srcPage),
+        ),
+      ],
+      [governance],
+    );
+    const observation = getV03MarketRiskEntryDecoder(clearingSchema).decode(
+      await read(risk),
+    ).sourceSequence;
+    const pair = async (
+      other: typeof bob,
+      observed = observation,
+      omit?: Address,
+    ) => {
+      const srcRecord = await record(debtor.record),
+        otherRecord = await record(other.record);
+      const buffer = Buffer.alloc(32);
+      [
+        observed,
+        srcRecord.sequence,
+        otherRecord.sequence,
+        (await position(other.position)).core.generation,
+      ].forEach((value, i) => buffer.writeBigUInt64LE(value, i * 8));
+      const witnesses = posKeys.filter(
+        (x) => x !== debtor.position && x !== other.position && x !== omit,
+      );
+      const ticks = new Set([srcPage, await tick(other.record)]);
+      return ix(
+        byProfit ? "close_gpr_profit_comparator" : "close_gpr_mark_pair",
+        [
+          sig(governance.address, true),
+          r(domain),
+          r(market),
+          r(marketState),
+          r(pairRole),
+          r(risk),
+          r(evidence),
+          w(debtor.margin),
+          w(debtor.position),
+          r(layout),
+          w(debtor.record),
+          w(other.margin),
+          w(other.position),
+          w(other.record),
+          r(journal),
+          r(registry),
+          w(link),
+          r(SYSTEM_PROGRAM_ADDRESS),
+          ...witnesses.map(r),
+          r(debtor.lane),
+          ...Array.from(ticks, w),
+        ],
+        buffer,
+      );
+    };
+    const accepted = await pair(chosen),
+      refused = await pair(otherTrader);
+    await c.prepareTable(accepted);
+    await c.prepareTable(refused);
+    const targets = [
+      link,
+      risk,
+      ledger,
+      settlement,
+      ...rootKeys,
+      ...posKeys,
+      debtor.record,
+      bob.record,
+      newAccount.record,
+      srcPage,
+      await tick(bob.record),
+      await tick(newAccount.record),
+    ];
+    const initial = await before(targets);
+    const oldCash = (await position(chosen.position)).cash;
+    await send(
+      "refuse substituted counterparty",
+      [refused],
+      [governance],
+      6040,
+    );
+    await send(
+      "refuse omitted earlier competitor",
+      [await pair(otherTrader, observation, chosen.position)],
+      [governance],
+      6027,
+    );
+    await send(
+      "refuse stale pair observation",
+      [await pair(chosen, observation - 1n)],
+      [governance],
+      6034,
+    );
+    // The wallet overdraws its margin after the valid pair, reverting both instructions.
+    const rejectAfterPair = v.getWithdrawInstruction({
+      owner,
+      domain,
+      vault,
+      vaultAuthority,
+      ledger,
+      wallet,
+      mint,
+      margin: alice.margin,
+      amount: 9999n,
+    });
+    await send(
+      "late failure rolls back matched closure",
+      [accepted, rejectAfterPair],
+      [governance, owner],
+      6009,
+    );
+    assert.deepEqual(await before(targets), initial);
+    await send("selected common-mark closure", [accepted], [governance]);
+    assert.equal((await position(chosen.position)).cash, oldCash);
+    assert.equal((await position(chosen.position)).core.q, 0n);
+    assert.equal(
+      (await position(chosen.position)).core.trading,
+      byProfit ? 100n * units : 0n,
+    );
+    assert.equal((await position(otherTrader.position)).core.q, 1n);
+    assert.equal((await position(debtor.position)).cash, 80n);
+    assert.equal((await position(debtor.position)).core.trading, -100n * units);
+    assert.equal(await pool(), 0n);
+    await send("collect distressed funded cash", [
+      append(
+        v.getCollectLossInstruction({ ...source, signer: payer }),
+        w(debtor.position),
+        w(settlement),
+      ),
+    ]);
+    assert.equal(await pool(), 80n * units);
+    assert.equal((await position(debtor.position)).core.trading, -20n * units);
+    await send(
+      "remaining open exposure prevents flat seal",
+      [seal(posKeys, false, link)],
+      [],
+      6012,
+    );
+    await send(
+      "remaining owner voluntarily closes hedge",
+      [await order(otherTrader, freshMaker, false, 200n)],
+      [otherTrader.signer],
+    );
+    await send(
+      "missing matched-close evidence refuses seal",
+      [seal(posKeys)],
+      [],
+      6036,
+    );
+    await send("seal and reopen", [seal(posKeys, false, link)]);
+    assert.deepEqual(await caseState(), [1n, 100n, 80n, 80n, 20n]);
+    await send(
+      "redeem old award",
+      [redeem(newAccount, newAccount.position)],
+      [newAccount.signer],
+    );
+    await send(
+      "withdraw historical funds",
+      [
+        v.getWithdrawInstruction({
+          owner,
+          domain,
+          vault,
+          vaultAuthority,
+          ledger,
+          wallet,
+          mint,
+          margin: newAccount.margin,
+          amount: 80n,
+        }),
+      ],
+      [owner],
+    );
+    assert.equal((await caseState())[3], 0n);
+    writeFileSync(
+      c.dir + "/gpr-result.json",
+      c.serialized({
+        market,
+        id,
+        epoch: 1,
+        source: newAccount.position,
+        destination: newAccount.margin,
+        owner: owner.address,
+        gross: 100,
+        reserve: 80,
+        deficit: 20,
+        redeemed: 80,
+        withdrawn: 80,
+        remaining: 0,
+        units,
+        debtor: debtor.position,
+        audited,
+        markPair: {
+          opposite: chosen.position,
+          oppositeOwner: chosen.signer.address,
+          evidence,
+          ordinal: byProfit ? 4 : 3,
+          byProfit,
+          realizedGain: byProfit ? 100 : 0,
+          mark: 200,
+          cashBefore: oldCash,
+          cashAfter: (await position(chosen.position)).cash,
+        },
+      }),
+    );
+    return;
+  }
   for (const trader of [alice, bob])
     await send(
       "open long at 100 " + trader.position,
@@ -756,38 +1075,6 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     [0n, 150n, 148n, 148n],
   );
   const stale = await order(newAccount, freshMaker, true, 150n);
-  const seal = (rows: Address[], second = false) =>
-    ix(
-      "seal_flat_generation",
-      [
-        sig(payer.address, true),
-        r(domain),
-        r(market),
-        r(marketState),
-        w(risk),
-        r(second ? evidence2 : evidence),
-        r(journal),
-        w(settlement),
-        r(ledger),
-        w(registry),
-        w(second ? generation2 : generation),
-        r(SYSTEM_PROGRAM_ADDRESS),
-        ...(paged ? [r(second ? scan2 : scan)] : []),
-        ...rows.map(w),
-      ],
-      second ? word2 : word,
-    );
-  const redeem = (who: typeof alice, source: Address, target = generation) =>
-    ix("redeem_flat_generation", [
-      sig(who.signer.address),
-      r(domain),
-      r(market),
-      w(registry),
-      w(target),
-      w(ledger),
-      w(who.margin),
-      r(source),
-    ]);
   const watched = [
     ...positions,
     newAccount.position,

@@ -63,3 +63,9 @@ On 5 December 2026 the owner approved paying the whole units supported by alread
 ### GPR research · Matched closure at the authenticated mark
 
 On 5 December 2026 the owner authorized a research comparison that closes equal opposite quantities at the same authenticated mark even when the healthy opposite has zero open profit. Preserve its funded collateral. Collect the debtor's available funds and allocate any uncovered loss only through eligible recovery claims. With no eligible claims, retain the unpaid debt and its restriction. Previously funded payments stay with their owners. Measure lost hedging exposure and closing-price sacrifice separately against classical ADL before any production decision. [Matched-book results](../research/gpr/mark-pair.json)
+
+### GPR research · Selection of the opposing exposure
+
+The owner chose the first eligible position in canonical registry order for the common-mark experiment. Current open profit determines eligibility at the zero-profit boundary. Its size gives no priority among eligible sources. Clearing verifies the actual registry and proposed counterparty. The guardian cannot substitute a later profitable source. The profit-prioritized alternative has its own local build and signing instruction. This decision applies to research. Production selection awaits evidence on concentrated hedge removal and the timing of payouts.
+
+At a mark of 98, Alice is short from 100 and Bob is short from 98. Bob registered first. Closing Bob preserves his funded cash and leaves Alice’s one-atom recovery award locked on her open short. Closing Alice at the same mark makes that award redeemable. Both choices remove exactly one lot. [Reference results](../research/gpr/selection-incidence.json)

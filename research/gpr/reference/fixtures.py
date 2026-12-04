@@ -127,6 +127,11 @@ def main():
     examples["unpaid_funding"] = funding(unpaid=True)
     examples["covered"] = flat(extra=110)
     examples["prepaid"] = flat(extra=100, prepaid=True)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from mark_pair import select_opposite
+    for name in ("alice", "bob"):
+        examples["paired_" + name] = select_opposite(name)
+    select_opposite("bob", candidate_entry=97)
     print(json.dumps({name: snapshot(venue) for name, venue in examples.items()},
                      indent=2, sort_keys=True))
 

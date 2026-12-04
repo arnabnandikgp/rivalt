@@ -638,14 +638,14 @@ mod partial_joint_release {
             .map(|i| CapitalScope::CommittedLane([i; 32]))
             .collect::<Vec<_>>();
         // 7 funded units against 10 face. Three lanes belong to Alice and earn 0.7 each.
-        for i in 0..4 {
-            let alice = i < 3;
+        for (i, capital) in lanes
+            .iter()
+            .cloned()
+            .chain([CapitalScope::Trader([3; 32])])
+            .enumerate()
+        {
+            let alice = matches!(capital, CapitalScope::CommittedLane(_));
             let owner = if alice { "alice" } else { "bob" };
-            let capital = if alice {
-                lanes[i].clone()
-            } else {
-                CapitalScope::Trader([3; 32])
-            };
             let id = Origin::Isolated([i as u8; 32]);
             registry
                 .enroll(Row {

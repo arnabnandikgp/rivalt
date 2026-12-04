@@ -5,7 +5,12 @@ cd "$(dirname "$0")/.."
 export RIVALT_V03_ELF=.local/v03/orders/rivalt_v03_clearing.so
 if [[ ${RIVALT_GPR_QUALIFY:-0} == 1 ]]; then
   export RIVALT_V03_ELF=.local/gpr-elf/rivalt_v03_clearing.so
-  if [[ ${RIVALT_GPR_CENSUS:-0} == 1 ]]; then
+  if [[ ${RIVALT_GPR_MARK_PAIR:-0} == 1 ]]; then
+    export RIVALT_V03_ELF=.local/gpr-mark-elf/rivalt_v03_clearing.so
+    if [[ ${RIVALT_GPR_PROFIT_COMPARATOR:-0} == 1 ]]; then
+      export RIVALT_V03_ELF=.local/gpr-profit-elf/rivalt_v03_clearing.so
+    fi
+  elif [[ ${RIVALT_GPR_CENSUS:-0} == 1 ]]; then
     export RIVALT_V03_ELF=.local/gpr-census-elf/rivalt_v03_clearing.so
   fi
 fi

@@ -1,0 +1,448 @@
+{
+  "runtime": "signed Surfpool 1.7.0 RPC/WS and PostgreSQL 18.6",
+  "book": "Two maker lanes, three trader positions, two eligible one-lot opposing longs, mark 200",
+  "canonical": {
+    "binary_sha256": "1e590332919f170a196a68d78122ebdd7a787e937315cac5c9c8946c5975a89c",
+    "registry_ordinal_zero_based": 3,
+    "opposing_open_trading_gain_atoms": 0,
+    "opposing_funded_cash_before_atoms": 149,
+    "opposing_funded_cash_after_atoms": 149,
+    "lots_closed": 1,
+    "aggregate_notional_atoms": 200,
+    "financial_atoms": {
+      "gross": 100,
+      "reserve": 80,
+      "deficit": 20,
+      "redeemed": 80,
+      "withdrawn": 80,
+      "remaining": 0
+    },
+    "replay": {
+      "finalized": 40,
+      "refused": 7,
+      "rolledBackSeals": 0,
+      "markCloses": 1,
+      "rolledBackPairs": 1,
+      "redeemed": 80,
+      "withdrawn": 80,
+      "remaining": 0,
+      "postgresPostings": 2
+    },
+    "measurements": [
+      {
+        "action": "verify open bankruptcy",
+        "bytes": 439,
+        "cu": 21417,
+        "accounts": 14,
+        "writable": 3,
+        "simulatedLoadedBytes": 2120395,
+        "error": null
+      },
+      {
+        "action": "enter open recovery",
+        "bytes": 527,
+        "cu": 20285,
+        "accounts": 15,
+        "writable": 2,
+        "simulatedLoadedBytes": 2120788,
+        "error": null
+      },
+      {
+        "action": "refuse substituted counterparty",
+        "bytes": 456,
+        "cu": 37847,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2121387,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6040
+            }
+          ]
+        }
+      },
+      {
+        "action": "refuse omitted earlier competitor",
+        "bytes": 454,
+        "cu": 27384,
+        "accounts": 26,
+        "writable": 11,
+        "simulatedLoadedBytes": 2121166,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6027
+            }
+          ]
+        }
+      },
+      {
+        "action": "refuse stale pair observation",
+        "bytes": 490,
+        "cu": 16510,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2129635,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6034
+            }
+          ]
+        }
+      },
+      {
+        "action": "late failure rolls back matched closure",
+        "bytes": 841,
+        "cu": 90970,
+        "accounts": 35,
+        "writable": 15,
+        "simulatedLoadedBytes": 2240974,
+        "error": {
+          "InstructionError": [
+            5,
+            {
+              "Custom": 6009
+            }
+          ]
+        }
+      },
+      {
+        "action": "selected common-mark closure",
+        "bytes": 490,
+        "cu": 86788,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2129635,
+        "error": null
+      },
+      {
+        "action": "collect distressed funded cash",
+        "bytes": 367,
+        "cu": 25217,
+        "accounts": 13,
+        "writable": 6,
+        "simulatedLoadedBytes": 2116145,
+        "error": null
+      },
+      {
+        "action": "remaining open exposure prevents flat seal",
+        "bytes": 420,
+        "cu": 18376,
+        "accounts": 20,
+        "writable": 10,
+        "simulatedLoadedBytes": 2116706,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6012
+            }
+          ]
+        }
+      },
+      {
+        "action": "remaining owner voluntarily closes hedge",
+        "bytes": 597,
+        "cu": 169966,
+        "accounts": 33,
+        "writable": 17,
+        "simulatedLoadedBytes": 2237103,
+        "error": null
+      },
+      {
+        "action": "missing matched-close evidence refuses seal",
+        "bytes": 418,
+        "cu": 13665,
+        "accounts": 19,
+        "writable": 10,
+        "simulatedLoadedBytes": 2116514,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6036
+            }
+          ]
+        }
+      },
+      {
+        "action": "seal and reopen",
+        "bytes": 420,
+        "cu": 24777,
+        "accounts": 20,
+        "writable": 10,
+        "simulatedLoadedBytes": 2116706,
+        "error": null
+      },
+      {
+        "action": "redeem old award",
+        "bytes": 423,
+        "cu": 9614,
+        "accounts": 11,
+        "writable": 5,
+        "simulatedLoadedBytes": 2108815,
+        "error": null
+      },
+      {
+        "action": "withdraw historical funds",
+        "bytes": 557,
+        "cu": 13520,
+        "accounts": 12,
+        "writable": 5,
+        "simulatedLoadedBytes": 2207828,
+        "error": null
+      }
+    ],
+    "closure_samples": [
+      {
+        "cu": 86788,
+        "bytes": 490,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2129635
+      },
+      {
+        "cu": 86788,
+        "bytes": 490,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2129635
+      },
+      {
+        "cu": 86788,
+        "bytes": 490,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2129635
+      }
+    ],
+    "closure_median_cu": 86788
+  },
+  "profit_priority": {
+    "binary_sha256": "8a9779779893972b7a3b2e576893f82b48b56a7ea410328e4ed327f53729a59f",
+    "registry_ordinal_zero_based": 4,
+    "opposing_open_trading_gain_atoms": 100,
+    "opposing_funded_cash_before_atoms": 149,
+    "opposing_funded_cash_after_atoms": 149,
+    "lots_closed": 1,
+    "aggregate_notional_atoms": 200,
+    "financial_atoms": {
+      "gross": 100,
+      "reserve": 80,
+      "deficit": 20,
+      "redeemed": 80,
+      "withdrawn": 80,
+      "remaining": 0
+    },
+    "replay": {
+      "finalized": 40,
+      "refused": 7,
+      "rolledBackSeals": 0,
+      "markCloses": 1,
+      "rolledBackPairs": 1,
+      "redeemed": 80,
+      "withdrawn": 80,
+      "remaining": 0,
+      "postgresPostings": 2
+    },
+    "measurements": [
+      {
+        "action": "verify open bankruptcy",
+        "bytes": 439,
+        "cu": 21417,
+        "accounts": 14,
+        "writable": 3,
+        "simulatedLoadedBytes": 2121083,
+        "error": null
+      },
+      {
+        "action": "enter open recovery",
+        "bytes": 527,
+        "cu": 20285,
+        "accounts": 15,
+        "writable": 2,
+        "simulatedLoadedBytes": 2121476,
+        "error": null
+      },
+      {
+        "action": "refuse substituted counterparty",
+        "bytes": 456,
+        "cu": 52830,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2122075,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6040
+            }
+          ]
+        }
+      },
+      {
+        "action": "refuse omitted earlier competitor",
+        "bytes": 454,
+        "cu": 40167,
+        "accounts": 26,
+        "writable": 11,
+        "simulatedLoadedBytes": 2121854,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6027
+            }
+          ]
+        }
+      },
+      {
+        "action": "refuse stale pair observation",
+        "bytes": 490,
+        "cu": 16510,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2130323,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6034
+            }
+          ]
+        }
+      },
+      {
+        "action": "late failure rolls back matched closure",
+        "bytes": 841,
+        "cu": 105985,
+        "accounts": 35,
+        "writable": 15,
+        "simulatedLoadedBytes": 2241662,
+        "error": {
+          "InstructionError": [
+            5,
+            {
+              "Custom": 6009
+            }
+          ]
+        }
+      },
+      {
+        "action": "selected common-mark closure",
+        "bytes": 490,
+        "cu": 101803,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2130323,
+        "error": null
+      },
+      {
+        "action": "collect distressed funded cash",
+        "bytes": 367,
+        "cu": 25217,
+        "accounts": 13,
+        "writable": 6,
+        "simulatedLoadedBytes": 2116833,
+        "error": null
+      },
+      {
+        "action": "remaining open exposure prevents flat seal",
+        "bytes": 420,
+        "cu": 18376,
+        "accounts": 20,
+        "writable": 10,
+        "simulatedLoadedBytes": 2117394,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6012
+            }
+          ]
+        }
+      },
+      {
+        "action": "remaining owner voluntarily closes hedge",
+        "bytes": 597,
+        "cu": 170977,
+        "accounts": 33,
+        "writable": 17,
+        "simulatedLoadedBytes": 2237791,
+        "error": null
+      },
+      {
+        "action": "missing matched-close evidence refuses seal",
+        "bytes": 418,
+        "cu": 13665,
+        "accounts": 19,
+        "writable": 10,
+        "simulatedLoadedBytes": 2117202,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6036
+            }
+          ]
+        }
+      },
+      {
+        "action": "seal and reopen",
+        "bytes": 420,
+        "cu": 24777,
+        "accounts": 20,
+        "writable": 10,
+        "simulatedLoadedBytes": 2117394,
+        "error": null
+      },
+      {
+        "action": "redeem old award",
+        "bytes": 491,
+        "cu": 9614,
+        "accounts": 11,
+        "writable": 5,
+        "simulatedLoadedBytes": 2125999,
+        "error": null
+      },
+      {
+        "action": "withdraw historical funds",
+        "bytes": 591,
+        "cu": 13520,
+        "accounts": 12,
+        "writable": 5,
+        "simulatedLoadedBytes": 2216764,
+        "error": null
+      }
+    ],
+    "closure_samples": [
+      {
+        "cu": 101803,
+        "bytes": 490,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2130323
+      },
+      {
+        "cu": 101803,
+        "bytes": 490,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2130323
+      },
+      {
+        "cu": 101803,
+        "bytes": 490,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2130323
+      }
+    ],
+    "closure_median_cu": 101803
+  }
+}

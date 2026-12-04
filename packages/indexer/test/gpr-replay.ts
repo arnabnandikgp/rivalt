@@ -34,6 +34,8 @@ const postings: Posting[] = [],
 const resources = [];
 let remaining = 0,
   rolledBackSeals = 0,
+  markCloses = 0,
+  rolledBackPairs = 0,
   redeemed = 0,
   withdrawn = 0;
 const indices = readdirSync(dir)
@@ -70,7 +72,34 @@ for (const i of indices) {
   )) {
     if (meta.err) {
       if (b.subarray(0, 8).equals(seal)) rolledBackSeals++;
+      if (b.subarray(0, 8).equals(disc("GprMarkPairClosed"))) rolledBackPairs++;
       continue;
+    }
+    if (b.subarray(0, 8).equals(disc("GprMarkPairClosed"))) {
+      const p = expected.markPair;
+      assert(p && ++markCloses === 1);
+      assert.deepEqual(
+        [addr(b, 8), addr(b, 40), addr(b, 72)],
+        [p.evidence, expected.debtor, p.opposite],
+      );
+      assert.equal(b[104], p.ordinal);
+      assert.equal(b.readBigUInt64LE(105), 1n);
+      const integer = (at: number) =>
+        (b.readBigInt64LE(at + 8) << 64n) + b.readBigUInt64LE(at);
+      const mark = BigInt(p.mark) * BigInt(expected.units);
+      assert.equal(b.length, 193);
+      assert.deepEqual([113, 129, 145, 161, 177].map(integer), [
+        mark,
+        0n,
+        mark,
+        BigInt(p.realizedGain) * BigInt(expected.units),
+        BigInt(expected.deficit) * BigInt(expected.units),
+      ]);
+      const signers = msg.accountKeys.slice(
+        0,
+        msg.header.numRequiredSignatures,
+      );
+      assert(!signers.includes(p.oppositeOwner));
     }
     if (b.subarray(0, 8).equals(seal)) {
       const epoch = Number(b.readBigUInt64LE(40));
@@ -83,7 +112,7 @@ for (const i of indices) {
       );
       assert.equal(addr(b, 72), terms.debtor);
       const count = b.readUInt32LE(104);
-      assert.equal(count, epoch === 1 ? 2 : 1);
+      assert.equal(count, epoch === 1 && !expected.markPair ? 2 : 1);
       assert.equal(b.length, 108 + count * 81 + 48);
       for (let n = 0; n < count; n++) {
         const at = 108 + n * 81,
@@ -149,7 +178,9 @@ for (const i of indices) {
   }
 }
 assert.equal(reserves.size, expected.second ? 2 : 1);
-assert.equal(rolledBackSeals, 1);
+assert.equal(rolledBackSeals, expected.markPair ? 0 : 1);
+assert.equal(markCloses, expected.markPair ? 1 : 0);
+assert.equal(rolledBackPairs, expected.markPair ? 1 : 0);
 assert([...reserves.values()].every((n) => n === 0));
 assert.deepEqual(
   [remaining, redeemed, withdrawn],
@@ -184,6 +215,7 @@ writeFileSync(
       finalized: resources.length,
       refused: resources.filter((x) => x.error).length,
       rolledBackSeals,
+      ...(expected.markPair ? { markCloses, rolledBackPairs } : {}),
       redeemed,
       withdrawn,
       remaining,
