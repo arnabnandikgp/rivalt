@@ -1,0 +1,194 @@
+/** Rebuild the bounded flat-generation reserve from finalized clearing events twice. */
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { getAddressDecoder } from "@solana/kit";
+import pg from "pg";
+import * as v from "@rivalt/sdk/v03";
+import { programData } from "../src/v03-program-data.js";
+
+const dir = process.env.RIVALT_RUN_DIR + "/fills";
+const read = (name: string) =>
+  JSON.parse(readFileSync(dir + "/" + name + ".json", "utf8"));
+const expected = read("gpr-result");
+const disc = (s: string) =>
+  createHash("sha256")
+    .update("event:" + s)
+    .digest()
+    .subarray(0, 8);
+const seal = disc("GprFlatSealed"),
+  redeem = disc("GprFlatRedeemed");
+const addr = (b: Buffer, i: number) =>
+  getAddressDecoder().decode(b.subarray(i, i + 32));
+type Posting = {
+  signature: string;
+  index: number;
+  source: string;
+  amount: number;
+  kind: string;
+};
+const postings: Posting[] = [],
+  remainingByOwner = new Map<string, number>();
+const resources = [];
+let remaining = 0,
+  rolledBackSeals = 0,
+  sealed = false,
+  redeemed = 0,
+  withdrawn = 0;
+const indices = readdirSync(dir)
+  .flatMap((s) => /^wire-(\d+)\.json$/.exec(s)?.slice(1).map(Number) ?? [])
+  .sort((a, b) => a - b);
+for (const i of indices) {
+  const wire = read("wire-" + i),
+    tx = read("transaction-" + i),
+    ws = read("ws-" + i);
+  if (!wire.label.startsWith("portfolio GPR ")) continue;
+  const { meta } = tx;
+  assert.equal(tx.transaction.signatures[0], wire.signature);
+  assert.equal(ws.logs.params.result.value.signature, wire.signature);
+  assert.deepEqual(ws.signature.params.result.value.err, meta.err);
+  const msg = tx.transaction.message,
+    look = meta.loadedAddresses ?? { writable: [], readonly: [] };
+  resources.push({
+    action: wire.label.slice(14),
+    bytes: wire.wireBytes,
+    cu: meta.computeUnitsConsumed,
+    accounts:
+      msg.accountKeys.length + look.writable.length + look.readonly.length,
+    writable:
+      msg.accountKeys.length -
+      msg.header.numReadonlySignedAccounts -
+      msg.header.numReadonlyUnsignedAccounts +
+      look.writable.length,
+    simulatedLoadedBytes: read("simulation-" + i).value.loadedAccountsDataSize,
+    error: meta.err,
+  });
+  for (const { index, bytes: b } of programData(
+    meta,
+    v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
+  )) {
+    if (meta.err) {
+      if (b.subarray(0, 8).equals(seal)) rolledBackSeals++;
+      continue;
+    }
+    if (b.subarray(0, 8).equals(seal)) {
+      assert(!sealed);
+      assert.equal(addr(b, 8), expected.market);
+      assert.deepEqual(
+        [40, 48, 56, 64].map((i) => Number(b.readBigUInt64LE(i))),
+        [1, expected.gross, expected.reserve, expected.deficit],
+      );
+      assert.equal(addr(b, 72), expected.debtor);
+      const count = b.readUInt32LE(104);
+      assert.equal(count, 2);
+      assert.equal(b.length, 108 + count * 81 + 48);
+      for (let n = 0; n < count; n++) {
+        const at = 108 + n * 81,
+          owner = addr(b, at),
+          source = addr(b, at + 32);
+        assert(!remainingByOwner.has(owner));
+        assert.deepEqual(
+          [b.readBigUInt64LE(at + 64), b.readBigUInt64LE(at + 72), b[at + 80]],
+          [50n, 40n, 0],
+        );
+        remainingByOwner.set(owner, 40);
+        postings.push({
+          signature: wire.signature,
+          index,
+          source,
+          amount: 40,
+          kind: "reserve",
+        });
+      }
+      remaining = expected.reserve;
+      sealed = true;
+    } else if (b.subarray(0, 8).equals(redeem)) {
+      assert(sealed);
+      assert.equal(b.length, 160);
+      assert.equal(addr(b, 8), expected.market);
+      assert.equal(b.readBigUInt64LE(40), 1n);
+      const owner = addr(b, 48),
+        source = addr(b, 80),
+        paid = Number(b.readBigUInt64LE(144));
+      assert(
+        postings.some(
+          (p) =>
+            p.kind === "reserve" && p.source === source && p.amount === paid,
+        ),
+      );
+      assert.equal(remainingByOwner.get(owner), paid);
+      remainingByOwner.set(owner, 0);
+      remaining -= paid;
+      redeemed += paid;
+      assert.equal(Number(b.readBigUInt64LE(152)), remaining);
+      postings.push({
+        signature: wire.signature,
+        index,
+        source,
+        amount: -paid,
+        kind: "redeem",
+      });
+    } else if (
+      wire.label === "portfolio GPR withdraw historical funds" &&
+      b
+        .subarray(0, 8)
+        .equals(Buffer.from(v.CUSTODY_MOVEMENT_EVENT_DISCRIMINATOR))
+    ) {
+      const event = v.getCustodyMovementEventDecoder().decode(b);
+      assert.equal(event.kind, 1);
+      assert.equal(event.owner, expected.owner);
+      assert.equal(event.source, expected.destination);
+      withdrawn += Number(event.amount);
+    }
+  }
+}
+assert(sealed && rolledBackSeals === 1);
+assert.deepEqual(
+  [remaining, redeemed, withdrawn],
+  [expected.remaining, expected.redeemed, expected.withdrawn],
+);
+const db = new pg.Client({ connectionString: process.env.RIVALT_DATABASE_URL });
+await db.connect();
+try {
+  await db.query(
+    "CREATE TABLE IF NOT EXISTS gpr_flat_postings (signature text, log_index integer, source text, kind text, amount bigint, PRIMARY KEY(signature,log_index,source))",
+  );
+  for (let pass = 0; pass < 2; pass++) {
+    for (const p of postings)
+      await db.query(
+        "INSERT INTO gpr_flat_postings VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
+        [p.signature, p.index, p.source, p.kind, p.amount],
+      );
+    const result = await db.query(
+      "SELECT source, count(*)::int AS entries,sum(amount)::int AS remaining FROM gpr_flat_postings GROUP BY source",
+    );
+    assert.equal(result.rows.length, 2);
+    for (const row of result.rows)
+      assert.deepEqual([row.entries, row.remaining], [2, 0]);
+  }
+} finally {
+  await db.end();
+}
+writeFileSync(
+  dir + "/gpr-replay.json",
+  JSON.stringify(
+    {
+      finalized: resources.length,
+      refused: resources.filter((x) => x.error).length,
+      rolledBackSeals,
+      redeemed,
+      withdrawn,
+      remaining,
+      postgresPostings: postings.length,
+      resources,
+    },
+    null,
+    2,
+  ) + "\n",
+);
+console.log("GPR finalized replay", {
+  redeemed,
+  withdrawn,
+  remaining,
+  rolledBackSeals,
+});

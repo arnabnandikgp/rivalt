@@ -10,6 +10,7 @@ crate-type = ["cdylib", "lib"]
 
 [features]
 default = []
+research-gpr = ["local-durable-intents"]
 local-custody = []
 local-execution = ["local-custody"]
 local-oracle = ["local-execution"]

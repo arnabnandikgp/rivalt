@@ -12,6 +12,8 @@ pub use execution::adl::*;
 pub use execution::backstop::*;
 pub use execution::collective::*;
 pub use execution::cross_session::*;
+// Anchor RC2 imports client account metadata even for feature-gated handlers.
+pub use execution::gpr::*;
 pub use execution::insurance::*;
 pub use execution::resting::*;
 pub use execution::settlement::*;
@@ -49,6 +51,28 @@ macro_rules! local_only {
     };
 }
 
+// Registration is part of the creating transaction on a freshly listed research market.
+macro_rules! enroll_position {
+    ($ctx:expr, $kind:expr) => {{
+        let remaining = $ctx.remaining_accounts()?;
+        #[cfg(feature = "research-gpr")]
+        if $ctx.accounts.market.cross_eligible == 2 {
+            execution::gpr::enroll(
+                &$ctx.accounts.market,
+                *$ctx.accounts.owner.address(),
+                *$ctx.accounts.margin.address(),
+                *$ctx.accounts.position.address(),
+                $kind,
+                remaining,
+            )?;
+        } else {
+            require!(remaining.is_empty(), Fault::Profile);
+        }
+        #[cfg(not(feature = "research-gpr"))]
+        require!(remaining.is_empty(), Fault::Profile);
+    }};
+}
+
 macro_rules! execution_only {
     ($ctx:expr) => {
         require!(
@@ -71,6 +95,18 @@ macro_rules! funding_only {
 pub mod rivalt_v03_clearing {
     use super::*;
 
+    #[cfg(feature = "research-gpr")]
+    pub fn initialize_gpr_registry(ctx: &mut Context<InitializeGprRegistry>) -> Result<()> {
+        execution::gpr::initialize(ctx)
+    }
+    #[cfg(feature = "research-gpr")]
+    pub fn seal_flat_generation(ctx: &mut Context<SealFlatGeneration>, epoch: u64) -> Result<()> {
+        execution::gpr::seal(ctx, epoch)
+    }
+    #[cfg(feature = "research-gpr")]
+    pub fn redeem_flat_generation(ctx: &mut Context<RedeemFlatGeneration>) -> Result<()> {
+        execution::gpr::redeem(ctx)
+    }
     pub fn activate_local_market(ctx: &mut Context<ActivateMarket>, revision: u64) -> Result<()> {
         require!(
             cfg!(feature = "local-fills") && ctx.remaining_accounts()?.is_empty(),
@@ -354,6 +390,11 @@ pub mod rivalt_v03_clearing {
         receiver_sequence: u64,
     ) -> Result<()> {
         require!(cfg!(feature = "local-collective-receipts"), Fault::Profile);
+        #[cfg(feature = "research-gpr")]
+        require!(
+            ctx.accounts.funds.market.cross_eligible != 2,
+            Fault::Profile
+        );
         execution::collective::close(ctx, origin, policy_revision, receiver_sequence)
     }
 
@@ -446,10 +487,8 @@ pub mod rivalt_v03_clearing {
         stress_atoms: u64,
         cooldown_seconds: i64,
     ) -> Result<()> {
-        require!(
-            cfg!(feature = "local-backstop-capital") && ctx.remaining_accounts()?.is_empty(),
-            Fault::Profile
-        );
+        require!(cfg!(feature = "local-backstop-capital"), Fault::Profile);
+        enroll_position!(ctx, 2);
         execution::backstop::register(
             ctx,
             id,
@@ -483,7 +522,8 @@ pub mod rivalt_v03_clearing {
         amount: u64,
         base_limit: u64,
     ) -> Result<()> {
-        execution_only!(ctx);
+        require!(cfg!(feature = "local-execution"), Fault::Profile);
+        enroll_position!(ctx, 1);
         makers::open(ctx, amount, base_limit)
     }
     pub fn manage_maker_lane(
@@ -537,7 +577,8 @@ pub mod rivalt_v03_clearing {
         local_only!(ctx);
         let domain = &mut ctx.accounts.domain;
         require!(
-            id == domain.next_market && cross_eligible <= 1,
+            id == domain.next_market
+                && (cross_eligible <= 1 || (cfg!(feature = "research-gpr") && cross_eligible == 2)),
             Fault::Market
         );
         domain.next_market = id.checked_add(1).ok_or(Fault::Arithmetic)?;
@@ -700,7 +741,8 @@ pub mod rivalt_v03_clearing {
     }
 
     pub fn create_isolated_position(ctx: &mut Context<CreateIsolated>, sub_id: u16) -> Result<()> {
-        local_only!(ctx);
+        require!(cfg!(feature = "local-custody"), Fault::Profile);
+        enroll_position!(ctx, 0);
         let m = &mut ctx.accounts.margin;
         m.children = m.children.checked_add(1).ok_or(Fault::Capacity)?;
         advance(&mut m.sequence)?;

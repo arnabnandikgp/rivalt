@@ -1903,6 +1903,10 @@ async function run() {
     );
   }
   await h.send("activate funded ordinary market", [activate], [governance]);
+  if (process.env.RIVALT_GPR_QUALIFY === "1") {
+    const { verifyFlatGeneration } = await import("./gpr-flat-generation.js");
+    return verifyFlatGeneration(settlementHarness());
+  }
   await h.send(
     "create and allocate isolated trader",
     [

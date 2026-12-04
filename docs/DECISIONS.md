@@ -55,3 +55,7 @@ At the smallest internal accounting unit, round the total entitlement down once 
 When rounding once for an owner produces a whole internal unit from two differently locked capital scopes, reserve that unit for the owner until both scopes permit release. In the owner's example, the free trader and active backstop each earned exactly 0.6 unit. Neither scope can count the shared unit toward maintenance, admission or withdrawal. A backstop notice keeps the unit locked. Verified retirement and settlement of all applicable obligations permit funding it to the owner once. Ordinary withdrawal checks still apply.
 
 Alice's 0.2 unit contributes to the market dust journal. In the complete three-unit example Bob earns exactly 1.8, giving him one funded unit and contributing 0.8 to dust. The final funded allocations are one joint unit for Alice, one attributable unit for Bob and one market dust unit. [Scoped recovery test](../research/gpr/reference/src/census.rs)
+
+### GPR research · Partial release across cleared capital scopes
+
+On 5 December 2026 the owner approved paying the whole units supported by already-cleared scopes. Three scopes earning 0.7 internal units each give their owner two units in total. Two verified retirements release one unit. The third retirement releases the other. Keep fractional contributions in the joint reserve until used, recheck release evidence and exclude pending fractions from margin. Rounding remains once per owner and recovery generation. [Reference scenario](../research/gpr/reference/src/census.rs)

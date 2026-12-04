@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export RIVALT_V03_ELF=.local/v03/orders/rivalt_v03_clearing.so
+if [[ ${RIVALT_GPR_QUALIFY:-0} == 1 ]]; then
+  export RIVALT_V03_ELF=.local/gpr-elf/rivalt_v03_clearing.so
+fi
 export RIVALT_V03_ORACLE_ELF=.local/v03/oracle/rivalt_v03_test_oracle.so
 export RIVALT_MAKER_A_ELF=.local/v03/maker-a/rivalt_v03_maker.so
 export RIVALT_MAKER_B_ELF=.local/v03/maker-b/rivalt_v03_maker.so

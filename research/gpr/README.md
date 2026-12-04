@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-GPR-0 reproduced the three requested controls against release A at `a668ef5805b64a94f58233d11e1d2d04a8502ef1` on 5 December 2026. GPR-1A now has a [standalone exact Rust ledger and independently generated fixtures](reference). The implementation gate is a frozen, complete on-chain registry with exclusive old-generation backing. GPR-1B must demonstrate a signed new-generation fill while an old claimant's reserve is still outstanding. Claim indexing and replacement exposure mechanisms remain conditional on measured bottlenecks and approved economic rules. All GPR financial paths are experimental.
+GPR-0 reproduced the three requested controls against release A at `a668ef5805b64a94f58233d11e1d2d04a8502ef1` on 5 December 2026. GPR-1A now has a [standalone exact Rust ledger and independently generated fixtures](reference). The bounded GPR-1B clearing trial now executes a signed same-market fill with historical funds outstanding and replays both authorized redemptions. Canonical pagination and broader source coverage remain open. Claim indexing and replacement exposure mechanisms remain conditional on measured bottlenecks and approved economic rules. All GPR financial paths are experimental.
 
 The research input is GPR-R1 dated 4 December 2026. Its five source documents were copied byte-for-byte into the separate research worktree. The governing v0.3 documents are now under [design](../../docs/design/README.md). The [current financial contract](../../docs/design/01-architecture-and-math.md) and [decisions](../../docs/DECISIONS.md) govern release A.
 
@@ -69,7 +69,7 @@ Collect available funded cash for due funding first. Offset any remaining unpaid
 
 The isolated execution record's risk membership can be absent for a flat leg or a position with a live order. Cross positions live inside their owning margin account. A collective receipt binds a tick cell and generation and has a separate settlement cursor. Enumerating tick pages or trusting an indexer-provided list misses eligible rights. [Position and cross state](../../programs/clearing/src/state.rs) · [Risk membership](../../programs/clearing/src/execution/membership.rs) · [Collective receipts](../../programs/clearing/src/execution/collective.rs)
 
-Use a fresh local profile to measure a canonical registry established at obligation creation. Bind every page to the market, scope, snapshot and registry revision. Retain flat rights and unmaterialized receipts with unique identities. Require an unbroken cursor to the frozen extent and account for tombstones. Check the final signed lifecycle on the same bank and market with one historical reserve still unpaid, current admission on a funded new fill, failure on stale orders, authorized old redemption and replay. The current v0.3 program continues to supply the control. No candidate instruction has qualified yet.
+Use a fresh local profile to measure a canonical registry established at obligation creation. Bind every page to the market, scope, snapshot and registry revision. Retain flat rights and unmaterialized receipts with unique identities. Require an unbroken cursor to the frozen extent and account for tombstones. Check the final signed lifecycle on the same bank and market with one historical reserve still unpaid, current admission on a funded new fill, failure on stale orders, authorized old redemption and replay. The current v0.3 program continues to supply the control. The signed flat-book trial below exercises this boundary for five sources in one transaction.
 
 ### GPR-ADR-07 · Smallest accounting unit
 
@@ -81,7 +81,7 @@ The fixed-cutoff implementation computes dust only after the exhaustive owner pa
 
 A reference cursor now walks an immutable registry in ordered batches of up to 16 entries. The registry distinguishes isolated positions, cross slots, collective receipts and retired ordinals. The cursor rejects incomplete scans, skipped pages, duplicate entries, wrong identities, stale financial sequences and changed snapshot terms. Only a complete pass can allocate a reserve. It aggregates face by owner and original capital scope and excludes receipt principal. The in-process borrow enforces the freeze in this experiment. A signed clearing adapter must enforce the equivalent condition across transactions. [Census implementation and tests](reference/src/census.rs)
 
-The owner approved holding a jointly earned unit outside both accounts' usable margin until both capital scopes allow release. With 3 internal units available against 5 of face, Alice's free account and committed backstop each earn 0.6, and Bob earns 1.8. Alice owns one jointly reserved unit. Both of her local budgets are zero. Bob has one local unit, and the dust reserve has one unit. The tests reject notice, outstanding obligations, a foreign signer, a stale generation and repeat funding. After verified retirement and release of the free scope, one unit can be credited to Alice. The reference takes verified source statuses as inputs. Clearing must authenticate the actual source accounts before using this rule. The reference supports full release once every contributor clears. Partial release when multiple joint units have different subsets of eligible contributors remains outside this test.
+The owner approved holding a jointly earned unit outside both accounts' usable margin until both capital scopes allow release. With 3 internal units available against 5 of face, Alice's free account and committed backstop each earn 0.6, and Bob earns 1.8. Alice owns one jointly reserved unit. Both of her local budgets are zero. Bob has one local unit, and the dust reserve has one unit. The tests reject notice, outstanding obligations, a foreign signer, a stale generation and repeat funding. After verified retirement and release of the free scope, one unit can be credited to Alice. The reference takes verified source statuses as inputs. Clearing must authenticate the actual source accounts before using this rule. The reference supports full release once every contributor clears. The subsequent partial-release decision and three-scope test are recorded below.
 
 The complete research suite passed 15 native tests including the 64-case differential workload. All three bounded arithmetic harnesses passed 104 checks and six feasibility covers. The new proof covers two differently locked scopes at gross and available inputs from 0 through 15 and every nonnegative partition within that gross. All 12 existing takeover reference tests passed, including the separate cooldown and outstanding-obligation retirement gates.
 
@@ -93,5 +93,31 @@ node --import tsx tests/rpc-contract/gpr-census-envelope.ts
 cargo test --locked --manifest-path research/gpr/reference/Cargo.toml
 kani --target-dir .local/gpr1-proof research/gpr/reference/src/bounded.rs
 python3 -B -m unittest discover -s tests/reference -p test_takeover.py
+pnpm typecheck
+```
+
+### GPR-ADR-08 · Bounded flat-market clearing trial
+
+The opt-in local clearing profile lists a fresh isolated market with the marker 2 in the existing eligibility byte. Clearing registers each trader position, maker lane and backstop position on creation. Baseline markets retain their ordinary instructions and account lists. The research market has eight lifetime registry slots. Its signed test used five. The pilot refuses collective receipts and cross positions, and requires flat lots, zero due funding, zero open orders, whole-atom claims and individually exact whole-atom awards. A guardian must have entered recovery with verified evidence. The tested insurance journal has a governance-set zero draw cap. This trial leaves insurance capacity, fractional awards, committed-lane awards and open-gain settlement to their own gates.
+
+Clearing reads every canonical position in the transaction that reserves the cash. Its write-off equals the evidenced flat debtor’s residual after actual collection. Each positive claim becomes a fixed historical award. The active settlement pool loses exclusive access to the same amount. The seal increments source generations. A pending winning source can release existing free cash and materialize its award before opening new risk. Other funded sources trade immediately. This restriction keeps an unmaterialized historical asset out of active liquidation and admission decisions. The signed trial uses the claimant’s own signature on redemption. [Clearing](../../programs/clearing/src/execution/gpr.rs) · [Signed workload](../../tests/rpc-contract/gpr-flat-generation.ts)
+
+Two traders each earned 50 atoms. The losing maker supplied 80 and had a verified deficit of 20. The seal fixed both awards at 40. A separate position bought one lot on the reopened market with all 80 atoms still reserved. After the first withdrawal, a new 10-atom gain could use none of the remaining 40. After the fresh loser paid, the winner received the full 10. The second historical claimant then received 40. The settlement pool, physical tokens, active cash, fees, exposure, historical rights and the write-off and impairment postings reconciled after all 47 signed actions. Eight intentional refusals included incomplete registration, a missing flat creditor, stale orders and replay. Replaying finalized events into PostgreSQL twice produced four unique award/payment postings. A seal emitted in a transaction with a late authorization failure contributed zero postings. [Measurements](flat-generation.json) · [Replay](../../packages/indexer/test/gpr-replay.ts)
+
+The single-transaction census establishes a correctness comparator. More than eight sources, bounded processing across transactions, unrelated-market availability during this candidate’s recovery, cross collateral valuation, overlapping generations, and scheduling under contention still need evidence. No runtime throughput claim follows from these timings.
+
+### Staged release of jointly earned units
+
+The owner approved releasing a whole unit as soon as currently cleared capital scopes can fund it. Three scopes contributing 0.7 units each earn two for the owner. When two retire, one unit can leave the reserve. A retry pays zero. After the third retirement the final unit can leave. The exact ledger consumes only the fractions used, checks current source-specific release evidence and leaves the active lane’s 0.7 intact. An owner can specify the order of eligible source draws. This entitlement calculation is research reference evidence. Signed verification of original capital scopes remains open. [Decision](../../docs/DECISIONS.md) · [Reference cases](reference/src/census.rs)
+
+```sh
+source ops/env.sh
+cargo build-sbf --manifest-path programs/clearing/Cargo.toml --tools-version v1.52 --arch v0 --sbf-out-dir "$PWD/.local/gpr-elf" --features research-gpr -- --locked
+RIVALT_RPC_PORT=19861 RIVALT_WS_PORT=19862 RIVALT_PG_PORT=19863 RIVALT_RUN_DIR=.local/gpr1-flat-d RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+python3 -B research/gpr/flat_report.py .local/gpr1-flat-d
+pnpm test:financial
+cargo test --locked --manifest-path research/gpr/reference/Cargo.toml
+cargo check --locked -p rivalt-v03-clearing --no-default-features
+bash ops/generate-idl.sh --check
 pnpm typecheck
 ```
