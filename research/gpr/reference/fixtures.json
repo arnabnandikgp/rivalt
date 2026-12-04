@@ -275,6 +275,110 @@
     "surplus": 0,
     "vault": 250000000
   },
+  "paired_alice": {
+    "cash": {
+      "alice": 40000000,
+      "bob": 40000000,
+      "debtor": 0,
+      "long": 40000000
+    },
+    "markets": {
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {
+          "alice": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 2000000
+          },
+          "bob": {
+            "funding": 0,
+            "isolated": true,
+            "lots": -1,
+            "open": 0,
+            "realized": 0
+          },
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -1000000
+          },
+          "long": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 1,
+            "open": 0,
+            "realized": 0
+          }
+        },
+        "mark": 98000000,
+        "mm_bps": 15,
+        "pool": 1000000
+      }
+    },
+    "surplus": 0,
+    "vault": 121000000
+  },
+  "paired_bob": {
+    "cash": {
+      "alice": 40000000,
+      "bob": 40000000,
+      "debtor": 0,
+      "long": 40000000
+    },
+    "markets": {
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {
+          "alice": {
+            "funding": 0,
+            "isolated": true,
+            "lots": -1,
+            "open": 2000000,
+            "realized": 0
+          },
+          "bob": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 0
+          },
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -1000000
+          },
+          "long": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 1,
+            "open": 0,
+            "realized": 0
+          }
+        },
+        "mark": 98000000,
+        "mm_bps": 15,
+        "pool": 1000000
+      }
+    },
+    "surplus": 0,
+    "vault": 121000000
+  },
   "prepaid": {
     "cash": {
       "alice": 110000000,

@@ -226,6 +226,22 @@ pub(crate) fn seal(ctx: &mut Context<SealFlatGeneration>, epoch: u64) -> Result<
     );
     let reserve = whole(a.settlement.pool_subatoms)?;
     require!(reserve <= a.ledger.settlement_atoms, Fault::Backing);
+    let debtor_generation = a.evidence.generation;
+    #[cfg(feature = "research-gpr-mark")]
+    let debtor_generation = if a.evidence.q != 0 {
+        let target = key(&[b"gpr_mark_pair", a.evidence.address().as_ref()]);
+        let i = rows.witness(target, Fault::DefaultEvidenceRequired)?;
+        let resolution: MarkResolution = rows.read(i)?;
+        require!(
+            resolution.evidence == *a.evidence.address()
+                && resolution.source == a.evidence.position
+                && resolution.residual == a.evidence.deficit,
+            Fault::NoVerifiedDeficit
+        );
+        resolution.closed_generation
+    } else {
+        debtor_generation
+    };
     let mut gross = 0u64;
     let mut writeoff = 0u64;
     #[cfg(feature = "research-gpr-census")]
@@ -244,7 +260,7 @@ pub(crate) fn seal(ctx: &mut Context<SealFlatGeneration>, epoch: u64) -> Result<
         if signed < 0 {
             require!(
                 member.position == a.evidence.position
-                    && pos.core.generation == a.evidence.generation
+                    && pos.core.generation == debtor_generation
                     && signed.checked_neg() == Some(a.evidence.deficit)
                     && pos.funded_units()? == 0
                     && pos.closed == 0,

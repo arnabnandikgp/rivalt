@@ -15,6 +15,7 @@ pub use execution::cross_session::*;
 // Anchor RC2 imports client account metadata even for feature-gated handlers.
 pub use execution::gpr::*;
 pub use execution::gpr_scan::*;
+pub use execution::gpr_pair::*;
 pub use execution::insurance::*;
 pub use execution::resting::*;
 pub use execution::settlement::*;
@@ -95,6 +96,24 @@ macro_rules! funding_only {
 #[program]
 pub mod rivalt_v03_clearing {
     use super::*;
+
+    #[cfg(all(feature = "research-gpr-mark", not(feature = "research-gpr-profit-comparator")))]
+    pub fn close_gpr_mark_pair(
+        ctx: &mut Context<CloseGprMarkPair>,
+        observation: u64,
+        guard: AdlPairGuard,
+    ) -> Result<()> {
+        execution::gpr_pair::close_pair(ctx, observation, guard)
+    }
+
+    #[cfg(feature = "research-gpr-profit-comparator")]
+    pub fn close_gpr_profit_comparator(
+        ctx: &mut Context<CloseGprMarkPair>,
+        observation: u64,
+        guard: AdlPairGuard,
+    ) -> Result<()> {
+        execution::gpr_pair::close_pair(ctx, observation, guard)
+    }
 
     #[cfg(feature = "research-gpr-census")]
     pub fn begin_flat_census(ctx: &mut Context<BeginFlatCensus>, epoch: u64) -> Result<()> {

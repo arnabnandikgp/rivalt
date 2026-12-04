@@ -13,6 +13,7 @@ use accounts::{key, Accounts};
 // Anchor RC2 imports client account metadata even for feature-gated handlers.
 pub(crate) mod gpr;
 pub(crate) mod gpr_scan;
+pub(crate) mod gpr_pair;
 mod membership;
 mod nominees;
 use membership::{apply_movements, Movement};

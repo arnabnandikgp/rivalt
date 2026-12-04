@@ -157,3 +157,32 @@ cargo build-sbf --manifest-path programs/clearing/Cargo.toml --tools-version v1.
 RIVALT_RPC_PORT=19861 RIVALT_WS_PORT=19862 RIVALT_PG_PORT=19863 RIVALT_RUN_DIR=.local/gpr1-paged-c RIVALT_GPR_CENSUS=1 RIVALT_GPR_OVERLAP=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
 python3 -B research/gpr/flat_report.py .local/gpr1-paged-c | cmp - research/gpr/paged-cutoff.json
 ```
+
+### Signed common-mark selection and hedge concentration
+
+The canonical candidate walks the registered positions on the guardian-signed transaction. It verifies an open bankruptcy against current mark, funding, generation and policy, and requires a healthy, equal-sized opposite. The bounded market has no registered backstop, no drawable insurance and no open orders or outstanding historical awards. The tested eligibility range includes zero and positive open trading profit. A separate local binary and instruction encode the profit-prioritized comparator. Each binary refuses a proposed counterparty that disagrees with its own selection.
+
+On the same five-position book, an earlier independent trader was long one lot from 200 and a later trader was long one from 100. With the mark at 200, a short maker from 100 had 80 funded atoms and a 20-atom deficit. Canonical order removed the earlier zero-profit hedge. The comparator removed the later profitable hedge. Clearing authenticated both tick memberships and updated the two positions and risk pages atomically. Both selected traders kept their 149 funded atoms. The pair itself moved zero funded atoms. The existing loss collector subsequently collected 80. The remaining long voluntarily closed against the other maker. The verified closure linked the original evidence to the debtor’s new flat generation. One fixed award paid 80 against 100 of realized claims and the wallet withdrew those 80. Neither paired instruction required the selected trader to sign.
+
+The signed pilot requires every position to be flat before it can seal. It refused an attempt to seal with the other hedge still open under both policies. The timing difference for a continuing hedge comes from the separate exact ledger. On twelve independently initialized books with the same four registry ranks, the identity of the profitable short rotated evenly. Canonical order removed twelve lots from the earliest rank. Profit-prioritized selection removed three from each. Three of the twelve funded award atoms were immediately payable under canonical order and nine remained locked. All twelve were payable under profit priority. After a hypothetical two-atom move favorable to the removed shorts, both rules had 24 atoms of total foregone hedge gains. Only their distribution differed. This workload measures the effect of a stable registration order on the specified books. It does not estimate how frequently either outcome would occur in a live market. [Twelve-book outcomes](selection-incidence.json) · [Signed effects and measurements](signed-mark-selection.json)
+
+Three fresh ledgers per selector returned the same closure costs within each group. Canonical selection used 86,788 CU and profit priority used 101,803 CU. Each closure occupied 490 wire bytes, 27 total accounts and 11 writable accounts. The comparison measures the complete matched-close instruction on this single book shape. A throughput or isolated ranking-cost estimate requires a different workload.
+
+Each signed run checked the three laws at 40 action boundaries, including seven expected refusals. A wrong counterparty, incomplete registry prefix, stale observation, missing closure evidence and a late failure all failed closed. The late failure emitted a provisional closure log that finalized replay correctly discarded. Independent replay validated the actual close quantity, exact notional, current open profit, residual deficit and absence of the selected owner's signature. Replaying the accepted reserve and redemption twice yielded two PostgreSQL postings.
+
+```sh
+source ops/env.sh
+cargo build-sbf --manifest-path programs/clearing/Cargo.toml --tools-version v1.52 --arch v0 --sbf-out-dir "$PWD/.local/gpr-mark-elf" --features research-gpr-mark -- --locked
+cargo build-sbf --manifest-path programs/clearing/Cargo.toml --tools-version v1.52 --arch v0 --sbf-out-dir "$PWD/.local/gpr-profit-elf" --features research-gpr-profit-comparator -- --locked
+RIVALT_RPC_PORT=19861 RIVALT_WS_PORT=19862 RIVALT_PG_PORT=19863 RIVALT_RUN_DIR=.local/gpr-mark-b RIVALT_GPR_MARK_PAIR=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+RIVALT_RPC_PORT=19861 RIVALT_WS_PORT=19862 RIVALT_PG_PORT=19863 RIVALT_RUN_DIR=.local/gpr-profit-a RIVALT_GPR_PROFIT_COMPARATOR=1 RIVALT_GPR_MARK_PAIR=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+python3 -B research/gpr/mark_pair.py --selection | cmp - research/gpr/selection-incidence.json
+python3 -B research/gpr/reference/fixtures.py | cmp - research/gpr/reference/fixtures.json
+cargo test --locked --manifest-path research/gpr/reference/Cargo.toml
+```
+
+Use fresh run directories for two more pairs to reproduce the three observations. This report requires all six audited runs and the finalized ledger data in each.
+
+```sh
+python3 -B research/gpr/mark_pair_report.py .local/gpr-mark-b .local/gpr-profit-a .local/gpr-mark-c .local/gpr-profit-c .local/gpr-mark-d .local/gpr-profit-d | cmp - research/gpr/signed-mark-selection.json
+```
