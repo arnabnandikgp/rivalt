@@ -212,3 +212,19 @@ RIVALT_RPC_PORT=19871 RIVALT_WS_PORT=19872 RIVALT_PG_PORT=19873 RIVALT_RUN_DIR=.
 RIVALT_RPC_PORT=19871 RIVALT_WS_PORT=19872 RIVALT_PG_PORT=19873 RIVALT_RUN_DIR=.local/gpr1-capacity-control RIVALT_GPR_CENSUS=1 RIVALT_GPR_OVERLAP=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
 python3 -B research/gpr/flat_report.py .local/gpr1-capacity-a .local/gpr1-capacity-control | cmp - research/gpr/full-registry-cutoff.json
 ```
+
+### GPR-3 · Negative open trading PnL
+
+Two fresh signed ledgers exercised the canonical binary with the earlier long funded with 149 atoms, long from 201 at a mark of 200. When a later long had 100 atoms of open profit, clearing rejected the earlier long, closed the later position and preserved the earlier position and its risk record byte for byte. The mark subsequently recovered to 201. Its owner voluntarily closed for zero trading PnL and paid the normal one-atom fill fee. The winner ultimately redeemed and withdrew 80 atoms. The run audited all three laws at 44 signed action boundaries, including seven expected refusals.
+
+In the second book, the profitable trader had closed before the default. Clearing rejected the sole losing opposite and refused to seal. The debtor stayed short one lot with 80 funded atoms and a 20-atom deficit. The prospective counterparty retained its open lot, its 149 funded atoms and zero realized debt. All watched financial accounts and risk pages matched their bytes from before both refusals. No closure receipt or recovery reserve was created. Two finalized PostgreSQL replay passes yielded zero postings, and all three laws held across 33 signed boundaries. Fallback completion remains a separate operation. [Signed observations](signed-losing-opposites.json)
+
+The exact comparator also runs the owner's short-side example. At 98, the broader rule closes the earlier short from 97. It preserves all 40 funded atoms at closure but crystallizes one atom of debt. Collecting that debt leaves 39. Under the selected rule the short stays open and a return to 97 erases its open loss. The counterfactual required no change to either signed selector or release A. [Exact comparison](losing-opposites.json)
+
+```sh
+source ops/env.sh
+RIVALT_RPC_PORT=19861 RIVALT_WS_PORT=19862 RIVALT_PG_PORT=19863 RIVALT_RUN_DIR=.local/gpr-loss-skip-a RIVALT_GPR_LOSS_CASE=skip RIVALT_GPR_MARK_PAIR=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+RIVALT_RPC_PORT=19871 RIVALT_WS_PORT=19872 RIVALT_PG_PORT=19873 RIVALT_RUN_DIR=.local/gpr-loss-none-a RIVALT_GPR_LOSS_CASE=none RIVALT_GPR_MARK_PAIR=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+python3 -B research/gpr/loss_boundary_report.py .local/gpr-loss-skip-a .local/gpr-loss-none-a | cmp - research/gpr/signed-losing-opposites.json
+python3 -B research/gpr/losing_opposites.py | cmp - research/gpr/losing-opposites.json
+```

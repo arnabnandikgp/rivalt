@@ -1,0 +1,135 @@
+{
+  "runtime": "signed Surfpool RPC/WS with finalized PostgreSQL replay",
+  "later_eligible": {
+    "clearing_sha256": "1e590332919f170a196a68d78122ebdd7a787e937315cac5c9c8946c5975a89c",
+    "earlier_losing_position": {
+      "cash": 149,
+      "lots": 1,
+      "openAtCutoff": -1,
+      "realized": 0,
+      "generation": 1
+    },
+    "outcome": {
+      "selected_ordinal": 4,
+      "selected_open_gain_atoms": 100,
+      "distressed_lots_outstanding": 0,
+      "status": "reopened"
+    },
+    "replay": {
+      "finalized": 44,
+      "refused": 7,
+      "rolledBackSeals": 0,
+      "markCloses": 1,
+      "rolledBackPairs": 1,
+      "redeemed": 80,
+      "withdrawn": 80,
+      "remaining": 0,
+      "postgresPostings": 2
+    },
+    "measurements": [
+      {
+        "action": "refuse substituted counterparty",
+        "bytes": 456,
+        "cu": 40992,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2121387,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6040
+            }
+          ]
+        }
+      },
+      {
+        "action": "selected common-mark closure",
+        "bytes": 490,
+        "cu": 89965,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2129635,
+        "error": null
+      },
+      {
+        "action": "remaining owner voluntarily closes hedge",
+        "bytes": 597,
+        "cu": 170969,
+        "accounts": 33,
+        "writable": 17,
+        "simulatedLoadedBytes": 2237103,
+        "error": null
+      },
+      {
+        "action": "seal and reopen",
+        "bytes": 420,
+        "cu": 24777,
+        "accounts": 20,
+        "writable": 10,
+        "simulatedLoadedBytes": 2116706,
+        "error": null
+      }
+    ]
+  },
+  "no_eligible": {
+    "clearing_sha256": "1e590332919f170a196a68d78122ebdd7a787e937315cac5c9c8946c5975a89c",
+    "earlier_losing_position": {
+      "cash": 149,
+      "lots": 1,
+      "openAtCutoff": -1,
+      "realized": 0,
+      "generation": 1
+    },
+    "outcome": {
+      "distressed_lots_outstanding": -1,
+      "verified_deficit_atoms": 20,
+      "status": "recovery"
+    },
+    "replay": {
+      "finalized": 33,
+      "refused": 3,
+      "rolledBackSeals": 0,
+      "markCloses": 0,
+      "rolledBackPairs": 0,
+      "redeemed": 0,
+      "withdrawn": 0,
+      "remaining": 0,
+      "postgresPostings": 0
+    },
+    "measurements": [
+      {
+        "action": "refuse sole losing opposite",
+        "bytes": 456,
+        "cu": 31291,
+        "accounts": 27,
+        "writable": 11,
+        "simulatedLoadedBytes": 2121387,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6040
+            }
+          ]
+        }
+      },
+      {
+        "action": "unresolved exposure prevents sealing",
+        "bytes": 418,
+        "cu": 13666,
+        "accounts": 19,
+        "writable": 10,
+        "simulatedLoadedBytes": 2116514,
+        "error": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6036
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -12,6 +12,9 @@ from test_adl import AuthorizedPairLedger
 class MarkPair(AuthorizedPairLedger):
     profit_priority = False
 
+    def accepts_open_pnl(self, pnl):
+        return pnl >= 0
+
     def selected(self, debtor, mid):
         market = self.markets[mid]
         quantity = self.accounts[debtor].legs[mid].lots
@@ -21,7 +24,7 @@ class MarkPair(AuthorizedPairLedger):
             if name == debtor or account.isolated_market != mid or account.reserved:
                 continue
             leg = account.legs.get(mid)
-            if (leg and leg.lots == -quantity and leg.open_pnl(market.price) >= 0
+            if (leg and leg.lots == -quantity and self.accepts_open_pnl(leg.open_pnl(market.price))
                     and self.health(name)[1] > 0):
                 eligible.append(name)
         if not eligible:
@@ -46,7 +49,7 @@ class MarkPair(AuthorizedPairLedger):
         left,right = (self.accounts[name].legs[mid] for name in (debtor,counterparty))
         require(left.lots and left.lots==-right.lots and self.health(counterparty)[1]>0,
                 "full matched healthy opposite required")
-        require(right.open_pnl(mark) >= 0, "opposing open loss outside approved trial")
+        require(self.accepts_open_pnl(right.open_pnl(mark)), "ineligible opposing open trading profit")
         require(counterparty == self.selected(debtor, mid), "different earlier eligible source")
         for name,leg in ((debtor,left),(counterparty,right)):
             value = leg.claim(m)
@@ -71,9 +74,8 @@ class ProfitPriorityPair(MarkPair):
     profit_priority = True
 
 
-def select_opposite(chosen, candidate_entry=98):
-    """Give the same bankrupt long two possible healthy counterparts at the same mark."""
-    model = ProfitPriorityPair if chosen == "alice" else MarkPair
+def opposing_book(model, candidate_entry, sole_losing=False):
+    """Earlier Bob and later Alice hold shorts; optional voluntary close leaves only Bob."""
     venue = model({1: 100 * SCALE})
     venue.markets[1].im, venue.markets[1].mm = 30, 15
     for name, cash in (("debtor", 1), ("bob", 40), ("alice", 40), ("long", 40)):
@@ -83,9 +85,17 @@ def select_opposite(chosen, candidate_entry=98):
     venue.apply("fill", "alice", "debtor", 1, -1, 100 * SCALE, 0)
     venue.apply("mark", 1, candidate_entry * SCALE, 0)
     venue.apply("fill", "long", "bob", 1, 1, candidate_entry * SCALE, 0)
+    if sole_losing:
+        venue.apply("fill", "alice", "long", 1, 1, candidate_entry * SCALE, 0)
     if candidate_entry != 98:
         venue.apply("mark", 1, 98 * SCALE, 0)
     venue.apply("record_default", "debtor", 1)
+    return venue
+
+
+def select_opposite(chosen, candidate_entry=98):
+    model = ProfitPriorityPair if chosen == "alice" else MarkPair
+    venue = opposing_book(model, candidate_entry)
     action = ("research_mark_pair", 1, 1, "debtor", chosen, 98 * SCALE, 0)
     if chosen == "bob" and candidate_entry == 98:
         refused(venue, "research_mark_pair", 1, 1, "debtor", "alice", 98*SCALE, 0)
