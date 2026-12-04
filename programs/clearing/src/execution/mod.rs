@@ -13,6 +13,9 @@ use accounts::{key, Accounts};
 // Anchor RC2 imports client account metadata even for feature-gated handlers.
 pub(crate) mod gpr;
 pub(crate) mod gpr_scan;
+pub(crate) mod gpr_budget;
+#[cfg(feature = "research-gpr-budget")]
+mod gpr_totals;
 pub(crate) mod gpr_pair;
 pub(crate) mod gpr_preview;
 mod membership;

@@ -105,6 +105,9 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   word2.writeBigUInt64LE(2n);
   const generation2 = await k("gpr_gen", e(market), word2);
   const paged = process.env.RIVALT_GPR_CENSUS === "1";
+  const fractionalBudget = process.env.RIVALT_GPR_BUDGET_FRACTION === "1";
+  if (fractionalBudget)
+    assert(paged && process.env.RIVALT_GPR_BUDGET === "1" && !overlap);
   const scanKey = (epoch: Buffer) =>
     k("gpr_scan", e(market), epoch, e(payer.address));
   const scan = await scanKey(word),
@@ -1331,7 +1334,10 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     );
     return;
   }
-  for (const trader of [alice, bob])
+  const activeTraders = fractionalBudget
+    ? [alice, newAccount, bob]
+    : [alice, bob];
+  for (const trader of activeTraders)
     await send(
       "open long at 100 " + trader.position,
       [await order(trader, debtor, true, 100n)],
@@ -1343,12 +1349,25 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     [c.publish(debtor, 1n, 150n), c.publish(freshMaker, 1n, 150n)],
     [debtor.signer, freshMaker.signer],
   );
-  for (const trader of [alice, bob])
+  for (const trader of activeTraders) {
+    const price = fractionalBudget && trader === bob ? 151n : 150n;
+    if (price === 151n) {
+      await mark(price);
+      await send(
+        "reprice final individual close",
+        [c.publish(debtor, 2n, price)],
+        [debtor.signer],
+      );
+    }
     await send(
-      "close long at 150 " + trader.position,
-      [await order(trader, debtor, false, 150n)],
+      "close long at " + price + " " + trader.position,
+      [await order(trader, debtor, false, price)],
       [trader.signer],
     );
+  }
+  const firstGross = fractionalBudget ? 151n : 100n;
+  const firstDebt = firstGross - 80n;
+  const bobFace = fractionalBudget ? 51n : 50n;
   const units = quoteUnits.perAtom;
   const positions = [
     debtor.position,
@@ -1373,7 +1392,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   };
   await checkBook(
     [0n, 0n, 0n, 0n],
-    [-100n, 0n, 50n, 50n],
+    [-firstGross, 0n, 50n, bobFace],
     [80n, 150n, 148n, 148n],
   );
   const source = {
@@ -1406,7 +1425,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   );
   await checkBook(
     [0n, 0n, 0n, 0n],
-    [-20n, 0n, 50n, 50n],
+    [-firstDebt, 0n, 50n, bobFace],
     [0n, 150n, 148n, 148n],
   );
   const stale = await order(newAccount, freshMaker, true, 150n);
@@ -1453,6 +1472,169 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         [r(market), r(registry), w(job), ...sources.map(r)],
         Buffer.from([at]),
       );
+    const budgetEnabled = process.env.RIVALT_GPR_BUDGET === "1";
+    const prepareBudget = async (trial: number) => {
+      const label = "budget " + trial;
+      const nonce = Buffer.alloc(8);
+      nonce.writeBigUInt64LE(BigInt(trial));
+      const budget = await k("gpr_budget", e(job), nonce);
+      const sponsors = [
+        debtor.signer.address,
+        freshMaker.signer.address,
+        alice.signer.address,
+        bob.signer.address,
+        newAccount.signer.address,
+        ...dormant.map(() => owner.address),
+      ];
+      const records = new Map<Address, Address>();
+      await send(label + " begin", [
+        ix(
+          "begin_flat_budget",
+          [
+            sig(payer.address, true),
+            r(job),
+            r(market),
+            r(settlement),
+            w(budget),
+            r(SYSTEM_PROGRAM_ADDRESS),
+          ],
+          nonce,
+        ),
+      ]);
+      for (const claimant of new Set(sponsors)) {
+        const record = await k("gpr_budget_owner", e(budget), e(claimant));
+        records.set(claimant, record);
+        await send(label + " open owner " + claimant, [
+          ix(
+            "open_flat_budget_owner",
+            [
+              sig(payer.address, true),
+              w(budget),
+              w(record),
+              r(SYSTEM_PROGRAM_ADDRESS),
+            ],
+            Buffer.from(e(claimant)),
+          ),
+        ]);
+      }
+      const evaluate = ix("finish_flat_budget", [
+        r(domain),
+        r(market),
+        r(job),
+        r(registry),
+        r(marketState),
+        r(risk),
+        r(settlement),
+        w(budget),
+      ]);
+      const visit = (at: number, record: Address, source: Address) =>
+        ix(
+          "visit_flat_budget",
+          [r(job), r(market), r(registry), w(budget), w(record), r(source)],
+          Buffer.from([at]),
+        );
+      if (trial === 1) {
+        const state = await read(budget);
+        await send(label + " refuses premature result", [evaluate], [], 6027);
+        await send(
+          label + " refuses substituted source",
+          [visit(0, records.get(sponsors[0])!, members[1].position)],
+          [],
+          6027,
+        );
+        await send(
+          label + " refuses substituted owner",
+          [visit(0, records.get(sponsors[1])!, members[0].position)],
+          [],
+          6001,
+        );
+        assert.deepEqual(await read(budget), state);
+      }
+      for (const [at, member] of members.entries()) {
+        const row = visit(at, records.get(sponsors[at])!, member.position);
+        await send(label + " row " + at, [row]);
+        if (at === 0 && trial === 1)
+          await send(label + " refuses replayed row", [row], [], 6023);
+      }
+      return async (staleDuringPass = false) => {
+        const assets = [...watched, job];
+        const prior = await before(assets);
+        if (staleDuringPass) {
+          await send(
+            label + " detects mid-pass mutation",
+            [evaluate],
+            [],
+            6023,
+          );
+          await send(label + " abort", [
+            ix("abort_flat_budget", [sig(payer.address, true), w(budget)]),
+          ]);
+        } else {
+          await send(label + " bounded final check", [evaluate]);
+          const raw = Buffer.from(await read(budget));
+          const gross = (second ? 160n : firstGross) * quoteUnits.perAtom;
+          const backing = BigInt(second ? 140 : 80) * quoteUnits.perAtom;
+          assert.equal(raw.readBigUInt64LE(80), gross);
+          assert.equal(raw.readBigUInt64LE(88), backing);
+          const faces = fractionalBudget
+            ? [100n, 51n]
+            : second
+              ? [80n, 80n]
+              : [50n, 50n];
+          const assigned = faces.reduce(
+            (sum, face) => sum + (face * quoteUnits.perAtom * backing) / gross,
+            0n,
+          );
+          const residues = faces.reduce(
+            (sum, face) =>
+              sum + ((face * quoteUnits.perAtom * backing) % gross),
+            0n,
+          );
+          assert.equal(raw.readBigUInt64LE(96), assigned);
+          assert.equal(
+            (raw.readBigUInt64LE(112) << 64n) + raw.readBigUInt64LE(104),
+            residues,
+          );
+          if (fractionalBudget) {
+            assert.equal(residues / gross, 1n);
+            assert.equal(
+              (100n * backing) / 151n - 2n * ((50n * backing) / 151n),
+              1n,
+            );
+            const row = Buffer.from(await read(records.get(owner.address)!));
+            assert.equal(row.readBigUInt64LE(72), 100n * quoteUnits.perAtom);
+          }
+          await send(
+            label + " refuses repeated final check",
+            [evaluate],
+            [],
+            6012,
+          );
+        }
+        assert.deepEqual(await before(assets), prior);
+        assert.equal(await status(), 2);
+        await send(
+          label + " retains owner records until reclaimed",
+          [ix("close_flat_budget", [sig(payer.address, true), w(budget)])],
+          [],
+          6012,
+        );
+        for (const [claimant, record] of records) {
+          await send(label + " reclaim owner " + claimant, [
+            ix("close_flat_budget_owner", [
+              sig(payer.address, true),
+              w(budget),
+              w(record),
+            ]),
+          ]);
+          assert.equal(await h.read(record), null);
+        }
+        await send(label + " reclaim budget", [
+          ix("close_flat_budget", [sig(payer.address, true), w(budget)]),
+        ]);
+        assert.equal(await h.read(budget), null);
+      };
+    };
     const pages = async (run: string) => {
       // Reconstruct progress from the signed account on every send, as a restarted worker must.
       for (;;) {
@@ -1460,8 +1642,8 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         assert.equal(state[96], members.length);
         const next = state[97];
         if (next === members.length) {
-          assert.equal(state.readBigUInt64LE(98), second ? 160n : 100n);
-          assert.equal(state.readBigUInt64LE(106), 20n);
+          assert.equal(state.readBigUInt64LE(98), second ? 160n : firstGross);
+          assert.equal(state.readBigUInt64LE(106), second ? 20n : firstDebt);
           return;
         }
         await send(run + " page " + next, [
@@ -1473,7 +1655,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       }
     };
     await send(label + " begin census", [begin]);
-    if (!second) {
+    if (!second && !fractionalBudget) {
       const initial = await read(job);
       await send(
         "reject out-of-order page",
@@ -1508,6 +1690,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       );
       assert.deepEqual(await read(job), acknowledged);
       await pages("preliminary");
+      const priorBudget = budgetEnabled ? await prepareBudget(1) : undefined;
       const gated = await before([risk, settlement]);
       await send(
         "independent cash movement after census",
@@ -1522,6 +1705,12 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         ],
         [owner],
       );
+      if (priorBudget) {
+        // The last source changed after both passes. Only the financial seal rereads it.
+        await priorBudget();
+        const differingPasses = await prepareBudget(2);
+        await differingPasses(true);
+      }
       const changed = await before([...watched, job]);
       await send("refuse changed source at seal", [seal(posKeys)], [], 6023);
       assert.deepEqual(await before([...watched, job]), changed);
@@ -1572,10 +1761,43 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
           .sourceSequence > priorObservation,
       );
     }
+    if (budgetEnabled) await (await prepareBudget(second ? 4 : 3))();
     return close;
   };
   const closeFirst = paged ? await runCensus(false) : undefined;
   const saved = await before(watched);
+  if (fractionalBudget) {
+    await send(
+      "exact-atom financial seal declines split awards",
+      [seal(posKeys)],
+      [],
+      6000,
+    );
+    assert.deepEqual(await before(watched), saved);
+    assert.equal(await status(), 2);
+    assert.equal(await pool(), 80n * units);
+    assert.equal(await h.read(generation), null);
+    await send("reclaim fractional census rent", [closeFirst!]);
+    writeFileSync(
+      c.dir + "/gpr-result.json",
+      c.serialized({
+        id,
+        market,
+        units,
+        audited,
+        fractionalBudget: true,
+        budgetExperiment: true,
+        gross: 151,
+        reserve: 80,
+        deficit: 71,
+        owner: owner.address,
+        redeemed: 0,
+        withdrawn: 0,
+        remaining: 0,
+      }),
+    );
+    return;
+  }
   await send(
     "reject omitted flat creditor",
     [seal([newAccount.position, ...positions.slice(0, -1)])],
@@ -1923,6 +2145,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       reserve: 80,
       deficit: 20,
       paged,
+      budgetExperiment: process.env.RIVALT_GPR_BUDGET === "1",
       ...(dormant.length ? { registrySize: posKeys.length } : {}),
       independentWithdrawal: overlap ? 98 : null,
       second: overlap

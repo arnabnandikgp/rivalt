@@ -39,6 +39,7 @@ const normalRoutes: {
   fee: number;
 }[] = [];
 let previews = 0;
+let checkedBudgets = 0;
 let remaining = 0,
   rolledBackSeals = 0,
   markCloses = 0,
@@ -122,6 +123,27 @@ for (const i of indices) {
       if (b.subarray(0, 8).equals(seal)) rolledBackSeals++;
       if (b.subarray(0, 8).equals(disc("GprMarkPairClosed"))) rolledBackPairs++;
       continue;
+    }
+    if (b.subarray(0, 8).equals(disc("FlatBudgetMeasured"))) {
+      assert(
+        expected.budgetExperiment && action.endsWith("bounded final check"),
+      );
+      checkedBudgets++;
+      assert.equal(addr(b, 8), expected.market);
+      const epoch = Number(b.readBigUInt64LE(40));
+      const terms = epoch === 1 ? expected : expected.second;
+      const scale = BigInt(expected.units);
+      const dust = expected.fractionalBudget ? 1n : 0n;
+      assert.deepEqual(
+        [48, 56, 64, 72].map((i) => b.readBigUInt64LE(i)),
+        [
+          BigInt(terms.gross) * scale,
+          BigInt(terms.reserve) * scale,
+          BigInt(terms.reserve) * scale - dust,
+          dust,
+        ],
+      );
+      assert.equal(b.length, 112);
     }
     if (b.subarray(0, 8).equals(disc("GprProportionalPreview"))) {
       const plan = expected.expectedPreview;
@@ -248,14 +270,33 @@ for (const i of indices) {
     }
   }
 }
+assert.equal(
+  checkedBudgets,
+  expected.budgetExperiment
+    ? expected.fractionalBudget
+      ? 1
+      : expected.second
+        ? 3
+        : 2
+    : 0,
+);
 assert.equal(previews, expected.expectedPreview ? 1 : 0);
 assert.equal(
   reserves.size,
-  expected.unresolvedPair || expected.normal ? 0 : expected.second ? 2 : 1,
+  expected.unresolvedPair || expected.normal || expected.fractionalBudget
+    ? 0
+    : expected.second
+      ? 2
+      : 1,
 );
 assert.equal(
   rolledBackSeals,
-  expected.markPair || expected.unresolvedPair || expected.normal ? 0 : 1,
+  expected.markPair ||
+    expected.unresolvedPair ||
+    expected.normal ||
+    expected.fractionalBudget
+    ? 0
+    : 1,
 );
 assert.equal(markCloses, expected.markPair ? 1 : 0);
 assert.equal(rolledBackPairs, expected.markPair ? 1 : 0);
@@ -308,6 +349,7 @@ writeFileSync(
   JSON.stringify(
     {
       finalized: resources.length,
+      ...(expected.budgetExperiment ? { checkedBudgets } : {}),
       refused: resources.filter((x) => x.error).length,
       rolledBackSeals,
       ...(expected.markPair || expected.unresolvedPair
