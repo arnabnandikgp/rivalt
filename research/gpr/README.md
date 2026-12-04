@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-GPR-0 reproduced the three requested controls against release A at `a668ef5805b64a94f58233d11e1d2d04a8502ef1` on 5 December 2026. The next milestone is an independent exact GPR-1A ledger. GPR-1B must demonstrate a signed new-generation fill while an old claimant's reserve is still outstanding. Claim indexing and replacement exposure mechanisms remain conditional on measured bottlenecks and approved economic rules. All GPR financial paths are experimental.
+GPR-0 reproduced the three requested controls against release A at `a668ef5805b64a94f58233d11e1d2d04a8502ef1` on 5 December 2026. GPR-1A now has a [standalone exact Rust ledger and independently generated fixtures](reference). The implementation gate is a frozen, complete on-chain registry with exclusive old-generation backing. GPR-1B must demonstrate a signed new-generation fill while an old claimant's reserve is still outstanding. Claim indexing and replacement exposure mechanisms remain conditional on measured bottlenecks and approved economic rules. All GPR financial paths are experimental.
 
 The research input is GPR-R1 dated 4 December 2026. Its five source documents were copied byte-for-byte into the separate research worktree. The governing v0.3 documents are now under [design](../../docs/design/README.md). The [current financial contract](../../docs/design/01-architecture-and-math.md) and [decisions](../../docs/DECISIONS.md) govern release A.
 
@@ -35,3 +35,44 @@ Both runs need fresh output directories. The settlement workload finalized 67 tr
 ## Economic decisions for the experiment
 
 On 5 December the owner selected collection of due funding from available funded cash before applying the recovery haircut. With 20 atoms of Alice's cash, a 100-atom open gain and 20 due funding, collect 20. With Bob's flat claim of 100 and 90 previously available atoms the resulting reserve is 110 and the total eligible face amount is 200. Alice has a locked 55 and Bob has a payable 55. This decision concerns recovery cutoff ordering. Baseline ordinary liquidation and payout rules continue to apply to A.
+
+## GPR-1A · Exact cutoff tests
+
+The Rust oracle uses arbitrary-precision rationals and an exhaustive in-memory market book. Python builds cutoff states from successful v0.3 reference-ledger deposits, matched fills, price/funding changes, payments and verified defaults. Its fixtures use one million input units per quote atom. The fine-index release additionally scales each external price subatom by one million. Fractions remain exact inside the oracle. Redemption moves value from an exclusive reserve to the owner's internal allocation.
+
+| Cutoff case | Verified result in quote atoms |
+|---|---|
+| Flat Alice and Bob each have 50, debtor has 80 | Collect 80, write off 20, reserve 80/100. Each receives 40 in either order, including split requests. |
+| Alice has cash 20 and owes funding 20 on a 100 open gain | Collect 20 before sealing. Reserve 110/200. Alice's 55 unlocks only after a matched close. Bob can redeem 55 immediately. |
+| Alice has zero cash and still owes 20 against that open gain | Offset her 20 against her historical gain. Reserve 90/180. Alice remains locked for 40 and Bob can redeem 50. |
+| Receipt includes 100 funded principal and 120 trading gain | Keep 100 for principal, reserve another 100 against 120 of profit. The winner ultimately receives 200. |
+| BTC portfolio depends on a flat 50 ETH claim | With 60 cash, a BTC loss of 100 and maintenance of 5, normal surplus falls from +5 to −5 when the ETH claim falls to 40. The BTC-only peer's health is identical before and after. |
+| Earlier claimant received 20 before a later price move | Available reserve is zero. The later 50 claim absorbs the full impairment. The earlier claimant retains its 20 payment. |
+| No outstanding gains or more funding than gains | The empty cohort has ratio one and reserves zero. Excess funding stays available under its original allocation. |
+
+Every committed action verifies signed lots per market, disjoint custody allocation and per-market signed claims. Write-offs use the exhausted debtor's remaining debt, and impairment postings use each original face times its loss fraction. Failed actions compare the complete pre/post book. The exact examples also exercise replay, claimant authority, open-gain locking and a late second-side close failure. A separately seeded Python workload derives each creditor's entitlement directly from executed lots and verified collectible collateral in 64 markets. The Rust comparison splits requests in thirteenths and varies redemption order.
+
+```sh
+python3 -B research/gpr/reference/fixtures.py | diff - research/gpr/reference/fixtures.json
+cargo test --locked --manifest-path research/gpr/reference/Cargo.toml
+cargo clippy --locked --all-targets --manifest-path research/gpr/reference/Cargo.toml -- -D warnings
+kani --target-dir .local/gpr1-proof research/gpr/reference/src/bounded.rs
+```
+
+Kani 0.68.0 and CBMC 6.11.0 passed the two finite-width candidate harnesses with 69 checks and all four feasibility covers. They cover full ranges of integer reserve and gross inputs from 0 through 15 and all feasible partial face values in those ranges. The partial-debit harness includes positive first, intermediate and final debits. The host comparison also exercises a full-width product rejection. Large production bounds, SPL withdrawals, certificate refresh, repeated generations, sharded custody and signed recovery performance still require qualification.
+
+### GPR-ADR-06 · Category ordering for fixed-cutoff experiments
+
+Collect available funded cash for due funding first. Offset any remaining unpaid funding against the same owner's historical trading gain before including it in the denominator. The surviving open portion retains its close requirement. This changes no cash allocation during the offset. The [owner's decisions](../../docs/DECISIONS.md) and the two different funding fixtures document both outcomes.
+
+### GPR-1B · Registry and activation boundary
+
+The isolated execution record's risk membership can be absent for a flat leg or a position with a live order. Cross positions live inside their owning margin account. A collective receipt binds a tick cell and generation and has a separate settlement cursor. Enumerating tick pages or trusting an indexer-provided list misses eligible rights. [Position and cross state](../../programs/clearing/src/state.rs) · [Risk membership](../../programs/clearing/src/execution/membership.rs) · [Collective receipts](../../programs/clearing/src/execution/collective.rs)
+
+Use a fresh local profile to measure a canonical registry established at obligation creation. Bind every page to the market, scope, snapshot and registry revision. Retain flat rights and unmaterialized receipts with unique identities. Require an unbroken cursor to the frozen extent and account for tombstones. Check the final signed lifecycle on the same bank and market with one historical reserve still unpaid, current admission on a funded new fill, failure on stale orders, authorized old redemption and replay. The current v0.3 program continues to supply the control. No candidate instruction has qualified yet.
+
+### GPR-ADR-07 · Smallest accounting unit
+
+The owner approved a single downward rounding per owner and recovery generation at the internal accounting precision. In the fine-index profile there are 10¹² internal units per transferable quote atom. The reference keeps both the unlimited-precision comparison and the finite-unit policy. It sums each owner's eligible categories, computes the budget at seal, and debits the difference of cumulative floors on each partial redemption. A one-unit reserve against three distinct one-unit owners yields one unit of separately funded market dust. A single owner's two 0.6-unit shares yield one funded internal unit.
+
+The fixed-cutoff implementation computes dust only after the exhaustive owner pass. Its dedicated journal posting removes the same amount from eligible claims and settlement resources, so its signed reconciliation adjustment is zero. Law II transfers the backing into a distinct market dust allocation. The fixture owner has one financial account. Grouping several positions under one authority must preserve the custody and retirement scope of committed lanes on chain. [Approved precision decision](../../docs/DECISIONS.md) · [Executable examples](reference/src/tests.rs)

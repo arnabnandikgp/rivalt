@@ -1,0 +1,424 @@
+{
+  "covered": {
+    "cash": {
+      "alice": 60000000,
+      "bob": 20000000,
+      "debtor": 80000000
+    },
+    "markets": {
+      "0": {
+        "evidence": [],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {},
+        "mark": 200000000,
+        "mm_bps": 500,
+        "pool": 0
+      },
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 0,
+        "journal": [
+          {
+            "amount": 110000000,
+            "reason": "external_recovery"
+          }
+        ],
+        "legs": {
+          "alice": {
+            "funding": 0,
+            "isolated": false,
+            "lots": 0,
+            "open": 0,
+            "realized": 50000000
+          },
+          "bob": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 50000000
+          },
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -100000000
+          }
+        },
+        "mark": 150000000,
+        "mm_bps": 500,
+        "pool": 110000000
+      }
+    },
+    "surplus": 0,
+    "vault": 270000000
+  },
+  "cross": {
+    "cash": {
+      "alice": 60000000,
+      "bob": 20000000,
+      "btc-maker": 100000000,
+      "debtor": 80000000
+    },
+    "markets": {
+      "0": {
+        "evidence": [],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {
+          "alice": {
+            "funding": 0,
+            "isolated": false,
+            "lots": 1,
+            "open": -100000000,
+            "realized": 0
+          },
+          "btc-maker": {
+            "funding": 0,
+            "isolated": true,
+            "lots": -1,
+            "open": 100000000,
+            "realized": 0
+          }
+        },
+        "mark": 100000000,
+        "mm_bps": 500,
+        "pool": 0
+      },
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {
+          "alice": {
+            "funding": 0,
+            "isolated": false,
+            "lots": 0,
+            "open": 0,
+            "realized": 50000000
+          },
+          "bob": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 50000000
+          },
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -100000000
+          }
+        },
+        "mark": 150000000,
+        "mm_bps": 500,
+        "pool": 0
+      }
+    },
+    "surplus": 0,
+    "vault": 260000000
+  },
+  "empty_reserve": {
+    "cash": {
+      "debtor": 0,
+      "early": 40000000,
+      "later": 20000000
+    },
+    "markets": {
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -50000000
+          },
+          "early": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 0
+          },
+          "later": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 50000000
+          }
+        },
+        "mark": 170000000,
+        "mm_bps": 500,
+        "pool": 0
+      }
+    },
+    "surplus": 0,
+    "vault": 60000000
+  },
+  "flat": {
+    "cash": {
+      "alice": 60000000,
+      "bob": 20000000,
+      "debtor": 80000000
+    },
+    "markets": {
+      "0": {
+        "evidence": [],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {},
+        "mark": 200000000,
+        "mm_bps": 500,
+        "pool": 0
+      },
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {
+          "alice": {
+            "funding": 0,
+            "isolated": false,
+            "lots": 0,
+            "open": 0,
+            "realized": 50000000
+          },
+          "bob": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 50000000
+          },
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -100000000
+          }
+        },
+        "mark": 150000000,
+        "mm_bps": 500,
+        "pool": 0
+      }
+    },
+    "surplus": 0,
+    "vault": 160000000
+  },
+  "funding": {
+    "cash": {
+      "alice": 20000000,
+      "bob": 20000000,
+      "debtor": 0,
+      "short": 120000000
+    },
+    "markets": {
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 20000000,
+        "journal": [],
+        "legs": {
+          "alice": {
+            "funding": -20000000,
+            "isolated": true,
+            "lots": 1,
+            "open": 100000000,
+            "realized": 0
+          },
+          "bob": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 100000000
+          },
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -90000000
+          },
+          "short": {
+            "funding": 0,
+            "isolated": true,
+            "lots": -1,
+            "open": 0,
+            "realized": 0
+          }
+        },
+        "mark": 200000000,
+        "mm_bps": 500,
+        "pool": 90000000
+      }
+    },
+    "surplus": 0,
+    "vault": 250000000
+  },
+  "prepaid": {
+    "cash": {
+      "alice": 110000000,
+      "bob": 70000000,
+      "debtor": 80000000
+    },
+    "markets": {
+      "0": {
+        "evidence": [],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {},
+        "mark": 200000000,
+        "mm_bps": 500,
+        "pool": 0
+      },
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 0,
+        "journal": [
+          {
+            "amount": 100000000,
+            "reason": "external_recovery"
+          }
+        ],
+        "legs": {
+          "alice": {
+            "funding": 0,
+            "isolated": false,
+            "lots": 0,
+            "open": 0,
+            "realized": 0
+          },
+          "bob": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 0
+          },
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -100000000
+          }
+        },
+        "mark": 150000000,
+        "mm_bps": 500,
+        "pool": 0
+      }
+    },
+    "surplus": 0,
+    "vault": 260000000
+  },
+  "receipt": {
+    "cash": {
+      "debtor": 100000000,
+      "winner": 100000000
+    },
+    "markets": {
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -120000000
+          },
+          "winner": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 120000000
+          }
+        },
+        "mark": 220000000,
+        "mm_bps": 500,
+        "pool": 0
+      }
+    },
+    "surplus": 0,
+    "vault": 200000000
+  },
+  "unpaid_funding": {
+    "cash": {
+      "alice": 0,
+      "bob": 20000000,
+      "debtor": 0,
+      "short": 140000000
+    },
+    "markets": {
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 40000000,
+        "journal": [],
+        "legs": {
+          "alice": {
+            "funding": -20000000,
+            "isolated": true,
+            "lots": 1,
+            "open": 100000000,
+            "realized": 0
+          },
+          "bob": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": 100000000
+          },
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -90000000
+          },
+          "short": {
+            "funding": 0,
+            "isolated": true,
+            "lots": -1,
+            "open": 0,
+            "realized": 0
+          }
+        },
+        "mark": 200000000,
+        "mm_bps": 500,
+        "pool": 90000000
+      }
+    },
+    "surplus": 0,
+    "vault": 250000000
+  }
+}
