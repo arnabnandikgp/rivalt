@@ -1,0 +1,200 @@
+{
+  "runtime": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+  "clearing_sha256": "ba8252ed11508ddcc0e8016b3f4e91a57c0e86a0edc8ced8d10740944b7a8092",
+  "workload": "One simultaneous three-transaction burst per fresh bank, two distinct awards and one duplicate authorization",
+  "timing": "Start of broadcast until all three signatures reported confirmed. Small-burst observation only.",
+  "runs": [
+    {
+      "snapshotAccounts": 243,
+      "sourceDigest": "ad14389067f35594097d3427998ef007784db409946c0636bdd4c3243022fd1d",
+      "confirmedMs": 508.53141700000003,
+      "successful": 2,
+      "expectedRefusals": 1,
+      "clientRetries": 0,
+      "claimed": 80,
+      "remaining": 0,
+      "sharedWritable": [
+        "ledger",
+        "registry",
+        "generation"
+      ],
+      "rows": [
+        {
+          "owner": 1,
+          "slot": 36,
+          "error": null,
+          "cu": 9458,
+          "bytes": 471,
+          "accounts": 10,
+          "writable": 5,
+          "worker": [
+            "0"
+          ]
+        },
+        {
+          "owner": 0,
+          "slot": 36,
+          "error": null,
+          "cu": 9440,
+          "bytes": 471,
+          "accounts": 10,
+          "writable": 5,
+          "worker": [
+            "0"
+          ]
+        },
+        {
+          "owner": 0,
+          "slot": 36,
+          "error": {
+            "InstructionError": [
+              3,
+              {
+                "Custom": 6012
+              }
+            ]
+          },
+          "cu": 7868,
+          "bytes": 471,
+          "accounts": 10,
+          "writable": 5,
+          "worker": [
+            "0"
+          ]
+        }
+      ],
+      "scheduler_assignments": 3,
+      "distinct_workers": 1,
+      "slot_count": 1,
+      "observed_successful_actions_per_second": 3.933
+    },
+    {
+      "snapshotAccounts": 243,
+      "sourceDigest": "ad14389067f35594097d3427998ef007784db409946c0636bdd4c3243022fd1d",
+      "confirmedMs": 408.99783400000007,
+      "successful": 2,
+      "expectedRefusals": 1,
+      "clientRetries": 0,
+      "claimed": 80,
+      "remaining": 0,
+      "sharedWritable": [
+        "ledger",
+        "registry",
+        "generation"
+      ],
+      "rows": [
+        {
+          "owner": 1,
+          "slot": 35,
+          "error": null,
+          "cu": 9458,
+          "bytes": 471,
+          "accounts": 10,
+          "writable": 5,
+          "worker": [
+            "0"
+          ]
+        },
+        {
+          "owner": 0,
+          "slot": 35,
+          "error": null,
+          "cu": 9440,
+          "bytes": 471,
+          "accounts": 10,
+          "writable": 5,
+          "worker": [
+            "0"
+          ]
+        },
+        {
+          "owner": 0,
+          "slot": 35,
+          "error": {
+            "InstructionError": [
+              3,
+              {
+                "Custom": 6012
+              }
+            ]
+          },
+          "cu": 7868,
+          "bytes": 471,
+          "accounts": 10,
+          "writable": 5,
+          "worker": [
+            "0"
+          ]
+        }
+      ],
+      "scheduler_assignments": 3,
+      "distinct_workers": 1,
+      "slot_count": 1,
+      "observed_successful_actions_per_second": 4.89
+    },
+    {
+      "snapshotAccounts": 243,
+      "sourceDigest": "ad14389067f35594097d3427998ef007784db409946c0636bdd4c3243022fd1d",
+      "confirmedMs": 305.741584,
+      "successful": 2,
+      "expectedRefusals": 1,
+      "clientRetries": 0,
+      "claimed": 80,
+      "remaining": 0,
+      "sharedWritable": [
+        "ledger",
+        "registry",
+        "generation"
+      ],
+      "rows": [
+        {
+          "owner": 0,
+          "slot": 34,
+          "error": null,
+          "cu": 9440,
+          "bytes": 471,
+          "accounts": 10,
+          "writable": 5,
+          "worker": [
+            "0"
+          ]
+        },
+        {
+          "owner": 1,
+          "slot": 34,
+          "error": null,
+          "cu": 9458,
+          "bytes": 471,
+          "accounts": 10,
+          "writable": 5,
+          "worker": [
+            "0"
+          ]
+        },
+        {
+          "owner": 0,
+          "slot": 34,
+          "error": {
+            "InstructionError": [
+              3,
+              {
+                "Custom": 6012
+              }
+            ]
+          },
+          "cu": 7868,
+          "bytes": 471,
+          "accounts": 10,
+          "writable": 5,
+          "worker": [
+            "0"
+          ]
+        }
+      ],
+      "scheduler_assignments": 3,
+      "distinct_workers": 1,
+      "slot_count": 1,
+      "observed_successful_actions_per_second": 6.541
+    }
+  ]
+}

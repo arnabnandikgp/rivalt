@@ -30,6 +30,11 @@ elif [[ "${RIVALT_V03_NATIVE_FUNDING:-0}" = 1 ]]; then
   artifacts+=("${RIVALT_V03_ORACLE_ELF:?}")
 fi
 program_args=()
+if [[ -n ${RIVALT_GPR_NATIVE_SOURCE:-} ]]; then
+  test -s "$RIVALT_GPR_NATIVE_SOURCE/fills/native-redemption.json"
+  cmp "$RIVALT_GPR_NATIVE_SOURCE/clearing.so" "$RIVALT_V03_ELF"
+  program_args+=(--account-dir "$RIVALT_GPR_NATIVE_SOURCE/fills/native-genesis")
+fi
 if [[ "${RIVALT_V03_NATIVE_FUNDING:-0}" = 1 ]]; then
   node --import tsx tests/rpc-contract/v03-funding-schedule-native.ts genesis
   program_args+=(--account-dir "$RIVALT_RUN_DIR/funding-genesis")
@@ -58,12 +63,16 @@ for ((i=0; i<${#roles[@]}; i++)); do
   solana program dump "$program" "$RIVALT_RUN_DIR/${roles[i]}.so" --url "$RIVALT_RPC_URL"
   cmp "${artifacts[i]}" "$RIVALT_RUN_DIR/${roles[i]}.so"
 done
-if [[ "${RIVALT_V03_NATIVE_ORDERS:-0}" = 1 || "${RIVALT_V03_NATIVE_FUNDING:-0}" = 1 ]]; then
+if [[ -n ${RIVALT_GPR_NATIVE_SOURCE:-} || "${RIVALT_V03_NATIVE_ORDERS:-0}" = 1 || "${RIVALT_V03_NATIVE_FUNDING:-0}" = 1 ]]; then
   # RPC starts before the first finalized bank on a new Agave ledger.
   for _ in {1..80}; do
     if [[ "$(solana slot --url "$RIVALT_RPC_URL" --commitment finalized)" -gt 1 ]]; then break; fi
     sleep 0.5
   done
+fi
+if [[ -n ${RIVALT_GPR_NATIVE_SOURCE:-} ]]; then
+  node --import tsx tests/rpc-contract/gpr-redemption-native.ts > "$RIVALT_RUN_DIR/workload.log" 2>&1
+  exit 0
 fi
 if [[ "${RIVALT_V03_NATIVE_ORDERS:-0}" = 1 ]]; then
   export RIVALT_V03_FINE=1 RIVALT_V03_CLUSTER=1 RIVALT_V03_RISK_SHARDS=32 RIVALT_RPC_FINALITY_TIMEOUT_MS=60000

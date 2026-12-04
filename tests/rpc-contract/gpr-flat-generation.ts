@@ -1540,6 +1540,19 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   const priorWallet = await c.token(wallet),
     priorVault = await c.token(vault);
   const pay = redeem(alice, alice.position);
+  if (process.env.RIVALT_GPR_REDEMPTION_SNAPSHOT === "1") {
+    const { captureRedemptionBook } =
+      await import("./gpr-redemption-snapshot.js");
+    await captureRedemptionBook(
+      c.dir,
+      mint,
+      vault,
+      ledger,
+      generation,
+      registry,
+      [pay, redeem(bob, bob.position)],
+    );
+  }
   await send("redeem old award", [pay], [owner]);
   assert.deepEqual(await caseState(), [1n, 100n, 80n, 40n, 20n]);
   const funded = getV03MarginDecoder(clearingSchema).decode(
