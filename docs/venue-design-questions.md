@@ -1,6 +1,6 @@
 # Six open questions for Rivalt
 
-These questions are the agenda after the v0.3 cutover at `dd00b536`. Each starts with an observed behavior or an explicit limit of the local implementation. The proposed checks describe evidence we still want. The [predecessor handoff](operations/predecessor-handoff.md) preserves the earlier workloads, proofs and source revisions.
+These questions are the agenda after the v0.3 cutover at `dd00b536`. Each starts with an observed behavior or an explicit limit of the local implementation. The [planned improvements](operations/predecessor-handoff.md) describe an execution-quality comparison, a fee-allocation property and three financial scenarios to revisit.
 
 ## 1. Insolvency containment. What happens when an account’s collateral can no longer cover its loss?
 
