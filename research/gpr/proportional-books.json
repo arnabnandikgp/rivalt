@@ -1,0 +1,190 @@
+[
+  {
+    "debtor_side": "long",
+    "eligible_sizes": [
+      1,
+      1
+    ],
+    "bankrupt_lots": 1,
+    "opposing_open_gain_at_close": "zero",
+    "closed": [
+      1,
+      0
+    ],
+    "funding_index": 250000,
+    "mark_atoms": 98,
+    "funding_scale": 1000000,
+    "ideal_lots": [
+      "1/2",
+      "1/2"
+    ],
+    "unresolved_deficit_atoms": "5/4",
+    "changes_to_funded_cash_atoms": 0
+  },
+  {
+    "debtor_side": "long",
+    "eligible_sizes": [
+      1,
+      2,
+      4
+    ],
+    "bankrupt_lots": 3,
+    "opposing_open_gain_at_close": "positive",
+    "closed": [
+      0,
+      1,
+      2
+    ],
+    "funding_index": 250000,
+    "mark_atoms": 98,
+    "funding_scale": 1000000,
+    "ideal_lots": [
+      "3/7",
+      "6/7",
+      "12/7"
+    ],
+    "unresolved_deficit_atoms": "15/4",
+    "changes_to_funded_cash_atoms": 0
+  },
+  {
+    "debtor_side": "long",
+    "eligible_sizes": [
+      6,
+      4,
+      10
+    ],
+    "bankrupt_lots": 10,
+    "opposing_open_gain_at_close": "positive",
+    "closed": [
+      3,
+      2,
+      5
+    ],
+    "funding_index": 250000,
+    "mark_atoms": 98,
+    "funding_scale": 1000000,
+    "ideal_lots": [
+      "3",
+      "2",
+      "5"
+    ],
+    "unresolved_deficit_atoms": "25/2",
+    "changes_to_funded_cash_atoms": 0
+  },
+  {
+    "debtor_side": "long",
+    "eligible_sizes": [
+      1,
+      2
+    ],
+    "bankrupt_lots": 3,
+    "opposing_open_gain_at_close": "positive",
+    "closed": [
+      1,
+      2
+    ],
+    "funding_index": 250000,
+    "mark_atoms": 98,
+    "funding_scale": 1000000,
+    "ideal_lots": [
+      "1",
+      "2"
+    ],
+    "unresolved_deficit_atoms": "15/4",
+    "changes_to_funded_cash_atoms": 0
+  },
+  {
+    "debtor_side": "short",
+    "eligible_sizes": [
+      1,
+      1
+    ],
+    "bankrupt_lots": 1,
+    "opposing_open_gain_at_close": "zero",
+    "closed": [
+      1,
+      0
+    ],
+    "funding_index": -250000,
+    "mark_atoms": 102,
+    "funding_scale": 1000000,
+    "ideal_lots": [
+      "1/2",
+      "1/2"
+    ],
+    "unresolved_deficit_atoms": "5/4",
+    "changes_to_funded_cash_atoms": 0
+  },
+  {
+    "debtor_side": "short",
+    "eligible_sizes": [
+      1,
+      2,
+      4
+    ],
+    "bankrupt_lots": 3,
+    "opposing_open_gain_at_close": "positive",
+    "closed": [
+      0,
+      1,
+      2
+    ],
+    "funding_index": -250000,
+    "mark_atoms": 102,
+    "funding_scale": 1000000,
+    "ideal_lots": [
+      "3/7",
+      "6/7",
+      "12/7"
+    ],
+    "unresolved_deficit_atoms": "15/4",
+    "changes_to_funded_cash_atoms": 0
+  },
+  {
+    "debtor_side": "short",
+    "eligible_sizes": [
+      6,
+      4,
+      10
+    ],
+    "bankrupt_lots": 10,
+    "opposing_open_gain_at_close": "positive",
+    "closed": [
+      3,
+      2,
+      5
+    ],
+    "funding_index": -250000,
+    "mark_atoms": 102,
+    "funding_scale": 1000000,
+    "ideal_lots": [
+      "3",
+      "2",
+      "5"
+    ],
+    "unresolved_deficit_atoms": "25/2",
+    "changes_to_funded_cash_atoms": 0
+  },
+  {
+    "debtor_side": "short",
+    "eligible_sizes": [
+      1,
+      2
+    ],
+    "bankrupt_lots": 3,
+    "opposing_open_gain_at_close": "positive",
+    "closed": [
+      1,
+      2
+    ],
+    "funding_index": -250000,
+    "mark_atoms": 102,
+    "funding_scale": 1000000,
+    "ideal_lots": [
+      "1",
+      "2"
+    ],
+    "unresolved_deficit_atoms": "15/4",
+    "changes_to_funded_cash_atoms": 0
+  }
+]

@@ -2,6 +2,7 @@
 //! A frozen book comes from audited market snapshots. It does not authorize trading or liquidation.
 pub mod bounded;
 pub mod census;
+pub mod exposure;
 
 use num_rational::BigRational;
 use num_traits::{One, Signed, Zero};
