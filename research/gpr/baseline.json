@@ -1,0 +1,103 @@
+{
+  "variant": "A",
+  "environment": "signed local Surfpool + PostgreSQL",
+  "workloads": [
+    {
+      "scenario": "individual-insurance",
+      "transactions": 53,
+      "refused": 3,
+      "finalized_replay": {
+        "posted": 4,
+        "reverted": 4
+      },
+      "observations": [
+        {
+          "action": "portfolio individual A04 insurance one atom short preserves exposure and custody",
+          "instruction_error": 6037,
+          "cu": 46220,
+          "wire_bytes": 368,
+          "loaded_accounts": 30,
+          "writable_accounts": 17,
+          "simulated_loaded_bytes": 2091027
+        },
+        {
+          "action": "portfolio individual A04 late release reverts insured closure and SPL transfer",
+          "instruction_error": 6023,
+          "cu": 78545,
+          "wire_bytes": 516,
+          "loaded_accounts": 32,
+          "writable_accounts": 19,
+          "simulated_loaded_bytes": 2099479
+        },
+        {
+          "action": "portfolio individual A01 A04 physically cover the verified 200 dollar gap",
+          "instruction_error": null,
+          "cu": 75246,
+          "wire_bytes": 368,
+          "loaded_accounts": 30,
+          "writable_accounts": 17,
+          "simulated_loaded_bytes": 2091027
+        }
+      ],
+      "clearing_sha256": "41232215aca8213eeef8079d5d04d65ac57540411084dafd790b34c25732db3d"
+    },
+    {
+      "scenario": "settlement",
+      "transactions": 67,
+      "refused": 15,
+      "finalized_replay": {
+        "events": 6,
+        "rolledBack": 2,
+        "revertedSweeps": 1
+      },
+      "observations": [
+        {
+          "action": "portfolio settlement late error reverts restriction and evidence",
+          "instruction_error": 6020,
+          "cu": 27377,
+          "wire_bytes": 576,
+          "loaded_accounts": 19,
+          "writable_accounts": 7,
+          "simulated_loaded_bytes": 1992757
+        },
+        {
+          "action": "portfolio settlement verify ETH default",
+          "instruction_error": null,
+          "cu": 21073,
+          "wire_bytes": 374,
+          "loaded_accounts": 14,
+          "writable_accounts": 3,
+          "simulated_loaded_bytes": 1982203
+        },
+        {
+          "action": "portfolio settlement funded ETH cannot pay ordinary claim",
+          "instruction_error": 6020,
+          "cu": 6904,
+          "wire_bytes": 477,
+          "loaded_accounts": 13,
+          "writable_accounts": 5,
+          "simulated_loaded_bytes": 1986044
+        },
+        {
+          "action": "portfolio settlement healthy independent BTC close",
+          "instruction_error": null,
+          "cu": 163874,
+          "wire_bytes": 583,
+          "loaded_accounts": 26,
+          "writable_accounts": 11,
+          "simulated_loaded_bytes": 2079469
+        },
+        {
+          "action": "portfolio settlement healthy independent BTC withdrawal",
+          "instruction_error": null,
+          "cu": 33456,
+          "wire_bytes": 590,
+          "loaded_accounts": 17,
+          "writable_accounts": 7,
+          "simulated_loaded_bytes": 2078843
+        }
+      ],
+      "clearing_sha256": "41232215aca8213eeef8079d5d04d65ac57540411084dafd790b34c25732db3d"
+    }
+  ]
+}
