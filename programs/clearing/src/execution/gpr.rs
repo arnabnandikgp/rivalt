@@ -148,7 +148,42 @@ pub struct SealFlatGeneration {
 }
 
 #[cfg(feature = "research-gpr")]
-fn whole(units: u128) -> Result<u64> {
+pub(super) fn flat_source(
+    rows: &mut Accounts,
+    member: &GprMember,
+    market_id: u32,
+    writable: bool,
+) -> Result<(usize, Isolated)> {
+    let i = rows.lookup(member.position, writable, Fault::IncompletePortfolio)?;
+    let pos: Isolated = rows.read(i)?;
+    require!(
+        pos.version == VERSION
+            && pos.margin == member.margin
+            && pos.core.market == market_id
+            && member.position
+                == key(&[
+                    b"iso",
+                    member.margin.as_ref(),
+                    &market_id.to_le_bytes(),
+                    &pos.sub_id.to_le_bytes()
+                ]),
+        Fault::Version
+    );
+    pos.core.financial()?;
+    require!(
+        pos.core.q == 0
+            && pos.core.basis == 0
+            && pos.core.checkpoint == 0
+            && !pos.core.has_orders()
+            && pos.core.reservations == 0
+            && pos.core.funding == 0,
+        Fault::Obligation
+    );
+    Ok((i, pos))
+}
+
+#[cfg(feature = "research-gpr")]
+pub(super) fn whole(units: u128) -> Result<u64> {
     require!(units % ATOM == 0, Fault::Profile);
     u64::try_from(units / ATOM).map_err(|_| Fault::Arithmetic.into())
 }
@@ -193,33 +228,17 @@ pub(crate) fn seal(ctx: &mut Context<SealFlatGeneration>, epoch: u64) -> Result<
     require!(reserve <= a.ledger.settlement_atoms, Fault::Backing);
     let mut gross = 0u64;
     let mut writeoff = 0u64;
+    #[cfg(feature = "research-gpr-census")]
+    let census = super::gpr_scan::for_seal(&mut rows, a, epoch, &snapshot)?;
+    #[cfg(feature = "research-gpr-census")]
+    let mut digest = [0u8; 32];
     let gen = &mut a.generation;
     for member in &mut a.registry.members {
-        let i = rows.lookup(member.position, true, Fault::IncompletePortfolio)?;
-        let mut pos: Isolated = rows.read(i)?;
-        require!(
-            pos.version == VERSION
-                && pos.margin == member.margin
-                && pos.core.market == a.market.id
-                && member.position
-                    == key(&[
-                        b"iso",
-                        member.margin.as_ref(),
-                        &a.market.id.to_le_bytes(),
-                        &pos.sub_id.to_le_bytes()
-                    ]),
-            Fault::Version
-        );
-        pos.core.financial()?;
-        require!(
-            pos.core.q == 0
-                && pos.core.basis == 0
-                && pos.core.checkpoint == 0
-                && !pos.core.has_orders()
-                && pos.core.reservations == 0
-                && pos.core.funding == 0,
-            Fault::Obligation
-        );
+        let (i, mut pos) = flat_source(&mut rows, member, a.market.id, true)?;
+        #[cfg(feature = "research-gpr-census")]
+        {
+            digest = super::gpr_scan::extend(&digest, member, &rows.views[i])?;
+        }
         let signed = pos.core.trading;
         let face = whole(signed.unsigned_abs())?;
         if signed < 0 {
@@ -250,6 +269,11 @@ pub(crate) fn seal(ctx: &mut Context<SealFlatGeneration>, epoch: u64) -> Result<
         rows.write(i, &pos)?;
     }
     rows.finish()?;
+    #[cfg(feature = "research-gpr-census")]
+    require!(
+        digest == census.digest && gross == census.credits && writeoff == census.debts,
+        Fault::StaleMembership
+    );
     require!(
         writeoff > 0 && reserve.checked_add(writeoff) == Some(gross),
         Fault::Backing

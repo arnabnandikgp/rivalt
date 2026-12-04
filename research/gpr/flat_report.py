@@ -5,6 +5,31 @@ import sys
 from pathlib import Path
 
 
+def cursor_rent(folder):
+    labels = {"portfolio GPR restart first census": "open", "portfolio GPR reclaim first census rent": "close"}
+    movements = {}
+    for path in folder.glob("wire-*.json"):
+        wire = json.loads(path.read_text())
+        action = labels.get(wire["label"])
+        if not action:
+            continue
+        tx = json.loads(path.with_name(path.name.replace("wire-", "transaction-")).read_text())
+        meta = tx["meta"]
+        assert meta["err"] is None and tx["transaction"]["signatures"][0] == wire["signature"]
+        balances = list(zip(meta["preBalances"], meta["postBalances"]))
+        if action == "open":
+            [(account, value)] = [(i, b) for i, (a, b) in enumerate(balances) if a == 0 and b > 0]
+        else:
+            [(account, value)] = [(i, a) for i, (a, b) in enumerate(balances) if a > 0 and b == 0]
+        message = tx["transaction"]["message"]
+        additional = meta.get("loadedAddresses") or {"writable": [], "readonly": []}
+        addresses = message["accountKeys"] + additional["writable"] + additional["readonly"]
+        assert balances[0][1] - balances[0][0] == (value if action == "close" else -value) - meta["fee"]
+        movements[action] = addresses[account], value
+    assert movements["open"] == movements["close"]
+    return movements["open"][1]
+
+
 def report(root):
     folder = root / "fills"
     result = json.loads((folder / "gpr-result.json").read_text())
@@ -23,6 +48,19 @@ def report(root):
                         "wrong generation rejects old claimant", "redeem second generation first",
                         "unrelated BTC trade during default", "unrelated BTC close during default",
                         "unrelated BTC withdrawal during default"})
+    if result.get("paged"):
+        trials = ["first"]
+        if result.get("second"):
+            trials.append("second")
+        for trial in trials:
+            prefix = "refreshed second" if trial == "second" else trial
+            actions.update({f"restart {trial} census", f"reclaim {trial} census rent"})
+            actions.update(f"{prefix} page {i}" for i in (0, 2, 4))
+        actions.update({"reject out-of-order page", "reject substituted source", "reject duplicate on page",
+                        "reject premature seal", "reject replayed page", "refuse changed source at seal",
+                        "foreign sponsor cannot close census"})
+        if result.get("second"):
+            actions.add("refuse changed cutoff price")
     observed = [row for row in replay["resources"] if row["action"] in actions]
     if len(observed) != len(actions) or result["audited"] != replay["finalized"]:
         raise ValueError("incomplete signed workload")
@@ -40,6 +78,21 @@ def report(root):
     if result.get("second"):
         output["second_cohort_atoms"] = {key: result["second"][key] for key in ("gross", "reserve", "deficit")}
         output["unrelated_withdrawal_atoms"] = result["independentWithdrawal"]
+    if result.get("paged"):
+        resources = {r["action"]: r for r in observed}
+        clean_path = ["restart first census", "first page 0", "first page 2", "first page 4",
+                      "seal and reopen", "reclaim first census rent"]
+        path = [resources[action] for action in clean_path]
+        assert all(r["error"] is None for r in path)
+        output["census"] = {
+            "rows": 5, "pages": 3, "cursor_data_bytes": 194,
+            "cursor_rent_lamports_funded_and_returned": cursor_rent(folder),
+            "successful_path_including_rent_reclaim": clean_path,
+            "successful_path_transactions": len(path),
+            "successful_path_cu": sum(r["cu"] for r in path),
+            "successful_path_wire_bytes": sum(r["bytes"] for r in path),
+            "final_seal_writable": resources["seal and reopen"]["writable"],
+        }
     return output
 
 
