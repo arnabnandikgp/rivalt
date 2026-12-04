@@ -4,6 +4,8 @@ For work already underway on a branch, use the [agent handoff](../AGENTS.md#resu
 
 The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that implementation into the root workspaces. The primary local clearing release uses schema and signing version 6. The default release refuses financial writes. The [history](HISTORY.md) identifies the immutable checkouts for both comparisons.
 
+The [GPR research workstream](../research/gpr/README.md) reproduced the insured and underinsured takeover and ETH/BTC containment controls on release A. Next is the independent exact recovery ledger.
+
 ## Qualified local behavior
 
 - One collateral mint, isolated capital and bounded cross portfolios. The BTC/ETH browser demo exercises owner-funded isolated positions. Cross accounts support up to 16 occupied market slots.
