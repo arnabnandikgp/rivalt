@@ -1,0 +1,454 @@
+{
+  "runtime": "signed Surfpool 1.7.0 RPC/WS and PostgreSQL, sequential fills",
+  "trials": "Three identical trading cycles on each of three independent profile ledgers",
+  "comparisons": {
+    "JIT open 1": {
+      "median_cu": {
+        "release": 144944,
+        "ordinary": 144978,
+        "registered": 147309
+      },
+      "ordinary_binary_delta_cu": 34,
+      "registered_minus_ordinary_cu": 2331,
+      "registered_minus_ordinary_pct": 1.608,
+      "registered_minus_release_pct": 1.632
+    },
+    "explicit close 1": {
+      "median_cu": {
+        "release": 163105,
+        "ordinary": 163139,
+        "registered": 165470
+      },
+      "ordinary_binary_delta_cu": 34,
+      "registered_minus_ordinary_cu": 2331,
+      "registered_minus_ordinary_pct": 1.429,
+      "registered_minus_release_pct": 1.45
+    },
+    "JIT open 2": {
+      "median_cu": {
+        "release": 254197,
+        "ordinary": 254231,
+        "registered": 256790
+      },
+      "ordinary_binary_delta_cu": 34,
+      "registered_minus_ordinary_cu": 2559,
+      "registered_minus_ordinary_pct": 1.007,
+      "registered_minus_release_pct": 1.02
+    },
+    "explicit close 2": {
+      "median_cu": {
+        "release": 279848,
+        "ordinary": 279882,
+        "registered": 282441
+      },
+      "ordinary_binary_delta_cu": 34,
+      "registered_minus_ordinary_cu": 2559,
+      "registered_minus_ordinary_pct": 0.914,
+      "registered_minus_release_pct": 0.927
+    }
+  },
+  "profiles": {
+    "release": {
+      "sha256": "41232215aca8213eeef8079d5d04d65ac57540411084dafd790b34c25732db3d",
+      "audited": 31,
+      "realized_trader_fees_atoms": 12,
+      "total_executed_lots": 18,
+      "trader_ending_cash_atoms": 138,
+      "finalized_postgres_routes": 12,
+      "source_enrollment": {
+        "register funded maker 100": {
+          "cu": 63797,
+          "bytes": 934,
+          "accounts": 19,
+          "writable": 7
+        },
+        "register funded maker 201": {
+          "cu": 63108,
+          "bytes": 934,
+          "accounts": 19,
+          "writable": 7
+        },
+        "open funded trader 3401": {
+          "cu": 30539,
+          "bytes": 854,
+          "accounts": 17,
+          "writable": 8
+        },
+        "open funded trader 3402": {
+          "cu": 30880,
+          "bytes": 854,
+          "accounts": 17,
+          "writable": 8
+        },
+        "open funded trader 3403": {
+          "cu": 29877,
+          "bytes": 854,
+          "accounts": 17,
+          "writable": 8
+        }
+      },
+      "samples": {
+        "JIT open 1": [
+          {
+            "cu": 144078,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2106211
+          },
+          {
+            "cu": 144944,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2106211
+          },
+          {
+            "cu": 144944,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2106211
+          }
+        ],
+        "explicit close 1": [
+          {
+            "cu": 162454,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2106211
+          },
+          {
+            "cu": 163105,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2106211
+          },
+          {
+            "cu": 163105,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2106211
+          }
+        ],
+        "JIT open 2": [
+          {
+            "cu": 253331,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2216316
+          },
+          {
+            "cu": 254197,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2216316
+          },
+          {
+            "cu": 254197,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2216316
+          }
+        ],
+        "explicit close 2": [
+          {
+            "cu": 279197,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2216316
+          },
+          {
+            "cu": 279848,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2216316
+          },
+          {
+            "cu": 279848,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2216316
+          }
+        ]
+      }
+    },
+    "ordinary": {
+      "sha256": "ba8252ed11508ddcc0e8016b3f4e91a57c0e86a0edc8ced8d10740944b7a8092",
+      "audited": 31,
+      "realized_trader_fees_atoms": 12,
+      "total_executed_lots": 18,
+      "trader_ending_cash_atoms": 138,
+      "finalized_postgres_routes": 12,
+      "source_enrollment": {
+        "register funded maker 100": {
+          "cu": 63812,
+          "bytes": 934,
+          "accounts": 19,
+          "writable": 7
+        },
+        "register funded maker 201": {
+          "cu": 63123,
+          "bytes": 934,
+          "accounts": 19,
+          "writable": 7
+        },
+        "open funded trader 3401": {
+          "cu": 30570,
+          "bytes": 854,
+          "accounts": 17,
+          "writable": 8
+        },
+        "open funded trader 3402": {
+          "cu": 30911,
+          "bytes": 854,
+          "accounts": 17,
+          "writable": 8
+        },
+        "open funded trader 3403": {
+          "cu": 29908,
+          "bytes": 854,
+          "accounts": 17,
+          "writable": 8
+        }
+      },
+      "samples": {
+        "JIT open 1": [
+          {
+            "cu": 144112,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2184171
+          },
+          {
+            "cu": 144978,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2184171
+          },
+          {
+            "cu": 144978,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2184171
+          }
+        ],
+        "explicit close 1": [
+          {
+            "cu": 162488,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2184171
+          },
+          {
+            "cu": 163139,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2184171
+          },
+          {
+            "cu": 163139,
+            "bytes": 595,
+            "accounts": 32,
+            "writable": 17,
+            "simulatedLoadedBytes": 2184171
+          }
+        ],
+        "JIT open 2": [
+          {
+            "cu": 253365,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2294276
+          },
+          {
+            "cu": 254231,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2294276
+          },
+          {
+            "cu": 254231,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2294276
+          }
+        ],
+        "explicit close 2": [
+          {
+            "cu": 279231,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2294276
+          },
+          {
+            "cu": 279882,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2294276
+          },
+          {
+            "cu": 279882,
+            "bytes": 663,
+            "accounts": 44,
+            "writable": 24,
+            "simulatedLoadedBytes": 2294276
+          }
+        ]
+      }
+    },
+    "registered": {
+      "sha256": "ba8252ed11508ddcc0e8016b3f4e91a57c0e86a0edc8ced8d10740944b7a8092",
+      "audited": 32,
+      "realized_trader_fees_atoms": 12,
+      "total_executed_lots": 18,
+      "trader_ending_cash_atoms": 138,
+      "finalized_postgres_routes": 12,
+      "source_enrollment": {
+        "register funded maker 100": {
+          "cu": 66115,
+          "bytes": 967,
+          "accounts": 20,
+          "writable": 8
+        },
+        "register funded maker 201": {
+          "cu": 65554,
+          "bytes": 967,
+          "accounts": 20,
+          "writable": 8
+        },
+        "open funded trader 3401": {
+          "cu": 33082,
+          "bytes": 887,
+          "accounts": 18,
+          "writable": 9
+        },
+        "open funded trader 3402": {
+          "cu": 33498,
+          "bytes": 887,
+          "accounts": 18,
+          "writable": 9
+        },
+        "open funded trader 3403": {
+          "cu": 32571,
+          "bytes": 887,
+          "accounts": 18,
+          "writable": 9
+        }
+      },
+      "samples": {
+        "JIT open 1": [
+          {
+            "cu": 146443,
+            "bytes": 597,
+            "accounts": 33,
+            "writable": 17,
+            "simulatedLoadedBytes": 2185119
+          },
+          {
+            "cu": 147309,
+            "bytes": 597,
+            "accounts": 33,
+            "writable": 17,
+            "simulatedLoadedBytes": 2185119
+          },
+          {
+            "cu": 147309,
+            "bytes": 597,
+            "accounts": 33,
+            "writable": 17,
+            "simulatedLoadedBytes": 2185119
+          }
+        ],
+        "explicit close 1": [
+          {
+            "cu": 164819,
+            "bytes": 597,
+            "accounts": 33,
+            "writable": 17,
+            "simulatedLoadedBytes": 2185119
+          },
+          {
+            "cu": 165470,
+            "bytes": 597,
+            "accounts": 33,
+            "writable": 17,
+            "simulatedLoadedBytes": 2185119
+          },
+          {
+            "cu": 165470,
+            "bytes": 597,
+            "accounts": 33,
+            "writable": 17,
+            "simulatedLoadedBytes": 2185119
+          }
+        ],
+        "JIT open 2": [
+          {
+            "cu": 255924,
+            "bytes": 665,
+            "accounts": 45,
+            "writable": 24,
+            "simulatedLoadedBytes": 2295224
+          },
+          {
+            "cu": 256790,
+            "bytes": 665,
+            "accounts": 45,
+            "writable": 24,
+            "simulatedLoadedBytes": 2295224
+          },
+          {
+            "cu": 256790,
+            "bytes": 665,
+            "accounts": 45,
+            "writable": 24,
+            "simulatedLoadedBytes": 2295224
+          }
+        ],
+        "explicit close 2": [
+          {
+            "cu": 281790,
+            "bytes": 665,
+            "accounts": 45,
+            "writable": 24,
+            "simulatedLoadedBytes": 2295224
+          },
+          {
+            "cu": 282441,
+            "bytes": 665,
+            "accounts": 45,
+            "writable": 24,
+            "simulatedLoadedBytes": 2295224
+          },
+          {
+            "cu": 282441,
+            "bytes": 665,
+            "accounts": 45,
+            "writable": 24,
+            "simulatedLoadedBytes": 2295224
+          }
+        ]
+      }
+    }
+  }
+}

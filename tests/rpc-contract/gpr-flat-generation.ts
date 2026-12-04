@@ -92,6 +92,14 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   word.writeBigUInt64LE(1n);
   const generation = await k("gpr_gen", e(market), word),
     evidence = await k("default_case", e(domain), mid, word);
+  const normal = process.env.RIVALT_GPR_NORMAL;
+  assert(
+    normal === undefined ||
+      ["release", "ordinary", "registered"].includes(normal),
+  );
+  const registered = !normal || normal === "registered";
+  const registration = (instruction: Instruction) =>
+    registered ? append(instruction, w(registry)) : instruction;
   const overlap = process.env.RIVALT_GPR_OVERLAP === "1";
   const word2 = Buffer.alloc(8);
   word2.writeBigUInt64LE(2n);
@@ -368,13 +376,21 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   await send(
     "list fresh isolated market",
     [
-      v.getListMarketInstruction({ ...common, id, crossEligible: 2 }),
-      ix("initialize_gpr_registry", [
-        sig(payer.address, true),
-        r(market),
-        w(registry),
-        r(SYSTEM_PROGRAM_ADDRESS),
-      ]),
+      v.getListMarketInstruction({
+        ...common,
+        id,
+        crossEligible: registered ? 2 : 0,
+      }),
+      ...(registered
+        ? [
+            ix("initialize_gpr_registry", [
+              sig(payer.address, true),
+              r(market),
+              w(registry),
+              r(SYSTEM_PROGRAM_ADDRESS),
+            ]),
+          ]
+        : []),
       oracle.getInitializeInstruction({ authority: owner, feed, market: id }),
     ],
     [governance, owner],
@@ -471,7 +487,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     };
     const levels = c.levels.map((level) => ({
       ...level,
-      endLots: level.endLots ? 4n : 0n,
+      endLots: level.endLots ? (normal ? 8n : 4n) : 0n,
     }));
     await send(
       "provide maker collateral " + base.id,
@@ -505,8 +521,8 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
             id: base.id,
             shape: {
               ...c.shape,
-              longCap: 4n,
-              shortCap: 4n,
+              longCap: normal ? 1n : 4n,
+              shortCap: normal ? 1n : 4n,
               bids: levels,
               asks: levels,
             },
@@ -533,7 +549,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       amount: capital,
       baseLimit: 4n,
     });
-    if (base === c.makers[0]) {
+    if (registered && base === c.makers[0]) {
       const watched = [registry, budget, base.margin, position, maker.lane],
         saved = await before(watched);
       await send(
@@ -547,7 +563,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     await send(
       "register funded maker " + base.id,
       [
-        append(bind, w(registry)),
+        registration(bind),
         v.getPreparePositionRecordInstruction({
           payer,
           layout,
@@ -589,7 +605,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
           id: rootId,
           mode: 0,
         }),
-        append(
+        registration(
           v.getCreateIsolatedPositionInstruction({
             owner: signer,
             margin,
@@ -597,7 +613,6 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
             position,
             subId: 0,
           }),
-          w(registry),
         ),
         c.moveDeposit(signer, source, margin, 150n),
         v.getMoveIsolatedCashInstruction({
@@ -684,13 +699,19 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   const prepared = new Set<Address>();
   const order = async (
     trader: typeof alice,
-    maker: typeof debtor,
+    maker: typeof debtor | (typeof debtor)[],
     buy: boolean,
     price: bigint,
     marketId = id,
+    exact?: bigint[],
   ) => {
+    const nominees = Array.isArray(maker) ? maker : [maker];
+    const lots = BigInt(nominees.length);
     const pages: RiskPage[] = [];
-    for (const shard of new Set([trader.shard, maker.shard]))
+    for (const shard of new Set([
+      trader.shard,
+      ...nominees.map((m) => m.shard),
+    ]))
       for (const side of ["long", "short"] as const)
         for (const index of [-1n, 0n]) {
           const page = { market: marketId, shard, side, index },
@@ -704,9 +725,9 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         }
     const order = await c.order(
       buy,
-      1n,
-      price + (buy ? 1n : -1n),
-      undefined,
+      lots,
+      lots * price + (buy ? 1n : -1n),
+      exact,
       false,
       pages,
       {
@@ -714,13 +735,72 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         traderSigner: trader.signer,
         isolatedMargin: trader.margin,
         isolatedPosition: trader.position,
-        nominees: [maker],
+        nominees,
       },
     );
-    const withRegistry = marketId === id ? append(order, r(registry)) : order;
+    const withRegistry =
+      registered && marketId === id ? append(order, r(registry)) : order;
     await c.prepareTable(withRegistry);
     return withRegistry;
   };
+  if (normal) {
+    const registryStart = await h.read(registry);
+    assert.equal(registryStart !== null, registered);
+    let fills = 0;
+    for (let repeat = 0; repeat < 3; repeat++) {
+      for (const nominees of [[debtor], [debtor, freshMaker]]) {
+        const count = nominees.length;
+        for (const buy of [true, false]) {
+          const exact = buy ? undefined : nominees.map(() => 1n);
+          const label =
+            "normal " +
+            (buy ? "JIT open " : "explicit close ") +
+            count +
+            " trial " +
+            repeat;
+          await send(
+            label,
+            [await order(alice, nominees, buy, 100n, id, exact)],
+            [alice.signer],
+          );
+          fills++;
+          const trader = await position(alice.position);
+          assert.deepEqual(
+            [trader.cash, trader.core.q, trader.core.trading],
+            [150n - BigInt(fills), buy ? BigInt(count) : 0n, 0n],
+          );
+          for (const source of nominees) {
+            const state = await position(source.position);
+            assert.deepEqual(
+              [state.core.q, state.core.trading],
+              [buy ? -1n : 0n, 0n],
+            );
+          }
+        }
+      }
+    }
+    assert.deepEqual(await h.read(registry), registryStart);
+    assert.equal(await pool(), 0n);
+    assert.equal(await status(), 0);
+    assert.equal(await h.read(generation), null);
+    writeFileSync(
+      c.dir + "/gpr-result.json",
+      c.serialized({
+        normal,
+        registry,
+        audited,
+        id,
+        market,
+        fills,
+        makerIds: [debtor.id, freshMaker.id],
+        fundedAfter: (await position(alice.position)).cash,
+        redeemed: 0,
+        withdrawn: 0,
+        remaining: 0,
+      }),
+    );
+    return;
+  }
   const seal = (rows: Address[], second = false, resolved?: Address) =>
     ix(
       "seal_flat_generation",
