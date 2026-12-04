@@ -724,3 +724,6 @@ mod partial_joint_release {
         budget.audit().unwrap();
     }
 }
+
+#[cfg(test)]
+mod scale;

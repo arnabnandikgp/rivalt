@@ -186,3 +186,29 @@ Use fresh run directories for two more pairs to reproduce the three observations
 ```sh
 python3 -B research/gpr/mark_pair_report.py .local/gpr-mark-b .local/gpr-profit-a .local/gpr-mark-c .local/gpr-profit-c .local/gpr-mark-d .local/gpr-profit-d | cmp - research/gpr/signed-mark-selection.json
 ```
+
+### GPR-1 · Registry capacity and host population
+
+On one clearing binary, five and eight registered sources produced identical awards. The eight-source book added three dormant positions. The program rejected a ninth registration and rolled back its new margin and position accounts. Both generations then completed, paid 220 atoms in total and retained independent BTC withdrawals. The eight-source fixture checked 104 signed action boundaries, including 18 expected refusals. [Signed outcomes by population](full-registry-cutoff.json)
+
+| Signed Surfpool measurement | Five sources | Eight sources |
+|---|---:|---:|
+| Successful cutoff transactions including rent return | 6 | 7 |
+| Total cutoff CU | 60,145 | 81,275 |
+| Seal CU | 27,007 | 35,616 |
+| Writable seal accounts | 10 | 13 |
+
+Every extra source added another writable position to the final seal. The preparatory cursor therefore fails the large-market finalization gate in its present form. The next financial design needs per-source or per-page authoritative staging, protected historical ownership and a resumable seal that can complete with a bounded account set.
+
+A separate Apple M3 host experiment scanned immutable prepared rows for 100, 1,000, 10,000 and 100,000 flat creditors plus one exhausted debtor. In each book 100,000 matched lots earned 25 million internal units with 20 million exclusively funded. Every creditor received exactly 200 units per closed lot, with zero dust. At 100,000 creditors, 6,251 pages of up to 16 rows took a median 78.785 ms to scan. Computing and auditing the awards took a median 224.622 ms. Those values span three release-mode processes, with the local signed workload also running on the host. Registration, verification and allocation timings are recorded separately. SPL debits, SVM execution, individual redemption and transaction scheduling are outside this host measurement. [Raw observations and medians](flat-census-scale.json)
+
+```sh
+source ops/env.sh
+for run in 1 2 3; do
+  cargo test --release --locked --manifest-path research/gpr/reference/Cargo.toml --lib census::scale::fixed_exposure_flat_creditor_population -- --exact --ignored --nocapture > ".local/gpr-flat-scale-$run.log"
+done
+python3 -B research/gpr/flat_scale_report.py .local/gpr-flat-scale-{1,2,3}.log
+RIVALT_RPC_PORT=19871 RIVALT_WS_PORT=19872 RIVALT_PG_PORT=19873 RIVALT_RUN_DIR=.local/gpr1-capacity-a RIVALT_GPR_FULL_REGISTRY=1 RIVALT_GPR_CENSUS=1 RIVALT_GPR_OVERLAP=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+RIVALT_RPC_PORT=19871 RIVALT_WS_PORT=19872 RIVALT_PG_PORT=19873 RIVALT_RUN_DIR=.local/gpr1-capacity-control RIVALT_GPR_CENSUS=1 RIVALT_GPR_OVERLAP=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+python3 -B research/gpr/flat_report.py .local/gpr1-capacity-a .local/gpr1-capacity-control | cmp - research/gpr/full-registry-cutoff.json
+```

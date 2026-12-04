@@ -637,6 +637,50 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   const alice = await newTrader(owner, wallet, 3401),
     bob = await newTrader(independent.signer, independent.source.address, 3402);
   const newAccount = await newTrader(owner, wallet, 3403);
+  const dormant: Address[] = [];
+  if (process.env.RIVALT_GPR_FULL_REGISTRY === "1") {
+    assert(paged && !process.env.RIVALT_GPR_MARK_PAIR);
+    for (let i = 0; i < 4; i++) {
+      const rootId = 3410 + i,
+        margin = await c.root(owner.address, rootId);
+      const pos = await k("iso", e(margin), mid, zero);
+      const open = [
+        v.getCreateMarginInstruction({
+          owner,
+          domain,
+          margin,
+          id: rootId,
+          mode: 0,
+        }),
+        append(
+          v.getCreateIsolatedPositionInstruction({
+            owner,
+            margin,
+            market,
+            position: pos,
+            subId: 0,
+          }),
+          w(registry),
+        ),
+      ];
+      if (i === 3) {
+        const watched = [margin, pos, registry],
+          snapshot = await before(watched);
+        await send(
+          "ninth registration rejected atomically",
+          open,
+          [owner],
+          6011,
+        );
+        assert.deepEqual(await before(watched), snapshot);
+      } else {
+        dormant.push(pos);
+        rootKeys.push(margin);
+        posKeys.push(pos);
+        await send("register dormant source " + i, open, [owner]);
+      }
+    }
+  }
   const prepared = new Set<Address>();
   const order = async (
     trader: typeof alice,
@@ -695,7 +739,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         r(SYSTEM_PROGRAM_ADDRESS),
         ...(paged ? [r(second ? scan2 : scan)] : []),
         ...(resolved ? [r(resolved)] : []),
-        ...rows.map(w),
+        ...[...rows, ...dormant.filter((x) => !rows.includes(x))].map(w),
       ],
       second ? word2 : word,
     );
@@ -1104,7 +1148,14 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       epoch,
     );
     const close = ix("close_flat_census", [sig(payer.address, true), w(job)]);
-    const members = [debtor, freshMaker, alice, bob, newAccount];
+    const members = [
+      debtor,
+      freshMaker,
+      alice,
+      bob,
+      newAccount,
+      ...dormant.map((position) => ({ position })),
+    ];
     const visit = (at: number, sources: Address[]) =>
       ix(
         "visit_flat_census",
@@ -1568,6 +1619,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       reserve: 80,
       deficit: 20,
       paged,
+      ...(dormant.length ? { registrySize: posKeys.length } : {}),
       independentWithdrawal: overlap ? 98 : null,
       second: overlap
         ? { debtor: freshMaker.position, gross: 160, reserve: 140, deficit: 20 }
