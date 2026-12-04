@@ -1,0 +1,118 @@
+{
+  "runtime": "signed Surfpool RPC/WS and PostgreSQL",
+  "clearing_sha256": "ab66a47f7a2901292505dab6fef671c9b0a457867364a7432f05e816270f34f2",
+  "scope": "historical award-budget check, no custody or payment authority",
+  "cases": [
+    {
+      "positions": 5,
+      "audited_action_boundaries": 123,
+      "gross_atoms": 100,
+      "exclusive_pool_atoms": 80,
+      "owners_face_atoms": [
+        50,
+        50
+      ],
+      "owners_awarded_internal_units": [
+        40000000000000,
+        40000000000000
+      ],
+      "market_dust_internal_units": 0,
+      "internal_units_per_atom": 1000000000000,
+      "final_budget_check": {
+        "cu": 8598,
+        "bytes": 390,
+        "accounts": 11,
+        "writable": 2,
+        "simulatedLoadedBytes": 2187222
+      },
+      "successful_census_and_budget_including_cleanup": {
+        "transactions": 21,
+        "cu": 110889,
+        "wire_bytes": 7650,
+        "max_writable": 3,
+        "additional_budget_and_owner_rent_lamports_fully_returned": 5882640
+      },
+      "actual_atomic_seal": {
+        "cu": 27009,
+        "bytes": 578,
+        "accounts": 20,
+        "writable": 10,
+        "simulatedLoadedBytes": 2205316
+      },
+      "financially_redeemed_atoms": 80,
+      "financial_postings": 4
+    },
+    {
+      "positions": 8,
+      "audited_action_boundaries": 138,
+      "gross_atoms": 100,
+      "exclusive_pool_atoms": 80,
+      "owners_face_atoms": [
+        50,
+        50
+      ],
+      "owners_awarded_internal_units": [
+        40000000000000,
+        40000000000000
+      ],
+      "market_dust_internal_units": 0,
+      "internal_units_per_atom": 1000000000000,
+      "final_budget_check": {
+        "cu": 8694,
+        "bytes": 390,
+        "accounts": 11,
+        "writable": 2,
+        "simulatedLoadedBytes": 2187222
+      },
+      "successful_census_and_budget_including_cleanup": {
+        "transactions": 25,
+        "cu": 152002,
+        "wire_bytes": 9322,
+        "max_writable": 3,
+        "additional_budget_and_owner_rent_lamports_fully_returned": 5882640
+      },
+      "actual_atomic_seal": {
+        "cu": 35618,
+        "bytes": 677,
+        "accounts": 23,
+        "writable": 13,
+        "simulatedLoadedBytes": 2205979
+      },
+      "financially_redeemed_atoms": 80,
+      "financial_postings": 4
+    },
+    {
+      "positions": 5,
+      "audited_action_boundaries": 58,
+      "gross_atoms": 151,
+      "exclusive_pool_atoms": 80,
+      "owners_face_atoms": [
+        100,
+        51
+      ],
+      "owners_awarded_internal_units": [
+        52980132450331,
+        27019867549668
+      ],
+      "market_dust_internal_units": 1,
+      "internal_units_per_atom": 1000000000000,
+      "final_budget_check": {
+        "cu": 8608,
+        "bytes": 390,
+        "accounts": 11,
+        "writable": 2,
+        "simulatedLoadedBytes": 2187222
+      },
+      "successful_census_and_budget_including_cleanup": {
+        "transactions": 21,
+        "cu": 110905,
+        "wire_bytes": 7650,
+        "max_writable": 3,
+        "additional_budget_and_owner_rent_lamports_fully_returned": 5882640
+      },
+      "actual_atomic_seal": null,
+      "financially_redeemed_atoms": 0,
+      "financial_postings": 0
+    }
+  ]
+}

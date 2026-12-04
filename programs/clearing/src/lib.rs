@@ -15,6 +15,7 @@ pub use execution::cross_session::*;
 // Anchor RC2 imports client account metadata even for feature-gated handlers.
 pub use execution::gpr::*;
 pub use execution::gpr_scan::*;
+pub use execution::gpr_budget::*;
 pub use execution::gpr_pair::*;
 pub use execution::gpr_preview::*;
 pub use execution::insurance::*;
@@ -119,6 +120,47 @@ pub mod rivalt_v03_clearing {
         guard: AdlPairGuard,
     ) -> Result<()> {
         execution::gpr_pair::close_pair(ctx, observation, guard)
+    }
+
+    #[cfg(feature = "research-gpr-budget")]
+    pub fn begin_flat_budget(ctx: &mut Context<BeginFlatBudget>, trial: u64) -> Result<()> {
+        execution::gpr_budget::begin(ctx, trial)
+    }
+
+    #[cfg(feature = "research-gpr-budget")]
+    pub fn open_flat_budget_owner(ctx: &mut Context<OpenFlatBudgetOwner>, owner: Address) -> Result<()> {
+        execution::gpr_budget::open_owner(ctx, owner)
+    }
+
+    #[cfg(feature = "research-gpr-budget")]
+    pub fn visit_flat_budget(ctx: &mut Context<VisitFlatBudget>, at: u8) -> Result<()> {
+        execution::gpr_budget::visit(ctx, at)
+    }
+
+    #[cfg(feature = "research-gpr-budget")]
+    pub fn finish_flat_budget(ctx: &mut Context<FinishFlatBudget>) -> Result<()> {
+        execution::gpr_budget::finish(ctx)
+    }
+
+    #[cfg(feature = "research-gpr-budget")]
+    pub fn abort_flat_budget(ctx: &mut Context<EndFlatBudget>) -> Result<()> {
+        require!(ctx.remaining_accounts()?.is_empty(), Fault::ExtraAccount);
+        ctx.accounts.budget.terminal = true;
+        Ok(())
+    }
+
+    #[cfg(feature = "research-gpr-budget")]
+    pub fn close_flat_budget_owner(ctx: &mut Context<CloseFlatBudgetOwner>) -> Result<()> {
+        require!(ctx.remaining_accounts()?.is_empty(), Fault::ExtraAccount);
+        let b = &mut ctx.accounts.budget;
+        b.owners = b.owners.checked_sub(1).ok_or(Fault::Arithmetic)?;
+        Ok(())
+    }
+
+    #[cfg(feature = "research-gpr-budget")]
+    pub fn close_flat_budget(ctx: &mut Context<CloseFlatBudget>) -> Result<()> {
+        require!(ctx.remaining_accounts()?.is_empty(), Fault::ExtraAccount);
+        Ok(())
     }
 
     #[cfg(feature = "research-gpr-census")]

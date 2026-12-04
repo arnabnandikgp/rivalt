@@ -7,12 +7,12 @@ The GPR experiments run in a separate worktree. The review stack preserves relea
 | Phase | Verified | Remaining gate |
 |---|---|---|
 | GPR-0 · Baseline | Pinned release, insurance coverage/refusal, and unrelated BTC activity during ETH containment reproduced. | Use these same controls for further signed comparisons. |
-| GPR-1 · Fixed proportional recovery | Independent ledger and bounded proofs. Signed isolated markets sealed, reopened, traded, redeemed and replayed across two defaults. Ordinary fills and native redemption contention measured. | A bounded final seal independent of population, signed receipts and cross-margin dependencies, plus full lifecycle and contention at scale. Today's seal needs all positions writable and the registry holds eight. |
+| GPR-1 · Fixed proportional recovery | Independent ledger and bounded proofs. Signed isolated markets sealed, reopened, traded, redeemed and replayed across two defaults. Ordinary fills and native redemption contention measured. | A bounded final seal independent of population, signed receipts and cross-margin dependencies, plus full lifecycle and contention at scale. The financial seal needs all positions writable and the registry holds eight. A separate signed check now prices all owners with a fixed final account list. |
 | GPR-2 · Claim index | Claim keys and aggregate candidates specified in the handoff. | Compare indexed discovery with verified pagination, including mixed buckets, collection and ordinary trading overhead. Decide whether an on-chain index earns its cost. |
 | GPR-3 · Exposure | Existing ADL control, signed common-mark pair, whole-lot eager reference, divisible factor comparisons, and a signed read-only eligible-cohort planner. | Actual atomic multi-counterparty proportional closure and tick updates, full-generation settlement and disruption comparison. General lazy whole-lot reduction has no qualified implementation. |
 | GPR-4 · Selection | Reviewable evidence for individual candidates. | Select the smallest qualified design, document deferrals, rerun integration and decide activation and migration boundaries. |
 
-The next foundational experiment is a final seal with a bounded account set. Preserve complete canonical membership, fixed historical awards and exclusive funded backing across all page transactions. Prioritize this before promoting any exposure replacement. Existing ADL remains available.
+The next foundational experiment is enforcing a coherent snapshot across transactions. The signed account-budget experiment below shows exactly where two matching page passes can become stale. An economically authoritative bounded seal must also reserve funds exclusively and prevent stale face value from being spent. Prioritize this before promoting any exposure replacement. Existing ADL remains available.
 
 The research input is GPR-R1 dated 4 December 2026. Its five source documents were copied byte-for-byte into the separate research worktree. The governing v0.3 documents are now under [design](../../docs/design/README.md). The [current financial contract](../../docs/design/01-architecture-and-math.md) and [decisions](../../docs/DECISIONS.md) govern release A.
 
@@ -335,4 +335,36 @@ python3 -B research/gpr/mixed_exposure.py | cmp - research/gpr/mixed-exposure.js
 pnpm typecheck
 pnpm test:financial
 pnpm idl:check
+```
+
+
+### GPR-1 · Streaming an owner-level award budget
+
+The first canonical pass establishes gross flat face and debt. The second pass revisits each registered source and updates a program-owned accumulator keyed by this run and its verified owner. Let `G` be gross face, `S` the available funding, and `f` the owner's cumulative face in internal units. For each source, replace the previous quotient and remainder of `f*S/G` with the new ones. The final instruction divides the sum of owner remainders by `G` to derive market dust, and separately checks that assigned rights plus dust equal `S`. The checked implementation uses u64 internal amounts and u128 products. Inputs outside those bounds are refused. It covers free, flat trader claims. Committed capital, mixed lockups and receipt principal still require their own ownership and release checks.
+
+| Signed trial | Five positions | Eight positions |
+|---|---:|---:|
+| Final budget check CU | 8,598 | 8,694 |
+| Final bytes / total accounts / writable | 390 / 11 / 2 | 390 / 11 / 2 |
+| Both passes, owner records, final check and cleanup | 21 transactions, 110,889 CU | 25 transactions, 152,002 CU |
+| Separate financial seal CU / writable | 27,009 / 10 | 35,618 / 13 |
+
+Both trials used the local eight-slot registry. Its deserialization still depends on the number of members. The check writes its own completion flag. Its other writable account is the fee payer. Each trial reclaimed the rent for the budget and its owner records. Wire size, loaded-account measurements and lifecycle costs are in the [signed results](signed-streaming-budget.json).
+
+The third signed book opened and closed three lots. Alice earned 50 atoms in each of two positions and Bob earned 51 in one. The exhausted maker had paid 80 atoms. At the 80/151 ratio, Alice earned 52,980,132,450,331 internal units and Bob earned 27,019,867,549,668. Combining Alice's two positions before rounding preserved one internal unit for her. The owner remainders independently funded one unit of market dust. The existing exact-whole-atom financial seal refused the book, the 80 funded atoms stayed in the pool and finalized replay produced zero payment postings.
+
+The signed trials also expose a snapshot limitation. A changed source between visits made the two digests disagree. Moving one funded atom from an otherwise empty position **after both passes**, before the fixed-account check, left those two historical digests equal. The check completed and the actual financial seal rejected the change. That transfer preserves the projected awards in this example. It also demonstrates that matching historical digests cannot certify current source bytes. The check grants no authority to reserve funds, pay a claimant or reopen a market. A candidate with immutable economic snapshots or comprehensive source-writer invalidation must qualify against this trace before it can replace the financial seal.
+
+The independent rational ledger checked 486 ordered and split-owner books, with custody and journal audits at each step. A separate host test streamed 100,000 flat rows belonging to 50,000 owners. A bounded Kani proof at `G=10, S=7` passed 102 checks and all three feasibility covers, including a whole-unit carry across an owner's sources. The signed workload used local Surfpool RPC/WS, replicated PostgreSQL projections and a fresh ledger for each book. These runs measure individual transactions and lifecycle work. Native scheduling and large-market financial finalization remain open.
+
+```sh
+source ops/env.sh
+cargo test --locked --manifest-path research/gpr/reference/Cargo.toml
+kani --target-dir .local/gpr-budget-proof research/gpr/reference/src/stream_budget.rs
+cargo build-sbf --manifest-path programs/clearing/Cargo.toml --tools-version v1.52 --arch v0 --sbf-out-dir .local/gpr-budget-elf --features research-gpr-budget -- --locked
+export RIVALT_GPR_BUDGET=1 RIVALT_GPR_CENSUS=1 RIVALT_GPR_QUALIFY=1
+RIVALT_RUN_DIR=.local/gpr-budget-five-b RIVALT_RPC_PORT=20611 RIVALT_WS_PORT=20612 RIVALT_PG_PORT=20613 bash ops/qualify-local.sh
+RIVALT_RUN_DIR=.local/gpr-budget-eight RIVALT_RPC_PORT=20621 RIVALT_WS_PORT=20622 RIVALT_PG_PORT=20623 RIVALT_GPR_FULL_REGISTRY=1 bash ops/qualify-local.sh
+RIVALT_RUN_DIR=.local/gpr-budget-fraction-c RIVALT_RPC_PORT=20631 RIVALT_WS_PORT=20632 RIVALT_PG_PORT=20633 RIVALT_GPR_BUDGET_FRACTION=1 bash ops/qualify-local.sh
+python3 -B research/gpr/stream_budget_report.py .local/gpr-budget-{five-b,eight,fraction-c} | cmp - research/gpr/signed-streaming-budget.json
 ```

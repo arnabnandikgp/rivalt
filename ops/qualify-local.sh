@@ -14,6 +14,8 @@ if [[ ${RIVALT_GPR_QUALIFY:-0} == 1 ]]; then
     elif [[ ${RIVALT_GPR_PROFIT_COMPARATOR:-0} == 1 ]]; then
       export RIVALT_V03_ELF=.local/gpr-profit-elf/rivalt_v03_clearing.so
     fi
+  elif [[ ${RIVALT_GPR_BUDGET:-0} == 1 ]]; then
+    export RIVALT_V03_ELF=.local/gpr-budget-elf/rivalt_v03_clearing.so
   elif [[ ${RIVALT_GPR_CENSUS:-0} == 1 ]]; then
     export RIVALT_V03_ELF=.local/gpr-census-elf/rivalt_v03_clearing.so
   fi

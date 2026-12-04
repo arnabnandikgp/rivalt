@@ -3,6 +3,8 @@
 pub mod bounded;
 pub mod census;
 pub mod exposure;
+#[cfg(any(test, kani))]
+mod stream_budget;
 
 use num_rational::BigRational;
 use num_traits::{One, Signed, Zero};
