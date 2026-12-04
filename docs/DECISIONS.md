@@ -59,3 +59,7 @@ Alice's 0.2 unit contributes to the market dust journal. In the complete three-u
 ### GPR research · Partial release across cleared capital scopes
 
 On 5 December 2026 the owner approved paying the whole units supported by already-cleared scopes. Three scopes earning 0.7 internal units each give their owner two units in total. Two verified retirements release one unit. The third retirement releases the other. Keep fractional contributions in the joint reserve until used, recheck release evidence and exclude pending fractions from margin. Rounding remains once per owner and recovery generation. [Reference scenario](../research/gpr/reference/src/census.rs)
+
+### GPR research · Matched closure at the authenticated mark
+
+On 5 December 2026 the owner authorized a research comparison that closes equal opposite quantities at the same authenticated mark even when the healthy opposite has zero open profit. Preserve its funded collateral. Collect the debtor's available funds and allocate any uncovered loss only through eligible recovery claims. With no eligible claims, retain the unpaid debt and its restriction. Previously funded payments stay with their owners. Measure lost hedging exposure and closing-price sacrifice separately against classical ADL before any production decision. [Matched-book results](../research/gpr/mark-pair.json)

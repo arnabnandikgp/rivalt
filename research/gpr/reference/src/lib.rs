@@ -316,6 +316,13 @@ impl Book {
                     self.cash(owner).is_some_and(Amount::is_zero),
                     "collect cash before write-off",
                 )?;
+                check(
+                    self.market()
+                        .legs
+                        .values()
+                        .any(|leg| leg.signed().is_positive()),
+                    "no profit cohort; retain unresolved debt",
+                )?;
                 let leg = self.market_mut().legs.get_mut(owner).unwrap();
                 check(
                     leg.lots == 0

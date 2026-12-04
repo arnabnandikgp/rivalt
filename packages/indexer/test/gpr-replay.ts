@@ -24,15 +24,16 @@ type Posting = {
   signature: string;
   index: number;
   source: string;
+  epoch: number;
   amount: number;
   kind: string;
 };
 const postings: Posting[] = [],
-  remainingByOwner = new Map<string, number>();
+  rights = new Map<string, { owner: string; remaining: number }>(),
+  reserves = new Map<number, number>();
 const resources = [];
 let remaining = 0,
   rolledBackSeals = 0,
-  sealed = false,
   redeemed = 0,
   withdrawn = 0;
 const indices = readdirSync(dir)
@@ -72,59 +73,64 @@ for (const i of indices) {
       continue;
     }
     if (b.subarray(0, 8).equals(seal)) {
-      assert(!sealed);
+      const epoch = Number(b.readBigUInt64LE(40));
+      const terms = epoch === 1 ? expected : expected.second;
+      assert(terms && epoch === reserves.size + 1);
       assert.equal(addr(b, 8), expected.market);
       assert.deepEqual(
-        [40, 48, 56, 64].map((i) => Number(b.readBigUInt64LE(i))),
-        [1, expected.gross, expected.reserve, expected.deficit],
+        [48, 56, 64].map((i) => Number(b.readBigUInt64LE(i))),
+        [terms.gross, terms.reserve, terms.deficit],
       );
-      assert.equal(addr(b, 72), expected.debtor);
+      assert.equal(addr(b, 72), terms.debtor);
       const count = b.readUInt32LE(104);
-      assert.equal(count, 2);
+      assert.equal(count, epoch === 1 ? 2 : 1);
       assert.equal(b.length, 108 + count * 81 + 48);
       for (let n = 0; n < count; n++) {
         const at = 108 + n * 81,
           owner = addr(b, at),
           source = addr(b, at + 32);
-        assert(!remainingByOwner.has(owner));
+        const key = epoch + "/" + source,
+          due = Number(b.readBigUInt64LE(at + 72));
+        assert(!rights.has(key));
         assert.deepEqual(
-          [b.readBigUInt64LE(at + 64), b.readBigUInt64LE(at + 72), b[at + 80]],
-          [50n, 40n, 0],
+          [Number(b.readBigUInt64LE(at + 64)), due, b[at + 80]],
+          [terms.gross / count, terms.reserve / count, 0],
         );
-        remainingByOwner.set(owner, 40);
+        rights.set(key, { owner, remaining: due });
         postings.push({
           signature: wire.signature,
           index,
           source,
-          amount: 40,
+          epoch,
+          amount: due,
           kind: "reserve",
         });
       }
-      remaining = expected.reserve;
-      sealed = true;
+      remaining += terms.reserve;
+      reserves.set(epoch, terms.reserve);
     } else if (b.subarray(0, 8).equals(redeem)) {
-      assert(sealed);
       assert.equal(b.length, 160);
       assert.equal(addr(b, 8), expected.market);
-      assert.equal(b.readBigUInt64LE(40), 1n);
-      const owner = addr(b, 48),
+      const epoch = Number(b.readBigUInt64LE(40)),
+        owner = addr(b, 48),
         source = addr(b, 80),
         paid = Number(b.readBigUInt64LE(144));
+      const right = rights.get(epoch + "/" + source);
       assert(
-        postings.some(
-          (p) =>
-            p.kind === "reserve" && p.source === source && p.amount === paid,
-        ),
+        right && right.owner === owner && right.remaining === paid && paid > 0,
       );
-      assert.equal(remainingByOwner.get(owner), paid);
-      remainingByOwner.set(owner, 0);
+      right.remaining = 0;
+      const current = reserves.get(epoch);
+      assert(current !== undefined && current >= paid);
+      reserves.set(epoch, current - paid);
       remaining -= paid;
       redeemed += paid;
-      assert.equal(Number(b.readBigUInt64LE(152)), remaining);
+      assert.equal(Number(b.readBigUInt64LE(152)), current - paid);
       postings.push({
         signature: wire.signature,
         index,
         source,
+        epoch,
         amount: -paid,
         kind: "redeem",
       });
@@ -142,7 +148,9 @@ for (const i of indices) {
     }
   }
 }
-assert(sealed && rolledBackSeals === 1);
+assert.equal(reserves.size, expected.second ? 2 : 1);
+assert.equal(rolledBackSeals, 1);
+assert([...reserves.values()].every((n) => n === 0));
 assert.deepEqual(
   [remaining, redeemed, withdrawn],
   [expected.remaining, expected.redeemed, expected.withdrawn],
@@ -151,18 +159,18 @@ const db = new pg.Client({ connectionString: process.env.RIVALT_DATABASE_URL });
 await db.connect();
 try {
   await db.query(
-    "CREATE TABLE IF NOT EXISTS gpr_flat_postings (signature text, log_index integer, source text, kind text, amount bigint, PRIMARY KEY(signature,log_index,source))",
+    "CREATE TABLE IF NOT EXISTS gpr_flat_postings (signature text, log_index integer, source text, kind text, amount bigint, epoch bigint, PRIMARY KEY(signature,log_index,source))",
   );
   for (let pass = 0; pass < 2; pass++) {
     for (const p of postings)
       await db.query(
-        "INSERT INTO gpr_flat_postings VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
-        [p.signature, p.index, p.source, p.kind, p.amount],
+        "INSERT INTO gpr_flat_postings VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING",
+        [p.signature, p.index, p.source, p.kind, p.amount, p.epoch],
       );
     const result = await db.query(
-      "SELECT source, count(*)::int AS entries,sum(amount)::int AS remaining FROM gpr_flat_postings GROUP BY source",
+      "SELECT epoch, source, count(*)::int AS entries,sum(amount)::int AS remaining FROM gpr_flat_postings GROUP BY epoch, source",
     );
-    assert.equal(result.rows.length, 2);
+    assert.equal(result.rows.length, rights.size);
     for (const row of result.rows)
       assert.deepEqual([row.entries, row.remaining], [2, 0]);
   }

@@ -8,10 +8,15 @@ import {
   type Instruction,
 } from "@solana/kit";
 import {
+  getCreateAccountInstruction,
   getTransferSolInstruction,
   SYSTEM_PROGRAM_ADDRESS,
 } from "@solana-program/system";
-import { getMintToInstruction } from "@solana-program/token";
+import {
+  getInitializeAccount3Instruction,
+  TOKEN_PROGRAM_ADDRESS,
+  getMintToInstruction,
+} from "@solana-program/token";
 import * as v from "@rivalt/sdk/v03";
 import * as m from "@rivalt/sdk/v03-maker";
 import * as oracle from "@rivalt/sdk/v03-test-oracle";
@@ -26,6 +31,7 @@ import {
 import { buildV03ProfitPayment } from "@rivalt/sdk/v03-execution";
 import type { SettlementHarness } from "./v03-fills-rpc.js";
 import type { Keypair } from "@solana/web3.js";
+import { fixtureKey } from "./harness.js";
 import type { ExpectedInstructionError } from "./instruction-errors.js";
 import { clearingSchema, quoteUnits } from "./v03-profile.js";
 
@@ -86,6 +92,11 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   word.writeBigUInt64LE(1n);
   const generation = await k("gpr_gen", e(market), word),
     evidence = await k("default_case", e(domain), mid, word);
+  const overlap = process.env.RIVALT_GPR_OVERLAP === "1";
+  const word2 = Buffer.alloc(8);
+  word2.writeBigUInt64LE(2n);
+  const generation2 = await k("gpr_gen", e(market), word2);
+  const evidence2 = await k("default_case", e(domain), mid, word2);
   const fees = await k("fee", mid, zero),
     settlement = await k("settle", mid, zero),
     insurance = await k("ins", mid);
@@ -154,8 +165,8 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   const status = async () =>
     getV03MarketRiskEntryDecoder(clearingSchema).decode(await read(risk))
       .settlementStatus;
-  const caseState = async () => {
-    const b = Buffer.from(await read(generation));
+  const caseState = async (key = generation) => {
+    const b = Buffer.from(await read(key));
     assert.equal(getAddressDecoder().decode(b.subarray(8, 40)), market);
     return [40, 48, 56, 64, 72].map((i) => b.readBigUInt64LE(i));
   };
@@ -191,6 +202,40 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         }),
       ),
     );
+  const peerOwner = await fixtureKey("gpr-independent-btc-trader"),
+    peerWallet = await fixtureKey("gpr-independent-btc-wallet");
+  const peerMargin = await c.root(peerOwner.address, 3404);
+  const peerPosition = await k("iso", e(peerMargin), c.mid, zero),
+    peerRecord = await c.rec(peerPosition);
+  const peerMaker = c.makers[2],
+    peerMarket = await k("market", c.mid),
+    peerFees = await k("fee", c.mid, zero);
+  const peerAccounts = async () => {
+    if (!overlap) return { cash: 0n, fees: 0n };
+    const [ip, maker, margin, fees] = await Promise.all([
+      h.read(peerPosition),
+      position(peerMaker.position),
+      h.read(peerMargin),
+      read(peerFees),
+    ]);
+    const pos = ip ? getV03IsolatedDecoder(clearingSchema).decode(ip) : null;
+    const q = (pos?.core.q ?? 0n) + maker.core.q;
+    assert.equal(q, 0n);
+    const claims = [maker, ...(pos ? [pos] : [])].reduce(
+      (n, { core: p }) => n - p.basis + p.trading + p.funding + p.checkpoint,
+      0n,
+    );
+    assert.equal(claims, 0n);
+    const lane = v.getFeeLaneDecoder().decode(fees);
+    return {
+      cash:
+        maker.cash +
+        (pos?.cash ?? 0n) +
+        (margin ? getV03MarginDecoder(clearingSchema).decode(margin).cash : 0n),
+      fees: lane.insuranceAtoms + lane.protocolAtoms,
+    };
+  };
+  const peerStart = await peerAccounts();
   const initialRoots = await roots();
   audit = async () => {
     const [
@@ -207,11 +252,16 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       c.token(vault),
       roots(),
       Promise.all(posKeys.map((key) => h.read(key))),
-      h.read(generation),
+      Promise.all(
+        (overlap ? [generation, generation2] : [generation]).map((key) =>
+          h.read(key),
+        ),
+      ),
       h.read(settlement),
       h.read(fees),
       h.read(risk),
     ]);
+    const peer = await peerAccounts();
     const rows = posData.flatMap((raw) =>
       raw ? [getV03IsolatedDecoder(clearingSchema).decode(raw)] : [],
     );
@@ -222,13 +272,20 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     const marketRisk = riskData
       ? getV03MarketRiskEntryDecoder(clearingSchema).decode(riskData)
       : undefined;
-    const gen = genData ? Buffer.from(genData) : undefined;
+
     const scale = quoteUnits.perAtom,
       price = (marketRisk?.price ?? 0n) * quoteUnits.perPriceSubatom;
     const index = marketRisk?.fundingIndex ?? 0n;
     let historicalClaims = 0n,
       impairment = 0n;
-    if (gen) {
+    let reserved = 0n,
+      writeoff = 0n;
+    for (const data of genData) {
+      if (!data) continue;
+      const gen = Buffer.from(data);
+      reserved += gen.readBigUInt64LE(64);
+      assert.equal(gen.readBigUInt64LE(72), 20n);
+      writeoff += gen.readBigUInt64LE(72);
       const count = gen.readUInt32LE(80);
       for (let n = 0; n < count; n++) {
         const at = 84 + n * 81,
@@ -238,18 +295,22 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         if (gen[at + 80] === 0) historicalClaims += right;
       }
     }
-    const reserved = gen?.readBigUInt64LE(64) ?? 0n;
-    const writeoff = gen?.readBigUInt64LE(72) ?? 0n;
-    if (gen) assert.equal(writeoff, 20n); // 100 closed loss less the 80 actually collected.
     const poolUnits = resources?.poolSubatoms ?? 0n;
     assert.equal(sum(rows.map((p) => p.core.q)), 0n);
     assert.equal(
       bank.activeAtoms - initialLedger.activeAtoms,
-      rootCash - initialRoots + sum(rows.map((p) => p.cash)),
+      rootCash -
+        initialRoots +
+        sum(rows.map((p) => p.cash)) +
+        peer.cash -
+        peerStart.cash,
     );
     assert.equal(
       bank.feeAtoms - initialLedger.feeAtoms,
-      (fee?.protocolAtoms ?? 0n) + (fee?.insuranceAtoms ?? 0n),
+      (fee?.protocolAtoms ?? 0n) +
+        (fee?.insuranceAtoms ?? 0n) +
+        peer.fees -
+        peerStart.fees,
     );
     assert.equal(
       (bank.settlementAtoms - initialLedger.settlementAtoms) * scale,
@@ -577,12 +638,13 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     maker: typeof debtor,
     buy: boolean,
     price: bigint,
+    marketId = id,
   ) => {
     const pages: RiskPage[] = [];
     for (const shard of new Set([trader.shard, maker.shard]))
       for (const side of ["long", "short"] as const)
         for (const index of [-1n, 0n]) {
-          const page = { market: id, shard, side, index },
+          const page = { market: marketId, shard, side, index },
             key = await riskPageAddress(page);
           // Adjacent page IDs have distinct PDA addresses; the directory is prepared once.
           if (!prepared.has(key)) {
@@ -599,14 +661,14 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       false,
       pages,
       {
-        marketId: id,
+        marketId,
         traderSigner: trader.signer,
         isolatedMargin: trader.margin,
         isolatedPosition: trader.position,
         nominees: [maker],
       },
     );
-    const withRegistry = append(order, r(registry));
+    const withRegistry = marketId === id ? append(order, r(registry)) : order;
     await c.prepareTable(withRegistry);
     return withRegistry;
   };
@@ -689,7 +751,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     [0n, 150n, 148n, 148n],
   );
   const stale = await order(newAccount, freshMaker, true, 150n);
-  const seal = (rows: Address[]) =>
+  const seal = (rows: Address[], second = false) =>
     ix(
       "seal_flat_generation",
       [
@@ -698,24 +760,24 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         r(market),
         r(marketState),
         w(risk),
-        r(evidence),
+        r(second ? evidence2 : evidence),
         r(journal),
         w(settlement),
         r(ledger),
         w(registry),
-        w(generation),
+        w(second ? generation2 : generation),
         r(SYSTEM_PROGRAM_ADDRESS),
         ...rows.map(w),
       ],
-      word,
+      second ? word2 : word,
     );
-  const redeem = (who: typeof alice, source: Address) =>
+  const redeem = (who: typeof alice, source: Address, target = generation) =>
     ix("redeem_flat_generation", [
       sig(who.signer.address),
       r(domain),
       r(market),
       w(registry),
-      w(generation),
+      w(target),
       w(ledger),
       w(who.margin),
       r(source),
@@ -854,6 +916,189 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     ),
   ]);
   await send("pay fresh gain at face value", [newProfit], [newAccount.signer]);
+  if (overlap) {
+    await send(
+      "open second generation at 160",
+      [await order(newAccount, freshMaker, true, 160n)],
+      [newAccount.signer],
+    );
+    await mark(320n);
+    await send(
+      "publish second gap",
+      [c.publish(freshMaker, 3n, 320n)],
+      [freshMaker.signer],
+    );
+    await send(
+      "close second generation at 320",
+      [await order(newAccount, freshMaker, false, 320n)],
+      [newAccount.signer],
+    );
+    const second = {
+      ...common,
+      margin: freshMaker.margin,
+      position: freshMaker.position,
+      record: freshMaker.record,
+      evidence: evidence2,
+    };
+    const old = await read(generation);
+    assert.equal((await position(freshMaker.position)).cash, 140n);
+    await send("verify second deficit and collect 140", [
+      v.getRecordDefaultPendingInstruction({ ...second, payer, epoch: 2n }),
+      append(
+        v.getCollectLossInstruction({ ...second, signer: payer }),
+        w(freshMaker.position),
+        w(settlement),
+      ),
+    ]);
+    // While the affected market remains pending, this unrelated signer only owns BTC.
+    const held = await before([risk, settlement, generation, evidence2]);
+    await send(
+      "fund independent BTC wallet",
+      [
+        getTransferSolInstruction({
+          source: payer,
+          destination: peerOwner.address,
+          amount: 80_000_000n,
+        }),
+        getCreateAccountInstruction({
+          payer,
+          newAccount: peerWallet,
+          lamports: await h.rent(165),
+          space: 165n,
+          programAddress: TOKEN_PROGRAM_ADDRESS,
+        }),
+        getInitializeAccount3Instruction({
+          account: peerWallet.address,
+          mint,
+          owner: peerOwner.address,
+        }),
+        getMintToInstruction({
+          mint,
+          token: peerWallet.address,
+          mintAuthority: payer,
+          amount: 100n,
+        }),
+      ],
+      [peerWallet],
+    );
+    await send(
+      "register independent BTC trader",
+      [
+        v.getCreateMarginInstruction({
+          owner: peerOwner,
+          domain,
+          margin: peerMargin,
+          id: 3404,
+          mode: 0,
+        }),
+        v.getCreateIsolatedPositionInstruction({
+          owner: peerOwner,
+          margin: peerMargin,
+          market: peerMarket,
+          position: peerPosition,
+          subId: 0,
+        }),
+        c.moveDeposit(peerOwner, peerWallet.address, peerMargin, 100n),
+        v.getMoveIsolatedCashInstruction({
+          owner: peerOwner,
+          margin: peerMargin,
+          position: peerPosition,
+          amount: 100n,
+          toPosition: true,
+        }),
+        v.getPreparePositionRecordInstruction({
+          payer,
+          layout: c.layout,
+          margin: peerMargin,
+          position: peerPosition,
+          record: peerRecord,
+        }),
+      ],
+      [peerOwner],
+    );
+    await send(
+      "refresh BTC quote during other market default",
+      [c.publish(peerMaker, 1n, 104n)],
+      [peerMaker.signer],
+    );
+    const btc = {
+      signer: peerOwner,
+      position: peerPosition,
+      margin: peerMargin,
+      record: peerRecord,
+      shard: await isolatedPositionShard(peerPosition, 0, 16, clearingSchema),
+    };
+    await send(
+      "unrelated BTC trade during default",
+      [await order(btc, peerMaker, true, 104n, 0)],
+      [peerOwner],
+    );
+    await send(
+      "unrelated BTC close during default",
+      [await order(btc, peerMaker, false, 104n, 0)],
+      [peerOwner],
+    );
+    await send(
+      "unrelated BTC withdrawal during default",
+      [
+        v.getMoveIsolatedCashInstruction({
+          owner: peerOwner,
+          margin: peerMargin,
+          position: peerPosition,
+          amount: 98n,
+          toPosition: false,
+        }),
+        v.getWithdrawInstruction({
+          owner: peerOwner,
+          domain,
+          vault,
+          vaultAuthority,
+          ledger,
+          wallet: peerWallet.address,
+          mint,
+          margin: peerMargin,
+          amount: 98n,
+        }),
+      ],
+      [peerOwner],
+    );
+    assert.equal(await c.token(peerWallet.address), 98n);
+    assert.equal(await status(), 1);
+    assert.deepEqual(
+      await before([risk, settlement, generation, evidence2]),
+      held,
+    );
+    await send(
+      "enter second recovery",
+      [
+        v.getEnterDefaultRecoveryInstruction({
+          ...second,
+          guardian: owner,
+          role,
+        }),
+      ],
+      [owner],
+    );
+    await send("seal second cohort with first reserve outstanding", [
+      seal([newAccount.position, ...positions], true),
+    ]);
+    assert.deepEqual(await read(generation), old);
+    assert.deepEqual(await caseState(generation2), [2n, 160n, 140n, 140n, 20n]);
+    assert.deepEqual(await caseState(), [1n, 100n, 80n, 40n, 20n]);
+    await send(
+      "wrong generation rejects old claimant",
+      [redeem(bob, bob.position, generation2)],
+      [bob.signer],
+      6012,
+    );
+    await send(
+      "redeem second generation first",
+      [redeem(newAccount, newAccount.position, generation2)],
+      [newAccount.signer],
+    );
+    assert.deepEqual(await read(generation), old);
+    assert.equal((await caseState(generation2))[3], 0n);
+  }
   await send(
     "redeem final old award",
     [redeem(bob, bob.position)],
@@ -877,7 +1122,11 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       gross: 100,
       reserve: 80,
       deficit: 20,
-      redeemed: 80,
+      independentWithdrawal: overlap ? 98 : null,
+      second: overlap
+        ? { debtor: freshMaker.position, gross: 160, reserve: 140, deficit: 20 }
+        : null,
+      redeemed: overlap ? 220 : 80,
       remaining: 0,
       withdrawn: 40,
       newProfit: 10,

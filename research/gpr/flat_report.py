@@ -18,10 +18,15 @@ def report(root):
         "withdraw historical funds", "new claim cannot spend old reserve",
         "pay fresh gain at face value", "redeem final old award",
     }
+    if result.get("second"):
+        actions.update({"verify second deficit and collect 140", "seal second cohort with first reserve outstanding",
+                        "wrong generation rejects old claimant", "redeem second generation first",
+                        "unrelated BTC trade during default", "unrelated BTC close during default",
+                        "unrelated BTC withdrawal during default"})
     observed = [row for row in replay["resources"] if row["action"] in actions]
     if len(observed) != len(actions) or result["audited"] != replay["finalized"]:
         raise ValueError("incomplete signed workload")
-    return {
+    output = {
         "runtime": "Surfpool 1.7.0, signed RPC/WS and PostgreSQL 18.6",
         "clearing_sha256": hashlib.sha256((root / "clearing.so").read_bytes()).hexdigest(),
         "participants": {"maker_lanes": 2, "trader_positions": 3},
@@ -32,6 +37,10 @@ def report(root):
         "replay": {key: value for key, value in replay.items() if key != "resources"},
         "measurements": observed,
     }
+    if result.get("second"):
+        output["second_cohort_atoms"] = {key: result["second"][key] for key in ("gross", "reserve", "deficit")}
+        output["unrelated_withdrawal_atoms"] = result["independentWithdrawal"]
+    return output
 
 
 if __name__ == "__main__":
