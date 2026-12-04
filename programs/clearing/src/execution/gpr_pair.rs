@@ -76,7 +76,7 @@ pub struct GprMarkPairClosed {
 }
 
 #[cfg(feature = "research-gpr-mark")]
-fn health(ip: &Isolated, snap: Snapshot) -> Result<rivalt_v03_core::risk::Health> {
+pub(super) fn health(ip: &Isolated, snap: Snapshot) -> Result<rivalt_v03_core::risk::Health> {
     rivalt_v03_core::risk::portfolio_funded(
         ip.funded_units()?,
         0,
@@ -86,12 +86,20 @@ fn health(ip: &Isolated, snap: Snapshot) -> Result<rivalt_v03_core::risk::Health
 }
 
 #[cfg(feature = "research-gpr-mark")]
-fn eligible(ip: &Isolated, source_q: i64, snap: Snapshot) -> Result<bool> {
-    let p = ip.core.financial()?;
+pub(super) fn healthy_nonlosing(ip: &Isolated, snap: Snapshot) -> Result<bool> {
     Ok(ip.closed == 0
-        && p.q == -i128::from(source_q)
-        && p.open(snap.price).map_err(|_| Fault::Arithmetic)? >= 0
+        && ip
+            .core
+            .financial()?
+            .open(snap.price)
+            .map_err(|_| Fault::Arithmetic)?
+            >= 0
         && health(ip, snap)?.surplus_bps > 0)
+}
+
+#[cfg(feature = "research-gpr-mark")]
+fn eligible(ip: &Isolated, source_q: i64, snap: Snapshot) -> Result<bool> {
+    Ok(i128::from(ip.core.q) == -i128::from(source_q) && healthy_nonlosing(ip, snap)?)
 }
 
 #[cfg(feature = "research-gpr-mark")]

@@ -16,6 +16,7 @@ pub use execution::cross_session::*;
 pub use execution::gpr::*;
 pub use execution::gpr_scan::*;
 pub use execution::gpr_pair::*;
+pub use execution::gpr_preview::*;
 pub use execution::insurance::*;
 pub use execution::resting::*;
 pub use execution::settlement::*;
@@ -96,6 +97,11 @@ macro_rules! funding_only {
 #[program]
 pub mod rivalt_v03_clearing {
     use super::*;
+
+    #[cfg(feature = "research-gpr-preview")]
+    pub fn preview_gpr_proportional(ctx: &mut Context<PreviewGprProportional>, observation: u64) -> Result<()> {
+        execution::gpr_preview::preview(ctx, observation)
+    }
 
     #[cfg(all(feature = "research-gpr-mark", not(feature = "research-gpr-profit-comparator")))]
     pub fn close_gpr_mark_pair(

@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests/reference"))
 from ledger import Rejected, SCALE, require
-from test_adl import AuthorizedPairLedger
+from mark_pair import MarkPair
 
 
 def awards(lots, wanted):
@@ -35,7 +35,7 @@ def vectors():
     return [(lots,bad,awards(lots,bad)) for lots,bad in cases]
 
 
-class ExposureBook(AuthorizedPairLedger):
+class ExposureBook(MarkPair):
     def _apply(self, op, args):
         if op != "research_proportional":
             return super()._apply(op, args)
@@ -48,14 +48,13 @@ class ExposureBook(AuthorizedPairLedger):
                 "current depreciated account required")
         require(not self.orders and not self.backstops and not self.maker_lanes, "unencumbered trial")
         sign = 1 if distressed.lots > 0 else -1
-        opposite = [(name, a.legs[mid]) for name,a in self.accounts.items()
-                    if mid in a.legs and a.legs[mid].lots * sign < 0]
-        require(distressed.lots and all(self.accounts[n].isolated_market==mid and self.health(n)[1]>0
-                and leg.open_pnl(price)>=0 for n,leg in opposite), "supported homogeneous book")
-        quantities = awards([abs(leg.lots) for _,leg in opposite], abs(distressed.lots))
-        affected = [(distressed, distressed.lots)] + [
-            (leg, -sign*qty) for (_,leg),qty in zip(opposite,quantities) if qty]
-        for leg,closed in affected:
+        opposite = list(self.eligible_opposites(debtor, mid))
+        sizes = [abs(leg.lots) for _, leg in opposite]
+        require(distressed.lots and sum(sizes) >= abs(distressed.lots), "insufficient eligible exposure")
+        quantities = awards(sizes, abs(distressed.lots))
+        affected = [(debtor, distressed, distressed.lots)] + [
+            (name, leg, -sign * qty) for (name, leg), qty in zip(opposite, quantities) if qty]
+        for name,leg,closed in affected:
             prior = leg.claim(market)
             # Eager closing of the selected lots at the mark. Only their funding becomes realized.
             old_index, old_due = leg.checkpoint, leg.funding
@@ -63,6 +62,8 @@ class ExposureBook(AuthorizedPairLedger):
             leg.funding = old_due + closed * (old_index-index)
             leg.checkpoint = old_index if leg.lots else 0
             require(leg.claim(market) == prior, "forced close changed economic claim")
+            if leg.lots == 0:
+                self.generations[name,mid] = self.generations.get((name,mid),1) + 1
 
 
 def economic_case(side, sizes, bad, zero_gain=False):

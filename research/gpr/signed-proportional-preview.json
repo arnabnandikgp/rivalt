@@ -1,0 +1,187 @@
+{
+  "runtime": "signed Surfpool RPC/WS and finalized PostgreSQL replay",
+  "instruction": "read-only proportional preview",
+  "clearing_sha256": "0dc1bf667d5fb373aca022728aac52aa78515339c2cd23383f73d6fbe4eec35c",
+  "cases": {
+    "tie": {
+      "physical_opposing_lots": 2,
+      "required_lots": 1,
+      "eligible_lots": 2,
+      "fallback": false,
+      "planned_lots_by_registry_ordinal": [
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "audited": 43,
+      "subsequently_completed_common_mark_pairs": 1,
+      "redeemed_atoms": 80,
+      "postgres_financial_postings": 2,
+      "resources": [
+        {
+          "action": "refuse incomplete proportional cohort",
+          "bytes": 438,
+          "cu": 8604,
+          "accounts": 14,
+          "writable": 1,
+          "simulatedLoadedBytes": 2161140,
+          "error": {
+            "InstructionError": [
+              4,
+              {
+                "Custom": 6027
+              }
+            ]
+          }
+        },
+        {
+          "action": "refuse stale proportional cutoff",
+          "bytes": 440,
+          "cu": 7635,
+          "accounts": 15,
+          "writable": 1,
+          "simulatedLoadedBytes": 2161361,
+          "error": {
+            "InstructionError": [
+              4,
+              {
+                "Custom": 6034
+              }
+            ]
+          }
+        },
+        {
+          "action": "inspect whole-lot proportional cohort",
+          "bytes": 440,
+          "cu": 39403,
+          "accounts": 15,
+          "writable": 1,
+          "simulatedLoadedBytes": 2161361,
+          "error": null
+        }
+      ]
+    },
+    "skip": {
+      "physical_opposing_lots": 2,
+      "required_lots": 1,
+      "eligible_lots": 1,
+      "fallback": false,
+      "planned_lots_by_registry_ordinal": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "audited": 47,
+      "subsequently_completed_common_mark_pairs": 1,
+      "redeemed_atoms": 80,
+      "postgres_financial_postings": 2,
+      "resources": [
+        {
+          "action": "refuse incomplete proportional cohort",
+          "bytes": 438,
+          "cu": 8604,
+          "accounts": 14,
+          "writable": 1,
+          "simulatedLoadedBytes": 2161140,
+          "error": {
+            "InstructionError": [
+              4,
+              {
+                "Custom": 6027
+              }
+            ]
+          }
+        },
+        {
+          "action": "refuse stale proportional cutoff",
+          "bytes": 440,
+          "cu": 7635,
+          "accounts": 15,
+          "writable": 1,
+          "simulatedLoadedBytes": 2161361,
+          "error": {
+            "InstructionError": [
+              4,
+              {
+                "Custom": 6034
+              }
+            ]
+          }
+        },
+        {
+          "action": "inspect whole-lot proportional cohort",
+          "bytes": 440,
+          "cu": 33755,
+          "accounts": 15,
+          "writable": 1,
+          "simulatedLoadedBytes": 2161361,
+          "error": null
+        }
+      ]
+    },
+    "shortfall": {
+      "physical_opposing_lots": 2,
+      "required_lots": 2,
+      "eligible_lots": 1,
+      "fallback": true,
+      "planned_lots_by_registry_ordinal": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "audited": 37,
+      "subsequently_completed_common_mark_pairs": 0,
+      "redeemed_atoms": 0,
+      "postgres_financial_postings": 0,
+      "resources": [
+        {
+          "action": "refuse incomplete proportional cohort",
+          "bytes": 438,
+          "cu": 8604,
+          "accounts": 14,
+          "writable": 1,
+          "simulatedLoadedBytes": 2161140,
+          "error": {
+            "InstructionError": [
+              4,
+              {
+                "Custom": 6027
+              }
+            ]
+          }
+        },
+        {
+          "action": "refuse stale proportional cutoff",
+          "bytes": 474,
+          "cu": 7635,
+          "accounts": 15,
+          "writable": 1,
+          "simulatedLoadedBytes": 2169609,
+          "error": {
+            "InstructionError": [
+              4,
+              {
+                "Custom": 6034
+              }
+            ]
+          }
+        },
+        {
+          "action": "inspect whole-lot proportional cohort",
+          "bytes": 474,
+          "cu": 32184,
+          "accounts": 15,
+          "writable": 1,
+          "simulatedLoadedBytes": 2169609,
+          "error": null
+        }
+      ]
+    }
+  }
+}

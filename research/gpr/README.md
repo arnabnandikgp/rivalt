@@ -2,7 +2,17 @@
 
 ## Current checkpoint
 
-GPR-0 reproduced the three requested controls against release A at `a668ef5805b64a94f58233d11e1d2d04a8502ef1` on 5 December 2026. GPR-1A now has a [standalone exact Rust ledger and independently generated fixtures](reference). The bounded GPR-1B clearing trial now executes a signed same-market fill with historical funds outstanding and replays both authorized redemptions. The signed pagination control now verifies page order and source drift. Large-market finalization and broader source coverage remain open. Claim indexing and replacement exposure mechanisms remain conditional on measured bottlenecks and approved economic rules. All GPR financial paths are experimental.
+The GPR experiments run in a separate worktree. The review stack preserves release A at `a668ef58` as the v0.3 comparator. Each row identifies the evidence available and the gate that still matters.
+
+| Phase | Verified | Remaining gate |
+|---|---|---|
+| GPR-0 · Baseline | Pinned release, insurance coverage/refusal, and unrelated BTC activity during ETH containment reproduced. | Use these same controls for further signed comparisons. |
+| GPR-1 · Fixed proportional recovery | Independent ledger and bounded proofs. Signed isolated markets sealed, reopened, traded, redeemed and replayed across two defaults. Ordinary fills and native redemption contention measured. | A bounded final seal independent of population, signed receipts and cross-margin dependencies, plus full lifecycle and contention at scale. Today's seal needs all positions writable and the registry holds eight. |
+| GPR-2 · Claim index | Claim keys and aggregate candidates specified in the handoff. | Compare indexed discovery with verified pagination, including mixed buckets, collection and ordinary trading overhead. Decide whether an on-chain index earns its cost. |
+| GPR-3 · Exposure | Existing ADL control, signed common-mark pair, whole-lot eager reference, divisible factor comparisons, and a signed read-only eligible-cohort planner. | Actual atomic multi-counterparty proportional closure and tick updates, full-generation settlement and disruption comparison. General lazy whole-lot reduction has no qualified implementation. |
+| GPR-4 · Selection | Reviewable evidence for individual candidates. | Select the smallest qualified design, document deferrals, rerun integration and decide activation and migration boundaries. |
+
+The next foundational experiment is a final seal with a bounded account set. Preserve complete canonical membership, fixed historical awards and exclusive funded backing across all page transactions. Prioritize this before promoting any exposure replacement. Existing ADL remains available.
 
 The research input is GPR-R1 dated 4 December 2026. Its five source documents were copied byte-for-byte into the separate research worktree. The governing v0.3 documents are now under [design](../../docs/design/README.md). The [current financial contract](../../docs/design/01-architecture-and-math.md) and [decisions](../../docs/DECISIONS.md) govern release A.
 
@@ -295,4 +305,34 @@ for run in a b c; do
   RIVALT_GPR_NATIVE_SOURCE=.local/gpr-native-source-a RIVALT_V03_ELF=.local/gpr-elf/rivalt_v03_clearing.so RIVALT_RUN_DIR=".local/gpr-native-redemption-$run" bash ops/v03-native-pages.sh
 done
 python3 -B research/gpr/native_redemption_report.py .local/gpr-native-redemption-{a,b,c}
+```
+
+### GPR-3 · Mixed eligible and losing positions
+
+The owner selected identical economic eligibility for common-mark paired and proportional reduction. The exact reference now shares the healthy, nonnegative-open-profit filter between the two arms. The paired pilot still requires a full-size match. The proportional arm sums eligible lots across counterparties, freezes the whole-lot allocation, and handles an insufficient cohort through fallback.
+
+In the owner's two-lot example, the broader experimental oracle closes one lot from Alice and one from Bob, crystallizing one atom of Bob's debt. Under the selected rule, Alice closes two, Bob retains both losing lots, and his funded balance and generation are preserved. The eighteen separate long/short runs include empty and partially sufficient cohorts. When the approved cohort has only one lot against two required, an unavailable classical pair leaves the deficit and every position intact. With a funded receiver and three atoms of insurance, the existing takeover actually transfers both lots and consumes three atoms. These are independent ledger transitions. [Mixed economic cases](mixed-exposure.json)
+
+An opt-in `research-gpr-preview` binary reads the complete five-source registry, verifies the current bankrupt source and uses the same health and open-trading-PnL predicate as the signed paired candidate. It emits the required size, eligible denominator, explicit fallback flag and planned whole lots by canonical ordinal. It accepts reversed witness order, refuses a missing source or stale observation, and compares all watched financial bytes before and after. The inspection is read-only. An independent finalized log decoder checked its output and the separate signed financial actions on each fresh ledger.
+
+| Signed book | Required / eligible lots | Planned result | Planner CU |
+|---|---:|---|---:|
+| Two eligible one-lot longs | 1 / 2 | First eligible ordinal wins the remainder | 39,403 |
+| Earlier long has an open loss | 1 / 1 | Later eligible ordinal receives the lot | 33,755 |
+| Losing long and one eligible long | 2 / 1 | Zero planned closes, fallback required | 32,184 |
+
+All used 15 total accounts with only the transaction fee payer writable. The three runs audited 43, 47 and 37 financial action boundaries. In the first two, the separately signed paired closure completed and 80 atoms were redeemed and withdrawn. In the third, the existing full-pair fallback refused and the two-lot short and 120-atom deficit remained outstanding. PostgreSQL replay recorded no financial posting in that case. These measurements exclude the position and tick writes a financial proportional instruction would require. [Signed evidence](signed-proportional-preview.json)
+
+```sh
+source ops/env.sh
+cargo build-sbf --manifest-path programs/clearing/Cargo.toml --tools-version v1.52 --arch v0 --sbf-out-dir "$PWD/.local/gpr-preview-elf" --features research-gpr-preview -- --locked
+RIVALT_RUN_DIR=.local/gpr-preview-tie-b RIVALT_GPR_PREVIEW=1 RIVALT_GPR_MARK_PAIR=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+for scenario in skip shortfall; do
+  RIVALT_RUN_DIR=".local/gpr-preview-$scenario-b" RIVALT_GPR_LOSS_CASE="$scenario" RIVALT_GPR_PREVIEW=1 RIVALT_GPR_MARK_PAIR=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+done
+python3 -B research/gpr/proportional_preview_report.py .local/gpr-preview-{tie,skip,shortfall}-b | cmp - research/gpr/signed-proportional-preview.json
+python3 -B research/gpr/mixed_exposure.py | cmp - research/gpr/mixed-exposure.json
+pnpm typecheck
+pnpm test:financial
+pnpm idl:check
 ```
