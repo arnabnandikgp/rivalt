@@ -1,0 +1,331 @@
+{
+  "controls": {
+    "orders_retired": 2,
+    "peer_order_retired": false,
+    "peer_markets_unchanged": 99,
+    "refused_after_funded_takeover": true,
+    "replayed_and_stale_cutoffs_refused": true
+  },
+  "books": [
+    {
+      "side": 1,
+      "bankrupt_lots": 1,
+      "other_matched_pairs_lots": 0,
+      "healthy_lot_amplification": "1",
+      "outcomes": {
+        "classical": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "0"
+        },
+        "common_mark": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "proportional": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "whole_generation": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        }
+      }
+    },
+    {
+      "side": 1,
+      "bankrupt_lots": 1,
+      "other_matched_pairs_lots": 1,
+      "healthy_lot_amplification": "3",
+      "outcomes": {
+        "classical": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "0"
+        },
+        "common_mark": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "proportional": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "whole_generation": {
+          "healthy_lots_closed": 3,
+          "healthy_positions_closed_or_reduced": 3,
+          "healthy_open_trading_losses_realized_atoms": "2",
+          "debtor_equity_atoms": "-5/4"
+        }
+      }
+    },
+    {
+      "side": 1,
+      "bankrupt_lots": 1,
+      "other_matched_pairs_lots": 49,
+      "healthy_lot_amplification": "99",
+      "outcomes": {
+        "classical": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "0"
+        },
+        "common_mark": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "proportional": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "whole_generation": {
+          "healthy_lots_closed": 99,
+          "healthy_positions_closed_or_reduced": 3,
+          "healthy_open_trading_losses_realized_atoms": "98",
+          "debtor_equity_atoms": "-5/4"
+        }
+      }
+    },
+    {
+      "side": 1,
+      "bankrupt_lots": 75,
+      "other_matched_pairs_lots": 25,
+      "healthy_lot_amplification": "5/3",
+      "outcomes": {
+        "classical": {
+          "healthy_lots_closed": 75,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "0"
+        },
+        "common_mark": {
+          "healthy_lots_closed": 75,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-375/4"
+        },
+        "proportional": {
+          "healthy_lots_closed": 75,
+          "healthy_positions_closed_or_reduced": 2,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-375/4"
+        },
+        "whole_generation": {
+          "healthy_lots_closed": 125,
+          "healthy_positions_closed_or_reduced": 3,
+          "healthy_open_trading_losses_realized_atoms": "50",
+          "debtor_equity_atoms": "-375/4"
+        }
+      }
+    },
+    {
+      "side": 1,
+      "bankrupt_lots": 1,
+      "other_matched_pairs_lots": 49999,
+      "healthy_lot_amplification": "99999",
+      "outcomes": {
+        "classical": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "0"
+        },
+        "common_mark": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "proportional": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "whole_generation": {
+          "healthy_lots_closed": 99999,
+          "healthy_positions_closed_or_reduced": 3,
+          "healthy_open_trading_losses_realized_atoms": "99998",
+          "debtor_equity_atoms": "-5/4"
+        }
+      }
+    },
+    {
+      "side": -1,
+      "bankrupt_lots": 1,
+      "other_matched_pairs_lots": 0,
+      "healthy_lot_amplification": "1",
+      "outcomes": {
+        "classical": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "0"
+        },
+        "common_mark": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "proportional": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "whole_generation": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        }
+      }
+    },
+    {
+      "side": -1,
+      "bankrupt_lots": 1,
+      "other_matched_pairs_lots": 1,
+      "healthy_lot_amplification": "3",
+      "outcomes": {
+        "classical": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "0"
+        },
+        "common_mark": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "proportional": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "whole_generation": {
+          "healthy_lots_closed": 3,
+          "healthy_positions_closed_or_reduced": 3,
+          "healthy_open_trading_losses_realized_atoms": "2",
+          "debtor_equity_atoms": "-5/4"
+        }
+      }
+    },
+    {
+      "side": -1,
+      "bankrupt_lots": 1,
+      "other_matched_pairs_lots": 49,
+      "healthy_lot_amplification": "99",
+      "outcomes": {
+        "classical": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "0"
+        },
+        "common_mark": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "proportional": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "whole_generation": {
+          "healthy_lots_closed": 99,
+          "healthy_positions_closed_or_reduced": 3,
+          "healthy_open_trading_losses_realized_atoms": "98",
+          "debtor_equity_atoms": "-5/4"
+        }
+      }
+    },
+    {
+      "side": -1,
+      "bankrupt_lots": 75,
+      "other_matched_pairs_lots": 25,
+      "healthy_lot_amplification": "5/3",
+      "outcomes": {
+        "classical": {
+          "healthy_lots_closed": 75,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "0"
+        },
+        "common_mark": {
+          "healthy_lots_closed": 75,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-375/4"
+        },
+        "proportional": {
+          "healthy_lots_closed": 75,
+          "healthy_positions_closed_or_reduced": 2,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-375/4"
+        },
+        "whole_generation": {
+          "healthy_lots_closed": 125,
+          "healthy_positions_closed_or_reduced": 3,
+          "healthy_open_trading_losses_realized_atoms": "50",
+          "debtor_equity_atoms": "-375/4"
+        }
+      }
+    },
+    {
+      "side": -1,
+      "bankrupt_lots": 1,
+      "other_matched_pairs_lots": 49999,
+      "healthy_lot_amplification": "99999",
+      "outcomes": {
+        "classical": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "0"
+        },
+        "common_mark": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "proportional": {
+          "healthy_lots_closed": 1,
+          "healthy_positions_closed_or_reduced": 1,
+          "healthy_open_trading_losses_realized_atoms": "0",
+          "debtor_equity_atoms": "-5/4"
+        },
+        "whole_generation": {
+          "healthy_lots_closed": 99999,
+          "healthy_positions_closed_or_reduced": 3,
+          "healthy_open_trading_losses_realized_atoms": "99998",
+          "debtor_equity_atoms": "-5/4"
+        }
+      }
+    }
+  ]
+}

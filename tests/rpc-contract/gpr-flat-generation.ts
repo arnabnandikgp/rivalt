@@ -729,6 +729,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     }
   }
   const prepared = new Set<Address>();
+  const nativeRouteAccounts = new Set<string>();
   const order = async (
     trader: typeof alice,
     maker: typeof debtor | (typeof debtor)[],
@@ -772,12 +773,76 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     );
     const withRegistry =
       registered && marketId === id ? append(order, r(registry)) : order;
-    await c.prepareTable(withRegistry);
+    const accountSet = withRegistry
+      .accounts!.map((meta) => meta.address)
+      .join(",");
+    if (
+      process.env.RIVALT_GPR_NATIVE_NORMAL !== "1" ||
+      !nativeRouteAccounts.has(accountSet)
+    ) {
+      await c.prepareTable(withRegistry);
+      nativeRouteAccounts.add(accountSet);
+    }
     return withRegistry;
   };
   if (normal) {
     const registryStart = await h.read(registry);
     assert.equal(registryStart !== null, registered);
+    if (process.env.RIVALT_GPR_NATIVE_NORMAL === "1") {
+      const traders = [alice, bob],
+        lanes = [debtor, freshMaker];
+      await send(
+        "fund native fee payers",
+        traders.map((trader) =>
+          getTransferSolInstruction({
+            source: payer,
+            destination: trader.signer.address,
+            amount: 2_000_000n,
+          }),
+        ),
+      );
+      const { normalBursts } = await import("./gpr-normal-native.js");
+      await normalBursts(
+        c.dir,
+        c.lookupTables,
+        traders.map((t) => t.signer),
+        registered ? registry : undefined,
+        async () => {
+          await mark(100n);
+          const quotes = [];
+          for (const lane of lanes) {
+            const price = m.getPriceDecoder().decode(await read(lane.price));
+            quotes.push(c.publish(lane, price.sequence, 100n));
+          }
+          await send(
+            "refresh native burst quotes",
+            quotes,
+            lanes.map((lane) => lane.signer),
+          );
+        },
+        (i, buy) =>
+          order(traders[i], lanes[i], buy, 100n, id, buy ? undefined : [1n]),
+        async (wave, buy) => {
+          for (let i = 0; i < traders.length; i++) {
+            const trader = await position(traders[i].position),
+              maker = await position(lanes[i].position);
+            assert.deepEqual(
+              [
+                trader.core.q,
+                trader.cash,
+                maker.core.q,
+                trader.core.trading,
+                maker.core.trading,
+              ],
+              [buy ? 1n : 0n, 149n - BigInt(wave), buy ? -1n : 0n, 0n, 0n],
+            );
+          }
+          await audit!("concurrent normal fills");
+        },
+      );
+      assert.deepEqual(await h.read(registry), registryStart);
+      return;
+    }
     let fills = 0;
     for (let repeat = 0; repeat < 3; repeat++) {
       for (const nominees of [[debtor], [debtor, freshMaker]]) {

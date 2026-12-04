@@ -42,6 +42,17 @@ pub struct Row {
     pub principal: Amount,
 }
 
+/// Source identity and wallet binding from the reference fixture's canonical registry.
+/// Liability stays keyed by the source. The owner's wallet enters the rounding pass.
+#[derive(Clone)]
+pub struct IsolatedBinding<'a> {
+    pub source: &'a str,
+    pub position: [u8; 32],
+    pub owner: &'a str,
+    pub capital: CapitalScope,
+    pub sequence: u64,
+}
+
 #[derive(Default)]
 pub struct Registry {
     slots: Vec<Option<Row>>,
@@ -56,6 +67,47 @@ impl Registry {
             market,
             ..Self::default()
         }
+    }
+    /// Import surviving flat faces after collection and verified debt resolution.
+    /// Inputs are the canonical source bindings, never submitted recovery amounts.
+    pub fn from_prepared_isolated(
+        book: &super::Book,
+        bindings: &[IsolatedBinding<'_>],
+    ) -> Check<Self> {
+        book.audit()?;
+        let market = book.market();
+        check(
+            book.seal.is_none() && book.principal.is_empty() && bindings.len() == market.legs.len(),
+            "incomplete isolated book",
+        )?;
+        let mut registry = Self::new(u32::from(book.target));
+        let mut seen = BTreeSet::new();
+        for binding in bindings {
+            let leg = market
+                .legs
+                .get(binding.source)
+                .ok_or("unknown isolated source")?;
+            check(
+                seen.insert(binding.source)
+                    && leg.isolated
+                    && leg.lots == 0
+                    && leg.open.is_zero()
+                    && !leg.funding.is_negative()
+                    && !leg.realized.is_negative()
+                    && (!market.verified_debtors.contains(binding.source)
+                        || leg.signed().is_zero()),
+                "unprepared isolated liability",
+            )?;
+            registry.enroll(Row {
+                id: Origin::Isolated(binding.position),
+                sequence: binding.sequence,
+                owner: binding.owner.to_owned(),
+                capital: binding.capital.clone(),
+                face: leg.signed(),
+                principal: Amount::zero(),
+            })?;
+        }
+        Ok(registry)
     }
     pub fn revision(&self) -> u64 {
         self.revision

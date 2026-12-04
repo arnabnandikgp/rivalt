@@ -1,0 +1,144 @@
+{
+  "clock": "Local Surfpool blockTime in whole seconds and slots. Includes ALT and page setup, negative controls, provisional budgets, audits between transactions and unrelated test actions. These intervals are qualification traces, not uninterrupted service benchmarks.",
+  "five": {
+    "clearing_sha256": "ab66a47f7a2901292505dab6fef671c9b0a457867364a7432f05e816270f34f2",
+    "historical_payments_replayed": 4,
+    "stages": {
+      "negative_equity_at_authenticated_mark": {
+        "slots_from_default": -23,
+        "local_block_seconds_from_default": -1
+      },
+      "last_voluntary_close": {
+        "slots_from_default": -3,
+        "local_block_seconds_from_default": 0
+      },
+      "verified_default_and_collection": {
+        "slots_from_default": 0,
+        "local_block_seconds_from_default": 0
+      },
+      "guardian_recovery": {
+        "slots_from_default": 3,
+        "local_block_seconds_from_default": 0
+      },
+      "seal": {
+        "slots_from_default": 199,
+        "local_block_seconds_from_default": 10
+      },
+      "fresh_fill": {
+        "slots_from_default": 219,
+        "local_block_seconds_from_default": 11
+      },
+      "last_historical_payment": {
+        "slots_from_default": 250,
+        "local_block_seconds_from_default": 13
+      }
+    },
+    "default_through_first_new_fill": {
+      "attempted": 107,
+      "committed": 86,
+      "refused": 21,
+      "total_cu": 980518,
+      "committed_cu": 790245
+    },
+    "default_through_last_payment": {
+      "attempted": 122,
+      "committed": 98,
+      "refused": 24,
+      "total_cu": 1309439,
+      "committed_cu": 1084851
+    },
+    "default_through_end_of_fixture": {
+      "attempted": 122,
+      "committed": 98,
+      "refused": 24,
+      "total_cu": 1309439,
+      "committed_cu": 1084851
+    }
+  },
+  "eight": {
+    "clearing_sha256": "ab66a47f7a2901292505dab6fef671c9b0a457867364a7432f05e816270f34f2",
+    "historical_payments_replayed": 4,
+    "stages": {
+      "negative_equity_at_authenticated_mark": {
+        "slots_from_default": -21,
+        "local_block_seconds_from_default": -1
+      },
+      "last_voluntary_close": {
+        "slots_from_default": -2,
+        "local_block_seconds_from_default": 0
+      },
+      "verified_default_and_collection": {
+        "slots_from_default": 0,
+        "local_block_seconds_from_default": 0
+      },
+      "guardian_recovery": {
+        "slots_from_default": 2,
+        "local_block_seconds_from_default": 0
+      },
+      "seal": {
+        "slots_from_default": 226,
+        "local_block_seconds_from_default": 11
+      },
+      "fresh_fill": {
+        "slots_from_default": 247,
+        "local_block_seconds_from_default": 12
+      },
+      "last_historical_payment": {
+        "slots_from_default": 278,
+        "local_block_seconds_from_default": 14
+      }
+    },
+    "default_through_first_new_fill": {
+      "attempted": 118,
+      "committed": 97,
+      "refused": 21,
+      "total_cu": 1117145,
+      "committed_cu": 907524
+    },
+    "default_through_last_payment": {
+      "attempted": 133,
+      "committed": 109,
+      "refused": 24,
+      "total_cu": 1446750,
+      "committed_cu": 1202622
+    },
+    "default_through_end_of_fixture": {
+      "attempted": 133,
+      "committed": 109,
+      "refused": 24,
+      "total_cu": 1446750,
+      "committed_cu": 1202622
+    }
+  },
+  "fractional_refused": {
+    "clearing_sha256": "ab66a47f7a2901292505dab6fef671c9b0a457867364a7432f05e816270f34f2",
+    "historical_payments_replayed": 0,
+    "stages": {
+      "negative_equity_at_authenticated_mark": {
+        "slots_from_default": -39,
+        "local_block_seconds_from_default": -2
+      },
+      "last_voluntary_close": {
+        "slots_from_default": -1,
+        "local_block_seconds_from_default": 0
+      },
+      "verified_default_and_collection": {
+        "slots_from_default": 0,
+        "local_block_seconds_from_default": 0
+      },
+      "guardian_recovery": {
+        "slots_from_default": 2,
+        "local_block_seconds_from_default": 0
+      }
+    },
+    "default_through_first_new_fill": null,
+    "default_through_last_payment": null,
+    "default_through_end_of_fixture": {
+      "attempted": 43,
+      "committed": 40,
+      "refused": 3,
+      "total_cu": 399120,
+      "committed_cu": 366663
+    }
+  }
+}

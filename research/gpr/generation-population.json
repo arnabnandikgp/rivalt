@@ -1,0 +1,43 @@
+{
+  "scope": "Independent host ledger initialized from complete matched positions and traced deposits. One recorded case initiates the full-generation comparator. The fixture separately counts every negative-equity account. No group insurance or SVM measurement.",
+  "independent_markets": {
+    "markets": 100,
+    "pending": 1,
+    "peer_trades": 99,
+    "peer_withdrawals": 99,
+    "peer_funding_boundaries": 99,
+    "peer_open_lots_preserved": 198
+  },
+  "trials": [
+    {
+      "bankrupt_accounts": 1,
+      "healthy_accounts_forced_closed": 99,
+      "bankrupt_lots": 1000,
+      "healthy_lots_forced_closed": 99000,
+      "verified_initiating_cases": 1,
+      "deficit_atoms_before_collection": 1000,
+      "funded_pool_after_exposure_close": 0,
+      "gross_lots_after": 0
+    },
+    {
+      "bankrupt_accounts": 1,
+      "healthy_accounts_forced_closed": 99999,
+      "bankrupt_lots": 1,
+      "healthy_lots_forced_closed": 99999,
+      "verified_initiating_cases": 1,
+      "deficit_atoms_before_collection": 1,
+      "funded_pool_after_exposure_close": 0,
+      "gross_lots_after": 0
+    },
+    {
+      "bankrupt_accounts": 10000,
+      "healthy_accounts_forced_closed": 10000,
+      "bankrupt_lots": 10000,
+      "healthy_lots_forced_closed": 10000,
+      "verified_initiating_cases": 1,
+      "deficit_atoms_before_collection": 10000,
+      "funded_pool_after_exposure_close": 0,
+      "gross_lots_after": 0
+    }
+  ]
+}

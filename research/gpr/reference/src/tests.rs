@@ -584,7 +584,7 @@ fn market_dust_is_booked_once_after_all_owners_at_internal_precision() {
 
 #[test]
 fn same_owner_isolated_funding_debt_does_not_reduce_a_sibling_face() {
-    use census::{CapitalScope, Origin, Registry, Row, Scope};
+    use census::{CapitalScope, IsolatedBinding, Origin, Registry, Scope};
     // Keys in the economic ledger identify separate isolated obligations.
     // Wallet identity enters the independent census only after debt resolution.
     let flat = |realized, funding| Leg {
@@ -624,26 +624,27 @@ fn same_owner_isolated_funding_debt_does_not_reduce_a_sibling_face() {
     assert_eq!(book.market().legs["alice-debtor"].funding, whole(-2));
     assert_eq!(book.market().legs["alice-profit"].realized, whole(2));
     book.apply(Step::WriteOff("alice-debtor")).unwrap();
-    let mut registry = Registry::new(1);
-    let mut witnesses = Vec::new();
-    for (key, owner, ordinal) in [
+    let bindings = [
         ("alice-debtor", "alice", 1),
         ("alice-profit", "alice", 2),
         ("bob-profit", "bob", 3),
-    ] {
-        let id = Origin::Isolated([ordinal; 32]);
-        registry
-            .enroll(Row {
-                id: id.clone(),
-                sequence: 1,
-                owner: owner.into(),
-                capital: CapitalScope::Trader([ordinal; 32]),
-                face: book.market().legs[key].signed(),
-                principal: whole(0),
-            })
-            .unwrap();
-        witnesses.push(Some((id, 1)));
-    }
+    ]
+    .map(|(source, owner, ordinal)| IsolatedBinding {
+        source,
+        owner,
+        position: [ordinal; 32],
+        sequence: 1,
+        capital: CapitalScope::Trader([ordinal; 32]),
+    });
+    let registry = Registry::from_prepared_isolated(&book, &bindings).unwrap();
+    let witnesses: Vec<_> = bindings
+        .iter()
+        .map(|b| Some((Origin::Isolated(b.position), b.sequence)))
+        .collect();
+    assert!(Registry::from_prepared_isolated(&book, &bindings[..2]).is_err());
+    let mut duplicate = bindings.clone();
+    duplicate[2].source = duplicate[1].source;
+    assert!(Registry::from_prepared_isolated(&book, &duplicate).is_err());
     let scope = Scope {
         market: 1,
         generation: 1,
@@ -665,6 +666,56 @@ fn same_owner_isolated_funding_debt_does_not_reduce_a_sibling_face() {
         (whole(2), whole(2), whole(0))
     );
     cursor.distribute(whole(2)).unwrap().audit().unwrap();
+    // Split Alice's two units across two independent sources. Each half-unit award
+    // alone would round to zero. Her combined unit must survive with both locks.
+    let mut split = book.clone();
+    split
+        .market_mut()
+        .legs
+        .get_mut("alice-profit")
+        .unwrap()
+        .realized = whole(1);
+    let sibling = split.market().legs["alice-profit"].clone();
+    split
+        .market_mut()
+        .legs
+        .insert("alice-third".into(), sibling);
+    split.state.cash.insert("alice-third".into(), whole(0));
+    let mut extra = bindings.to_vec();
+    extra.push(IsolatedBinding {
+        source: "alice-third",
+        owner: "alice",
+        position: [4; 32],
+        sequence: 1,
+        capital: CapitalScope::Trader([4; 32]),
+    });
+    let multi = Registry::from_prepared_isolated(&split, &extra).unwrap();
+    let s = Scope {
+        registry_revision: multi.revision(),
+        ..scope.clone()
+    };
+    let mut c = multi.freeze(s.clone()).unwrap();
+    let mut entries = witnesses.clone();
+    entries.push(Some((Origin::Isolated([4; 32]), 1)));
+    c.visit(&s, 0, &entries).unwrap();
+    let mut awards = c.distribute(whole(2)).unwrap();
+    assert!(awards.dust.is_zero());
+    let mut cleared = BTreeMap::new();
+    for id in [2, 4] {
+        cleared.insert(
+            CapitalScope::Trader([id; 32]),
+            census::CapitalEvidence {
+                owner: "alice".into(),
+                status: census::CapitalStatus::FreeOfObligations,
+            },
+        );
+        if id == 2 {
+            assert!(awards.fund_joint(&s, "alice", "alice", &cleared).is_err());
+        }
+    }
+    awards.fund_joint(&s, "alice", "alice", &cleared).unwrap();
+    assert!(awards.fund_joint(&s, "alice", "alice", &cleared).is_err());
+    awards.audit().unwrap();
     book.apply(Step::Seal).unwrap();
     assert_eq!(book.terms().unwrap().gross, whole(4));
     for id in ["alice-profit", "bob-profit"] {
@@ -672,4 +723,39 @@ fn same_owner_isolated_funding_debt_does_not_reduce_a_sibling_face() {
         assert_eq!(book.cash(id), Some(&whole(1)));
     }
     assert_eq!(book.cash("alice-debtor"), Some(&whole(0)));
+}
+
+#[test]
+fn uncovered_source_debt_keeps_its_owner_when_a_funded_receiver_takes_only_exposure() {
+    let mut cases: Owners<Input> =
+        serde_json::from_str(include_str!("../../uninsured-receiver.json")).unwrap();
+    for (name, long, short) in [
+        ("long", "receiver", "winner"),
+        ("short", "winner", "receiver"),
+    ] {
+        let mut w = Book::from_snapshot(cases.remove(name).unwrap().state(), 1).unwrap();
+        settle(&mut w);
+        assert_eq!(w.terms().unwrap().gross, atom(2));
+        assert_eq!(w.terms().unwrap().initial_reserve, atom(1));
+        assert_eq!(w.cash("receiver"), Some(&atom(100)));
+        assert_eq!(w.historical("winner"), atom(1));
+        reject(
+            &mut w,
+            Step::Redeem {
+                owner: "winner",
+                signer: "winner",
+                face: atom(2),
+            },
+        );
+        w.apply(Step::CloseAtCutoff {
+            long,
+            short,
+            lots: 1,
+        })
+        .unwrap();
+        redeem(&mut w, "winner", atom(2));
+        assert_eq!(w.cash("winner"), Some(&atom(21)));
+        assert_eq!(w.cash("receiver"), Some(&atom(100)));
+        assert!(w.terms().unwrap().remaining.is_zero());
+    }
 }

@@ -1,0 +1,92 @@
+{
+  "long": {
+    "cash": {
+      "backer": 0,
+      "debtor": 0,
+      "receiver": 100000000,
+      "winner": 20000000
+    },
+    "markets": {
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -1000000
+          },
+          "receiver": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 1,
+            "open": 0,
+            "realized": 0
+          },
+          "winner": {
+            "funding": 0,
+            "isolated": true,
+            "lots": -1,
+            "open": 2000000,
+            "realized": 0
+          }
+        },
+        "mark": 98000000,
+        "mm_bps": 15,
+        "pool": 1000000
+      }
+    },
+    "surplus": 0,
+    "vault": 121000000
+  },
+  "short": {
+    "cash": {
+      "backer": 0,
+      "debtor": 0,
+      "receiver": 100000000,
+      "winner": 20000000
+    },
+    "markets": {
+      "1": {
+        "evidence": [
+          "debtor"
+        ],
+        "funding_index": 0,
+        "journal": [],
+        "legs": {
+          "debtor": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 0,
+            "open": 0,
+            "realized": -1000000
+          },
+          "receiver": {
+            "funding": 0,
+            "isolated": true,
+            "lots": -1,
+            "open": 0,
+            "realized": 0
+          },
+          "winner": {
+            "funding": 0,
+            "isolated": true,
+            "lots": 1,
+            "open": 2000000,
+            "realized": 0
+          }
+        },
+        "mark": 102000000,
+        "mm_bps": 15,
+        "pool": 1000000
+      }
+    },
+    "surplus": 0,
+    "vault": 121000000
+  }
+}
