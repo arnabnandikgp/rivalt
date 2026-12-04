@@ -251,3 +251,30 @@ python3 -B research/gpr/normal_report.py .local/gpr-normal-release-b .local/gpr-
 ```
 
 Release mode uses the pinned schema-6 orders binary. Ordinary and registered modes use the same `research-gpr` binary with market tags zero and two respectively. Local run prefixes must be fresh.
+
+### GPR-3 · Whole-lot proportional reduction
+
+The eager reference closes all verified bankrupt lots against exactly the same number of opposing lots at the common mark. It applies the approved largest-remainder rule to the complete eligible vector. Trades, funding and defaults establish the starting books. The eight long/short cases include a zero-open-gain tie, a nonuniform split, exact halves and exhausting the entire side. Each position preserves its cutoff economic claim. The close moves no cash, and the remaining deficit stays restricted. The independent ledger checks all three laws on every committed transition and verifies stale observations and late failure rollback. The tested populations contain only unencumbered, healthy eligible opposites. [Financial outcomes](proportional-books.json)
+
+- With one lot to close against two one-lot shorts, the first loses one and the second loses zero. Each deviates by half a lot. At 100,000 such positions a one-lot target removes 100% of the first hedge. Its absolute deviation is 0.99999 lot. The bound of strictly less than one lot per owner can still allow a large effect on a small position.
+- With four tied one-lot sources, four successive one-lot events without re-entry reach each source once. Four independent identical fresh books select the first source four times. Reported incidence depends on replenishment and registry order.
+- For eligible sizes [1, 3] and a two-lot target, the approved result is [1, 1]. Independently recomputing two one-lot operations gives [0, 2]. A multi-transaction implementation must retain the original entitlements to close under the fixed cutoff. This example also limits what a keeper may decide when preparing batches. [Exact incidence](proportional-scale.json)
+
+A checked Rust allocator matched a rational Python comparator on 416 vectors, including empty eligible sizes within a registry, exact and inexact targets and ties. Full-width products use u128 and overflow of the total eligible size is refused. Kani proved the pair implementation for each size from zero through three and every valid positive target. All three feasibility covers passed. The general registry partition is covered by differential testing and the full-sort comparison.
+
+On an Apple M3, three release processes measured four book shapes from 100 to 100,000 rows. At 100,000 heterogeneous positions the median quota scan took 0.265 ms. Choosing and applying 33,334 remainder lots by partition took another 0.164 ms. The equivalent full-sort step took 2.141 ms. With equal remainders in canonical order the already-ordered sort was faster. Each sample excludes account loading, custody transitions, tick writes and redemption. An exact aggregate factor can be updated from two known totals, but does not identify who owns the remaining whole lots. [Measured host costs and errors](proportional-scale.json)
+
+On divisible books a separate per-lot oracle matched the exact factor and funding integrals through two halvings, an intervening entrant, selective materialization and a terminal zero-factor reset in both directions. At the one-lot tie the ideal common factor produces two half-lots and is insufficient as an executable allocation. Keep the eager implementation as the whole-lot reference. General lazy reduction, signed proportional closure and production policy remain unqualified. [Factor checkpoint cases](divisible-factor.json)
+
+```sh
+source ops/env.sh
+python3 -B research/gpr/proportional.py | cmp - research/gpr/proportional-books.json
+python3 -B research/gpr/divisible_factor.py | cmp - research/gpr/divisible-factor.json
+cargo test --locked --manifest-path research/gpr/reference/Cargo.toml
+cargo clippy --locked --all-targets --manifest-path research/gpr/reference/Cargo.toml -- -D warnings
+kani --target-dir .local/gpr-lot-proof research/gpr/reference/src/exposure.rs
+for run in 1 2 3; do
+  cargo test --release --locked --manifest-path research/gpr/reference/Cargo.toml --lib exposure::tests::registry_cost_and_incidence -- --exact --ignored --nocapture > ".local/gpr-lot-scale-$run.log"
+done
+python3 -B research/gpr/proportional_report.py .local/gpr-lot-scale-{1,2,3}.log
+```

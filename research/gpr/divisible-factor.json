@@ -1,0 +1,120 @@
+{
+  "long": [
+    {
+      "factor": "1/2",
+      "mark": 102,
+      "funding_index": 3,
+      "lots": [
+        4,
+        8
+      ],
+      "realized_trading": [
+        4,
+        24
+      ],
+      "realized_funding": [
+        -16,
+        -8
+      ]
+    },
+    {
+      "factor": "1/4",
+      "mark": 98,
+      "funding_index": -2,
+      "lots": [
+        2,
+        4,
+        3
+      ],
+      "realized_trading": [
+        -2,
+        20,
+        -6
+      ],
+      "realized_funding": [
+        -14,
+        8,
+        15
+      ]
+    },
+    {
+      "factor": "0",
+      "mark": 105,
+      "funding_index": 1,
+      "lots": [
+        0,
+        0,
+        0
+      ],
+      "realized_trading": [
+        6,
+        44,
+        9
+      ],
+      "realized_funding": [
+        -18,
+        12,
+        21
+      ]
+    }
+  ],
+  "short": [
+    {
+      "factor": "1/2",
+      "mark": 102,
+      "funding_index": 3,
+      "lots": [
+        -4,
+        -8
+      ],
+      "realized_trading": [
+        -4,
+        -24
+      ],
+      "realized_funding": [
+        16,
+        8
+      ]
+    },
+    {
+      "factor": "1/4",
+      "mark": 98,
+      "funding_index": -2,
+      "lots": [
+        -2,
+        -4,
+        -3
+      ],
+      "realized_trading": [
+        2,
+        -20,
+        6
+      ],
+      "realized_funding": [
+        14,
+        -8,
+        -15
+      ]
+    },
+    {
+      "factor": "0",
+      "mark": 105,
+      "funding_index": 1,
+      "lots": [
+        0,
+        0,
+        0
+      ],
+      "realized_trading": [
+        -6,
+        -44,
+        -9
+      ],
+      "realized_funding": [
+        18,
+        -12,
+        -21
+      ]
+    }
+  ]
+}
