@@ -33,6 +33,8 @@ jobs:
       - run: cargo test --workspace --locked
       - run: cargo test --workspace --locked --features local-durable-intents,local-pricing,local-marks
       - run: python3 -m unittest discover -s tests/reference
+      - run: cargo test --manifest-path research/gpr/reference/Cargo.toml --locked
+      - run: python3 -B research/gpr/reference/fixtures.py | diff - research/gpr/reference/fixtures.json
       - run: python3 tests/reference/differential.py
       - run: python3 tests/financial/check_maker_curve_parity.py --implementation rust-ladder
       - run: for script in ops/*.sh; do bash -n "$script"; done
