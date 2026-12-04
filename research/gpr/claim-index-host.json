@@ -1,0 +1,522 @@
+{
+  "differential_market_states": 1028,
+  "funding_first_boundary": {
+    "raw_signed_gain": 80,
+    "funded_collection": 20,
+    "prepared_positive_face": 100
+  },
+  "host": [
+    {
+      "sources": 100,
+      "layout": "homogeneous",
+      "claim_cells": 4,
+      "risk_cells": 4,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 0,
+      "risk_boundary_reads": 0,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          19,
+          1
+        ],
+        [
+          19,
+          1
+        ],
+        [
+          19,
+          1
+        ]
+      ],
+      "median_scan_and_index_us": [
+        19,
+        1
+      ]
+    },
+    {
+      "sources": 100,
+      "layout": "mixed",
+      "claim_cells": 2,
+      "risk_cells": 2,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 100,
+      "risk_boundary_reads": 100,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          18,
+          15
+        ],
+        [
+          19,
+          14
+        ],
+        [
+          18,
+          14
+        ]
+      ],
+      "median_scan_and_index_us": [
+        18,
+        14
+      ]
+    },
+    {
+      "sources": 100,
+      "layout": "mostly_flat",
+      "claim_cells": 2,
+      "risk_cells": 2,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 2,
+      "risk_boundary_reads": 2,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          18,
+          1
+        ],
+        [
+          18,
+          1
+        ],
+        [
+          18,
+          1
+        ]
+      ],
+      "median_scan_and_index_us": [
+        18,
+        1
+      ]
+    },
+    {
+      "sources": 100,
+      "layout": "sparse",
+      "claim_cells": 42,
+      "risk_cells": 42,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 0,
+      "risk_boundary_reads": 0,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          19,
+          6
+        ],
+        [
+          19,
+          5
+        ],
+        [
+          19,
+          5
+        ]
+      ],
+      "median_scan_and_index_us": [
+        19,
+        5
+      ]
+    },
+    {
+      "sources": 1000,
+      "layout": "homogeneous",
+      "claim_cells": 4,
+      "risk_cells": 4,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 0,
+      "risk_boundary_reads": 0,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          176,
+          1
+        ],
+        [
+          176,
+          1
+        ],
+        [
+          175,
+          1
+        ]
+      ],
+      "median_scan_and_index_us": [
+        176,
+        1
+      ]
+    },
+    {
+      "sources": 1000,
+      "layout": "mixed",
+      "claim_cells": 2,
+      "risk_cells": 2,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 1000,
+      "risk_boundary_reads": 1000,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          193,
+          140
+        ],
+        [
+          181,
+          137
+        ],
+        [
+          177,
+          136
+        ]
+      ],
+      "median_scan_and_index_us": [
+        181,
+        137
+      ]
+    },
+    {
+      "sources": 1000,
+      "layout": "mostly_flat",
+      "claim_cells": 2,
+      "risk_cells": 2,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 2,
+      "risk_boundary_reads": 2,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          170,
+          1
+        ],
+        [
+          168,
+          1
+        ],
+        [
+          169,
+          1
+        ]
+      ],
+      "median_scan_and_index_us": [
+        169,
+        1
+      ]
+    },
+    {
+      "sources": 1000,
+      "layout": "sparse",
+      "claim_cells": 130,
+      "risk_cells": 130,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 0,
+      "risk_boundary_reads": 0,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          182,
+          17
+        ],
+        [
+          181,
+          17
+        ],
+        [
+          181,
+          17
+        ]
+      ],
+      "median_scan_and_index_us": [
+        181,
+        17
+      ]
+    },
+    {
+      "sources": 10000,
+      "layout": "homogeneous",
+      "claim_cells": 4,
+      "risk_cells": 4,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 0,
+      "risk_boundary_reads": 0,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          1769,
+          2
+        ],
+        [
+          1742,
+          1
+        ],
+        [
+          1766,
+          1
+        ]
+      ],
+      "median_scan_and_index_us": [
+        1766,
+        1
+      ]
+    },
+    {
+      "sources": 10000,
+      "layout": "mixed",
+      "claim_cells": 2,
+      "risk_cells": 2,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 10000,
+      "risk_boundary_reads": 10000,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          1782,
+          1493
+        ],
+        [
+          1828,
+          1436
+        ],
+        [
+          1791,
+          1408
+        ]
+      ],
+      "median_scan_and_index_us": [
+        1791,
+        1436
+      ]
+    },
+    {
+      "sources": 10000,
+      "layout": "mostly_flat",
+      "claim_cells": 2,
+      "risk_cells": 2,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 2,
+      "risk_boundary_reads": 2,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          1716,
+          3
+        ],
+        [
+          1698,
+          2
+        ],
+        [
+          1715,
+          2
+        ]
+      ],
+      "median_scan_and_index_us": [
+        1715,
+        2
+      ]
+    },
+    {
+      "sources": 10000,
+      "layout": "sparse",
+      "claim_cells": 402,
+      "risk_cells": 402,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 0,
+      "risk_boundary_reads": 0,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          1851,
+          62
+        ],
+        [
+          1823,
+          58
+        ],
+        [
+          1837,
+          58
+        ]
+      ],
+      "median_scan_and_index_us": [
+        1837,
+        58
+      ]
+    },
+    {
+      "sources": 100000,
+      "layout": "homogeneous",
+      "claim_cells": 4,
+      "risk_cells": 4,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 0,
+      "risk_boundary_reads": 0,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          17395,
+          5
+        ],
+        [
+          17577,
+          4
+        ],
+        [
+          17343,
+          3
+        ]
+      ],
+      "median_scan_and_index_us": [
+        17395,
+        4
+      ]
+    },
+    {
+      "sources": 100000,
+      "layout": "mixed",
+      "claim_cells": 2,
+      "risk_cells": 2,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 100000,
+      "risk_boundary_reads": 100000,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          16859,
+          14163
+        ],
+        [
+          17180,
+          14111
+        ],
+        [
+          17210,
+          14114
+        ]
+      ],
+      "median_scan_and_index_us": [
+        17180,
+        14114
+      ]
+    },
+    {
+      "sources": 100000,
+      "layout": "mostly_flat",
+      "claim_cells": 2,
+      "risk_cells": 2,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 2,
+      "risk_boundary_reads": 2,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          16237,
+          5
+        ],
+        [
+          16166,
+          3
+        ],
+        [
+          16216,
+          3
+        ]
+      ],
+      "median_scan_and_index_us": [
+        16216,
+        3
+      ]
+    },
+    {
+      "sources": 100000,
+      "layout": "sparse",
+      "claim_cells": 1266,
+      "risk_cells": 1266,
+      "net_signed_lots": 0,
+      "gross": 500000,
+      "losses": 500000,
+      "deficit": 400000,
+      "collectible": 100000,
+      "claim_boundary_reads": 0,
+      "risk_boundary_reads": 0,
+      "excluded_sources": 0,
+      "scan_and_index_us": [
+        [
+          16789,
+          214
+        ],
+        [
+          16664,
+          243
+        ],
+        [
+          16648,
+          218
+        ]
+      ],
+      "median_scan_and_index_us": [
+        16664,
+        218
+      ]
+    }
+  ]
+}

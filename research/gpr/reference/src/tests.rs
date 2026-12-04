@@ -581,3 +581,95 @@ fn market_dust_is_booked_once_after_all_owners_at_internal_precision() {
     // This single internal unit is funded even though it cannot leave SPL
     // custody on its own.
 }
+
+#[test]
+fn same_owner_isolated_funding_debt_does_not_reduce_a_sibling_face() {
+    use census::{CapitalScope, Origin, Registry, Row, Scope};
+    // Keys in the economic ledger identify separate isolated obligations.
+    // Wallet identity enters the independent census only after debt resolution.
+    let flat = |realized, funding| Leg {
+        lots: 0,
+        realized: whole(realized),
+        open: whole(0),
+        funding: whole(funding),
+        isolated: true,
+    };
+    let legs = BTreeMap::from([
+        ("alice-debtor".to_owned(), flat(0, -2)),
+        ("alice-profit".to_owned(), flat(2, 0)),
+        ("bob-profit".to_owned(), flat(0, 2)),
+    ]);
+    let cash = legs.keys().map(|key| (key.clone(), whole(0))).collect();
+    let market = Market {
+        mark: whole(100),
+        funding_index: whole(0),
+        maintenance_bps: 500,
+        available: whole(2),
+        legs,
+        verified_debtors: BTreeSet::from(["alice-debtor".to_owned()]),
+        prior_adjustments: vec![],
+    };
+    let mut book = Book::with_precision(
+        Snapshot {
+            vault: whole(2),
+            surplus: whole(0),
+            cash,
+            markets: BTreeMap::from([(1, market)]),
+        },
+        1,
+        Precision::InternalUnit(whole(1)),
+    )
+    .unwrap();
+    book.apply(Step::Collect("alice-debtor")).unwrap();
+    assert_eq!(book.market().legs["alice-debtor"].funding, whole(-2));
+    assert_eq!(book.market().legs["alice-profit"].realized, whole(2));
+    book.apply(Step::WriteOff("alice-debtor")).unwrap();
+    let mut registry = Registry::new(1);
+    let mut witnesses = Vec::new();
+    for (key, owner, ordinal) in [
+        ("alice-debtor", "alice", 1),
+        ("alice-profit", "alice", 2),
+        ("bob-profit", "bob", 3),
+    ] {
+        let id = Origin::Isolated([ordinal; 32]);
+        registry
+            .enroll(Row {
+                id: id.clone(),
+                sequence: 1,
+                owner: owner.into(),
+                capital: CapitalScope::Trader([ordinal; 32]),
+                face: book.market().legs[key].signed(),
+                principal: whole(0),
+            })
+            .unwrap();
+        witnesses.push(Some((id, 1)));
+    }
+    let scope = Scope {
+        market: 1,
+        generation: 1,
+        registry_revision: registry.revision(),
+        mark: 100,
+        funding_epoch: 0,
+        funding_index: 0,
+        policy_revision: 1,
+    };
+    let mut cursor = registry.freeze(scope.clone()).unwrap();
+    cursor.visit(&scope, 0, &witnesses).unwrap();
+    let (faces, principal) = cursor.completed().unwrap();
+    assert_eq!(
+        (
+            faces["alice"].clone(),
+            faces["bob"].clone(),
+            principal.clone()
+        ),
+        (whole(2), whole(2), whole(0))
+    );
+    cursor.distribute(whole(2)).unwrap().audit().unwrap();
+    book.apply(Step::Seal).unwrap();
+    assert_eq!(book.terms().unwrap().gross, whole(4));
+    for id in ["alice-profit", "bob-profit"] {
+        redeem(&mut book, id, whole(2));
+        assert_eq!(book.cash(id), Some(&whole(1)));
+    }
+    assert_eq!(book.cash("alice-debtor"), Some(&whole(0)));
+}
