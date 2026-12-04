@@ -280,9 +280,11 @@ fn excess_and_funded_pre_gate_cash_stay_outside_the_ratio() {
     assert_eq!(funded.market().available, atom(90));
     let mut prepaid = book("prepaid");
     let alice = prepaid.cash("alice").cloned();
-    settle(&mut prepaid);
-    assert_eq!(prepaid.terms().unwrap().gross, Amount::zero());
-    assert_eq!(prepaid.terms().unwrap().ratio, Amount::one());
+    prepaid.apply(Step::Collect("debtor")).unwrap();
+    reject(&mut prepaid, Step::WriteOff("debtor"));
+    reject(&mut prepaid, Step::Seal);
+    assert!(prepaid.terms().is_none());
+    assert_eq!(prepaid.market().legs["debtor"].signed(), atom(-20));
     assert_eq!(prepaid.market().available, atom(80));
     assert_eq!(prepaid.cash("alice").cloned(), alice);
     reject(

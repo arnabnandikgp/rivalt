@@ -1,0 +1,80 @@
+[
+  {
+    "side": "long",
+    "opposing_open_gain": 0,
+    "prior_gain_paid": false,
+    "classical_forced_lots": 0,
+    "mark_forced_lots": 1,
+    "classical_sacrifice_atoms": 0,
+    "mark_price_sacrifice_atoms": 0,
+    "counterparty_funded_cash_change": 0,
+    "hedge_pnl_difference_at_followup_atoms": 2,
+    "historical_profit_impairment_atoms": 1,
+    "deficit_still_pending_atoms": 0
+  },
+  {
+    "side": "long",
+    "opposing_open_gain": 0,
+    "prior_gain_paid": true,
+    "classical_forced_lots": 0,
+    "mark_forced_lots": 1,
+    "classical_sacrifice_atoms": 0,
+    "mark_price_sacrifice_atoms": 0,
+    "counterparty_funded_cash_change": 0,
+    "hedge_pnl_difference_at_followup_atoms": 2,
+    "historical_profit_impairment_atoms": 0,
+    "deficit_still_pending_atoms": 1
+  },
+  {
+    "side": "long",
+    "opposing_open_gain": 2,
+    "prior_gain_paid": false,
+    "classical_forced_lots": 1,
+    "mark_forced_lots": 1,
+    "classical_sacrifice_atoms": 1,
+    "mark_price_sacrifice_atoms": 0,
+    "counterparty_funded_cash_change": 0,
+    "hedge_pnl_difference_at_followup_atoms": 0,
+    "historical_profit_impairment_atoms": 1,
+    "deficit_still_pending_atoms": 0
+  },
+  {
+    "side": "short",
+    "opposing_open_gain": 0,
+    "prior_gain_paid": false,
+    "classical_forced_lots": 0,
+    "mark_forced_lots": 1,
+    "classical_sacrifice_atoms": 0,
+    "mark_price_sacrifice_atoms": 0,
+    "counterparty_funded_cash_change": 0,
+    "hedge_pnl_difference_at_followup_atoms": 2,
+    "historical_profit_impairment_atoms": 1,
+    "deficit_still_pending_atoms": 0
+  },
+  {
+    "side": "short",
+    "opposing_open_gain": 0,
+    "prior_gain_paid": true,
+    "classical_forced_lots": 0,
+    "mark_forced_lots": 1,
+    "classical_sacrifice_atoms": 0,
+    "mark_price_sacrifice_atoms": 0,
+    "counterparty_funded_cash_change": 0,
+    "hedge_pnl_difference_at_followup_atoms": 2,
+    "historical_profit_impairment_atoms": 0,
+    "deficit_still_pending_atoms": 1
+  },
+  {
+    "side": "short",
+    "opposing_open_gain": 2,
+    "prior_gain_paid": false,
+    "classical_forced_lots": 1,
+    "mark_forced_lots": 1,
+    "classical_sacrifice_atoms": 1,
+    "mark_price_sacrifice_atoms": 0,
+    "counterparty_funded_cash_change": 0,
+    "hedge_pnl_difference_at_followup_atoms": 0,
+    "historical_profit_impairment_atoms": 1,
+    "deficit_still_pending_atoms": 0
+  }
+]

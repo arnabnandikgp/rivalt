@@ -48,7 +48,7 @@ The Rust oracle uses arbitrary-precision rationals and an exhaustive in-memory m
 | Receipt includes 100 funded principal and 120 trading gain | Keep 100 for principal, reserve another 100 against 120 of profit. The winner ultimately receives 200. |
 | BTC portfolio depends on a flat 50 ETH claim | With 60 cash, a BTC loss of 100 and maintenance of 5, normal surplus falls from +5 to −5 when the ETH claim falls to 40. The BTC-only peer's health is identical before and after. |
 | Earlier claimant received 20 before a later price move | Available reserve is zero. The later 50 claim absorbs the full impairment. The earlier claimant retains its 20 payment. |
-| No outstanding gains or more funding than gains | The empty cohort has ratio one and reserves zero. Excess funding stays available under its original allocation. |
+| No outstanding gains or more funding than gains | Excess funding stays available under its original allocation. Where all winners were paid and the debtor still owes 20, the owner’s later common-mark decision keeps the 20 pending. |
 
 Every committed action verifies signed lots per market, disjoint custody allocation and per-market signed claims. Write-offs use the exhausted debtor's remaining debt, and impairment postings use each original face times its loss fraction. Failed actions compare the complete pre/post book. The exact examples also exercise replay, claimant authority, open-gain locking and a late second-side close failure. A separately seeded Python workload derives each creditor's entitlement directly from executed lots and verified collectible collateral in 64 markets. The Rust comparison splits requests in thirteenths and varies redemption order.
 
@@ -104,7 +104,7 @@ Clearing reads every canonical position in the transaction that reserves the cas
 
 Two traders each earned 50 atoms. The losing maker supplied 80 and had a verified deficit of 20. The seal fixed both awards at 40. A separate position bought one lot on the reopened market with all 80 atoms still reserved. After the first withdrawal, a new 10-atom gain could use none of the remaining 40. After the fresh loser paid, the winner received the full 10. The second historical claimant then received 40. The settlement pool, physical tokens, active cash, fees, exposure, historical rights and the write-off and impairment postings reconciled after all 47 signed actions. Eight intentional refusals included incomplete registration, a missing flat creditor, stale orders and replay. Replaying finalized events into PostgreSQL twice produced four unique award/payment postings. A seal emitted in a transaction with a late authorization failure contributed zero postings. [Measurements](flat-generation.json) · [Replay](../../packages/indexer/test/gpr-replay.ts)
 
-The single-transaction census establishes a correctness comparator. More than eight sources, bounded processing across transactions, unrelated-market availability during this candidate’s recovery, cross collateral valuation, overlapping generations, and scheduling under contention still need evidence. No runtime throughput claim follows from these timings.
+The single-transaction census establishes a correctness comparator. More than eight sources, bounded processing across transactions, unrelated-market availability during this candidate’s recovery, cross collateral valuation and scheduling under contention still need evidence. The subsequent two-generation workload below covers overlap and unrelated-market continuity. No runtime throughput claim follows from these timings.
 
 ### Staged release of jointly earned units
 
@@ -120,4 +120,23 @@ cargo test --locked --manifest-path research/gpr/reference/Cargo.toml
 cargo check --locked -p rivalt-v03-clearing --no-default-features
 bash ops/generate-idl.sh --check
 pnpm typecheck
+```
+
+### Overlapping defaults and an independent BTC trader
+
+The first recovery still owed Bob 40 when a different maker incurred a 160-atom loss. That maker supplied 140, leaving 20 uncovered. The second cohort sealed with 140 exclusively reserved, while the first generation’s account remained byte-identical. The second claimant redeemed 140 first. Bob then received all 40. Both reserves finished at zero. During the second default an unrelated BTC-only trader in the same collateral domain opened and closed one lot, paid two fee atoms, and withdrew 98 of its 100 deposited atoms to its token account. The pending market, its pool, first generation and detecting evidence remained byte-identical throughout those BTC actions.
+
+The exact replay of matched positions produces the same entitlements in either redemption order. Signed Surfpool RPC/WS and PostgreSQL exercised second-generation-first ordering, audited all three conservation laws at 63 action boundaries, and finalized nine expected refusals. Six historical postings survived two replay passes. The second seal used 22,311 CU. The signed evidence covers isolated users and a five-source census. Cross-margin health with historical dependencies and large-market pagination remain open. [Exact comparison](overlap.py) · [Signed measurements](overlapping-generations.json)
+
+### Common-mark exposure comparison
+
+Under the owner's experimental rule, a bankrupt long from 100 with one funded atom at a mark of 98 may close against a healthy short from 98. Both close one lot at 98. The short's funded cash change and closing-price sacrifice are zero. Classical ADL declines this pair. If price next falls to 96, keeping the short would have earned another two atoms. The mirror short-bankruptcy test produces the same result on a two-atom rally. For an opposing short entered at 100, both mechanisms close one lot. Classical ADL charges one atom at the bankruptcy price. Common-mark closure charges zero at execution and leaves the one-atom loss for recovery.
+
+A replacement short with zero profit is consistent with balanced exposure because the earlier short earned two realized atoms before transferring its exposure. If the early winner still holds the claim, collecting one from the debtor leaves a one-atom funded award. If the early winner was paid before cutoff, it keeps its money and the one-atom debt remains pending. The exact Rust cutoff rejects a GPR write-off without eligible gains, including the earlier prepayment fixture. These six long/short comparisons use the v0.3 mathematical ADL comparator. Production ADL and the signed clearing profile retain their existing authority and eligibility rules. [Reproducible reference comparison](mark_pair.py) · [Outcomes](mark-pair.json)
+
+```sh
+python3 -B research/gpr/overlap.py
+python3 -B research/gpr/mark_pair.py | cmp - research/gpr/mark-pair.json
+RIVALT_RPC_PORT=19861 RIVALT_WS_PORT=19862 RIVALT_PG_PORT=19863 RIVALT_RUN_DIR=.local/gpr1-overlap-b RIVALT_GPR_OVERLAP=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+python3 -B research/gpr/flat_report.py .local/gpr1-overlap-b | cmp - research/gpr/overlapping-generations.json
 ```
