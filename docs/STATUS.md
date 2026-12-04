@@ -1,5 +1,7 @@
 # Project status
 
+For work already underway on a branch, use the [agent handoff](../AGENTS.md#resume-after-compaction) to recover its decisions, checks and next action.
+
 The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that implementation into the root workspaces. The primary local clearing release uses schema and signing version 6. The default release refuses financial writes. The [history](HISTORY.md) identifies the immutable checkouts for both comparisons.
 
 ## Qualified local behavior
