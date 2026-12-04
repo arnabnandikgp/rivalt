@@ -1,0 +1,782 @@
+{
+  "scope": "Eight two-trader bursts on each fresh bank, separate fee payers and maker lanes. Timed from barrier broadcast to both confirmations; signed latency includes simulation and barrier. No client retries. Small bursts only.",
+  "profiles": {
+    "release": {
+      "registered": false,
+      "elf": "41232215aca8213eeef8079d5d04d65ac57540411084dafd790b34c25732db3d",
+      "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+      "waves": [
+        {
+          "wave": 0,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 507.43,
+          "successful_per_second": 3.94,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 144078,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2114395,
+              "signed_to_confirmed_ms": 510.2
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 148445,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2106147,
+              "signed_to_confirmed_ms": 509.67
+            }
+          ]
+        },
+        {
+          "wave": 1,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 304.01,
+          "successful_per_second": 6.58,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 162454,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2114395,
+              "signed_to_confirmed_ms": 309.93
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 166117,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2106147,
+              "signed_to_confirmed_ms": 306.94
+            }
+          ]
+        },
+        {
+          "wave": 2,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 506.44,
+          "successful_per_second": 3.95,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 144944,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2114395,
+              "signed_to_confirmed_ms": 510.08
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 149312,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2106147,
+              "signed_to_confirmed_ms": 508.59
+            }
+          ]
+        },
+        {
+          "wave": 3,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 605.28,
+          "successful_per_second": 3.3,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 163105,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2114395,
+              "signed_to_confirmed_ms": 608.52
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 166768,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2106147,
+              "signed_to_confirmed_ms": 606.27
+            }
+          ]
+        },
+        {
+          "wave": 4,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 503.3,
+          "successful_per_second": 3.97,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 144944,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2114395,
+              "signed_to_confirmed_ms": 505.93
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 149312,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2106147,
+              "signed_to_confirmed_ms": 505.53
+            }
+          ]
+        },
+        {
+          "wave": 5,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 404.65,
+          "successful_per_second": 4.94,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 163106,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2114395,
+              "signed_to_confirmed_ms": 412.01
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 166767,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2106147,
+              "signed_to_confirmed_ms": 407.09
+            }
+          ]
+        },
+        {
+          "wave": 6,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 506.84,
+          "successful_per_second": 3.95,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 144944,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2114395,
+              "signed_to_confirmed_ms": 509.53
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 149312,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2106147,
+              "signed_to_confirmed_ms": 509.04
+            }
+          ]
+        },
+        {
+          "wave": 7,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 403.01,
+          "successful_per_second": 4.96,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 163106,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2114395,
+              "signed_to_confirmed_ms": 405.82
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 166767,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2106147,
+              "signed_to_confirmed_ms": 405.4
+            }
+          ]
+        }
+      ],
+      "successful": 16,
+      "reassignments": 0,
+      "median_burst_actions_per_sec": 3.96,
+      "p95_signed_to_confirmed_ms": 608.52
+    },
+    "ordinary": {
+      "registered": false,
+      "elf": "ba8252ed11508ddcc0e8016b3f4e91a57c0e86a0edc8ced8d10740944b7a8092",
+      "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+      "waves": [
+        {
+          "wave": 0,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 403.21,
+          "successful_per_second": 4.96,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 144112,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2192355,
+              "signed_to_confirmed_ms": 408.06
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 148479,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2184107,
+              "signed_to_confirmed_ms": 405.39
+            }
+          ]
+        },
+        {
+          "wave": 1,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 505.96,
+          "successful_per_second": 3.95,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 162489,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2192355,
+              "signed_to_confirmed_ms": 511.79
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 166150,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2184107,
+              "signed_to_confirmed_ms": 508.4
+            }
+          ]
+        },
+        {
+          "wave": 2,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 506.18,
+          "successful_per_second": 3.95,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 144994,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2192355,
+              "signed_to_confirmed_ms": 510.21
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 149330,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2184107,
+              "signed_to_confirmed_ms": 508.36
+            }
+          ]
+        },
+        {
+          "wave": 3,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 509.64,
+          "successful_per_second": 3.92,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 163139,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2192355,
+              "signed_to_confirmed_ms": 516.14
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 166802,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2184107,
+              "signed_to_confirmed_ms": 514.9
+            }
+          ]
+        },
+        {
+          "wave": 4,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 505.96,
+          "successful_per_second": 3.95,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 144978,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2192355,
+              "signed_to_confirmed_ms": 508.63
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 149346,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2184107,
+              "signed_to_confirmed_ms": 508.14
+            }
+          ]
+        },
+        {
+          "wave": 5,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 405.04,
+          "successful_per_second": 4.94,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 163139,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2192355,
+              "signed_to_confirmed_ms": 407.4
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 166802,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2184107,
+              "signed_to_confirmed_ms": 407.84
+            }
+          ]
+        },
+        {
+          "wave": 6,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 404.64,
+          "successful_per_second": 4.94,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 144978,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2192355,
+              "signed_to_confirmed_ms": 409.67
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 149346,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2184107,
+              "signed_to_confirmed_ms": 406.79
+            }
+          ]
+        },
+        {
+          "wave": 7,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 403.34,
+          "successful_per_second": 4.96,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 533,
+              "cu": 163140,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2192355,
+              "signed_to_confirmed_ms": 406.21
+            },
+            {
+              "trader": 1,
+              "bytes": 499,
+              "cu": 166801,
+              "accounts": 31,
+              "writable": 17,
+              "loaded_bytes": 2184107,
+              "signed_to_confirmed_ms": 405.71
+            }
+          ]
+        }
+      ],
+      "successful": 16,
+      "reassignments": 0,
+      "median_burst_actions_per_sec": 4.445,
+      "p95_signed_to_confirmed_ms": 516.14
+    },
+    "registered": {
+      "registered": true,
+      "elf": "ba8252ed11508ddcc0e8016b3f4e91a57c0e86a0edc8ced8d10740944b7a8092",
+      "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+      "waves": [
+        {
+          "wave": 0,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 506.02,
+          "successful_per_second": 3.95,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 535,
+              "cu": 146458,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2193303,
+              "signed_to_confirmed_ms": 507.78
+            },
+            {
+              "trader": 1,
+              "bytes": 501,
+              "cu": 150804,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2185055,
+              "signed_to_confirmed_ms": 508.22
+            }
+          ]
+        },
+        {
+          "wave": 1,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 406.86,
+          "successful_per_second": 4.92,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 535,
+              "cu": 164819,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2193303,
+              "signed_to_confirmed_ms": 410.01
+            },
+            {
+              "trader": 1,
+              "bytes": 501,
+              "cu": 168491,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2185055,
+              "signed_to_confirmed_ms": 410.45
+            }
+          ]
+        },
+        {
+          "wave": 2,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 602.36,
+          "successful_per_second": 3.32,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 535,
+              "cu": 147309,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2193303,
+              "signed_to_confirmed_ms": 605.01
+            },
+            {
+              "trader": 1,
+              "bytes": 501,
+              "cu": 151686,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2185055,
+              "signed_to_confirmed_ms": 605.3
+            }
+          ]
+        },
+        {
+          "wave": 3,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 406.57,
+          "successful_per_second": 4.92,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 535,
+              "cu": 165470,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2193303,
+              "signed_to_confirmed_ms": 408.9
+            },
+            {
+              "trader": 1,
+              "bytes": 501,
+              "cu": 169142,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2185055,
+              "signed_to_confirmed_ms": 411.02
+            }
+          ]
+        },
+        {
+          "wave": 4,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 503.81,
+          "successful_per_second": 3.97,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 535,
+              "cu": 147325,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2193303,
+              "signed_to_confirmed_ms": 507.29
+            },
+            {
+              "trader": 1,
+              "bytes": 501,
+              "cu": 151670,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2185055,
+              "signed_to_confirmed_ms": 506.73
+            }
+          ]
+        },
+        {
+          "wave": 5,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 507.6,
+          "successful_per_second": 3.94,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 535,
+              "cu": 165470,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2193303,
+              "signed_to_confirmed_ms": 510.09
+            },
+            {
+              "trader": 1,
+              "bytes": 501,
+              "cu": 169142,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2185055,
+              "signed_to_confirmed_ms": 510.65
+            }
+          ]
+        },
+        {
+          "wave": 6,
+          "route": "jit",
+          "successful": 2,
+          "confirmed_ms": 403.68,
+          "successful_per_second": 4.95,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 535,
+              "cu": 147309,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2193303,
+              "signed_to_confirmed_ms": 409.18
+            },
+            {
+              "trader": 1,
+              "bytes": 501,
+              "cu": 151686,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2185055,
+              "signed_to_confirmed_ms": 405.8
+            }
+          ]
+        },
+        {
+          "wave": 7,
+          "route": "explicit",
+          "successful": 2,
+          "confirmed_ms": 503.49,
+          "successful_per_second": 3.97,
+          "slots": 1,
+          "shared_writable": 6,
+          "scheduler_workers": 1,
+          "reassignments": 0,
+          "tx": [
+            {
+              "trader": 0,
+              "bytes": 535,
+              "cu": 165471,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2193303,
+              "signed_to_confirmed_ms": 506.12
+            },
+            {
+              "trader": 1,
+              "bytes": 501,
+              "cu": 169141,
+              "accounts": 32,
+              "writable": 17,
+              "loaded_bytes": 2185055,
+              "signed_to_confirmed_ms": 506.43
+            }
+          ]
+        }
+      ],
+      "successful": 16,
+      "reassignments": 0,
+      "median_burst_actions_per_sec": 3.97,
+      "p95_signed_to_confirmed_ms": 605.3
+    }
+  }
+}

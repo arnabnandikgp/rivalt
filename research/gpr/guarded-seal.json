@@ -1,0 +1,8 @@
+{
+  "mutation_interleavings": 18,
+  "exact_eager_comparisons": 30,
+  "old_face_effective_after_seal": 0,
+  "economic_top_up_invalidates_even_when_pool_unchanged": true,
+  "neutral_cash_withdrawal_invalidates": false,
+  "scope": "Host only. External recovery funding, multiple outstanding generations, open exposure, cross portfolios and receipts require their own writer contracts."
+}

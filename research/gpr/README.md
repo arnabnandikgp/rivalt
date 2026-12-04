@@ -2,17 +2,15 @@
 
 ## Current checkpoint
 
-The GPR experiments run in a separate worktree. The review stack preserves release A at `a668ef58` as the v0.3 comparator. Each row identifies the evidence available and the gate that still matters.
+The [GPR-4 selection record](selection.md) recommends retaining release A after evaluating the five research phases. The research stack uses `a668ef58` as the pinned v0.3 comparator. The signed experiments remain opt-in.
 
-| Phase | Verified | Remaining gate |
-|---|---|---|
-| GPR-0 · Baseline | Pinned release, insurance coverage/refusal, and unrelated BTC activity during ETH containment reproduced. | Use these same controls for further signed comparisons. |
-| GPR-1 · Fixed proportional recovery | Independent ledger and bounded proofs. Signed isolated markets sealed, reopened, traded, redeemed and replayed across two defaults. Ordinary fills and native redemption contention measured. | A bounded final seal independent of population, signed receipts and cross-margin dependencies, plus full lifecycle and contention at scale. The financial seal needs all positions writable and the registry holds eight. A separate signed check now prices all owners with a fixed final account list. |
-| GPR-2 · Claim index | Off-chain claim and equity buckets matched direct sums through 1,028 generated states and 257 signed snapshots. | Host discovery helped homogeneous books. Both signed controls still required every verified page. Keep on-chain claim pages disabled. |
-| GPR-3 · Exposure | Existing ADL control, signed common-mark pair, whole-lot eager reference, divisible factor comparisons, and a signed read-only eligible-cohort planner. | Actual atomic multi-counterparty proportional closure and tick updates, full-generation settlement and disruption comparison. General lazy whole-lot reduction has no qualified implementation. |
-| GPR-4 · Selection | Reviewable evidence for individual candidates. | Select the smallest qualified design, document deferrals, rerun integration and decide activation and migration boundaries. |
-
-The next foundational experiment is enforcing a coherent snapshot across transactions. The signed account-budget experiment below shows exactly where two matching page passes can become stale. An economically authoritative bounded seal must also reserve funds exclusively and prevent stale face value from being spent. Prioritize this before promoting any exposure replacement. Existing ADL remains available.
+| Phase | Outcome |
+|---|---|
+| GPR-0 · Baseline | Reproduced release A’s insured transfer, underinsured refusal and unaffected-market activity. |
+| GPR-1 · Fixed recovery | Signed payment, reopening and replay succeeded for bounded all-flat books. General financial finalization failed the completeness and scale gates. A guarded host cutoff now supplies a comparison for a future signed design. |
+| GPR-2 · Claim index | Retain the off-chain index. Matching every signed snapshot produced no reduction in verified recovery transactions. |
+| GPR-3 · Exposure | Keep release ADL. Common-mark pairing and eager apportionment remain research candidates. Full closure crystallized healthy losses and removed up to 99,999 healthy hedges in the tested population. |
+| GPR-4 · Selection | Recommended subset and all ten ADR dispositions are ready for review. The decision record identifies the evidence required to reopen adoption. |
 
 The research input is GPR-R1 dated 4 December 2026. Its five source documents were copied byte-for-byte into the separate research worktree. The governing v0.3 documents are now under [design](../../docs/design/README.md). The [current financial contract](../../docs/design/01-architecture-and-math.md) and [decisions](../../docs/DECISIONS.md) govern release A.
 

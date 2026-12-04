@@ -2647,7 +2647,7 @@ async function submitAcrossTransition(
 function settlementHarness() {
   return {
     h, read, root, k, num, zero, e, pda, domain, ledger, owner, payer, mint,
-    wallet, vault, vaultAuthority, makers, order, prepare, dirs, prepareTable,
+    wallet, vault, vaultAuthority, makers, order, prepare, dirs, prepareTable, lookupTables,
     moveDeposit: deposit, token, rec, main, dir, serialized, mid, layout, risk, marketState,
     governance, protocol, publish, shape, levels, submitAcrossTransition,
   };

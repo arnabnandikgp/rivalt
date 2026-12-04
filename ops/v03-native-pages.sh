@@ -85,4 +85,8 @@ elif [[ "${RIVALT_V03_NATIVE_FUNDING:-0}" = 1 ]]; then
 else
   node --import tsx tests/rpc-contract/v03-page-scheduler.ts > "$RIVALT_RUN_DIR/workload.log" 2>&1
 fi
-python3 -B tests/performance/v03-page-scheduling.py "$RIVALT_RUN_DIR"
+if [[ "${RIVALT_GPR_NATIVE_NORMAL:-0}" = 1 ]]; then
+  test -s "$RIVALT_RUN_DIR/fills/gpr-native/result.json"
+else
+  python3 -B tests/performance/v03-page-scheduling.py "$RIVALT_RUN_DIR"
+fi
