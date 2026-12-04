@@ -49,3 +49,9 @@ If collection exhausts available cash and due funding remains, offset the unpaid
 ### 5 December 2026 · Assign subprecision GPR remainders to market dust
 
 At the smallest internal accounting unit, round the total entitlement down once per owner per market recovery generation. For partial requests, debit the difference between the cumulative whole-unit entitlements before and after consumption. After every owner's entitlement has been accounted for, post the residual reserve to separately funded market dust. Three owners with one unit of face each and a reserve of one unit receive zero units each. The market dust allocation receives one unit. A representable fraction of a transferable USDC atom retains its funded ownership. [Reference cases](../research/gpr/reference/src/tests.rs)
+
+### 5 December 2026 · Keep jointly earned units outside active margin
+
+When rounding once for an owner produces a whole internal unit from two differently locked capital scopes, reserve that unit for the owner until both scopes permit release. In the owner's example, the free trader and active backstop each earned exactly 0.6 unit. Neither scope can count the shared unit toward maintenance, admission or withdrawal. A backstop notice keeps the unit locked. Verified retirement and settlement of all applicable obligations permit funding it to the owner once. Ordinary withdrawal checks still apply.
+
+Alice's 0.2 unit contributes to the market dust journal. In the complete three-unit example Bob earns exactly 1.8, giving him one funded unit and contributing 0.8 to dust. The final funded allocations are one joint unit for Alice, one attributable unit for Bob and one market dust unit. [Scoped recovery test](../research/gpr/reference/src/census.rs)

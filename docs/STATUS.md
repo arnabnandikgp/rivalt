@@ -4,7 +4,7 @@ For work already underway on a branch, use the [agent handoff](../AGENTS.md#resu
 
 The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that implementation into the root workspaces. The primary local clearing release uses schema and signing version 6. The default release refuses financial writes. The [history](HISTORY.md) identifies the immutable checkouts for both comparisons.
 
-The [GPR research workstream](../research/gpr/README.md) reproduced the insured and underinsured takeover and ETH/BTC containment controls on release A. The independent exact ledger now reproduces proportional payments, locked open gains, protected receipt principal and finalized cross-market health. The signed GPR pagination and reopening gate is open.
+The [GPR research workstream](../research/gpr/README.md) reproduced the insured and underinsured takeover and ETH/BTC containment controls on release A. The independent exact ledger now reproduces proportional payments, locked open gains, protected receipt principal and finalized cross-market health. Frozen-registry reference checks and a signed packet-size probe passed. Clearing integration, including the signed fresh fill with an outstanding historical reserve, remains open.
 
 ## Qualified local behavior
 

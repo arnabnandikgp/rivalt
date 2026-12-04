@@ -1,0 +1,169 @@
+{
+  "runtime": "LiteSVM 1.6.1, signature and blockhash checks",
+  "addressing": "inline, no ALT",
+  "instruction": "one-lamport system transfer with four fixed read-only witnesses and variable read-only row accounts",
+  "rows": [
+    {
+      "rowAccounts": 1,
+      "v0Bytes": 442,
+      "signedBytes": 442,
+      "version": 0,
+      "staticAccounts": 9,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 4,
+      "v0Bytes": 541,
+      "signedBytes": 541,
+      "version": 0,
+      "staticAccounts": 12,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 8,
+      "v0Bytes": 673,
+      "signedBytes": 673,
+      "version": 0,
+      "staticAccounts": 16,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 12,
+      "v0Bytes": 805,
+      "signedBytes": 805,
+      "version": 0,
+      "staticAccounts": 20,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 16,
+      "v0Bytes": 937,
+      "signedBytes": 937,
+      "version": 0,
+      "staticAccounts": 24,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 20,
+      "v0Bytes": 1069,
+      "signedBytes": 1069,
+      "version": 0,
+      "staticAccounts": 28,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 24,
+      "v0Bytes": 1201,
+      "signedBytes": 1201,
+      "version": 0,
+      "staticAccounts": 32,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 25,
+      "v0Bytes": 1234,
+      "signedBytes": 1193,
+      "version": 1,
+      "staticAccounts": 32,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 26,
+      "v0Bytes": 1267,
+      "signedBytes": 1226,
+      "version": 1,
+      "staticAccounts": 33,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 28,
+      "v0Bytes": 1333,
+      "signedBytes": 1292,
+      "version": 1,
+      "staticAccounts": 35,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 32,
+      "v0Bytes": 1465,
+      "signedBytes": 1424,
+      "version": 1,
+      "staticAccounts": 39,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 48,
+      "v0Bytes": 1993,
+      "signedBytes": 1952,
+      "version": 1,
+      "staticAccounts": 55,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 56,
+      "v0Bytes": 2257,
+      "signedBytes": 2216,
+      "version": 1,
+      "staticAccounts": 63,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 57,
+      "v0Bytes": 2290,
+      "signedBytes": 2249,
+      "version": 1,
+      "staticAccounts": 64,
+      "writable": 2,
+      "outcome": "signed carrier executed"
+    },
+    {
+      "rowAccounts": 58,
+      "v0Bytes": 2323,
+      "signedBytes": 2282,
+      "version": 1,
+      "staticAccounts": 65,
+      "writable": 2,
+      "outcome": "SanitizeFailure"
+    },
+    {
+      "rowAccounts": 59,
+      "v0Bytes": 2356,
+      "signedBytes": 2315,
+      "version": 1,
+      "staticAccounts": 66,
+      "writable": 2,
+      "outcome": "SanitizeFailure"
+    },
+    {
+      "rowAccounts": 60,
+      "v0Bytes": 2389,
+      "signedBytes": 2348,
+      "version": 1,
+      "staticAccounts": 67,
+      "writable": 2,
+      "outcome": "SanitizeFailure"
+    },
+    {
+      "rowAccounts": 64,
+      "v0Bytes": 2521,
+      "signedBytes": 2480,
+      "version": 1,
+      "staticAccounts": 71,
+      "writable": 2,
+      "outcome": "SanitizeFailure"
+    }
+  ]
+}
