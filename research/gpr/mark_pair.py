@@ -15,18 +15,21 @@ class MarkPair(AuthorizedPairLedger):
     def accepts_open_pnl(self, pnl):
         return pnl >= 0
 
-    def selected(self, debtor, mid):
+    def eligible_opposites(self, debtor, mid):
         market = self.markets[mid]
         quantity = self.accounts[debtor].legs[mid].lots
-        eligible = []
-        # The fixture registers each isolated account before it acquires any exposure.
         for name, account in self.accounts.items():
             if name == debtor or account.isolated_market != mid or account.reserved:
                 continue
             leg = account.legs.get(mid)
-            if (leg and leg.lots == -quantity and self.accepts_open_pnl(leg.open_pnl(market.price))
+            if (leg and leg.lots * quantity < 0 and self.accepts_open_pnl(leg.open_pnl(market.price))
                     and self.health(name)[1] > 0):
-                eligible.append(name)
+                yield name, leg
+
+    def selected(self, debtor, mid):
+        market = self.markets[mid]
+        quantity = self.accounts[debtor].legs[mid].lots
+        eligible = [name for name, leg in self.eligible_opposites(debtor, mid) if leg.lots == -quantity]
         if not eligible:
             return None
         if self.profit_priority:

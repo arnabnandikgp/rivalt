@@ -839,13 +839,19 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     const byProfit = process.env.RIVALT_GPR_PROFIT_COMPARATOR === "1";
     const lossCase = process.env.RIVALT_GPR_LOSS_CASE;
     assert(
-      lossCase === undefined || lossCase === "skip" || lossCase === "none",
+      lossCase === undefined ||
+        lossCase === "skip" ||
+        lossCase === "none" ||
+        lossCase === "shortfall",
     );
     assert(!lossCase || !byProfit);
     const later = byProfit || lossCase === "skip";
     const chosen = later ? newAccount : bob,
       otherTrader = later ? bob : newAccount;
     const hedgeEntry = lossCase ? 201n : 200n;
+    const shortfall = lossCase === "shortfall";
+    const peek = process.env.RIVALT_GPR_PREVIEW === "1";
+    assert(!shortfall || peek);
     const pairRole = await k(
       "role",
       zero,
@@ -881,6 +887,13 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       [await order(newAccount, debtor, true, 100n)],
       [newAccount.signer],
     );
+    if (shortfall) {
+      await send(
+        "open second distressed lot",
+        [await order(newAccount, debtor, true, 100n)],
+        [newAccount.signer],
+      );
+    }
     await mark(hedgeEntry);
     await send(
       "publish hedge quote",
@@ -892,7 +905,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       [await order(bob, freshMaker, true, hedgeEntry)],
       [bob.signer],
     );
-    if (lossCase === "none") {
+    if (lossCase === "none" || shortfall) {
       await send(
         "profitable owner voluntarily closes before default",
         [await order(newAccount, freshMaker, false, hedgeEntry)],
@@ -941,6 +954,74 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     const observation = getV03MarketRiskEntryDecoder(clearingSchema).decode(
       await read(risk),
     ).sourceSequence;
+    const expectedPreview = peek
+      ? {
+          evidence,
+          observation: Number(observation),
+          required: shortfall ? 2 : 1,
+          eligible: lossCase === "none" ? 0 : lossCase ? 1 : 2,
+          fallback: shortfall || lossCase === "none",
+          closed: posKeys.map((key) =>
+            Number(
+              !shortfall &&
+                lossCase !== "none" &&
+                key === (lossCase ? newAccount.position : bob.position),
+            ),
+          ),
+        }
+      : undefined;
+    if (peek) {
+      const evaluate = (members: Address[], observed = observation) => {
+        const data = Buffer.alloc(8);
+        data.writeBigUInt64LE(observed);
+        return ix(
+          "preview_gpr_proportional",
+          [
+            domain,
+            market,
+            marketState,
+            risk,
+            evidence,
+            journal,
+            registry,
+            ...members,
+          ].map(r),
+          data,
+        );
+      };
+      const watched = [
+        domain,
+        market,
+        marketState,
+        risk,
+        evidence,
+        registry,
+        generation,
+        link,
+        settlement,
+        vault,
+        ledger,
+        ...posKeys,
+        ...rootKeys,
+      ];
+      const initial = await before(watched);
+      await send(
+        "refuse incomplete proportional cohort",
+        [evaluate(posKeys.slice(1))],
+        [],
+        6027,
+      );
+      await send(
+        "refuse stale proportional cutoff",
+        [evaluate(posKeys, observation - 1n)],
+        [],
+        6034,
+      );
+      await send("inspect whole-lot proportional cohort", [
+        evaluate([...posKeys].reverse()),
+      ]);
+      assert.deepEqual(await before(watched), initial);
+    }
     const pair = async (
       other: typeof bob,
       observed = observation,
@@ -1003,7 +1084,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         generation: Number(row.core.generation),
       };
     };
-    if (lossCase === "none") {
+    if (lossCase === "none" || shortfall) {
       const rejected = await pair(bob);
       await c.prepareTable(rejected);
       const watched = [
@@ -1029,7 +1110,14 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       assert.equal(await h.read(link), null);
       assert.equal(await h.read(generation), null);
       const initial = await before(watched);
-      await send("refuse sole losing opposite", [rejected], [governance], 6040);
+      await send(
+        shortfall
+          ? "insufficient size refuses full-pair fallback"
+          : "refuse sole losing opposite",
+        [rejected],
+        [governance],
+        6040,
+      );
       await send(
         "unresolved exposure prevents sealing",
         [seal(posKeys)],
@@ -1046,7 +1134,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
           distressed.core.basis,
           distressed.core.trading,
         ],
-        [80n, -1n, -100n * units, 0n],
+        [80n, shortfall ? -2n : -1n, (shortfall ? -200n : -100n) * units, 0n],
       );
       assert.equal(await pool(), 0n);
       writeFileSync(
@@ -1064,7 +1152,8 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
           remaining: 0,
           debtorFunded: Number(distressed.cash),
           debtorLots: Number(distressed.core.q),
-          deficitAtMark: 20,
+          deficitAtMark: shortfall ? 120 : 20,
+          expectedPreview,
           settlementStatus: await status(),
           losingHedge: await losingState(),
         }),
@@ -1226,6 +1315,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         audited,
         lossCase,
         losingHedge,
+        expectedPreview,
         markPair: {
           opposite: chosen.position,
           oppositeOwner: chosen.signer.address,

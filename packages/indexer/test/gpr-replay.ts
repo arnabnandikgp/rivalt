@@ -38,6 +38,7 @@ const normalRoutes: {
   lots: number;
   fee: number;
 }[] = [];
+let previews = 0;
 let remaining = 0,
   rolledBackSeals = 0,
   markCloses = 0,
@@ -121,6 +122,29 @@ for (const i of indices) {
       if (b.subarray(0, 8).equals(seal)) rolledBackSeals++;
       if (b.subarray(0, 8).equals(disc("GprMarkPairClosed"))) rolledBackPairs++;
       continue;
+    }
+    if (b.subarray(0, 8).equals(disc("GprProportionalPreview"))) {
+      const plan = expected.expectedPreview;
+      assert(
+        plan &&
+          ++previews === 1 &&
+          action === "inspect whole-lot proportional cohort",
+      );
+      assert.equal(resources[resources.length - 1].writable, 1);
+      assert.equal(addr(b, 8), plan.evidence);
+      const count = b.readUInt32LE(65);
+      assert.equal(b.length, 69 + 8 * count);
+      assert.deepEqual(
+        [40, 48, 56].map((i) => Number(b.readBigUInt64LE(i))),
+        [plan.observation, plan.required, plan.eligible],
+      );
+      assert.equal(b[64], Number(plan.fallback));
+      assert.deepEqual(
+        Array.from({ length: count }, (_, i) =>
+          Number(b.readBigUInt64LE(69 + 8 * i)),
+        ),
+        plan.closed,
+      );
     }
     if (b.subarray(0, 8).equals(disc("GprMarkPairClosed"))) {
       const p = expected.markPair;
@@ -224,6 +248,7 @@ for (const i of indices) {
     }
   }
 }
+assert.equal(previews, expected.expectedPreview ? 1 : 0);
 assert.equal(
   reserves.size,
   expected.unresolvedPair || expected.normal ? 0 : expected.second ? 2 : 1,

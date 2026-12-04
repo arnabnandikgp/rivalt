@@ -1,0 +1,336 @@
+[
+  {
+    "side": "long",
+    "alice_position": 0,
+    "bob_position": 4,
+    "policy": "nonnegative",
+    "eligible_lots": 0,
+    "coefficient_remaining": null,
+    "closed_lots": {
+      "alice": 0,
+      "bob": 0
+    },
+    "bob_realized_atoms": "0",
+    "debtor_lots_after": 2,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "pending",
+    "fallback_refusals": [
+      "full opposite exposure required"
+    ]
+  },
+  {
+    "side": "long",
+    "alice_position": 0,
+    "bob_position": 4,
+    "policy": "broader_reference_only",
+    "eligible_lots": 4,
+    "coefficient_remaining": "1/2",
+    "closed_lots": {
+      "alice": 0,
+      "bob": 2
+    },
+    "bob_realized_atoms": "-2",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "long",
+    "alice_position": 1,
+    "bob_position": 3,
+    "policy": "nonnegative",
+    "eligible_lots": 1,
+    "coefficient_remaining": null,
+    "closed_lots": {
+      "alice": 0,
+      "bob": 0
+    },
+    "bob_realized_atoms": "0",
+    "debtor_lots_after": 2,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "pending",
+    "fallback_refusals": [
+      "full opposite exposure required",
+      "full opposite exposure required"
+    ]
+  },
+  {
+    "side": "long",
+    "alice_position": 1,
+    "bob_position": 3,
+    "policy": "broader_reference_only",
+    "eligible_lots": 4,
+    "coefficient_remaining": "1/2",
+    "closed_lots": {
+      "alice": 0,
+      "bob": 2
+    },
+    "bob_realized_atoms": "-2",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "long",
+    "alice_position": 2,
+    "bob_position": 2,
+    "policy": "nonnegative",
+    "eligible_lots": 2,
+    "coefficient_remaining": "0",
+    "closed_lots": {
+      "alice": 2,
+      "bob": 0
+    },
+    "bob_realized_atoms": "0",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "long",
+    "alice_position": 2,
+    "bob_position": 2,
+    "policy": "broader_reference_only",
+    "eligible_lots": 4,
+    "coefficient_remaining": "1/2",
+    "closed_lots": {
+      "alice": 1,
+      "bob": 1
+    },
+    "bob_realized_atoms": "-1",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "long",
+    "alice_position": 3,
+    "bob_position": 1,
+    "policy": "nonnegative",
+    "eligible_lots": 3,
+    "coefficient_remaining": "1/3",
+    "closed_lots": {
+      "alice": 2,
+      "bob": 0
+    },
+    "bob_realized_atoms": "0",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "long",
+    "alice_position": 3,
+    "bob_position": 1,
+    "policy": "broader_reference_only",
+    "eligible_lots": 4,
+    "coefficient_remaining": "1/2",
+    "closed_lots": {
+      "alice": 1,
+      "bob": 1
+    },
+    "bob_realized_atoms": "-1",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "long",
+    "alice_position": 1,
+    "bob_position": 3,
+    "policy": "nonnegative",
+    "eligible_lots": 1,
+    "coefficient_remaining": null,
+    "closed_lots": {
+      "alice": 0,
+      "bob": 0
+    },
+    "bob_realized_atoms": "0",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 2,
+    "insurance_used_atoms": 3,
+    "resolution": "funded_takeover",
+    "fallback_refusals": []
+  },
+  {
+    "side": "short",
+    "alice_position": 0,
+    "bob_position": 4,
+    "policy": "nonnegative",
+    "eligible_lots": 0,
+    "coefficient_remaining": null,
+    "closed_lots": {
+      "alice": 0,
+      "bob": 0
+    },
+    "bob_realized_atoms": "0",
+    "debtor_lots_after": -2,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "pending",
+    "fallback_refusals": [
+      "full opposite exposure required"
+    ]
+  },
+  {
+    "side": "short",
+    "alice_position": 0,
+    "bob_position": 4,
+    "policy": "broader_reference_only",
+    "eligible_lots": 4,
+    "coefficient_remaining": "1/2",
+    "closed_lots": {
+      "alice": 0,
+      "bob": 2
+    },
+    "bob_realized_atoms": "-2",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "short",
+    "alice_position": 1,
+    "bob_position": 3,
+    "policy": "nonnegative",
+    "eligible_lots": 1,
+    "coefficient_remaining": null,
+    "closed_lots": {
+      "alice": 0,
+      "bob": 0
+    },
+    "bob_realized_atoms": "0",
+    "debtor_lots_after": -2,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "pending",
+    "fallback_refusals": [
+      "full opposite exposure required",
+      "full opposite exposure required"
+    ]
+  },
+  {
+    "side": "short",
+    "alice_position": 1,
+    "bob_position": 3,
+    "policy": "broader_reference_only",
+    "eligible_lots": 4,
+    "coefficient_remaining": "1/2",
+    "closed_lots": {
+      "alice": 0,
+      "bob": 2
+    },
+    "bob_realized_atoms": "-2",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "short",
+    "alice_position": 2,
+    "bob_position": 2,
+    "policy": "nonnegative",
+    "eligible_lots": 2,
+    "coefficient_remaining": "0",
+    "closed_lots": {
+      "alice": 2,
+      "bob": 0
+    },
+    "bob_realized_atoms": "0",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "short",
+    "alice_position": 2,
+    "bob_position": 2,
+    "policy": "broader_reference_only",
+    "eligible_lots": 4,
+    "coefficient_remaining": "1/2",
+    "closed_lots": {
+      "alice": 1,
+      "bob": 1
+    },
+    "bob_realized_atoms": "-1",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "short",
+    "alice_position": 3,
+    "bob_position": 1,
+    "policy": "nonnegative",
+    "eligible_lots": 3,
+    "coefficient_remaining": "1/3",
+    "closed_lots": {
+      "alice": 2,
+      "bob": 0
+    },
+    "bob_realized_atoms": "0",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "short",
+    "alice_position": 3,
+    "bob_position": 1,
+    "policy": "broader_reference_only",
+    "eligible_lots": 4,
+    "coefficient_remaining": "1/2",
+    "closed_lots": {
+      "alice": 1,
+      "bob": 1
+    },
+    "bob_realized_atoms": "-1",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": 0,
+    "insurance_used_atoms": 0,
+    "resolution": "proportional",
+    "fallback_refusals": []
+  },
+  {
+    "side": "short",
+    "alice_position": 1,
+    "bob_position": 3,
+    "policy": "nonnegative",
+    "eligible_lots": 1,
+    "coefficient_remaining": null,
+    "closed_lots": {
+      "alice": 0,
+      "bob": 0
+    },
+    "bob_realized_atoms": "0",
+    "debtor_lots_after": 0,
+    "receiver_lots_after": -2,
+    "insurance_used_atoms": 3,
+    "resolution": "funded_takeover",
+    "fallback_refusals": []
+  }
+]

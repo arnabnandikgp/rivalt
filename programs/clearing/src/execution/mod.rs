@@ -14,6 +14,7 @@ use accounts::{key, Accounts};
 pub(crate) mod gpr;
 pub(crate) mod gpr_scan;
 pub(crate) mod gpr_pair;
+pub(crate) mod gpr_preview;
 mod membership;
 mod nominees;
 use membership::{apply_movements, Movement};
