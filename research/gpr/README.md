@@ -76,3 +76,22 @@ Use a fresh local profile to measure a canonical registry established at obligat
 The owner approved a single downward rounding per owner and recovery generation at the internal accounting precision. In the fine-index profile there are 10¹² internal units per transferable quote atom. The reference keeps both the unlimited-precision comparison and the finite-unit policy. It sums each owner's eligible categories, computes the budget at seal, and debits the difference of cumulative floors on each partial redemption. A one-unit reserve against three distinct one-unit owners yields one unit of separately funded market dust. A single owner's two 0.6-unit shares yield one funded internal unit.
 
 The fixed-cutoff implementation computes dust only after the exhaustive owner pass. Its dedicated journal posting removes the same amount from eligible claims and settlement resources, so its signed reconciliation adjustment is zero. Law II transfers the backing into a distinct market dust allocation. The fixture owner has one financial account. Grouping several positions under one authority must preserve the custody and retirement scope of committed lanes on chain. [Approved precision decision](../../docs/DECISIONS.md) · [Executable examples](reference/src/tests.rs)
+
+### Frozen census and joint capital experiment
+
+A reference cursor now walks an immutable registry in ordered batches of up to 16 entries. The registry distinguishes isolated positions, cross slots, collective receipts and retired ordinals. The cursor rejects incomplete scans, skipped pages, duplicate entries, wrong identities, stale financial sequences and changed snapshot terms. Only a complete pass can allocate a reserve. It aggregates face by owner and original capital scope and excludes receipt principal. The in-process borrow enforces the freeze in this experiment. A signed clearing adapter must enforce the equivalent condition across transactions. [Census implementation and tests](reference/src/census.rs)
+
+The owner approved holding a jointly earned unit outside both accounts' usable margin until both capital scopes allow release. With 3 internal units available against 5 of face, Alice's free account and committed backstop each earn 0.6, and Bob earns 1.8. Alice owns one jointly reserved unit. Both of her local budgets are zero. Bob has one local unit, and the dust reserve has one unit. The tests reject notice, outstanding obligations, a foreign signer, a stale generation and repeat funding. After verified retirement and release of the free scope, one unit can be credited to Alice. The reference takes verified source statuses as inputs. Clearing must authenticate the actual source accounts before using this rule. Scopes with three or more contributors to a joint unit still need release qualification.
+
+The complete research suite passed 14 native tests including the 64-case differential workload. All three bounded arithmetic harnesses passed 104 checks and six feasibility covers. The new proof covers two differently locked scopes at gross and available inputs from 0 through 15 and every nonnegative partition within that gross. All 12 existing takeover reference tests passed, including the separate cooldown and outstanding-obligation retirement gates.
+
+A signed LiteSVM carrier experiment added four fixed read-only witness accounts and varied the number of read-only row accounts. With inline accounts, 24 rows used a 1,201-byte v0 message. At 25 rows the v0 candidate needed 1,234 bytes and the SDK selected a 1,193-byte v1 message. With 57 rows the 64-account v1 message executed. With 58 rows the 65-account message returned SanitizeFailure. These are system-transfer envelope measurements. Recovery processing CU, account data reads, sharded scheduling, confirmed throughput and the financial seal/reopen lifecycle require separate measurements. [All packet observations](census-envelope.json)
+
+```sh
+source ops/env.sh
+node --import tsx tests/rpc-contract/gpr-census-envelope.ts
+cargo test --locked --manifest-path research/gpr/reference/Cargo.toml
+kani --target-dir .local/gpr1-proof research/gpr/reference/src/bounded.rs
+python3 -B -m unittest discover -s tests/reference -p test_takeover.py
+pnpm typecheck
+```

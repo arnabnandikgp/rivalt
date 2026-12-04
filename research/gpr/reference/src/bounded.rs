@@ -62,3 +62,31 @@ fn cumulative_debits() {
     assert!(t.entitlement(gross + 1).is_none());
     kani::cover!(a > 0 && b > a && all > b);
 }
+
+/// Indivisible units earned only by combining two differently locked scopes.
+/// The inputs are faces before the common proportional impairment.
+pub fn two_scope_budget(terms: Terms, first: u128, second: u128) -> Option<(u128, u128, u128)> {
+    let (owner, _) = terms.entitlement(first.checked_add(second)?)?;
+    let (a, _) = terms.entitlement(first)?;
+    let (b, _) = terms.entitlement(second)?;
+    Some((a, b, owner.checked_sub(a)?.checked_sub(b)?))
+}
+
+#[cfg(kani)]
+#[kani::proof]
+fn bounded_joint_ownership() {
+    let gross = u128::from(kani::any::<u8>());
+    let available = u128::from(kani::any::<u8>());
+    let a = u128::from(kani::any::<u8>());
+    let b = u128::from(kani::any::<u8>());
+    kani::assume(gross > 0 && gross <= 15 && available <= 15 && a + b <= gross);
+    let terms = Terms::new(available, gross);
+    let (x, y, joint) = two_scope_budget(terms, a, b).unwrap();
+    let (owner, _) = terms.entitlement(a + b).unwrap();
+    assert!(joint <= 1 && owner == x + y + joint);
+    assert!(x <= a && y <= b && owner <= terms.reserve);
+    kani::cover!(
+        gross == 5 && available == 3 && a == 1 && b == 1 && x == 0 && y == 0 && joint == 1
+    );
+    kani::cover!(x > 0 && y > 0 && joint == 0);
+}
