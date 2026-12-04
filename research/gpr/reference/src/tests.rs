@@ -486,3 +486,67 @@ fn checked_product_matches_exact_ledger_or_rejects_overflow() {
     let t = bounded::Terms::new(u128::MAX, u128::MAX);
     assert_eq!(t.entitlement(u128::MAX), None);
 }
+
+// A small-unit journal fixture. The one physical source transfer in "flat"
+// is replaced by a fully identified external reserve transfer. Market input
+// legs represent the same matched obligations as the quoted cutoff examples.
+fn unit_book(faces: &[i64], available: i64, unit: &Amount) -> Book {
+    let mut state = input("flat");
+    let gross: i64 = faces.iter().sum();
+    let m = state.markets.get_mut(&1).unwrap();
+    m.legs.retain(|id, _| id == "debtor");
+    m.legs.get_mut("debtor").unwrap().realized = -whole(gross) * unit;
+    state.cash.insert("debtor".into(), Amount::zero());
+    for (i, face) in faces.iter().enumerate() {
+        let owner = format!("owner-{i}");
+        state.cash.insert(owner.clone(), Amount::zero());
+        m.legs.insert(
+            owner,
+            Leg {
+                lots: 0,
+                realized: whole(*face) * unit,
+                funding: Amount::zero(),
+                open: Amount::zero(),
+                isolated: true,
+            },
+        );
+    }
+    m.available = whole(available) * unit;
+    m.prior_adjustments = vec![m.available.clone()];
+    state.vault = state.cash.values().sum::<Amount>() + &m.available;
+    Book::with_precision(state, 1, Precision::InternalUnit(unit.clone())).unwrap()
+}
+
+#[test]
+fn market_dust_is_booked_once_after_all_owners_at_internal_precision() {
+    // 10^-6 fixture subatoms = 10^-12 quote atoms on the fine-index release.
+    let unit = whole(1) / whole(1_000_000);
+    let mut w = unit_book(&[1, 1, 1], 1, &unit);
+    reject(&mut w, Step::Seal);
+    assert!(w.market_dust().is_zero());
+    settle(&mut w);
+    assert_eq!(w.market_dust(), &unit);
+    assert!(w.terms().unwrap().remaining.is_zero());
+    for i in [2, 0, 1] {
+        redeem(&mut w, &format!("owner-{i}"), unit.clone());
+    }
+    assert_eq!(w.market_dust(), &unit);
+    reject(&mut w, Step::Seal);
+
+    // Same owner's two categories have a combined 1.2-unit entitlement.
+    let mut w = unit_book(&[2, 1, 2], 3, &unit);
+    let leg = w.market_mut().legs.get_mut("owner-0").unwrap();
+    leg.realized = unit.clone();
+    leg.funding = unit.clone();
+    w.audit().unwrap();
+    settle(&mut w);
+    assert_eq!(w.market_dust(), &unit);
+    assert_eq!(w.terms().unwrap().remaining, &unit * whole(2));
+    redeem(&mut w, "owner-0", unit.clone());
+    assert_eq!(w.cash("owner-0"), Some(&Amount::zero()));
+    redeem(&mut w, "owner-0", unit.clone());
+    assert_eq!(w.cash("owner-0"), Some(&unit));
+    assert_eq!(w.market_dust(), &unit);
+    // This single internal unit is funded even though it cannot leave SPL
+    // custody on its own.
+}

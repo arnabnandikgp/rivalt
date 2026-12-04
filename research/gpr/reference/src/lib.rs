@@ -90,9 +90,27 @@ pub struct Seal {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Precision {
+    Exact,
+    /// One internal unit expressed in the input snapshot's currency scale.
+    InternalUnit(Amount),
+}
+
+impl Precision {
+    fn credit(&self, value: Amount) -> Amount {
+        match self {
+            Self::Exact => value,
+            Self::InternalUnit(unit) => (&value / unit).floor() * unit,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum Posting {
     WriteOff(String, Amount),
     Impair(String, Amount),
+    /// Both the claim and its settlement backing leave Law III together.
+    ToMarketDust(Amount),
 }
 
 impl Posting {
@@ -100,6 +118,7 @@ impl Posting {
         match self {
             Self::WriteOff(_, debt) => -debt,
             Self::Impair(_, loss) => loss.clone(),
+            Self::ToMarketDust(_) => Amount::zero(),
         }
     }
 }
@@ -110,6 +129,8 @@ impl Posting {
 pub struct Book {
     state: Snapshot,
     target: u16,
+    precision: Precision,
+    market_dust: Amount,
     principal: Owners<Amount>,
     postings: Vec<Posting>,
     seal: Option<Seal>,
@@ -141,6 +162,28 @@ pub enum Step<'a> {
 
 impl Book {
     pub fn from_snapshot(state: Snapshot, target: u16) -> Check<Self> {
+        Self::with_precision(state, target, Precision::Exact)
+    }
+
+    pub fn with_precision(state: Snapshot, target: u16, precision: Precision) -> Check<Self> {
+        if let Precision::InternalUnit(unit) = &precision {
+            check(unit.is_positive(), "invalid accounting precision")?;
+            let represented = |value: &Amount| (value / unit).is_integer();
+            check(
+                state.cash.values().all(represented)
+                    && represented(&state.vault)
+                    && represented(&state.surplus)
+                    && state.markets.values().all(|m| {
+                        represented(&m.available)
+                            && m.legs.values().all(|l| {
+                                represented(&l.realized)
+                                    && represented(&l.open)
+                                    && represented(&l.funding)
+                            })
+                    }),
+                "source below accounting precision",
+            )?;
+        }
         let market = state.markets.get(&target).ok_or("unknown cutoff market")?;
         check(
             !market.verified_debtors.is_empty(),
@@ -157,6 +200,8 @@ impl Book {
         let book = Self {
             state,
             target,
+            precision,
+            market_dust: Amount::zero(),
             principal: Owners::new(),
             postings: Vec::new(),
             seal: None,
@@ -178,13 +223,18 @@ impl Book {
         self.state.cash.get(owner)
     }
 
+    pub fn market_dust(&self) -> &Amount {
+        &self.market_dust
+    }
+
     fn historical(&self, owner: &str) -> Amount {
         self.seal
             .as_ref()
             .and_then(|seal| {
-                seal.rights
-                    .get(owner)
-                    .map(|r| (r.face() - &r.consumed_face) * &seal.ratio)
+                seal.rights.get(owner).map(|r| {
+                    self.precision.credit(r.face() * &seal.ratio)
+                        - self.precision.credit(&r.consumed_face * &seal.ratio)
+                })
             })
             .unwrap_or_default()
     }
@@ -306,8 +356,12 @@ impl Book {
                     &r.consumed_face + &face <= r.unlocked_face(),
                     "locked or consumed face",
                 )?;
-                let amount = &face * &seal.ratio;
+                if let Precision::InternalUnit(unit) = &self.precision {
+                    check((&face / unit).is_integer(), "unrepresentable face request")?;
+                }
+                let prior = self.precision.credit(&r.consumed_face * &seal.ratio);
                 r.consumed_face += face;
+                let amount = self.precision.credit(&r.consumed_face * &seal.ratio) - prior;
                 seal.remaining -= &amount;
                 *self.state.cash.get_mut(owner).unwrap() += amount;
                 Ok(())
@@ -402,7 +456,10 @@ impl Book {
         } else {
             &reserved / &gross
         };
+        let mut rounding = Amount::zero();
         for (owner, right) in &rights {
+            let exact = right.face() * &ratio;
+            rounding += &exact - self.precision.credit(exact.clone());
             let loss = right.face() * (Amount::one() - &ratio);
             if loss.is_positive() {
                 self.postings.push(Posting::Impair(owner.clone(), loss));
@@ -413,11 +470,17 @@ impl Book {
             leg.funding = Amount::zero();
             leg.open = Amount::zero();
         }
+        // The complete pass above covers each owner, including open and flat
+        // categories. Only now is its aggregate residue a funded market allocation.
+        if rounding.is_positive() {
+            self.postings.push(Posting::ToMarketDust(rounding.clone()));
+            self.market_dust += &rounding;
+        }
         self.market_mut().available -= &reserved;
         self.seal = Some(Seal {
             gross,
             initial_reserve: reserved.clone(),
-            remaining: reserved,
+            remaining: reserved - rounding,
             rights,
             ratio,
         });
@@ -436,7 +499,19 @@ impl Book {
                 && !self.state.surplus.is_negative(),
             "negative funded allocation",
         )?;
-        let mut allocated = cash + &self.state.surplus;
+        let posted_dust: Amount = self
+            .postings
+            .iter()
+            .filter_map(|p| match p {
+                Posting::ToMarketDust(amount) => Some(amount),
+                _ => None,
+            })
+            .sum();
+        check(
+            posted_dust == self.market_dust && !posted_dust.is_negative(),
+            "dust provenance",
+        )?;
+        let mut allocated = cash + &self.state.surplus + &self.market_dust;
         for (mid, m) in &self.state.markets {
             check(
                 m.mark.is_positive() && m.maintenance_bps <= 10000 && !m.available.is_negative(),
@@ -465,6 +540,15 @@ impl Book {
                     check(
                         !s.remaining.is_negative() && s.remaining <= s.initial_reserve,
                         "reserve bounds",
+                    )?;
+                    let owner_budgets: Amount = s
+                        .rights
+                        .values()
+                        .map(|r| self.precision.credit(r.face() * &s.ratio))
+                        .sum();
+                    check(
+                        owner_budgets + &self.market_dust == s.initial_reserve,
+                        "owner budgets and dust",
                     )?;
                     let mut remaining = Amount::zero();
                     for (owner, r) in &s.rights {
