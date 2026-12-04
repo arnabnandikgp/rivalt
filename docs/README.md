@@ -3,10 +3,12 @@
 | Question | Start here |
 |---|---|
 | What runs today and what remains gated? | [Project status](STATUS.md) |
+| Which six venue questions remain open after v0.3? | [Design questions and the evidence each needs](venue-design-questions.md) |
+| How should we evaluate execution quality and fee allocation? | [Planned improvements and financial scenarios](operations/predecessor-handoff.md) |
 | How are positions, claims, custody and defaults accounted for? | [Financial design](design/01-architecture-and-math.md), [account contracts](design/02-accounts-and-custody.md) |
 | What does clearing verify for each signed action? | [Instruction contracts](design/03-instructions-and-transactions.md) and [design decisions](DECISIONS.md) |
 | How do the SDK, indexer and keepers interact? | [Application interface](application/interfaces.md), [durability](application/durability.md) and [actor contracts](design/05-actors-events-and-keepers.md) |
 | How do I build, run and verify Rivalt? | [Local development](operations/local-development.md) and [validation](operations/validation.md) |
-| How does the implementation compare with the predecessor? | [Integration history and pinned revisions](HISTORY.md), [baseline and reuse matrix](verification/baseline.md), [measured scaling results](verification/scaling.md) |
+| How does the implementation compare with the predecessor? | [Integration history](HISTORY.md), [baseline and reuse matrix](verification/baseline.md), [measured scaling results](verification/scaling.md) |
 
 The [numbered design](design/README.md) gives the reading order and authority for v0.3. The [phase record](verification/progress.md) and [verification report](verification/verification.md) identify the revisions, feature profiles and runtime used for each result.

@@ -8,4 +8,4 @@
 
 For a side-by-side checkout run `git worktree add --detach ../rivalt-predecessor 36d3524b` or `git worktree add --detach ../rivalt-before-cutover a61afc53`. Keep databases, signing domains, keypairs and test ledgers specific to their deployment. Historical balances require an explicit migration specification.
 
-For component-level differences see the [P00 reuse matrix](verification/baseline.md). The [predecessor follow-ups](https://github.com/arnabnandikgp/rivalt/blob/a61afc53eecfb206fdf406362d255d07e13c7b23/docs/operations/predecessor-handoff.md) retain the original repeat-wallet workload, independent clock comparison, participant costs and fee-batching proposal.
+For component-level differences see the [P00 reuse matrix](verification/baseline.md). The proposed execution benchmark and fee-allocation check are described in [planned improvements](operations/predecessor-handoff.md).
