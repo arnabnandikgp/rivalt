@@ -278,3 +278,21 @@ for run in 1 2 3; do
 done
 python3 -B research/gpr/proportional_report.py .local/gpr-lot-scale-{1,2,3}.log
 ```
+
+### GPR-1 · Historical redemption on the native scheduler
+
+The signed Surfpool run captured 243 accounts before either 40-atom historical award was paid. These include all 232 clearing-owned accounts, eight token accounts for the mint, the mint and the two signing wallets. All three laws passed for the originating transitions, and finalized PostgreSQL replay reconciled that ledger. Each fresh Agave 4.2.2 bank loaded these identical account data bytes and the same clearing binary. The loader resets rent epochs for the new genesis. The driver checked the financial data and account owners at genesis before accepting either signature.
+
+On each bank the two owners simultaneously submitted their own redemption. The first owner also submitted an independently signed duplicate. Both legitimate awards credited 40 funded atoms and the duplicate failed with 6012. The release of each reserve matched the credit exactly in finalized block order. On each bank, only the two margin accounts, registry, historical generation and cash ledger changed financial data. Every other captured account matched its original bytes, including the token vault and open positions. The native comparison records the reserve-to-cash reallocation and grants no new withdrawal rights.
+
+The two independent owners shared three writable accounts, the global cash ledger, registry and generation. All three transactions in each of the three bursts landed in one slot on one worker, with three assignments and zero client retries. Successful redeems took 9,440 and 9,458 CU. The authenticated duplicate took 7,868 CU. Each transaction occupied 471 bytes with ten accounts and five writable. The three separate burst confirmation intervals were 509, 409 and 306 ms. Observed successful actions per second were 3.93, 4.89 and 6.54. Each observation contains only two successes. Sustained throughput and the benefit of a sharded reserve require larger matched workloads. [Native measurements](native-redemption.json)
+
+```sh
+source ops/env.sh
+RIVALT_RUN_DIR=.local/gpr-native-source-a RIVALT_GPR_REDEMPTION_SNAPSHOT=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+export RIVALT_AGAVE_VALIDATOR=/path/to/instrumented/solana-test-validator
+for run in a b c; do
+  RIVALT_GPR_NATIVE_SOURCE=.local/gpr-native-source-a RIVALT_V03_ELF=.local/gpr-elf/rivalt_v03_clearing.so RIVALT_RUN_DIR=".local/gpr-native-redemption-$run" bash ops/v03-native-pages.sh
+done
+python3 -B research/gpr/native_redemption_report.py .local/gpr-native-redemption-{a,b,c}
+```
