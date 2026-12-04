@@ -10,6 +10,8 @@ use rivalt_v03_core::{
 use ticks::Contribution;
 mod accounts;
 use accounts::{key, Accounts};
+// Anchor RC2 imports client account metadata even for feature-gated handlers.
+pub(crate) mod gpr;
 mod membership;
 mod nominees;
 use membership::{apply_movements, Movement};
@@ -152,6 +154,10 @@ impl Trader {
         if ctx.margin.mode == 0 {
             let (idx, ip) =
                 load_isolated(a, *ctx.margin.address(), market, &ctx.layout, &ctx.record)?;
+            #[cfg(feature = "research-gpr")]
+            if ctx.market.cross_eligible == 2 {
+                gpr::check_source(a, ctx.market, ctx.record.financial)?;
+            }
             let rows = vec![(market, ip.core.financial()?, snap)];
             let slot = ip.core;
             return Ok(Self {

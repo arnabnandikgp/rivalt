@@ -1,7 +1,7 @@
 //! In-process reference for the frozen membership contract. The registry owns
 //! the source rows. Submission supplies identities and sequences, never balances.
 //! The eventual clearing adapter must enforce registration at obligation creation.
-use super::{check, Amount, Check, Owners};
+use super::{check, whole, Amount, Check, Owners};
 use num_traits::{Signed, Zero};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -181,7 +181,8 @@ pub struct OwnerAllocation {
     /// Whole internal units independently attributable to each source scope.
     pub local: BTreeMap<CapitalScope, Amount>,
     joint: Amount,
-    contributors: BTreeSet<CapitalScope>,
+    // Exact unconsumed fractions within this generation, excluded from scope margin.
+    contributors: BTreeMap<CapitalScope, Amount>,
     pub credited_to_owner: Amount,
 }
 
@@ -238,11 +239,11 @@ impl Cursor<'_> {
             let rounded = entitlement.floor();
             dust += entitlement - &rounded;
             let mut local = BTreeMap::new();
-            let mut contributors = BTreeSet::new();
+            let mut contributors = BTreeMap::new();
             for (scope, face) in scopes {
                 let exact = face * &ratio;
                 if !exact.is_integer() {
-                    contributors.insert(scope.clone());
+                    contributors.insert(scope.clone(), &exact - exact.floor());
                 }
                 local.insert(scope.clone(), exact.floor());
             }
@@ -274,6 +275,15 @@ impl Distribution {
         let mut owed = Amount::zero();
         let mut credited = Amount::zero();
         for account in self.owners.values() {
+            let fractions: Amount = account.contributors.values().sum();
+            check(
+                account.joint == fractions.floor()
+                    && account
+                        .contributors
+                        .values()
+                        .all(|v| !v.is_negative() && v < &whole(1)),
+                "invalid joint remainder",
+            )?;
             owed += account.local.values().sum::<Amount>() + &account.joint;
             credited += &account.credited_to_owner;
         }
@@ -286,14 +296,26 @@ impl Distribution {
         )
     }
 
-    /// No local margin computation can access joint funds. After all required
-    /// scopes release, the same amount moves once to the owner's funded balance.
+    /// Redeem the whole units available from the evidenced cleared scopes. The owner
+    /// can specify their preferred source order with fund_joint_in_order.
     pub fn fund_joint(
         &mut self,
         scope: &Scope,
         owner: &str,
         signer: &str,
         state: &BTreeMap<CapitalScope, CapitalEvidence>,
+    ) -> Check {
+        let sources: Vec<_> = state.keys().cloned().collect();
+        self.fund_joint_in_order(scope, owner, signer, state, &sources)
+    }
+
+    pub fn fund_joint_in_order(
+        &mut self,
+        scope: &Scope,
+        owner: &str,
+        signer: &str,
+        state: &BTreeMap<CapitalScope, CapitalEvidence>,
+        requested: &[CapitalScope],
     ) -> Check {
         check(
             scope == &self.scope && owner == signer,
@@ -302,22 +324,45 @@ impl Distribution {
         self.audit()?;
         let allocation = self.owners.get_mut(owner).ok_or("unknown owner")?;
         check(allocation.joint.is_positive(), "no joint reserve")?;
-        for required in &allocation.contributors {
-            let evidence = state.get(required).ok_or("missing scope evidence")?;
-            let permits = match required {
+        let mut eligible = Vec::new();
+        let mut seen = BTreeSet::new();
+        let mut available = Amount::zero();
+        for source in requested {
+            check(seen.insert(source), "duplicate scope")?;
+            let Some(fraction) = allocation.contributors.get(source) else {
+                continue;
+            };
+            let evidence = state.get(source).ok_or("missing scope evidence")?;
+            check(evidence.owner == owner, "wrong scope owner")?;
+            let cleared = match source {
                 CapitalScope::Trader(_) => evidence.status == CapitalStatus::FreeOfObligations,
                 CapitalScope::CommittedLane(_) => {
                     evidence.status == CapitalStatus::RetiredAndSettled
                 }
             };
-            check(
-                evidence.owner == owner && permits,
-                "original capital scope still locked",
-            )?;
+            if cleared && fraction.is_positive() {
+                eligible.push(source);
+                available += fraction;
+            }
         }
-        self.reserve_remaining -= &allocation.joint;
-        allocation.credited_to_owner += std::mem::take(&mut allocation.joint);
-        Ok(())
+        let paid = available.floor();
+        check(
+            paid.is_positive() && paid <= allocation.joint,
+            "no whole unit available",
+        )?;
+        // Consume precisely what funded this transfer. Never remember a transient
+        // permission as permanently cleared, or reuse a fraction on a later request.
+        let mut needed = paid.clone();
+        for source in eligible {
+            let remaining = allocation.contributors.get_mut(source).unwrap();
+            let debit = needed.clone().min(remaining.clone());
+            *remaining -= &debit;
+            needed -= debit;
+        }
+        allocation.joint -= &paid;
+        allocation.credited_to_owner += &paid;
+        self.reserve_remaining -= paid;
+        self.audit()
     }
 }
 
@@ -577,5 +622,105 @@ mod multiscope {
             .unwrap();
         budget.audit().unwrap();
         assert_eq!(budget.owners["alice"].credited_to_owner, whole(1));
+    }
+}
+
+#[cfg(test)]
+mod partial_joint_release {
+    use super::*;
+
+    #[test]
+    fn two_retired_lanes_unlock_one_unit_and_the_last_unlocks_one_more() {
+        let mut registry = Registry::new(4);
+        let mut witnesses = Vec::new();
+        let mut state = BTreeMap::new();
+        let lanes = (0..3)
+            .map(|i| CapitalScope::CommittedLane([i; 32]))
+            .collect::<Vec<_>>();
+        // 7 funded units against 10 face. Three lanes belong to Alice and earn 0.7 each.
+        for i in 0..4 {
+            let alice = i < 3;
+            let owner = if alice { "alice" } else { "bob" };
+            let capital = if alice {
+                lanes[i].clone()
+            } else {
+                CapitalScope::Trader([3; 32])
+            };
+            let id = Origin::Isolated([i as u8; 32]);
+            registry
+                .enroll(Row {
+                    id: id.clone(),
+                    sequence: 1,
+                    owner: owner.into(),
+                    capital: capital.clone(),
+                    face: whole(if alice { 1 } else { 7 }),
+                    principal: whole(0),
+                })
+                .unwrap();
+            witnesses.push(Some((id, 1)));
+            if alice {
+                state.insert(
+                    capital,
+                    CapitalEvidence {
+                        owner: owner.into(),
+                        status: CapitalStatus::Active,
+                    },
+                );
+            }
+        }
+        let scope = Scope {
+            market: 4,
+            generation: 1,
+            registry_revision: registry.revision(),
+            mark: 100,
+            funding_epoch: 0,
+            funding_index: 0,
+            policy_revision: 1,
+        };
+        let mut cursor = registry.freeze(scope.clone()).unwrap();
+        cursor.visit(&scope, 0, &witnesses).unwrap();
+        let mut budget = cursor.distribute(whole(7)).unwrap();
+        assert_eq!(budget.owners["alice"].joint, whole(2));
+        assert_eq!(budget.dust, whole(1));
+        for index in [0, 1] {
+            state.get_mut(&lanes[index]).unwrap().status = CapitalStatus::RetiredAndSettled;
+        }
+        assert!(budget
+            .fund_joint_in_order(
+                &scope,
+                "alice",
+                "alice",
+                &state,
+                &[lanes[0].clone(), lanes[0].clone()]
+            )
+            .is_err());
+        budget.fund_joint(&scope, "alice", "alice", &state).unwrap();
+        assert_eq!(
+            (
+                budget.owners["alice"].joint.clone(),
+                budget.owners["alice"].credited_to_owner.clone()
+            ),
+            (whole(1), whole(1))
+        );
+        assert!(budget.fund_joint(&scope, "alice", "alice", &state).is_err());
+        assert_eq!(
+            budget.owners["alice"].contributors[&lanes[2]],
+            whole(7) / whole(10)
+        );
+        state.get_mut(&lanes[2]).unwrap().status = CapitalStatus::RetiredAndSettled;
+        budget.fund_joint(&scope, "alice", "alice", &state).unwrap();
+        assert_eq!(
+            (
+                budget.owners["alice"].joint.clone(),
+                budget.owners["alice"].credited_to_owner.clone()
+            ),
+            (whole(0), whole(2))
+        );
+        assert!(budget.fund_joint(&scope, "alice", "alice", &state).is_err());
+        assert_eq!(
+            budget.owners["bob"].local.values().sum::<Amount>(),
+            whole(4)
+        );
+        budget.audit().unwrap();
     }
 }

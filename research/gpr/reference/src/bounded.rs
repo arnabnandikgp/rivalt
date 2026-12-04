@@ -90,3 +90,53 @@ fn bounded_joint_ownership() {
     );
     kani::cover!(x > 0 && y > 0 && joint == 0);
 }
+
+/// Three fractional contributions with a common denominator, in owner-selected order.
+/// Consume only cleared, unspent numerators. This bounded comparison uses exact integers.
+pub fn release_three(gross: u16, remaining: &mut [u16; 3], cleared: [bool; 3]) -> Option<u16> {
+    if gross == 0 || remaining.iter().any(|&n| n >= gross) {
+        return None;
+    }
+    let available: u32 = remaining
+        .iter()
+        .zip(cleared)
+        .filter(|(_, eligible)| *eligible)
+        .map(|(&n, _)| u32::from(n))
+        .sum();
+    let paid = available / u32::from(gross);
+    let mut debit = paid * u32::from(gross);
+    for (amount, eligible) in remaining.iter_mut().zip(cleared) {
+        if eligible {
+            let used = debit.min(u32::from(*amount)) as u16;
+            *amount -= used;
+            debit -= u32::from(used);
+        }
+    }
+    // The sum of three proper fractions is less than three.
+    Some(paid as u16)
+}
+
+#[cfg(kani)]
+#[kani::proof]
+#[kani::unwind(5)]
+fn bounded_partial_joint_release() {
+    let gross = u16::from(kani::any::<u8>());
+    let initial = [kani::any::<u8>(), kani::any::<u8>(), kani::any::<u8>()].map(u16::from);
+    kani::assume(gross > 0 && gross <= 15 && initial.iter().all(|n| *n < gross));
+    let mut left = initial;
+    let first = release_three(gross, &mut left, [true, true, false]).unwrap();
+    assert_eq!(left[2], initial[2]);
+    assert_eq!(first * gross + left[0] + left[1], initial[0] + initial[1]);
+    assert_eq!(
+        release_three(gross, &mut left, [true, true, false]),
+        Some(0)
+    );
+    let last = release_three(gross, &mut left, [true, true, true]).unwrap();
+    assert_eq!(first + last, initial.iter().sum::<u16>() / gross);
+    assert_eq!(
+        (first + last) * gross + left.iter().sum::<u16>(),
+        initial.iter().sum::<u16>()
+    );
+    kani::cover!(first == 1 && last == 1);
+    kani::cover!(first == 0 && last > 0);
+}
