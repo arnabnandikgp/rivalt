@@ -48,6 +48,10 @@ def report(root):
                         "wrong generation rejects old claimant", "redeem second generation first",
                         "unrelated BTC trade during default", "unrelated BTC close during default",
                         "unrelated BTC withdrawal during default"})
+    rows = result.get("registrySize", 5)
+    page_offsets = list(range(0, rows, 2))
+    if rows == 8:
+        actions.add("ninth registration rejected atomically")
     if result.get("paged"):
         trials = ["first"]
         if result.get("second"):
@@ -55,7 +59,7 @@ def report(root):
         for trial in trials:
             prefix = "refreshed second" if trial == "second" else trial
             actions.update({f"restart {trial} census", f"reclaim {trial} census rent"})
-            actions.update(f"{prefix} page {i}" for i in (0, 2, 4))
+            actions.update(f"{prefix} page {i}" for i in page_offsets)
         actions.update({"reject out-of-order page", "reject substituted source", "reject duplicate on page",
                         "reject premature seal", "reject replayed page", "refuse changed source at seal",
                         "foreign sponsor cannot close census"})
@@ -67,7 +71,7 @@ def report(root):
     output = {
         "runtime": "Surfpool 1.7.0, signed RPC/WS and PostgreSQL 18.6",
         "clearing_sha256": hashlib.sha256((root / "clearing.so").read_bytes()).hexdigest(),
-        "participants": {"maker_lanes": 2, "trader_positions": 3},
+        "participants": {"maker_lanes": 2, "trader_positions": rows - 2},
         "financial_atoms": {key: result[key] for key in (
             "gross", "reserve", "deficit", "redeemed", "remaining", "withdrawn", "newProfit"
         )},
@@ -80,12 +84,12 @@ def report(root):
         output["unrelated_withdrawal_atoms"] = result["independentWithdrawal"]
     if result.get("paged"):
         resources = {r["action"]: r for r in observed}
-        clean_path = ["restart first census", "first page 0", "first page 2", "first page 4",
+        clean_path = ["restart first census", *(f"first page {i}" for i in page_offsets),
                       "seal and reopen", "reclaim first census rent"]
         path = [resources[action] for action in clean_path]
         assert all(r["error"] is None for r in path)
         output["census"] = {
-            "rows": 5, "pages": 3, "cursor_data_bytes": 194,
+            "rows": rows, "pages": len(page_offsets), "cursor_data_bytes": 194,
             "cursor_rent_lamports_funded_and_returned": cursor_rent(folder),
             "successful_path_including_rent_reclaim": clean_path,
             "successful_path_transactions": len(path),
@@ -97,4 +101,15 @@ def report(root):
 
 
 if __name__ == "__main__":
-    print(json.dumps(report(Path(sys.argv[1])), indent=2))
+    output = report(Path(sys.argv[1]))
+    if len(sys.argv) == 3:
+        control = report(Path(sys.argv[2]))
+        assert control["clearing_sha256"] == output["clearing_sha256"]
+        assert control["financial_atoms"] == output["financial_atoms"]
+        assert control["second_cohort_atoms"] == output["second_cohort_atoms"]
+        assert control["census"]["rows"] == 5 and output["census"]["rows"] == 8
+        output["same_binary_five_source_control"] = {
+            "census": control["census"],
+            "seal": next(r for r in control["measurements"] if r["action"] == "seal and reopen"),
+        }
+    print(json.dumps(output, indent=2))

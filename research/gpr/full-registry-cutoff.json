@@ -1,0 +1,573 @@
+{
+  "runtime": "Surfpool 1.7.0, signed RPC/WS and PostgreSQL 18.6",
+  "clearing_sha256": "50d8e5b21aca4825076a53aaa935c4b74544507f6f8a53940956c41ce927228f",
+  "participants": {
+    "maker_lanes": 2,
+    "trader_positions": 6
+  },
+  "financial_atoms": {
+    "gross": 100,
+    "reserve": 80,
+    "deficit": 20,
+    "redeemed": 220,
+    "remaining": 0,
+    "withdrawn": 40,
+    "newProfit": 10
+  },
+  "audited_actions": 104,
+  "replay": {
+    "finalized": 104,
+    "refused": 18,
+    "rolledBackSeals": 1,
+    "redeemed": 220,
+    "withdrawn": 40,
+    "remaining": 0,
+    "postgresPostings": 6
+  },
+  "measurements": [
+    {
+      "action": "refuse omitted registration",
+      "bytes": 853,
+      "cu": 11220,
+      "accounts": 17,
+      "writable": 6,
+      "simulatedLoadedBytes": 2185708,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6027
+          }
+        ]
+      }
+    },
+    {
+      "action": "ninth registration rejected atomically",
+      "bytes": 563,
+      "cu": 11463,
+      "accounts": 10,
+      "writable": 5,
+      "simulatedLoadedBytes": 2093117,
+      "error": {
+        "InstructionError": [
+          5,
+          {
+            "Custom": 6011
+          }
+        ]
+      }
+    },
+    {
+      "action": "verify deficit and collect 80",
+      "bytes": 458,
+      "cu": 39137,
+      "accounts": 15,
+      "writable": 8,
+      "simulatedLoadedBytes": 2103366,
+      "error": null
+    },
+    {
+      "action": "guardian opens explicit recovery",
+      "bytes": 491,
+      "cu": 13402,
+      "accounts": 14,
+      "writable": 2,
+      "simulatedLoadedBytes": 2103467,
+      "error": null
+    },
+    {
+      "action": "reject out-of-order page",
+      "bytes": 355,
+      "cu": 4376,
+      "accounts": 7,
+      "writable": 2,
+      "simulatedLoadedBytes": 2109797,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6023
+          }
+        ]
+      }
+    },
+    {
+      "action": "reject substituted source",
+      "bytes": 357,
+      "cu": 4484,
+      "accounts": 8,
+      "writable": 2,
+      "simulatedLoadedBytes": 2110018,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6027
+          }
+        ]
+      }
+    },
+    {
+      "action": "reject duplicate on page",
+      "bytes": 356,
+      "cu": 4454,
+      "accounts": 7,
+      "writable": 2,
+      "simulatedLoadedBytes": 2109797,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6008
+          }
+        ]
+      }
+    },
+    {
+      "action": "reject premature seal",
+      "bytes": 677,
+      "cu": 13831,
+      "accounts": 23,
+      "writable": 13,
+      "simulatedLoadedBytes": 2121067,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6027
+          }
+        ]
+      }
+    },
+    {
+      "action": "reject replayed page",
+      "bytes": 357,
+      "cu": 4438,
+      "accounts": 8,
+      "writable": 2,
+      "simulatedLoadedBytes": 2110018,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6023
+          }
+        ]
+      }
+    },
+    {
+      "action": "refuse changed source at seal",
+      "bytes": 677,
+      "cu": 32800,
+      "accounts": 23,
+      "writable": 13,
+      "simulatedLoadedBytes": 2121067,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6023
+          }
+        ]
+      }
+    },
+    {
+      "action": "foreign sponsor cannot close census",
+      "bytes": 377,
+      "cu": 1066,
+      "accounts": 5,
+      "writable": 3,
+      "simulatedLoadedBytes": 2092049,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 2001
+          }
+        ]
+      }
+    },
+    {
+      "action": "restart first census",
+      "bytes": 399,
+      "cu": 9093,
+      "accounts": 11,
+      "writable": 2,
+      "simulatedLoadedBytes": 2101875,
+      "error": null
+    },
+    {
+      "action": "first page 0",
+      "bytes": 357,
+      "cu": 8666,
+      "accounts": 8,
+      "writable": 2,
+      "simulatedLoadedBytes": 2110018,
+      "error": null
+    },
+    {
+      "action": "first page 2",
+      "bytes": 391,
+      "cu": 8325,
+      "accounts": 8,
+      "writable": 2,
+      "simulatedLoadedBytes": 2118266,
+      "error": null
+    },
+    {
+      "action": "first page 4",
+      "bytes": 354,
+      "cu": 9011,
+      "accounts": 8,
+      "writable": 2,
+      "simulatedLoadedBytes": 2101770,
+      "error": null
+    },
+    {
+      "action": "first page 6",
+      "bytes": 385,
+      "cu": 9352,
+      "accounts": 8,
+      "writable": 2,
+      "simulatedLoadedBytes": 2101770,
+      "error": null
+    },
+    {
+      "action": "reject omitted flat creditor",
+      "bytes": 675,
+      "cu": 20592,
+      "accounts": 22,
+      "writable": 12,
+      "simulatedLoadedBytes": 2120846,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6027
+          }
+        ]
+      }
+    },
+    {
+      "action": "late rejection rolls back seal and events",
+      "bytes": 793,
+      "cu": 43180,
+      "accounts": 25,
+      "writable": 15,
+      "simulatedLoadedBytes": 2122893,
+      "error": {
+        "InstructionError": [
+          5,
+          {
+            "Custom": 6001
+          }
+        ]
+      }
+    },
+    {
+      "action": "seal and reopen",
+      "bytes": 677,
+      "cu": 35616,
+      "accounts": 23,
+      "writable": 13,
+      "simulatedLoadedBytes": 2121067,
+      "error": null
+    },
+    {
+      "action": "reclaim first census rent",
+      "bytes": 281,
+      "cu": 1212,
+      "accounts": 4,
+      "writable": 2,
+      "simulatedLoadedBytes": 2091985,
+      "error": null
+    },
+    {
+      "action": "reject stale signed generation",
+      "bytes": 597,
+      "cu": 16552,
+      "accounts": 33,
+      "writable": 17,
+      "simulatedLoadedBytes": 2232487,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6025
+          }
+        ]
+      }
+    },
+    {
+      "action": "old source requires award materialization before new risk",
+      "bytes": 597,
+      "cu": 16437,
+      "accounts": 33,
+      "writable": 17,
+      "simulatedLoadedBytes": 2232487,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6012
+          }
+        ]
+      }
+    },
+    {
+      "action": "fresh same-market fill with old reserve outstanding",
+      "bytes": 597,
+      "cu": 148233,
+      "accounts": 33,
+      "writable": 17,
+      "simulatedLoadedBytes": 2232487,
+      "error": null
+    },
+    {
+      "action": "redeem old award",
+      "bytes": 457,
+      "cu": 9849,
+      "accounts": 11,
+      "writable": 5,
+      "simulatedLoadedBytes": 2112447,
+      "error": null
+    },
+    {
+      "action": "withdraw historical funds",
+      "bytes": 591,
+      "cu": 13520,
+      "accounts": 12,
+      "writable": 5,
+      "simulatedLoadedBytes": 2211460,
+      "error": null
+    },
+    {
+      "action": "new claim cannot spend old reserve",
+      "bytes": 445,
+      "cu": 18164,
+      "accounts": 14,
+      "writable": 6,
+      "simulatedLoadedBytes": 2103345,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6035
+          }
+        ]
+      }
+    },
+    {
+      "action": "pay fresh gain at face value",
+      "bytes": 445,
+      "cu": 24104,
+      "accounts": 14,
+      "writable": 6,
+      "simulatedLoadedBytes": 2103345,
+      "error": null
+    },
+    {
+      "action": "verify second deficit and collect 140",
+      "bytes": 458,
+      "cu": 38112,
+      "accounts": 15,
+      "writable": 8,
+      "simulatedLoadedBytes": 2103366,
+      "error": null
+    },
+    {
+      "action": "unrelated BTC trade during default",
+      "bytes": 595,
+      "cu": 149721,
+      "accounts": 32,
+      "writable": 17,
+      "simulatedLoadedBytes": 2231539,
+      "error": null
+    },
+    {
+      "action": "unrelated BTC close during default",
+      "bytes": 595,
+      "cu": 173479,
+      "accounts": 32,
+      "writable": 17,
+      "simulatedLoadedBytes": 2231539,
+      "error": null
+    },
+    {
+      "action": "unrelated BTC withdrawal during default",
+      "bytes": 581,
+      "cu": 16697,
+      "accounts": 13,
+      "writable": 6,
+      "simulatedLoadedBytes": 2203433,
+      "error": null
+    },
+    {
+      "action": "refuse changed cutoff price",
+      "bytes": 745,
+      "cu": 13541,
+      "accounts": 23,
+      "writable": 13,
+      "simulatedLoadedBytes": 2137563,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6023
+          }
+        ]
+      }
+    },
+    {
+      "action": "restart second census",
+      "bytes": 433,
+      "cu": 9440,
+      "accounts": 11,
+      "writable": 2,
+      "simulatedLoadedBytes": 2110123,
+      "error": null
+    },
+    {
+      "action": "refreshed second page 0",
+      "bytes": 357,
+      "cu": 9013,
+      "accounts": 8,
+      "writable": 2,
+      "simulatedLoadedBytes": 2110018,
+      "error": null
+    },
+    {
+      "action": "refreshed second page 2",
+      "bytes": 391,
+      "cu": 8676,
+      "accounts": 8,
+      "writable": 2,
+      "simulatedLoadedBytes": 2118266,
+      "error": null
+    },
+    {
+      "action": "refreshed second page 4",
+      "bytes": 354,
+      "cu": 9356,
+      "accounts": 8,
+      "writable": 2,
+      "simulatedLoadedBytes": 2101770,
+      "error": null
+    },
+    {
+      "action": "refreshed second page 6",
+      "bytes": 385,
+      "cu": 9699,
+      "accounts": 8,
+      "writable": 2,
+      "simulatedLoadedBytes": 2101770,
+      "error": null
+    },
+    {
+      "action": "seal second cohort with first reserve outstanding",
+      "bytes": 745,
+      "cu": 34591,
+      "accounts": 23,
+      "writable": 13,
+      "simulatedLoadedBytes": 2137563,
+      "error": null
+    },
+    {
+      "action": "reclaim second census rent",
+      "bytes": 281,
+      "cu": 1212,
+      "accounts": 4,
+      "writable": 2,
+      "simulatedLoadedBytes": 2091985,
+      "error": null
+    },
+    {
+      "action": "wrong generation rejects old claimant",
+      "bytes": 491,
+      "cu": 7449,
+      "accounts": 11,
+      "writable": 5,
+      "simulatedLoadedBytes": 2120695,
+      "error": {
+        "InstructionError": [
+          4,
+          {
+            "Custom": 6012
+          }
+        ]
+      }
+    },
+    {
+      "action": "redeem second generation first",
+      "bytes": 457,
+      "cu": 9144,
+      "accounts": 11,
+      "writable": 5,
+      "simulatedLoadedBytes": 2112447,
+      "error": null
+    },
+    {
+      "action": "redeem final old award",
+      "bytes": 491,
+      "cu": 9867,
+      "accounts": 11,
+      "writable": 5,
+      "simulatedLoadedBytes": 2120695,
+      "error": null
+    }
+  ],
+  "second_cohort_atoms": {
+    "gross": 160,
+    "reserve": 140,
+    "deficit": 20
+  },
+  "unrelated_withdrawal_atoms": 98,
+  "census": {
+    "rows": 8,
+    "pages": 4,
+    "cursor_data_bytes": 194,
+    "cursor_rent_lamports_funded_and_returned": 1635760,
+    "successful_path_including_rent_reclaim": [
+      "restart first census",
+      "first page 0",
+      "first page 2",
+      "first page 4",
+      "first page 6",
+      "seal and reopen",
+      "reclaim first census rent"
+    ],
+    "successful_path_transactions": 7,
+    "successful_path_cu": 81275,
+    "successful_path_wire_bytes": 2844,
+    "final_seal_writable": 13
+  },
+  "same_binary_five_source_control": {
+    "census": {
+      "rows": 5,
+      "pages": 3,
+      "cursor_data_bytes": 194,
+      "cursor_rent_lamports_funded_and_returned": 1635760,
+      "successful_path_including_rent_reclaim": [
+        "restart first census",
+        "first page 0",
+        "first page 2",
+        "first page 4",
+        "seal and reopen",
+        "reclaim first census rent"
+      ],
+      "successful_path_transactions": 6,
+      "successful_path_cu": 60145,
+      "successful_path_wire_bytes": 2327,
+      "final_seal_writable": 10
+    },
+    "seal": {
+      "action": "seal and reopen",
+      "bytes": 578,
+      "cu": 27007,
+      "accounts": 20,
+      "writable": 10,
+      "simulatedLoadedBytes": 2120404,
+      "error": null
+    }
+  }
+}

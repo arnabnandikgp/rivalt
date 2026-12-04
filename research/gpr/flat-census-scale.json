@@ -1,0 +1,121 @@
+{
+  "evidence": "in-process exact host census",
+  "fixed_book": {
+    "matched_lots_closed": 100000,
+    "realized_face_units": 25000000,
+    "exclusive_reserve_units": 20000000,
+    "verified_residual_debt_units": 5000000,
+    "additional_debtor_rows": 1
+  },
+  "microseconds_per_sample": [
+    "registration_fixture_setup",
+    "complete_scan",
+    "calculate_and_audit_awards"
+  ],
+  "populations": [
+    {
+      "creditors": 100,
+      "pages_of_at_most_16": 7,
+      "samples_us": [
+        [
+          142,
+          535,
+          1651
+        ],
+        [
+          164,
+          82,
+          224
+        ],
+        [
+          19,
+          73,
+          203
+        ]
+      ],
+      "median_us": [
+        142,
+        82,
+        224
+      ]
+    },
+    {
+      "creditors": 1000,
+      "pages_of_at_most_16": 63,
+      "samples_us": [
+        [
+          531,
+          2270,
+          8499
+        ],
+        [
+          106,
+          665,
+          2107
+        ],
+        [
+          113,
+          604,
+          1859
+        ]
+      ],
+      "median_us": [
+        113,
+        665,
+        2107
+      ]
+    },
+    {
+      "creditors": 10000,
+      "pages_of_at_most_16": 626,
+      "samples_us": [
+        [
+          3228,
+          9722,
+          24163
+        ],
+        [
+          1291,
+          7527,
+          24230
+        ],
+        [
+          1214,
+          5868,
+          24108
+        ]
+      ],
+      "median_us": [
+        1291,
+        7527,
+        24163
+      ]
+    },
+    {
+      "creditors": 100000,
+      "pages_of_at_most_16": 6251,
+      "samples_us": [
+        [
+          14508,
+          78785,
+          224622
+        ],
+        [
+          12799,
+          73466,
+          229262
+        ],
+        [
+          12922,
+          114070,
+          217998
+        ]
+      ],
+      "median_us": [
+        12922,
+        78785,
+        224622
+      ]
+    }
+  ]
+}
