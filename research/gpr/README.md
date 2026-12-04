@@ -228,3 +228,26 @@ RIVALT_RPC_PORT=19871 RIVALT_WS_PORT=19872 RIVALT_PG_PORT=19873 RIVALT_RUN_DIR=.
 python3 -B research/gpr/loss_boundary_report.py .local/gpr-loss-skip-a .local/gpr-loss-none-a | cmp - research/gpr/signed-losing-opposites.json
 python3 -B research/gpr/losing_opposites.py | cmp - research/gpr/losing-opposites.json
 ```
+
+### GPR-1 · Ordinary fill cost of the bounded registry
+
+Each profile traded the same one- and two-maker books at 100, with one lot of inventory capacity per maker and eight published lots of lifetime depth per side. Three cycles each opened by JIT and closed by signed explicit legs. All 36 fills finalized. Each profile executed 18 lots, charged 12 fee atoms, and left the trader flat with 138 funded atoms. PostgreSQL replayed each ledger twice, recovering twelve distinct routes and the exact legs and fees. Every financial transition in the fixture passed all three laws.
+
+| Median finalized CU over three cycles | Release A | Ordinary market, research binary | Registered market, same research binary |
+|---|---:|---:|---:|
+| One-maker JIT open | 144,944 | 144,978 | 147,309 |
+| One-maker explicit close | 163,105 | 163,139 | 165,470 |
+| Two-maker JIT open | 254,197 | 254,231 | 256,790 |
+| Two-maker explicit close | 279,848 | 279,882 | 282,441 |
+
+Enabling the registry on the research binary cost 0.91–1.61% on the measured paths. It added one read-only account and two wire bytes to each fill, with 17 writable accounts for one maker and 24 for two. The five-source registry's bytes were identical across the twelve fills. Registration itself writes the registry. The report records those enrollment costs separately. All fills used prepared tick pages and address lookup tables. Each profile ran on its own local ledger with sequential fills. These measurements leave three-candidate repricing, cold-page preparation and actual scheduler throughput open. [Raw measurements](normal-overhead.json)
+
+```sh
+source ops/env.sh
+for mode in release ordinary registered; do
+  RIVALT_RUN_DIR=".local/gpr-normal-${mode}-b" RIVALT_GPR_NORMAL="$mode" RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+done
+python3 -B research/gpr/normal_report.py .local/gpr-normal-release-b .local/gpr-normal-ordinary-b .local/gpr-normal-registered-b | cmp - research/gpr/normal-overhead.json
+```
+
+Release mode uses the pinned schema-6 orders binary. Ordinary and registered modes use the same `research-gpr` binary with market tags zero and two respectively. Local run prefixes must be fresh.

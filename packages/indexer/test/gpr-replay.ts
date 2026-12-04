@@ -32,6 +32,12 @@ const postings: Posting[] = [],
   rights = new Map<string, { owner: string; remaining: number }>(),
   reserves = new Map<number, number>();
 const resources = [];
+const normalRoutes: {
+  signature: string;
+  action: string;
+  lots: number;
+  fee: number;
+}[] = [];
 let remaining = 0,
   rolledBackSeals = 0,
   markCloses = 0,
@@ -66,6 +72,47 @@ for (const i of indices) {
     simulatedLoadedBytes: read("simulation-" + i).value.loadedAccountsDataSize,
     error: meta.err,
   });
+  const action = wire.label.slice(14);
+  if (action.startsWith("normal ")) {
+    const registered = expected.normal === "registered";
+    const all = [...msg.accountKeys, ...look.writable, ...look.readonly];
+    assert.equal(all.includes(expected.registry), registered);
+    if (registered) {
+      const writableStaticEnd =
+        msg.accountKeys.length - msg.header.numReadonlyUnsignedAccounts;
+      assert(!look.writable.includes(expected.registry));
+      const i = msg.accountKeys.indexOf(expected.registry);
+      assert(i < 0 || i >= writableStaticEnd);
+    }
+    assert.equal(meta.err, null);
+    const routes = programData(
+      meta,
+      v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
+    ).filter(({ bytes }) =>
+      bytes
+        .subarray(0, 8)
+        .equals(Buffer.from(v.ROUTE_EXECUTED_EVENT_DISCRIMINATOR)),
+    );
+    assert.equal(routes.length, 1);
+    const route = v.parseRouteExecutedEvent(routes[0].bytes);
+    const count = Number(action.split(" ")[3]);
+    const legs = route.legs.filter((l) => l.lots > 0n);
+    assert.deepEqual(
+      [route.market, route.lots, route.gross, route.fee],
+      [expected.id, BigInt(count), BigInt(count * 100), 1n],
+    );
+    assert.deepEqual(
+      legs.map((l) => l.maker).sort((a, b) => a - b),
+      expected.makerIds.slice(0, count).sort((a: number, b: number) => a - b),
+    );
+    assert(legs.every((l) => l.lots === 1n && l.gross === 100n));
+    normalRoutes.push({
+      signature: wire.signature,
+      action,
+      lots: count,
+      fee: 1,
+    });
+  }
   for (const { index, bytes: b } of programData(
     meta,
     v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
@@ -179,11 +226,11 @@ for (const i of indices) {
 }
 assert.equal(
   reserves.size,
-  expected.unresolvedPair ? 0 : expected.second ? 2 : 1,
+  expected.unresolvedPair || expected.normal ? 0 : expected.second ? 2 : 1,
 );
 assert.equal(
   rolledBackSeals,
-  expected.markPair || expected.unresolvedPair ? 0 : 1,
+  expected.markPair || expected.unresolvedPair || expected.normal ? 0 : 1,
 );
 assert.equal(markCloses, expected.markPair ? 1 : 0);
 assert.equal(rolledBackPairs, expected.markPair ? 1 : 0);
@@ -198,7 +245,24 @@ try {
   await db.query(
     "CREATE TABLE IF NOT EXISTS gpr_flat_postings (signature text, log_index integer, source text, kind text, amount bigint, epoch bigint, PRIMARY KEY(signature,log_index,source))",
   );
+  if (expected.normal) {
+    assert.equal(normalRoutes.length, expected.fills);
+    await db.query(
+      "CREATE TABLE gpr_normal_routes(signature text PRIMARY KEY, action text UNIQUE, lots int, fee int)",
+    );
+  }
   for (let pass = 0; pass < 2; pass++) {
+    if (expected.normal) {
+      for (const r of normalRoutes)
+        await db.query(
+          "INSERT INTO gpr_normal_routes VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING",
+          [r.signature, r.action, r.lots, r.fee],
+        );
+      const { rows } = await db.query(
+        "SELECT count(*)::int AS fills, sum(lots)::int AS lots, sum(fee)::int AS fees FROM gpr_normal_routes",
+      );
+      assert.deepEqual(rows, [{ fills: 12, lots: 18, fees: 12 }]);
+    }
     for (const p of postings)
       await db.query(
         "INSERT INTO gpr_flat_postings VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING",
@@ -228,6 +292,7 @@ writeFileSync(
       withdrawn,
       remaining,
       postgresPostings: postings.length,
+      ...(expected.normal ? { postgresRoutes: normalRoutes.length } : {}),
       resources,
     },
     null,
