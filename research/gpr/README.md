@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-GPR-0 reproduced the three requested controls against release A at `a668ef5805b64a94f58233d11e1d2d04a8502ef1` on 5 December 2026. GPR-1A now has a [standalone exact Rust ledger and independently generated fixtures](reference). The bounded GPR-1B clearing trial now executes a signed same-market fill with historical funds outstanding and replays both authorized redemptions. Canonical pagination and broader source coverage remain open. Claim indexing and replacement exposure mechanisms remain conditional on measured bottlenecks and approved economic rules. All GPR financial paths are experimental.
+GPR-0 reproduced the three requested controls against release A at `a668ef5805b64a94f58233d11e1d2d04a8502ef1` on 5 December 2026. GPR-1A now has a [standalone exact Rust ledger and independently generated fixtures](reference). The bounded GPR-1B clearing trial now executes a signed same-market fill with historical funds outstanding and replays both authorized redemptions. The signed pagination control now verifies page order and source drift. Large-market finalization and broader source coverage remain open. Claim indexing and replacement exposure mechanisms remain conditional on measured bottlenecks and approved economic rules. All GPR financial paths are experimental.
 
 The research input is GPR-R1 dated 4 December 2026. Its five source documents were copied byte-for-byte into the separate research worktree. The governing v0.3 documents are now under [design](../../docs/design/README.md). The [current financial contract](../../docs/design/01-architecture-and-math.md) and [decisions](../../docs/DECISIONS.md) govern release A.
 
@@ -139,4 +139,21 @@ python3 -B research/gpr/overlap.py
 python3 -B research/gpr/mark_pair.py | cmp - research/gpr/mark-pair.json
 RIVALT_RPC_PORT=19861 RIVALT_WS_PORT=19862 RIVALT_PG_PORT=19863 RIVALT_RUN_DIR=.local/gpr1-overlap-b RIVALT_GPR_OVERLAP=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
 python3 -B research/gpr/flat_report.py .local/gpr1-overlap-b | cmp - research/gpr/overlapping-generations.json
+```
+
+### GPR-ADR-03 · Signed canonical pagination with atomic revalidation
+
+**Retain as a correctness comparator.** On a fresh local research market, a sponsor opens a census for a verified recovery epoch. Each transaction reads up to two consecutive registered positions. The cursor records the running digest, positive and negative totals, registry extent, settlement sequence and authenticated cutoff terms. Any worker may submit the next canonical page. A worker can recover its place by reading the committed cursor. Only its sponsor can close the cursor and reclaim rent. Multiple sponsors can prepare independent scans. Financial transfer authority remains with the existing seal and redemption handlers.
+
+The final transaction reads and locks the complete book, checks the digest against the sources in canonical order, verifies actual backing and records the fixed awards. This makes seal the financial cutoff under the pilot’s all-flat restrictions. Concurrent position changes before seal require revalidation. The signed fixture moved one funded atom after scanning and confirmed that the attempted seal rolled back in full. Closing the stale cursor and rescanning let recovery proceed with the movement intact. A price change from 320 to 321 required another scan. A newer authenticated report at that same 321 price and funding terms permitted the seal. Wrong, duplicate, skipped or replayed rows and an incomplete denominator were refused.
+
+Five sources took three pages. The first successful path from cursor creation through rent reclamation consumed 60,144 CU and 2,327 wire bytes across six finalized transactions. The 194-byte cursor temporarily held 1,635,760 lamports and returned that entire amount. The seal itself used 27,006 CU, 20 accounts and ten writable accounts. The one-transaction comparator on the earlier five-source fixture used 23,682 CU, 19 accounts and ten writable accounts. The two runs agreed on financial awards. Preparatory pages did not reduce the final writable set. These are individual signed Surfpool measurements. A large-population design still needs a seal whose account set is independent of the number of positions, and enforceable treatment of every source during the cutoff.
+
+The run checked all three conservation laws at 96 signed action boundaries including 17 expected refusals. Across two generations, 220 atoms were redeemed, both reserves finished at zero, and the independent BTC trader withdrew 98. Replaying finalized RPC/WS events twice produced six PostgreSQL postings. The ordinary clearing profile retains its existing schema. [Signed measurements](paged-cutoff.json) · [Cursor and source checks](../../programs/clearing/src/execution/gpr_scan.rs)
+
+```sh
+source ops/env.sh
+cargo build-sbf --manifest-path programs/clearing/Cargo.toml --tools-version v1.52 --arch v0 --sbf-out-dir "$PWD/.local/gpr-census-elf" --features research-gpr-census -- --locked
+RIVALT_RPC_PORT=19861 RIVALT_WS_PORT=19862 RIVALT_PG_PORT=19863 RIVALT_RUN_DIR=.local/gpr1-paged-c RIVALT_GPR_CENSUS=1 RIVALT_GPR_OVERLAP=1 RIVALT_GPR_QUALIFY=1 bash ops/qualify-local.sh
+python3 -B research/gpr/flat_report.py .local/gpr1-paged-c | cmp - research/gpr/paged-cutoff.json
 ```

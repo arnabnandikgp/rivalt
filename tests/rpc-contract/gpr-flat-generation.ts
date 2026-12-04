@@ -96,6 +96,11 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   const word2 = Buffer.alloc(8);
   word2.writeBigUInt64LE(2n);
   const generation2 = await k("gpr_gen", e(market), word2);
+  const paged = process.env.RIVALT_GPR_CENSUS === "1";
+  const scanKey = (epoch: Buffer) =>
+    k("gpr_scan", e(market), epoch, e(payer.address));
+  const scan = await scanKey(word),
+    scan2 = await scanKey(word2);
   const evidence2 = await k("default_case", e(domain), mid, word2);
   const fees = await k("fee", mid, zero),
     settlement = await k("settle", mid, zero),
@@ -767,6 +772,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         w(registry),
         w(second ? generation2 : generation),
         r(SYSTEM_PROGRAM_ADDRESS),
+        ...(paged ? [r(second ? scan2 : scan)] : []),
         ...rows.map(w),
       ],
       second ? word2 : word,
@@ -791,6 +797,155 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     ledger,
     generation,
   ];
+  const runCensus = async (second: boolean) => {
+    const job = second ? scan2 : scan,
+      epoch = second ? word2 : word;
+    const label = second ? "second" : "first";
+    const begin = ix(
+      "begin_flat_census",
+      [
+        sig(payer.address, true),
+        r(domain),
+        r(market),
+        r(registry),
+        r(marketState),
+        r(risk),
+        r(settlement),
+        w(job),
+        r(SYSTEM_PROGRAM_ADDRESS),
+      ],
+      epoch,
+    );
+    const close = ix("close_flat_census", [sig(payer.address, true), w(job)]);
+    const members = [debtor, freshMaker, alice, bob, newAccount];
+    const visit = (at: number, sources: Address[]) =>
+      ix(
+        "visit_flat_census",
+        [r(market), r(registry), w(job), ...sources.map(r)],
+        Buffer.from([at]),
+      );
+    const pages = async (run: string) => {
+      // Reconstruct progress from the signed account on every send, as a restarted worker must.
+      for (;;) {
+        const state = Buffer.from(await read(job));
+        assert.equal(state[96], members.length);
+        const next = state[97];
+        if (next === members.length) {
+          assert.equal(state.readBigUInt64LE(98), second ? 160n : 100n);
+          assert.equal(state.readBigUInt64LE(106), 20n);
+          return;
+        }
+        await send(run + " page " + next, [
+          visit(
+            next,
+            members.slice(next, next + 2).map((x) => x.position),
+          ),
+        ]);
+      }
+    };
+    await send(label + " begin census", [begin]);
+    if (!second) {
+      const initial = await read(job);
+      await send(
+        "reject out-of-order page",
+        [visit(2, [alice.position])],
+        [],
+        6023,
+      );
+      await send(
+        "reject substituted source",
+        [visit(0, [freshMaker.position, debtor.position])],
+        [],
+        6027,
+      );
+      await send(
+        "reject duplicate on page",
+        [visit(0, [debtor.position, debtor.position])],
+        [],
+        6008,
+      );
+      assert.deepEqual(await read(job), initial);
+      await send("reject premature seal", [seal(posKeys)], [], 6027);
+      assert.equal(await status(), 2);
+      await send("preliminary page 0", [
+        visit(0, [debtor.position, freshMaker.position]),
+      ]);
+      const acknowledged = await read(job);
+      await send(
+        "reject replayed page",
+        [visit(0, [debtor.position, freshMaker.position])],
+        [],
+        6023,
+      );
+      assert.deepEqual(await read(job), acknowledged);
+      await pages("preliminary");
+      const gated = await before([risk, settlement]);
+      await send(
+        "independent cash movement after census",
+        [
+          v.getMoveIsolatedCashInstruction({
+            owner,
+            margin: newAccount.margin,
+            position: newAccount.position,
+            amount: 1n,
+            toPosition: false,
+          }),
+        ],
+        [owner],
+      );
+      const changed = await before([...watched, job]);
+      await send("refuse changed source at seal", [seal(posKeys)], [], 6023);
+      assert.deepEqual(await before([...watched, job]), changed);
+      assert.equal(await status(), 2);
+      assert.equal(await h.read(generation), null);
+      assert.deepEqual(await before([risk, settlement]), gated);
+      await send(
+        "foreign sponsor cannot close census",
+        [ix("close_flat_census", [sig(bob.signer.address, true), w(job)])],
+        [bob.signer],
+        2001,
+      );
+      assert.deepEqual(await read(job), changed[changed.length - 1]);
+      await send("discard stale census", [close]);
+      assert.equal(await h.read(job), null);
+      await send("restart first census", [begin]);
+    }
+    await pages(label);
+    if (second) {
+      // Different marks invalidate these cutoff terms. A fresh publication at identical terms can seal.
+      await mark(321n);
+      const state = await before([
+        risk,
+        settlement,
+        generation,
+        generation2,
+        job,
+      ]);
+      await send(
+        "refuse changed cutoff price",
+        [seal(posKeys, true)],
+        [],
+        6023,
+      );
+      assert.deepEqual(
+        await before([risk, settlement, generation, generation2, job]),
+        state,
+      );
+      await send("discard stale second census", [close]);
+      await send("restart second census", [begin]);
+      await pages("refreshed second");
+      const priorObservation = getV03MarketRiskEntryDecoder(
+        clearingSchema,
+      ).decode(await read(risk)).sourceSequence;
+      await mark(321n);
+      assert(
+        getV03MarketRiskEntryDecoder(clearingSchema).decode(await read(risk))
+          .sourceSequence > priorObservation,
+      );
+    }
+    return close;
+  };
+  const closeFirst = paged ? await runCensus(false) : undefined;
   const saved = await before(watched);
   await send(
     "reject omitted flat creditor",
@@ -808,6 +963,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   assert.deepEqual(await before(watched), saved);
   const priorLedger = await money();
   await send("seal and reopen", [seal([newAccount.position, ...positions])]);
+  if (closeFirst) await send("reclaim first census rent", [closeFirst]);
   assert.equal(await status(), 0);
   assert.equal(await pool(), 0n);
   assert.deepEqual(await money(), priorLedger);
@@ -1079,10 +1235,12 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       ],
       [owner],
     );
+    const closeSecond = paged ? await runCensus(true) : undefined;
     await send("seal second cohort with first reserve outstanding", [
       seal([newAccount.position, ...positions], true),
     ]);
     assert.deepEqual(await read(generation), old);
+    if (closeSecond) await send("reclaim second census rent", [closeSecond]);
     assert.deepEqual(await caseState(generation2), [2n, 160n, 140n, 140n, 20n]);
     assert.deepEqual(await caseState(), [1n, 100n, 80n, 40n, 20n]);
     await send(
@@ -1122,6 +1280,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       gross: 100,
       reserve: 80,
       deficit: 20,
+      paged,
       independentWithdrawal: overlap ? 98 : null,
       second: overlap
         ? { debtor: freshMaker.position, gross: 160, reserve: 140, deficit: 20 }
