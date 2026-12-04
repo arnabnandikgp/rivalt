@@ -757,8 +757,15 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   if (process.env.RIVALT_GPR_MARK_PAIR === "1") {
     assert(!paged && !overlap);
     const byProfit = process.env.RIVALT_GPR_PROFIT_COMPARATOR === "1";
-    const chosen = byProfit ? newAccount : bob,
-      otherTrader = byProfit ? bob : newAccount;
+    const lossCase = process.env.RIVALT_GPR_LOSS_CASE;
+    assert(
+      lossCase === undefined || lossCase === "skip" || lossCase === "none",
+    );
+    assert(!lossCase || !byProfit);
+    const later = byProfit || lossCase === "skip";
+    const chosen = later ? newAccount : bob,
+      otherTrader = later ? bob : newAccount;
+    const hedgeEntry = lossCase ? 201n : 200n;
     const pairRole = await k(
       "role",
       zero,
@@ -788,24 +795,36 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       evidence,
     };
     const link = await k("gpr_mark_pair", e(evidence));
-    // The earlier registered independent signer buys a fresh hedge at 200.
-    // The later source already owns a 100-atom gain on its long from 100.
+    // The independent signer registered earlier than the long from 100.
     await send(
       "open profitable long",
       [await order(newAccount, debtor, true, 100n)],
       [newAccount.signer],
     );
-    await mark(200n);
+    await mark(hedgeEntry);
     await send(
       "publish hedge quote",
-      [c.publish(freshMaker, 1n, 200n)],
+      [c.publish(freshMaker, 1n, hedgeEntry)],
       [freshMaker.signer],
     );
     await send(
-      "open earlier registered zero-profit hedge",
-      [await order(bob, freshMaker, true, 200n)],
+      "open earlier registered hedge",
+      [await order(bob, freshMaker, true, hedgeEntry)],
       [bob.signer],
     );
+    if (lossCase === "none") {
+      await send(
+        "profitable owner voluntarily closes before default",
+        [await order(newAccount, freshMaker, false, hedgeEntry)],
+        [newAccount.signer],
+      );
+      assert.equal(
+        (await position(newAccount.position)).core.trading,
+        101n * units,
+      );
+      assert.equal((await position(freshMaker.position)).core.q, 0n);
+    }
+    if (lossCase) await mark(200n);
     const record = async (address: Address) =>
       v.getExecutionRecordDecoder().decode(await read(address));
     const tick = async (address: Address) => {
@@ -888,6 +907,90 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         buffer,
       );
     };
+    const losingState = async () => {
+      const row = await position(bob.position);
+      const riskRecord = await record(bob.record);
+      assert.equal(riskRecord.indexed, 1);
+      assert.deepEqual(
+        [row.cash, row.core.q, row.core.basis, row.core.trading],
+        [149n, 1n, 201n * units, 0n],
+      );
+      return {
+        cash: Number(row.cash),
+        lots: Number(row.core.q),
+        openAtCutoff: -1,
+        realized: Number(row.core.trading),
+        generation: Number(row.core.generation),
+      };
+    };
+    if (lossCase === "none") {
+      const rejected = await pair(bob);
+      await c.prepareTable(rejected);
+      const watched = [
+        link,
+        generation,
+        registry,
+        evidence,
+        journal,
+        fees,
+        risk,
+        ledger,
+        vault,
+        settlement,
+        ...rootKeys,
+        ...posKeys,
+        debtor.record,
+        bob.record,
+        newAccount.record,
+        freshMaker.record,
+        srcPage,
+        await tick(bob.record),
+      ];
+      assert.equal(await h.read(link), null);
+      assert.equal(await h.read(generation), null);
+      const initial = await before(watched);
+      await send("refuse sole losing opposite", [rejected], [governance], 6040);
+      await send(
+        "unresolved exposure prevents sealing",
+        [seal(posKeys)],
+        [],
+        6036,
+      );
+      assert.deepEqual(await before(watched), initial);
+      assert.equal(await status(), 2);
+      const distressed = await position(debtor.position);
+      assert.deepEqual(
+        [
+          distressed.cash,
+          distressed.core.q,
+          distressed.core.basis,
+          distressed.core.trading,
+        ],
+        [80n, -1n, -100n * units, 0n],
+      );
+      assert.equal(await pool(), 0n);
+      writeFileSync(
+        c.dir + "/gpr-result.json",
+        c.serialized({
+          market,
+          id,
+          epoch: 1,
+          units,
+          audited,
+          lossCase,
+          unresolvedPair: true,
+          redeemed: 0,
+          withdrawn: 0,
+          remaining: 0,
+          debtorFunded: Number(distressed.cash),
+          debtorLots: Number(distressed.core.q),
+          deficitAtMark: 20,
+          settlementStatus: await status(),
+          losingHedge: await losingState(),
+        }),
+      );
+      return;
+    }
     const accepted = await pair(chosen),
       refused = await pair(otherTrader);
     await c.prepareTable(accepted);
@@ -945,12 +1048,20 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       6009,
     );
     assert.deepEqual(await before(targets), initial);
+    const protectedKeys = [bob.position, bob.record, bob.margin];
+    const bobPage = await tick(bob.record);
+    if (bobPage !== srcPage && bobPage !== (await tick(chosen.record)))
+      protectedKeys.push(bobPage);
+    const protectedBefore = lossCase ? await before(protectedKeys) : [];
     await send("selected common-mark closure", [accepted], [governance]);
+    if (lossCase)
+      assert.deepEqual(await before(protectedKeys), protectedBefore);
+    const losingHedge = lossCase ? await losingState() : undefined;
     assert.equal((await position(chosen.position)).cash, oldCash);
     assert.equal((await position(chosen.position)).core.q, 0n);
     assert.equal(
       (await position(chosen.position)).core.trading,
-      byProfit ? 100n * units : 0n,
+      later ? 100n * units : 0n,
     );
     assert.equal((await position(otherTrader.position)).core.q, 1n);
     assert.equal((await position(debtor.position)).cash, 80n);
@@ -971,11 +1082,19 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
       [],
       6012,
     );
+    if (lossCase) await mark(hedgeEntry);
     await send(
       "remaining owner voluntarily closes hedge",
-      [await order(otherTrader, freshMaker, false, 200n)],
+      [await order(otherTrader, freshMaker, false, hedgeEntry)],
       [otherTrader.signer],
     );
+    if (lossCase) {
+      const closed = await position(bob.position);
+      assert.deepEqual(
+        [closed.core.q, closed.core.trading, closed.cash],
+        [0n, 0n, 148n],
+      );
+    }
     await send(
       "missing matched-close evidence refuses seal",
       [seal(posKeys)],
@@ -1025,13 +1144,15 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
         units,
         debtor: debtor.position,
         audited,
+        lossCase,
+        losingHedge,
         markPair: {
           opposite: chosen.position,
           oppositeOwner: chosen.signer.address,
           evidence,
-          ordinal: byProfit ? 4 : 3,
+          ordinal: later ? 4 : 3,
           byProfit,
-          realizedGain: byProfit ? 100 : 0,
+          realizedGain: later ? 100 : 0,
           mark: 200,
           cashBefore: oldCash,
           cashAfter: (await position(chosen.position)).cash,

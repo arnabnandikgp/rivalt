@@ -1,0 +1,77 @@
+{
+  "mark": 98,
+  "bob_short_entry": 97,
+  "alice_short_entry": 100,
+  "two_opposites": {
+    "eligible_nonnegative": {
+      "closed": "alice",
+      "debtor_lots_still_open": 0,
+      "bob_after_pair": {
+        "funded_cash": 40,
+        "lots": -1,
+        "realized": 0,
+        "unrealized": -1
+      },
+      "bob_cash_after_collecting_realized_debt": 40,
+      "bob_at_97_before_collection": {
+        "funded_cash": 40,
+        "lots": -1,
+        "realized": 0,
+        "unrealized": 0
+      }
+    },
+    "including_losses": {
+      "closed": "bob",
+      "debtor_lots_still_open": 0,
+      "bob_after_pair": {
+        "funded_cash": 40,
+        "lots": 0,
+        "realized": -1,
+        "unrealized": 0
+      },
+      "bob_cash_after_collecting_realized_debt": 39,
+      "bob_at_97_before_collection": {
+        "funded_cash": 40,
+        "lots": 0,
+        "realized": -1,
+        "unrealized": 0
+      }
+    }
+  },
+  "sole_losing_opposite": {
+    "eligible_nonnegative": {
+      "closed": null,
+      "debtor_lots_still_open": 1,
+      "bob_after_pair": {
+        "funded_cash": 40,
+        "lots": -1,
+        "realized": 0,
+        "unrealized": -1
+      },
+      "bob_cash_after_collecting_realized_debt": 40,
+      "bob_at_97_before_collection": {
+        "funded_cash": 40,
+        "lots": -1,
+        "realized": 0,
+        "unrealized": 0
+      }
+    },
+    "including_losses": {
+      "closed": "bob",
+      "debtor_lots_still_open": 0,
+      "bob_after_pair": {
+        "funded_cash": 40,
+        "lots": 0,
+        "realized": -1,
+        "unrealized": 0
+      },
+      "bob_cash_after_collecting_realized_debt": 39,
+      "bob_at_97_before_collection": {
+        "funded_cash": 40,
+        "lots": 0,
+        "realized": -1,
+        "unrealized": 0
+      }
+    }
+  }
+}

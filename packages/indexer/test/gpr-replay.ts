@@ -177,8 +177,14 @@ for (const i of indices) {
     }
   }
 }
-assert.equal(reserves.size, expected.second ? 2 : 1);
-assert.equal(rolledBackSeals, expected.markPair ? 0 : 1);
+assert.equal(
+  reserves.size,
+  expected.unresolvedPair ? 0 : expected.second ? 2 : 1,
+);
+assert.equal(
+  rolledBackSeals,
+  expected.markPair || expected.unresolvedPair ? 0 : 1,
+);
 assert.equal(markCloses, expected.markPair ? 1 : 0);
 assert.equal(rolledBackPairs, expected.markPair ? 1 : 0);
 assert([...reserves.values()].every((n) => n === 0));
@@ -215,7 +221,9 @@ writeFileSync(
       finalized: resources.length,
       refused: resources.filter((x) => x.error).length,
       rolledBackSeals,
-      ...(expected.markPair ? { markCloses, rolledBackPairs } : {}),
+      ...(expected.markPair || expected.unresolvedPair
+        ? { markCloses, rolledBackPairs }
+        : {}),
       redeemed,
       withdrawn,
       remaining,
