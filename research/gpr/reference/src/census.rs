@@ -302,11 +302,6 @@ impl Distribution {
         self.audit()?;
         let allocation = self.owners.get_mut(owner).ok_or("unknown owner")?;
         check(allocation.joint.is_positive(), "no joint reserve")?;
-        // Only the two-scope release case has been economically qualified here.
-        check(
-            allocation.contributors.len() == 2,
-            "unsupported release dependency set",
-        )?;
         for required in &allocation.contributors {
             let evidence = state.get(required).ok_or("missing scope evidence")?;
             let permits = match required {
@@ -522,5 +517,65 @@ mod joint_tests {
         assert_eq!(dist.owners["alice"].credited_to_owner, whole(1));
         assert!(dist.owners["alice"].joint.is_zero());
         assert!(dist.fund_joint(&scope, "alice", "alice", &state).is_err());
+    }
+}
+
+#[cfg(test)]
+mod multiscope {
+    use super::*;
+    use crate::whole;
+
+    #[test]
+    fn already_released_scopes_do_not_prevent_payment_for_a_three_scope_owner() {
+        let mut reg = Registry::new(1);
+        let mut witnesses = Vec::new();
+        let mut evidence = BTreeMap::new();
+        for i in 0..4 {
+            let owner = if i == 3 { "bob" } else { "alice" };
+            let id = Origin::Isolated([i; 32]);
+            let capital = CapitalScope::Trader([i; 32]);
+            reg.enroll(Row {
+                id: id.clone(),
+                sequence: 1,
+                owner: owner.into(),
+                capital: capital.clone(),
+                face: whole(if i == 3 { 2 } else { 1 }),
+                principal: Amount::zero(),
+            })
+            .unwrap();
+            witnesses.push(Some((id, 1)));
+            evidence.insert(
+                capital,
+                CapitalEvidence {
+                    owner: owner.into(),
+                    status: CapitalStatus::FreeOfObligations,
+                },
+            );
+        }
+        let scope = Scope {
+            market: 1,
+            generation: 1,
+            registry_revision: reg.revision(),
+            mark: 100,
+            funding_index: 0,
+            funding_epoch: 1,
+            policy_revision: 1,
+        };
+        let mut cursor = reg.freeze(scope.clone()).unwrap();
+        cursor.visit(&scope, 0, &witnesses).unwrap();
+        // Three 0.4 rights fund exactly one jointly held internal unit.
+        let mut budget = cursor.distribute(whole(2)).unwrap();
+        assert_eq!(budget.owners["alice"].joint, whole(1));
+        let third = CapitalScope::Trader([2; 32]);
+        evidence.get_mut(&third).unwrap().status = CapitalStatus::Active;
+        assert!(budget
+            .fund_joint(&scope, "alice", "alice", &evidence)
+            .is_err());
+        evidence.get_mut(&third).unwrap().status = CapitalStatus::FreeOfObligations;
+        budget
+            .fund_joint(&scope, "alice", "alice", &evidence)
+            .unwrap();
+        budget.audit().unwrap();
+        assert_eq!(budget.owners["alice"].credited_to_owner, whole(1));
     }
 }
