@@ -37,6 +37,7 @@ jobs:
       - run: python3 -B research/gpr/reference/fixtures.py | diff - research/gpr/reference/fixtures.json
       - run: python3 -B research/gpr/proportional.py | diff - research/gpr/proportional-books.json
       - run: python3 -B research/gpr/mixed_exposure.py | diff - research/gpr/mixed-exposure.json
+      - run: python3 -B research/gpr/claim_index_report.py
       - run: python3 -B research/gpr/divisible_factor.py | diff - research/gpr/divisible-factor.json
       - run: python3 tests/reference/differential.py
       - run: python3 tests/financial/check_maker_curve_parity.py --implementation rust-ladder

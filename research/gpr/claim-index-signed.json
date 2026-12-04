@@ -1,0 +1,64 @@
+{
+  "differential_market_states": 1028,
+  "funding_first_boundary": {
+    "raw_signed_gain": 80,
+    "funded_collection": 20,
+    "prepared_positive_face": 100
+  },
+  "signed_state_replay": [
+    {
+      "sources": 5,
+      "snapshots": 121,
+      "projected_row_changes": 24,
+      "flat_to_open": 5,
+      "closing_to_flat": 5,
+      "cutoff_units": {
+        "gross": 100000000000000,
+        "losses": 20000000000000,
+        "deficit": 20000000000000,
+        "collectible": 0,
+        "claim_boundary_reads": 0,
+        "risk_boundary_reads": 0,
+        "excluded_sources": 0
+      },
+      "control_pages_and_seal": {
+        "transactions": 4,
+        "cu": 49920,
+        "seal_writable": 10
+      },
+      "captured_pages_and_seal": {
+        "transactions": 4,
+        "cu": 49920,
+        "seal_writable": 10
+      },
+      "clearing_sha256": "ab66a47f7a2901292505dab6fef671c9b0a457867364a7432f05e816270f34f2"
+    },
+    {
+      "sources": 8,
+      "snapshots": 136,
+      "projected_row_changes": 27,
+      "flat_to_open": 5,
+      "closing_to_flat": 5,
+      "cutoff_units": {
+        "gross": 100000000000000,
+        "losses": 20000000000000,
+        "deficit": 20000000000000,
+        "collectible": 0,
+        "claim_boundary_reads": 0,
+        "risk_boundary_reads": 0,
+        "excluded_sources": 0
+      },
+      "control_pages_and_seal": {
+        "transactions": 5,
+        "cu": 70948,
+        "seal_writable": 13
+      },
+      "captured_pages_and_seal": {
+        "transactions": 5,
+        "cu": 70948,
+        "seal_writable": 13
+      },
+      "clearing_sha256": "ab66a47f7a2901292505dab6fef671c9b0a457867364a7432f05e816270f34f2"
+    }
+  ]
+}

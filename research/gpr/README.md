@@ -8,7 +8,7 @@ The GPR experiments run in a separate worktree. The review stack preserves relea
 |---|---|---|
 | GPR-0 · Baseline | Pinned release, insurance coverage/refusal, and unrelated BTC activity during ETH containment reproduced. | Use these same controls for further signed comparisons. |
 | GPR-1 · Fixed proportional recovery | Independent ledger and bounded proofs. Signed isolated markets sealed, reopened, traded, redeemed and replayed across two defaults. Ordinary fills and native redemption contention measured. | A bounded final seal independent of population, signed receipts and cross-margin dependencies, plus full lifecycle and contention at scale. The financial seal needs all positions writable and the registry holds eight. A separate signed check now prices all owners with a fixed final account list. |
-| GPR-2 · Claim index | Claim keys and aggregate candidates specified in the handoff. | Compare indexed discovery with verified pagination, including mixed buckets, collection and ordinary trading overhead. Decide whether an on-chain index earns its cost. |
+| GPR-2 · Claim index | Off-chain claim and equity buckets matched direct sums through 1,028 generated states and 257 signed snapshots. | Host discovery helped homogeneous books. Both signed controls still required every verified page. Keep on-chain claim pages disabled. |
 | GPR-3 · Exposure | Existing ADL control, signed common-mark pair, whole-lot eager reference, divisible factor comparisons, and a signed read-only eligible-cohort planner. | Actual atomic multi-counterparty proportional closure and tick updates, full-generation settlement and disruption comparison. General lazy whole-lot reduction has no qualified implementation. |
 | GPR-4 · Selection | Reviewable evidence for individual candidates. | Select the smallest qualified design, document deferrals, rerun integration and decide activation and migration boundaries. |
 
@@ -73,7 +73,7 @@ Kani 0.68.0 and CBMC 6.11.0 passed the two finite-width candidate harnesses with
 
 ### GPR-ADR-06 · Category ordering for fixed-cutoff experiments
 
-Collect available funded cash for due funding first. Offset any remaining unpaid funding against the same owner's historical trading gain before including it in the denominator. The surviving open portion retains its close requirement. This changes no cash allocation during the offset. The [owner's decisions](../../docs/DECISIONS.md) and the two different funding fixtures document both outcomes.
+Collect available funded cash for due funding first. Offset any remaining unpaid funding against historical trading gain in the originating isolated account before including it in the denominator. The surviving open portion retains its close requirement. This changes no cash allocation during the offset. The [owner's decisions](../../docs/DECISIONS.md) and the two different funding fixtures document both outcomes.
 
 ### GPR-1B · Registry and activation boundary
 
@@ -367,4 +367,30 @@ RIVALT_RUN_DIR=.local/gpr-budget-five-b RIVALT_RPC_PORT=20611 RIVALT_WS_PORT=206
 RIVALT_RUN_DIR=.local/gpr-budget-eight RIVALT_RPC_PORT=20621 RIVALT_WS_PORT=20622 RIVALT_PG_PORT=20623 RIVALT_GPR_FULL_REGISTRY=1 bash ops/qualify-local.sh
 RIVALT_RUN_DIR=.local/gpr-budget-fraction-c RIVALT_RPC_PORT=20631 RIVALT_WS_PORT=20632 RIVALT_PG_PORT=20633 RIVALT_GPR_BUDGET_FRACTION=1 bash ops/qualify-local.sh
 python3 -B research/gpr/stream_budget_report.py .local/gpr-budget-{five-b,eight,fraction-c} | cmp - research/gpr/signed-streaming-budget.json
+```
+
+### GPR-2 · Claim discovery against verified pagination
+
+For an isolated unencumbered source let `Y = P − F` and `Z = B − u_trading − u_funding − J`. The positive claim is the positive part of `qY − Z`. The unfunded deficit is the negative part of `qY − (Z − c)`. The off-chain index maintains sums of quantity and intercept separately by side and signed floor bucket. It evaluates individual members when the valuation lies inside a bucket, and keeps separate positive and negative counters for flat rows. A funding-first cutoff can change both the claim and the pool. With 20 cash, 100 open gain and 20 due funding, the raw index shows 80. Collecting funding first leaves 100 of eligible face and adds 20 to the pool. Receipt principal, shared cross cash and encumbrances require their own verified processing.
+
+| 100,000 sources at fixed exposure and deficit | Occupied claim buckets | Individual claim reads | Direct scan / index, median µs |
+|---|---:|---:|---:|
+| Homogeneous | 4 | 0 | 17,395 / 4 |
+| All at the boundary | 2 | 100,000 | 17,180 / 14,114 |
+| Mostly flat | 2 | 2 | 16,216 / 3 |
+| Sparse | 1,266 | 0 | 16,664 / 218 |
+
+Three host samples per book, 100 to 100,000 sources. Timings exclude building and maintaining the index. At both signed sizes the captured rows matched the independent scan through five openings and five closes. At five sources the first canonical pass and financial seal still required four transactions and 49,920 CU. At eight they required five and 70,948 CU. Both controls used the same ELF, signed workload and final account sets. This was passive off-chain discovery. Its projected updates required no on-chain claim pages. The measured recovery saving was zero transactions and zero CU. Keep it as a research/discovery tool. [Host sweeps](claim-index-host.json) · [Signed replay](claim-index-signed.json)
+
+Two bounded Kani harnesses checked the signed claim/equity coordinate and collectible identity over zero and ±1/±2 lots, eight-bit financial components widened to i32, and width-four homogeneous intervals for two same-side positions. All five reachability covers passed, including a mixed bucket whose net is zero. The Rust cutoff ledger also tested the same owner's two isolated sources with opposite obligations. Source A's default stayed with A. The two eligible claimants received one atom each.
+
+```sh
+source ops/env.sh
+cargo test --locked --manifest-path research/gpr/reference/Cargo.toml
+kani --target-dir .local/gpr-claim-proof-b research/gpr/reference/src/claim_keys_proof.rs
+python3 -B research/gpr/claim_index_report.py --sweep
+export RIVALT_GPR_INDEX_CAPTURE=1 RIVALT_GPR_CENSUS=1 RIVALT_GPR_BUDGET=1 RIVALT_GPR_QUALIFY=1
+RIVALT_RUN_DIR=.local/gpr-index-five RIVALT_RPC_PORT=20721 RIVALT_WS_PORT=20722 RIVALT_PG_PORT=20723 bash ops/qualify-local.sh
+RIVALT_RUN_DIR=.local/gpr-index-eight RIVALT_RPC_PORT=20731 RIVALT_WS_PORT=20732 RIVALT_PG_PORT=20733 RIVALT_GPR_FULL_REGISTRY=1 bash ops/qualify-local.sh
+python3 -B research/gpr/claim_index_report.py --signed .local/gpr-index-five .local/gpr-budget-five-b .local/gpr-index-eight .local/gpr-budget-eight | cmp - research/gpr/claim-index-signed.json
 ```

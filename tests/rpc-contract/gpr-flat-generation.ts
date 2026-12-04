@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { appendFileSync, writeFileSync } from "node:fs";
 import {
   AccountRole,
   getAddressDecoder,
@@ -140,7 +140,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     settlement,
     ledger,
   };
-  let audit: (() => Promise<void>) | undefined;
+  let audit: ((label: string) => Promise<void>) | undefined;
   let audited = 0;
   const send = async (
     label: string,
@@ -150,7 +150,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   ) => {
     await h.send("portfolio GPR " + label, xs, signers, err);
     if (audit) {
-      await audit();
+      await audit(label);
       audited++;
     }
   };
@@ -253,7 +253,7 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
   };
   const peerStart = await peerAccounts();
   const initialRoots = await roots();
-  audit = async () => {
+  audit = async (label) => {
     const [
       bank,
       physical,
@@ -292,6 +292,35 @@ export async function verifyFlatGeneration(c: SettlementHarness) {
     const scale = quoteUnits.perAtom,
       price = (marketRisk?.price ?? 0n) * quoteUnits.perPriceSubatom;
     const index = marketRisk?.fundingIndex ?? 0n;
+    if (process.env.RIVALT_GPR_INDEX_CAPTURE === "1" && marketRisk) {
+      const sources = posData.flatMap((raw, ordinal) => {
+        if (!raw) return [];
+        const p = getV03IsolatedDecoder(clearingSchema).decode(raw);
+        return [
+          {
+            source: posKeys[ordinal],
+            kind:
+              p.core.reservations > 0n
+                ? "encumbered"
+                : ordinal < 2
+                  ? "maker"
+                  : "isolated",
+            q: p.core.q,
+            basis: p.core.basis,
+            checkpoint: p.core.checkpoint,
+            trading: p.core.trading,
+            funding: p.core.funding,
+            cash: p.cash * scale + p.fundedRemainder,
+          },
+        ];
+      });
+      appendFileSync(
+        c.dir + "/gpr-index-rows.jsonl",
+        JSON.stringify({ label, market, price, index, sources }, (_, v) =>
+          typeof v === "bigint" ? v.toString() : v,
+        ) + "\n",
+      );
+    }
     let historicalClaims = 0n,
       impairment = 0n;
     let reserved = 0n,
