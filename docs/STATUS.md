@@ -12,7 +12,11 @@ The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that imp
 - Isolated and cross liquidation, fully funded backstops, scoped default holds, opt-in collective transfers and full-pair emergency isolated ADL each retain their local feature gates. Durable orders enforce 16 live orders per isolated position. The full-pair ADL test at the merge boundary released 32 orders atomically.
 - The local keeper reports trusted impact prices. Stronger funding verification, partial or cross-account ADL, final claim impairment and cross-market loss spreading require separate work and approval. Independent participant gates P15B/P16B are open. The 24-hour endurance run is deferred. Production and funded deployment require separate authorization.
 
-## Cutover verification
+## Transaction transport
+
+Rivalt builds and submits v1 transactions at every size. All account addresses are inline. Transport-specific measurements and qualification scope are in the [v1 report](verification/transaction-v1.md).
+
+## Historical root-workspace cutover verification
 
 The release was compared with the merged v0.3 workspace before replacing the project entry points. Six published IDL files match the merged revision byte for byte. The deployed schema-6 clearing ELF for this comparison has SHA-256 `41232215aca8213eeef8079d5d04d65ac57540411084dafd790b34c25732db3d`.
 

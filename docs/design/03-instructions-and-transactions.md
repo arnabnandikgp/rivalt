@@ -160,7 +160,7 @@ After clearing verifies negative equity on the complete cross portfolio, each ma
 
 ## 8. Account budgets and concurrency plan
 
-Estimated logical account counts for prototype, excluding extra CPI/program/signers/ALTs/system accounts and worst-case directory paths. These are not measurements.
+Estimated logical account counts for prototype, excluding extra CPI/program/signers/system accounts and worst-case directory paths. These are not measurements.
 
 | Path | Estimated core set | Main locks / concerns |
 |---|---|---|
@@ -176,9 +176,9 @@ Estimated logical account counts for prototype, excluding extra CPI/program/sign
 | Withdraw | user/IP, CL, V, destination, VA, token program, risk/tick inputs | actual vault write lock |
 | ADL pair | two IPs, risk, up to four pages, pool/cash, emergency config | order and directory paths, no rank scan |
 
-Directory worst case up to 11 ancestors per changed page; if two participants move to entirely different signed radix prefixes, combined slow path may exceed 64-account v0 budget. Do not assume ALTs fix it. Options: bounded configured directory range with shallow nodes; preinitialize directories/pages; treat occupancy as conservative superset (bits may remain set when page empty, no false negatives), defer cleanup to separate transactions; or split maintenance from atomic fill with authoritative page state and discoverability invariant. Recommended prototype use monotonic directory bits for allocated pages (not exact nonempty pages), exact TP.occupied for active ticks. Set directory path during prepare; fill then only changes page word. Indexer skips empty pages. Clearing path bits only under explicit reclaim protocol, never on normal trade. This is the directory policy specified in 02: directory tracks allocated/superset, TP bitmap exact. Keep bounded sparse paths and no false-negative discovery.
+Directory worst case up to 11 ancestors per changed page; if two participants move to entirely different signed radix prefixes, combined slow path may exceed 64-account v1 budget. Options: bounded configured directory range with shallow nodes; preinitialize directories/pages; treat occupancy as conservative superset (bits may remain set when page empty, no false negatives), defer cleanup to separate transactions; or split maintenance from atomic fill with authoritative page state and discoverability invariant. Recommended prototype use monotonic directory bits for allocated pages (not exact nonempty pages), exact TP.occupied for active ticks. Set directory path during prepare; fill then only changes page word. Indexer skips empty pages. Clearing path bits only under explicit reclaim protocol, never on normal trade. This is the directory policy specified in 02: directory tracks allocated/superset, TP bitmap exact. Keep bounded sparse paths and no false-negative discovery.
 
-Use ALTs for stable account addresses; dynamic account budget measured per route. Precreate destination page(s) and directory paths before fill where needed, with permissionless payer and spam/rent policy. If expected membership changes before execution, reject and retry; never silently omit old page. For group liquidation, preparation may create receipt account in same atomic transaction or precreate inactive receipt shell; activation only in commit, immutable thereafter. Avoid writing global market state on every fill unless measured prototype accepts it; migrate to local exclusive budgets.
+Include every account address inline and measure the signed v1 packet for each route. Precreate destination page(s) and directory paths before fill where needed, with permissionless payer and spam/rent policy. If expected membership changes before execution, reject and retry; never silently omit old page. For group liquidation, preparation may create receipt account in same atomic transaction or precreate inactive receipt shell; activation only in commit, immutable thereafter. Avoid writing global market state on every fill unless measured prototype accepts it; migrate to local exclusive budgets.
 
 ## 9. Error taxonomy and retry policy
 

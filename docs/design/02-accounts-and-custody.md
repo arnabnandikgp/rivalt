@@ -311,7 +311,7 @@ MarketRiskEntry publishes authoritative settlement_status and policy version alo
 
 ## 8. Account-lock and size engineering
 
-Conservative v0 baseline: 1,232 packet bytes, 64 enforced transaction accounts, 1.4M CU maximum, 10 MiB account data, 10 KiB instruction growth; verify actual feature set on target runtime. ALTs compress addresses, not account locks or loaded data. All referenced PDAs must be supplied; no dynamic read of arbitrary tick from bitmap. Use zero-copy bounded arrays. Precreate page paths when needed, avoid huge account init inside fill. No global mutable market registry on fills. Keep optional OI, analytics, reverse mappings off-chain unless needed for financial authority.
+Rivalt v1 transport limits are 4,096 signed packet bytes, 64 enforced transaction accounts, 1.4M CU maximum, 10 MiB account data, 10 KiB instruction growth; verify actual feature set on target runtime. All account addresses are inline. The runtime independently enforces locks and loaded-data limits. All referenced PDAs must be supplied; no dynamic read of arbitrary tick from bitmap. Use zero-copy bounded arrays. Precreate page paths when needed, avoid huge account init inside fill. No global mutable market registry on fills. Keep optional OI, analytics, reverse mappings off-chain unless needed for financial authority.
 
 | Hot lock | Prototype | Scale path |
 |---|---|---|

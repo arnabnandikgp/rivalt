@@ -19,3 +19,7 @@ The scheduler harness uses the [Agave 4.2.2 instrumentation patch](../../tests/p
 Run the flat-insurance and cross-payment scenarios on separate fresh ledgers. The insurance scenario intentionally leaves ETH in DefaultPending. The cross-payment fixture begins with an ordinary ETH fill and requires an active market. Each flag can be passed individually to `pnpm qualify:local`.
 
 The signed fill fixtures use the validator Clock. Starting setup immediately before a UTC hour can make funding due before a negative signature test reaches its intended assertion. A 6019 refusal at that boundary is the clearing funding gate. Run the fill fixture on a fresh ledger in the new epoch to exercise its signed-order cases.
+
+## Transaction transport
+
+Use the [v1 qualification report](../verification/transaction-v1.md) for packet bytes, account counts, transaction fees and native scheduling observations. The signed harness saves the submitted wire, compares it with the finalized binary receipt, and checks v1 and zero lookup-loaded addresses. Raw historic evidence retains the format used in its original run.
