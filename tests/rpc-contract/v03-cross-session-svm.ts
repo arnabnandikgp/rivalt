@@ -1,3 +1,4 @@
+import { fundLocalWallet } from "./local-sol.js";
 import { getMarginEncoder as getOrderMarginEncoder } from "@rivalt/sdk/v03-orders";
 /** Synthetic L07 portfolios exercise the actual local SBF session gate. No fills or custody
  * movements are populated as test outcomes. The packed R12 reader is a host layout experiment. */
@@ -41,7 +42,7 @@ const [domain, db] = await pda("domain", zero),
   unit = 10n ** 12n;
 const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
 svm.addProgramFromFile(program, process.env.RIVALT_V03_ELF!);
-svm.airdrop(wallet.address, lamports(200_000_000n));
+fundLocalWallet(svm, wallet.address, lamports(200_000_000n));
 const clock = svm.getClock();
 clock.slot = 10000n;
 clock.unixTimestamp = 10000n;

@@ -1,3 +1,4 @@
+import { fundLocalWallet } from "./local-sol.js";
 import {getV03MarginDecoder, getV03IsolatedDecoder, getV03MarketRiskEntryDecoder} from "@rivalt/sdk/v03-preparation";
 /** L02: grow one actual funded bank by signing every deposit and opening fill. */
 import assert from "node:assert/strict";
@@ -118,8 +119,8 @@ async function submit(
   }
 }
 // Rent is local SOL. Every collateral atom originates from an actual signed mint, SPL deposit and ledger allocation.
-svm.airdrop(owner.address, lamports(500_000_000_000n));
-svm.airdrop(payer.address, lamports(500_000_000_000n));
+fundLocalWallet(svm, owner.address, lamports(500_000_000_000n));
+fundLocalWallet(svm, payer.address, lamports(500_000_000_000n));
 await submit([
   getMintToInstruction({
     mint: gate.mint,

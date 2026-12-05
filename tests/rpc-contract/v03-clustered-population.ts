@@ -1,3 +1,4 @@
+import { fundLocalWallet } from "./local-sol.js";
 /** R08/L01. Each user owns a fresh funded token account, isolated position and signing key. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -84,7 +85,7 @@ const userKey = (id: number, role: string) =>
   );
 const funded = 1001n,
   resources: object[] = [];
-svm.airdrop(payer.address, lamports(500_000_000_000n));
+fundLocalWallet(svm, payer.address, lamports(500_000_000_000n));
 async function submit(
   ix: Instruction[],
   signers: Keypair[] = [],
@@ -190,7 +191,7 @@ async function provision(id: number): Promise<Trader> {
       new Uint8Array(2),
     ),
     record = await pda("exec", account(position));
-  svm.airdrop(signer.address, lamports(100_000_000n));
+  fundLocalWallet(svm, signer.address, lamports(100_000_000n));
   await submit(
     [
       getCreateAccountInstruction({

@@ -6,7 +6,8 @@ import { address, getAddressEncoder, getProgramDerivedAddress } from "@solana/ki
 const dir = process.env.RIVALT_RUN_DIR!;
 const loader = address("BPFLoaderUpgradeab1e11111111111111111111111");
 const keys = getAddressEncoder();
-const authority = keys.encode(address(process.env.RIVALT_FIXTURE_UPGRADE_AUTHORITY!));
+const payer = address(process.env.RIVALT_FIXTURE_UPGRADE_AUTHORITY!);
+const authority = keys.encode(payer);
 const enabled = (flag: string) => process.env["RIVALT_V03_" + flag] === "1";
 const programs = [
   { id: "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p", elf: "RIVALT_V03_ELF" },
@@ -21,16 +22,19 @@ if (["ORACLE", "FILLS", "BACKSTOP_CAPITAL"].some(enabled)) {
   programs.push({ id: "AWqbTy4VD8rjA7YbinnbfxhcnvfrnmuscG1pNixtpUwJ", elf: "RIVALT_V03_ORACLE_ELF" });
 }
 
-function account(data: Buffer, executable: boolean) {
+function account(data: Buffer, executable: boolean, owner: string = loader, balance = (128 + data.length) * 6960) {
   return {
-    lamports: (128 + data.length) * 6960, // Local genesis rent exemption.
-    owner: loader,
+    lamports: balance,
+    owner,
     executable,
     rentEpoch: 0,
     data: data.toString("base64"),
   };
 }
-const accounts: Record<string, ReturnType<typeof account>> = {};
+// Match the earlier Surfpool fixture endowment, credited directly in genesis.
+const accounts: Record<string, ReturnType<typeof account>> = {
+  [payer]: account(Buffer.alloc(0), false, "11111111111111111111111111111111", 10_000_000_000_000),
+};
 for (const { id, elf } of programs) {
   const path = process.env[elf];
   if (!path) throw Error("Missing local SBF fixture " + elf);

@@ -1,3 +1,4 @@
+import { fundLocalWallet } from "./local-sol.js";
 /** L06. Register new markets on a fork of signed schema-6 funding accounts.
  * Probe the same one-leg withdrawal without changing that portfolio between measurements. */
 import assert from "node:assert/strict";
@@ -43,7 +44,7 @@ const clock = svm.getClock(),
 clock.slot = BigInt(bank.slot);
 clock.unixTimestamp = risk.publishTime;
 svm.setClock(clock);
-svm.airdrop(governance.address, lamports(10_000_000_000n));
+fundLocalWallet(svm, governance.address, lamports(10_000_000_000n));
 const margin = bank.financial[0];
 const withdraw = withWithdrawalAccounts(
   v.getWithdrawInstruction({

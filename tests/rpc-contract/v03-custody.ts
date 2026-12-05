@@ -1,3 +1,4 @@
+import { fundLocalWallet } from "./local-sol.js";
 import { getV03MarginDecoder, getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
 import { clearingSchema } from "./v03-profile.js";
 /** P02 lifecycle with the fresh v0.3 program, executed by SVM or signed RPC. */
@@ -592,7 +593,7 @@ if (runtime === "svm") {
   const payer = await actor("svm-payer"),
     svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
   svm.addProgramFromFile(program, process.env.RIVALT_V03_ELF!);
-  svm.airdrop(payer.address, lamports(5_000_000_000n));
+  fundLocalWallet(svm, payer.address, lamports(5_000_000_000n));
   const guardElf = process.env.RIVALT_V03_DEFAULT_GUARD_ELF;
   const guardLabels = ["deposit USDC", "fund isolated root", "allocate isolated capital", "withdraw cross cash"];
   const guarded: { label: string; bytes: number; cu: number; error: number }[] = [];
@@ -683,7 +684,7 @@ if (runtime === "svm") {
   };
   if (process.env.RIVALT_V03_DEFAULT === "1") {
     const gov = await actor("governance");
-    svm.airdrop(gov.address, lamports(100_000_000n));
+    fundLocalWallet(svm, gov.address, lamports(100_000_000n));
     const protocol = await pda("cfg");
     await h.send(
       "default rejects custody bootstrap",
