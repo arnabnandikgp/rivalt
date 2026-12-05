@@ -623,7 +623,7 @@ if (runtime === "svm") {
         },
         signers,
       );
-      assert.equal(transaction.version, 0);
+      assert.equal(transaction.version, 1);
       const keys = transaction.message.staticAccountKeys;
       const preBytes = keys.reduce((n, k) => {
         const a = svm.getAccount(k.address);

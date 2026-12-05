@@ -254,7 +254,6 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
   await f.relay(A, B, 200n, false, 1n);
   await mark(1806n);
   const first = await build(a, lane, carry);
-  await c.prepareTable(first);
   await send("ordinary trader residual stays with the owner", [first]);
   await verify();
   assert.equal((await residual(carry)).units, 6n * tenth);
@@ -271,7 +270,6 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
       settlement,
     ].map(read),
   );
-  await c.prepareTable(failed);
   await send("refuse foreign victim capacity witness", [failed], [], 6014);
   assert.deepEqual(
     await Promise.all(
@@ -288,7 +286,6 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
     before,
   );
   const take = await build(lv, receiver);
-  await c.prepareTable(take);
   await send("backstop retains five whole atoms and six tenths", [take]);
   await verify();
   const held = await ip(lv.position);
@@ -303,12 +300,10 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
   );
   await f.reprice(55n);
   const buy = await f.makeOrder(C, true, 55n, 56n, 1n);
-  await c.prepareTable(buy);
   await send("independent candidate opens one lot at 55", [buy], [C.signer]);
   await verify();
   await mark(500n);
   const newLot = await build(cv, lane, cCarry);
-  await c.prepareTable(newLot);
   await send(
     "committed lane accepts another position with its funded remainder",
     [newLot],
@@ -332,7 +327,6 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
     [c.governance],
   );
   const health = await build(lv, receiver);
-  await c.prepareTable(health);
   await send(
     "five point six remains healthy against five maintenance",
     [health],
@@ -430,7 +424,6 @@ export async function verifyCommittedTakeover(c: SettlementHarness) {
   );
   await mark(450n);
   const close = await build(lv, receiver);
-  await c.prepareTable(close);
   await send("second forced transfer leaves six tenths locked", [close]);
   await verify();
   assert.deepEqual(

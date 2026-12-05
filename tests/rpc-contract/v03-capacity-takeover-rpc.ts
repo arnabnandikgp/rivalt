@@ -203,11 +203,9 @@ export async function verifyTakeoverCapacity(c: SettlementHarness) {
   };
   await verify(0n, 0n);
   const a = await build(A, r1, keys[0]);
-  await c.prepareTable(a.ix);
   await send("A02 assign 30 BTC to the 45 BTC receiver", [a.ix]);
   await verify(first, 0n);
   const shortfall = await build(C, r1, keys[2]);
-  await c.prepareTable(shortfall.ix);
   const protectedKeys = [
     ...participants,
     A.margin,
@@ -238,7 +236,6 @@ export async function verifyTakeoverCapacity(c: SettlementHarness) {
   await verify(first, 0n);
   const alternate = await build(C, r2, keys[2]);
   assert.equal(alternate.closure, shortfall.closure);
-  await c.prepareTable(alternate.ix);
   await send("A02 assign 25 BTC to the independently funded receiver", [
     alternate.ix,
   ]);

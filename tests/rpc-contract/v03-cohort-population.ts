@@ -170,7 +170,6 @@ export async function verifyCohortPopulation(c: SettlementHarness) {
           fee,
         },
       );
-      if (i === 0) await c.prepareTable(buy);
       await f.send("open independently funded member " + i, [buy], [signer]);
       members.push({ ...who, residual });
     }
@@ -237,7 +236,6 @@ export async function verifyCohortPopulation(c: SettlementHarness) {
           [m.margin, m.position, m.record].includes(a.address),
         ),
       );
-    await c.prepareTable(commit);
     if (n === 1) {
       const trader = members[0];
       const reduction = await c.order(
@@ -256,10 +254,6 @@ export async function verifyCohortPopulation(c: SettlementHarness) {
           fee,
         },
       );
-      await c.prepareTable({
-        ...commit,
-        accounts: [...commit.accounts!, ...reduction.accounts!],
-      });
       const label = "signed reduction reaches retired generation";
       await c.submitAcrossTransition(
         "portfolio individual " + label,
@@ -293,7 +287,6 @@ export async function verifyCohortPopulation(c: SettlementHarness) {
     );
     await f.reprice(120n);
     const fresh = await f.makeOrder(f.C, true, 120n, 121n, 1n);
-    await c.prepareTable(fresh);
     await f.send(
       "reuse retired cell before historical payments " + n,
       [fresh],

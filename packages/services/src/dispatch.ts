@@ -2,13 +2,11 @@ import type {Pool, PoolClient} from 'pg';
 import {VersionedTransaction} from '@solana/web3.js';
 
 /** Full signed-message privileges, including payer and readonly program keys.
- * Static v0/v1 only, matching signedWire's admitted transport contract. */
+ * Inline v1 accounts, matching signedWire's admitted transport contract. */
 export function dispatchAccess(wire:string) {
   const transaction=VersionedTransaction.deserialize(Buffer.from(wire,'base64'));
-  if(transaction.message.version!==0&&transaction.message.version!==1)
+  if(transaction.message.version!==1)
     throw new Error('Unsupported dispatch message');
-  if(transaction.message.version===0&&transaction.message.addressTableLookups.length)
-    throw new Error('Unresolved dispatch lookup accounts');
   const access=new Map<string,boolean>();
   transaction.message.staticAccountKeys.forEach((key,index)=>{
     const address=key.toString();
@@ -26,6 +24,8 @@ export async function declareDispatch(client:PoolClient,runId:string,id:string,w
     [runId,id,access.map(item=>item.address),access.map(item=>item.writable)]);
 }
 
+export class PendingDispatchMigration extends Error {}
+
 /** Existing ambiguous originals must be drained by their original executor.
  * Never bootstrap a new conflict contract by assuming they were not sent. */
 export async function prepareDispatch(pool:Pool,runId:string) {
@@ -36,7 +36,7 @@ export async function prepareDispatch(pool:Pool,runId:string) {
     const existing=await client.query('SELECT version FROM service_dispatch_contract WHERE run_id=$1',[runId]);
     if(!existing.rows.length||existing.rows[0].version===1) {
       const pending=await client.query("SELECT 1 FROM service_intents WHERE run_id=$1 AND status IN ('pending','unresolved') LIMIT 1",[runId]);
-      if(pending.rows.length)throw new Error('Drain existing ambiguous originals with the previous executor before enabling dispatch');
+      if(pending.rows.length)throw new PendingDispatchMigration('Waiting for original signature reconciliation before enabling dispatch');
       await client.query('INSERT INTO service_dispatch_contract(run_id,version) VALUES($1,2) ON CONFLICT(run_id) DO UPDATE SET version=2',[runId]);
     } else if(existing.rows[0].version!==2)throw new Error('Unsupported dispatch contract');
     await client.query('COMMIT');

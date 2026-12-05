@@ -132,7 +132,7 @@ if (genesis) {
       signers,
     );
     const msg = signed.transaction.message;
-    assert(msg.version === 0);
+    assert(msg.version === 1);
     const sig = getBase58Decoder().decode(signed.transaction.signatures[0]),
       wire = Buffer.from(signed.transaction.serialize()).toString("base64");
     writeFileSync(receiptDir + "/" + sig + ".wire", wire);
@@ -291,7 +291,7 @@ if (genesis) {
             {
               encoding: "json",
               commitment: "finalized",
-              maxSupportedTransactionVersion: 0,
+              maxSupportedTransactionVersion: 1,
             },
           ]);
           assert.equal(receipt.transaction.signatures[0], r.sig);

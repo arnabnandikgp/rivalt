@@ -105,7 +105,6 @@ async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
   await relay(first, B, 100_000n);
   if (pending) {
     const buy = await makeOrder(C, true, 100_000n, 10_002_000_000n, lots);
-    await c.prepareTable(buy);
     await send(
       "independent long faces an ordinary funded maker",
       [buy],
@@ -172,7 +171,6 @@ async function takeoverFixture(c: SettlementHarness, scenario: Scenario) {
       accounts: [...ix.accounts, ...takeoverPages(settlement, witnesses)],
     };
   };
-  await c.prepareTable(await build());
   const tracked = [
     A.margin,
     A.position,
@@ -369,7 +367,6 @@ async function verifyCoveredGap(c: SettlementHarness, fixture: Fixture) {
     [governance, owner],
   );
   assert.equal(await c.token(insuranceVault), target - 1n);
-  await c.prepareTable(await build(pages, false, true));
   await mark(95_000_000_000n);
   await reject(
     "A01 exact positive maintenance protects the position",
@@ -625,10 +622,6 @@ async function verifySolvent(c: SettlementHarness, fixture: Fixture) {
     half,
     "long",
   );
-  await c.prepareTable({
-    ...pending,
-    accounts: [...pending.accounts!, ...success.accounts],
-  });
   const recordBefore = await record(A.record);
   const orderLabel =
     "previously signed reduction arrives after forced takeover";

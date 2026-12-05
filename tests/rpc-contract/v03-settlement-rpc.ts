@@ -50,7 +50,6 @@ export async function verifySettlement(
     order,
     prepare,
     dirs,
-    prepareTable,
     moveDeposit,
     token,
     rec,
@@ -304,7 +303,6 @@ export async function verifySettlement(
         structural: 1n,
       },
     );
-    await prepareTable(ix);
     await send(
       "trade ETH " + (isolated ? "debtor " : "claimant ") + price,
       [ix],
@@ -366,7 +364,6 @@ export async function verifySettlement(
           otherMarkets: ethInputs,
         },
       );
-      await prepareTable(ix);
       await send(
         buy
           ? "open BTC beside flat ETH credit"
@@ -693,7 +690,6 @@ export async function verifySettlement(
     structural: 2n,
     otherMarkets: [{ state: marketState, risk }],
   });
-  await prepareTable(staleCross);
   await refuse(
     "flat ETH claim restricts dependent BTC risk",
     [staleCross],
@@ -714,7 +710,6 @@ export async function verifySettlement(
       structural: 2n,
     },
   );
-  await prepareTable(close);
   await send("healthy independent BTC close", [close], [owner]);
   const walletAtClose = await token(wallet);
   const release = withWithdrawalAccounts(

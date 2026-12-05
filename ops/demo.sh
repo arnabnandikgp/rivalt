@@ -17,7 +17,9 @@ mkdir -p .local/demo
 export RIVALT_RUN_DIR
 RIVALT_RUN_DIR=$(mktemp -d .local/demo/session-XXXXXXXX)
 node ops/local-keys.mjs --missing
-surfpool start --host 127.0.0.1 --offline --no-deploy --no-tui --no-studio --disable-instruction-profiling \
+RIVALT_FIXTURE_UPGRADE_AUTHORITY=$(solana-keygen pubkey .local/keys/payer.json) \
+  node --import tsx tests/rpc-contract/v03-program-snapshot.ts
+surfpool start --snapshot "$RIVALT_RUN_DIR/program-snapshot.json" --host 127.0.0.1 --offline --no-deploy --no-tui --no-studio --disable-instruction-profiling \
   --port 18121 --ws-port 18122 --slot-time 100 --airdrop-keypair-path .local/keys/payer.json \
   --log-path "$RIVALT_RUN_DIR/logs" > "$RIVALT_RUN_DIR/surfpool.log" 2>&1 &
 surf_pid=$!

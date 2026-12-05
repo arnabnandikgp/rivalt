@@ -147,13 +147,11 @@ export class DemoTrader {
   ) {
     if (this.pending)
       throw Error("Check the pending transaction before signing another");
-    const table = await this.chain.lookup(this.venue.table);
     return this.resolve(() =>
       this.chain.send(
         this.owner,
         instructions,
         [],
-        [table],
         (signature, original) => {
           sessionStorage.setItem(this.pendingKey, JSON.stringify(original));
           onSigned(signature);

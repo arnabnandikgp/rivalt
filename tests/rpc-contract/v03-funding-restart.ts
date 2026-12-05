@@ -140,7 +140,7 @@ try {
         {
           encoding: "json",
           commitment: "finalized",
-          maxSupportedTransactionVersion: 0,
+          maxSupportedTransactionVersion: 1,
         },
       ]);
       const events = programData(

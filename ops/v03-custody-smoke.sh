@@ -24,7 +24,9 @@ python3 ops/check-ports.py "$RIVALT_RPC_PORT" "$RIVALT_WS_PORT" "$RIVALT_PG_PORT
 container system status >/dev/null
 mkdir -p "$RIVALT_RUN_DIR"
 node ops/local-keys.mjs --missing
-surfpool start --offline --no-deploy --no-tui --no-studio --disable-instruction-profiling \
+RIVALT_FIXTURE_UPGRADE_AUTHORITY=$(solana-keygen pubkey .local/keys/payer.json) \
+  node --import tsx tests/rpc-contract/v03-program-snapshot.ts
+surfpool start --snapshot "$RIVALT_RUN_DIR/program-snapshot.json" --offline --no-deploy --no-tui --no-studio --disable-instruction-profiling \
   --port "$RIVALT_RPC_PORT" --ws-port "$RIVALT_WS_PORT" --slot-time 50 \
   --airdrop-keypair-path .local/keys/payer.json --log-path "$RIVALT_RUN_DIR/logs" > "$RIVALT_RUN_DIR/surfpool.log" 2>&1 &
 surf_pid=$!

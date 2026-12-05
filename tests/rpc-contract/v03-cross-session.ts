@@ -128,7 +128,6 @@ export async function verifyCrossSessions(c: SettlementHarness) {
         })),
       },
     );
-    await c.prepareTable(ix);
     await m.send("buy " + qty + " cross lots", [ix], [owner]);
   };
   const begin = async (
@@ -192,7 +191,6 @@ export async function verifyCrossSessions(c: SettlementHarness) {
     [{ market: eth.id, side: "short", shard: 0, index: 0n }],
     { marketId: eth.id, nominees: [eth.maker], crossMargin: flat },
   );
-  await c.prepareTable(sell);
   await eth.send("retain flat ETH gain on cross account", [sell], [owner]);
   assert.equal((await account(flat)).slots[0].trading, 5n * quoteUnits.perAtom);
   assert.equal((await observe(flat)).kind, "clear");
@@ -284,10 +282,6 @@ export async function verifyCrossSessions(c: SettlementHarness) {
   assert.deepEqual(await snapshots(observed), before);
   const first = await collect(btc, true),
     late = eth.pay(eth.A, 1n);
-  await c.prepareTable({
-    ...first,
-    accounts: [...first.accounts!, ...late.accounts!],
-  });
   await eth.send(
     "rollback funded BTC collection on late ETH payout refusal",
     [first, late],
@@ -369,7 +363,6 @@ export async function verifyCrossSessions(c: SettlementHarness) {
       [cap.destKey],
     );
   const step = await take();
-  await c.prepareTable(step);
   await btc.send("assign one lot to funded receiver", [step]);
   const moved = await account(recovering);
   assert.equal(moved.slots[0].q, 9n);

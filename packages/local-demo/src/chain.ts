@@ -9,10 +9,9 @@ import {
   type ReadonlyUint8Array,
 } from "@solana/kit";
 import {
-  AddressLookupTableAccount,
+  VersionedTransaction,
   Connection,
   Keypair,
-  PublicKey,
 } from "@solana/web3.js";
 import {
   fromBase64,
@@ -65,7 +64,6 @@ export type Venue = {
   vault: Address;
   vaultAuthority: Address;
   markets: Market[];
-  table: Address;
 };
 export async function marketAccounts(id: number) {
   const mid = u32(id);
@@ -109,21 +107,10 @@ export class LocalChain {
     if (!value) throw Error("Missing account " + address);
     return value;
   }
-  async lookup(address: Address) {
-    const bytes = await this.read(
-      address,
-      "AddressLookupTab1e1111111111111111111111111" as Address,
-    );
-    return new AddressLookupTableAccount({
-      key: new PublicKey(address),
-      state: AddressLookupTableAccount.deserialize(bytes),
-    });
-  }
   async send(
     payer: Keypair,
     instructions: Instruction[],
     signers: Keypair[] = [],
-    tables?: AddressLookupTableAccount[],
     onSigned?: (signature: string, original: SignedOriginal) => void,
   ) {
     const { transaction } = await signCanonicalInstructions(
@@ -136,7 +123,6 @@ export class LocalChain {
         heapSize: 256 * 1024,
       },
       signers,
-      tables,
     );
     const signature = getBase58Decoder().decode(transaction.signatures[0]);
     const original = { signature, wire: toBase64(transaction.serialize()) };
@@ -149,22 +135,28 @@ export class LocalChain {
   ) {
     // A retry uses the exact wallet signature. Preflight on a retry may fail because
     // the original has already landed and consumed its sequence or reservation.
-    try {
-      const returned = await this.rpc.call("sendTransaction", [
-        wire,
-        { encoding: "base64", preflightCommitment: "confirmed", maxRetries: 3 },
-      ]);
-      if (returned !== signature)
-        throw Error("RPC returned a different transaction signature");
-    } catch (error) {
-      if (
-        firstSubmission &&
-        error instanceof Error &&
-        error.message.startsWith(
-          "RPC sendTransaction rejected: Program rejected instruction",
+    const original = VersionedTransaction.deserialize(fromBase64(wire));
+    if (getBase58Decoder().decode(original.signatures[0]) !== signature)
+      throw Error("Stored wire and signature disagree");
+    // Pre-cutover originals can still finalize. Only a v1 original may be sent again.
+    if (original.version === 1) {
+      try {
+        const returned = await this.rpc.call("sendTransaction", [
+          wire,
+          { encoding: "base64", preflightCommitment: "confirmed", maxRetries: 3 },
+        ]);
+        if (returned !== signature)
+          throw Error("RPC returned a different transaction signature");
+      } catch (error) {
+        if (
+          firstSubmission &&
+          error instanceof Error &&
+          error.message.startsWith(
+            "RPC sendTransaction rejected: Program rejected instruction",
+          )
         )
-      )
-        throw new SubmissionRefused(error.message);
+          throw new SubmissionRefused(error.message);
+      }
     }
     for (let i = 0; i < 150; i++) {
       const { value } = await this.rpc.call("getSignatureStatuses", [

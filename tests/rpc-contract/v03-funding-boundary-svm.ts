@@ -8,7 +8,7 @@ import {
   type Address,
   type Instruction,
 } from "@solana/kit";
-import type { AddressLookupTableAccount, Keypair } from "@solana/web3.js";
+import type { Keypair } from "@solana/web3.js";
 import { LiteSVM, FailedTransactionMetadata } from "litesvm";
 import { signCanonicalInstructions } from "@rivalt/sdk";
 import {
@@ -24,7 +24,6 @@ export async function verifyDueFunding(input: {
   dir: string;
   rpc: WireRpc;
   order: Instruction;
-  tables: AddressLookupTableAccount[];
   payer: Keypair;
   owner: Keypair;
   reporter: Keypair;
@@ -39,7 +38,7 @@ export async function verifyDueFunding(input: {
   producer: Address;
   programData: Address;
 }) {
-  const { rpc, tables, order } = input,
+  const { rpc, order } = input,
     svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
   svm.addProgramFromFile(
     c.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
@@ -53,7 +52,6 @@ export async function verifyDueFunding(input: {
   const keys = [
     ...new Set([
       ...order.accounts!.map((a) => a.address),
-      ...tables.map((t) => t.key.address),
       input.feed,
       input.reporter.address,
       input.provider.address,
@@ -92,7 +90,6 @@ export async function verifyDueFunding(input: {
   const sign = async (
     ix: Instruction,
     signers: Keypair[],
-    lookup: AddressLookupTableAccount[] = [],
   ) => {
     svm.expireBlockhash();
     const b = await signCanonicalInstructions(
@@ -112,7 +109,6 @@ export async function verifyDueFunding(input: {
         loadedAccountsDataSizeLimit: 8 * 1024 * 1024,
       },
       signers,
-      lookup,
     );
     return getTransactionDecoder().decode(b.transaction.serialize());
   };
@@ -154,7 +150,7 @@ export async function verifyDueFunding(input: {
     ),
     [input.provider],
   );
-  const tx = await sign(order, [input.owner], tables);
+  const tx = await sign(order, [input.owner]);
   const preview = svm.simulateTransaction(tx);
   assert(!(preview instanceof FailedTransactionMetadata), preview.toString());
   const states = [

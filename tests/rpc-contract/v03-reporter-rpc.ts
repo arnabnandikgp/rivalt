@@ -14,14 +14,9 @@ import {
   type Address,
   type Instruction,
   type ReadonlyUint8Array,
-  AccountRole,
 } from "@solana/kit";
 import {
-  AddressLookupTableAccount,
-  AddressLookupTableProgram,
   Keypair,
-  PublicKey,
-  type TransactionInstruction,
 } from "@solana/web3.js";
 import {
   getTransferSolInstruction,
@@ -57,14 +52,12 @@ const claims = process.env.RIVALT_V03_FUNDING_CLAIMS === "1";
 const lots = claims ? 2000n : 1n;
 const fee = (lots * 110n * 2n + 9999n) / 10000n;
 const openLabel = "hold opposing positions through the funding boundary";
-const tables: AddressLookupTableAccount[] = [];
 const { h, rpc, checks, flush, ws } = await openCanonicalRpcHarness(
   process.env.RIVALT_RPC_URL!,
   process.env.RIVALT_WS_URL!,
   dir,
   {
     deferFinality: true,
-    lookupTables: (l) => (l === openLabel ? tables : []),
     heapSize: () => 256 * 1024,
     computeUnitLimit: () => 1_400_000,
   },
@@ -245,20 +238,6 @@ const sendSample = async (label: string, observed?: Awaited<ReturnType<typeof ob
   });
   return x;
 };
-const kit = (i: TransactionInstruction): Instruction => ({
-  programAddress: i.programId.address,
-  accounts: i.keys.map((x) => ({
-    address: x.pubkey.address,
-    role: x.isSigner
-      ? x.isWritable
-        ? AccountRole.WRITABLE_SIGNER
-        : AccountRole.READONLY_SIGNER
-      : x.isWritable
-        ? AccountRole.WRITABLE
-        : AccountRole.READONLY,
-  })),
-  data: i.data,
-});
 const json = (v: unknown) =>
   JSON.stringify(v, (_, x) => (typeof x === "bigint" ? String(x) : x), 2);
   await h.send(
@@ -595,36 +574,6 @@ const json = (v: unknown) =>
       pages: [page],
     },
   );
-  const [create, table] = await AddressLookupTableProgram.createLookupTable({
-    authority: payer.publicKey,
-    payer: payer.publicKey,
-    recentSlot: await rpc.call("getSlot", [{ commitment: "finalized" }]),
-  });
-  await h.send("create signed route lookup table", [kit(create)]);
-  const keys = [
-    ...new Set(
-      open
-        .accounts!.filter((a) => a.address !== owner.address)
-        .map((a) => a.address),
-    ),
-  ];
-  for (let i = 0; i < keys.length; i += 18)
-    await h.send("extend signed route lookup table " + i, [
-      kit(
-        AddressLookupTableProgram.extendLookupTable({
-          authority: payer.publicKey,
-          payer: payer.publicKey,
-          lookupTable: table,
-          addresses: keys.slice(i, i + 18).map((x) => new PublicKey(x)),
-        }),
-      ),
-    ]);
-  tables.push(
-    new AddressLookupTableAccount({
-      key: table,
-      state: AddressLookupTableAccount.deserialize(await read(table.address)),
-    }),
-  );
   async function captureBank(stage: "pending" | "bank") {
     const bankKeys = [
       ...new Set([
@@ -636,7 +585,6 @@ const json = (v: unknown) =>
         source.address,
         owner.address,
         signing,
-        table.address,
         budget,
         layout,
         fees,
@@ -681,7 +629,6 @@ const json = (v: unknown) =>
         accounts: bank.value.filter((a: unknown) => a !== null),
         protocol,
         signing,
-        table: table.address,
         gateway: { mint, wallet, vault, vaultAuthority, ledger },
         maker: {
           makerId,

@@ -6,7 +6,7 @@ import {
   type Instruction,
   type Address,
 } from "@solana/kit";
-import type { Keypair, AddressLookupTableAccount } from "@solana/web3.js";
+import type { Keypair } from "@solana/web3.js";
 import { LiteSVM } from "litesvm";
 import { signCanonicalInstructions } from "@rivalt/sdk";
 import * as c from "@rivalt/sdk/v03";
@@ -59,8 +59,7 @@ export async function signBankTransaction(
   svm: LiteSVM,
   payer: Keypair,
   ix: Instruction[],
-  signers: Keypair[],
-  tables: AddressLookupTableAccount[] = [],
+  signers: Keypair[] = [],
 ) {
   svm.expireBlockhash();
   const signed = await signCanonicalInstructions(
@@ -80,7 +79,6 @@ export async function signBankTransaction(
       loadedAccountsDataSizeLimit: 8 * 1024 * 1024,
     },
     signers,
-    tables,
   );
   const wire = signed.transaction.serialize();
   return { signed, wire, tx: getTransactionDecoder().decode(wire) };
