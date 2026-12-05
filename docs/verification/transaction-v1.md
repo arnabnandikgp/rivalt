@@ -20,6 +20,8 @@ Chrome completed deposits, opens, closes and withdrawals in BTC and ETH. The tes
 
 The funding-boundary replay, hourly funding checks and cross-session sweep used LiteSVM. The cross-session probes with 1, 2, 4, 8 and 16 legs serialized to 409, 475, 607, 871 and 1,399 bytes. These measurements cover synthetic portfolio session starts.
 
+On a separate funding-only bank, the LiteSVM population fixture passed at one and 100 funded traders. At both populations, mark refresh used 5,856 CU and 400 bytes, premium sampling used 8,942 CU and 690 bytes, and finalization used 7,469 CU and 375 bytes. The fixture assumes the tested settlement shard accounts for the ledger’s settlement allocation. Reusing the combined settlement-and-ADL bank trips that precondition.
+
 ## Native scheduling
 
 Instrumented Agave 4.2.2 (`c9c6f328`, feature set `21b0d33a`) finalized 184 audited v1 harness receipts, including 24 measured orders. Each row is one eight-trader wave on the local greedy scheduler with 32 risk shards. Throughput covers confirmation for that wave.
@@ -62,3 +64,13 @@ python3 tests/performance/v03-transport-report.py \
 ```
 
 For browser evidence, start `pnpm demo` and run `pnpm test:browser` from a second shell. Each local validator loads fixtures at genesis. The harness verifies the selected on-chain ELF against the supplied artifact before executing financial instructions.
+
+To reproduce the funding population, use the exported profile and ELF variables above. Supply a fresh directory to the first command. Both commands use the same bank snapshot.
+
+```sh
+export RIVALT_RUN_DIR=.local/v03/transport-v1-funding-only
+RIVALT_V03_FINE=1 RIVALT_V03_MAKERS=1 RIVALT_V03_ORACLE=1 RIVALT_V03_RESERVES=1 \
+  RIVALT_V03_FUNDING=1 RIVALT_RPC_PORT=21651 RIVALT_WS_PORT=21652 RIVALT_PG_PORT=21653 \
+  bash ops/v03-custody-smoke.sh
+node --import tsx tests/rpc-contract/v03-funding-population.ts 100
+```
