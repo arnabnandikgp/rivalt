@@ -187,7 +187,7 @@ export async function measurePacking(c: Context) {
           {
             encoding: "json",
             commitment: "finalized",
-            maxSupportedTransactionVersion: 0,
+            maxSupportedTransactionVersion: 1,
           },
         ]);
         assert.equal(tx.meta.err, null);

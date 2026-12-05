@@ -64,7 +64,6 @@ async function prepareConservationVector(
         fee,
       },
     );
-    await c.prepareTable(ix);
     await send(
       "open conservation-vector position " + actor.name,
       [ix],
@@ -353,7 +352,6 @@ export async function verifyCollectiveReceipt(
         !ix.accounts!.some((meta) => meta.address === addr),
         "aggregate commit included a member account",
       );
-  await c.prepareTable(ix);
   await send("reject insufficient funded cohort insurance", [ix], [], 6037);
   assert.equal(await c.h.read(receipt), null);
   await send(
@@ -382,10 +380,6 @@ export async function verifyCollectiveReceipt(
     bankBefore = await f.cl();
   const transfer = await close();
   const failureAfter = materialize(B, carryA);
-  await c.prepareTable({
-    ...transfer,
-    accounts: [...transfer.accounts!, ...failureAfter.accounts!],
-  });
   await send(
     "reject late member and roll back cohort draw",
     [transfer, failureAfter],
@@ -493,7 +487,6 @@ export async function verifyCollectiveReceipt(
       fee: 1n,
     },
   );
-  await c.prepareTable(staleOrder);
   await send(
     "reject signed order from retired generation",
     [staleOrder],
@@ -509,7 +502,6 @@ export async function verifyCollectiveReceipt(
       terms:{limitPrice:1_000_000n,explicit:false,partial:false,reduceOnly:true,trigger:0,triggerPrice:0n}},
       {traderPosition:A.position,pages:[stalePage]});
     const init=orders.getInitializeRestingOrderInstruction({signer:A.signer,margin:A.margin,id:orderId,order});
-    await c.prepareTable({...place,accounts:[...init.accounts,...place.accounts!]});
     await send("T22 refuse placement on retired cohort before materialization",[init,place],[A.signer],6023);
     assert.equal(await c.h.read(order),null);
   }

@@ -134,7 +134,6 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
         fee: feeAtoms,
       },
     );
-    await c.prepareTable(ix);
     await send(
       "open or close " + actor.name + " at " + price,
       [ix],
@@ -159,7 +158,6 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
       policyRevision: (await policy()).riskPolicyVersion,
     });
     const ix = { ...take, accounts: [...take.accounts, ...takeoverPages(f.settlement, [f.keys[0], receiver.destKey])] };
-    await c.prepareTable(ix);
     await send("consume the receiver's only lot and index its live position", [ix]);
     assert.equal((await ip(receiver.receiverPosition)).core.q, 1n);
     await send("fund a new unrelated order after takeover", [
@@ -195,7 +193,6 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
       terms: { explicit: false, reduceOnly, partial: false, trigger: Number(idSeed % 3n), triggerPrice: idSeed % 3n ? 100_000_000n : 0n,
         limitPrice: buy ? 100_000_000n : 99_000_000n },
     }, { traderPosition: actor.position, pages: (await rec(actor.record)).indexed === 1 ? [pages[buy ? 1 : 0]] : [] });
-    await c.prepareTable({ ...ix, accounts: [...init.accounts, ...ix.accounts!] });
     await send((reject ? "refuse funded seventeenth order on " : "place live order on ") + actor.name, [init, ix], [actor.signer], reject ? 6011 : undefined);
     if (reject) assert.equal(await c.h.read(address), null);
     else assert.equal((await orderState(address)).status, 1);
@@ -319,7 +316,6 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
       : bound;
   };
   const pair = await build();
-  await c.prepareTable(pair);
   const held = [
     ...boundOrders, ...(sibling ? [sibling] : []),
     A.position,
@@ -357,11 +353,9 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
       ["restore all source and opposing orders on late failure", [pair, pair], 6001],
     ];
     for (const [label, instructions, error] of cases) {
-      await c.prepareTable({ ...instructions[0], accounts: instructions.flatMap(ix => [...ix.accounts!]) });
       await send(label, instructions, [], error);
       assert.deepEqual(await state(), before);
     }
-    await c.prepareTable(pair);
   }
   if (id === 7) {
     await send(
@@ -418,10 +412,8 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   if (id === 9) {
     assert.equal((await ip(B.position)).core.q, -1n);
     const partial = await build(B);
-    await c.prepareTable(partial);
     await send("refuse partial ADL against one profitable opposing lot", [partial], [], 6040);
     assert.deepEqual(await state(), before);
-    await c.prepareTable(pair);
     await send(
       "revoked guardian cannot exercise an outstanding authorization",
       [

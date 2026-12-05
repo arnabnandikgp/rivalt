@@ -11,3 +11,9 @@ Run one iteration with `node --import tsx packages/services/src/v03-funding-main
 ## Successor sparse risk pages
 
 On a fresh successor deployment, start `projectV03RiskBlock` at the finalized parent of the ingestion range and feed it full blocks from `readFinalizedBlock` on the same genesis. Initialize its PostgreSQL tables with `initializeV03RiskProjection`. The program emits `RiskPagePrepared` and `TickMembershipChanged` with canonical page identity, isolated position sequence, prior/new generation and signed member contributions. Scope replay to the current deployment and starting fence. A missing parent, incomplete invocation or discontinuity in a position's history aborts the block. Ingestion resumes from the last committed block. The `v03_risk_totals` view retains touched cell generations and sums current members. Check finalized page bytes to reconcile the index. Cross-margin discovery and later collective closures have separate phase gates.
+
+## V1 transport cutover
+
+New wallet and keeper originals use transaction v1 with inline accounts. A keeper restart checks the saved signature on the bound genesis and can resend only the exact saved v1 bytes. An older original remains eligible for finalized receipt and fee reconciliation. Existing finalized blockhash and authority witnesses govern proof of expiry. An absent signature alone leaves the outcome unresolved. On an older dispatch schema, startup observes pending originals before enabling new dispatch. Restart the worker to continue reconciliation if history is temporarily unavailable.
+
+The browser checks the signature against its saved wire. It polls historical signatures without resubmission and retains a pending original across reloads when the RPC cannot establish its outcome.

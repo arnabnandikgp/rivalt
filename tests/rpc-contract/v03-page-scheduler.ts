@@ -136,7 +136,7 @@ async function runWave(
       assert.equal(simulation.value.err, null);
       assert(Number.isSafeInteger(simulation.value.loadedAccountsDataSize));
       const msg = transaction.message;
-      assert(msg.version === 0 && msg.addressTableLookups.length === 0);
+      assert(msg.version === 1);
       const writable = msg.staticAccountKeys
         .map((k) => k.toBase58())
         .filter((_, i) => msg.isAccountWritable(i));
@@ -212,7 +212,7 @@ async function runWave(
         {
           encoding: "json",
           commitment: "finalized",
-          maxSupportedTransactionVersion: 0,
+          maxSupportedTransactionVersion: 1,
         },
       ]);
       assert.equal(history.transaction.signatures[0], t.signature);

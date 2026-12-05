@@ -1,9 +1,9 @@
+import { fundLocalWallet } from "./local-sol.js";
 import { getMarginEncoder as getOrderMarginEncoder } from "@rivalt/sdk/v03-orders";
 /** Synthetic L07 portfolios exercise the actual local SBF session gate. No fills or custody
  * movements are populated as test outcomes. The packed R12 reader is a host layout experiment. */
 import assert from "node:assert/strict";
 import {
-  address,
   AccountRole,
   getAddressEncoder,
   getU16Encoder,
@@ -14,7 +14,6 @@ import {
   type Address,
   type ReadonlyUint8Array,
 } from "@solana/kit";
-import { AddressLookupTableAccount, PublicKey } from "@solana/web3.js";
 import { LiteSVM, FailedTransactionMetadata } from "litesvm";
 import * as v from "@rivalt/sdk/v03";
 import {
@@ -41,10 +40,9 @@ const pda = (
 ) => getProgramDerivedAddress({ programAddress: program, seeds });
 const [domain, db] = await pda("domain", zero),
   unit = 10n ** 12n;
-const loader = address("AddressLookupTab1e1111111111111111111111111");
 const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
 svm.addProgramFromFile(program, process.env.RIVALT_V03_ELF!);
-svm.airdrop(wallet.address, lamports(200_000_000n));
+fundLocalWallet(svm, wallet.address, lamports(200_000_000n));
 const clock = svm.getClock();
 clock.slot = 10000n;
 clock.unixTimestamp = 10000n;
@@ -126,19 +124,7 @@ for (let i = 0; i < 32; i++) {
   );
   markets.push({ row, risk, state, riskBytes });
 }
-const named = markets.flatMap((m) => [m.state, m.risk]),
-  lut = await fixtureKey("cross-session-table");
-const data = Buffer.alloc(56 + 32 * named.length);
-data.writeUInt32LE(1);
-data.writeBigUInt64LE((1n << 64n) - 1n, 4);
-named.forEach((k, i) =>
-  Buffer.from(addressBytes.encode(k)).copy(data, 56 + 32 * i),
-);
-put(lut.address, data, loader);
-const table = new AddressLookupTableAccount({
-  key: new PublicKey(lut.address),
-  state: AddressLookupTableAccount.deserialize(data),
-});
+const named = markets.flatMap((m) => [m.state, m.risk]);
 const measures = [];
 for (const n of [1, 2, 4, 8, 16]) {
   const [margin, bump] = await pda(
@@ -203,7 +189,7 @@ for (const n of [1, 2, 4, 8, 16]) {
         .map((address) => ({ address, role: AccountRole.READONLY })),
     ],
   };
-  const sign = () => signBankTransaction(svm, wallet, [ix], [], [table]);
+  const sign = () => signBankTransaction(svm, wallet, [ix]);
   const refuses = async (code: number) => {
     const result = svm.sendTransaction((await sign()).tx);
     assert(result instanceof FailedTransactionMetadata, result.toString());
@@ -229,7 +215,7 @@ for (const n of [1, 2, 4, 8, 16]) {
   put(stale.risk, stale.riskBytes);
   if (n > 1) {
     const omitted = { ...ix, accounts: ix.accounts.slice(0, -1) },
-      signed = await signBankTransaction(svm, wallet, [omitted], [], [table]);
+      signed = await signBankTransaction(svm, wallet, [omitted]);
     const result = svm.sendTransaction(signed.tx);
     assert(result instanceof FailedTransactionMetadata);
     assertInstructionError(
@@ -242,7 +228,7 @@ for (const n of [1, 2, 4, 8, 16]) {
       accounts: [...ix.accounts, ix.accounts.at(-1)!],
     };
     const repeated = svm.sendTransaction(
-      (await signBankTransaction(svm, wallet, [duplicate], [], [table])).tx,
+      (await signBankTransaction(svm, wallet, [duplicate])).tx,
     );
     assert(repeated instanceof FailedTransactionMetadata);
     assertInstructionError(
@@ -258,17 +244,12 @@ for (const n of [1, 2, 4, 8, 16]) {
   assert(stored.exists);
   assert.equal(v.getPortfolioLiquidationDecoder().decode(stored.data).step, 0n);
   const msg = signed.signed.transaction.message;
-  assert(msg.version === 0);
+  assert(msg.version === 1);
   measures.push({
     legs: n,
     cu: Number(result.computeUnitsConsumed()),
     bytes: signed.wire.length,
-    accounts:
-      msg.staticAccountKeys.length +
-      msg.addressTableLookups.reduce(
-        (k, t) => k + t.readonlyIndexes.length + t.writableIndexes.length,
-        0,
-      ),
+    accounts: msg.staticAccountKeys.length,
     writable:
       msg.staticAccountKeys.length -
       msg.header.numReadonlySignedAccounts -

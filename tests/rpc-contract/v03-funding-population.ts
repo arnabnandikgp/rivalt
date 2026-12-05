@@ -1,3 +1,4 @@
+import { fundLocalWallet } from "./local-sol.js";
 import {getV03MarginDecoder, getV03IsolatedDecoder, getV03MarketRiskEntryDecoder} from "@rivalt/sdk/v03-preparation";
 /** L02: grow one actual funded bank by signing every deposit and opening fill. */
 import assert from "node:assert/strict";
@@ -12,7 +13,7 @@ import {
   type Instruction,
   type ReadonlyUint8Array,
 } from "@solana/kit";
-import { AddressLookupTableAccount, Keypair, PublicKey } from "@solana/web3.js";
+import { Keypair } from "@solana/web3.js";
 import { getMintToInstruction, getTokenDecoder } from "@solana-program/token";
 import { FailedTransactionMetadata } from "litesvm";
 import * as c from "@rivalt/sdk/v03";
@@ -71,10 +72,6 @@ const risk = () => getV03MarketRiskEntryDecoder(old.version).decode(bytes(b.risk
 const original = JSON.parse(readFileSync(dir + "/summary.json", "utf8")),
   users: Address[] = [original.trader],
   records: Address[] = [b.financial[1]];
-const table = new AddressLookupTableAccount({
-  key: new PublicKey(b.table),
-  state: AddressLookupTableAccount.deserialize(bytes(b.table)),
-});
 const clock = svm.getClock();
 clock.slot = BigInt(b.slot) + 1n;
 clock.unixTimestamp = risk().nextFundingTime - 56n;
@@ -91,7 +88,6 @@ const measured: {
 async function submit(
   ix: Instruction[],
   signers: Keypair[] = [],
-  useTable = false,
   kind?: string,
 ) {
   const { tx, signed, wire } = await signBankTransaction(
@@ -99,7 +95,6 @@ async function submit(
     payer,
     ix,
     signers,
-    useTable ? [table] : [],
   );
   const result = svm.sendTransaction(tx);
   assert(
@@ -124,8 +119,8 @@ async function submit(
   }
 }
 // Rent is local SOL. Every collateral atom originates from an actual signed mint, SPL deposit and ledger allocation.
-svm.airdrop(owner.address, lamports(500_000_000_000n));
-svm.airdrop(payer.address, lamports(500_000_000_000n));
+fundLocalWallet(svm, owner.address, lamports(500_000_000_000n));
+fundLocalWallet(svm, payer.address, lamports(500_000_000_000n));
 await submit([
   getMintToInstruction({
     mint: gate.mint,
@@ -197,7 +192,6 @@ const makeMark = async () => {
   await submit(
     [c.getRefreshFundingMarkInstruction({ ...auth, feed: b.feed })],
     [],
-    false,
     "refresh",
   );
 };
@@ -290,7 +284,6 @@ async function qualify() {
         }),
       ],
       [reporter],
-      false,
       t === 8n ? "sample" : undefined,
     );
   }
@@ -300,7 +293,6 @@ async function qualify() {
   await submit(
     [c.getFinalizeFundingInstruction({ ...auth, epoch: old.fundingEpoch })],
     [],
-    false,
     "finalize",
   );
   assert.equal(risk().fundingIndex - old.fundingIndex, 2_083_333_333n);
@@ -401,7 +393,7 @@ for (let count = 2; count <= limit; count++) {
     { ...fixed, margin, record, intent },
     { nominees: [nominee], pages: coverage },
   );
-  await submit([ix], [owner], true);
+  await submit([ix], [owner]);
   users.push(margin);
   records.push(record);
   if (count === 100 || count === 10000) await qualify();

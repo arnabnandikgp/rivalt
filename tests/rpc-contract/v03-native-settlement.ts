@@ -182,7 +182,6 @@ export async function measureNativeSettlement(
         isolatedPosition: t.position,
       },
     );
-    await c.prepareTable(ix);
     await h.send("portfolio native matched fill " + t.margin, [ix], [t.signer]);
   }
   await mark(100n);

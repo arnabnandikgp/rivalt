@@ -8,7 +8,7 @@ import {
   type Address,
   type Instruction,
 } from "@solana/kit";
-import type { Keypair, AddressLookupTableAccount } from "@solana/web3.js";
+import type { Keypair } from "@solana/web3.js";
 import { FailedTransactionMetadata } from "litesvm";
 import * as v from "@rivalt/sdk/v03";
 import {
@@ -36,12 +36,10 @@ type Fixture = {
   owner: Keypair;
   trader: Address;
   makers: { position: Address; record: Address; shard: number }[];
-  tables: AddressLookupTableAccount[];
   pages: RiskPage[];
   tracked: Address[];
   read: (key: Address) => Promise<Buffer>;
   prepare: (page: RiskPage) => Promise<void>;
-  prepareTable: (ix: Instruction) => Promise<void>;
   captureRiskPages: (name: string) => Promise<void>;
   checkMaintenance: (positions: Address[], tracked: Address[]) => Promise<void>;
   order: (
@@ -72,7 +70,6 @@ async function staleNominee(f: Fixture, ix: Instruction, record: Address) {
     ...new Set([
       clockKey,
       ...ix.accounts!.map((m) => m.address),
-      ...f.tables.map((t) => t.key.address),
       f.payer.address,
     ]),
   ];
@@ -95,7 +92,6 @@ async function staleNominee(f: Fixture, ix: Instruction, record: Address) {
     f.payer,
     [ix],
     [f.owner],
-    f.tables,
   );
   const preview = svm.simulateTransaction(tx);
   assert(!(preview instanceof FailedTransactionMetadata), preview.toString());
@@ -150,7 +146,6 @@ export async function qualifySharedPageRoutes(f: Fixture) {
     best.accounts!.filter((m) => m.address === common).map((m) => m.role),
     [AccountRole.WRITABLE],
   );
-  await f.prepareTable(best);
   const intent = v
     .getExecuteBestInstructionDataDecoder()
     .decode(best.data!).intent;

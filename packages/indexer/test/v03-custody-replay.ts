@@ -50,7 +50,7 @@ for (const [i, check] of run.stats.entries()) {
   assert.deepEqual(meta.err, check.error);
   assert.equal(check.ws, true);
   const header = msg.header;
-  assert.equal(msg.addressTableLookups.length, 0);
+  assert.equal(tx.version, 1);
   resources.push({
     label: check.label,
     cu: meta.computeUnitsConsumed,

@@ -1,3 +1,4 @@
+import { fundLocalWallet } from "./local-sol.js";
 /** L13 phase smoke. One LiteSVM bank, a logical hour, and only empty initial market state.
  * Every subsequent oracle update, sample and epoch finalization executes the signed program. */
 import assert from "node:assert/strict";
@@ -52,7 +53,7 @@ function data(key: Address) {
 const bounds = process.argv.includes("--report-bounds");
 const { payer, reporter, oracle, markets } = await scheduleFixture(start, put, bounds ? 4 : 100);
 const count = markets.length;
-svm.airdrop(payer.address, lamports(2_000_000_000n));
+fundLocalWallet(svm, payer.address, lamports(2_000_000_000n));
 const costs = new Map<
   string,
   {

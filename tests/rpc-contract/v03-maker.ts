@@ -1,3 +1,4 @@
+import { fundLocalWallet } from "./local-sol.js";
 /** Real signed SBF publication lifecycle; no financial capital is fabricated or spent. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -39,7 +40,7 @@ for (const [profile, program] of [
 ] as const) {
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
   svm.addProgramFromFile(program, `.local/v03/${profile}/rivalt_v03_maker.so`);
-  svm.airdrop(owner.address, lamports(100_000_000n));
+  fundLocalWallet(svm, owner.address, lamports(100_000_000n));
   function clock(slot: bigint, time: bigint) {
     const c = svm.getClock();
     c.slot = slot;

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Address, Instruction } from "@solana/kit";
-import type { Keypair, AddressLookupTableAccount } from "@solana/web3.js";
+import type { Keypair } from "@solana/web3.js";
 import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
 export type NativeTrader = {
   signer: Keypair;
@@ -16,7 +16,6 @@ export type FillBurst =
 export async function measureNativeFills(
   dir: string,
   traders: NativeTrader[],
-  table: AddressLookupTableAccount[],
   build: (s: NativeTrader, i: number, kind: FillBurst) => Promise<Instruction>,
   refresh: () => Promise<void>,
   verify: (kind: FillBurst, winners: number[]) => Promise<void>,
@@ -43,7 +42,6 @@ export async function measureNativeFills(
     {
       deferFinality: true,
       finalityTimeoutMs: 60000,
-      lookupTables: () => table,
       heapSize: () => 256 * 1024,
       computeUnitLimit: () => 1400000,
       payerFor: (label) => owners.get(label),

@@ -70,7 +70,6 @@ export async function createCounterpartyFixture(
     makers,
     order,
     prepare,
-    prepareTable,
     moveDeposit,
     token,
     rec,
@@ -690,10 +689,6 @@ export async function createCounterpartyFixture(
         quantity,
       );
     const instructions = [buy, sell];
-    await prepareTable({
-      ...buy,
-      accounts: [...buy.accounts!, ...sell.accounts!],
-    });
     await send(
       (reject ? "rollback " : "relay ") + buyer.name + "/" + seller.name,
       instructions,

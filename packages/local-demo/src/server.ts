@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import {
-  AccountRole,
   address,
   getAddressDecoder,
   getBase58Encoder,
@@ -10,10 +9,7 @@ import {
   type Instruction,
 } from "@solana/kit";
 import {
-  AddressLookupTableProgram,
   Keypair,
-  PublicKey,
-  type TransactionInstruction,
 } from "@solana/web3.js";
 import {
   getCreateAccountInstruction,
@@ -461,59 +457,6 @@ const markets = [
   await seedMarket(0, "BTC", 100n),
   await seedMarket(1, "ETH", 60n),
 ];
-function kit(ix: TransactionInstruction): Instruction {
-  return {
-    programAddress: ix.programId.address,
-    data: ix.data,
-    accounts: ix.keys.map((k) => ({
-      address: k.pubkey.address,
-      role: k.isSigner
-        ? k.isWritable
-          ? AccountRole.WRITABLE_SIGNER
-          : AccountRole.READONLY_SIGNER
-        : k.isWritable
-          ? AccountRole.WRITABLE
-          : AccountRole.READONLY,
-    })),
-  };
-}
-const [create, table] = await AddressLookupTableProgram.createLookupTable({
-  authority: payer.publicKey,
-  payer: payer.publicKey,
-  recentSlot: await chain.rpc.call("getSlot", [{ commitment: "finalized" }]),
-});
-await send([kit(create)]);
-const keys = new Set<Address>([
-  domain,
-  signing,
-  ledger,
-  vault,
-  vaultAuthority,
-  mint,
-]);
-for (const m of markets) {
-  for (const value of Object.values(await marketAccounts(m.id)))
-    keys.add(value);
-  for (const nominee of m.nominees)
-    for (const [k, v] of Object.entries(nominee))
-      if (k !== "id") keys.add(address(String(v)));
-  for (const side of ["long", "short"] as const)
-    for (const index of [-1n, 0n])
-      keys.add(
-        await c.riskPageAddress({ market: m.id, shard: 0, side, index }),
-      );
-}
-for (let n = 0; n < keys.size; n += 18)
-  await send([
-    kit(
-      AddressLookupTableProgram.extendLookupTable({
-        authority: payer.publicKey,
-        payer: payer.publicKey,
-        lookupTable: table,
-        addresses: [...keys].slice(n, n + 18).map((k) => new PublicKey(k)),
-      }),
-    ),
-  ]);
 const venue: Venue = {
   genesis,
   domain,
@@ -524,7 +467,6 @@ const venue: Venue = {
   mint,
   program: c.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
   markets,
-  table: table.address,
 };
 const faucet = new Map<Address, Promise<string>>();
 async function fund(owner: Address) {

@@ -247,7 +247,6 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
         nominees: [maker],
       },
     );
-    await c.prepareTable(ix);
     await send(
       (buy ? "close" : "open") + " actual short " + actor.margin,
       [ix],
@@ -383,7 +382,6 @@ export async function verifyFlatInsurance(c: SettlementHarness) {
         nominees: [maker],
       },
     );
-    await c.prepareTable(ix);
     const watched = [
       account,
       await c.rec(account),

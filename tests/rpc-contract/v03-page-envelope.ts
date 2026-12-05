@@ -1,3 +1,4 @@
+import { fundLocalWallet } from "./local-sol.js";
 /** Measure the signed packet and declared writable cost of candidate destinations
  * on a system transfer. No route instruction or scheduler is modeled here.
  */
@@ -23,8 +24,8 @@ const actor = (id: string) =>
 const payer = await actor("payer"),
   recipient = await actor("recipient");
 const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
-svm.airdrop(payer.address, lamports(50_000_000n));
-svm.airdrop(recipient.address, lamports(1_000_000n));
+fundLocalWallet(svm, payer.address, lamports(50_000_000n));
+fundLocalWallet(svm, recipient.address, lamports(1_000_000n));
 const sample = (
   shard: number,
   delta: readonly [bigint, bigint],

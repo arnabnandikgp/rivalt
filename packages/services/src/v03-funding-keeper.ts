@@ -94,7 +94,7 @@ export async function openV03Queue(
       [runId, fingerprint, worker === "v03-funding"],
     );
     if (stored.rowCount !== 1) throw new Error("Funding run identity changed");
-    const queue = new Queue({ pool, runId }, rpc, program, worker === "v03-orders" ? 1 : 0);
+    const queue = new Queue({ pool, runId }, rpc, program);
     await queue.prepare();
     return Object.assign(queue, { fundingSchema: binding.version as 2 | 3 | 4 | 5 | 6 });
   } catch (error) {

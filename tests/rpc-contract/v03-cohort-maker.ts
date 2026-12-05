@@ -110,7 +110,6 @@ export async function verifyFrozenMaker(c: SettlementHarness) {
   ]);
   await f.reprice(100n);
   const open = await f.makeOrder(A, true, 100n, 101n, 1n);
-  await c.prepareTable(open);
   await send("create opposite positions at one hundred", [open], [A.signer]);
   const ip = async (addr: Address) =>
     getV03IsolatedDecoder(4).decode(await read(addr));
@@ -151,7 +150,6 @@ export async function verifyFrozenMaker(c: SettlementHarness) {
       ...takeoverPages(settlement, [f.keys[0], lane.destKey]),
     ],
   };
-  await c.prepareTable(individual);
   await send("give funded receiver an existing long at ninety-four", [
     individual,
   ]);
@@ -248,7 +246,6 @@ export async function verifyFrozenMaker(c: SettlementHarness) {
     };
   };
   const { receipt, progress, ix } = await build(key);
-  await c.prepareTable(ix);
   const wrong: RiskPage = {
     market: id,
     side: "short",
@@ -308,7 +305,6 @@ export async function verifyFrozenMaker(c: SettlementHarness) {
       fee: 1n,
     },
   );
-  await c.prepareTable(staleCandidate);
   await send(
     "reject stale signed maker candidate before matching",
     [staleCandidate],

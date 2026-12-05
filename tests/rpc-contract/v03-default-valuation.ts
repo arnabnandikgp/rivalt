@@ -56,11 +56,9 @@ export async function verifyDefaultValuation(c: SettlementHarness) {
       otherMarkets:
         market === eth ? [{ state: btc.marketState, risk: btc.risk }] : [],
     });
-    await c.prepareTable(ix);
     await market.send("open cross at " + price, [ix], [owner]);
   }
   const short = await eth.makeOrder(eth.B, false, 150n, 149n, 1n);
-  await c.prepareTable(short);
   await eth.send(
     "open separately funded default evidence",
     [short],

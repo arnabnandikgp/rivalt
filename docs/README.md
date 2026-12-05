@@ -8,6 +8,7 @@
 | How are positions, claims, custody and defaults accounted for? | [Financial design](design/01-architecture-and-math.md), [account contracts](design/02-accounts-and-custody.md) |
 | What does clearing verify for each signed action? | [Instruction contracts](design/03-instructions-and-transactions.md) and [design decisions](DECISIONS.md) |
 | How do the SDK, indexer and keepers interact? | [Application interface](application/interfaces.md), [durability](application/durability.md) and [actor contracts](design/05-actors-events-and-keepers.md) |
+| Which transaction format and packet measurements apply today? | [V1 qualification](verification/transaction-v1.md) |
 | How do I build, run and verify Rivalt? | [Local development](operations/local-development.md) and [validation](operations/validation.md) |
 | How does the implementation compare with the predecessor? | [Integration history](HISTORY.md), [baseline and reuse matrix](verification/baseline.md), [measured scaling results](verification/scaling.md) |
 

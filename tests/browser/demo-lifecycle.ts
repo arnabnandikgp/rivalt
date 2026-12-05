@@ -5,6 +5,15 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const page = await browser.newPage();
   const errors: string[] = [];
+  const wireVersions: number[] = [];
+  page.on("request", request => {
+    if (request.method() !== "POST" || new URL(request.url()).port !== "18121") return;
+    const body = request.postDataJSON();
+    if (body?.method === "sendTransaction") {
+      // SIMD-0385 encodes the wire version in its first byte.
+      wireVersions.push(Buffer.from(body.params[0], "base64")[0]);
+    }
+  });
   page.on("pageerror", (error) => {
     errors.push(error.message);
     console.error(error.message);
@@ -122,6 +131,9 @@ try {
     receipt,
   );
   assert.deepEqual(errors, []);
+  assert(wireVersions.length >= 8);
+  assert(wireVersions.every(version => version === 0x81));
+  console.log("Observed " + wireVersions.length + " v1 wallet submissions.");
   console.log(
     "Confirmed BTC and ETH wallet deposits, opens, closes and withdrawals; receipt survived reload.",
   );

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Address, Instruction } from "@solana/kit";
-import type { Keypair, AddressLookupTableAccount } from "@solana/web3.js";
+import type { Keypair } from "@solana/web3.js";
 import { getTransferSolInstruction } from "@solana-program/system";
 import { getMintToInstruction } from "@solana-program/token";
 import * as v from "@rivalt/sdk/v03";
@@ -147,7 +147,6 @@ export async function prepareMixed(c: SettlementHarness) {
   return {
     async run(
       traders: NativeTrader[],
-      tables: AddressLookupTableAccount[],
       build: (u: NativeTrader, i: number) => Promise<Instruction>,
       renew: () => Promise<void>,
       verify: () => Promise<void>,
@@ -167,7 +166,6 @@ export async function prepareMixed(c: SettlementHarness) {
         {
           deferFinality: true,
           finalityTimeoutMs: 60000,
-          lookupTables: () => tables,
           heapSize: () => 256 * 1024,
           computeUnitLimit: () => 1400000,
           payerFor: (l) => sponsors.get(l),

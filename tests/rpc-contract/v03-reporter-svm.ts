@@ -14,7 +14,7 @@ import {
   type ReadonlyUint8Array,
 } from "@solana/kit";
 import { buildV03MarketOrder } from "@rivalt/sdk/v03-execution";
-import { AddressLookupTableAccount, Keypair, PublicKey } from "@solana/web3.js";
+import { Keypair } from "@solana/web3.js";
 import { FailedTransactionMetadata } from "litesvm";
 import {
   forkFundingBank,
@@ -268,16 +268,11 @@ const close = await buildV03MarketOrder(
     pages: [{ market: bank.id, shard: 0, side: "short", index: 0n }],
   },
 );
-const table = new AddressLookupTableAccount({
-  key: new PublicKey(bank.table),
-  state: AddressLookupTableAccount.deserialize(bytes(bank.table)),
-});
 const signedClose = await signBankTransaction(
   svm,
   payer,
   [close],
   [owner],
-  [table],
 );
 const preview = svm.simulateTransaction(signedClose.tx);
 assert(!(preview instanceof FailedTransactionMetadata), preview.toString());
@@ -298,7 +293,6 @@ const afterFinal = await signBankTransaction(
   payer,
   [close],
   [owner],
-  [table],
 );
 const revalidated = svm.simulateTransaction(afterFinal.tx);
 assert(

@@ -2,7 +2,7 @@ import {assertInstructionError} from './instruction-errors.js';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { getBase58Decoder, getTransactionDecoder, getCompiledTransactionMessageDecoder } from '@solana/kit';
-import { Connection, VersionedTransaction, type AddressLookupTableAccount, type Keypair } from '@solana/web3.js';
+import { Connection, VersionedTransaction, type Keypair } from '@solana/web3.js';
 import * as sdk from '@rivalt/sdk';
 import { payerKey } from './harness.js';
 import type { Harness } from './harness.js';
@@ -11,7 +11,6 @@ import { WireRpc, WireSubscriptions, eventually } from './wire.js';
 export async function openCanonicalRpcHarness(url: string,wsUrl: string,runDir: string,
   options: { computeUnitLimit?: (label: string,instructions: readonly unknown[]) => number|undefined;
     heapSize?: (label:string)=>number|undefined;
-    lookupTables?: (label:string)=>AddressLookupTableAccount[]|undefined;
     maxLoadedAccounts?: (label: string) => number | undefined;
     observeOutcomes?: (label: string) => boolean;
     /** Resource-boundary probes record actual headroom, including a fully exhausted signed budget. */
@@ -60,8 +59,8 @@ const h: Harness = {
         return lifetime;
       },
     } : connection;
-    const { transaction, v0Bytes, wireBytes } = await sdk.signCanonicalInstructions(signingConnection, options.payerFor?.(label) ?? payer, instructions,
-      { computeUnitLimit, loadedAccountsDataSizeLimit: 8 * 1024 * 1024,heapSize:options.heapSize?.(label) }, signers, options.lookupTables?.(label));
+    const { transaction, wireBytes } = await sdk.signCanonicalInstructions(signingConnection, options.payerFor?.(label) ?? payer, instructions,
+      { computeUnitLimit, loadedAccountsDataSizeLimit: 8 * 1024 * 1024,heapSize:options.heapSize?.(label) }, signers);
     const wire = transaction.serialize(), wireBase64 = Buffer.from(wire).toString('base64');
     const signedAt = performance.now();
     let confirmedMs: number | undefined;
@@ -70,9 +69,10 @@ const h: Harness = {
     // a second receipt/fee observation. Ordinary acceptance rejects duplicates.
     options.signedOriginal?.(label, expectedSignature);
     const transactionIndex = nextTransaction++;
-    const saved = { label, wireBase64, signature: expectedSignature, version: transaction.version, v0Bytes, wireBytes };
+    assert.equal(transaction.version, 1);
+    const saved = { label, wireBase64, signature: expectedSignature, version: transaction.version, wireBytes };
     writeFileSync(`${runDir}/wire-${transactionIndex}.json`, serialize(saved));
-    console.log(`${transactionIndex}: ${label}: v${transaction.version} ${wireBytes} bytes (v0 ${v0Bytes})`);
+    console.log(`${transactionIndex}: ${label}: v${transaction.version} ${wireBytes} bytes`);
     const simulation = await rpc.call('simulateTransaction', [wireBase64, { encoding: 'base64', sigVerify: true, commitment: 'confirmed' }]);
     writeFileSync(`${runDir}/simulation-${transactionIndex}.json`, serialize(simulation));
     options.afterSimulation?.(label, expectedSignature, simulation.value.err);
@@ -111,6 +111,10 @@ const h: Harness = {
     const receiptFetchedAt = performance.now();
     // Preserve a landed result even when a later resource or parity check fails.
     writeFileSync(`${runDir}/transaction-${transactionIndex}.json`, serialize(history));
+    assert.equal(history.version, 1);
+    assert.equal(history.transaction.message.addressTableLookups?.length ?? 0, 0);
+    assert.deepEqual(history.meta.loadedAddresses?.writable ?? [], []);
+    assert.deepEqual(history.meta.loadedAddresses?.readonly ?? [], []);
     const loadedAccounts = new Set([...history.transaction.message.accountKeys,
       ...history.meta.loadedAddresses?.writable ?? [], ...history.meta.loadedAddresses?.readonly ?? []]).size;
     const maximumLoadedAccounts = options.maxLoadedAccounts?.(label);
@@ -137,7 +141,7 @@ const h: Harness = {
     if (!observeOutcome && expectedError === undefined) assert.equal(notification.params.result.value.err, null);
     const wsErrorMatchesFinalized = JSON.stringify(notification.params.result.value.err) === JSON.stringify(history.meta.err);
     writeFileSync(`${runDir}/ws-${transactionIndex}.json`, serialize({ logs: notification, signature: signatureNotification }));
-    checks[transactionIndex] = { label, signature, version: transaction.version, v0Bytes, bytes: wireBytes,
+    checks[transactionIndex] = { label, signature, version: transaction.version, bytes: wireBytes,
       error: history.meta.err, confirmationMs: performance.now() - started, computeUnits: history.meta.computeUnitsConsumed, computeUnitLimit,
       buildSignMs: signedAt - started, signedToConfirmedMs: confirmedMs, simulationError: simulation.value.err,
       signedToFinalizedMs: finalizedAt - signedAt, finalizedReceiptFetchMs: receiptFetchedAt - finalizedAt,

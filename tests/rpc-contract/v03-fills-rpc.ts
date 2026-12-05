@@ -9,17 +9,12 @@ import {
   getAddressDecoder,
   getAddressEncoder,
   getProgramDerivedAddress,
-  AccountRole,
   type Address,
   type Instruction,
   type ReadonlyUint8Array,
 } from "@solana/kit";
 import {
-  AddressLookupTableAccount,
-  AddressLookupTableProgram,
   Keypair,
-  PublicKey,
-  type TransactionInstruction,
 } from "@solana/web3.js";
 import {
   getCreateAccountInstruction,
@@ -71,7 +66,6 @@ import { verifyCounterpartyLifecycle } from "./v03-counterparty-rpc.js";
 import { verifySettlement } from "./v03-settlement-rpc.js";
 import { verifyDueFunding } from "./v03-funding-boundary-svm.js";
 import { fixtureKey, payerKey } from "./harness.js";
-import { eventually } from "./wire.js";
 import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
 import { type ExpectedInstructionError } from "./instruction-errors.js";
 
@@ -144,7 +138,6 @@ const traderMargin = await root(owner.address, 21),
   traderRecord = await rec(traderPos),
   cross = await root(owner.address, 22),
   crossRecord = await rec(cross);
-const lookupTables: AddressLookupTableAccount[] = [];
 const pageRoute = process.env.RIVALT_V03_PAGE_ROUTE === "1";
 const cluster = process.env.RIVALT_V03_CLUSTER === "1";
 const riskShards = cluster ? Number(process.env.RIVALT_V03_RISK_SHARDS ?? 32) : 16;
@@ -165,7 +158,6 @@ const main = await openCanonicalRpcHarness(url, wsUrl, dir, {
   observeOutcomes: (l) => l === shortageLabel || l === missingAfterReprice || l === interleaved?.label,
   measureComputeBoundary: (l) => l === shortageLabel,
   heapSize: (l) => (measured(l) ? 256 * 1024 : undefined),
-  lookupTables: (l) => (measured(l) ? lookupTables : undefined),
   beforeBroadcast: async (l) => {
     if (l === priceTrigger) await changePrice!();
     if (l === interleaved?.label) await interleaved.action();
@@ -447,66 +439,6 @@ async function order(
       pages: coverage,
     },
   );
-}
-const kit = (ix: TransactionInstruction): Instruction => ({
-  programAddress: ix.programId.address,
-  accounts: ix.keys.map((k) => ({
-    address: k.pubkey.address,
-    role: k.isSigner
-      ? k.isWritable
-        ? AccountRole.WRITABLE_SIGNER
-        : AccountRole.READONLY_SIGNER
-      : k.isWritable
-        ? AccountRole.WRITABLE
-        : AccountRole.READONLY,
-  })),
-  data: ix.data,
-});
-let lastTableSlot = -1;
-async function prepareTable(ix: Instruction) {
-  const slot = await eventually(
-    () => rpc.call("getSlot", [{ commitment: "finalized" }]),
-    current => current > lastTableSlot,
-    "distinct finalized slot for the next lookup table",
-  );
-  lastTableSlot = slot;
-  const [create, table] = await AddressLookupTableProgram.createLookupTable({
-    authority: payer.publicKey,
-    payer: payer.publicKey,
-    recentSlot: slot,
-  });
-  await h.send("create actual account lookup table", [kit(create)]);
-  const keys = [
-    ...new Set([
-      ...ix.accounts!.map((m) => m.address).filter((k) => k !== owner.address),
-      cross,
-      crossRecord,
-    ]),
-  ];
-  for (let i = 0; i < keys.length; i += 18)
-    await h.send("extend lookup table " + i, [
-      kit(
-        AddressLookupTableProgram.extendLookupTable({
-          authority: payer.publicKey,
-          payer: payer.publicKey,
-          lookupTable: table,
-          addresses: keys.slice(i, i + 18).map((k) => new PublicKey(k)),
-        }),
-      ),
-    ]);
-  const item = new AddressLookupTableAccount({
-    key: table,
-    state: AddressLookupTableAccount.deserialize(await read(table.address)),
-  });
-  assert.equal(item.state.addresses.length, keys.length);
-  await eventually(
-    () => rpc.call("getSlot", [{ commitment: "confirmed" }]),
-    bankSlot => bankSlot > item.state.lastExtendedSlot,
-    "lookup table addresses active in the confirmed bank",
-  );
-  // This freshly activated table covers the current instruction. Older tables
-  // may each cover one of its keys and add a separate lookup descriptor.
-  lookupTables.unshift(item);
 }
 const insuranceRollover = process.env.RIVALT_V03_INSURANCE_ROLLOVER === "1";
 const cohortMakerFunding = process.env.RIVALT_V03_COHORT_MAKER === "1";
@@ -823,7 +755,6 @@ async function portfolioCases(reporter: Keypair) {
         otherMarkets,
       },
     );
-    await prepareTable(ix);
     await h.send("portfolio " + (buy ? "buy " : "sell ") + id, [ix], [owner]);
   };
   const verify = async () => {
@@ -1070,7 +1001,6 @@ async function portfolioCases(reporter: Keypair) {
       isolatedPosition: isolated,
     },
   );
-  await prepareTable(open);
   await h.send("portfolio isolated open at 100", [open], [owner]);
   await moveMark(0, 95n);
   const release = (amount: bigint, pages: Address[], signer = owner) =>
@@ -1213,7 +1143,6 @@ async function portfolioCases(reporter: Keypair) {
       structural: 1n,
     });
   const opening = await distressedOrder(true, 2n, 205n);
-  await prepareTable(opening);
   await h.send(
     "portfolio open two SOL before adverse mark",
     [opening],
@@ -1312,7 +1241,6 @@ async function portfolioCases(reporter: Keypair) {
       [eth.signer],
     );
     const ix = await fractionOrder(buy, price);
-    if (seq === 2n) await prepareTable(ix);
     await h.send("portfolio fractional cost slice " + seq, [ix], [owner]);
   }
   const fractionalState = async () =>
@@ -1649,13 +1577,6 @@ async function nativeOrders() {
       },
     );
   };
-  const template = await Promise.all(
-    users.map((u, i) => build(u, i, "jit-three-candidates")),
-  );
-  await prepareTable({
-    ...template[0],
-    accounts: template.flatMap((ix) => [...ix.accounts!]),
-  });
   const renew = async () => {
     for (const [i, maker] of makers.entries()) {
       const old = m.getPriceDecoder().decode(await read(maker.price));
@@ -1712,7 +1633,7 @@ async function nativeOrders() {
     await checkTickCells(kind, isolated, parties.map(p => p.record), checkedKeys, width);
   };
   if (mixed) {
-    await mixed.run(users,lookupTables,(user,i)=>build(user,i,"jit-three-candidates"),renew,()=>verify("jit-three-candidates",users.map(()=>0)));
+    await mixed.run(users,(user,i)=>build(user,i,"jit-three-candidates"),renew,()=>verify("jit-three-candidates",users.map(()=>0)));
     return;
   }
   const listingId = v.getDomainDecoder().decode(await read(domain)).nextMarket;
@@ -1730,7 +1651,6 @@ async function nativeOrders() {
   await measureNativeFills(
     dir,
     users,
-    lookupTables,
     build,
     renew,
     verify,
@@ -1972,10 +1892,6 @@ async function run() {
     const probeIx = await order(true, 1n, 100n, [1n], false, [], {
       nominees: [makers[1]],
     });
-    await prepareTable({
-      ...ix,
-      accounts: [...ix.accounts!, ...probeIx.accounts!],
-    });
     await main.flush();
     const clock = address("SysvarC1ock11111111111111111111111111111111");
     const keys = [
@@ -1988,7 +1904,6 @@ async function run() {
         vault,
         wallet,
         layout,
-        ...lookupTables.map((t) => t.key.address),
       ]),
     ];
     const snapshot = await rpc.call("getMultipleAccounts", [
@@ -2037,7 +1952,6 @@ async function run() {
         vault,
         mint,
         vaultAuthority,
-        table: lookupTables[0].key.address,
         clock,
         shards: riskShards,
         probe: {
@@ -2097,7 +2011,6 @@ async function run() {
       owner,
       makers,
       trader: traderPos,
-      tables: lookupTables,
       pages: plan.pages,
       tracked: [
         traderMargin,
@@ -2111,7 +2024,6 @@ async function run() {
       ],
       read,
       prepare,
-      prepareTable,
       captureRiskPages,
       async checkMaintenance(positions, tracked) {
         if (process.env.RIVALT_V03_CHECK_MAINTENANCE !== "1") return;
@@ -2179,7 +2091,6 @@ async function run() {
   const initial = await reconcile("before first fill");
   assert.equal(initial.fees, 0n);
   const best = await order(true, 2n, 201n);
-  await prepareTable(best);
   for (const binding of [
     { schema: clearingSchema === 1 ? 2 : 1 },
     { signatureVersion: clearingSchema === 1 ? 2 : 1 },
@@ -2542,7 +2453,6 @@ async function run() {
     const coverage = broad.filter((p) => p.shard === makers[0].shard);
     const scope = { ...onlyA, otherMarkets: others };
     const openPacked = await order(true, 1n, 99n, [1n], true, coverage, scope);
-    await prepareTable(openPacked);
     const incomplete = await order(true, 1n, 99n, [1n], true, coverage, {
       ...onlyA,
       otherMarkets: others.slice(1),
@@ -2579,7 +2489,6 @@ async function run() {
     dir,
     rpc,
     order: boundaryOrder,
-    tables: lookupTables,
     payer,
     owner,
     reporter,
@@ -2643,7 +2552,7 @@ async function submitAcrossTransition(
 function settlementHarness() {
   return {
     h, read, root, k, num, zero, e, pda, domain, ledger, owner, payer, mint,
-    wallet, vault, vaultAuthority, makers, order, prepare, dirs, prepareTable,
+    wallet, vault, vaultAuthority, makers, order, prepare, dirs,
     moveDeposit: deposit, token, rec, main, dir, serialized, mid, layout, risk, marketState,
     governance, protocol, publish, shape, levels, submitAcrossTransition,
   };

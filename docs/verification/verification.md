@@ -1,5 +1,7 @@
 # Successor verification and release boundaries
 
+For current v1 transaction sizes and the rerun execution workloads, see the [v1 transport qualification](transaction-v1.md). The measurements below retain their original revision and transport.
+
 The accepted local profiles use new accounts, signing domains and finalized projections. The original P13 schema-6 release matched the measured P12 artifact byte for byte. The pre-merge cross-market collection amendment has a separate artifact and signed verification. The default release is a separate binary. Neither build has been deployed to a funded venue.
 
 | Release | SHA-256 | Test boundary |

@@ -218,10 +218,6 @@ export async function verifyDurableOrders(c: SettlementHarness) {
     signers: Actor["signer"][] = [],
     error?: number,
   ) => {
-    await c.prepareTable({
-      ...ix[0],
-      accounts: ix.flatMap((i) => [...i.accounts!]),
-    });
     await send(label, ix, signers, error);
   };
   const k1 = await orderKey(cross, 1n),

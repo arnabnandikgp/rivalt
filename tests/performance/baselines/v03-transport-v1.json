@@ -1,0 +1,312 @@
+{
+  "clearingElfSha256": "41232215aca8213eeef8079d5d04d65ac57540411084dafd790b34c25732db3d",
+  "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+  "surfpoolReceiptAudit": {
+    "durable-orders": {
+      "landed": 96,
+      "withError": 8,
+      "minBytes": 240,
+      "maxBytes": 1185
+    },
+    "emergency-pair": {
+      "landed": 229,
+      "withError": 18,
+      "minBytes": 240,
+      "maxBytes": 2202
+    },
+    "fills/reprice": {
+      "landed": 1,
+      "withError": 0,
+      "minBytes": 385,
+      "maxBytes": 385
+    },
+    "fills": {
+      "landed": 200,
+      "withError": 26,
+      "minBytes": 236,
+      "maxBytes": 2142
+    },
+    "funding": {
+      "landed": 73,
+      "withError": 13,
+      "minBytes": 305,
+      "maxBytes": 1119
+    },
+    "reserves": {
+      "landed": 9,
+      "withError": 3,
+      "minBytes": 396,
+      "maxBytes": 658
+    },
+    "risk-inputs": {
+      "landed": 18,
+      "withError": 7,
+      "minBytes": 236,
+      "maxBytes": 495
+    },
+    "settlement": {
+      "landed": 52,
+      "withError": 15,
+      "minBytes": 270,
+      "maxBytes": 1218
+    },
+    ".": {
+      "landed": 47,
+      "withError": 14,
+      "minBytes": 328,
+      "maxBytes": 1019
+    }
+  },
+  "agaveReceiptAudit": {
+    "fills/native": {
+      "landed": 24,
+      "withError": 0,
+      "minBytes": 1089,
+      "maxBytes": 1705
+    },
+    "fills": {
+      "landed": 86,
+      "withError": 1,
+      "minBytes": 301,
+      "maxBytes": 1002
+    },
+    "reserves": {
+      "landed": 9,
+      "withError": 3,
+      "minBytes": 396,
+      "maxBytes": 658
+    },
+    "risk-inputs": {
+      "landed": 18,
+      "withError": 7,
+      "minBytes": 236,
+      "maxBytes": 495
+    },
+    ".": {
+      "landed": 47,
+      "withError": 14,
+      "minBytes": 328,
+      "maxBytes": 1019
+    }
+  },
+  "surfpoolRoutes": [
+    {
+      "label": "route JIT with live reprice",
+      "bytes": 1801,
+      "cu": 317956,
+      "accounts": 41,
+      "writable": 19,
+      "loadedDataBytes": 2174098,
+      "lookupTables": 0
+    },
+    {
+      "label": "route explicit close with exact signed legs",
+      "bytes": 1801,
+      "cu": 291776,
+      "accounts": 41,
+      "writable": 19,
+      "loadedDataBytes": 2174098,
+      "lookupTables": 0
+    }
+  ],
+  "surfpoolWideAdl": {
+    "market": 6,
+    "cu": 159539,
+    "bytes": 2108,
+    "accounts": 59,
+    "writable": 42,
+    "loaded": 1994705,
+    "ordersPerSide": 16,
+    "signature": "5ty3AZ6HboNn5jwGT22Whms7hJX4ZniZrosWPWLmBb69mRz1dHECV749JnN9ec2iQjFrQAyw9hvUk1EJnV9RWron",
+    "feeLamports": 5000
+  },
+  "agaveFills": [
+    {
+      "kind": "explicit-one-lane",
+      "filename": "explicit-one-lane",
+      "round": 0,
+      "warmup": false,
+      "concurrentListings": 0,
+      "successful": 8,
+      "elapsedMs": 405.6373749999984,
+      "confirmedPerSecond": 19.722048541508364,
+      "workers": [
+        "0"
+      ],
+      "reassignments": 0,
+      "cu": [
+        137723,
+        156783
+      ],
+      "bytes": [
+        1089,
+        1089
+      ],
+      "total": [
+        24,
+        24
+      ],
+      "writable": [
+        11,
+        11
+      ],
+      "loaded": [
+        2071071,
+        2071071
+      ],
+      "unusedLanePositionRecord": [
+        0,
+        0
+      ],
+      "shared": [
+        "YMuMy5ye2KkEbKjQpFxkqnSH5oH9RL78wWiMPAS4VZd",
+        "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+        "AYjzmXFwzrwKkXL29M1mV7BeiPqUyojHNchFXAaHp1xK",
+        "5EpmjnVEQKYDwD4ThboFni9of39DEQ3JoaDRQcQ5o33x",
+        "GLxqbUJfczXvygS8F48r7MSrpXDDe2v37mGpnXaVNV8H",
+        "FxkCJadrfgrXEBf5H6mGdGQ7nM8rRgbsvfoYhYxc8tzX"
+      ],
+      "slots": [
+        285
+      ],
+      "intersectingWritablePairs": 28,
+      "possiblePairs": 28,
+      "assignmentsByWorker": {
+        "0": 8
+      },
+      "landingSlotCounters": {
+        "num_scheduled": 8,
+        "num_finished": 8,
+        "num_retryable": 0,
+        "num_unschedulable_conflicts": 0,
+        "num_unschedulable_threads": 15916
+      }
+    },
+    {
+      "kind": "explicit-three-lanes",
+      "filename": "explicit-three-lanes",
+      "round": 0,
+      "warmup": false,
+      "concurrentListings": 0,
+      "successful": 8,
+      "elapsedMs": 407.18633399999817,
+      "confirmedPerSecond": 19.647024794304702,
+      "workers": [
+        "0"
+      ],
+      "reassignments": 0,
+      "cu": [
+        151756,
+        175343
+      ],
+      "bytes": [
+        1089,
+        1089
+      ],
+      "total": [
+        24,
+        24
+      ],
+      "writable": [
+        11,
+        11
+      ],
+      "loaded": [
+        2071071,
+        2071071
+      ],
+      "unusedLanePositionRecord": [
+        0,
+        0
+      ],
+      "shared": [
+        "YMuMy5ye2KkEbKjQpFxkqnSH5oH9RL78wWiMPAS4VZd",
+        "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7"
+      ],
+      "slots": [
+        320
+      ],
+      "intersectingWritablePairs": 28,
+      "possiblePairs": 28,
+      "assignmentsByWorker": {
+        "0": 8
+      },
+      "landingSlotCounters": {
+        "num_scheduled": 8,
+        "num_finished": 8,
+        "num_retryable": 0,
+        "num_unschedulable_conflicts": 0,
+        "num_unschedulable_threads": 14151
+      }
+    },
+    {
+      "kind": "jit-three-candidates",
+      "filename": "jit-three-candidates",
+      "round": 0,
+      "warmup": false,
+      "concurrentListings": 0,
+      "successful": 8,
+      "elapsedMs": 407.99608300000546,
+      "confirmedPerSecond": 19.608031383967706,
+      "workers": [
+        "0"
+      ],
+      "reassignments": 0,
+      "cu": [
+        289101,
+        294619
+      ],
+      "bytes": [
+        1705,
+        1705
+      ],
+      "total": [
+        40,
+        40
+      ],
+      "writable": [
+        19,
+        19
+      ],
+      "loaded": [
+        2174034,
+        2174034
+      ],
+      "unusedLanePositionRecord": [
+        6,
+        6
+      ],
+      "shared": [
+        "YMuMy5ye2KkEbKjQpFxkqnSH5oH9RL78wWiMPAS4VZd",
+        "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+        "AYjzmXFwzrwKkXL29M1mV7BeiPqUyojHNchFXAaHp1xK",
+        "5EpmjnVEQKYDwD4ThboFni9of39DEQ3JoaDRQcQ5o33x",
+        "GLxqbUJfczXvygS8F48r7MSrpXDDe2v37mGpnXaVNV8H",
+        "DcW9Th5LBTat7Jmqmow9U77rRXYiQaSPVFqQUBsp3SKq",
+        "43xuKRrytmR5n4EDfXLtS9StkQ5yGYfByrQUK6Y3MxmS",
+        "7REwFwYYBhuWdk5KVKTWfBHBWmRQ87kXGqtd2DmvboTu",
+        "ACPMAN8mBELdFD1iPJZWhtrokRyUKCyGRSKh5CVAG3L",
+        "AoJGSrgZmeukwo99qFHGJzYA1zDQvnk727cLdThv957F",
+        "6RhUiKt4bSKmoNsXgz1JvzonAC1BxiZQakyBF4KmeyaZ",
+        "FxkCJadrfgrXEBf5H6mGdGQ7nM8rRgbsvfoYhYxc8tzX",
+        "39Vo41WkpSGVovGBrEyriXeKg66mP8FyhgGZu1oAR7cV",
+        "Ck1sBSCReX684K5cTYN9eSWecbHmfQiK5zrDj7ScN9Dx"
+      ],
+      "slots": [
+        355
+      ],
+      "intersectingWritablePairs": 28,
+      "possiblePairs": 28,
+      "assignmentsByWorker": {
+        "0": 8
+      },
+      "landingSlotCounters": {
+        "num_scheduled": 8,
+        "num_finished": 8,
+        "num_retryable": 0,
+        "num_unschedulable_conflicts": 0,
+        "num_unschedulable_threads": 17308
+      }
+    }
+  ]
+}

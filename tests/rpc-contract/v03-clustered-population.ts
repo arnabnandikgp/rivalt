@@ -1,3 +1,4 @@
+import { fundLocalWallet } from "./local-sol.js";
 /** R08/L01. Each user owns a fresh funded token account, isolated position and signing key. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -12,7 +13,7 @@ import {
   type Address,
   type Instruction,
 } from "@solana/kit";
-import { AddressLookupTableAccount, PublicKey, Keypair } from "@solana/web3.js";
+import { Keypair } from "@solana/web3.js";
 import { getCreateAccountInstruction } from "@solana-program/system";
 import {
   TOKEN_PROGRAM_ADDRESS,
@@ -57,10 +58,6 @@ const clock = svm.getClock(),
 clock.slot = clockBytes.readBigUInt64LE(0);
 clock.unixTimestamp = clockBytes.readBigInt64LE(32);
 svm.setClock(clock);
-const table = new AddressLookupTableAccount({
-  key: new PublicKey(bank.table),
-  state: AddressLookupTableAccount.deserialize(bytes(bank.table)),
-});
 const layout = v.getRiskLayoutDecoder().decode(bytes(bank.layout));
 const {genesis,version: schema,signatureVersion} = v.getOrderSigningDomainDecoder().decode(bytes(bank.signing));
 assert.equal(schema,signatureVersion);
@@ -88,11 +85,10 @@ const userKey = (id: number, role: string) =>
   );
 const funded = 1001n,
   resources: object[] = [];
-svm.airdrop(payer.address, lamports(500_000_000_000n));
+fundLocalWallet(svm, payer.address, lamports(500_000_000_000n));
 async function submit(
   ix: Instruction[],
   signers: Keypair[] = [],
-  withTable = false,
   err?: number,
 ) {
   const { signed, wire, tx } = await signBankTransaction(
@@ -100,7 +96,6 @@ async function submit(
     payer,
     ix,
     signers,
-    withTable ? [table] : [],
   );
   const result = svm.sendTransaction(tx);
   if (err !== undefined) {
@@ -115,25 +110,18 @@ async function submit(
   const meta =
     result instanceof FailedTransactionMetadata ? result.meta() : result;
   const msg = signed.transaction.message;
-  assert(msg.version === 0);
-  const staticCount = msg.staticAccountKeys.length,
-    lookups = msg.addressTableLookups;
+  assert(msg.version === 1);
+  const staticCount = msg.staticAccountKeys.length;
   const loaded = meta.toString().match(/loaded_accounts_data_size: (\d+)/);
   assert(loaded);
   return {
     cu: Number(meta.computeUnitsConsumed()),
     bytes: wire.length,
-    keys:
-      staticCount +
-      lookups.reduce(
-        (n, l) => n + l.readonlyIndexes.length + l.writableIndexes.length,
-        0,
-      ),
+    keys: staticCount,
     writable:
       staticCount -
       msg.header.numReadonlySignedAccounts -
-      msg.header.numReadonlyUnsignedAccounts +
-      lookups.reduce((n, l) => n + l.writableIndexes.length, 0),
+      msg.header.numReadonlyUnsignedAccounts,
     loaded: Number(loaded[1]),
   };
 }
@@ -203,7 +191,7 @@ async function provision(id: number): Promise<Trader> {
       new Uint8Array(2),
     ),
     record = await pda("exec", account(position));
-  svm.airdrop(signer.address, lamports(100_000_000n));
+  fundLocalWallet(svm, signer.address, lamports(100_000_000n));
   await submit(
     [
       getCreateAccountInstruction({
@@ -277,7 +265,6 @@ async function provision(id: number): Promise<Trader> {
       }),
     ],
     [signer],
-    true,
   );
   assert.equal(vault() - physical, funded);
   assert.equal(ledger().activeAtoms - l.activeAtoms, funded);
@@ -356,7 +343,7 @@ async function fill(
     },
     { nominees: [maker], traderPosition: trader.position, pages },
   );
-  return submit([ix], [trader.signer], true, expected);
+  return submit([ix], [trader.signer], expected);
 }
 const users: Trader[] = [],
   counts = Array<number>(bank.shards).fill(0),

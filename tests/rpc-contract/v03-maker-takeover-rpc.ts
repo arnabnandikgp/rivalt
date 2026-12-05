@@ -281,7 +281,6 @@ export async function verifyMakerTakeover(c: SettlementHarness) {
     };
     const sell = async (price: bigint) => {
       const ix = await f.makeOrder(B, false, price, price - 1n, 1n, "long");
-      await c.prepareTable(ix);
       await send("maker buys at " + price, [ix], [B.signer]);
       await check();
     };
@@ -304,7 +303,6 @@ export async function verifyMakerTakeover(c: SettlementHarness) {
     await mark(1856n);
     const oldLane = await read(maker.lane);
     const first = await take();
-    await c.prepareTable(first);
     await send("solvent maker retains its own five and six tenths", [first]);
     await check();
     assert.deepEqual(
@@ -353,11 +351,9 @@ export async function verifyMakerTakeover(c: SettlementHarness) {
       );
       await mark(440n);
       const ordinary = await take();
-      await c.prepareTable(ordinary);
       await send("maker deficit needs actual coverage", [ordinary], [], 6037);
       await check();
       const ix = await take(true);
-      await c.prepareTable(ix);
       await send("maker uses five and six tenths before insured gap", [ix]);
       await check();
       const zeroed = await ip(maker.position),

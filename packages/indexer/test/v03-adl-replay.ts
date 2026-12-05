@@ -67,7 +67,7 @@ for (const row of outcomes.filter((o: { closed: boolean }) => o.closed)) {
   });
   if (row.cancelledPerMargin === 16) {
     const sample = metrics[metrics.length - 1];
-    assert(sample.bytes <= 1232 && sample.accounts <= 64 && sample.cu <= 1_400_000);
+    assert(sample.bytes <= 4096 && sample.accounts <= 64 && sample.cu <= 1_400_000);
     assert(sample.writable >= 32 && sample.loaded > 0);
   }
 }

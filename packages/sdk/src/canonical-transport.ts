@@ -1,68 +1,53 @@
-import type { Instruction } from '@solana/kit';
-import { ComputeBudgetProgram, Connection, Keypair, TransactionMessage, VersionedTransaction, type PublicKey, type AddressLookupTableAccount } from '@solana/web3.js';
-import {blockhash,type Blockhash} from '@solana/kit';
+import { blockhash, type Blockhash, type Instruction } from '@solana/kit';
+import { ComputeBudgetProgram, Connection, Keypair, TransactionMessage, VersionedTransaction, type PublicKey } from '@solana/web3.js';
 
-export const V0_PACKET_LIMIT = 1_232;
 export const V1_PACKET_LIMIT = 4_096;
 export class CanonicalPacketSizeError extends Error {}
 export type CanonicalTransactionBudget = {
   computeUnitLimit: number;
-  heapSize?:number;
+  heapSize?: number;
   loadedAccountsDataSizeLimit: number;
 };
 
-/** Profile-4 transport only. Existing profiles retain their established transport.
- * Resource limits are explicit in both versions; v1 encodes them in its header.
- * Selection happens before signing/broadcast. There is no retry with a new signature.
- */
+/** All submitted instructions use inline accounts and v1 header resource limits. */
 export function compileCanonicalTransaction(
-  common:{payerKey:PublicKey;recentBlockhash:Blockhash},
+  common: { payerKey: PublicKey; recentBlockhash: Blockhash },
   instructions: Instruction[],
   budget: CanonicalTransactionBudget,
-  lookupTables?:AddressLookupTableAccount[],
 ) {
-  if (!Number.isInteger(budget.computeUnitLimit) || budget.computeUnitLimit < 1 || budget.computeUnitLimit > 1_400_000
-    || !Number.isInteger(budget.loadedAccountsDataSizeLimit) || budget.loadedAccountsDataSizeLimit < 1
-    || budget.loadedAccountsDataSizeLimit > 64 * 1024 * 1024) throw new Error('Invalid canonical transaction resource budget');
-  if(budget.heapSize!==undefined && (!Number.isSafeInteger(budget.heapSize) || budget.heapSize<32*1024 ||
-    budget.heapSize>256*1024 || budget.heapSize%1024!==0))throw new Error('Invalid transaction heap size');
+  const { computeUnitLimit, loadedAccountsDataSizeLimit, heapSize } = budget;
+  if (!Number.isInteger(computeUnitLimit) || computeUnitLimit < 1 || computeUnitLimit > 1_400_000 ||
+      !Number.isInteger(loadedAccountsDataSizeLimit) || loadedAccountsDataSizeLimit < 1 ||
+      loadedAccountsDataSizeLimit > 64 * 1024 * 1024) {
+    throw new Error('Invalid canonical transaction resource budget');
+  }
+  if (heapSize !== undefined && (!Number.isSafeInteger(heapSize) || heapSize < 32 * 1024 ||
+      heapSize > 256 * 1024 || heapSize % 1024 !== 0)) {
+    throw new Error('Invalid transaction heap size');
+  }
   if (instructions.length === 0) throw new Error('Empty canonical transaction');
   if (instructions.some(ix => ix.programAddress === ComputeBudgetProgram.programId.toBase58())) {
     throw new Error('Pass resource limits through the budget, not compute-budget instructions');
   }
-  const message = new TransactionMessage({ ...common, instructions: [
-    ...(budget.heapSize===undefined?[]:[ComputeBudgetProgram.requestHeapFrame({bytes:budget.heapSize})]),
-    ComputeBudgetProgram.setComputeUnitLimit({ units: budget.computeUnitLimit }),
-    ComputeBudgetProgram.setLoadedAccountsDataSizeLimit({ accountDataSizeLimit: budget.loadedAccountsDataSizeLimit }),
-    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0n }),
-    ...instructions,
-  ] });
-  let v0 = new VersionedTransaction(message.compileToV0Message());
-  let v0Bytes = v0.serialize().length;
-  if (lookupTables?.length) {
-    const indexed = new VersionedTransaction(message.compileToV0Message(lookupTables));
-    const indexedBytes = indexed.serialize().length;
-    if (indexedBytes < v0Bytes) {
-      v0 = indexed;
-      v0Bytes = indexedBytes;
-    }
+  if (instructions.some(ix => ix.programAddress === 'AddressLookupTab1e1111111111111111111111111')) {
+    throw new Error('Rivalt does not manage address lookup tables');
   }
-  const transaction = v0Bytes <= V0_PACKET_LIMIT ? v0 : new VersionedTransaction(new TransactionMessage({
-    ...common, instructions,
-  }).compileToV1Message({ ...budget, priorityFeeLamports: 0n }));
+  const message = new TransactionMessage({ ...common, instructions });
+  const transaction = new VersionedTransaction(message.compileToV1Message({ ...budget, priorityFeeLamports: 0n }));
   const wireBytes = transaction.serialize().length;
-  const limit = transaction.version === 0 ? V0_PACKET_LIMIT : V1_PACKET_LIMIT;
-  if (wireBytes > limit) throw new CanonicalPacketSizeError(`Canonical transaction is ${wireBytes} bytes; v${transaction.version} limit is ${limit}`);
-  return {transaction,v0Bytes,wireBytes};
+  if (wireBytes > V1_PACKET_LIMIT) {
+    throw new CanonicalPacketSizeError(`Canonical transaction is ${wireBytes} bytes; v1 limit is ${V1_PACKET_LIMIT}`);
+  }
+  return { transaction, wireBytes };
 }
 
 /** The blockhash always occupies 32 bytes. Use the real payer for account deduplication. */
-export function fitsCanonicalPacket(payerKey:PublicKey,instructions:Instruction[],budget:CanonicalTransactionBudget) {
+export function fitsCanonicalPacket(payerKey: PublicKey, instructions: Instruction[], budget: CanonicalTransactionBudget) {
   try {
-    compileCanonicalTransaction({payerKey,recentBlockhash:blockhash('11111111111111111111111111111111')},instructions,budget);
+    compileCanonicalTransaction({ payerKey, recentBlockhash: blockhash('11111111111111111111111111111111') }, instructions, budget);
     return true;
-  } catch(error) {
-    if(error instanceof CanonicalPacketSizeError)return false;
+  } catch (error) {
+    if (error instanceof CanonicalPacketSizeError) return false;
     throw error;
   }
 }
@@ -73,11 +58,12 @@ export async function signCanonicalInstructions(
   instructions: Instruction[],
   budget: CanonicalTransactionBudget,
   additionalSigners: Keypair[] = [],
-  lookupTables?:AddressLookupTableAccount[],
 ) {
   const lifetime = await connection.getLatestBlockhash('confirmed');
-  const {transaction,v0Bytes,wireBytes}=compileCanonicalTransaction({payerKey:payer.publicKey,recentBlockhash:lifetime.blockhash},instructions,budget,lookupTables);
+  const { transaction, wireBytes } = compileCanonicalTransaction(
+    { payerKey: payer.publicKey, recentBlockhash: lifetime.blockhash }, instructions, budget,
+  );
   const signers = [...new Map([payer, ...additionalSigners].map(signer => [signer.address, signer])).values()];
   await transaction.sign(signers);
-  return { transaction, lifetime, v0Bytes, wireBytes };
+  return { transaction, lifetime, wireBytes };
 }

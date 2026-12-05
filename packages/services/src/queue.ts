@@ -5,21 +5,21 @@ import type {Pool} from 'pg';
 import { Rpc, integer } from '../../indexer/src/rpc.js';
 import { json } from '../../indexer/src/events.js';
 import * as v03 from '@rivalt/sdk/v03';
+import { V1_PACKET_LIMIT } from '@rivalt/sdk';
 import {assertFundingCursorWire,fundingCursorValue,type FundingCursorAuthority} from './v03-funding-original.js';
 import {persistLiquidityInputs,type LiquidityInputs} from './liquidity-inputs.js';
-import {declareDispatch,prepareDispatch,reserveDispatch} from './dispatch.js';
+import {declareDispatch,prepareDispatch,reserveDispatch,PendingDispatchMigration} from './dispatch.js';
 
 import {assertOrderOriginal,orderRevisionValue,type OrderRevisionAuthority} from './v03-order-original.js';
 
 export const RESERVATION=20_000n;
 export type Authority=FundingCursorAuthority | OrderRevisionAuthority;
-export function signedWire(wire:string,maxVersion:0|1=0) {
-  const maximum=maxVersion===1?4096:1232;
+export function signedWire(wire:string) {
+  const maximum=V1_PACKET_LIMIT;
   if(typeof wire!=='string' || wire.length>4*Math.ceil(maximum/3))throw new Error('Invalid transaction size');
   const bytes=Buffer.from(wire,'base64');if(bytes.length>maximum || bytes.toString('base64')!==wire)throw new Error('Noncanonical transaction');
   const tx=VersionedTransaction.deserialize(bytes);
-  if(tx.message.version!==0&&!(maxVersion===1&&tx.message.version===1))throw new Error('Unsupported transaction version');
-  if(tx.message.version===0&&(tx.message.addressTableLookups.length||bytes.length>1232))throw new Error('Only bounded static-account messages supported');
+  if(tx.message.version!==1)throw new Error('Unsupported transaction version');
   if(!Buffer.from(tx.serialize()).equals(bytes))throw new Error('Noncanonical wire encoding');
   const message=tx.message.serialize(),keys=tx.message.staticAccountKeys.map(k=>k.toString());
   if(tx.signatures.length!==tx.message.header.numRequiredSignatures)throw new Error('Signature count');
@@ -30,8 +30,21 @@ export function signedWire(wire:string,maxVersion:0|1=0) {
   return {tx,keys,signature:getBase58Decoder().decode(tx.signatures[0]),blockhash:tx.message.recentBlockhash};
 }
 export class Queue {
-  constructor(readonly store:{pool:Pool;runId:string},readonly rpc:Rpc,readonly program:Address=v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,readonly maxVersion:0|1=0){}
-  async prepare(){await prepareDispatch(this.store.pool,this.store.runId);}
+  constructor(readonly store:{pool:Pool;runId:string},readonly rpc:Rpc,readonly program:Address=v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS){}
+  async prepare(){
+    try {
+      await prepareDispatch(this.store.pool,this.store.runId);
+    } catch (error) {
+      if (!(error instanceof PendingDispatchMigration)) throw error;
+      // Keep admission closed on older dispatch schemas. Reconcile original signatures
+      // without sending any wire until every ambiguous intent is accounted for.
+      const pending = await this.store.pool.query(
+        "SELECT request_id FROM service_intents WHERE run_id=$1 AND status IN ('pending','unresolved') ORDER BY next_attempt LIMIT 32",
+        [this.store.runId]);
+      for (const row of pending.rows) await this.step(row.request_id, true);
+      await prepareDispatch(this.store.pool,this.store.runId);
+    }
+  }
   async budget(name:string,wallet:string,cap:bigint){
     await this.store.pool.query('INSERT INTO service_budgets(run_id,name,wallet,cap) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',[this.store.runId,name,wallet,cap.toString()]);
     const r=(await this.store.pool.query('SELECT * FROM service_budgets WHERE run_id=$1 AND name=$2',[this.store.runId,name])).rows[0];
@@ -39,7 +52,7 @@ export class Queue {
   }
   async put(id:string,wire:string,authority:Authority,budget:string|null=null,inputs?:LiquidityInputs){
     if(!/^[a-zA-Z0-9:._-]{1,160}$/.test(id))throw new Error('Invalid request identity');
-    const signed=signedWire(wire,this.maxVersion);
+    const signed=signedWire(wire);
     if(!authority || !['v03OrderRevision','v03FundingCursor'].includes(authority.kind)) throw Error('Unexpected queue authority');
     if(authority.kind==='v03OrderRevision'){
       if(this.program!==v03.RIVALT_V03_CLEARING_PROGRAM_ADDRESS || inputs) throw Error('Wrong durable order queue');
@@ -75,7 +88,7 @@ export class Queue {
   }
   async get(id:string){return (await this.store.pool.query('SELECT request_id,signature,status,attempts,result FROM service_intents WHERE run_id=$1 AND request_id=$2',[this.store.runId,id])).rows[0]??null;}
   async pending(){return (await this.store.pool.query(`SELECT request_id FROM service_intents WHERE run_id=$1 AND status IN ('pending','unresolved','expired-unexecuted') AND next_attempt<=now() ORDER BY next_attempt LIMIT 32`,[this.store.runId])).rows.map(r=>r.request_id as string);}
-  async step(id:string){
+  async step(id:string,observeOnly=false){
     const c=await this.store.pool.connect();
     const requestLock=`${this.store.runId}/dispatch-original/${id}`;
     let owned=false,destroy=false;
@@ -85,6 +98,8 @@ export class Queue {
       await c.query('BEGIN');
       const r=(await c.query(`SELECT * FROM service_intents WHERE run_id=$1 AND request_id=$2 AND status IN ('pending','unresolved','expired-unexecuted') FOR UPDATE SKIP LOCKED`,[this.store.runId,id])).rows[0];
       if(!r){await c.query('COMMIT');return;}
+      // Already persisted pre-cutover originals are observed until finality or proven expiry.
+      const mayBroadcast = !observeOnly && VersionedTransaction.deserialize(Buffer.from(r.wire,'base64')).version === 1;
       let blockhashFinalizedSlot:string|null=r.blockhash_finalized_slot??null;
       let observedValidity:{context:{slot:unknown};value:boolean}|undefined;
       if(r.status!=='expired-unexecuted') {
@@ -96,7 +111,7 @@ export class Queue {
         if(observedValidity!.value===true&&(blockhashFinalizedSlot===null||observedSlot>BigInt(blockhashFinalizedSlot)))
           blockhashFinalizedSlot=observedSlot.toString();
         await c.query('SAVEPOINT admission');
-        if(!await reserveDispatch(c,this.store.runId,id,r.wire)) {
+        if(mayBroadcast && !await reserveDispatch(c,this.store.runId,id,r.wire)) {
           await c.query('ROLLBACK TO SAVEPOINT admission');
           // Let later independent work enter the bounded due-work list. This is
           // scheduling deferral, not an RPC attempt or a new economic outcome.
@@ -115,11 +130,11 @@ export class Queue {
       let status=r.status==='expired-unexecuted'?r.status:'unresolved',result:any=r.status==='expired-unexecuted'?r.result:null,release=false;
       try{
         const s=(await this.rpc.call('getSignatureStatuses',[[r.signature],{searchTransactionHistory:true}])).value[0];
-        if(this.maxVersion===1&&s&&['confirmed','finalized'].includes(s.confirmationStatus))
+        if(s&&['confirmed','finalized'].includes(s.confirmationStatus))
           console.log(JSON.stringify({event:'executor-observed',runId:this.store.runId,requestId:id,signature:r.signature,
             commitment:s.confirmationStatus,at:Date.now()}));
         if(s?.confirmationStatus==='finalized'){
-          const tx=await this.rpc.call('getTransaction',[r.signature,{commitment:'finalized',encoding:'json',maxSupportedTransactionVersion:this.maxVersion}]);
+          const tx=await this.rpc.call('getTransaction',[r.signature,{commitment:'finalized',encoding:'json',maxSupportedTransactionVersion:1}]);
           if(tx?.meta && tx.transaction?.signatures?.[0]===r.signature && json(tx.meta.err)===json(s.err)){
             status=tx.meta.err===null?'finalized':'failed';result={slot:integer(tx.slot).toString(),fee:integer(tx.meta.fee).toString(),error:tx.meta.err};release=true;
           }
@@ -145,7 +160,7 @@ export class Queue {
               // reservation until independent transaction evidence exists.
               if(value.toString()===authority.value){status='expired-unexecuted';result={slot:integer(a.context.slot).toString(),fee:null,error:null,economicEffect:'not-applied'};}
             }
-          }else if(confirmed.value===true&&r.status!=='expired-unexecuted'){
+          }else if(mayBroadcast&&confirmed.value===true&&r.status!=='expired-unexecuted'){
             // The INSERT was committed before this worker can broadcast. Lost
             // acknowledgements and process death only cause identical-byte retries.
             console.log(JSON.stringify({event:'executor-broadcast',runId:this.store.runId,requestId:id,signature:r.signature,at:Date.now()}));
