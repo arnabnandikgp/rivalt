@@ -1,6 +1,6 @@
 # V1 transaction transport qualification
 
-Implementation `72247d90e4993bd1974b4eb993e502d2fe99d3be`, based on `main` at `a668ef5805b64a94f58233d11e1d2d04a8502ef1`. This change covers transactions produced, signed, sent and retried by Rivalt. The SDK uses v1 for every size, lists each account inline, sets its budget in the header, and rejects signed packets over 4,096 bytes. The SDK also rejects lookup-table management instructions. On a network or wallet without v1 support, the operation fails. The public clearing program continues to verify instruction accounts, signed economic intent and atomic admission.
+Application transport `72247d90e4993bd1974b4eb993e502d2fe99d3be`, local fee-wallet fixtures `173611b635e0c9305958d429f0fcb26c90421ddd`, based on `main` at `a668ef5805b64a94f58233d11e1d2d04a8502ef1`. This change covers transactions produced, signed, sent and retried by Rivalt. The SDK uses v1 for every size, lists each account inline, sets its budget in the header, and rejects signed packets over 4,096 bytes. The SDK also rejects lookup-table management instructions. On a network or wallet without v1 support, the operation fails. The public clearing program continues to verify instruction accounts, signed economic intent and atomic admission.
 
 The local schema-6 clearing binary has SHA-256 `41232215aca8213eeef8079d5d04d65ac57540411084dafd790b34c25732db3d`, identical to the pre-cutover control. The local profiles enable fine pricing, exact lane accounting, cohort pages, cross sessions and durable intents. Host tools were Node 24.22.0 and pnpm 10.23.0 on macOS 27.2.1 arm64. [Machine-readable evidence](../../tests/performance/baselines/v03-transport-v1.json)
 
@@ -63,7 +63,7 @@ python3 tests/performance/v03-transport-report.py \
   .local/v03/transport-v1-c .local/transport-v1/agave-a
 ```
 
-For browser evidence, start `pnpm demo` and run `pnpm test:browser` from a second shell. Each local validator loads fixtures at genesis. The harness verifies the selected on-chain ELF against the supplied artifact before executing financial instructions.
+For browser evidence, start `pnpm demo` and run `pnpm test:browser` from a second shell. Each local validator loads programs and the SOL fee payer at genesis. Surfpool startup airdrops are disabled. LiteSVM provisions fee and rent balances directly on ordinary system wallets. SPL collateral operations still require their signed instructions. The harness verifies the selected on-chain ELF against the supplied artifact before executing financial instructions.
 
 To reproduce the funding population, use the exported profile and ELF variables above. Supply a fresh directory to the first command. Both commands use the same bank snapshot.
 
