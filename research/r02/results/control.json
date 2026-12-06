@@ -1,0 +1,64 @@
+{
+  "fills": [
+    {
+      "accounts": 41,
+      "bytes": 1801,
+      "cu": 317956,
+      "fee_lamports": 10000,
+      "label": "route JIT with live reprice",
+      "loadedDataBytes": 2174098,
+      "lookupTables": 0,
+      "program_meter_lines": [
+        "Program HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU consumed 6033 of 1118861 compute units",
+        "Program HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU consumed 6033 of 1103868 compute units",
+        "Program CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p consumed 317900 of 1400000 compute units"
+      ],
+      "signature": "FmY4mohSR83EHfnMB55Rqqny6FVDoX96yu137BU74VsGCK7S8uvw4ccqPtgprnw5pfCXh7vPTXq2oLndsdTcuai",
+      "version": 1,
+      "writable": 19
+    },
+    {
+      "accounts": 41,
+      "bytes": 1801,
+      "cu": 291776,
+      "fee_lamports": 10000,
+      "label": "route explicit close with exact signed legs",
+      "loadedDataBytes": 2174098,
+      "lookupTables": 0,
+      "program_meter_lines": [
+        "Program HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU consumed 6057 of 1145180 compute units",
+        "Program HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU consumed 6057 of 1130138 compute units",
+        "Program CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p consumed 291720 of 1400000 compute units"
+      ],
+      "signature": "5rtHzRZWfZUTQEkbf6C5sbnaB8Hbiqt5X6XNNBH2ecyPtoQ8h5PUriVGWAPWZp4CG9vbx14Mc88psHNsD7wqKxFG",
+      "version": 1,
+      "writable": 19
+    }
+  ],
+  "oracle_sha256": "d321bd4da1dfa3f8aa0ab0cd83415d541fa070ac6e693bf9b52f9567509d2423",
+  "ordinary_publication": {
+    "bytes": 385,
+    "cu": 2455,
+    "fee_lamports": 10000,
+    "program_meter_lines": [
+      "Program HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU consumed 2455 of 400000 compute units"
+    ],
+    "signature": "5PWhErBSTq7mJLdVYw9TDntoJuNGRLm6wihcxM1HVwBkiX1AsYx7tPASWXdkNash6jHM1969tbh8mqGCpVF4ejJ8",
+    "static_accounts": 5,
+    "version": 1,
+    "writable": 2
+  },
+  "programs": {
+    "clearing.so": "41232215aca8213eeef8079d5d04d65ac57540411084dafd790b34c25732db3d",
+    "maker-a.so": "3bfcaee865bd2348ca83f340332407fcd440731adb78942f02b83f9f383ddcaf",
+    "maker-b.so": "d353c37e25bf03bf6d1b2c0d6d3a9da6e91d955e361142409a0888fc7a1dcb50"
+  },
+  "replay": {
+    "committed": 43,
+    "revertedFills": 3,
+    "revertedRoutes": 1,
+    "routes": 13
+  },
+  "revision": "1c42cc8b1b5fc36efa8884b391a8dab21bd8779b",
+  "runtime": "Surfpool 1.7.0"
+}

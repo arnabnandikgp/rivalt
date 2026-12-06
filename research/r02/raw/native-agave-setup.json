@@ -1,0 +1,1078 @@
+[
+  {
+    "cu": 1440,
+    "diagnostic": [],
+    "err": null,
+    "fee": 15000,
+    "label": "initialize publication 0",
+    "latencyMs": 612.2795,
+    "loaded": null,
+    "readonly": [
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "11111111111111111111111111111111",
+      "737HkCfVjz7GrvKg7WjnSBYSVmeKaW1qGsUZB8VMe1M8",
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW"
+    ],
+    "requestedCu": 1400000,
+    "signature": "5J6NRwhXoXRHLJ4qug89QxB2EBWTd3utBUYK7QY8uPViqDC4zi9DABUwmDELvbg2Q3nJ2cgcQseBYmDQpsCoyRF2",
+    "version": 1,
+    "wireBytes": 585,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "BJqzH4Sxg8AX3Hgh2ZioxLUBGgNGqHww6qsPoz5r1iTQ"
+    ]
+  },
+  {
+    "cu": 1199,
+    "diagnostic": [],
+    "err": null,
+    "fee": 20000,
+    "label": "initialize synthetic position 0",
+    "latencyMs": 506.159666,
+    "loaded": null,
+    "readonly": [
+      "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "11111111111111111111111111111111",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8"
+    ],
+    "requestedCu": 1400000,
+    "signature": "42CroNfxyNdM8kVnJfhzq9ySbpxfTfwy2aejfVABARttcfKZgWy5eYKi3XoRuawCz62Uwj5QegYHc1zkK4MfPin8",
+    "version": 1,
+    "wireBytes": 632,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "FzG7vjSe4nDwX91g1MHRyjdUfHR9rStjuFox3NVBvVtW"
+    ]
+  },
+  {
+    "cu": 319,
+    "diagnostic": [
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x18"
+    ],
+    "err": "{\"InstructionError\":[1,{\"Custom\":24}]}",
+    "fee": 20000,
+    "label": "reject unilateral owner approval",
+    "latencyMs": 508.317542,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "11111111111111111111111111111111",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "737HkCfVjz7GrvKg7WjnSBYSVmeKaW1qGsUZB8VMe1M8",
+      "CW5tVArREkcgyq1UkX2QXCuarj8HbUppqbgnoPs5gbsP",
+      "BJqzH4Sxg8AX3Hgh2ZioxLUBGgNGqHww6qsPoz5r1iTQ"
+    ],
+    "requestedCu": 400000,
+    "signature": "4vuyaicgcCmpiZtjWRbgFv74neXhY3HYDbv2pNB1rMwTtbA7CJCJE4ZgyfCwGATHgnxfnsY92NpoMLVs6YfxeNNW",
+    "version": 1,
+    "wireBytes": 748,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "GW5pwbY1FRwd6PZdgXm97xYRCwEst2DprxVG9FFqQjGp",
+      "FzG7vjSe4nDwX91g1MHRyjdUfHR9rStjuFox3NVBvVtW"
+    ]
+  },
+  {
+    "cu": 18265,
+    "diagnostic": [
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x19"
+    ],
+    "err": "{\"InstructionError\":[1,{\"Custom\":25}]}",
+    "fee": 20000,
+    "label": "reject governance without owner",
+    "latencyMs": 404.70670800000016,
+    "loaded": null,
+    "readonly": [
+      "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "11111111111111111111111111111111",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "737HkCfVjz7GrvKg7WjnSBYSVmeKaW1qGsUZB8VMe1M8",
+      "CW5tVArREkcgyq1UkX2QXCuarj8HbUppqbgnoPs5gbsP",
+      "BJqzH4Sxg8AX3Hgh2ZioxLUBGgNGqHww6qsPoz5r1iTQ"
+    ],
+    "requestedCu": 400000,
+    "signature": "44artPuQHJ27c7gB2CName37HrU2ojGtnjh1ujdEgj88VZF87PdS3GocJhBguf9Xjw5pyJDfRZf9KPTQTbXJohDt",
+    "version": 1,
+    "wireBytes": 748,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "GW5pwbY1FRwd6PZdgXm97xYRCwEst2DprxVG9FFqQjGp",
+      "FzG7vjSe4nDwX91g1MHRyjdUfHR9rStjuFox3NVBvVtW"
+    ]
+  },
+  {
+    "cu": 20052,
+    "diagnostic": [],
+    "err": null,
+    "fee": 20000,
+    "label": "approve code and consent 0",
+    "latencyMs": 504.6778330000002,
+    "loaded": null,
+    "readonly": [
+      "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "11111111111111111111111111111111",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "737HkCfVjz7GrvKg7WjnSBYSVmeKaW1qGsUZB8VMe1M8",
+      "CW5tVArREkcgyq1UkX2QXCuarj8HbUppqbgnoPs5gbsP",
+      "BJqzH4Sxg8AX3Hgh2ZioxLUBGgNGqHww6qsPoz5r1iTQ"
+    ],
+    "requestedCu": 1400000,
+    "signature": "3dGK8X8YUNKhe8cR74dgPfKyfwhVmafc9JRwZbDBkPv2kxYqYdQs3bjxMD8dVBVDjEHtzrtVPcaoBWqw8wQEXnSj",
+    "version": 1,
+    "wireBytes": 748,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "GW5pwbY1FRwd6PZdgXm97xYRCwEst2DprxVG9FFqQjGp",
+      "FzG7vjSe4nDwX91g1MHRyjdUfHR9rStjuFox3NVBvVtW"
+    ]
+  },
+  {
+    "cu": 1440,
+    "diagnostic": [],
+    "err": null,
+    "fee": 15000,
+    "label": "initialize publication 1",
+    "latencyMs": 504.960834,
+    "loaded": null,
+    "readonly": [
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "11111111111111111111111111111111",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW"
+    ],
+    "requestedCu": 1400000,
+    "signature": "8CUAVarmXcQsqx6nJxf7fcTcRr3dF1eBvav6nMeoYhJo6CCniNhonBvvBgfunSG9Dz4rfk3YTXCkKxnxj8NxCF6",
+    "version": 1,
+    "wireBytes": 585,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ]
+  },
+  {
+    "cu": 1199,
+    "diagnostic": [],
+    "err": null,
+    "fee": 20000,
+    "label": "initialize synthetic position 1",
+    "latencyMs": 405.0240410000001,
+    "loaded": null,
+    "readonly": [
+      "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "11111111111111111111111111111111",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8"
+    ],
+    "requestedCu": 1400000,
+    "signature": "5UTaEiRDAN5nkody2yjLSWipzHwtruaeDFCdAbmu695q3btrADvGM6tuBZKtgiTmvNESqCMn4N2CE6YJcJU7YpaL",
+    "version": 1,
+    "wireBytes": 632,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi"
+    ]
+  },
+  {
+    "cu": 11952,
+    "diagnostic": [],
+    "err": null,
+    "fee": 20000,
+    "label": "approve code and consent 1",
+    "latencyMs": 506.1451659999998,
+    "loaded": null,
+    "readonly": [
+      "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "11111111111111111111111111111111",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 1400000,
+    "signature": "Ty16fFhmfjRZEkAqSBcN7i2AtNicK5hjE11MX3G6g63cqp4cM55n2fns9UcDb48Zd3RGvwyLTZwjDRcMnvfd78x",
+    "version": 1,
+    "wireBytes": 748,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi"
+    ]
+  },
+  {
+    "cu": 53109,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/0/1",
+    "latencyMs": 505.78408300000046,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "FzG7vjSe4nDwX91g1MHRyjdUfHR9rStjuFox3NVBvVtW",
+      "GW5pwbY1FRwd6PZdgXm97xYRCwEst2DprxVG9FFqQjGp",
+      "737HkCfVjz7GrvKg7WjnSBYSVmeKaW1qGsUZB8VMe1M8",
+      "CW5tVArREkcgyq1UkX2QXCuarj8HbUppqbgnoPs5gbsP",
+      "BJqzH4Sxg8AX3Hgh2ZioxLUBGgNGqHww6qsPoz5r1iTQ"
+    ],
+    "requestedCu": 1400000,
+    "signature": "heXAbasPKqWKsUyGhp1RYgmkQ9ohA7CTLGCiTjwUPSBwqyr3D3SyyRnjuPkBSNQ4kuv1mpdHZLWa8RA8DWx2kWq",
+    "version": 1,
+    "wireBytes": 540,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 86236,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/0/4",
+    "latencyMs": 618.4164580000006,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "FzG7vjSe4nDwX91g1MHRyjdUfHR9rStjuFox3NVBvVtW",
+      "GW5pwbY1FRwd6PZdgXm97xYRCwEst2DprxVG9FFqQjGp",
+      "737HkCfVjz7GrvKg7WjnSBYSVmeKaW1qGsUZB8VMe1M8",
+      "CW5tVArREkcgyq1UkX2QXCuarj8HbUppqbgnoPs5gbsP",
+      "BJqzH4Sxg8AX3Hgh2ZioxLUBGgNGqHww6qsPoz5r1iTQ"
+    ],
+    "requestedCu": 1400000,
+    "signature": "2QGDmPHRfuswrDx5xQdaTzv1jpcfmMew8c8j3FpP1HaWaF22tG4bM6b6vj4GJxqPyQpw3UJnnZzbYkmiThDKZaSR",
+    "version": 1,
+    "wireBytes": 564,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 131674,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/0/8",
+    "latencyMs": 507.35183400000005,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "FzG7vjSe4nDwX91g1MHRyjdUfHR9rStjuFox3NVBvVtW",
+      "GW5pwbY1FRwd6PZdgXm97xYRCwEst2DprxVG9FFqQjGp",
+      "737HkCfVjz7GrvKg7WjnSBYSVmeKaW1qGsUZB8VMe1M8",
+      "CW5tVArREkcgyq1UkX2QXCuarj8HbUppqbgnoPs5gbsP",
+      "BJqzH4Sxg8AX3Hgh2ZioxLUBGgNGqHww6qsPoz5r1iTQ"
+    ],
+    "requestedCu": 1400000,
+    "signature": "2PKBwwdVGkEwuLEHYbFgrNEJi38eSx6fdetZy3YKZ4CALCbCMMYDXpX1VkzJvBQTLi12K9HX4yfcSEwb4KdFmFDU",
+    "version": 1,
+    "wireBytes": 596,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 222550,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/0/16",
+    "latencyMs": 510.00354199999947,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "FzG7vjSe4nDwX91g1MHRyjdUfHR9rStjuFox3NVBvVtW",
+      "GW5pwbY1FRwd6PZdgXm97xYRCwEst2DprxVG9FFqQjGp",
+      "737HkCfVjz7GrvKg7WjnSBYSVmeKaW1qGsUZB8VMe1M8",
+      "CW5tVArREkcgyq1UkX2QXCuarj8HbUppqbgnoPs5gbsP",
+      "BJqzH4Sxg8AX3Hgh2ZioxLUBGgNGqHww6qsPoz5r1iTQ"
+    ],
+    "requestedCu": 1400000,
+    "signature": "3dA3vm6xLSh31TBBvP8u5BWduZaYswYfe4SUHGtsaEPreNkzoDQTozncjkNneo3CEr24kYEmDBrywtoPiAnSVbLh",
+    "version": 1,
+    "wireBytes": 660,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 404307,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/0/32",
+    "latencyMs": 409.58145799999966,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "FzG7vjSe4nDwX91g1MHRyjdUfHR9rStjuFox3NVBvVtW",
+      "GW5pwbY1FRwd6PZdgXm97xYRCwEst2DprxVG9FFqQjGp",
+      "737HkCfVjz7GrvKg7WjnSBYSVmeKaW1qGsUZB8VMe1M8",
+      "CW5tVArREkcgyq1UkX2QXCuarj8HbUppqbgnoPs5gbsP",
+      "BJqzH4Sxg8AX3Hgh2ZioxLUBGgNGqHww6qsPoz5r1iTQ"
+    ],
+    "requestedCu": 1400000,
+    "signature": "52hz3RFKb5BqwhqYuawynymzKiXDqtbnsTUkCNx9trr2FjwFz91EEbs3WKZL6nVHLkrTcyMVRXFtvo23Vxi4o4q4",
+    "version": 1,
+    "wireBytes": 788,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 17959,
+    "diagnostic": [],
+    "err": null,
+    "fee": 5000,
+    "label": "code identity 0",
+    "latencyMs": 607.5657920000003,
+    "loaded": null,
+    "readonly": [
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "737HkCfVjz7GrvKg7WjnSBYSVmeKaW1qGsUZB8VMe1M8",
+      "CW5tVArREkcgyq1UkX2QXCuarj8HbUppqbgnoPs5gbsP"
+    ],
+    "requestedCu": 1400000,
+    "signature": "2Xm6TtjTKYNynpbpsCFM7KqFouMTu1TYPjw96LjyGJcxLdqW7GGFxEYV6EBF4Jy9kqNAd5Vqj5EFTTjx2DH1MtQE",
+    "version": 1,
+    "wireBytes": 261,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 30471,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/1/1",
+    "latencyMs": 504.36066700000083,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 1400000,
+    "signature": "3GRizLhZWFEZKrTYmcSE1V7TyG6pk6GQzJXoTbee2X5m41unFrsZJ9qDHVck4PgHwzCQFiN22JJ7m9m73XLTTw2a",
+    "version": 1,
+    "wireBytes": 540,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 42539,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/1/4",
+    "latencyMs": 406.6178749999963,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 1400000,
+    "signature": "2r7byXfHTw9KktJ7hdzRoAN7jC7ybpd425pgqJqBHoEdeiD4sCwybc4AtSM4oFrYR8d5P277NfVFehvYFzkkdTTF",
+    "version": 1,
+    "wireBytes": 564,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 58739,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/1/8",
+    "latencyMs": 508.1311670000141,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 1400000,
+    "signature": "64FL2LvbcEt3fPXWpu2epsA72iEqzcCpuL1F4F89ZHuiyEjVMiL96kEejYXBfhHj8GoWQ99j5fJ55wvSaHEt2cKP",
+    "version": 1,
+    "wireBytes": 596,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 91469,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/1/16",
+    "latencyMs": 506.3470420000085,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 1400000,
+    "signature": "2mZZQZhuDgc3nJVHDnZbcm5otoW2yaGH4ZCCBZsXUdEwPqMXfZG8t8cFgrB9ZwsRFeBKcMCZZGqscoWcBcTw7SYj",
+    "version": 1,
+    "wireBytes": 660,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 156608,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/1/32",
+    "latencyMs": 510.03350000001956,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 1400000,
+    "signature": "649TZKX3BhUZmi5v4Lxo2gP57RWY9py2M7dmFF8aj5w2Wastfb7Zjat4eChbLuMiZCSEm6arYwK43KnuFFGBUGn3",
+    "version": 1,
+    "wireBytes": 788,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 9859,
+    "diagnostic": [],
+    "err": null,
+    "fee": 5000,
+    "label": "code identity 1",
+    "latencyMs": 403.7775419999962,
+    "loaded": null,
+    "readonly": [
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t"
+    ],
+    "requestedCu": 1400000,
+    "signature": "4qkM9p8Euh6mEeukWKSZHkjZFn34ZE2oXQPJn6Dp4s6fwr96dMemXvkNKbQRV8N99LFttYjJAnUc6G42YZYYQe2m",
+    "version": 1,
+    "wireBytes": 261,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 1440,
+    "diagnostic": [],
+    "err": null,
+    "fee": 15000,
+    "label": "initialize publication 2",
+    "latencyMs": 506.6518330000108,
+    "loaded": null,
+    "readonly": [
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "11111111111111111111111111111111",
+      "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW"
+    ],
+    "requestedCu": 1400000,
+    "signature": "3jBhbfftppoTNtdJN7PhFVJ7DkYvWrMUkvQLGxyMYNPxBdom8X7CGvwRLt8t6mnf35tTBzWkzWsqwP58yXLpNbHG",
+    "version": 1,
+    "wireBytes": 585,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+    ]
+  },
+  {
+    "cu": 1199,
+    "diagnostic": [],
+    "err": null,
+    "fee": 20000,
+    "label": "initialize synthetic position 2",
+    "latencyMs": 505.9375,
+    "loaded": null,
+    "readonly": [
+      "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "11111111111111111111111111111111",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8"
+    ],
+    "requestedCu": 1400000,
+    "signature": "2eYEv3396UjjKi3npnRLRgWPWd3ZBY83GqkeHio3CrqRNvJ9nkXgRZk32RfN8TuMFdC2xV2dYYqch7ftb93ELsuv",
+    "version": 1,
+    "wireBytes": 632,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "EaYNYjdg3DGgwJkWkX79faiVMGrQoM3yxgQwKHmFjvfq"
+    ]
+  },
+  {
+    "cu": 11952,
+    "diagnostic": [],
+    "err": null,
+    "fee": 20000,
+    "label": "approve code and consent 2",
+    "latencyMs": 404.02129199996125,
+    "loaded": null,
+    "readonly": [
+      "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "11111111111111111111111111111111",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+      "5koQ65j18htofDuTC3pe7ZQfakoxkTK5Tufjjr1Da7JK",
+      "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+    ],
+    "requestedCu": 1400000,
+    "signature": "2Az9QaNW4QiKcU2Mv2Dd3PBDp3TFpxKkrEcViN28Pt5gXHsoH2UECaE8vieYLASGCJtUMeVTShg73puRzCNhMyAa",
+    "version": 1,
+    "wireBytes": 748,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "4vLDPLZ8SUrj959SQdGyh1kC26Czu6a5ZrtzzQ5gc59C",
+      "EaYNYjdg3DGgwJkWkX79faiVMGrQoM3yxgQwKHmFjvfq"
+    ]
+  },
+  {
+    "cu": 42524,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/same-bank/2/4",
+    "latencyMs": 506.0277079999796,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "EaYNYjdg3DGgwJkWkX79faiVMGrQoM3yxgQwKHmFjvfq",
+      "4vLDPLZ8SUrj959SQdGyh1kC26Czu6a5ZrtzzQ5gc59C",
+      "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+      "5koQ65j18htofDuTC3pe7ZQfakoxkTK5Tufjjr1Da7JK",
+      "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+    ],
+    "requestedCu": 1400000,
+    "signature": "63GcWweG3a6McF8KnXaHH9x2fF7cqitUjqHhF3Jxg6KEQvejHTGKJWAKb5Xh72UPVSPPbn4W3PVVt38rfPn5X4vB",
+    "version": 1,
+    "wireBytes": 564,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 9859,
+    "diagnostic": [],
+    "err": null,
+    "fee": 5000,
+    "label": "code identity 2",
+    "latencyMs": 504.3989999999758,
+    "loaded": null,
+    "readonly": [
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+      "5koQ65j18htofDuTC3pe7ZQfakoxkTK5Tufjjr1Da7JK"
+    ],
+    "requestedCu": 1400000,
+    "signature": "2BTTuZ6Afv7BR4JWfy31Y8QK2TTi31xMzYNVxaqTGaG9H6wCvr17C3h25MFz74tBZGBqbntdmy9jBhzTFPvuQ6DW",
+    "version": 1,
+    "wireBytes": 261,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 10523,
+    "diagnostic": [
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x20"
+    ],
+    "err": "{\"InstructionError\":[0,{\"Custom\":32}]}",
+    "fee": 10000,
+    "label": "stale approval epoch",
+    "latencyMs": 506.6594580000383,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 400000,
+    "signature": "3Ud9ZGKTYmcerJPBSWYSLYThyYq8nemoSG3JMKMHmse8vB6ccHHDTME3WvU6NAxC3u9xCEfhG5tLYBSYd1bbjoGs",
+    "version": 1,
+    "wireBytes": 540,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 271,
+    "diagnostic": [
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x1e"
+    ],
+    "err": "{\"InstructionError\":[0,{\"Custom\":30}]}",
+    "fee": 10000,
+    "label": "wrong recipe",
+    "latencyMs": 504.4566660000128,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "BJqzH4Sxg8AX3Hgh2ZioxLUBGgNGqHww6qsPoz5r1iTQ"
+    ],
+    "requestedCu": 400000,
+    "signature": "2639tyV9bCk2tSLxaqHUPRFZx1zQHxEGP3jufG8LEVhHsmgmp3qUJBXwt9HkEgSuAKZjHEo5ctgcRiZnnPu2vNrU",
+    "version": 1,
+    "wireBytes": 564,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 166,
+    "diagnostic": [
+      "Program 2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo failed: custom program error: 0x2b"
+    ],
+    "err": "{\"InstructionError\":[0,{\"Custom\":43}]}",
+    "fee": 10000,
+    "label": "refuse unauthorized updater",
+    "latencyMs": 404.1844169999822,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW"
+    ],
+    "requestedCu": 400000,
+    "signature": "5cD5grEb4FhjjW4Vbo3ybHKXPXNVoiyQZnAweqd4DfbtjcTji31eMwVDL6T9tsvckg9yo3MzU4Ge3zkNigxcLuue",
+    "version": 1,
+    "wireBytes": 431,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ]
+  },
+  {
+    "cu": 364,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "set negative fixture 1",
+    "latencyMs": 505.85604100005,
+    "loaded": null,
+    "readonly": [
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW"
+    ],
+    "requestedCu": 1400000,
+    "signature": "NbACwrtUttdXNiLmeb7Qok2WH449MT2YvR2pjHGrRmLp3fdXm25xVL4L1q28HwLDQbB4Sdbyfk74GMNs2KwhpnR",
+    "version": 1,
+    "wireBytes": 431,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ]
+  },
+  {
+    "cu": 12342,
+    "diagnostic": [
+      "Program 2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo failed: custom program error: 0x2e",
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x2e"
+    ],
+    "err": "{\"InstructionError\":[0,{\"Custom\":46}]}",
+    "fee": 10000,
+    "label": "producer error",
+    "latencyMs": 404.91829200001666,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 400000,
+    "signature": "25MbCeMkY3iACLyvpwxDvXD2Dgo7BQGwB2gbhiX9CTGYRCYsDBu4t3CMU92EjPXCbrEVMTVwMFBgHUonT2vxEHNn",
+    "version": 1,
+    "wireBytes": 540,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 12699,
+    "diagnostic": [
+      "Program 2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo failed: custom program error: 0x2e",
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x2e"
+    ],
+    "err": "{\"InstructionError\":[1,{\"Custom\":46}]}",
+    "fee": 15000,
+    "label": "atomic earlier publication rollback 1",
+    "latencyMs": 503.67674999998417,
+    "loaded": null,
+    "readonly": [
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW",
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 400000,
+    "signature": "4wZPt74KzrEHnxWWGkwdz82k199HDmD3jvWgVQSVLwTPvA1YksjWRuKZA81mcJqDiHTDJZKE9AbdvrLi36GcFfjk",
+    "version": 1,
+    "wireBytes": 781,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+    ]
+  },
+  {
+    "cu": 364,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "restore negative fixture 1",
+    "latencyMs": 502.96750000002794,
+    "loaded": null,
+    "readonly": [
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW"
+    ],
+    "requestedCu": 1400000,
+    "signature": "pe5GJmu1spN7MNXyvPSgX173Z6t2bick6FuAzi1ksHqjonpEaJwCUERwr7v7PXFK2PV3GbgwizBR1YXjyR9cqQK",
+    "version": 1,
+    "wireBytes": 431,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ]
+  },
+  {
+    "cu": 364,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "set negative fixture 2",
+    "latencyMs": 402.54275000002235,
+    "loaded": null,
+    "readonly": [
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW"
+    ],
+    "requestedCu": 1400000,
+    "signature": "2Uc7MMYJhSA75kJa6yv1EFexndMN8i9HAmftvPfrzDND5PQaWSyxpyFe8oidDbrCo5PnZjfYQwxnNJM9c3MjvRnG",
+    "version": 1,
+    "wireBytes": 431,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ]
+  },
+  {
+    "cu": 14677,
+    "diagnostic": [
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0xe"
+    ],
+    "err": "{\"InstructionError\":[0,{\"Custom\":14}]}",
+    "fee": 10000,
+    "label": "malformed digest",
+    "latencyMs": 505.2939170000027,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 400000,
+    "signature": "2rdJRWRbpfXzY7g7mo5TJ2tak3DuTBU2oWZizXSwwBbVhsyMZznpBhcbX92E3cf9SrB8ToPAQCVmqavnskW2V9W2",
+    "version": 1,
+    "wireBytes": 540,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 15034,
+    "diagnostic": [
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0xe"
+    ],
+    "err": "{\"InstructionError\":[1,{\"Custom\":14}]}",
+    "fee": 15000,
+    "label": "atomic earlier publication rollback 2",
+    "latencyMs": 506.55187500000466,
+    "loaded": null,
+    "readonly": [
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW",
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 400000,
+    "signature": "36ReE9PCC2KBUTN6ExV241e9pPPaSpT1fJhepmJr8vcWeJZsQgmrxFmC7XfWJzNEbi6rVjqb2KstqGdPM9d51UC",
+    "version": 1,
+    "wireBytes": 781,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+    ]
+  },
+  {
+    "cu": 364,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "restore negative fixture 2",
+    "latencyMs": 506.1381659999606,
+    "loaded": null,
+    "readonly": [
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW"
+    ],
+    "requestedCu": 1400000,
+    "signature": "4aZUnFB1rDWapMCR3x9aNhP85htasMXFj6MU3Grmh8dzyjRZZ2kiRPK48CQW8xoVoiTMWHEYYmi8cbqhVRJgyXXu",
+    "version": 1,
+    "wireBytes": 431,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ]
+  },
+  {
+    "cu": 10568,
+    "diagnostic": [
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x20"
+    ],
+    "err": "{\"InstructionError\":[0,{\"Custom\":32}]}",
+    "fee": 10000,
+    "label": "stale structural epoch after owner update",
+    "latencyMs": 404.93004100001417,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 400000,
+    "signature": "222Q2qHpBiva7h8ybmycy7RCuzdgMVJsHsCsLT21rws9QnoWVBNUA8eVDcDRjepnCYBmVgXz8gkXNWwxGhE4oLLE",
+    "version": 1,
+    "wireBytes": 564,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 222,
+    "diagnostic": [
+      "Program 2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo failed: custom program error: 0x31"
+    ],
+    "err": "{\"InstructionError\":[0,{\"Custom\":49}]}",
+    "fee": 10000,
+    "label": "updater cannot revise structural terms",
+    "latencyMs": 607.6204169999692,
+    "loaded": null,
+    "readonly": [
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo"
+    ],
+    "requestedCu": 400000,
+    "signature": "28tUGFUxsbGg7vHsEnEfB5EvGnLERHn4GPL3ntLEf1FrX9XQNeYNFdgiyd7ycSy9sLB3bGxNuo2cbxnjm9FqocEx",
+    "version": 1,
+    "wireBytes": 399,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ]
+  },
+  {
+    "cu": 602,
+    "diagnostic": [
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x1e"
+    ],
+    "err": "{\"InstructionError\":[1,{\"Custom\":30}]}",
+    "fee": 15000,
+    "label": "atomic role rejection restores publication",
+    "latencyMs": 506.95295800000895,
+    "loaded": null,
+    "readonly": [
+      "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t"
+    ],
+    "requestedCu": 400000,
+    "signature": "4bfTAfbxwYmoifqNJVe6VrnEi9ne3KrTXdvwUo54LwzmoU7PhxXcbE4FcDu5t3mAu5b11Khd6fAJV3QdaTVeTywC",
+    "version": 1,
+    "wireBytes": 773,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ]
+  },
+  {
+    "cu": 15000,
+    "diagnostic": [
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: exceeded CUs meter at BPF instruction"
+    ],
+    "err": "{\"InstructionError\":[0,\"ProgramFailedToComplete\"]}",
+    "fee": 10000,
+    "label": "meter exhaustion",
+    "latencyMs": 404.9855000000098,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 15000,
+    "signature": "haWoc7Z8WmyS1XTYiVNE7fhZTpzCK2c3iotFyM4GEa9f4ZpcXtLSok3oU6Ttt3WQnK19nfEGkvfzbdjEUnGKxPi",
+    "version": 1,
+    "wireBytes": 660,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 186,
+    "diagnostic": [
+      "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x1e"
+    ],
+    "err": "{\"InstructionError\":[0,{\"Custom\":30}]}",
+    "fee": 5000,
+    "label": "missing signed trader",
+    "latencyMs": 506.2083749999874,
+    "loaded": null,
+    "readonly": [
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 400000,
+    "signature": "5C9PNYg9dw8J7RzNvxjwUuiyYRCH6TSPkNSADQzaKscwdeaKtNWCEFWYxRhxTFTRydXuM6XDXLYMdAapehEV7JL4",
+    "version": 1,
+    "wireBytes": 500,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  },
+  {
+    "cu": 357,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "ordinary delegated reprice",
+    "latencyMs": 404.1329999999725,
+    "loaded": null,
+    "readonly": [
+      "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo"
+    ],
+    "requestedCu": 1400000,
+    "signature": "2joF9RC8o3exgF19gEPnRqTpLCCzakUVNHqRPSu5k1s2H8cNSNsDBgNUkLTAFTWktAKqVrSzYmb5ULycWcsKV1v4",
+    "version": 1,
+    "wireBytes": 399,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ]
+  },
+  {
+    "cu": 15326,
+    "diagnostic": [],
+    "err": null,
+    "fee": 10000,
+    "label": "quote/after delegated reprice",
+    "latencyMs": 506.38729199999943,
+    "loaded": null,
+    "readonly": [
+      "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+      "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+      "ATUNUQ3xJsePVihZzroHp77g8pv7e4DwBi2CxQ5cGGBi",
+      "FLDhD4AGX3QRTPtVmaPpLWtPQLzWSN9fMWFu42F9pi8",
+      "2VhoUnTyM5osrPNcEHyLvwcjKV3dgkkZb3iBGUHoN4xo",
+      "9QZecBbXMzzSjKq93gBcRA9Xqrcs3qkbqrTYQD2Kg65t",
+      "9JcT3cznLPrJRumEkHdzqgsTDy6RSVczNDuxW7Cciabh"
+    ],
+    "requestedCu": 1400000,
+    "signature": "564qe7ksSAKJrkyuPRBib7HbeuLszvtVRThvKvYjqxH3E78gBDj3wDHaVfapJvZ9WrLqumuFia3ao6yem1zT95kt",
+    "version": 1,
+    "wireBytes": 556,
+    "writable": [
+      "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+    ]
+  }
+]

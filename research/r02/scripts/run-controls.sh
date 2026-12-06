@@ -14,4 +14,6 @@ python3 research/r02/scripts/read_sweep.py "$scratch/trace.log" > "$scratch/swee
 cp research/r02/fixtures/*.py "$scratch/"
 PYTHONDONTWRITEBYTECODE=1 python3 "$scratch/r01_solver_experiment.py" > "$scratch/r01.json"
 cmp "$scratch/r01.json" research/r02/results/r01.json
+gzip -dc research/r02/raw/release-l17.jsonl.gz | cmp - "$scratch/sweep.jsonl"
+cp "$scratch/sweep.jsonl" .local/r02/sweep.jsonl
 shasum -a 256 "$scratch/sweep.jsonl"

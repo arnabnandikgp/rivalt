@@ -1,0 +1,392 @@
+[
+  {
+    "path": "Anchor.toml",
+    "handoff_sha256": "bbf5c3e597a99a920ad3d5a77e1dcedad2567d1194dbf8556edd70cef56d2ecd",
+    "historical": "bbf5c3e597a99a920ad3d5a77e1dcedad2567d1194dbf8556edd70cef56d2ecd",
+    "control": "bbf5c3e597a99a920ad3d5a77e1dcedad2567d1194dbf8556edd70cef56d2ecd"
+  },
+  {
+    "path": "Cargo.toml",
+    "handoff_sha256": "ddd665bb075a3fb25bc815de4f5939015a70cac4b5c4305bdd4916e244d6021a",
+    "historical": "ddd665bb075a3fb25bc815de4f5939015a70cac4b5c4305bdd4916e244d6021a",
+    "control": "ddd665bb075a3fb25bc815de4f5939015a70cac4b5c4305bdd4916e244d6021a"
+  },
+  {
+    "path": "rust-toolchain.toml",
+    "handoff_sha256": "559f488c181e0e9e77cf17c29de663977f036ec7ff2e2060585714bf53c52d62",
+    "historical": "559f488c181e0e9e77cf17c29de663977f036ec7ff2e2060585714bf53c52d62",
+    "control": "559f488c181e0e9e77cf17c29de663977f036ec7ff2e2060585714bf53c52d62"
+  },
+  {
+    "path": "ops/build.sh",
+    "handoff_sha256": "0291bbd372beb909c629accb42ebecc2d1b59d6b8b1507c9601b314a068060b1",
+    "historical": "0291bbd372beb909c629accb42ebecc2d1b59d6b8b1507c9601b314a068060b1",
+    "control": "0291bbd372beb909c629accb42ebecc2d1b59d6b8b1507c9601b314a068060b1"
+  },
+  {
+    "path": "ops/v03-native-pages.sh",
+    "handoff_sha256": "2c3fc01151b4209abc66738673b2547891948898f5fd69b5da4bec7f9755c5ee",
+    "historical": "2c3fc01151b4209abc66738673b2547891948898f5fd69b5da4bec7f9755c5ee",
+    "control": "2c3fc01151b4209abc66738673b2547891948898f5fd69b5da4bec7f9755c5ee"
+  },
+  {
+    "path": "programs/maker/Cargo.toml",
+    "handoff_sha256": "8904b079035694e2b81e068f33b54f19eeecf24a26478a65c340f326088e1e59",
+    "historical": "8904b079035694e2b81e068f33b54f19eeecf24a26478a65c340f326088e1e59",
+    "control": "8904b079035694e2b81e068f33b54f19eeecf24a26478a65c340f326088e1e59"
+  },
+  {
+    "path": "programs/maker/src/lib.rs",
+    "handoff_sha256": "b68724e2cb02abd8a626d4e0c5f28ad6ed2021ac95455cd6b2186d64a167ef0c",
+    "historical": "b68724e2cb02abd8a626d4e0c5f28ad6ed2021ac95455cd6b2186d64a167ef0c",
+    "control": "b68724e2cb02abd8a626d4e0c5f28ad6ed2021ac95455cd6b2186d64a167ef0c"
+  },
+  {
+    "path": "programs/clearing/Cargo.toml",
+    "handoff_sha256": "7adde913678922357a190a798c96d906855a4df0c48d2c4aebe3852f2b83e3ae",
+    "historical": "7adde913678922357a190a798c96d906855a4df0c48d2c4aebe3852f2b83e3ae",
+    "control": "7adde913678922357a190a798c96d906855a4df0c48d2c4aebe3852f2b83e3ae"
+  },
+  {
+    "path": "programs/clearing/src/lib.rs",
+    "handoff_sha256": "9563213fcbf8af5829c0c2fee5e79b0b514fee48cd40b1507739e14aa739e899",
+    "historical": "9563213fcbf8af5829c0c2fee5e79b0b514fee48cd40b1507739e14aa739e899",
+    "control": "9563213fcbf8af5829c0c2fee5e79b0b514fee48cd40b1507739e14aa739e899"
+  },
+  {
+    "path": "programs/clearing/src/state.rs",
+    "handoff_sha256": "23218d298b448a12ee3426ff76c4d4f0d46e12ef6aca395a6ad244c9ec551142",
+    "historical": "23218d298b448a12ee3426ff76c4d4f0d46e12ef6aca395a6ad244c9ec551142",
+    "control": "23218d298b448a12ee3426ff76c4d4f0d46e12ef6aca395a6ad244c9ec551142"
+  },
+  {
+    "path": "programs/clearing/src/orders.rs",
+    "handoff_sha256": "711fda63f572a07da0b88082ae5646b6a19268fbd2ba6c357dea2e1efdbcfa02",
+    "historical": "711fda63f572a07da0b88082ae5646b6a19268fbd2ba6c357dea2e1efdbcfa02",
+    "control": "711fda63f572a07da0b88082ae5646b6a19268fbd2ba6c357dea2e1efdbcfa02"
+  },
+  {
+    "path": "programs/clearing/src/makers.rs",
+    "handoff_sha256": "d34dbb7c2bdb65a5c649a3b0a4954e644fdc6430e62e37e18fe64cab428984fe",
+    "historical": "d34dbb7c2bdb65a5c649a3b0a4954e644fdc6430e62e37e18fe64cab428984fe",
+    "control": "d34dbb7c2bdb65a5c649a3b0a4954e644fdc6430e62e37e18fe64cab428984fe"
+  },
+  {
+    "path": "programs/clearing/src/inputs.rs",
+    "handoff_sha256": "d7ee33a9007cf4ee041884ed7bb71bd727be77202a67036eef863f5e4daee445",
+    "historical": "d7ee33a9007cf4ee041884ed7bb71bd727be77202a67036eef863f5e4daee445",
+    "control": "d7ee33a9007cf4ee041884ed7bb71bd727be77202a67036eef863f5e4daee445"
+  },
+  {
+    "path": "programs/clearing/src/funding.rs",
+    "handoff_sha256": "3e3d0abd84c3f88c91267a1d9c3ffb59deb89d245c49cabe95f6f243eeef703b",
+    "historical": "3e3d0abd84c3f88c91267a1d9c3ffb59deb89d245c49cabe95f6f243eeef703b",
+    "control": "3e3d0abd84c3f88c91267a1d9c3ffb59deb89d245c49cabe95f6f243eeef703b"
+  },
+  {
+    "path": "programs/clearing/src/capital.rs",
+    "handoff_sha256": "a9577f174e16914aaae3fecccd127abaf6d6aabb0eabfc0f106f3abd63ca28f7",
+    "historical": "a9577f174e16914aaae3fecccd127abaf6d6aabb0eabfc0f106f3abd63ca28f7",
+    "control": "a9577f174e16914aaae3fecccd127abaf6d6aabb0eabfc0f106f3abd63ca28f7"
+  },
+  {
+    "path": "programs/clearing/src/contexts.rs",
+    "handoff_sha256": "f9557c1899dd4490359b692434b1b6332b01142d758d4b85a7337ed6b866ac7f",
+    "historical": "f9557c1899dd4490359b692434b1b6332b01142d758d4b85a7337ed6b866ac7f",
+    "control": "f9557c1899dd4490359b692434b1b6332b01142d758d4b85a7337ed6b866ac7f"
+  },
+  {
+    "path": "programs/clearing/src/selection.rs",
+    "handoff_sha256": "51ab7fd891fd012a790288f0f5e40a8210a5a550139e26a5fe73aab1ec31f6a7",
+    "historical": "51ab7fd891fd012a790288f0f5e40a8210a5a550139e26a5fe73aab1ec31f6a7",
+    "control": "51ab7fd891fd012a790288f0f5e40a8210a5a550139e26a5fe73aab1ec31f6a7"
+  },
+  {
+    "path": "programs/clearing/src/ticks.rs",
+    "handoff_sha256": "a6502d2799044fad2f953b2d8f8fd325927726a956a5c767b0321217f6cb7335",
+    "historical": "a6502d2799044fad2f953b2d8f8fd325927726a956a5c767b0321217f6cb7335",
+    "control": "a6502d2799044fad2f953b2d8f8fd325927726a956a5c767b0321217f6cb7335"
+  },
+  {
+    "path": "programs/clearing/src/execution/accounts.rs",
+    "handoff_sha256": "7f411991dfa2d246a75c282f7a616a8a206a6840659be9d04eff56c3882ac8a9",
+    "historical": "7f411991dfa2d246a75c282f7a616a8a206a6840659be9d04eff56c3882ac8a9",
+    "control": "7f411991dfa2d246a75c282f7a616a8a206a6840659be9d04eff56c3882ac8a9"
+  },
+  {
+    "path": "programs/clearing/src/execution/membership.rs",
+    "handoff_sha256": "ca206ef38be553836e41e23b57263863ba4d8eea0bcb0dd7dc77af8c6e21adbe",
+    "historical": "ca206ef38be553836e41e23b57263863ba4d8eea0bcb0dd7dc77af8c6e21adbe",
+    "control": "ca206ef38be553836e41e23b57263863ba4d8eea0bcb0dd7dc77af8c6e21adbe"
+  },
+  {
+    "path": "programs/clearing/src/execution/mod.rs",
+    "handoff_sha256": "bf8a354f3e87d776e5f2ba05bd44d263f212ae6feb3c08d94e8708660456cdd7",
+    "historical": "bf8a354f3e87d776e5f2ba05bd44d263f212ae6feb3c08d94e8708660456cdd7",
+    "control": "bf8a354f3e87d776e5f2ba05bd44d263f212ae6feb3c08d94e8708660456cdd7"
+  },
+  {
+    "path": "programs/clearing/src/execution/nominees.rs",
+    "handoff_sha256": "7612ecb6a88265a4303b93e512b846b3c1d09b0da4ce5998739d328f106c7475",
+    "historical": "7612ecb6a88265a4303b93e512b846b3c1d09b0da4ce5998739d328f106c7475",
+    "control": "7612ecb6a88265a4303b93e512b846b3c1d09b0da4ce5998739d328f106c7475"
+  },
+  {
+    "path": "programs/clearing/src/execution/resting.rs",
+    "handoff_sha256": "ad22b753de406c682faecb966155cb353cf76039fb2ba487db30ebb89351a7de",
+    "historical": "ad22b753de406c682faecb966155cb353cf76039fb2ba487db30ebb89351a7de",
+    "control": "ad22b753de406c682faecb966155cb353cf76039fb2ba487db30ebb89351a7de"
+  },
+  {
+    "path": "programs/clearing/src/execution/settlement.rs",
+    "handoff_sha256": "0a32a278aed671c83e37bfa9be29b05c544cae445da49def4ba78d489d16bfc8",
+    "historical": "0a32a278aed671c83e37bfa9be29b05c544cae445da49def4ba78d489d16bfc8",
+    "control": "0a32a278aed671c83e37bfa9be29b05c544cae445da49def4ba78d489d16bfc8"
+  },
+  {
+    "path": "programs/clearing/tests/route_quality.rs",
+    "handoff_sha256": "c3938ebfd06fac8db0999c0b86377cb8336097424541c07a221ab2f0fb6a529b",
+    "historical": "c3938ebfd06fac8db0999c0b86377cb8336097424541c07a221ab2f0fb6a529b",
+    "control": "c3938ebfd06fac8db0999c0b86377cb8336097424541c07a221ab2f0fb6a529b"
+  },
+  {
+    "path": "crates/maker-interface/src/lib.rs",
+    "handoff_sha256": "2ea30fbca293c672888a498b174388c7a2cc646844330859ddc652a828a4f707",
+    "historical": "2ea30fbca293c672888a498b174388c7a2cc646844330859ddc652a828a4f707",
+    "control": "2ea30fbca293c672888a498b174388c7a2cc646844330859ddc652a828a4f707"
+  },
+  {
+    "path": "crates/maker-interface/src/canonical.rs",
+    "handoff_sha256": "dc45bcd270d520681ef1ca80a9264cf7fdc63562c691c15e58a5319ed0145015",
+    "historical": "dc45bcd270d520681ef1ca80a9264cf7fdc63562c691c15e58a5319ed0145015",
+    "control": "dc45bcd270d520681ef1ca80a9264cf7fdc63562c691c15e58a5319ed0145015"
+  },
+  {
+    "path": "crates/maker-interface/src/canonical/ladder.rs",
+    "handoff_sha256": "989da0b5fea3f9dedc45fcadd17c47961962ae638f45c199617d2d74bf5d0d6a",
+    "historical": "989da0b5fea3f9dedc45fcadd17c47961962ae638f45c199617d2d74bf5d0d6a",
+    "control": "989da0b5fea3f9dedc45fcadd17c47961962ae638f45c199617d2d74bf5d0d6a"
+  },
+  {
+    "path": "crates/maker-interface/src/routing.rs",
+    "handoff_sha256": "b680084a5c350af595b1bf5c9c0269470301a394172b03d35eb933b810f7fb10",
+    "historical": "b680084a5c350af595b1bf5c9c0269470301a394172b03d35eb933b810f7fb10",
+    "control": "b680084a5c350af595b1bf5c9c0269470301a394172b03d35eb933b810f7fb10"
+  },
+  {
+    "path": "crates/financial-core/src/lib.rs",
+    "handoff_sha256": "e6382e575208d00450cd15d8725e63fd1c530040b51e754290f9eabb999af77e",
+    "historical": "e6382e575208d00450cd15d8725e63fd1c530040b51e754290f9eabb999af77e",
+    "control": "e6382e575208d00450cd15d8725e63fd1c530040b51e754290f9eabb999af77e"
+  },
+  {
+    "path": "crates/financial-core/src/routing.rs",
+    "handoff_sha256": "c298ba3cb306588447c6574afd4e9021c198035d5794f9d30ec5f2ead7e0bd7f",
+    "historical": "c298ba3cb306588447c6574afd4e9021c198035d5794f9d30ec5f2ead7e0bd7f",
+    "control": "c298ba3cb306588447c6574afd4e9021c198035d5794f9d30ec5f2ead7e0bd7f"
+  },
+  {
+    "path": "crates/financial-core/src/risk.rs",
+    "handoff_sha256": "c0bfe013285b20cb40c45504980c5f3264121a8b2a510d8cde020a81b930996c",
+    "historical": "c0bfe013285b20cb40c45504980c5f3264121a8b2a510d8cde020a81b930996c",
+    "control": "c0bfe013285b20cb40c45504980c5f3264121a8b2a510d8cde020a81b930996c"
+  },
+  {
+    "path": "crates/financial-core/src/intents.rs",
+    "handoff_sha256": "4b7872e57ce4301778bce7da5f749af0c46dd7834057c4c59fcd25a3d1680e35",
+    "historical": "4b7872e57ce4301778bce7da5f749af0c46dd7834057c4c59fcd25a3d1680e35",
+    "control": "4b7872e57ce4301778bce7da5f749af0c46dd7834057c4c59fcd25a3d1680e35"
+  },
+  {
+    "path": "crates/financial-core/src/settlement.rs",
+    "handoff_sha256": "4be72dcae04ca58db718c1dbc6f92f90ccfe8ed48169fb8e2da4cc662f90de48",
+    "historical": "4be72dcae04ca58db718c1dbc6f92f90ccfe8ed48169fb8e2da4cc662f90de48",
+    "control": "4be72dcae04ca58db718c1dbc6f92f90ccfe8ed48169fb8e2da4cc662f90de48"
+  },
+  {
+    "path": "packages/maker-kit/src/index.ts",
+    "handoff_sha256": "848074c7c3d72a9e94a7c18ee17a98b70821aa3c9ff581108c1d2db322d5afb0",
+    "historical": "848074c7c3d72a9e94a7c18ee17a98b70821aa3c9ff581108c1d2db322d5afb0",
+    "control": "848074c7c3d72a9e94a7c18ee17a98b70821aa3c9ff581108c1d2db322d5afb0"
+  },
+  {
+    "path": "packages/sdk/src/index.ts",
+    "handoff_sha256": "dd723119101579400fb540875a05331e2fba92fb5844add9615b044078e3e9e6",
+    "historical": "dd723119101579400fb540875a05331e2fba92fb5844add9615b044078e3e9e6",
+    "control": "dd723119101579400fb540875a05331e2fba92fb5844add9615b044078e3e9e6"
+  },
+  {
+    "path": "packages/sdk/src/maker-shortlist.ts",
+    "handoff_sha256": "e7db5cf06631acf2d1ee88cb3c4c1657e5040f7f36ba667f6ad548b8aaaf0be1",
+    "historical": "e7db5cf06631acf2d1ee88cb3c4c1657e5040f7f36ba667f6ad548b8aaaf0be1",
+    "control": "e7db5cf06631acf2d1ee88cb3c4c1657e5040f7f36ba667f6ad548b8aaaf0be1"
+  },
+  {
+    "path": "packages/sdk/src/v03-execution.ts",
+    "handoff_sha256": "58c98af1da2dd75825cc6520689eaef5dff3c06bb12c27c11ea38e5bbf521b2e",
+    "historical": "58c98af1da2dd75825cc6520689eaef5dff3c06bb12c27c11ea38e5bbf521b2e",
+    "control": "58c98af1da2dd75825cc6520689eaef5dff3c06bb12c27c11ea38e5bbf521b2e"
+  },
+  {
+    "path": "packages/sdk/src/canonical-quote.ts",
+    "handoff_sha256": "34a61222a37abdc3c12c4d5e5419cf38644294a2f98b21d8e223bcf7b2bf636e",
+    "historical": "34a61222a37abdc3c12c4d5e5419cf38644294a2f98b21d8e223bcf7b2bf636e",
+    "control": "34a61222a37abdc3c12c4d5e5419cf38644294a2f98b21d8e223bcf7b2bf636e"
+  },
+  {
+    "path": "packages/sdk/src/v03-preparation.ts",
+    "handoff_sha256": "d6b76f3dbc7fe06ba7f66905b44225ebd5ce29c8d1ff4783211c01f7c37f639c",
+    "historical": "d6b76f3dbc7fe06ba7f66905b44225ebd5ce29c8d1ff4783211c01f7c37f639c",
+    "control": "d6b76f3dbc7fe06ba7f66905b44225ebd5ce29c8d1ff4783211c01f7c37f639c"
+  },
+  {
+    "path": "packages/sdk/src/v03-maker-inputs.ts",
+    "handoff_sha256": "7c4c16715886777bd19995c8b872ed34c32720b50db59fceb95fea4e10a49145",
+    "historical": "7c4c16715886777bd19995c8b872ed34c32720b50db59fceb95fea4e10a49145",
+    "control": "7c4c16715886777bd19995c8b872ed34c32720b50db59fceb95fea4e10a49145"
+  },
+  {
+    "path": "packages/sdk/src/wallet-client.ts",
+    "handoff_sha256": "b4cfd6785d835b1740f5b5b44a12d3e085c7d6c1346cc4181f2f6f9dee60b964",
+    "historical": "b4cfd6785d835b1740f5b5b44a12d3e085c7d6c1346cc4181f2f6f9dee60b964",
+    "control": "b4cfd6785d835b1740f5b5b44a12d3e085c7d6c1346cc4181f2f6f9dee60b964"
+  },
+  {
+    "path": "packages/sdk/src/funding-impact.ts",
+    "handoff_sha256": "410ca88c1e0d63174696a21be161008b74ead94600a01579635efc8b03c26e30",
+    "historical": "410ca88c1e0d63174696a21be161008b74ead94600a01579635efc8b03c26e30",
+    "control": "410ca88c1e0d63174696a21be161008b74ead94600a01579635efc8b03c26e30"
+  },
+  {
+    "path": "packages/sdk/src/funding-publisher.ts",
+    "handoff_sha256": "d04398000ea538a56df4fdd50430d7bad2bbb870e53428825b7443d6ab201664",
+    "historical": "d04398000ea538a56df4fdd50430d7bad2bbb870e53428825b7443d6ab201664",
+    "control": "d04398000ea538a56df4fdd50430d7bad2bbb870e53428825b7443d6ab201664"
+  },
+  {
+    "path": "packages/services/src/v03-order-keeper.ts",
+    "handoff_sha256": "d7015a9922511ce6d933fa9ed0831da89002f70cc97979019649312e8cac9307",
+    "historical": "d7015a9922511ce6d933fa9ed0831da89002f70cc97979019649312e8cac9307",
+    "control": "d7015a9922511ce6d933fa9ed0831da89002f70cc97979019649312e8cac9307"
+  },
+  {
+    "path": "packages/local-demo/src/trader.ts",
+    "handoff_sha256": "a240203ec3184794125db9535f83df2be0ba3389575e9421ece34829dd8dbd87",
+    "historical": "a240203ec3184794125db9535f83df2be0ba3389575e9421ece34829dd8dbd87",
+    "control": "1ac52b4891949521a52de9320b06013e5101cdd2234bb7e8d659d865b8ba9b7f"
+  },
+  {
+    "path": "packages/local-demo/src/server.ts",
+    "handoff_sha256": "0583da9080f874d216f719f9db265d55979ad9ba4af685ccd4be5a6ae92c7a7c",
+    "historical": "0583da9080f874d216f719f9db265d55979ad9ba4af685ccd4be5a6ae92c7a7c",
+    "control": "3442960a4af74cfe014697291957b1a7740676e2ee9b826c06b48a3730ada4b9"
+  },
+  {
+    "path": "apps/trader/src/main.tsx",
+    "handoff_sha256": "39b39187181eae10367a80f4a3b485953e7602ffb4389aae603b034749b55dd9",
+    "historical": "39b39187181eae10367a80f4a3b485953e7602ffb4389aae603b034749b55dd9",
+    "control": "39b39187181eae10367a80f4a3b485953e7602ffb4389aae603b034749b55dd9"
+  },
+  {
+    "path": "packages/indexer/src/finalized-block.ts",
+    "handoff_sha256": "0760bdcec248ba8c2b39f97ead235b633f42d2456c54cdb984f19d20655670e4",
+    "historical": "0760bdcec248ba8c2b39f97ead235b633f42d2456c54cdb984f19d20655670e4",
+    "control": "0760bdcec248ba8c2b39f97ead235b633f42d2456c54cdb984f19d20655670e4"
+  },
+  {
+    "path": "packages/indexer/src/events.ts",
+    "handoff_sha256": "51bec32a243b5becec01ec0f593e768d6e5414b6bd4d08ac84e87344243e2aed",
+    "historical": "51bec32a243b5becec01ec0f593e768d6e5414b6bd4d08ac84e87344243e2aed",
+    "control": "51bec32a243b5becec01ec0f593e768d6e5414b6bd4d08ac84e87344243e2aed"
+  },
+  {
+    "path": "tests/financial/maker_curve_reference.py",
+    "handoff_sha256": "0d01e97a44bc98badd64a30822ebef23545a5b47eb10c90b3433985aac632ce3",
+    "historical": "0d01e97a44bc98badd64a30822ebef23545a5b47eb10c90b3433985aac632ce3",
+    "control": "0d01e97a44bc98badd64a30822ebef23545a5b47eb10c90b3433985aac632ce3"
+  },
+  {
+    "path": "tests/financial/check_maker_curve_parity.py",
+    "handoff_sha256": "0d5aa49767bc521e0ae79206081ab3fed5a3b447d028490133e49da26ac2e966",
+    "historical": "0d5aa49767bc521e0ae79206081ab3fed5a3b447d028490133e49da26ac2e966",
+    "control": "0d5aa49767bc521e0ae79206081ab3fed5a3b447d028490133e49da26ac2e966"
+  },
+  {
+    "path": "tests/financial/test_maker_curve_contract.py",
+    "handoff_sha256": "0dcb3b1604bb5999db0dade4e8d522342f4913e68bd3e08a4a29bcd471c55b14",
+    "historical": "0dcb3b1604bb5999db0dade4e8d522342f4913e68bd3e08a4a29bcd471c55b14",
+    "control": "0dcb3b1604bb5999db0dade4e8d522342f4913e68bd3e08a4a29bcd471c55b14"
+  },
+  {
+    "path": "tests/reference/ledger.py",
+    "handoff_sha256": "739df5990a9e1800567cafc00cf71dc0d050bb42e82f5c54bd8a9c8f3724439a",
+    "historical": "739df5990a9e1800567cafc00cf71dc0d050bb42e82f5c54bd8a9c8f3724439a",
+    "control": "739df5990a9e1800567cafc00cf71dc0d050bb42e82f5c54bd8a9c8f3724439a"
+  },
+  {
+    "path": "tests/reference/test_route.py",
+    "handoff_sha256": "0f210a9c34608cfca4d0ae1a2136f7cff67689980482d784f11b15414ade509f",
+    "historical": "0f210a9c34608cfca4d0ae1a2136f7cff67689980482d784f11b15414ade509f",
+    "control": "0f210a9c34608cfca4d0ae1a2136f7cff67689980482d784f11b15414ade509f"
+  },
+  {
+    "path": "tests/rpc-contract/v03-native-fills.ts",
+    "handoff_sha256": "27fb0dc91ee0ec3630f1a326976ae3fefdc6d01332a3fd156a35e44a087e753e",
+    "historical": "27fb0dc91ee0ec3630f1a326976ae3fefdc6d01332a3fd156a35e44a087e753e",
+    "control": "92201f1cd8aead61b1a53880dd528c69bcdb8b3012ba89f1db26c3083cd3f0f7"
+  },
+  {
+    "path": "tests/rpc-contract/v03-fills-rpc.ts",
+    "handoff_sha256": "1cfdd9b4641fbe06f9a07c6ed851a65caa48b161e7692d0478b3161f182289cf",
+    "historical": "1cfdd9b4641fbe06f9a07c6ed851a65caa48b161e7692d0478b3161f182289cf",
+    "control": "4ae1ec74e507c6ea55d3ff438df821cedd452d17be2bbf15e3231b6c9c8793dd"
+  },
+  {
+    "path": "tests/rpc-contract/v03-maker-rpc.ts",
+    "handoff_sha256": "ee4f2dd80597bce13b685712b8fb4dd1ac708224fd95c5d42e144ea740980e05",
+    "historical": "ee4f2dd80597bce13b685712b8fb4dd1ac708224fd95c5d42e144ea740980e05",
+    "control": "ee4f2dd80597bce13b685712b8fb4dd1ac708224fd95c5d42e144ea740980e05"
+  },
+  {
+    "path": "tests/performance/v03-page-scheduling.py",
+    "handoff_sha256": "15113e68c9db186a8e843200e118c9aaba4b028e09e337c0fd5a7f6dd0c45e85",
+    "historical": "15113e68c9db186a8e843200e118c9aaba4b028e09e337c0fd5a7f6dd0c45e85",
+    "control": "15113e68c9db186a8e843200e118c9aaba4b028e09e337c0fd5a7f6dd0c45e85"
+  },
+  {
+    "path": "tests/performance/v03-scaling-report.py",
+    "handoff_sha256": "2111c2812756ec42d4fece231c1e3dead8e3d278b68b4ee56981130022d6c4e6",
+    "historical": "2111c2812756ec42d4fece231c1e3dead8e3d278b68b4ee56981130022d6c4e6",
+    "control": "2111c2812756ec42d4fece231c1e3dead8e3d278b68b4ee56981130022d6c4e6"
+  },
+  {
+    "path": "idl/clearing-orders.json",
+    "handoff_sha256": "c38ceb4eb4fba8b10e78de8b0a61fe591049c926870b894406b9b98d950c9eda",
+    "historical": "c38ceb4eb4fba8b10e78de8b0a61fe591049c926870b894406b9b98d950c9eda",
+    "control": "c38ceb4eb4fba8b10e78de8b0a61fe591049c926870b894406b9b98d950c9eda"
+  },
+  {
+    "path": "idl/maker.json",
+    "handoff_sha256": "e06b2ea3b60ab56ff29890c738fb00aa086e11237afa206dec3915162387a880",
+    "historical": "e06b2ea3b60ab56ff29890c738fb00aa086e11237afa206dec3915162387a880",
+    "control": "e06b2ea3b60ab56ff29890c738fb00aa086e11237afa206dec3915162387a880"
+  },
+  {
+    "path": "docs/STATUS.md",
+    "handoff_sha256": "8f71a1d71e828471c4cddd70c2b53c011cdee270ada68b0fb8cec4295b6ea835",
+    "historical": "8f71a1d71e828471c4cddd70c2b53c011cdee270ada68b0fb8cec4295b6ea835",
+    "control": "317fc89baf0f1d6761332f8d806e36eb5e0942f00e273623a4e54e63b1552db0"
+  },
+  {
+    "path": "docs/verification/scaling.md",
+    "handoff_sha256": "86ae598372bd9c558f1f3b41a4ca361b485e5ad5ea512a4f266507a43ddfcbc9",
+    "historical": "86ae598372bd9c558f1f3b41a4ca361b485e5ad5ea512a4f266507a43ddfcbc9",
+    "control": "4f5fb37ae122f25b42137f1b114e953a047d8610ee9bb36b5ecdef2831abd5a3"
+  },
+  {
+    "path": "docs/venue-design-questions.md",
+    "handoff_sha256": "235da314bacc2be42a5b446ce6b9f9ce0193827e0b206feb9a20c572abed2fe4",
+    "historical": "235da314bacc2be42a5b446ce6b9f9ce0193827e0b206feb9a20c572abed2fe4",
+    "control": "235da314bacc2be42a5b446ce6b9f9ce0193827e0b206feb9a20c572abed2fe4"
+  }
+]
