@@ -1,0 +1,26 @@
+{
+  "passes": 2,
+  "blocks": 428,
+  "journal": [
+    {
+      "kind": "fill",
+      "policy": "0",
+      "count": 8
+    },
+    {
+      "kind": "fill",
+      "policy": "1",
+      "count": 16
+    },
+    {
+      "kind": "fill",
+      "policy": "2",
+      "count": 2
+    },
+    {
+      "kind": "fold",
+      "policy": null,
+      "count": 1
+    }
+  ]
+}

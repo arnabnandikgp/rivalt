@@ -46,11 +46,12 @@ export class DemoTrader {
       .decode(await chain.read(signing));
     const config = c.getDomainDecoder().decode(await chain.read(domain));
     if (
-      ![6,7].includes(venue.schema??6) || binding.version !== (venue.schema??6) ||
-      binding.signatureVersion !== (venue.schema??6) ||
+      ![6, 7].includes(venue.schema ?? 6) ||
+      binding.version !== (venue.schema ?? 6) ||
+      binding.signatureVersion !== (venue.schema ?? 6) ||
       binding.domain !== domain ||
       getBase58Decoder().decode(binding.genesis) !== venue.genesis ||
-      config.version !== (venue.schema??6) ||
+      config.version !== (venue.schema ?? 6) ||
       config.mint !== venue.mint ||
       config.vault !== venue.vault ||
       venue.ledger !== (await account("cash", shard, shard)) ||
@@ -100,13 +101,18 @@ export class DemoTrader {
       this.chain.bytes(a.position, this.venue.program),
       this.chain.read(m.risk),
     ]);
-    const ip = position ? c.getV03IsolatedDecoder(this.venue.schema??6).decode(position) : null;
+    const ip = position
+      ? c.getV03IsolatedDecoder(this.venue.schema ?? 6).decode(position)
+      : null;
     return {
       wallet: wallet ? getTokenDecoder().decode(wallet).amount : 0n,
-      margin: margin ? c.getV03MarginDecoder(this.venue.schema??6).decode(margin).cash : 0n,
+      margin: margin
+        ? c.getV03MarginDecoder(this.venue.schema ?? 6).decode(margin).cash
+        : 0n,
       cash: ip?.cash ?? 0n,
       lots: ip?.core.q ?? 0n,
-      mark: c.getV03MarketRiskEntryDecoder(this.venue.schema??6).decode(risk).price,
+      mark: c.getV03MarketRiskEntryDecoder(this.venue.schema ?? 6).decode(risk)
+        .price,
     };
   }
   async fund() {
@@ -149,15 +155,10 @@ export class DemoTrader {
     if (this.pending)
       throw Error("Check the pending transaction before signing another");
     return this.resolve(() =>
-      this.chain.send(
-        this.owner,
-        instructions,
-        [],
-        (signature, original) => {
-          sessionStorage.setItem(this.pendingKey, JSON.stringify(original));
-          onSigned(signature);
-        },
-      ),
+      this.chain.send(this.owner, instructions, [], (signature, original) => {
+        sessionStorage.setItem(this.pendingKey, JSON.stringify(original));
+        onSigned(signature);
+      }),
     );
   }
   async deposit(
@@ -202,18 +203,22 @@ export class DemoTrader {
         .then((b) => c.getExecutionRecordDecoder().decode(b)),
       this.chain
         .read(a.position)
-        .then((b) => c.getV03IsolatedDecoder(this.venue.schema??6).decode(b)),
+        .then((b) => c.getV03IsolatedDecoder(this.venue.schema ?? 6).decode(b)),
       this.chain
         .read(m.risk)
-        .then((b) => c.getV03MarketRiskEntryDecoder(this.venue.schema??6).decode(b)),
-      this.chain.read(a.margin).then((b) => c.getV03MarginDecoder(this.venue.schema??6).decode(b)),
+        .then((b) =>
+          c.getV03MarketRiskEntryDecoder(this.venue.schema ?? 6).decode(b),
+        ),
+      this.chain
+        .read(a.margin)
+        .then((b) => c.getV03MarginDecoder(this.venue.schema ?? 6).decode(b)),
       this.chain.read(m.layout).then((b) => c.getRiskLayoutDecoder().decode(b)),
     ]);
     const release = amount > margin.cash ? amount - margin.cash : 0n;
     const instructions: Instruction[] = [];
     if (release) {
       const leg = position.core,
-        scale = c.v03QuoteUnits(this.venue.schema??6).perAtom;
+        scale = c.v03QuoteUnits(this.venue.schema ?? 6).perAtom;
       const checkpoint = leg.q * risk.fundingIndex;
       const realized = leg.trading + leg.funding + leg.checkpoint - checkpoint;
       const debt = realized < 0n ? -realized : 0n;
@@ -250,7 +255,7 @@ export class DemoTrader {
           },
         ],
         2,
-        this.venue.schema??6,
+        this.venue.schema ?? 6,
       );
       if (plan.kind !== "prepared")
         throw Error("Unable to identify withdrawal risk pages");
@@ -292,52 +297,145 @@ export class DemoTrader {
       throw Error("Invalid signed order limits");
     const a = await this.accounts(m);
     const schema = this.venue.schema ?? 6;
-    if (schema !== 7 && policy !== "best") throw Error("Execution policy requires the unified deployment");
+    if (schema !== 7 && policy !== "best")
+      throw Error("Execution policy requires the unified deployment");
+    const universe = schema===7 ? await c.discoverMarketLanes(this.chain.rpc,a.domain,m.id) : {slot:0n,nominees:m.nominees};
     const program = c.RIVALT_V03_CLEARING_PROGRAM_ADDRESS;
     const clock = address("SysvarC1ock11111111111111111111111111111111");
-    const firms = policy === "bestOfMenu" ? await Promise.all(m.nominees.map(n => c.firmPublicationAddress(n.lane))) : [];
-    const keys = [...new Set([a.margin,a.position,a.record,m.layout,m.risk,m.market,m.budget,this.venue.signing,clock,
-      ...m.nominees.flatMap(n => [n.registration,n.lane,n.book,n.price,n.position,n.record]),...firms])];
-    const bank = await c.readCoherentAccounts(this.chain.rpc,keys,"confirmed",0n);
-    const accounts = new Map(keys.map((key,i) => [key,bank.value[i]]));
-    const bytes = (key:Address,owner:Address=program) => {
+    const firms =
+      policy === "bestOfMenu"
+        ? await Promise.all(
+            universe.nominees.map((n) => c.firmPublicationAddress(n.lane)),
+          )
+        : [];
+    const keys = [
+      ...new Set([
+        a.margin,
+        a.position,
+        a.record,
+        m.layout,
+        m.risk,
+        m.market,
+        m.budget,
+        this.venue.signing,
+        clock,
+        ...universe.nominees.flatMap((n) => [
+          n.registration,
+          n.lane,
+          n.book,
+          n.price,
+          n.position,
+          n.record,
+        ]),
+        ...firms,
+      ]),
+    ];
+    const bank = await c.readCoherentAccounts(
+      this.chain.rpc,
+      keys,
+      "confirmed",
+      universe.slot,
+    );
+    const accounts = new Map(keys.map((key, i) => [key, bank.value[i]]));
+    const bytes = (key: Address, owner: Address = program) => {
       const entry = accounts.get(key);
-      if (!entry || entry.owner !== owner || entry.executable || entry.data[1] !== "base64") throw Error("Invalid preview account " + key);
+      if (
+        !entry ||
+        entry.owner !== owner ||
+        entry.executable ||
+        entry.data[1] !== "base64"
+      )
+        throw Error("Invalid preview account " + key);
       return c.fromBase64(entry.data[0]);
     };
-    const clockData=bytes(clock,address("Sysvar1111111111111111111111111111111111111"));
-    const clockView = new DataView(clockData.buffer,clockData.byteOffset,clockData.byteLength);
-    const slot=clockView.getBigUint64(0,true), now=clockView.getBigInt64(32,true);
-    const margin=c.getV03MarginDecoder(schema).decode(bytes(a.margin));
-    const trader=c.getV03IsolatedDecoder(schema).decode(bytes(a.position));
-    const record=c.getExecutionRecordDecoder().decode(bytes(a.record));
-    const layout=c.getRiskLayoutDecoder().decode(bytes(m.layout));
-    const risk=c.getV03MarketRiskEntryDecoder(schema).decode(bytes(m.risk));
-    const binding=c.getOrderSigningDomainDecoder().decode(bytes(this.venue.signing));
-    const market=c.getMarketDecoder().decode(bytes(m.market));
-    const budget=c.getExposureBudgetDecoder().decode(bytes(m.budget));
-    if (market.id!==m.id || market.domain!==a.domain || budget.market!==m.market ||
-        risk.market!==m.market || binding.domain!==a.domain || binding.version!==schema || record.financial!==a.position)
+    const clockData = bytes(
+      clock,
+      address("Sysvar1111111111111111111111111111111111111"),
+    );
+    const clockView = new DataView(
+      clockData.buffer,
+      clockData.byteOffset,
+      clockData.byteLength,
+    );
+    const slot = clockView.getBigUint64(0, true),
+      now = clockView.getBigInt64(32, true);
+    const margin = c.getV03MarginDecoder(schema).decode(bytes(a.margin));
+    const trader = c.getV03IsolatedDecoder(schema).decode(bytes(a.position));
+    const record = c.getExecutionRecordDecoder().decode(bytes(a.record));
+    const layout = c.getRiskLayoutDecoder().decode(bytes(m.layout));
+    const risk = c.getV03MarketRiskEntryDecoder(schema).decode(bytes(m.risk));
+    const binding = c
+      .getOrderSigningDomainDecoder()
+      .decode(bytes(this.venue.signing));
+    const market = c.getMarketDecoder().decode(bytes(m.market));
+    const budget = c.getExposureBudgetDecoder().decode(bytes(m.budget));
+    if (
+      market.id !== m.id ||
+      market.domain !== a.domain ||
+      budget.market !== m.market ||
+      risk.market !== m.market ||
+      binding.domain !== a.domain ||
+      binding.version !== schema ||
+      record.financial !== a.position
+    )
       throw Error("Invalid financial snapshot identity");
-    const admission = (ip:typeof trader, baseLimit:bigint, stress=0) => c.prepareUnifiedAdmission({
-      cash:ip.cash,fraction:"fundedRemainder" in ip ? ip.fundedRemainder : 0n,reserved:ip.core.reservations,baseLimit,
-      rows:[{...ip.core,market:m.id,mark:risk.price*1_000_000n,index:risk.fundingIndex,maintenanceBps:market.maintenanceBps,
-        initialBps:market.initialBps,restricted:risk.settlementStatus!==0}]},m.id,stress);
-    const live=(publishedSlot:bigint,publishedTime:bigint,ttl:number) =>
-      publishedSlot<=slot && slot-publishedSlot<=BigInt(Math.min(ttl,800)) && publishedTime>=0n && publishedTime<=now && now-publishedTime<=120n;
+    const admission = (ip: typeof trader, baseLimit: bigint, stress = 0, reduceOnly = false) =>
+      c.prepareUnifiedAdmission(
+        {
+          cash: ip.cash,
+          fraction: "fundedRemainder" in ip ? ip.fundedRemainder : 0n,
+          reserved: ip.core.reservations,
+          baseLimit,
+          reduceOnly,
+          rows: [
+            {
+              ...ip.core,
+              market: m.id,
+              mark: risk.price * 1_000_000n,
+              index: risk.fundingIndex,
+              maintenanceBps: market.maintenanceBps,
+              initialBps: market.initialBps,
+              restricted: risk.settlementStatus !== 0,
+            },
+          ],
+        },
+        m.id,
+        stress,
+      );
+    const live = (publishedSlot: bigint, publishedTime: bigint, ttl: number) =>
+      publishedSlot <= slot &&
+      slot - publishedSlot <= BigInt(Math.min(ttl, 800)) &&
+      publishedTime >= 0n &&
+      publishedTime <= now &&
+      now - publishedTime <= 120n;
     const quotes = await Promise.all(
-      m.nominees.map(async (n,i) => {
-        const registration=c.getMakerRegistrationDecoder().decode(bytes(n.registration));
-        const lane=c.getMakerLaneDecoder().decode(bytes(n.lane));
-        const book=c.maker.getBookDecoder().decode(bytes(n.book,n.producer));
-        const price=c.maker.getPriceDecoder().decode(bytes(n.price,n.producer));
-        const ip=c.getV03IsolatedDecoder(schema).decode(bytes(n.position));
-        const execution=c.getExecutionRecordDecoder().decode(bytes(n.record));
-        const firmKey=firms[i];
-        const firmBytes=firmKey && accounts.get(firmKey) ? bytes(firmKey) : undefined;
-        const firm=firmBytes ? getBindingPublicationDecoder().decode(firmBytes) : undefined;
-        if(firm && (!BINDING_PUBLICATION_DISCRIMINATOR.every((v,j)=>v===firm.discriminator[j]) ||
-            firm.version!==schema || firm.lane!==n.lane || firm.owner!==registration.owner)) throw Error("Invalid firm publication");
+      universe.nominees.map(async (n, i) => {
+        const registration = c
+          .getMakerRegistrationDecoder()
+          .decode(bytes(n.registration));
+        const lane = c.getMakerLaneDecoder().decode(bytes(n.lane));
+        const book = c.maker.getBookDecoder().decode(bytes(n.book, n.producer));
+        const price = c.maker
+          .getPriceDecoder()
+          .decode(bytes(n.price, n.producer));
+        const ip = c.getV03IsolatedDecoder(schema).decode(bytes(n.position));
+        const execution = c.getExecutionRecordDecoder().decode(bytes(n.record));
+        const firmKey = firms[i];
+        const firmBytes =
+          firmKey && accounts.get(firmKey) ? bytes(firmKey) : undefined;
+        const firm = firmBytes
+          ? getBindingPublicationDecoder().decode(firmBytes)
+          : undefined;
+        if (
+          firm &&
+          (!BINDING_PUBLICATION_DISCRIMINATOR.every(
+            (v, j) => v === firm.discriminator[j],
+          ) ||
+            firm.version !== schema ||
+            firm.lane !== n.lane ||
+            firm.owner !== registration.owner)
+        )
+          throw Error("Invalid firm publication");
         if (
           registration.producer !== n.producer ||
           registration.programData !== n.programData ||
@@ -358,37 +456,89 @@ export class DemoTrader {
           asks: book.shape.asks.slice(0, book.shape.askCount),
         };
         const consumed = buy ? lane.consumedAsk : lane.consumedBid;
-        const terms=firm?.terms ?? shape;
-        const levels=buy?terms.asks:terms.bids;
-        const ends=levels.map(r=> "endLots" in r ? r.endLots : BigInt(r.end));
-        const limit=lane.baseLimit-lane.reservedBase;
-        const cap=buy?limit+ip.core.q:limit-ip.core.q;
-        const headroom=buy?terms.shortCap+ip.core.q:terms.longCap-ip.core.q;
-        const depth=(ends.at(-1)??0n)-consumed;
-        const size=[quantity,depth,cap,headroom].reduce((v,w)=>v<w?v:w);
-        const current=registration.active===1 && lane.active===1 && ip.closed===0 &&
-          (firm ? firm.active && firm.depthEpoch===lane.depthEpoch && now<firm.expiryTime && slot<firm.expirySlot && live(firm.slot,firm.time,terms.ttlSlots) :
-            shape.mode!==0 && price.sequence>0n && price.structuralEpoch===book.structuralEpoch && live(price.slot,price.time,terms.ttlSlots));
-        const check=admission(ip,limit,budget.makerStressBps);
-        const quote=(lots:bigint) => {
-          if (!current || lots<=0n || lots>size || (!firm && shape.mode===3 && lots>(buy?ip.core.q:-ip.core.q))) return null;
-          if (firm) return c.bindingQuote(firm,buy,ip.core.q,consumed,lots);
-          try { return quoteCanonical(shape,price.anchor,buy?0:1,lots,ip.core.q,consumed,800).gross; }
-          catch { return null; }
+        const terms = firm?.terms ?? shape;
+        const levels = buy ? terms.asks : terms.bids;
+        const ends = levels.map((r) =>
+          "endLots" in r ? r.endLots : BigInt(r.end),
+        );
+        const limit = lane.baseLimit - lane.reservedBase;
+        const cap = buy ? limit + ip.core.q : limit - ip.core.q;
+        const headroom = buy
+          ? terms.shortCap + ip.core.q
+          : terms.longCap - ip.core.q;
+        const depth = (ends.at(-1) ?? 0n) - consumed;
+        const size = [quantity, depth, cap, headroom].reduce((v, w) =>
+          v < w ? v : w,
+        );
+        const current =
+          registration.active === 1 &&
+          lane.active === 1 &&
+          ip.closed === 0 &&
+          (firm
+            ? firm.active &&
+              firm.depthEpoch === lane.depthEpoch &&
+              now < firm.expiryTime &&
+              slot < firm.expirySlot &&
+              live(firm.slot, firm.time, terms.ttlSlots)
+            : shape.mode !== 0 &&
+              price.sequence > 0n &&
+              price.structuralEpoch === book.structuralEpoch &&
+              live(price.slot, price.time, terms.ttlSlots));
+        const check = admission(ip, limit, budget.makerStressBps);
+        const quote = (lots: bigint) => {
+          if (
+            !current ||
+            lots <= 0n ||
+            lots > size ||
+            (!firm && shape.mode === 3 && lots > (buy ? ip.core.q : -ip.core.q))
+          )
+            return null;
+          if (firm) return c.bindingQuote(firm, buy, ip.core.q, consumed, lots);
+          try {
+            return quoteCanonical(
+              shape,
+              price.anchor,
+              buy ? 0 : 1,
+              lots,
+              ip.core.q,
+              consumed,
+              800,
+            ).gross;
+          } catch {
+            return null;
+          }
         };
-        const anchor=firm?.anchor??price.anchor;
-        const offset=firm ? (buy?firm.terms.asks:firm.terms.bids).reduce((out,r,j,rows)=>{
-          const start=j===0?0:rows[j-1].end;
-          return BigInt(r.offset)+BigInt(r.slope)*BigInt(r.end-start-1);
-        },0n):0n;
+        const anchor = firm?.anchor ?? price.anchor;
+        const offset = firm
+          ? (buy ? firm.terms.asks : firm.terms.bids).reduce(
+              (out, r, j, rows) => {
+                const start = j === 0 ? 0 : rows[j - 1].end;
+                return (
+                  BigInt(r.offset) + BigInt(r.slope) * BigInt(r.end - start - 1)
+                );
+              },
+              0n,
+            )
+          : 0n;
         return {
-          n:firm?{...n,firmPublication:firmKey}:n, ip, execution, anchor,
-          priceLow: !buy && firm ? anchor-offset : anchor, priceHigh: buy && firm ? anchor+offset : anchor,
-          generation:firm?.generation??0n, id:n.id, quantity:size, gross:quote(size)??0n,
-          minimum:1n, maximum:size>0n?size:0n, quantityHints:ends.map(e=>e-consumed),
-          executableGross:(lots:bigint) => {
-            const value=quote(lots);
-            return value!==null && check(buy?-lots:lots,value,0n) ? value : null;
+          n: firm ? { ...n, firmPublication: firmKey } : n,
+          ip,
+          execution,
+          anchor,
+          priceLow: !buy && firm ? anchor - offset : anchor,
+          priceHigh: buy && firm ? anchor + offset : anchor,
+          generation: firm?.generation ?? 0n,
+          id: n.id,
+          quantity: size,
+          gross: quote(size) ?? 0n,
+          minimum: 1n,
+          maximum: size > 0n ? size : 0n,
+          quantityHints: ends.map((e) => e - consumed),
+          executableGross: (lots: bigint) => {
+            const value = quote(lots);
+            return value !== null && check(buy ? -lots : lots, value, 0n)
+              ? value
+              : null;
           },
           candidate: {
             id: n.id,
@@ -401,12 +551,29 @@ export class DemoTrader {
         };
       }),
     );
-    const delta=buy?quantity:-quantity;
-    const traderCheck=admission(trader,100_000_000n);
-    const preview=schema===7?c.discoverUnified({quantity,buy,maxFee,allInLimit:allIn,grossLimit:policy==="bestOfMenu"?signedGross:undefined,
-      makers:quotes,admitsTrader:(gross,fee)=>traderCheck(delta,gross,fee)}):undefined;
-    const ids=preview ? policy==="explicit" ? preview.best?.legs.map(l=>l.id)??[] : preview.nominees :
-      c.shortlistV03(quotes.filter(q=>q.gross>0n),buy,quantity);
+    const delta = buy ? quantity : -quantity;
+    const traderCheck = admission(trader, 100_000_000n, 0, margin.liquidationSession !== 0n);
+    const preview =
+      schema === 7
+        ? c.discoverUnified({
+            quantity,
+            buy,
+            maxFee,
+            allInLimit: allIn,
+            grossLimit: policy === "bestOfMenu" ? signedGross : undefined,
+            makers: quotes,
+            admitsTrader: (gross, fee) => traderCheck(delta, gross, fee),
+          })
+        : undefined;
+    const ids = preview
+      ? policy === "explicit"
+        ? (preview.best?.legs.map((l) => l.id) ?? [])
+        : preview.nominees
+      : c.shortlistV03(
+          quotes.filter((q) => q.gross > 0n),
+          buy,
+          quantity,
+        );
     const selected = quotes
       .filter((q) => ids.includes(q.id))
       .sort((x, y) => x.id - y.id);
@@ -463,53 +630,113 @@ export class DemoTrader {
         ),
       ],
       16,
-      this.venue.schema??6,
+      this.venue.schema ?? 6,
     );
     if (plan.kind !== "prepared")
       throw Error("Order requires a narrower page range");
 
-    const args={
-        ...m,
-        ...a,
-        signer: this.owner,
-        signing: this.venue.signing,
-        intent: {
-          schema: this.venue.schema??6,
-          signatureVersion: this.venue.schema??6,
-          genesis: binding.genesis,
-          market: m.id,
-          buy,
-          quantity,
-          allIn,
-          maxFee,
-          expectedMarginSequence: margin.sequence,
-          expectedSequence: record.sequence,
-          expectedGeneration: trader.core.generation,
-          nonce: record.orderNonce,
-          expirySlot: BigInt(slot) + 300n,
-          expiryTime: BigInt(Math.floor(Date.now() / 1000)) + 60n,
-          candidates: selected.map(q => ({...q.candidate,exactLots:policy==="explicit" ? preview!.best!.legs.find(l=>l.id===q.id)!.lots : 0n})),
-        },
-      };
-    const coverage={
-        traderPosition: a.position,
-        nominees: selected.map((q) => q.n),
-        pages: plan.pages,
-      };
-    const ix=this.venue.schema===7 ? await c.buildUnifiedMarketOrder(policy==="bestOfMenu"?{kind:policy,grossLimit:signedGross,generations:selected.map(q=>q.generation),vectors:preview!.menu}:{kind:policy},args,coverage)
-      : await c.buildV03MarketOrder("best",args,coverage);
-    if(schema===7 && review) {
-      const lines=[
+    const args = {
+      ...m,
+      ...a,
+      signer: this.owner,
+      signing: this.venue.signing,
+      intent: {
+        schema: this.venue.schema ?? 6,
+        signatureVersion: this.venue.schema ?? 6,
+        genesis: binding.genesis,
+        market: m.id,
+        buy,
+        quantity,
+        allIn,
+        maxFee,
+        expectedMarginSequence: margin.sequence,
+        expectedSequence: record.sequence,
+        expectedGeneration: trader.core.generation,
+        nonce: record.orderNonce,
+        expirySlot: BigInt(slot) + 300n,
+        expiryTime: BigInt(Math.floor(Date.now() / 1000)) + 60n,
+        candidates: selected.map((q) => ({
+          ...q.candidate,
+          exactLots:
+            policy === "explicit"
+              ? preview!.best!.legs.find((l) => l.id === q.id)!.lots
+              : 0n,
+        })),
+      },
+    };
+    const coverage = {
+      traderPosition: a.position,
+      nominees: selected.map((q) => q.n),
+      pages: plan.pages,
+    };
+    const ix =
+      this.venue.schema === 7
+        ? await c.buildUnifiedMarketOrder(
+            policy === "bestOfMenu"
+              ? {
+                  kind: policy,
+                  grossLimit: signedGross,
+                  generations: selected.map((q) => q.generation),
+                  vectors: preview!.menu,
+                }
+              : { kind: policy },
+            args,
+            coverage,
+          )
+        : await c.buildV03MarketOrder("best", args, coverage);
+    if (schema === 7 && review) {
+      const lines = [
         c.executionPolicyLabel[policy],
-        (buy?"Buy ":"Sell ")+quantity+" lots of "+m.symbol,
-        "Signed all-in "+(buy?"maximum ":"minimum ")+allIn+" atoms. Fee ceiling "+maxFee+" atoms.",
-        "Nominees "+selected.map(q=>q.id+" (authority "+q.candidate.authorityEpoch+", shape "+q.candidate.shapeEpoch+", depth "+q.candidate.depthEpoch+", firm "+q.generation+")").join(", "),
-        "Preview at slot "+slot+". Expires at slot "+args.intent.expirySlot+" or "+new Date(Number(args.intent.expiryTime)*1000).toISOString(),
-        "Preview all-in "+preview!.best!.allIn+" atoms. Clearing evaluates current terms at execution.",
+        (buy ? "Buy " : "Sell ") + quantity + " lots of " + m.symbol,
+        "Signed all-in " +
+          (buy ? "maximum " : "minimum ") +
+          allIn +
+          " atoms. Fee ceiling " +
+          maxFee +
+          " atoms.",
+        "Nominees " +
+          selected
+            .map(
+              (q) =>
+                q.id +
+                " (authority " +
+                q.candidate.authorityEpoch +
+                ", shape " +
+                q.candidate.shapeEpoch +
+                ", depth " +
+                q.candidate.depthEpoch +
+                ", firm " +
+                q.generation +
+                ")",
+            )
+            .join(", "),
+        "Preview at slot " +
+          slot +
+          ". Expires at slot " +
+          args.intent.expirySlot +
+          " or " +
+          new Date(Number(args.intent.expiryTime) * 1000).toISOString(),
+        "Preview all-in " +
+          preview!.best!.allIn +
+          " atoms. Clearing evaluates current terms at execution.",
       ];
-      if(policy==="bestOfMenu") lines.push("Signed gross "+(buy?"maximum ":"minimum ")+signedGross+" atoms.","Permitted lot vectors "+preview!.menu.map(v=>"["+v.slice(0,selected.length).join(", ")+"]").join(" "));
-      if(policy==="explicit") lines.push("Exact lots "+args.intent.candidates.map(c=>c.exactLots).join(", "));
-      if(!await review(lines)) throw Error("Order cancelled before signing");
+      if (policy === "bestOfMenu")
+        lines.push(
+          "Signed gross " +
+            (buy ? "maximum " : "minimum ") +
+            signedGross +
+            " atoms.",
+          "Permitted lot vectors " +
+            preview!.menu
+              .map((v) => "[" + v.slice(0, selected.length).join(", ") + "]")
+              .join(" "),
+        );
+      if (policy === "explicit")
+        lines.push(
+          "Exact lots " +
+            args.intent.candidates.map((c) => c.exactLots).join(", "),
+        );
+      if (!(await review(lines))) throw Error("Order cancelled before signing");
     }
     return this.submit([ix], onSigned);
   }

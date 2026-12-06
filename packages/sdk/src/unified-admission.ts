@@ -32,6 +32,7 @@ type Portfolio = {
   fraction: bigint;
   reserved: bigint;
   baseLimit: bigint;
+  reduceOnly?: boolean;
   rows: readonly PreviewRiskRow[];
 };
 function validPosition(p: Position) {
@@ -154,7 +155,7 @@ export function prepareUnifiedAdmission(
     )
       return false;
     const reduces = q * target.q >= 0n && abs(q) < abs(target.q);
-    if (restricted && !reduces) return false;
+    if ((restricted || p.reduceOnly) && !reduces) return false;
     const change = delta * target.mark - (delta > 0n ? gross : -gross) * scale;
     const claim = targetClaim + change,
       after = equity + change - fee * scale;

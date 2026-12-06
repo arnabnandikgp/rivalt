@@ -32,6 +32,8 @@ jobs:
       - run: rustup toolchain install 1.97.1 --profile minimal
       - run: cargo test --workspace --locked
       - run: cargo test --workspace --locked --features local-durable-intents,local-pricing,local-marks
+      - run: cargo test --locked -p rivalt-v03-core -p rivalt-v03-clearing --features rivalt-v03-clearing/local-unified
+      - run: python3 tests/reference/unified_fees.py
       - run: python3 -m unittest discover -s tests/reference
       - run: python3 tests/reference/differential.py
       - run: python3 tests/financial/check_maker_curve_parity.py --implementation rust-ladder

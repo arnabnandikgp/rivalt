@@ -14,3 +14,4 @@ export * from "./binding-quote.js";
 export * from "./unified-admission.js";
 export { readCoherentAccounts } from "./coherent-accounts.js";
 export * from "./unified-balances.js";
+export { discoverMarketLanes } from "./unified-registry.js";

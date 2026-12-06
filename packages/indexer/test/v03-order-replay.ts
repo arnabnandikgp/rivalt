@@ -36,7 +36,7 @@ for (let i = 0; i < slots.length; i += 12)
   );
 const binding = {
   genesis: String(await rpc.call("getGenesisHash")),
-  schema: 6 as const,
+  schema: process.env.RIVALT_UNIFIED === "1" ? 7 as const : 6 as const,
   start: { slot: blocks[0].parentSlot, blockhash: blocks[0].previousBlockhash },
 };
 const ns = v03RiskNamespace(binding);

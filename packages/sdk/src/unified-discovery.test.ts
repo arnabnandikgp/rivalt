@@ -22,6 +22,12 @@ const row = (q: bigint, entry: bigint, market = 0): PreviewRiskRow => ({
   restricted: false,
 });
 describe("unified financial discovery", () => {
+  it("respects a liquidation session even when every market is unrestricted", () => {
+    const check = prepareUnifiedAdmission({cash: 100n, fraction: 0n, reserved: 0n, baseLimit: 8n, reduceOnly: true, rows: [row(1n, 100n)]}, 0);
+    expect(check(1n, 100n, 1n)).toBe(false);
+    expect(check(-2n, 200n, 1n)).toBe(false);
+    expect(check(-1n, 100n, 1n)).toBe(true);
+  });
   it("matches a direct balance-sheet calculation across reductions, reversals and restricted portfolio claims", () => {
     // Integral prices on these fills make a direct post-fill balance sheet exact even on a reversal.
     const low = (x: bigint, y: bigint) => (x < y ? x : y),

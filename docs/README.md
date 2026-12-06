@@ -10,6 +10,7 @@
 | How do the SDK, indexer and keepers interact? | [Application interface](application/interfaces.md), [durability](application/durability.md) and [actor contracts](design/05-actors-events-and-keepers.md) |
 | Which transaction format and packet measurements apply today? | [V1 qualification](verification/transaction-v1.md) |
 | How do I build, run and verify Rivalt? | [Local development](operations/local-development.md) and [validation](operations/validation.md) |
+| What changes on the fresh unified clearing profile? | [Architecture, custody and execution policies](unified-execution.md), [signed qualification and outstanding gates](verification/unified/README.md) |
 | How does the implementation compare with the predecessor? | [Integration history](HISTORY.md), [baseline and reuse matrix](verification/baseline.md), [measured scaling results](verification/scaling.md) |
 
 The [numbered design](design/README.md) gives the reading order and authority for v0.3. The [phase record](verification/progress.md) and [verification report](verification/verification.md) identify the revisions, feature profiles and runtime used for each result.

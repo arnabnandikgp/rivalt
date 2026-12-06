@@ -21,7 +21,7 @@ import type { SettlementHarness } from "./v03-fills-rpc.js";
 import { clearingSchema, quoteUnits } from "./v03-profile.js";
 
 export async function verifyCrossSessions(c: SettlementHarness) {
-  assert(clearingSchema === 5 || clearingSchema === 6);
+  assert([5,6,7].includes(clearingSchema));
   const { owner, payer, domain, ledger, mint, wallet } = c;
   const size = {
     lots: 16n,

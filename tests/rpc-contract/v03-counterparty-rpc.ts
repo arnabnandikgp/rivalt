@@ -1,3 +1,6 @@
+import { effectiveMarketFees } from "../../packages/sdk/src/unified-balances.js";
+import { getFeeCounterDecoder } from "@rivalt/sdk/unified";
+import { marketFeeCounters } from "@rivalt/sdk/unified-execution";
 import { getV03MarginDecoder, getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
 /** Signed T06 with three independent trader wallets and a separately collateralized neutral maker. */
 import assert from "node:assert/strict";
@@ -373,7 +376,7 @@ export async function createCounterpartyFixture(
   await send(
     "activate dedicated market",
     [
-      v.getActivateLocalMarketInstruction({
+      await c.activateFundedMarket({
         governance,
         protocol,
         domain,
@@ -505,6 +508,7 @@ export async function createCounterpartyFixture(
     const total = await cl(),
       rawPool = v.getSettlementShardDecoder().decode(await read(settlement)),
       fs = v.getFeeLaneDecoder().decode(await read(fees));
+    const effective=clearingSchema===7 ? effectiveMarketFees(fs,await Promise.all((await marketFeeCounters(market)).map(async key=>getFeeCounterDecoder().decode(await read(key))))) : {...fs,pending:0n};
     const current = v.getMarketRiskEntryDecoder().decode(await read(risk));
     assert.deepEqual(
       [current.price, current.fundingIndex, current.settlementStatus],
@@ -537,8 +541,8 @@ export async function createCounterpartyFixture(
     );
     assert.deepEqual(
       [
-        fs.protocolAtoms + fs.insuranceAtoms,
-        fs.insuranceAtoms,
+        effective.protocolAtoms + effective.insuranceAtoms,
+        effective.insuranceAtoms,
         BigInt(fs.insuranceCarry),
       ],
       [fee, fee / 4n, fee % 4n],
@@ -564,9 +568,9 @@ export async function createCounterpartyFixture(
     );
     assert.deepEqual(
       [
-        total.activeAtoms - baseline.activeAtoms,
+        total.activeAtoms - baseline.activeAtoms - effective.pending,
         total.settlementAtoms - baseline.settlementAtoms,
-        total.feeAtoms - baseline.feeAtoms,
+        total.feeAtoms - baseline.feeAtoms + effective.pending,
       ],
       [sum(cash) + bookCollateral, expectedPool, fee],
       label,

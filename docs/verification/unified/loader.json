@@ -1,0 +1,44 @@
+{
+  "genesis": "8Lo1Z98hLJ61hpN8Hvbqipmh7rCfhYEiHJYkhcxuUtFX",
+  "program": "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+  "sha256": "2cf69ceccb563ac58617507b6d348ec7ab7a43d00e79ef4a42ad9beb910f52af",
+  "initializedAccountSha256": "56554ebb0b41c4738679a661474fd9b93e77679519c3b4640085b8529ba32717",
+  "observations": [
+    {
+      "stage": "deploy buffer",
+      "signature": "5fzpDK2TrReozKs1fPDVnqKF64DZKKxcEUmCquJ2ry5o381MKxmLzAvGd6xnrTT6pBMbNdBwThaCreipVBnidywV",
+      "version": 1,
+      "cu": 2520
+    },
+    {
+      "stage": "deploy",
+      "signature": "3CfMjiSoZBc5PYdD1SbPWEGh1piDE8oYRR61TNiaAWvtnoomGyF1L9Ydi4nS67tTomGKEFL8CDPTrFXXzkA533Up",
+      "version": 1,
+      "cu": 2670
+    },
+    {
+      "stage": "initialize schema-7 protocol",
+      "signature": "5WHoAYyoyXion2FpPYxuQzbcjqTBCKpVKhprDrzhqJjdHpnCLKhg9KUUsc9uzZ99cdVvjzLoj7T9PbuAcnaWRD7E",
+      "version": 1,
+      "cu": 2042
+    },
+    {
+      "stage": "upgrade buffer",
+      "signature": "25cjkX3zArk1utowz7SRGvuitSJWdqtNsZvLkVQqp6HtC48sqVoesiqZpk5u3pJJmb3SSFDqrM8BwsYTr3Uv7LKa",
+      "version": 1,
+      "cu": 2520
+    },
+    {
+      "stage": "upgrade",
+      "signature": "3CxR3uu4dem2Rb31SuMcwHWd3joa1uiJaJeHtHKhxdhrWqCxwjByr3bcTbSE8NFBkgUtoFgBM4MY9KYXrj9YP6qN",
+      "version": 1,
+      "cu": 2370
+    },
+    {
+      "stage": "revoke",
+      "signature": "4uyfazNVyanjNxrbyt7YJp7Uv5UrHtgzFjrLU8gNB6NbbRkfAKwwv5Xrhrqvx7nNoPexRwjz73G5ZmfkmeihHKWB",
+      "version": 1,
+      "cu": 2370
+    }
+  ]
+}

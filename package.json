@@ -12,7 +12,7 @@
     "generate:check": "node ops/check-generated.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:financial": "python3 -m unittest discover -s tests/reference && python3 tests/reference/differential.py",
+    "test:financial": "python3 -m unittest discover -s tests/reference && python3 tests/reference/differential.py && python3 tests/reference/unified_fees.py",
     "test:makers": "python3 tests/financial/check_maker_curve_parity.py --implementation both",
     "test:browser": "node --import tsx tests/browser/demo-lifecycle.ts",
     "qualify:local": "bash ops/qualify-local.sh",
