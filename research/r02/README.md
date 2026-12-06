@@ -1,4 +1,8 @@
-# R02.0–R02.1 · Independent maker quotes
+# R02 programmable liquidity and execution research
+
+Start with the [final R01–R02 decision checkpoint](phase6/README.md) for the recommended maker interfaces, execution guarantees, integration roadmap and open gates. Production integration awaits review.
+
+## R02.0–R02.1 · Independent maker quotes
 
 Can a maker supply its own pricing function while clearing keeps custody and admission authority? This checkpoint compares repeated scalar queries with one batched query over the same quantities. It contains a release control, a separately deployed research gateway, two producer implementations and signed runtime evidence. Start with the [architectural decision and measured results](decision.md), then the [ABI and producer contract](adr/001-quote-only.md).
 
