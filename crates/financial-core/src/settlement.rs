@@ -361,3 +361,6 @@ pub fn collect_isolated_lane(
         position.q == 0,
     )
 }
+
+#[cfg(all(kani, feature = "unified"))]
+mod unified_proofs;

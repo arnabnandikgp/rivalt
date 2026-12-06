@@ -1,0 +1,145 @@
+[
+  {
+    "label": "enroll binding family 1",
+    "version": 1,
+    "signature": "pMojBo3m8R8CrX1ovLSSdudwSvkesGcmN4Rdpk1ssfSq6K68G3X9Mf3SGYya9JpGQS5P2ouZS8o7kPT1oUfCHdc",
+    "slot": 388,
+    "error": null,
+    "cu": 6023,
+    "bytes": 664
+  },
+  {
+    "label": "enroll binding family 2",
+    "version": 1,
+    "signature": "52Nn6rvn6JQUUApLKDp9Lpsseqdhwhtemf35fVioMWmug1EoEGa347gqQguSxfVD5LeU71vYwbELjwH8MjbFPKR1",
+    "slot": 389,
+    "error": null,
+    "cu": 6791,
+    "bytes": 664
+  },
+  {
+    "label": "decline unauthorized firm updater",
+    "version": 1,
+    "signature": "3UHC24kEr8jZfhr7JKyRYJUbJ7kNB5sT4dtexdDJc9GoLfB8jtZRG1KEWXs6P5XNZ2f7NnUWHYN5sCgGaEsLAwyd",
+    "slot": 390,
+    "error": {
+      "InstructionError": [
+        0,
+        {
+          "Custom": 6014
+        }
+      ]
+    },
+    "cu": 1675,
+    "bytes": 344
+  },
+  {
+    "label": "signed two-family firm settlement",
+    "version": 1,
+    "signature": "22JLDbjZmhTBwqbh1DPjKQPdZcqijzZq2qkp61t5YhezeJgNT4gGUHwvKr6fJUKrffjUTokt3nehMV8hBhjRGU5u",
+    "slot": 423,
+    "error": null,
+    "cu": 266882,
+    "bytes": 1611
+  },
+  {
+    "label": "revert firm settlement followed by nonce replay",
+    "version": 1,
+    "signature": "2wqgzwHV3YkijKidz2ouv6yyAiWsEBKN1krQVe8eqz393ALkxzq9HeqQ2hzDcwTErRS6274VuxNHCrQiym2AsxZB",
+    "slot": 455,
+    "error": {
+      "InstructionError": [
+        1,
+        {
+          "Custom": 6025
+        }
+      ]
+    },
+    "cu": 286375,
+    "bytes": 1916
+  },
+  {
+    "label": "revoke firm generation",
+    "version": 1,
+    "signature": "3gpQrhLaA2hy1MPfemafWgtfjarwgJptjhwpD9D8ovB6SQVDcUJbwBxqTNqo3fB5JhgkFT1pqTruDV49g79X7eA1",
+    "slot": 456,
+    "error": null,
+    "cu": 1904,
+    "bytes": 336
+  },
+  {
+    "label": "refuse revoked firm generation",
+    "version": 1,
+    "signature": "4igGddYfaDG9STXc6HSEkbCL7DJ7Mjqr4gP4QLkjqpjofkGbfrJA5xGJ1mggzoMZ41jj2A8Y1s8aYDcLsyJUgRw5",
+    "slot": 457,
+    "error": {
+      "InstructionError": [
+        0,
+        {
+          "Custom": 6014
+        }
+      ]
+    },
+    "cu": 158680,
+    "bytes": 1611
+  },
+  {
+    "label": "refresh canonical side of mixed menu",
+    "version": 1,
+    "signature": "4urYZxs69PjhUXW4QiXek9zikbws9fL2D5a4oCk4ioNB4oDijEUJCwb4NXWW1QU7VMTn9F5WNK1GN5NRmRPctVrR",
+    "slot": 458,
+    "error": null,
+    "cu": 2389,
+    "bytes": 385
+  },
+  {
+    "label": "refuse winning mixed route without trader risk page",
+    "version": 1,
+    "signature": "45XZntPVdTHsxnSVhQGWi5gtzdxj54xCEiMZj6ydt5wz8LYGyQMCHrCytTzrDVHy714nve4Tv3nov7ZmfXuGUKQi",
+    "slot": 459,
+    "error": {
+      "InstructionError": [
+        0,
+        {
+          "Custom": 6022
+        }
+      ]
+    },
+    "cu": 16503,
+    "bytes": 1545
+  },
+  {
+    "label": "settle canonical and binding makers atomically",
+    "version": 1,
+    "signature": "5vM1QYYzpZszmRdH8kJxiou4z3BpvTjpfYKDPc1goNbQqXgdCU9f4WAYXF1wG9Le6D3G5Wb3GV8LzkB2T69pBJDh",
+    "slot": 460,
+    "error": null,
+    "cu": 284932,
+    "bytes": 1578
+  },
+  {
+    "label": "refuse incomplete fee counter fold",
+    "version": 1,
+    "signature": "5bz2RhTHGVPFccmZjzwGNnSvVJSJ2U3dqGKquHwBqcrq1dzekKYNeq6jUAAkiL6rSD6cC69DpzaogqKt28gzQ3kz",
+    "slot": 461,
+    "error": {
+      "InstructionError": [
+        0,
+        {
+          "Custom": 6013
+        }
+      ]
+    },
+    "cu": 5994,
+    "bytes": 660
+  },
+  {
+    "label": "fold and transfer insurance across four counters",
+    "version": 1,
+    "signature": "4wysyq84cQdRboBcbCsgZXTRhG36c98LQEHavC1wQbnZ7h1yMdknpELWnu39fVBYLzqKk7LWoV1MFxEakeBunfVL",
+    "slot": 462,
+    "error": null,
+    "cu": 18697,
+    "bytes": 693
+  }
+]

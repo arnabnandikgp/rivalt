@@ -40,7 +40,7 @@ impl Allocation {
         })
     }
 
-    fn better(self, previous: Self, side: u8) -> bool {
+    pub fn better(self, previous: Self, side: u8) -> bool {
         if self.all_in != previous.all_in {
             return if side == 0 {
                 self.all_in < previous.all_in

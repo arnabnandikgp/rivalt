@@ -12,14 +12,23 @@ ORDER_FAMILY = {
     "types": {"RestingOrder", "RestingOrderChanged", "AdlOrdersReleased", "RestingTerms", "CancelledAdlOrder"},
 }
 
+UNIFIED_FAMILY = {
+    "instructions": {"initialize_fee_counter", "enroll_binding", "publish_binding", "reprice_binding", "revoke_binding", "execute_best_of_menu"},
+    "accounts": {"BindingPublication", "FeeCounter"},
+    "events": {"FeeCountersFolded", "ExecutionAuthorization"},
+    "types": {"BindingPublication", "FeeCounter", "FeeCountersFolded", "ExecutionAuthorization", "BindingTerms", "FirmRegion", "FirmPublication", "AllocationMenu", "ExecutionSource"},
+}
+
 for filename in sys.argv[1:]:
     path = Path(filename)
-    if path.stem not in {"clearing", "clearing-exact", "clearing-cross"}:
+    if path.stem not in {"clearing", "clearing-exact", "clearing-cross","clearing-orders"}:
         raise ValueError("Expected an earlier v0.3 clearing profile")
     contract = json.loads(path.read_bytes())
-    for section, names in ORDER_FAMILY.items():
+    for section, unified in UNIFIED_FAMILY.items():
+        names = unified | (ORDER_FAMILY[section] if path.stem != "clearing-orders" else set())
+
         present = {row["name"] for row in contract[section]}
-        if not names <= present:
+        if not (names-unified) <= present:
             raise ValueError(f"Unexpected order family in {path.name} {section}")
         contract[section] = [row for row in contract[section] if row["name"] not in names]
     path.write_text(json.dumps(contract, indent=2, ensure_ascii=False))

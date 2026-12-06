@@ -10,6 +10,7 @@ import {
   type BlockFence,
   type FinalizedBlock,
 } from "./finalized-block.js";
+import { unifiedJournal } from "./unified-replay.js";
 import { programData } from "./v03-program-data.js";
 
 const program = sdk.RIVALT_V03_CLEARING_PROGRAM_ADDRESS;
@@ -18,7 +19,7 @@ export const initializeV03RiskProjection = (db: Client) =>
 
 export type V03RiskDeployment = {
   genesis: string;
-  schema: 1 | 2 | 3 | 4 | 5 | 6;
+  schema: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   start: BlockFence;
 };
 export function v03RiskNamespace(deployment: V03RiskDeployment) {
@@ -283,6 +284,11 @@ export async function projectV03RiskBlock(
         !tx.meta.logMessages.includes("Program " + program + " invoke [1]")
       )
         throw Error("Missing clearing invocation in finalized risk logs");
+      if(deployment.schema===7){
+        for(const row of await unifiedJournal(tx)){
+          await db.query("INSERT INTO unified_execution_journal(deployment,signature,instruction_index,log_index,slot,kind,payload) VALUES($1,$2,$3,$4,$5,$6,$7)",[ns,signature,row.instruction,row.log,block.slot,row.kind,json(row.body)]);
+        }
+      }
       const allocations = new Map<string, { market: number; backing: bigint; credit: bigint; dust: bigint }>();
       const releases = new Map<string, number>();
       const perAtom = v03QuoteUnits(deployment.schema).perAtom;
@@ -317,11 +323,11 @@ export async function projectV03RiskBlock(
           );
         } else if (row.kind === "adl_orders") {
           const e = row.event;
-          if (deployment.schema !== 6 || releases.has(e.financial)) throw Error("Unexpected ADL order batch");
+          if (deployment.schema < 6 || releases.has(e.financial)) throw Error("Unexpected ADL order batch");
           releases.set(e.financial, e.market);
           await projectAdlOrders(db, ns, e);
         } else if (row.kind === "resting_order") {
-          if (deployment.schema !== 6) throw Error("Unexpected durable order schema");
+          if (deployment.schema < 6) throw Error("Unexpected durable order schema");
           await projectRestingOrder(db, ns, row.event);
         } else if (row.kind === "cross_session") {
           const e = row.event;

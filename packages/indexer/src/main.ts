@@ -21,7 +21,10 @@ const start = { slot, blockhash: required("RIVALT_START_BLOCKHASH") };
 const anchor = await readFinalizedBlock(rpc, slot, 1);
 if (anchor.blockhash !== start.blockhash)
   throw Error("Unexpected starting block");
-const deployment = { genesis, schema: 6 as const, start };
+const selected = process.env.RIVALT_CLEARING_SCHEMA ?? "6";
+if (selected !== "6" && selected !== "7") throw Error("Unsupported clearing deployment");
+const schema:6|7=selected==="7"?7:6;
+const deployment = { genesis, schema, start };
 const db = new pg.Client({ connectionString: required("RIVALT_DATABASE_URL") });
 await db.connect();
 try {

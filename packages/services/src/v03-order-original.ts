@@ -7,7 +7,10 @@ import {
 import type { VersionedTransaction } from "@solana/web3.js";
 import * as orders from "@rivalt/sdk/v03-orders";
 
+import * as unified from "@rivalt/sdk/unified";
+
 export type OrderRevisionAuthority = {
+  schema?: 6 | 7;
   kind: "v03OrderRevision";
   account: Address;
   margin: Address;
@@ -39,7 +42,7 @@ export async function orderRevisionValue(
       .subarray(0, 8)
       .equals(Buffer.from(orders.RESTING_ORDER_DISCRIMINATOR)) ||
     order.bump !== bump ||
-    order.version !== 6 ||
+    order.version !== (authority.schema ?? 6) ||
     order.margin !== authority.margin ||
     order.id !== BigInt(authority.orderId) ||
     order.revision === 0n
@@ -71,7 +74,8 @@ export async function assertOrderOriginal(
     address: keys[i].address,
     role: 0 as const,
   }));
-  const parsed = orders.parseExecuteRestingOrderInstruction({
+  const parser = authority.schema === 7 ? unified.parseExecuteRestingOrderInstruction : orders.parseExecuteRestingOrderInstruction;
+  const parsed = parser({
     programAddress: orders.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
     data: raw.data,
     accounts,

@@ -426,6 +426,7 @@ pub fn plan_route<const N: usize>(
 pub enum OrderKind {
     Best,
     Explicit,
+    BestOfMenu,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -500,7 +501,9 @@ impl Publication {
     }
 }
 
-pub const SIGNATURE_VERSION: u16 = if cfg!(feature = "durable-intents") {
+pub const SIGNATURE_VERSION: u16 = if cfg!(feature = "unified") {
+    7
+} else if cfg!(feature = "durable-intents") {
     6
 } else if cfg!(feature = "cross-sessions") {
     5

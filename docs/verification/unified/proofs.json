@@ -1,0 +1,32 @@
+[
+  {
+    "harness": "admission::proofs::cached_cross_health_matches_full_rounded_transition",
+    "checks": 739,
+    "covers": 3,
+    "seconds": 88.565475
+  },
+  {
+    "harness": "settlement::unified_proofs::proofs::classify_two_interleaved_fees",
+    "checks": 108,
+    "covers": 3,
+    "seconds": 11.88193
+  },
+  {
+    "harness": "settlement::unified_proofs::proofs::envelope_preserves_external_spending",
+    "checks": 78,
+    "covers": 3,
+    "seconds": 1.3805145
+  },
+  {
+    "harness": "admission::proofs::exposure_interval_is_necessary_and_sufficient",
+    "checks": 81,
+    "covers": 3,
+    "seconds": 3.1363156
+  },
+  {
+    "harness": "admission::proofs::restricted_and_ordinary_plans_match_authority",
+    "checks": 2077,
+    "covers": 3,
+    "seconds": 351.92105
+  }
+]

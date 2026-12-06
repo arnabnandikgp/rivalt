@@ -28,6 +28,7 @@ function applyMakerInputChecks(folder: string) {
 
 for (const [name, generatedFolder] of [
   ["clearing-orders", "src/generated"],
+  ["clearing-unified","src/generatedUnified"],
   ["clearing", "src/generatedV03"],
   ["clearing-exact", "src/generatedV03Exact"],
   ["clearing-cross", "src/generatedV03Cross"],
@@ -35,6 +36,7 @@ for (const [name, generatedFolder] of [
   ["maker", "src/generatedV03Maker"],
   ["test-oracle", "src/generatedV03TestOracle"],
 ]) {
+  if (process.argv.includes("--unified") && name !== "clearing-unified") continue;
   if (process.argv.includes("--orders") && name !== "clearing-orders") continue;
   const idl = JSON.parse(readFileSync(`idl/${name}.json`, "utf8"));
   const primary = generatedFolder === "src/generated";
@@ -189,6 +191,7 @@ for (const [name, generatedFolder] of [
     "retireMakerLane", "releaseBackstop", "beginCrossLiquidation", "collectCrossDebt",
     "recordCrossDeficit", "finishCrossLiquidation", "liquidateCrossLeg",
   ]);
+  if (name === "clearing-unified") for (const name of ["executeBestOfMenu","sweepFees","activateLocalMarket"]) dynamic.add(name);
   const instructions = (root.program.instructions ?? []).map(ix => dynamic.has(ix.name) ? {
     ...ix, remainingAccounts: [
       instructionRemainingAccountsNode(argumentValueNode("readonlyWitnesses"), { isOptional: true }),
@@ -203,7 +206,7 @@ for (const [name, generatedFolder] of [
       syncPackageJson: false,
     }),
   );
-  if (name === "clearing" || primary) applyMakerInputChecks(generatedFolder);
+  if (name === "clearing" || primary || name === "clearing-unified") applyMakerInputChecks(generatedFolder);
   if (name === "clearing-orders") {
     const path = `packages/sdk/${generatedFolder}/instructions/placeRestingOrder.ts`;
     const source = readFileSync(path, "utf8");

@@ -50,7 +50,7 @@ export async function discoverRestingOrders(
  * can never establish that a missing signature failed. Only the queue's finalized witness
  * can authorize expiry and a new attempt for the same revision. */
 export async function stageOrderOriginal(
-  queue: Queue,
+  queue: Queue & {fundingSchema:number},
   margin: Address,
   id: bigint,
   revision: bigint,
@@ -59,7 +59,9 @@ export async function stageOrderOriginal(
 ) {
   const { pool, runId } = queue.store;
   const [account] = await orderPda(margin, id);
+  if(queue.fundingSchema!==6 && queue.fundingSchema!==7) throw Error("Unsupported durable order deployment");
   const authority: OrderRevisionAuthority = {
+    schema:queue.fundingSchema,
     kind: "v03OrderRevision",
     account,
     margin,

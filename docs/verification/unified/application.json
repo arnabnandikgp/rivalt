@@ -1,0 +1,34 @@
+[
+  {
+    "scenario": "durable-orders",
+    "transactions": 100,
+    "success": 92,
+    "confirmed_refusals": 8,
+    "finalized_blocks_replayed": 883,
+    "receipt_digest": "00699e302d1573678763fa7da2405f93d929be8d7c9c0f9b7408fd7912bb968e"
+  },
+  {
+    "scenario": "cross-session",
+    "transactions": 178,
+    "success": 165,
+    "confirmed_refusals": 13,
+    "finalized_blocks_replayed": 1154,
+    "receipt_digest": "afc229f3eccc26d0b378b9eb770e8dce165d2608d15a6c04291af58d7e0222fe"
+  },
+  {
+    "scenario": "emergency-pair",
+    "transactions": 189,
+    "success": 179,
+    "confirmed_refusals": 10,
+    "finalized_blocks_replayed": 1037,
+    "receipt_digest": "eced9bef97e7ae3f0f9cbb1df6e4cff8315ad5dd41b5dc2050671a4322bb4287"
+  },
+  {
+    "scenario": "individual-insurance",
+    "transactions": 52,
+    "success": 49,
+    "confirmed_refusals": 3,
+    "finalized_blocks_replayed": null,
+    "receipt_digest": "15867ee27c0bd9e12bbfa7507dd62e6311e94b7df38bf184c8643fb2bec05fe1"
+  }
+]

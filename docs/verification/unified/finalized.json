@@ -1,0 +1,143 @@
+{
+  "genesis": "En1m2zu2GSZmhj81tRmmn2UGj7BJSTWAWFAgwXazz8s9",
+  "blocks": 428,
+  "fills": 26,
+  "folds": 1,
+  "menus": 2,
+  "failed": 30,
+  "start": {
+    "slot": 35,
+    "blockhash": "6Y1ikEYr7FmcttinF2MxvAiKzyUCyLrpexybUoE5wESL"
+  },
+  "custody": {
+    "slot": "464",
+    "domain": "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+    "physical": "309309",
+    "active": "309282",
+    "settlement": "0",
+    "fees": "20",
+    "pending": "0",
+    "surplus": "7",
+    "markets": [
+      {
+        "id": 0,
+        "pending": "0",
+        "protocolAtoms": "20",
+        "insuranceAtoms": "0",
+        "insuranceCarry": 2
+      },
+      {
+        "id": 1,
+        "pending": "0",
+        "protocolAtoms": "0",
+        "insuranceAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 2,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 3,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 4,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 5,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 6,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 7,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 8,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 9,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 10,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 11,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 12,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 13,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 14,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 15,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      },
+      {
+        "id": 16,
+        "pending": "0",
+        "insuranceAtoms": "0",
+        "protocolAtoms": "0",
+        "insuranceCarry": 0
+      }
+    ]
+  }
+}

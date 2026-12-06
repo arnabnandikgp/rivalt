@@ -1,3 +1,5 @@
+import { clearingSchema } from "./v03-profile.js";
+import {buildUnifiedRestingExecution} from "@rivalt/sdk/unified-execution";
 import assert from "node:assert/strict";
 import { Rpc } from "../../packages/indexer/src/rpc.js";
 import { spawnSync } from "node:child_process";
@@ -78,7 +80,7 @@ export async function verifyDurableOrders(c: SettlementHarness) {
     index,
   });
   const state = async (actor: Actor) =>
-    getV03MarginDecoder(6).decode(await c.read(actor.margin));
+    getV03MarginDecoder(clearingSchema).decode(await c.read(actor.margin));
   const saved = async (address: Address) =>
     orders.getRestingOrderDecoder().decode(await c.read(address));
   const orderKey = async (actor: Actor, n: bigint) => {
@@ -115,7 +117,7 @@ export async function verifyDurableOrders(c: SettlementHarness) {
     const m = await state(actor),
       r = base.getExecutionRecordDecoder().decode(await c.read(actor.record));
     const gen = actor.position
-      ? getV03IsolatedDecoder(6).decode(await c.read(actor.position)).core
+      ? getV03IsolatedDecoder(clearingSchema).decode(await c.read(actor.position)).core
           .generation
       : (m.slots.find((l) => l.market === id)?.generation ?? 1n);
     return buildV03RestingPlacement(
@@ -133,8 +135,8 @@ export async function verifyDurableOrders(c: SettlementHarness) {
         terms: settings,
         marketArg: id,
         genesis,
-        schema: 6,
-        signatureVersion: 6,
+        schema: clearingSchema,
+        signatureVersion: clearingSchema,
         buy,
         quantity,
         allIn,
@@ -171,7 +173,7 @@ export async function verifyDurableOrders(c: SettlementHarness) {
     pages: RiskPage[],
     exact: bigint[] = [],
   ) =>
-    buildV03RestingExecution(
+    (process.env.RIVALT_UNIFIED==="1"?buildUnifiedRestingExecution:buildV03RestingExecution)(
       {
         signer: payer,
         domain,
@@ -469,7 +471,7 @@ export async function verifyDurableOrders(c: SettlementHarness) {
       }),
       request,
     );
-    const ip = getV03IsolatedDecoder(6).decode(await c.read(A.position));
+    const ip = getV03IsolatedDecoder(clearingSchema).decode(await c.read(A.position));
     assert.deepEqual(
       [
         ip.core.q,
@@ -512,7 +514,7 @@ export async function verifyDurableOrders(c: SettlementHarness) {
       [fan.signer],
     );
     assert.equal(
-      getV03IsolatedDecoder(6).decode(await c.read(fan.position)).core
+      getV03IsolatedDecoder(clearingSchema).decode(await c.read(fan.position)).core
         .reservations,
       n * 11n,
     );

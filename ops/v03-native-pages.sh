@@ -70,6 +70,9 @@ if [[ "${RIVALT_V03_NATIVE_ORDERS:-0}" = 1 ]]; then
   for step in custody risk-rpc reserves-rpc fills-rpc; do
     node --import tsx "tests/rpc-contract/v03-$step.ts" rpc > "$RIVALT_RUN_DIR/$step.log" 2>&1
   done
+  if [[ "${RIVALT_UNIFIED:-0}" = 1 && -z "${RIVALT_V03_NATIVE_SETTLEMENT:-}" ]]; then
+    node --import tsx packages/indexer/test/unified-bank.ts
+  fi
 elif [[ "${RIVALT_V03_NATIVE_FUNDING:-0}" = 1 ]]; then
   node --import tsx tests/rpc-contract/v03-funding-schedule-native.ts run > "$RIVALT_RUN_DIR/workload.log" 2>&1
   exit 0

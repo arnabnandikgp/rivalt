@@ -1,4 +1,5 @@
 //! Bounded, read-only maker quote contract. Quotes confer no clearing authority.
+pub mod binding;
 pub mod canonical;
 pub mod routing;
 

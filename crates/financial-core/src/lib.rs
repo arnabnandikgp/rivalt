@@ -1,6 +1,8 @@
 //! Pure P01 transitions. All returned plans are values; rejected calculations
 //! cannot mutate a caller's previous state. No program entrypoints or custody.
 pub mod adl;
+#[cfg(feature = "unified")]
+pub mod admission;
 pub mod cohort;
 pub mod cross_liquidation;
 pub mod default;

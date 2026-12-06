@@ -1,0 +1,25 @@
+{
+  "distributed_fee_prefixes": 1024,
+  "seeds": 16,
+  "bundles": 19200,
+  "attempts": {
+    "pay refused": 1324,
+    "bundles rolled back": 12958,
+    "insurance refused": 2186,
+    "reserve refused": 1447,
+    "release refused": 1670,
+    "deposit passed": 2733,
+    "collect refused": 1434,
+    "withdraw refused": 1480,
+    "sweep refused": 1992,
+    "fill refused": 1425,
+    "fill passed": 1336,
+    "reserve passed": 1353,
+    "collect passed": 1341,
+    "sweep passed": 774,
+    "pay passed": 1362,
+    "withdraw passed": 1345,
+    "release passed": 1037,
+    "insurance passed": 533
+  }
+}

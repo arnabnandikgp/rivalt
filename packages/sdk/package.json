@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./unified": "./src/generatedUnified/index.ts",
+    "./unified-execution": "./src/unified-execution.ts",
     "./v03": "./src/generatedV03/index.ts",
     "./v03-orders": "./src/generatedV03Orders/index.ts",
     "./v03-exact": "./src/generatedV03Exact/index.ts",

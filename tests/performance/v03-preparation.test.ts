@@ -112,7 +112,8 @@ describe("isolated execution destinations", () => {
     });
     expect(prepareIsolatedPages([item], 2, 5)).toEqual(prepareIsolatedPages([item], 2, 4));
     expect(prepareIsolatedPages([item], 2, 6)).toEqual(prepareIsolatedPages([item], 2, 5));
-    expect(() => prepareIsolatedPages([item], 2, 7)).toThrow(/schema/);
+    expect(prepareIsolatedPages([item], 2, 7)).toEqual(prepareIsolatedPages([item], 2, 6));
+    expect(() => prepareIsolatedPages([item], 2, 8)).toThrow(/schema/);
   });
   it("subtracts funded lane fractions before choosing a page", () => {
     const item: IsolatedBounds = {

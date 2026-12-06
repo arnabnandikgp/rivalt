@@ -90,3 +90,9 @@ CREATE TABLE IF NOT EXISTS v03_resting_orders (
 );
 CREATE INDEX IF NOT EXISTS v03_open_order_triggers
   ON v03_resting_orders(deployment,market,trigger,trigger_price,margin_address,order_id) WHERE status=1;
+
+CREATE TABLE IF NOT EXISTS unified_execution_journal (
+  deployment text NOT NULL, signature text NOT NULL, instruction_index integer NOT NULL,
+  log_index integer NOT NULL, slot bigint NOT NULL, kind text NOT NULL CHECK (kind IN ('fill','fold')),
+  payload jsonb NOT NULL, PRIMARY KEY (deployment,signature,instruction_index,log_index)
+);

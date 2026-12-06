@@ -31,6 +31,12 @@ try {
   async function action(label: string) {
     const previous = await page.locator("footer code").first().textContent();
     await page.getByRole("button", { name: label, exact: true }).click();
+    if(process.env.RIVALT_UNIFIED==="1" && ["Buy","Sell","Close position"].includes(label)) {
+      const dialog=page.getByRole("dialog",{name:"Review market order"});
+      await dialog.waitFor({timeout:10000});
+      assert((await dialog.textContent())?.includes("Nominees"));
+      await dialog.getByRole("button",{name:"Sign order"}).click();
+    }
     await page.waitForFunction(
       (previous) => {
         const text = document.querySelector("[role=status]")?.textContent;
@@ -109,9 +115,14 @@ try {
     } else await action("Deposit");
     assert.equal(await balance("Isolated cash"), "1000 atoms");
     await page.getByLabel("All-in limit, atoms").fill(buy);
+    if(process.env.RIVALT_UNIFIED==="1"){
+      await page.getByLabel("Execution policy").selectOption(market==="BTC"?"bestOfMenu":"explicit");
+      if(market==="BTC") await page.getByLabel("Gross limit, atoms").fill(buy);
+    }
     await action("Buy");
     assert.equal(await balance("Position"), "1 lots");
     await page.getByLabel("All-in limit, atoms").fill(sell);
+    if(process.env.RIVALT_UNIFIED==="1") await page.getByLabel("Execution policy").selectOption("best");
     await action("Close position");
     assert.equal(await balance("Position"), "0 lots");
     await page.getByLabel("Collateral atoms").fill("900");

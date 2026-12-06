@@ -1,4 +1,7 @@
 import { getV03MarginDecoder, getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import * as unified from "@rivalt/sdk/unified";
+import { effectiveMarketFees } from "../../packages/sdk/src/unified-balances.js";
+import { buildUnifiedMarketOrder,buildUnifiedActivation,marketFeeCounters,firmPublicationAddress,buildUnifiedSweep } from "@rivalt/sdk/unified-execution";
 import { clearingSchema, quoteUnits } from "./v03-profile.js";
 /** Real JIT and explicit routes across three funded makers and two quote programs. */
 import assert from "node:assert/strict";
@@ -377,6 +380,7 @@ async function order(
     signatureVersion?: number;
     expirySlot?: bigint;
     expiryTime?: bigint;
+    menu?: {kind:"bestOfMenu";grossLimit:bigint;generations:bigint[];vectors:bigint[][]};
     genesis?: Uint8Array;
     otherMarkets?: { state: Address; risk: Address }[];
   } = {},
@@ -415,9 +419,7 @@ async function order(
     expiryTime: opts.expiryTime ?? BigInt(Math.floor(Date.now() / 1000)) + 600n,
     candidates: nominees.map((m, i) => epochs(m, exact?.[i], opts.structural)),
   };
-  return buildV03MarketOrder(
-    exact ? "explicit" : "best",
-    {
+  const args={
       signer: opts.traderSigner ?? owner,
       domain,
       signing,
@@ -431,14 +433,21 @@ async function order(
       margin,
       record,
       intent,
-    },
-    {
+    };
+    const coverageAccounts={
       traderPosition: packed ? undefined : isolated,
       nominees: nominees as V03NomineeAccounts[],
       otherMarkets: opts.otherMarkets,
       pages: coverage,
-    },
-  );
+    };
+  const policy=exact ? "explicit" : "best";
+  if(clearingSchema===7 && (opts.schema!==undefined || opts.signatureVersion!==undefined)){
+    const base=await buildUnifiedMarketOrder({kind:policy},{...args,intent:{...intent,schema:7,signatureVersion:7}},coverageAccounts);
+    const encoder=exact ? unified.getExecuteRouteInstructionDataEncoder() : unified.getExecuteBestInstructionDataEncoder();
+    return {...base,data:encoder.encode({intent})};
+  }
+  if(clearingSchema===7) return buildUnifiedMarketOrder(opts.menu??{kind:policy},args,coverageAccounts);
+  return buildV03MarketOrder(policy,args,coverageAccounts);
 }
 const insuranceRollover = process.env.RIVALT_V03_INSURANCE_ROLLOVER === "1";
 const cohortMakerFunding = process.env.RIVALT_V03_COHORT_MAKER === "1";
@@ -453,6 +462,26 @@ const i128 = (b: Buffer, offset: number, signed: boolean) =>
     64n);
 
 // Three live market positions. The earlier packed-slot sweep measures a different workload.
+async function activateFundedMarket(
+  input: Parameters<typeof v.getActivateLocalMarketInstruction>[0] & {
+    market: Address;
+  },
+) {
+  if (clearingSchema !== 7) return v.getActivateLocalMarketInstruction(input);
+  const counters = await marketFeeCounters(input.market);
+  for (const [shard, counter] of counters.entries()) {
+    if (!(await h.read(counter)))
+      await h.send("initialize fee counter " + input.market + " " + shard, [
+        unified.getInitializeFeeCounterInstruction({
+          payer,
+          market: input.market,
+          counter,
+          shard,
+        }),
+      ]);
+  }
+  return buildUnifiedActivation(input);
+}
 async function portfolioCases(reporter: Keypair) {
   const user = await root(owner.address, 23),
     record = await rec(user);
@@ -672,7 +701,7 @@ async function portfolioCases(reporter: Keypair) {
     await h.send(
       "activate additional funded market " + id,
       [
-        v.getActivateLocalMarketInstruction({
+        await activateFundedMarket({
           governance,
           protocol,
           domain,
@@ -1338,6 +1367,12 @@ async function captureRiskPages(name: string) {
   );
 }
 
+async function effectiveFees() {
+  const posted = v.getFeeLaneDecoder().decode(await read(fees));
+  if(clearingSchema!==7) return {...posted,pending:0n};
+  const counters=await Promise.all((await marketFeeCounters(market)).map(async k => unified.getFeeCounterDecoder().decode(await read(k))));
+  return effectiveMarketFees(posted,counters);
+}
 async function reconcile(label: string) {
   const positions = await Promise.all(
     [traderPos, ...makers.map((m) => m.position)].map(async (key) =>
@@ -1346,7 +1381,7 @@ async function reconcile(label: string) {
   );
   const crossAccount = getV03MarginDecoder(clearingSchema).decode(await read(cross)),
     cl = v.getCashLedgerDecoder().decode(await read(ledger)),
-    fs = v.getFeeLaneDecoder().decode(await read(fees));
+    fs = await effectiveFees();
   const mark = v.getMarketRiskEntryDecoder().decode(await read(risk));
   const all = [...positions.map((ip) => ip.core), ...crossAccount.slots];
   const sum = (a: bigint[]) => a.reduce((x, y) => x + y, 0n);
@@ -1373,16 +1408,16 @@ async function reconcile(label: string) {
   );
   assert.equal(
     sum(positions.map((p) => p.cash)) + crossAccount.cash + sum(rootCash),
-    cl.activeAtoms,
+    cl.activeAtoms - fs.pending,
     label,
   );
-  assert.equal(cl.feeAtoms, fs.insuranceAtoms + fs.protocolAtoms, label);
+  assert.equal(cl.feeAtoms + fs.pending, fs.insuranceAtoms + fs.protocolAtoms, label);
   assert.equal(await token(vault), cl.activeAtoms + cl.feeAtoms + 7n, label);
   await checkTickCells(label, positions, [traderRecord, ...makers.map(m => m.record)], pageKeys, 1_000_000_000_000n);
   return {
     q: positions.map((p) => p.core.q),
     cash: positions.map((p) => p.cash),
-    fees: cl.feeAtoms,
+    fees: cl.feeAtoms + fs.pending,
     packed: crossAccount.slots.map((s) => s.q),
   };
 }
@@ -1624,8 +1659,15 @@ async function nativeOrders() {
     }
     const cl = v.getCashLedgerDecoder().decode(await read(ledger)),
       fees = wave * BigInt(users.length);
-    assert.equal(cl.activeAtoms, before.activeAtoms - fees);
-    assert.equal(cl.feeAtoms, before.feeAtoms + fees);
+    if(clearingSchema===7){
+      const counters=await Promise.all((await marketFeeCounters(market)).map(async key=>unified.getFeeCounterDecoder().decode(await read(key))));
+      assert.equal(counters.reduce((s,c)=>s+c.pendingAtoms,0n),fees);
+      assert.equal(counters.reduce((s,c)=>s+c.pendingFills,0n),fees);
+      assert.deepEqual(cl,before);
+    }else{
+      assert.equal(cl.activeAtoms, before.activeAtoms - fees);
+      assert.equal(cl.feeAtoms, before.feeAtoms + fees);
+    }
     assert.equal(cl.settlementAtoms, before.settlementAtoms);
     assert.equal(await token(vault), physical);
     const parties = [...users, ...makers];
@@ -1657,6 +1699,240 @@ async function nativeOrders() {
     makers.map((m) => [m.lane, m.position, m.record]),
     listing,
   );
+  if(clearingSchema===7) await qualifyFirmExecution(users[0]);
+}
+
+async function qualifyFirmExecution(user: NativeTrader) {
+  const slot = BigInt(await rpc.call("getSlot", [{ commitment: "confirmed" }]));
+  const noms: Array<Maker & { firmPublication: Address }> = [];
+  for (const [i, maker] of makers.slice(0, 2).entries()) {
+    const publication = await firmPublicationAddress(maker.lane);
+    const family = i + 1;
+    const side = [{ end: 4000, offset: 0, slope: 0 }];
+    const terms = {
+      updater: maker.signer.address,
+      anchor: BigInt(100 + i),
+      expirySlot: slot + 1500n,
+      expiryTime: BigInt(Math.floor(Date.now() / 1000)) + 600n,
+      terms: {
+        family,
+        ttlSlots: 800,
+        longCap: 4000n,
+        shortCap: 4000n,
+        bids: side,
+        asks: side,
+      },
+    };
+    await h.send(
+      "enroll binding family " + family,
+      [
+        unified.getEnrollBindingInstruction({
+          governance,
+          owner: maker.signer,
+          protocol,
+          registration: maker.registration,
+          lane: maker.lane,
+          publication,
+          terms,
+        }),
+      ],
+      [governance, maker.signer],
+    );
+    noms.push({ ...maker, firmPublication: publication });
+  }
+  const coverage = [
+    at("long", user.shard),
+    ...noms.map((m) => at("short", m.shard)),
+  ];
+  const options = {
+    traderSigner: user.signer,
+    isolatedMargin: user.margin,
+    isolatedPosition: user.position,
+    nominees: noms,
+    menu: {
+      kind: "bestOfMenu" as const,
+      grossLimit: 250n,
+      generations: [1n, 1n],
+      vectors: [[1n, 1n, 0n]],
+    },
+  };
+  let ix = await order(true, 2n, 250n, undefined, false, coverage, options);
+  const pos = async () =>
+    getV03IsolatedDecoder(7).decode(await read(user.position));
+  const before = await pos();
+  const depth = async () =>
+    Promise.all(
+      noms.map(
+        async (m) =>
+          v.getMakerLaneDecoder().decode(await read(m.lane)).consumedAsk,
+      ),
+    );
+  const old = await depth();
+  const first = noms[0];
+  const repr = (who: Keypair, expected: bigint, anchor: bigint) =>
+    unified.getRepriceBindingInstruction({
+      signer: who,
+      publication: first.firmPublication,
+      expected,
+      anchor,
+    });
+  await h.send(
+    "decline unauthorized firm updater",
+    [repr(user.signer, 1n, 96n)],
+    [user.signer],
+    6014,
+  );
+  const label = "signed two-family firm settlement";
+  interleaved = {
+    label,
+    action: async () => {
+      await aux.h.send(
+        "update binding anchor after signing",
+        [repr(first.signer, 1n, 99n)],
+        [first.signer],
+      );
+    },
+  };
+  try {
+    await h.send(label, [ix], [user.signer]);
+    await main.flush();
+  } finally {
+    interleaved = undefined;
+  }
+  assert.equal(main.checks.find((row) => row.label === label)?.error, null);
+  const after = await pos();
+  assert.deepEqual(
+    [
+      after.core.q - before.core.q,
+      after.cash - before.cash,
+      after.core.basis - before.core.basis,
+    ],
+    [2n, -1n, 200n * SCALE],
+  );
+  assert.deepEqual(
+    await depth(),
+    old.map((v) => v + 1n),
+  );
+  ix = await order(true, 2n, 250n, undefined, false, coverage, options);
+  const counters = await marketFeeCounters(market);
+  const state = [
+    user.record,
+    user.position,
+    ...noms.flatMap((m) => [m.position, m.record, m.lane, m.firmPublication]),
+    ...counters,
+  ];
+  const snapshot = await Promise.all(state.map(read));
+  await h.send(
+    "revert firm settlement followed by nonce replay",
+    [ix, ix],
+    [user.signer],
+    6025,
+  );
+  assert.deepEqual(await Promise.all(state.map(read)), snapshot);
+  await h.send(
+    "revoke firm generation",
+    [
+      unified.getRevokeBindingInstruction({
+        signer: first.signer,
+        publication: first.firmPublication,
+        expected: 2n,
+      }),
+    ],
+    [first.signer],
+  );
+  await h.send("refuse revoked firm generation", [ix], [user.signer], 6014);
+  // The same two funded lanes now use a canonical reprice and a still-live binding spline.
+  const canonical = makers[0];
+  const sequence = m
+    .getPriceDecoder()
+    .decode(await read(canonical.price)).sequence;
+  await h.send(
+    "refresh canonical side of mixed menu",
+    [publish(canonical, sequence, 100n)],
+    [canonical.signer],
+  );
+  const mixed = {
+    ...options,
+    nominees: [canonical, noms[1]],
+    menu: { ...options.menu, generations: [0n, 1n] },
+  };
+  const beforeMixed = await pos(),
+    mixedDepth = await depth();
+  const missingPage = await order(
+    true,
+    2n,
+    250n,
+    undefined,
+    false,
+    coverage.slice(1),
+    mixed,
+  );
+  const mixedSnapshot = await Promise.all(state.map(read));
+  await h.send(
+    "refuse winning mixed route without trader risk page",
+    [missingPage],
+    [user.signer],
+    6022,
+  );
+  assert.deepEqual(await Promise.all(state.map(read)), mixedSnapshot);
+  await h.send(
+    "settle canonical and binding makers atomically",
+    [await order(true, 2n, 250n, undefined, false, coverage, mixed)],
+    [user.signer],
+  );
+  const afterMixed = await pos();
+  assert.equal(afterMixed.core.q, beforeMixed.core.q + 2n);
+  assert.equal(afterMixed.cash, beforeMixed.cash - 1n);
+  assert.deepEqual(
+    await depth(),
+    mixedDepth.map((lots) => lots + 1n),
+  );
+  const feeAccount = await k("fee", num(0), zero);
+  const beforeFold = v.getFeeLaneDecoder().decode(await read(feeAccount));
+  const pending = (
+    await Promise.all(
+      counters.map(
+        async (k) =>
+          unified.getFeeCounterDecoder().decode(await read(k)).pendingAtoms,
+      ),
+    )
+  ).reduce((s, n) => s + n, 0n);
+  const reserve = await k("ins", num(0));
+  const sweep = await buildUnifiedSweep({
+    domain,
+    market,
+    ledger,
+    fees: feeAccount,
+    insurance: reserve,
+    mint,
+    vault,
+    vaultAuthority,
+    insuranceAuthority: await k("ins_auth", num(0)),
+    insuranceVault: await k("ins_vault", num(0), e(mint)),
+  });
+  const original = await Promise.all(
+    [...counters, feeAccount, reserve, ledger, vault].map(read),
+  );
+  const invalid = { ...sweep, accounts: sweep.accounts.slice(0, -1) };
+  await h.send("refuse incomplete fee counter fold", [invalid], [], 6013);
+  assert.deepEqual(
+    await Promise.all(
+      [...counters, feeAccount, reserve, ledger, vault].map(read),
+    ),
+    original,
+  );
+  await h.send("fold and transfer insurance across four counters", [sweep]);
+  const afterFold = v.getFeeLaneDecoder().decode(await read(feeAccount));
+  const insuranceDelta = (pending + BigInt(beforeFold.insuranceCarry)) / 4n;
+  assert.equal(
+    afterFold.protocolAtoms - beforeFold.protocolAtoms,
+    pending - insuranceDelta,
+  );
+  for (const key of counters)
+    assert.equal(
+      unified.getFeeCounterDecoder().decode(await read(key)).pendingAtoms,
+      0n,
+    );
 }
 
 async function run() {
@@ -1680,7 +1956,7 @@ async function run() {
     ],
     [governance],
   );
-  const activate = v.getActivateLocalMarketInstruction({
+  const activate = await activateFundedMarket({
     ...init,
     domain,
     marketState,
@@ -2221,7 +2497,7 @@ async function run() {
   const end = await reconcile("after cross close");
   assert.deepEqual(end.packed, [0n]);
   assert.equal(end.fees, 4n);
-  const feeState = v.getFeeLaneDecoder().decode(await read(fees));
+  const feeState = await effectiveFees();
   assert.deepEqual(
     [feeState.protocolAtoms, feeState.insuranceAtoms, feeState.insuranceCarry],
     [3n, 1n, 0],
@@ -2554,7 +2830,7 @@ function settlementHarness() {
     h, read, root, k, num, zero, e, pda, domain, ledger, owner, payer, mint,
     wallet, vault, vaultAuthority, makers, order, prepare, dirs,
     moveDeposit: deposit, token, rec, main, dir, serialized, mid, layout, risk, marketState,
-    governance, protocol, publish, shape, levels, submitAcrossTransition,
+    governance, protocol, publish, shape, levels, submitAcrossTransition, activateFundedMarket,
   };
 }
 export type SettlementHarness = ReturnType<typeof settlementHarness>;

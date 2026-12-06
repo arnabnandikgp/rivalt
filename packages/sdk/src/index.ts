@@ -7,3 +7,11 @@ export * from './funding-publisher.js';
 export * from './wallet-client.js';
 export * as maker from './generatedV03Maker/index.js';
 export { quoteCanonical, validateCanonicalShape } from './canonical-quote.js';
+
+export * from "./unified-execution.js";
+export * from "./unified-discovery.js";
+export * from "./binding-quote.js";
+export * from "./unified-admission.js";
+export { readCoherentAccounts } from "./coherent-accounts.js";
+export * from "./unified-balances.js";
+export { discoverMarketLanes } from "./unified-registry.js";
