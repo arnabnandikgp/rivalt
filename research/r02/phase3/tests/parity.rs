@@ -584,3 +584,57 @@ fn funded_fractions_rounding_and_exact_fee_boundaries() {
         );
     }
 }
+
+#[test]
+fn periodic_rounding_creates_holes_within_both_hard_domains() {
+    let market = Snapshot {
+        price: 25 * SCALE / 4,
+        ..snapshot()
+    };
+    let blank = [(0, Position::default(), market)];
+    let prior_debt = Position {
+        trading: -(100_000 * SCALE - SCALE / 10),
+        ..Position::default()
+    };
+    let lane = [(0, prior_debt, market)];
+    let trader = Participant {
+        cash: 1_000_000,
+        base_limit: 100_000,
+        ..party(0, &blank)
+    };
+    let makers = [1, 2].map(|id| Participant {
+        cash: 100_000,
+        base_limit: 60_000,
+        ..party(id, &lane)
+    });
+    for quantity in [99_999, 100_000] {
+        let limits = order(true, quantity);
+        let mut eval = Evaluator::new(0, 200, limits, trader, makers);
+        let domains = eval.verified_domains().unwrap();
+        let mut feasible = 0;
+        let mut highest_first = 0;
+        domain::allocations(quantity, domains, |[a, b]| {
+            let q = points(&limits, [(a, 7 * a), (b, 7 * b)]);
+            let full = plan_route(0, 200, &limits, q, trader, makers);
+            let light = eval.check(q);
+            assert_eq!(light, full.as_ref().map(|f| f.totals).map_err(|e| *e));
+            // Eligible converts 0.1 + 0.75z to two separately rounded requirements:
+            // ceil(5z/8) + ceil(z/8). Both lots must be multiples of eight.
+            assert_eq!(full.is_ok(), a % 8 == 0 && b % 8 == 0);
+            if let Ok(winner) = full {
+                assert_eq!(winner.totals.gross_atoms, 7 * quantity);
+                conserve(trader, makers, &winner, 0).unwrap();
+                feasible += 1;
+                highest_first = highest_first.max(a);
+            }
+        });
+        assert_eq!(
+            (feasible, highest_first),
+            if quantity == 100_000 {
+                (2501, 60_000)
+            } else {
+                (0, 0)
+            }
+        );
+    }
+}

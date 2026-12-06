@@ -112,3 +112,72 @@ fn complement_interval_covers_every_exact_split() {
     kani::cover!(expected && total - k == d, "complement upper edge");
     kani::cover!(actual.is_none(), "disjoint intervals");
 }
+
+/// Compare the exact returned trader state or exact refusal against the unmodified
+/// venue planner. The opposite lane is a funded unrestricted trader-side buyer/seller.
+#[kani::proof]
+#[kani::unwind(5)]
+fn restricted_and_ordinary_plans_match_authority() {
+    use rivalt_v03_core::routing::{Execution, Quote};
+    let buy: bool = kani::any();
+    let direction = if buy { 1 } else { -1 };
+    let size = if kani::any() { 3u64 } else { 1 };
+    let m = Snapshot {
+        price: 10 * SCALE,
+        index: 3,
+        maintenance_bps: 500,
+        initial_bps: 1500,
+    };
+    let current = Position::default()
+        .fill(-2 * direction, 10 * SCALE, 1)
+        .unwrap();
+    let rows = [(0, current, m)];
+    let p = Participant {
+        id: [0; 32],
+        legs: &rows,
+        cash: if kani::any() { 1 } else { 40 },
+        funded_fraction: (SCALE / 2) as u64,
+        reserved: 0,
+        extra_risk_reservation: 1,
+        base_limit: 3,
+        restricted_markets: if kani::any() { &[0] } else { &[] },
+    };
+    let lane = [(0, Position::default(), m)];
+    let maker = Participant {
+        id: [1; 32],
+        legs: &lane,
+        cash: 200,
+        restricted_markets: &[],
+        ..p
+    };
+    let candidate = benchmark::candidate(1);
+    let gross = 10 * size + u64::from(kani::any::<bool>());
+    let l = Limits {
+        candidates: [candidate],
+        buy,
+        quantity: size,
+        all_in: if buy { 100 } else { 0 },
+        max_fee: 1,
+        execution: Execution::Best,
+    };
+    let quote = Quote {
+        candidate,
+        live: true,
+        lots: size,
+        gross_atoms: gross,
+    };
+    let actual = Portfolio::prepare(p, 0)
+        .unwrap()
+        .plan(direction * i128::from(size), gross, 1, 0);
+    let expected = plan_route(0, 200, &l, [quote], p, [maker]).map(|f| f.trader);
+    assert_eq!(actual, expected);
+    kani::cover!(
+        !p.restricted_markets.is_empty() && actual.is_ok(),
+        "permitted restricted reduction"
+    );
+    kani::cover!(p.cash == 1 && actual.is_err(), "below-IM refusal");
+    kani::cover!(
+        size == 3 && actual.is_ok(),
+        "admitted unrestricted reversal"
+    );
+}

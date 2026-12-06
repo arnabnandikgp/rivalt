@@ -40,6 +40,8 @@ A restricted maker additionally requires dq < 0 and z ≤ |q|. The minimum can e
 
 For example, a maker long 2 at 100 with 9 funded atoms faces exact gross asks of 90, 200 and 330 for 1, 2 and 3 lots respectively. At a 100 mark, 10% IM, 5% MM and 2% stress, **only size 2 passes**. Selling 1 realizes a loss and fails the reduction test. Selling 2 closes flat. Selling 3 reopens short and its unpaid profit cannot supply funded IM. A separate signed contextual producer declined size 3 and supplied size 4. Neither financial feasibility nor quote availability is a safe prefix for binary search.
 
+A second Rust replay used two flat makers at a 6.25-atom mark, charging 7 atoms per lot. Each had 100,000 funded atoms and a 99,999.9-atom realized debt. At size z the lane has 0.1 + 0.75z eligible atoms against separately rounded requirements ceil(5z/8) + ceil(z/8). Only multiples of eight pass. Both cap intervals extend to 60,000. Of 40,003 in-domain splits across two orders, none satisfied 99,999 lots and 2,501 satisfied 100,000. The 60,000/40,000 tie winner costs 700,000 gross. The cached check matched the full planner on every split. This synthetic financial state has no signed lifecycle reachability qualification. [Rust replay](tests/parity.rs) · [Original rounding fixture results](../results/r01.json)
+
 ## Parity and search results
 
 | Evidence | Result |
@@ -66,6 +68,8 @@ Two registered makers each returned four exact quantities. Five possible allocat
 | Batched CPI | 78,539 | 317,482 | 500,183.5 | 344,385 | 2 |
 
 These are native Agave transaction CU. LiteSVM and Surfpool produced the same CU distributions. **Median paired savings were 182,635.5 CU** for each interface, with a range of 172,641–192,762 CU. Subtracting the two column medians instead gives 182,701.5 CU. Quotes were acquired for all eight points before admission in this runtime comparison, including points that an exposure cap later ruled out. The host replay measured what could be eliminated before pricing.
+
+On a buy, all five splits survived the cap. Three distinct trader checks and two trader cache hits covered them, while the makers needed eight checks with zero hits. On a sell, three splits were outside the caps. The remaining two used two trader and four maker checks with zero hits. Consequently the measured savings combine portfolio reuse, cheaper checks, cap pruning and fewer full plans. L17 provides the separate evidence for reusing a maker point across alternative pairings.
 
 The separately signed prequoted classification cost **148,831.5 median CU** for snapshot preparation, exposed-domain checks and financial classification. Prequoted ranking plus one materialized winner and the three conservation checks cost **239,315 CU** in the paired meter suite. These are whole-transaction measurements with shared fixed overhead. The primary suite’s prequoted route measured 239,320 CU with a different family discriminator. Diagnostic prequoted runs with 1, 4 and 16 rows measured 128,922, 218,258 and 301,728 CU. Each of those three is a single observation, and the four-row case uses the opposite side from the other two. [Per-runtime distributions and raw archive digests](results/checkpoint.json)
 
