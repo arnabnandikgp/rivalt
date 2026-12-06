@@ -1562,7 +1562,7 @@ async function nativeOrders() {
       assert(plan.kind === "prepared");
       traderPages = plan.pages;
     }
-    return order(
+    const ix = await order(
       true,
       1n,
       105n,
@@ -1576,6 +1576,11 @@ async function nativeOrders() {
         nominees: nominated,
       },
     );
+    if (process.env.R02_STATEFUL && kind === "jit-three-candidates") {
+      const { menuInstruction } = await import("./r02-stateful.js");
+      return menuInstruction(ix, 105n, [0n,0n,0n], [[1,0,0],[0,1,0],[0,0,1]]);
+    }
+    return ix;
   };
   const renew = async () => {
     for (const [i, maker] of makers.entries()) {
@@ -1657,6 +1662,9 @@ async function nativeOrders() {
     makers.map((m) => [m.lane, m.position, m.record]),
     listing,
   );
+  if (process.env.R02_STATEFUL) {
+    await (await import("./r02-stateful.js")).directed(settlementHarness(), cross, crossRecord, fees, pages);
+  }
 }
 
 async function run() {
