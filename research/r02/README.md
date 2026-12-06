@@ -4,6 +4,8 @@ Can a maker supply its own pricing function while clearing keeps custody and adm
 
 The subsequent [R02.2 decision checkpoint](phase2/README.md) compares these live quote interfaces with maker-authorized ladders and piecewise-affine curves on the same inputs.
 
+The [R02.3 financial admission checkpoint](phase3/README.md) compares cached financial checks against the release planner for all four quote interfaces, with independently replayable Rust, mathematical and signed runtime evidence.
+
 ## What was measured
 
 | Experiment | Evidence |

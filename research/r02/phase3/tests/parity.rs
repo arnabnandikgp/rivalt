@@ -131,7 +131,24 @@ fn arbitrary_quotes_and_portfolios(
     if bits%29==0{l.max_fee=0;}
     if bits%31==0{l.all_in=if buy{1}else{u64::MAX};}
     let q=points(&l,[(x,x*u64::from(price1)),(y,y*u64::from(price2))]);
-    let _=compare(l,q,p,makers,(bits%3001) as u16);
+    let result=compare(l,q,p,makers,(bits%3001) as u16);
+    if let Ok(path)=std::env::var("R023_PARITY_LOG"){
+        use std::io::Write;
+        let mut out=std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
+        write!(out,"{q0} {q1} {q2} {cash} {reserve} {extra} {x} {y} {price1} {price2} {cents} {index} {carry} {bits} {count} {} {}",
+            restrictions.len(),result.err().map_or_else(||"OK".into(),|e|format!("{e:?}"))).unwrap();
+        if result.is_ok() {
+            let fills=plan_route(0,bits%3001,&l,q,p,makers).unwrap();
+            for f in [Some(fills.trader),fills.makers[0],fills.makers[1]].into_iter().flatten(){
+                let v=f.position;
+                write!(out," {} {} {} {} {} {}",f.cash,v.q,v.basis,v.checkpoint,v.trading,v.funding).unwrap();
+                for h in [f.before,f.after] {
+                    write!(out," {} {} {} {}",h.equity,h.surplus_bps,h.eligible,h.initial_atoms).unwrap();
+                }
+            }
+        }
+        writeln!(out).unwrap();
+    }
 }
 }
 
@@ -414,4 +431,156 @@ fn durable_reservation_uses_original_chunk_settlement() {
         .err(),
         Some(Error::Minimum)
     );
+}
+
+#[test]
+fn complete_flat_claims_and_malformed_witnesses_remain_visible() {
+    let s = snapshot();
+    let flat = Position::default();
+    let claim = Position {
+        trading: 6 * SCALE,
+        ..flat
+    };
+    let debt = Position {
+        funding: -5 * SCALE,
+        ..flat
+    };
+    let rows = [(0, flat, s), (1, claim, s), (2, debt, s)];
+    let lane = [(0, flat, s)];
+    let p = Participant {
+        cash: 15,
+        restricted_markets: &[1],
+        ..party(0, &rows)
+    };
+    let m = [party(1, &lane), party(2, &lane)];
+    let l = order(true, 1);
+    let q = points(&l, [(1, 100), (0, 0)]);
+    let cache = Portfolio::prepare(p, 0).unwrap();
+    assert_eq!(
+        (cache.before.equity, cache.before.eligible),
+        (16 * SCALE, 10 * SCALE)
+    );
+    assert_eq!(compare(l, q, p, m, 0), Err(Error::Minimum));
+    let malformed = Evaluator::new(
+        0,
+        0,
+        l,
+        Participant {
+            restricted_markets: &[99],
+            ..p
+        },
+        m,
+    );
+    assert_eq!(malformed.verified_domains(), None);
+    let stale = [(0, flat, Snapshot { index: 1, ..s })];
+    let mut e = Evaluator::new(
+        0,
+        0,
+        l,
+        p,
+        [
+            Participant {
+                legs: &stale,
+                ..m[0]
+            },
+            m[1],
+        ],
+    );
+    assert!(e.verified_domains().is_none());
+    assert_eq!(
+        e.check(q),
+        plan_route(
+            0,
+            0,
+            &l,
+            q,
+            p,
+            [
+                Participant {
+                    legs: &stale,
+                    ..m[0]
+                },
+                m[1]
+            ]
+        )
+        .map(|f| f.totals)
+    );
+}
+#[test]
+fn funded_fractions_rounding_and_exact_fee_boundaries() {
+    let pos = Position {
+        funding: -4 * SCALE / 10,
+        ..Position::default()
+    };
+    let p = [(0, pos, snapshot())];
+    let lane = Participant {
+        cash: 10,
+        funded_fraction: (6 * SCALE / 10) as u64,
+        ..party(1, &p)
+    };
+    let h = Portfolio::prepare(lane, 0)
+        .unwrap()
+        .plan(1, 100, 0, 0)
+        .unwrap()
+        .after;
+    assert_eq!((h.eligible, h.initial_atoms), (102 * SCALE / 10, 10));
+    let raised = [(
+        0,
+        pos,
+        Snapshot {
+            price: 100 * SCALE + PRICE_QUANTUM,
+            ..snapshot()
+        },
+    )];
+    assert_eq!(
+        Portfolio::prepare(
+            Participant {
+                legs: &raised,
+                ..lane
+            },
+            0
+        )
+        .unwrap()
+        .plan(1, 100, 0, 0),
+        Err(Error::Minimum)
+    );
+    let blank = [(0, Position::default(), snapshot())];
+    let trader = party(0, &blank);
+    let makers = [party(1, &blank), party(2, &blank)];
+    let l = order(false, 2);
+    for (g, fee) in [(5000, 1), (5001, 2)] {
+        let qs = points(&l, [(1, 2500), (1, g - 2500)]);
+        let exact = Limits {
+            all_in: 4999,
+            max_fee: fee,
+            ..l
+        };
+        assert!(compare(exact, qs, trader, makers, 200).is_ok());
+        assert_eq!(
+            compare(
+                Limits {
+                    all_in: 5000,
+                    ..exact
+                },
+                qs,
+                trader,
+                makers,
+                200
+            ),
+            Err(Error::Minimum)
+        );
+        assert_eq!(
+            compare(
+                Limits {
+                    max_fee: fee - 1,
+                    ..exact
+                },
+                qs,
+                trader,
+                makers,
+                200
+            ),
+            Err(Error::Minimum)
+        );
+    }
 }
