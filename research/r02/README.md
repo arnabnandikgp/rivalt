@@ -8,6 +8,8 @@ The [R02.3 financial admission checkpoint](phase3/README.md) compares cached fin
 
 The [R02.4 routing checkpoint](phase4/README.md) measures nomination width, leg count and quote budgets against exact economic optima, follows promising policies onto native Agave, and identifies which limits have full-fill evidence.
 
+The [R02.5 stateful execution checkpoint](phase5/README.md) compares funded release and research fills, SDK discovery across 4–64 makers, signed rollback, destination pages and native scheduler locks.
+
 ## What was measured
 
 | Experiment | Evidence |

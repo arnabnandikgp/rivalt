@@ -1,0 +1,28 @@
+{
+  "survey": {
+    "Bounds": 1968,
+    "Debt": 31,
+    "Minimum": 9471,
+    "OK": 530,
+    "accepted_cross_routes": 341,
+    "accepted_position_transitions": 1312,
+    "accepted_restricted_routes": 193,
+    "accepted_routes_with_reversal": 196,
+    "cases": 12000,
+    "rows_1": 3003,
+    "rows_16": 2996,
+    "rows_4": 2954,
+    "rows_8": 3047
+  },
+  "l17": {
+    "orders": 768,
+    "feasible": 672,
+    "release_filled": 440,
+    "all_allocations": 11904,
+    "after_domain": 4128,
+    "maker_checks": 5952,
+    "maker_hits": 1296,
+    "trader_checks": 4052,
+    "trader_hits": 76
+  }
+}
