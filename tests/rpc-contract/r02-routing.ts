@@ -203,27 +203,42 @@ export async function measureRouting(
   }
   let nonce = 0,
     anchor = 1000;
-  const sdkSuite = process.env.R02_SDK_MENUS === "1";
+  const density = process.env.R02_DENSITY === "1";
+  const sdkSuite = density || process.env.R02_SDK_MENUS === "1";
+  const lots = density ? 24 : 12;
   const published: Record<string, { buy: number[][]; sell: number[][] }> =
     sdkSuite
       ? JSON.parse(
-          readFileSync("research/r02/phase4/results/native-menus.json", "utf8"),
+          readFileSync(
+            "research/r02/phase4/results/" +
+              (density ? "density-menus" : "native-menus") +
+              ".json",
+            "utf8",
+          ),
         )
       : {};
-  const configs = sdkSuite
-    ? [
-        [3, 2],
-        [4, 3],
-        [6, 3],
-        [8, 4],
-      ].map(([n, k]) => ({
-        name: n + "x" + k + "-sdk",
-        families: Array<number>(n).fill(1),
-        legs: k!,
+  const configs = density
+    ? [8, 16].map((p) => ({
+        name: "3x2-q24-p" + p,
+        families: [1, 1, 1],
+        legs: 2,
         rows: 8,
         budget: 32,
       }))
-    : profiles;
+    : sdkSuite
+      ? [
+          [3, 2],
+          [4, 3],
+          [6, 3],
+          [8, 4],
+        ].map(([n, k]) => ({
+          name: n + "x" + k + "-sdk",
+          families: Array<number>(n).fill(1),
+          legs: k!,
+          rows: 8,
+          budget: 32,
+        }))
+      : profiles;
   const reps = Number(process.env.R02_REPS ?? 30);
   const save = (row: object) =>
     appendFileSync(c.resultFile, JSON.stringify(row) + "\n");
@@ -239,12 +254,12 @@ export async function measureRouting(
     let calls = p.families.map((f, i) => query(f, i, buy, ++nonce));
     if (negative === "alias") calls = calls.map(() => calls[0]!);
     const request = Buffer.from(calls[0]!.data!).subarray(0, 76);
-    request.writeBigUInt64LE(12n, 36);
+    request.writeBigUInt64LE(BigInt(lots), 36);
     request.writeBigUInt64LE(
-      BigInt(negative === "limit" ? 1 : buy ? 13000 : 11000),
+      BigInt(negative === "limit" ? 1 : lots * 1000 + (buy ? 1000 : -1000)),
       60,
     );
-    request.writeBigUInt64LE(4n, 68);
+    request.writeBigUInt64LE(density ? 8n : 4n, 68);
     const wire = Buffer.concat([
       Buffer.from([
         16,
@@ -253,8 +268,8 @@ export async function measureRouting(
         p.legs,
         p.rows,
         rep + 1,
-        12,
-        8,
+        lots,
+        p.name.endsWith("-p16") ? 16 : 8,
         vectors.length,
         negative === "work" ? 1 : vectors.length,
       ]),
