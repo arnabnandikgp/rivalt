@@ -1,0 +1,10 @@
+Kani Rust Verifier 0.68.0 (cargo plugin)
+Checking harness proofs::envelope_preserves_external_spending...
+ ** 0 of 78 failed
+ ** 3 of 3 cover properties satisfied
+VERIFICATION:- SUCCESSFUL
+Checking harness proofs::classify_two_interleaved_fees...
+ ** 0 of 108 failed
+ ** 3 of 3 cover properties satisfied
+VERIFICATION:- SUCCESSFUL
+Complete - 2 successfully verified harnesses, 0 failures, 2 total.
