@@ -28,6 +28,19 @@ pub fn process(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
             && ix[25] <= 2,
         41,
     )?;
+    #[cfg(feature = "stepbook")]
+    for side in ix[26..42].chunks_exact(8) {
+        let mut end = 0;
+        let mut offset = 0;
+        for pair in side.chunks_exact(2) {
+            require(
+                pair[0] > end && pair[1] >= offset && u64::from(pair[1]) < num(ix, 1),
+                48,
+            )?;
+            end = pair[0];
+            offset = pair[1];
+        }
+    }
     match ix[0] {
         4 => {
             require(
@@ -174,6 +187,30 @@ fn quote(id: &Pubkey, a: &[AccountInfo], req: &[u8]) -> ProgramResult {
                     -(spread as i64 + impact)
                 };
             Some(z * u64::try_from(marginal).map_err(|_| ProgramError::Custom(48))?)
+        };
+        #[cfg(feature = "stepbook")]
+        let amount = {
+            let levels = if ask { &p[120..128] } else { &p[112..120] };
+            let after = inventory + if ask { -(z as i64) } else { z as i64 };
+            if used + z > u64::from(levels[6]) || (ask && after < -100) || (!ask && after > 100) {
+                None
+            } else {
+                let mut start = 0;
+                let mut gross = 0;
+                for pair in levels.chunks_exact(2) {
+                    let end = u64::from(pair[0]);
+                    let overlap = (used + z).min(end).saturating_sub(used.max(start));
+                    let offset = u64::from(pair[1]);
+                    gross += overlap
+                        * if ask {
+                            anchor + offset
+                        } else {
+                            anchor - offset
+                        };
+                    start = end;
+                }
+                Some(gross)
+            }
         };
         let start = HEADER + i * POINT;
         put(&mut out, start, z);
