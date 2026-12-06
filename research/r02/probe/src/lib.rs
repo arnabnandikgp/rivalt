@@ -17,6 +17,8 @@ mod producer;
 
 #[cfg(feature = "finance")]
 mod finance;
+#[cfg(feature = "refinement")]
+mod refinement;
 #[cfg(feature = "routing")]
 mod routing;
 #[cfg(feature = "routing")]

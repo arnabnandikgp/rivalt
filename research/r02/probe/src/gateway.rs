@@ -81,6 +81,8 @@ pub fn process(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
         Some(15) => super::finance::run(id, a, ix),
         #[cfg(feature = "routing")]
         Some(16) => super::routing::run(id, a, ix),
+        #[cfg(feature = "refinement")]
+        Some(17) => super::refinement::run(id, a, ix),
         Some(7) => {
             let [prog, data] = a else {
                 return Err(ProgramError::NotEnoughAccountKeys);

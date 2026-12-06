@@ -78,6 +78,41 @@ function oracle(p: Profile, vectors: number[][], buy: boolean, anchor: number) {
   return { best: choices[0]!, count: choices.length };
 }
 
+// Independent construction of the two-stage contract on the signed ramp fixture.
+function refinementMenu(
+  seed: number[],
+  incumbent: number[],
+  legs: number,
+  budget: number,
+) {
+  const proposals = [seed];
+  for (let from = 0; from < incumbent.length; from++) {
+    for (let to = 0; to < incumbent.length; to++) {
+      if (from === to || incumbent[from] === 0) continue;
+      for (const distance of new Set([1, incumbent[from]!])) {
+        const v = [...incumbent];
+        v[from] = v[from]! - distance;
+        v[to] = v[to]! + distance;
+        if (
+          v.filter(Boolean).length > legs ||
+          proposals.some((r) => r.every((z, j) => z === v[j]))
+        )
+          continue;
+        if (
+          v.some(
+            (_, j) =>
+              new Set([...proposals, v].map((row) => row[j]).filter(Boolean))
+                .size > 8,
+          )
+        )
+          continue;
+        if (proposals.length < budget) proposals.push(v);
+      }
+    }
+  }
+  return proposals;
+}
+
 export async function measureRouting(
   c: SurfaceBank,
   query: (
@@ -88,6 +123,79 @@ export async function measureRouting(
   ) => Instruction,
   reprice: (anchor: number, seq: number) => Promise<void>,
 ) {
+  if (process.env.R02_REFINEMENT === "1") {
+    const p = {
+      name: "4x3-refine",
+      families: [1, 1, 1, 1],
+      legs: 3,
+      rows: 8,
+      budget: 8,
+    };
+    const sdk = JSON.parse(
+      readFileSync("research/r02/phase4/results/native-menus.json", "utf8"),
+    )["4x3-sdk"] as { buy: number[][]; sell: number[][] };
+    let anchor = 1000;
+    for (let rep = -1; rep < 30; rep++) {
+      if (rep === 15) {
+        await reprice(1015, 1);
+        anchor = 1015;
+      }
+      const buy = rep % 2 !== 0,
+        seed = sdk[buy ? "buy" : "sell"][0]!;
+      for (const opcode of shuffled([16, 17], random(617 + rep))) {
+        const nonce = 30000 + 2 * (rep + 1) + opcode - 16;
+        const calls = p.families.map((f, i) => query(f, i, buy, nonce));
+        const request = Buffer.from(calls[0]!.data!).subarray(0, 76);
+        request.writeBigUInt64LE(12n, 36);
+        request.writeBigUInt64LE(buy ? 13000n : 11000n, 60);
+        request.writeBigUInt64LE(4n, 68);
+        const data = Buffer.concat([
+          Buffer.from([opcode, 2, 4, 3, 8, rep + 1, 12, 8, 1, 8]),
+          request,
+          Buffer.from(p.families),
+          Buffer.from(seed),
+        ]);
+        const result = await c.send(
+          "quote/r024-refine-" + [opcode, rep].join("-"),
+          [
+            {
+              programAddress: c.gateway.address,
+              accounts: calls.flatMap((v) => [...v.accounts!]),
+              data,
+            },
+          ],
+          [c.trader],
+          1400000,
+        );
+        const words = Array.from({ length: result.result.length / 8 }, (_, i) =>
+          Number(result.result.readBigUInt64LE(i * 8)),
+        );
+        const menu =
+          opcode === 16 ? [seed] : refinementMenu(seed, seed, p.legs, p.budget);
+        const ref = oracle(p, menu, buy, anchor);
+        assert.equal(words[1], menu.length);
+        assert.equal(words[6], ref.count);
+        assert.equal(words[7], ref.best.net);
+        assert.deepEqual(words.slice(9), ref.best.v);
+        appendFileSync(
+          c.resultFile,
+          JSON.stringify({
+            source: c.source,
+            runtime: c.runtime,
+            opcode,
+            rep,
+            anchor,
+            buy,
+            seed,
+            menu,
+            words,
+            ...result.metric,
+          }) + "\n",
+        );
+      }
+    }
+    return;
+  }
   if (process.env.R02_WAVES === "1") {
     const { waves } = await import("./r02-routing-waves.js");
     await waves(c, query);

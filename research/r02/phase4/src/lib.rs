@@ -264,3 +264,76 @@ pub fn better(buy: bool, net: u64, alloc: &[u8], old_net: u64, old: &[u8]) -> bo
     }
     alloc > old
 }
+
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+    #[kani::proof]
+    #[kani::unwind(8)]
+    fn signed_menu_best_at_a_fee_plateau() {
+        let buy: bool = kani::any();
+        let offered = [kani::any::<bool>(), kani::any(), kani::any(), kani::any()];
+        let amounts = [kani::any::<bool>(), kani::any(), kani::any(), kani::any()]
+            .map(|b| 5000 + u64::from(b));
+        let nets = amounts.map(|g| limits(buy, g, 2, if buy { 6000 } else { 0 }).unwrap().1);
+        // Independent tie order: one leg before two; IDs (1,2) before (1,3);
+        // for (1,2), more size at the earlier maker wins.
+        let candidates = [[0, 0, 4], [3, 1, 0], [2, 2, 0], [1, 0, 3]];
+        let mut winner: Option<usize> = None;
+        for i in (0..4).rev() {
+            if offered[i]
+                && winner.is_none_or(|old| {
+                    better(buy, nets[i], &candidates[i], nets[old], &candidates[old])
+                })
+            {
+                winner = Some(i);
+            }
+        }
+        for i in 0..4 {
+            if offered[i] {
+                let w = winner.unwrap();
+                assert!(if buy {
+                    nets[w] <= nets[i]
+                } else {
+                    nets[w] >= nets[i]
+                });
+                assert!(nets[w] != nets[i] || w <= i);
+            }
+        }
+        assert_eq!(winner.is_none(), !offered.iter().any(|v| *v));
+        kani::cover!(
+            !buy && amounts[0] != amounts[1] && offered[1] && winner == Some(0),
+            "sell fee tie"
+        );
+        kani::cover!(buy && winner == Some(3), "later economic winner");
+        kani::cover!(winner.is_none(), "empty feasible set");
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn late_refusal_exposes_no_partial_plan() {
+        let flat = Spec([0, 10000, 50, 33, 0, 1, 32, 0]);
+        let r = flat.rows();
+        let t = flat.party(0, &r);
+        let mut ms = [1, 2, 3, 4].map(|i| flat.party(i, &r));
+        let v = [1, 2, 3, 4].map(|id| Leg {
+            id,
+            lots: 1,
+            gross: 1250,
+        });
+        let (f, m) = winner(true, 4, 1, 5001, t, &ms, &v).unwrap();
+        assert_eq!(f.cash, 9999);
+        assert_eq!(m.len(), 4);
+        assert!(m.iter().all(|f| f.cash == 10000 && f.position.q == -1));
+        ms[3].base_limit = 0;
+        assert_eq!(winner(true, 4, 1, 5001, t, &ms, &v), Err(Error::Bounds));
+        assert_eq!(t.legs[0].1, Position::default());
+        assert!(ms
+            .iter()
+            .all(|m| m.legs[0].1 == Position::default() && m.cash == 10000));
+        assert_eq!(winner(true, 5, 1, 5001, t, &ms, &v), Err(Error::Bounds));
+        assert_eq!(winner(true, 4, 0, 5001, t, &ms, &v), Err(Error::Minimum));
+    }
+}
