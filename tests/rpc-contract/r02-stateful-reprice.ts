@@ -174,6 +174,7 @@ export async function missingWinnerPage(
       ],
     );
   const keys = [
+    ...(process.env.R03_LOCAL ? await (await import("./r03-accrual.js")).shardKeys(x) : []),
     margin,
     position,
     await x.rec(position),

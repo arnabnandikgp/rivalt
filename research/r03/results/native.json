@@ -1,0 +1,1037 @@
+{
+  "control": {
+    "waves": {
+      "explicit-one-lane": {
+        "n": 8,
+        "common": [
+          "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+          "5EpmjnVEQKYDwD4ThboFni9of39DEQ3JoaDRQcQ5o33x",
+          "AYjzmXFwzrwKkXL29M1mV7BeiPqUyojHNchFXAaHp1xK",
+          "FxkCJadrfgrXEBf5H6mGdGQ7nM8rRgbsvfoYhYxc8tzX",
+          "GLxqbUJfczXvygS8F48r7MSrpXDDe2v37mGpnXaVNV8H",
+          "YMuMy5ye2KkEbKjQpFxkqnSH5oH9RL78wWiMPAS4VZd"
+        ],
+        "pairs": {
+          "different_nominees": 0,
+          "disjoint_nominees": 0,
+          "disjoint_winners": 0,
+          "disjoint_winners_with_nominee_conflict": 0,
+          "unused_in_ww": 0,
+          "fee_only": 0,
+          "global": 28,
+          "accrual": 0,
+          "page": 28,
+          "lane": 28,
+          "independent": 0,
+          "ww": 28,
+          "rw": 0,
+          "page_only": 0
+        },
+        "workers": [
+          "0"
+        ],
+        "reassignments": 0,
+        "slots": [
+          286
+        ],
+        "cu": [
+          155335.5,
+          156884,
+          156884,
+          156884
+        ],
+        "bytes": [
+          1089.0,
+          1089,
+          1089,
+          1089
+        ],
+        "accounts": [
+          24.0,
+          24,
+          24,
+          24
+        ],
+        "writable": [
+          11.0,
+          11,
+          11,
+          11
+        ],
+        "loaded": [
+          2275159.0,
+          2275159,
+          2275159,
+          2275159
+        ],
+        "elapsedMs": 509.80108299999847
+      },
+      "explicit-three-lanes": {
+        "n": 8,
+        "common": [
+          "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+          "YMuMy5ye2KkEbKjQpFxkqnSH5oH9RL78wWiMPAS4VZd"
+        ],
+        "pairs": {
+          "different_nominees": 21,
+          "disjoint_nominees": 21,
+          "different_nominees_sharing_lane": 0,
+          "disjoint_winners": 21,
+          "disjoint_winners_with_nominee_conflict": 0,
+          "unused_in_ww": 0,
+          "fee_only": 0,
+          "global": 28,
+          "accrual": 0,
+          "page": 7,
+          "lane": 7,
+          "independent": 0,
+          "ww": 28,
+          "rw": 0,
+          "page_only": 0,
+          "same_firm_separate_registrations": 6,
+          "same_firm_independent": 0
+        },
+        "workers": [
+          "0"
+        ],
+        "reassignments": 0,
+        "slots": [
+          321
+        ],
+        "cu": [
+          169889.0,
+          172303,
+          172303,
+          172303
+        ],
+        "bytes": [
+          1089.0,
+          1089,
+          1089,
+          1089
+        ],
+        "accounts": [
+          24.0,
+          24,
+          24,
+          24
+        ],
+        "writable": [
+          11.0,
+          11,
+          11,
+          11
+        ],
+        "loaded": [
+          2275159.0,
+          2275159,
+          2275159,
+          2275159
+        ],
+        "elapsedMs": 407.6529999999984
+      },
+      "jit-three-candidates": {
+        "n": 8,
+        "common": [
+          "39Vo41WkpSGVovGBrEyriXeKg66mP8FyhgGZu1oAR7cV",
+          "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+          "43xuKRrytmR5n4EDfXLtS9StkQ5yGYfByrQUK6Y3MxmS",
+          "4ZGgMs7ZtrZv8T9G7KHN2STHuzu5EjvGavngzgsGH1JC",
+          "5EpmjnVEQKYDwD4ThboFni9of39DEQ3JoaDRQcQ5o33x",
+          "7REwFwYYBhuWdk5KVKTWfBHBWmRQ87kXGqtd2DmvboTu",
+          "8NhiNwMswFx4CC8Y8i5QFG5kE6kfGUbGw6eYzUdonGVH",
+          "ACPMAN8mBELdFD1iPJZWhtrokRyUKCyGRSKh5CVAG3L",
+          "AYjzmXFwzrwKkXL29M1mV7BeiPqUyojHNchFXAaHp1xK",
+          "DcW9Th5LBTat7Jmqmow9U77rRXYiQaSPVFqQUBsp3SKq",
+          "FxkCJadrfgrXEBf5H6mGdGQ7nM8rRgbsvfoYhYxc8tzX",
+          "GE5zxJCibYbo6xJMgASktW18KeLdQprfdnSZqMoBkiHv",
+          "GLxqbUJfczXvygS8F48r7MSrpXDDe2v37mGpnXaVNV8H",
+          "YMuMy5ye2KkEbKjQpFxkqnSH5oH9RL78wWiMPAS4VZd"
+        ],
+        "pairs": {
+          "different_nominees": 0,
+          "disjoint_nominees": 0,
+          "disjoint_winners": 0,
+          "disjoint_winners_with_nominee_conflict": 0,
+          "unused_in_ww": 28,
+          "fee_only": 0,
+          "global": 28,
+          "accrual": 0,
+          "page": 28,
+          "lane": 28,
+          "independent": 0,
+          "ww": 28,
+          "rw": 0,
+          "page_only": 0
+        },
+        "workers": [
+          "0"
+        ],
+        "reassignments": 0,
+        "slots": [
+          356
+        ],
+        "cu": [
+          323710.0,
+          327333,
+          327333,
+          327333
+        ],
+        "bytes": [
+          1817.0,
+          1817,
+          1817,
+          1817
+        ],
+        "accounts": [
+          40.0,
+          40,
+          40,
+          40
+        ],
+        "writable": [
+          19.0,
+          19,
+          19,
+          19
+        ],
+        "loaded": [
+          2378122.0,
+          2378122,
+          2378122,
+          2378122
+        ],
+        "elapsedMs": 408.1876670000056
+      },
+      "strict-three-candidates": {
+        "n": 8,
+        "common": [
+          "39Vo41WkpSGVovGBrEyriXeKg66mP8FyhgGZu1oAR7cV",
+          "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+          "43xuKRrytmR5n4EDfXLtS9StkQ5yGYfByrQUK6Y3MxmS",
+          "4ZGgMs7ZtrZv8T9G7KHN2STHuzu5EjvGavngzgsGH1JC",
+          "5EpmjnVEQKYDwD4ThboFni9of39DEQ3JoaDRQcQ5o33x",
+          "7REwFwYYBhuWdk5KVKTWfBHBWmRQ87kXGqtd2DmvboTu",
+          "8NhiNwMswFx4CC8Y8i5QFG5kE6kfGUbGw6eYzUdonGVH",
+          "ACPMAN8mBELdFD1iPJZWhtrokRyUKCyGRSKh5CVAG3L",
+          "AYjzmXFwzrwKkXL29M1mV7BeiPqUyojHNchFXAaHp1xK",
+          "DcW9Th5LBTat7Jmqmow9U77rRXYiQaSPVFqQUBsp3SKq",
+          "FxkCJadrfgrXEBf5H6mGdGQ7nM8rRgbsvfoYhYxc8tzX",
+          "GE5zxJCibYbo6xJMgASktW18KeLdQprfdnSZqMoBkiHv",
+          "GLxqbUJfczXvygS8F48r7MSrpXDDe2v37mGpnXaVNV8H",
+          "YMuMy5ye2KkEbKjQpFxkqnSH5oH9RL78wWiMPAS4VZd"
+        ],
+        "pairs": {
+          "different_nominees": 0,
+          "disjoint_nominees": 0,
+          "disjoint_winners": 0,
+          "disjoint_winners_with_nominee_conflict": 0,
+          "unused_in_ww": 28,
+          "fee_only": 0,
+          "global": 28,
+          "accrual": 0,
+          "page": 28,
+          "lane": 28,
+          "independent": 0,
+          "ww": 28,
+          "rw": 0,
+          "page_only": 0
+        },
+        "workers": [
+          "0"
+        ],
+        "reassignments": 0,
+        "slots": [
+          391
+        ],
+        "cu": [
+          328214.5,
+          331831,
+          331831,
+          331831
+        ],
+        "bytes": [
+          1705.0,
+          1705,
+          1705,
+          1705
+        ],
+        "accounts": [
+          40.0,
+          40,
+          40,
+          40
+        ],
+        "writable": [
+          19.0,
+          19,
+          19,
+          19
+        ],
+        "loaded": [
+          2378122.0,
+          2378122,
+          2378122,
+          2378122
+        ],
+        "elapsedMs": 305.76462499999616
+      },
+      "jit-partial": {
+        "n": 8,
+        "common": [
+          "39Vo41WkpSGVovGBrEyriXeKg66mP8FyhgGZu1oAR7cV",
+          "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+          "43xuKRrytmR5n4EDfXLtS9StkQ5yGYfByrQUK6Y3MxmS",
+          "7REwFwYYBhuWdk5KVKTWfBHBWmRQ87kXGqtd2DmvboTu",
+          "DcW9Th5LBTat7Jmqmow9U77rRXYiQaSPVFqQUBsp3SKq",
+          "YMuMy5ye2KkEbKjQpFxkqnSH5oH9RL78wWiMPAS4VZd"
+        ],
+        "pairs": {
+          "different_nominees": 16,
+          "disjoint_nominees": 0,
+          "disjoint_winners": 16,
+          "disjoint_winners_with_nominee_conflict": 16,
+          "unused_in_ww": 28,
+          "fee_only": 0,
+          "global": 28,
+          "accrual": 0,
+          "page": 28,
+          "lane": 28,
+          "independent": 0,
+          "ww": 28,
+          "rw": 0,
+          "page_only": 0,
+          "different_nominees_sharing_lane": 16
+        },
+        "workers": [
+          "0"
+        ],
+        "reassignments": 0,
+        "slots": [
+          426
+        ],
+        "cu": [
+          273575.5,
+          278120,
+          278120,
+          278120
+        ],
+        "bytes": [
+          1510.0,
+          1510,
+          1510,
+          1510
+        ],
+        "accounts": [
+          33.0,
+          33,
+          33,
+          33
+        ],
+        "writable": [
+          15.0,
+          15,
+          15,
+          15
+        ],
+        "loaded": [
+          2371893.0,
+          2371893,
+          2371893,
+          2371893
+        ],
+        "elapsedMs": 407.6725000000006
+      }
+    },
+    "maintenanceAgainstFills": {
+      "R03 control sweep all earned insurance": {
+        "n": 40,
+        "ww": 40,
+        "rw": 0,
+        "independent": 0
+      },
+      "R03 fund settlement account 474": {
+        "n": 40,
+        "ww": 40,
+        "rw": 0,
+        "independent": 0
+      },
+      "R03 collect debt": {
+        "n": 40,
+        "ww": 40,
+        "rw": 0,
+        "independent": 0
+      },
+      "R03 pay claim": {
+        "n": 40,
+        "ww": 40,
+        "rw": 0,
+        "independent": 0
+      }
+    },
+    "signatureCount": 185,
+    "intentionalFailures": {
+      "refuse activation without assigned capital": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6011
+          }
+        ]
+      },
+      "route R025 rollback after first instruction committed": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 6025
+          }
+        ]
+      },
+      "route R025 replayed order": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6025
+          }
+        ]
+      },
+      "route R025 duplicate allocation vector": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6025
+          }
+        ]
+      },
+      "route R025 substituted surface identity": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6014
+          }
+        ]
+      },
+      "route R025 missing trader destination despite second feasible vector": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6022
+          }
+        ]
+      },
+      "route R025 gross ceiling": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "route R025 individual stale surface generation": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6014
+          }
+        ]
+      },
+      "route R025 producer mode 2": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6014
+          }
+        ]
+      },
+      "route R025 producer mode 1": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 46
+          }
+        ]
+      },
+      "R03 refuse withdrawal of reserved cash": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6012
+          }
+        ]
+      },
+      "route R025 revoked maker": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "winner moved": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6022
+          }
+        ]
+      }
+    },
+    "sweep": {
+      "cu": 14119,
+      "bytes": 561,
+      "loaded": 2280536,
+      "fee": 5000,
+      "keys": 13,
+      "writable": 6,
+      "insuranceAtoms": 13
+    },
+    "riskShardOccupancy": {
+      "8": 4,
+      "16": 1,
+      "32": 0
+    },
+    "rentPerShard": 0,
+    "repricingIntersections": [
+      [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP"
+      ],
+      [
+        "6mNeKys5jsp7agzBgZtn9By1MiBAMj6VryphdaSE3DvC"
+      ]
+    ],
+    "successfulDirectedTransitions": 5
+  },
+  "candidate": {
+    "waves": {
+      "explicit-one-lane": {
+        "n": 8,
+        "common": [
+          "5EpmjnVEQKYDwD4ThboFni9of39DEQ3JoaDRQcQ5o33x",
+          "AYjzmXFwzrwKkXL29M1mV7BeiPqUyojHNchFXAaHp1xK",
+          "FxkCJadrfgrXEBf5H6mGdGQ7nM8rRgbsvfoYhYxc8tzX",
+          "GLxqbUJfczXvygS8F48r7MSrpXDDe2v37mGpnXaVNV8H"
+        ],
+        "pairs": {
+          "different_nominees": 0,
+          "disjoint_nominees": 0,
+          "disjoint_winners": 0,
+          "disjoint_winners_with_nominee_conflict": 0,
+          "unused_in_ww": 0,
+          "fee_only": 0,
+          "global": 0,
+          "accrual": 4,
+          "page": 28,
+          "lane": 28,
+          "independent": 0,
+          "ww": 28,
+          "rw": 0,
+          "page_only": 0
+        },
+        "workers": [
+          "0"
+        ],
+        "reassignments": 0,
+        "slots": [
+          285
+        ],
+        "cu": [
+          154521.5,
+          156071,
+          156071,
+          156071
+        ],
+        "bytes": [
+          1056.0,
+          1056,
+          1056,
+          1056
+        ],
+        "accounts": [
+          23.0,
+          23,
+          23,
+          23
+        ],
+        "writable": [
+          10.0,
+          10,
+          10,
+          10
+        ],
+        "loaded": [
+          2290121.0,
+          2290121,
+          2290121,
+          2290121
+        ],
+        "elapsedMs": 506.6544169999979
+      },
+      "explicit-three-lanes": {
+        "n": 8,
+        "common": [],
+        "pairs": {
+          "different_nominees": 21,
+          "disjoint_nominees": 21,
+          "different_nominees_sharing_lane": 0,
+          "same_firm_separate_registrations": 6,
+          "same_firm_independent": 5,
+          "disjoint_winners": 21,
+          "disjoint_winners_with_nominee_conflict": 0,
+          "unused_in_ww": 0,
+          "fee_only": 2,
+          "global": 0,
+          "accrual": 4,
+          "page": 7,
+          "lane": 7,
+          "independent": 19,
+          "ww": 9,
+          "rw": 0,
+          "page_only": 0
+        },
+        "workers": [
+          "0",
+          "1",
+          "2"
+        ],
+        "reassignments": 0,
+        "slots": [
+          320
+        ],
+        "cu": [
+          169077.0,
+          174635,
+          174635,
+          174635
+        ],
+        "bytes": [
+          1056.0,
+          1056,
+          1056,
+          1056
+        ],
+        "accounts": [
+          23.0,
+          23,
+          23,
+          23
+        ],
+        "writable": [
+          10.0,
+          10,
+          10,
+          10
+        ],
+        "loaded": [
+          2290121.0,
+          2290121,
+          2290121,
+          2290121
+        ],
+        "elapsedMs": 509.3815839999952
+      },
+      "jit-three-candidates": {
+        "n": 8,
+        "common": [
+          "39Vo41WkpSGVovGBrEyriXeKg66mP8FyhgGZu1oAR7cV",
+          "43xuKRrytmR5n4EDfXLtS9StkQ5yGYfByrQUK6Y3MxmS",
+          "4ZGgMs7ZtrZv8T9G7KHN2STHuzu5EjvGavngzgsGH1JC",
+          "5EpmjnVEQKYDwD4ThboFni9of39DEQ3JoaDRQcQ5o33x",
+          "7REwFwYYBhuWdk5KVKTWfBHBWmRQ87kXGqtd2DmvboTu",
+          "8NhiNwMswFx4CC8Y8i5QFG5kE6kfGUbGw6eYzUdonGVH",
+          "ACPMAN8mBELdFD1iPJZWhtrokRyUKCyGRSKh5CVAG3L",
+          "AYjzmXFwzrwKkXL29M1mV7BeiPqUyojHNchFXAaHp1xK",
+          "DcW9Th5LBTat7Jmqmow9U77rRXYiQaSPVFqQUBsp3SKq",
+          "FxkCJadrfgrXEBf5H6mGdGQ7nM8rRgbsvfoYhYxc8tzX",
+          "GE5zxJCibYbo6xJMgASktW18KeLdQprfdnSZqMoBkiHv",
+          "GLxqbUJfczXvygS8F48r7MSrpXDDe2v37mGpnXaVNV8H"
+        ],
+        "pairs": {
+          "different_nominees": 0,
+          "disjoint_nominees": 0,
+          "disjoint_winners": 0,
+          "disjoint_winners_with_nominee_conflict": 0,
+          "unused_in_ww": 28,
+          "fee_only": 0,
+          "global": 0,
+          "accrual": 4,
+          "page": 28,
+          "lane": 28,
+          "independent": 0,
+          "ww": 28,
+          "rw": 0,
+          "page_only": 0
+        },
+        "workers": [
+          "0"
+        ],
+        "reassignments": 0,
+        "slots": [
+          355
+        ],
+        "cu": [
+          322881.5,
+          326517,
+          326517,
+          326517
+        ],
+        "bytes": [
+          1784.0,
+          1784,
+          1784,
+          1784
+        ],
+        "accounts": [
+          39.0,
+          39,
+          39,
+          39
+        ],
+        "writable": [
+          18.0,
+          18,
+          18,
+          18
+        ],
+        "loaded": [
+          2393084.0,
+          2393084,
+          2393084,
+          2393084
+        ],
+        "elapsedMs": 408.1492920000019
+      },
+      "strict-three-candidates": {
+        "n": 8,
+        "common": [
+          "39Vo41WkpSGVovGBrEyriXeKg66mP8FyhgGZu1oAR7cV",
+          "43xuKRrytmR5n4EDfXLtS9StkQ5yGYfByrQUK6Y3MxmS",
+          "4ZGgMs7ZtrZv8T9G7KHN2STHuzu5EjvGavngzgsGH1JC",
+          "5EpmjnVEQKYDwD4ThboFni9of39DEQ3JoaDRQcQ5o33x",
+          "7REwFwYYBhuWdk5KVKTWfBHBWmRQ87kXGqtd2DmvboTu",
+          "8NhiNwMswFx4CC8Y8i5QFG5kE6kfGUbGw6eYzUdonGVH",
+          "ACPMAN8mBELdFD1iPJZWhtrokRyUKCyGRSKh5CVAG3L",
+          "AYjzmXFwzrwKkXL29M1mV7BeiPqUyojHNchFXAaHp1xK",
+          "DcW9Th5LBTat7Jmqmow9U77rRXYiQaSPVFqQUBsp3SKq",
+          "FxkCJadrfgrXEBf5H6mGdGQ7nM8rRgbsvfoYhYxc8tzX",
+          "GE5zxJCibYbo6xJMgASktW18KeLdQprfdnSZqMoBkiHv",
+          "GLxqbUJfczXvygS8F48r7MSrpXDDe2v37mGpnXaVNV8H"
+        ],
+        "pairs": {
+          "different_nominees": 0,
+          "disjoint_nominees": 0,
+          "disjoint_winners": 0,
+          "disjoint_winners_with_nominee_conflict": 0,
+          "unused_in_ww": 28,
+          "fee_only": 0,
+          "global": 0,
+          "accrual": 4,
+          "page": 28,
+          "lane": 28,
+          "independent": 0,
+          "ww": 28,
+          "rw": 0,
+          "page_only": 0
+        },
+        "workers": [
+          "0"
+        ],
+        "reassignments": 0,
+        "slots": [
+          390
+        ],
+        "cu": [
+          327398.5,
+          331025,
+          331025,
+          331025
+        ],
+        "bytes": [
+          1672.0,
+          1672,
+          1672,
+          1672
+        ],
+        "accounts": [
+          39.0,
+          39,
+          39,
+          39
+        ],
+        "writable": [
+          18.0,
+          18,
+          18,
+          18
+        ],
+        "loaded": [
+          2393084.0,
+          2393084,
+          2393084,
+          2393084
+        ],
+        "elapsedMs": 406.8182499999966
+      },
+      "jit-partial": {
+        "n": 8,
+        "common": [
+          "39Vo41WkpSGVovGBrEyriXeKg66mP8FyhgGZu1oAR7cV",
+          "43xuKRrytmR5n4EDfXLtS9StkQ5yGYfByrQUK6Y3MxmS",
+          "7REwFwYYBhuWdk5KVKTWfBHBWmRQ87kXGqtd2DmvboTu",
+          "DcW9Th5LBTat7Jmqmow9U77rRXYiQaSPVFqQUBsp3SKq"
+        ],
+        "pairs": {
+          "different_nominees": 16,
+          "disjoint_nominees": 0,
+          "different_nominees_sharing_lane": 16,
+          "disjoint_winners": 16,
+          "disjoint_winners_with_nominee_conflict": 16,
+          "unused_in_ww": 28,
+          "fee_only": 0,
+          "global": 0,
+          "accrual": 4,
+          "page": 28,
+          "lane": 28,
+          "independent": 0,
+          "ww": 28,
+          "rw": 0,
+          "page_only": 0
+        },
+        "workers": [
+          "0"
+        ],
+        "reassignments": 0,
+        "slots": [
+          425
+        ],
+        "cu": [
+          272765.0,
+          277305,
+          277305,
+          277305
+        ],
+        "bytes": [
+          1477.0,
+          1477,
+          1477,
+          1477
+        ],
+        "accounts": [
+          32.0,
+          32,
+          32,
+          32
+        ],
+        "writable": [
+          14.0,
+          14,
+          14,
+          14
+        ],
+        "loaded": [
+          2386855.0,
+          2386855,
+          2386855,
+          2386855
+        ],
+        "elapsedMs": 407.0406249999942
+      }
+    },
+    "maintenanceAgainstFills": {
+      "R03 fold and sweep all earned insurance": {
+        "n": 40,
+        "ww": 40,
+        "rw": 0,
+        "independent": 0
+      },
+      "R03 fund settlement account 474": {
+        "n": 40,
+        "ww": 0,
+        "rw": 0,
+        "independent": 40
+      },
+      "R03 collect debt": {
+        "n": 40,
+        "ww": 0,
+        "rw": 0,
+        "independent": 40
+      },
+      "R03 pay claim": {
+        "n": 40,
+        "ww": 0,
+        "rw": 0,
+        "independent": 40
+      }
+    },
+    "signatureCount": 191,
+    "intentionalFailures": {
+      "refuse activation without assigned capital": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6011
+          }
+        ]
+      },
+      "route R025 wrong funded accrual shard": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6013
+          }
+        ]
+      },
+      "route R025 rollback after first instruction committed": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 6025
+          }
+        ]
+      },
+      "route R025 replayed order": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6025
+          }
+        ]
+      },
+      "route R025 duplicate allocation vector": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6025
+          }
+        ]
+      },
+      "route R025 substituted surface identity": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6014
+          }
+        ]
+      },
+      "route R025 missing trader destination despite second feasible vector": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6022
+          }
+        ]
+      },
+      "route R025 gross ceiling": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "route R025 individual stale surface generation": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6014
+          }
+        ]
+      },
+      "route R025 producer mode 2": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6014
+          }
+        ]
+      },
+      "route R025 producer mode 1": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 46
+          }
+        ]
+      },
+      "R03 refuse withdrawal of reserved cash": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6012
+          }
+        ]
+      },
+      "route R025 revoked maker": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "R03 refuse incomplete set": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6013
+          }
+        ]
+      },
+      "R03 refuse duplicate shard": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6008
+          }
+        ]
+      },
+      "R03 refuse rollback second sweep": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 6009
+          }
+        ]
+      },
+      "R03 refuse empty sweep": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6009
+          }
+        ]
+      },
+      "winner moved": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6022
+          }
+        ]
+      }
+    },
+    "sweep": {
+      "cu": 17979,
+      "bytes": 693,
+      "loaded": 2296140,
+      "fee": 5000,
+      "keys": 17,
+      "writable": 10,
+      "insuranceAtoms": 13
+    },
+    "riskShardOccupancy": {
+      "8": 4,
+      "16": 1,
+      "32": 0
+    },
+    "rentPerShard": 1301520,
+    "repricingIntersections": [
+      [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP"
+      ],
+      [
+        "6mNeKys5jsp7agzBgZtn9By1MiBAMj6VryphdaSE3DvC"
+      ]
+    ],
+    "successfulDirectedTransitions": 5
+  }
+}

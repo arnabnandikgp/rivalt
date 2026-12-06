@@ -16,6 +16,8 @@ The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that imp
 
 R02 concluded with a recommendation to keep canonical strict Best and explicit execution, add authenticated binding ladders and splines through a separately signed BestOfMenu path, and use financially aware SDK discovery. Three nominees and two executed legs are the initial integration reference. Production integration awaits explicit review and approval. [Final decision and evidence](../research/r02/phase6/README.md) · [Implementation roadmap](../research/r02/phase6/05-roadmap.md) · [Open gates](../research/r02/phase6/07-gates.md)
 
+R03 recommends four local fee accrual accounts per market and a mandatory complete fold at insurance sweep. In the matched native split-lane burst, 19 of 28 explicit fill pairs became lock-independent. Genuine maker-lane and speculative JIT dependencies remain. The R01–R03 implementation cohort awaits explicit review. [R03 decision](../research/r03/README.md) · [Joint integration specification](../research/r03/03-unified-implementation.md)
+
 ## Transaction transport
 
 Rivalt builds and submits v1 transactions at every size. All account addresses are inline. Transport-specific measurements and qualification scope are in the [v1 report](verification/transaction-v1.md).
