@@ -14,7 +14,10 @@ pinocchio = "=0.9.3"
 solana-sha256-hasher = { version = "=3.1.0", features = ["sha2"] }
 maker-interface = { path = "../../../crates/maker-interface", optional = true }
 
+r02-admission = {path = "../phase3", optional = true}
+
 [features]
+finance = ["binding", "dep:r02-admission"]
 canonical = ["dep:maker-interface"]
 contextual = []
 stepbook = []
