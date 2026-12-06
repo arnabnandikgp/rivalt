@@ -1,0 +1,13 @@
+Kani 0.68.0, CBMC 6.11.0
+Harness: signed_menu_best_at_a_fee_plateau
+SUMMARY:
+ ** 0 of 783 failed (9 unreachable)
+
+ ** 3 of 3 cover properties satisfied
+
+
+VERIFICATION:- SUCCESSFUL
+Verification Time: 10.906715s
+
+Manual Harness Summary:
+Complete - 1 successfully verified harnesses, 0 failures, 1 total.

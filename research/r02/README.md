@@ -6,6 +6,8 @@ The subsequent [R02.2 decision checkpoint](phase2/README.md) compares these live
 
 The [R02.3 financial admission checkpoint](phase3/README.md) compares cached financial checks against the release planner for all four quote interfaces, with independently replayable Rust, mathematical and signed runtime evidence.
 
+The [R02.4 routing checkpoint](phase4/README.md) measures nomination width, leg count and quote budgets against exact economic optima, follows promising policies onto native Agave, and identifies which limits have full-fill evidence.
+
 ## What was measured
 
 | Experiment | Evidence |

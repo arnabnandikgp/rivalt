@@ -16,6 +16,7 @@ fn encode(regions: &[(u32, u32, u32)], stride: usize) -> Vec<u8> {
 fn validated_publication_boundaries() {
     let valid = encode(&[(1, 0, 0), (100_000_000, 1, 1)], 12);
     let quote = Shape {
+        sparse: false,
         bids: &valid,
         asks: &valid,
         stride: 12,
@@ -30,8 +31,20 @@ fn validated_publication_boundaries() {
     ] {
         assert!(quote.max_offset(&encode(&regions, 12)).is_err());
     }
-    for (kind, n, m) in [(2, 1, 1), (1, 0, 1), (1, 65, 1), (1, 1, 65)] {
+    for (kind, n, m) in [(3, 1, 1), (1, 0, 1), (1, 65, 1), (1, 1, 65)] {
         assert!(Shape::decode(kind, n, m, &[0; 32]).is_err());
+    }
+    assert_eq!(
+        Shape::decode(2, 1, 1, &[0; 16]).is_ok(),
+        cfg!(feature = "routing")
+    );
+    if cfg!(feature = "routing") {
+        let table = encode(&[(1, 10, 0), (4, 3, 0)], 8);
+        let shape = Shape::decode(2, 1, 1, &table).unwrap();
+        assert_eq!(shape.max_offset(&table), Ok(10));
+        assert!(shape
+            .max_offset(&encode(&[(2, 10, 0), (2, 0, 0)], 8))
+            .is_err());
     }
     assert!(Shape::decode(1, 1, 1, &[0; 23]).is_err());
     assert!(check_anchor(1, 1, MAX_PRICE).is_ok());
@@ -67,6 +80,7 @@ fn sorted_curve_walk_matches_individual_lots() {
             }
             let data = encode(&regions, stride);
             let shape = Shape {
+                sparse: false,
                 bids: &data,
                 asks: &data,
                 stride,

@@ -245,6 +245,7 @@ async function sign(
   signers: Keypair[],
   budget: number,
   rotateFixtureHash = true,
+  feePayer = payer,
 ) {
   if (svm && rotateFixtureHash) svm.expireBlockhash();
   return signCanonicalInstructions(
@@ -264,7 +265,7 @@ async function sign(
         };
       },
     },
-    payer,
+    feePayer,
     instructions,
     {
       computeUnitLimit: budget,
@@ -281,6 +282,7 @@ async function send(
   budget = 1_400_000,
   fault?: RegExp,
   existing?: Awaited<ReturnType<typeof sign>>,
+  allowComputeExhaustion = false,
 ) {
   const signed = existing ?? (await sign(instructions, signers, budget));
   const tx = signed.transaction,
@@ -355,6 +357,8 @@ async function send(
   if (fault) {
     assert(err, label);
     assert.match([err, ...logs].join(" "), fault, label);
+  } else if (allowComputeExhaustion && err) {
+    assert.match([err, ...logs].join(" "), /ComputationalBudgetExceeded|exceeded CUs|exceeded.*compute|exceeded maximum number of instructions/i, label);
   } else assert.equal(err, null, label + " " + logs.join("\n"));
   const keys = tx.message.staticAccountKeys.map((k) => k.address);
   return {
@@ -365,7 +369,7 @@ async function send(
       signature: sig,
       version: 1,
       err,
-      diagnostic: fault
+      diagnostic: fault || err
         ? logs.filter((l) => /failed|error|exceed/i.test(l)).slice(-4)
         : [],
       cu,
@@ -1046,6 +1050,7 @@ function surfaceBank() {
     out,
     resultFile,
     source,
+    payer,
     rows,
     key,
     ix,
@@ -1088,7 +1093,7 @@ try {
   if (process.env.R02_PHASE === "3-classify") {
     const {measureClassification} = await import("./r02-admission.js");
     await measureClassification(surfaceBank());
-  } else if (["2", "3"].includes(process.env.R02_PHASE ?? "")) {
+  } else if (["2", "3", "4"].includes(process.env.R02_PHASE ?? "")) {
     const { runSurfaceResearch } = await import("./r02-surface.js");
     await runSurfaceResearch(surfaceBank());
   } else await runQuoteResearch();
