@@ -5,6 +5,8 @@ use pinocchio::{
 };
 use solana_sha256_hasher::hash;
 
+#[cfg(any(feature = "binding", test, kani))]
+mod surface;
 mod wire;
 use wire::*;
 
@@ -13,7 +15,9 @@ mod gateway;
 #[cfg(any(feature = "canonical", feature = "contextual"))]
 mod producer;
 
-#[cfg(feature = "gateway")]
+#[cfg(feature = "binding")]
+pinocchio::entrypoint!(gateway::process, 10);
+#[cfg(all(feature = "gateway", not(feature = "binding")))]
 pinocchio::entrypoint!(gateway::process, 9);
 #[cfg(any(feature = "canonical", feature = "contextual"))]
 pinocchio::entrypoint!(producer::process, 4);

@@ -243,8 +243,9 @@ async function sign(
   instructions: Instruction[],
   signers: Keypair[],
   budget: number,
+  rotateFixtureHash = true,
 ) {
-  if (svm) svm.expireBlockhash();
+  if (svm && rotateFixtureHash) svm.expireBlockhash();
   return signCanonicalInstructions(
     {
       getLatestBlockhash: async () => {
@@ -787,7 +788,7 @@ async function checkCodeUpgrade(r: Row) {
     );
   setup.push(fresh.metric);
 }
-try {
+async function runQuoteResearch() {
   await onboard(rows[0]);
   await onboard(rows[1]);
   const rounds = Number(process.env.R02_REPS ?? (local ? 30 : 1));
@@ -1035,6 +1036,58 @@ try {
     assert.equal(runtime, "native-agave");
     await checkCodeUpgrade(rows[0]);
   }
+}
+
+function surfaceBank() {
+  return {
+    runtime,
+    root,
+    out,
+    resultFile,
+    source,
+    rows,
+    key,
+    ix,
+    u,
+    bytes,
+    digest,
+    create,
+    read,
+    send,
+    sign,
+    setup,
+    snapshot,
+    kit,
+    governance,
+    owner,
+    updater,
+    trader,
+    gateway,
+    market,
+    job,
+    onboard,
+    publication,
+    waitAfter: async (slot: bigint) => {
+      if (svm) {
+        const clock = svm.getClock();
+        clock.slot = slot + 1n;
+        svm.setClock(clock);
+      } else
+        await eventually(
+          () => rpc.call("getSlot", [{ commitment: "confirmed" }]),
+          (v) => BigInt(v) > slot,
+          "surface expiry",
+          30000,
+        );
+    },
+  };
+}
+export type SurfaceBank = ReturnType<typeof surfaceBank>;
+try {
+  if (process.env.R02_PHASE === "2") {
+    const { runSurfaceResearch } = await import("./r02-surface.js");
+    await runSurfaceResearch(surfaceBank());
+  } else await runQuoteResearch();
   if (!local) {
     // Verify successful and rejected originals against finalized block history.
     const status = await eventually(

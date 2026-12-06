@@ -72,6 +72,10 @@ pub fn process(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
         Some(1) => approve(id, a, ix),
         Some(2 | 3) => query(id, a, ix),
         Some(6) => paired(id, a, ix),
+        #[cfg(feature = "binding")]
+        Some(8..=13) => super::surface::dispatch(id, a, ix, &GOV),
+        #[cfg(feature = "binding")]
+        Some(14) => compare_surfaces(id, a, ix),
         Some(7) => {
             let [prog, data] = a else {
                 return Err(ProgramError::NotEnoughAccountKeys);
@@ -276,4 +280,23 @@ fn paired(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
     request[0] = 3;
     query(id, a, &request)?;
     require(returned_digest(id)? == scalar, 34)
+}
+
+#[cfg(feature = "binding")]
+#[inline(never)]
+fn compare_surfaces(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
+    require(a.len() == 10, 68)?;
+    let mut request = ix.to_vec();
+    request[0] = 2;
+    query(id, &a[..6], &request)?;
+    let scalar = returned_digest(id)?;
+    request[0] = 3;
+    query(id, &a[..6], &request)?;
+    require(returned_digest(id)? == scalar, 68)?;
+    request[0] = 11;
+    for pair in a[6..].chunks_exact(2) {
+        super::surface::observe(id, &[a[0], pair[0], pair[1]], &request)?;
+        require(returned_digest(id)? == scalar, 68)?;
+    }
+    Ok(())
 }

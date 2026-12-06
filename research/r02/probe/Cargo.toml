@@ -18,6 +18,7 @@ maker-interface = { path = "../../../crates/maker-interface", optional = true }
 canonical = ["dep:maker-interface"]
 contextual = []
 gateway = []
+binding = ["gateway"]
 
 [profile.release]
 overflow-checks = true
