@@ -21,6 +21,10 @@ case "$runtime" in
   native-agave)
     validator=${RIVALT_AGAVE_VALIDATOR:?instrumented Agave 4.2.2 binary}
     args=()
+    if [[ "${R02_LOADER_CHECK:-}" == compatible ]]; then
+      # Opt-in upgrade fixture only. Ordinary measurements always use the default bank.
+      args+=(--deactivate-feature B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g)
+    fi
     features=(gateway canonical contextual contextual)
     for i in 0 1 2 3; do
       args+=(--upgradeable-program "$(jq -r ".programs[$i]" "$ids")" "$R02_RUN_DIR/${features[i]}/r02_quote_probe.so" "$(jq -r .governance "$ids")")

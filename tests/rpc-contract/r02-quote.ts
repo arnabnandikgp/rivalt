@@ -651,7 +651,7 @@ async function exercise(r: Row, reps: number) {
 // Optional authority/lifecycle integration on a fresh local native bank. The superseded
 // signed transaction is broadcast with its original bytes after the loader upgrade.
 async function checkCodeUpgrade(r: Row) {
-  const image = readFileSync(process.env.R02_UPGRADE_ELF!),
+  const image = elfs[2],
     buffer = await key("upgrade-buffer");
   const word = (v: number) => {
     const b = Buffer.alloc(4);
@@ -693,6 +693,7 @@ async function checkCodeUpgrade(r: Row) {
   const old = job(r, true, true, [3], ++nonce);
   const original = await sign([old], [trader], 400000);
   const oldDigest = digest(await read(r.data));
+  const compatible = process.env.R02_LOADER_CHECK === "compatible";
   await saveSetup(
     "upgrade local canonical producer to contextual ELF",
     [
@@ -711,12 +712,35 @@ async function checkCodeUpgrade(r: Row) {
       ),
     ],
     [governance],
+    1_400_000,
+    compatible ? undefined : /sbpf_version required.*not enabled/i,
   );
+  if (!compatible) {
+    assert.deepEqual(digest(await read(r.data)), oldDigest);
+    // The bank still supports an authorized metadata transition on the registered image.
+    await saveSetup(
+      "native loader rotates upgrade authority",
+      [
+        ix(
+          loader,
+          [
+            [r.data, 1],
+            [governance.address, 2],
+            [owner.address, 0],
+          ],
+          word(4),
+        ),
+      ],
+      [governance],
+    );
+  }
   const installed = await read(r.data);
-  assert.deepEqual(installed.subarray(45, 45 + image.length), image);
+  if (compatible)
+    assert.deepEqual(installed.subarray(45, 45 + image.length), image);
+  else assert.deepEqual(installed.subarray(13, 45), bytes(owner.address));
   assert.notDeepEqual(digest(installed), oldDigest);
   await saveSetup(
-    "presigned quote crosses actual upgrade",
+    "presigned quote crosses loader identity change",
     [old],
     [trader],
     400000,
@@ -736,13 +760,20 @@ async function checkCodeUpgrade(r: Row) {
     /0x20|Custom.*32/i,
   );
   const fresh = await send(
-    "quote/new code returns sparse unavailable",
+    "quote/reapproved producer",
     [job(r, true, true, [3], ++nonce, 2)],
     [trader],
   );
-  assert.deepEqual(decode(fresh.result), [
-    { lots: 3, gross: 0, unavailable: true },
-  ]);
+  const points = decode(fresh.result);
+  if (compatible)
+    assert.deepEqual(points, [{ lots: 3, gross: 0, unavailable: true }]);
+  else
+    assert.deepEqual(
+      points,
+      kit(r)
+        .update(await snapshot(r))
+        .quoteMany(true, fresh.result.readBigUInt64LE(), [3]),
+    );
   setup.push(fresh.metric);
 }
 try {
@@ -939,7 +970,7 @@ try {
       /0x20|Custom.*32/i,
     );
   }
-  if (process.env.R02_LOADER_CHECK === "1") {
+  if (process.env.R02_LOADER_CHECK) {
     assert.equal(runtime, "native-agave");
     await checkCodeUpgrade(rows[0]);
   }
