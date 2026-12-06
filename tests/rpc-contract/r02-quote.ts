@@ -651,7 +651,7 @@ async function exercise(r: Row, reps: number) {
 // Optional authority/lifecycle integration on a fresh local native bank. The superseded
 // signed transaction is broadcast with its original bytes after the loader upgrade.
 async function checkCodeUpgrade(r: Row) {
-  const image = elfs[2],
+  const image = readFileSync(process.env.R02_UPGRADE_ELF!),
     buffer = await key("upgrade-buffer");
   const word = (v: number) => {
     const b = Buffer.alloc(4);
