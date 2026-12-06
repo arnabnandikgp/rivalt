@@ -75,6 +75,8 @@ const rows = await Promise.all(
   programs.map(async (producer, i) => ({
     producer,
     data: pdas[i + 1],
+    owner: i === 2 ? await key("independent-firm-owner") : owner,
+    updater: i === 2 ? await key("independent-firm-updater") : updater,
     pub: await key("pub" + i),
     reg: await key("reg" + i),
     lane: await key("lane" + i),
@@ -399,7 +401,7 @@ const publication = (
     r.producer.address,
     [
       [actor.address, 2],
-      [updater.address, 0],
+      [r.updater.address, 0],
       [r.pub.address, tag === 4 ? 3 : 1],
     ],
     Buffer.concat([
@@ -429,8 +431,8 @@ const registration = async (r: Row, gov: Keypair, o: Keypair, epoch = 0) =>
 async function onboard(r: Row) {
   await saveSetup(
     "initialize publication " + r.i,
-    [create(r.pub, r.producer.address, 161), publication(r, owner, 4, 0)],
-    [owner, r.pub],
+    [create(r.pub, r.producer.address, 161), publication(r, r.owner, 4, 0)],
+    [r.owner, r.pub],
   );
   await saveSetup(
     "initialize synthetic position " + r.i,
@@ -440,7 +442,7 @@ async function onboard(r: Row) {
         gateway.address,
         [
           [governance.address, 2],
-          [owner.address, 2],
+          [r.owner.address, 2],
           [r.lane.address, 3],
         ],
         Buffer.concat([
@@ -452,14 +454,14 @@ async function onboard(r: Row) {
         ]),
       ),
     ],
-    [governance, owner, r.lane],
+    [governance, r.owner, r.lane],
   );
   const open = create(r.reg, gateway.address, 208);
   if (!r.i) {
     await saveSetup(
       "reject unilateral owner approval",
-      [open, await registration(r, trader, owner)],
-      [trader, owner, r.reg],
+      [open, await registration(r, trader, r.owner)],
+      [trader, r.owner, r.reg],
       400000,
       /custom program error: 0x18|Custom.*24/i,
     );
@@ -471,10 +473,19 @@ async function onboard(r: Row) {
       /custom program error: 0x19|Custom.*25/i,
     );
   }
+  if (r.i === 2) {
+    await saveSetup(
+      "first firm cannot consent for third lane",
+      [open, await registration(r, governance, owner)],
+      [governance, owner, r.reg],
+      400000,
+      /0x19|Custom.*25/i,
+    );
+  }
   await saveSetup(
     "approve code and consent " + r.i,
-    [open, await registration(r, governance, owner)],
-    [governance, owner, r.reg],
+    [open, await registration(r, governance, r.owner)],
+    [governance, r.owner, r.reg],
   );
   assert.deepEqual(
     (await read(r.reg.address)).subarray(136, 168),
@@ -781,6 +792,29 @@ try {
   await onboard(rows[1]);
   const rounds = Number(process.env.R02_REPS ?? (local ? 30 : 1));
   for (const r of rows.slice(0, 2)) await exercise(r, rounds);
+  if (process.env.R02_THIRD_OWNS_PROGRAM === "1") {
+    assert.equal(runtime, "native-agave");
+    const third = rows[2];
+    await saveSetup(
+      "transfer third executable authority to independent firm",
+      [
+        ix(
+          loader,
+          [
+            [third.data, 1],
+            [governance.address, 2],
+            [third.owner.address, 0],
+          ],
+          Buffer.from([4, 0, 0, 0]),
+        ),
+      ],
+      [governance],
+    );
+    assert.deepEqual(
+      (await read(third.data)).subarray(13, 45),
+      bytes(third.owner.address),
+    );
+  }
   await onboard(rows[2]);
   await exercise(rows[2], 1);
   const r = rows[1],
@@ -833,10 +867,10 @@ try {
     await saveSetup(
       "atomic earlier publication rollback " + mode,
       [
-        publication(other, updater, 5, 1),
+        publication(other, other.updater, 5, 1),
         job(r, true, true, [1], ++nonce, 1, mode * 2),
       ],
-      [trader, updater],
+      [trader, other.updater],
       400000,
       mode === 1 ? /0x2e|Custom.*46/i : /0xe\b|Custom.*14/i,
     );
@@ -927,6 +961,33 @@ try {
       .quoteMany(true, repriced.result.readBigUInt64LE(), [1, 3, 7]),
   );
   setup.push(repriced.metric);
+  const third = rows[2];
+  await saveSetup(
+    "first firm updater cannot publish for third lane",
+    [publication(third, updater, 5, 1)],
+    [updater],
+    400000,
+    /0x2b|Custom.*43/i,
+  );
+  await saveSetup(
+    "independent delegated reprice",
+    [publication(third, third.updater, 5, 1, 0, 100000, 1011)],
+    [third.updater],
+  );
+  const thirdQuote = await send(
+    "quote/independent reprice",
+    [job(third, true, true, [4], ++nonce)],
+    [trader],
+  );
+  const thirdSnapshot = await snapshot(third);
+  assert.equal(thirdSnapshot.anchor, 1011n);
+  assert.deepEqual(
+    decode(thirdQuote.result),
+    kit(third)
+      .update(thirdSnapshot)
+      .quoteMany(true, thirdQuote.result.readBigUInt64LE(), [4]),
+  );
+  setup.push(thirdQuote.metric);
   if (svm) {
     // A loader-authority change invalidates the approval even with identical executable bytes.
     const state = svm.getAccount(r.data);
