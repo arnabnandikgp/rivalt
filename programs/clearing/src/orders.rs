@@ -42,6 +42,56 @@ pub struct RouteIntent {
     pub expiry_time: i64,
     pub candidates: Vec<SignedCandidate>,
 }
+/// The versioned instruction discriminator and wallet signature bind this finite search domain.
+#[derive(AnchorSerialize, AnchorDeserialize, IdlType)]
+pub struct AllocationMenu {
+    pub gross_limit: u64,
+    /// Zero selects canonical pricing. A positive generation binds the unique lane publication.
+    pub generations: Vec<u64>,
+    pub vectors: Vec<[u64; 3]>,
+}
+impl AllocationMenu {
+    pub(crate) fn validate(&self, intent: &RouteIntent) -> Result<()> {
+        let n = intent.candidates.len();
+        require!(
+            (1..=3).contains(&n)
+                && n == self.generations.len()
+                && intent.quantity > 0
+                && (1..=16).contains(&self.vectors.len()),
+            Fault::SignedOrder
+        );
+        for (i, v) in self.vectors.iter().enumerate() {
+            require!(
+                v[n..].iter().all(|q| *q == 0)
+                    && v.iter().filter(|q| **q > 0).count() <= 2
+                    && v.iter().try_fold(0u64, |t, q| t.checked_add(*q)) == Some(intent.quantity)
+                    && !self.vectors[..i].contains(v),
+                Fault::SignedOrder
+            );
+        }
+        Ok(())
+    }
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, IdlType)]
+pub struct ExecutionSource {
+    pub maker: u32,
+    pub lane: Address,
+    pub publication: Address,
+    pub family: u8,
+    pub generation: u64,
+    pub sequence: u64,
+}
+#[event]
+pub struct ExecutionAuthorization {
+    pub schema: u8,
+    pub trader: Address,
+    pub nonce: u64,
+    pub policy: u8,
+    pub fee_counter: Address,
+    pub sources: Vec<ExecutionSource>,
+}
+
 #[derive(Accounts)]
 pub struct ActivateMarket {
     pub governance: Signer,

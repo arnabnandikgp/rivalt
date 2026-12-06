@@ -60,8 +60,8 @@ pub struct CashLedger {
     pub bump: u8,
     pub domain: Address,
     pub shard: u16,
-    /// In cash schema 7 this is the sum of participant cash and unposted trading fees.
-    /// Only a verified participant balance or funded reserve can authorize a debit.
+    // In cash schema 7 this is the sum of participant cash and unposted trading fees.
+    // Only a verified participant balance or funded reserve can authorize a debit.
     pub active_atoms: u64,
     pub fee_atoms: u64,
     /// Physical atoms allocated to settlement shards, including their fractional dust.

@@ -210,7 +210,7 @@ pub struct PlaceRestingOrder {
     #[account(mut,seeds=[b"exec",record.financial.as_ref()],bump=record.bump,has_one=domain,constraint=record.version==VERSION && record.cross==margin.mode @ Fault::StaleMembership)]
     pub record: BorshAccount<ExecutionRecord>,
     #[account(mut,seeds=[b"resting",margin.address().as_ref(),&order.id.to_le_bytes()],bump=order.bump,has_one=margin,constraint=order.version==VERSION @ Fault::Version)]
-    pub order: BorshAccount<RestingOrder>,
+    pub order: Box<BorshAccount<RestingOrder>>,
 }
 
 fn change_slot(
@@ -328,7 +328,7 @@ pub(crate) fn place(
         record: &c.record,
     };
     let trader = Trader::load(&mut a, &book, snap, now)?;
-    guard(&book, signer, &route, terms.explicit, &trader, now)?;
+    guard(&book, signer, &route, if terms.explicit { OrderKind::Explicit } else { OrderKind::Best }, &trader, now)?;
     #[cfg(feature = "local-durable-intents")]
     if creating && c.margin.mode == 0 {
         require!(trader.slot.open_orders < MAX_ISOLATED_ORDERS, Fault::Capacity);
@@ -738,5 +738,6 @@ pub(crate) fn execute(
             stored,
             chunk,
         }),
+        None,
     )
 }

@@ -3,6 +3,8 @@ use anchor_lang::prelude::*;
 use anchor_spl::token::{self, TransferChecked};
 use maker_interface::canonical::LiquidityShape;
 
+mod binding;
+pub use binding::*;
 mod orders;
 pub use orders::*;
 mod capital;
@@ -94,6 +96,61 @@ pub mod rivalt_v03_clearing {
     pub fn execute_best(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
         require!(cfg!(feature = "local-fills"), Fault::Profile);
         execution::execute(ctx, intent, false)
+    }
+    pub fn enroll_binding(ctx: &mut Context<EnrollBinding>, terms: FirmPublication) -> Result<()> {
+        require!(
+            cfg!(feature = "local-unified") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        let a = &mut ctx.accounts;
+        a.publication.version = VERSION;
+        a.publication.bump = ctx.bumps.publication;
+        a.publication.lane = *a.lane.address();
+        a.publication.owner = *a.owner.address();
+        a.publication.replace(terms, a.lane.depth_epoch, 0)
+    }
+    pub fn publish_binding(
+        ctx: &mut Context<PublishBinding>,
+        expected: u64,
+        terms: FirmPublication,
+    ) -> Result<()> {
+        require!(
+            cfg!(feature = "local-unified") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        ctx.accounts
+            .publication
+            .replace(terms, ctx.accounts.lane.depth_epoch, expected)
+    }
+    pub fn reprice_binding(
+        ctx: &mut Context<ChangeBinding>,
+        expected: u64,
+        anchor: u64,
+    ) -> Result<()> {
+        require!(
+            cfg!(feature = "local-unified") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        ctx.accounts
+            .publication
+            .reprice(*ctx.accounts.signer.address(), expected, anchor)
+    }
+    pub fn revoke_binding(ctx: &mut Context<ChangeBinding>, expected: u64) -> Result<()> {
+        require!(
+            cfg!(feature = "local-unified") && ctx.remaining_accounts()?.is_empty(),
+            Fault::Profile
+        );
+        ctx.accounts
+            .publication
+            .revoke(*ctx.accounts.signer.address(), expected)
+    }
+    pub fn execute_best_of_menu(
+        ctx: &mut Context<ExecuteMarket>,
+        intent: RouteIntent,
+        menu: AllocationMenu,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-unified"), Fault::Profile);
+        execution::execute_menu(ctx, intent, &menu)
     }
     pub fn execute_route(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
         require!(cfg!(feature = "local-fills"), Fault::Profile);

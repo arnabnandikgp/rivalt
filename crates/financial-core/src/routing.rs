@@ -426,6 +426,7 @@ pub fn plan_route<const N: usize>(
 pub enum OrderKind {
     Best,
     Explicit,
+    BestOfMenu,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

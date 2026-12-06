@@ -12,6 +12,8 @@ mod accounts;
 pub(crate) mod fee_counter;
 use accounts::{key, Accounts};
 mod membership;
+#[cfg(feature = "local-unified")]
+mod menu;
 mod nominees;
 use membership::{apply_movements, Movement};
 pub(crate) mod adl;
@@ -261,7 +263,7 @@ fn guard(
     ctx: &TradingAccounts,
     signer: Address,
     intent: &RouteIntent,
-    explicit: bool,
+    kind: OrderKind,
     trader: &Trader,
     now: Publication,
 ) -> Result<()> {
@@ -280,11 +282,7 @@ fn guard(
         clearing: ID.to_bytes(),
         collateral_domain: ctx.domain.address().to_bytes(),
         signature_version: ctx.signing.signature_version,
-        kind: if explicit {
-            OrderKind::Explicit
-        } else {
-            OrderKind::Best
-        },
+        kind,
     };
     OrderGuard {
         domain: rivalt_v03_core::routing::Domain {
@@ -324,8 +322,39 @@ pub(super) fn execute(
     );
     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
     let signer = *ctx.accounts.signer.address();
-    run_order(&mut a, &mut ctx.accounts, intent, explicit, signer, None)
+    run_order(
+        &mut a,
+        &mut ctx.accounts,
+        intent,
+        explicit,
+        signer,
+        None,
+        None,
+    )
 }
+pub(crate) fn execute_menu(
+    ctx: &mut Context<ExecuteMarket>,
+    intent: RouteIntent,
+    menu: &AllocationMenu,
+) -> Result<()> {
+    require!(
+        solana_instruction::syscalls::get_stack_height() == 1,
+        Fault::SignedOrder
+    );
+    menu.validate(&intent)?;
+    let signer = *ctx.accounts.signer.address();
+    let mut accounts = Accounts::new(ctx.remaining_accounts()?)?;
+    run_order(
+        &mut accounts,
+        &mut ctx.accounts,
+        intent,
+        false,
+        signer,
+        None,
+        Some(menu),
+    )
+}
+
 fn run_order(
     a: &mut Accounts,
     c: &mut ExecuteMarket,
@@ -333,6 +362,7 @@ fn run_order(
     explicit: bool,
     signer: Address,
     stored: Option<resting::LiveOrder>,
+    menu: Option<&AllocationMenu>,
 ) -> Result<()> {
     let now = orders::now()?;
     require!(
@@ -358,7 +388,14 @@ fn run_order(
             Fault::DefaultRestricted
         );
     }
-    guard(&book, signer, &intent, explicit, &trader, now)?;
+    let kind = if menu.is_some() {
+        OrderKind::BestOfMenu
+    } else if explicit {
+        OrderKind::Explicit
+    } else {
+        OrderKind::Best
+    };
+    guard(&book, signer, &intent, kind, &trader, now)?;
     if let Some(live) = &stored {
         live.check_trigger_and_position(&trader.slot, snap.price)?;
     }
@@ -368,9 +405,39 @@ fn run_order(
         nominees.push(Nominee::load(a, c, candidate.id, snap, &mut cache)?);
     }
     match intent.candidates.len() {
-        1 => apply::<1>(a, c, &intent, explicit, now, trader, &mut nominees, stored),
-        2 => apply::<2>(a, c, &intent, explicit, now, trader, &mut nominees, stored),
-        3 => apply::<3>(a, c, &intent, explicit, now, trader, &mut nominees, stored),
+        1 => apply::<1>(
+            a,
+            c,
+            &intent,
+            explicit,
+            now,
+            trader,
+            &mut nominees,
+            stored,
+            menu,
+        ),
+        2 => apply::<2>(
+            a,
+            c,
+            &intent,
+            explicit,
+            now,
+            trader,
+            &mut nominees,
+            stored,
+            menu,
+        ),
+        3 => apply::<3>(
+            a,
+            c,
+            &intent,
+            explicit,
+            now,
+            trader,
+            &mut nominees,
+            stored,
+            menu,
+        ),
         _ => Err(Fault::SignedOrder.into()),
     }
 }
@@ -423,9 +490,29 @@ fn apply<const N: usize>(
     mut trader: Trader,
     nominees: &mut [Box<Nominee>],
     stored: Option<resting::LiveOrder>,
+    menu: Option<&AllocationMenu>,
 ) -> Result<()> {
     let chunk = stored.as_ref().map(|live| live.chunk);
-    let selected = choose::<N>(c, intent, explicit, now, &trader, nominees, chunk)?;
+    #[cfg(feature = "local-unified")]
+    let mut sources: Vec<ExecutionSource> = nominees
+        .iter()
+        .map(|m| ExecutionSource {
+            maker: m.registration.id,
+            lane: m.lane.position,
+            publication: m.lane.price,
+            family: 0,
+            generation: m.publication.0.structural_epoch,
+            sequence: m.publication.1.sequence,
+        })
+        .collect();
+    let selected = if let Some(menu) = menu {
+        #[cfg(not(feature = "local-unified"))]
+        return Err(Fault::Profile.into());
+        #[cfg(feature = "local-unified")]
+        menu::select::<N>(a, c, intent, now, &trader, nominees, menu, &mut sources)?
+    } else {
+        choose::<N>(c, intent, explicit, now, &trader, nominees, chunk)?
+    };
     let settled = if let Some(live) = stored {
         Some(live.book_fill(
             &mut trader,
@@ -468,7 +555,11 @@ fn apply<const N: usize>(
     }
     a.validate_extra_pages(&c.layout, &shards)?;
     for (i, m) in nominees.iter().enumerate() {
-        if lots[i] != 0 {
+        #[cfg(feature = "local-unified")]
+        let canonical = sources[i].family == 0;
+        #[cfg(not(feature = "local-unified"))]
+        let canonical = true;
+        if lots[i] != 0 && canonical {
             m.confirm(a, *c.market.address(), intent.buy, lots[i], gross[i])?;
         }
     }
@@ -497,8 +588,14 @@ fn apply<const N: usize>(
             position: m.lane.position,
             lots: lots[i],
             gross: gross[i],
+            #[cfg(feature = "local-unified")]
+            price_sequence: sources[i].sequence,
+            #[cfg(not(feature = "local-unified"))]
             price_sequence: m.publication.1.sequence,
             depth_epoch: m.lane.depth_epoch,
+            #[cfg(feature = "local-unified")]
+            structural_epoch: sources[i].generation,
+            #[cfg(not(feature = "local-unified"))]
             structural_epoch: m.publication.0.structural_epoch,
         });
     }
@@ -515,6 +612,21 @@ fn apply<const N: usize>(
         selected.fills.trader.cash,
         c.record.sequence,
     );
+    #[cfg(feature = "local-unified")]
+    emit!(ExecutionAuthorization {
+        schema: VERSION,
+        trader: c.record.financial,
+        nonce: intent.nonce,
+        policy: if menu.is_some() {
+            2
+        } else if explicit {
+            1
+        } else {
+            0
+        },
+        fee_counter: *c.fee_counter.address(),
+        sources,
+    });
     emit!(RouteExecuted {
         schema: VERSION,
         slot: now.slot,
