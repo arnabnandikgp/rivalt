@@ -127,6 +127,13 @@ export async function independentExits(
   await h.send("R025 independent place", [placement], [owner]);
   const reserved = (await state()).reserved;
   assert(reserved > 0n);
+  if (process.env.R03_BENCH) {
+    const { withWithdrawalAccounts } = await import("@rivalt/sdk/v03-execution");
+    const checked = withWithdrawalAccounts(withdraw,[{id:0,state:x.marketState,risk:x.risk}],[]);
+    await h.send("R03 refuse withdrawal of reserved cash",[checked],[owner],6012);
+    assert.equal((await state()).reserved,reserved);
+    assert.equal(await x.token(wallet),startWallet);
+  }
   await h.send("R025 independent cancel", [cancel], [owner]);
   assert.equal((await state()).reserved, 0n);
   assert.equal((await state()).cash, 40n);

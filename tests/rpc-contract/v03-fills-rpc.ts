@@ -69,6 +69,8 @@ import { fixtureKey, payerKey } from "./harness.js";
 import { openCanonicalRpcHarness } from "./canonical-rpc-harness.js";
 import { type ExpectedInstructionError } from "./instruction-errors.js";
 
+const r03Local = process.env.R03_LOCAL === "1";
+const r03Bench = process.env.R03_BENCH === "1";
 const parent = process.env.RIVALT_RUN_DIR!;
 const settlementCase = process.env.RIVALT_P06_CASES;
 const backstopCase = process.env.RIVALT_P07_CASES;
@@ -174,7 +176,7 @@ const read = async (key: Address) => {
 const token = async (key: Address) =>
   getTokenDecoder().decode(await read(key)).amount;
 const makeMaker = async (index: number, used: Set<number>) => {
-  const signer = await fixtureKey("v03-fok-provider-" + index),
+  const signer = await fixtureKey("v03-fok-provider-" + (r03Bench && index === 2 ? 0 : index)),
     source = await fixtureKey("v03-fok-source-" + index);
   const producer =
     index === 1
@@ -415,7 +417,7 @@ async function order(
     expiryTime: opts.expiryTime ?? BigInt(Math.floor(Date.now() / 1000)) + 600n,
     candidates: nominees.map((m, i) => epochs(m, exact?.[i], opts.structural)),
   };
-  return buildV03MarketOrder(
+  const ix = await buildV03MarketOrder(
     exact ? "explicit" : "best",
     {
       signer: opts.traderSigner ?? owner,
@@ -439,6 +441,7 @@ async function order(
       pages: coverage,
     },
   );
+  return r03Local ? (await import("./r03-accrual.js")).route(settlementHarness(), ix, r.financial, id) : ix;
 }
 const insuranceRollover = process.env.RIVALT_V03_INSURANCE_ROLLOVER === "1";
 const cohortMakerFunding = process.env.RIVALT_V03_COHORT_MAKER === "1";
@@ -1544,9 +1547,20 @@ async function nativeOrders() {
     if (!(await h.read(await riskPageAddress(short)))) await prepare(short);
   }
   const checkedKeys = [...new Set(await Promise.all([...users.flatMap(u=>scaling ? [at("long",u.shard), {...at("long",u.shard),index:0n}] : [at("long",u.shard)]), ...makers.map(m=>at("short",m.shard))].map(riskPageAddress)))];
+  if (r03Bench) {
+    assert.equal(makers[0].signer.address, makers[2].signer.address);
+    assert.notEqual(makers[0].position, makers[2].position);
+    writeFileSync(dir+"/r03-keys.json", serialized({
+      fees, ledger, vault,domain,market,
+      traders: users.map(({margin,position,record,shard})=>({margin,position,record,shard})),
+      makers: makers.map(({signer,id,registration,price,book,margin,lane,position,record,shard})=>
+        ({owner:signer.address,id,registration,price,book,margin,lane,position,record,shard})),
+      pages:checkedKeys, shards:r03Local? await (await import("./r03-accrual.js")).shardKeys(settlementHarness()):[],
+    }));
+  }
   const build = async (u: NativeTrader, i: number, kind: FillBurst) => {
     const nominated =
-      kind === "jit-three-candidates"
+      kind === "jit-partial" ? (i % 2 ? makers.slice(1) : makers.slice(0,2)) : kind === "jit-three-candidates" || kind === "strict-three-candidates"
         ? makers
         : [makers[kind === "explicit-three-lanes" ? i % 3 : 0]];
     let traderPages = [at("long", u.shard)];
@@ -1566,7 +1580,7 @@ async function nativeOrders() {
       true,
       1n,
       105n,
-      kind === "jit-three-candidates" ? undefined : [1n],
+      kind.startsWith("explicit") ? [1n] : undefined,
       false,
       [...traderPages, ...nominated.map((m) => at("short", m.shard))],
       {
@@ -1576,6 +1590,10 @@ async function nativeOrders() {
         nominees: nominated,
       },
     );
+    if (kind === "jit-partial") {
+      const { menuInstruction } = await import("./r02-stateful.js");
+      return menuInstruction(ix, 105n, [0n,0n], [[1,0,0],[0,1,0]]);
+    }
     if (process.env.R02_STATEFUL && kind === "jit-three-candidates") {
       const { menuInstruction } = await import("./r02-stateful.js");
       return menuInstruction(ix, 105n, [0n,0n,0n], [[1,0,0],[0,1,0],[0,0,1]]);
@@ -1593,7 +1611,8 @@ async function nativeOrders() {
     }
   };
   const mixed = process.env.RIVALT_V03_NATIVE_MIXED === "1" ? await (await import("./v03-native-mixed.js")).prepareMixed(settlementHarness()) : undefined;
-  const before = v.getCashLedgerDecoder().decode(await read(ledger)),
+  const readLedger = () => r03Local ? import("./r03-accrual.js").then(m=>m.effective(settlementHarness())) : read(ledger).then(b=>v.getCashLedgerDecoder().decode(b));
+  const before = await readLedger(),
     physical = await token(vault);
   const providerLots = makers.map(() => 0n),
     providerCost = makers.map(() => 0n),
@@ -1627,7 +1646,7 @@ async function nativeOrders() {
         kind,
       );
     }
-    const cl = v.getCashLedgerDecoder().decode(await read(ledger)),
+    const cl = await readLedger(),
       fees = wave * BigInt(users.length);
     assert.equal(cl.activeAtoms, before.activeAtoms - fees);
     assert.equal(cl.feeAtoms, before.feeAtoms + fees);
@@ -1677,6 +1696,12 @@ async function nativeOrders() {
   }
   if (process.env.R02_STATEFUL) {
     await (await import("./r02-stateful.js")).directed(settlementHarness(), cross, crossRecord, fees, pages);
+  }
+  if(r03Bench) {
+    await (await import("./r02-stateful-reprice.js")).missingWinnerPage(settlementHarness(),pages);
+    const probe = await import("./r03-accrual.js");
+    await probe.settlementChecks(settlementHarness(),at("short",makers[0].shard));
+    await probe.sweepChecks(settlementHarness());
   }
 }
 
@@ -1900,6 +1925,7 @@ async function run() {
     [owner],
   );
   if (process.env.RIVALT_V03_NATIVE_ORDERS === "1") {
+    if (r03Local) await (await import("./r03-accrual.js")).openShards(settlementHarness());
     assert(cluster);
     const mode = process.env.RIVALT_V03_NATIVE_SETTLEMENT;
     if (mode) await measureNativeSettlement(settlementHarness(), mode);

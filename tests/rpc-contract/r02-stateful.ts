@@ -195,7 +195,9 @@ export async function directed(
     [makers[0].signer, lane.signer, governance],
   );
   const mPages = pages.slice(1);
+  const r03 = process.env.R03_LOCAL ? await import("./r03-accrual.js") : undefined;
   const keys = [
+    ...(r03 ? await r03.shardKeys(x) : []),
     cross,
     record,
     fees,
@@ -207,7 +209,7 @@ export async function directed(
   const snap = () => Promise.all(keys.map(read));
   const state = async () => ({
     trader: getV03MarginDecoder(clearingSchema).decode(await read(cross)),
-    ledger: v.getCashLedgerDecoder().decode(await read(ledger)),
+    ledger: r03 ? await r03.effective(x) : v.getCashLedgerDecoder().decode(await read(ledger)),
     physical: await token(vault),
     positions: await Promise.all(
       makers.map(async (m) =>
@@ -309,6 +311,10 @@ export async function directed(
   };
   // All three nominees are authenticated. This vector forces two actual counterparties.
   const open = await build(true, 2, [0n, 0n, 0n], [[1, 1, 0]], []);
+  if (r03) {
+    const shard = (await r03.shardKeys(x)).find(address=>address!==open.accounts![8].address)!;
+    await reject("wrong funded accrual shard", [{...open, accounts:open.accounts!.map((meta,i)=>i===8?{...meta,address:shard}:meta)}],6013);
+  }
   await reject(
     "rollback after first instruction committed",
     [open, open],

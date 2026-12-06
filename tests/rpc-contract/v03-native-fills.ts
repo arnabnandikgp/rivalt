@@ -12,7 +12,7 @@ export type NativeTrader = {
   shard: number;
 };
 export type FillBurst =
-  "explicit-one-lane" | "explicit-three-lanes" | "jit-three-candidates";
+  "explicit-one-lane" | "explicit-three-lanes" | "jit-three-candidates" | "jit-partial" | "strict-three-candidates";
 export async function measureNativeFills(
   dir: string,
   traders: NativeTrader[],
@@ -61,6 +61,7 @@ export async function measureNativeFills(
       "explicit-three-lanes",
       "jit-three-candidates",
     ];
+    if (process.env.R03_BENCH) kinds.push("strict-three-candidates","jit-partial");
     const rounds = listing ? 4 : 1;
     for (let wave = 0; wave < rounds * kinds.length; wave++) {
       const round = Math.floor(wave / kinds.length);
@@ -101,7 +102,7 @@ export async function measureNativeFills(
       const elapsedMs = Math.max(...confirmed) - start;
       await harness.flush();
       const winners = traders.map((_, i) =>
-        kind === "explicit-three-lanes" ? i % 3 : 0,
+        kind === "explicit-three-lanes" ? i % 3 : kind === "jit-partial" ? i % 2 : 0,
       );
       await verify(kind, winners);
       await concurrentListing?.verify();

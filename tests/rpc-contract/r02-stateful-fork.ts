@@ -95,7 +95,7 @@ async function replay(file: string) {
           svm.addProgramFromFile(
             v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
             mode
-              ? ".local/r025/build/rivalt_v03_clearing.so"
+              ? (process.env.R03_LOCAL ? ".local/r03/elf/rivalt_v03_clearing.so" : ".local/r025/build/rivalt_v03_clearing.so")
               : ".local/v03/orders/rivalt_v03_clearing.so",
           );
           for (const [i, id] of body.programs.entries())
@@ -133,9 +133,10 @@ async function replay(file: string) {
           clock.unixTimestamp = BigInt(body.time);
           svm.setClock(clock);
           const item = body.input[z - 1][mode],
+            local = mode && process.env.R03_LOCAL ? await (await import("./r03-fork.js")).forkAccounting(svm,item.keys,body.margin) : undefined,
             ix = {
               programAddress: v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS,
-              accounts: item.keys,
+              accounts: local?.keys ?? item.keys,
               data: Buffer.from(item.data, "base64"),
             };
           const read = (k: Address) => {
@@ -149,7 +150,7 @@ async function replay(file: string) {
                 .filter((k: { role: number }) => k.role & 1)
                 .map((k: { address: Address }) => [
                   k.address,
-                  createHash("sha256").update(read(k.address)).digest("hex"),
+                  createHash("sha256").update(local?.economicBytes(k.address) ?? read(k.address)).digest("hex"),
                 ]),
             );
           const position = () => ({
