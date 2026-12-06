@@ -218,8 +218,8 @@ export async function measureRouting(
         )
       : {};
   const configs = density
-    ? [8, 16].map((p) => ({
-        name: "3x2-q24-p" + p,
+    ? ["p8", "p16", "grid8", "grid16"].map((key) => ({
+        name: "3x2-q24-" + key,
         families: [1, 1, 1],
         legs: 2,
         rows: 8,
@@ -269,7 +269,7 @@ export async function measureRouting(
         p.rows,
         rep + 1,
         lots,
-        p.name.endsWith("-p16") ? 16 : 8,
+        p.name.endsWith("16") ? 16 : 8,
         vectors.length,
         negative === "work" ? 1 : vectors.length,
       ]),

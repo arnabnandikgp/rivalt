@@ -59,6 +59,18 @@ def main():
             enc[name] = store
     finally:
         e.close()
+    if density:
+        # Same three owners; nested symmetric lot grids hold quotation and margin
+        # conditions fixed while forcing the allowance to bind on the middle lane.
+        for points in (8, 16):
+            halves = [3, 6, 9] if points == 8 else [3, 6, 9, 1, 2, 4, 5]
+            sizes = sorted({12, *halves, *(24 - z for z in halves)})
+            vectors = [[24, 0, 0], [0, 24, 0], [0, 0, 24]]
+            for z in sizes:
+                vectors.extend(([z, 24 - z, 0], [0, z, 24 - z]))
+            vectors = vectors[:32]
+            assert max(len({v[i] for v in vectors if v[i]}) for i in range(3)) == points
+            enc[f"3x2-q24-grid{points}"] = {"buy": vectors, "sell": vectors}
     p = HERE / "results" / ("density-menus.json" if density else "native-menus.json")
     p.write_text(json.dumps(enc, indent=2) + "\n")
 
