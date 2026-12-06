@@ -17,6 +17,7 @@ maker-interface = { path = "../../../crates/maker-interface", optional = true }
 [features]
 canonical = ["dep:maker-interface"]
 contextual = []
+stepbook = []
 gateway = []
 binding = ["gateway"]
 

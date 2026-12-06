@@ -80,3 +80,25 @@ export function shuffled<T>(input: T[], next: () => number): T[] {
   }
   return values;
 }
+
+export const stepLadder: Shape = {
+  kind: "ladder",
+  bids: [
+    [12, 1, 0],
+    [24, 3, 0],
+    [48, 5, 0],
+    [64, 9, 0],
+  ],
+  asks: [
+    [6, 2, 0],
+    [18, 4, 0],
+    [40, 6, 0],
+    [64, 8, 0],
+  ],
+};
+export const liveStepBytes = Uint8Array.from(
+  [...stepLadder.bids, ...stepLadder.asks].flatMap(([end, offset]) => [
+    end,
+    offset,
+  ]),
+);

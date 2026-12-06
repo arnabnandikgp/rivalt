@@ -7,6 +7,7 @@ import {
   reference,
   rampLadder,
   rampSpline,
+  stepLadder,
   shuffled,
   type Shape,
   type Terms,
@@ -215,8 +216,21 @@ export async function runSurfaceResearch(c: SurfaceBank) {
   }
   await c.onboard(canonical);
   await c.onboard(context);
-  const ladder = await open("ramp-ladder", rampLadder, initial, position);
-  const spline = await open("ramp-spline", rampSpline, initial, position);
+  const steps = process.env.R02_BOOK === "steps";
+  const first = steps ? stepLadder : rampLadder,
+    second = steps ? { ...stepLadder, kind: "spline" as const } : rampSpline;
+  const ladder = await open(
+    steps ? "step-ladder" : "ramp-ladder",
+    first,
+    initial,
+    position,
+  );
+  const spline = await open(
+    steps ? "step-spline" : "ramp-spline",
+    second,
+    initial,
+    position,
+  );
   let liveSeq = 1;
   for (const n of [1, 4, 8, 16, 32])
     for (const ask of [false, true]) {
@@ -260,7 +274,10 @@ export async function runSurfaceResearch(c: SurfaceBank) {
       b.seq++;
       b.terms.anchor = anchor;
     }
-    for (const width of shuffled([1, 4, 8, 16, 32], next)) {
+    for (const width of shuffled(
+      steps && c.runtime !== "litesvm" ? [8] : [1, 4, 8, 16, 32],
+      next,
+    )) {
       const ask = (rep + width) % 2 === 0;
       const sizes =
         rep % 2 === 0
@@ -331,6 +348,67 @@ export async function runSurfaceResearch(c: SurfaceBank) {
         appendFileSync(c.resultFile, JSON.stringify(record) + "\n");
       }
     }
+  }
+  if (steps) {
+    // Rebind the same changed four-level curve on each representation. The live
+    // producer really reads the changed offset from its own 16-byte publication.
+    const oldBid = await checked(
+      "steps before level reprice",
+      ladder,
+      false,
+      [12, 24, 32],
+    );
+    for (const [name, b] of [
+      ["ladder", ladder],
+      ["spline", spline],
+    ] as const) {
+      const revised: Shape = {
+        ...b.shape,
+        bids: b.shape.bids.map(
+          ([end, offset, slope]) => [end, offset + 2, slope] as const,
+        ),
+      };
+      await action(
+        "step structural reprice " + name,
+        [replace(b, revised, b.terms)],
+        [owner],
+      );
+      b.shape = revised;
+      b.seq++;
+      b.structure++;
+      const changed = await checked(
+        "steps after level reprice " + name,
+        b,
+        false,
+        [12, 24, 32],
+      );
+      assert.notDeepEqual(points(changed.result), points(oldBid.result));
+    }
+    const live = c.publication(
+      canonical,
+      owner,
+      5,
+      liveSeq,
+      0,
+      100000,
+      ladder.terms.anchor,
+    );
+    const data = Buffer.from(live.data!);
+    for (const idx of [27, 29, 31, 33]) data[idx] += 2;
+    await action("step structural reprice live", [{ ...live, data }], [owner]);
+    for (const batch of [false, true]) {
+      const ret = await action(
+        "quote/steps after level reprice live " + batch,
+        [c.job(canonical, batch, false, [12, 24, 32], ++nonce, 1, 2)],
+        [trader],
+      );
+      assert.deepEqual(
+        points(ret.result),
+        expected(ladder, false, [12, 24, 32]),
+      );
+    }
+    writeFileSync(c.out + "/cases.json", JSON.stringify(events, null, 2));
+    return;
   }
   for (const [name, b] of [
     ["ladder", ladder],

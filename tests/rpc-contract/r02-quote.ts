@@ -1,5 +1,6 @@
 // Independent research faucet-free, v1-only fixture. Never loads keys from a real wallet.
 import assert from "node:assert/strict";
+import { liveStepBytes } from "../../research/r02/phase2/reference.js";
 import { createHash } from "node:crypto";
 import {
   mkdirSync,
@@ -411,7 +412,7 @@ const publication = (
       u(ttl),
       u(seq),
       Buffer.of(mode),
-      tiers,
+      process.env.R02_BOOK === "steps" && r.i === 0 ? liveStepBytes : tiers,
       bytes(r.lane.address),
     ]),
   );

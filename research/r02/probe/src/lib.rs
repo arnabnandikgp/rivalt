@@ -12,14 +12,14 @@ use wire::*;
 
 #[cfg(feature = "gateway")]
 mod gateway;
-#[cfg(any(feature = "canonical", feature = "contextual"))]
+#[cfg(any(feature = "canonical", feature = "contextual", feature = "stepbook"))]
 mod producer;
 
 #[cfg(feature = "binding")]
 pinocchio::entrypoint!(gateway::process, 10);
 #[cfg(all(feature = "gateway", not(feature = "binding")))]
 pinocchio::entrypoint!(gateway::process, 9);
-#[cfg(any(feature = "canonical", feature = "contextual"))]
+#[cfg(any(feature = "canonical", feature = "contextual", feature = "stepbook"))]
 pinocchio::entrypoint!(producer::process, 4);
 
 fn require(ok: bool, code: u32) -> ProgramResult {

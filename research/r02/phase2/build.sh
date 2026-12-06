@@ -16,3 +16,12 @@ for role in ("canonical","contextual"):
     assert hashlib.sha256((root/role/"r02_quote_probe.so").read_bytes()).hexdigest()==pinned[role]["sha256"],role
 PY
 cargo build-sbf --manifest-path research/r02/probe/Cargo.toml --features binding --tools-version v1.52 --arch v0 --sbf-out-dir "$dest/gateway" -- --locked --offline
+if [[ "${1:-}" == "--steps" ]]; then
+  step_dest="${dest}-step"
+  for role in gateway contextual; do
+    mkdir -p "$step_dest/$role"
+    cp "$dest/$role/r02_quote_probe.so" "$step_dest/$role/"
+  done
+  # Reuse the first live maker address on this separate bank. Only its ELF differs.
+  cargo build-sbf --manifest-path research/r02/probe/Cargo.toml --features stepbook --tools-version v1.52 --arch v0 --sbf-out-dir "$step_dest/canonical" -- --locked --offline
+fi

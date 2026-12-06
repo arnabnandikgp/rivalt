@@ -313,3 +313,7 @@ pub(super) fn observe(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResul
     set_return_data(&result);
     Ok(())
 }
+
+#[cfg(any(test, kani))]
+#[path = "surface_checks.rs"]
+mod checks;
