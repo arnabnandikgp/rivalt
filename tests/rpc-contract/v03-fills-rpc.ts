@@ -1637,6 +1637,11 @@ async function nativeOrders() {
     const isolated = await Promise.all(parties.map(async party => getV03IsolatedDecoder(clearingSchema).decode(await read(party.position))));
     await checkTickCells(kind, isolated, parties.map(p => p.record), checkedKeys, width);
   };
+  if(process.env.R02_OVERLAP === "1"){
+    await renew();
+    await (await import("./r02-stateful-overlap.js")).overlap(settlementHarness(),users,at);
+    return;
+  }
   if (mixed) {
     await mixed.run(users,(user,i)=>build(user,i,"jit-three-candidates"),renew,()=>verify("jit-three-candidates",users.map(()=>0)));
     return;

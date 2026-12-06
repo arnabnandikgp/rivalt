@@ -512,6 +512,9 @@ export async function directed(
       reason,
     );
   }
+  if (process.env.R02_EXITS === "1") {
+    await (await import("./r02-stateful-exits.js")).independentExits(x, producer);
+  }
   await h.send(
     "R025 revoke sparse",
     [config(0, 0, 2)],

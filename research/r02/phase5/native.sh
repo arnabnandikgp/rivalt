@@ -27,6 +27,9 @@ s=Path("ops/v03-native-pages.sh").read_text().replace('cd "$(dirname "$0")/.."',
 needle='program_args=()'
 assert s.count(needle)==1
 s=s.replace(needle,'program_args=(--upgradeable-program "$R02_LIVE_PROGRAM" .local/r024/canonical/r02_quote_probe.so .local/keys/payer.json)')
+marker='python3 -B tests/performance/v03-page-scheduling.py "$RIVALT_RUN_DIR"'
+assert s.count(marker)==1
+s=s.replace(marker, 'if [[ "${R02_OVERLAP:-0}" == 1 ]]; then test -s "$RIVALT_RUN_DIR/fills/partial/results.json"; else '+marker+'; fi')
 Path(".local/r025/validator.sh").write_text(s)
 PY
     exec bash .local/r025/validator.sh
