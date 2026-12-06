@@ -55,3 +55,11 @@ export function publishFlatPrice(
     { programAddress: maker.producer },
   );
 }
+
+/** One publication per funded registration lane. Shape changes and revocation require the owner. */
+export {
+  getEnrollBindingInstruction, getPublishBindingInstruction, getRepriceBindingInstruction,
+  getRevokeBindingInstruction, getBindingPublicationDecoder,
+  type FirmPublicationArgs, type BindingTermsArgs, type FirmRegionArgs,
+} from "@rivalt/sdk/unified";
+export {firmPublicationAddress} from "@rivalt/sdk/unified-execution";

@@ -27,7 +27,7 @@ export function assertLiquidityInputWire(wire:string,inputDigest:string,calculat
     const raw=Buffer.from(funding.data[0],'base64');
     if(!raw.subarray(0,8).equals(Buffer.from(v03.MARKET_FUNDING_DISCRIMINATOR)))throw new Error('Invalid funding configuration');
     const config=v03.getMarketFundingDecoder().decode(raw);
-    if(![2,3,4,5,6].includes(config.version) || config.market!==signed.accounts.market.address)
+    if(![2,3,4,5,6,7].includes(config.version) || config.market!==signed.accounts.market.address)
       throw new Error('Funding configuration differs from signed market');
     const manifest=JSON.parse(calculation.manifest);
     if(end!==report.data.length||!Array.isArray(manifest)||manifest.length!==5||manifest[0]!=='rivalt/v03/impact/'+config.version||manifest[1]!==inputDigest||

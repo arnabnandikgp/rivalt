@@ -18,9 +18,10 @@ generate clearing rivalt_v03_clearing local-settlement
 generate clearing-exact rivalt_v03_clearing local-exact-lane-cash
 generate clearing-cross rivalt_v03_clearing local-cross-sessions
 generate clearing-orders rivalt_v03_clearing local-durable-intents
+generate clearing-unified rivalt_v03_clearing local-unified
 generate maker rivalt_v03_maker local-pricing
 generate test-oracle rivalt_v03_test_oracle local-marks
-python3 ops/profile-idl.py "$scratch/clearing.json" "$scratch/clearing-exact.json" "$scratch/clearing-cross.json"
+python3 ops/profile-idl.py "$scratch/clearing.json" "$scratch/clearing-exact.json" "$scratch/clearing-cross.json" "$scratch/clearing-orders.json"
 for path in "$scratch"/*.json; do
   target="idl/${path##*/}"
   if [[ "$mode" == --write ]]; then cp "$path" "$target"; else cmp "$path" "$target"; fi

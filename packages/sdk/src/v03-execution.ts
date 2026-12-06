@@ -26,6 +26,7 @@ export type V03NomineeAccounts = {
   programData: Address;
   book: Address;
   price: Address;
+  firmPublication?: Address;
 };
 
 export type V03RouteCoverage = {
@@ -100,7 +101,7 @@ export async function buildV03MarketOrder(
   return withRouteCoverage(base, extension);
 }
 
-async function withRouteCoverage(base: Instruction, extension: V03RouteCoverage, order?: Address): Promise<Instruction> {
+export async function withRouteCoverage(base: Instruction, extension: V03RouteCoverage, order?: Address): Promise<Instruction> {
   const accounts = new Map<Address, AccountRole>();
   const add = (key: Address, write = false) => {
     const role = write ? AccountRole.WRITABLE : AccountRole.READONLY;
@@ -120,6 +121,7 @@ async function withRouteCoverage(base: Instruction, extension: V03RouteCoverage,
     add(c.programData);
     add(c.book);
     add(c.price);
+    if (c.firmPublication) add(c.firmPublication);
   }
   for (const m of extension.otherMarkets ?? []) {
     add(m.state);

@@ -61,8 +61,8 @@ export async function openV03Queue(
   if (
     binding.bump !== bump ||
     binding.domain !== domain ||
-    ![2,3,4,5,6].includes(binding.version) ||
-    (worker === "v03-orders" && binding.version !== 6) ||
+    ![2,3,4,5,6,7].includes(binding.version) ||
+    (worker === "v03-orders" && ![6,7].includes(binding.version)) ||
     binding.signatureVersion !== binding.version ||
     getBase58Decoder().decode(binding.genesis) !== genesis
   )
@@ -96,7 +96,7 @@ export async function openV03Queue(
     if (stored.rowCount !== 1) throw new Error("Funding run identity changed");
     const queue = new Queue({ pool, runId }, rpc, program);
     await queue.prepare();
-    return Object.assign(queue, { fundingSchema: binding.version as 2 | 3 | 4 | 5 | 6 });
+    return Object.assign(queue, { fundingSchema: binding.version as 2 | 3 | 4 | 5 | 6 | 7 });
   } catch (error) {
     await pool.end();
     throw error;

@@ -108,6 +108,8 @@ await send(
   [governance],
 );
 
+const schema=c.getOrderSigningDomainDecoder().decode(await chain.read(signing)).version;
+if(schema!==6 && schema!==7)throw Error("Unsupported local venue schema");
 async function giveTokens(owner: Address, amount: bigint) {
   const ata = await walletAccount(owner, mint);
   return send([
@@ -384,9 +386,14 @@ async function seedMarket(
     nominees.push(nominee);
   }
   await mark();
+  if(schema===7){
+    const {getInitializeFeeCounterInstruction}=await import("@rivalt/sdk/unified");
+    for(const [shard,counter] of (await c.marketFeeCounters(market)).entries())
+      await send([getInitializeFeeCounterInstruction({payer,market,counter,shard})]);
+  }
   await send(
     [
-      c.getActivateLocalMarketInstruction({
+      await (schema===7?c.buildUnifiedActivation:c.getActivateLocalMarketInstruction)({
         ...init,
         risk,
         layout,
@@ -443,7 +450,7 @@ async function seedMarket(
       for (const item of path) existing.add(item.address);
     }
   publications.push(async () => {
-    const action = await c.nextV03FundingAction(chain.rpc, 0, id, publisher, 6);
+    const action = await c.nextV03FundingAction(chain.rpc, 0, id, publisher, schema);
     if (action.kind === "sample" || action.kind === "finalize")
       await send(
         [action.instruction],
@@ -458,7 +465,7 @@ const markets = [
   await seedMarket(1, "ETH", 60n),
 ];
 const venue: Venue = {
-  genesis,
+  schema,genesis,
   domain,
   signing,
   ledger,

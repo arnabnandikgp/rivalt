@@ -13,6 +13,8 @@ function Venue() {
   const [client, setClient] = useState<DemoTrader>(),
     [id, setId] = useState(0),
     [balances, setBalances] = useState<Balances>();
+  const [policy,setPolicy]=useState<"best"|"explicit"|"bestOfMenu">("best");
+  const [gross,setGross]=useState("100");
   const [amount, setAmount] = useState("1000"),
     [lots, setLots] = useState("1"),
     [limit, setLimit] = useState("103"),
@@ -20,6 +22,7 @@ function Venue() {
   const [status, setStatus] = useState("Connecting to local clearing"),
     [signature, setSignature] = useState(""),
     [busy, setBusy] = useState(false);
+  const [review,setReview]=useState<{lines:string[];resolve:(approved:boolean)=>void}>();
   const market = client?.venue.markets[id];
   useEffect(() => {
     DemoTrader.connect()
@@ -176,6 +179,16 @@ function Venue() {
             inputMode="numeric"
           />
         </label>
+        {client?.venue.schema===7 && <label>Execution policy
+          <select value={policy} onChange={e=>setPolicy(e.target.value as typeof policy)}>
+            <option value="best">Best among nominated canonical makers</option>
+            <option value="explicit">Exact maker split</option>
+            <option value="bestOfMenu">Best of the signed allocation menu</option>
+          </select>
+        </label>}
+        {client?.venue.schema===7 && policy==="bestOfMenu" && <label>Gross limit, atoms
+          <input value={gross} onChange={e=>setGross(e.target.value)} inputMode="numeric"/>
+        </label>}
         {(["Buy", "Sell", "Close position"] as const).map((action) => (
           <button
             key={action}
@@ -198,6 +211,9 @@ function Venue() {
                   natural(limit),
                   natural(fee),
                   s,
+                  policy,
+                  policy==="bestOfMenu"?natural(gross):natural(limit),
+                  lines=>new Promise(resolve=>setReview({lines,resolve})),
                 );
               })
             }
@@ -206,6 +222,12 @@ function Venue() {
           </button>
         ))}
       </section>
+      {review && <section role="dialog" aria-label="Review market order">
+        <h2>Review market order</h2>
+        {review.lines.map(line=><p key={line}>{line}</p>)}
+        <button onClick={()=>{review.resolve(true);setReview(undefined);}}>Sign order</button>
+        <button onClick={()=>{review.resolve(false);setReview(undefined);}}>Cancel</button>
+      </section>}
       <footer>
         <p role="status">{status}</p>
         {client?.pending && !busy && (

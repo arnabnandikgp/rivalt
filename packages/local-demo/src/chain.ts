@@ -55,6 +55,7 @@ export type Market = Awaited<ReturnType<typeof marketAccounts>> & {
   nominees: V03NomineeAccounts[];
 };
 export type Venue = {
+  schema?:6|7;
   genesis: string;
   program: Address;
   domain: Address;
