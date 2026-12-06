@@ -1,0 +1,87 @@
+{
+  "flat": {
+    "feasible": 672,
+    "gross": 5644,
+    "full_checks": 1872,
+    "participant_checks": 4608,
+    "residues": 864,
+    "infeasible": 96
+  },
+  "flat_hybrid": {
+    "feasible": 672,
+    "gross": 5453,
+    "full_checks": 1872,
+    "participant_checks": 4608,
+    "fast_optimal_pairs": 864,
+    "infeasible": 96
+  },
+  "random": {
+    "infeasible": 2189,
+    "cross": 800,
+    "feasible": 211,
+    "isolated": 1600,
+    "reference_full_checks": 15159,
+    "gross": 11193,
+    "full_checks": 1958,
+    "participant_checks": 3684,
+    "residues": 4441,
+    "max_residues": 50,
+    "seed": 20261205
+  },
+  "random_hybrid": {
+    "infeasible": 2189,
+    "cross": 800,
+    "feasible": 211,
+    "isolated": 1600,
+    "reference_full_checks": 15159,
+    "gross": 11338,
+    "full_checks": 2050,
+    "participant_checks": 3702,
+    "fast_optimal_pairs": 170,
+    "fast_empty_pairs": 538,
+    "fallback_pairs": 412,
+    "residues": 1821,
+    "max_residues": 42,
+    "seed": 20261205
+  },
+  "broader_hybrid": {
+    "infeasible": 923,
+    "cross": 400,
+    "feasible": 277,
+    "isolated": 800,
+    "reference_full_checks": 7755,
+    "gross": 7088,
+    "full_checks": 1166,
+    "participant_checks": 2464,
+    "fast_optimal_pairs": 379,
+    "fast_empty_pairs": 244,
+    "fallback_pairs": 98,
+    "residues": 533,
+    "max_residues": 42,
+    "seed": 20261205
+  },
+  "rounding": {
+    "99999": {
+      "route": null,
+      "work": {
+        "residues": 8,
+        "gross": 74
+      }
+    },
+    "100000": {
+      "route": [
+        [
+          60000,
+          40000
+        ],
+        700000
+      ],
+      "work": {
+        "residues": 8,
+        "gross": 74,
+        "full_checks": 1,
+        "participant_checks": 3
+      }
+    }
+  }
+}
