@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import type { Instruction } from "@solana/kit";
 import { random, shuffled } from "../../research/r02/phase2/reference.js";
 import type { SurfaceBank } from "./r02-quote.js";
@@ -89,12 +89,33 @@ export async function measureRouting(
   reprice: (anchor: number, seq: number) => Promise<void>,
 ) {
   if (process.env.R02_WAVES === "1") {
-    const {waves}=await import("./r02-routing-waves.js");
-    await waves(c,query);
+    const { waves } = await import("./r02-routing-waves.js");
+    await waves(c, query);
     return;
   }
   let nonce = 0,
     anchor = 1000;
+  const sdkSuite = process.env.R02_SDK_MENUS === "1";
+  const published: Record<string, { buy: number[][]; sell: number[][] }> =
+    sdkSuite
+      ? JSON.parse(
+          readFileSync("research/r02/phase4/results/native-menus.json", "utf8"),
+        )
+      : {};
+  const configs = sdkSuite
+    ? [
+        [3, 2],
+        [4, 3],
+        [6, 3],
+        [8, 4],
+      ].map(([n, k]) => ({
+        name: n + "x" + k + "-sdk",
+        families: Array<number>(n).fill(1),
+        legs: k!,
+        rows: 8,
+        budget: 32,
+      }))
+    : profiles;
   const reps = Number(process.env.R02_REPS ?? 30);
   const save = (row: object) =>
     appendFileSync(c.resultFile, JSON.stringify(row) + "\n");
@@ -106,7 +127,7 @@ export async function measureRouting(
     negative = "",
   ) {
     const n = p.families.length,
-      vectors = menu(p);
+      vectors = sdkSuite ? published[p.name]![buy ? "buy" : "sell"] : menu(p);
     let calls = p.families.map((f, i) => query(f, i, buy, ++nonce));
     if (negative === "alias") calls = calls.map(() => calls[0]!);
     const request = Buffer.from(calls[0]!.data!).subarray(0, 76);
@@ -195,17 +216,19 @@ export async function measureRouting(
     });
   }
   const control = profiles[0]!;
-  for (const negative of ["alias", "work", "limit"])
-    await run(control, 2, true, -1, negative);
+  if (!sdkSuite)
+    for (const negative of ["alias", "work", "limit"])
+      await run(control, 2, true, -1, negative);
   for (let rep = -1; rep < reps; rep++) {
     if (rep === Math.floor(reps / 2)) {
       await reprice(1015, 1);
       anchor = 1015;
     }
-    for (const p of shuffled(profiles, random(551 + rep)))
+    for (const p of shuffled(configs, random(551 + rep)))
       for (const stage of shuffled([0, 1, 2], random(871 + rep)))
         await run(p, stage, rep % 2 !== 0, rep);
   }
-  for (const rows of [1, 4, 16])
-    await run({ ...control, rows, name: "rows-" + rows }, 2, true, 32 + rows);
+  if (!sdkSuite)
+    for (const rows of [1, 4, 16])
+      await run({ ...control, rows, name: "rows-" + rows }, 2, true, 32 + rows);
 }
