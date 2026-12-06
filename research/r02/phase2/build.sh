@@ -20,7 +20,9 @@ if [[ "${1:-}" == "--steps" ]]; then
   step_dest="${dest}-step"
   for role in gateway contextual; do
     mkdir -p "$step_dest/$role"
-    cp "$dest/$role/r02_quote_probe.so" "$step_dest/$role/"
+    if [[ ! "$dest/$role/r02_quote_probe.so" -ef "$step_dest/$role/r02_quote_probe.so" ]]; then
+      cp "$dest/$role/r02_quote_probe.so" "$step_dest/$role/"
+    fi
   done
   # Reuse the first live maker address on this separate bank. Only its ELF differs.
   cargo build-sbf --manifest-path research/r02/probe/Cargo.toml --features stepbook --tools-version v1.52 --arch v0 --sbf-out-dir "$step_dest/canonical" -- --locked --offline
