@@ -41,11 +41,10 @@ replace(module, signature, signature + """    run_order_inner(a, c, intent, expl
 }
 """ + signature.replace("fn run_order(", "fn run_order_inner(").replace(") -> Result", "    menu: Option<&ResearchMenu>,\n) -> Result"))
 replace(module, "&mut nominees, stored)", "&mut nominees, stored, menu)", 3)
-replace(module, "    let chunk = stored.as_ref()", "    let chunk = stored.as_ref()")
-replace(module, "    let chunk = stored", "    let chunk = stored")
 replace(module, "nominees: &mut [Box<Nominee>],\n    stored: Option<resting::LiveOrder>,", "nominees: &mut [Box<Nominee>],\n    stored: Option<resting::LiveOrder>,\n    menu: Option<&ResearchMenu>,")
-replace(module, "let selected = choose::<N>(c, intent, explicit, now, &trader, nominees, chunk)?;", """let selected = match menu {
-        Some(menu) => research::select::<N>(a, c, intent, now, &trader, nominees, menu)?,
+replace(module, "let selected = choose::<N>(c, intent, explicit, now, &trader, nominees, chunk)?;", """let mut origins = [None; 3];
+    let selected = match menu {
+        Some(menu) => research::select::<N>(a, c, intent, now, &trader, nominees, menu, &mut origins)?,
         None => choose::<N>(c, intent, explicit, now, &trader, nominees, chunk)?,
     };""")
 replace(module, "if lots[i] != 0 {", "if lots[i] != 0 && menu.is_none() {")
@@ -55,4 +54,22 @@ replace(module, "    emit!(RouteExecuted {", """    if menu.is_some() {
     emit!(RouteExecuted {""")
 # Let both policies use the release ordering, including the final quantity tie-break.
 replace("crates/maker-interface/src/routing.rs", "    fn better(self,", "    pub fn better(self,")
+selection = "programs/clearing/src/selection.rs"
+replace(selection,"pub(crate) fn select_chunk", "#[inline(never)]\npub(crate) fn select_chunk")
+replace(selection, "    let evaluate = |lots:", """    if chunk.is_none() && matches!(limits.execution, Execution::Best) {
+        return cached_best(market, maker_stress_bps, limits, trader, makers, books, curves);
+    }
+    let evaluate = |lots:""")
+replace(selection, "#[cfg(test)]", (HERE / "strict.rs").read_text() + "\n#[cfg(test)]")
+replace(module,"price_sequence: m.publication.1.sequence,", "price_sequence: origins[i].map_or(m.publication.1.sequence, |v| v.0),")
+replace(module,"structural_epoch: m.publication.0.structural_epoch,", "structural_epoch: origins[i].map_or(m.publication.0.structural_epoch, |v| v.1),")
+replace("programs/clearing/Cargo.toml", "[dependencies]", '[dependencies]\nsolana-msg = "=3.1.0"')
+lock=OUT/"Cargo.lock"
+parts=lock.read_text().split('name = "rivalt-v03-clearing"',1)
+parts[1]=parts[1].replace(' "solana-instruction",',' "solana-instruction",\n "solana-msg",',1)
+lock.write_text('name = "rivalt-v03-clearing"'.join(parts))
+for hook,label in [('let snap = if cfg!', 'start'), ('match intent.candidates.len()', 'loaded'),
+                   ('let locations = apply_movements', 'risk-planned'),('trader.commit(a, c,', 'membership-written'),
+                   ('    if menu.is_some() {\n        emit!', 'committed')]:
+    replace(module,hook,'if menu.is_some() { research::meter("R025 '+label+'"); }\n    '+hook)
 print(OUT)

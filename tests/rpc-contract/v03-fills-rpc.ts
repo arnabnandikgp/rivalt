@@ -1662,6 +1662,14 @@ async function nativeOrders() {
     makers.map((m) => [m.lane, m.position, m.record]),
     listing,
   );
+  if (process.env.R02_PAIRED === "1") {
+    const all = [...users.map(u=>({position:u.position, record:u.record})), ...makers, {position:traderPos,record:traderRecord}];
+    const checked = [...new Set([...checkedKeys,...pageKeys])];
+    await (await import("./r02-stateful-pairs.js")).paired(settlementHarness(),traderPos,pages,async()=>{
+      const positions=await Promise.all(all.map(async p=>getV03IsolatedDecoder(clearingSchema).decode(await read(p.position))));
+      await checkTickCells("matched landed state",positions,all.map(p=>p.record),checked,width);
+    });
+  }
   if (process.env.R02_STATEFUL) {
     await (await import("./r02-stateful.js")).directed(settlementHarness(), cross, crossRecord, fees, pages);
   }
@@ -1788,7 +1796,8 @@ async function run() {
               bids: process.env.RIVALT_V03_NATIVE_MIXED === "1"
                 ? levels.map(level => level.endLots ? { ...level, offset: amounts[i] - 97n } : level)
                 : levels,
-              asks: levels,
+              askCount: process.env.R02_PAIRED && i===2 ? 2 : shape.askCount,
+              asks: process.env.R02_PAIRED && i===2 ? levels.map((l,j)=>j===0?{...l,endLots:3n}:j===1?{endLots:4000n,offset:0n,slope:2n}:l) : levels,
             },
             updater: signer.address,
             expiry: 1_000_000n,

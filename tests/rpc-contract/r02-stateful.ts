@@ -63,7 +63,7 @@ export async function directed(x:SettlementHarness,cross:Address,record:Address,
     menuInstruction(await order(buy,BigInt(q),buy?10000n:1n,undefined,true,mPages),buy?bound:1n,gens,vectors,extra);
   const reject=async(label:string,ix:Instruction[],reason:number)=>{
     const before=await snap(); await h.send("route R025 "+label,ix,[owner],reason);
-    assert.deepEqual(await snap(),before,label); rows.push({label,reason,unchanged:keys.length});
+    assert.deepEqual(await snap(),before,label); rows.push({label,reason,unchanged:keys.length,accounts:keys,sha256:before.map(bytes=>createHash("sha256").update(bytes).digest("hex"))});
   };
   const commit=async(label:string,ix:Instruction,buy:boolean,lots:number[],prices:number[])=>{
     const before=await state();await h.send("route R025 "+label,[ix],[owner]);const after=await state();
@@ -90,29 +90,61 @@ export async function directed(x:SettlementHarness,cross:Address,record:Address,
   };
   // All three nominees are authenticated. This vector forces two actual counterparties.
   const open=await build(true,2,[0n,0n,0n],[[1,1,0]],[]);
+  await reject("rollback after first instruction committed",[open,open],6025);
   await commit("binding two-leg cross",open,true,[1,1,0],[98,99,0]);
   await reject("replayed order",[open],6025);
+  await reject("duplicate allocation vector",[await build(true,2,[0n,0n,0n],[[1,1,0],[1,1,0]],[])],6025);
+  await reject("substituted surface identity",[await build(true,1,[1n,0n,0n],[[1,0,0]],[surface[1]])],6014);
   const isolatedPages=pages.filter(p=>p.side!=="long");
   const shortCoverage=menuInstruction(await order(true,2n,250n,undefined,false,isolatedPages),250n,[0n,0n,0n],[[1,1,0],[0,1,1]]);
   await reject("missing trader destination despite second feasible vector",[shortCoverage],6022);
   await reject("gross ceiling",[await build(true,2,[1n,1n,0n],[[1,1,0]],all,100n)],6026);
   const ask=Number((await state()).lanes[1].consumedAsk)+104;
   await commit("sparse plus batched CPI",await build(true,2,[1n,1n,0n],[[1,1,0]],all),true,[1,1,0],[97,ask,0]);
+  // Q=2 asks for one and two lots from the same live producer. Compare one batch
+  // with two scalar invocations over repeated, state-changing round trips.
+  async function repeatLive(generation:bigint, family:string){
+    for(let k=0;k<3;k++)for(const buy of [true,false]){
+      const l=(await state()).lanes[1],price=buy?104+Number(l.consumedAsk):102-Number(l.consumedBid);
+      await commit(family+" two points "+k+" "+(buy?"buy":"sell"),
+        await build(buy,2,[1n,generation,0n],[[1,1,0],[0,2,0]],all),buy,[1,1,0],[buy?97:96,price,0]);
+    }
+  }
+  if(process.env.R02_PAIRED)await repeatLive(1n,"batched");
   await h.send("R025 switch to scalar",[config(1,3,1)],[governance,lane.signer]);
   await reject("individual stale surface generation",[await build(true,2,[1n,1n,0n],[[1,1,0]],all)],6014);
   const bid=102-Number((await state()).lanes[1].consumedBid);
   await commit("scalar and sparse reduction",await build(false,2,[1n,2n,0n],[[1,1,0]],all),false,[1,1,0],[96,bid,0]);
+  if(process.env.R02_PAIRED)await repeatLive(2n,"scalar");
   // One unavailable vector does not defeat an available nominated alternative.
   await h.send("R025 cap sparse depth",[config(0,1,1,1,2n)],[governance,makers[0].signer]);
   await commit("capacity unavailable fallback",await build(true,1,[2n,0n,0n],[[1,0,0],[0,0,1]],[surface[0]]),true,[0,0,1],[0,0,104]);
   // Crossing through zero restores no extra cash. Each maker closes at its own price.
   await commit("cross reversal",await build(false,5,[0n,0n,0n],[[4,0,1]],[]),false,[4,0,1],[98,0,104]);
   await (await import("./r02-stateful-reprice.js")).race(x,cross,record,mPages);
+  if(process.env.R02_PAIRED){
+    const used=Number((await state()).lanes[2].consumedAsk);
+    const avg=91+(used-3)*2+1;
+    await commit("binding spline at consumed depth",await build(true,2,[0n,0n,0n],[[0,0,2]],[]),true,[0,0,2],[0,0,avg]);
+    // The scalar producer's 64-lot book cannot quote the entire order after prior consumption.
+    // A fully funded counterparty can. The producer's Unavailable is a successful response.
+    await h.send("fund cross for sixty-four lot test",[x.moveDeposit(owner,x.wallet,cross,2000n)],[owner]);
+    const choose=async()=>menuInstruction(await order(true,64n,10000n,undefined,true,mPages,{fee:2n}),10000n,
+      [0n,2n,0n],[[0,64,0],[64,0,0]],[surface[1],producer,code,pub.address]);
+    await commit("structured unavailable alternative",await choose(),true,[64,0,0],[98,0,0]);
+  }
   for(const [behavior,generation,reason] of [[2,3,6014],[1,4,46]]){
     await h.send("R025 publish response mode "+behavior,[publish(5,generation-2,behavior),config(1,2,generation-1,generation-1)],[governance,lane.signer]);
     await reject("producer mode "+behavior,[await build(true,2,[0n,BigInt(generation),0n],[[1,1,0],[0,0,2]],[surface[1],producer,code,pub.address])],reason);
   }
   await h.send("R025 revoke sparse",[config(0,0,2)],[governance,makers[0].signer]);
   await reject("revoked maker",[await build(true,1,[3n,0n,0n],[[1,0,0]],[surface[0]])],6026);
+  if(process.env.R02_PAIRED){
+    await (await import("./r02-stateful-reprice.js")).missingWinnerPage(x,pages);
+    const now=Number(await x.main.rpc.call("getSlot",[]));
+    await h.send("R025 short publication window",[config(0,1,3,1,4000n,BigInt(now+12))],[governance,makers[0].signer]);
+    while(Number(await x.main.rpc.call("getSlot",[]))<=now+13)await new Promise(resolve=>setTimeout(resolve,200));
+    await reject("expired sparse publication",[await build(true,1,[4n,0n,0n],[[1,0,0]],[surface[0]])],6026);
+  }
   writeFileSync(x.dir+"/research-states.json",x.serialized(rows));
 }

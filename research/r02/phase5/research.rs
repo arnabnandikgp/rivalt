@@ -36,7 +36,7 @@ pub(crate) fn execute(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent, men
 
 #[inline(never)]
 pub(super) fn select<const N: usize>(a: &mut Accounts, c: &ExecuteMarket, intent: &RouteIntent,
-    now: Publication, trader: &Trader, nominees: &[Box<Nominee>], menu: &ResearchMenu)
+    now: Publication, trader: &Trader, nominees: &[Box<Nominee>], menu: &ResearchMenu, origins:&mut [Option<(u64,u64)>;3])
     -> Result<Box<selection::Selected<N>>> {
     let limits = Limits { candidates: core::array::from_fn(|i| intent.candidates[i].epochs()),
         buy: intent.buy, quantity: intent.quantity, all_in: intent.all_in, max_fee: intent.max_fee,
@@ -45,6 +45,7 @@ pub(super) fn select<const N: usize>(a: &mut Accounts, c: &ExecuteMarket, intent
     let mut eval = Evaluator::<N>::new(c.market.id, c.budget.maker_stress_bps, limits,
         trader.participant(c.record.financial), core::array::from_fn(|i| nominees[i].participant(restricted)));
     let domains = eval.verified_domains().ok_or(Fault::IncompletePortfolio)?;
+    meter("R025 prepared");
     let mut points: Vec<Vec<(u64,u64)>> = Vec::with_capacity(N);
     for (i,m) in nominees.iter().enumerate() {
         let offer = m.offer(now,intent.buy);
@@ -71,10 +72,11 @@ pub(super) fn select<const N: usize>(a: &mut Accounts, c: &ExecuteMarket, intent
                 }
             }
         } else {
-            table = surfaces::points(a,c,m,intent,now,menu,i,&sizes)?;
+            table = surfaces::points(a,c,m,intent,now,menu,i,&sizes,&mut origins[i])?;
         }
         points.push(table);
     }
+    meter("R025 quoted");
     let mut best: Option<(Allocation, [Quote; N])> = None;
     for &v in &menu.vectors {
         let mut amounts = [0;3];
@@ -101,8 +103,21 @@ pub(super) fn select<const N: usize>(a: &mut Accounts, c: &ExecuteMarket, intent
         }
     }
     let (allocation, quotes) = best.ok_or(Fault::QuoteUnavailable)?;
+    meter("R025 ranked");
     let fills = eval.winner(quotes).map_err(|_| Fault::MakerBinding)?;
     require!(fills.totals.gross_atoms == allocation.gross && fills.totals.fee_atoms == allocation.fee
         && fills.totals.all_in_atoms == allocation.all_in, Fault::MakerBinding);
+    meter("R025 planned");
     Ok(Box::new(selection::Selected { allocation, fills }))
+}
+
+pub(super) fn meter(label:&str) {
+    solana_msg::sol_log(label);
+    #[cfg(target_os="solana")]
+    unsafe { solana_msg::syscalls::sol_log_compute_units_() };
+}
+#[event]
+pub struct SurfaceRead {
+    pub trader:Address,pub nonce:u64,pub maker:u32,pub family:u8,pub surface_generation:u64,
+    pub publication:Address,pub sequence:u64,pub shape:u64,
 }

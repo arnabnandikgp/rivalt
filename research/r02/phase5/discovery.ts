@@ -94,7 +94,7 @@ if(process.argv[1]?.endsWith("discovery.ts")){
           const t=performance.now();financeCalls++;financePoints+=points.length;
           finance.stdin.write([maker?"P":"T",Number(r.buy),r.q,spec.join(","),...points.map(p=>p.join(":"))].join(" ")+"\n");
           const reply=await replies.next(),mask=reply.value;
-          if(reply.done||mask.length!==points.length)throw Error("Invalid Rust financial response");
+          if(reply.done||typeof mask!=="string"||mask.length!==points.length)throw Error("Invalid Rust financial response");
           financeMs+=performance.now()-t;
           return new Set(points.flatMap(([q,g],i)=>mask[i]==="1"?[maker?q:g]:[]));
         };

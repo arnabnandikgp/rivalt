@@ -75,7 +75,7 @@ fn word(bytes:&[u8], start:usize) -> u64 { u64::from_le_bytes(bytes[start..start
 
 #[inline(never)]
 pub(super) fn points(a:&mut Accounts,c:&ExecuteMarket,m:&Nominee,intent:&RouteIntent,now:Publication,
-    menu:&ResearchMenu,i:usize,sizes:&[u64]) -> Result<Vec<(u64,u64)>> {
+    menu:&ResearchMenu,i:usize,sizes:&[u64], origin:&mut Option<(u64,u64)>) -> Result<Vec<(u64,u64)>> {
     let idx=a.lookup(key(&[b"r025",m.lane.position.as_ref()]),false,Fault::MakerBinding)?;
     let surface:ResearchSurface=a.read(idx)?;
     require!(surface.lane==*a.views[m.lane_idx].address() && surface.generation==menu.generations[i],Fault::MakerBinding);
@@ -84,7 +84,13 @@ pub(super) fn points(a:&mut Accounts,c:&ExecuteMarket,m:&Nominee,intent:&RouteIn
     let used=if intent.buy {m.lane.consumed_ask} else {m.lane.consumed_bid};
     let sized:Vec<_>=sizes.iter().copied().filter(|z|active && *z<=t.cumulative_cap.saturating_sub(used)).collect();
     let mut out=Vec::new();
+    let mut observe=|sequence,shape,publication|{
+        *origin=Some((sequence,shape));
+        emit!(research::SurfaceRead{trader:c.record.financial,nonce:intent.nonce,maker:m.registration.id,
+            family:t.family,surface_generation:surface.generation,publication,sequence,shape});
+    };
     if t.family==1 {
+        observe(surface.generation,surface.generation,*a.views[idx].address());
         for z in sized {
             if let Some(p)=t.points.iter().find(|p|p.lots==z) {out.push((z,if intent.buy{p.ask}else{p.bid}));}
         }
@@ -107,6 +113,7 @@ pub(super) fn points(a:&mut Accounts,c:&ExecuteMarket,m:&Nominee,intent:&RouteIn
         && &p[129..161]==m.lane.position.as_ref() && word(&p,104)==t.publication_shape,Fault::MakerBinding);
     let expiry=word(&p,88).checked_add(word(&p,96)).ok_or(Fault::Arithmetic)?;
     let seq=word(&p,80);
+    observe(seq,t.publication_shape,t.publication);
     let fresh=now.slot>=word(&p,88) && now.slot<=expiry;
     drop(p);drop(bytes);drop(header);
     if !fresh || sized.is_empty(){return Ok(out);}
