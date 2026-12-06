@@ -14,7 +14,7 @@ The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that imp
 
 ## Architecture research
 
-The isolated [R02.5 checkpoint](../research/r02/phase5/README.md) records stateful maker execution, independent financial comparisons, SDK discovery and native contention. R02.6 awaits checkpoint review.
+R02 concluded with a recommendation to keep canonical strict Best and explicit execution, add authenticated binding ladders and splines through a separately signed BestOfMenu path, and use financially aware SDK discovery. Three nominees and two executed legs are the initial integration reference. Production integration awaits explicit review and approval. [Final decision and evidence](../research/r02/phase6/README.md) · [Implementation roadmap](../research/r02/phase6/05-roadmap.md) · [Open gates](../research/r02/phase6/07-gates.md)
 
 ## Transaction transport
 

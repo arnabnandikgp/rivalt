@@ -1,0 +1,35 @@
+# Separate research brief · Parallel clearing with locally verifiable balances
+
+**Question.** Can two traders using independently funded maker lanes settle at the same time while every committed bank state still satisfies exposure, custody, claims and risk-index invariants? The unit of success is a complete funded fill on a scheduling runtime. Faster read-only quotation alone cannot answer this question.
+
+## Where the current locks come from
+
+Eight distinct wallets supplied funded trader accounts and paid their own fees. In each research-bank wave all eight transactions landed, all 28 pairs intersected on writable accounts and all assignments went to worker 0. Each row below describes writers common to every transaction in that wave. Individual payer, margin and destination accounts can add other locks. [Native measurements](../phase5/measurements.md) · [Public keys, roles, slots and scheduling records](../phase5/results/research-final.json.gz)
+
+| Workload | Common writable accounts | Why they matter |
+|---|---|---|
+| Explicit across three maker lanes | 2 — domain cash ledger and market fee lane | Every earned trade fee moves a funded allocation from active cash to fees and classifies protocol/insurance shares with carry. The SPL vault itself does not transfer tokens during an ordinary fill. |
+| Explicit on the same maker lane | 6 — the two above plus maker position, lane, execution record and short risk page | Inventory/basis, consumed depth, financial sequencing and the aggregate membership cell actually change. Conflicting fills cannot both spend the same starting depth or risk budget. |
+| Three nominees, one winner | 14 — the two common accounting writers, three sets of maker position/lane/record and three short pages | Six maker position/lane/record locks per transaction belonged to unexecuted nominees. Static account permissions are acquired before economic selection, even when the code writes only winners. |
+| Two partially overlapping nominee sets | All 16 cross-group pairs shared maker 200’s lane/position/record as well as the accounting writers. All 28 pairs intersected. | Four wallets signed 100/200 and four signed 200/300. Their winners differed. An unused nominee in one group can serialize real activity in the other. |
+
+For distinct participants, genuine writes to the **same** risk cell combine into one authoritative aggregate. Different cells on the same account page can still contend because the runtime locks accounts. Naming union pages to handle live repricing introduces additional speculative locks. Price publication also creates a writer-to-reader conflict with execution even when the maker’s margin is untouched. In the directed same-slot race, the shared payer introduced a separate writer-to-writer intersection. Control for payer effects. These short bursts measure lock intersections, assignment and landing behavior. They do not estimate sustained TPS. [Supplementary partial-overlap receipts](../phase5/results/overlap.json.gz)
+
+## Invariants a candidate must establish locally
+
+- The sole owner of each funded allocation must be identifiable at every commit, including transfers between partitions. Per-shard backing and exact internal transfer deltas must imply domain conservation, including separately accounted dust, reserved receipts, fees and external deposits/withdrawals. Unsolicited vault surplus cannot authorize duplicate spending. Realized unpaid PnL remains a claim. A finalized analytics sum cannot authorize a withdrawal.
+- Signed lots must still sum to zero per market, and the trader’s aggregate notional must be exactly the sum of the executed maker notionals. Prove each local fill preserves `T−S+X=0` when combined with other committed fills. Reconcile independently across shards. Every transfer of funded cash between partitions needs a corresponding debit. Each settlement resource and journal adjustment must still be derived from the underlying operation.
+- Exact risk membership, cached cell contributions and generations must change atomically with financial state. The keeper must see neither a duplicate member nor a gap between closing an old exposure and indexing a new one. Preserve flat claim and default-policy dependencies. Keep one financial identity per capital commitment and consume depth, fees and nonces exactly once.
+
+For example, four trades each earn one fee atom. At zero initial carry the current classifier cumulatively allocates one atom to insurance and three to protocol. Four independent fee lanes each starting at zero would each allocate the atom to protocol immediately and retain a carry of one. Combining the four carries later changes when a whole insurance atom becomes available. Prove equivalence through withdrawals and insurance draws at every permitted intermediate state, or present the differing entitlement for an explicit economic decision. [Fee classifier](../../../crates/financial-core/src/settlement.rs) · [Fee and cash updates](../../../programs/clearing/src/capital.rs)
+
+## Candidates to investigate independently
+
+| Candidate | Hypothesis | Failure that would disqualify the design |
+|---|---|---|
+| Partitioned fee accrual | A trader or clearing shard can collect fees without a market-wide writer. | Local carry, refunds, consolidation or overlapping claims change spendable insurance/protocol entitlements or require the global writer on every fill. |
+| Partitioned active funded cash | Prefunded, disjoint spending rights could be debited locally and transferred with verified debit/credit records. | Two lanes can authorize the same funds, partial transfer or retry creates a second right, or a shared cross account escapes an outstanding reservation. |
+| Fewer speculative nominee locks | Earlier explicit authorization or a different account layout could shrink writes for unused makers. | The winner depends on which writable accounts were supplied, a maker can be double-filled, or strict Best silently becomes a menu or fixed split. Test each **signed policy** separately. |
+| Different risk-page preparation/layout | Smaller pages, separately prepared directories or a bounded union could reduce incidental conflicts. | A live winner settles without a current record, an inferior winner replaces one with missing pages, or improvement disappears under concentrated risk cells and page-creation churn. |
+
+Start with matched explicit disjoint traders/lanes, then vary shared fee lane, shared maker, shared candidate, same/different page and same/different page cell one at a time. Include repricing, same-slot replays, concurrent withdrawal/reservation and an interrupted multi-instruction transaction. First prove local/global invariants against the independent ledger. Then measure native worker assignment, set intersections including read/write conflicts, retries, CU, account/data sizes, landing, fairness and tail latency. An eventual sustained-load study needs controlled offered rate, distinct payers and multiple repeated windows. Advance separately from maker integration. No partitioning design has been selected.
