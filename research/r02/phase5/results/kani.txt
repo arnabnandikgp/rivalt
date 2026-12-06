@@ -1,0 +1,17 @@
+Checking harness proofs::restricted_and_ordinary_plans_match_authority...
+ ** 0 of 2084 failed (40 unreachable)
+ ** 3 of 3 cover properties satisfied
+VERIFICATION:- SUCCESSFUL
+Checking harness proofs::complement_interval_covers_every_exact_split...
+ ** 0 of 275 failed (5 unreachable)
+ ** 3 of 3 cover properties satisfied
+VERIFICATION:- SUCCESSFUL
+Checking harness proofs::cached_cross_health_matches_full_rounded_transition...
+ ** 0 of 745 failed (11 unreachable)
+ ** 3 of 3 cover properties satisfied
+VERIFICATION:- SUCCESSFUL
+Checking harness proofs::exposure_interval_is_necessary_and_sufficient...
+ ** 0 of 81 failed
+ ** 3 of 3 cover properties satisfied
+VERIFICATION:- SUCCESSFUL
+Complete - 4 successfully verified harnesses, 0 failures, 4 total.

@@ -1562,7 +1562,7 @@ async function nativeOrders() {
       assert(plan.kind === "prepared");
       traderPages = plan.pages;
     }
-    return order(
+    const ix = await order(
       true,
       1n,
       105n,
@@ -1576,6 +1576,11 @@ async function nativeOrders() {
         nominees: nominated,
       },
     );
+    if (process.env.R02_STATEFUL && kind === "jit-three-candidates") {
+      const { menuInstruction } = await import("./r02-stateful.js");
+      return menuInstruction(ix, 105n, [0n,0n,0n], [[1,0,0],[0,1,0],[0,0,1]]);
+    }
+    return ix;
   };
   const renew = async () => {
     for (const [i, maker] of makers.entries()) {
@@ -1632,6 +1637,11 @@ async function nativeOrders() {
     const isolated = await Promise.all(parties.map(async party => getV03IsolatedDecoder(clearingSchema).decode(await read(party.position))));
     await checkTickCells(kind, isolated, parties.map(p => p.record), checkedKeys, width);
   };
+  if(process.env.R02_OVERLAP === "1"){
+    await renew();
+    await (await import("./r02-stateful-overlap.js")).overlap(settlementHarness(),users,at);
+    return;
+  }
   if (mixed) {
     await mixed.run(users,(user,i)=>build(user,i,"jit-three-candidates"),renew,()=>verify("jit-three-candidates",users.map(()=>0)));
     return;
@@ -1657,6 +1667,17 @@ async function nativeOrders() {
     makers.map((m) => [m.lane, m.position, m.record]),
     listing,
   );
+  if (process.env.R02_PAIRED === "1") {
+    const all = [...users.map(u=>({position:u.position, record:u.record})), ...makers, {position:traderPos,record:traderRecord}];
+    const checked = [...new Set([...checkedKeys,...pageKeys])];
+    await (await import("./r02-stateful-pairs.js")).paired(settlementHarness(),traderPos,pages,async()=>{
+      const positions=await Promise.all(all.map(async p=>getV03IsolatedDecoder(clearingSchema).decode(await read(p.position))));
+      await checkTickCells("matched landed state",positions,all.map(p=>p.record),checked,width);
+    });
+  }
+  if (process.env.R02_STATEFUL) {
+    await (await import("./r02-stateful.js")).directed(settlementHarness(), cross, crossRecord, fees, pages);
+  }
 }
 
 async function run() {
@@ -1780,7 +1801,8 @@ async function run() {
               bids: process.env.RIVALT_V03_NATIVE_MIXED === "1"
                 ? levels.map(level => level.endLots ? { ...level, offset: amounts[i] - 97n } : level)
                 : levels,
-              asks: levels,
+              askCount: process.env.R02_PAIRED && i===2 ? 2 : shape.askCount,
+              asks: process.env.R02_PAIRED && i===2 ? levels.map((l,j)=>j===0?{...l,endLots:3n}:j===1?{endLots:4000n,offset:0n,slope:2n}:l) : levels,
             },
             updater: signer.address,
             expiry: 1_000_000n,

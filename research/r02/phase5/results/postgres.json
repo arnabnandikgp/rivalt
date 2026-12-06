@@ -1,0 +1,7 @@
+{
+  "server": "postgres (PostgreSQL) 14.25 (Homebrew)",
+  "projected": 286,
+  "discarded": 11,
+  "passes": 2,
+  "conflicting_payloads": 0
+}

@@ -12,6 +12,10 @@ The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that imp
 - Isolated and cross liquidation, fully funded backstops, scoped default holds, opt-in collective transfers and full-pair emergency isolated ADL each retain their local feature gates. Durable orders enforce 16 live orders per isolated position. The full-pair ADL test at the merge boundary released 32 orders atomically.
 - The local keeper reports trusted impact prices. Stronger funding verification, partial or cross-account ADL, final claim impairment and cross-market loss spreading require separate work and approval. Independent participant gates P15B/P16B are open. The 24-hour endurance run is deferred. Production and funded deployment require separate authorization.
 
+## Architecture research
+
+The isolated [R02.5 checkpoint](../research/r02/phase5/README.md) records stateful maker execution, independent financial comparisons, SDK discovery and native contention. R02.6 awaits checkpoint review.
+
 ## Transaction transport
 
 Rivalt builds and submits v1 transactions at every size. All account addresses are inline. Transport-specific measurements and qualification scope are in the [v1 report](verification/transaction-v1.md).
