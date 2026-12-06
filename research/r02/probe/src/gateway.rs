@@ -36,6 +36,7 @@ fn code(prog: &AccountInfo, data: &AccountInfo) -> Result<[u8; 32], ProgramError
     )?;
     Ok(hash(&b).to_bytes()) // Includes deployment slot and upgrade authority.
 }
+#[cfg_attr(feature = "routing", inline(never))]
 pub fn process(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
     match ix.first() {
         Some(0) => {
@@ -78,6 +79,8 @@ pub fn process(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
         Some(14) => compare_surfaces(id, a, ix),
         #[cfg(feature = "finance")]
         Some(15) => super::finance::run(id, a, ix),
+        #[cfg(feature = "routing")]
+        Some(16) => super::routing::run(id, a, ix),
         Some(7) => {
             let [prog, data] = a else {
                 return Err(ProgramError::NotEnoughAccountKeys);

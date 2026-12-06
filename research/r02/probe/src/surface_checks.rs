@@ -16,6 +16,7 @@ fn encode(regions: &[(u32, u32, u32)], stride: usize) -> Vec<u8> {
 fn validated_publication_boundaries() {
     let valid = encode(&[(1, 0, 0), (100_000_000, 1, 1)], 12);
     let quote = Shape {
+        sparse: false,
         bids: &valid,
         asks: &valid,
         stride: 12,
@@ -67,6 +68,7 @@ fn sorted_curve_walk_matches_individual_lots() {
             }
             let data = encode(&regions, stride);
             let shape = Shape {
+                sparse: false,
                 bids: &data,
                 asks: &data,
                 stride,
