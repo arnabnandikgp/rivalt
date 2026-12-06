@@ -237,15 +237,13 @@ const receipt = (rec: any) =>
       rec.meta.returnData ?? null,
     ]),
   ).toString("hex");
-async function send(
-  label: string,
+async function sign(
   instructions: Instruction[],
   signers: Keypair[],
-  budget = 1_400_000,
-  fault?: RegExp,
+  budget: number,
 ) {
   if (svm) svm.expireBlockhash();
-  const signed = await signCanonicalInstructions(
+  return signCanonicalInstructions(
     {
       getLatestBlockhash: async () => {
         if (svm)
@@ -271,6 +269,16 @@ async function send(
     },
     signers,
   );
+}
+async function send(
+  label: string,
+  instructions: Instruction[],
+  signers: Keypair[],
+  budget = 1_400_000,
+  fault?: RegExp,
+  existing?: Awaited<ReturnType<typeof sign>>,
+) {
+  const signed = existing ?? (await sign(instructions, signers, budget));
   const tx = signed.transaction,
     wire = tx.serialize();
   assert.equal(wire[0], 0x81);
@@ -640,6 +648,103 @@ async function exercise(r: Row, reps: number) {
     }
   assert.equal(await fingerprint(r), stateHash);
 }
+// Optional authority/lifecycle integration on a fresh local native bank. The superseded
+// signed transaction is broadcast with its original bytes after the loader upgrade.
+async function checkCodeUpgrade(r: Row) {
+  const image = elfs[2],
+    buffer = await key("upgrade-buffer");
+  const word = (v: number) => {
+    const b = Buffer.alloc(4);
+    b.writeUInt32LE(v);
+    return b;
+  };
+  await saveSetup(
+    "create local upgrade buffer",
+    [
+      create(buffer, loader, 37 + image.length),
+      ix(
+        loader,
+        [
+          [buffer.address, 1],
+          [governance.address, 0],
+        ],
+        word(0),
+      ),
+    ],
+    [buffer],
+  );
+  for (let offset = 0; offset < image.length; offset += 900) {
+    const data = image.subarray(offset, offset + 900);
+    await saveSetup(
+      "write local upgrade buffer " + offset,
+      [
+        ix(
+          loader,
+          [
+            [buffer.address, 1],
+            [governance.address, 2],
+          ],
+          Buffer.concat([word(1), word(offset), u(data.length), data]),
+        ),
+      ],
+      [governance],
+    );
+  }
+  const old = job(r, true, true, [3], ++nonce);
+  const original = await sign([old], [trader], 400000);
+  const oldDigest = digest(await read(r.data));
+  await saveSetup(
+    "upgrade local canonical producer to contextual ELF",
+    [
+      ix(
+        loader,
+        [
+          [r.data, 1],
+          [r.producer.address, 1],
+          [buffer.address, 1],
+          [payer.address, 1],
+          [address("SysvarRent111111111111111111111111111111111"), 0],
+          [address("SysvarC1ock11111111111111111111111111111111"), 0],
+          [governance.address, 2],
+        ],
+        word(3),
+      ),
+    ],
+    [governance],
+  );
+  const installed = await read(r.data);
+  assert.deepEqual(installed.subarray(45, 45 + image.length), image);
+  assert.notDeepEqual(digest(installed), oldDigest);
+  await saveSetup(
+    "presigned quote crosses actual upgrade",
+    [old],
+    [trader],
+    400000,
+    /0x1f|Custom.*31/i,
+    original,
+  );
+  await saveSetup(
+    "co-signed new code approval",
+    [await registration(r, governance, owner, 1)],
+    [governance, owner],
+  );
+  await saveSetup(
+    "superseded epoch after actual upgrade",
+    [job(r, true, true, [3], ++nonce)],
+    [trader],
+    400000,
+    /0x20|Custom.*32/i,
+  );
+  const fresh = await send(
+    "quote/new code returns sparse unavailable",
+    [job(r, true, true, [3], ++nonce, 2)],
+    [trader],
+  );
+  assert.deepEqual(decode(fresh.result), [
+    { lots: 3, gross: 0, unavailable: true },
+  ]);
+  setup.push(fresh.metric);
+}
 try {
   await onboard(rows[0]);
   await onboard(rows[1]);
@@ -833,6 +938,10 @@ try {
       400000,
       /0x20|Custom.*32/i,
     );
+  }
+  if (process.env.R02_LOADER_CHECK === "1") {
+    assert.equal(runtime, "native-agave");
+    await checkCodeUpgrade(rows[0]);
   }
   if (!local) {
     // Verify successful and rejected originals against finalized block history.
