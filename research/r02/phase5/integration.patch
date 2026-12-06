@@ -1,0 +1,371 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,5 +1,6 @@
+ [workspace]
+ members = ["programs/clearing", "programs/maker", "tests/fixtures/test-oracle", "crates/maker-interface", "crates/financial-core"]
++exclude = ["research/r02/phase3"]
+ resolver = "2"
+
+ [workspace.dependencies]
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -869,12 +869,18 @@
+ ]
+
+ [[package]]
++name = "r02-admission"
++version = "0.1.0"
++dependencies = ["rivalt-v03-core"]
++
++[[package]]
+ name = "rivalt-v03-clearing"
+ version = "0.3.0"
+ dependencies = [
+  "anchor-lang",
+  "anchor-spl",
+  "maker-interface",
++ "r02-admission",
+  "rivalt-v03-core",
+  "rivalt-v03-maker",
+  "rivalt-v03-test-oracle",
+--- a/programs/clearing/Cargo.toml
++++ b/programs/clearing/Cargo.toml
+@@ -35,6 +35,8 @@
+ idl-build = ["anchor-lang/idl-build", "maker-interface/idl-build"]
+
+ [dependencies]
++solana-msg = "=3.1.0"
++r02-admission = { path = "../../research/r02/phase3" }
+ solana-instruction = { version = "=4.0.0", features = ["syscalls"] }
+ rivalt-v03-test-oracle = { path = "../../tests/fixtures/test-oracle", features = ["state-only"] }
+ rivalt-v03-maker = { path = "../maker", features = ["state-only"] }
+--- a/programs/clearing/src/lib.rs
++++ b/programs/clearing/src/lib.rs
+@@ -13,8 +13,10 @@
+ pub use execution::collective::*;
+ pub use execution::cross_session::*;
+ pub use execution::insurance::*;
++pub use execution::research::ResearchMenu;
+ pub use execution::resting::*;
+ pub use execution::settlement::*;
++pub use execution::surfaces::*;
+ pub use execution::takeover::*;
+ mod ticks;
+ pub use ticks::*;
+@@ -88,6 +90,45 @@
+             Fault::Profile
+         );
+         inputs::revise_maintenance(ctx, expected_revision, maintenance_bps)
++    }
++    pub fn research_execute_menu(
++        ctx: &mut Context<ExecuteMarket>,
++        intent: RouteIntent,
++        menu: ResearchMenu,
++    ) -> Result<()> {
++        require!(cfg!(feature = "local-durable-intents"), Fault::Profile);
++        execution::research::execute(ctx, intent, menu)
++    }
++    pub fn research_enroll_surface(
++        ctx: &mut Context<EnrollSurface>,
++        terms: SurfaceTerms,
++    ) -> Result<()> {
++        require!(
++            cfg!(feature = "local-durable-intents") && ctx.remaining_accounts()?.is_empty(),
++            Fault::Profile
++        );
++        terms.validate()?;
++        let s = &mut ctx.accounts.surface;
++        s.lane = *ctx.accounts.lane.address();
++        s.generation = 1;
++        s.terms = terms;
++        Ok(())
++    }
++    pub fn research_update_surface(
++        ctx: &mut Context<UpdateSurface>,
++        expected: u64,
++        terms: SurfaceTerms,
++    ) -> Result<()> {
++        require!(
++            cfg!(feature = "local-durable-intents") && ctx.remaining_accounts()?.is_empty(),
++            Fault::Profile
++        );
++        terms.validate()?;
++        let s = &mut ctx.accounts.surface;
++        require!(s.generation == expected, Fault::MakerBinding);
++        advance(&mut s.generation)?;
++        s.terms = terms;
++        Ok(())
+     }
+     pub fn execute_best(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
+         require!(cfg!(feature = "local-fills"), Fault::Profile);
+--- a/programs/clearing/src/execution/mod.rs
++++ b/programs/clearing/src/execution/mod.rs
+@@ -12,6 +12,8 @@
+ use accounts::{key, Accounts};
+ mod membership;
+ mod nominees;
++pub(crate) mod research;
++pub(crate) mod surfaces;
+ use membership::{apply_movements, Movement};
+ pub(crate) mod adl;
+ pub(crate) mod backstop;
+@@ -333,6 +335,17 @@
+     signer: Address,
+     stored: Option<resting::LiveOrder>,
+ ) -> Result<()> {
++    run_order_inner(a, c, intent, explicit, signer, stored, None)
++}
++fn run_order_inner(
++    a: &mut Accounts,
++    c: &mut ExecuteMarket,
++    intent: RouteIntent,
++    explicit: bool,
++    signer: Address,
++    stored: Option<resting::LiveOrder>,
++    menu: Option<&ResearchMenu>,
++) -> Result<()> {
+     let now = orders::now()?;
+     require!(
+         (1..=3).contains(&intent.candidates.len())
+@@ -343,6 +356,9 @@
+                 .all(|x| explicit || x.exact_lots == 0),
+         Fault::SignedOrder
+     );
++    if menu.is_some() {
++        research::meter("R025 start");
++    }
+     let snap = if cfg!(feature = "local-restricted-reductions") {
+         c.risk.current_snapshot(now, c.market_state.revision)?
+     } else {
+@@ -366,10 +382,43 @@
+     for candidate in &intent.candidates {
+         nominees.push(Nominee::load(a, c, candidate.id, snap, &mut cache)?);
+     }
++    if menu.is_some() {
++        research::meter("R025 loaded");
++    }
+     match intent.candidates.len() {
+-        1 => apply::<1>(a, c, &intent, explicit, now, trader, &mut nominees, stored),
+-        2 => apply::<2>(a, c, &intent, explicit, now, trader, &mut nominees, stored),
+-        3 => apply::<3>(a, c, &intent, explicit, now, trader, &mut nominees, stored),
++        1 => apply::<1>(
++            a,
++            c,
++            &intent,
++            explicit,
++            now,
++            trader,
++            &mut nominees,
++            stored,
++            menu,
++        ),
++        2 => apply::<2>(
++            a,
++            c,
++            &intent,
++            explicit,
++            now,
++            trader,
++            &mut nominees,
++            stored,
++            menu,
++        ),
++        3 => apply::<3>(
++            a,
++            c,
++            &intent,
++            explicit,
++            now,
++            trader,
++            &mut nominees,
++            stored,
++            menu,
++        ),
+         _ => Err(Fault::SignedOrder.into()),
+     }
+ }
+@@ -422,9 +471,16 @@
+     mut trader: Trader,
+     nominees: &mut [Box<Nominee>],
+     stored: Option<resting::LiveOrder>,
++    menu: Option<&ResearchMenu>,
+ ) -> Result<()> {
+     let chunk = stored.as_ref().map(|live| live.chunk);
+-    let selected = choose::<N>(c, intent, explicit, now, &trader, nominees, chunk)?;
++    let mut origins = [None; 3];
++    let selected = match menu {
++        Some(menu) => {
++            research::select::<N>(a, c, intent, now, &trader, nominees, menu, &mut origins)?
++        }
++        None => choose::<N>(c, intent, explicit, now, &trader, nominees, chunk)?,
++    };
+     let settled = if let Some(live) = stored {
+         Some(live.book_fill(
+             &mut trader,
+@@ -467,13 +523,19 @@
+     }
+     a.validate_extra_pages(&c.layout, &shards)?;
+     for (i, m) in nominees.iter().enumerate() {
+-        if lots[i] != 0 {
++        if lots[i] != 0 && menu.is_none() {
+             m.confirm(a, *c.market.address(), intent.buy, lots[i], gross[i])?;
+         }
++    }
++    if menu.is_some() {
++        research::meter("R025 risk-planned");
+     }
+     let locations = apply_movements(a, &c.layout, &moves)?;
+     if trader.isolated.is_some() && chunk.is_some() {
+         c.record.indexed = if trader.slot.has_orders() { 2 } else { 0 };
++    }
++    if menu.is_some() {
++        research::meter("R025 membership-written");
+     }
+     trader.commit(a, c, selected.fills.trader, locations[N])?;
+     if let Some((idx, order)) = settled {
+@@ -496,9 +558,9 @@
+             position: m.lane.position,
+             lots: lots[i],
+             gross: gross[i],
+-            price_sequence: m.publication.1.sequence,
++            price_sequence: origins[i].map_or(m.publication.1.sequence, |v| v.0),
+             depth_epoch: m.lane.depth_epoch,
+-            structural_epoch: m.publication.0.structural_epoch,
++            structural_epoch: origins[i].map_or(m.publication.0.structural_epoch, |v| v.1),
+         });
+     }
+     c.fees
+@@ -510,6 +572,17 @@
+         selected.fills.trader.cash,
+         c.record.sequence,
+     );
++    if menu.is_some() {
++        research::meter("R025 committed");
++    }
++    if menu.is_some() {
++        emit!(research::MenuCommitted {
++            trader: c.record.financial,
++            nonce: intent.nonce,
++            lots,
++            gross
++        });
++    }
+     emit!(RouteExecuted {
+         schema: VERSION,
+         slot: now.slot,
+--- a/programs/clearing/src/selection.rs
++++ b/programs/clearing/src/selection.rs
+@@ -58,6 +58,7 @@
+     )
+ }
+
++#[inline(never)]
+ pub(crate) fn select_chunk<const N: usize>(
+     market: u32,
+     maker_stress_bps: u16,
+@@ -104,6 +105,17 @@
+             )?);
+         }
+     }
++    if chunk.is_none() && matches!(limits.execution, Execution::Best) {
++        return cached_best(
++            market,
++            maker_stress_bps,
++            limits,
++            trader,
++            makers,
++            books,
++            curves,
++        );
++    }
+     let evaluate = |lots: [u64; 3], amounts: [u64; 3]| {
+         let quotes = core::array::from_fn(|i| Quote {
+             candidate: books[i].current,
+@@ -148,21 +160,67 @@
+         max_fee: limits.max_fee,
+     };
+     let mut winning = None;
+-    let allocation = select_for_clearing(order, curves, |a| {
+-        match evaluate(a.lots, a.amounts) {
+-            Ok(fills) => {
+-                winning = Some(fills);
+-                Ok(true)
+-            }
+-            Err(Finance::Minimum | Finance::Debt | Finance::Bounds) => Ok(false),
+-            Err(e) => Err(Refusal::Finance(e)),
+-        }
++    let allocation = select_for_clearing(order, curves, |a| match evaluate(a.lots, a.amounts) {
++        Ok(fills) => {
++            winning = Some(fills);
++            Ok(true)
++        }
++        Err(Finance::Minimum | Finance::Debt | Finance::Bounds) => Ok(false),
++        Err(e) => Err(Refusal::Finance(e)),
+     })?
+     .ok_or(Refusal::NoFill)?;
+     let fills = winning.ok_or(Refusal::NoFill)?;
+     if fills.totals.gross_atoms != allocation.gross
+         || fills.totals.fee_atoms != allocation.fee
+         || fills.totals.all_in_atoms != allocation.all_in
++    {
++        return Err(Refusal::Binding);
++    }
++    Ok(Selected { allocation, fills })
++}
++
++/// Keep the registered-book search order, work budget and refusal behavior.
++#[inline(never)]
++fn cached_best<const N: usize>(
++    market: u32,
++    stress: u16,
++    limits: &Limits<N>,
++    trader: Participant<'_>,
++    makers: [Participant<'_>; N],
++    books: [Book<'_>; N],
++    curves: [Option<ExecutionCurve<'_>>; 3],
++) -> Result<Selected<N>, Refusal> {
++    let side = u8::from(!limits.buy);
++    let order = Order {
++        side,
++        lots: limits.quantity,
++        all_in_limit: limits.all_in,
++        max_fee: limits.max_fee,
++    };
++    let mut cache = r02_admission::Evaluator::new(market, stress, *limits, trader, makers);
++    let quotes = |allocation: &Allocation| {
++        core::array::from_fn(|i| Quote {
++            candidate: books[i].current,
++            live: books[i].live,
++            lots: allocation.lots[i],
++            gross_atoms: allocation.amounts[i],
++        })
++    };
++    let allocation = select_for_clearing(order, curves, |a| match cache.check(quotes(a)) {
++        Ok(_) => Ok(true),
++        Err(Finance::Minimum | Finance::Debt | Finance::Bounds) => Ok(false),
++        Err(e) => Err(Refusal::Finance(e)),
++    })?
++    .ok_or(Refusal::NoFill)?;
++    let fills = cache
++        .winner(quotes(&allocation))
++        .map_err(Refusal::Finance)?;
++    if (allocation.gross, allocation.fee, allocation.all_in)
++        != (
++            fills.totals.gross_atoms,
++            fills.totals.fee_atoms,
++            fills.totals.all_in_atoms,
++        )
+     {
+         return Err(Refusal::Binding);
+     }
+--- a/crates/maker-interface/src/routing.rs
++++ b/crates/maker-interface/src/routing.rs
+@@ -40,7 +40,7 @@
+         })
+     }
+
+-    fn better(self, previous: Self, side: u8) -> bool {
++    pub fn better(self, previous: Self, side: u8) -> bool {
+         if self.all_in != previous.all_in {
+             return if side == 0 {
+                 self.all_in < previous.all_in
