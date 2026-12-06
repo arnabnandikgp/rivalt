@@ -15,7 +15,7 @@ import {
 } from "../../research/r02/phase2/reference.js";
 
 type Key = Awaited<ReturnType<SurfaceBank["key"]>>;
-type SparseShape = {kind:"sparse"; bids: Shape["bids"]; asks: Shape["asks"]};
+type SparseShape = { kind: "sparse"; bids: Shape["bids"]; asks: Shape["asks"] };
 type Book = {
   lane: Key;
   pub: Key;
@@ -222,38 +222,131 @@ export async function runSurfaceResearch(c: SurfaceBank) {
     return ret;
   }
   if (process.env.R02_PHASE === "4") {
-    const {measureRouting} = await import("./r02-routing.js");
-    const peer={...rows[2]!,producer:canonical.producer,data:canonical.data};
-    await c.onboard(canonical); await c.onboard(peer);
-    const books:Book[]=[];
-    for(let j=0;j<8;j++)books.push(await open("r024-"+j,rampSpline,initial,position));
-    const ladder=await open("r024-ladder",rampLadder,initial,position);
-    const sizes=[1,2,4,6,8,12,32];
-    const sparse=await open("r024-sparse",{kind:"sparse",asks:sizes.map(z=>[z,z*(z+3)/2,0]),
-        bids:sizes.map(z=>[z,z*(z+5)/2,0])},initial,position);
-    if (process.env.R02_FAILURES==="1") {
-      const mixed=async(family:number, epoch:number, expected?:RegExp)=>{
-        const bindings=[query(books[0]!,true,[1],60010+epoch,11,epoch),query(books[1]!,true,[1],60020+epoch,11,epoch)];
-        const pair=family<2?bindings:[bindings[0]!,c.job(canonical,family===3,true,[1],60030+epoch,1,epoch)];
-        const req=Buffer.from(pair[0]!.data!).subarray(0,76);
-        req.writeBigUInt64LE(12n,36);req.writeBigUInt64LE(13000n,60);req.writeBigUInt64LE(4n,68);
-        const data=Buffer.concat([Buffer.from([16,2,2,2,8,1,12,8,3,3]),req,Buffer.from([1,family,12,0,0,12,6,6])]);
-        const r=await c.send("quote/r024-availability-"+family+"-"+epoch,[{programAddress:addr,accounts:pair.flatMap(x=>[...x.accounts!]),data}],[trader],1400000,expected);
-        if(!r.metric.err)assert.equal(Number(r.result.readBigUInt64LE(7*8)),12054+3);
-        appendFileSync(c.resultFile,JSON.stringify({source:c.source,runtime:c.runtime,family,epoch,...r.metric})+"\n");
+    const { measureRouting } = await import("./r02-routing.js");
+    const peer = {
+      ...rows[2]!,
+      producer: canonical.producer,
+      data: canonical.data,
+    };
+    await c.onboard(canonical);
+    await c.onboard(peer);
+    const books: Book[] = [];
+    for (let j = 0; j < 8; j++)
+      books.push(await open("r024-" + j, rampSpline, initial, position));
+    const ladder = await open("r024-ladder", rampLadder, initial, position);
+    const sizes = [1, 2, 4, 6, 8, 12, 32];
+    const sparse = await open(
+      "r024-sparse",
+      {
+        kind: "sparse",
+        asks: sizes.map((z) => [z, (z * (z + 3)) / 2, 0]),
+        bids: sizes.map((z) => [z, (z * (z + 5)) / 2, 0]),
+      },
+      initial,
+      position,
+    );
+    if (process.env.R02_FAILURES === "1") {
+      const mixed = async (
+        family: number,
+        epoch: number,
+        expected?: RegExp,
+      ) => {
+        const bindings = [
+          query(books[0]!, true, [1], 60010 + epoch, 11, epoch),
+          query(books[1]!, true, [1], 60020 + epoch, 11, epoch),
+        ];
+        const pair =
+          family < 2
+            ? bindings
+            : [
+                bindings[0]!,
+                c.job(
+                  canonical,
+                  family === 3,
+                  true,
+                  [1],
+                  60030 + epoch,
+                  1,
+                  epoch,
+                ),
+              ];
+        const req = Buffer.from(pair[0]!.data!).subarray(0, 76);
+        req.writeBigUInt64LE(12n, 36);
+        req.writeBigUInt64LE(13000n, 60);
+        req.writeBigUInt64LE(4n, 68);
+        const data = Buffer.concat([
+          Buffer.from([16, 2, 2, 2, 8, 1, 12, 8, 3, 3]),
+          req,
+          Buffer.from([1, family, 12, 0, 0, 12, 6, 6]),
+        ]);
+        const r = await c.send(
+          "quote/r024-availability-" + family + "-" + epoch,
+          [
+            {
+              programAddress: addr,
+              accounts: pair.flatMap((x) => [...x.accounts!]),
+              data,
+            },
+          ],
+          [trader],
+          1400000,
+          expected,
+        );
+        if (!r.metric.err)
+          assert.equal(Number(r.result.readBigUInt64LE(7 * 8)), 12054 + 3);
+        appendFileSync(
+          c.resultFile,
+          JSON.stringify({
+            source: c.source,
+            runtime: c.runtime,
+            family,
+            epoch,
+            ...r.metric,
+          }) + "\n",
+        );
       };
-      for(const f of [1,2,3])await mixed(f,1);
-      await action("owner selects published live refusal state",[c.publication(canonical,c.owner,5,1,1)],[owner]);
-      for(const b of books.slice(0,2))await action("owner binds current generation",[replace(b,b.shape,b.terms)],[owner]);
-      await mixed(1,2);for(const f of [2,3])await mixed(f,2,/0x2e|Custom.*46/i);
+      for (const f of [1, 2, 3]) await mixed(f, 1);
+      await action(
+        "owner selects published live refusal state",
+        [c.publication(canonical, c.owner, 5, 1, 1)],
+        [owner],
+      );
+      for (const b of books.slice(0, 2))
+        await action(
+          "owner binds current generation",
+          [replace(b, b.shape, b.terms)],
+          [owner],
+        );
+      await mixed(1, 2);
+      for (const f of [2, 3]) await mixed(f, 2, /0x2e|Custom.*46/i);
       return;
     }
-    await measureRouting(c,(family,j,buy,nonce)=>{
-      if(family===2||family===3) return c.job(j===0?canonical:peer,family===3,buy,[1],nonce);
-      return query(family===4?sparse:family===0?ladder:books[j]!,buy,[1],nonce);
-    }, async (anchor,seq)=>{
-      await action("R02.4 live anchor "+anchor,[anchorIx(books[0]!,anchor,seq)],[updater]);
-    });
+    await measureRouting(
+      c,
+      (family, j, buy, nonce) => {
+        if (family === 2 || family === 3)
+          return c.job(
+            j === 0 ? canonical : peer,
+            family === 3,
+            buy,
+            [1],
+            nonce,
+          );
+        return query(
+          family === 4 ? sparse : family === 0 ? ladder : books[j]!,
+          buy,
+          [1],
+          nonce,
+        );
+      },
+      async (anchor, seq) => {
+        await action(
+          "R02.4 live anchor " + anchor,
+          [anchorIx(books[0]!, anchor, seq)],
+          [updater],
+        );
+      },
+    );
     return;
   }
   if (process.env.R02_PHASE === "3") {

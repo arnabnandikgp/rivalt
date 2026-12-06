@@ -38,6 +38,57 @@ fn main() {
         let line = line.unwrap();
         let mut input = line.split_whitespace();
         let op = input.next().unwrap();
+        if op == "D" {
+            use rivalt_v03_core::{
+                risk::FundedContribution,
+                routing::{check_winning_pages, PageId},
+                Position, SCALE,
+            };
+            let mut names = Vec::new();
+            let mut required = Vec::new();
+            for item in input {
+                let v: Vec<i128> = item.split(',').map(|s| s.parse().unwrap()).collect();
+                let p = Position {
+                    q: v[2],
+                    basis: v[3],
+                    checkpoint: v[4],
+                    trading: v[5],
+                    funding: v[6],
+                };
+                if p.q == 0 {
+                    names.push("-".to_owned());
+                    continue;
+                }
+                let (_, page, _) =
+                    FundedContribution::from_funded(p, v[7] * SCALE + v[1] * SCALE / 100)
+                        .unwrap()
+                        .tick(10 * SCALE)
+                        .unwrap();
+                let key = PageId {
+                    market: 0,
+                    shard: (v[0] % 32) as u16,
+                    short: p.q < 0,
+                    page: page.try_into().unwrap(),
+                };
+                names.push(format!(
+                    "{}:{}:{}",
+                    key.shard,
+                    u8::from(key.short),
+                    key.page
+                ));
+                if !required.contains(&Some(key)) {
+                    required.push(Some(key));
+                }
+            }
+            let provided: Vec<_> = required.iter().flatten().copied().collect();
+            check_winning_pages(&required, &provided).unwrap();
+            if !required.is_empty() {
+                assert!(check_winning_pages(&required, &provided[1..]).is_err());
+            }
+            writeln!(out, "{}", names.join(" ")).unwrap();
+            out.flush().unwrap();
+            continue;
+        }
         let buy = input.next() == Some("1");
         let q: u64 = input.next().unwrap().parse().unwrap();
         let s = spec(input.next().unwrap());
