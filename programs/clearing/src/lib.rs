@@ -12,6 +12,7 @@ pub use execution::adl::*;
 pub use execution::backstop::*;
 pub use execution::collective::*;
 pub use execution::cross_session::*;
+pub use execution::fee_counter::*;
 pub use execution::insurance::*;
 pub use execution::resting::*;
 pub use execution::settlement::*;
@@ -72,10 +73,11 @@ pub mod rivalt_v03_clearing {
     use super::*;
 
     pub fn activate_local_market(ctx: &mut Context<ActivateMarket>, revision: u64) -> Result<()> {
-        require!(
-            cfg!(feature = "local-fills") && ctx.remaining_accounts()?.is_empty(),
-            Fault::Profile
-        );
+        require!(cfg!(feature = "local-fills"), Fault::Profile);
+        #[cfg(feature = "local-unified")]
+        execution::fee_counter::verify_namespace(ctx)?;
+        #[cfg(not(feature = "local-unified"))]
+        require!(ctx.remaining_accounts()?.is_empty(), Fault::Profile);
         orders::activate(ctx, revision)
     }
     pub fn revise_market_maintenance(
@@ -178,11 +180,23 @@ pub mod rivalt_v03_clearing {
         execution_only!(ctx);
         capital::init(ctx)
     }
-    pub fn sweep_fees(ctx: &mut Context<SweepFees>) -> Result<()> {
+    pub fn initialize_fee_counter(
+        ctx: &mut Context<InitializeFeeCounter>,
+        shard: u8,
+    ) -> Result<()> {
         require!(
-            cfg!(feature = "local-settlement") && ctx.remaining_accounts()?.is_empty(),
+            cfg!(feature = "local-unified") && ctx.remaining_accounts()?.is_empty(),
             Fault::Profile
         );
+        execution::fee_counter::open(ctx, shard)
+    }
+
+    pub fn sweep_fees(ctx: &mut Context<SweepFees>) -> Result<()> {
+        require!(cfg!(feature = "local-settlement"), Fault::Profile);
+        #[cfg(feature = "local-unified")]
+        execution::fee_counter::fold(ctx)?;
+        #[cfg(not(feature = "local-unified"))]
+        require!(ctx.remaining_accounts()?.is_empty(), Fault::Profile);
         capital::sweep(ctx)
     }
     pub fn top_up_insurance(ctx: &mut Context<TopUpInsurance>, amount: u64) -> Result<()> {

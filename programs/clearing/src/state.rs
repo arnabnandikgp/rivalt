@@ -1,7 +1,9 @@
 use anchor_lang::prelude::*;
 
 /// Fresh deployments bind all clearing-owned accounts, events and signed intents to this revision.
-pub const VERSION: u8 = if cfg!(feature = "local-durable-intents") {
+pub const VERSION: u8 = if cfg!(feature = "local-unified") {
+    7
+} else if cfg!(feature = "local-durable-intents") {
     6
 } else if cfg!(feature = "local-cross-sessions") {
     5
@@ -14,7 +16,9 @@ pub const VERSION: u8 = if cfg!(feature = "local-durable-intents") {
 } else {
     1
 };
-pub const CASH_VERSION: u8 = if cfg!(feature = "local-cohort-pages") {
+pub const CASH_VERSION: u8 = if cfg!(feature = "local-unified") {
+    7
+} else if cfg!(feature = "local-cohort-pages") {
     6
 } else if cfg!(feature = "local-exact-lane-cash") {
     5
@@ -56,6 +60,8 @@ pub struct CashLedger {
     pub bump: u8,
     pub domain: Address,
     pub shard: u16,
+    /// In cash schema 7 this is the sum of participant cash and unposted trading fees.
+    /// Only a verified participant balance or funded reserve can authorize a debit.
     pub active_atoms: u64,
     pub fee_atoms: u64,
     /// Physical atoms allocated to settlement shards, including their fractional dust.

@@ -29,7 +29,17 @@ pub struct FeeLane {
     pub sequence: u64,
 }
 impl FeeLane {
+    #[cfg(any(test, not(feature = "local-unified")))]
     pub(crate) fn accrue(&mut self, ledger: &mut CashLedger, amount: u64) -> Result<()> {
+        let fee_sequence = self.sequence.checked_add(1).ok_or(Fault::Arithmetic)?;
+        let ledger_sequence = ledger.sequence.checked_add(1).ok_or(Fault::Arithmetic)?;
+        self.post_components(ledger, amount)?;
+        self.sequence = fee_sequence;
+        ledger.sequence = ledger_sequence;
+        Ok(())
+    }
+
+    pub(crate) fn post_components(&mut self, ledger: &mut CashLedger, amount: u64) -> Result<()> {
         let (insurance, protocol, carry) =
             rivalt_v03_core::settlement::classify_fee(amount.into(), self.insurance_carry)
                 .map_err(|_| Fault::Arithmetic)?;
@@ -58,15 +68,11 @@ impl FeeLane {
                     == Some(total),
             Fault::Backing
         );
-        let fs_seq = self.sequence.checked_add(1).ok_or(Fault::Arithmetic)?;
-        let cl_seq = ledger.sequence.checked_add(1).ok_or(Fault::Arithmetic)?;
         self.insurance_atoms = next_ins;
         self.protocol_atoms = next_protocol;
         self.insurance_carry = carry;
-        self.sequence = fs_seq;
         ledger.active_atoms = active;
         ledger.fee_atoms = fees;
-        ledger.sequence = cl_seq;
         Ok(())
     }
 }

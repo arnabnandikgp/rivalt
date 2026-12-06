@@ -9,6 +9,7 @@ use rivalt_v03_core::{
 };
 use ticks::Contribution;
 mod accounts;
+pub(crate) mod fee_counter;
 use accounts::{key, Accounts};
 mod membership;
 mod nominees;
@@ -501,6 +502,10 @@ fn apply<const N: usize>(
             structural_epoch: m.publication.0.structural_epoch,
         });
     }
+    #[cfg(feature = "local-unified")]
+    c.fee_counter
+        .credit(c.record.financial, selected.fills.totals.fee_atoms)?;
+    #[cfg(not(feature = "local-unified"))]
     c.fees
         .accrue(&mut c.ledger, selected.fills.totals.fee_atoms)?;
     emit_position(

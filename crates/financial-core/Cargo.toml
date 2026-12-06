@@ -6,6 +6,7 @@ publish = false
 
 # The successor has no dependency on the predecessor Anchor or finance crates.
 [features]
+unified = ["durable-intents"]
 durable-intents = ["cross-sessions"]
 cross-sessions = ["collective-pages"]
 collective-pages = ["exact-lane-cash"]
