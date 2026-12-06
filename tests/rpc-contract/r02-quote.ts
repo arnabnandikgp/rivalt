@@ -1085,7 +1085,7 @@ function surfaceBank() {
 }
 export type SurfaceBank = ReturnType<typeof surfaceBank>;
 try {
-  if (process.env.R02_PHASE === "2") {
+  if (["2", "3"].includes(process.env.R02_PHASE ?? "")) {
     const { runSurfaceResearch } = await import("./r02-surface.js");
     await runSurfaceResearch(surfaceBank());
   } else await runQuoteResearch();

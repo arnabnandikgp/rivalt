@@ -15,7 +15,11 @@ mod gateway;
 #[cfg(any(feature = "canonical", feature = "contextual", feature = "stepbook"))]
 mod producer;
 
-#[cfg(feature = "binding")]
+#[cfg(feature = "finance")]
+mod finance;
+#[cfg(feature = "finance")]
+pinocchio::entrypoint!(gateway::process, 12);
+#[cfg(all(feature = "binding", not(feature = "finance")))]
 pinocchio::entrypoint!(gateway::process, 10);
 #[cfg(all(feature = "gateway", not(feature = "binding")))]
 pinocchio::entrypoint!(gateway::process, 9);

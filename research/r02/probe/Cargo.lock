@@ -480,11 +480,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "r02-admission"
+version = "0.1.0"
+dependencies = [
+ "rivalt-v03-core",
+]
+
+[[package]]
 name = "r02-quote-probe"
 version = "0.1.0"
 dependencies = [
  "maker-interface",
  "pinocchio 0.9.3",
+ "r02-admission",
  "solana-sha256-hasher",
 ]
 
