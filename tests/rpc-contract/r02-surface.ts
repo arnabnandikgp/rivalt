@@ -214,6 +214,40 @@ export async function runSurfaceResearch(c: SurfaceBank) {
     events.push({ label, ask, points: got, sig: ret.metric.signature });
     return ret;
   }
+  if (process.env.R02_BOOK === "cap-edge") {
+    // A one-lot reduction from +102 still ends above the long cap (+100).
+    // Both the canonical producer and binding publication use directional capacity.
+    const held = { ...position, inventory: 102 };
+    await c.onboard(canonical, held.inventory);
+    const book = await open("cap-edge", rampSpline, initial, held);
+    const adapter = c.kit(canonical).update(await c.snapshot(canonical));
+    for (const ask of [true, false]) {
+      const sizes = [1, 2, 4];
+      await checked("cap edge binding", book, ask, sizes);
+      for (const batch of [false, true]) {
+        const r = await action(
+          "quote/cap edge " + batch + " " + ask,
+          [c.job(canonical, batch, ask, sizes, ++nonce)],
+          [trader],
+        );
+        const at = r.result.readBigUInt64LE();
+        const observed = points(r.result);
+        const preview = adapter
+          .quoteMany(ask, at, sizes)
+          .map((point) => ({ ...point, gross: String(point.gross) }));
+        assert.deepEqual(observed, preview);
+        assert.deepEqual(observed, expected(book, ask, sizes));
+        events.push({
+          label: batch ? "batch" : "scalar",
+          ask,
+          points: observed,
+          sig: r.metric.signature,
+        });
+      }
+    }
+    writeFileSync(c.out + "/cases.json", JSON.stringify(events, null, 2));
+    return;
+  }
   await c.onboard(canonical);
   await c.onboard(context);
   const steps = process.env.R02_BOOK === "steps";

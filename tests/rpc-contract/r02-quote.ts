@@ -430,7 +430,7 @@ const registration = async (r: Row, gov: Keypair, o: Keypair, epoch = 0) =>
     ],
     Buffer.concat([Buffer.of(1), digest(await read(r.data)), u(epoch)]),
   );
-async function onboard(r: Row) {
+async function onboard(r: Row, inventory = r.i === 1 ? -2 : 2) {
   await saveSetup(
     "initialize publication " + r.i,
     [create(r.pub, r.producer.address, 161), publication(r, r.owner, 4, 0)],
@@ -450,7 +450,7 @@ async function onboard(r: Row) {
         Buffer.concat([
           Buffer.of(0),
           bytes(market.address),
-          u(r.i === 1 ? -2 : 2),
+          u(inventory),
           u(2),
           u(1),
         ]),
