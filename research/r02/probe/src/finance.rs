@@ -5,7 +5,7 @@ use pinocchio::cpi::{get_return_data, set_return_data};
 pub fn run(id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult {
     // stage 0 = quotes, 1 = financial only, 2 = combined cached, 3 = combined full.
     require(
-        data.len() == 5 + 108 + 64 && data[1] <= 3 && data[2] <= 3,
+        data.len() == 5 + 108 + 64 && data[1] <= 4 && data[2] <= 3,
         71,
     )?;
     let stage = data[1];
@@ -30,7 +30,7 @@ pub fn run(id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult 
         require(num(request, 76 + i * 8) == 1 + i as u64, 71)?;
     }
     let mut prices = [[0; 4]; 2];
-    if stage == 1 {
+    if stage == 1 || stage == 4 {
         // Local prequoted control. The combined path never trusts these external price words.
         let [trader] = accounts else {
             return Err(ProgramError::NotEnoughAccountKeys);
@@ -82,7 +82,7 @@ pub fn run(id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult 
         out.extend_from_slice(&g.to_le_bytes());
     }
     if stage != 0 {
-        let res = r02_admission::benchmark::compute(
+        let res = r02_admission::benchmark::run_fixture(
             prices,
             request[2] == 0,
             cross,
@@ -90,6 +90,7 @@ pub fn run(id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramResult 
             num(request, 60),
             num(request, 68),
             stage == 3,
+            stage == 4,
         )
         .map_err(|_| ProgramError::Custom(73))?;
         for v in [

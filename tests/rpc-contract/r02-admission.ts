@@ -81,3 +81,22 @@ export async function measureMixed(c:SurfaceBank, canonical:SurfaceBank["rows"][
     appendFileSync(c.resultFile,JSON.stringify({runtime:c.runtime,source:c.source,mixed:true,buy,family,stage,words,...r.metric})+"\n");
   }
 }
+
+export async function measureClassification(c:SurfaceBank) {
+  for(let rep=-1;rep<30;rep++){
+    const buy=rep%2!==0, rows=8, seed=rep+1;
+    const prices=[1,2,3,4].map(q=>Array.from({length:q},(_,i)=>1000+(buy?1:-1)*(1+(buy?1:2)+i)).reduce((a,b)=>a+b));
+    const {count,expected:e}=enumerate([prices,prices],buy);
+    for(const stage of shuffled([1,4],random(seed+2509))) {
+      const live=c.job(c.rows[0]!,true,buy,[1,2,3,4],9000+seed);
+      const req=Buffer.from(live.data!);
+      req.writeBigUInt64LE(4n,36); req.writeBigUInt64LE(buy?4100n:3800n,60); req.writeBigUInt64LE(3n,68);
+      const data=Buffer.concat([Buffer.of(15,stage,3,rows,seed),req,...[...prices,...prices].map(c.u)]);
+      const r=await c.send("quote/classification-"+rep+"-"+stage,[{...live,accounts:[live.accounts![0]!],data}],[c.trader]);
+      const words=Array.from({length:r.result.length/8},(_,i)=>Number(r.result.readBigUInt64LE(i*8)));
+      assert.equal(words[12],count);assert.equal(words[18],stage===1?1:0);
+      assert.deepEqual(words.slice(8,12),stage===1?[e.first,e.gross,e.fee,e.net]:[0,0,0,0]);
+      appendFileSync(c.resultFile,JSON.stringify({source:c.source,runtime:c.runtime,rep,rows,seed,buy,stage,words,...r.metric})+"\n");
+    }
+  }
+}

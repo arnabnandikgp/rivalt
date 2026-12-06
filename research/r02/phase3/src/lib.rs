@@ -6,6 +6,7 @@ use rivalt_v03_core::{
 };
 
 pub mod benchmark;
+pub mod domain;
 pub type Row = (u32, Position, Snapshot);
 
 fn ceil_atoms(numerator: i128) -> i128 {
@@ -258,6 +259,37 @@ impl<'a, const N: usize> Evaluator<'a, N> {
             counts: Counts::default(),
         }
     }
+    /// Only provide pre-quote domains for a complete, consistent prestate. None requests
+    /// the full planner path and cannot be interpreted as a rejected allocation.
+    pub fn verified_domains(&self) -> Option<[domain::Domain; N]> {
+        if !(1..=3).contains(&N) || i128::from(self.stress) > BPS {
+            return None;
+        }
+        let trader = self.trader_cache.portfolio.as_ref().ok()?;
+        if !trader.policy_complete {
+            return None;
+        }
+        let mut domains = [None; N];
+        for (i, memo) in self.maker_cache.iter().enumerate() {
+            let maker = memo.portfolio.as_ref().ok()?;
+            if !maker.policy_complete
+                || maker.target.2 != trader.target.2
+                || maker.p.id == trader.p.id
+                || self.makers[..i].iter().any(|m| m.id == maker.p.id)
+            {
+                return None;
+            }
+            domains[i] = hard_domain(
+                maker.target.1.q,
+                maker.p.base_limit,
+                self.limits.buy,
+                !maker.p.restricted_markets.is_empty(),
+                self.limits.quantity,
+            );
+        }
+        Some(domains)
+    }
+
     #[inline(never)]
     pub fn check(&mut self, quotes: [Quote; N]) -> Result<RouteTotals> {
         if i128::from(self.stress) > BPS {

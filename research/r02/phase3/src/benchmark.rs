@@ -89,6 +89,20 @@ pub fn compute(
     max_fee: u64,
     full: bool,
 ) -> Result<Outcome> {
+    run_fixture(prices, buy, n, seed, all_in, max_fee, full, false)
+}
+
+#[inline(never)]
+pub fn run_fixture(
+    prices: [[u64; 4]; 2],
+    buy: bool,
+    n: usize,
+    seed: u8,
+    all_in: u64,
+    max_fee: u64,
+    full: bool,
+    classification_only: bool,
+) -> Result<Outcome> {
     if ![1, 4, 8, 16].contains(&n) {
         return Err(Error::Bounds);
     }
@@ -139,7 +153,7 @@ pub fn compute(
         max_fee,
         execution: Execution::Best,
     };
-    search(prices, limits, trader, makers, full)
+    search(prices, limits, trader, makers, full, classification_only)
 }
 #[inline(never)]
 fn whole(
@@ -157,26 +171,34 @@ fn search(
     trader: Participant,
     makers: [Participant; 2],
     full: bool,
+    classification_only: bool,
 ) -> Result<Outcome> {
     let buy = limits.buy;
     let stress = 200;
-    let domains = makers.map(|p| hard_domain(p.legs[0].1.q, p.base_limit, buy, false, 4));
     // Heap the portfolios to keep the on-chain frame bounded.
     let mut cache = if full {
         None
     } else {
         Some(Box::new(Evaluator::new(0, stress, limits, trader, makers)))
     };
+    // If integrity is uncertain, defer the allocation to the authoritative planner.
+    let domains = cache.as_ref().and_then(|c| c.verified_domains());
+    if !full && domains.is_none() {
+        return Err(Error::IncompletePortfolio);
+    }
     let mut best = None;
     let mut full_winner = None;
     let mut out = Outcome::default();
     for left in 0..=4 {
         let lots = [left, 4 - left];
         if !full
-            && lots
-                .iter()
-                .enumerate()
-                .any(|(i, &q)| q > 0 && !domains[i].is_some_and(|(lo, hi)| (lo..=hi).contains(&q)))
+            && lots.iter().enumerate().any(|(i, &q)| {
+                q > 0
+                    && !domains
+                        .as_ref()
+                        .and_then(|d| d[i])
+                        .is_some_and(|(lo, hi)| (lo..=hi).contains(&q))
+            })
         {
             out.pruned += 1;
             continue;
@@ -208,6 +230,9 @@ fn search(
         match result {
             Ok(t) => {
                 out.feasible += 1;
+                if classification_only {
+                    continue;
+                }
                 if best.is_none()
                     || better(
                         buy,
@@ -228,6 +253,12 @@ fn search(
             Err(Error::Debt | Error::Minimum | Error::Bounds) => {}
             Err(e) => return Err(e),
         }
+    }
+    if classification_only {
+        if let Some(c) = cache {
+            out.counts = c.counts;
+        }
+        return Ok(out);
     }
     let quotes = best.ok_or(Error::Minimum)?;
     let winner = if let Some(c) = cache.as_mut() {
