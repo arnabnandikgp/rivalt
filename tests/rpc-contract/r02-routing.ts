@@ -88,6 +88,11 @@ export async function measureRouting(
   ) => Instruction,
   reprice: (anchor: number, seq: number) => Promise<void>,
 ) {
+  if (process.env.R02_WAVES === "1") {
+    const {waves}=await import("./r02-routing-waves.js");
+    await waves(c,query);
+    return;
+  }
   let nonce = 0,
     anchor = 1000;
   const reps = Number(process.env.R02_REPS ?? 30);

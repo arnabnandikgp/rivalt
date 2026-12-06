@@ -245,6 +245,7 @@ async function sign(
   signers: Keypair[],
   budget: number,
   rotateFixtureHash = true,
+  feePayer = payer,
 ) {
   if (svm && rotateFixtureHash) svm.expireBlockhash();
   return signCanonicalInstructions(
@@ -264,7 +265,7 @@ async function sign(
         };
       },
     },
-    payer,
+    feePayer,
     instructions,
     {
       computeUnitLimit: budget,
@@ -1049,6 +1050,7 @@ function surfaceBank() {
     out,
     resultFile,
     source,
+    payer,
     rows,
     key,
     ix,
