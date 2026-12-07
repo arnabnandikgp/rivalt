@@ -41,11 +41,29 @@ for _ in {1..120}; do
   sleep 0.25
 done
 entry=packages/local-demo/src/server.ts
-if [[ "${PL_SHORT_ETH:-0}" == 1 ]]; then
+if [[ "${PL_SHORT_ETH:-0}" == 1 || "${PL_STRESS_MARK:-0}" == 1 ]]; then
   demo=$(mktemp packages/local-demo/src/.pl-server-XXXXXX)
   mv "$demo" "$demo.ts"
   demo="$demo.ts"
-  sed -e 's/compressed: false/compressed: id === 1/' -e 's/}, 10_000);/}, 1000);/' -e 's/anchor + BigInt(i)/(id === 1 ? anchor + 2n : anchor + BigInt(i))/g' "$entry" > "$demo"
+  if [[ "${PL_SHORT_ETH:-0}" == 1 ]]; then
+    sed -e 's/compressed: false/compressed: id === 1/' -e 's/}, 10_000);/}, 1000);/' -e 's/anchor + BigInt(i)/(id === 1 ? anchor + 2n : anchor + BigInt(i))/g' "$entry" > "$demo"
+  else
+    sed 's/}, 10_000);/}, 1000);/' "$entry" > "$demo"
+  fi
+  if [[ "${PL_STRESS_MARK:-0}" == 1 ]]; then
+    echo 100 > "$PL_RUN/btc-mark"
+    python3 - "$demo" <<'PYMARK'
+import sys
+from pathlib import Path
+p=Path(sys.argv[1])
+s=p.read_text()
+hook="price: anchor * 1_000_000n,"
+assert s.count(hook)==1
+s=s.replace(hook, "price: (id === 0 ? readStressMark() : anchor) * 1_000_000n,")
+s+="\nfunction readStressMark() { const n = BigInt(readFileSync(process.env.PL_RUN + '/btc-mark', 'utf8').trim()); if (n < 1n || n > 1000n) throw Error('local test mark out of range'); return n; }\n"
+p.write_text(s)
+PYMARK
+  fi
   entry="$demo"
 fi
 node --import tsx "$entry" > "$PL_RUN/venue.log" 2>&1 &

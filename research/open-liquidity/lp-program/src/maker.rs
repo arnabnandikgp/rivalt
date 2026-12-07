@@ -40,7 +40,7 @@ fn invoke(
     )
 }
 
-fn shortfall(s: &State, book: &Book, v: &Sheet) -> Result<bool> {
+pub(super) fn shortfall(s: &State, book: &Book, v: &Sheet) -> Result<bool> {
     let supply = book.supply()?;
     if supply == 0 {
         return Ok(false);
@@ -55,6 +55,7 @@ fn shortfall(s: &State, book: &Book, v: &Sheet) -> Result<bool> {
                 < face.checked_mul(i128::from(queued)).ok_or(BAD)?))
 }
 pub fn operate(
+    pool_program: &Address,
     s: &mut State,
     b: &Book,
     actor: &AccountView,
@@ -103,7 +104,23 @@ pub fn operate(
         CREATE_BOOK
             if start
                 && target.address().to_bytes() == s.producer
-                && solana_sha256_hasher::hash(data).to_bytes() == s.book_hash =>
+                && matches!(data.len(), n if n>151)
+                && field::<32>(data, 8)? == s.sheet[1]
+                && field::<32>(data, 40)? == s.domain
+                && field::<32>(data, 72)? == s.market
+                && field::<4>(data, 104)? == s.registry.to_le_bytes()
+                && field::<2>(data, 109)? == s.quote_ttl.to_le_bytes()
+                && field::<32>(data, data.len() - 40)?
+                    == derive(
+                        &*pool_program,
+                        &[b"pl-price", inner.get(1).ok_or(BAD)?.address().as_ref()],
+                    )
+                && solana_sha256_hasher::hashv(&[
+                    &data[108..data.len() - 40],
+                    &data[data.len() - 8..],
+                ])
+                .to_bytes()
+                    == s.book_hash =>
         {
             check(0, owner)?;
             check(1, derive(target.address(), &[b"book", &owner, &s.sheet[1]]))?;
@@ -119,7 +136,7 @@ pub fn operate(
                 return Err(BAD);
             }
             if op == DEPOSIT {
-                if !start || n()? > s.idle {
+                if !start || n()? > s.idle.saturating_sub(s.buffer) {
                     return Err(BAD);
                 }
                 s.idle -= n()?;
@@ -231,7 +248,16 @@ pub fn begin(
     };
     let v = sheet::read(s, auth.address(), finance)?;
     let clock = Clock::get()?;
-    if s.winding || v.q == 0 || !b.eligible(clock.slot)? || !shortfall(s, b, &v)? {
+    if s.paused_slot == 0
+        || clock.slot
+            <= s.paused_slot
+                .checked_add(u64::from(s.quote_ttl))
+                .ok_or(BAD)?
+        || s.winding
+        || v.q == 0
+        || !b.eligible(clock.slot)?
+        || !shortfall(s, b, &v)?
+    {
         return Err(BAD);
     }
     let sys = Instructions::try_from(sysvar)?;
@@ -293,6 +319,7 @@ pub fn begin(
         8,
     )?;
     s.winding = true;
+    s.loaned_signer = true;
     Ok(())
 }
 pub fn end(s: &mut State, auth: &AccountView, rest: &[AccountView], seeds: &[Seed]) -> Result<()> {

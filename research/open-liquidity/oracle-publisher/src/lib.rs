@@ -6,6 +6,7 @@ use pinocchio::{
     sysvars::{clock::Clock, Sysvar},
     AccountView, Address, ProgramResult,
 };
+#[cfg(not(feature="no-entrypoint"))]
 pinocchio::entrypoint!(publish);
 include!(concat!(env!("OUT_DIR"), "/layout.rs"));
 const CLEARING: Address = Address::from_str_const("CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p");
@@ -16,7 +17,7 @@ fn field<const N: usize>(d: &[u8], i: usize) -> Result<[u8; N], ProgramError> {
     d.get(i..i + N).and_then(|v| v.try_into().ok()).ok_or(BAD)
 }
 
-fn publish(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> ProgramResult {
+pub fn publish(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> ProgramResult {
     use marketriskentry as risk;
     let [r, st, b, p, updater, producer] = accounts else {
         return Err(ProgramError::NotEnoughAccountKeys);

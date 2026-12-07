@@ -2,6 +2,7 @@
 pub mod epoch;
 mod maker;
 mod sheet;
+mod successor;
 mod token;
 use borsh::{BorshDeserialize, BorshSerialize};
 use epoch::{Book, Key, Member, Result, BAD, LIMIT, MEMBERS};
@@ -12,10 +13,10 @@ use pinocchio::{
 };
 pinocchio::entrypoint!(process);
 const CLEARING: Address = Address::from_str_const("CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p");
-const POOL_BYTES: usize = 1024;
+const POOL_BYTES: usize = 1280;
 const TAIL_BYTES: usize = 512;
 
-#[derive(BorshSerialize, BorshDeserialize)]
+#[derive(Clone, BorshSerialize, BorshDeserialize)]
 pub struct State {
     magic: [u8; 4],
     seq: u64,
@@ -41,6 +42,12 @@ pub struct State {
     legacy_owners: [Key; MEMBERS],
     legacy_shares: [u64; MEMBERS],
     recovered: u64,
+    origin: Key,
+    successor: Key,
+    buffer: u64,
+    paused_slot: u64,
+    quote_ttl: u16,
+    loaned_signer: bool,
 }
 #[derive(BorshSerialize, BorshDeserialize)]
 struct Tail {
@@ -103,6 +110,8 @@ enum Action {
         cap: u64,
         book_hash: Key,
         producer: Key,
+        buffer: u64,
+        quote_ttl: u16,
     },
     Subscribe {
         amount: u64,
@@ -132,6 +141,13 @@ enum Action {
     ParkClaims,
     PayRecovery,
     FinishRecovery,
+    Rotate {
+        registry: u32,
+    },
+    Publish,
+    Pause {
+        on: bool,
+    },
 }
 #[inline(never)]
 fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()> {
@@ -143,7 +159,7 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
     let [actor, config, authority, rest @ ..] = accounts else {
         return Err(BAD);
     };
-    if !actor.is_signer() || !config.is_writable() {
+    if !actor.is_signer() || (!matches!(action, Action::Publish) && !config.is_writable()) {
         return Err(BAD);
     }
     if matches!(
@@ -173,6 +189,8 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
         cap,
         book_hash,
         producer,
+        buffer,
+        quote_ttl,
     } = action
     {
         let [domain, wallet] = rest else {
@@ -191,6 +209,8 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
             || fee == 0
             || cap == 0
             || cap > LIMIT
+            || buffer > LIMIT
+            || !(1..=800).contains(&quote_ttl)
             || domain.address().to_bytes() != derive(&CLEARING, &[b"domain", &0u16.to_le_bytes()])
             || !domain.owned_by(&CLEARING)
         {
@@ -228,7 +248,7 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
         return write(
             config,
             &State {
-                magic: *b"PLP1",
+                magic: *b"PLP2",
                 seq: 1,
                 operator: actor.address().to_bytes(),
                 mint,
@@ -252,10 +272,34 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
                 legacy_owners: [[0; 32]; MEMBERS],
                 legacy_shares: [0; MEMBERS],
                 recovered: 0,
+                origin: config.address().to_bytes(),
+                successor: [0; 32],
+                buffer,
+                paused_slot: 0,
+                quote_ttl,
+                loaned_signer: false,
             },
         );
     }
-    let mut s: Box<State> = Box::new(read(config, id, POOL_BYTES, b"PLP1")?);
+    let mut s: Box<State> = Box::new(read(config, id, POOL_BYTES, b"PLP2")?);
+    if matches!(action, Action::Publish) {
+        if s.closed
+            || s.successor != [0; 32]
+            || s.paused_slot != 0
+            || rest.len() != 6
+            || rest[0].address().to_bytes() != s.sheet[4]
+            || rest[1].address().to_bytes() != s.sheet[5]
+            || rest[2].address().to_bytes()
+                != derive(
+                    &Address::new_from_array(s.producer),
+                    &[b"book", owner.as_ref(), &s.sheet[1]],
+                )
+            || rest[5].address().to_bytes() != s.producer
+        {
+            return Err(BAD);
+        }
+        return pl_oracle_publisher::publish(id, rest, &[]);
+    }
     if expected != s.seq || s.closed {
         return Err(BAD);
     }
@@ -267,7 +311,7 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
     }
     match action {
         Action::Subscribe { amount, minimum } => {
-            if s.legacy_shares.iter().any(|w| *w != 0) {
+            if s.successor != [0; 32] || s.legacy_shares.iter().any(|w| *w != 0) {
                 return Err(BAD);
             }
             let [wallet, source, target] = rest else {
@@ -328,6 +372,33 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
         Action::Settle { retiring } => checkpoint(
             &mut s, &mut book, id, actor, config, authority, rest, &seeds, retiring,
         )?,
+        Action::Rotate { registry } => successor::rotate(
+            id, &mut s, &mut book, config, actor, authority, rest, &seeds, registry,
+        )?,
+        Action::Pause { on } => {
+            let v = sheet::read(&s, &owner, rest)?;
+            if on {
+                if s.paused_slot != 0
+                    || (actor.address().to_bytes() != s.operator
+                        && !(book.eligible(Clock::get()?.slot)?
+                            && maker::shortfall(&s, &book, &v)?))
+                {
+                    return Err(BAD);
+                }
+                s.paused_slot = Clock::get()?.slot;
+            } else {
+                if actor.address().to_bytes() != s.operator
+                    || s.paused_slot == 0
+                    || s.winding
+                    || s.successor != [0; 32]
+                    || s.legacy_shares.iter().any(|w| *w != 0)
+                    || book.queued()? > 0
+                {
+                    return Err(BAD);
+                }
+                s.paused_slot = 0;
+            }
+        }
         Action::ParkClaims => {
             let v = sheet::read(&s, &owner, rest)?;
             if !v.flat_credit
@@ -390,12 +461,18 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
             s.recovered = 0;
         }
         Action::Maker { data } => {
-            maker::operate(&mut s, &book, actor, authority, rest, &seeds, &data)?
+            maker::operate(id, &mut s, &book, actor, authority, rest, &seeds, &data)?
         }
         Action::BeginUnwind => {
             maker::begin(id, &mut s, &book, actor, config, authority, rest, &seeds)?
         }
-        Action::EndUnwind => maker::end(&mut s, authority, rest, &seeds)?,
+        Action::EndUnwind => {
+            if !s.loaned_signer {
+                return Err(BAD);
+            }
+            maker::end(&mut s, authority, rest, &seeds)?;
+            s.loaned_signer = false;
+        }
         _ => return Err(BAD),
     }
     for m in &mut book.0 {

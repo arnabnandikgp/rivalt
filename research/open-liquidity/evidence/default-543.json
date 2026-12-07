@@ -1,0 +1,418 @@
+{
+  "runtime": "native Agave 4.2.2 c9c6f328",
+  "transactionVersion": 1,
+  "scenario": 543,
+  "state": {
+    "poolA": 540,
+    "poolB": 541,
+    "genesis": "8nJMaE8fSVMeYuvbqCz9gG81o8uNJfccxVKhmVX8DKT",
+    "at100": {
+      "q": "-2",
+      "cash": "100",
+      "equity": "121000000000000"
+    },
+    "at200": {
+      "q": "-2",
+      "cash": "100",
+      "equity": "-79000000000000"
+    },
+    "healthyPool": {
+      "q": "0",
+      "cash": "100",
+      "equity": "112000000000000"
+    },
+    "evidence": "54LHYXnQuAn9zYaZxuH2YR2pNZ4Ty23BmjJGQntS1rpo",
+    "deficit": "79000000000000",
+    "otherMarketStatus": 0,
+    "unchanged": [
+      "5FAKhQGtXVbYDYHxs3XH5kQhUQdSZquMnNvvuj2ugV6y",
+      "F318kaPwMgDaU57T95B33nWH13ZvsAyLJNAwWPMUfBtr",
+      "FntMdYmAE5KQ3cAwJ9xuokMc9QQVwyWfGoLuZM6km5KK",
+      "Dkp3A9gn1WaibbxzaBN8PEH2hYPuK9ftwrgbLKGDsriu",
+      "2AgvysppKurU2ekEQjTJ4ZySvJUTzyYt14UXiULzJXuu",
+      "3xfyRZdDCEdHoXhrkpeJpTWH7ZfynGUmP4gcBvEmJef9",
+      "9mdBxqSoJe7ZAmbveYdDfuarHctG6aadEk89aDo1GqL9"
+    ]
+  },
+  "rows": [
+    {
+      "label": "operator pauses only A's price updates",
+      "sig": "5kcH4SnErtTnYnoesMYLS8TEpJzkbR7iMsNWiEPWXzfN5WhuoenMZ4K4GsnaP6pPtpLA4W4wXr7QHrNnyeGH3tXe",
+      "slot": 319,
+      "cu": 10478,
+      "bytes": 565,
+      "keys": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "D4wvXUD8V9cdLWFXTYyCBGXU2R8n39gaXrugbm4AxjTz",
+        "5FAKhQGtXVbYDYHxs3XH5kQhUQdSZquMnNvvuj2ugV6y",
+        "4v2HA8MQA8SMgziwJWeDViwVL4bepoXahstS7wr6v8eJ",
+        "w96V1Z6piWv7hTMz9zq5mcaRk25nJg77juBSZUzYXET",
+        "Cx7nEe4Vcc6rkwVtnLhT1SRGErc9xeTprYuguBuuVYod",
+        "FW85tRtmpFRwexdw2smhJ1g8mHtrJ5aWCarSJ6E3LCj8",
+        "MeCkwH83RCDEd413xWYhD4SC1icSQTsJy9vdjuTWsQh",
+        "CPckRj5NUy7AeF3uSgTtCd6vbmykJkv84SyTDXG6furm",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P"
+      ],
+      "writable": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "5FAKhQGtXVbYDYHxs3XH5kQhUQdSZquMnNvvuj2ugV6y"
+      ],
+      "loaded": null,
+      "depth": 1,
+      "err": null,
+      "rawSha256": "99913e5a7f728e62a47c8a3507081ff2bf32cbfd7d024863b393453d39502019"
+    },
+    {
+      "label": "A cannot refresh during its pause",
+      "sig": "2ZxUcSfSJscTYbpLuN9JiFNJEvyBUA3uUxDUKd1AYnMvYaJ4QqgqEhLGg2YaY3P3Hh9dX1okytihhMgbDZ5qqzgi",
+      "slot": 320,
+      "cu": 5217,
+      "bytes": 468,
+      "keys": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "DLnTEgpGVaYHLnEbdDG5VqndTboS9Vio2uGBrtMSqFH9",
+        "4v2HA8MQA8SMgziwJWeDViwVL4bepoXahstS7wr6v8eJ",
+        "5FAKhQGtXVbYDYHxs3XH5kQhUQdSZquMnNvvuj2ugV6y",
+        "w96V1Z6piWv7hTMz9zq5mcaRk25nJg77juBSZUzYXET",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "3J7U8Y2bZ1VoUKCb4F4kFAsvj5dWtqhyT3RQ5vDR9Zce",
+        "BcQrR5s8t7Wbn1HvaauL2ygaQh1RXjoxWimrescuBxj4",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU"
+      ],
+      "writable": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "DLnTEgpGVaYHLnEbdDG5VqndTboS9Vio2uGBrtMSqFH9"
+      ],
+      "loaded": null,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "rawSha256": "3d0d3b002d99b9774c45037170772572dc1525a6aac38be85ef4d677f320e74c"
+    },
+    {
+      "label": "expired pool A cannot win an ordinary fill",
+      "sig": "48hdfQNGfnCt6uUUB79hPQeBVtSXhDdbyyePy5DXrqh2xN25cLPEh9jP4M73X2TCdbJXAALt6rn6ts4D77YvJ6oL",
+      "slot": 341,
+      "cu": 84113,
+      "bytes": 1122,
+      "keys": [
+        "7fvTAEQTfyduxCPvqtqX1EHzqYpYnWHxqE4M9dkWQSxk",
+        "6mBTiGV2N5AkZ3NYvSUhUhPtBMc5KPWaFed3bdWqrH9k",
+        "DgVjTZwHNG2RN656Shp4kdgtQ4RixcDqUr2vUETWmDQu",
+        "BF4dNC17CQwMJBfMihqdysuzZaLfF31fHxo5wznzAL5w",
+        "8zCC28XeR6LvCjQzw4oCoYtdqP1jbxwvLLBCLy6kB7ks",
+        "MeCkwH83RCDEd413xWYhD4SC1icSQTsJy9vdjuTWsQh",
+        "FW85tRtmpFRwexdw2smhJ1g8mHtrJ5aWCarSJ6E3LCj8",
+        "CtFM1LKhEBuBPCMJoYywpYKbiur1qDsWa4HB5Wd1WT35",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "5mQaJGAxhM1jqJ9eJRiGFTwisddtLQvLCYJdxsYzfLgE",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN",
+        "74gPMDzG22ras8Z68nNCEtTUx8nFcvD6Ser3QEc497aq",
+        "7pBVVcepyiakLzKdMptyw5ooXf1Zjy1vXDx3cJYxRn7y",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+        "6b2vvPb2vhXgVvWutaz35nEuwAg7Y7EaUuDRNRHjUoSp",
+        "3J7U8Y2bZ1VoUKCb4F4kFAsvj5dWtqhyT3RQ5vDR9Zce",
+        "DLnTEgpGVaYHLnEbdDG5VqndTboS9Vio2uGBrtMSqFH9"
+      ],
+      "writable": [
+        "7fvTAEQTfyduxCPvqtqX1EHzqYpYnWHxqE4M9dkWQSxk",
+        "6mBTiGV2N5AkZ3NYvSUhUhPtBMc5KPWaFed3bdWqrH9k",
+        "DgVjTZwHNG2RN656Shp4kdgtQ4RixcDqUr2vUETWmDQu",
+        "BF4dNC17CQwMJBfMihqdysuzZaLfF31fHxo5wznzAL5w",
+        "8zCC28XeR6LvCjQzw4oCoYtdqP1jbxwvLLBCLy6kB7ks",
+        "MeCkwH83RCDEd413xWYhD4SC1icSQTsJy9vdjuTWsQh",
+        "FW85tRtmpFRwexdw2smhJ1g8mHtrJ5aWCarSJ6E3LCj8",
+        "CtFM1LKhEBuBPCMJoYywpYKbiur1qDsWa4HB5Wd1WT35",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+      ],
+      "loaded": null,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "rawSha256": "f53a1ceedc8e9be9896e2a6787b7033c2020bd5824a7df2afcd1f1c53c4e6c7f"
+    },
+    {
+      "label": "unpaused B independently publishes",
+      "sig": "4yrGzScuxYDhGKrx2znUbXpDV51tNzNqwDMnLJT4RYWTCRN2gE34LcrxApqbPEbHBc8AHsxzaZ4vPkZ21hpjCMC8",
+      "slot": 342,
+      "cu": 17208,
+      "bytes": 468,
+      "keys": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "8rnPmN89Aj8JW4hUWN2h1kfkRSAfoHL698pxPFXLsCRS",
+        "4v2HA8MQA8SMgziwJWeDViwVL4bepoXahstS7wr6v8eJ",
+        "FntMdYmAE5KQ3cAwJ9xuokMc9QQVwyWfGoLuZM6km5KK",
+        "5SSyaCgLHvTcVLxg2XnSioCpVD2q1zCMzcZ3F3LMa6su",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "EyXuqJry38vV6RugEK7CmXqXaNCDdvLv95XdrXxyMJ8s",
+        "3f5yfWWixFbp67w9vUCkLqq37Gq75DQf7bMoe8hHUCT6",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU"
+      ],
+      "writable": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "8rnPmN89Aj8JW4hUWN2h1kfkRSAfoHL698pxPFXLsCRS"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "05d55948c5c825b9eeb814ae8e3a048f585a01c02534e03797456403c5acc261"
+    },
+    {
+      "label": "B trades while A stays paused buy",
+      "sig": "59W6yykWBDFq21XoSFv4whdA7PbDyoRnegtL1PwtbNfMqgyhVKCsHBUPaHKHtvsbVAWfNW8VMeh922vin8cU6TDN",
+      "slot": 343,
+      "cu": 128843,
+      "bytes": 1122,
+      "keys": [
+        "85YKFYSFpdqfVWfRXfpNVcmBvySwbarRFX9Xz69Nvfcs",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "9gpdrK4dPsA88CWBHCnA9vCnFV7PQ1Z6XcytRaioPVSm",
+        "FSZwam53EjixggovbQteqgVU6Esmc1FWyKp6XnzpwtE",
+        "McUNKFWphVrjFRPzrMSziDNZL4Rzj8LpbmNf1gjt7Lc",
+        "9mdBxqSoJe7ZAmbveYdDfuarHctG6aadEk89aDo1GqL9",
+        "3xfyRZdDCEdHoXhrkpeJpTWH7ZfynGUmP4gcBvEmJef9",
+        "HHEzJ41d1fYFcdEiVFHiVqXCaQk8oXBecQTEcXVAXieV",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "5mQaJGAxhM1jqJ9eJRiGFTwisddtLQvLCYJdxsYzfLgE",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN",
+        "74gPMDzG22ras8Z68nNCEtTUx8nFcvD6Ser3QEc497aq",
+        "E4qn9DxwJVr99DBfXK1suaNSYcsvv7BdDJEbhb21zSU8",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+        "6b2vvPb2vhXgVvWutaz35nEuwAg7Y7EaUuDRNRHjUoSp",
+        "EyXuqJry38vV6RugEK7CmXqXaNCDdvLv95XdrXxyMJ8s",
+        "8rnPmN89Aj8JW4hUWN2h1kfkRSAfoHL698pxPFXLsCRS"
+      ],
+      "writable": [
+        "85YKFYSFpdqfVWfRXfpNVcmBvySwbarRFX9Xz69Nvfcs",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "9gpdrK4dPsA88CWBHCnA9vCnFV7PQ1Z6XcytRaioPVSm",
+        "FSZwam53EjixggovbQteqgVU6Esmc1FWyKp6XnzpwtE",
+        "McUNKFWphVrjFRPzrMSziDNZL4Rzj8LpbmNf1gjt7Lc",
+        "9mdBxqSoJe7ZAmbveYdDfuarHctG6aadEk89aDo1GqL9",
+        "3xfyRZdDCEdHoXhrkpeJpTWH7ZfynGUmP4gcBvEmJef9",
+        "HHEzJ41d1fYFcdEiVFHiVqXCaQk8oXBecQTEcXVAXieV",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "c684dffedc7d59a2720ef0de3162057feca2986e81771698a672367fc7e824b4"
+    },
+    {
+      "label": "unpaused B independently publishes",
+      "sig": "4EtG6ZGnCa9i7s7bkqSfCsTmdrsNwAipQPrUqKkMgPjJ7mYxYEvecN5usHeyfjab91jadEAKhFeqNGYbZKR925s4",
+      "slot": 344,
+      "cu": 17208,
+      "bytes": 468,
+      "keys": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "8rnPmN89Aj8JW4hUWN2h1kfkRSAfoHL698pxPFXLsCRS",
+        "4v2HA8MQA8SMgziwJWeDViwVL4bepoXahstS7wr6v8eJ",
+        "FntMdYmAE5KQ3cAwJ9xuokMc9QQVwyWfGoLuZM6km5KK",
+        "5SSyaCgLHvTcVLxg2XnSioCpVD2q1zCMzcZ3F3LMa6su",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "EyXuqJry38vV6RugEK7CmXqXaNCDdvLv95XdrXxyMJ8s",
+        "3f5yfWWixFbp67w9vUCkLqq37Gq75DQf7bMoe8hHUCT6",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU"
+      ],
+      "writable": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "8rnPmN89Aj8JW4hUWN2h1kfkRSAfoHL698pxPFXLsCRS"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "ae5274421853c6b969e2b7714eab0f60274271a20c4903bb088ae2e3d7aa39f5"
+    },
+    {
+      "label": "B trades while A stays paused sell",
+      "sig": "5tWWzKcFZKKRR7u4q1ve9AzDtVuZPbDzpjgqMMt83NobpZjz1cSTooWn56dMGuHCLSaMCSh6tgstuZF1ToCMCSAT",
+      "slot": 345,
+      "cu": 148888,
+      "bytes": 1122,
+      "keys": [
+        "85YKFYSFpdqfVWfRXfpNVcmBvySwbarRFX9Xz69Nvfcs",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "9gpdrK4dPsA88CWBHCnA9vCnFV7PQ1Z6XcytRaioPVSm",
+        "FSZwam53EjixggovbQteqgVU6Esmc1FWyKp6XnzpwtE",
+        "McUNKFWphVrjFRPzrMSziDNZL4Rzj8LpbmNf1gjt7Lc",
+        "9mdBxqSoJe7ZAmbveYdDfuarHctG6aadEk89aDo1GqL9",
+        "3xfyRZdDCEdHoXhrkpeJpTWH7ZfynGUmP4gcBvEmJef9",
+        "HHEzJ41d1fYFcdEiVFHiVqXCaQk8oXBecQTEcXVAXieV",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "5mQaJGAxhM1jqJ9eJRiGFTwisddtLQvLCYJdxsYzfLgE",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN",
+        "74gPMDzG22ras8Z68nNCEtTUx8nFcvD6Ser3QEc497aq",
+        "E4qn9DxwJVr99DBfXK1suaNSYcsvv7BdDJEbhb21zSU8",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+        "6b2vvPb2vhXgVvWutaz35nEuwAg7Y7EaUuDRNRHjUoSp",
+        "EyXuqJry38vV6RugEK7CmXqXaNCDdvLv95XdrXxyMJ8s",
+        "8rnPmN89Aj8JW4hUWN2h1kfkRSAfoHL698pxPFXLsCRS"
+      ],
+      "writable": [
+        "85YKFYSFpdqfVWfRXfpNVcmBvySwbarRFX9Xz69Nvfcs",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "9gpdrK4dPsA88CWBHCnA9vCnFV7PQ1Z6XcytRaioPVSm",
+        "FSZwam53EjixggovbQteqgVU6Esmc1FWyKp6XnzpwtE",
+        "McUNKFWphVrjFRPzrMSziDNZL4Rzj8LpbmNf1gjt7Lc",
+        "9mdBxqSoJe7ZAmbveYdDfuarHctG6aadEk89aDo1GqL9",
+        "3xfyRZdDCEdHoXhrkpeJpTWH7ZfynGUmP4gcBvEmJef9",
+        "HHEzJ41d1fYFcdEiVFHiVqXCaQk8oXBecQTEcXVAXieV",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "1041716d4b6d46174302a9ecc98cfa6d89a9f19a71818d16906a626b273a89b1"
+    },
+    {
+      "label": "B authorizes a claim-payment delegate",
+      "sig": "2QB2RjL9uW421WH6vwVZAETE8GVnG5RhmrSXCdWEQYknJXFiyuC5SKyDsv7ZkezX3ybw9uVE4mbH2fBfeohe2oYD",
+      "slot": 346,
+      "cu": 13878,
+      "bytes": 652,
+      "keys": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "GXSP2UvMNDS6H2xun9qLcEXkD1hFSkpD39yQoG61851c",
+        "FntMdYmAE5KQ3cAwJ9xuokMc9QQVwyWfGoLuZM6km5KK",
+        "2AgvysppKurU2ekEQjTJ4ZySvJUTzyYt14UXiULzJXuu",
+        "4v2HA8MQA8SMgziwJWeDViwVL4bepoXahstS7wr6v8eJ",
+        "5SSyaCgLHvTcVLxg2XnSioCpVD2q1zCMzcZ3F3LMa6su",
+        "3xfyRZdDCEdHoXhrkpeJpTWH7ZfynGUmP4gcBvEmJef9",
+        "9mdBxqSoJe7ZAmbveYdDfuarHctG6aadEk89aDo1GqL9",
+        "DXxnvgeZHiKNF7sMZDjYRZfPSeQYNrkf74o11y4vA5en",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p"
+      ],
+      "writable": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "FntMdYmAE5KQ3cAwJ9xuokMc9QQVwyWfGoLuZM6km5KK",
+        "2AgvysppKurU2ekEQjTJ4ZySvJUTzyYt14UXiULzJXuu"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "e6fb0cd814b6308b45048f31ef79cccef1fb23c9a339c043214eb4febacf2c08"
+    },
+    {
+      "label": "clearing verifies isolated maker A deficit at an authenticated mark",
+      "sig": "2ff548zcmX7XgqfdQuFv2WJwisFe7icz9vrsKrc1sSeWdG7khwXcUy2TZ4xydd2qaeh667EEpRhQPyEuCYVGhxFr",
+      "slot": 354,
+      "cu": 19636,
+      "bytes": 574,
+      "keys": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "54LHYXnQuAn9zYaZxuH2YR2pNZ4Ty23BmjJGQntS1rpo",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "Cx7nEe4Vcc6rkwVtnLhT1SRGErc9xeTprYuguBuuVYod",
+        "FW85tRtmpFRwexdw2smhJ1g8mHtrJ5aWCarSJ6E3LCj8",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN",
+        "CtFM1LKhEBuBPCMJoYywpYKbiur1qDsWa4HB5Wd1WT35",
+        "11111111111111111111111111111111",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+      ],
+      "writable": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "54LHYXnQuAn9zYaZxuH2YR2pNZ4Ty23BmjJGQntS1rpo"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "12eaf1ff738850e814ffff044eb3c8d5f25c24037c86ea7a358aa34b1298eaf0"
+    },
+    {
+      "label": "market default gates B's authorized ordinary profit payment",
+      "sig": "29ZXLR4gSJNwjdmWLAuAArZ1J3DAFexNBekponvVb7oCiUke11Wu4DYFX9qBmDedxaraTWgujb4AcdZsEs8m4i8L",
+      "slot": 355,
+      "cu": 6525,
+      "bytes": 645,
+      "keys": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "GXSP2UvMNDS6H2xun9qLcEXkD1hFSkpD39yQoG61851c",
+        "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+        "2AgvysppKurU2ekEQjTJ4ZySvJUTzyYt14UXiULzJXuu",
+        "HHEzJ41d1fYFcdEiVFHiVqXCaQk8oXBecQTEcXVAXieV",
+        "3xfyRZdDCEdHoXhrkpeJpTWH7ZfynGUmP4gcBvEmJef9",
+        "4tzVi99Gf2QkM3PUWMo2hKGenk7TLEGQxzdEWrLsJMe3",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN"
+      ],
+      "writable": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+        "2AgvysppKurU2ekEQjTJ4ZySvJUTzyYt14UXiULzJXuu",
+        "HHEzJ41d1fYFcdEiVFHiVqXCaQk8oXBecQTEcXVAXieV",
+        "3xfyRZdDCEdHoXhrkpeJpTWH7ZfynGUmP4gcBvEmJef9",
+        "4tzVi99Gf2QkM3PUWMo2hKGenk7TLEGQxzdEWrLsJMe3"
+      ],
+      "loaded": null,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6020
+          }
+        ]
+      },
+      "rawSha256": "7cfdd00d975aef7257f2a265f92728097e487d1d6c14978df7ea6757096ac4ef"
+    }
+  ]
+}

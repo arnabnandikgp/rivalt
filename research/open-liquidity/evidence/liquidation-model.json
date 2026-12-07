@@ -1,0 +1,19 @@
+{
+  "evidence": "independent clearing reference, whole LP custody unchanged",
+  "originalAtoms": 10,
+  "mark": "90.6",
+  "fundedAfterTakeover": "0.6",
+  "cashReleasedInWholeAtoms": 0,
+  "positionLotsAfterTakeover": 0,
+  "receiverLots": 1,
+  "oldShares": [
+    5,
+    5
+  ],
+  "fundedBeneficialAtoms": [
+    "3/10",
+    "3/10"
+  ],
+  "remainingOwner": "pool-owner",
+  "limit": "Paying clearing-internal fractions through an external LP escrow requires a qualified bridge or preservation of the original beneficial rights."
+}

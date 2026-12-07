@@ -8,6 +8,7 @@ publish = false
 [lib]
 crate-type = ["lib", "cdylib"]
 [dependencies]
+pl-oracle-publisher={path="../oracle-publisher",features=["no-entrypoint"]}
 borsh = { version = "=1.6.1", features = ["derive"] }
 pinocchio = { version = "=0.11.2", features = ["cpi"] }
 solana-address = { version = "=2.9.0", features = ["decode"] }

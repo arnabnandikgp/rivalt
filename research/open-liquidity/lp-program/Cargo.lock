@@ -215,9 +215,19 @@ version = "0.1.0"
 dependencies = [
  "borsh",
  "pinocchio",
+ "pl-oracle-publisher",
  "serde_json",
  "solana-address",
  "solana-sha256-hasher",
+]
+
+[[package]]
+name = "pl-oracle-publisher"
+version = "0.1.0"
+dependencies = [
+ "pinocchio",
+ "serde_json",
+ "solana-address",
 ]
 
 [[package]]

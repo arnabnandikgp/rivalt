@@ -52,7 +52,7 @@ import { shape } from "./passive.js";
 const v: Venue = await (await fetch("http://127.0.0.1:18124/config")).json();
 assert.equal(v.schema, 7);
 assert.equal(v.genesis, await rpc.call("getGenesisHash"));
-const market = v.markets[0],
+const market = v.markets[process.env.PL_IDLE_ONLY === "1" ? 1 : 0],
   id = Number(process.env.PL_REGISTRY_ID ?? 520);
 const poolId = (
   await fixtureKey(
@@ -79,8 +79,7 @@ const producer = m.RIVALT_V03_MAKER_PROGRAM_ADDRESS,
   pd = getAddressDecoder().decode((await bytes(producer)).subarray(4, 36));
 const quote = await pda(producer, "book", key(owner), key(pos)),
   price = await pda(producer, "price", key(quote));
-const crank = (await fixtureKey("open-liquidity-oracle-publisher")).address,
-  updater = await pda(crank, "pl-price", key(quote));
+const updater = await pda(poolId, "pl-price", key(quote));
 const governance = await Keypair.fromSeed(
   createHash("sha256").update("rivalt/v0.3/local-only/governance").digest(),
 );
@@ -137,6 +136,18 @@ const ata = (who: Address, where: Address) =>
     mint: v.mint,
     ata: where,
   });
+async function fresh() {
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) {
+    const r = c.getMarketRiskEntryDecoder().decode(await bytes(market.risk));
+    const slot = BigInt(
+      await rpc.call("getSlot", [{ commitment: "confirmed" }]),
+    );
+    if (slot >= r.publishSlot && slot - r.publishSlot < 22n) return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw Error("No fresh authenticated clearing mark");
+}
 const seq = async () => (await bytes(cfg.address)).readBigUInt64LE(4);
 const raw = (
   actor: Keypair,
@@ -152,7 +163,7 @@ const raw = (
     poolId,
     [
       [actor.address, 2],
-      [cfgAddress, signCfg ? 3 : 1],
+      [cfgAddress, signCfg ? 3 : tag === 16 ? 0 : 1],
       [authority, 0],
       ...rest,
     ],
@@ -164,7 +175,10 @@ const build = async (
   payload: Buffer,
   rest: Meta[] = [],
   n?: bigint,
-) => raw(actor, cfg.address, owner, n ?? (await seq()), tag, payload, rest);
+) => {
+  if ([5, 6, 7, 12, 14, 15, 17].includes(tag)) await fresh();
+  return raw(actor, cfg.address, owner, n ?? (await seq()), tag, payload, rest);
+};
 const action = async (
   label: string,
   actor: Keypair,
@@ -175,8 +189,12 @@ const action = async (
 ) => submit(label, [await build(actor, tag, payload, rest)], [actor], err);
 const empty = Buffer.alloc(0);
 const capLots = process.env.PL_WIDE === "1" ? 12n : 20n;
-const parked = process.env.PL_PARKED === "1";
+const rolling = process.env.PL_ROTATE_LANE === "1";
+const parked = process.env.PL_PARKED === "1" || rolling;
+const buffer = rolling ? 5n : 0n;
+const ttl = 20;
 const bookShape = shape(capLots);
+bookShape.ttlSlots = ttl;
 if (parked) bookShape.asks[0] = { ...bookShape.asks[0], offset: 3n };
 if (process.env.PL_WIDE === "1") {
   bookShape.asks[0] = { ...bookShape.asks[0], offset: 2n };
@@ -363,13 +381,23 @@ const initial = Buffer.concat([
   u16(300),
   u64(1n),
   u64(capLots),
-  Buffer.from(hash(Buffer.from(createBook.data!)), "hex"),
+  Buffer.from(
+    hash(
+      Buffer.concat([
+        Buffer.from(createBook.data!).subarray(108, -40),
+        Buffer.from(createBook.data!).subarray(-8),
+      ]),
+    ),
+    "hex",
+  ),
   pub(producer),
+  u64(buffer),
+  u16(ttl),
 ]);
 await submit(
   "create immutable LP terms and canonical financial scope",
   [
-    await create(cfg, 1024),
+    await create(cfg, 1280),
     raw(
       op,
       cfg.address,
@@ -386,6 +414,121 @@ await submit(
   ],
   [op, cfg],
 );
+if (process.env.PL_IDLE_ONLY === "1") {
+  await submit(
+    "direct transfer into pool custody is outside recorded LP deposits",
+    [
+      getMintToInstruction({
+        mint: v.mint,
+        token: wallet,
+        mintAuthority: payer,
+        amount: 11n,
+      }),
+    ],
+  );
+  const snapshot = await state();
+  await action(
+    "insufficient SPL funds roll back the proposed subscription",
+    b,
+    1,
+    Buffer.concat([u64(51n), u64(1n)]),
+    [
+      [wallet, 1],
+      [bw, 1],
+      [token, 0],
+    ],
+    1,
+  );
+  assert.deepEqual(await state(), snapshot);
+  assert.equal(await amt(wallet), 11n);
+  await subscribe(a, aw, 1n);
+  await subscribe(b, bw, 3n);
+  await action("cancel a pending deposit back to its owner", b, 2, empty, [
+    [wallet, 1],
+    [bw, 1],
+    [token, 0],
+  ]);
+  assert.equal(await amt(bw), 50n);
+  await action(
+    "mint one active share after the unrelated unsolicited transfer",
+    k,
+    5,
+    Buffer.of(0),
+    [...ro(sheet), [wallet, 0]],
+  );
+  await action(
+    "first depositor cannot claim the directly transferred units",
+    a,
+    3,
+    u64(2n),
+    [],
+    "InvalidArgument",
+  );
+  await action("queue first single-share redemption", a, 3, u64(1n));
+  await action("cancel share redemption before the checkpoint", a, 4, empty);
+  await action("requeue single-share redemption", a, 3, u64(1n));
+  const tail = await named("idle-escrow"),
+    authority = await pda(poolId, "pl-tail", key(tail.address)),
+    custody = await walletAccount(authority, v.mint);
+  await submit(
+    "redeem at settled idle NAV and close active pool",
+    [
+      await create(tail, 512),
+      ata(authority, custody),
+      await build(k, 5, Buffer.of(1), [
+        ...ro(sheet),
+        [wallet, 1],
+        [tail.address, 3],
+        [authority, 0],
+        [custody, 1],
+        [token, 0],
+      ]),
+    ],
+    [tail, k],
+  );
+  assert.equal(await amt(custody), 1n);
+  assert.equal(await amt(wallet), 11n);
+  const draw = raw(a, tail.address, authority, 0n, 9, u64(1n), [
+    [custody, 1],
+    [aw, 1],
+    [token, 0],
+  ]);
+  await submit("withdraw the original paid-in atom", [draw], [a]);
+  assert.equal(await amt(aw), 50n);
+  await submit(
+    "repeat entitlement cannot spend another atom",
+    [draw],
+    [a],
+    "InvalidArgument",
+  );
+  await submit(
+    "close isolated fully discharged residual escrow",
+    [
+      raw(k, tail.address, authority, 1n, 11, empty, [
+        [k.address, 1],
+        [custody, 1],
+        [token, 0],
+      ]),
+    ],
+    [k],
+  );
+  assert.equal(await account(tail.address), null);
+  writeFileSync(
+    directory + "/idle-" + id + ".json",
+    JSON.stringify({
+      ...scope,
+      shareSupplyAtIssue: 1,
+      withdrawn: 1,
+      quarantined: 11,
+      Alice: 50,
+      Bob: 50,
+      otherMarketStatus: c
+        .getMarketRiskEntryDecoder()
+        .decode(await bytes(v.markets[0].risk)).settlementStatus,
+    }),
+  );
+  process.exit(0);
+}
 await subscribe(a, aw, 50n);
 await subscribe(b, bw, 50n);
 const badSnapshot = [...sheet];
@@ -429,23 +572,19 @@ await own(
 );
 await own(
   "deposit admitted LP principal into clearing",
-  c.getDepositInstruction({ ...common, amount: 100n }),
+  c.getDepositInstruction({ ...common, amount: 100n - buffer }),
 );
 await own("create immutable price strategy", createBook);
-await submit("bootstrap oracle price before lane approval", [
-  ix(
-    crank,
-    [
-      [market.risk, 0],
-      [market.marketState, 0],
-      [quote, 0],
-      [price, 1],
-      [updater, 0],
-      [producer, 0],
-    ],
-    empty,
-  ),
-]);
+const publish = (who = payer) =>
+  raw(who, cfg.address, owner, 0n, 16, empty, [
+    [market.risk, 0],
+    [market.marketState, 0],
+    [quote, 0],
+    [price, 1],
+    [updater, 0],
+    [producer, 0],
+  ]);
+await submit("bootstrap oracle price before lane approval", [publish()]);
 const cap = c.getExposureBudgetDecoder().decode(await bytes(market.budget));
 await submit(
   "assign market capacity for LP lane",
@@ -464,25 +603,14 @@ await own(
   c.getOpenMakerLaneInstruction({
     ...common,
     baseLimit: capLots,
-    amount: 100n,
+    amount: 100n - buffer,
   }),
   op,
   [governance],
 );
 await submit("prepare pool risk and publish authenticated anchor", [
   c.getPreparePositionRecordInstruction({ ...common, payer }),
-  ix(
-    crank,
-    [
-      [market.risk, 0],
-      [market.marketState, 0],
-      [quote, 0],
-      [price, 1],
-      [updater, 0],
-      [producer, 0],
-    ],
-    empty,
-  ),
+  publish(),
 ]);
 await submit(
   "fund unrelated trader portfolio",
@@ -596,6 +724,40 @@ if (parked) {
     await new Promise((r) => setTimeout(r, 400));
 } else
   await action("queue Bob shares and cross early threshold", b, 3, u64(50n));
+const paused = await action(
+  "permissionless pause on eligible request",
+  k,
+  17,
+  Buffer.of(1),
+  ro(sheet),
+);
+await submit(
+  "paused pool cannot refresh expiring liquidity",
+  [publish()],
+  [],
+  "InvalidArgument",
+);
+while (
+  Number(await rpc.call("getSlot", [{ commitment: "confirmed" }])) <=
+  paused.slot + ttl
+)
+  await new Promise((r) => setTimeout(r, 350));
+await submit(
+  "expired pool cannot reopen inventory during the unwind",
+  [
+    await order(
+      t,
+      tacc.margin,
+      tacc.position,
+      tacc.record,
+      myMaker,
+      true,
+      110n,
+    ),
+  ],
+  [t],
+  6026,
+);
 const signed = await bundle(103n);
 await submit(
   "no lasting keeper privilege without cleanup",
@@ -667,10 +829,11 @@ if (parked) {
     k,
   );
 }
-const finalCash = c.getMarginDecoder().decode(await bytes(root)).cash;
+const released = c.getMarginDecoder().decode(await bytes(root)).cash;
+const finalCash = released + buffer;
 await own(
   "return released capital to exclusive LP treasury",
-  c.getWithdrawInstruction({ ...common, amount: finalCash }),
+  c.getWithdrawInstruction({ ...common, amount: released }),
   k,
 );
 assert.equal(await amt(wallet), finalCash);
@@ -682,12 +845,13 @@ if (parked) {
     empty,
     ro(sheet),
   );
-  await action(
-    "queue the other holder after the common cost is known",
-    b,
-    3,
-    u64(50n),
-  );
+  if (!rolling)
+    await action(
+      "queue the other holder after the common cost is known",
+      b,
+      3,
+      u64(50n),
+    );
 }
 const escrow = await named("escrow"),
   ear = await pda(poolId, "pl-tail", key(escrow.address)),
@@ -697,7 +861,7 @@ await submit(
   [
     await create(escrow, 512),
     ata(ear, ew),
-    await build(k, 5, Buffer.of(1), [
+    await build(k, 5, Buffer.of(rolling ? 0 : 1), [
       ...ro(sheet),
       [wallet, 1],
       [escrow.address, 3],
@@ -712,7 +876,215 @@ const balance = await bytes(escrow.address);
 const den = read128(balance, 140);
 const rights = [read128(balance, 284), read128(balance, 300)];
 assert.equal(rights[0] * 2n, den * finalCash);
-assert.equal(rights[0], rights[1]);
+assert.equal(rights[1], rolling ? den / 2n : rights[0]);
+let successorInfo: Record<string, unknown> | undefined;
+if (rolling) {
+  // Bob keeps 50 active share units. The old escrow owns 50 actual atoms,
+  // including his 0.5 of change. The two-atom claim stays in the old lane.
+  assert.equal(await amt(ew), 50n);
+  assert.equal(await amt(wallet), 49n);
+  const next = await named("successor"),
+    nextOwner = await pda(poolId, "pl-owner", key(next.address)),
+    nw = await walletAccount(nextOwner, v.mint),
+    nid = id + 10000,
+    newReg = await derive("maker", u32(nid)),
+    newRoot = await derive("margin", key(nextOwner), u32(nid)),
+    newPos = await derive("iso", key(newRoot), u32(market.id), shard),
+    newLane = await derive("maker_cap", u32(nid), u32(market.id), shard),
+    newRecord = await derive("exec", key(newPos)),
+    newResidual = await derive(
+      "trader_residual",
+      key(v.domain),
+      key(nextOwner),
+      shard,
+    ),
+    nb = await pda(producer, "book", key(nextOwner), key(newPos)),
+    np = await pda(producer, "price", key(nb)),
+    nu = await pda(poolId, "pl-price", key(nb));
+  const ns = [
+    newRoot,
+    newPos,
+    newLane,
+    newResidual,
+    market.risk,
+    market.marketState,
+  ];
+  const nc = {
+    ...common,
+    owner: createNoopSigner(nextOwner),
+    wallet: nw,
+    position: newPos,
+    lane: newLane,
+    book: nb,
+    price: np,
+    margin: newRoot,
+    registration: newReg,
+    record: newRecord,
+  };
+  const nIx = async (inner: Instruction, n?: bigint) =>
+    raw(
+      op,
+      next.address,
+      nextOwner,
+      n ?? (await bytes(next.address)).readBigUInt64LE(4),
+      6,
+      Buffer.concat([u32(inner.data!.length), Buffer.from(inner.data!)]),
+      [
+        ...ro(ns),
+        [inner.programAddress, 0],
+        ...inner.accounts!.map(
+          (x) =>
+            [x.address, x.address === nextOwner ? x.role & 1 : x.role] as Meta,
+        ),
+      ],
+    );
+  await submit("prepare prospective successor rent and treasury", [
+    getTransferSolInstruction({
+      source: payer,
+      destination: nextOwner,
+      amount: 150000000n,
+    }),
+    ata(nextOwner, nw),
+  ]);
+  const reg = (hashBytes: Buffer) =>
+    c.getRegisterMakerInstruction({ ...nc, id: nid, approvedHash: hashBytes });
+  const roll = await build(op, 15, u32(nid), [
+    ...ro(sheet),
+    [next.address, 3],
+    [nextOwner, 0],
+    [wallet, 1],
+    [nw, 1],
+    [token, 0],
+    [address("Sysvar1nstructions1111111111111111111111111"), 0],
+  ]);
+  const alloc = await create(next, 1280);
+  await submit(
+    "reject rotation without fresh approval",
+    [alloc, roll],
+    [op, next],
+    "InvalidInstructionData",
+  );
+  await submit(
+    "invalid venue enrollment rolls back successor capital and shares",
+    [alloc, roll, await nIx(reg(Buffer.alloc(32)), 1n)],
+    [op, next, governance],
+    6015,
+  );
+  assert.equal(await amt(wallet), 49n);
+  assert.equal(await amt(nw), 0n);
+  assert.equal(await account(next.address), null);
+  await submit(
+    "fresh venue enrollment atomically carries active LP rights",
+    [
+      alloc,
+      roll,
+      await nIx(reg(Buffer.from(hash(await bytes(pd)), "hex")), 1n),
+    ],
+    [op, next, governance],
+  );
+  assert.equal(await amt(nw), 49n);
+  assert.equal(await amt(ew), 50n);
+  await submit(
+    "recommitment protects disclosed five-atom liquidity buffer",
+    [await nIx(c.getDepositInstruction({ ...nc, amount: 45n }))],
+    [op],
+    "InvalidArgument",
+  );
+  await submit(
+    "recommit only active capital in excess of the buffer",
+    [await nIx(c.getDepositInstruction({ ...nc, amount: 44n }))],
+    [op],
+  );
+  const newBook = (terms: typeof bookShape) =>
+    m.getCreateBookInstruction({
+      ...nc,
+      id: nid,
+      capital: newPos,
+      shape: terms,
+      updater: nu,
+      expiry: 4000000000n,
+    });
+  await submit(
+    "reject undisclosed change to successor strategy",
+    [await nIx(newBook({ ...bookShape, skewTick: 3n }))],
+    [op],
+    "InvalidArgument",
+  );
+  await submit(
+    "establish original strategy under new maker identity",
+    [await nIx(newBook(bookShape))],
+    [op],
+  );
+  await submit("successor publishes with its own price authority", [
+    raw(payer, next.address, nextOwner, 0n, 16, empty, [
+      [market.risk, 0],
+      [market.marketState, 0],
+      [nb, 0],
+      [np, 1],
+      [nu, 0],
+      [producer, 0],
+    ]),
+  ]);
+  const budget = c
+    .getExposureBudgetDecoder()
+    .decode(await bytes(market.budget));
+  await submit(
+    "venue confirms fresh successor budget",
+    [
+      c.getConfigureExposureBudgetInstruction({
+        ...nc,
+        maximum: budget.maximum + capLots,
+        expectedRevision: budget.riskRevision,
+        makerStressBps: budget.makerStressBps,
+      }),
+    ],
+    [governance],
+  );
+  await submit(
+    "fresh governance approval of new funded commitment",
+    [
+      await nIx(
+        c.getOpenMakerLaneInstruction({
+          ...nc,
+          baseLimit: capLots,
+          amount: 44n,
+        }),
+      ),
+    ],
+    [op, governance],
+  );
+  await submit("prepare successor risk record", [
+    c.getPreparePositionRecordInstruction({ ...nc, payer }),
+  ]);
+  assert.equal((await er(newPos)).cash, 44n);
+  assert.equal(await amt(nw), 5n);
+  const nm = {
+    ...myMaker,
+    id: nid,
+    registration: newReg,
+    position: newPos,
+    lane: newLane,
+    record: newRecord,
+    book: nb,
+    price: np,
+  };
+  await submit(
+    "remaining shareholder resumes original strategy",
+    [await order(t, tacc.margin, tacc.position, tacc.record, nm, true, 110n)],
+    [t],
+  );
+  assert.equal((await er(newPos)).core.q, -1n);
+  assert.equal((await er(pos)).core.trading, 2n * 10n ** 12n);
+  successorInfo = {
+    registry: nid,
+    config: next.address,
+    position: newPos,
+    committed: "44",
+    idleBuffer: "5",
+    oldClaim: "2",
+    oldEscrow: "50",
+  };
+}
 const tailIx = async (
   actor: Keypair,
   tag: number,
@@ -759,7 +1131,8 @@ for (const [lp, w] of [
   [a, aw],
   [b, bw],
 ] as const)
-  await draw(lp, w, finalCash / 2n, "collect individual whole entitlement");
+  if (!rolling || lp === a)
+    await draw(lp, w, finalCash / 2n, "collect individual whole entitlement");
 if (finalCash % 2n) {
   assert.equal(await amt(ew), 1n);
   await draw(
@@ -827,6 +1200,22 @@ if (parked) {
     ],
     [t],
   );
+  if (rolling)
+    await submit(
+      "close second trader lot from successor before collection",
+      [
+        await order(
+          t,
+          tacc.margin,
+          tacc.position,
+          tacc.record,
+          market.nominees[0],
+          false,
+          90n,
+        ),
+      ],
+      [t],
+    );
   const collect = c.getCollectLossInstruction({ ...trader, signer: k });
   await submit(
     "collect real trader loss to fund original pool profit",
@@ -934,7 +1323,7 @@ if (parked) {
     ],
     [k],
   );
-  assert.equal((await amt(aw)) + (await amt(bw)), 101n);
+  assert.equal((await amt(aw)) + (await amt(bw)), rolling ? 52n : 101n);
 }
 writeFileSync(
   directory + "/pool-" + id + ".json",
@@ -942,6 +1331,7 @@ writeFileSync(
     {
       ...scope,
       initial: "100",
+      successor: successorInfo,
       entryBasis: String(initialPosition.core.basis),
       finalCash: String(finalCash),
       alice: String(await amt(aw)),
