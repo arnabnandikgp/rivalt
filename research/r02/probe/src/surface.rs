@@ -18,6 +18,7 @@ fn word(b: &[u8], offset: usize) -> u64 {
 
 // Ladder levels encode exclusive end and offset. Affine regions add the per-lot slope.
 struct Shape<'a> {
+    sparse: bool,
     bids: &'a [u8],
     asks: &'a [u8],
     stride: usize,
@@ -25,14 +26,17 @@ struct Shape<'a> {
 impl<'a> Shape<'a> {
     fn decode(kind: u8, bids: u8, asks: u8, bytes: &'a [u8]) -> Result<Self, ProgramError> {
         require(
-            kind <= 1 && (1..=64).contains(&bids) && (1..=64).contains(&asks),
+            (kind <= 1 || (cfg!(feature = "routing") && kind == 2))
+                && (1..=64).contains(&bids)
+                && (1..=64).contains(&asks),
             60,
         )?;
-        let stride = if kind == 0 { 8 } else { 12 };
+        let stride = if kind == 1 { 12 } else { 8 };
         let split = usize::from(bids) * stride;
         let end = split + usize::from(asks) * stride;
         require(bytes.len() >= end, 60)?;
         Ok(Self {
+            sparse: kind == 2,
             bids: &bytes[..split],
             asks: &bytes[split..end],
             stride,
@@ -48,7 +52,14 @@ impl<'a> Shape<'a> {
         for r in levels.chunks_exact(self.stride) {
             let end = word(r, 0);
             let offset = word(r, 4);
-            require(end > start && end <= MAX_LOTS && offset >= previous, 61)?;
+            require(end > start && end <= MAX_LOTS, 61)?;
+            if self.sparse {
+                previous = previous.max(offset.div_ceil(end));
+                require(previous < MAX_PRICE, 61)?;
+                start = end;
+                continue;
+            }
+            require(offset >= previous, 61)?;
             let slope = if self.stride == 12 { word(r, 8) } else { 0 };
             previous = offset + slope * (end - start - 1);
             require(previous < MAX_PRICE, 61)?;
@@ -305,7 +316,26 @@ pub(super) fn observe(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResul
     result.extend_from_slice(&now.to_le_bytes());
     for q in ix[76..].chunks_exact(8) {
         let lots = num(q, 0);
-        let amount = cursor.gross(lots, anchor, ask, cap.max(0) as u64);
+        let amount = if shape.sparse {
+            let depth = word(levels, levels.len() - shape.stride);
+            if lots > cap.max(0) as u64 || lots > depth.saturating_sub(used) {
+                None
+            } else {
+                levels
+                    .chunks_exact(shape.stride)
+                    .find(|r| word(r, 0) == lots)
+                    .map(|r| {
+                        let offset = word(r, 4);
+                        if ask {
+                            anchor * lots + offset
+                        } else {
+                            anchor * lots - offset
+                        }
+                    })
+            }
+        } else {
+            cursor.gross(lots, anchor, ask, cap.max(0) as u64)
+        };
         result.extend_from_slice(q);
         result.extend_from_slice(&amount.unwrap_or(0).to_le_bytes());
         result.extend_from_slice(&[u8::from(amount.is_none()), 0, 0, 0, 0, 0, 0, 0]);

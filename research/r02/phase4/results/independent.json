@@ -1,0 +1,3005 @@
+{
+  "financial": {
+    "refused_1": 486,
+    "refused_2": 552,
+    "refused_3": 629,
+    "refused_4": 641,
+    "accepted_1": 314,
+    "accepted_2": 248,
+    "accepted_3": 171,
+    "accepted_4": 159
+  },
+  "search": {
+    "certified": 400,
+    "feasible": 1040,
+    "all_gross_states": 800
+  },
+  "universe": [
+    {
+      "seed": 7000,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7000,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7000,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": 15731
+    },
+    {
+      "seed": 7000,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7000,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 15731
+    },
+    {
+      "seed": 7000,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7000,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16304
+    },
+    {
+      "seed": 7000,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": 16304
+    },
+    {
+      "seed": 7000,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16304
+    },
+    {
+      "seed": 7000,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": 16304
+    },
+    {
+      "seed": 7001,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7001,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7001,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7001,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7001,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 15970
+    },
+    {
+      "seed": 7001,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7001,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15736
+    },
+    {
+      "seed": 7001,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7001,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15736
+    },
+    {
+      "seed": 7001,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7002,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7002,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7002,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7002,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7002,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 16186
+    },
+    {
+      "seed": 7002,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": 16186
+    },
+    {
+      "seed": 7002,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16637
+    },
+    {
+      "seed": 7002,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7002,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16646
+    },
+    {
+      "seed": 7002,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7003,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7003,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7003,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": 16010
+    },
+    {
+      "seed": 7003,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": 16019
+    },
+    {
+      "seed": 7003,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 16010
+    },
+    {
+      "seed": 7003,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7003,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15893
+    },
+    {
+      "seed": 7003,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7003,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15543
+    },
+    {
+      "seed": 7003,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7004,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7004,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7004,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": 15932
+    },
+    {
+      "seed": 7004,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7004,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 15993
+    },
+    {
+      "seed": 7004,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7004,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16069
+    },
+    {
+      "seed": 7004,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7004,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16093
+    },
+    {
+      "seed": 7004,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7005,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7005,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7005,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7005,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7005,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 16006
+    },
+    {
+      "seed": 7005,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7005,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 16002
+    },
+    {
+      "seed": 7005,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7005,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15750
+    },
+    {
+      "seed": 7005,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7006,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7006,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7006,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7006,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7006,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7006,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7006,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16185
+    },
+    {
+      "seed": 7006,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7006,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16294
+    },
+    {
+      "seed": 7006,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7007,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7007,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7007,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7007,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7007,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7007,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7007,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15910
+    },
+    {
+      "seed": 7007,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7007,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15836
+    },
+    {
+      "seed": 7007,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7008,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": 16147
+    },
+    {
+      "seed": 7008,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": 16147
+    },
+    {
+      "seed": 7008,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": 16265
+    },
+    {
+      "seed": 7008,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": 16265
+    },
+    {
+      "seed": 7008,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 16265
+    },
+    {
+      "seed": 7008,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7008,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16265
+    },
+    {
+      "seed": 7008,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7008,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16496
+    },
+    {
+      "seed": 7008,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7009,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7009,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7009,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7009,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7009,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 16084
+    },
+    {
+      "seed": 7009,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7009,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15888
+    },
+    {
+      "seed": 7009,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": 15888
+    },
+    {
+      "seed": 7009,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15689
+    },
+    {
+      "seed": 7009,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": 15818
+    },
+    {
+      "seed": 7010,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7010,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7010,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": 16137
+    },
+    {
+      "seed": 7010,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7010,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 16352
+    },
+    {
+      "seed": 7010,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": 16240
+    },
+    {
+      "seed": 7010,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16352
+    },
+    {
+      "seed": 7010,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7010,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16352
+    },
+    {
+      "seed": 7010,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": 16314
+    },
+    {
+      "seed": 7011,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7011,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7011,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7011,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7011,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 15625
+    },
+    {
+      "seed": 7011,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7011,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15625
+    },
+    {
+      "seed": 7011,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7011,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15625
+    },
+    {
+      "seed": 7011,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7012,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7012,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7012,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": 15959
+    },
+    {
+      "seed": 7012,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7012,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 16030
+    },
+    {
+      "seed": 7012,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7012,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16067
+    },
+    {
+      "seed": 7012,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7012,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16302
+    },
+    {
+      "seed": 7012,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7013,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7013,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7013,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7013,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7013,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7013,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7013,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15926
+    },
+    {
+      "seed": 7013,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7013,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15761
+    },
+    {
+      "seed": 7013,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7014,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7014,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7014,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7014,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7014,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7014,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7014,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16140
+    },
+    {
+      "seed": 7014,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7014,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16212
+    },
+    {
+      "seed": 7014,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7015,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7015,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7015,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7015,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7015,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 15759
+    },
+    {
+      "seed": 7015,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7015,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15570
+    },
+    {
+      "seed": 7015,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7015,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15542
+    },
+    {
+      "seed": 7015,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7016,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7016,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7016,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7016,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7016,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 16054
+    },
+    {
+      "seed": 7016,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7016,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16206
+    },
+    {
+      "seed": 7016,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7016,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16333
+    },
+    {
+      "seed": 7016,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7017,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": 16152
+    },
+    {
+      "seed": 7017,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7017,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": 15821
+    },
+    {
+      "seed": 7017,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": 15890
+    },
+    {
+      "seed": 7017,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 15821
+    },
+    {
+      "seed": 7017,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7017,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15774
+    },
+    {
+      "seed": 7017,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7017,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15697
+    },
+    {
+      "seed": 7017,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7018,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7018,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7018,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7018,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7018,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 15909
+    },
+    {
+      "seed": 7018,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7018,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 15909
+    },
+    {
+      "seed": 7018,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7018,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16043
+    },
+    {
+      "seed": 7018,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7019,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": 16461
+    },
+    {
+      "seed": 7019,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7019,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": 16323
+    },
+    {
+      "seed": 7019,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7019,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 16063
+    },
+    {
+      "seed": 7019,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7019,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15841
+    },
+    {
+      "seed": 7019,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7019,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15765
+    },
+    {
+      "seed": 7019,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7020,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": 16165
+    },
+    {
+      "seed": 7020,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": 16165
+    },
+    {
+      "seed": 7020,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": 16167
+    },
+    {
+      "seed": 7020,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": 16167
+    },
+    {
+      "seed": 7020,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 16359
+    },
+    {
+      "seed": 7020,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7020,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16359
+    },
+    {
+      "seed": 7020,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7020,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16371
+    },
+    {
+      "seed": 7020,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7021,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7021,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7021,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": 16021
+    },
+    {
+      "seed": 7021,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": 16021
+    },
+    {
+      "seed": 7021,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 16021
+    },
+    {
+      "seed": 7021,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7021,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 16008
+    },
+    {
+      "seed": 7021,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7021,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15898
+    },
+    {
+      "seed": 7021,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7022,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": 16499
+    },
+    {
+      "seed": 7022,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": 16499
+    },
+    {
+      "seed": 7022,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": 16499
+    },
+    {
+      "seed": 7022,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": 16499
+    },
+    {
+      "seed": 7022,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 16514
+    },
+    {
+      "seed": 7022,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7022,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16553
+    },
+    {
+      "seed": 7022,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7022,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16553
+    },
+    {
+      "seed": 7022,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7023,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7023,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7023,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7023,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7023,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7023,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7023,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 16317
+    },
+    {
+      "seed": 7023,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7023,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15823
+    },
+    {
+      "seed": 7023,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7024,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7024,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7024,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": 16143
+    },
+    {
+      "seed": 7024,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7024,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 16143
+    },
+    {
+      "seed": 7024,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7024,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16143
+    },
+    {
+      "seed": 7024,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7024,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16194
+    },
+    {
+      "seed": 7024,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7025,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7025,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7025,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7025,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7025,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 15671
+    },
+    {
+      "seed": 7025,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": 15671
+    },
+    {
+      "seed": 7025,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15630
+    },
+    {
+      "seed": 7025,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": 15671
+    },
+    {
+      "seed": 7025,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15630
+    },
+    {
+      "seed": 7025,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": 15701
+    },
+    {
+      "seed": 7026,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7026,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7026,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7026,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7026,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7026,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7026,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16130
+    },
+    {
+      "seed": 7026,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7026,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16212
+    },
+    {
+      "seed": 7026,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7027,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7027,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7027,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": 16020
+    },
+    {
+      "seed": 7027,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": 16020
+    },
+    {
+      "seed": 7027,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 15921
+    },
+    {
+      "seed": 7027,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": 16020
+    },
+    {
+      "seed": 7027,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15921
+    },
+    {
+      "seed": 7027,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7027,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15823
+    },
+    {
+      "seed": 7027,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7028,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7028,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7028,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7028,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7028,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7028,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7028,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16097
+    },
+    {
+      "seed": 7028,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7028,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16379
+    },
+    {
+      "seed": 7028,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7029,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7029,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7029,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7029,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7029,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": 15909
+    },
+    {
+      "seed": 7029,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7029,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15891
+    },
+    {
+      "seed": 7029,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7029,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15676
+    },
+    {
+      "seed": 7029,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7030,
+      "buy": false,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7030,
+      "buy": false,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7030,
+      "buy": false,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7030,
+      "buy": false,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7030,
+      "buy": false,
+      "N": 16,
+      "scope": "all",
+      "net": 16175
+    },
+    {
+      "seed": 7030,
+      "buy": false,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7030,
+      "buy": false,
+      "N": 32,
+      "scope": "all",
+      "net": 16175
+    },
+    {
+      "seed": 7030,
+      "buy": false,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7030,
+      "buy": false,
+      "N": 64,
+      "scope": "all",
+      "net": 16294
+    },
+    {
+      "seed": 7030,
+      "buy": false,
+      "N": 64,
+      "scope": "sdk",
+      "net": 16248
+    },
+    {
+      "seed": 7031,
+      "buy": true,
+      "N": 4,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7031,
+      "buy": true,
+      "N": 4,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7031,
+      "buy": true,
+      "N": 8,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7031,
+      "buy": true,
+      "N": 8,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7031,
+      "buy": true,
+      "N": 16,
+      "scope": "all",
+      "net": null
+    },
+    {
+      "seed": 7031,
+      "buy": true,
+      "N": 16,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7031,
+      "buy": true,
+      "N": 32,
+      "scope": "all",
+      "net": 15964
+    },
+    {
+      "seed": 7031,
+      "buy": true,
+      "N": 32,
+      "scope": "sdk",
+      "net": null
+    },
+    {
+      "seed": 7031,
+      "buy": true,
+      "N": 64,
+      "scope": "all",
+      "net": 15783
+    },
+    {
+      "seed": 7031,
+      "buy": true,
+      "N": 64,
+      "scope": "sdk",
+      "net": null
+    }
+  ],
+  "points": [
+    {
+      "seed": 1,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 1,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 1,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 1,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 2,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 2,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 2,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 2,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 3,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 3,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 3,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 3,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 4,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 4,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 4,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 4,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 5,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 5,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 5,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 5,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 6,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 6,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 6,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 6,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 7,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 7,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 7,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 7,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 8,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 8,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 8,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 8,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 9,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 9,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 9,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 9,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 10,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 10,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 10,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 10,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 11,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 11,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 11,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 11,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 12,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 12,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 12,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 12,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 13,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 13,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 13,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 13,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 14,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 14,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 14,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 14,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 15,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 15,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 15,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 15,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 16,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 16,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 16,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 16,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 17,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 17,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 17,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 17,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 18,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 18,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 18,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 18,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 19,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 19,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 19,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 19,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 20,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 20,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 20,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 20,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 21,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 21,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 21,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 21,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 22,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 22,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 22,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 22,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 23,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 23,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 23,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 23,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 24,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 24,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 24,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 24,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 25,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 25,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 25,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 25,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 26,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 26,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 26,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 26,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 27,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 27,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 27,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 27,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 28,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 28,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 28,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 28,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 29,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 29,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 29,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 29,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 30,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 30,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 30,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 30,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    },
+    {
+      "seed": 31,
+      "points": 4,
+      "quoted": 8,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 31,
+      "points": 8,
+      "quoted": 16,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 31,
+      "points": 16,
+      "quoted": 32,
+      "regret_atoms": 320
+    },
+    {
+      "seed": 31,
+      "points": 32,
+      "quoted": 64,
+      "regret_atoms": 0
+    }
+  ]
+}

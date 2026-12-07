@@ -493,7 +493,16 @@ dependencies = [
  "maker-interface",
  "pinocchio 0.9.3",
  "r02-admission",
+ "r02-routing",
  "solana-sha256-hasher",
+]
+
+[[package]]
+name = "r02-routing"
+version = "0.1.0"
+dependencies = [
+ "r02-admission",
+ "rivalt-v03-core",
 ]
 
 [[package]]

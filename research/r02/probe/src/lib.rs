@@ -17,7 +17,13 @@ mod producer;
 
 #[cfg(feature = "finance")]
 mod finance;
-#[cfg(feature = "finance")]
+#[cfg(feature = "refinement")]
+mod refinement;
+#[cfg(feature = "routing")]
+mod routing;
+#[cfg(feature = "routing")]
+pinocchio::entrypoint!(gateway::process, 48);
+#[cfg(all(feature = "finance", not(feature = "routing")))]
 pinocchio::entrypoint!(gateway::process, 12);
 #[cfg(all(feature = "binding", not(feature = "finance")))]
 pinocchio::entrypoint!(gateway::process, 10);

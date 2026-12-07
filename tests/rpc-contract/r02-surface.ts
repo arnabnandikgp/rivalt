@@ -15,10 +15,11 @@ import {
 } from "../../research/r02/phase2/reference.js";
 
 type Key = Awaited<ReturnType<SurfaceBank["key"]>>;
+type SparseShape = { kind: "sparse"; bids: Shape["bids"]; asks: Shape["asks"] };
 type Book = {
   lane: Key;
   pub: Key;
-  shape: Shape;
+  shape: Shape | SparseShape;
   terms: Terms;
   state: Lane;
   seq: number;
@@ -33,13 +34,13 @@ const numeric = (n: number) => {
   b.writeUInt32LE(n);
   return b;
 };
-function encoded(shape: Shape) {
+function encoded(shape: Shape | SparseShape) {
   const words = [...shape.bids, ...shape.asks].flatMap(([end, off, slope]) =>
-    shape.kind === "ladder" ? [end, off] : [end, off, slope],
+    shape.kind === "spline" ? [end, off, slope] : [end, off],
   );
   return Buffer.concat([
     Buffer.of(
-      Number(shape.kind === "spline"),
+      shape.kind === "sparse" ? 2 : Number(shape.kind === "spline"),
       shape.bids.length,
       shape.asks.length,
     ),
@@ -91,13 +92,13 @@ export async function runSurfaceResearch(c: SurfaceBank) {
     setup.push(answer.metric);
     return answer;
   }
-  const shapeBody = (tag: number, seq: number, s: Shape, t: Terms) =>
+  const shapeBody = (tag: number, seq: number, s: Shape | SparseShape, t: Terms) =>
     Buffer.concat([
       Buffer.of(tag),
       ...[seq, t.anchor, t.ttl, t.long, t.short].map(u),
       encoded(s),
     ]);
-  const replace = (b: Book, s: Shape, t: Terms, signer: Key = owner) =>
+  const replace = (b: Book, s: Shape | SparseShape, t: Terms, signer: Key = owner) =>
     ix(
       addr,
       [
@@ -117,7 +118,7 @@ export async function runSurfaceResearch(c: SurfaceBank) {
     );
   async function open(
     name: string,
-    shape: Shape,
+    shape: Shape | SparseShape,
     terms: Terms,
     state: Lane,
   ): Promise<Book> {
@@ -193,7 +194,13 @@ export async function runSurfaceResearch(c: SurfaceBank) {
     );
   };
   const expected = (b: Book, ask: boolean, sizes: number[]) =>
-    sizes.map((q) => reference(b.shape, b.terms, b.state, ask, q));
+    sizes.map((q) => {
+      if (b.shape.kind !== "sparse") return reference(b.shape, b.terms, b.state, ask, q);
+      const levels=ask?b.shape.asks:b.shape.bids, point=levels.find(r=>r[0]===q);
+      const cap=ask?b.terms.short+b.state.inventory:b.terms.long-b.state.inventory;
+      const live=point && q<=cap && q+(ask?b.state.askUsed:b.state.bidUsed)<=levels.at(-1)![0];
+      return {lots:q,gross:live?String(q*b.terms.anchor+(ask?point![1]:-point![1])):"0",unavailable:!live};
+    });
   async function checked(
     label: string,
     b: Book,
@@ -213,6 +220,134 @@ export async function runSurfaceResearch(c: SurfaceBank) {
     assert.deepEqual(got, expected(b, ask, sizes));
     events.push({ label, ask, points: got, sig: ret.metric.signature });
     return ret;
+  }
+  if (process.env.R02_PHASE === "4") {
+    const { measureRouting } = await import("./r02-routing.js");
+    const peer = {
+      ...rows[2]!,
+      producer: canonical.producer,
+      data: canonical.data,
+    };
+    await c.onboard(canonical);
+    await c.onboard(peer);
+    const books: Book[] = [];
+    for (let j = 0; j < 8; j++)
+      books.push(await open("r024-" + j, rampSpline, initial, position));
+    const ladder = await open("r024-ladder", rampLadder, initial, position);
+    const sizes = [1, 2, 4, 6, 8, 12, 32];
+    const sparse = await open(
+      "r024-sparse",
+      {
+        kind: "sparse",
+        asks: sizes.map((z) => [z, (z * (z + 3)) / 2, 0]),
+        bids: sizes.map((z) => [z, (z * (z + 5)) / 2, 0]),
+      },
+      initial,
+      position,
+    );
+    if (process.env.R02_FAILURES === "1") {
+      const mixed = async (
+        family: number,
+        epoch: number,
+        expected?: RegExp,
+      ) => {
+        const bindings = [
+          query(books[0]!, true, [1], 60010 + epoch, 11, epoch),
+          query(books[1]!, true, [1], 60020 + epoch, 11, epoch),
+        ];
+        const pair =
+          family < 2
+            ? bindings
+            : [
+                bindings[0]!,
+                c.job(
+                  canonical,
+                  family === 3,
+                  true,
+                  [1],
+                  60030 + epoch,
+                  1,
+                  epoch,
+                ),
+              ];
+        const req = Buffer.from(pair[0]!.data!).subarray(0, 76);
+        req.writeBigUInt64LE(12n, 36);
+        req.writeBigUInt64LE(13000n, 60);
+        req.writeBigUInt64LE(4n, 68);
+        const data = Buffer.concat([
+          Buffer.from([16, 2, 2, 2, 8, 1, 12, 8, 3, 3]),
+          req,
+          Buffer.from([1, family, 12, 0, 0, 12, 6, 6]),
+        ]);
+        const r = await c.send(
+          "quote/r024-availability-" + family + "-" + epoch,
+          [
+            {
+              programAddress: addr,
+              accounts: pair.flatMap((x) => [...x.accounts!]),
+              data,
+            },
+          ],
+          [trader],
+          1400000,
+          expected,
+        );
+        if (!r.metric.err)
+          assert.equal(Number(r.result.readBigUInt64LE(7 * 8)), 12054 + 3);
+        appendFileSync(
+          c.resultFile,
+          JSON.stringify({
+            source: c.source,
+            runtime: c.runtime,
+            family,
+            epoch,
+            ...r.metric,
+          }) + "\n",
+        );
+      };
+      for (const f of [1, 2, 3]) await mixed(f, 1);
+      await action(
+        "owner selects published live refusal state",
+        [c.publication(canonical, c.owner, 5, 1, 1)],
+        [owner],
+      );
+      for (const b of books.slice(0, 2))
+        await action(
+          "owner binds current generation",
+          [replace(b, b.shape, b.terms)],
+          [owner],
+        );
+      await mixed(1, 2);
+      for (const f of [2, 3]) await mixed(f, 2, /0x2e|Custom.*46/i);
+      return;
+    }
+    await measureRouting(
+      c,
+      (family, j, buy, nonce) => {
+        if (family === 2 || family === 3)
+          return c.job(
+            j === 0 ? canonical : peer,
+            family === 3,
+            buy,
+            [1],
+            nonce,
+          );
+        return query(
+          family === 4 ? sparse : family === 0 ? ladder : books[j]!,
+          buy,
+          [1],
+          nonce,
+        );
+      },
+      async (anchor, seq) => {
+        await action(
+          "R02.4 live anchor " + anchor,
+          [anchorIx(books[0]!, anchor, seq)],
+          [updater],
+        );
+      },
+    );
+    return;
   }
   if (process.env.R02_PHASE === "3") {
     const {measureAdmission, measureMixed} = await import("./r02-admission.js");
@@ -416,7 +551,7 @@ export async function runSurfaceResearch(c: SurfaceBank) {
       ["ladder", ladder],
       ["spline", spline],
     ] as const) {
-      const revised: Shape = {
+      const revised: Shape | SparseShape = {
         ...b.shape,
         bids: b.shape.bids.map(
           ([end, offset, slope]) => [end, offset + 2, slope] as const,
@@ -542,7 +677,7 @@ export async function runSurfaceResearch(c: SurfaceBank) {
     // Invalid publication must also roll back a valid write to another book earlier in the transaction.
     const other = b === ladder ? spline : ladder,
       saved = await read(other.pub.address);
-    const invalid: Shape = {
+    const invalid: Shape | SparseShape = {
       ...b.shape,
       bids: [
         [1, 3, 0],
@@ -557,7 +692,7 @@ export async function runSurfaceResearch(c: SurfaceBank) {
     );
     assert.deepEqual(await read(other.pub.address), saved);
     assert.deepEqual(await read(b.pub.address), after);
-    const revised: Shape = {
+    const revised: Shape | SparseShape = {
       ...b.shape,
       asks: b.shape.asks.map(
         ([end, off, slope]) => [end, off + 1, slope] as const,

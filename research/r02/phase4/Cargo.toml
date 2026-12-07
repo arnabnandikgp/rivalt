@@ -1,0 +1,14 @@
+[package]
+name = "r02-routing"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+r02-admission = { path = "../phase3" }
+rivalt-v03-core = { path = "../../../crates/financial-core", features = ["durable-intents"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

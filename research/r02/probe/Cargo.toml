@@ -16,7 +16,11 @@ maker-interface = { path = "../../../crates/maker-interface", optional = true }
 
 r02-admission = {path = "../phase3", optional = true}
 
+r02-routing = { path = "../phase4", optional = true }
+
 [features]
+refinement = ["routing"]
+routing = ["finance", "dep:r02-routing"]
 finance = ["binding", "dep:r02-admission"]
 canonical = ["dep:maker-interface"]
 contextual = []
