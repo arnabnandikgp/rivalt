@@ -1,0 +1,75 @@
+Rivalt R02.2 research-only verification
+
+Control release: 1c42cc8b1b5fc36efa8884b391a8dab21bd8779b
+Approved R02.1 base: 1cbe7c4ce0380c432ee5d02da4cc7718d6d5c4d1
+Primary quote fixture: e4cfe4216dcaa051eabd6c3e94c3931437fdfa6b
+Four-level fixture, native ramp repeat and tested final probe source: ad209c8bdda59e1aede306243157e235297a6df5
+
+Directional-cap regression harness and research SDK adapter: 9757110980f034fc924bff6304e09213bbb4dd9b
+
+Host: macOS arm64. Node 24.22.0, pnpm 10.23.0, Rust 1.97.1. Anchor 2.0.0-rc.2.
+SBF: cargo-build-sbf 4.1.0, platform-tools v1.52, SBF instruction set v0.
+Runtime: LiteSVM 1.6.1, Surfpool 1.7.0, local native Agave 4.2.2 (c9c6f328).
+Transaction transport: v1 with inline accounts. Default native bank, genesis preload.
+Compare results/elf.json against the SHA-256 of each binary before running.
+Each phase2 build verifies the canonical and contextual producers against the R02.1 hashes.
+
+source ops/env.sh
+R02_RUN_DIR=.local/r022/check-tip bash research/r02/phase2/build.sh --steps
+  Fresh separate build matched both measured gateway and stepbook ELFs byte for byte.
+  Gateway b112b31731c5fd2dbf783c7b21757a5c250c2bac351af43d048b166cb166ec18
+  Stepbook ff717cf456d5de9f28629c04cdb75c03beb43c139665c2ed4c20503794b49292
+
+cargo test --locked --offline --manifest-path research/r02/probe/Cargo.toml
+  3 passed. Parser checks, arithmetic/shape bounds and independent marginal sums.
+  512 seeded books each for ladder and affine forms, bids and asks, consumed depth,
+  availability before and after caps and exhaustion, and queries of increasing sizes.
+
+PATH="$PWD/.tools/kani/bin:$PATH" cargo kani --manifest-path research/r02/probe/Cargo.toml --harness affine_cursor_matches_two_queries
+  Kani 0.68.0, CBMC 6.11.0, unwind 12.
+  0 of 352 checks failed; 1 unreachable. All 3 cover properties satisfied.
+  One three-lot affine region, consumption 0..3, 1 <= first < second <= 4,
+  cap 0..4, offset 0..4, slope 0..3, both sides. Checks status and exact gross
+  against independent per-lot addition for both observations. This harness does
+  not cover arbitrary SBF liveness, multiple regions, or financial admission.
+
+pnpm typecheck
+  Passed.
+pnpm test
+  12 files, 44 tests passed.
+pnpm test:makers
+  3,172 vectors for each implementation (Rust and SDK). 1,547 exact quotes
+  and 1,625 expected rejections in each run.
+pnpm test:financial
+  68 independent ledger tests passed. 24 seeds, 2,880 actions, 13,540 Rust comparisons,
+  347 explicit refusals. Existing financial transitions use the release differential gate.
+cargo fmt --manifest-path research/r02/probe/Cargo.toml -- --check
+  Passed.
+pnpm generate:check
+  Passed. Existing generator disambiguation messages for PDA and argument names.
+node --import tsx research/r02/phase2/expressiveness.ts
+  Repeated result byte-identical to results/expressiveness.json.
+git diff --exit-code 1c42cc8b -- programs crates apps packages docs ops
+  Exit 0. Production clearing, financial-core, SDK, application and deployment trees agree.
+  This phase does not exercise new financial transitions.
+
+Signed v1 runtime matrix (commands, seeds, budgets and ports in ../README.md):
+  ramp: 620 quote observations + 305 setup/diagnostic/update transactions on each bank;
+    21 intentional rejections per bank
+  steps: LiteSVM 620 + 61; Surfpool and native Agave each 124 + 61;
+    2 intentional rejections per bank
+  Additional directional-cap regression: 13 LiteSVM transactions and 13 finalized Surfpool
+    transactions, each with two expected authorization refusals and six successful queries.
+  same-bank comparisons: 10 per book per runtime, 60 total.
+  All other submitted cases succeeded in the six completed runs.
+  Successful and intentionally rejected RPC signatures checked at finalized commitment.
+  LiteSVM does not produce RPC finality evidence.
+  First native ramp trial discarded after a RocksDB disk-space error at slot 751.
+  No retries from that run contribute to any completed-bank statistic.
+
+python3 research/r02/phase2/report.py
+python3 research/r02/phase2/report.py --verify-archives
+  Regenerate distributions and independently repeat public archive, pairing and
+  receipt-set verification without using a validator, fixture keys or private wire data.
+  Measured rates, percentiles, originating commits and uncompressed file digests
+  are in runtime.json. The finalized RPC archive maps signatures to receipt hashes.

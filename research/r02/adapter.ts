@@ -31,7 +31,7 @@ function preview(strategy: Strategy, snapshot: Snapshot) {
       if (used + z <= 64n) {
         if (strategy === "canonical") {
           const after = s.inventory + (ask ? -z : z);
-          if (after >= -100n && after <= 100n) {
+          if (ask ? after >= -100n : after <= 100n) {
             // Independent marginal enumeration includes depth consumed before this query.
             for (let i = 0n; i < z; i++)
               gross += s.anchor + (ask ? 1n : -1n) * (1n + used + i);

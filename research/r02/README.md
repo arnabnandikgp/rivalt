@@ -2,6 +2,8 @@
 
 Can a maker supply its own pricing function while clearing keeps custody and admission authority? This checkpoint compares repeated scalar queries with one batched query over the same quantities. It contains a release control, a separately deployed research gateway, two producer implementations and signed runtime evidence. Start with the [architectural decision and measured results](decision.md), then the [ABI and producer contract](adr/001-quote-only.md).
 
+The subsequent [R02.2 decision checkpoint](phase2/README.md) compares these live quote interfaces with maker-authorized ladders and piecewise-affine curves on the same inputs.
+
 ## What was measured
 
 | Experiment | Evidence |

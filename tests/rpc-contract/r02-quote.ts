@@ -1,5 +1,6 @@
 // Independent research faucet-free, v1-only fixture. Never loads keys from a real wallet.
 import assert from "node:assert/strict";
+import { liveStepBytes } from "../../research/r02/phase2/reference.js";
 import { createHash } from "node:crypto";
 import {
   mkdirSync,
@@ -243,8 +244,9 @@ async function sign(
   instructions: Instruction[],
   signers: Keypair[],
   budget: number,
+  rotateFixtureHash = true,
 ) {
-  if (svm) svm.expireBlockhash();
+  if (svm && rotateFixtureHash) svm.expireBlockhash();
   return signCanonicalInstructions(
     {
       getLatestBlockhash: async () => {
@@ -410,7 +412,7 @@ const publication = (
       u(ttl),
       u(seq),
       Buffer.of(mode),
-      tiers,
+      process.env.R02_BOOK === "steps" && r.i === 0 ? liveStepBytes : tiers,
       bytes(r.lane.address),
     ]),
   );
@@ -428,7 +430,7 @@ const registration = async (r: Row, gov: Keypair, o: Keypair, epoch = 0) =>
     ],
     Buffer.concat([Buffer.of(1), digest(await read(r.data)), u(epoch)]),
   );
-async function onboard(r: Row) {
+async function onboard(r: Row, inventory = r.i === 1 ? -2 : 2) {
   await saveSetup(
     "initialize publication " + r.i,
     [create(r.pub, r.producer.address, 161), publication(r, r.owner, 4, 0)],
@@ -448,7 +450,7 @@ async function onboard(r: Row) {
         Buffer.concat([
           Buffer.of(0),
           bytes(market.address),
-          u(r.i === 1 ? -2 : 2),
+          u(inventory),
           u(2),
           u(1),
         ]),
@@ -787,7 +789,7 @@ async function checkCodeUpgrade(r: Row) {
     );
   setup.push(fresh.metric);
 }
-try {
+async function runQuoteResearch() {
   await onboard(rows[0]);
   await onboard(rows[1]);
   const rounds = Number(process.env.R02_REPS ?? (local ? 30 : 1));
@@ -1035,6 +1037,58 @@ try {
     assert.equal(runtime, "native-agave");
     await checkCodeUpgrade(rows[0]);
   }
+}
+
+function surfaceBank() {
+  return {
+    runtime,
+    root,
+    out,
+    resultFile,
+    source,
+    rows,
+    key,
+    ix,
+    u,
+    bytes,
+    digest,
+    create,
+    read,
+    send,
+    sign,
+    setup,
+    snapshot,
+    kit,
+    governance,
+    owner,
+    updater,
+    trader,
+    gateway,
+    market,
+    job,
+    onboard,
+    publication,
+    waitAfter: async (slot: bigint) => {
+      if (svm) {
+        const clock = svm.getClock();
+        clock.slot = slot + 1n;
+        svm.setClock(clock);
+      } else
+        await eventually(
+          () => rpc.call("getSlot", [{ commitment: "confirmed" }]),
+          (v) => BigInt(v) > slot,
+          "surface expiry",
+          30000,
+        );
+    },
+  };
+}
+export type SurfaceBank = ReturnType<typeof surfaceBank>;
+try {
+  if (process.env.R02_PHASE === "2") {
+    const { runSurfaceResearch } = await import("./r02-surface.js");
+    await runSurfaceResearch(surfaceBank());
+  } else await runQuoteResearch();
   if (!local) {
     // Verify successful and rejected originals against finalized block history.
     const status = await eventually(
