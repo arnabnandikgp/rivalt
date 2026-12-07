@@ -43,3 +43,13 @@ The owner selected a provisional limit of 16 live orders per isolated position, 
 ## 2026-12-05 — V1 for all Rivalt transactions
 
 The owner selected transaction v1 for every Rivalt producer, including messages under 1,233 bytes. Encode account addresses inline, set resource budgets in the header and reject signed packets over 4,096 bytes. A signed order retains its atomicity and economic limits. Treat pre-cutover queued or browser-held originals as historical signatures to reconcile. New wallets, workers and local tooling must never submit them. This transport decision applies to the SDK, clients and operators using this release. Solana callers can independently construct instructions targeting the public programs.
+
+## 2026-12-07 — Open Liquidity research decisions
+
+The owner approved an explicit maker inventory unwind independent of its original quotation producer. A capital owner or explicitly authorized delegate may reduce an existing maker position against willing, independently authorized counterparties. The fill must strictly reduce exposure without reversal, observe signed price and fee limits, pass ordinary admission and post through ordinary clearing and risk membership. A short originally sold at 100 can buy from another maker at 101, recognize a loss of one and pay one taker fee. The source producer has no role in that instruction.
+
+A fully flat maker with no debt, reservations or outstanding collateral obligations may release funded principal while keeping a positive unpaid claim. For 1,000 funded atoms and a 0.4-atom claim, the owner may withdraw 1,000. The financial account and its 0.4 claim remain with the owner under the same payout and recovery rules. LP ownership of an unpaid pool claim survives distribution of its funded principal.
+
+For pooled redemptions the owner selected a common post-unwind epoch NAV. Queue requests, bound execution price and fees, recognize actual costs before incoming deposits participate and price all outstanding shares at the same checkpoint. With two equal owners, 100 funded units and an actual unwind cost of four, each owner's value is 48 units. [Research evidence and remaining gates](../research/open-liquidity/README.md)
+
+For the initial pool, disclosed queue size and maximum wait govern permissionless bounded unwinds. Use safely available idle liquidity first. A request can trigger an early unwind once the queue reaches the published threshold. After its fixed wait it can trigger one irrespective of size. Parameter changes cannot worsen a pending request's terms. The maximum wait gives a right to initiate, while actual fills still require willing counterparties, admission and the pool's price and fee limits.

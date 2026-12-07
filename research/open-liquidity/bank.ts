@@ -64,6 +64,7 @@ export async function submit(
   ins: Instruction[],
   signers: Keypair[] = [],
   error?: string | number,
+  beforeLanding?: () => Promise<void>,
 ) {
   const { transaction } = await signCanonicalInstructions(
     connection,
@@ -77,11 +78,22 @@ export async function submit(
     signers,
   );
   const wire = transaction.serialize();
+  if (beforeLanding) await beforeLanding();
   const sig = await rpc.call("sendTransaction", [
     Buffer.from(wire).toString("base64"),
     { encoding: "base64", skipPreflight: true, maxRetries: 3 },
   ]);
-  const result = await eventually(
+  type Receipt = {
+    slot: number;
+    version: number;
+    meta: {
+      computeUnitsConsumed: number;
+      loadedAccountsDataSize?: number;
+      logMessages?: string[];
+      err: { InstructionError?: [number, unknown] } | null;
+    };
+  };
+  const result = await eventually<Receipt>(
     () =>
       rpc.call("getTransaction", [
         sig,
@@ -100,6 +112,7 @@ export async function submit(
   const logs = m.logMessages ?? [];
   const row = {
     label,
+    scenario: process.env.PL_REGISTRY_ID ?? null,
     sig,
     slot: result.slot,
     version: result.version,
@@ -119,6 +132,15 @@ export async function submit(
     err: m.err,
   };
   appendFileSync(directory + "/observations.jsonl", JSON.stringify(row) + "\n");
+  appendFileSync(
+    directory + "/confirmed.jsonl",
+    JSON.stringify({
+      row,
+      wire: Buffer.from(wire).toString("base64"),
+      meta: m,
+      slot: result.slot,
+    }) + "\n",
+  );
   assert.equal(result.version, 1);
   if (error === undefined)
     assert.equal(
@@ -134,9 +156,10 @@ export async function submit(
     );
   return row;
 }
-export async function deploy(path: string) {
+export async function deploy(path: string, role = "controller") {
   const elf = readFileSync(path),
-    kp = await fixtureKey("open-liquidity-controller");
+    kp = await fixtureKey("open-liquidity-" + role);
+  const program = kp.address;
   const loader = address("BPFLoaderUpgradeab1e11111111111111111111111");
   const [pd] = await getProgramDerivedAddress({
     programAddress: loader,
@@ -146,7 +169,7 @@ export async function deploy(path: string) {
     assert.equal(hash((await bytes(pd)).subarray(45)), hash(elf));
     return;
   }
-  const buffer = await fixtureKey("open-liquidity-buffer");
+  const buffer = await fixtureKey("open-liquidity-buffer-" + role);
   const create = async (k: Keypair, size: number) =>
     getCreateAccountInstruction({
       payer,
@@ -156,7 +179,7 @@ export async function deploy(path: string) {
       programAddress: loader,
     });
   await submit(
-    "controller buffer",
+    role + " buffer",
     [
       await create(buffer, 37 + elf.length),
       ix(
@@ -175,7 +198,7 @@ export async function deploy(path: string) {
     for (let i = j; i < Math.min(j + 900 * 8, elf.length); i += 900) {
       const part = elf.subarray(i, i + 900);
       writes.push(
-        submit("controller code " + i, [
+        submit(role + " code " + i, [
           ix(
             loader,
             [
@@ -191,7 +214,7 @@ export async function deploy(path: string) {
   }
   assert.equal(hash((await bytes(buffer.address)).subarray(37)), hash(elf));
   await submit(
-    "deploy independent controller",
+    "deploy independent " + role,
     [
       await create(kp, 36),
       ix(

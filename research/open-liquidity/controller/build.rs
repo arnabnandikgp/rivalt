@@ -63,6 +63,13 @@ fn main() {
                 ix["discriminator"],
                 metas
             );
+            if name == "retire_maker_lane" {
+                // The research instruction uses the exact RetireLane account context.
+                out += &format!(
+                    "(false, [235, 73, 155, 155, 116, 172, 186, 236]) => Some(&{:?}),\n",
+                    metas
+                );
+            }
             count += 1;
         }
     }

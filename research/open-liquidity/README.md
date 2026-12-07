@@ -40,3 +40,7 @@ For the unwind use a fresh run directory, set `PL_RESEARCH_CLEARING=.local/pl/sb
 ## Evidence boundaries
 
 A finalized receipt supplies compute units, wire bytes, static and writable key counts, invocation depth and success status. The RPC did not return loaded data bytes. One signed execution per named path establishes behavior and fixture cost. Throughput, production deployment, live maker profitability, public LP deposits and external hedging are outside this experiment.
+
+[PL02 results](PL02.md) include passive-only, professional-only and split allocation, a financially inadmissible better-priced quote, and an order whose winning maker changed after the wallet signed. For cases 509 and 510 deploy `oracle-publisher.so` with `deploy.ts <ELF> oracle-publisher`, then run `lifecycle.ts` with `PL_PASSIVE=1` and a fresh `PL_REGISTRY_ID`. Add `PL_THIN=1` for case 510. Run `reliability.ts` after 509 and 510 on the same fresh private bank. Case 512 additionally uses `PL_SHORT_ETH=1` on the server and `PL_FUNDING=1 PL_CLAIM_EXIT=1` on the client. Run `funding-keeper.ts` during the position holding period to qualify the independent funding reporter. The fixture's coherent ETH maker anchors support an actual report. A stale report must be re-read before retry. Full native receipts should be captured incrementally on short-retention validators.
+
+The LP balance sheet, common post-unwind NAV and approved threshold and maximum wait are recorded in [the PL03 working specification](pool/PL03.md).

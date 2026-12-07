@@ -1,0 +1,31 @@
+{
+  "label": "stale authenticated mark cannot refresh passive quotation",
+  "scenario": "stale",
+  "sig": "3VAWCqFwnVyf3r8qpcbfiBSgwy6WCCgBPxXGUUjYJBtNGmEgtShfez51QYhDTsbeYWNDz4B4bZFanZoUYmee4t37",
+  "slot": 1915,
+  "version": 1,
+  "bytes": 392,
+  "cu": 12800,
+  "loaded": null,
+  "keys": [
+    "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+    "2YL5uKSw6AbLJAhLgyjvawj3akS3AWAUhub2bsqwTZPp",
+    "DJcXoNmPQBZjUqg7pskG6YHjvRbpcQubVAq4zHSvKnoP",
+    "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+    "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+    "HNgtdJbjToRu4u7SW8reJBQL9G8aU1yWLimxFAQ1mrbm",
+    "8vhfa2WkQY3gmVe4D7yFLaeyUt3mUaTQi61cv8z5fCce",
+    "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU"
+  ],
+  "writable": [
+    "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+    "2YL5uKSw6AbLJAhLgyjvawj3akS3AWAUhub2bsqwTZPp"
+  ],
+  "depth": 1,
+  "err": {
+    "InstructionError": [
+      0,
+      "InvalidAccountData"
+    ]
+  }
+}

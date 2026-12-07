@@ -575,7 +575,12 @@ pub mod rivalt_v03_clearing {
     }
     pub fn retire_maker_lane(ctx: &mut Context<RetireLane>) -> Result<()> {
         require!(cfg!(feature = "local-execution"), Fault::Profile);
-        makers::retire(ctx)
+        makers::retire(ctx, false)
+    }
+    /// End a flat maker's capital commitment and preserve its unpaid claim.
+    pub fn release_flat_maker_capital(ctx: &mut Context<RetireLane>) -> Result<()> {
+        require!(cfg!(feature = "research-owner-unwind"), Fault::Profile);
+        makers::retire(ctx, true)
     }
     pub fn retire_maker(ctx: &mut Context<RetireMaker>) -> Result<()> {
         execution_only!(ctx);

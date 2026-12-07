@@ -1,0 +1,593 @@
+{
+  "genesis": "4PvgqsX8AFmEDW5ng19mFZUcmiTytwRf9nZcPrpfhzHX",
+  "balance": {
+    "marketId": 0,
+    "registration": "7BJXiQ84taPWRaTHEJrw5BnqfeQZFfLYH6GjN28TkB8J",
+    "lane": "GUxzde6TaX4TBaPmbpsYQt6wQ2n6L7SfakXxL5Y3XVy4",
+    "position": "DaGm6sUG7WKcM1ptLXTHtfm5vL25tCMfy61fJ1B8Xjbh",
+    "margin": "AMoRvA4J1CVyBE8hG5zNkjCa7T8zVjytGYFC776ZGquF",
+    "trader": "HgJVi2RA4ZJdKY6ZQcc6fE7zcafCxx5h1UEj2AQYPDGh",
+    "traderPosition": "5DD7iKRVwJfA24oL39bg8jHduhNz6FExbtkviaK51VvJ",
+    "schema": 7,
+    "id": 509,
+    "config": "DjUo1XiLERc9gUovuC7nFVfxfqj8wNSBugLKuVyMJndG",
+    "authority": "B2q4922cz1cikZCugrWZTAdGXFkmeZpZkiCi4GW2yiyX",
+    "program": "E5y8gcHUQYtaLNx4esw2tFZbtAvXpjh8Re7PmtLmbdZ",
+    "routes": [
+      {
+        "label": "split professional and passive at live marginals",
+        "ids": [
+          102,
+          509
+        ],
+        "expected": [
+          1,
+          1
+        ],
+        "exhaustive": [
+          {
+            "split": [
+              0,
+              2
+            ],
+            "total": 205
+          },
+          {
+            "split": [
+              1,
+              1
+            ],
+            "total": 203
+          },
+          {
+            "split": [
+              2,
+              0
+            ],
+            "total": 204
+          }
+        ],
+        "gross": 203,
+        "cu": 251821,
+        "bytes": 1460,
+        "keys": 32,
+        "writable": 15,
+        "signature": "3TLX544HE8ACB2CbaeDSwfALDYthTWFnXwFD5Ghz754QgWfT1xbmtWhUrpzUTLMdeaQ2Cp6kseDFFRLFtsEYDwx5"
+      },
+      {
+        "label": "professional alone beats accumulated passive ask",
+        "ids": [
+          100,
+          509
+        ],
+        "expected": [
+          1,
+          0
+        ],
+        "exhaustive": [
+          {
+            "split": [
+              0,
+              1
+            ],
+            "total": 104
+          },
+          {
+            "split": [
+              1,
+              0
+            ],
+            "total": 100
+          }
+        ],
+        "gross": 100,
+        "cu": 229927,
+        "bytes": 1460,
+        "keys": 32,
+        "writable": 15,
+        "signature": "5dsRWPFxQRwTTJCQAywLs2AfrdUsmVBoopUSKyHA4jMUdchCzGFn9qGdNtmeE1pFk93vn5NzFWtLsLpDyWPHDTGa"
+      },
+      {
+        "label": "explicit passive inventory reduction",
+        "ids": [
+          509
+        ],
+        "expected": [
+          1
+        ],
+        "exhaustive": [
+          {
+            "split": [
+              1
+            ],
+            "total": 99
+          }
+        ],
+        "gross": 99,
+        "cu": 156031,
+        "bytes": 1218,
+        "keys": 26,
+        "writable": 12,
+        "signature": "5tHrPLmLrWKs2K5QW4F9qRvftCyDBqmM6vmwyBkKwATaoi4mrxv9bb1HjrH9hDQyUTpRUdkUWexAPr7AwhiKbefk"
+      },
+      {
+        "label": "professional-only complete-fill comparator",
+        "ids": [
+          101
+        ],
+        "expected": [
+          1
+        ],
+        "exhaustive": [
+          {
+            "split": [
+              1
+            ],
+            "total": 101
+          }
+        ],
+        "gross": 101,
+        "cu": 144281,
+        "bytes": 1218,
+        "keys": 26,
+        "writable": 12,
+        "signature": "3WcJKVyY1vp7JZVwB7n5pgersD9t8p7AbH1R3J9zPJJiEYhqMQTeRXiGdDidNXuVQs2anjNTJjEFQz8kjWY5fuDr"
+      },
+      {
+        "label": "explicit build inventory for a cheaper passive offer",
+        "ids": [
+          509
+        ],
+        "expected": [
+          5
+        ],
+        "exhaustive": [
+          {
+            "split": [
+              5
+            ],
+            "total": 455
+          }
+        ],
+        "gross": 455,
+        "cu": 147546,
+        "bytes": 1218,
+        "keys": 26,
+        "writable": 12,
+        "signature": "dpB4ERqwEWX6d1m7SArrD6MGY5G75mRgFYEJUwy4ghQDP6r1hFqXu6WPQ6t1ftMGdY8tqia5M2wypdH1ZXZVtCz"
+      },
+      {
+        "label": "passive alone beats professional with inventory-reducing offer",
+        "ids": [
+          100,
+          509
+        ],
+        "expected": [
+          0,
+          1
+        ],
+        "exhaustive": [
+          {
+            "split": [
+              0,
+              1
+            ],
+            "total": 99
+          },
+          {
+            "split": [
+              1,
+              0
+            ],
+            "total": 100
+          }
+        ],
+        "gross": 99,
+        "cu": 234170,
+        "bytes": 1460,
+        "keys": 32,
+        "writable": 15,
+        "signature": "5ZEwD69v7YxmVDByMRRfrQGFsEvGPv6MWpvG8rEsAj9fxHdnp6qzezMdwp8Fx6NcPRyHoRH4QshumtDtvC4dz2f5"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "label": "fund sponsor PDA, independent trader, test collateral",
+      "sig": "3a52oqPE6uZ1kfD69s9Ca9jo3V3EWKD3pUHAPYFdJ4qPqcyNfHTuF6QmWr6wU2moBddwbcRw4Uy1tnry8U4LWQc4",
+      "slot": 1042,
+      "version": 1,
+      "bytes": 554,
+      "cu": 34276,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 10,
+      "writableKeys": 7,
+      "receiptSha256": "262ab3d94170791237c09abecddf07343048f15c162f5d0d840759d52091d618"
+    },
+    {
+      "label": "initialize sponsor configuration",
+      "sig": "45x8djnH2w9jHdTiqvyrcBwiskLS9F6p9fYZsbhEY7eWcWNUFGFVe2UVXAZRtW7rkgf7qXqEV5kfGHk45rYt28qu",
+      "slot": 1043,
+      "version": 1,
+      "bytes": 896,
+      "cu": 10448,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 6,
+      "writableKeys": 2,
+      "receiptSha256": "5e9b0c7f4808dbff25ba85e5fb4fd31057648d72aef7ba857df5901c35d97964"
+    },
+    {
+      "label": "wrong controller operator",
+      "sig": "58Xu3xju3aXCXkfq273untFzHsHUUiR9Mjsb9ZSrPfd8vpUhDegux54KVyUtNn3CuM9uGDaGZWwzzb4rwR2Redca",
+      "slot": 1044,
+      "version": 1,
+      "bytes": 772,
+      "cu": 7970,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidAccountData"
+        ]
+      },
+      "staticKeys": 14,
+      "writableKeys": 5,
+      "receiptSha256": "2891caaf4e7b66366f668e1ef7a74e36bed590bd50dc56a889e134e3b417c79c"
+    },
+    {
+      "label": "different pool authority",
+      "sig": "5XuBtXCxiCoKYzWYKtyZUpRoSdFPRuhyZuvcUctW4iEKwwx3QCrNf2nkLhu8QCeHNfL9MmrbxiCfCdZ3YqeRpmQf",
+      "slot": 1045,
+      "version": 1,
+      "bytes": 804,
+      "cu": 7842,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidSeeds"
+        ]
+      },
+      "staticKeys": 15,
+      "writableKeys": 5,
+      "receiptSha256": "62a2a84dee4e8223c16f21a922a10316fe72f47ddca78be1754c1ce2dbef009f"
+    },
+    {
+      "label": "PDA enroll ordinary maker and margin",
+      "sig": "W2PQxCn36cJpXsEymeNmfgJw4FJzApb535rUPm8eggfdCostJgjbfhT49MjoPbKpGzLxxEhXt2P7NCxd4edcTpa",
+      "slot": 1046,
+      "version": 1,
+      "bytes": 772,
+      "cu": 58934,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 14,
+      "writableKeys": 5,
+      "receiptSha256": "87f2025665847f0768228a2e4a6e43c46df1b191e436fe252144b6bec015877e"
+    },
+    {
+      "label": "PDA deposit test USDC",
+      "sig": "3XU515f1xKDPLXgiWXDY2RQVCtRSGACav22wMM4h5ATsZJbjsZooWZnDAgU2wzxvox7xPs7n16znbftbdK6AdyiK",
+      "slot": 1047,
+      "version": 1,
+      "bytes": 680,
+      "cu": 22702,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "6afec4e825aa88f15747df74ac40ff8beaf104daa332e2d49531eebf26d41cfc"
+    },
+    {
+      "label": "repeat spent controller sequence",
+      "sig": "wTETTLpHTJRceuwbCrhrXx387QopxV8MK8hZvP66RbUak9NFXi3KyVx2352U22oxuP4csNTq48FkqoQFiz4rJuj",
+      "slot": 1048,
+      "version": 1,
+      "bytes": 680,
+      "cu": 7990,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidAccountData"
+        ]
+      },
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "82a3b82f1b3697c236a768010a009924d75bfdf01fbb020643e56418463a16e2"
+    },
+    {
+      "label": "PDA create authenticated producer book",
+      "sig": "3PQycTxxPanVHodjfru8JDPLLNEAJDWFHPZepiWoq4x7FT47MGLdrCd5z5QwP4Ttgiug8DmJyaaGyXVkX2UqiN7j",
+      "slot": 1049,
+      "version": 1,
+      "bytes": 1076,
+      "cu": 17041,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 9,
+      "writableKeys": 5,
+      "receiptSha256": "f4ee145cf67f31f480914b13918231d4535afb97979c208dcaa5fc4cb3c3fe88"
+    },
+    {
+      "label": "owner publish canonical quote",
+      "sig": "2TRw3jX5aXW3qH2fT5YpFyUXXWitwMtXtQW49c9A7bVtAPzB4S5rh4ZU9o2Xt25WQ6kkpJn6AYrfSSqoj2T3jqr",
+      "slot": 1050,
+      "version": 1,
+      "bytes": 498,
+      "cu": 11863,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 8,
+      "writableKeys": 3,
+      "receiptSha256": "3f076ec7eb997a3aaf2e6d7b825c57eef1ac7a70bdaa545489e746a33833b19e"
+    },
+    {
+      "label": "unauthorized delegated reprice",
+      "sig": "5sWwP1qhhM7HnjizSqrqrwzuQBxHsfXQFVpKAtDxt6ysKd1gmrKH42XxnFz4Y4QQHjhT9qZtTaZaq4aT5PqX5mkX",
+      "slot": 1051,
+      "version": 1,
+      "bytes": 389,
+      "cu": 1933,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6002
+          }
+        ]
+      },
+      "staticKeys": 5,
+      "writableKeys": 2,
+      "receiptSha256": "f484acd17928f6467145d84cb596181b4ef836d9d5143c76cdc1bb38faed018b"
+    },
+    {
+      "label": "governance assigns exclusive base capacity",
+      "sig": "3cS9eYCnXvJWDdjXBtBWvHgRKqECRt6Fe8rk5qUH4kuAm1dFUUxcKvHsFecixTQtLzNmatn33uhrPhvQf5Y6wanK",
+      "slot": 1052,
+      "version": 1,
+      "bytes": 416,
+      "cu": 2257,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 6,
+      "writableKeys": 2,
+      "receiptSha256": "c721cf99c37c5ee75121e5819a0f64d26241c0d267ce775004bbc90e894cb791"
+    },
+    {
+      "label": "PDA open funded lane",
+      "sig": "26UAfPP28aXXj8iGas7yq2jY5vvYTF23rba9wbwDv762MTxUE1TFLBzpwpAb7Z7SgsiSVzEHMamnf5LxSYcQtr3i",
+      "slot": 1053,
+      "version": 1,
+      "bytes": 917,
+      "cu": 67540,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 19,
+      "writableKeys": 7,
+      "receiptSha256": "e0bead2651efba1a63510015bd247a193c574866024304eff9d744a87d30c62d"
+    },
+    {
+      "label": "prepare lane risk membership",
+      "sig": "5T8Gv2KYSKnkj9mV2vGb1fGfGiFpeiBZAkw4KhbnmCPpkKKu973wMC8E9qzS8s9zqxDVSWC3BQDxqyMYwQf926Ye",
+      "slot": 1054,
+      "version": 1,
+      "bytes": 368,
+      "cu": 5021,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 7,
+      "writableKeys": 2,
+      "receiptSha256": "c3c51e982e89537701d7cc6f19e5b999dd82a0afb98e377f92ca55c37cfaee2c"
+    },
+    {
+      "label": "refuse foreign withdrawal destination",
+      "sig": "3dRnsVTkeGy8rpGD6fBykgXEPQkUr8BQvv9pVaKsG67uqU8kq5zq37cbeAsG7xZN6EJqY8xzFXZUCyyQqi5r6E3n",
+      "slot": 1055,
+      "version": 1,
+      "bytes": 680,
+      "cu": 8598,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "f4f4fac6dcf4ed3fc27b47e018d00ae4160e3f51da5b40ac5a4256c16971aa8b"
+    },
+    {
+      "label": "withdraw idle root collateral",
+      "sig": "xQh2fPnwCd8fNV6kViDm7HXmY87xpp98Wvf8KWbnQM4yK7NM2UfyeEHxcCJfLcJvuydtQ7ZA6C9nUz1ZhtC2aaj",
+      "slot": 1056,
+      "version": 1,
+      "bytes": 680,
+      "cu": 22778,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "f7c70ce7884013cafee70fda2e055103ca352d2081515a9e950fcca97e8a1552"
+    },
+    {
+      "label": "reserve lane capital against root withdrawal",
+      "sig": "zSgXPE7XG45sD2pwVdyKqBQijvgX8i4apWw9Dw4N8FxR8Eo1DNbn8R1FVMYk9USGfRCtV2MYbXDqEwSUGMbE1vY",
+      "slot": 1057,
+      "version": 1,
+      "bytes": 680,
+      "cu": 14301,
+      "depth": 2,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6009
+          }
+        ]
+      },
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "40631856c354d6047514d26c9cc67576d906f6fc17c8b637300ed03e6acd1510"
+    },
+    {
+      "label": "authorize claims-only delegate",
+      "sig": "297WZrfstddCrRgfWNUrvZkFsjuTSe2sbDQtoL39mj6an2kV8fd9YvjNXBFXSZyST27BQL5xTYNpLDwPLdcr8Pe9",
+      "slot": 1058,
+      "version": 1,
+      "bytes": 482,
+      "cu": 11086,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 7,
+      "writableKeys": 3,
+      "receiptSha256": "c5b3e28d996d33365ad0c2453c2c5a4261d03615da2621b8b90e93e50fb269d9"
+    },
+    {
+      "label": "fund unrelated trader isolated position",
+      "sig": "4vgNuoGpFXacqM1bSfWzL4repRtXvUuvvoHy5zYv2bFwxdjxpvDsWyMqXgyAVxPenGuBECUcZdM3khX8rn5qzruo",
+      "slot": 1059,
+      "version": 1,
+      "bytes": 813,
+      "cu": 31505,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 16,
+      "writableKeys": 8,
+      "receiptSha256": "79cb89eef392ab8ef1901cbd9e5f08f858a1c1e66f081f9f12c4b44dc7b45c9b"
+    },
+    {
+      "label": "oracle crank rejects chosen anchor",
+      "sig": "4xYVUWyAqPG6X4vrBpUyJACiadFpg3vjj5BTKaxXpXgZMQFML2UzQNSV4brdf8GBynzKsXhUyX3BZB1TzzJeuDxN",
+      "slot": 1060,
+      "version": 1,
+      "bytes": 393,
+      "cu": 177,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidAccountData"
+        ]
+      },
+      "staticKeys": 8,
+      "writableKeys": 2,
+      "receiptSha256": "8f275ba5fc6202279b4a26c3b9d6c6ea6b58cc531c5359ad7519f1f9d1c5ff2d"
+    },
+    {
+      "label": "oracle crank rejects other market risk",
+      "sig": "5QoiRXqPT3ULzR3v4xvELEGJH6sVZ6q25t7G2vWTnvUrSaAkrPfCiVjM672c1ZAKxw6r5PTmkPaX8T4r1UdieUMa",
+      "slot": 1061,
+      "version": 1,
+      "bytes": 392,
+      "cu": 8013,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidAccountData"
+        ]
+      },
+      "staticKeys": 8,
+      "writableKeys": 2,
+      "receiptSha256": "0a72cb47a4d4cb47dff2408e1f1f6cb7e9cf847e7eb4987d802d9cd8166bdebe"
+    },
+    {
+      "label": "permissionless authenticated oracle anchor",
+      "sig": "qFfkjcqztQn5eMaqWqtT1aFGhU3JQZ9cfHUM99LhxQit3XAJgXMJyETF3BVnTQrc9xsBksWpqPQejiNE4ZQ2nq4",
+      "slot": 1062,
+      "version": 1,
+      "bytes": 392,
+      "cu": 16535,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 8,
+      "writableKeys": 2,
+      "receiptSha256": "1598951082363438f6a877af19c75ae0483e62fd58d7451e7e896faf7aa88959"
+    },
+    {
+      "label": "split professional and passive at live marginals",
+      "sig": "3TLX544HE8ACB2CbaeDSwfALDYthTWFnXwFD5Ghz754QgWfT1xbmtWhUrpzUTLMdeaQ2Cp6kseDFFRLFtsEYDwx5",
+      "slot": 1063,
+      "version": 1,
+      "bytes": 1460,
+      "cu": 251821,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 32,
+      "writableKeys": 15,
+      "receiptSha256": "d846529cd7bf4d445e513901912dc664e6cba719b3e8bde12a44099151bd8392"
+    },
+    {
+      "label": "professional alone beats accumulated passive ask",
+      "sig": "5dsRWPFxQRwTTJCQAywLs2AfrdUsmVBoopUSKyHA4jMUdchCzGFn9qGdNtmeE1pFk93vn5NzFWtLsLpDyWPHDTGa",
+      "slot": 1064,
+      "version": 1,
+      "bytes": 1460,
+      "cu": 229927,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 32,
+      "writableKeys": 15,
+      "receiptSha256": "712c0661b1b9837809d132ac5bac5472de792a1cb9e188c68157809b5a0b8fed"
+    },
+    {
+      "label": "explicit passive inventory reduction",
+      "sig": "5tHrPLmLrWKs2K5QW4F9qRvftCyDBqmM6vmwyBkKwATaoi4mrxv9bb1HjrH9hDQyUTpRUdkUWexAPr7AwhiKbefk",
+      "slot": 1065,
+      "version": 1,
+      "bytes": 1218,
+      "cu": 156031,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 26,
+      "writableKeys": 12,
+      "receiptSha256": "87e309df5a08e87b7d831290886aca6be275c2e2a0c291ad974309da97b0528b"
+    },
+    {
+      "label": "professional-only complete-fill comparator",
+      "sig": "3WcJKVyY1vp7JZVwB7n5pgersD9t8p7AbH1R3J9zPJJiEYhqMQTeRXiGdDidNXuVQs2anjNTJjEFQz8kjWY5fuDr",
+      "slot": 1066,
+      "version": 1,
+      "bytes": 1218,
+      "cu": 144281,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 26,
+      "writableKeys": 12,
+      "receiptSha256": "d8619d46d087057b8e632416181894f25d5c9aad095cab6c2fa6fc7fc8b649de"
+    },
+    {
+      "label": "explicit build inventory for a cheaper passive offer",
+      "sig": "dpB4ERqwEWX6d1m7SArrD6MGY5G75mRgFYEJUwy4ghQDP6r1hFqXu6WPQ6t1ftMGdY8tqia5M2wypdH1ZXZVtCz",
+      "slot": 1067,
+      "version": 1,
+      "bytes": 1218,
+      "cu": 147546,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 26,
+      "writableKeys": 12,
+      "receiptSha256": "726eeb1abcc3fd9b290c2218a3c3cdddff35164ff27c5080ec402c578af57c16"
+    },
+    {
+      "label": "passive alone beats professional with inventory-reducing offer",
+      "sig": "5ZEwD69v7YxmVDByMRRfrQGFsEvGPv6MWpvG8rEsAj9fxHdnp6qzezMdwp8Fx6NcPRyHoRH4QshumtDtvC4dz2f5",
+      "slot": 1068,
+      "version": 1,
+      "bytes": 1460,
+      "cu": 234170,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 32,
+      "writableKeys": 15,
+      "receiptSha256": "1bba335710b39130dc068fa20e9b702696e7893f071a0ad129a65d9e9fbc83c3"
+    }
+  ],
+  "successfulCU": 1475762,
+  "successfulTransactions": 19
+}

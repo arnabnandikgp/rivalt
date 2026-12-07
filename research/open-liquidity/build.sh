@@ -7,10 +7,14 @@ export CARGO_TARGET_DIR="$PWD/.local/pl/build" CARGO_INCREMENTAL=0
 export PATH="$tools/rust/bin:$PATH" RUSTC="$tools/rust/bin/rustc"
 out=.local/pl/sbf-out
 mkdir -p "$out"
-for role in controller clearing; do
+for role in controller oracle-publisher clearing; do
     if [[ "$role" == controller ]]; then
         path=research/open-liquidity/controller
         name=pl_sponsor_controller
+        flags=()
+    elif [[ "$role" == oracle-publisher ]]; then
+        path=research/open-liquidity/oracle-publisher
+        name=pl_oracle_publisher
         flags=()
     else
         path=programs/clearing

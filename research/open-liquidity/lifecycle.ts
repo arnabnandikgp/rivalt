@@ -51,6 +51,10 @@ import {
   directory,
 } from "./bank.js";
 
+const passive = process.env.PL_PASSIVE === "1";
+const commitment = process.env.PL_THIN === "1" ? 5n : 1000n;
+const idle = 1100n - commitment;
+const strategy = await import("./passive.js");
 const id = Number(process.env.PL_REGISTRY_ID ?? 500),
   tag = String(id);
 const venue: Venue = await (
@@ -84,6 +88,9 @@ const book = await pda(producer, "book", key(authority), key(position)),
   price = await pda(producer, "price", key(book));
 const wallet = await walletAccount(authority, mint),
   publication = await sdk.firmPublicationAddress(lane);
+const priceProgram = (await fixtureKey("open-liquidity-oracle-publisher"))
+  .address;
+const strategyUpdater = await pda(priceProgram, "pl-price", key(book));
 const configSize = 41 + 12 * 32;
 const scope = [
   domain,
@@ -194,6 +201,13 @@ const tm = {
 };
 if (await account(config.address)) throw Error("Use a fresh PL_REGISTRY_ID");
 const result: Record<string, unknown> = {
+  marketId: market.id,
+  registration,
+  lane,
+  position,
+  margin,
+  trader: trader.address,
+  traderPosition: t.position,
   schema: 7,
   id,
   config: config.address,
@@ -265,8 +279,8 @@ await own(
     ...common,
     capital: position,
     id,
-    shape: flatBook(20n),
-    updater: operator.address,
+    shape: passive ? strategy.shape(20n) : flatBook(20n),
+    updater: passive ? strategyUpdater : operator.address,
     expiry: 4_000_000_000n,
   }),
 );
@@ -306,13 +320,17 @@ await submit(
 );
 await own(
   "PDA open funded lane",
-  c.getOpenMakerLaneInstruction({ ...common, baseLimit: 20n, amount: 1000n }),
+  c.getOpenMakerLaneInstruction({
+    ...common,
+    baseLimit: 20n,
+    amount: commitment,
+  }),
   [governance],
 );
 await submit("prepare lane risk membership", [
   c.getPreparePositionRecordInstruction({ ...common, payer }),
 ]);
-assert.deepEqual([await rootCash(), (await state()).cash], [100n, 1000n]);
+assert.deepEqual([await rootCash(), (await state()).cash], [idle, commitment]);
 const withdraw = (destination: Address, n: bigint) =>
   c.getWithdrawInstruction({ ...common, wallet: destination, amount: n });
 await submit(
@@ -321,8 +339,8 @@ await submit(
   [operator],
   "InvalidArgument",
 );
-await own("withdraw idle root collateral", withdraw(wallet, 100n));
-assert.equal(await amount(wallet), 100n);
+await own("withdraw idle root collateral", withdraw(wallet, idle));
+assert.equal(await amount(wallet), idle);
 await submit(
   "reserve lane capital against root withdrawal",
   [await wrapped(withdraw(wallet, 1n))],
@@ -439,442 +457,557 @@ async function trade(
     },
   );
 }
-const signOpen = await trade(true);
-const opened = await submit(
-  "unrelated trader buys from PDA lane",
-  [signOpen],
-  [trader],
-);
-assert.deepEqual([(await state()).core.q, (await state()).cash], [-1n, 1000n]);
-for (const a of [authority, config.address, wallet])
-  assert(!opened.keys.includes(a));
-await submit("stale signed trader order", [signOpen], [trader], 6025);
-await submit(
-  "refuse retirement with open exposure",
-  [await wrapped(c.getRetireMakerLaneInstruction(common))],
-  [operator],
-  6012,
-);
-const badLane = c.getRetireMakerLaneInstruction({
-  ...common,
-  lane: market.nominees[0].lane,
-});
-await submit(
-  "substituted funded lane",
-  [await wrapped(badLane)],
-  [operator],
-  "InvalidArgument",
-);
-const makerCtrl = await clearingPda("maker_ctrl", key(position));
-const managed = c.getManageMakerLaneInstruction({
-  ...common,
-  controller: makerCtrl,
-  expectedEpoch: 1n,
-  expectedDepth: 1n,
-  ...flatBook(20n),
-  mode: 3,
-  updater: operator.address,
-  expiry: 4_000_000_000n,
-});
-const staleDepth = c.getManageMakerLaneInstruction({
-  ...common,
-  controller: makerCtrl,
-  expectedEpoch: 1n,
-  expectedDepth: 0n,
-  ...flatBook(20n),
-  updater: operator.address,
-  expiry: 4_000_000_000n,
-});
-await submit(
-  "refuse stale depth revision",
-  [await wrapped(staleDepth)],
-  [operator],
-  6014,
-);
-await own("publish canonical inventory-reducing terms", managed);
-assert.equal(c.getMakerLaneDecoder().decode(await bytes(lane)).consumedAsk, 1n);
-const band = [{ end: 20, offset: 0, slope: 0 }];
-const firmTerms = {
-  updater: operator.address,
-  anchor: 98n,
-  expirySlot: BigInt(await rpc.call("getSlot")) + 1500n,
-  expiryTime: BigInt(Math.floor(Date.now() / 1000)) + 600n,
-  terms: {
-    family: 1,
-    ttlSlots: 800,
-    longCap: 20n,
-    shortCap: 20n,
-    bids: band,
-    asks: band,
-  },
-};
-await own(
-  "enroll independent binding publication",
-  c.getEnrollBindingInstruction({ ...common, publication, terms: firmTerms }),
-  [governance],
-);
-const rotate = async (from: Keypair, to: Keypair) => {
-  const loader = address("BPFLoaderUpgradeab1e11111111111111111111111");
-  const old = await bytes(programData);
-  assert.equal(getAddressDecoder().decode(old.subarray(13, 45)), from.address);
-  await submit(
-    "rotate private fixture producer authority",
-    [
-      ix(
-        loader,
-        [
-          [programData, 1],
-          [from.address, 2],
-          [to.address, 0],
-        ],
-        Buffer.from(u32(4)),
-      ),
-    ],
-    from.address === payer.address ? [] : [from],
-  );
-  const fresh = await bytes(programData);
-  assert.equal(hash(old.subarray(45)), hash(fresh.subarray(45)));
-  assert.equal(getAddressDecoder().decode(fresh.subarray(13, 45)), to.address);
-};
-const rotateCase = process.env.PL_ROTATION === "1",
-  replacement = await fixtureKey("pl-test-loader-successor");
-const recovery = process.env.PL_UNWIND === "1";
-async function unwind(
-  actor: typeof owner,
-  buy = true,
-  quantity = 1n,
-  allIn = 120n,
-  counter = market.nominees[1],
-) {
-  const ex = c.getExecutionRecordDecoder().decode(await bytes(record));
-  const root = c.getMarginDecoder().decode(await bytes(margin));
-  const laneState = c.getMakerLaneDecoder().decode(await bytes(counter.lane));
-  const b = m.getBookDecoder().decode(await bytes(counter.book));
-  const intent = {
-    schema: 7,
-    signatureVersion: 7,
+if (passive) {
+  const results = await strategy.compete({
+    market,
+    sponsor: info,
+    priceProgram,
+    updater: strategyUpdater,
+    trader,
+    config: config.address,
+    root: t.margin,
+    record: t.record,
+    position: t.position,
+    domain,
+    signing: venue.signing,
     genesis: protocolBinding.genesis,
-    market: market.id,
-    buy,
-    quantity,
-    allIn,
-    maxFee: 1n,
-    expectedMarginSequence: root.sequence,
-    expectedSequence: ex.sequence,
-    expectedGeneration: (await state()).core.generation,
-    nonce: ex.orderNonce,
-    expirySlot: BigInt(await rpc.call("getSlot")) + 500n,
-    expiryTime: BigInt(Math.floor(Date.now() / 1000)) + 100n,
-    candidates: [
-      {
-        id: counter.id,
-        authorityEpoch: 1n,
-        shapeEpoch: b.structuralEpoch,
-        controlEpoch: b.structuralEpoch,
-        depthEpoch: laneState.depthEpoch,
-        exactLots: quantity,
-      },
-    ],
-  };
-  const base = await sdk.buildUnifiedMarketOrder(
-    { kind: "explicit" },
-    { ...common, signer: actor, signing: venue.signing, intent },
-    { traderPosition: position, nominees: [counter], pages },
+    pages,
+    thin: commitment === 5n,
+    wrongRisk: venue.markets[1].risk,
+  });
+  Object.assign(result, { routes: results });
+} else {
+  const signOpen = await trade(true);
+  const opened = await submit(
+    "unrelated trader buys from PDA lane",
+    [signOpen],
+    [trader],
   );
-  const data = Buffer.from(base.data!);
-  createHash("sha256")
-    .update("global:unwind_maker")
-    .digest()
-    .copy(data, 0, 0, 8);
-  return {
-    ...base,
-    data,
-    accounts: [
-      ...base.accounts!,
-      { address: registration, role: 0 as const },
-      { address: lane, role: 0 as const },
-    ],
+  assert.deepEqual(
+    [(await state()).core.q, (await state()).cash],
+    [-1n, 1000n],
+  );
+  for (const a of [authority, config.address, wallet])
+    assert(!opened.keys.includes(a));
+  await submit("stale signed trader order", [signOpen], [trader], 6025);
+  await submit(
+    "refuse retirement with open exposure",
+    [await wrapped(c.getRetireMakerLaneInstruction(common))],
+    [operator],
+    6012,
+  );
+  const releaseBase = c.getRetireMakerLaneInstruction(common);
+  const release = {
+    ...releaseBase,
+    data: createHash("sha256")
+      .update("global:release_flat_maker_capital")
+      .digest()
+      .subarray(0, 8),
   };
-}
-if (rotateCase) {
-  await rotate(payer, replacement);
-  try {
-    for (const policy of ["explicit", "best", "bestOfMenu"] as const)
-      await submit(
-        "owner recovery during producer rotation " + policy,
-        [await trade(false, policy)],
-        [trader],
-        6015,
-      );
+  if (process.env.PL_CLAIM_EXIT === "1") {
     await submit(
-      "open lane cannot retire during producer outage",
-      [await wrapped(c.getRetireMakerLaneInstruction(common))],
+      "refuse release while exposed",
+      [await wrapped(release)],
       [operator],
       6012,
     );
-    assert.deepEqual(
-      [(await state()).core.q, (await state()).cash],
-      [-1n, 1000n],
+  }
+  const badLane = c.getRetireMakerLaneInstruction({
+    ...common,
+    lane: market.nominees[0].lane,
+  });
+  await submit(
+    "substituted funded lane",
+    [await wrapped(badLane)],
+    [operator],
+    "InvalidArgument",
+  );
+  const makerCtrl = await clearingPda("maker_ctrl", key(position));
+  const managed = c.getManageMakerLaneInstruction({
+    ...common,
+    controller: makerCtrl,
+    expectedEpoch: 1n,
+    expectedDepth: 1n,
+    ...flatBook(20n),
+    mode: 3,
+    updater: operator.address,
+    expiry: 4_000_000_000n,
+  });
+  const staleDepth = c.getManageMakerLaneInstruction({
+    ...common,
+    controller: makerCtrl,
+    expectedEpoch: 1n,
+    expectedDepth: 0n,
+    ...flatBook(20n),
+    updater: operator.address,
+    expiry: 4_000_000_000n,
+  });
+  await submit(
+    "refuse stale depth revision",
+    [await wrapped(staleDepth)],
+    [operator],
+    6014,
+  );
+  await own("publish canonical inventory-reducing terms", managed);
+  assert.equal(
+    c.getMakerLaneDecoder().decode(await bytes(lane)).consumedAsk,
+    1n,
+  );
+  const band = [{ end: 20, offset: 0, slope: 0 }];
+  const firmTerms = {
+    updater: operator.address,
+    anchor: 98n,
+    expirySlot: BigInt(await rpc.call("getSlot")) + 1500n,
+    expiryTime: BigInt(Math.floor(Date.now() / 1000)) + 600n,
+    terms: {
+      family: 1,
+      ttlSlots: 800,
+      longCap: 20n,
+      shortCap: 20n,
+      bids: band,
+      asks: band,
+    },
+  };
+  await own(
+    "enroll independent binding publication",
+    c.getEnrollBindingInstruction({ ...common, publication, terms: firmTerms }),
+    [governance],
+  );
+  const rotate = async (from: Keypair, to: Keypair) => {
+    const loader = address("BPFLoaderUpgradeab1e11111111111111111111111");
+    const old = await bytes(programData);
+    assert.equal(
+      getAddressDecoder().decode(old.subarray(13, 45)),
+      from.address,
     );
-    if (recovery) {
-      const other = market.nominees[1];
+    await submit(
+      "rotate private fixture producer authority",
+      [
+        ix(
+          loader,
+          [
+            [programData, 1],
+            [from.address, 2],
+            [to.address, 0],
+          ],
+          Buffer.from(u32(4)),
+        ),
+      ],
+      from.address === payer.address ? [] : [from],
+    );
+    const fresh = await bytes(programData);
+    assert.equal(hash(old.subarray(45)), hash(fresh.subarray(45)));
+    assert.equal(
+      getAddressDecoder().decode(fresh.subarray(13, 45)),
+      to.address,
+    );
+  };
+  const rotateCase = process.env.PL_ROTATION === "1",
+    replacement = await fixtureKey("pl-test-loader-successor");
+  const recovery = process.env.PL_UNWIND === "1";
+  async function unwind(
+    actor: typeof owner,
+    buy = true,
+    quantity = 1n,
+    allIn = 120n,
+    counter = market.nominees[1],
+  ) {
+    const ex = c.getExecutionRecordDecoder().decode(await bytes(record));
+    const root = c.getMarginDecoder().decode(await bytes(margin));
+    const laneState = c.getMakerLaneDecoder().decode(await bytes(counter.lane));
+    const b = m.getBookDecoder().decode(await bytes(counter.book));
+    const intent = {
+      schema: 7,
+      signatureVersion: 7,
+      genesis: protocolBinding.genesis,
+      market: market.id,
+      buy,
+      quantity,
+      allIn,
+      maxFee: 1n,
+      expectedMarginSequence: root.sequence,
+      expectedSequence: ex.sequence,
+      expectedGeneration: (await state()).core.generation,
+      nonce: ex.orderNonce,
+      expirySlot: BigInt(await rpc.call("getSlot")) + 500n,
+      expiryTime: BigInt(Math.floor(Date.now() / 1000)) + 100n,
+      candidates: [
+        {
+          id: counter.id,
+          authorityEpoch: 1n,
+          shapeEpoch: b.structuralEpoch,
+          controlEpoch: b.structuralEpoch,
+          depthEpoch: laneState.depthEpoch,
+          exactLots: quantity,
+        },
+      ],
+    };
+    const base = await sdk.buildUnifiedMarketOrder(
+      { kind: "explicit" },
+      { ...common, signer: actor, signing: venue.signing, intent },
+      { traderPosition: position, nominees: [counter], pages },
+    );
+    const data = Buffer.from(base.data!);
+    createHash("sha256")
+      .update("global:unwind_maker")
+      .digest()
+      .copy(data, 0, 0, 8);
+    return {
+      ...base,
+      data,
+      accounts: [
+        ...base.accounts!,
+        { address: registration, role: 0 as const },
+        { address: lane, role: 0 as const },
+      ],
+    };
+  }
+  if (rotateCase) {
+    await rotate(payer, replacement);
+    try {
+      for (const policy of ["explicit", "best", "bestOfMenu"] as const)
+        await submit(
+          "owner recovery during producer rotation " + policy,
+          [await trade(false, policy)],
+          [trader],
+          6015,
+        );
       await submit(
-        "claim delegation confers no unwind right",
-        [await unwind(operator)],
-        [operator],
-        6025,
-      );
-      await own(
-        "owner grants explicit recovery-only delegation",
-        c.getSetDelegateInstruction({
-          ...common,
-          key: operator.address,
-          expiry: 4_000_000_000n,
-          flags: 8,
-        }),
-      );
-      await submit(
-        "foreign signer cannot unwind",
-        [await unwind(outsider)],
-        [outsider],
-        6025,
-      );
-      await submit(
-        "reject risk-increasing unwind",
-        [await unwind(operator, false, 1n, 1n)],
-        [operator],
-        6020,
-      );
-      await submit(
-        "reject reversal on unwind",
-        [await unwind(operator, true, 2n, 250n)],
-        [operator],
-        6020,
-      );
-      await submit(
-        "refuse close outside signed cost cap",
-        [await unwind(operator, true, 1n, 2n)],
-        [operator],
-        6026,
-      );
-      const instruction = await unwind(operator);
-      for (const a of [
-        producer,
-        programData,
-        book,
-        price,
-        publication,
-        config.address,
-        wallet,
-      ])
-        assert(!instruction.accounts.some((k) => k.address === a), a);
-      const tracked = [
-        registration,
-        lane,
-        position,
-        margin,
-        record,
-        other.position,
-        other.lane,
-        other.record,
-        instruction.accounts[8].address,
-      ];
-      const prior = await Promise.all(tracked.map(bytes));
-      await submit(
-        "rollback unwind followed by invalid replay",
-        [instruction, instruction],
-        [operator],
-        6020,
-      );
-      assert.deepEqual(await Promise.all(tracked.map(bytes)), prior);
-      const opponentBefore = c
-        .getIsolatedDecoder()
-        .decode(await bytes(other.position));
-      const fill = await submit(
-        "independent reduce-only unwind with source producer offline",
-        [instruction],
-        [operator],
-      );
-      assert(!fill.keys.includes(producer));
-      assert.equal((await state()).core.q, 0n);
-      assert.equal((await state()).cash, 999n);
-      const loss = (await state()).core.trading;
-      const units = sdk.v03QuoteUnits(7).perAtom;
-      assert.equal(loss, -units);
-      assert.equal(
-        c.getIsolatedDecoder().decode(await bytes(other.position)).core.q,
-        opponentBefore.core.q - 1n,
-      );
-      assert.deepEqual(await bytes(lane), prior[1]);
-      assert.equal(
-        c.getIsolatedDecoder().decode(await bytes(t.position)).core.q,
-        1n,
-      );
-      await submit(
-        "refuse retirement with realized unwind debt",
+        "open lane cannot retire during producer outage",
         [await wrapped(c.getRetireMakerLaneInstruction(common))],
         [operator],
         6012,
       );
-      await submit("collect the initiator's realized unwind loss", [
-        additional(c.getCollectLossInstruction({ ...common, signer: payer }), [
-          position,
-          market.settlement,
-        ]),
-      ]);
       assert.deepEqual(
-        [(await state()).core.trading, (await state()).cash],
-        [0n, 998n],
+        [(await state()).core.q, (await state()).cash],
+        [-1n, 1000n],
       );
-      await own(
-        "retire recovered lane before producer restoration",
-        c.getRetireMakerLaneInstruction(common),
+      if (recovery) {
+        const other = market.nominees[1];
+        await submit(
+          "claim delegation confers no unwind right",
+          [await unwind(operator)],
+          [operator],
+          6025,
+        );
+        await own(
+          "owner grants explicit recovery-only delegation",
+          c.getSetDelegateInstruction({
+            ...common,
+            key: operator.address,
+            expiry: 4_000_000_000n,
+            flags: 8,
+          }),
+        );
+        await submit(
+          "foreign signer cannot unwind",
+          [await unwind(outsider)],
+          [outsider],
+          6025,
+        );
+        await submit(
+          "reject risk-increasing unwind",
+          [await unwind(operator, false, 1n, 1n)],
+          [operator],
+          6020,
+        );
+        await submit(
+          "reject reversal on unwind",
+          [await unwind(operator, true, 2n, 250n)],
+          [operator],
+          6020,
+        );
+        await submit(
+          "refuse close outside signed cost cap",
+          [await unwind(operator, true, 1n, 2n)],
+          [operator],
+          6026,
+        );
+        const instruction = await unwind(operator);
+        for (const a of [
+          producer,
+          programData,
+          book,
+          price,
+          publication,
+          config.address,
+          wallet,
+        ])
+          assert(!instruction.accounts.some((k) => k.address === a), a);
+        const tracked = [
+          registration,
+          lane,
+          position,
+          margin,
+          record,
+          other.position,
+          other.lane,
+          other.record,
+          instruction.accounts[8].address,
+        ];
+        const prior = await Promise.all(tracked.map(bytes));
+        await submit(
+          "rollback unwind followed by invalid replay",
+          [instruction, instruction],
+          [operator],
+          6020,
+        );
+        assert.deepEqual(await Promise.all(tracked.map(bytes)), prior);
+        const opponentBefore = c
+          .getIsolatedDecoder()
+          .decode(await bytes(other.position));
+        const fill = await submit(
+          "independent reduce-only unwind with source producer offline",
+          [instruction],
+          [operator],
+        );
+        assert(!fill.keys.includes(producer));
+        assert.equal((await state()).core.q, 0n);
+        assert.equal((await state()).cash, 999n);
+        const loss = (await state()).core.trading;
+        const units = sdk.v03QuoteUnits(7).perAtom;
+        assert.equal(loss, -units);
+        assert.equal(
+          c.getIsolatedDecoder().decode(await bytes(other.position)).core.q,
+          opponentBefore.core.q - 1n,
+        );
+        assert.deepEqual(await bytes(lane), prior[1]);
+        assert.equal(
+          c.getIsolatedDecoder().decode(await bytes(t.position)).core.q,
+          1n,
+        );
+        await submit(
+          "refuse retirement with realized unwind debt",
+          [await wrapped(c.getRetireMakerLaneInstruction(common))],
+          [operator],
+          6012,
+        );
+        await submit("collect the initiator's realized unwind loss", [
+          additional(
+            c.getCollectLossInstruction({ ...common, signer: payer }),
+            [position, market.settlement],
+          ),
+        ]);
+        assert.deepEqual(
+          [(await state()).core.trading, (await state()).cash],
+          [0n, 998n],
+        );
+        await own(
+          "retire recovered lane before producer restoration",
+          c.getRetireMakerLaneInstruction(common),
+        );
+        await own(
+          "withdraw recovered maker collateral",
+          withdraw(wallet, 998n),
+        );
+        await own(
+          "retire recovered registration",
+          c.getRetireMakerInstruction(common),
+        );
+        assert.equal(await amount(wallet), 1098n);
+        Object.assign(result, {
+          sourceQuantityBefore: "-1",
+          sourceQuantityAfter: "0",
+          counterpartyDelta: "-1",
+          independentTraderQuantity: "1",
+          principal: "1100",
+          openingPrice: "100",
+          recoveryPrice: "101",
+          unwindFee: "1",
+          finalWallet: "1098",
+          recoverySignature: fill.sig,
+          originalProducerInRecovery: false,
+          sourceDepthUnchanged: true,
+        });
+      }
+    } finally {
+      await rotate(replacement, payer);
+    }
+    assert.deepEqual(
+      await bytes(programData).then((b) => Buffer.from(hash(b), "hex")),
+      approvedHash,
+    );
+  }
+  if (!recovery) {
+    await submit(
+      "keeper reprice for willing offsetting flow",
+      [publish(operator, 1n, 98n, 2n)],
+      [operator],
+    );
+    const fundingCase = process.env.PL_FUNDING === "1";
+    const entry = (await state()).core;
+    assert.equal(entry.q, -1n);
+    const atOpen = entry.checkpoint / entry.q;
+    if (fundingCase) {
+      const deadline = Date.now() + 190_000;
+      while (
+        c.getMarketRiskEntryDecoder().decode(await bytes(market.risk))
+          .fundingIndex === atOpen
+      ) {
+        assert(
+          Date.now() < deadline,
+          "compressed epoch produced no changed funding index",
+        );
+        await new Promise((resolve) => setTimeout(resolve, 800));
+      }
+    }
+    const closeIndex = c
+      .getMarketRiskEntryDecoder()
+      .decode(await bytes(market.risk)).fundingIndex;
+    await submit(
+      "unrelated trader closes against same lane",
+      [await trade(false, "bestOfMenu")],
+      [trader],
+    );
+    const flat = await state(),
+      units = sdk.v03QuoteUnits(7).perAtom;
+    assert.deepEqual(
+      [flat.core.q, flat.core.trading, flat.cash],
+      [0n, 2n * units, 1000n],
+    );
+    const collect = additional(
+      c.getCollectLossInstruction({ ...tm, signer: payer }),
+      [t.position, market.settlement],
+    );
+    await submit("collect counterparty realized debt", [collect]);
+    const pay = additional(
+      c.getSettleProfitInstruction({
+        ...common,
+        signer: operator,
+        requested: 2n,
+        minimum: 2n,
+      }),
+      [position, market.settlement],
+    );
+    await submit("delegated top-level claim settlement", [pay], [operator]);
+    assert.deepEqual(
+      [(await state()).cash, (await state()).core.trading],
+      [1002n, 0n],
+    );
+    if (fundingCase) {
+      assert.equal(flat.core.funding, closeIndex - atOpen);
+      assert(flat.core.funding > 0n && flat.core.funding < units);
+      assert.equal((await state()).core.funding, flat.core.funding);
+      await submit(
+        "flat fractional funding claim cannot retire",
+        [await wrapped(c.getRetireMakerLaneInstruction(common))],
+        [operator],
+        6012,
       );
-      await own("withdraw recovered maker collateral", withdraw(wallet, 998n));
-      await own(
-        "retire recovered registration",
-        c.getRetireMakerInstruction(common),
-      );
-      assert.equal(await amount(wallet), 1098n);
+      if (process.env.PL_CLAIM_EXIT === "1") {
+        const before = await state(),
+          budgetBefore = c
+            .getExposureBudgetDecoder()
+            .decode(await bytes(market.budget));
+        const nonce = (await bytes(config.address)).readBigUInt64LE(1);
+        await submit(
+          "rollback principal release on second invalid instruction",
+          [
+            await wrapped(release),
+            await wrapped(release, operator, authority, nonce + 1n),
+          ],
+          [operator],
+          6012,
+        );
+        assert.deepEqual(await state(), before);
+        await own(
+          "release only funded cash from flat claim-bearing lane",
+          release,
+        );
+        const parked = await state(),
+          cap = c.getMakerLaneDecoder().decode(await bytes(lane));
+        assert.deepEqual(
+          [parked.closed, parked.cash, parked.core, cap.active, cap.baseLimit],
+          [0, 0n, before.core, 2, 0n],
+        );
+        assert.equal(
+          c.getExposureBudgetDecoder().decode(await bytes(market.budget))
+            .assigned,
+          budgetBefore.assigned - 20n,
+        );
+        await submit(
+          "refuse repeat release with zero funded capital",
+          [await wrapped(release)],
+          [operator],
+          6012,
+        );
+        await own(
+          "withdraw principal leaving funding claim in place",
+          withdraw(wallet, 1002n),
+        );
+        assert.equal(await amount(wallet), 1102n);
+        await submit(
+          "claim-only child prevents registration closure",
+          [await wrapped(c.getRetireMakerInstruction(common))],
+          [operator],
+          6012,
+        );
+        await submit(
+          "claim-only lane cannot make new fills",
+          [await trade(true)],
+          [trader],
+          6026,
+        );
+        assert.deepEqual((await state()).core, before.core);
+        Object.assign(result, {
+          claimOnly: true,
+          finalWallet: "1102",
+          fundedLaneCash: "0",
+          remainingClaim: String(before.core.funding),
+        });
+      }
       Object.assign(result, {
-        sourceQuantityBefore: "-1",
-        sourceQuantityAfter: "0",
-        counterpartyDelta: "-1",
-        independentTraderQuantity: "1",
-        principal: "1100",
-        openingPrice: "100",
-        recoveryPrice: "101",
-        unwindFee: "1",
-        finalWallet: "1098",
-        recoverySignature: fill.sig,
-        originalProducerInRecovery: false,
-        sourceDepthUnchanged: true,
+        atOpen: String(atOpen),
+        fundingAtClose: String(flat.core.funding),
+        unitsPerAtom: String(units),
+        fundedCashAfterPayout: "1002",
+        flatRetirement: "Obligation",
+      });
+    } else {
+      const retirement = c.getRetireMakerLaneInstruction(common);
+      const originalState = await Promise.all(
+        [config.address, position, margin, lane, market.budget].map(bytes),
+      );
+      await submit(
+        "failed bundle reverts full retirement",
+        [await wrapped(retirement), await wrapped(withdraw(wallet, 1n))],
+        [operator],
+        "InvalidAccountData",
+      );
+      assert.deepEqual(
+        await Promise.all(
+          [config.address, position, margin, lane, market.budget].map(bytes),
+        ),
+        originalState,
+      );
+      if (rotateCase) await rotate(payer, replacement);
+      try {
+        await own("PDA retire settled lane", retirement);
+        assert.equal(await rootCash(), 1002n);
+        await own("PDA withdraw released lane cash", withdraw(wallet, 1002n));
+        await own(
+          "PDA retire empty registration",
+          c.getRetireMakerInstruction(common),
+        );
+        assert.equal(
+          c.getMakerRegistrationDecoder().decode(await bytes(registration))
+            .active,
+          0,
+        );
+        assert.equal(await amount(wallet), 1102n);
+      } finally {
+        if (rotateCase) await rotate(replacement, payer);
+      }
+      Object.assign(result, {
+        finalWallet: "1102",
+        sponsorPrincipal: "1100",
+        makerTradingGain: "2",
+        traderFinalCash: String(
+          c.getIsolatedDecoder().decode(await bytes(t.position)).cash,
+        ),
+        ordinaryFillIncludesController: false,
       });
     }
-  } finally {
-    await rotate(replacement, payer);
-  }
-  assert.deepEqual(
-    await bytes(programData).then((b) => Buffer.from(hash(b), "hex")),
-    approvedHash,
-  );
-}
-if (!recovery) {
-  await submit(
-    "keeper reprice for willing offsetting flow",
-    [publish(operator, 1n, 98n, 2n)],
-    [operator],
-  );
-  const fundingCase = process.env.PL_FUNDING === "1";
-  const atOpen = (await state()).core.checkpoint;
-  if (fundingCase) {
-    const deadline = Date.now() + 190_000;
-    while (
-      c.getMarketRiskEntryDecoder().decode(await bytes(market.risk))
-        .fundingIndex === atOpen
-    ) {
-      assert(
-        Date.now() < deadline,
-        "compressed epoch produced no changed funding index",
-      );
-      await new Promise((resolve) => setTimeout(resolve, 800));
-    }
-  }
-  await submit(
-    "unrelated trader closes against same lane",
-    [await trade(false, "bestOfMenu")],
-    [trader],
-  );
-  const flat = await state(),
-    units = sdk.v03QuoteUnits(7).perAtom;
-  assert.deepEqual(
-    [flat.core.q, flat.core.trading, flat.cash],
-    [0n, 2n * units, 1000n],
-  );
-  const collect = additional(
-    c.getCollectLossInstruction({ ...tm, signer: payer }),
-    [t.position, market.settlement],
-  );
-  await submit("collect counterparty realized debt", [collect]);
-  const pay = additional(
-    c.getSettleProfitInstruction({
-      ...common,
-      signer: operator,
-      requested: 2n,
-      minimum: 2n,
-    }),
-    [position, market.settlement],
-  );
-  await submit("delegated top-level claim settlement", [pay], [operator]);
-  assert.deepEqual(
-    [(await state()).cash, (await state()).core.trading],
-    [1002n, 0n],
-  );
-  if (fundingCase) {
-    assert.equal(
-      flat.core.funding,
-      c.getMarketRiskEntryDecoder().decode(await bytes(market.risk))
-        .fundingIndex - atOpen,
-    );
-    assert(flat.core.funding > 0n && flat.core.funding < units);
-    assert.equal((await state()).core.funding, flat.core.funding);
-    await submit(
-      "flat fractional funding claim cannot retire",
-      [await wrapped(c.getRetireMakerLaneInstruction(common))],
-      [operator],
-      6012,
-    );
-    Object.assign(result, {
-      atOpen: String(atOpen),
-      fundingAtClose: String(flat.core.funding),
-      unitsPerAtom: String(units),
-      fundedCashAfterPayout: "1002",
-      flatRetirement: "Obligation",
-    });
-  } else {
-    const retirement = c.getRetireMakerLaneInstruction(common);
-    const originalState = await Promise.all(
-      [config.address, position, margin, lane, market.budget].map(bytes),
-    );
-    await submit(
-      "failed bundle reverts full retirement",
-      [await wrapped(retirement), await wrapped(withdraw(wallet, 1n))],
-      [operator],
-      "InvalidAccountData",
-    );
-    assert.deepEqual(
-      await Promise.all(
-        [config.address, position, margin, lane, market.budget].map(bytes),
-      ),
-      originalState,
-    );
-    if (rotateCase) await rotate(payer, replacement);
-    try {
-      await own("PDA retire settled lane", retirement);
-      assert.equal(await rootCash(), 1002n);
-      await own("PDA withdraw released lane cash", withdraw(wallet, 1002n));
-      await own(
-        "PDA retire empty registration",
-        c.getRetireMakerInstruction(common),
-      );
-      assert.equal(
-        c.getMakerRegistrationDecoder().decode(await bytes(registration))
-          .active,
-        0,
-      );
-      assert.equal(await amount(wallet), 1102n);
-    } finally {
-      if (rotateCase) await rotate(replacement, payer);
-    }
-    Object.assign(result, {
-      finalWallet: "1102",
-      sponsorPrincipal: "1100",
-      makerTradingGain: "2",
-      traderFinalCash: String(
-        c.getIsolatedDecoder().decode(await bytes(t.position)).cash,
-      ),
-      ordinaryFillIncludesController: false,
-    });
   }
 }
 writeFileSync(

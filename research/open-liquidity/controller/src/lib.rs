@@ -87,7 +87,9 @@ pub fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Progr
     }
     // The sponsor may grant the operator claims (4) and research-only unwind (8).
     if inner[..8] == SET_DELEGATE
-        && (inner.len() != 49 || !matches!(inner[48], 4 | 8 | 12) || &inner[8..40] != operator.address().as_ref())
+        && (inner.len() != 49
+            || !matches!(inner[48], 4 | 8 | 12)
+            || &inner[8..40] != operator.address().as_ref())
     {
         return Err(ProgramError::InvalidInstructionData);
     }

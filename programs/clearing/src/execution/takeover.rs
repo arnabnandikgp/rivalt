@@ -690,6 +690,7 @@ pub(crate) fn release_fraction(
     views: Vec<AccountView>,
     ip: &mut BorshAccount<Isolated>,
     root: &mut BorshAccount<Margin>,
+    keep_claim: bool,
 ) -> Result<()> {
     let mut a = Accounts::new(views)?;
     let fraction = ip.fraction();
@@ -699,7 +700,7 @@ pub(crate) fn release_fraction(
     require!(
         cfg!(feature = "local-exact-lane-cash")
             && root.home_shard == 0
-            && ip.core.clear()
+            && (ip.core.clear() || (cfg!(feature="research-owner-unwind") && keep_claim && ip.core.flat_without_liabilities()))
             && ip.margin == *root.address(),
         Fault::Obligation
     );

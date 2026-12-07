@@ -45,7 +45,7 @@ if [[ "${PL_SHORT_ETH:-0}" == 1 ]]; then
   demo=$(mktemp packages/local-demo/src/.pl-server-XXXXXX)
   mv "$demo" "$demo.ts"
   demo="$demo.ts"
-  sed -e 's/compressed: false/compressed: id === 1/' -e 's/}, 10_000);/}, 1000);/' "$entry" > "$demo"
+  sed -e 's/compressed: false/compressed: id === 1/' -e 's/}, 10_000);/}, 1000);/' -e 's/anchor + BigInt(i)/(id === 1 ? anchor + 2n : anchor + BigInt(i))/g' "$entry" > "$demo"
   entry="$demo"
 fi
 node --import tsx "$entry" > "$PL_RUN/venue.log" 2>&1 &

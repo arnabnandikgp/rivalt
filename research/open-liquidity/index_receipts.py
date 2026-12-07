@@ -14,11 +14,16 @@ all_rows = [json.loads(line) for line in (args.directory / "finalized.jsonl").re
 balance = json.loads((args.directory / f"lifecycle-{args.registration}.json").read_text())
 config = balance["config"]
 opening = "fund sponsor PDA, independent trader, test collateral"
-first = next(i - 1 for i, item in enumerate(all_rows) if
-             item["row"]["label"] == "initialize sponsor configuration" and config in item["row"]["keys"])
-assert all_rows[first]["row"]["label"] == opening
-end = next((i for i in range(first + 1, len(all_rows)) if all_rows[i]["row"]["label"] == opening), len(all_rows))
-chosen = all_rows[first:end]
+tagged=[item for item in all_rows if item["row"].get("scenario")==str(args.registration)]
+if tagged:
+    chosen=tagged
+    assert chosen[0]["row"]["label"]==opening
+    assert any(config in item["row"]["keys"] for item in chosen)
+else:
+    fresh=next(i for i,item in enumerate(all_rows) if item["row"]["label"]=="initialize sponsor configuration" and config in item["row"]["keys"])
+    first=next(i for i in range(fresh-1,-1,-1) if all_rows[i]["row"]["label"]==opening)
+    end=next((i for i in range(fresh+1,len(all_rows)) if all_rows[i]["row"]["label"]==opening),len(all_rows))
+    chosen=all_rows[first:end]
 proof = []
 for result in chosen:
     row, meta = result["row"], result["meta"]
