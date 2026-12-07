@@ -1,0 +1,14 @@
+{
+  "canonical": {
+    "bytes": 34928,
+    "sha256": "d522a14e0bd851bc1237267edf6357fcc16e3343c8e39e3e85c438700faa0e35"
+  },
+  "contextual": {
+    "bytes": 18728,
+    "sha256": "6a53220583429aa617cc3d5d8d9597fe88816db71f8bd40ea010eba5b92ad4b7"
+  },
+  "gateway": {
+    "bytes": 37400,
+    "sha256": "1f783e507143fbc19c8da363c04534d0ea2ad816291ff48ed72d1411f5d88747"
+  }
+}

@@ -1,0 +1,3346 @@
+{
+  "litesvm": {
+    "attempt_file_sha256": "5ff2780978ca7ea3583f5e32d9958c9a8a3a7e409537e6250263d87261d07782",
+    "attempts": 624,
+    "commit": [
+      "5e74b6786f2f8c700d263d4b8e39824112eeb884"
+    ],
+    "expected_failed_transactions": 17,
+    "finalized_receipt_matches": null,
+    "groups": [
+      {
+        "batch_saving_pct": 0.01,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 26264,
+              "median": 26259.0,
+              "min": 26254,
+              "n": 30,
+              "p95": 26264,
+              "p99": 26264
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 1.8379579999999578,
+              "median": 0.3063120000000481,
+              "min": 0.2889579999999796,
+              "n": 30,
+              "p95": 0.7066250000000309,
+              "p99": 1.8379579999999578
+            },
+            "loaded_bytes": {
+              "max": 73515,
+              "median": 73515.0,
+              "min": 73515,
+              "n": 30,
+              "p95": 73515,
+              "p99": 73515
+            },
+            "outside_metered_producer_cu": {
+              "max": 21091,
+              "median": 21091.0,
+              "min": 21091,
+              "n": 30,
+              "p95": 21091,
+              "p99": 21091
+            },
+            "producer_inclusive_cu": {
+              "max": 5173,
+              "median": 5168.0,
+              "min": 5163,
+              "n": 30,
+              "p95": 5173,
+              "p99": 5173
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 26262,
+              "median": 26257.0,
+              "min": 26252,
+              "n": 30,
+              "p95": 26262,
+              "p99": 26262
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 0.5375000000000227,
+              "median": 0.31479199999995444,
+              "min": 0.2799999999999727,
+              "n": 30,
+              "p95": 0.3709999999999809,
+              "p99": 0.5375000000000227
+            },
+            "loaded_bytes": {
+              "max": 73515,
+              "median": 73515.0,
+              "min": 73515,
+              "n": 30,
+              "p95": 73515,
+              "p99": 73515
+            },
+            "outside_metered_producer_cu": {
+              "max": 21089,
+              "median": 21089.0,
+              "min": 21089,
+              "n": 30,
+              "p95": 21089,
+              "p99": 21089
+            },
+            "producer_inclusive_cu": {
+              "max": 5173,
+              "median": 5168.0,
+              "min": 5163,
+              "n": 30,
+              "p95": 5173,
+              "p99": 5173
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          }
+        },
+        "points": 1,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 17.9,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 47377,
+              "median": 47194.0,
+              "min": 47011,
+              "n": 30,
+              "p95": 47377,
+              "p99": 47377
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 1.5002909999999474,
+              "median": 0.405708000000061,
+              "min": 0.3778750000000173,
+              "n": 30,
+              "p95": 1.1852079999999887,
+              "p99": 1.5002909999999474
+            },
+            "loaded_bytes": {
+              "max": 73515,
+              "median": 73515.0,
+              "min": 73515,
+              "n": 30,
+              "p95": 73515,
+              "p99": 73515
+            },
+            "outside_metered_producer_cu": {
+              "max": 26725,
+              "median": 26725.0,
+              "min": 26725,
+              "n": 30,
+              "p95": 26725,
+              "p99": 26725
+            },
+            "producer_inclusive_cu": {
+              "max": 20652,
+              "median": 20469.0,
+              "min": 20286,
+              "n": 30,
+              "p95": 20652,
+              "p99": 20652
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 38924,
+              "median": 38747.0,
+              "min": 38570,
+              "n": 30,
+              "p95": 38924,
+              "p99": 38924
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 1.066332999999986,
+              "median": 0.3456459999999879,
+              "min": 0.32200000000000273,
+              "n": 30,
+              "p95": 0.7684999999999036,
+              "p99": 1.066332999999986
+            },
+            "loaded_bytes": {
+              "max": 73515,
+              "median": 73515.0,
+              "min": 73515,
+              "n": 30,
+              "p95": 73515,
+              "p99": 73515
+            },
+            "outside_metered_producer_cu": {
+              "max": 21479,
+              "median": 21479.0,
+              "min": 21479,
+              "n": 30,
+              "p95": 21479,
+              "p99": 21479
+            },
+            "producer_inclusive_cu": {
+              "max": 17445,
+              "median": 17268.0,
+              "min": 17091,
+              "n": 30,
+              "p95": 17445,
+              "p99": 17445
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          }
+        },
+        "points": 4,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 26.13,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 75541,
+              "median": 75424.0,
+              "min": 75307,
+              "n": 30,
+              "p95": 75541,
+              "p99": 75541
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 5.450832999999989,
+              "median": 0.5437710000000493,
+              "min": 0.4827909999999065,
+              "n": 30,
+              "p95": 1.326791999999955,
+              "p99": 5.450832999999989
+            },
+            "loaded_bytes": {
+              "max": 73515,
+              "median": 73515.0,
+              "min": 73515,
+              "n": 30,
+              "p95": 73515,
+              "p99": 73515
+            },
+            "outside_metered_producer_cu": {
+              "max": 34237,
+              "median": 34237.0,
+              "min": 34237,
+              "n": 30,
+              "p95": 34237,
+              "p99": 34237
+            },
+            "producer_inclusive_cu": {
+              "max": 41304,
+              "median": 41187.0,
+              "min": 41070,
+              "n": 30,
+              "p95": 41304,
+              "p99": 41304
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 55822,
+              "median": 55719.0,
+              "min": 55616,
+              "n": 30,
+              "p95": 55822,
+              "p99": 55822
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 0.5543339999999262,
+              "median": 0.4019374999999741,
+              "min": 0.36099999999999,
+              "n": 30,
+              "p95": 0.5164169999999331,
+              "p99": 0.5543339999999262
+            },
+            "loaded_bytes": {
+              "max": 73515,
+              "median": 73515.0,
+              "min": 73515,
+              "n": 30,
+              "p95": 73515,
+              "p99": 73515
+            },
+            "outside_metered_producer_cu": {
+              "max": 22000,
+              "median": 22000.0,
+              "min": 22000,
+              "n": 30,
+              "p95": 22000,
+              "p99": 22000
+            },
+            "producer_inclusive_cu": {
+              "max": 33822,
+              "median": 33719.0,
+              "min": 33616,
+              "n": 30,
+              "p95": 33822,
+              "p99": 33822
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          }
+        },
+        "points": 8,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 32.02,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 131900,
+              "median": 131885.0,
+              "min": 131870,
+              "n": 30,
+              "p95": 131900,
+              "p99": 131900
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 1.3846250000000282,
+              "median": 0.7812704999999482,
+              "min": 0.7142920000000004,
+              "n": 30,
+              "p95": 1.1708340000000135,
+              "p99": 1.3846250000000282
+            },
+            "loaded_bytes": {
+              "max": 73515,
+              "median": 73515.0,
+              "min": 73515,
+              "n": 30,
+              "p95": 73515,
+              "p99": 73515
+            },
+            "outside_metered_producer_cu": {
+              "max": 49262,
+              "median": 49262.0,
+              "min": 49262,
+              "n": 30,
+              "p95": 49262,
+              "p99": 49262
+            },
+            "producer_inclusive_cu": {
+              "max": 82638,
+              "median": 82623.0,
+              "min": 82608,
+              "n": 30,
+              "p95": 82638,
+              "p99": 82638
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 89705,
+              "median": 89660.0,
+              "min": 89615,
+              "n": 30,
+              "p95": 89705,
+              "p99": 89705
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 0.7189999999999372,
+              "median": 0.5117084999999406,
+              "min": 0.46775000000002365,
+              "n": 30,
+              "p95": 0.6212919999998121,
+              "p99": 0.7189999999999372
+            },
+            "loaded_bytes": {
+              "max": 73515,
+              "median": 73515.0,
+              "min": 73515,
+              "n": 30,
+              "p95": 73515,
+              "p99": 73515
+            },
+            "outside_metered_producer_cu": {
+              "max": 23041,
+              "median": 23041.0,
+              "min": 23041,
+              "n": 30,
+              "p95": 23041,
+              "p99": 23041
+            },
+            "producer_inclusive_cu": {
+              "max": 66664,
+              "median": 66619.0,
+              "min": 66574,
+              "n": 30,
+              "p95": 66664,
+              "p99": 66664
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          }
+        },
+        "points": 16,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 35.64,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 245086,
+              "median": 244807.0,
+              "min": 244528,
+              "n": 30,
+              "p95": 245086,
+              "p99": 245086
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 2.6808340000000044,
+              "median": 1.2916249999998968,
+              "min": 1.215832999999975,
+              "n": 30,
+              "p95": 2.4753749999999854,
+              "p99": 2.6808340000000044
+            },
+            "loaded_bytes": {
+              "max": 73515,
+              "median": 73515.0,
+              "min": 73515,
+              "n": 30,
+              "p95": 73515,
+              "p99": 73515
+            },
+            "outside_metered_producer_cu": {
+              "max": 79312,
+              "median": 79312.0,
+              "min": 79312,
+              "n": 30,
+              "p95": 79312,
+              "p99": 79312
+            },
+            "producer_inclusive_cu": {
+              "max": 165774,
+              "median": 165495.0,
+              "min": 165216,
+              "n": 30,
+              "p95": 165774,
+              "p99": 165774
+            },
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 157888,
+              "median": 157547.0,
+              "min": 157206,
+              "n": 30,
+              "p95": 157888,
+              "p99": 157888
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 1.2873340000001008,
+              "median": 0.7331254999999715,
+              "min": 0.6847500000000082,
+              "n": 30,
+              "p95": 1.28125,
+              "p99": 1.2873340000001008
+            },
+            "loaded_bytes": {
+              "max": 73515,
+              "median": 73515.0,
+              "min": 73515,
+              "n": 30,
+              "p95": 73515,
+              "p99": 73515
+            },
+            "outside_metered_producer_cu": {
+              "max": 25126,
+              "median": 25126.0,
+              "min": 25126,
+              "n": 30,
+              "p95": 25126,
+              "p99": 25126
+            },
+            "producer_inclusive_cu": {
+              "max": 132762,
+              "median": 132421.0,
+              "min": 132080,
+              "n": 30,
+              "p95": 132762,
+              "p99": 132762
+            },
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          }
+        },
+        "points": 32,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 0.01,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 14943,
+              "median": 14943.0,
+              "min": 14943,
+              "n": 30,
+              "p95": 14943,
+              "p99": 14943
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 3.605374999999867,
+              "median": 0.31704199999990124,
+              "min": 0.2558329999999387,
+              "n": 30,
+              "p95": 2.539457999999968,
+              "p99": 3.605374999999867
+            },
+            "loaded_bytes": {
+              "max": 57315,
+              "median": 57315.0,
+              "min": 57315,
+              "n": 30,
+              "p95": 57315,
+              "p99": 57315
+            },
+            "outside_metered_producer_cu": {
+              "max": 12991,
+              "median": 12991.0,
+              "min": 12991,
+              "n": 30,
+              "p95": 12991,
+              "p99": 12991
+            },
+            "producer_inclusive_cu": {
+              "max": 1952,
+              "median": 1952.0,
+              "min": 1952,
+              "n": 30,
+              "p95": 1952,
+              "p99": 1952
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 14941,
+              "median": 14941.0,
+              "min": 14941,
+              "n": 30,
+              "p95": 14941,
+              "p99": 14941
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 1.040916000000152,
+              "median": 0.34006250000004457,
+              "min": 0.2462910000001557,
+              "n": 30,
+              "p95": 1.0076250000001892,
+              "p99": 1.040916000000152
+            },
+            "loaded_bytes": {
+              "max": 57315,
+              "median": 57315.0,
+              "min": 57315,
+              "n": 30,
+              "p95": 57315,
+              "p99": 57315
+            },
+            "outside_metered_producer_cu": {
+              "max": 12989,
+              "median": 12989.0,
+              "min": 12989,
+              "n": 30,
+              "p95": 12989,
+              "p99": 12989
+            },
+            "producer_inclusive_cu": {
+              "max": 1952,
+              "median": 1952.0,
+              "min": 1952,
+              "n": 30,
+              "p95": 1952,
+              "p99": 1952
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          }
+        },
+        "points": 1,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 40.6,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 26270,
+              "median": 26269.5,
+              "min": 26269,
+              "n": 30,
+              "p95": 26270,
+              "p99": 26270
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 0.9704580000000078,
+              "median": 0.40716650000001664,
+              "min": 0.29970800000000963,
+              "n": 30,
+              "p95": 0.9349580000000515,
+              "p99": 0.9704580000000078
+            },
+            "loaded_bytes": {
+              "max": 57315,
+              "median": 57315.0,
+              "min": 57315,
+              "n": 30,
+              "p95": 57315,
+              "p99": 57315
+            },
+            "outside_metered_producer_cu": {
+              "max": 18549,
+              "median": 18549.0,
+              "min": 18549,
+              "n": 30,
+              "p95": 18549,
+              "p99": 18549
+            },
+            "producer_inclusive_cu": {
+              "max": 7721,
+              "median": 7720.5,
+              "min": 7720,
+              "n": 30,
+              "p95": 7721,
+              "p99": 7721
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 15605,
+              "median": 15604.0,
+              "min": 15603,
+              "n": 30,
+              "p95": 15605,
+              "p99": 15605
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 1.540124999999989,
+              "median": 0.3391875000000937,
+              "min": 0.2426669999999831,
+              "n": 30,
+              "p95": 0.8075830000000224,
+              "p99": 1.540124999999989
+            },
+            "loaded_bytes": {
+              "max": 57315,
+              "median": 57315.0,
+              "min": 57315,
+              "n": 30,
+              "p95": 57315,
+              "p99": 57315
+            },
+            "outside_metered_producer_cu": {
+              "max": 13303,
+              "median": 13303.0,
+              "min": 13303,
+              "n": 30,
+              "p95": 13303,
+              "p99": 13303
+            },
+            "producer_inclusive_cu": {
+              "max": 2302,
+              "median": 2301.0,
+              "min": 2300,
+              "n": 30,
+              "p95": 2302,
+              "p99": 2302
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          }
+        },
+        "points": 4,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 60.06,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 41428,
+              "median": 41425.0,
+              "min": 41422,
+              "n": 30,
+              "p95": 41428,
+              "p99": 41428
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 23.947582999999895,
+              "median": 0.4873124999999163,
+              "min": 0.40391700000009223,
+              "n": 30,
+              "p95": 1.7031660000000102,
+              "p99": 23.947582999999895
+            },
+            "loaded_bytes": {
+              "max": 57315,
+              "median": 57315.0,
+              "min": 57315,
+              "n": 30,
+              "p95": 57315,
+              "p99": 57315
+            },
+            "outside_metered_producer_cu": {
+              "max": 25985,
+              "median": 25985.0,
+              "min": 25985,
+              "n": 30,
+              "p95": 25985,
+              "p99": 25985
+            },
+            "producer_inclusive_cu": {
+              "max": 15443,
+              "median": 15440.0,
+              "min": 15437,
+              "n": 30,
+              "p95": 15443,
+              "p99": 15443
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 16544,
+              "median": 16543.5,
+              "min": 16543,
+              "n": 30,
+              "p95": 16544,
+              "p99": 16544
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 1.3048749999998108,
+              "median": 0.3532079999999951,
+              "min": 0.249416999999994,
+              "n": 30,
+              "p95": 1.2193339999998898,
+              "p99": 1.3048749999998108
+            },
+            "loaded_bytes": {
+              "max": 57315,
+              "median": 57315.0,
+              "min": 57315,
+              "n": 30,
+              "p95": 57315,
+              "p99": 57315
+            },
+            "outside_metered_producer_cu": {
+              "max": 13748,
+              "median": 13748.0,
+              "min": 13748,
+              "n": 30,
+              "p95": 13748,
+              "p99": 13748
+            },
+            "producer_inclusive_cu": {
+              "max": 2796,
+              "median": 2795.5,
+              "min": 2795,
+              "n": 30,
+              "p95": 2796,
+              "p99": 2796
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          }
+        },
+        "points": 8,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 74.15,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 71907,
+              "median": 71901.5,
+              "min": 71896,
+              "n": 30,
+              "p95": 71907,
+              "p99": 71907
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 5.563416000000188,
+              "median": 0.6511665000000448,
+              "min": 0.5705000000000382,
+              "n": 30,
+              "p95": 1.9969589999998334,
+              "p99": 5.563416000000188
+            },
+            "loaded_bytes": {
+              "max": 57315,
+              "median": 57315.0,
+              "min": 57315,
+              "n": 30,
+              "p95": 57315,
+              "p99": 57315
+            },
+            "outside_metered_producer_cu": {
+              "max": 40934,
+              "median": 40934.0,
+              "min": 40934,
+              "n": 30,
+              "p95": 40934,
+              "p99": 40934
+            },
+            "producer_inclusive_cu": {
+              "max": 30973,
+              "median": 30967.5,
+              "min": 30962,
+              "n": 30,
+              "p95": 30973,
+              "p99": 30973
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 18586,
+              "median": 18584.0,
+              "min": 18582,
+              "n": 30,
+              "p95": 18586,
+              "p99": 18586
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 4.5620420000000195,
+              "median": 0.3688960000000634,
+              "min": 0.27795900000000984,
+              "n": 30,
+              "p95": 1.0750409999998283,
+              "p99": 4.5620420000000195
+            },
+            "loaded_bytes": {
+              "max": 57315,
+              "median": 57315.0,
+              "min": 57315,
+              "n": 30,
+              "p95": 57315,
+              "p99": 57315
+            },
+            "outside_metered_producer_cu": {
+              "max": 14713,
+              "median": 14713.0,
+              "min": 14713,
+              "n": 30,
+              "p95": 14713,
+              "p99": 14713
+            },
+            "producer_inclusive_cu": {
+              "max": 3873,
+              "median": 3871.0,
+              "min": 3869,
+              "n": 30,
+              "p95": 3873,
+              "p99": 3873
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          }
+        },
+        "points": 16,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 83.04,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 132701,
+              "median": 132693.0,
+              "min": 132685,
+              "n": 30,
+              "p95": 132701,
+              "p99": 132701
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 2.2755839999999807,
+              "median": 1.015625499999942,
+              "min": 0.9049999999999727,
+              "n": 30,
+              "p95": 2.259416000000101,
+              "p99": 2.2755839999999807
+            },
+            "loaded_bytes": {
+              "max": 57315,
+              "median": 57315.0,
+              "min": 57315,
+              "n": 30,
+              "p95": 57315,
+              "p99": 57315
+            },
+            "outside_metered_producer_cu": {
+              "max": 70756,
+              "median": 70756.0,
+              "min": 70756,
+              "n": 30,
+              "p95": 70756,
+              "p99": 70756
+            },
+            "producer_inclusive_cu": {
+              "max": 61945,
+              "median": 61937.0,
+              "min": 61929,
+              "n": 30,
+              "p95": 61945,
+              "p99": 61945
+            },
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 22516,
+              "median": 22508.5,
+              "min": 22501,
+              "n": 30,
+              "p95": 22516,
+              "p99": 22516
+            },
+            "fee_lamports": null,
+            "latency_ms": {
+              "max": 1.0233330000000933,
+              "median": 0.36618699999996807,
+              "min": 0.2978330000000824,
+              "n": 30,
+              "p95": 1.0147920000001704,
+              "p99": 1.0233330000000933
+            },
+            "loaded_bytes": {
+              "max": 57315,
+              "median": 57315.0,
+              "min": 57315,
+              "n": 30,
+              "p95": 57315,
+              "p99": 57315
+            },
+            "outside_metered_producer_cu": {
+              "max": 16570,
+              "median": 16570.0,
+              "min": 16570,
+              "n": 30,
+              "p95": 16570,
+              "p99": 16570
+            },
+            "producer_inclusive_cu": {
+              "max": 5946,
+              "median": 5938.5,
+              "min": 5931,
+              "n": 30,
+              "p95": 5946,
+              "p99": 5946
+            },
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          }
+        },
+        "points": 32,
+        "strategy": "contextual"
+      }
+    ],
+    "independently_timed_pairs": 312,
+    "same_slot_pairs": 312,
+    "setup_and_diagnostics": 48
+  },
+  "native-agave": {
+    "attempt_file_sha256": "3e5dd9d33caef1f585d75242360e8d3f65f53739c09c00abeaf8324f6467bb04",
+    "attempts": 624,
+    "commit": [
+      "5e74b6786f2f8c700d263d4b8e39824112eeb884"
+    ],
+    "expected_failed_transactions": 14,
+    "finalized_receipt_matches": 667,
+    "groups": [
+      {
+        "batch_saving_pct": 0.01,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 26264,
+              "median": 26259.0,
+              "min": 26254,
+              "n": 30,
+              "p95": 26264,
+              "p99": 26264
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 509.2170420000002,
+              "median": 504.5031249999993,
+              "min": 403.71820899999875,
+              "n": 30,
+              "p95": 508.6565830000036,
+              "p99": 509.2170420000002
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 21091,
+              "median": 21091.0,
+              "min": 21091,
+              "n": 30,
+              "p95": 21091,
+              "p99": 21091
+            },
+            "producer_inclusive_cu": {
+              "max": 5173,
+              "median": 5168.0,
+              "min": 5163,
+              "n": 30,
+              "p95": 5173,
+              "p99": 5173
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 26262,
+              "median": 26257.0,
+              "min": 26252,
+              "n": 30,
+              "p95": 26262,
+              "p99": 26262
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 608.0424160000002,
+              "median": 504.68414600000324,
+              "min": 403.2807499999981,
+              "n": 30,
+              "p95": 606.7835420000192,
+              "p99": 608.0424160000002
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 21089,
+              "median": 21089.0,
+              "min": 21089,
+              "n": 30,
+              "p95": 21089,
+              "p99": 21089
+            },
+            "producer_inclusive_cu": {
+              "max": 5173,
+              "median": 5168.0,
+              "min": 5163,
+              "n": 30,
+              "p95": 5173,
+              "p99": 5173
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          }
+        },
+        "points": 1,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 17.9,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 47377,
+              "median": 47194.0,
+              "min": 47011,
+              "n": 30,
+              "p95": 47377,
+              "p99": 47377
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 604.863417000015,
+              "median": 505.9322495000006,
+              "min": 403.7587089999979,
+              "n": 30,
+              "p95": 537.3377920000057,
+              "p99": 604.863417000015
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 26725,
+              "median": 26725.0,
+              "min": 26725,
+              "n": 30,
+              "p95": 26725,
+              "p99": 26725
+            },
+            "producer_inclusive_cu": {
+              "max": 20652,
+              "median": 20469.0,
+              "min": 20286,
+              "n": 30,
+              "p95": 20652,
+              "p99": 20652
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 38924,
+              "median": 38747.0,
+              "min": 38570,
+              "n": 30,
+              "p95": 38924,
+              "p99": 38924
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 661.0786250000019,
+              "median": 505.093625000005,
+              "min": 403.3879159999997,
+              "n": 30,
+              "p95": 607.3327500000014,
+              "p99": 661.0786250000019
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 21479,
+              "median": 21479.0,
+              "min": 21479,
+              "n": 30,
+              "p95": 21479,
+              "p99": 21479
+            },
+            "producer_inclusive_cu": {
+              "max": 17445,
+              "median": 17268.0,
+              "min": 17091,
+              "n": 30,
+              "p95": 17445,
+              "p99": 17445
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          }
+        },
+        "points": 4,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 26.13,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 75541,
+              "median": 75424.0,
+              "min": 75307,
+              "n": 30,
+              "p95": 75541,
+              "p99": 75541
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 606.9514159999962,
+              "median": 506.41252049999457,
+              "min": 403.7183339999974,
+              "n": 30,
+              "p95": 606.6612499999974,
+              "p99": 606.9514159999962
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 34237,
+              "median": 34237.0,
+              "min": 34237,
+              "n": 30,
+              "p95": 34237,
+              "p99": 34237
+            },
+            "producer_inclusive_cu": {
+              "max": 41304,
+              "median": 41187.0,
+              "min": 41070,
+              "n": 30,
+              "p95": 41304,
+              "p99": 41304
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 55822,
+              "median": 55719.0,
+              "min": 55616,
+              "n": 30,
+              "p95": 55822,
+              "p99": 55822
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 511.2205420000246,
+              "median": 505.1456040000048,
+              "min": 402.90024999997695,
+              "n": 30,
+              "p95": 507.7703749999928,
+              "p99": 511.2205420000246
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 22000,
+              "median": 22000.0,
+              "min": 22000,
+              "n": 30,
+              "p95": 22000,
+              "p99": 22000
+            },
+            "producer_inclusive_cu": {
+              "max": 33822,
+              "median": 33719.0,
+              "min": 33616,
+              "n": 30,
+              "p95": 33822,
+              "p99": 33822
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          }
+        },
+        "points": 8,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 32.02,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 131900,
+              "median": 131885.0,
+              "min": 131870,
+              "n": 30,
+              "p95": 131900,
+              "p99": 131900
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 513.6985829999903,
+              "median": 507.542895999999,
+              "min": 404.55399999999645,
+              "n": 30,
+              "p95": 512.6550000000025,
+              "p99": 513.6985829999903
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 49262,
+              "median": 49262.0,
+              "min": 49262,
+              "n": 30,
+              "p95": 49262,
+              "p99": 49262
+            },
+            "producer_inclusive_cu": {
+              "max": 82638,
+              "median": 82623.0,
+              "min": 82608,
+              "n": 30,
+              "p95": 82638,
+              "p99": 82638
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 89705,
+              "median": 89660.0,
+              "min": 89615,
+              "n": 30,
+              "p95": 89705,
+              "p99": 89705
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 913.4537080000009,
+              "median": 504.87631249998594,
+              "min": 402.8133330000055,
+              "n": 30,
+              "p95": 606.703165999992,
+              "p99": 913.4537080000009
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 23041,
+              "median": 23041.0,
+              "min": 23041,
+              "n": 30,
+              "p95": 23041,
+              "p99": 23041
+            },
+            "producer_inclusive_cu": {
+              "max": 66664,
+              "median": 66619.0,
+              "min": 66574,
+              "n": 30,
+              "p95": 66664,
+              "p99": 66664
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          }
+        },
+        "points": 16,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 35.64,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 245086,
+              "median": 244807.0,
+              "min": 244528,
+              "n": 30,
+              "p95": 245086,
+              "p99": 245086
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 613.5277500000011,
+              "median": 509.8271249999998,
+              "min": 407.8627919999999,
+              "n": 30,
+              "p95": 567.1759579999998,
+              "p99": 613.5277500000011
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 79312,
+              "median": 79312.0,
+              "min": 79312,
+              "n": 30,
+              "p95": 79312,
+              "p99": 79312
+            },
+            "producer_inclusive_cu": {
+              "max": 165774,
+              "median": 165495.0,
+              "min": 165216,
+              "n": 30,
+              "p95": 165774,
+              "p99": 165774
+            },
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 157888,
+              "median": 157547.0,
+              "min": 157206,
+              "n": 30,
+              "p95": 157888,
+              "p99": 157888
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 606.2969169999997,
+              "median": 505.55810400001064,
+              "min": 404.45979200000147,
+              "n": 30,
+              "p95": 606.0425830000022,
+              "p99": 606.2969169999997
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 25126,
+              "median": 25126.0,
+              "min": 25126,
+              "n": 30,
+              "p95": 25126,
+              "p99": 25126
+            },
+            "producer_inclusive_cu": {
+              "max": 132762,
+              "median": 132421.0,
+              "min": 132080,
+              "n": 30,
+              "p95": 132762,
+              "p99": 132762
+            },
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          }
+        },
+        "points": 32,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 0.01,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 14945,
+              "median": 14945.0,
+              "min": 14945,
+              "n": 30,
+              "p95": 14945,
+              "p99": 14945
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 609.4105419999978,
+              "median": 504.77004150002904,
+              "min": 403.48220799997216,
+              "n": 30,
+              "p95": 606.1657500000147,
+              "p99": 609.4105419999978
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 12991,
+              "median": 12991.0,
+              "min": 12991,
+              "n": 30,
+              "p95": 12991,
+              "p99": 12991
+            },
+            "producer_inclusive_cu": {
+              "max": 1954,
+              "median": 1954.0,
+              "min": 1954,
+              "n": 30,
+              "p95": 1954,
+              "p99": 1954
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 14943,
+              "median": 14943.0,
+              "min": 14943,
+              "n": 30,
+              "p95": 14943,
+              "p99": 14943
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 607.9605420000153,
+              "median": 505.687957999995,
+              "min": 403.95045900001423,
+              "n": 30,
+              "p95": 606.3032499999972,
+              "p99": 607.9605420000153
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 12989,
+              "median": 12989.0,
+              "min": 12989,
+              "n": 30,
+              "p95": 12989,
+              "p99": 12989
+            },
+            "producer_inclusive_cu": {
+              "max": 1954,
+              "median": 1954.0,
+              "min": 1954,
+              "n": 30,
+              "p95": 1954,
+              "p99": 1954
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          }
+        },
+        "points": 1,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 40.61,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 26278,
+              "median": 26277.5,
+              "min": 26277,
+              "n": 30,
+              "p95": 26278,
+              "p99": 26278
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 607.0456659999909,
+              "median": 505.45849999999336,
+              "min": 402.9117499999993,
+              "n": 30,
+              "p95": 606.5672499999637,
+              "p99": 607.0456659999909
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 18549,
+              "median": 18549.0,
+              "min": 18549,
+              "n": 30,
+              "p95": 18549,
+              "p99": 18549
+            },
+            "producer_inclusive_cu": {
+              "max": 7729,
+              "median": 7728.5,
+              "min": 7728,
+              "n": 30,
+              "p95": 7729,
+              "p99": 7729
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 15607,
+              "median": 15606.0,
+              "min": 15605,
+              "n": 30,
+              "p95": 15607,
+              "p99": 15607
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 607.2749170000025,
+              "median": 505.5783755000157,
+              "min": 402.8569579999894,
+              "n": 30,
+              "p95": 606.911041000043,
+              "p99": 607.2749170000025
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 13303,
+              "median": 13303.0,
+              "min": 13303,
+              "n": 30,
+              "p95": 13303,
+              "p99": 13303
+            },
+            "producer_inclusive_cu": {
+              "max": 2304,
+              "median": 2303.0,
+              "min": 2302,
+              "n": 30,
+              "p95": 2304,
+              "p99": 2304
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          }
+        },
+        "points": 4,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 60.07,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 41442,
+              "median": 41441.0,
+              "min": 41440,
+              "n": 30,
+              "p95": 41442,
+              "p99": 41442
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 615.6927500000165,
+              "median": 505.8523750000022,
+              "min": 403.5977080000157,
+              "n": 30,
+              "p95": 609.3129999999655,
+              "p99": 615.6927500000165
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 25985,
+              "median": 25985.0,
+              "min": 25985,
+              "n": 30,
+              "p95": 25985,
+              "p99": 25985
+            },
+            "producer_inclusive_cu": {
+              "max": 15457,
+              "median": 15456.0,
+              "min": 15455,
+              "n": 30,
+              "p95": 15457,
+              "p99": 15457
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 16548,
+              "median": 16545.5,
+              "min": 16543,
+              "n": 30,
+              "p95": 16548,
+              "p99": 16548
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 605.4377499999828,
+              "median": 504.52787449999596,
+              "min": 402.8519170000218,
+              "n": 30,
+              "p95": 509.8846669999766,
+              "p99": 605.4377499999828
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 13748,
+              "median": 13748.0,
+              "min": 13748,
+              "n": 30,
+              "p95": 13748,
+              "p99": 13748
+            },
+            "producer_inclusive_cu": {
+              "max": 2800,
+              "median": 2797.5,
+              "min": 2795,
+              "n": 30,
+              "p95": 2800,
+              "p99": 2800
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          }
+        },
+        "points": 8,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 74.16,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 71935,
+              "median": 71933.5,
+              "min": 71932,
+              "n": 30,
+              "p95": 71935,
+              "p99": 71935
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 621.6680410000263,
+              "median": 507.07856249996985,
+              "min": 404.7475829999894,
+              "n": 30,
+              "p95": 608.7764580000076,
+              "p99": 621.6680410000263
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 40934,
+              "median": 40934.0,
+              "min": 40934,
+              "n": 30,
+              "p95": 40934,
+              "p99": 40934
+            },
+            "producer_inclusive_cu": {
+              "max": 31001,
+              "median": 30999.5,
+              "min": 30998,
+              "n": 30,
+              "p95": 31001,
+              "p99": 31001
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 18592,
+              "median": 18586.0,
+              "min": 18580,
+              "n": 30,
+              "p95": 18592,
+              "p99": 18592
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 606.7225000000035,
+              "median": 505.3778955000016,
+              "min": 403.78999999997905,
+              "n": 30,
+              "p95": 606.0660829999833,
+              "p99": 606.7225000000035
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 14713,
+              "median": 14713.0,
+              "min": 14713,
+              "n": 30,
+              "p95": 14713,
+              "p99": 14713
+            },
+            "producer_inclusive_cu": {
+              "max": 3879,
+              "median": 3873.0,
+              "min": 3867,
+              "n": 30,
+              "p95": 3879,
+              "p99": 3879
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          }
+        },
+        "points": 16,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 83.04,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 132759,
+              "median": 132756.0,
+              "min": 132753,
+              "n": 30,
+              "p95": 132759,
+              "p99": 132759
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 610.6005829999922,
+              "median": 509.1069375000079,
+              "min": 408.4270419999957,
+              "n": 30,
+              "p95": 512.5056249999907,
+              "p99": 610.6005829999922
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 70756,
+              "median": 70756.0,
+              "min": 70756,
+              "n": 30,
+              "p95": 70756,
+              "p99": 70756
+            },
+            "producer_inclusive_cu": {
+              "max": 62003,
+              "median": 62000.0,
+              "min": 61997,
+              "n": 30,
+              "p95": 62003,
+              "p99": 62003
+            },
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 22522,
+              "median": 22509.5,
+              "min": 22497,
+              "n": 30,
+              "p95": 22522,
+              "p99": 22522
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 605.9237079999875,
+              "median": 503.7594165000046,
+              "min": 403.7515410000051,
+              "n": 30,
+              "p95": 524.1134160000074,
+              "p99": 605.9237079999875
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 16570,
+              "median": 16570.0,
+              "min": 16570,
+              "n": 30,
+              "p95": 16570,
+              "p99": 16570
+            },
+            "producer_inclusive_cu": {
+              "max": 5952,
+              "median": 5939.5,
+              "min": 5927,
+              "n": 30,
+              "p95": 5952,
+              "p99": 5952
+            },
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          }
+        },
+        "points": 32,
+        "strategy": "contextual"
+      }
+    ],
+    "independently_timed_pairs": 312,
+    "same_slot_pairs": 0,
+    "setup_and_diagnostics": 43
+  },
+  "surfpool": {
+    "attempt_file_sha256": "81fcf808ec564ed97552df3436351a505c4b93974d3311d09f61e7c037872d8f",
+    "attempts": 624,
+    "commit": [
+      "5e74b6786f2f8c700d263d4b8e39824112eeb884"
+    ],
+    "expected_failed_transactions": 14,
+    "finalized_receipt_matches": 667,
+    "groups": [
+      {
+        "batch_saving_pct": 0.01,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 26264,
+              "median": 26259.0,
+              "min": 26254,
+              "n": 30,
+              "p95": 26264,
+              "p99": 26264
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 204.0610000000015,
+              "median": 102.85002099999929,
+              "min": 101.61737499999435,
+              "n": 30,
+              "p95": 203.94004199999836,
+              "p99": 204.0610000000015
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 21091,
+              "median": 21091.0,
+              "min": 21091,
+              "n": 30,
+              "p95": 21091,
+              "p99": 21091
+            },
+            "producer_inclusive_cu": {
+              "max": 5173,
+              "median": 5168.0,
+              "min": 5163,
+              "n": 30,
+              "p95": 5173,
+              "p99": 5173
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 26262,
+              "median": 26257.0,
+              "min": 26252,
+              "n": 30,
+              "p95": 26262,
+              "p99": 26262
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 205.11020899999858,
+              "median": 103.20402049999939,
+              "min": 101.20187500000247,
+              "n": 30,
+              "p95": 204.88404100000116,
+              "p99": 205.11020899999858
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 21089,
+              "median": 21089.0,
+              "min": 21089,
+              "n": 30,
+              "p95": 21089,
+              "p99": 21089
+            },
+            "producer_inclusive_cu": {
+              "max": 5173,
+              "median": 5168.0,
+              "min": 5163,
+              "n": 30,
+              "p95": 5173,
+              "p99": 5173
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          }
+        },
+        "points": 1,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 17.9,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 47377,
+              "median": 47194.0,
+              "min": 47011,
+              "n": 30,
+              "p95": 47377,
+              "p99": 47377
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 204.73725000000013,
+              "median": 103.69870850000007,
+              "min": 101.63916700000118,
+              "n": 30,
+              "p95": 203.8910409999953,
+              "p99": 204.73725000000013
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 26725,
+              "median": 26725.0,
+              "min": 26725,
+              "n": 30,
+              "p95": 26725,
+              "p99": 26725
+            },
+            "producer_inclusive_cu": {
+              "max": 20652,
+              "median": 20469.0,
+              "min": 20286,
+              "n": 30,
+              "p95": 20652,
+              "p99": 20652
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 38924,
+              "median": 38747.0,
+              "min": 38570,
+              "n": 30,
+              "p95": 38924,
+              "p99": 38924
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 204.30075000000033,
+              "median": 102.86210449999999,
+              "min": 101.0535830000008,
+              "n": 30,
+              "p95": 203.8075420000023,
+              "p99": 204.30075000000033
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 21479,
+              "median": 21479.0,
+              "min": 21479,
+              "n": 30,
+              "p95": 21479,
+              "p99": 21479
+            },
+            "producer_inclusive_cu": {
+              "max": 17445,
+              "median": 17268.0,
+              "min": 17091,
+              "n": 30,
+              "p95": 17445,
+              "p99": 17445
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          }
+        },
+        "points": 4,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 26.13,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 75541,
+              "median": 75424.0,
+              "min": 75307,
+              "n": 30,
+              "p95": 75541,
+              "p99": 75541
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 206.49533399999927,
+              "median": 104.30845799999997,
+              "min": 102.48929100000532,
+              "n": 30,
+              "p95": 205.18512499999997,
+              "p99": 206.49533399999927
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 34237,
+              "median": 34237.0,
+              "min": 34237,
+              "n": 30,
+              "p95": 34237,
+              "p99": 34237
+            },
+            "producer_inclusive_cu": {
+              "max": 41304,
+              "median": 41187.0,
+              "min": 41070,
+              "n": 30,
+              "p95": 41304,
+              "p99": 41304
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 55822,
+              "median": 55719.0,
+              "min": 55616,
+              "n": 30,
+              "p95": 55822,
+              "p99": 55822
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 204.5900840000004,
+              "median": 102.67906249999578,
+              "min": 101.24599999999919,
+              "n": 30,
+              "p95": 204.48312500000065,
+              "p99": 204.5900840000004
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 22000,
+              "median": 22000.0,
+              "min": 22000,
+              "n": 30,
+              "p95": 22000,
+              "p99": 22000
+            },
+            "producer_inclusive_cu": {
+              "max": 33822,
+              "median": 33719.0,
+              "min": 33616,
+              "n": 30,
+              "p95": 33822,
+              "p99": 33822
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          }
+        },
+        "points": 8,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 32.02,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 131900,
+              "median": 131885.0,
+              "min": 131870,
+              "n": 30,
+              "p95": 131900,
+              "p99": 131900
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 207.19687500000146,
+              "median": 105.49816700000156,
+              "min": 104.59679200000028,
+              "n": 30,
+              "p95": 206.67612500000178,
+              "p99": 207.19687500000146
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 49262,
+              "median": 49262.0,
+              "min": 49262,
+              "n": 30,
+              "p95": 49262,
+              "p99": 49262
+            },
+            "producer_inclusive_cu": {
+              "max": 82638,
+              "median": 82623.0,
+              "min": 82608,
+              "n": 30,
+              "p95": 82638,
+              "p99": 82638
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 89705,
+              "median": 89660.0,
+              "min": 89615,
+              "n": 30,
+              "p95": 89705,
+              "p99": 89705
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 206.28741699999955,
+              "median": 103.81383299999925,
+              "min": 101.81083399999989,
+              "n": 30,
+              "p95": 204.43537500000093,
+              "p99": 206.28741699999955
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 23041,
+              "median": 23041.0,
+              "min": 23041,
+              "n": 30,
+              "p95": 23041,
+              "p99": 23041
+            },
+            "producer_inclusive_cu": {
+              "max": 66664,
+              "median": 66619.0,
+              "min": 66574,
+              "n": 30,
+              "p95": 66664,
+              "p99": 66664
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          }
+        },
+        "points": 16,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 35.64,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 0,
+            "cu_total": {
+              "max": 245086,
+              "median": 244807.0,
+              "min": 244528,
+              "n": 30,
+              "p95": 245086,
+              "p99": 245086
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 268.77366600000005,
+              "median": 108.45920849999948,
+              "min": 107.29554199999984,
+              "n": 30,
+              "p95": 241.9508330000026,
+              "p99": 268.77366600000005
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": null,
+            "producer_inclusive_cu": null,
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 157888,
+              "median": 157547.0,
+              "min": 157206,
+              "n": 30,
+              "p95": 157888,
+              "p99": 157888
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 205.08887500000128,
+              "median": 103.49052100000063,
+              "min": 102.56462499999907,
+              "n": 30,
+              "p95": 204.85620799999742,
+              "p99": 205.08887500000128
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 25126,
+              "median": 25126.0,
+              "min": 25126,
+              "n": 30,
+              "p95": 25126,
+              "p99": 25126
+            },
+            "producer_inclusive_cu": {
+              "max": 132762,
+              "median": 132421.0,
+              "min": 132080,
+              "n": 30,
+              "p95": 132762,
+              "p99": 132762
+            },
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          }
+        },
+        "points": 32,
+        "strategy": "canonical"
+      },
+      {
+        "batch_saving_pct": 0.01,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 14945,
+              "median": 14945.0,
+              "min": 14945,
+              "n": 30,
+              "p95": 14945,
+              "p99": 14945
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 203.85462500000722,
+              "median": 102.52729149999868,
+              "min": 101.18000000000029,
+              "n": 30,
+              "p95": 203.22741700000188,
+              "p99": 203.85462500000722
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 12991,
+              "median": 12991.0,
+              "min": 12991,
+              "n": 30,
+              "p95": 12991,
+              "p99": 12991
+            },
+            "producer_inclusive_cu": {
+              "max": 1954,
+              "median": 1954.0,
+              "min": 1954,
+              "n": 30,
+              "p95": 1954,
+              "p99": 1954
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 14943,
+              "median": 14943.0,
+              "min": 14943,
+              "n": 30,
+              "p95": 14943,
+              "p99": 14943
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 217.58874999999534,
+              "median": 153.69616649999807,
+              "min": 101.1220420000027,
+              "n": 30,
+              "p95": 211.99316700000054,
+              "p99": 217.58874999999534
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 12989,
+              "median": 12989.0,
+              "min": 12989,
+              "n": 30,
+              "p95": 12989,
+              "p99": 12989
+            },
+            "producer_inclusive_cu": {
+              "max": 1954,
+              "median": 1954.0,
+              "min": 1954,
+              "n": 30,
+              "p95": 1954,
+              "p99": 1954
+            },
+            "wire_bytes": {
+              "max": 540,
+              "median": 540.0,
+              "min": 540,
+              "n": 30,
+              "p95": 540,
+              "p99": 540
+            }
+          }
+        },
+        "points": 1,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 40.61,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 26278,
+              "median": 26277.5,
+              "min": 26277,
+              "n": 30,
+              "p95": 26278,
+              "p99": 26278
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 214.01166699999885,
+              "median": 103.16583350000292,
+              "min": 102.10487499998999,
+              "n": 30,
+              "p95": 205.66204100000323,
+              "p99": 214.01166699999885
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 18549,
+              "median": 18549.0,
+              "min": 18549,
+              "n": 30,
+              "p95": 18549,
+              "p99": 18549
+            },
+            "producer_inclusive_cu": {
+              "max": 7729,
+              "median": 7728.5,
+              "min": 7728,
+              "n": 30,
+              "p95": 7729,
+              "p99": 7729
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 15607,
+              "median": 15606.0,
+              "min": 15605,
+              "n": 30,
+              "p95": 15607,
+              "p99": 15607
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 213.2314170000027,
+              "median": 104.08462499999587,
+              "min": 101.18475000000035,
+              "n": 30,
+              "p95": 204.187208000003,
+              "p99": 213.2314170000027
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 13303,
+              "median": 13303.0,
+              "min": 13303,
+              "n": 30,
+              "p95": 13303,
+              "p99": 13303
+            },
+            "producer_inclusive_cu": {
+              "max": 2304,
+              "median": 2303.0,
+              "min": 2302,
+              "n": 30,
+              "p95": 2304,
+              "p99": 2304
+            },
+            "wire_bytes": {
+              "max": 564,
+              "median": 564.0,
+              "min": 564,
+              "n": 30,
+              "p95": 564,
+              "p99": 564
+            }
+          }
+        },
+        "points": 4,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 60.07,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 41442,
+              "median": 41441.0,
+              "min": 41440,
+              "n": 30,
+              "p95": 41442,
+              "p99": 41442
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 206.82920799999556,
+              "median": 104.00318750000224,
+              "min": 101.84966700000223,
+              "n": 30,
+              "p95": 205.2570829999895,
+              "p99": 206.82920799999556
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 25985,
+              "median": 25985.0,
+              "min": 25985,
+              "n": 30,
+              "p95": 25985,
+              "p99": 25985
+            },
+            "producer_inclusive_cu": {
+              "max": 15457,
+              "median": 15456.0,
+              "min": 15455,
+              "n": 30,
+              "p95": 15457,
+              "p99": 15457
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 16548,
+              "median": 16545.5,
+              "min": 16543,
+              "n": 30,
+              "p95": 16548,
+              "p99": 16548
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 205.63295900000958,
+              "median": 102.87647899999865,
+              "min": 100.81166700000176,
+              "n": 30,
+              "p95": 204.42983300000196,
+              "p99": 205.63295900000958
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 13748,
+              "median": 13748.0,
+              "min": 13748,
+              "n": 30,
+              "p95": 13748,
+              "p99": 13748
+            },
+            "producer_inclusive_cu": {
+              "max": 2800,
+              "median": 2797.5,
+              "min": 2795,
+              "n": 30,
+              "p95": 2800,
+              "p99": 2800
+            },
+            "wire_bytes": {
+              "max": 596,
+              "median": 596.0,
+              "min": 596,
+              "n": 30,
+              "p95": 596,
+              "p99": 596
+            }
+          }
+        },
+        "points": 8,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 74.16,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 71935,
+              "median": 71933.5,
+              "min": 71932,
+              "n": 30,
+              "p95": 71935,
+              "p99": 71935
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 213.81491700000333,
+              "median": 112.58418750000419,
+              "min": 103.92495900000358,
+              "n": 30,
+              "p95": 209.76200000000244,
+              "p99": 213.81491700000333
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 40934,
+              "median": 40934.0,
+              "min": 40934,
+              "n": 30,
+              "p95": 40934,
+              "p99": 40934
+            },
+            "producer_inclusive_cu": {
+              "max": 31001,
+              "median": 30999.5,
+              "min": 30998,
+              "n": 30,
+              "p95": 31001,
+              "p99": 31001
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 18592,
+              "median": 18586.0,
+              "min": 18580,
+              "n": 30,
+              "p95": 18592,
+              "p99": 18592
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 204.7050420000014,
+              "median": 103.16883349999989,
+              "min": 101.82783299998846,
+              "n": 30,
+              "p95": 204.49995800000033,
+              "p99": 204.7050420000014
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 14713,
+              "median": 14713.0,
+              "min": 14713,
+              "n": 30,
+              "p95": 14713,
+              "p99": 14713
+            },
+            "producer_inclusive_cu": {
+              "max": 3879,
+              "median": 3873.0,
+              "min": 3867,
+              "n": 30,
+              "p95": 3879,
+              "p99": 3879
+            },
+            "wire_bytes": {
+              "max": 660,
+              "median": 660.0,
+              "min": 660,
+              "n": 30,
+              "p95": 660,
+              "p99": 660
+            }
+          }
+        },
+        "points": 16,
+        "strategy": "contextual"
+      },
+      {
+        "batch_saving_pct": 83.04,
+        "measured": {
+          "C": {
+            "complete_cpi_logs": 0,
+            "cu_total": {
+              "max": 132759,
+              "median": 132756.0,
+              "min": 132753,
+              "n": 30,
+              "p95": 132759,
+              "p99": 132759
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 209.77587499999936,
+              "median": 109.76687449999736,
+              "min": 105.77241700000013,
+              "n": 30,
+              "p95": 209.32720799998788,
+              "p99": 209.77587499999936
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": null,
+            "producer_inclusive_cu": null,
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          },
+          "D": {
+            "complete_cpi_logs": 30,
+            "cu_total": {
+              "max": 22522,
+              "median": 22509.5,
+              "min": 22497,
+              "n": 30,
+              "p95": 22522,
+              "p99": 22522
+            },
+            "fee_lamports": {
+              "max": 10000,
+              "median": 10000.0,
+              "min": 10000,
+              "n": 30,
+              "p95": 10000,
+              "p99": 10000
+            },
+            "latency_ms": {
+              "max": 206.36504100001184,
+              "median": 103.38104150000436,
+              "min": 101.70674999999756,
+              "n": 30,
+              "p95": 204.7144580000022,
+              "p99": 206.36504100001184
+            },
+            "loaded_bytes": null,
+            "outside_metered_producer_cu": {
+              "max": 16570,
+              "median": 16570.0,
+              "min": 16570,
+              "n": 30,
+              "p95": 16570,
+              "p99": 16570
+            },
+            "producer_inclusive_cu": {
+              "max": 5952,
+              "median": 5939.5,
+              "min": 5927,
+              "n": 30,
+              "p95": 5952,
+              "p99": 5952
+            },
+            "wire_bytes": {
+              "max": 788,
+              "median": 788.0,
+              "min": 788,
+              "n": 30,
+              "p95": 788,
+              "p99": 788
+            }
+          }
+        },
+        "points": 32,
+        "strategy": "contextual"
+      }
+    ],
+    "independently_timed_pairs": 312,
+    "same_slot_pairs": 0,
+    "setup_and_diagnostics": 43
+  }
+}

@@ -1,0 +1,299 @@
+{
+  "native-agave": {
+    "commit": "6927ac25d7e48fd3b9468ac95d003de1133a28ef",
+    "events": [
+      {
+        "cu": 2370,
+        "diagnostic": [],
+        "err": null,
+        "fee": 10000,
+        "finalized_hash": "6d88ac7d2e6aeb347c6159c6663771143c0e49147f73be40607c54a77107ff32",
+        "label": "transfer third executable authority to independent firm",
+        "latencyMs": 517.6509170000027,
+        "loaded": null,
+        "readonly": [
+          "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+          "BPFLoaderUpgradeab1e11111111111111111111111",
+          "DD7u2AtbmSUzNZ6vrHaVbLD1u2Se44EsE7UmTKjGETaC"
+        ],
+        "requestedCu": 1400000,
+        "signature": "2vcn1USScYBxZ8vsqzYVcLPPynx1jbzniJymFsuXzJxZUtkf9NR2GL7S8aajjevHndjcQPfc478DWGz9eBUFdEuG",
+        "version": 1,
+        "wireBytes": 361,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+          "5koQ65j18htofDuTC3pe7ZQfakoxkTK5Tufjjr1Da7JK"
+        ]
+      },
+      {
+        "cu": 10165,
+        "diagnostic": [
+          "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x19"
+        ],
+        "err": "{\"InstructionError\":[1,{\"Custom\":25}]}",
+        "fee": 20000,
+        "finalized_hash": "ff79fbf6a2f8bd4f781ac34a4ca85dd5987704e6ab6ffcbaeb4b57178a2bc6e5",
+        "label": "first firm cannot consent for third lane",
+        "latencyMs": 404.5664999999972,
+        "loaded": null,
+        "readonly": [
+          "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+          "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+          "11111111111111111111111111111111",
+          "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+          "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+          "5koQ65j18htofDuTC3pe7ZQfakoxkTK5Tufjjr1Da7JK",
+          "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+        ],
+        "requestedCu": 400000,
+        "signature": "4XoNNpHmWJET7E5g18xtWBcX6stoN5Ti3VjR9sRSgn7D3EDVKc9554ZED6KvMy9RbWAwcXWDSb1MwurGKvLd2GZa",
+        "version": 1,
+        "wireBytes": 748,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+          "4vLDPLZ8SUrj959SQdGyh1kC26Czu6a5ZrtzzQ5gc59C",
+          "EaYNYjdg3DGgwJkWkX79faiVMGrQoM3yxgQwKHmFjvfq"
+        ]
+      },
+      {
+        "cu": 11952,
+        "diagnostic": [],
+        "err": null,
+        "fee": 20000,
+        "finalized_hash": "2cd2c5787042165874891b2f30b3aa2877c83dc3ce0b16342f9ee924295fb2a9",
+        "label": "approve code and consent 2",
+        "latencyMs": 504.58599999999933,
+        "loaded": null,
+        "readonly": [
+          "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+          "DD7u2AtbmSUzNZ6vrHaVbLD1u2Se44EsE7UmTKjGETaC",
+          "11111111111111111111111111111111",
+          "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+          "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+          "5koQ65j18htofDuTC3pe7ZQfakoxkTK5Tufjjr1Da7JK",
+          "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+        ],
+        "requestedCu": 1400000,
+        "signature": "24jBt4hTRsSs23BUtAmpVF1ZvM2wLoNQ2h5R6TeN1Aryv5p113eHT5Bt6HuGJ6sVAe2UzVvZYcTnfrGNQfjswwWD",
+        "version": 1,
+        "wireBytes": 748,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+          "4vLDPLZ8SUrj959SQdGyh1kC26Czu6a5ZrtzzQ5gc59C",
+          "EaYNYjdg3DGgwJkWkX79faiVMGrQoM3yxgQwKHmFjvfq"
+        ]
+      },
+      {
+        "cu": 166,
+        "diagnostic": [
+          "Program FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw failed: custom program error: 0x2b"
+        ],
+        "err": "{\"InstructionError\":[0,{\"Custom\":43}]}",
+        "fee": 10000,
+        "finalized_hash": "155b9def165a181f86d10be169a131461aba67fa6f70639d08da41f033e6c4b1",
+        "label": "first firm updater cannot publish for third lane",
+        "latencyMs": 503.2306249999965,
+        "loaded": null,
+        "readonly": [
+          "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW",
+          "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+          "AeCRaHmhVjTh64i2VCgAkckKbFfjQTjuHKfsusrHPm6K"
+        ],
+        "requestedCu": 400000,
+        "signature": "HcTG4PbBawanCKaiy9sLV3yT4hNAk7Qhp3aAUeduqwqhw9te1quRjAKfDUA3HfjPYVGgKEeoUDxKwdaBguebAbk",
+        "version": 1,
+        "wireBytes": 431,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+          "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+        ]
+      },
+      {
+        "cu": 357,
+        "diagnostic": [],
+        "err": null,
+        "fee": 10000,
+        "finalized_hash": "a7643091bc35476be84786783c0f1f206b460e1f47d9caf7ca348d86787f3ff8",
+        "label": "independent delegated reprice",
+        "latencyMs": 505.1368330000041,
+        "loaded": null,
+        "readonly": [
+          "AeCRaHmhVjTh64i2VCgAkckKbFfjQTjuHKfsusrHPm6K",
+          "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw"
+        ],
+        "requestedCu": 1400000,
+        "signature": "4aa3vEmzotgKmQGzHaWoXA2Lxv6fPFXQZq9esgPJ47ujuNwQHRXdBsJMj67N7tdfhnfgws2Rsa3DGXXQy4VzEPqv",
+        "version": 1,
+        "wireBytes": 399,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+          "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+        ]
+      },
+      {
+        "cu": 14940,
+        "diagnostic": [],
+        "err": null,
+        "fee": 10000,
+        "finalized_hash": "71326122e4620e942f29eda4b5935e225fc15553b848dbc5dfa0c8826aeadfb1",
+        "label": "quote/independent reprice",
+        "latencyMs": 405.62225000000035,
+        "loaded": null,
+        "readonly": [
+          "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+          "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+          "EaYNYjdg3DGgwJkWkX79faiVMGrQoM3yxgQwKHmFjvfq",
+          "4vLDPLZ8SUrj959SQdGyh1kC26Czu6a5ZrtzzQ5gc59C",
+          "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+          "5koQ65j18htofDuTC3pe7ZQfakoxkTK5Tufjjr1Da7JK",
+          "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+        ],
+        "requestedCu": 1400000,
+        "signature": "3JkrwMn84oohqqEKiGB6eubro4KZrKoVAJi1RGQPoxFZBbW77ciwX483R15qtWRFx6S2JTCoKytFGZNyc6JC6hVz",
+        "version": 1,
+        "wireBytes": 540,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+        ]
+      }
+    ],
+    "finalized_count": 72
+  },
+  "surfpool": {
+    "commit": "6927ac25d7e48fd3b9468ac95d003de1133a28ef",
+    "events": [
+      {
+        "cu": 10165,
+        "diagnostic": [
+          "Program Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8 failed: custom program error: 0x19"
+        ],
+        "err": "{\"InstructionError\":[1,{\"Custom\":25}]}",
+        "fee": 20000,
+        "finalized_hash": "db6976ab582f53c6c39569d3a22c84e2908c10b1b0d9b17521d0078d726a74a5",
+        "label": "first firm cannot consent for third lane",
+        "latencyMs": 101.97724999999991,
+        "loaded": null,
+        "readonly": [
+          "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+          "FCpjKzkHtM96qZepWae1sCQXpiqtJdwJwp4oX3MrKcsP",
+          "11111111111111111111111111111111",
+          "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+          "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+          "5koQ65j18htofDuTC3pe7ZQfakoxkTK5Tufjjr1Da7JK",
+          "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+        ],
+        "requestedCu": 400000,
+        "signature": "54EfaKXPTUUyoFykf9v9w1aK1nwPqh4ELZmzBDqSZGMwFhkKe7FLVWxvyuKzo4H4dCyTPGPusHg8AQLYFNEHGC4W",
+        "version": 1,
+        "wireBytes": 748,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+          "4vLDPLZ8SUrj959SQdGyh1kC26Czu6a5ZrtzzQ5gc59C",
+          "EaYNYjdg3DGgwJkWkX79faiVMGrQoM3yxgQwKHmFjvfq"
+        ]
+      },
+      {
+        "cu": 11952,
+        "diagnostic": [],
+        "err": null,
+        "fee": 20000,
+        "finalized_hash": "781e7524cd4de34c029426eeccece46b6f731ecc6a27274c4806ab32cca2c686",
+        "label": "approve code and consent 2",
+        "latencyMs": 102.5332499999995,
+        "loaded": null,
+        "readonly": [
+          "23hFexovzsXn6xtiD6ZQhBaWBipotcTv8hxPeQwriNtL",
+          "DD7u2AtbmSUzNZ6vrHaVbLD1u2Se44EsE7UmTKjGETaC",
+          "11111111111111111111111111111111",
+          "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+          "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+          "5koQ65j18htofDuTC3pe7ZQfakoxkTK5Tufjjr1Da7JK",
+          "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+        ],
+        "requestedCu": 1400000,
+        "signature": "3BoC3DDaQeVTYM4S1261KNgMHmtgUnp43VESZudMACq77mu6qmHjtf5miPiyuEXUJxMR1zcLdKE3oB6UkovRSK5C",
+        "version": 1,
+        "wireBytes": 748,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+          "4vLDPLZ8SUrj959SQdGyh1kC26Czu6a5ZrtzzQ5gc59C",
+          "EaYNYjdg3DGgwJkWkX79faiVMGrQoM3yxgQwKHmFjvfq"
+        ]
+      },
+      {
+        "cu": 166,
+        "diagnostic": [
+          "Program FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw failed: custom program error: 0x2b"
+        ],
+        "err": "{\"InstructionError\":[0,{\"Custom\":43}]}",
+        "fee": 10000,
+        "finalized_hash": "a7ccb3ce5d8ad07c1f2972ee1219bc638110133a08d79c51b447e7499917d9aa",
+        "label": "first firm updater cannot publish for third lane",
+        "latencyMs": 104.73524999999972,
+        "loaded": null,
+        "readonly": [
+          "5bdzgbqFApptWxc3DbykwAcgoDCMTMCKKoo4qYw2KzGW",
+          "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+          "AeCRaHmhVjTh64i2VCgAkckKbFfjQTjuHKfsusrHPm6K"
+        ],
+        "requestedCu": 400000,
+        "signature": "3kdfxWZWKi3ZaDBpxtnYXSYiVt8PfWsSFLGxxw29fCaV6GvSWk1bK6JPgDYfSq4gUPmEcN9cfjGr4ie7KGJndzrZ",
+        "version": 1,
+        "wireBytes": 431,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+          "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+        ]
+      },
+      {
+        "cu": 357,
+        "diagnostic": [],
+        "err": null,
+        "fee": 10000,
+        "finalized_hash": "01a1977dced6d8227acbb0b505a98491db1a8256c658e74bc13d59ceb5e8ed9b",
+        "label": "independent delegated reprice",
+        "latencyMs": 202.94129199999952,
+        "loaded": null,
+        "readonly": [
+          "AeCRaHmhVjTh64i2VCgAkckKbFfjQTjuHKfsusrHPm6K",
+          "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw"
+        ],
+        "requestedCu": 1400000,
+        "signature": "286dXuvoCrnKN7HbEgVJ1m8ZyKKkdMihjXgSMQ3o1U5F7kUucarbMAM1w4Bg6RCsDCYAf3jT6dsshsftPHbuDLm8",
+        "version": 1,
+        "wireBytes": 399,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa",
+          "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+        ]
+      },
+      {
+        "cu": 14940,
+        "diagnostic": [],
+        "err": null,
+        "fee": 10000,
+        "finalized_hash": "41b43d4bd1b3acb776f6141fea8d7ae042053e7949c8782ad0f86baef5c5bc0e",
+        "label": "quote/independent reprice",
+        "latencyMs": 103.35862500000076,
+        "loaded": null,
+        "readonly": [
+          "D8noKijU7nZYLbnBgJoE2GxvVr7kibakmACWjZqdqNwK",
+          "Cy6hGLq2LxJhZ8gpeFpZS4zVeDGP3g65JhQFNxZXtuq8",
+          "EaYNYjdg3DGgwJkWkX79faiVMGrQoM3yxgQwKHmFjvfq",
+          "4vLDPLZ8SUrj959SQdGyh1kC26Czu6a5ZrtzzQ5gc59C",
+          "FMdKBhb4RFyue2eJ2upDfkLdRmEbCB1UudSg92YTuyiw",
+          "5koQ65j18htofDuTC3pe7ZQfakoxkTK5Tufjjr1Da7JK",
+          "FERM3DGjtCA5QZ525TDqqKB7NTM5eAdZP8iyjT4qxY9t"
+        ],
+        "requestedCu": 1400000,
+        "signature": "51oyaqFxthZNtjqGLstG8cpFFpFvWkKJhvh3JirhEphPJTW72BurLamvaTCtzac6w3kYWokdD73sPMsq7ttGDoAG",
+        "version": 1,
+        "wireBytes": 540,
+        "writable": [
+          "4xtM8rKBdvuD29z5uafeFD9MNSRTCx2yEnwXf2kTHhpa"
+        ]
+      }
+    ],
+    "finalized_count": 71
+  }
+}

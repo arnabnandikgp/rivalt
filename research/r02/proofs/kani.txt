@@ -1,0 +1,14 @@
+Kani Rust Verifier 0.68.0 (cargo plugin)
+CBMC 6.11.0
+Check 90: checks::single_point_binding.cover.1
+	 - Status: SATISFIED
+	 - Description: "available point"
+Check 91: checks::single_point_binding.cover.2
+	 - Status: SATISFIED
+	 - Description: "cooperative unavailable"
+Check 92: checks::single_point_binding.cover.3
+	 - Status: SATISFIED
+	 - Description: "wrong binding"
+ ** 0 of 296 failed (5 unreachable)
+VERIFICATION:- SUCCESSFUL
+Complete - 1 successfully verified harnesses, 0 failures, 1 total.
