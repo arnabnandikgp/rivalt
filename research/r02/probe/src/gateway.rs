@@ -76,6 +76,8 @@ pub fn process(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
         Some(8..=13) => super::surface::dispatch(id, a, ix, &GOV),
         #[cfg(feature = "binding")]
         Some(14) => compare_surfaces(id, a, ix),
+        #[cfg(feature = "finance")]
+        Some(15) => super::finance::run(id, a, ix),
         Some(7) => {
             let [prog, data] = a else {
                 return Err(ProgramError::NotEnoughAccountKeys);
@@ -152,7 +154,7 @@ fn approve(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
 }
 
 #[inline(never)]
-fn query(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
+pub(super) fn query(id: &Pubkey, a: &[AccountInfo], ix: &[u8]) -> ProgramResult {
     let [trader, lane, reg, prog, data, publication] = a else {
         return Err(ProgramError::NotEnoughAccountKeys);
     };

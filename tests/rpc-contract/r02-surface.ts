@@ -214,6 +214,26 @@ export async function runSurfaceResearch(c: SurfaceBank) {
     events.push({ label, ask, points: got, sig: ret.metric.signature });
     return ret;
   }
+  if (process.env.R02_PHASE === "3") {
+    const {measureAdmission, measureMixed} = await import("./r02-admission.js");
+    // Independent owners and publications can register the same approved producer.
+    const peer = {...rows[2]!, producer: canonical.producer, data: canonical.data};
+    await c.onboard(canonical);
+    await c.onboard(peer);
+    const bindingBooks: Book[][] = [];
+    for (const [i, shape] of [rampLadder, rampSpline].entries()) {
+      bindingBooks.push([
+        await open("r023-" + i + "-a", shape, initial, position),
+        await open("r023-" + i + "-b", shape, initial, position),
+      ]);
+    }
+    await measureAdmission(c, (family, buy, group) => family < 2
+      ? bindingBooks[family]!.map(b => query(b,buy,[1,2,3,4],group))
+      : [canonical, peer].map(r => c.job(r,family===3,buy,[1,2,3,4],group)));
+    await c.onboard(context, 2);
+    await measureMixed(c, canonical, context);
+    return;
+  }
   if (process.env.R02_BOOK === "cap-edge") {
     // A one-lot reduction from +102 still ends above the long cap (+100).
     // Both the canonical producer and binding publication use directional capacity.
