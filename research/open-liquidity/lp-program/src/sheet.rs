@@ -35,6 +35,9 @@ pub struct Sheet {
     pub claims: i128,
     pub clean: bool,
     pub flat_credit: bool,
+    pub safe_open_exit: bool,
+    pub root_cash: u64,
+    pub lane_cash: u64,
     pub irredeemable: bool,
     pub q: i64,
     pub mark: i128,
@@ -86,6 +89,9 @@ pub fn read(s: &State, owner: &Address, accounts: &[AccountView]) -> Result<Shee
         claims: 0,
         clean: !held,
         flat_credit: false,
+        safe_open_exit: false,
+        root_cash: 0,
+        lane_cash: 0,
         irredeemable: held,
         q: 0,
         mark,
@@ -121,7 +127,8 @@ pub fn read(s: &State, owner: &Address, accounts: &[AccountView]) -> Result<Shee
     {
         return Err(BAD);
     }
-    result.funded += i128::from(u64::from_le_bytes(field(&m, margin::CASH)?)) * UNIT;
+    result.root_cash = u64::from_le_bytes(field(&m, margin::CASH)?);
+    result.funded += i128::from(result.root_cash) * UNIT;
     let children = u16::from_le_bytes(field(&m, margin::CHILDREN)?);
     let reserved = field::<8>(&m, margin::RESERVED)? != [0; 8];
     result.clean &= !reserved;
@@ -175,6 +182,33 @@ pub fn read(s: &State, owner: &Address, accounts: &[AccountView]) -> Result<Shee
         && (tr > 0 || fu > 0)
         && !obligations
         && !reserved;
+    result.lane_cash = cash;
+    let notional = i128::from(q)
+        .checked_mul(mark)
+        .and_then(|v| v.checked_mul(1_000_000))
+        .ok_or(BAD)?;
+    let open_pnl = notional.checked_sub(basis).ok_or(BAD)?;
+    let due = checkpoint
+        .checked_sub(i128::from(q).checked_mul(index).ok_or(BAD)?)
+        .ok_or(BAD)?;
+    let normal_equity = (i128::from(cash) * UNIT + i128::from(fraction))
+        .checked_add(result.claims)
+        .ok_or(BAD)?;
+    let maintenance = u16::from_le_bytes(field(&rd, r::MAINTENANCE_BPS)?);
+    let healthy = normal_equity.checked_mul(10_000).ok_or(BAD)?
+        > notional
+            .abs()
+            .checked_mul(i128::from(maintenance))
+            .ok_or(BAD)?;
+    result.safe_open_exit = q != 0
+        && healthy
+        && !held
+        && !reserved
+        && !obligations
+        && tr <= 0
+        && fu <= 0
+        && open_pnl <= 0
+        && due <= 0;
     result.irredeemable |= obligations;
     result.q = q;
     Ok(result)

@@ -38,6 +38,9 @@ pub struct State {
     closed: bool,
     winding: bool,
     members: [Member; MEMBERS],
+    legacy_owners: [Key; MEMBERS],
+    legacy_shares: [u64; MEMBERS],
+    recovered: u64,
 }
 #[derive(BorshSerialize, BorshDeserialize)]
 struct Tail {
@@ -126,6 +129,9 @@ enum Action {
         numerator: u128,
     },
     CloseTail,
+    ParkClaims,
+    PayRecovery,
+    FinishRecovery,
 }
 #[inline(never)]
 fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()> {
@@ -173,7 +179,12 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
             return Err(BAD);
         };
         blank(config, id, POOL_BYTES)?;
-        if expected != 0
+        if ![
+            Address::from_str_const("HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU").to_bytes(),
+            Address::from_str_const("HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe").to_bytes(),
+        ]
+        .contains(&producer)
+            || expected != 0
             || !(1..=10_000).contains(&threshold)
             || wait == 0
             || slip > 10_000
@@ -238,6 +249,9 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
                 closed: false,
                 winding: false,
                 members: [Member::default(); MEMBERS],
+                legacy_owners: [[0; 32]; MEMBERS],
+                legacy_shares: [0; MEMBERS],
+                recovered: 0,
             },
         );
     }
@@ -253,6 +267,9 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
     }
     match action {
         Action::Subscribe { amount, minimum } => {
+            if s.legacy_shares.iter().any(|w| *w != 0) {
+                return Err(BAD);
+            }
             let [wallet, source, target] = rest else {
                 return Err(BAD);
             };
@@ -311,6 +328,67 @@ fn process(id: &Address, accounts: &mut [AccountView], data: &[u8]) -> Result<()
         Action::Settle { retiring } => checkpoint(
             &mut s, &mut book, id, actor, config, authority, rest, &seeds, retiring,
         )?,
+        Action::ParkClaims => {
+            let v = sheet::read(&s, &owner, rest)?;
+            if !v.flat_credit
+                || v.lane_active != 2
+                || v.root_cash != 0
+                || v.lane_cash != 0
+                || book.supply()? == 0
+                || book.queued()? == 0
+                || s.legacy_shares.iter().any(|n| *n != 0)
+            {
+                return Err(BAD);
+            }
+            s.legacy_owners = book.0.map(|m| m.owner);
+            s.legacy_shares = book.0.map(|m| m.shares);
+            s.winding = false;
+        }
+        Action::FinishRecovery => {
+            let v = sheet::read(&s, &owner, rest)?;
+            if s.legacy_shares.iter().all(|n| *n == 0)
+                || s.recovered != 0
+                || !v.clean
+                || v.lane_active != 0
+                || v.funded != i128::from(s.idle) * sheet::UNIT
+            {
+                return Err(BAD);
+            }
+            s.legacy_shares = [0; MEMBERS];
+            s.legacy_owners = [[0; 32]; MEMBERS];
+            s.closed = book.supply()? == 0 && book.pending()? == 0;
+        }
+        Action::PayRecovery => {
+            let [wallet, others @ ..] = rest else {
+                return Err(BAD);
+            };
+            if s.recovered == 0 || wallet.address().to_bytes() != s.wallet {
+                return Err(BAD);
+            }
+            token::amount(wallet, &s.mint, &owner, true)?;
+            let den = u128::from(s.legacy_shares.iter().sum::<u64>());
+            if den == 0 {
+                return Err(BAD);
+            }
+            let rights = s
+                .legacy_shares
+                .map(|w| u128::from(w) * u128::from(s.recovered));
+            fund_escrow(
+                id,
+                actor,
+                config,
+                authority,
+                wallet,
+                others,
+                &seeds,
+                &s,
+                s.legacy_owners,
+                rights,
+                den,
+                s.recovered,
+            )?;
+            s.recovered = 0;
+        }
         Action::Maker { data } => {
             maker::operate(&mut s, &book, actor, authority, rest, &seeds, &data)?
         }
@@ -447,53 +525,103 @@ fn checkpoint(
         return Err(BAD);
     };
     let v = sheet::read(s, owner, finance)?;
-    if !v.clean
-        || v.funded % sheet::UNIT != 0
-        || wallet.address().to_bytes() != s.wallet
-        || token::amount(wallet, &s.mint, &owner, true)? < s.idle + book.pending()?
-        || (retiring && v.lane_active != 0)
+    let parked = s.legacy_shares.iter().any(|w| *w != 0);
+    let clean = v.clean && v.funded % sheet::UNIT == 0;
+    let face = v.funded.checked_add(v.claims).ok_or(BAD)?;
+    let open = v.safe_open_exit && book.queued()? > 0 && face % sheet::UNIT == 0;
+    if wallet.address().to_bytes() != s.wallet
+        || token::amount(wallet, &s.mint, owner, true)? < s.idle + book.pending()? + s.recovered
+        || (!parked && !clean && !open)
+        || (parked && (v.q != 0 || v.lane_active == 1))
+        || (retiring && v.lane_active == 1)
     {
         return Err(BAD);
     }
-    let nav = u64::try_from(v.funded / sheet::UNIT).map_err(|_| BAD)?;
-    let batch = epoch::settle(&book, nav, s.idle, retiring)?;
-    if batch.reserve != 0 {
-        let [record, res_auth, res_wallet, target] = others else {
-            return Err(BAD);
-        };
-        blank(record, id, TAIL_BYTES)?;
-        if res_auth.address().to_bytes() != derive(id, &[b"pl-tail", record.address().as_ref()]) {
-            return Err(BAD);
+    let nav = if parked {
+        s.idle
+    } else {
+        u64::try_from(face / sheet::UNIT).map_err(|_| BAD)?
+    };
+    let mut eligible = book.clone();
+    // Pending subscriptions cannot enter an open-loss checkpoint or buy old unpaid credits.
+    if parked || open {
+        for p in &mut eligible.0 {
+            p.deposit = 0;
+            p.min_mint = 0;
         }
-        token::amount(res_wallet, &s.mint, res_auth.address(), true)?;
-        token::transfer(
-            wallet,
-            res_wallet,
+    }
+    let mut batch = epoch::settle(&eligible, nav, s.idle, retiring)?;
+    if parked || open {
+        for (p, old) in batch.book.0.iter_mut().zip(book.0) {
+            p.deposit = old.deposit;
+            p.min_mint = old.min_mint;
+        }
+    }
+    if retiring && book.pending()? != 0 {
+        return Err(BAD);
+    }
+    if batch.reserve > 0 {
+        fund_escrow(
+            id,
+            actor,
+            config,
             authority,
-            target,
+            wallet,
+            others,
+            seeds,
+            s,
+            book.0.map(|m| m.owner),
+            batch.rights,
+            batch.denominator,
             batch.reserve,
-            Some(seeds),
-        )?;
-        write(
-            record,
-            &Tail {
-                magic: *b"PLT1",
-                seq: 0,
-                pool: config.address().to_bytes(),
-                mint: s.mint,
-                wallet: res_wallet.address().to_bytes(),
-                refund: actor.address().to_bytes(),
-                denominator: batch.denominator,
-                owners: book.0.map(|m| m.owner),
-                rights: batch.rights,
-            },
         )?;
     } else if !others.is_empty() {
         return Err(BAD);
     }
     s.idle = s.idle - batch.reserve + batch.subscriptions;
     *book = batch.book;
-    s.closed = retiring;
+    s.closed = retiring && !parked;
     s.winding = false;
+    Ok(())
+}
+
+#[inline(never)]
+fn fund_escrow(
+    id: &Address,
+    actor: &AccountView,
+    config: &AccountView,
+    authority: &AccountView,
+    wallet: &AccountView,
+    others: &mut [AccountView],
+    seeds: &[Seed],
+    s: &State,
+    owners: [Key; MEMBERS],
+    rights: [u128; MEMBERS],
+    denominator: u128,
+    reserve: u64,
+) -> Result<()> {
+    let [record, res_auth, res_wallet, target] = others else {
+        return Err(BAD);
+    };
+    blank(record, id, TAIL_BYTES)?;
+    if res_auth.address().to_bytes() != derive(id, &[b"pl-tail", record.address().as_ref()]) {
+        return Err(BAD);
+    }
+    token::amount(res_wallet, &s.mint, res_auth.address(), true)?;
+    token::transfer(wallet, res_wallet, authority, target, reserve, Some(seeds))?;
+    write(
+        record,
+        &Tail {
+            magic: *b"PLT1",
+            seq: 0,
+            pool: config.address().to_bytes(),
+            mint: s.mint,
+            wallet: res_wallet.address().to_bytes(),
+            refund: actor.address().to_bytes(),
+            denominator: denominator,
+            owners: owners,
+            rights: rights,
+        },
+    )?;
     Ok(())
 }

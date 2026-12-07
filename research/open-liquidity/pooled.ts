@@ -175,7 +175,9 @@ const action = async (
 ) => submit(label, [await build(actor, tag, payload, rest)], [actor], err);
 const empty = Buffer.alloc(0);
 const capLots = process.env.PL_WIDE === "1" ? 12n : 20n;
+const parked = process.env.PL_PARKED === "1";
 const bookShape = shape(capLots);
+if (parked) bookShape.asks[0] = { ...bookShape.asks[0], offset: 3n };
 if (process.env.PL_WIDE === "1") {
   bookShape.asks[0] = { ...bookShape.asks[0], offset: 2n };
   bookShape.bids[0] = { ...bookShape.bids[0], offset: 2n };
@@ -357,7 +359,7 @@ const initial = Buffer.concat([
   u32(market.id),
   u32(id),
   u16(8000),
-  u64(200n),
+  u64(parked ? 28n : 200n),
   u16(300),
   u64(1n),
   u64(capLots),
@@ -534,7 +536,21 @@ for (const x of [owner, wallet, cfg.address, aw, bw])
   assert(!opened.keys.includes(x));
 const initialPosition = await er(pos);
 assert.equal(initialPosition.core.q, -1n);
-await action("queue Alice shares below early threshold", a, 3, u64(50n));
+const queuedAt = await action(
+  "queue Alice shares below early threshold",
+  a,
+  3,
+  u64(50n),
+);
+if (parked)
+  await action(
+    "refuse conversion of unrealized profit into a share payment",
+    k,
+    5,
+    Buffer.of(0),
+    [...ro(sheet), [wallet, 0]],
+    "InvalidArgument",
+  );
 const begin = (n: bigint) =>
   build(
     k,
@@ -572,7 +588,14 @@ await submit(
   [k],
   "InvalidArgument",
 );
-await action("queue Bob shares and cross early threshold", b, 3, u64(50n));
+if (parked) {
+  while (
+    Number(await rpc.call("getSlot", [{ commitment: "confirmed" }])) <
+    queuedAt.slot + 28
+  )
+    await new Promise((r) => setTimeout(r, 400));
+} else
+  await action("queue Bob shares and cross early threshold", b, 3, u64(50n));
 const signed = await bundle(103n);
 await submit(
   "no lasting keeper privilege without cleanup",
@@ -622,12 +645,28 @@ if (after.core.trading < 0n) {
     [k],
   );
 }
-assert.equal((await er(pos)).core.trading, 0n);
-await own(
-  "offline operator permissionless retirement",
-  c.getRetireMakerLaneInstruction(common),
-  k,
-);
+if (parked) {
+  assert.equal((await er(pos)).core.trading, 2n * 10n ** 12n);
+  const retire = c.getRetireMakerLaneInstruction(common);
+  await own(
+    "release flat funded capital while the original lane keeps the claim",
+    {
+      ...retire,
+      data: createHash("sha256")
+        .update("global:release_flat_maker_capital")
+        .digest()
+        .subarray(0, 8),
+    },
+    k,
+  );
+} else {
+  assert.equal((await er(pos)).core.trading, 0n);
+  await own(
+    "offline operator permissionless retirement",
+    c.getRetireMakerLaneInstruction(common),
+    k,
+  );
+}
 const finalCash = c.getMarginDecoder().decode(await bytes(root)).cash;
 await own(
   "return released capital to exclusive LP treasury",
@@ -635,6 +674,21 @@ await own(
   k,
 );
 assert.equal(await amt(wallet), finalCash);
+if (parked) {
+  await action(
+    "record original owners of the unpaid claim",
+    k,
+    12,
+    empty,
+    ro(sheet),
+  );
+  await action(
+    "queue the other holder after the common cost is known",
+    b,
+    3,
+    u64(50n),
+  );
+}
 const escrow = await named("escrow"),
   ear = await pda(poolId, "pl-tail", key(escrow.address)),
   ew = await walletAccount(ear, v.mint);
@@ -736,6 +790,152 @@ await submit(
 );
 assert.equal(await account(ew), null);
 assert.equal(await account(escrow.address), null);
+if (parked) {
+  assert.equal((await er(pos)).core.trading, 2n * 10n ** 12n);
+  await action(
+    "reject overlapping subscription into claim generation",
+    a,
+    1,
+    Buffer.concat([u64(1n), u64(1n)]),
+    [
+      [wallet, 1],
+      [aw, 1],
+      [token, 0],
+    ],
+    "InvalidArgument",
+  );
+  await action(
+    "keep unpaid historical ownership after principal redemption",
+    k,
+    14,
+    empty,
+    ro(sheet),
+    "InvalidArgument",
+  );
+  await submit(
+    "unrelated trader closes before paying its realized loss",
+    [
+      await order(
+        t,
+        tacc.margin,
+        tacc.position,
+        tacc.record,
+        market.nominees[0],
+        false,
+        90n,
+      ),
+    ],
+    [t],
+  );
+  const collect = c.getCollectLossInstruction({ ...trader, signer: k });
+  await submit(
+    "collect real trader loss to fund original pool profit",
+    [
+      {
+        ...collect,
+        accounts: [
+          ...collect.accounts!,
+          { address: tacc.position, role: 1 },
+          { address: market.settlement, role: 1 },
+        ],
+      },
+    ],
+    [k],
+  );
+  await own(
+    "authorize only collection of the pool claim",
+    c.getSetDelegateInstruction({
+      ...common,
+      key: k.address,
+      flags: 4,
+      expiry: 4_000_000_000n,
+    }),
+    k,
+  );
+  const pay = c.getSettleProfitInstruction({
+    ...common,
+    signer: k,
+    minimum: 2n,
+    requested: 2n,
+  });
+  await submit(
+    "fund the two historical profit atoms on the original financial account",
+    [
+      {
+        ...pay,
+        accounts: [
+          ...pay.accounts!,
+          { address: pos, role: 1 },
+          { address: market.settlement, role: 1 },
+        ],
+      },
+    ],
+    [k],
+  );
+  await own(
+    "retire settled historical lane",
+    c.getRetireMakerLaneInstruction(common),
+    k,
+  );
+  await own(
+    "move recovered cash to historical cohort",
+    c.getWithdrawInstruction({ ...common, amount: 2n }),
+    k,
+  );
+  const rec = await named("recovery"),
+    auth = await pda(poolId, "pl-tail", key(rec.address)),
+    dest = await walletAccount(auth, v.mint);
+  await submit(
+    "fund original shareholder recovery on actual receipt",
+    [
+      await create(rec, 512),
+      ata(auth, dest),
+      await build(k, 13, empty, [
+        [wallet, 1],
+        [rec.address, 3],
+        [auth, 0],
+        [dest, 1],
+        [token, 0],
+      ]),
+    ],
+    [k, rec],
+  );
+  for (const [owner, tokenAccount] of [
+    [a, aw],
+    [b, bw],
+  ] as const) {
+    const revision = (await bytes(rec.address)).readBigUInt64LE(4);
+    await submit(
+      "original holder collects one atom after burning all shares",
+      [
+        raw(owner, rec.address, auth, revision, 9, u64(1n), [
+          [dest, 1],
+          [tokenAccount, 1],
+          [token, 0],
+        ]),
+      ],
+      [owner],
+    );
+  }
+  await own(
+    "retire original empty financial registration",
+    c.getRetireMakerInstruction(common),
+    k,
+  );
+  await action("finish discharged historical cohort", k, 14, empty, ro(sheet));
+  await submit(
+    "close second discharged cash escrow",
+    [
+      raw(k, rec.address, auth, 2n, 11, empty, [
+        [k.address, 1],
+        [dest, 1],
+        [token, 0],
+      ]),
+    ],
+    [k],
+  );
+  assert.equal((await amt(aw)) + (await amt(bw)), 101n);
+}
 writeFileSync(
   directory + "/pool-" + id + ".json",
   JSON.stringify(
@@ -750,6 +950,7 @@ writeFileSync(
       rights: rights.map(String),
       escrow: escrow.address,
       closedEscrow: true,
+      realizedClaimPaidAfterShareExit: parked ? "2" : "0",
     },
     null,
     2,

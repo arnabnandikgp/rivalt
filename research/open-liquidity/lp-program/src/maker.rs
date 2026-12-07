@@ -50,7 +50,7 @@ fn shortfall(s: &State, book: &Book, v: &Sheet) -> Result<bool> {
     Ok(queued > 0
         && (face <= 0
             || v.irredeemable
-            || !v.clean
+            || (!v.clean && !v.safe_open_exit)
             || i128::from(s.idle) * UNIT * i128::from(supply)
                 < face.checked_mul(i128::from(queued)).ok_or(BAD)?))
 }
@@ -81,8 +81,12 @@ pub fn operate(
     let id = s.registry.to_le_bytes();
     let reg = derive(&CLEARING, &[b"maker", &id]);
     let operator = actor.address().to_bytes() == s.operator;
-    let start = operator && !s.winding && b.queued()? == 0;
-    let exit = operator || (b.eligible(Clock::get()?.slot)? && shortfall(s, b, &v)?);
+    let start =
+        operator && !s.winding && s.legacy_shares.iter().all(|w| *w == 0) && b.queued()? == 0;
+    let exit = operator
+        || s.winding
+        || s.legacy_shares.iter().any(|w| *w > 0)
+        || (b.eligible(Clock::get()?.slot)? && shortfall(s, b, &v)?);
     let owner = auth.address().to_bytes();
     if op != CREATE_BOOK && target.address() != &CLEARING {
         return Err(BAD);
@@ -122,8 +126,12 @@ pub fn operate(
                 DEPOSIT_FLAGS
             } else {
                 // Returning free root cash to its exclusive LP treasury is safe for any caller.
-                s.idle = s
-                    .idle
+                let balance = if s.legacy_shares.iter().any(|w| *w > 0) {
+                    &mut s.recovered
+                } else {
+                    &mut s.idle
+                };
+                *balance = balance
                     .checked_add(n()?)
                     .filter(|n| *n <= LIMIT)
                     .ok_or(BAD)?;
@@ -160,7 +168,7 @@ pub fn operate(
             if data.len() == 49
                 && data[48] == 4
                 && field::<32>(data, 8)? == actor.address().to_bytes()
-                && !s.winding =>
+                && (operator || v.flat_credit || (v.q == 0 && v.claims > 0)) =>
         {
             // A claims-only delegate can only pay the same financial account. Anyone may
             // take this restricted role during a payout transaction, including an offline operator's replacement.
@@ -223,7 +231,7 @@ pub fn begin(
     };
     let v = sheet::read(s, auth.address(), finance)?;
     let clock = Clock::get()?;
-    if v.q == 0 || !b.eligible(clock.slot)? || !shortfall(s, b, &v)? {
+    if s.winding || v.q == 0 || !b.eligible(clock.slot)? || !shortfall(s, b, &v)? {
         return Err(BAD);
     }
     let sys = Instructions::try_from(sysvar)?;
