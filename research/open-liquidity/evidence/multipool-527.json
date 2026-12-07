@@ -1,0 +1,566 @@
+{
+  "runtime": "native Agave 4.2.2 c9c6f328",
+  "transactionVersion": 1,
+  "scenario": 527,
+  "state": {
+    "genesis": "6KXn3Fg6CVrfhjxDcQSdjLjtMy21QF68dG3oJ7ty7B2o",
+    "ids": [
+      525,
+      526
+    ],
+    "traces": [
+      {
+        "label": "Strict Best splits one lot per independently funded pool",
+        "sig": "64mvTx18ayoAtwm6GQa5zZkszXu6VZto6y6uTmNEgB8T5hj6nqAphTxx1MwFjrra9p2bf3RhSUpSSWRCVpJ6QXoa",
+        "allocation": [
+          1,
+          1
+        ],
+        "A": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "101000000000000"
+        },
+        "B": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "102000000000000"
+        }
+      },
+      {
+        "label": "professional maker wins against a wider pool",
+        "sig": "4CZL6Uke7X7mGddSBvmgDgXuRUhZapJvAAb99tU8P87WtoYU1W6aNNtcbwGjz4ucy4ijDbwYb12K9bKUtoPzHWU4",
+        "allocation": [
+          1,
+          0
+        ],
+        "A": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "101000000000000"
+        },
+        "B": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "102000000000000"
+        }
+      },
+      {
+        "label": "build A inventory before competing reducing bids",
+        "sig": "2C6qRbfSFjuNfUsVbR1jYT2Be7s8qnfHUDjiVN6RyA3JUdmzRmA6ftwkZXd1S6sz8uojpWi5chh3FHs6nv3JfqB4",
+        "allocation": [
+          3
+        ],
+        "A": {
+          "q": "-4",
+          "cash": "100",
+          "equity": "122000000000000"
+        },
+        "B": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "102000000000000"
+        }
+      },
+      {
+        "label": "distinct professional and pool split",
+        "sig": "soj147CJJVUPfRWWL92KdsbgzqYVP7ehBmjNtXfFvAEuMdDAd2Ww4UayqDxu2HsaWQ5aTGSDMWm4chMJL5AQMro",
+        "allocation": [
+          1,
+          1
+        ],
+        "A": {
+          "q": "-3",
+          "cash": "100",
+          "equity": "120000000000000"
+        },
+        "B": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "102000000000000"
+        }
+      },
+      {
+        "label": "concurrent independent explicit B",
+        "sig": "3KYZBymNhwzfdDRBxDjTmtAWxtcnarjts4LVDC3z4KouJ2xcXivcDNDj5vspy2KnKs6CRGGfd4XZ4fddHyDspWTH",
+        "allocation": [
+          1
+        ],
+        "A": {
+          "q": "-2",
+          "cash": "100",
+          "equity": "121000000000000"
+        },
+        "B": {
+          "q": "0",
+          "cash": "100",
+          "equity": "104000000000000"
+        }
+      },
+      {
+        "label": "concurrent independent explicit A",
+        "sig": "NJKxBEsz73b1frP3oQz5MPZNCxuvGW3Uhti3vCqLnGm44UZidWeRmT5wqsPoVsecHh75JkpdxdYDzzZwzhxsYrB",
+        "allocation": [
+          1
+        ],
+        "A": {
+          "q": "-2",
+          "cash": "100",
+          "equity": "121000000000000"
+        },
+        "B": {
+          "q": "0",
+          "cash": "100",
+          "equity": "104000000000000"
+        }
+      }
+    ],
+    "distinctFeePayers": true,
+    "commonWW": [
+      "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+      "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+      "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+      "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+    ],
+    "commonRW": [
+      "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+      "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+      "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+      "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+    ],
+    "slotA": 717,
+    "slotB": 717,
+    "LpAccountIntersections": [],
+    "finalA": {
+      "q": "-2",
+      "cash": "100",
+      "equity": "121000000000000"
+    },
+    "finalB": {
+      "q": "0",
+      "cash": "100",
+      "equity": "104000000000000"
+    }
+  },
+  "rows": [
+    {
+      "label": "independent pool A and B price updates",
+      "sig": "5BosuT69xDUMFP2rUQdp7K8wiKjoPCQVd2fsFr6W7zLA4RhuvEwfqUvQVEBUSjc1TMGyocSqxVEeYFoELV9BU2oc",
+      "slot": 712,
+      "cu": 25570,
+      "bytes": 498,
+      "keys": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "4GHoYsbfL5NqBUM1LHSGpuoShZBegaHqzktAkvxbNvXK",
+        "B5CBofQsAuggpar6rzVivHdXKocucRE6gPHcjZjfw6bj",
+        "DJcXoNmPQBZjUqg7pskG6YHjvRbpcQubVAq4zHSvKnoP",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "9SvPvbbAMPAiChpx55pNniipPryB1TucTEupQBWipAUV",
+        "5vyajjbDr7FrQJeVwpbs3s2EQkpvq3MKiMNppMX1w4mA",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+        "M97y75ZzdVF514fzuYc8mqQLqBANbBHhPdkUK9L4igx",
+        "7sS6kJLjyMi8bwt3H6avxrxDVWgDfhrEabmoARHz2bv4"
+      ],
+      "writable": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "4GHoYsbfL5NqBUM1LHSGpuoShZBegaHqzktAkvxbNvXK",
+        "B5CBofQsAuggpar6rzVivHdXKocucRE6gPHcjZjfw6bj"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "3c279c4fd2b787dd7063af9776ac7da0e2ade7e0784313bab9a0b0ead5330fc1"
+    },
+    {
+      "label": "Strict Best splits one lot per independently funded pool",
+      "sig": "64mvTx18ayoAtwm6GQa5zZkszXu6VZto6y6uTmNEgB8T5hj6nqAphTxx1MwFjrra9p2bf3RhSUpSSWRCVpJ6QXoa",
+      "slot": 713,
+      "cu": 242494,
+      "bytes": 1364,
+      "keys": [
+        "4qQ6icdBX1oKgpTxAbCHNZ1iRhxh5WgfHBnR9tPKtMdn",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "J8BvLysgNgDEgBaiaydMT5VoFFnAGiZ3YeANrTZ2TFDg",
+        "4pHPNcNniZNKeEQj9Eu6mpGUWg4niXvgHfD8YnXQccqF",
+        "FtkUtuT7UdkgqTvvB1RMPmSjXLim3oT7Nkvja5SCuUFW",
+        "22BXNhNRzcU6H9ztoWewSbVgLuT4Z9fD7cuQoLpZMz2X",
+        "E2ZdMMHYRyX7SB34REcBQ9FYrUmGN4Ls6S4xA6e7U6Sc",
+        "J8Z5rVNGnC1tQkVmJAjVTa2UBUqiCRrMa9UDdbX2JFag",
+        "E8JW8MHLUTmjR4n3SDLYPbecC8ojXUBJfWs6xucy9Vs8",
+        "5Xv2Mz7H8aCzyHiYeLZJ4mbobwAfhXbcbM14KtFze4PB",
+        "DfQ3MHdMAqTAKctyUNG7396VFQM3vJJSFWptC4E3FsQn",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "5mQaJGAxhM1jqJ9eJRiGFTwisddtLQvLCYJdxsYzfLgE",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN",
+        "74gPMDzG22ras8Z68nNCEtTUx8nFcvD6Ser3QEc497aq",
+        "DLAxCMn2JG4Vo6q6sMhwcusU2AWD4xcMW2FYvo77H6YH",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+        "6b2vvPb2vhXgVvWutaz35nEuwAg7Y7EaUuDRNRHjUoSp",
+        "9SvPvbbAMPAiChpx55pNniipPryB1TucTEupQBWipAUV",
+        "4GHoYsbfL5NqBUM1LHSGpuoShZBegaHqzktAkvxbNvXK",
+        "EDeivvadNw7Z4XZCSmj97rK9EUsMCkzisDXwY7gw7VHL",
+        "M97y75ZzdVF514fzuYc8mqQLqBANbBHhPdkUK9L4igx",
+        "B5CBofQsAuggpar6rzVivHdXKocucRE6gPHcjZjfw6bj"
+      ],
+      "writable": [
+        "4qQ6icdBX1oKgpTxAbCHNZ1iRhxh5WgfHBnR9tPKtMdn",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "J8BvLysgNgDEgBaiaydMT5VoFFnAGiZ3YeANrTZ2TFDg",
+        "4pHPNcNniZNKeEQj9Eu6mpGUWg4niXvgHfD8YnXQccqF",
+        "FtkUtuT7UdkgqTvvB1RMPmSjXLim3oT7Nkvja5SCuUFW",
+        "22BXNhNRzcU6H9ztoWewSbVgLuT4Z9fD7cuQoLpZMz2X",
+        "E2ZdMMHYRyX7SB34REcBQ9FYrUmGN4Ls6S4xA6e7U6Sc",
+        "J8Z5rVNGnC1tQkVmJAjVTa2UBUqiCRrMa9UDdbX2JFag",
+        "E8JW8MHLUTmjR4n3SDLYPbecC8ojXUBJfWs6xucy9Vs8",
+        "5Xv2Mz7H8aCzyHiYeLZJ4mbobwAfhXbcbM14KtFze4PB",
+        "DfQ3MHdMAqTAKctyUNG7396VFQM3vJJSFWptC4E3FsQn",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "72a5c728fdbb444cb0c36fd2a3c7fcb4476101de5270d0b457b8d9b89e0492c2"
+    },
+    {
+      "label": "professional maker wins against a wider pool",
+      "sig": "4CZL6Uke7X7mGddSBvmgDgXuRUhZapJvAAb99tU8P87WtoYU1W6aNNtcbwGjz4ucy4ijDbwYb12K9bKUtoPzHWU4",
+      "slot": 714,
+      "cu": 188618,
+      "bytes": 1364,
+      "keys": [
+        "8aATQS7XkpmdpG4hua9Ym6e4sM7FX8bWAZYAqzNtd16h",
+        "9n67V1qDQBown8LYrzZ11gP2Mq9LDEiGTyrE5TRnJvLe",
+        "DzkwvEuknNZJX3cq8E4yepNibscHHKste2a8T6k28awt",
+        "HPD1zCTqHXbAH43YEHdDwZqZ7a4cVyzEJKRg87N1PNh6",
+        "oZN4GytyMwkSkpPPaZosdjqmQHBB7YagBrFurXLkL7p",
+        "AYjzmXFwzrwKkXL29M1mV7BeiPqUyojHNchFXAaHp1xK",
+        "6w45UxuFkHoVc6oX7vJmuGkdWeR2D7jndSqe3fPZSrnn",
+        "BfEJ86KYi2Jt5CxstBXmJyEvN8ms7xYwkwGf5MLAT68A",
+        "E8JW8MHLUTmjR4n3SDLYPbecC8ojXUBJfWs6xucy9Vs8",
+        "5Xv2Mz7H8aCzyHiYeLZJ4mbobwAfhXbcbM14KtFze4PB",
+        "DfQ3MHdMAqTAKctyUNG7396VFQM3vJJSFWptC4E3FsQn",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "5mQaJGAxhM1jqJ9eJRiGFTwisddtLQvLCYJdxsYzfLgE",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN",
+        "74gPMDzG22ras8Z68nNCEtTUx8nFcvD6Ser3QEc497aq",
+        "G1q4jkbcTKKjt7fizCMbuZptMvp2NXvUBTceVWHLFY9u",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+        "6b2vvPb2vhXgVvWutaz35nEuwAg7Y7EaUuDRNRHjUoSp",
+        "BQYdKdrr7VitMHFhKX3ccFSvTXSViKxnyc3aErDWvhje",
+        "J1wjyFAnhKSKWNH3wzKPtDvutrsbAFwA1tdApsS8gCtr",
+        "EDeivvadNw7Z4XZCSmj97rK9EUsMCkzisDXwY7gw7VHL",
+        "M97y75ZzdVF514fzuYc8mqQLqBANbBHhPdkUK9L4igx",
+        "B5CBofQsAuggpar6rzVivHdXKocucRE6gPHcjZjfw6bj"
+      ],
+      "writable": [
+        "8aATQS7XkpmdpG4hua9Ym6e4sM7FX8bWAZYAqzNtd16h",
+        "9n67V1qDQBown8LYrzZ11gP2Mq9LDEiGTyrE5TRnJvLe",
+        "DzkwvEuknNZJX3cq8E4yepNibscHHKste2a8T6k28awt",
+        "HPD1zCTqHXbAH43YEHdDwZqZ7a4cVyzEJKRg87N1PNh6",
+        "oZN4GytyMwkSkpPPaZosdjqmQHBB7YagBrFurXLkL7p",
+        "AYjzmXFwzrwKkXL29M1mV7BeiPqUyojHNchFXAaHp1xK",
+        "6w45UxuFkHoVc6oX7vJmuGkdWeR2D7jndSqe3fPZSrnn",
+        "BfEJ86KYi2Jt5CxstBXmJyEvN8ms7xYwkwGf5MLAT68A",
+        "E8JW8MHLUTmjR4n3SDLYPbecC8ojXUBJfWs6xucy9Vs8",
+        "5Xv2Mz7H8aCzyHiYeLZJ4mbobwAfhXbcbM14KtFze4PB",
+        "DfQ3MHdMAqTAKctyUNG7396VFQM3vJJSFWptC4E3FsQn",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "a39dd9a3ebc1b58f6638ec1e43bf28ed0eac1c8b5db56a6f7300861b79d09bcb"
+    },
+    {
+      "label": "build A inventory before competing reducing bids",
+      "sig": "2C6qRbfSFjuNfUsVbR1jYT2Be7s8qnfHUDjiVN6RyA3JUdmzRmA6ftwkZXd1S6sz8uojpWi5chh3FHs6nv3JfqB4",
+      "slot": 715,
+      "cu": 161585,
+      "bytes": 1122,
+      "keys": [
+        "4qQ6icdBX1oKgpTxAbCHNZ1iRhxh5WgfHBnR9tPKtMdn",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "J8BvLysgNgDEgBaiaydMT5VoFFnAGiZ3YeANrTZ2TFDg",
+        "4pHPNcNniZNKeEQj9Eu6mpGUWg4niXvgHfD8YnXQccqF",
+        "FtkUtuT7UdkgqTvvB1RMPmSjXLim3oT7Nkvja5SCuUFW",
+        "22BXNhNRzcU6H9ztoWewSbVgLuT4Z9fD7cuQoLpZMz2X",
+        "E2ZdMMHYRyX7SB34REcBQ9FYrUmGN4Ls6S4xA6e7U6Sc",
+        "J8Z5rVNGnC1tQkVmJAjVTa2UBUqiCRrMa9UDdbX2JFag",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "5mQaJGAxhM1jqJ9eJRiGFTwisddtLQvLCYJdxsYzfLgE",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN",
+        "74gPMDzG22ras8Z68nNCEtTUx8nFcvD6Ser3QEc497aq",
+        "DLAxCMn2JG4Vo6q6sMhwcusU2AWD4xcMW2FYvo77H6YH",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+        "6b2vvPb2vhXgVvWutaz35nEuwAg7Y7EaUuDRNRHjUoSp",
+        "9SvPvbbAMPAiChpx55pNniipPryB1TucTEupQBWipAUV",
+        "4GHoYsbfL5NqBUM1LHSGpuoShZBegaHqzktAkvxbNvXK"
+      ],
+      "writable": [
+        "4qQ6icdBX1oKgpTxAbCHNZ1iRhxh5WgfHBnR9tPKtMdn",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "J8BvLysgNgDEgBaiaydMT5VoFFnAGiZ3YeANrTZ2TFDg",
+        "4pHPNcNniZNKeEQj9Eu6mpGUWg4niXvgHfD8YnXQccqF",
+        "FtkUtuT7UdkgqTvvB1RMPmSjXLim3oT7Nkvja5SCuUFW",
+        "22BXNhNRzcU6H9ztoWewSbVgLuT4Z9fD7cuQoLpZMz2X",
+        "E2ZdMMHYRyX7SB34REcBQ9FYrUmGN4Ls6S4xA6e7U6Sc",
+        "J8Z5rVNGnC1tQkVmJAjVTa2UBUqiCRrMa9UDdbX2JFag",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "2e8194810552d3f1ec4769b52da1dfb9ad02aab83fbfed58f5ac383c39560ba1"
+    },
+    {
+      "label": "distinct professional and pool split",
+      "sig": "soj147CJJVUPfRWWL92KdsbgzqYVP7ehBmjNtXfFvAEuMdDAd2Ww4UayqDxu2HsaWQ5aTGSDMWm4chMJL5AQMro",
+      "slot": 716,
+      "cu": 350525,
+      "bytes": 1430,
+      "keys": [
+        "4qQ6icdBX1oKgpTxAbCHNZ1iRhxh5WgfHBnR9tPKtMdn",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "J8BvLysgNgDEgBaiaydMT5VoFFnAGiZ3YeANrTZ2TFDg",
+        "4pHPNcNniZNKeEQj9Eu6mpGUWg4niXvgHfD8YnXQccqF",
+        "FtkUtuT7UdkgqTvvB1RMPmSjXLim3oT7Nkvja5SCuUFW",
+        "Dregz5DN1jY5SshNCgsnfwchTYy5D3WdPtXYZScqbjyv",
+        "2QfRt1MYLdnBhySmowjFkUcQJ9QZypRz8hopHNgeLUqd",
+        "9vTaWzmLRcDowNB49UeZPSe91MLQ7HC6RYNiS2hyubfP",
+        "22BXNhNRzcU6H9ztoWewSbVgLuT4Z9fD7cuQoLpZMz2X",
+        "E2ZdMMHYRyX7SB34REcBQ9FYrUmGN4Ls6S4xA6e7U6Sc",
+        "J8Z5rVNGnC1tQkVmJAjVTa2UBUqiCRrMa9UDdbX2JFag",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "5mQaJGAxhM1jqJ9eJRiGFTwisddtLQvLCYJdxsYzfLgE",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN",
+        "74gPMDzG22ras8Z68nNCEtTUx8nFcvD6Ser3QEc497aq",
+        "9vFJz2ieFxqxSEMDDc1WsLbrcp4tCxvYqSbUThpCm8gt",
+        "HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe",
+        "CQCwSHfmfwwdEwNRerfc3BYnph6yfw9Z7FUY9yrXMdLJ",
+        "7Vd5xGRqDVUWNJ9D6QiEjPcYtUabN2pi1zd6MLMUQfEQ",
+        "Fpug14CmAjcy9CCtnbPiKbquABXTJSEpHKtkJTdN2FX3",
+        "DLAxCMn2JG4Vo6q6sMhwcusU2AWD4xcMW2FYvo77H6YH",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+        "6b2vvPb2vhXgVvWutaz35nEuwAg7Y7EaUuDRNRHjUoSp",
+        "9SvPvbbAMPAiChpx55pNniipPryB1TucTEupQBWipAUV",
+        "4GHoYsbfL5NqBUM1LHSGpuoShZBegaHqzktAkvxbNvXK"
+      ],
+      "writable": [
+        "4qQ6icdBX1oKgpTxAbCHNZ1iRhxh5WgfHBnR9tPKtMdn",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "J8BvLysgNgDEgBaiaydMT5VoFFnAGiZ3YeANrTZ2TFDg",
+        "4pHPNcNniZNKeEQj9Eu6mpGUWg4niXvgHfD8YnXQccqF",
+        "FtkUtuT7UdkgqTvvB1RMPmSjXLim3oT7Nkvja5SCuUFW",
+        "Dregz5DN1jY5SshNCgsnfwchTYy5D3WdPtXYZScqbjyv",
+        "2QfRt1MYLdnBhySmowjFkUcQJ9QZypRz8hopHNgeLUqd",
+        "9vTaWzmLRcDowNB49UeZPSe91MLQ7HC6RYNiS2hyubfP",
+        "22BXNhNRzcU6H9ztoWewSbVgLuT4Z9fD7cuQoLpZMz2X",
+        "E2ZdMMHYRyX7SB34REcBQ9FYrUmGN4Ls6S4xA6e7U6Sc",
+        "J8Z5rVNGnC1tQkVmJAjVTa2UBUqiCRrMa9UDdbX2JFag",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "c0245b57e97572cac55edeed9504ec2ff883cffcf9a75a3b29e1494e2cb3c078"
+    },
+    {
+      "label": "concurrent independent explicit B",
+      "sig": "3KYZBymNhwzfdDRBxDjTmtAWxtcnarjts4LVDC3z4KouJ2xcXivcDNDj5vspy2KnKs6CRGGfd4XZ4fddHyDspWTH",
+      "slot": 717,
+      "cu": 148965,
+      "bytes": 1122,
+      "keys": [
+        "8aATQS7XkpmdpG4hua9Ym6e4sM7FX8bWAZYAqzNtd16h",
+        "9n67V1qDQBown8LYrzZ11gP2Mq9LDEiGTyrE5TRnJvLe",
+        "DzkwvEuknNZJX3cq8E4yepNibscHHKste2a8T6k28awt",
+        "HPD1zCTqHXbAH43YEHdDwZqZ7a4cVyzEJKRg87N1PNh6",
+        "oZN4GytyMwkSkpPPaZosdjqmQHBB7YagBrFurXLkL7p",
+        "E8JW8MHLUTmjR4n3SDLYPbecC8ojXUBJfWs6xucy9Vs8",
+        "5Xv2Mz7H8aCzyHiYeLZJ4mbobwAfhXbcbM14KtFze4PB",
+        "DfQ3MHdMAqTAKctyUNG7396VFQM3vJJSFWptC4E3FsQn",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "5mQaJGAxhM1jqJ9eJRiGFTwisddtLQvLCYJdxsYzfLgE",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN",
+        "74gPMDzG22ras8Z68nNCEtTUx8nFcvD6Ser3QEc497aq",
+        "EDeivvadNw7Z4XZCSmj97rK9EUsMCkzisDXwY7gw7VHL",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+        "6b2vvPb2vhXgVvWutaz35nEuwAg7Y7EaUuDRNRHjUoSp",
+        "M97y75ZzdVF514fzuYc8mqQLqBANbBHhPdkUK9L4igx",
+        "B5CBofQsAuggpar6rzVivHdXKocucRE6gPHcjZjfw6bj"
+      ],
+      "writable": [
+        "8aATQS7XkpmdpG4hua9Ym6e4sM7FX8bWAZYAqzNtd16h",
+        "9n67V1qDQBown8LYrzZ11gP2Mq9LDEiGTyrE5TRnJvLe",
+        "DzkwvEuknNZJX3cq8E4yepNibscHHKste2a8T6k28awt",
+        "HPD1zCTqHXbAH43YEHdDwZqZ7a4cVyzEJKRg87N1PNh6",
+        "oZN4GytyMwkSkpPPaZosdjqmQHBB7YagBrFurXLkL7p",
+        "E8JW8MHLUTmjR4n3SDLYPbecC8ojXUBJfWs6xucy9Vs8",
+        "5Xv2Mz7H8aCzyHiYeLZJ4mbobwAfhXbcbM14KtFze4PB",
+        "DfQ3MHdMAqTAKctyUNG7396VFQM3vJJSFWptC4E3FsQn",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "6e5ef734d6271652d069bbef070a026487107c01bce38d43426fbcc918760cac"
+    },
+    {
+      "label": "concurrent independent explicit A",
+      "sig": "NJKxBEsz73b1frP3oQz5MPZNCxuvGW3Uhti3vCqLnGm44UZidWeRmT5wqsPoVsecHh75JkpdxdYDzzZwzhxsYrB",
+      "slot": 717,
+      "cu": 163655,
+      "bytes": 1122,
+      "keys": [
+        "4qQ6icdBX1oKgpTxAbCHNZ1iRhxh5WgfHBnR9tPKtMdn",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "J8BvLysgNgDEgBaiaydMT5VoFFnAGiZ3YeANrTZ2TFDg",
+        "4pHPNcNniZNKeEQj9Eu6mpGUWg4niXvgHfD8YnXQccqF",
+        "FtkUtuT7UdkgqTvvB1RMPmSjXLim3oT7Nkvja5SCuUFW",
+        "22BXNhNRzcU6H9ztoWewSbVgLuT4Z9fD7cuQoLpZMz2X",
+        "E2ZdMMHYRyX7SB34REcBQ9FYrUmGN4Ls6S4xA6e7U6Sc",
+        "J8Z5rVNGnC1tQkVmJAjVTa2UBUqiCRrMa9UDdbX2JFag",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS",
+        "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+        "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+        "5mQaJGAxhM1jqJ9eJRiGFTwisddtLQvLCYJdxsYzfLgE",
+        "QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR",
+        "BR95jDhA4j4Kd4cyGib74FCRu85wBo5zAzhp2fJBQJ6P",
+        "AYY1aQrtwoEo184jKfuLdnfSSRSpMkaSLnHjYgAP9Zrd",
+        "3z7Tb4Eq7e8yMKv5SnkLEbEh2rycLxBEJe68T9hpsTQN",
+        "74gPMDzG22ras8Z68nNCEtTUx8nFcvD6Ser3QEc497aq",
+        "DLAxCMn2JG4Vo6q6sMhwcusU2AWD4xcMW2FYvo77H6YH",
+        "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+        "6b2vvPb2vhXgVvWutaz35nEuwAg7Y7EaUuDRNRHjUoSp",
+        "9SvPvbbAMPAiChpx55pNniipPryB1TucTEupQBWipAUV",
+        "4GHoYsbfL5NqBUM1LHSGpuoShZBegaHqzktAkvxbNvXK"
+      ],
+      "writable": [
+        "4qQ6icdBX1oKgpTxAbCHNZ1iRhxh5WgfHBnR9tPKtMdn",
+        "23ohmizsHsxaVVdbMUhdbDzHEuEfju4VFma4UfAykXTv",
+        "J8BvLysgNgDEgBaiaydMT5VoFFnAGiZ3YeANrTZ2TFDg",
+        "4pHPNcNniZNKeEQj9Eu6mpGUWg4niXvgHfD8YnXQccqF",
+        "FtkUtuT7UdkgqTvvB1RMPmSjXLim3oT7Nkvja5SCuUFW",
+        "22BXNhNRzcU6H9ztoWewSbVgLuT4Z9fD7cuQoLpZMz2X",
+        "E2ZdMMHYRyX7SB34REcBQ9FYrUmGN4Ls6S4xA6e7U6Sc",
+        "J8Z5rVNGnC1tQkVmJAjVTa2UBUqiCRrMa9UDdbX2JFag",
+        "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+        "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+        "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+        "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+      ],
+      "loaded": null,
+      "depth": 2,
+      "err": null,
+      "rawSha256": "44a7c3d7117328b6c435392c36e6065b5865a2ffdbd9884457ee0a83fc8f64a9"
+    },
+    {
+      "label": "A holder cannot queue B shares",
+      "sig": "5iFUvCdDs3KgJ6WrTSzL8wXRVNjQwzZ4WFA8FXdcxWaQKJzDH3CTYzrVEFxUE4yzUMzSeaKNeG13aSV5BR8ZZewx",
+      "slot": 718,
+      "cu": 3196,
+      "bytes": 374,
+      "keys": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "FHNtNQBqxZwgZmkbPaRmGtQYEVmpv3WWMsP6TpWmqrzU",
+        "ALTP2zPr7NDgkiJUH3oCaLphnr2kheGCDDf8Yf1ZRsPm",
+        "4v2HA8MQA8SMgziwJWeDViwVL4bepoXahstS7wr6v8eJ",
+        "uqNDu9vkSDZMmtBq8eCcyx2HRJEiG9fX5MpWhFomXvN"
+      ],
+      "writable": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "ALTP2zPr7NDgkiJUH3oCaLphnr2kheGCDDf8Yf1ZRsPm"
+      ],
+      "loaded": null,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "rawSha256": "399b10ec68b869f38941d8f9e470d06ef4a5c73611f4093ab0169cd288ef32f7"
+    },
+    {
+      "label": "A has independent LP redemption request",
+      "sig": "7s4KKn8yCuLnrBq8TJGpAgcAkDr3erUfYrs6x7bNDhhjfuSJr2TPfTvCVK24TbAaJBqfFDbMff1u1L2RqKrfFNK",
+      "slot": 719,
+      "cu": 12542,
+      "bytes": 374,
+      "keys": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "FHNtNQBqxZwgZmkbPaRmGtQYEVmpv3WWMsP6TpWmqrzU",
+        "5kzo3kY4BQo8Ak2Td6pGEpCt31JrTWgXMKqoeWZZyhFW",
+        "4v2HA8MQA8SMgziwJWeDViwVL4bepoXahstS7wr6v8eJ",
+        "67WAXkY9cUfxAkTTvTzMK5CRfuP3j4c9R8xVTM2kwjPc"
+      ],
+      "writable": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "5kzo3kY4BQo8Ak2Td6pGEpCt31JrTWgXMKqoeWZZyhFW"
+      ],
+      "loaded": null,
+      "depth": 1,
+      "err": null,
+      "rawSha256": "dea5df9f1f90a84a6e817818c55780d9b5925729f926a1a615012dba3836de66"
+    }
+  ]
+}

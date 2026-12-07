@@ -1,0 +1,154 @@
+{
+  "signature": "2PoJSbuPERmh7BYeryJaYKUaWnDQAcBbVeY8g663UWXr35SdMH4YmvRYoKDegLrpJjhw1eLfd3UeweoSsHXmtry1",
+  "signedNominees": [
+    100,
+    509
+  ],
+  "preLandingExpectedAsks": [
+    100,
+    102
+  ],
+  "landingExpectedAsks": [
+    100,
+    98
+  ],
+  "actualWinner": 509,
+  "sourceAfter": "6",
+  "rows": [
+    {
+      "label": "refresh passive before drift experiment",
+      "sig": "4RkzUvhM2UbLVfPjiPu3EWvtv4Rt6QiMTKA3D9mCS5aFHUJup1y76ADiwXoLaHw74TXz9DFMqUUU6LDL25f3xtqB",
+      "slot": 1696,
+      "cu": 16535,
+      "bytes": 392,
+      "depth": 2,
+      "err": null,
+      "writable": 2,
+      "accounts": 8
+    },
+    {
+      "label": "independent trader changes passive inventory after signature",
+      "sig": "3ruV1jFsG99f6p9pNuVYZ9oqM95gCoYvnWXYyDrpBexRKYVYBwuRFp1VYcnx1jU32tho6wwfmkvu3dq7rkiNpt2M",
+      "slot": 1697,
+      "cu": 162035,
+      "bytes": 1218,
+      "depth": 2,
+      "err": null,
+      "writable": 12,
+      "accounts": 26
+    },
+    {
+      "label": "signed strict best changes winner after intervening inventory fill",
+      "sig": "2PoJSbuPERmh7BYeryJaYKUaWnDQAcBbVeY8g663UWXr35SdMH4YmvRYoKDegLrpJjhw1eLfd3UeweoSsHXmtry1",
+      "slot": 1698,
+      "cu": 251617,
+      "bytes": 1460,
+      "depth": 2,
+      "err": null,
+      "writable": 15,
+      "accounts": 32
+    },
+    {
+      "label": "owner restricts published depth to already consumed asks",
+      "sig": "3UC7ojv2UtoW6jsea7vFdnKahiKsxPcp75fXS8GLMRnSXuZQdLop3L8NppoHeWztZuNnczuFwKkXNMkXhrt8Ex8P",
+      "slot": 1699,
+      "cu": 65390,
+      "bytes": 1091,
+      "depth": 3,
+      "err": null,
+      "writable": 4,
+      "accounts": 12
+    },
+    {
+      "label": "publish current mark after depth reduction",
+      "sig": "2vCGvKqniPBexD9PLBpDwq1nN8AtiRhmdRndM4AbfqBHuzzB8Kgw8AJS6ummvpLwuXtYv6LrFuH8wznqgNEmU6C3",
+      "slot": 1700,
+      "cu": 16535,
+      "bytes": 392,
+      "depth": 2,
+      "err": null,
+      "writable": 2,
+      "accounts": 8
+    },
+    {
+      "label": "refuse exhausted passive depth",
+      "sig": "42xdwt7u54JHrwnZgPe49tVd27RntcV6gXLBtDWAUHBcUSzZyxQ5KCjUkzuoecWpCY5MQQ1yn7gHnTB9WXJPLntm",
+      "slot": 1701,
+      "cu": 85363,
+      "bytes": 1218,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "writable": 12,
+      "accounts": 26
+    },
+    {
+      "label": "professional executes with passive exhausted",
+      "sig": "pBhsktX6rXvNU8kb4ke7AnGRYq39LqNavxGwyjKU1VaScjYQgjQxQyxtLfszHHV9YEgaoDCSBTptbSpWKFZ6GQi",
+      "slot": 1702,
+      "cu": 221749,
+      "bytes": 1460,
+      "depth": 2,
+      "err": null,
+      "writable": 15,
+      "accounts": 32
+    },
+    {
+      "label": "authorize one additional ask lot",
+      "sig": "2L32ZzA8pcPakcPc9UTK6EvMuH3m1vohfSEwBLf9GhrhQCkJjK85ULcrjrfSMBkX4GsdnnNbnBQD8pF18W7xWQBQ",
+      "slot": 1703,
+      "cu": 65390,
+      "bytes": 1091,
+      "depth": 3,
+      "err": null,
+      "writable": 4,
+      "accounts": 12
+    },
+    {
+      "label": "publish mark after replenishment",
+      "sig": "4itSZqGiExqzRyLdg1kPvHdD5zQvJPcN4nSEP8zUkjSMRG7GtCTBPn7dCkhwWBtx5xscFHNahzrTGxXgwXPsi3Nu",
+      "slot": 1704,
+      "cu": 16535,
+      "bytes": 392,
+      "depth": 2,
+      "err": null,
+      "writable": 2,
+      "accounts": 8
+    },
+    {
+      "label": "consume only newly authorized lot",
+      "sig": "21urA1Q1x9g7XzsuRd1fqcnYHCTkEuCJXZyWY8DBkQDVKubPLMkgEMcQedBxvpTV42u1g1v8vURXQb98en4CEu7B",
+      "slot": 1705,
+      "cu": 157758,
+      "bytes": 1218,
+      "depth": 2,
+      "err": null,
+      "writable": 12,
+      "accounts": 26
+    },
+    {
+      "label": "no duplicate consumption after replenishment",
+      "sig": "3XgYH2HddJXBKhk26fwuiQGdR3Q8y3LGv4Q4CenT3NRm8hsLqewG1PZkByeEAQ6zFG2uUTXQy3pbMjqq89HEd7rm",
+      "slot": 1706,
+      "cu": 78806,
+      "bytes": 1218,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "writable": 12,
+      "accounts": 26
+    }
+  ]
+}

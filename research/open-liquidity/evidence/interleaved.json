@@ -1,0 +1,25 @@
+{
+  "seedStart": 7351,
+  "seeds": 32,
+  "actions": 5120,
+  "comparedRustCheckpoints": 189,
+  "independentCustodyChecks": 5120,
+  "counts": {
+    "cancel": 447,
+    "unfunded or empty checkpoint": 120,
+    "checkpoint": 933,
+    "mark": 438,
+    "request": 466,
+    "fill": 477,
+    "pay clearing refusal": 326,
+    "donate": 431,
+    "collect": 494,
+    "deposit": 488,
+    "fund": 453,
+    "valuation held": 744,
+    "pay": 146,
+    "settled checkpoint": 69,
+    "fill clearing refusal": 21
+  },
+  "limitation": "Financial transitions use the independent clearing ledger. Epoch arithmetic is compared with Rust. This is host evidence."
+}

@@ -1,0 +1,11 @@
+{
+  "seed": 20261207,
+  "groups": {
+    "directed": 12,
+    "independent_books": 12000,
+    "chained_epochs": 6144
+  },
+  "accepted": 12150,
+  "refused": 6006,
+  "assertions": "exact individual escrow, active shares, pending subscriptions, aggregate custody and matched refusals"
+}

@@ -156,7 +156,7 @@ pub struct ExecuteMarket {
     #[account(seeds=[b"exposure_cap",&$market.id.to_le_bytes(),&0u16.to_le_bytes()],bump=budget.bump,has_one=$market,constraint=budget.version==VERSION @ Fault::Version)]
     pub budget: BorshAccount<ExposureBudget>,
     $($accounting)*
-    #[account(mut,seeds=[b"margin",margin.owner.as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=$domain,constraint=margin.version==VERSION && margin.kind==0 && margin.closed==0 && margin.home_shard==0 && margin.mode<=1 @ Fault::Inactive)]
+    #[account(mut,seeds=[b"margin",margin.owner.as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=$domain,constraint=margin.version==VERSION && (margin.kind==0 || (cfg!(feature="research-owner-unwind") && margin.kind==1)) && margin.closed==0 && margin.home_shard==0 && margin.mode<=1 @ Fault::Inactive)]
     pub margin: Box<BorshAccount<Margin>>,
     #[account(mut,seeds=[b"exec",record.financial.as_ref()],bump=record.bump,has_one=$domain,constraint=record.version==VERSION && record.cross==margin.mode @ Fault::StaleMembership)]
     pub record: BorshAccount<ExecutionRecord>,

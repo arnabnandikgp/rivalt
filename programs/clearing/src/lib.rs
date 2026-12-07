@@ -152,6 +152,11 @@ pub mod rivalt_v03_clearing {
         require!(cfg!(feature = "local-unified"), Fault::Profile);
         execution::execute_menu(ctx, intent, &menu)
     }
+    /// Research-only explicit recovery of an ordinary maker's existing inventory.
+    pub fn unwind_maker(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
+        require!(cfg!(feature = "research-owner-unwind"), Fault::Profile);
+        execution::execute_unwind(ctx, intent)
+    }
     pub fn execute_route(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
         require!(cfg!(feature = "local-fills"), Fault::Profile);
         execution::execute(ctx, intent, true)
@@ -570,7 +575,12 @@ pub mod rivalt_v03_clearing {
     }
     pub fn retire_maker_lane(ctx: &mut Context<RetireLane>) -> Result<()> {
         require!(cfg!(feature = "local-execution"), Fault::Profile);
-        makers::retire(ctx)
+        makers::retire(ctx, false)
+    }
+    /// End a flat maker's capital commitment and preserve its unpaid claim.
+    pub fn release_flat_maker_capital(ctx: &mut Context<RetireLane>) -> Result<()> {
+        require!(cfg!(feature = "research-owner-unwind"), Fault::Profile);
+        makers::retire(ctx, true)
     }
     pub fn retire_maker(ctx: &mut Context<RetireMaker>) -> Result<()> {
         execution_only!(ctx);
@@ -732,7 +742,9 @@ pub mod rivalt_v03_clearing {
         let m = &mut ctx.accounts.margin;
         require!(
             (flags == 0 && key == Address::default() && expiry == 0)
-                || ((1..=if cfg!(feature = "local-settlement") {
+                || ((1..=if cfg!(feature = "research-owner-unwind") && m.kind == 1 {
+                    15
+                } else if cfg!(feature = "local-settlement") {
                     7
                 } else {
                     3

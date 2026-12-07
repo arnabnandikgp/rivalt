@@ -1,0 +1,25 @@
+[package]
+name = "pl-lp-pool"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+[lib]
+crate-type = ["lib", "cdylib"]
+[dependencies]
+pl-oracle-publisher={path="../oracle-publisher",features=["no-entrypoint"]}
+borsh = { version = "=1.6.1", features = ["derive"] }
+pinocchio = { version = "=0.11.2", features = ["cpi"] }
+solana-address = { version = "=2.9.0", features = ["decode"] }
+solana-sha256-hasher = {version="=3.1.0", features=["sha2"]}
+[build-dependencies]
+serde_json = "1"
+
+[target.'cfg(not(target_os = "solana"))'.dependencies]
+solana-address = { version = "=2.9.0", features = ["curve25519"] }
+
+[profile.release]
+overflow-checks = true
+lto = true
+codegen-units = 1

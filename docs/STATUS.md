@@ -8,6 +8,10 @@ The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that imp
 
 The coordinated R01–R03 implementation adds an opt-in fresh schema-7 profile. The release control and its existing funded state retain their original account and signing boundary. The integrated profile is at the joint qualification checkpoint for review. Public deployment, funded migration, third-party live CPI and durable binding orders have separate gates. [Implementation contract](unified-execution.md) · [Verification](verification/unified/README.md)
 
+## Open Liquidity research branch
+
+PL01–PL04 reached the private research checkpoint. Two separately owned LP pools executed against ordinary makers, and a partial exit retained old claim ownership across a newly approved maker commitment. The programme is paused for review. The next production decision concerns a coordinated external pool integration and two narrow clearing extensions. [Research handoff](../research/open-liquidity/IMPLEMENTATION.md) · [Evidence](../research/open-liquidity/EVIDENCE.md)
+
 ## Qualified local behavior
 
 - One collateral mint, isolated capital and bounded cross portfolios. The BTC/ETH browser demo exercises owner-funded isolated positions. Cross accounts support up to 16 occupied market slots.

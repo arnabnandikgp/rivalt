@@ -147,7 +147,7 @@ pub struct RetireLane {
         constraint=margin.version==VERSION && margin.kind==1 && margin.closed==0 && margin.domain==registration.domain @ Fault::MakerBinding)]
     pub margin: Box<BorshAccount<Margin>>,
     #[account(mut,seeds=[b"maker_cap",&registration.id.to_le_bytes(),&lane.market.to_le_bytes(),&0u16.to_le_bytes()],bump=lane.bump,
-        has_one=registration,has_one=position,constraint=lane.version==VERSION && lane.active==1 @ Fault::MakerBinding)]
+        has_one=registration,has_one=position,constraint=lane.version==VERSION && (lane.active==1 || (cfg!(feature="research-owner-unwind") && lane.active==2)) @ Fault::MakerBinding)]
     pub lane: BorshAccount<MakerLane>,
     #[account(mut,seeds=[b"iso",margin.address().as_ref(),&lane.market.to_le_bytes(),&0u16.to_le_bytes()],bump=position.bump,has_one=margin,
         constraint=position.version==VERSION && position.closed==0 && position.core.market==lane.market @ Fault::MakerBinding)]
@@ -329,26 +329,47 @@ pub(super) fn open(ctx: &mut Context<OpenMakerLane>, amount: u64, base_limit: u6
     )?;
     record_budget(m.domain, l, &a.budget, ip.cash)
 }
-pub(super) fn retire(ctx: &mut Context<RetireLane>) -> Result<()> {
+pub(super) fn retire(ctx: &mut Context<RetireLane>, keep_claim: bool) -> Result<()> {
     let remaining = ctx.remaining_accounts()?;
     let a = &mut ctx.accounts;
     let m = &mut a.margin;
     let l = &mut a.lane;
     let ip = &mut a.position;
-    require!(ip.core.clear() && l.reserved_base == 0, Fault::Obligation);
-    execution::takeover::release_fraction(remaining, ip, m)?;
+    require!(
+        l.reserved_base == 0 && m.active_session() == 0,
+        Fault::Obligation
+    );
+    if keep_claim {
+        require!(
+            ip.core.flat_without_liabilities()
+                && (ip.core.trading > 0 || ip.core.funding > 0)
+                && (ip.cash > 0 || ip.fraction() > 0),
+            Fault::Obligation
+        );
+    } else {
+        require!(ip.core.clear(), Fault::Obligation);
+    }
+    execution::takeover::release_fraction(remaining, ip, m, keep_claim)?;
     let amount = ip.cash;
     if amount > 0 {
         move_atoms(&mut ip.cash, &mut m.cash, amount)?;
     }
-    m.children = m.children.checked_sub(1).ok_or(Fault::Arithmetic)?;
+    if l.active == 1 {
+        a.budget.release(l.base_limit)?;
+    }
+    if keep_claim {
+        // A claim-only lane cannot quote, receive inventory or be used as an initiator.
+        l.active = 2;
+        l.base_limit = 0;
+    } else {
+        m.children = m.children.checked_sub(1).ok_or(Fault::Arithmetic)?;
+        l.active = 0;
+        ip.closed = 1;
+        advance(&mut ip.core.generation)?;
+    }
     advance(&mut m.sequence)?;
-    a.budget.release(l.base_limit)?;
-    l.active = 0;
     advance(&mut l.depth_epoch)?;
     advance(&mut l.sequence)?;
-    ip.closed = 1;
-    advance(&mut ip.core.generation)?;
     if amount > 0 {
         record_movement(
             2,
