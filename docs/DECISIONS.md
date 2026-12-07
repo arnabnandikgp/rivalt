@@ -53,3 +53,9 @@ A fully flat maker with no debt, reservations or outstanding collateral obligati
 For pooled redemptions the owner selected a common post-unwind epoch NAV. Queue requests, bound execution price and fees, recognize actual costs before incoming deposits participate and price all outstanding shares at the same checkpoint. With two equal owners, 100 funded units and an actual unwind cost of four, each owner's value is 48 units. [Research evidence and remaining gates](../research/open-liquidity/README.md)
 
 For the initial pool, disclosed queue size and maximum wait govern permissionless bounded unwinds. Use safely available idle liquidity first. A request can trigger an early unwind once the queue reaches the published threshold. After its fixed wait it can trigger one irrespective of size. Parameter changes cannot worsen a pending request's terms. The maximum wait gives a right to initiate, while actual fills still require willing counterparties, admission and the pool's price and fee limits.
+
+### Open Liquidity · funded residuals and unrealized gains (private research)
+
+Keep a final indivisible USDC atom funded in external LP escrow. Beneficial owners keep their exact fractions, can voluntarily assign them to another holder, and may collect whole atoms. Operational maker retirement can precede escrow closure. The equal owners of 99 atoms may each collect 49 and each still owns half of the last atom.
+
+Report open profit in marked economic NAV. An LP cannot draw that profit against idle USDC during share redemption. Include open losses when assessing safety, use the approved queue and bounded voluntary unwind, and apply the common checkpoint after actual costs. Realization creates a claim. Further collection and ordinary settlement determine whether that claim is funded. A flat unpaid positive claim stays with its original LP cohort. These decisions apply to the Open Liquidity research programme.

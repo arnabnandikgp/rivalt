@@ -65,17 +65,18 @@ export async function submit(
   signers: Keypair[] = [],
   error?: string | number,
   beforeLanding?: () => Promise<void>,
+  feePayer: Keypair = payer,
 ) {
   const { transaction } = await signCanonicalInstructions(
     connection,
-    payer,
+    feePayer,
     ins,
     {
       computeUnitLimit: 1400000,
       loadedAccountsDataSizeLimit: 32 * 1024 * 1024,
       heapSize: 256 * 1024,
     },
-    signers,
+    signers.filter((s) => s.address !== feePayer.address),
   );
   const wire = transaction.serialize();
   if (beforeLanding) await beforeLanding();
