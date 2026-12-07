@@ -2,6 +2,8 @@
 
 The control is the freshly fetched main commit `ce64373a429fd00c7ea5b37281c0ed627d8f3900`, tree `f47d6e142511849cafa874b124882baa1cba4366`. All research belongs to the single branch `research/open-liquidity`. Financial balances below are in indivisible test collateral atoms. The mint has six decimals.
 
+**PL01–PL04 final research checkpoint.** Start with the [implementation handoff and decision](IMPLEMENTATION.md). The [evidence index](EVIDENCE.md) identifies the executable versions, signed transactions, model comparisons, limitations and commands.
+
 ## Control and method
 
 Clearing and the maker crate are 0.3.0. The unified clearing account, cash and order-signature schema is 7. Canonical maker quotation uses ABI 1. The SDK and maker kit are 0.1.0. Use `local-unified` for clearing, `local-pricing` for the two registered maker deployments, and `local-marks` for the fixture oracle. The default build disables financial writes. The release ELF hashes are in `docs/verification/unified/artifacts.sha256`. Each run uses a private native Agave 4.2.2 bank (revision c9c6f328), version-1 transactions, a shared collateral vault and the four schema-7 fee counters. The four venue programs are preloaded. The sponsor controller in each run is deployed through signed loader instructions, then read back and compared with its local ELF.
@@ -45,4 +47,4 @@ A finalized receipt supplies compute units, wire bytes, static and writable key 
 
 The LP balance sheet, common post-unwind NAV and approved threshold and maximum wait are recorded in [the PL03 working specification](pool/PL03.md).
 
-The [signed LP checkpoint](pool/PL03.md) and [two-pool native experiment](PL04.md) now include custody, operator-independent unwind, the common post-cost share valuation, funded fractional escrow and writable intersections. See each checkpoint's remaining qualification items.
+The [signed LP checkpoint](pool/PL03.md) and [two-pool native experiment](PL04.md) now include custody, operator-independent unwind, the common post-cost share valuation, funded fractional escrow and writable intersections. The final version also qualifies partial redemption with continued operation, the actual market default gate and an unaffected ETH redemption.
