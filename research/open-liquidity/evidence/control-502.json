@@ -1,0 +1,645 @@
+{
+  "genesis": "Cuv3aAJyKygeDNcEiiaUFZeXrExh5FkgRb9NwRN3CmGA",
+  "balance": {
+    "schema": 7,
+    "id": 502,
+    "config": "5vePhY8UBfX24KHNjej6ywoQyX71uzygb2Po3SMHc1zB",
+    "authority": "CEzkez6fJi8KWibFLLbH4YhwVDHNPjdz2GrfXqwncD8z",
+    "program": "E5y8gcHUQYtaLNx4esw2tFZbtAvXpjh8Re7PmtLmbdZ",
+    "finalWallet": "1102",
+    "sponsorPrincipal": "1100",
+    "makerTradingGain": "2",
+    "traderFinalCash": "996",
+    "ordinaryFillIncludesController": false
+  },
+  "rows": [
+    {
+      "label": "fund sponsor PDA, independent trader, test collateral",
+      "sig": "5Q33JTgKsFpBRugiJLtgo1Brw9dr2GJqBayASLL9rrJ5gjTwXrhJKmkx3V9uS1cdyn6fFPKLLnRXyZa8n3B1tuLj",
+      "slot": 762,
+      "version": 1,
+      "bytes": 554,
+      "cu": 28276,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 10,
+      "writableKeys": 7,
+      "receiptSha256": "c92d26dbfe4371f236c74c95c824a5d392c73dd4af2af5e7e15641fffd3e9ea7"
+    },
+    {
+      "label": "initialize sponsor configuration",
+      "sig": "2Lbq9e6gzb8AzNX1C9DQ546gncMnrraba6PUJ9mtMBVX6Fk1PArVBKiwUGZMBMUJg3LJKTPKahKyN8j1NWL2Rras",
+      "slot": 763,
+      "version": 1,
+      "bytes": 896,
+      "cu": 7448,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 6,
+      "writableKeys": 2,
+      "receiptSha256": "d172252fd7f4a3bba8795d1b91dc5cc516ab449406738208d218f00667126a2d"
+    },
+    {
+      "label": "wrong controller operator",
+      "sig": "3XbdZ9UQiMnf6aDAuXdakFuQ5UXkZtEZQ5unH8npZ1jEYpk9BAh2848QFHryanVnW5FaDXUNKLCVXDwXvn5CxKzM",
+      "slot": 764,
+      "version": 1,
+      "bytes": 772,
+      "cu": 4972,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidAccountData"
+        ]
+      },
+      "staticKeys": 14,
+      "writableKeys": 5,
+      "receiptSha256": "97a2dbb4dfeb0bdc32e6def8042985f2a9ec32c63a099a79fd0dbbbeb06aed31"
+    },
+    {
+      "label": "different pool authority",
+      "sig": "4HYQwsuBfKFAB6u9iZdjV15tz36KJM46Mogn3zN2urb6ZcPi8Bagg1WJQnUHjiTdEAvZ3aMubiduXoyCynv1dnjp",
+      "slot": 765,
+      "version": 1,
+      "bytes": 804,
+      "cu": 4842,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidSeeds"
+        ]
+      },
+      "staticKeys": 15,
+      "writableKeys": 5,
+      "receiptSha256": "ede97a5dd54ac56496fecf6e723eaa3b4f032316718de64b686962641471ed83"
+    },
+    {
+      "label": "PDA enroll ordinary maker and margin",
+      "sig": "ojTwRQ8yt9hJQSemCYSCAZ7PcH9Ksyr163VoMV7ndA7FMFqqG5VntyWdv7JnrJDtEoXgajY3KfySsp7ndc6RXBT",
+      "slot": 766,
+      "version": 1,
+      "bytes": 772,
+      "cu": 56252,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 14,
+      "writableKeys": 5,
+      "receiptSha256": "6405c35338629b8831383821274f792b47392fa94ca157f734e4239bc9042eff"
+    },
+    {
+      "label": "PDA deposit test USDC",
+      "sig": "5gCgs6gMNGJGVvcDuyUf1odD1kMs4NptcwfzRocMnzpmeseLaGrtsBBwo9SAvYtNrKGaj6XJC4ujS6KZ55yMghPQ",
+      "slot": 767,
+      "version": 1,
+      "bytes": 680,
+      "cu": 19701,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "e309b46dc9a4957d56f29759d3546420374a433e5f8dfa5b5f0eefc90279aacf"
+    },
+    {
+      "label": "repeat spent controller sequence",
+      "sig": "2ReW6gQw9Veq3qgNuAJhrwrB4nUeEGhJgMFCQpe8HgivE4fduSHZxBM8Q93aP6xgGSUZyrBWYQWXPzXJ6xQ5T7nL",
+      "slot": 768,
+      "version": 1,
+      "bytes": 680,
+      "cu": 4989,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidAccountData"
+        ]
+      },
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "b61aeef7910b144bae55260b0a7213c0983991569145c23d3acdaa586c4463cc"
+    },
+    {
+      "label": "PDA create authenticated producer book",
+      "sig": "3QGqvESd4u7QNEZfzHRuFGPUdw6oYNMEbqgPP8DM6113RRrGsFY8kQcb5MA9hKQ1VFz49jYCJK5YFGGQ8dM1KHXg",
+      "slot": 769,
+      "version": 1,
+      "bytes": 1076,
+      "cu": 13684,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 9,
+      "writableKeys": 5,
+      "receiptSha256": "abdeb30a4de66c41b6c780a0250598926a5cd3e5ed7ee09a6911f8c4655633eb"
+    },
+    {
+      "label": "owner publish canonical quote",
+      "sig": "4kz6LxTf9YydL1oUyZgtvg1TeTLYSK4SrJvCC4hEdipXoeCHZHBk2f413Bj7QKAhS8iTmY7S2EfTiCrkxxy1hUyL",
+      "slot": 770,
+      "version": 1,
+      "bytes": 498,
+      "cu": 8863,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 8,
+      "writableKeys": 3,
+      "receiptSha256": "ca776edf38a5c60d647284bc79b39ea0c9c9b67d79b1345923a4907652f0adb2"
+    },
+    {
+      "label": "unauthorized delegated reprice",
+      "sig": "5C1MTzq3YiFrg3y4Puwr7x4MYeWsrcvtLyNWXL5yhpCNrPDctqb67dciJSr3upKx9BfkSHBKPmCY86qYqtK1e2K2",
+      "slot": 771,
+      "version": 1,
+      "bytes": 389,
+      "cu": 1933,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6002
+          }
+        ]
+      },
+      "staticKeys": 5,
+      "writableKeys": 2,
+      "receiptSha256": "ff6d6506aa36ffff001c074ab1201c160d14b0dc9e06c925a556c26cf303c3b3"
+    },
+    {
+      "label": "governance assigns exclusive base capacity",
+      "sig": "7uEsUNs1tvaBibw6HRiYXCc2rJyfmQ1ZiF74guaPLTMs9q2ysX4Cvt1fxNnNsq5HaBYJpG6TSgCJfkKihHg3S2E",
+      "slot": 772,
+      "version": 1,
+      "bytes": 416,
+      "cu": 2255,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 6,
+      "writableKeys": 2,
+      "receiptSha256": "25dabdd2048fa7b6193e8469b845ab07c57fa8aea044441feeb9f4ad7543557c"
+    },
+    {
+      "label": "PDA open funded lane",
+      "sig": "26FC6CzREtdQnDXNcBPaTYehPhG698LphdgDECAfuxmmv7bCdFg3mv2JWLT2Qbb5noAns6ujQRv7xs31PPaGUvQQ",
+      "slot": 773,
+      "version": 1,
+      "bytes": 917,
+      "cu": 62823,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 19,
+      "writableKeys": 7,
+      "receiptSha256": "e8dd0dc0577bfca894d07a350017bd4a14524889ef2aeedc375b521299d32089"
+    },
+    {
+      "label": "prepare lane risk membership",
+      "sig": "4X9PW38atBqKHDtsceEFxXKpgjmgUd5QP9tUdraEZMK5t3UfXhAeqj1qjeSk9WZw65jYvAMCa3ompALJGBdaREgL",
+      "slot": 774,
+      "version": 1,
+      "bytes": 368,
+      "cu": 5999,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 7,
+      "writableKeys": 2,
+      "receiptSha256": "8d4f8b7f301894d995fdaefd90d8bd7b2bd1526fe189385d953403945c65eea3"
+    },
+    {
+      "label": "refuse foreign withdrawal destination",
+      "sig": "4Z19VtR4uWBPvaAAjLmvx5W6V4wBnJBUKuCopBfaAt2gdnqzQSDssLvWUYqwYqUYA1QmNk1YF4vsc1NZxvVCERjq",
+      "slot": 775,
+      "version": 1,
+      "bytes": 680,
+      "cu": 5598,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "60ca08f96f1a2ef6e7e95b2e6b0d72b9661288c35858fc933a9fde4783fdafbf"
+    },
+    {
+      "label": "withdraw idle root collateral",
+      "sig": "bQGf1JNbC2DdpDeRe44U4NkZD3wLgJLCY6QQi7t1knr4LUd3KT56VP2ND3xu9MMvZDzqkKZgqpt1EAYrBjf641y",
+      "slot": 776,
+      "version": 1,
+      "bytes": 680,
+      "cu": 19776,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "72906af5940f7dc827a81bbcf698a17c34d488f8d66d372c3eda91ffc2190d37"
+    },
+    {
+      "label": "reserve lane capital against root withdrawal",
+      "sig": "3UVCNVSz1snGsnC5BHvXfCzTGTc6yF5L96xmbvE6Eq4KWaeNqirVb63ECGU4K4YyozKdw6Nx7rbkdzCE6zrisjFy",
+      "slot": 777,
+      "version": 1,
+      "bytes": 680,
+      "cu": 11299,
+      "depth": 2,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6009
+          }
+        ]
+      },
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "ed35a0dcfe4d926ac036d91a930191da39fedc56230ec87e8184190456d654c3"
+    },
+    {
+      "label": "authorize claims-only delegate",
+      "sig": "3Wj8mFgJfA4ra6WrsvGZA4qrRmrAme4CdnvnwjRiVcQ8ZFnWtAw9ek5NyWJp6pJfMpAqfGyu66fi2mvufySgYNn2",
+      "slot": 778,
+      "version": 1,
+      "bytes": 482,
+      "cu": 8074,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 7,
+      "writableKeys": 3,
+      "receiptSha256": "4455b9220f6bd5e6670b35ccd378e7e6d5535b0ac79d29d4b567021330c82665"
+    },
+    {
+      "label": "fund unrelated trader isolated position",
+      "sig": "3pvqZLmnfEsQTkpqpQzLNCfxE9R9DPSMcC8CSoC4FnP8PkG6StDTYqmePueDLnAguT5ZoL6294hsW7A6gb3xRKv8",
+      "slot": 779,
+      "version": 1,
+      "bytes": 813,
+      "cu": 29516,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 16,
+      "writableKeys": 8,
+      "receiptSha256": "34c55dda808a1683151c76bed3683de753f851600fd607224c497d14aea66335"
+    },
+    {
+      "label": "unrelated trader buys from PDA lane",
+      "sig": "4DiQiprtyr9RRfMwdGymeXbcVUPcbT5DUBxqsUtrp5M2j6dQV84xkScUCJ68o3A9qurRhnHSqCoLijoYjPSX2xYa",
+      "slot": 780,
+      "version": 1,
+      "bytes": 1218,
+      "cu": 129646,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 26,
+      "writableKeys": 12,
+      "receiptSha256": "aae2ad4f4dc1acb728581ad3e7796ec931a5ea020507fa749fc53af59eb32663"
+    },
+    {
+      "label": "stale signed trader order",
+      "sig": "4CnPgEFTTEM7BLGNKCucCPu5gbCnYxJpaFK6o476edyeXRbAi7Vrk2uSdGjnz186AqoUvgQPq5H8i73vspteqLJE",
+      "slot": 781,
+      "version": 1,
+      "bytes": 1218,
+      "cu": 18921,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6025
+          }
+        ]
+      },
+      "staticKeys": 26,
+      "writableKeys": 12,
+      "receiptSha256": "2aa02136b3d05aade118bceefe216483d2e37210d3d1d4625a2bb0c4d45098c4"
+    },
+    {
+      "label": "refuse retirement with open exposure",
+      "sig": "4L2QQjp3BxhDTPxvNMZy7qRciKSdXM3BJKtMVwkEHuZ16gtDJ6xgiu1km1aDdYZo5zP5pFnd7ocvjak8Gjat2xiF",
+      "slot": 782,
+      "version": 1,
+      "bytes": 573,
+      "cu": 11085,
+      "depth": 2,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6012
+          }
+        ]
+      },
+      "staticKeys": 11,
+      "writableKeys": 6,
+      "receiptSha256": "d96ffd0a5c0dce8b358297e6cafae330704c7e500e07c547930b6cfd5b9312d9"
+    },
+    {
+      "label": "substituted funded lane",
+      "sig": "snmr2AeGWfeErd2RpDtSHddSGfKVdTdUU22LXL31MGwHhqNrjYmHyKAu4dF34S8C5BQZRjmMFQVgVtWQ3hjAHSN",
+      "slot": 783,
+      "version": 1,
+      "bytes": 573,
+      "cu": 5354,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "staticKeys": 11,
+      "writableKeys": 6,
+      "receiptSha256": "e1c68dbc910dc9049410d85a297b62e2c89ce3c2e396571908ba717bc46e5ee0"
+    },
+    {
+      "label": "refuse stale depth revision",
+      "sig": "2QgYctXdb6p6qnopphJffa6R7aqC5ufMsmk5JZ8cUeoCRZSaRA1Tw5vczdQmyfp5ks3py9NyvrPHcWVUa8GmbxjY",
+      "slot": 784,
+      "version": 1,
+      "bytes": 1091,
+      "cu": 52164,
+      "depth": 2,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6014
+          }
+        ]
+      },
+      "staticKeys": 12,
+      "writableKeys": 4,
+      "receiptSha256": "b4d983df9b1eb37216066b78de901c6dd637fea6927ba9a507c44dd96b0b4f21"
+    },
+    {
+      "label": "publish canonical inventory-reducing terms",
+      "sig": "2WxQ9iCuS249pGu2eCCh2MTUsTQjdN4w1pBwLaZ66dhr88tvdRLLwtoc2Rk79mSZcxiwVnktJrFr48SXgUGNG6Jw",
+      "slot": 785,
+      "version": 1,
+      "bytes": 1091,
+      "cu": 63036,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 12,
+      "writableKeys": 4,
+      "receiptSha256": "cff995aac4ef0864cc1d9dde55011ff707ef4752fa4ab671f92a63c715c7c69c"
+    },
+    {
+      "label": "enroll independent binding publication",
+      "sig": "3qQddonVpKRzxKhXRDjvuV6nu8doYZiJwosCHSQ2ibTLBEyXa4iRkTaeXQPdeeAsHYU1MxydEKn6QzNs8fCN5K8Q",
+      "slot": 786,
+      "version": 1,
+      "bytes": 777,
+      "cu": 13923,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 12,
+      "writableKeys": 4,
+      "receiptSha256": "80cc1aa3757ec3c8d1f3ddf9b585a16efd507a3d2d4d9add3bcca7e7fbb60ffa"
+    },
+    {
+      "label": "rotate private fixture producer authority",
+      "sig": "26pViCNRhxh17CUajJ96zmccFAkfWW5aHdFczjqvTbr2QKZ2VEgFPudscn236Bi74GQAZssGihA4Q9LnQjvD1iiT",
+      "slot": 787,
+      "version": 1,
+      "bytes": 265,
+      "cu": 2370,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 4,
+      "writableKeys": 2,
+      "receiptSha256": "320636fc99ea039dddb1b6080be831578f25fb93d32651580f9e4d7f323c6239"
+    },
+    {
+      "label": "owner recovery during producer rotation explicit",
+      "sig": "2F8VbbbVPBbRBZjeJzQ9nAed8ASabyWT74zNUKKEYJ8wByFHuFJ6EHykTLsktuUBQafnzMqCp5CSQWYxisuFox4H",
+      "slot": 788,
+      "version": 1,
+      "bytes": 1218,
+      "cu": 63260,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6015
+          }
+        ]
+      },
+      "staticKeys": 26,
+      "writableKeys": 12,
+      "receiptSha256": "15002bd0c5e487f8b19885fdf949a6d9a275433caa94c3e084fa9c533fd7a205"
+    },
+    {
+      "label": "owner recovery during producer rotation best",
+      "sig": "3DA8eBaV6yjPgGvWNjLJW3RXWPrzefb4LJgqJKe9AsbsnhHSn9gK2c3MERfFPMZrd5CfxDmtyREvoDMQyapZNXuS",
+      "slot": 789,
+      "version": 1,
+      "bytes": 1218,
+      "cu": 63268,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6015
+          }
+        ]
+      },
+      "staticKeys": 26,
+      "writableKeys": 12,
+      "receiptSha256": "58d60e225f14a9f331c7d4929e243d9da0c469125a8977da48c0930a78a8ee07"
+    },
+    {
+      "label": "owner recovery during producer rotation bestOfMenu",
+      "sig": "345xDmEgStDpgrFEHGUUPTo9cK2g14CU1BweXBDAfehQsUe3iZxK4vUS588YYZpxmmN4rbq21juR6EPoHrTETDP1",
+      "slot": 790,
+      "version": 1,
+      "bytes": 1299,
+      "cu": 63872,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6015
+          }
+        ]
+      },
+      "staticKeys": 27,
+      "writableKeys": 12,
+      "receiptSha256": "58ea12d1eb60a77549a71e8d7aa8c5ba20f9474a53a824a5ee56a86bd01af833"
+    },
+    {
+      "label": "open lane cannot retire during producer outage",
+      "sig": "5EN3BraqGPJu6z84wmQKhKpJF5DdSKfu8mwHXQak9sAPjqAUNCAKmXNtLUnpW96XJiGJU1pBGZB1CAkHhVekRNVr",
+      "slot": 791,
+      "version": 1,
+      "bytes": 573,
+      "cu": 11085,
+      "depth": 2,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6012
+          }
+        ]
+      },
+      "staticKeys": 11,
+      "writableKeys": 6,
+      "receiptSha256": "8144dccabb692a9623e0fd2bbbb8ee6a6f701fc5c253456ae9122f78840a891c"
+    },
+    {
+      "label": "rotate private fixture producer authority",
+      "sig": "2VEgdsQE1kySAfTfNcogYHTtUGzv6Fkpc7H94meZE61k9rDe1WickEmVDBmQ6Bi4njZmnKSaxy3HXjmT5MUgeACg",
+      "slot": 792,
+      "version": 1,
+      "bytes": 329,
+      "cu": 2370,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 4,
+      "writableKeys": 2,
+      "receiptSha256": "3713f3a89f3a1388d81bb35627e8dac8dd2fcbd013f654bf7735d0192d7259bb"
+    },
+    {
+      "label": "keeper reprice for willing offsetting flow",
+      "sig": "5xw2p1u1LPTXTi6j364qtHfrMeRLKbizWx4x67sJtyMKhqLHZFmpAiYzRou5PfAdEf7N64thJWPLT2q9cwqfW7BA",
+      "slot": 793,
+      "version": 1,
+      "bytes": 389,
+      "cu": 2451,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 5,
+      "writableKeys": 2,
+      "receiptSha256": "3a751191c58b186253c9d0c95afb2ba45861787f4761434e195669bd242ca7d0"
+    },
+    {
+      "label": "unrelated trader closes against same lane",
+      "sig": "2rD5jPcDqwtUesRQWXN2jqHT6AxpuBKcFUkRzFXUkeRtzLPLgkLnNRfNLWBuYvyS4xWvQnBRUrjAJXm7T3pajG2w",
+      "slot": 794,
+      "version": 1,
+      "bytes": 1299,
+      "cu": 156576,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 27,
+      "writableKeys": 12,
+      "receiptSha256": "e6abd659c07c71b0a228deb3b6d25e8cc495d4c87282411f815526eef808704c"
+    },
+    {
+      "label": "collect counterparty realized debt",
+      "sig": "wR5yvVbfZ4EGLVdPLADEaB6yJsa6iQ69k2DmY4UDa1xuiAMR65X7YpH8kfQkGS9sH9qVJoYSmjzjMbDtA6SJDYv",
+      "slot": 795,
+      "version": 1,
+      "bytes": 533,
+      "cu": 24648,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 12,
+      "writableKeys": 6,
+      "receiptSha256": "f4f70dc247df2ce7c4988cb6cd755a191cf1300883c91cba820e201756312b20"
+    },
+    {
+      "label": "delegated top-level claim settlement",
+      "sig": "Nt69bhozwESHJXyNAEDfpHgyyAMVParnLgZJeq1eKcKBQwemVLmc3uDJfsCjRoCHVjfG3pPCJW4dQ9gyyi7SXqD",
+      "slot": 796,
+      "version": 1,
+      "bytes": 645,
+      "cu": 23716,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 13,
+      "writableKeys": 6,
+      "receiptSha256": "6b346596c60bddf434d84f58c6a7530521ecfd8cd0f2d4251cb45135ba0bfbd3"
+    },
+    {
+      "label": "failed bundle reverts full retirement",
+      "sig": "5sosLRnhS2RbVNLykk539g12XQb2bhVa5VmKTyoC5piQyRn69dGDH3qPbaEyDYGJnuj7uGqrDKC9EQnZndhTT4Le",
+      "slot": 797,
+      "version": 1,
+      "bytes": 839,
+      "cu": 18136,
+      "depth": 2,
+      "err": {
+        "InstructionError": [
+          1,
+          "InvalidAccountData"
+        ]
+      },
+      "staticKeys": 18,
+      "writableKeys": 9,
+      "receiptSha256": "1be2f7d1a85c2d76e1fed201d30b70114372996aca0e0941314bf155820d13f5"
+    },
+    {
+      "label": "rotate private fixture producer authority",
+      "sig": "3SZzc8HAi6jUemiAee5u5VBM13wtD55REw3guVdpDw6xxmZkE78dpPXf81VnQoX3UXmqk83Nr8RrTU8KojzsDimt",
+      "slot": 798,
+      "version": 1,
+      "bytes": 265,
+      "cu": 2370,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 4,
+      "writableKeys": 2,
+      "receiptSha256": "5c616f69676cbf75dac4d7ef5c3c1b2e9641d7f45c7511b3139b0419ae469286"
+    },
+    {
+      "label": "PDA retire settled lane",
+      "sig": "2pCDbsGjPPip3PGzNFRF7xpt3keao3TvgrUonCNqFK4uKKKUn4Ebh2J2oh39amdxvwGSGsT5wQZTT8nj9viwUKEQ",
+      "slot": 799,
+      "version": 1,
+      "bytes": 573,
+      "cu": 13148,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 11,
+      "writableKeys": 6,
+      "receiptSha256": "9206167873e659c44a35098c8aa8b6fc004f0abc7bab1199f4eab03aaf577a96"
+    },
+    {
+      "label": "PDA withdraw released lane cash",
+      "sig": "D4isqDpPtf69ABGCYZBpiSSnzfT8RKnLnkNe3CYEbkYLaitJioeJjN6hevfWfdckRrXdXdMNsTw7PPb1ZzpGBbB",
+      "slot": 800,
+      "version": 1,
+      "bytes": 680,
+      "cu": 19776,
+      "depth": 3,
+      "err": null,
+      "staticKeys": 14,
+      "writableKeys": 6,
+      "receiptSha256": "6cc6f426a83812113abedd1cae3867bebc41b0d55b1ccdbb5ed3d6362f13c42c"
+    },
+    {
+      "label": "PDA retire empty registration",
+      "sig": "54CqXfgQ7p2V363frt2WrgPbzVrrXXvQrxyPn4BLdfKtjAkxFpRwwWzQw1SAkLBetrgW42qoFv3LQQRDJPaeChN3",
+      "slot": 801,
+      "version": 1,
+      "bytes": 474,
+      "cu": 8819,
+      "depth": 2,
+      "err": null,
+      "staticKeys": 8,
+      "writableKeys": 4,
+      "receiptSha256": "680cc8d2636c6c1e4fbed1ce44ae4c4aa1f03633fa11de42d9b3ac7aa21ccfd9"
+    },
+    {
+      "label": "rotate private fixture producer authority",
+      "sig": "khNqtkxyxuN8gE6WmVQQWAbqmXe3t8hsvwdkXCrmTBdNmagRvFfwmQ16xHyu1WxmBfJwfGc1sV1dHrY63gx1xVb",
+      "slot": 802,
+      "version": 1,
+      "bytes": 329,
+      "cu": 2370,
+      "depth": 1,
+      "err": null,
+      "staticKeys": 4,
+      "writableKeys": 2,
+      "receiptSha256": "ebfe6f2b3927975c07baa4ff099f4a60d343fa8e2a9e1b5c71ac7e212928876e"
+    }
+  ],
+  "successfulCU": 727886,
+  "successfulTransactions": 26
+}

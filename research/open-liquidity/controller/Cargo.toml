@@ -1,0 +1,20 @@
+[package]
+name = "pl-sponsor-controller"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[workspace]
+[lib]
+crate-type = ["cdylib", "lib"]
+[dependencies]
+pinocchio = { version = "=0.11.2", features = ["cpi"] }
+solana-address = { version = "=2.9.0", features = ["decode"] }
+[build-dependencies]
+serde_json = "1"
+[profile.release]
+overflow-checks = true
+lto = true
+codegen-units = 1
+
+[target.'cfg(not(target_os = "solana"))'.dependencies]
+solana-address = { version = "=2.9.0", features = ["curve25519"] }

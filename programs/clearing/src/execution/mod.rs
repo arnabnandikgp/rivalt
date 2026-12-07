@@ -135,6 +135,8 @@ struct Trader {
     isolated: Option<(usize, Isolated)>,
     rows: Vec<Row>,
     restricted_markets: Vec<u32>,
+    base_limit: u64,
+    funded_fraction: u64,
     slot: Slot,
     cash: u64,
     reserved: u64,
@@ -161,6 +163,8 @@ impl Trader {
                 rows,
                 restricted_markets,
                 slot,
+                base_limit: rivalt_v03_core::MAX_LOTS as u64,
+                funded_fraction: 0,
                 cash: ip.cash,
                 reserved: slot.reservations,
                 isolated: Some((idx, ip)),
@@ -214,6 +218,8 @@ impl Trader {
             restricted_markets,
             rows,
             slot,
+            base_limit: rivalt_v03_core::MAX_LOTS as u64,
+            funded_fraction: 0,
             cash: ctx.margin.cash,
             reserved: ctx.margin.reserved,
         })
@@ -222,10 +228,10 @@ impl Trader {
         Participant {
             id: id.to_bytes(),
             cash: self.cash,
-            funded_fraction: 0,
+            funded_fraction: self.funded_fraction,
             reserved: self.reserved,
             extra_risk_reservation: 0,
-            base_limit: rivalt_v03_core::MAX_LOTS as u64,
+            base_limit: self.base_limit,
             restricted_markets: &self.restricted_markets,
             legs: &self.rows,
         }
@@ -273,7 +279,8 @@ fn guard(
             && intent.expected_margin_sequence == ctx.margin.sequence
             && (signer == ctx.margin.owner
                 || (signer == ctx.margin.delegate
-                    && ctx.margin.delegate_flags & 1 != 0
+                    && ctx.margin.delegate_flags & (if ctx.margin.kind == 1 { 8 } else { 1 })
+                        != 0
                     && now.time < ctx.margin.delegate_expiry)),
         Fault::SignedOrder
     );
@@ -328,6 +335,7 @@ pub(super) fn execute(
         intent,
         explicit,
         signer,
+        false,
         None,
         None,
     )
@@ -350,9 +358,70 @@ pub(crate) fn execute_menu(
         intent,
         false,
         signer,
+        false,
         None,
         Some(menu),
     )
+}
+
+/// A PDA owner can appoint a recovery-only wallet by CPI. The explicit order itself
+/// must be signed at the top level, exactly like a trader's signed intent.
+pub(crate) fn execute_unwind(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
+    require!(
+        solana_instruction::syscalls::get_stack_height() == 1,
+        Fault::SignedOrder
+    );
+    let signer = *ctx.accounts.signer.address();
+    let mut accounts = Accounts::new(ctx.remaining_accounts()?)?;
+    run_order(
+        &mut accounts,
+        &mut ctx.accounts,
+        intent,
+        true,
+        signer,
+        true,
+        None,
+        None,
+    )
+}
+
+#[inline(never)]
+fn source_lane(a: &mut Accounts, c: &ExecuteMarket, trader: &mut Trader) -> Result<Address> {
+    let id = c.margin.id.to_le_bytes();
+    let mid = c.market.id.to_le_bytes();
+    let reg_key = key(&[b"maker", &id]);
+    let reg_index = a.lookup(reg_key, false, Fault::MakerBinding)?;
+    let reg: MakerRegistration = a.read(reg_index)?;
+    let lane_index = a.lookup(
+        key(&[b"maker_cap", &id, &mid, &0u16.to_le_bytes()]),
+        false,
+        Fault::MakerBinding,
+    )?;
+    let lane: MakerLane = a.read(lane_index)?;
+    let (_, ip) = trader.isolated.as_ref().ok_or(Fault::MakerBinding)?;
+    require!(
+        reg.version == VERSION
+            && reg.id == c.margin.id
+            && reg.active == 1
+            && reg.domain == *c.domain.address()
+            && reg.margin == *c.margin.address()
+            && reg.owner == c.margin.owner
+            && lane.version == VERSION
+            && lane.active == 1
+            && lane.registration == reg_key
+            && lane.market == c.market.id
+            && lane.position == c.record.financial
+            && ip.sub_id == 0
+            && c.margin.mode == 0
+            && c.margin.active_session() == 0,
+        Fault::MakerBinding
+    );
+    trader.base_limit = lane
+        .base_limit
+        .checked_sub(lane.reserved_base)
+        .ok_or(Fault::Obligation)?;
+    trader.funded_fraction = ip.fraction();
+    Ok(reg.producer)
 }
 
 fn run_order(
@@ -361,9 +430,11 @@ fn run_order(
     intent: RouteIntent,
     explicit: bool,
     signer: Address,
+    unwind: bool,
     stored: Option<resting::LiveOrder>,
     menu: Option<&AllocationMenu>,
 ) -> Result<()> {
+    require!(c.margin.kind == u8::from(unwind), Fault::Inactive);
     let now = orders::now()?;
     require!(
         (1..=3).contains(&intent.candidates.len())
@@ -380,8 +451,13 @@ fn run_order(
         c.risk.ordinary_snapshot(now, c.market_state.revision)?
     };
     let book = TradingAccounts::from(&*c);
-    let trader = Trader::load(a, &book, snap, now)?;
-    if !trader.restricted_markets.is_empty() || c.margin.active_session() != 0 {
+    let mut trader = Trader::load(a, &book, snap, now)?;
+    let original_producer = if unwind {
+        Some(source_lane(a, c, &mut trader)?)
+    } else {
+        None
+    };
+    if unwind || !trader.restricted_markets.is_empty() || c.margin.active_session() != 0 {
         let q = trader.slot.q;
         require!(
             q != 0 && intent.buy == (q < 0) && intent.quantity <= q.unsigned_abs(),
@@ -402,7 +478,13 @@ fn run_order(
     let mut nominees = Vec::with_capacity(intent.candidates.len());
     let mut cache = Vec::new();
     for candidate in &intent.candidates {
-        nominees.push(Nominee::load(a, c, candidate.id, snap, &mut cache)?);
+        require!(!unwind || candidate.id != c.margin.id, Fault::MakerBinding);
+        let nominee = Nominee::load(a, c, candidate.id, snap, &mut cache)?;
+        require!(
+            original_producer != Some(nominee.registration.producer),
+            Fault::MakerBinding
+        );
+        nominees.push(nominee);
     }
     match intent.candidates.len() {
         1 => apply::<1>(
@@ -617,7 +699,9 @@ fn apply<const N: usize>(
         schema: VERSION,
         trader: c.record.financial,
         nonce: intent.nonce,
-        policy: if menu.is_some() {
+        policy: if c.margin.kind == 1 {
+            3
+        } else if menu.is_some() {
             2
         } else if explicit {
             1
