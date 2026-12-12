@@ -4,6 +4,10 @@ For work already underway on a branch, use the [agent handoff](../AGENTS.md#resu
 
 The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that implementation into the root workspaces. The primary local clearing release uses schema and signing version 6. The default release refuses financial writes. The [history](HISTORY.md) identifies the immutable checkouts for both comparisons.
 
+## Open Liquidity maker implementation
+
+The coordinated maker branch implements producer-independent inventory reduction, flat principal release with an outstanding claim, and owner-only changes to live lane capital on the opt-in schema-7 profile. See the [maker checkpoint](verification/maker-capital.md) for signed evidence and operational limits. Program-owned trader qualification and reference vault applications await a separate assignment.
+
 ## Unified execution integration
 
 The coordinated R01–R03 implementation adds an opt-in fresh schema-7 profile. The release control and its existing funded state retain their original account and signing boundary. The integrated profile is at the joint qualification checkpoint for review. Public deployment, funded migration, third-party live CPI and durable binding orders have separate gates. [Implementation contract](unified-execution.md) · [Verification](verification/unified/README.md)

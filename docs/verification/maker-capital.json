@@ -1,0 +1,605 @@
+{
+  "implementation": "2112852e196fa2fa299ad2f3383f13e17b3a5234",
+  "base": "ce64373a429fd00c7ea5b37281c0ed627d8f3900",
+  "profile": "local-unified",
+  "schema": 7,
+  "transaction_version": 1,
+  "environment": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+  "genesis_program_sha256": "192baf1b64720bb8439ef3ad68a8be6da406061fa9e185c854041ffe4b82207d",
+  "native": {
+    "successful": 13,
+    "refused": 12,
+    "observations": [
+      {
+        "action": "route maker capital opening trade",
+        "signature": "5CsLCdAgWoa3m3LHzfofH7mDn7xhJadstDuLiUCSH7NHLs56h6CNTzKasKA6qdgN96HLL9MRYaC6LS3BFppCYyiu",
+        "slot": 244,
+        "error": null,
+        "cu": 128581,
+        "wire_bytes": 1152,
+        "static_keys": 24,
+        "writable_keys": 10
+      },
+      {
+        "action": "maker release missing destination page",
+        "signature": "51sDRG4ZtPANd95GETz5zRiWw9ojnyb4cccKmUoP6mxrpDYhRQMmSDw5o7jnx91nuoNp5ptDcoy6AmtR74zNs7WX",
+        "slot": 245,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6022
+            }
+          ]
+        },
+        "cu": 44225,
+        "wire_bytes": 683,
+        "static_keys": 14,
+        "writable_keys": 6
+      },
+      {
+        "action": "maker release above admission",
+        "signature": "4eU7Y9xM4Gny1SRbsah6anh5z24yVKBUXEDX3ay2nRqYZHLqDfeSRxn7hJ8G2sywP1pHwwubNY3rrWnwojo5yP8Y",
+        "slot": 246,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6012
+            }
+          ]
+        },
+        "cu": 36960,
+        "wire_bytes": 716,
+        "static_keys": 15,
+        "writable_keys": 7
+      },
+      {
+        "action": "atomic maker release rolled back by stale sequence",
+        "signature": "24kq8Ba6rVkTMRYnJiYtmgxWrovXJPYLNucjwvBE5SafpgZ21xZSMRf91zNJUvJjfu9YexEeTxL1zFSAU3dyuK2k",
+        "slot": 247,
+        "error": {
+          "InstructionError": [
+            1,
+            {
+              "Custom": 6023
+            }
+          ]
+        },
+        "cu": 59008,
+        "wire_bytes": 766,
+        "static_keys": 15,
+        "writable_keys": 7
+      },
+      {
+        "action": "release live maker principal",
+        "signature": "362ynqkF6LGKqL6tGJffRKVVPK29KVQwi4DX99Ku1gSRq1VWGDEBTCqDPyEzjVjkFqUXXF66rzurmCBQJygAHpwz",
+        "slot": 248,
+        "error": null,
+        "cu": 52039,
+        "wire_bytes": 716,
+        "static_keys": 15,
+        "writable_keys": 7
+      },
+      {
+        "action": "stale maker capital instruction",
+        "signature": "4z7DgQJ1g43nwrPtejWiZZjjfZaEFTVZaB7RnSeX33KqBhSFMS4Vf6oWfbiun2gzR6opPqW7n5kp7FW9pttjtyLY",
+        "slot": 249,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6023
+            }
+          ]
+        },
+        "cu": 6969,
+        "wire_bytes": 716,
+        "static_keys": 15,
+        "writable_keys": 7
+      },
+      {
+        "action": "add live maker collateral",
+        "signature": "3TxLAVztN5QXck1JNeKL1xCY3hK1sjY4S1BnaVmvxQS3enWjXFs9JJ6VVkaJTiDYe9iNtFNffxAPTHMB3vgaLxMZ",
+        "slot": 250,
+        "error": null,
+        "cu": 28903,
+        "wire_bytes": 650,
+        "static_keys": 13,
+        "writable_keys": 7
+      },
+      {
+        "action": "reprice willing recovery maker",
+        "signature": "5pVcLeeh679VnQXodKiSGfv9D3H1vUN5iPyrJVNmLc7j59PzWq8KvEddrKE2uRNFWRpyrFukjDy6pL8RveFbUUZc",
+        "slot": 251,
+        "error": null,
+        "cu": 2389,
+        "wire_bytes": 385,
+        "static_keys": 5,
+        "writable_keys": 2
+      },
+      {
+        "action": "route recovery-only delegate required",
+        "signature": "34f14fMqZxJnRdCHdbx16AK3nPANKxe3UAaxEXUtpo4LrNVscq3AUs1knCK99JkxpdWEzc955Q8kqsvBRS2rtG5V",
+        "slot": 252,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6025
+            }
+          ]
+        },
+        "cu": 21156,
+        "wire_bytes": 1218,
+        "static_keys": 26,
+        "writable_keys": 10
+      },
+      {
+        "action": "assign recovery delegate",
+        "signature": "5HazA1iRB3H11LweTLCYv5n7GybyRdbYuCuGvvUvZuypWq5KNEVZaHGgDaUrudnDgzEg5ZEJMNZLtD4cgXPNvJ6i",
+        "slot": 253,
+        "error": null,
+        "cu": 1762,
+        "wire_bytes": 369,
+        "static_keys": 4,
+        "writable_keys": 2
+      },
+      {
+        "action": "recovery delegate cannot release capital",
+        "signature": "5rAbtsHJ9oQx1c22fhtCbSrf7oDLYyN8Sc5nqK2Fu2XeYdHr2NAUB7cVakp14mweXgiYxrKJiFx1YkFRKah8x9xk",
+        "slot": 254,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 2001
+            }
+          ]
+        },
+        "cu": 3206,
+        "wire_bytes": 716,
+        "static_keys": 15,
+        "writable_keys": 7
+      },
+      {
+        "action": "route unwind cannot reverse",
+        "signature": "38M3DkrJsWRQe4WjQVnmHYLw3QWkFwPMdYueY16hJk8zrrDBHfb81qb3NHZcErbK4uEKj4iojWEdQYnkxpEbioav",
+        "slot": 255,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6020
+            }
+          ]
+        },
+        "cu": 21115,
+        "wire_bytes": 1218,
+        "static_keys": 26,
+        "writable_keys": 10
+      },
+      {
+        "action": "route unwind cannot increase",
+        "signature": "5qGFq7Yn99om92U1dAh2ZZVMyjFp12w7WQ6yRQqAwt7ahFHbykx21AKYjZnNQUqwejVmrPP41KgAJvrYN83a7xpi",
+        "slot": 256,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6020
+            }
+          ]
+        },
+        "cu": 21109,
+        "wire_bytes": 1218,
+        "static_keys": 26,
+        "writable_keys": 10
+      },
+      {
+        "action": "rotate original producer on private bank",
+        "signature": "sSU8EznNvbpDGEB6fDefZSuRywTGbjx1wLxYuwdWzfcFWY3YiPQizDfnvZFnXJhALFAvoKcK3tco7fQeVdP3y7N",
+        "slot": 257,
+        "error": null,
+        "cu": 2370,
+        "wire_bytes": 261,
+        "static_keys": 4,
+        "writable_keys": 2
+      },
+      {
+        "action": "route rejected stale source approval",
+        "signature": "41AC6hwwXNuFGyE5opQTtmi1rHR25iMv6qpzijqZjxyHYXGs9nekween5a2TJnJsA8rgzxiTZ16q4XMGeR4xciNs",
+        "slot": 258,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6015
+            }
+          ]
+        },
+        "cu": 62325,
+        "wire_bytes": 1152,
+        "static_keys": 24,
+        "writable_keys": 10
+      },
+      {
+        "action": "route maker unwind after producer rotation",
+        "signature": "4Tf3tKRuzmBkyXjbcg2m4KG4eJd9Lgdvw7skkewB1zF9UbvPMAS2VRB9fhp6aqCPv96hLfH2rwAw6kmQkJtL9ox8",
+        "slot": 259,
+        "error": null,
+        "cu": 142361,
+        "wire_bytes": 1218,
+        "static_keys": 26,
+        "writable_keys": 10
+      },
+      {
+        "action": "positive claim prevents retirement",
+        "signature": "2EDMS1gwGBq1DoozCwxyX6kY7KKcAwch1NGzHkbQ6AYTjgEqQYjEuBb1XUKnGEkPNYNhUSGYiUMikPdMD2xyrg8m",
+        "slot": 291,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6012
+            }
+          ]
+        },
+        "cu": 4310,
+        "wire_bytes": 460,
+        "static_keys": 8,
+        "writable_keys": 5
+      },
+      {
+        "action": "release flat principal and retain claim",
+        "signature": "36NT9umoc3hERpt5hmQHU1CdFxXiGNLGZcstZAEhXYcpGouvzXRMfso2iJzZBktbEThsNocYxVoQ8PAaM9UzuJJu",
+        "slot": 292,
+        "error": null,
+        "cu": 6345,
+        "wire_bytes": 460,
+        "static_keys": 8,
+        "writable_keys": 5
+      },
+      {
+        "action": "claim-only lane cannot release twice",
+        "signature": "3qhevs9USB42n8rycomgbEhBjXEEHP1GaJqhAWjtj9DHqq77cy5VtZMqZL4JMC8rhfiZ2jLy7faH38hYvcaYdf6R",
+        "slot": 293,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6012
+            }
+          ]
+        },
+        "cu": 4322,
+        "wire_bytes": 460,
+        "static_keys": 8,
+        "writable_keys": 5
+      },
+      {
+        "action": "reprice counterparty to original entry",
+        "signature": "4LNuYqb6fmK2k9acmzbDJueeyH6ZxavKEzD5hWuCB68R5F9w5VghbTDj79zdn3JvVTDCwQiGFKgaVckPFHyRWWDz",
+        "slot": 294,
+        "error": null,
+        "cu": 2389,
+        "wire_bytes": 385,
+        "static_keys": 5,
+        "writable_keys": 2
+      },
+      {
+        "action": "route close counterparty at 98",
+        "signature": "5qG3ifVE6RuUGnNFTqJywCwfux5tBmMKPuozY4uvD9donM2kfBpD8aSnkbVj7pzuXbvPnYutEjufd6o2BL3E5GLk",
+        "slot": 295,
+        "error": null,
+        "cu": 149295,
+        "wire_bytes": 1152,
+        "static_keys": 24,
+        "writable_keys": 10
+      },
+      {
+        "action": "debt release without settlement account",
+        "signature": "JngtENouDAktDnhJKDPQdXEBNwuYLenVWgxmsBH2QwtLoYDfWDkox5uQf9HuZFCnRRxPPi7CJmBDS2qXJCRTv9R",
+        "slot": 296,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6027
+            }
+          ]
+        },
+        "cu": 25243,
+        "wire_bytes": 683,
+        "static_keys": 14,
+        "writable_keys": 6
+      },
+      {
+        "action": "collect debt and release maker principal",
+        "signature": "FV2ZxwSn86U1RtBhF5azcAoXqtqECfmgdQZrKyrmtM1mWojdTZgVDk98FKj4KTSf2WY3VZdK9bNSoRK2Hwh2XNX",
+        "slot": 297,
+        "error": null,
+        "cu": 30872,
+        "wire_bytes": 716,
+        "static_keys": 15,
+        "writable_keys": 7
+      },
+      {
+        "action": "owner collects historical claim on original lane",
+        "signature": "3zH58yhLRH6QaPkRuK49d7iVfnpzAVNLpexY37fki7txYQGUQS1fSyDFeukiFvAGJqBH1WcXUX1XAqaZ9Cy3eEt2",
+        "slot": 298,
+        "error": null,
+        "cu": 23993,
+        "wire_bytes": 641,
+        "static_keys": 13,
+        "writable_keys": 6
+      },
+      {
+        "action": "retire settled claim-only lane",
+        "signature": "32m3A8wTwhyRLsBNRcu15R5nzLKSJCYPoi2BU3PyKb1ZNEaF5ZwXaBCFN8YuR59a1ZHPLiaZddnefgNd2PEsfYoH",
+        "slot": 299,
+        "error": null,
+        "cu": 6344,
+        "wire_bytes": 460,
+        "static_keys": 8,
+        "writable_keys": 5
+      }
+    ]
+  },
+  "loader": {
+    "genesis": "EpCQiJKLsnh9Gic1CgxcqiPNSecZmDHm6srFaNbpabDa",
+    "program": "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+    "sha256": "192baf1b64720bb8439ef3ad68a8be6da406061fa9e185c854041ffe4b82207d",
+    "initializedAccountSha256": "56554ebb0b41c4738679a661474fd9b93e77679519c3b4640085b8529ba32717",
+    "observations": [
+      {
+        "stage": "deploy buffer",
+        "signature": "637inuxJpw2ZQZT5x7Vg6tLi3nkTzjhSVQtUZMkDhdgP2ByyLobxdDNVPCjJe8wokkrbmEWz8xkxSYLnEhD6dxds",
+        "version": 1,
+        "cu": 2520
+      },
+      {
+        "stage": "deploy",
+        "signature": "6rgLi7m3C1dq3WxGKUMsHe7C8xcU96oyNoyD8cWF9hZrsXP1jhfRdQyBFEzCPV3f4sWrRadwNb4zf1cy2Z6xtti",
+        "version": 1,
+        "cu": 2670
+      },
+      {
+        "stage": "initialize schema-7 protocol",
+        "signature": "sW4qWN6PFVe8GGXgzAuRBKQFGUQpEkoHsdnCSSFS9GEtGdyYs4XZNwRQCrSCYHz9W3NiXXVegrNDo1WEJ1e7mg3",
+        "version": 1,
+        "cu": 2050
+      },
+      {
+        "stage": "upgrade buffer",
+        "signature": "2o8FVGFnuNQadaaoAsTEDBovwXrptgHMnjeBjfLNeVAa4Jka7Dyh8Ar1oRE6pQUQp1qCot8SUGvt9ATmk2VBpfZy",
+        "version": 1,
+        "cu": 2520
+      },
+      {
+        "stage": "upgrade",
+        "signature": "5mgYX7BZP2RW2J9o5ZFTKXx7kxMdHE9sLQtmhePTuyH1BP9WXeFPzYAQcrUiCwtQGHe45aTN75NZuAv3iVWiZGfS",
+        "version": 1,
+        "cu": 2370
+      },
+      {
+        "stage": "revoke",
+        "signature": "5DHkuXbV4dvKWzwn783wrhAbryxtFsZxNokfmU24C3JY8otENYSkZEj113W5zPdTifhwo4GJ85wWxKkMCr4jvaSo",
+        "version": 1,
+        "cu": 2370
+      }
+    ]
+  },
+  "program_owned_maker": {
+    "fixture_commit": "8b677c92c7223ed51e89b64e4774629b1e651bef",
+    "controller_sha256": "323844eaea36395ac011399f2dd41bb1ab969dd14772a62d96a642f03198058f",
+    "bank_genesis": "3Nis41fyUeuSdBhvM8zKPbu49rn4K2THQBmFKGzpJxEo",
+    "finalized_including_setup": 123,
+    "scenarios": [
+      {
+        "marketId": 1,
+        "registration": "BNP8rxfY3tPCBXwvYmpMosHE9MmD82qCeZFXYzN4efz3",
+        "lane": "E3E73mLcN2NZBNRaKg8aYDxtuQkiiKpKbSU1aQEANsbo",
+        "position": "HquFyMrY6e3Lt8Du2m2AsTjJLZ3dMoFCBfbV5SqQ8V9W",
+        "margin": "DJWiFhxWrNsqD2jxj9R7tjzcARqwZ3WvMeyEBdSypa8g",
+        "trader": "4ZDxrgvEUK7rfaAxxFmoTwEnqs3SKARdYrotQobqpKJ4",
+        "traderPosition": "FKnApgo7jSdqb5AQCRa7nR3FCbH41PwdJExJb213HAAG",
+        "schema": 7,
+        "id": 512,
+        "config": "FtD1AyRoyvsJ3QWwDWWjMeb4QxGB34Ty3yo3vGpsm3S7",
+        "authority": "G371xLNvntDvwRRAzB6C4M2rFWDaqtxiMbiWRjkPd6BK",
+        "program": "E5y8gcHUQYtaLNx4esw2tFZbtAvXpjh8Re7PmtLmbdZ",
+        "claimOnly": true,
+        "finalWallet": "1102",
+        "fundedLaneCash": "0",
+        "remainingClaim": "4166666666",
+        "atOpen": "0",
+        "fundingAtClose": "4166666666",
+        "unitsPerAtom": "1000000000000",
+        "fundedCashAfterPayout": "1002",
+        "flatRetirement": "Obligation"
+      },
+      {
+        "marketId": 0,
+        "registration": "5L2nqgJCTu3boqK2szAmwAVKCgqqc76spc8vFgUNZoXg",
+        "lane": "HE5c9wSJPEKyfgQ5thZnrUxpjeHXVEDHT9Dm7n3EBi2B",
+        "position": "DT26UCushGJfNjPpVD8rCvBnQuTvuLX1w6TPsUUYo1a8",
+        "margin": "7qETvyff3V5nsonoJvC1xRqVkHAonrhuuAoGmRJDBd4c",
+        "trader": "FYjGU7YZYasv8iYT8B9evzcLLEij9eRbfUSPzgnPY5XK",
+        "traderPosition": "H51ZgZftwfgUDugYAXGND8b3WpUcXaZBUZUdfqsbbJp2",
+        "schema": 7,
+        "id": 504,
+        "config": "EvR2wqJXrZfQu8mzCaZUqDgtjW49TQargNCnpAScXXV5",
+        "authority": "ThpdsoZSU2r9NU7hTUCcsv4YYLaUBQ2mYVFFTwJmDXE",
+        "program": "E5y8gcHUQYtaLNx4esw2tFZbtAvXpjh8Re7PmtLmbdZ",
+        "sourceQuantityBefore": "-1",
+        "sourceQuantityAfter": "0",
+        "counterpartyDelta": "-1",
+        "independentTraderQuantity": "1",
+        "principal": "1100",
+        "openingPrice": "100",
+        "recoveryPrice": "101",
+        "unwindFee": "1",
+        "finalWallet": "1098",
+        "recoverySignature": "DE4RVwNvYF2bDangTYqgiBVitddpxJRQpwZBjRpudqB5NrjpwjmySrdesamt59Tnzt9SX8mvoXWgQuDojopBpjk",
+        "originalProducerInRecovery": false,
+        "sourceDepthUnchanged": true
+      }
+    ],
+    "selected_finalized_observations": [
+      {
+        "scenario": "512",
+        "action": "refresh binding quote after funding finalizes",
+        "signature": "5ry1wiGtFfrSu9mn7im6jRwF3X2p2Q1qQXTPkgxeHVHpyK86zLBg9Q24pF4ZVjTkqaFzwpHqrPHdG4Ccy4SaL7DB",
+        "slot": 253,
+        "error": null,
+        "cu": 2106,
+        "wire_bytes": 348,
+        "static_keys": 4,
+        "writable_keys": 2,
+        "invocation_depth": 1
+      },
+      {
+        "scenario": "512",
+        "action": "unrelated trader closes against same lane",
+        "signature": "cvejHvE7eVe6kGEw5Q6T4ZuEBWrZUaXkma4UWNPUMxiGzPAeSX5k6pvKAT85kEPfNf5dJ6krhBnTXycY9mat2XB",
+        "slot": 254,
+        "error": null,
+        "cu": 154611,
+        "wire_bytes": 1299,
+        "static_keys": 27,
+        "writable_keys": 12,
+        "invocation_depth": 1
+      },
+      {
+        "scenario": "512",
+        "action": "flat fractional funding claim cannot retire",
+        "signature": "2jcjjq1uBiPHLLz4ow4kQP7FX22tWJmkMCUCuHzyj2HDgUzGPH7N1GZgsLhdCJThWyAUB2UHkjhqWrHPXGboduFD",
+        "slot": 257,
+        "error": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6012
+            }
+          ]
+        },
+        "cu": 8130,
+        "wire_bytes": 573,
+        "static_keys": 11,
+        "writable_keys": 6,
+        "invocation_depth": 2
+      },
+      {
+        "scenario": "512",
+        "action": "rollback principal release on second invalid instruction",
+        "signature": "3QDapZh2x4PtAnxYictLdv84Tb7h6dVgsdinfTyF7kEDEn8rcLjvaAC7Gc4JSuVanAV2rgcvLFnmgSRwfhwuczu",
+        "slot": 258,
+        "error": {
+          "InstructionError": [
+            1,
+            {
+              "Custom": 6012
+            }
+          ]
+        },
+        "cu": 18324,
+        "wire_bytes": 604,
+        "static_keys": 11,
+        "writable_keys": 6,
+        "invocation_depth": 2
+      },
+      {
+        "scenario": "512",
+        "action": "release only funded cash from flat claim-bearing lane",
+        "signature": "3HeeCkQdXXxRs9o8dbFiN1SUjbMt7TyZRW9J6BBB2mmTb6E4yqjay8CQwLrUYrt2gEVpPmDxbpiXgbsyKSbLqFgC",
+        "slot": 259,
+        "error": null,
+        "cu": 10186,
+        "wire_bytes": 573,
+        "static_keys": 11,
+        "writable_keys": 6,
+        "invocation_depth": 2
+      },
+      {
+        "scenario": "512",
+        "action": "withdraw principal leaving funding claim in place",
+        "signature": "aooc9GE6zBmU7JoG6cQxSenspjKR5arpqUsD4EfwwBrPeByw26cQj2opJVr8jHS6XhwHcaYzbF7ouf3x4caxTxh",
+        "slot": 261,
+        "error": null,
+        "cu": 16774,
+        "wire_bytes": 680,
+        "static_keys": 14,
+        "writable_keys": 6,
+        "invocation_depth": 3
+      },
+      {
+        "scenario": "504",
+        "action": "owner grants explicit recovery-only delegation",
+        "signature": "RJBk1Rt94ZcuZrvMf9uNoTkWg1M4amXRy1MHJRgiMZEjEFCN4y9u9Rrdd14RfGh9jgcYaYsqvWgcYHsECMicTae",
+        "slot": 296,
+        "error": null,
+        "cu": 6613,
+        "wire_bytes": 482,
+        "static_keys": 7,
+        "writable_keys": 3,
+        "invocation_depth": 2
+      },
+      {
+        "scenario": "504",
+        "action": "rollback unwind followed by invalid replay",
+        "signature": "5gSECCegFTU1Qc9hYQT6sd5aBXVaUCsib11SGrSE7GcDjLZcmUxLAx5TkLRsnUbyiPZsVGFSBvqcJy47oy5J3VYk",
+        "slot": 301,
+        "error": {
+          "InstructionError": [
+            1,
+            {
+              "Custom": 6020
+            }
+          ]
+        },
+        "cu": 156019,
+        "wire_bytes": 1482,
+        "static_keys": 28,
+        "writable_keys": 12,
+        "invocation_depth": 2
+      },
+      {
+        "scenario": "504",
+        "action": "independent reduce-only unwind with source producer offline",
+        "signature": "DE4RVwNvYF2bDangTYqgiBVitddpxJRQpwZBjRpudqB5NrjpwjmySrdesamt59Tnzt9SX8mvoXWgQuDojopBpjk",
+        "slot": 302,
+        "error": null,
+        "cu": 141030,
+        "wire_bytes": 1284,
+        "static_keys": 28,
+        "writable_keys": 12,
+        "invocation_depth": 2
+      },
+      {
+        "scenario": "504",
+        "action": "retire recovered lane before producer restoration",
+        "signature": "QwTyCv9bQsAw2vcWHHHTajApbi1tpmaWEt4eYmCfvD4cMupUddpuySW8WGcBJwpmv43WWMGWiWyGgecpmmfcBts",
+        "slot": 305,
+        "error": null,
+        "cu": 11708,
+        "wire_bytes": 573,
+        "static_keys": 11,
+        "writable_keys": 6,
+        "invocation_depth": 2
+      },
+      {
+        "scenario": "504",
+        "action": "withdraw recovered maker collateral",
+        "signature": "57WWDLx3jHfURX6wjKkq16yRnCR8xWbfXYRG5qymKgBp6PqkhCfwtvSfo4f38xb5VMr71jSVPzpdoWfgQJ5UfrQ7",
+        "slot": 306,
+        "error": null,
+        "cu": 18274,
+        "wire_bytes": 680,
+        "static_keys": 14,
+        "writable_keys": 6,
+        "invocation_depth": 3
+      }
+    ]
+  }
+}
