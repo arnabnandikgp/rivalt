@@ -141,6 +141,7 @@ import {
 } from "../accounts/index.js";
 import {
   getActivateLocalMarketInstructionAsync,
+  getAdjustMakerCapitalInstructionAsync,
   getAdlPairInstructionAsync,
   getAttachCrossMarketInstruction,
   getAuthorizeEmergencyAdlInstructionAsync,
@@ -203,6 +204,7 @@ import {
   getRegisterBackstopInstructionAsync,
   getRegisterMakerInstructionAsync,
   getReleaseBackstopInstructionAsync,
+  getReleaseFlatMakerCapitalInstruction,
   getReleasePositionCashInstructionAsync,
   getRepriceBindingInstruction,
   getRequestBackstopExitInstruction,
@@ -217,9 +219,11 @@ import {
   getSweepFeesInstruction,
   getTopUpInsuranceInstruction,
   getTransferInternalCashInstruction,
+  getUnwindMakerInstructionAsync,
   getUpdateRoleInstructionAsync,
   getWithdrawInstruction,
   parseActivateLocalMarketInstruction,
+  parseAdjustMakerCapitalInstruction,
   parseAdlPairInstruction,
   parseAttachCrossMarketInstruction,
   parseAuthorizeEmergencyAdlInstruction,
@@ -282,6 +286,7 @@ import {
   parseRegisterBackstopInstruction,
   parseRegisterMakerInstruction,
   parseReleaseBackstopInstruction,
+  parseReleaseFlatMakerCapitalInstruction,
   parseReleasePositionCashInstruction,
   parseRepriceBindingInstruction,
   parseRequestBackstopExitInstruction,
@@ -296,9 +301,11 @@ import {
   parseSweepFeesInstruction,
   parseTopUpInsuranceInstruction,
   parseTransferInternalCashInstruction,
+  parseUnwindMakerInstruction,
   parseUpdateRoleInstruction,
   parseWithdrawInstruction,
   type ActivateLocalMarketAsyncInput,
+  type AdjustMakerCapitalAsyncInput,
   type AdlPairAsyncInput,
   type AttachCrossMarketInput,
   type AuthorizeEmergencyAdlAsyncInput,
@@ -347,6 +354,7 @@ import {
   type MoveIsolatedCashInput,
   type OpenMakerLaneAsyncInput,
   type ParsedActivateLocalMarketInstruction,
+  type ParsedAdjustMakerCapitalInstruction,
   type ParsedAdlPairInstruction,
   type ParsedAttachCrossMarketInstruction,
   type ParsedAuthorizeEmergencyAdlInstruction,
@@ -409,6 +417,7 @@ import {
   type ParsedRegisterBackstopInstruction,
   type ParsedRegisterMakerInstruction,
   type ParsedReleaseBackstopInstruction,
+  type ParsedReleaseFlatMakerCapitalInstruction,
   type ParsedReleasePositionCashInstruction,
   type ParsedRepriceBindingInstruction,
   type ParsedRequestBackstopExitInstruction,
@@ -423,6 +432,7 @@ import {
   type ParsedSweepFeesInstruction,
   type ParsedTopUpInsuranceInstruction,
   type ParsedTransferInternalCashInstruction,
+  type ParsedUnwindMakerInstruction,
   type ParsedUpdateRoleInstruction,
   type ParsedWithdrawInstruction,
   type PlaceRestingOrderAsyncInput,
@@ -440,6 +450,7 @@ import {
   type RegisterBackstopAsyncInput,
   type RegisterMakerAsyncInput,
   type ReleaseBackstopAsyncInput,
+  type ReleaseFlatMakerCapitalInput,
   type ReleasePositionCashAsyncInput,
   type RepriceBindingInput,
   type RequestBackstopExitInput,
@@ -454,6 +465,7 @@ import {
   type SweepFeesInput,
   type TopUpInsuranceInput,
   type TransferInternalCashInput,
+  type UnwindMakerAsyncInput,
   type UpdateRoleAsyncInput,
   type WithdrawInput,
 } from "../instructions/index.js";
@@ -1349,6 +1361,7 @@ export function identifyRivaltV03ClearingEvent(
 
 export enum RivaltV03ClearingInstruction {
   ActivateLocalMarket,
+  AdjustMakerCapital,
   AdlPair,
   AttachCrossMarket,
   AuthorizeEmergencyAdl,
@@ -1411,6 +1424,7 @@ export enum RivaltV03ClearingInstruction {
   RegisterBackstop,
   RegisterMaker,
   ReleaseBackstop,
+  ReleaseFlatMakerCapital,
   ReleasePositionCash,
   RepriceBinding,
   RequestBackstopExit,
@@ -1425,6 +1439,7 @@ export enum RivaltV03ClearingInstruction {
   SweepFees,
   TopUpInsurance,
   TransferInternalCash,
+  UnwindMaker,
   UpdateRole,
   Withdraw,
 }
@@ -1443,6 +1458,17 @@ export function identifyRivaltV03ClearingInstruction(
     )
   ) {
     return RivaltV03ClearingInstruction.ActivateLocalMarket;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([24, 31, 34, 149, 82, 249, 180, 0]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.AdjustMakerCapital;
   }
   if (
     containsBytes(
@@ -2130,6 +2156,17 @@ export function identifyRivaltV03ClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([235, 73, 155, 155, 116, 172, 186, 236]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.ReleaseFlatMakerCapital;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([249, 107, 76, 14, 37, 168, 161, 101]),
       ),
       0,
@@ -2284,6 +2321,17 @@ export function identifyRivaltV03ClearingInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([191, 249, 179, 182, 86, 50, 214, 251]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.UnwindMaker;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([36, 223, 162, 98, 168, 209, 75, 151]),
       ),
       0,
@@ -2314,6 +2362,9 @@ export type ParsedRivaltV03ClearingInstruction<
   | ({
       instructionType: RivaltV03ClearingInstruction.ActivateLocalMarket;
     } & ParsedActivateLocalMarketInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.AdjustMakerCapital;
+    } & ParsedAdjustMakerCapitalInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.AdlPair;
     } & ParsedAdlPairInstruction<TProgram>)
@@ -2501,6 +2552,9 @@ export type ParsedRivaltV03ClearingInstruction<
       instructionType: RivaltV03ClearingInstruction.ReleaseBackstop;
     } & ParsedReleaseBackstopInstruction<TProgram>)
   | ({
+      instructionType: RivaltV03ClearingInstruction.ReleaseFlatMakerCapital;
+    } & ParsedReleaseFlatMakerCapitalInstruction<TProgram>)
+  | ({
       instructionType: RivaltV03ClearingInstruction.ReleasePositionCash;
     } & ParsedReleasePositionCashInstruction<TProgram>)
   | ({
@@ -2543,6 +2597,9 @@ export type ParsedRivaltV03ClearingInstruction<
       instructionType: RivaltV03ClearingInstruction.TransferInternalCash;
     } & ParsedTransferInternalCashInstruction<TProgram>)
   | ({
+      instructionType: RivaltV03ClearingInstruction.UnwindMaker;
+    } & ParsedUnwindMakerInstruction<TProgram>)
+  | ({
       instructionType: RivaltV03ClearingInstruction.UpdateRole;
     } & ParsedUpdateRoleInstruction<TProgram>)
   | ({
@@ -2559,6 +2616,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
       return {
         instructionType: RivaltV03ClearingInstruction.ActivateLocalMarket,
         ...parseActivateLocalMarketInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.AdjustMakerCapital: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.AdjustMakerCapital,
+        ...parseAdjustMakerCapitalInstruction(instruction),
       };
     }
     case RivaltV03ClearingInstruction.AdlPair: {
@@ -2997,6 +3061,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseReleaseBackstopInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.ReleaseFlatMakerCapital: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.ReleaseFlatMakerCapital,
+        ...parseReleaseFlatMakerCapitalInstruction(instruction),
+      };
+    }
     case RivaltV03ClearingInstruction.ReleasePositionCash: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -3093,6 +3164,13 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
       return {
         instructionType: RivaltV03ClearingInstruction.TransferInternalCash,
         ...parseTransferInternalCashInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.UnwindMaker: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.UnwindMaker,
+        ...parseUnwindMakerInstruction(instruction),
       };
     }
     case RivaltV03ClearingInstruction.UpdateRole: {
@@ -3204,6 +3282,11 @@ export type RivaltV03ClearingPluginInstructions = {
     input: ActivateLocalMarketAsyncInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getActivateLocalMarketInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  adjustMakerCapital: (
+    input: AdjustMakerCapitalAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getAdjustMakerCapitalInstructionAsync> &
     SelfPlanAndSendFunctions;
   adlPair: (
     input: AdlPairAsyncInput,
@@ -3512,6 +3595,11 @@ export type RivaltV03ClearingPluginInstructions = {
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getReleaseBackstopInstructionAsync> &
     SelfPlanAndSendFunctions;
+  releaseFlatMakerCapital: (
+    input: ReleaseFlatMakerCapitalInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getReleaseFlatMakerCapitalInstruction> &
+    SelfPlanAndSendFunctions;
   releasePositionCash: (
     input: ReleasePositionCashAsyncInput,
     config?: { programAddress?: Address | HasAddress },
@@ -3577,6 +3665,11 @@ export type RivaltV03ClearingPluginInstructions = {
     input: TransferInternalCashInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getTransferInternalCashInstruction> &
+    SelfPlanAndSendFunctions;
+  unwindMaker: (
+    input: UnwindMakerAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getUnwindMakerInstructionAsync> &
     SelfPlanAndSendFunctions;
   updateRole: (
     input: UpdateRoleAsyncInput,
@@ -3718,6 +3811,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getActivateLocalMarketInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          adjustMakerCapital: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getAdjustMakerCapitalInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
@@ -4260,6 +4361,14 @@ export function rivaltV03ClearingProgram(
                   instructionConfig?.programAddress ?? config.programAddress,
               }),
             ),
+          releaseFlatMakerCapital: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getReleaseFlatMakerCapitalInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
           releasePositionCash: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
               client,
@@ -4368,6 +4477,14 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getTransferInternalCashInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          unwindMaker: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getUnwindMakerInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),

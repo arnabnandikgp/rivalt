@@ -731,7 +731,7 @@ pub(crate) fn execute(
         &mut a,
         c,
         route,
-        explicit,
+        if explicit { OrderKind::Explicit } else { OrderKind::Best },
         signer,
         Some(LiveOrder {
             index,

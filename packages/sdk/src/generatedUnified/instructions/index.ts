@@ -7,6 +7,7 @@
  */
 
 export * from "./activateLocalMarket.js";
+export * from "./adjustMakerCapital.js";
 export * from "./adlPair.js";
 export * from "./attachCrossMarket.js";
 export * from "./authorizeEmergencyAdl.js";
@@ -69,6 +70,7 @@ export * from "./refreshRiskSnapshot.js";
 export * from "./registerBackstop.js";
 export * from "./registerMaker.js";
 export * from "./releaseBackstop.js";
+export * from "./releaseFlatMakerCapital.js";
 export * from "./releasePositionCash.js";
 export * from "./repriceBinding.js";
 export * from "./requestBackstopExit.js";
@@ -83,5 +85,6 @@ export * from "./settleProfit.js";
 export * from "./sweepFees.js";
 export * from "./topUpInsurance.js";
 export * from "./transferInternalCash.js";
+export * from "./unwindMaker.js";
 export * from "./updateRole.js";
 export * from "./withdraw.js";

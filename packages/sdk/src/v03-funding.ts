@@ -383,6 +383,38 @@ export async function readV03FundingReport(
       "Changed maker identity",
     );
     if (!registration.active) continue;
+    if (!accounts.get(k.lane)) continue;
+    const lane = decoded(
+      accounts,
+      k.lane,
+      clearing,
+      c.MAKER_LANE_DISCRIMINATOR,
+      c.getMakerLaneDecoder(),
+    );
+    const ip = decoded(
+      accounts,
+      k.position,
+      clearing,
+      c.ISOLATED_DISCRIMINATOR,
+      getV03IsolatedDecoder(f.version),
+    );
+    requireValue(
+      lane.version === f.version &&
+        ip.version === f.version &&
+        lane.registration === k.registration &&
+        lane.market === marketId &&
+        lane.position === k.position &&
+        lane.book === k.book &&
+        lane.price === k.price &&
+        lane.baseLimit >= lane.reservedBase &&
+        ip.subId === 0 &&
+        ip.margin === k.margin &&
+        ip.core.market === marketId,
+      "Invalid registered lane",
+    );
+    // A claim-only maker can settle historical gains after its producer is gone.
+    // Only an executable lane contributes quotations to a funding report.
+    if (lane.active !== 1 || ip.closed) continue;
     if (!code.has(k.producer)) {
       const program = accounts.get(k.producer),
         data = accounts.get(k.programData);
@@ -420,36 +452,6 @@ export async function readV03FundingReport(
       code.get(k.producer) === hex(registration.approvedHash),
       "Maker code changed",
     );
-    if (!accounts.get(k.lane)) continue;
-    const lane = decoded(
-      accounts,
-      k.lane,
-      clearing,
-      c.MAKER_LANE_DISCRIMINATOR,
-      c.getMakerLaneDecoder(),
-    );
-    const ip = decoded(
-      accounts,
-      k.position,
-      clearing,
-      c.ISOLATED_DISCRIMINATOR,
-      getV03IsolatedDecoder(f.version),
-    );
-    requireValue(
-      lane.version === f.version &&
-        ip.version === f.version &&
-        lane.registration === k.registration &&
-        lane.market === marketId &&
-        lane.position === k.position &&
-        lane.book === k.book &&
-        lane.price === k.price &&
-        lane.baseLimit >= lane.reservedBase &&
-        ip.subId === 0 &&
-        ip.margin === k.margin &&
-        ip.core.market === marketId,
-      "Invalid registered lane",
-    );
-    if (!lane.active || ip.closed) continue;
     if (f.version >= 4 && (ip.core.q !== 0n || accounts.get(k.record))) {
       const saved = membership(accounts, k.record);
       requireValue(

@@ -95,7 +95,7 @@ pub mod rivalt_v03_clearing {
     }
     pub fn execute_best(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
         require!(cfg!(feature = "local-fills"), Fault::Profile);
-        execution::execute(ctx, intent, false)
+        execution::execute(ctx, intent, rivalt_v03_core::routing::OrderKind::Best)
     }
     pub fn enroll_binding(ctx: &mut Context<EnrollBinding>, terms: FirmPublication) -> Result<()> {
         require!(
@@ -152,9 +152,18 @@ pub mod rivalt_v03_clearing {
         require!(cfg!(feature = "local-unified"), Fault::Profile);
         execution::execute_menu(ctx, intent, &menu)
     }
+    /// Owner-authorized explicit recovery of an ordinary maker's existing inventory.
+    pub fn unwind_maker(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
+        require!(cfg!(feature = "local-unified"), Fault::Profile);
+        execution::execute(
+            ctx,
+            intent,
+            rivalt_v03_core::routing::OrderKind::MakerUnwind,
+        )
+    }
     pub fn execute_route(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
         require!(cfg!(feature = "local-fills"), Fault::Profile);
-        execution::execute(ctx, intent, true)
+        execution::execute(ctx, intent, rivalt_v03_core::routing::OrderKind::Explicit)
     }
     pub fn initialize_resting_order(
         ctx: &mut Context<InitializeRestingOrder>,
@@ -570,7 +579,29 @@ pub mod rivalt_v03_clearing {
     }
     pub fn retire_maker_lane(ctx: &mut Context<RetireLane>) -> Result<()> {
         require!(cfg!(feature = "local-execution"), Fault::Profile);
-        makers::retire(ctx)
+        makers::retire(ctx, false)
+    }
+    /// End a flat maker's capital commitment and preserve its unpaid claim.
+    pub fn release_flat_maker_capital(ctx: &mut Context<RetireLane>) -> Result<()> {
+        require!(cfg!(feature = "local-unified"), Fault::Profile);
+        makers::retire(ctx, true)
+    }
+    /// Move whole funded atoms between an ordinary maker root and its active isolated lane.
+    pub fn adjust_maker_capital(
+        ctx: &mut Context<AdjustMakerCapital>,
+        amount: u64,
+        to_lane: bool,
+        expected_margin_sequence: u64,
+        expected_record_sequence: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-unified"), Fault::Profile);
+        execution::withdrawal::maker(
+            ctx,
+            amount,
+            to_lane,
+            expected_margin_sequence,
+            expected_record_sequence,
+        )
     }
     pub fn retire_maker(ctx: &mut Context<RetireMaker>) -> Result<()> {
         execution_only!(ctx);
@@ -730,14 +761,13 @@ pub mod rivalt_v03_clearing {
     ) -> Result<()> {
         local_only!(ctx);
         let m = &mut ctx.accounts.margin;
+        let mut allowed = if cfg!(feature = "local-settlement") { 7 } else { 3 };
+        if cfg!(feature = "local-unified") && m.kind == 1 {
+            allowed |= MAKER_UNWIND_DELEGATE;
+        }
         require!(
             (flags == 0 && key == Address::default() && expiry == 0)
-                || ((1..=if cfg!(feature = "local-settlement") {
-                    7
-                } else {
-                    3
-                })
-                    .contains(&flags)
+                || (flags != 0 && flags & !allowed == 0
                     && key != Address::default()
                     && expiry > Clock::get()?.unix_timestamp),
             Fault::Authority
