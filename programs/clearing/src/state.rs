@@ -142,14 +142,17 @@ impl Slot {
             Err(crate::Fault::Profile.into())
         }
     }
-    pub fn clear(&self) -> bool {
+    pub(crate) fn flat_without_liabilities(&self) -> bool {
         self.q == 0
             && self.basis == 0
             && self.checkpoint == 0
-            && self.trading == 0
-            && self.funding == 0
+            && self.trading >= 0
+            && self.funding >= 0
             && self.reservations == 0
             && !self.has_orders()
+    }
+    pub fn clear(&self) -> bool {
+        self.flat_without_liabilities() && self.trading == 0 && self.funding == 0
     }
 }
 

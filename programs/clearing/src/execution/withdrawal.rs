@@ -166,3 +166,154 @@ pub(crate) fn isolated(ctx: &mut Context<ReleasePositionCash>, amount: u64) -> R
         c.margin.sequence,
     )
 }
+
+/// Owner-only internal transfer. Only an actual debt collection touches settlement accounts.
+pub(crate) fn maker(
+    ctx: &mut Context<AdjustMakerCapital>,
+    amount: u64,
+    to_lane: bool,
+    expected_margin_sequence: u64,
+    expected_record_sequence: u64,
+) -> Result<()> {
+    let mut accounts = Accounts::new(ctx.remaining_accounts()?)?;
+    let c = &mut ctx.accounts;
+    let ip = &mut c.position;
+    require!(
+        c.margin.sequence == expected_margin_sequence
+            && c.record.sequence == expected_record_sequence,
+        Fault::StaleMembership
+    );
+    old_membership(&mut accounts, &c.layout, &c.record, ip)?;
+    let prior_fraction = ip.fraction();
+    let mut fraction = prior_fraction;
+    let prior = ip.core.financial()?;
+    let mut post = prior;
+    let mut cash = ip.cash;
+    let mut free = c.margin.cash;
+    if to_lane {
+        move_atoms(&mut free, &mut cash, amount)?;
+        rivalt_v03_core::risk::funded_units(cash.into(), fraction.into())
+            .map_err(|_| Fault::Amount)?;
+    } else {
+        let (snapshot, _) = accounts.policy_snapshot(
+            c.domain.id,
+            *c.domain.address(),
+            c.lane.market,
+            orders::now()?,
+        )?;
+        use rivalt_v03_core::withdrawal::{plan_maker_release, MakerLimits};
+        let plan = plan_maker_release(
+            c.lane.market,
+            post,
+            snapshot,
+            cash,
+            fraction,
+            amount,
+            MakerLimits {
+                reserved_cash: ip.core.reservations,
+                stress_bps: c.budget.maker_stress_bps,
+                base_limit: c.lane.base_limit,
+                reserved_base: c.lane.reserved_base,
+            },
+        )
+        .map_err(|_| Fault::Obligation)?;
+        free = free
+            .checked_add(amount)
+            .filter(|x| *x <= MAX_ATOMS)
+            .ok_or(Fault::Amount)?;
+        let row = plan.collection;
+        post = row.position;
+        cash = plan.cash;
+        fraction = plan.fraction;
+        let mut shard_sequence = None;
+        if row.pool_subatoms > 0 {
+            let ledger_idx = accounts.lookup(
+                key(&[b"cash", &c.domain.id.to_le_bytes(), &0u16.to_le_bytes()]),
+                true,
+                Fault::Backing,
+            )?;
+            let mut ledger: CashLedger = accounts.read(ledger_idx)?;
+            require!(
+                ledger.version == CASH_VERSION
+                    && ledger.domain == *c.domain.address()
+                    && ledger.shard == 0,
+                Fault::Backing
+            );
+            shard_sequence = Some(credit_collection(&mut accounts, &mut ledger, &row)?.sequence);
+            advance(&mut ledger.sequence)?;
+            accounts.write(ledger_idx, &ledger)?;
+        }
+        if prior != post || shard_sequence.is_some() {
+            emit!(settlement::ClaimChanged {
+                schema: VERSION,
+                domain: *c.domain.address(),
+                market: c.lane.market,
+                financial: *ip.address(),
+                caller: c.margin.owner,
+                sequence: c.record.sequence.checked_add(1).ok_or(Fault::Arithmetic)?,
+                generation: ip.core.generation,
+                q: ip.core.q,
+                price: snapshot.price,
+                funding_index: snapshot.index,
+                basis: post.basis,
+                checkpoint: post.checkpoint,
+                trading: post.trading,
+                funding: post.funding,
+                cash,
+                resource_delta: row.pool_subatoms,
+                dust_credit: u128::try_from(row.dust_subatoms).map_err(|_| Fault::Arithmetic)?,
+                shard_sequence,
+            });
+        }
+    }
+    let movement = Movement::plan_funded(
+        &mut accounts,
+        &c.layout,
+        &c.record,
+        ip,
+        post,
+        cash,
+        fraction,
+    )?;
+    accounts.finish()?;
+    let locations = apply_movements(&mut accounts, &c.layout, &[(0, movement)])?;
+    c.record.set_location(locations[0]);
+    ip.core.apply(post)?;
+    ip.cash = cash;
+    ip.set_fraction(fraction)?;
+    c.margin.cash = free;
+    advance(&mut c.record.sequence)?;
+    advance(&mut c.lane.sequence)?;
+    advance(&mut c.margin.sequence)?;
+    if fraction != prior_fraction {
+        emit!(settlement::LaneFractionChanged {
+            schema: VERSION,
+            domain: *c.domain.address(),
+            market: c.lane.market,
+            position: *ip.address(),
+            generation: ip.core.generation,
+            before_units: prior_fraction,
+            after_units: fraction,
+            sequence: c.record.sequence,
+        });
+    }
+    let root = *c.margin.address();
+    let lane = *ip.address();
+    let (from, to, source_cash, dest_cash) = if to_lane {
+        (root, lane, free, cash)
+    } else {
+        (lane, root, cash, free)
+    };
+    record_movement(
+        2,
+        *c.domain.address(),
+        c.margin.owner,
+        from,
+        to,
+        amount,
+        source_cash,
+        dest_cash,
+        c.margin.sequence,
+    )?;
+    record_budget(*c.domain.address(), &c.lane, &c.budget, cash)
+}

@@ -141,6 +141,8 @@ const traderMargin = await root(owner.address, 21),
   traderRecord = await rec(traderPos),
   cross = await root(owner.address, 22),
   crossRecord = await rec(cross);
+const makerCapital = process.env.RIVALT_MAKER_CAPITAL === "1";
+const fillTickWidth = makerCapital ? 20_000_000n : 1_000_000_000_000n;
 const pageRoute = process.env.RIVALT_V03_PAGE_ROUTE === "1";
 const cluster = process.env.RIVALT_V03_CLUSTER === "1";
 const riskShards = cluster ? Number(process.env.RIVALT_V03_RISK_SHARDS ?? 32) : 16;
@@ -261,6 +263,7 @@ const pages = [
   at("long", await isolatedPositionShard(traderPos, 0, riskShards, clearingSchema)),
   ...makers.map((m) => at("short", m.shard)),
 ];
+if (makerCapital) pages.push({...pages[1],index:1n});
 const dirs = new Set<Address>();
 const pageKeys = await Promise.all(pages.map(riskPageAddress));
 async function prepare(target: RiskPage) {
@@ -380,6 +383,7 @@ async function order(
     signatureVersion?: number;
     expirySlot?: bigint;
     expiryTime?: bigint;
+    unwind?: { registration: Address; lane: Address };
     menu?: {kind:"bestOfMenu";grossLimit:bigint;generations:bigint[];vectors:bigint[][]};
     genesis?: Uint8Array;
     otherMarkets?: { state: Address; risk: Address }[];
@@ -446,7 +450,7 @@ async function order(
     const encoder=exact ? unified.getExecuteRouteInstructionDataEncoder() : unified.getExecuteBestInstructionDataEncoder();
     return {...base,data:encoder.encode({intent})};
   }
-  if(clearingSchema===7) return buildUnifiedMarketOrder(opts.menu??{kind:policy},args,coverageAccounts);
+  if(clearingSchema===7) return buildUnifiedMarketOrder(opts.unwind ? {kind:"makerUnwind", ...opts.unwind} : opts.menu??{kind:policy},args,coverageAccounts);
   return buildV03MarketOrder(policy,args,coverageAccounts);
 }
 const insuranceRollover = process.env.RIVALT_V03_INSURANCE_ROLLOVER === "1";
@@ -1413,7 +1417,7 @@ async function reconcile(label: string) {
   );
   assert.equal(cl.feeAtoms + fs.pending, fs.insuranceAtoms + fs.protocolAtoms, label);
   assert.equal(await token(vault), cl.activeAtoms + cl.feeAtoms + 7n, label);
-  await checkTickCells(label, positions, [traderRecord, ...makers.map(m => m.record)], pageKeys, 1_000_000_000_000n);
+  await checkTickCells(label, positions, [traderRecord, ...makers.map(m => m.record)], pageKeys, fillTickWidth);
   return {
     q: positions.map((p) => p.core.q),
     cash: positions.map((p) => p.cash),
@@ -1950,7 +1954,7 @@ async function run() {
         ...init,
         layout,
         shards: riskShards,
-        tickWidth: pageRoute ? 10_937_500n : 1_000_000_000_000n,
+        tickWidth: pageRoute ? 10_937_500n : fillTickWidth,
         cohortBaseCap: cluster ? 1000n : 20n,
       }),
     ],
@@ -1989,7 +1993,7 @@ async function run() {
       id,
       approvedHash,
     } = maker;
-    const capital = cluster ? 100_000n : 600n;
+    const capital = makerCapital ? (i === 0 ? 2000n : 100n) : cluster ? 100_000n : 600n;
     await h.send(
       "provision provider wallet " + i,
       [
@@ -2153,6 +2157,10 @@ async function run() {
     ],
     [owner],
   );
+  if (makerCapital) {
+    await (await import("./maker-capital.js")).verifyMakerCapital(settlementHarness(), pages, reconcile);
+    return;
+  }
   if (process.env.RIVALT_V03_NATIVE_ORDERS === "1") {
     assert(cluster);
     const mode = process.env.RIVALT_V03_NATIVE_SETTLEMENT;

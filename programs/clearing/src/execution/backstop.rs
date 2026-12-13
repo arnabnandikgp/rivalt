@@ -218,7 +218,7 @@ pub(crate) fn release(ctx: &mut Context<ReleaseBackstop>) -> Result<()> {
             .map_err(|_| Fault::Arithmetic)?,
         Fault::Obligation
     );
-    takeover::release_fraction(remaining, ip, root)?;
+    takeover::release_fraction(remaining, ip, root, false)?;
     let amount = ip.cash;
     if amount > 0 {
         move_atoms(&mut ip.cash, &mut root.cash, amount)?;

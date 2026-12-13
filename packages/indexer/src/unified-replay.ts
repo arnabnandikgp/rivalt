@@ -48,9 +48,11 @@ export async function unifiedJournal(tx: Receipt) {
         ? 1
         : begins(data, u.EXECUTE_BEST_OF_MENU_DISCRIMINATOR)
           ? 2
-          : begins(data, u.EXECUTE_RESTING_ORDER_DISCRIMINATOR)
+          : begins(data, u.UNWIND_MAKER_DISCRIMINATOR)
             ? 3
-            : -1;
+            : begins(data, u.EXECUTE_RESTING_ORDER_DISCRIMINATOR)
+              ? 4
+              : -1;
     const fold = begins(data, u.SWEEP_FEES_DISCRIMINATOR);
     if (mode < 0 && !fold) continue;
     const start = starts[i],
@@ -107,10 +109,10 @@ export async function unifiedJournal(tx: Receipt) {
         r.schema === 7 &&
         r.trader === auth.trader &&
         r.nonce === auth.nonce &&
-        r.explicit === (auth.policy === 1),
+        r.explicit === (auth.policy === 1 || auth.policy === 3),
     );
     assert(
-      mode === 3
+      mode === 4
         ? auth.policy === 0 || auth.policy === 1
         : mode === auth.policy,
     );

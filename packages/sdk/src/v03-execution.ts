@@ -101,7 +101,7 @@ export async function buildV03MarketOrder(
   return withRouteCoverage(base, extension);
 }
 
-export async function withRouteCoverage(base: Instruction, extension: V03RouteCoverage, order?: Address): Promise<Instruction> {
+export async function withRouteCoverage(base: Instruction, extension: V03RouteCoverage, order?: Address, readonlyWitnesses: readonly Address[] = []): Promise<Instruction> {
   const accounts = new Map<Address, AccountRole>();
   const add = (key: Address, write = false) => {
     const role = write ? AccountRole.WRITABLE : AccountRole.READONLY;
@@ -110,6 +110,7 @@ export async function withRouteCoverage(base: Instruction, extension: V03RouteCo
       throw new RangeError("Conflicting account privileges");
     accounts.set(key, role);
   };
+  for (const witness of readonlyWitnesses) add(witness);
   if (order) add(order, true);
   if (extension.traderPosition) add(extension.traderPosition, true);
   for (const c of extension.nominees) {

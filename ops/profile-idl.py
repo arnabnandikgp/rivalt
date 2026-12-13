@@ -13,7 +13,7 @@ ORDER_FAMILY = {
 }
 
 UNIFIED_FAMILY = {
-    "instructions": {"initialize_fee_counter", "enroll_binding", "publish_binding", "reprice_binding", "revoke_binding", "execute_best_of_menu"},
+    "instructions": {"initialize_fee_counter", "enroll_binding", "publish_binding", "reprice_binding", "revoke_binding", "execute_best_of_menu", "unwind_maker", "release_flat_maker_capital", "adjust_maker_capital"},
     "accounts": {"BindingPublication", "FeeCounter"},
     "events": {"FeeCountersFolded", "ExecutionAuthorization"},
     "types": {"BindingPublication", "FeeCounter", "FeeCountersFolded", "ExecutionAuthorization", "BindingTerms", "FirmRegion", "FirmPublication", "AllocationMenu", "ExecutionSource"},

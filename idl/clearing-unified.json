@@ -88,6 +88,111 @@
       ]
     },
     {
+      "name": "adjust_maker_capital",
+      "docs": [
+        "Move whole funded atoms between an ordinary maker root and its active isolated lane."
+      ],
+      "discriminator": [
+        24,
+        31,
+        34,
+        149,
+        82,
+        249,
+        180,
+        0
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "registration",
+            "margin"
+          ]
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "registration",
+            "margin",
+            "layout",
+            "record"
+          ]
+        },
+        {
+          "name": "registration",
+          "relations": [
+            "lane"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "registration",
+            "position"
+          ]
+        },
+        {
+          "name": "lane",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "relations": [
+            "lane"
+          ]
+        },
+        {
+          "name": "budget"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "record",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  120,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "position"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "to_lane",
+          "type": "bool"
+        },
+        {
+          "name": "expected_margin_sequence",
+          "type": "u64"
+        },
+        {
+          "name": "expected_record_sequence",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "adl_pair",
       "discriminator": [
         200,
@@ -5193,6 +5298,62 @@
       "args": []
     },
     {
+      "name": "release_flat_maker_capital",
+      "docs": [
+        "End a flat maker's capital commitment and preserve its unpaid claim."
+      ],
+      "discriminator": [
+        235,
+        73,
+        155,
+        155,
+        116,
+        172,
+        186,
+        236
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "registration",
+            "margin"
+          ]
+        },
+        {
+          "name": "budget",
+          "writable": true
+        },
+        {
+          "name": "registration",
+          "relations": [
+            "lane"
+          ]
+        },
+        {
+          "name": "margin",
+          "writable": true,
+          "relations": [
+            "registration",
+            "position"
+          ]
+        },
+        {
+          "name": "lane",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "writable": true,
+          "relations": [
+            "lane"
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "release_position_cash",
       "discriminator": [
         249,
@@ -5930,6 +6091,102 @@
         {
           "name": "amount",
           "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "unwind_maker",
+      "docs": [
+        "Owner-authorized explicit recovery of an ordinary maker's existing inventory."
+      ],
+      "discriminator": [
+        191,
+        249,
+        179,
+        182,
+        86,
+        50,
+        214,
+        251
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "signing",
+            "market",
+            "risk",
+            "layout",
+            "margin",
+            "record"
+          ]
+        },
+        {
+          "name": "signing",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "domain"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk",
+            "budget",
+            "fee_counter"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "budget"
+        },
+        {
+          "name": "fee_counter",
+          "writable": true
+        },
+        {
+          "name": "margin",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "intent",
+          "type": {
+            "defined": {
+              "name": "RouteIntent"
+            }
+          }
         }
       ]
     },

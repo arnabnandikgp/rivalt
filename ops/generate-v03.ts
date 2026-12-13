@@ -191,7 +191,12 @@ for (const [name, generatedFolder] of [
     "retireMakerLane", "releaseBackstop", "beginCrossLiquidation", "collectCrossDebt",
     "recordCrossDeficit", "finishCrossLiquidation", "liquidateCrossLeg",
   ]);
-  if (name === "clearing-unified") for (const name of ["executeBestOfMenu","sweepFees","activateLocalMarket"]) dynamic.add(name);
+  if (name === "clearing-unified") {
+    for (const instruction of [
+      "executeBestOfMenu", "sweepFees", "activateLocalMarket",
+      "adjustMakerCapital", "releaseFlatMakerCapital", "unwindMaker",
+    ]) dynamic.add(instruction);
+  }
   const instructions = (root.program.instructions ?? []).map(ix => dynamic.has(ix.name) ? {
     ...ix, remainingAccounts: [
       instructionRemainingAccountsNode(argumentValueNode("readonlyWitnesses"), { isOptional: true }),

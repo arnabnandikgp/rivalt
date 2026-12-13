@@ -190,3 +190,141 @@ fn cross_fractional_debts_allocate_in_priority_order_and_round_only_once() {
         }
     }
 }
+
+#[test]
+fn maker_releases_88_at_current_exposure_and_preserves_exclusive_lots() {
+    use rivalt_v03_core::withdrawal::{plan_maker_release, MakerLimits};
+    let p = Position {
+        q: 1,
+        basis: 100 * SCALE,
+        ..Position::default()
+    };
+    let plan = |amount, reserved_cash, reserved_base| {
+        plan_maker_release(
+            0,
+            p,
+            market(100, 0),
+            100,
+            0,
+            amount,
+            MakerLimits {
+                base_limit: 5,
+                reserved_base,
+                reserved_cash,
+                stress_bps: 200,
+            },
+        )
+    };
+    assert_eq!(plan(88, 0, 0).unwrap().cash, 12);
+    assert!(plan(89, 0, 0).is_err());
+    assert_eq!(plan(81, 7, 4).unwrap().cash, 19);
+    assert!(plan(82, 7, 4).is_err());
+    assert!(plan(1, 0, 5).is_err());
+    assert!(plan(0, 0, 0).is_err());
+}
+
+#[test]
+fn maker_release_matches_independent_integer_balance_sheet() {
+    use rivalt_v03_core::withdrawal::{plan_maker_release, MakerLimits};
+    // Expected values use signed balance sheets in tenths of a quote atom.
+    // Each axis is drawn independently, with a reproducible seed.
+    let mut seed = 817u32;
+    let mut draw = |n: u32| {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        i128::from((seed >> 12) % n)
+    };
+    let mut accepts = 0;
+    let mut rejections = 0;
+    let mut dust_cases = 0;
+    for _ in 0..12000 {
+        let q = draw(5) - 2;
+        let mark = 90 + draw(21);
+        let basis = 100 * q;
+        let trading = draw(81) - 40;
+        let funding = draw(61) - 30;
+        let index = draw(11) - 5;
+        let fraction = draw(10);
+        let cash = 10 + draw(90);
+        let reserved = draw(7);
+        let amount = 1 + draw(60);
+        let cap = 1 + draw(5);
+        let held = draw(3);
+        let rate = draw(501);
+        let signed = trading + funding - q * index;
+        let debt = (-signed).max(0);
+        let from_fraction = fraction.min(debt % 10);
+        let paid_atoms = (debt - from_fraction + 9) / 10;
+        let dust = paid_atoms * 10 + from_fraction - debt;
+        let left = cash - paid_atoms - amount;
+        let funded = left * 10 + fraction - from_fraction;
+        let open = (q * mark - basis) * 10;
+        let claims = signed.max(0) + open;
+        let im = (q.abs() * mark + 9) / 10;
+        let stress = (q.abs() * mark * rate + 9999) / 10000;
+        let eligible = funded - reserved * 10 + claims.min(0);
+        let ok = q.abs() + held <= cap && left >= reserved && eligible >= (im + stress) * 10;
+        let unit = SCALE / 10;
+        let p = Position {
+            q,
+            basis: basis * SCALE,
+            checkpoint: 0,
+            trading: trading * unit,
+            funding: funding * unit,
+        };
+        let snap = Snapshot {
+            index: index * unit,
+            ..market(mark, 0)
+        };
+        let result = plan_maker_release(
+            12,
+            p,
+            snap,
+            cash as u64,
+            (fraction * unit) as u64,
+            amount as u64,
+            MakerLimits {
+                base_limit: cap as u64,
+                reserved_base: held as u64,
+                reserved_cash: reserved as u64,
+                stress_bps: rate as u16,
+            },
+        );
+        assert_eq!(result.is_ok(), ok);
+        let Ok(plan) = result else {
+            rejections += 1;
+            continue;
+        };
+        accepts += 1;
+        dust_cases += i32::from(dust > 0);
+        let row = plan.collection;
+        assert_eq!(row.position.q, q);
+        assert_eq!(row.position.basis, p.basis);
+        assert_eq!(row.position.checkpoint, q * snap.index);
+        assert_eq!(
+            row.position.trading + row.position.funding,
+            signed.max(0) * unit
+        );
+        assert_eq!(
+            (i128::from(plan.cash), i128::from(plan.fraction)),
+            (left, (fraction - from_fraction) * unit)
+        );
+        assert_eq!(
+            (row.atoms, row.pool_subatoms, row.dust_subatoms),
+            (paid_atoms, debt * unit, dust * unit)
+        );
+        // No exposure moves. Pool receives exactly the increase in signed claims.
+        // Root credit, remaining lane cash, settlement and dust exhaust the prior funding.
+        assert_eq!(
+            row.pool_subatoms,
+            row.position.trading + row.position.funding - signed * unit
+        );
+        assert_eq!(
+            cash * SCALE + fraction * unit,
+            (amount + left) * SCALE
+                + i128::from(plan.fraction)
+                + row.pool_subatoms
+                + row.dust_subatoms
+        );
+    }
+    assert!(accepts > 1000 && rejections > 1000 && dust_cases > 100);
+}

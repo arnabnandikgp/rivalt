@@ -201,3 +201,27 @@ The explicit local collective test build implements `liquidate_cohort`, `materia
 ### P10 local session instructions
 
 `begin_cross_liquidation` verifies the entire current portfolio, binds a fresh session PDA and records every provisional debtor market when total equity is negative. `record_cross_deficit` extends a live case after deterioration. `liquidate_cross_leg` checks the committed step and both account revisions before a transfer to a consented backstop. `collect_cross_debt` posts at most one market’s share of actual funded cash per transaction. A keeper cannot pay a later market while an earlier market can collect. `finish_cross_liquidation` requires current recovery or a settled flat account and clears the session lock after the case has released all of its market holds. Each instruction revalidates the packed margin and current canonical snapshots. A transaction failure preserves the prior committed step.
+
+## Ordinary maker recovery and live capital
+
+The opt-in unified profile adds three instruction discriminators within schema and signature version 7. Existing PDA seeds, account sizes and legacy-profile interfaces are preserved. A client interpreting schema 7 must recognize maker lane state 2 as claim-only and execution policy 3 as maker unwind. Coordinate readers and writers before upgrading any funded deployment. The feature requires no conversion of existing balances.
+
+| Instruction | Authority and inputs | Committed effect |
+|---|---|---|
+| `unwind_maker` | Top-level transaction signature of the maker root owner or its unexpired flag-8 delegate. Uses an explicit RouteIntent, current source registration and lane, and ordinary explicit counterparty accounts. A PDA owner may set a scoped delegate by signed CPI. | Strictly reduces the source's signed position without reversal. Selected willing makers supply all opposite exposure. Both sides pass the existing planner. The source has its own limit, funded remainder and reservations, and pays the normal aggregate fee. Source quote depth is untouched. Membership, route nonce, fees and settlement commit atomically. |
+| `adjust_maker_capital` | Capital owner signature, positive whole-atom amount, direction, expected root and execution-record sequences. Supply the live registration, lane, isolated position, root, immutable domain identity, exposure budget, layout and record. | Transfers existing funded cash between that root and its active lane. Validates the old cell and generation, updates old and destination membership and funded contributions, advances root, lane and record sequences, and emits custody and budget events. A missing required page rolls the entire transaction back. |
+| `release_flat_maker_capital` | Capital owner, ordinary retirement accounts, no open position, signed basis, funding checkpoint, negative trading or funding balance, live orders or reserved base/cash. At least one positive claim remains. | Moves whole cash to the root and releases any backed lane fraction through ordinary retirement accounting. Sets the lane to claim-only, returns its capacity once, and keeps the same position, child and market claim identity. Further funded payments can be released when they arrive. Ordinary retirement closes the account when every claim has cleared. |
+
+For capital additions, the root supplies free cash. Required old and destination pages follow from the exact before and after risk contributions. For releases, also supply the current market-state and authenticated risk snapshot. Supply the domain CashLedger and the market settlement shard as writable remaining accounts if collection credits that shard. A debt-free transfer has no global custody, token vault, settlement or fee writer. The assigned market lot budget is read-only. Capital adjustment cannot refill consumed liquidity, edit the signed lot ceiling or refresh a quote. Withdrawals to SPL still use the ordinary root withdrawal.
+
+For a release, realize due funding and offset signed realized obligations within the lane. Whole debt uses funded cash. For remaining fractional debt, use the lane's own backed remainder before charging a further whole atom. Credit the exact debt to settlement and the excess of that final charge to market dust. Leave open trading basis intact. With post-transfer funded units (F), whole reserved cash (R), unit scale (U), remaining net marked claim (C), absolute lots (Q) and authenticated price (P) in internal units per lot, require
+
+```text
+abs(position lots) + reserved base <= assigned base
+F - R*U + min(0, C) >= U * (ceil(Q*P*IM_bps/(10000*U))
+                              + ceil(Q*P*stress_bps/(10000*U)))
+```
+
+Positive unpaid claims remain subject to ordinary payout and market-default rules. An open trading loss enters admission without an obligatory basis reset. The old and new risk contributions use exact funded cash, including the lane-owned fraction. Price freshness, funding boundaries and closed cohort generations continue to govern their respective operations.
+
+Version-1 transactions sign the instruction discriminator, account addresses and all order terms. The initial recovery route supports canonical explicit counterparties with a different approved executable from the source. It can refuse for exhausted depth, insufficient fee funding, stale inputs, inadequate admission or absent pages. The owner's right to seek a close does not supply a counterparty. [Verification](../verification/maker-capital.md)

@@ -427,6 +427,7 @@ pub enum OrderKind {
     Best,
     Explicit,
     BestOfMenu,
+    MakerUnwind,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

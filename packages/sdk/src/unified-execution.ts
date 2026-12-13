@@ -46,6 +46,7 @@ type OrderAccounts = Omit<
 > & { margin: Address; market: Address };
 type Policy =
   | { kind: "best" | "explicit" }
+  | { kind: "makerUnwind"; registration: Address; lane: Address }
   | {
       kind: "bestOfMenu";
       grossLimit: bigint;
@@ -101,7 +102,7 @@ export async function buildUnifiedMarketOrder(
     v.filter((x) => x > 0n).length <= 2 &&
     v.reduce((s, q) => s + unsigned(q), 0n) === quantity;
   if (
-    policy.kind === "explicit"
+    policy.kind === "explicit" || policy.kind === "makerUnwind"
       ? !valid([...exact, ...Array<bigint>(3 - n).fill(0n)])
       : exact.some((q) => q !== 0n)
   )
@@ -142,6 +143,16 @@ export async function buildUnifiedMarketOrder(
   } else {
     if (coverage.nominees.some((m) => m.firmPublication !== undefined))
       throw RangeError("Canonical execution requires canonical publications");
+    if (policy.kind === "makerUnwind") {
+      if (!coverage.traderPosition)
+        throw RangeError("Maker unwind requires the initiating lane position");
+      return withRouteCoverage(
+        u.getUnwindMakerInstruction(args),
+        coverage,
+        undefined,
+        [policy.registration, policy.lane],
+      );
+    }
     base =
       policy.kind === "explicit"
         ? u.getExecuteRouteInstruction(args)
