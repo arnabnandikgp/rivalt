@@ -34,6 +34,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -174,6 +175,8 @@ export type UnwindMakerAsyncInput<
   margin: TAccountMargin;
   record: TAccountRecord;
   intent: UnwindMakerInstructionDataArgs["intent"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getUnwindMakerInstructionAsync<
@@ -313,6 +316,30 @@ export async function getUnwindMakerInstructionAsync<
     );
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("signer", accounts.signer),
@@ -326,6 +353,7 @@ export async function getUnwindMakerInstructionAsync<
       getAccountMeta("feeCounter", accounts.feeCounter),
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("record", accounts.record),
+      ...remainingAccounts,
     ],
     data: getUnwindMakerInstructionDataEncoder().encode(
       args as UnwindMakerInstructionDataArgs,
@@ -405,6 +433,8 @@ export type UnwindMakerInput<
   margin: TAccountMargin;
   record: TAccountRecord;
   intent: UnwindMakerInstructionDataArgs["intent"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getUnwindMakerInstruction<
@@ -529,6 +559,30 @@ export function getUnwindMakerInstruction<
   // Original args.
   const args = { ...input };
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("signer", accounts.signer),
@@ -542,6 +596,7 @@ export function getUnwindMakerInstruction<
       getAccountMeta("feeCounter", accounts.feeCounter),
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("record", accounts.record),
+      ...remainingAccounts,
     ],
     data: getUnwindMakerInstructionDataEncoder().encode(
       args as UnwindMakerInstructionDataArgs,

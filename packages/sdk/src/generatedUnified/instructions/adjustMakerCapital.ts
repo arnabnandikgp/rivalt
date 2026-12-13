@@ -38,6 +38,7 @@ import {
 import {
   getAccountMetaFactory,
   getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -180,6 +181,8 @@ export type AdjustMakerCapitalAsyncInput<
   toLane: AdjustMakerCapitalInstructionDataArgs["toLane"];
   expectedMarginSequence: AdjustMakerCapitalInstructionDataArgs["expectedMarginSequence"];
   expectedRecordSequence: AdjustMakerCapitalInstructionDataArgs["expectedRecordSequence"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export async function getAdjustMakerCapitalInstructionAsync<
@@ -301,6 +304,30 @@ export async function getAdjustMakerCapitalInstructionAsync<
     );
   }
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("owner", accounts.owner),
@@ -312,6 +339,7 @@ export async function getAdjustMakerCapitalInstructionAsync<
       getAccountMeta("budget", accounts.budget),
       getAccountMeta("layout", accounts.layout),
       getAccountMeta("record", accounts.record),
+      ...remainingAccounts,
     ],
     data: getAdjustMakerCapitalInstructionDataEncoder().encode(
       args as AdjustMakerCapitalInstructionDataArgs,
@@ -383,6 +411,8 @@ export type AdjustMakerCapitalInput<
   toLane: AdjustMakerCapitalInstructionDataArgs["toLane"];
   expectedMarginSequence: AdjustMakerCapitalInstructionDataArgs["expectedMarginSequence"];
   expectedRecordSequence: AdjustMakerCapitalInstructionDataArgs["expectedRecordSequence"];
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getAdjustMakerCapitalInstruction<
@@ -489,6 +519,30 @@ export function getAdjustMakerCapitalInstruction<
   // Original args.
   const args = { ...input };
 
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("owner", accounts.owner),
@@ -500,6 +554,7 @@ export function getAdjustMakerCapitalInstruction<
       getAccountMeta("budget", accounts.budget),
       getAccountMeta("layout", accounts.layout),
       getAccountMeta("record", accounts.record),
+      ...remainingAccounts,
     ],
     data: getAdjustMakerCapitalInstructionDataEncoder().encode(
       args as AdjustMakerCapitalInstructionDataArgs,

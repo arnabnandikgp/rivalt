@@ -369,9 +369,8 @@ fn source_lane(a: &mut Accounts, c: &ExecuteMarket, trader: &mut Trader) -> Resu
     let reg_key = key(&[b"maker", &id]);
     let reg_index = a.lookup(reg_key, false, Fault::MakerBinding)?;
     let reg: MakerRegistration = a.read(reg_index)?;
-    let lane_index = a.lookup(
+    let lane_index = a.witness(
         key(&[b"maker_cap", &id, &mid, &0u16.to_le_bytes()]),
-        false,
         Fault::MakerBinding,
     )?;
     let lane: MakerLane = a.read(lane_index)?;

@@ -259,7 +259,7 @@ pub(crate) fn maker(
                 checkpoint: post.checkpoint,
                 trading: post.trading,
                 funding: post.funding,
-                cash: cash.checked_add(amount).ok_or(Fault::Arithmetic)?,
+                cash,
                 resource_delta: row.pool_subatoms,
                 dust_credit: u128::try_from(row.dust_subatoms).map_err(|_| Fault::Arithmetic)?,
                 shard_sequence,

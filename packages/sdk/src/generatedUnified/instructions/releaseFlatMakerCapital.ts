@@ -33,6 +33,7 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
@@ -133,6 +134,8 @@ export type ReleaseFlatMakerCapitalInput<
   margin: TAccountMargin;
   lane: TAccountLane;
   position: TAccountPosition;
+  readonlyWitnesses?: Array<InstructionAccountInput>;
+  writableWitnesses?: Array<InstructionAccountInput>;
 };
 
 export function getReleaseFlatMakerCapitalInstruction<
@@ -215,6 +218,33 @@ export function getReleaseFlatMakerCapitalInstruction<
     ResolvedInstructionAccount
   >;
 
+  // Original args.
+  const args = { ...input };
+
+  // Remaining accounts.
+  const remainingAccounts: AccountMeta[] = [
+    ...(args.readonlyWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "readonlyWitnesses",
+        getAccountMeta("readonlyWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: false,
+        }),
+      ),
+    ),
+    ...(args.writableWitnesses ?? []).map((value) =>
+      getNonNullResolvedInstructionInput(
+        "writableWitnesses",
+        getAccountMeta("writableWitnesses", {
+          value,
+          isSigner: false,
+          isWritable: true,
+        }),
+      ),
+    ),
+  ];
+
   return Object.freeze({
     accounts: [
       getAccountMeta("owner", accounts.owner),
@@ -223,6 +253,7 @@ export function getReleaseFlatMakerCapitalInstruction<
       getAccountMeta("margin", accounts.margin),
       getAccountMeta("lane", accounts.lane),
       getAccountMeta("position", accounts.position),
+      ...remainingAccounts,
     ],
     data: getReleaseFlatMakerCapitalInstructionDataEncoder().encode({}),
     programAddress,
