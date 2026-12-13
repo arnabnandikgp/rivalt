@@ -601,5 +601,88 @@
         "invocation_depth": 3
       }
     ]
+  },
+  "review_regression": {
+    "implementation": "cf72e62060665e1c24e628e42a4bc9154a318fcb",
+    "clearing_sha256": "d515bccfc877ce32608e6f3b6ddb022fb3defc6454f4367240a773548092a4b1",
+    "successful": 13,
+    "refused": 13,
+    "observations": [
+      {
+        "action": "route atomic top-up and unwind with stale sequences",
+        "signature": "SjhdVe1Yj3g2123Yv8HrRn8FvEziwHFxLohRmxsKa9wYsnPi3tdiSPU1XWjoddJFpR8Y8iEu4Ec7seLs5Ed88Gt",
+        "slot": 260,
+        "error": {
+          "InstructionError": [
+            1,
+            {
+              "Custom": 6025
+            }
+          ]
+        },
+        "cu": 46976,
+        "wire_bytes": 1265
+      },
+      {
+        "action": "route atomic maker top-up and delegated unwind",
+        "signature": "5TZtuXjPtUKAJJPqeQoU2K1SZE3aVcYHvdpauUQscMFytbqDbgKovqw7Y4UF3uidJQzwKzh6ExUF5woUaXjF5ZWr",
+        "slot": 261,
+        "error": null,
+        "cu": 168190,
+        "wire_bytes": 1361
+      },
+      {
+        "action": "collect debt and release maker principal",
+        "signature": "39QSepho6kkxTqQ1qk8AHiVhtYhpKqoZqprFvkUzVv9wGVCv1YAeTpnArWnJ58mAh34zTm7QQYmdfSdGNearY1yE",
+        "slot": 299,
+        "error": null,
+        "cu": 30861,
+        "wire_bytes": 716
+      }
+    ],
+    "loader": {
+      "genesis": "D2DnLKE8QBzwFPu7V6Sess2aQr76cB1LqeQSK8oYK6jp",
+      "program": "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p",
+      "sha256": "d515bccfc877ce32608e6f3b6ddb022fb3defc6454f4367240a773548092a4b1",
+      "initializedAccountSha256": "56554ebb0b41c4738679a661474fd9b93e77679519c3b4640085b8529ba32717",
+      "observations": [
+        {
+          "stage": "deploy buffer",
+          "signature": "3rZwJUY6H5ozFFkoJgX81phdMk1ehqhfeJNewVD1cLtKFsQwiBynDMACQ7CPYXyNRsGkePYGdUiPcDKZPG8YbHVP",
+          "version": 1,
+          "cu": 2520
+        },
+        {
+          "stage": "deploy",
+          "signature": "d7QfBCpY5paMDXzUGp11bFekEzuHYWEAmKSsHCAEAXb9yfJ6EwStsL8hXT78rqSiEHTDMrZ6cNuNatPjPemNe6D",
+          "version": 1,
+          "cu": 2670
+        },
+        {
+          "stage": "initialize schema-7 protocol",
+          "signature": "5F5dki4eHaqmRXHcEJhz7HRxWcTaqKfzZ3XAZX3jqrRy7sxCZ96Yv5pZvQ1yb5h18e2RrFMgnvYQ6X8dS7aN8piL",
+          "version": 1,
+          "cu": 2050
+        },
+        {
+          "stage": "upgrade buffer",
+          "signature": "43hrD9Qr3iK3PAfjRnPUopwUYJvFNsSfQeoEx3BmMHjdXKnsd3XhWViMUFEehWCAZuE78A4zYXJS5X1k2zoLdRFq",
+          "version": 1,
+          "cu": 2520
+        },
+        {
+          "stage": "upgrade",
+          "signature": "3Wj8LuXmM2eyyLYZjVUHkYzkptoQ211ySpQvogyvtcsG9SwsM4FtnDaPXecfyvef5Q8D7sh4Mb3mpoSqx7BAAna7",
+          "version": 1,
+          "cu": 2370
+        },
+        {
+          "stage": "revoke",
+          "signature": "339a18Mx7WE26Udojm5BA7ffadGPtqWbj8XAxfpT5LPVZe9gDYn3K2jaFgzBdrWafXwD9L2nucPWmvz25Gpw82rn",
+          "version": 1,
+          "cu": 2370
+        }
+      ]
+    }
   }
 }

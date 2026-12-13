@@ -23,7 +23,17 @@ A rotation of the source producer's loader authority invalidated its approval. T
 
 The native suite recorded 25 directed actions after setup, with 13 successful commits and 12 expected refusals. One finalized observation per table row on private Agave 4.2.2, source `c9c6f328`, static-key V1. Writable counts include the payer. Debt-free live transfers touch the maker's own accounts and risk pages. The unwind writes the normal partitioned fee counter. The bank tests did not measure sustained throughput. The raw signature, slot, packet size, error and CU for each directed action are in the [receipt index](maker-capital.json).
 
-## External controller on the same clearing build
+## PR review regression
+
+At `cf72e620`, the generated Kit instructions for live adjustment, flat release and unwind accept additional read-only and writable accounts. The plugin regression checks the account roles and the six-account flat-release form. The finalized native suite recorded 13 successful commits and 13 expected refusals on the revised clearing ELF. The original table above records the standalone instructions at `2112852e`.
+
+- A maker owner topped up the lane by one atom and its delegate unwound one lot in the same signed transaction. This used 168,190 CU and 1,361 V1 bytes. The top-up advanced the lane sequence once. The unwind consumed the post-top-up position, preserved the source depth and appeared at instruction index 1 in finalized replay.
+- Signing for the pre-top-up sequences instead produced error 6025 at instruction 1. The test compared both participants, custody, fee counters and risk pages before and after the transaction to verify rollback.
+- A release of ten atoms with a two-atom debt emitted the committed lane cash and the matching execution-record sequence. The signed test decoded `ClaimChanged` from clearing's finalized log frame and compared it to the stored position and record.
+
+The revised ELF also passed fresh private-bank deployment, upgrade and authority revocation. The signed Surfpool order suite and all five PostgreSQL replay projections passed. The reproduction commands below run these suites. The [receipt index](maker-capital.json) records the revised ELF hash, selected maker signatures and loader stages.
+
+## External controller on the original qualification build
 
 A second private Agave bank ran the sponsor controller binary from PR #346 against the implementation ELF. The archive contains 123 finalized V1 receipts including setup and expected refusals. The [receipt index](maker-capital.json) includes the executable hashes, both terminal account snapshots and eleven selected receipts.
 
