@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./reference-vaults": "./src/reference-vaults.ts",
     "./unified": "./src/generatedUnified/index.ts",
     "./unified-execution": "./src/unified-execution.ts",
     "./v03": "./src/generatedV03/index.ts",
