@@ -31,22 +31,47 @@ bank=$!
 venue=''
 archive=''
 cleanup() {
-  if [[ -n "$venue" ]]; then kill "$venue" 2>/dev/null || true; fi
-  if [[ -n "$archive" ]]; then kill "$archive" 2>/dev/null || true; fi
+  local status=$?
+  trap - EXIT INT TERM
+  if [[ -n "$venue" ]]; then
+    kill "$venue" 2>/dev/null || true
+    wait "$venue" 2>/dev/null || true
+  fi
+  if [[ -n "$archive" ]]; then
+    kill "$archive" 2>/dev/null || true
+    wait "$archive" 2>/dev/null || true
+    if ! python3 tests/rpc-contract/open-liquidity/capture.py "$RIVALT_RUN_DIR" >> "$RIVALT_RUN_DIR/archive.log" 2>&1; then
+      echo "Final capture failed. See $RIVALT_RUN_DIR/archive.log. Validator PID $bank retained for recovery." >&2
+      exit 1
+    fi
+  fi
   kill "$bank" 2>/dev/null || true
-  wait || true
+  wait "$bank" 2>/dev/null || true
+  exit "$status"
 }
 trap cleanup EXIT
-trap 'exit 130' INT TERM
+trap 'exit 0' INT TERM
+ready=false
 for _ in {1..120}; do
   kill -0 "$bank"
-  if curl --noproxy '*' -fsS -m 1 http://127.0.0.1:18121 -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' 2>/dev/null | rg -q '"ok"'; then break; fi
+  if curl --noproxy '*' -fsS -m 1 http://127.0.0.1:18121 -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' 2>/dev/null | rg -q '"ok"'; then
+    ready=true
+    break
+  fi
   sleep 0.25
 done
+if [[ "$ready" != true ]]; then echo "Validator failed its readiness deadline" >&2; exit 1; fi
 echo 100 > "$RIVALT_RUN_DIR/btc-mark"
 export RIVALT_DEMO_BTC_MARK_FILE="$RIVALT_RUN_DIR/btc-mark"
 python3 tests/rpc-contract/open-liquidity/capture.py "$RIVALT_RUN_DIR" --follow > "$RIVALT_RUN_DIR/archive.log" 2>&1 &
 archive=$!
 node --import tsx packages/local-demo/src/server.ts > "$RIVALT_RUN_DIR/venue.log" 2>&1 &
 venue=$!
+while kill -0 "$venue" 2>/dev/null; do
+  if ! kill -0 "$archive" 2>/dev/null; then
+    echo "Finalized capture stopped unexpectedly. See $RIVALT_RUN_DIR/archive.log" >&2
+    exit 1
+  fi
+  sleep 1
+done
 wait "$venue"

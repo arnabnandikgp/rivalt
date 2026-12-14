@@ -28,7 +28,7 @@ export async function distressPrice(atoms: number) {
   while (Date.now() < deadline) {
     if (
       c.getMarketRiskEntryDecoder().decode(await bytes(market.risk)).price ===
-      BigInt(atoms) * 1_000_000n
+      BigInt(Math.round(atoms * 1_000_000))
     )
       return;
     await new Promise((r) => setTimeout(r, 200));

@@ -70,6 +70,8 @@ export { getAdjustMakerCapitalInstructionAsync, getReleaseFlatMakerCapitalInstru
 
 /** Reference one-lot skew steps with increasing marginal depth impact. */
 export function passiveLiquidityShape(depth: bigint) {
+  // Last marginal offset is 1 + 2 * (depth - 1), capped at one million.
+  if (depth > 500_000n) throw RangeError("Passive depth exceeds the marginal offset limit");
   const book = flatBook(depth);
   return {
     ...book,

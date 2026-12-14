@@ -3,13 +3,22 @@ import argparse
 import base64
 import json
 from pathlib import Path
+import signal
 import time
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 def rpc(method, params):
     payload = json.dumps(dict(jsonrpc="2.0", id=1, method=method, params=params)).encode()
-    with urlopen(Request("http://127.0.0.1:18121", payload, {"Content-Type": "application/json"}), timeout=10) as stream:
-        reply = json.load(stream)
+    for attempt in range(3):
+        try:
+            with urlopen(Request("http://127.0.0.1:18121", payload, {"Content-Type": "application/json"}), timeout=10) as stream:
+                reply = json.load(stream)
+            break
+        except (URLError, TimeoutError):
+            if attempt == 2:
+                raise
+            time.sleep(1)
     if "error" in reply:
         raise ValueError(reply["error"])
     return reply["result"]
@@ -24,6 +33,14 @@ def main():
     observed = args.directory / "observations.jsonl"
     seen = {json.loads(line)["row"]["sig"] for line in path.read_text().splitlines()} if path.exists() else set()
     pruned = set()
+    stopping = False
+    def stop(_signal, _frame):
+        nonlocal stopping
+        stopping = True
+    if args.follow:
+        signal.signal(signal.SIGTERM, stop)
+        signal.signal(signal.SIGINT, stop)
+    deadline = time.monotonic() + 120
     with path.open("a") as out:
         while True:
             first = rpc("getFirstAvailableBlock", [])
@@ -47,8 +64,10 @@ def main():
                 out.write(json.dumps(dict(row=row,wire=result["transaction"][0],meta=result["meta"],slot=result["slot"]))+"\n")
                 out.flush()
                 seen.add(sig)
-            if not args.follow and not pending:
+            if stopping or (not args.follow and not pending):
                 break
+            if not args.follow and time.monotonic() >= deadline:
+                raise TimeoutError(f"{pending} observed transactions still awaiting finalization")
             time.sleep(2)
     print(f"{len(seen)} finalized, {len(pruned)} pruned, genesis {rpc('getGenesisHash',[])}")
 

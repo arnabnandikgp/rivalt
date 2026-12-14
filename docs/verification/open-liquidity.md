@@ -67,3 +67,29 @@ For the separate Surfpool regression set `RIVALT_V03_ELF`, `RIVALT_V03_ORACLE_EL
 Both examples use one isolated financial position, up to four investors, classic SPL collateral and the local oracle/funding profile. Cross-margin trading qualified at the generic controller interface. Neither example implements a cross-portfolio investor NAV. The managed reference accepts only bounded immediate orders; the release's ordinary trader delegate can use its existing resting-order API. Professional maker registration and governance approval, funding trust, insurance and existing recovery restrictions still apply.
 
 Before accepting outside capital, qualify the intended oracle/freshness profile, collateral mint and token authorities, operational keepers, program upgrade and recovery controls, independent review of each application and its investor terms, and monitoring of unpaid claims, interruptions and escrow rights. An investor can initiate a permitted unwind without an operator at the disclosed boundary. Neither an eligible request nor a marked profit promises a cash payment by a particular time. External programs can adopt a different mandate or share policy under separate qualification. No public program address or funded migration is proposed here.
+
+## Pre-merge review regressions
+
+The revised external liquidity vault treats a fractional face value as a reason an eligible queue may need recovery. The ordinary checkpoint still uses whole-atom NAV. The queue threshold, deadline, price bound, fee ceiling, willing counterparty and clearing admission continue to apply. An escrow with discharged rights may return unsolicited tokens to the recorded treasury before closing. That transfer changes the physical treasury balance without crediting shares, idle capital, or the caller.
+
+Five funded scenarios on a fresh private Agave bank exercised the revised binary. The earlier joint qualification and measurements above refer to their original binaries. The [review receipt index](open-liquidity-review.json) identifies the final executable and the signed regressions.
+
+| Case | Verification |
+| --- | --- |
+| 921, discharged escrow | The last investor collected one atom. The current escrow sequence and an extra physical token could not authorize another withdrawal after the stored numerator reached zero. Closure refused a substituted destination, quarantined the surplus in the original treasury and closed the escrow. |
+| 922, open profit | A one-lot short entered at 100 with 60 idle atoms and 50 of 100 shares queued. Supplying every escrow account at a mark of 99 refused redemption. At 100 the same funded checkpoint escrowed 50 atoms and the short stayed open. |
+| 923, fractional loss | At a mark of 100.5 the same starting inventory left 99.5 atoms of face value. The whole-atom checkpoint refused. After the deadline, a keeper paused and unwound against another maker. At realized NAV of 98 the queue received 49 funded atoms. |
+| 924, live capital | When a whole-atom checkpoint could be funded from the active lane, a forced unwind still failed. The eligible live release paid the 50-atom exit and preserved the open position. |
+| 925, historical claims | Ordinary empty-escrow closure, lane rotation under fresh venue approval, and subsequent payment to the original cohort passed with the revised binary. |
+
+To reproduce, follow the private-bank guide, deploy the liquidity example, and run the following commands sequentially on a fresh bank. The reviewed build rejects failed diagnostic scans. The bank runner supervises finalized capture and drains it before shutting down. If the final drain fails it reports the retained validator PID for recovery.
+
+```sh
+PL_REGISTRY_ID=921 PL_IDLE_ONLY=1 run liquidity
+PL_REGISTRY_ID=922 OL_MARKED_EXIT=whole run liquidity
+PL_REGISTRY_ID=923 OL_MARKED_EXIT=fractional run liquidity
+PL_REGISTRY_ID=924 OL_LIVE_REDEEM=1 run liquidity
+PL_REGISTRY_ID=925 PL_ROTATE_LANE=1 run liquidity
+```
+
+TypeScript and all 53 client tests passed, including the passive curve boundary at 500,000 lots. The host vault comparisons passed again. A shell control test exercised validator readiness timeout, unexpected capture exit, ordinary shutdown and failed final drain. An isolated build check verified that scanner status 1 permits copying, while status 0, 2 or 127 refuses to publish an artifact.

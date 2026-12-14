@@ -32,6 +32,7 @@ import {
   traderAccounts,
   type Venue,
 } from "../../../packages/local-demo/src/chain.js";
+import { distressPrice } from "./takeover.js";
 import { fixtureKey } from "../harness.js";
 import {
   account,
@@ -205,11 +206,18 @@ const empty = Buffer.alloc(0);
 const capLots = process.env.PL_WIDE === "1" ? 12n : 20n;
 const rolling = process.env.PL_ROTATE_LANE === "1";
 const parked = process.env.PL_PARKED === "1" || rolling;
-const buffer = rolling ? 5n : 0n;
+const markedExit = process.env.OL_MARKED_EXIT;
+assert(
+  markedExit === undefined ||
+    markedExit === "fractional" ||
+    markedExit === "whole",
+);
+const buffer = markedExit ? 60n : rolling ? 5n : 0n;
 const ttl = 20;
 const liveExit = process.env.OL_LIVE_REDEEM === "1";
 const bookShape = shape(capLots);
-if (liveExit) bookShape.asks[0] = { ...bookShape.asks[0], offset: 0n };
+if (liveExit || markedExit)
+  bookShape.asks[0] = { ...bookShape.asks[0], offset: 0n };
 bookShape.ttlSlots = ttl;
 if (parked) bookShape.asks[0] = { ...bookShape.asks[0], offset: 3n };
 if (process.env.PL_WIDE === "1") {
@@ -378,7 +386,7 @@ const initial = Buffer.concat([
   u32(market.id),
   u32(id),
   u16(8000),
-  u64(parked || liveExit ? 28n : 200n),
+  u64(parked || liveExit || markedExit ? 28n : 200n),
   u16(300),
   u64(1n),
   u64(capLots),
@@ -489,30 +497,55 @@ if (process.env.PL_IDLE_ONLY === "1") {
   );
   assert.equal(await amt(custody), 1n);
   assert.equal(await amt(wallet), 11n);
-  const draw = raw(a, tail.address, authority, 0n, 9, u64(1n), [
-    [custody, 1],
-    [aw, 1],
-    [token, 0],
+  await submit("deposit an unallocated surplus into the funded escrow", [
+    getMintToInstruction({
+      mint: v.mint,
+      token: custody,
+      mintAuthority: payer,
+      amount: 1n,
+    }),
   ]);
-  await submit("withdraw the original paid-in atom", [draw], [a]);
+  const draw = (n: bigint) =>
+    raw(a, tail.address, authority, n, 9, u64(1n), [
+      [custody, 1],
+      [aw, 1],
+      [token, 0],
+    ]);
+  await submit("withdraw the original paid-in atom", [draw(0n)], [a]);
   assert.equal(await amt(aw), 50n);
+  const discharged = await bytes(tail.address);
+  assert.equal(read128(discharged, 284), 0n);
+  const n = discharged.readBigUInt64LE(4);
+  assert.equal(n, 1n);
+  assert.equal(await amt(custody), 1n);
   await submit(
-    "repeat entitlement cannot spend another atom",
-    [draw],
+    "exhausted rights cannot draw the surplus at the current sequence",
+    [draw(n)],
     [a],
+    "InvalidArgument",
+  );
+  assert.deepEqual(await bytes(tail.address), discharged);
+  const close = (destination: Address) =>
+    raw(k, tail.address, authority, n, 11, empty, [
+      [k.address, 1],
+      [custody, 1],
+      [token, 0],
+      [cfg.address, 0],
+      [destination, 1],
+    ]);
+  await submit(
+    "reject non-treasury surplus destination",
+    [close(aw)],
+    [k],
     "InvalidArgument",
   );
   await submit(
     "close isolated fully discharged residual escrow",
-    [
-      raw(k, tail.address, authority, 1n, 11, empty, [
-        [k.address, 1],
-        [custody, 1],
-        [token, 0],
-      ]),
-    ],
+    [close(wallet)],
     [k],
   );
+  assert.equal(await amt(wallet), 12n);
+  assert.equal(await account(custody), null);
   assert.equal(await account(tail.address), null);
   writeFileSync(
     directory + "/idle-" + id + ".json",
@@ -520,7 +553,7 @@ if (process.env.PL_IDLE_ONLY === "1") {
       ...scope,
       shareSupplyAtIssue: 1,
       withdrawn: 1,
-      quarantined: 11,
+      quarantined: 12,
       Alice: 50,
       Bob: 50,
       otherMarketStatus: c
@@ -714,15 +747,55 @@ const queuedAt = await action(
   3,
   u64(50n),
 );
-if (parked)
-  await action(
-    "refuse conversion of unrealized profit into a share payment",
-    k,
-    5,
-    Buffer.of(0),
-    [...ro(sheet), [wallet, 0]],
+// Every checkpoint below supplies all escrow accounts and 60 idle atoms against a 50-share exit.
+async function markedCheckpoint(label: string, error?: string) {
+  const escrow = await named("marked-exit"),
+    authority = await pda(poolId, "pl-tail", key(escrow.address));
+  const dest = await walletAccount(authority, v.mint);
+  await submit(
+    label,
+    [
+      await create(escrow, 512),
+      ata(authority, dest),
+      await build(k, 5, Buffer.of(0), [
+        ...ro(sheet),
+        [wallet, 1],
+        [escrow.address, 3],
+        [authority, 0],
+        [dest, 1],
+        [token, 0],
+      ]),
+    ],
+    [k, escrow],
+    error,
+  );
+  return dest;
+}
+if (markedExit) {
+  assert.equal(initialPosition.core.basis, -100n * 10n ** 12n);
+  assert.equal(await amt(wallet), 60n);
+  if (markedExit === "whole") {
+    await distressPrice(99);
+    const prior = await state();
+    await markedCheckpoint(
+      "open gain refuses otherwise funded checkpoint",
+      "InvalidArgument",
+    );
+    assert.deepEqual(await state(), prior);
+    await distressPrice(100);
+    const escrow = await markedCheckpoint(
+      "same funded checkpoint pays at zero open profit",
+    );
+    assert.equal(await amt(escrow), 50n);
+    assert.equal((await er(pos)).core.q, -1n);
+    process.exit(0);
+  }
+  await distressPrice(100.5);
+  await markedCheckpoint(
+    "fractional open loss defers whole-atom checkpoint",
     "InvalidArgument",
   );
+}
 const begin = (n: bigint) =>
   build(
     k,
@@ -830,7 +903,7 @@ if (liveExit) {
   assert.equal((await er(pos)).core.q, -1n);
   process.exit(0);
 }
-if (parked) {
+if (parked || markedExit === "fractional") {
   while (
     Number(await rpc.call("getSlot", [{ commitment: "confirmed" }])) <
     queuedAt.slot + 28
@@ -944,6 +1017,17 @@ await own(
   k,
 );
 assert.equal(await amt(wallet), finalCash);
+if (markedExit === "fractional") {
+  assert.equal(finalCash, 98n);
+  const escrow = await markedCheckpoint(
+    "post-unwind realized NAV pays formerly stalled queue",
+  );
+  assert.equal(await amt(escrow), 49n);
+  const rights = await bytes((await named("marked-exit")).address);
+  assert.equal(read128(rights, 284), 49n * read128(rights, 140));
+  await distressPrice(100);
+  process.exit(0);
+}
 if (parked) {
   await action(
     "record original owners of the unpaid claim",

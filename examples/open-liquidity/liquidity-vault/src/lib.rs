@@ -541,7 +541,7 @@ fn tail_action(
             t.rights[i] -= debit;
         }
         Action::CloseTail => {
-            let [refund, wallet, program] = inputs else {
+            let [refund, wallet, program, remainder_accounts @ ..] = inputs else {
                 return Err(BAD);
             };
             if t.rights.iter().any(|x| *x != 0)
@@ -550,9 +550,7 @@ fn tail_action(
             {
                 return Err(BAD);
             }
-            if wallet.address().to_bytes() != t.wallet
-                || token::amount(wallet, &t.mint, &authority, true)? != 0
-            {
+            if wallet.address().to_bytes() != t.wallet {
                 return Err(BAD);
             }
             let bump = [b];
@@ -561,6 +559,24 @@ fn tail_action(
                 Seed::from(record.address().as_ref()),
                 Seed::from(&bump[..]),
             ];
+            let surplus = token::amount(wallet, &t.mint, &authority, true)?;
+            match remainder_accounts {
+                [] if surplus == 0 => (),
+                [pool, treasury] if pool.address().to_bytes() == t.pool => {
+                    let state: Box<State> = read(pool, id, POOL_BYTES, b"PLP2")?;
+                    let (pool_owner, _) =
+                        Address::find_program_address(&[b"pl-owner", pool.address().as_ref()], id);
+                    if treasury.address().to_bytes() != state.wallet || t.mint != state.mint {
+                        return Err(BAD);
+                    }
+                    token::amount(treasury, &t.mint, &pool_owner, true)?;
+                    // Keep an unsolicited balance in the pool's unaccounted treasury surplus.
+                    if surplus > 0 {
+                        token::transfer(wallet, treasury, auth, program, surplus, Some(&seeds))?;
+                    }
+                }
+                _ => return Err(BAD),
+            }
             token::close(wallet, refund, auth, program, &seeds)?;
             refund.set_lamports(
                 refund

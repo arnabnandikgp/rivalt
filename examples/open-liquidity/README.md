@@ -8,9 +8,9 @@ The 1,280-byte Borsh configuration binds the operator, collateral, treasury, sin
 
 Two investors can fund one isolated lane. The ordinary venue approvals still apply. The configuration commits to the canonical book shape and expiry. The permissionless publisher verifies market identity, status, revision, confidence and freshness, then publishes the whole-atom anchor rounded down from the authenticated mark. The maker curve uses live signed inventory to skew prices and marginal depth impact to price larger orders. The example does not guarantee a fill at the anchor. The maker and trader must pass clearing admission. Publish and fill in separate signed transactions because the price account must be read-only in the fill.
 
-Queued redemption can be satisfied from accounted idle funds and eligible live-lane capital. While inventory remains open the reference admits only a current, healthy, unreserved position with no positive open or unpaid profits, using conservative losses and an exactly representable checkpoint. For a larger shortfall, the disclosed queued-share threshold or oldest deadline permits a keeper to pause, let the quote expire, and execute a price- and fee-bounded ordinary maker unwind. Check the current budget and clearing release plan before forcing a full close. A maturity or queue deadline makes an unwind eligible; actual execution still needs funded, willing makers. Recommit remaining active capital only under the original mandate and fresh venue approval. The original cohort retains outstanding claims.
+Queued redemption can be satisfied from accounted idle funds and eligible live-lane capital. While inventory remains open the reference admits only a current, healthy, unreserved position with no positive open or unpaid profits, using conservative losses and an exactly representable checkpoint. For a larger shortfall, the disclosed queued-share threshold or oldest deadline permits a keeper to pause, let the quote expire, and execute a price- and fee-bounded ordinary maker unwind. Check the current budget and clearing release plan before forcing a full close. A fractional marked loss can prevent a whole-atom checkpoint even when idle cash covers the queue. An eligible keeper may unwind at the disclosed bounds and use the realized NAV. A maturity or queue deadline makes an unwind eligible; actual execution still needs funded, willing makers. Recommit remaining active capital only under the original mandate and fresh venue approval. The original cohort retains outstanding claims.
 
-At a clean checkpoint let `V` be active capital, `S` the share supply and `rᵢ` the shares being redeemed. The vault escrows `ceil(V × Σrᵢ / S)` whole atoms. Every member retains the exact difference between their old entitlement and their post-batch active entitlement. Subscriptions then mint at the post-exit active value with downward rounding and an investor-supplied minimum. Pending deposits, external donations and earlier escrows cannot fund the checkpoint. Distinct escrows can survive retirement of the operating lane. Owners may voluntarily assign numerator units and withdraw backed whole atoms. Sub-atom clearing entitlements keep their beneficial owners until clearing makes them available. [Epoch arithmetic](vault-common/src/epoch.rs) · [Authenticated balance sheet](liquidity-vault/src/sheet.rs) · [Signed example](../../tests/rpc-contract/open-liquidity/liquidity.ts)
+At a clean checkpoint let `V` be active capital, `S` the share supply and `rᵢ` the shares being redeemed. The vault escrows `ceil(V × Σrᵢ / S)` whole atoms. Every member retains the exact difference between their old entitlement and their post-batch active entitlement. Subscriptions then mint at the post-exit active value with downward rounding and an investor-supplied minimum. Pending deposits, external donations and earlier escrows cannot fund the checkpoint. Distinct escrows can survive retirement of the operating lane. Once all rights are discharged, a tail with unsolicited tokens takes two extra accounts on closure: the original configuration (read-only) and its recorded token treasury (writable). The surplus returns to that treasury as unallocated tokens. The original refund account receives the rent. Owners may voluntarily assign numerator units and withdraw backed whole atoms. Sub-atom clearing entitlements keep their beneficial owners until clearing makes them available. [Epoch arithmetic](vault-common/src/epoch.rs) · [Authenticated balance sheet](liquidity-vault/src/sheet.rs) · [Signed example](../../tests/rpc-contract/open-liquidity/liquidity.ts)
 
 ## Managed trading vault
 
@@ -45,10 +45,10 @@ Use the pinned tools, Node 24 and pnpm workspace dependencies from the repositor
 ```sh
 source ops/env.sh
 pnpm install --frozen-lockfile
+export RIVALT_PLATFORM_TOOLS=/path/to/v1.54/platform-tools
 bash ops/build-unified.sh
 export RIVALT_BASE_ELFS="$PWD/target/unified-deploy"
 export RIVALT_CLEARING_ELF="$RIVALT_BASE_ELFS/rivalt_v03_clearing.so"
-export RIVALT_PLATFORM_TOOLS=/path/to/v1.54/platform-tools
 export RIVALT_VALIDATOR=/path/to/solana-test-validator
 export RIVALT_RUN_DIR=.local/ol/new-bank
 bash examples/open-liquidity/build.sh
@@ -77,7 +77,15 @@ PL_POOL_IDS=812,813 run pool-default
 OL_MARKET_ID=1 OL_CASE=855 run cross-trader
 ```
 
-For the compressed ETH epoch, run `OL_KEEP_REPORTING=1 run funding-keeper` in an additional shell during this scenario. The reporter uses current canonical maker inputs. The two vaults stay open until a nonzero epoch finalizes.
+For the compressed ETH epoch, start the reporter in an additional shell from the repository root. Use the same run directory as the private bank.
+
+```sh
+source ops/env.sh
+export RIVALT_RUN_DIR=.local/ol/new-bank
+OL_KEEP_REPORTING=1 node --import tsx tests/rpc-contract/open-liquidity/funding-keeper.ts
+```
+
+In the scenario shell, run the commands below. The reporter uses current canonical maker inputs. The two vaults stay open until a nonzero epoch finalizes.
 
 ```sh
 OL_MARKET_ID=1 PL_REGISTRY_ID=824 PL_KEEP_ACTIVE=1 run liquidity

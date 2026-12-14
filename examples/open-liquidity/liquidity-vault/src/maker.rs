@@ -49,6 +49,8 @@ pub(super) fn shortfall(s: &State, book: &Book, v: &Sheet) -> Result<bool> {
     let face = v.funded.checked_add(v.claims).ok_or(BAD)?;
     Ok(queued > 0
         && (face <= 0
+            // Both the open and the clean checkpoint require whole-atom NAV.
+            || face % UNIT != 0
             || v.irredeemable
             || (!v.clean && !v.safe_open_exit)
             || i128::from(s.idle) * UNIT * i128::from(supply)
