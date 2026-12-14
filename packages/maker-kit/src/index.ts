@@ -63,3 +63,25 @@ export {
   type FirmPublicationArgs, type BindingTermsArgs, type FirmRegionArgs,
 } from "@rivalt/sdk/unified";
 export {firmPublicationAddress} from "@rivalt/sdk/unified-execution";
+
+// Construct these with the external controller PDA as owner. Execution still uses a top-level signer.
+export { controllerCpiAccounts, controllerDelegation, isolatedFinancialValue, buildUnifiedMarketOrder } from "@rivalt/sdk";
+export { getAdjustMakerCapitalInstructionAsync, getReleaseFlatMakerCapitalInstruction } from "@rivalt/sdk/unified";
+
+/** Reference one-lot skew steps with increasing marginal depth impact. */
+export function passiveLiquidityShape(depth: bigint) {
+  // Last marginal offset is 1 + 2 * (depth - 1), capped at one million.
+  if (depth > 500_000n) throw RangeError("Passive depth exceeds the marginal offset limit");
+  const book = flatBook(depth);
+  return {
+    ...book,
+    skewTick: 1n,
+    skewStep: 1n,
+    bids: book.bids.map((r, i) =>
+      i === 0 ? { ...r, offset: 1n, slope: 2n } : r,
+    ),
+    asks: book.asks.map((r, i) =>
+      i === 0 ? { ...r, offset: 1n, slope: 2n } : r,
+    ),
+  };
+}

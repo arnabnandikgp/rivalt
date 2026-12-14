@@ -47,6 +47,7 @@ The standard demo runs schema 6. To try all three execution policies, stop it wi
 | --- | --- |
 | A signed order from wallet to fill | [Trader UI](apps/trader/src) → [TypeScript SDK](packages/sdk/src) → [clearing program](programs/clearing/src) |
 | Maker pricing and financial checks | [Maker program](programs/maker/src), [quote arithmetic](crates/maker-interface/src), [financial core](crates/financial-core/src) |
+| Building a liquidity or managed trading vault | [Program-controlled accounts](docs/application/open-liquidity.md) and [two external example programs](examples/open-liquidity/README.md) |
 | What happens after confirmation | [Finalized indexer](packages/indexer/src) and [keeper services](packages/services/src) |
 | How the venue is verified | [Independent reference ledger](tests/reference/ledger.py), [signed RPC scenarios](tests/rpc-contract) and [native execution measurements](docs/verification/unified/README.md) |
 

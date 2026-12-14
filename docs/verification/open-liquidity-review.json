@@ -1,0 +1,189 @@
+{
+  "runtime": "Private native Agave 4.2.2",
+  "transactionVersion": 1,
+  "genesis": "CNvs97yYHUtpBUD3UQtcs37DAUJgWZxHEfajaRC53EGQ",
+  "clearingBase": "fd5e4a9e43fe036a92ffd3d0aa0f0c1c753058d3",
+  "clearingElfSha256": "d515bccfc877ce32608e6f3b6ddb022fb3defc6454f4367240a773548092a4b1",
+  "liquidityVault": {
+    "program": "FVeRpzvymuskY9NNrwUCNccQ73VAAAMggTkgZPjLMLFN",
+    "elfSha256": "55d93464ac5f38981aec871f3001e6ee3a2ee7a9c2fd3724af35fb6eaf767729",
+    "deployment": {
+      "label": "deploy independent review-final",
+      "sig": "26gbo2E4er9YsA4xg8KCLWb4QqTvMjrmSqzBiFpZUpaHDH3fq1MUHmDCZZg5g8fzMSHL3yvKaHqF7wpEiJ12mm66",
+      "slot": 583,
+      "cu": 2670,
+      "err": null
+    }
+  },
+  "wholeBankArchiveIncludingSetupAndPreliminaryBuild": 852,
+  "pruned": 0,
+  "finalBuildScenarios": {
+    "921": {
+      "finalized": 18,
+      "success": 14,
+      "expectedRefusals": 4
+    },
+    "922": {
+      "finalized": 22,
+      "success": 18,
+      "expectedRefusals": 4
+    },
+    "923": {
+      "finalized": 33,
+      "success": 23,
+      "expectedRefusals": 10
+    },
+    "924": {
+      "finalized": 27,
+      "success": 22,
+      "expectedRefusals": 5
+    },
+    "925": {
+      "finalized": 67,
+      "success": 49,
+      "expectedRefusals": 18
+    }
+  },
+  "selectedFinalizedReceipts": {
+    "921": [
+      {
+        "label": "exhausted rights cannot draw the surplus at the current sequence",
+        "sig": "32rmicP2bDDm99y2t6GFtUpCHmC5UsfK8M3wJQHRVrBWwMD79J93f7FA1Vzi2cbBBSZLGimdHfMjLVUGPWJVWdX3",
+        "slot": 600,
+        "cu": 2654,
+        "err": {
+          "InstructionError": [
+            0,
+            "InvalidArgument"
+          ]
+        }
+      },
+      {
+        "label": "reject non-treasury surplus destination",
+        "sig": "4k28Cv2N82D8oPCEQ2KXsDmXquC3Vc9HcA4buv32Q2S9kmx8TTkAcjLws2LjZhZ1JDMdrNmy1DVmP4Ve5kUXMKq3",
+        "slot": 601,
+        "cu": 13517,
+        "err": {
+          "InstructionError": [
+            0,
+            "InvalidArgument"
+          ]
+        }
+      },
+      {
+        "label": "close isolated fully discharged residual escrow",
+        "sig": "fvSuK9XM8mFNqeKKucTXy4g8EB8XX5hbB9DMjp1CTPZ23zvdpSyEVBgsuPHEctzpYXmMSjaY7kAGNMnvHq1heEa",
+        "slot": 602,
+        "cu": 16380,
+        "err": null
+      }
+    ],
+    "922": [
+      {
+        "label": "open gain refuses otherwise funded checkpoint",
+        "sig": "4WmC9P8uha7yPfNy6uMXcRSY5UscHfSKrcHfrGb7EgyXpbyRbt4tTT2BXgeY46HZdSD83PrF7jrCDZtrw55uKDDK",
+        "slot": 631,
+        "cu": 22788,
+        "err": {
+          "InstructionError": [
+            2,
+            "InvalidArgument"
+          ]
+        }
+      },
+      {
+        "label": "same funded checkpoint pays at zero open profit",
+        "sig": "55eiLWNo2mFz9mpFj425kTem16B6KFKNvXe1rjqTv1cVDYb8Zjs5tGUXVJmL43YwFx79NUd7AkzMrwXxcDUSc3s7",
+        "slot": 641,
+        "cu": 36016,
+        "err": null
+      }
+    ],
+    "923": [
+      {
+        "label": "fractional open loss defers whole-atom checkpoint",
+        "sig": "3Px1Ec7k3En37XLcsxrym9KQnHGVk8uU5ri4yKwJQEnttuFfXW5s1VcrgJcU5kHGbD9Fvu6fe9vXwbjCuii5LrEW",
+        "slot": 672,
+        "cu": 27478,
+        "err": {
+          "InstructionError": [
+            2,
+            "InvalidArgument"
+          ]
+        }
+      },
+      {
+        "label": "permissionless pause on eligible request",
+        "sig": "5cRw3wnncyggJ9eTWVKCwKpCPeA4nEctWSnnWBR3rRn6XtxjTVfxiUfqLcFJnjBMc49bmRKLfSnegEFZhvo9fvPf",
+        "slot": 691,
+        "cu": 11229,
+        "err": null
+      },
+      {
+        "label": "permissionless bounded unwind with no pool operator signature",
+        "sig": "v54hMEhbcPt8Zgm8bbhUhhkAyjPyjwLJAYkk2uT6hAqBVVxB9Ftuh4iNR7Z9gFidBAyvc3oWdVH4PbZLcYK6xkA",
+        "slot": 717,
+        "cu": 182946,
+        "err": null
+      },
+      {
+        "label": "post-unwind realized NAV pays formerly stalled queue",
+        "sig": "GfjB4dMgiuT1GgBtgr9Lk88NwK4nhVrMQWAmmGnmYeUD3kd97PQgZu9wg8Vbsv5tjgJRdBemDKSkmSiQrQvbcdp",
+        "slot": 721,
+        "cu": 38905,
+        "err": null
+      }
+    ],
+    "924": [
+      {
+        "label": "healthy inventory stays open when the full queue can be funded",
+        "sig": "674gukWrBcdDtxGZZ2WaY5zSxXh7YxCKf2aTdnZEstxeV9m3ioZy9kNWTuEYnUXR6FXk8BnHgHDA8YEc9vagoyMW",
+        "slot": 806,
+        "cu": 38907,
+        "err": {
+          "InstructionError": [
+            0,
+            "InvalidArgument"
+          ]
+        }
+      },
+      {
+        "label": "investor receives fifty funded atoms",
+        "sig": "2dtBBwB26z7zUsBtswgqYcQTiaM3618VMufxT4U6B8TzjKZj1UqVPA3rwFjVT1VPJ8Lf7u33TexjHPE93uoMctny",
+        "slot": 810,
+        "cu": 6195,
+        "err": null
+      }
+    ],
+    "925": [
+      {
+        "label": "fresh governance approval of new funded commitment",
+        "sig": "2gu2y3nhyTrjj3wYgp9nbDzEeHRbQbjv81oqhk2AuAD5RHgogvgLUGy8RJtnRaXp36S6EPeq5b9x5orpq9DpA8Ar",
+        "slot": 901,
+        "cu": 76289,
+        "err": null
+      },
+      {
+        "label": "original holder collects one atom after burning all shares",
+        "sig": "j2sAgiw8dTiaZt5t3wNaUSmy73PLm5A83Fqzzjew7fcqZkFjsw1ciz7nqN4ncFs4Wja2YhUfLL71VTkSbmY7ZF1",
+        "slot": 921,
+        "cu": 4695,
+        "err": null
+      },
+      {
+        "label": "original holder collects one atom after burning all shares",
+        "sig": "2jhawB3AVH5G85nNY5W14zNWSiPQrs78vzPxGjVtcB7uuFyRzxDRFggyq6ZJjXGgMBRwK9oBrcrngtKjSzx3ezqW",
+        "slot": 922,
+        "cu": 4705,
+        "err": null
+      },
+      {
+        "label": "close second discharged cash escrow",
+        "sig": "267ZrtiQwbUuh1VVr4Z6zRGx5aL8JqR1WoFxV5WeV6gfHXV7wD3HNMPdUJKAQtUZx9tpAV3VdpWoNuhAv47xBTiG",
+        "slot": 925,
+        "cu": 4077,
+        "err": null
+      }
+    ]
+  }
+}
