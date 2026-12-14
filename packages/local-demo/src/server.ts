@@ -40,6 +40,22 @@ import {
   type Venue,
 } from "./chain.js";
 
+// Optional private-validator inputs. The test publisher still signs the oracle write;
+// clearing independently authenticates every mark used by traders and vaults.
+const markFile = process.env.RIVALT_DEMO_BTC_MARK_FILE;
+const shortFunding = process.env.RIVALT_DEMO_SHORT_ETH === "1";
+function oraclePrice(id: number, anchor: bigint) {
+  if (id !== 0 || !markFile) return anchor * 1_000_000n;
+  const value = readFileSync(markFile, "utf8").trim();
+  if (!/^\d{1,4}(?:\.\d{1,6})?$/.test(value)) throw Error("Invalid private oracle price");
+  const [whole, fraction = ""] = value.split(".");
+  const price = BigInt(whole) * 1_000_000n + BigInt(fraction.padEnd(6, "0"));
+  if (price < 1n || price > 1_000_000_000n) throw Error("Private oracle price outside fixture bounds");
+  return price;
+}
+const fixtureAnchor = (market: number, anchor: bigint, producer: number) =>
+  anchor + BigInt(market === 1 && shortFunding ? 2 : producer);
+
 const chain = new LocalChain();
 const payer = await Keypair.fromSecretKey(
   Uint8Array.from(JSON.parse(readFileSync(".local/keys/payer.json", "utf8"))),
@@ -173,7 +189,7 @@ async function seedMarket(
         risk,
         funding,
         accumulator,
-        compressed: false,
+        compressed: shortFunding && id === 1,
         impactAtoms: 150n,
         hourlyCapBps: 100,
         maxDeviationBps: 2500,
@@ -202,7 +218,7 @@ async function seedMarket(
           authority: publisher,
           feed,
           expected: old.sequence,
-          price: anchor * 1_000_000n,
+          price: oraclePrice(id, anchor),
           confidence: 0n,
         }),
       ],
@@ -335,7 +351,7 @@ async function seedMarket(
           },
           { programAddress: producer },
         ),
-        publishFlatPrice(owner, nominee, 1n, 0n, anchor + BigInt(i)),
+        publishFlatPrice(owner, nominee, 1n, 0n, fixtureAnchor(id, anchor, i)),
       ],
       [owner],
     );
@@ -377,7 +393,7 @@ async function seedMarket(
             nominee,
             1n,
             state.sequence,
-            anchor + BigInt(i),
+            fixtureAnchor(id, anchor, i),
           ),
         ],
         [owner],
@@ -502,7 +518,7 @@ const timer = setInterval(async () => {
   } finally {
     busy = false;
   }
-}, 10_000);
+}, markFile || shortFunding ? 1000 : 10_000);
 const server = createServer(async (req, res) => {
   res.setHeader("Content-Type", "application/json");
   res.setHeader("Cache-Control", "no-store");

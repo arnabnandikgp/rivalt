@@ -1,0 +1,2659 @@
+{
+  "schema": 7,
+  "signing": 7,
+  "transport": "v1, inline accounts",
+  "genesis": "HmP9jP1BpXH3LdgCkaJhc4TJn2cshabvt3aEfYTeuWGR",
+  "elfSha256": {
+    "liquidity-vault.so": "f4bc40169a15c5480b489bd1002eda494b9b2ebc2311ad019e74d75397060db8",
+    "trader-controller.so": "6a99ced298180de1be76ac707b2e088272693a8a59bff59ac61406b202e2f08d",
+    "trading-vault.so": "8494dbfa6de9cc518423ca52811804437a3b9eee07d30ecd3b33d268eda13df6"
+  },
+  "genesisSha256": {
+    "clearing.so": "d515bccfc877ce32608e6f3b6ddb022fb3defc6454f4367240a773548092a4b1",
+    "maker-a.so": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+    "maker-b.so": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+    "rivalt_v03_test_oracle.so": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+  },
+  "observed": 1198,
+  "archived": 1196,
+  "withoutFinalizedArchive": [
+    {
+      "label": "initial shares from two settled SPL deposits",
+      "sig": "2MTyXdgbq8zg3NtNqhwGz9fiPnrdfVf2EsSrjBXmsjEv8Hw4RrLXhYfZBvYYwdDzeavwsgSeSUfAcknhFmmbvv8G",
+      "slot": 1562
+    },
+    {
+      "label": "register pool PDA with ordinary venue approval",
+      "sig": "2DoqpeJUBy9qVsNjnkde6VQ6Mz5JShDPDGDSH2bBXNQeJBCMtQBgRQAw5hycJoEFTVusioF1NxpnYBdDaF6sQpVw",
+      "slot": 1563
+    }
+  ],
+  "replay": {
+    "finalized": 1196,
+    "failed": 124,
+    "fills": 34,
+    "wrappedFills": 10,
+    "managedPolicies": [
+      0,
+      1,
+      2
+    ]
+  },
+  "contention": {
+    "genesis": "HmP9jP1BpXH3LdgCkaJhc4TJn2cshabvt3aEfYTeuWGR",
+    "ids": [
+      812,
+      813
+    ],
+    "traces": [
+      {
+        "label": "Strict Best splits one lot per independently funded pool",
+        "sig": "5LV7UdVQnmA9KTJZf5BLvZMpSkKKf4gn3RGmMiPuPSfsiM2zDuX8BDNfwRdPgESSV9chcqYia7bGtPHeMzemmPNg",
+        "allocation": [
+          1,
+          1
+        ],
+        "A": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "101000000000000"
+        },
+        "B": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "102000000000000"
+        }
+      },
+      {
+        "label": "professional maker wins against a wider pool",
+        "sig": "58pjUqKkmNGaTRyN9LqLSmZhZAV8VcBtH9oLXqtsVCvN5ZkD8hk12hSeA1WuZBEC4Vr1amTgUsd4c5HV1AQH9TC1",
+        "allocation": [
+          1,
+          0
+        ],
+        "A": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "101000000000000"
+        },
+        "B": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "102000000000000"
+        }
+      },
+      {
+        "label": "build A inventory before competing reducing bids",
+        "sig": "2dRv1UEPRnwwdtAJUhWvfE1jznm4Q1g6kSyxNhGv4pSaGxn5xizXBDNjGN31yuPH8ZipSapJ1xAoL7GyWCcprxRi",
+        "allocation": [
+          3
+        ],
+        "A": {
+          "q": "-4",
+          "cash": "100",
+          "equity": "122000000000000"
+        },
+        "B": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "102000000000000"
+        }
+      },
+      {
+        "label": "distinct professional and pool split",
+        "sig": "26GY157QN2h3SMHP255fhqnMHLtmy4Qnkb9ZYofJvrtTekS2dFPMiVvkEe5AKiWrRqMTckSDmdTHVGLrSahvs9EL",
+        "allocation": [
+          1,
+          1
+        ],
+        "A": {
+          "q": "-3",
+          "cash": "100",
+          "equity": "120000000000000"
+        },
+        "B": {
+          "q": "-1",
+          "cash": "100",
+          "equity": "102000000000000"
+        }
+      },
+      {
+        "label": "concurrent independent explicit A",
+        "sig": "5Ppdtu8F3DN26t7o6SE6d2apVE3fBvQBcMryT7sD14Zt8D46qhLwGPcJT2wV1XAu6vVaTi2BJWJvkKLWXvQTmsgC",
+        "allocation": [
+          1
+        ],
+        "A": {
+          "q": "-2",
+          "cash": "100",
+          "equity": "121000000000000"
+        },
+        "B": {
+          "q": "0",
+          "cash": "100",
+          "equity": "104000000000000"
+        }
+      },
+      {
+        "label": "concurrent independent explicit B",
+        "sig": "2ZXc8hGL8RaeFQTKgKjjETaSWsjmaYHBCWFRnscNX1KhVP7S8vP7yzuX3zqFun46aU4UtaysxkvxAc9hBh1dfxco",
+        "allocation": [
+          1
+        ],
+        "A": {
+          "q": "-2",
+          "cash": "100",
+          "equity": "121000000000000"
+        },
+        "B": {
+          "q": "0",
+          "cash": "100",
+          "equity": "104000000000000"
+        }
+      }
+    ],
+    "distinctFeePayers": true,
+    "commonWW": [
+      "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+      "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+      "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+      "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+    ],
+    "commonRW": [
+      "7eSyEBMLs8t8eWrE6mZcKqekPLRpAPjBRBv2aRVWVXww",
+      "6ZzY5iEhzpzCU3oPXEVi3CoWGJwJB1LtAnLU1zdij3gx",
+      "5T79u6iYQLRDPrUcPNvXppwSxrCZkizKnBxR9Mk67Hba",
+      "HmuKJwrFd54YeiBuQ4WHQJhTfBhNFbr6mcVA5wwZKwVS"
+    ],
+    "slotA": 948,
+    "slotB": 948,
+    "LpAccountIntersections": [],
+    "finalA": {
+      "q": "-2",
+      "cash": "100",
+      "equity": "121000000000000"
+    },
+    "finalB": {
+      "q": "0",
+      "cash": "100",
+      "equity": "104000000000000"
+    }
+  },
+  "default": {
+    "poolA": 812,
+    "poolB": 813,
+    "genesis": "HmP9jP1BpXH3LdgCkaJhc4TJn2cshabvt3aEfYTeuWGR",
+    "at100": {
+      "q": "-2",
+      "cash": "100",
+      "equity": "121000000000000"
+    },
+    "at200": {
+      "q": "-2",
+      "cash": "100",
+      "equity": "-79000000000000"
+    },
+    "healthyPool": {
+      "q": "0",
+      "cash": "100",
+      "equity": "112000000000000"
+    },
+    "evidence": "54LHYXnQuAn9zYaZxuH2YR2pNZ4Ty23BmjJGQntS1rpo",
+    "deficit": "79000000000000",
+    "otherMarketStatus": 0,
+    "unchanged": [
+      "pgQZjLRfgRF8LU7V19LXZ2zzt9bLYprGEUPbZN6VLGM",
+      "3yqbix3YRsG2bnarwfn7TyvCKhUDGfPPS5ejhv5GuVvi",
+      "Dwa6STW5zRaH9bqqKu4gyrqvkoZKoCKQpkEdxA6qenii",
+      "FDQAdHf89Wq57rRGBMfkYLYajooKG23eKnPqeUbdyX3d",
+      "3gJ9zUZBDVnzq3xws71Fi6bTHvDhY8AKezwzT3zLa58p",
+      "J5pPshCM6NaKmXSvfwfQvPLeNLMNUWfZkRRN1x2tnudt",
+      "8SpevwRwGAsFYEB4q3VSUXui5XeS35xA5dKz1Azban9w"
+    ]
+  },
+  "funding": {
+    "genesis": "HmP9jP1BpXH3LdgCkaJhc4TJn2cshabvt3aEfYTeuWGR",
+    "entryIndex": "37499999994",
+    "finalIndex": "41666666660",
+    "traderFunding": "-4166666666",
+    "makerFunding": "4166666666",
+    "traderTrading": "-2000000000000",
+    "makerTrading": "2000000000000",
+    "trader": "FY6Xih4fu5qLL4z7jzia2bnUU7pCoLTGrSRuEn87aEJb",
+    "maker": "Diyocj7zEbxgyGz3bSHXBUjxppWCEEcjeL35Rv7dyNgS",
+    "fundedDistribution": "95",
+    "eachPaid": "47",
+    "treasuryWithDonation": "8"
+  },
+  "rotation": {
+    "id": 817,
+    "config": "2zBSef5BpQX2NFmLtTWhd6fJbjHsgKEZHRq3hKN3pDCB",
+    "owner": "ErT5dMLQm48z8PtyuMsHAi4cakt7C2GgmqfFUqBQ8Dq2",
+    "wallet": "EZCAG77dv41FLRdFycaqApXi5pktdSndEDyEi7jh8rKu",
+    "registration": "6goN9GsGRUzayEwFuQ1AodDw1ePMhM5ArAjxZEtrqrCR",
+    "lane": "2oVwyNyr4DJ4ssAwjUCRWM92YR8ALAauSoxED9PjJye6",
+    "position": "GbJj1cNNG4rRdqYSJEMxSigykaWvGUN7vY7FzceaavqS",
+    "margin": "kcUfCY61XxyZYGELfmhPR2Gq9475Rzf54z3V91yyLXe",
+    "shareholders": [
+      "3K33go6CrrFMeNrVe4f2Qs9F9xL81CXm5tTiVCubsW3F",
+      "AsidLvzVmV2kC2aBLdtJQDMm3bd58NFpspvVdgGU3m1d"
+    ],
+    "genesis": "HmP9jP1BpXH3LdgCkaJhc4TJn2cshabvt3aEfYTeuWGR",
+    "program": "5ZVhrS7KJVCc6B3W4pS9V1zj9wuy4Nb8hsbyEgdwekkD",
+    "initial": "100",
+    "successor": {
+      "registry": 10817,
+      "config": "2WCgdfhRCzpqVMQWFmHkwbHVBN1vvs6758xYNoMsdrwy",
+      "position": "2NEWffjxphKhF7XfcTK9KFaKzcMCsz2x1VnABa4LkKec",
+      "committed": "44",
+      "idleBuffer": "5",
+      "oldClaim": "2",
+      "oldEscrow": "50"
+    },
+    "entryBasis": "-103000000000000",
+    "finalCash": "99",
+    "alice": "51",
+    "bob": "1",
+    "denominator": "5000",
+    "rights": [
+      "247500",
+      "2500"
+    ],
+    "escrow": "6QXi2HnF4HSawDTFPwBkaLx1QKbQ4ZAwGoCz7Wmp6Czp",
+    "closedEscrow": true,
+    "realizedClaimPaidAfterShareExit": "2"
+  },
+  "selectedFinalizedReceipts": [
+    {
+      "label": "deploy independent liquidity-vault",
+      "scenario": null,
+      "sig": "3YS7UCWtSqhQwNBCLQSvriUqzz91ne5EwhGXn4QgZJBne1oehg5Ni9Ek5gUuW6MRSPtjvA2BKu3vznNFG7KSnCje",
+      "slot": 116,
+      "version": 1,
+      "cu": 2670,
+      "bytes": 528,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "deploy independent trading-vault",
+      "scenario": null,
+      "sig": "4xPLLYqoXtQ5TWsw2TfuUpxMTi5NjpQhnD2Rmbfpb2T9ewCbcMLADW2Fii5MqbfewhgqZpkRLx9eqwiYXch5gyEP",
+      "slot": 133,
+      "version": 1,
+      "cu": 2670,
+      "bytes": 528,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "deploy independent trader-controller",
+      "scenario": null,
+      "sig": "3TQ4PbrTnG9CfiwwFYNpzp3fiAV7fanKhKxYwijWnDySvZXNRCRZJF3MkbW36KA5jzZKoXCAKK3aTG9sk2dWayyy",
+      "slot": 138,
+      "version": 1,
+      "cu": 2670,
+      "bytes": 528,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "fund PDA treasury and rent",
+      "scenario": null,
+      "sig": "3bzt7bxnmkpRPtEmkbDZBJYxcvBnTHpjszY8mEqeejeXjWj5sNspSBaCb3SGu2CJmmQKp5aJGnC6FXPWHzWPm1sD",
+      "slot": 139,
+      "version": 1,
+      "cu": 14063,
+      "bytes": 395,
+      "depth": 2,
+      "err": null,
+      "accounts": 7,
+      "writable": 4
+    },
+    {
+      "label": "PDA creates isolated trader and funds position",
+      "scenario": null,
+      "sig": "3cDEyBkAmD3f5XFd7D7GquFn46XTH3wvPzX9Y8Y8RkibYRdViJTH4pDL89dY6gpNU2pQuXA3MxULLEB9HRHf28oJ",
+      "slot": 140,
+      "version": 1,
+      "cu": 54268,
+      "bytes": 942,
+      "depth": 3,
+      "err": null,
+      "accounts": 18,
+      "writable": 8
+    },
+    {
+      "label": "trade delegate cannot withdraw",
+      "scenario": null,
+      "sig": "5abdKsAPDKtvh9vr17vWE9HnaHN3zchSeaJbu7MnZPpNrauy3NXSEasNAiKtdmXKRrVTUgjjccmj4HCNhjFhNUAi",
+      "slot": 141,
+      "version": 1,
+      "cu": 2469,
+      "bytes": 571,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidSeeds"
+        ]
+      },
+      "accounts": 11,
+      "writable": 5
+    },
+    {
+      "label": "unrelated sponsor cannot sign PDA",
+      "scenario": null,
+      "sig": "2csPNQuTk1MsJNd1VgAzxBMsMe4u8RfoQfVVioRixmeS8DzqZPURxcQCPRwGPpJ51XC2yuy1TMxvzSgqWB86N5RE",
+      "slot": 142,
+      "version": 1,
+      "cu": 1790,
+      "bytes": 637,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidSeeds"
+        ]
+      },
+      "accounts": 13,
+      "writable": 5
+    },
+    {
+      "label": "manager opens ordinary PDA trader position",
+      "scenario": null,
+      "sig": "5igqrQkCt9a6hp3cCLwxPy59RoD2Tms1iD37V6afBGTqheJjYnFM8aJsytdnhm6EW5C6xj4QNUYvGSE1k2xjLf9d",
+      "slot": 143,
+      "version": 1,
+      "cu": 132986,
+      "bytes": 1218,
+      "depth": 2,
+      "err": null,
+      "accounts": 26,
+      "writable": 12
+    },
+    {
+      "label": "owner revokes manager",
+      "scenario": null,
+      "sig": "5hbCHjMebfcDkLGK8yjDvnupDbGWkQZUhqqfSxqhP3QDwuz6r5XiY5MRgSrq7W189azxYoBQL55GVFHRN3heqXP8",
+      "slot": 144,
+      "version": 1,
+      "cu": 6180,
+      "bytes": 439,
+      "depth": 2,
+      "err": null,
+      "accounts": 6,
+      "writable": 2
+    },
+    {
+      "label": "revocation invalidates signed close",
+      "scenario": null,
+      "sig": "5Ln38pCwerbuPxQmX27dS2xzEf6YWqTjo4mnyHPMV6CYPgXboSRYsgMGSHG5YkHGtZjoaW1eTwxAuJiDU3G8XXi1",
+      "slot": 145,
+      "version": 1,
+      "cu": 18213,
+      "bytes": 1218,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6025
+          }
+        ]
+      },
+      "accounts": 26,
+      "writable": 12
+    },
+    {
+      "label": "revoked manager refused at current sequence",
+      "scenario": null,
+      "sig": "5YRyB92GypMrRyNPo9n4bq1mo5kxS8bTWBe9ua5ojjXcS4yDHanMEf3i4KuikUFNwMLd5fe5GMzQLdeCeFtVXHVR",
+      "slot": 146,
+      "version": 1,
+      "cu": 18222,
+      "bytes": 1218,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6025
+          }
+        ]
+      },
+      "accounts": 26,
+      "writable": 12
+    },
+    {
+      "label": "owner restores manager",
+      "scenario": null,
+      "sig": "3KURBA3nP1pJV47FN622UgJF18iH98akJt6MiUarRmu6Z3oyRYUvNcLz4nPoWLQGDXPG7uvALo2x7LbbVjUE11B",
+      "slot": 147,
+      "version": 1,
+      "cu": 6301,
+      "bytes": 439,
+      "depth": 2,
+      "err": null,
+      "accounts": 6,
+      "writable": 2
+    },
+    {
+      "label": "manager closes ordinary PDA trader position",
+      "scenario": null,
+      "sig": "3Nmue9qkjzk8Y2txKdiaX62avBeduZgvX2GGdzhXdgWuCmfBCLKvjaM4VNNJNmgobnSbzt7wNg91URCvJ5ecFxB5",
+      "slot": 148,
+      "version": 1,
+      "cu": 153068,
+      "bytes": 1218,
+      "depth": 2,
+      "err": null,
+      "accounts": 26,
+      "writable": 12
+    },
+    {
+      "label": "PDA releases cash and withdraws to treasury",
+      "scenario": null,
+      "sig": "2QiyUjJJLVSKXwy61J5ef3bT7no9Ej218Udj9dVYvrNPR8RRbqQKwh7QrxiVPKuqnRhZjwx9W7c2KTJVwjwRbnxo",
+      "slot": 149,
+      "version": 1,
+      "cu": 31575,
+      "bytes": 752,
+      "depth": 3,
+      "err": null,
+      "accounts": 14,
+      "writable": 6
+    },
+    {
+      "label": "PDA creates separate cross portfolio",
+      "scenario": null,
+      "sig": "2QRGM6azjqfcBddrPAf3UjinqYxkuotphTHxem7ka475J1RFRNHACT31Kpc7134iFoBjtRtm7oe65G9jT4ar7FHG",
+      "slot": 150,
+      "version": 1,
+      "cu": 22336,
+      "bytes": 567,
+      "depth": 3,
+      "err": null,
+      "accounts": 10,
+      "writable": 3
+    },
+    {
+      "label": "fund pool parties and collateral token accounts",
+      "scenario": "824",
+      "sig": "4CccbAwbmoz2zgUBfRXMQXQQxtMveJDhqkQyTQgACm3XVy9a2E111YdFtUAMGiVdjMudZCThp3T7LY1puZeuAzhk",
+      "slot": 1556,
+      "version": 1,
+      "cu": 63876,
+      "bytes": 806,
+      "depth": 2,
+      "err": null,
+      "accounts": 15,
+      "writable": 12
+    },
+    {
+      "label": "create immutable LP terms and canonical financial scope",
+      "scenario": "824",
+      "sig": "5t7LcGeande7PRsUDeQAHG46Q14ALZYjs51KyHmSEFeoj6HLHTjfC2xLuRk2tECnEobBrXTXki9xpUgV6vMkBhq2",
+      "slot": 1557,
+      "version": 1,
+      "cu": 36334,
+      "bytes": 696,
+      "depth": 1,
+      "err": null,
+      "accounts": 8,
+      "writable": 2
+    },
+    {
+      "label": "deposit from Alice",
+      "scenario": "824",
+      "sig": "3pFAbYPwS6fhVtQiHdwbSZ3YJFi6PEisNp4kmLhj2VnoTa6u5hZBUs1SWRShZjwb44QykguXvvnqMxVhHWPgzhmN",
+      "slot": 1558,
+      "version": 1,
+      "cu": 9038,
+      "bytes": 481,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "deposit from Bob",
+      "scenario": "824",
+      "sig": "4kKMD3xupW4T9dbHbnWoBq42ZLJ4ovHcTCdzFHd1Etvpz8zTRbRk8nSm94owXA11uURELQTrDLPsXK9paxBcgfby",
+      "slot": 1559,
+      "version": 1,
+      "cu": 9036,
+      "bytes": 481,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "reject omitted maker replaced with trader financial account",
+      "scenario": "824",
+      "sig": "4Rd6rSFhYdE35PRoARBpXsKxAzcDstHJH1xJpj5mgvo3TG3yhFvk3LujVsufgbcD2LTE86LU6FLXRwn7fkJkxpSV",
+      "slot": 1560,
+      "version": 1,
+      "cu": 5429,
+      "bytes": 598,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 12,
+      "writable": 2
+    },
+    {
+      "label": "rollback share checkpoint when its second invocation replays",
+      "scenario": "824",
+      "sig": "5vvejNJHsJYoyYmFFYoAgxj2KUC9xB3t4gaDVqJW9nCuhZHqp1QRBVrRRtu7ghoDxkW2gDt5caDCacZs4r1xAWLC",
+      "slot": 1561,
+      "version": 1,
+      "cu": 16427,
+      "bytes": 622,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          1,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 12,
+      "writable": 2
+    },
+    {
+      "label": "initial shares from two settled SPL deposits",
+      "scenario": "820",
+      "sig": "5xFpVeQTgAKK6TWiR6xf2xsa9yjPLUrwcqsqrEuYRGRp27FRRsCV79xm5zV2fF3R8wdgJ1fy6DCLWapLwRrvvZrv",
+      "slot": 1278,
+      "version": 1,
+      "cu": 9697,
+      "bytes": 598,
+      "depth": 1,
+      "err": null,
+      "accounts": 12,
+      "writable": 2
+    },
+    {
+      "label": "register pool PDA with ordinary venue approval",
+      "scenario": "820",
+      "sig": "4WUN85KFHeutkC6ksc1YVzZoGW1KgMre6VEvRuVKEHCzap9sYyn191uwYkwxJMcHp4w6zwkDdndf7nAxygn9fmaB",
+      "slot": 1279,
+      "version": 1,
+      "cu": 63461,
+      "bytes": 942,
+      "depth": 3,
+      "err": null,
+      "accounts": 19,
+      "writable": 5
+    },
+    {
+      "label": "deposit admitted LP principal into clearing",
+      "scenario": "824",
+      "sig": "K72qPGkHyXQqe8C2aWNaYBkQpEWYFV648FyXvcuDTRfDsFYmqsRiu34QRSKRik7crM73KASDDKvoegDHHBPL26o",
+      "slot": 1564,
+      "version": 1,
+      "cu": 26808,
+      "bytes": 850,
+      "depth": 3,
+      "err": null,
+      "accounts": 19,
+      "writable": 6
+    },
+    {
+      "label": "create immutable price strategy",
+      "scenario": "824",
+      "sig": "Lgn66AH1tUxEQoNFhadeujByDnGPmWxdCeivGqohWof9y1VjYtyGpRgP5zcqWJR3Yasd697uGCtZK6GfWMAQiQZ",
+      "slot": 1565,
+      "version": 1,
+      "cu": 24665,
+      "bytes": 1278,
+      "depth": 3,
+      "err": null,
+      "accounts": 15,
+      "writable": 5
+    },
+    {
+      "label": "bootstrap oracle price before lane approval",
+      "scenario": "824",
+      "sig": "5gNJiFC9Gu2MuNqK4qQq2m2VzpNejZ35des93Nrwxf3cMtErz5Xw8Q8725yX5vdoGehxKorm9KnPGzVGiCw9WyYZ",
+      "slot": 1566,
+      "version": 1,
+      "cu": 17208,
+      "bytes": 468,
+      "depth": 2,
+      "err": null,
+      "accounts": 10,
+      "writable": 2
+    },
+    {
+      "label": "assign market capacity for LP lane",
+      "scenario": "824",
+      "sig": "XeBU9hsxyyDMZBMLMydzgWAmr8xBTxndL2F1i2tDHTrm3GgVGaFtqQ8Z1HmpaD5EFsBj2px4EwcUezJcMFWweBB",
+      "slot": 1567,
+      "version": 1,
+      "cu": 2257,
+      "bytes": 416,
+      "depth": 1,
+      "err": null,
+      "accounts": 6,
+      "writable": 2
+    },
+    {
+      "label": "fund LP lane",
+      "scenario": "824",
+      "sig": "5dZGVHLRuxQ65uW4yMFtYoB1hpN2A34pFDyTMQ4PF562vgaMc4YdfBviZPc87ZACcapvSUPMyQZinjzkfXQD3vxf",
+      "slot": 1568,
+      "version": 1,
+      "cu": 70377,
+      "bytes": 1023,
+      "depth": 3,
+      "err": null,
+      "accounts": 22,
+      "writable": 7
+    },
+    {
+      "label": "prepare pool risk and publish authenticated anchor",
+      "scenario": "824",
+      "sig": "3JmUsYqAPZCfF8QhLmSfaDuvPmy4Vr7uu5ZR3jAsDcTs1JcDvTMChqs4zwYmurZryUzPqmpozzciiuVTKwBp3Tdy",
+      "slot": 1569,
+      "version": 1,
+      "cu": 22229,
+      "bytes": 678,
+      "depth": 2,
+      "err": null,
+      "accounts": 16,
+      "writable": 3
+    },
+    {
+      "label": "fund unrelated trader portfolio",
+      "scenario": "824",
+      "sig": "2sp9f1qCQ6pCBN7ncy5RPmUgVxzTVb198QVnZxNUyiXx8JbttGGx47wnJFiuvVdyF8MN8EbkpCim1y8xT55sHBoG",
+      "slot": 1570,
+      "version": 1,
+      "cu": 29518,
+      "bytes": 813,
+      "depth": 2,
+      "err": null,
+      "accounts": 16,
+      "writable": 8
+    },
+    {
+      "label": "unrelated trader buys from collectively funded pool",
+      "scenario": "817",
+      "sig": "2VkKEjmGsA7cQg5dEi5zpPhbARvme1zS6vr9Wry2tJP7KmtQmyk3ML4kuh21L4v3AAyMeL6Z85jscCgcix5Sby7j",
+      "slot": 1098,
+      "version": 1,
+      "cu": 130549,
+      "bytes": 1218,
+      "depth": 2,
+      "err": null,
+      "accounts": 26,
+      "writable": 12
+    },
+    {
+      "label": "vault releases seven funded atoms with inventory open",
+      "scenario": "817",
+      "sig": "2dsKPcAhvdofnsA8h5V8B8Waff69ChU7bXXdLLoD29ULaY8FAs9G1F3coseBBCtY6tdJEaXjzQ2nmt4MdbakZsYd",
+      "slot": 1099,
+      "version": 1,
+      "cu": 68114,
+      "bytes": 838,
+      "depth": 2,
+      "err": null,
+      "accounts": 18,
+      "writable": 7
+    },
+    {
+      "label": "stale live release rolls back vault CPI",
+      "scenario": "817",
+      "sig": "55gSNdojfgLL9hpPEEQaTpLhgpfGQTTCWcA5QujvnGJzGvNoqAxRTvqSXCybv8a1nUayULZeHikts4rojgb2G1MY",
+      "slot": 1100,
+      "version": 1,
+      "cu": 23288,
+      "bytes": 838,
+      "depth": 2,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6023
+          }
+        ]
+      },
+      "accounts": 18,
+      "writable": 7
+    },
+    {
+      "label": "vault restores seven funded atoms to live inventory",
+      "scenario": "817",
+      "sig": "59HFXHYFwNLUmTp3enYHf36qwdWBZJchU5SKSqccTSJDsDiwVorug1Zi8QS18UgFyTTYJsf3mE4sK4eW9MBdmxXU",
+      "slot": 1101,
+      "version": 1,
+      "cu": 44109,
+      "bytes": 836,
+      "depth": 2,
+      "err": null,
+      "accounts": 18,
+      "writable": 7
+    },
+    {
+      "label": "queue Alice shares below early threshold",
+      "scenario": "817",
+      "sig": "iAZN4hfVwNXVEU1BwmracXbnJVtyhZssLJEeBYb94yka6PwTFfCLEEPiQiqi9SJeAPYEpr3HRHiPL8MLeKa5Txu",
+      "slot": 1102,
+      "version": 1,
+      "cu": 6029,
+      "bytes": 374,
+      "depth": 1,
+      "err": null,
+      "accounts": 5,
+      "writable": 2
+    },
+    {
+      "label": "refuse conversion of unrealized profit into a share payment",
+      "scenario": "817",
+      "sig": "5ZEYqqsPgDndLJPeEaowsqpX5qqmFqgwdCdKHXmX3p4hSDuX2s1C5gSikxmE6yRZeiUBBt2Cum2x89xxqBxTQYjP",
+      "slot": 1103,
+      "version": 1,
+      "cu": 7314,
+      "bytes": 598,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 12,
+      "writable": 2
+    },
+    {
+      "label": "early permissionless unwind below threshold refuses",
+      "scenario": "817",
+      "sig": "4FzHMfUJX12WtU9ubvU4f5XYbdfikmUA292EAU4gsouRfknY3FftPqe9VW3TcWQosvfoVHAGxwtqgiraPJyYMfFu",
+      "slot": 1104,
+      "version": 1,
+      "cu": 7255,
+      "bytes": 1487,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 33,
+      "writable": 13
+    },
+    {
+      "label": "permissionless pause on eligible request",
+      "scenario": "817",
+      "sig": "JsRga7id1K4ChNne25pTim8HQKUCFuCfopZ3tqmVqy3ZhvHJzNMvaHGXRreZMgVfnmrqotEscGznWFcrxmPSSoJ",
+      "slot": 1131,
+      "version": 1,
+      "cu": 9565,
+      "bytes": 565,
+      "depth": 1,
+      "err": null,
+      "accounts": 11,
+      "writable": 2
+    },
+    {
+      "label": "paused pool cannot refresh expiring liquidity",
+      "scenario": "817",
+      "sig": "5iGQCTCNpbRWJvWVduVUAVVCJCTxJacAUumPT1XDauUkTMAFRiVULi6hNpEhAiQAkjExkjdDxET1gudYZ2b8NvBS",
+      "slot": 1132,
+      "version": 1,
+      "cu": 3717,
+      "bytes": 468,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 10,
+      "writable": 2
+    },
+    {
+      "label": "expired pool cannot reopen inventory during the unwind",
+      "scenario": "817",
+      "sig": "4jLBzRZPY5Q2TZw3hNQTDPuXqEFUSNDTDkfR6FjdziDf8Yrx3XicL37eUfyJzmfhQa6TZXMaeNM2QLzvL6zk4DNN",
+      "slot": 1153,
+      "version": 1,
+      "cu": 84868,
+      "bytes": 1218,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "accounts": 26,
+      "writable": 12
+    },
+    {
+      "label": "no lasting keeper privilege without cleanup",
+      "scenario": "817",
+      "sig": "3M3aXdDuzFbXHMmNZayeJe6DL71fWrLyitxvsaSDx4v4ycw4gFPsMmc8X9EPemA3f8TsHUyDysmK6ygzKSS1j78f",
+      "slot": 1154,
+      "version": 1,
+      "cu": 9184,
+      "bytes": 1469,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidInstructionData"
+        ]
+      },
+      "accounts": 33,
+      "writable": 13
+    },
+    {
+      "label": "reject keeper-chosen wide price",
+      "scenario": "817",
+      "sig": "3fgedG5PZzudzKqhSXikVw6sa1FHHFUYxut2V2Nui44XQ3aFZbHDc2fuCUYSfDP5KCEEnuF5Bo1kB3D8yzq2LsWe",
+      "slot": 1155,
+      "version": 1,
+      "cu": 9748,
+      "bytes": 1487,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 33,
+      "writable": 13
+    },
+    {
+      "label": "atomic unwind rollback on too-tight signed price",
+      "scenario": "817",
+      "sig": "5Yyyu6KrpZhho27zVitSB8Z9D8zoEvqJNpovnL6tMtaDUtXhCJXERtNAaWLGV8MhyYPUKRJpffUnw4zVohnCKgbr",
+      "slot": 1156,
+      "version": 1,
+      "cu": 98141,
+      "bytes": 1487,
+      "depth": 2,
+      "err": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "accounts": 33,
+      "writable": 13
+    },
+    {
+      "label": "permissionless bounded unwind with no pool operator signature",
+      "scenario": "817",
+      "sig": "62QPRPcAGGgh6cdb9DLG9b42vNWv42kcNbagfQvNi4KTR2g2BqkiXDZyinav99VWi3Ffua49vJzDeF581UMgKqN5",
+      "slot": 1157,
+      "version": 1,
+      "cu": 164270,
+      "bytes": 1487,
+      "depth": 2,
+      "err": null,
+      "accounts": 33,
+      "writable": 13
+    },
+    {
+      "label": "release flat funded capital while the original lane keeps the claim",
+      "scenario": "817",
+      "sig": "5J68pSwVFGc9HQoSMBBczknnYQ7qW8TLgE4VKiAJy2C4U8qWk6dgvCg3xmF9qzK52SAJoiG726iswG96HSMnEfzf",
+      "slot": 1158,
+      "version": 1,
+      "cu": 23801,
+      "bytes": 679,
+      "depth": 2,
+      "err": null,
+      "accounts": 14,
+      "writable": 6
+    },
+    {
+      "label": "return released capital to exclusive LP treasury",
+      "scenario": "817",
+      "sig": "2k36cQLVF44unEjkiJwtPsiRRobwQcQ3Xwdpw9rqCFgt4ij69c6s71bJu7sSbRUr1xa46ZZBYfpdGbarExTUcY9y",
+      "slot": 1159,
+      "version": 1,
+      "cu": 30449,
+      "bytes": 850,
+      "depth": 3,
+      "err": null,
+      "accounts": 19,
+      "writable": 6
+    },
+    {
+      "label": "record original owners of the unpaid claim",
+      "scenario": "817",
+      "sig": "66doUFu9Y47TwY8j94LZGPJ7afqh9bhauJT2bc1WK3W3DYqNv5SCTJattxXe9QqU6c7u5WiAnUupB9dyyodCywv5",
+      "slot": 1160,
+      "version": 1,
+      "cu": 9234,
+      "bytes": 564,
+      "depth": 1,
+      "err": null,
+      "accounts": 11,
+      "writable": 2
+    },
+    {
+      "label": "post-unwind common NAV funds redemption escrow",
+      "scenario": "817",
+      "sig": "2LE1ny827mh4g2pJDe7gMz1NLkbrMgsuwnuGP9QsYSkPDfQVf1FU8h9SnFUdA7s9GiZvCamQgVzAXHqMujuna2q8",
+      "slot": 1161,
+      "version": 1,
+      "cu": 34112,
+      "bytes": 959,
+      "depth": 2,
+      "err": null,
+      "accounts": 19,
+      "writable": 5
+    },
+    {
+      "label": "prepare prospective successor rent and treasury",
+      "scenario": "817",
+      "sig": "26TgcWgtESxKGgwfpBMATGDpsZ7Goeuk9o8cRtchvTK5pQfdoCoa9ehJirURXzCcu5Njx5e4vaqnMsPwA8wLuyNG",
+      "slot": 1162,
+      "version": 1,
+      "cu": 18390,
+      "bytes": 379,
+      "depth": 2,
+      "err": null,
+      "accounts": 7,
+      "writable": 3
+    },
+    {
+      "label": "reject rotation without fresh approval",
+      "scenario": "817",
+      "sig": "yGZRk5KUuGaTPyTMxC4BjBfVk3jQPvFwqYkyocARF6L9CKyq5SAGEZKmQ5LKqipUBjNXYiQTgwBZeb73Mi2WT64",
+      "slot": 1163,
+      "version": 1,
+      "cu": 15716,
+      "bytes": 920,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          1,
+          "InvalidInstructionData"
+        ]
+      },
+      "accounts": 18,
+      "writable": 5
+    },
+    {
+      "label": "invalid venue enrollment rolls back successor capital and shares",
+      "scenario": "817",
+      "sig": "3VdSGph2kX1zPht9SxDbTfDsfQPeK72zY3h5ux6XMYqPsjuuK6QhRLZFfgzZYuQUTjryN9tWh1g2tM45NRWT1TPa",
+      "slot": 1164,
+      "version": 1,
+      "cu": 103088,
+      "bytes": 1416,
+      "depth": 3,
+      "err": {
+        "InstructionError": [
+          2,
+          {
+            "Custom": 6015
+          }
+        ]
+      },
+      "accounts": 29,
+      "writable": 8
+    },
+    {
+      "label": "fresh venue enrollment atomically carries active LP rights",
+      "scenario": "817",
+      "sig": "oGcsnrG29R3EwBZXzDXVEpmpiSrZ2J2qRve83DFC8aabygmzVLWkiUwRfcisoFkJcdZQ6FMEHmWvtsF6ZwzHsxv",
+      "slot": 1165,
+      "version": 1,
+      "cu": 105660,
+      "bytes": 1416,
+      "depth": 3,
+      "err": null,
+      "accounts": 29,
+      "writable": 8
+    },
+    {
+      "label": "reject undisclosed change to successor strategy",
+      "scenario": "817",
+      "sig": "AfAtWBUYw9QTJ6K9EoafA182XFza8jXfJ23EGywonbZXG52af3b8Jfrcs39h6TBozAzLzgY2M138ei2LfgM1EM6",
+      "slot": 1168,
+      "version": 1,
+      "cu": 17859,
+      "bytes": 1278,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 15,
+      "writable": 5
+    },
+    {
+      "label": "establish original strategy under new maker identity",
+      "scenario": "817",
+      "sig": "5y9enYvrHgGezuPV5LG2S8SoNPo6RuqzqTbvcEfJ97MVoVpbhN4XDkCZxzU3u5yegn7f17h9ExPVjPnDpeDERoyM",
+      "slot": 1169,
+      "version": 1,
+      "cu": 31550,
+      "bytes": 1278,
+      "depth": 3,
+      "err": null,
+      "accounts": 15,
+      "writable": 5
+    },
+    {
+      "label": "successor publishes with its own price authority",
+      "scenario": "817",
+      "sig": "62Dma4GJ54EDNEyTcmMhM67RyRL6MPSYHhxJfixG3ZWbEzuVLaMWb28CP4QeEyP3rwPQcXGH1MMXmmbZxshyxqEy",
+      "slot": 1170,
+      "version": 1,
+      "cu": 18708,
+      "bytes": 468,
+      "depth": 2,
+      "err": null,
+      "accounts": 10,
+      "writable": 2
+    },
+    {
+      "label": "venue confirms fresh successor budget",
+      "scenario": "817",
+      "sig": "fx2Ydj2q28QEwqHUMhuZSQxZDZ7qgbk4wxR239qZqnkNhqEGaLXRfAZPT4f615XCkPLvcVxtksQqifYuyJE5y5j",
+      "slot": 1171,
+      "version": 1,
+      "cu": 2257,
+      "bytes": 416,
+      "depth": 1,
+      "err": null,
+      "accounts": 6,
+      "writable": 2
+    },
+    {
+      "label": "fresh governance approval of new funded commitment",
+      "scenario": "817",
+      "sig": "tSsNqH3gMk1j7w8F88kmxvi2R8PTrzH8kvg2ardV2X3NigeP3EYPZsiMur4cgj8uxHsC51uGQd9871JK5AQUqJX",
+      "slot": 1172,
+      "version": 1,
+      "cu": 74255,
+      "bytes": 1023,
+      "depth": 3,
+      "err": null,
+      "accounts": 22,
+      "writable": 7
+    },
+    {
+      "label": "prepare successor risk record",
+      "scenario": "817",
+      "sig": "4TrkdQ9KPi4uNUX1z1dLCQb3zwTHCAHp1m3yAHd7rBqPFJH48SDBLturTttykzYEMvMbgkj3sRz6NApEbS5Lp5rU",
+      "slot": 1173,
+      "version": 1,
+      "cu": 5347,
+      "bytes": 368,
+      "depth": 2,
+      "err": null,
+      "accounts": 7,
+      "writable": 2
+    },
+    {
+      "label": "remaining shareholder resumes original strategy",
+      "scenario": "817",
+      "sig": "2batPv4zYjYn2mbAtLmdNw2pw3o8ZKo1Pw1Td8vNwtqTzyMydnkcCZ6SdTNyXXEFSbAjhomXzmWPBHGVSFm8GJQd",
+      "slot": 1174,
+      "version": 1,
+      "cu": 145391,
+      "bytes": 1218,
+      "depth": 2,
+      "err": null,
+      "accounts": 26,
+      "writable": 12
+    },
+    {
+      "label": "foreign keeper cannot spend residual",
+      "scenario": "817",
+      "sig": "3EEB9p4MdRvoPkFdLetQ7jKq8zwRFZPHXD8TfoaH1pLcNqHctuydS4F4heKJcmELbw4HwM1HR3GDm4Hy8z5gFLR7",
+      "slot": 1175,
+      "version": 1,
+      "cu": 4052,
+      "bytes": 473,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "recipient substitution refused",
+      "scenario": "817",
+      "sig": "3kUk7crZZeA1TfCUM3m3pDqY4iYPLsWLLjs1B1oSG4AYvJtEmiL2wgWJaNPLgHRhBTZUU3sYPjFGQSHC7aJkSZES",
+      "slot": 1176,
+      "version": 1,
+      "cu": 4337,
+      "bytes": 473,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "collect individual whole entitlement",
+      "scenario": "817",
+      "sig": "29SkTEZFSGc7WuSFpr1RQ4bCYTFhu3c4STojL1iG4QsjuiCTtgL9FdPddFJzwBck3FHzPYZWpo4YU14JAt2HQnAy",
+      "slot": 1177,
+      "version": 1,
+      "cu": 6197,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "half atom cannot be spent as whole",
+      "scenario": "817",
+      "sig": "4R197xTTCQy9227pewdx9PdXFgVkbByba3vtrmdViTspqTGiTbrxn8aZeRvuvagCvinQQNxpjaGJGKNYYNNB5Pyf",
+      "slot": 1178,
+      "version": 1,
+      "cu": 4156,
+      "bytes": 473,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "Bob signs release of his half to Alice",
+      "scenario": "817",
+      "sig": "FJjnXrC6HTrr9NDcbVUGTY4bY3xu7Dqj88zHNEv58uUvTzzSDizJm1ktNeSpxFhi8jaKgdcKWEnRRWAnx3KkztX",
+      "slot": 1179,
+      "version": 1,
+      "cu": 4597,
+      "bytes": 414,
+      "depth": 1,
+      "err": null,
+      "accounts": 5,
+      "writable": 2
+    },
+    {
+      "label": "withdraw voluntarily combined funded halves",
+      "scenario": "817",
+      "sig": "4A5ERycxvkhakATDYd4PLd6G8vTzjh2eE1KdvSdnsJ7X1DtuAizQSJCYmvzNA6bFaez2bYVR2VQSN2tnBBryvtup",
+      "slot": 1180,
+      "version": 1,
+      "cu": 6197,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "close fully discharged token escrow and rights record",
+      "scenario": "817",
+      "sig": "2hwwjB4hnUShwsXzrX61hyXy5bYhtGQhLtFeXGESweZbexrQZsTbrTzTxF7KKqapbYhDfWJP2Cstg5V63XKVWCig",
+      "slot": 1181,
+      "version": 1,
+      "cu": 5573,
+      "bytes": 433,
+      "depth": 2,
+      "err": null,
+      "accounts": 7,
+      "writable": 4
+    },
+    {
+      "label": "reject overlapping subscription into claim generation",
+      "scenario": "817",
+      "sig": "5XbSHqqnMK7c8dmtxUxtHPTg5JXkik6ewAFP2UVHSjXkkuUAZYoLFPCQscdPvTTvGovkY6ijAbjeixsdLD2sXb2L",
+      "slot": 1182,
+      "version": 1,
+      "cu": 3787,
+      "bytes": 481,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "keep unpaid historical ownership after principal redemption",
+      "scenario": "817",
+      "sig": "5A8zec1wVSQGLJH9RTSD7qJYqbPGQZxJWpHEFTkzXtGizkQxrVuMt7BpHHtRKxvJzrs9Pv4aXWieigQ6cdefPY6P",
+      "slot": 1183,
+      "version": 1,
+      "cu": 7002,
+      "bytes": 564,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 11,
+      "writable": 2
+    },
+    {
+      "label": "unrelated trader closes before paying its realized loss",
+      "scenario": "817",
+      "sig": "4dmi5gJR6NkzVT25BCS4ETYaTFmQKhNmbpAtJAi7mHGeefMfmU8NiQFsXbcSTyBF3X5jh5e8HZqLF2GeWuRkwn1E",
+      "slot": 1184,
+      "version": 1,
+      "cu": 164030,
+      "bytes": 1218,
+      "depth": 2,
+      "err": null,
+      "accounts": 26,
+      "writable": 12
+    },
+    {
+      "label": "close second trader lot from successor before collection",
+      "scenario": "817",
+      "sig": "V3rMGzbCfg55R1xyPYxXqrAreXxS55Gm8znSqYibLTWWaeyNTUUqzRF43A6gRYTetVGU8cDRNRPpNNf6DHcGHb8",
+      "slot": 1185,
+      "version": 1,
+      "cu": 158706,
+      "bytes": 1218,
+      "depth": 2,
+      "err": null,
+      "accounts": 26,
+      "writable": 12
+    },
+    {
+      "label": "collect real trader loss to fund original pool profit",
+      "scenario": "817",
+      "sig": "35Y6o855hn4SpYE8ucahuHbT14VLWR4iUts7eShWC4ZS54he3yG38F68BS4X6KPtw9pPDDXGPsJ8kbuA1pYQBfaF",
+      "slot": 1186,
+      "version": 1,
+      "cu": 23963,
+      "bytes": 629,
+      "depth": 1,
+      "err": null,
+      "accounts": 13,
+      "writable": 6
+    },
+    {
+      "label": "authorize only collection of the pool claim",
+      "scenario": "817",
+      "sig": "2cvszt374WCT9iG287i23uqWXd5GptZSb3fmARx2yarJzEheNqRBELzvTsPWjb8USRi7qmRMWCRyQdDEKDuABo9Y",
+      "slot": 1187,
+      "version": 1,
+      "cu": 18632,
+      "bytes": 652,
+      "depth": 2,
+      "err": null,
+      "accounts": 12,
+      "writable": 3
+    },
+    {
+      "label": "fund the two historical profit atoms on the original financial account",
+      "scenario": "817",
+      "sig": "4sY72nheMCAj3bh7Ney3XdLkoZ9UHS4uDWmZRhRuxwnrhFoDZ2t43y3ce2AqpViytTmwRZNcm6Mhi5vTak5tJ6Mn",
+      "slot": 1188,
+      "version": 1,
+      "cu": 24398,
+      "bytes": 645,
+      "depth": 1,
+      "err": null,
+      "accounts": 13,
+      "writable": 6
+    },
+    {
+      "label": "retire settled historical lane",
+      "scenario": "817",
+      "sig": "28UWhtsXyvbfDSgVxprNe4nFapN1CZWdrL3xQP3dvyWDEkJo7Xzk9uN5WJeMCjZGE5Q7p883GyTg8DusxhkkYQq7",
+      "slot": 1189,
+      "version": 1,
+      "cu": 23827,
+      "bytes": 679,
+      "depth": 2,
+      "err": null,
+      "accounts": 14,
+      "writable": 6
+    },
+    {
+      "label": "move recovered cash to historical cohort",
+      "scenario": "817",
+      "sig": "3ZAFZXW2nitSr6LzSZmnNM5ckyR6s9E6buPetyazhndCLZDQ5hR4yVrxzThMDtTtEEkziUGH4FyayePhk4UTaqV4",
+      "slot": 1190,
+      "version": 1,
+      "cu": 30473,
+      "bytes": 850,
+      "depth": 3,
+      "err": null,
+      "accounts": 19,
+      "writable": 6
+    },
+    {
+      "label": "fund original shareholder recovery on actual receipt",
+      "scenario": "817",
+      "sig": "2mfCRkYGaJaHogxB4LdQFSGFQTdFNE7kXEEWYE1TMAybebRwYzz9sLweVBGcE3CcGNqQEvFpR7oes4Gd2KjrSDEh",
+      "slot": 1191,
+      "version": 1,
+      "cu": 26372,
+      "bytes": 760,
+      "depth": 2,
+      "err": null,
+      "accounts": 13,
+      "writable": 5
+    },
+    {
+      "label": "original holder collects one atom after burning all shares",
+      "scenario": "817",
+      "sig": "4F7iQUZYx99pp2CZX2zWeGLt6c2UJtAL3dtfMBbyiXfAVrk2pwMycLvN7UAiG5L37AFzuBYQH8LtsQ3H6KcC2M7f",
+      "slot": 1193,
+      "version": 1,
+      "cu": 4707,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "retire original empty financial registration",
+      "scenario": "817",
+      "sig": "4SWkWrPuYHtQAd5312PxrQ4YsedQ1aDqwTxL5gQE2PdNJN4D56Px4wXuoswyYnZyauHhdfkbaLKbsvcKgiZQ3L4r",
+      "slot": 1194,
+      "version": 1,
+      "cu": 19310,
+      "bytes": 644,
+      "depth": 2,
+      "err": null,
+      "accounts": 13,
+      "writable": 4
+    },
+    {
+      "label": "finish discharged historical cohort",
+      "scenario": "817",
+      "sig": "3AaNrbDYn2htGXgNQqyugz2StYWDhkTNnLQ32D3s6nqhtRZX8VWuc1mZuFUCvvunKci3SqQxDLdk4Su8hfZ5bzJQ",
+      "slot": 1195,
+      "version": 1,
+      "cu": 9271,
+      "bytes": 564,
+      "depth": 1,
+      "err": null,
+      "accounts": 11,
+      "writable": 2
+    },
+    {
+      "label": "close second discharged cash escrow",
+      "scenario": "817",
+      "sig": "2wvv76i2etz2RuKi44TxkFooCA4JcfWUbWTbrt2ozEo2porSQV7svXzwyvrK8557FhZsG5kdJB7CGB2osRsM3CCr",
+      "slot": 1196,
+      "version": 1,
+      "cu": 4073,
+      "bytes": 433,
+      "depth": 2,
+      "err": null,
+      "accounts": 7,
+      "writable": 4
+    },
+    {
+      "label": "prepare managed vault treasury and two investors",
+      "scenario": "854",
+      "sig": "2TNoJVopsc2tTShJBrx663nZxYTUWCxaYsxEK9ntANr1kYxSXY7BYHXzv1y2Bs2piogfxcE4d5piQHEWuoyUYAWd",
+      "slot": 1572,
+      "version": 1,
+      "cu": 43393,
+      "bytes": 577,
+      "depth": 2,
+      "err": null,
+      "accounts": 11,
+      "writable": 6
+    },
+    {
+      "label": "initialize fixed-term managed trader mandate",
+      "scenario": "854",
+      "sig": "A6xezMMcktHmAiVvBMDk7gDEJGtfLySbU7nnCKBvXRDYkaamwqAKRQjcyfCNqjY8bTviZCELQq4HRFuP677FUje",
+      "slot": 1573,
+      "version": 1,
+      "cu": 25564,
+      "bytes": 628,
+      "depth": 1,
+      "err": null,
+      "accounts": 8,
+      "writable": 2
+    },
+    {
+      "label": "Alice subscribes 50",
+      "scenario": "854",
+      "sig": "3VLwMv8jBrys4D9U662wBp8TL6e8m5u6MxsJbhuBgxuMSWLPSSyELtEyFTFM42PvqYJB56XJSan7kYSPDKAJxyX",
+      "slot": 1574,
+      "version": 1,
+      "cu": 7359,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "Bob subscribes 50",
+      "scenario": "854",
+      "sig": "FNJXoFzzqofWkPQBbHhY3YxkFpm9uMoy7iCzE9ZryHRD7Up4tJ37qH2ucvLGNEhgUcWEf86Ks1pTATvmdroY32q",
+      "slot": 1575,
+      "version": 1,
+      "cu": 7361,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "managed PDA creates ordinary root",
+      "scenario": "854",
+      "sig": "yxzKkZSEa2LDUq22j5RTu4yetW8rpCFWBhzJdrSRD2FvMbxR5rj3SiqAu8MuCY2KHJL2mFSd6huPcTzMjCUgbr1",
+      "slot": 1576,
+      "version": 1,
+      "cu": 10962,
+      "bytes": 516,
+      "depth": 3,
+      "err": null,
+      "accounts": 9,
+      "writable": 4
+    },
+    {
+      "label": "managed PDA creates ordinary position",
+      "scenario": "854",
+      "sig": "3bM9DGFDvSbABeokcQjHfJxKJuDSPJtjgPvjMYJXXH1WGeMpTqSK11Dcy3juWXgi9gJJKCa8fHdumYzz2oQ9ccWq",
+      "slot": 1577,
+      "version": 1,
+      "cu": 12080,
+      "bytes": 546,
+      "depth": 3,
+      "err": null,
+      "accounts": 10,
+      "writable": 5
+    },
+    {
+      "label": "prepare ordinary managed position record",
+      "scenario": "854",
+      "sig": "te5v1kuYJzRaVE8P2Gk2okEAASp4ApbMLMYqVeWZtpAmJ7JbNNZWBGCud2P1CuMhhxMpAAYVVP73TvnRwgVrzD6",
+      "slot": 1578,
+      "version": 1,
+      "cu": 6647,
+      "bytes": 368,
+      "depth": 2,
+      "err": null,
+      "accounts": 7,
+      "writable": 2
+    },
+    {
+      "label": "late investor cannot dilute vintage",
+      "scenario": "854",
+      "sig": "ufF8prVEbhP3gCpB5e1eNnGkqnHMZRof2BXJmxhQQFRfrW6dTcpM1YbTAaWRYHXkttPHAR42329YVMwvWxXf48F",
+      "slot": 1598,
+      "version": 1,
+      "cu": 4856,
+      "bytes": 473,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "place managed capital in clearing",
+      "scenario": "854",
+      "sig": "3TDcKnx2h2YhaFng5u1ujZ1X17XY5VtxbcM75hgT3FrEtPncvrR68u9UxTvkmjjqvQmZf5Y91okCehm3B9a1DXiB",
+      "slot": 1599,
+      "version": 1,
+      "cu": 20800,
+      "bytes": 684,
+      "depth": 3,
+      "err": null,
+      "accounts": 14,
+      "writable": 6
+    },
+    {
+      "label": "allocate managed capital to isolated position",
+      "scenario": "854",
+      "sig": "5UjCBNFAW8byVKxuDN8ZV7m9ux2tPDm2Q5MoZqP6JdEViNtbR8c4o4ckNxfGzgTVcdRaPqVQ2iszniYbQLbg7wM1",
+      "slot": 1600,
+      "version": 1,
+      "cu": 10556,
+      "bytes": 487,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "premature keeper trade refused",
+      "scenario": "854",
+      "sig": "5Ej1KsifozXR1Wp9C3peuEmcxtGWS7V2u4EZzAM4U37X1TMTzMCEjmYGDvxcaFUyTEgQofVE1nrmnbaeDWs3jPbD",
+      "slot": 1601,
+      "version": 1,
+      "cu": 4671,
+      "bytes": 1386,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "unbounded manager price refused",
+      "scenario": "854",
+      "sig": "4cVbi8Q3LWqwDZxhMnXGCfapisX7o56UJzDfyeW3Co11Cky1rfcRAt53B8nPERtmJRfu2mSMPCpvNDQ7vT1n46zX",
+      "slot": 1602,
+      "version": 1,
+      "cu": 11412,
+      "bytes": 1386,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "missing revocation refused",
+      "scenario": "854",
+      "sig": "4MGHijEfy1A8xLxkVCrxqE11b2zcULQoKJuccM2tDh4mVKtwLRctwgvgVqsw5xtQDc4Y5R7aM2iGi1VvWwbjAWpE",
+      "slot": 1603,
+      "version": 1,
+      "cu": 10139,
+      "bytes": 1368,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidInstructionData"
+        ]
+      },
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "writable price witness rolls back publication and delegation",
+      "scenario": "854",
+      "sig": "k8KupBpDBKDXTB1yJgwbQSM8zkiYvoRkC8KUP4ncmzkEjWp1W7ZBULniE3RvXrFGt6ry842jmHk5hUd54i6gCMf",
+      "slot": 1604,
+      "version": 1,
+      "cu": 93048,
+      "bytes": 1536,
+      "depth": 2,
+      "err": {
+        "InstructionError": [
+          2,
+          {
+            "Custom": 6028
+          }
+        ]
+      },
+      "accounts": 34,
+      "writable": 14
+    },
+    {
+      "label": "refresh external pool before managed trade",
+      "scenario": "854",
+      "sig": "4XgQdBTC7CWUCcSrhTqvVacqtrDwz9g6fVG6vpKwCvaNusyAZxKNP7BE8jL6KTqvVZ7hoZG5PDbZHtUWPSiyYjgB",
+      "slot": 1605,
+      "version": 1,
+      "cu": 17208,
+      "bytes": 468,
+      "depth": 2,
+      "err": null,
+      "accounts": 10,
+      "writable": 2
+    },
+    {
+      "label": "managed trader buys from independent liquidity vault",
+      "scenario": null,
+      "sig": "5LYr5TituMcDNHPKN1zXCBhkZijS8c9Ua5BqXJNoPpGgcLmKHtpECFC1TgB4bvNXkNqHzb917H69iwp7scFHejfv",
+      "slot": 1002,
+      "version": 1,
+      "cu": 159359,
+      "bytes": 1386,
+      "depth": 2,
+      "err": null,
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "investor cannot distribute during mandate",
+      "scenario": null,
+      "sig": "3H2kAUWkJ694uxNRtgienE3vz8pYRcUKRVBFDnXMNfAwAo94h2Ufu9yHrwhDo51gdHrV7xFjQffcTbyRbzYEEuQF",
+      "slot": 1003,
+      "version": 1,
+      "cu": 7619,
+      "bytes": 465,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 8,
+      "writable": 2
+    },
+    {
+      "label": "deploy independent liquidity-vault-release",
+      "scenario": null,
+      "sig": "nuudxs9SRbQRsQMprSYyf3sZGfs8QisxbrS6JxB2PtacvatzuwQuAkNjUn2T5KFKXnGcrxp9KEKqp16oQyvZKLT",
+      "slot": 373,
+      "version": 1,
+      "cu": 2670,
+      "bytes": 528,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "mature manager cannot add risk",
+      "scenario": null,
+      "sig": "5BShDVgv5BGUEKArhzFx1iUGnieQKhnif6r6By9uyLFysogsPrhTgsuYVhojCXUn4ynv9D3WBfP7F9Na3t4UfAoR",
+      "slot": 1069,
+      "version": 1,
+      "cu": 13664,
+      "bytes": 1386,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "unrealized position cannot fund payouts",
+      "scenario": null,
+      "sig": "2oR9PKyMwtxxqee6o538gQdg9wjgQsrb7ai2nYV6ka4WKJKLHgRdnP9KwJVYE4JHsSWi3vEsx91gHbccLXhfcnNN",
+      "slot": 1070,
+      "version": 1,
+      "cu": 8058,
+      "bytes": 465,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 8,
+      "writable": 2
+    },
+    {
+      "label": "permissionless bounded close against professional maker",
+      "scenario": null,
+      "sig": "dtWYuKaeFpZsUmNPQKvHHYGpgw9AwjR9miD4xzoQ2LRrbrTERyLanvfmPyPhddymzArw7NFvggmh86o5u3xBtGx",
+      "slot": 1071,
+      "version": 1,
+      "cu": 189061,
+      "bytes": 1386,
+      "depth": 2,
+      "err": null,
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "settle actual trading debt and release managed principal",
+      "scenario": null,
+      "sig": "2rJeCC7NU896NW8MY4GCi4f8TZycYPLFAc8TzgywPdqbruRcFKDC6Z8LcAvAvmTY8neruJbZhNhZd8pg9PzUKv9d",
+      "slot": 1072,
+      "version": 1,
+      "cu": 34959,
+      "bytes": 717,
+      "depth": 2,
+      "err": null,
+      "accounts": 15,
+      "writable": 7
+    },
+    {
+      "label": "return clearing funds to exclusive treasury",
+      "scenario": null,
+      "sig": "z5VP4CDbALMXHAXT3THxSocepAPBgkAMUBDSbtQFD5bNBpjXyh4d4cceqwnBaVNNGYBTa8uiPa9rLpmo26vi75o",
+      "slot": 1073,
+      "version": 1,
+      "cu": 23867,
+      "bytes": 684,
+      "depth": 3,
+      "err": null,
+      "accounts": 14,
+      "writable": 6
+    },
+    {
+      "label": "credit both investors at realized checkpoint",
+      "scenario": null,
+      "sig": "4gv6hW46DuZznYVzMgL4DuFkEC8NPPZpvLis6Kqmvst7GJZymyVjQ8hPLDaE5gRVGg8coDmSwfXtZVdSmx1E1x4B",
+      "slot": 1074,
+      "version": 1,
+      "cu": 9654,
+      "bytes": 465,
+      "depth": 1,
+      "err": null,
+      "accounts": 8,
+      "writable": 2
+    },
+    {
+      "label": "Alice draws 48",
+      "scenario": null,
+      "sig": "5EnhznsJ8fXHfDGPJAFS387LQSqqDmznNUNrjJmb5CcBbZyuA3bPLqHz9bAcHRGrtUfAyneurMZFAnFJXweLN1c8",
+      "slot": 1075,
+      "version": 1,
+      "cu": 10524,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "Bob draws 48",
+      "scenario": null,
+      "sig": "4SrAz4kafapbrJif88hsiPLokzUWCq5YCGPJdxePEzcUtdWCUdgUP61arStunRsaaZVSw4bVsBYxjF8nZmiWHBpG",
+      "slot": 1076,
+      "version": 1,
+      "cu": 10526,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "fraction alone cannot spend final atom",
+      "scenario": null,
+      "sig": "vph6MxoRbBmNFJUM5kGyHWwUgFwXdZ4Jq6489eivob6VyLmL5wcFTUicGJcBXL6E11oshVu4Di8ndeRauuwzfZe",
+      "slot": 1077,
+      "version": 1,
+      "cu": 7972,
+      "bytes": 473,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "Alice assigns funded half atom to Bob",
+      "scenario": null,
+      "sig": "2PmQ8u8cFndYVi5tuPetw8j5mQwNiZTdUDaEmCbzGd3Ps7PQSe4sKNfY3t7WoWj79MhqDKGT7FKQ9YKTR6GWYB6x",
+      "slot": 1078,
+      "version": 1,
+      "cu": 8977,
+      "bytes": 414,
+      "depth": 1,
+      "err": null,
+      "accounts": 5,
+      "writable": 2
+    },
+    {
+      "label": "Bob combines two half atoms",
+      "scenario": null,
+      "sig": "5ihUvXD5occRkq9chnnory6eauSWLnXf7Qhnj6uRX8GuMpCeXptTHej9iecBf2XPrYhwm5mijY1rBwdaqtd3AptQ",
+      "slot": 1079,
+      "version": 1,
+      "cu": 10526,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "retire fully discharged managed cohort",
+      "scenario": null,
+      "sig": "5XwFkJkSZBKVytotV2j5vmm34FkFXbWxuor7RHY1z7fPe5F1vHSXTU6F7TDQJGvQNT69Dkmdrp7Z76uUf2Aon5Cp",
+      "slot": 1080,
+      "version": 1,
+      "cu": 10699,
+      "bytes": 465,
+      "depth": 1,
+      "err": null,
+      "accounts": 8,
+      "writable": 2
+    },
+    {
+      "label": "retired cohort cannot reopen",
+      "scenario": null,
+      "sig": "p3AfCnaKeKyaCwtC3J8sVFWXrjb2QLCEP1DCMiB4ixRLEMqdPvCjz2kHPNBTuFLiPq1rKncTyWBu6u6CDXFC638",
+      "slot": 1081,
+      "version": 1,
+      "cu": 7771,
+      "bytes": 684,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 14,
+      "writable": 6
+    },
+    {
+      "label": "pause before choosing investor exit path",
+      "scenario": "806",
+      "sig": "2cSbi7ky9fLmQUthGDb9RxtvFLKveP1XFjXtYjFiqZxuzsw32u64aZPZ7817edGHtFKqDdbHSaXuZsHXc6Yf76Nb",
+      "slot": 424,
+      "version": 1,
+      "cu": 7258,
+      "bytes": 565,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 11,
+      "writable": 2
+    },
+    {
+      "label": "fund independent backstop for 842",
+      "scenario": null,
+      "sig": "XKwmwfpfnsDbWw6dAheMYHbv4MkreH2PxjqmiBS88bK8ZX8SKeFF7s57XSAPU7WJPA3r5Ge1JdXJkvd5QM911Kw",
+      "slot": 433,
+      "version": 1,
+      "cu": 32048,
+      "bytes": 701,
+      "depth": 2,
+      "err": null,
+      "accounts": 13,
+      "writable": 7
+    },
+    {
+      "label": "commit backstop capacity for 842",
+      "scenario": null,
+      "sig": "xJxi6sUDHtuRXGYrSFk9LZ7dyyDqxVNuRjauFWbFW9BTTmJaBtD4oQJ7JAeBFqdBXJG1VnGiKearYhkRMGZqSWM",
+      "slot": 434,
+      "version": 1,
+      "cu": 24059,
+      "bytes": 926,
+      "depth": 2,
+      "err": null,
+      "accounts": 17,
+      "writable": 9
+    },
+    {
+      "label": "approve independent ETH test reporter",
+      "scenario": null,
+      "sig": "3KdYZ8w47ar7QZG2zhk9PNPj1fD2i6FNzpmd8i9QzL5SaJL61pVhzQWYCX3m23XqMRhSERKWqrXdV56pamrp2Gy1",
+      "slot": 435,
+      "version": 1,
+      "cu": 5168,
+      "bytes": 505,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 3
+    },
+    {
+      "label": "forced takeover of trading vault",
+      "scenario": "850",
+      "sig": "57eL8rAoDieA3gpNvhrnBwvPeLRrK5Lzb2AFeaQXGKYYth1ZVpNdMgVXi6XqgfyRBumfNN4TMTDZTSUcq9Fu8z54",
+      "slot": 1337,
+      "version": 1,
+      "cu": 53576,
+      "bytes": 862,
+      "depth": 2,
+      "err": null,
+      "accounts": 21,
+      "writable": 12
+    },
+    {
+      "label": "create immutable price strategy",
+      "scenario": "808",
+      "sig": "2c4HhzBAQkMbPawnhPrQZ111Jq9Q5efmdXfefJzF1vymic54tU5B2V8iDGrEQQkGyaAFdK9CNgr7dyifE2zZGXzu",
+      "slot": 468,
+      "version": 1,
+      "cu": 4560,
+      "bytes": 1278,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 15,
+      "writable": 5
+    },
+    {
+      "label": "withdraw protected principal after actual liquidation",
+      "scenario": "850",
+      "sig": "vhrMnL9zbSYC5kmYe6BmaNnZN1yQg9UEKUW3jznefejbmndDVWN49SkNZpmMeyi324VGhsufa7KVACV5zSQS246",
+      "slot": 1389,
+      "version": 1,
+      "cu": 19367,
+      "bytes": 684,
+      "depth": 3,
+      "err": null,
+      "accounts": 14,
+      "writable": 6
+    },
+    {
+      "label": "allocate liquidation loss to original investors",
+      "scenario": "850",
+      "sig": "iRSEXRFJHSbsLmM3S7pZorFSERbnCu52HQwjSyHuw6m65qVsPjYzvvwmzUxRhec8ic7DyRaQahLKC9VGwmKbUnR",
+      "slot": 1390,
+      "version": 1,
+      "cu": 5154,
+      "bytes": 465,
+      "depth": 1,
+      "err": null,
+      "accounts": 8,
+      "writable": 2
+    },
+    {
+      "label": "collect investor share after liquidation",
+      "scenario": "850",
+      "sig": "5zJQHpP41fjU6S3k5r7w6WJMmQVqW4RbhWyMJK9GMmgAv1Qpn7rhfBa6kZPpsRqNaHbPAHn7WtS1vGVEg5krwrrk",
+      "slot": 1392,
+      "version": 1,
+      "cu": 6026,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "fund independent backstop for 802",
+      "scenario": null,
+      "sig": "spLCr3GuPGoXV7LT6awdzza8zev96b9mkHQ44q6HtCWi3Vm3LT8G9GPTHNMdBi1Y3TnZtYwY2Na3Uc21KzssrhA",
+      "slot": 504,
+      "version": 1,
+      "cu": 30214,
+      "bytes": 701,
+      "depth": 2,
+      "err": null,
+      "accounts": 13,
+      "writable": 7
+    },
+    {
+      "label": "commit backstop capacity for 802",
+      "scenario": null,
+      "sig": "5ui7oA5Q41u8nvuVEqGa3kc7Bqyb7gAJfmF9hirViUi8qGkkBF1KaGgeC4Z76TYQKu3HDeW3ZjMUCQuVfmjsYUv2",
+      "slot": 505,
+      "version": 1,
+      "cu": 23714,
+      "bytes": 926,
+      "depth": 2,
+      "err": null,
+      "accounts": 17,
+      "writable": 9
+    },
+    {
+      "label": "forced takeover of liquidity vault",
+      "scenario": "820",
+      "sig": "28i7HmG77ZFQaVaj8QNs9soqf6hASWoSW9qAqh5ZGKrt8FqumhK6mBoc6LqdFR4vBYBkswGbVypjBrDekg3s2mK4",
+      "slot": 1400,
+      "version": 1,
+      "cu": 56104,
+      "bytes": 862,
+      "depth": 2,
+      "err": null,
+      "accounts": 21,
+      "writable": 11
+    },
+    {
+      "label": "pause before choosing investor exit path",
+      "scenario": "811",
+      "sig": "5UiBmTCyV6UUPJ4UCZPtqkkd1AHbfS63wB1SLGzAPJt38iuRScyat1x1jq7vT4jKyUQxEv7UVnfoJySE4KfzytSV",
+      "slot": 925,
+      "version": 1,
+      "cu": 10117,
+      "bytes": 565,
+      "depth": 1,
+      "err": null,
+      "accounts": 11,
+      "writable": 2
+    },
+    {
+      "label": "independent pool A and B price updates",
+      "scenario": null,
+      "sig": "4AchXjYVE652uCPt7f4TVGej3QJgY4Eia3Ls3JyfAiyfpaMQcQco58azpkrDrnTGQj3C4NT2VPbCyyG6cs7oAvt2",
+      "slot": 942,
+      "version": 1,
+      "cu": 41916,
+      "bytes": 650,
+      "depth": 2,
+      "err": null,
+      "accounts": 15,
+      "writable": 3
+    },
+    {
+      "label": "Strict Best splits one lot per independently funded pool",
+      "scenario": null,
+      "sig": "5LV7UdVQnmA9KTJZf5BLvZMpSkKKf4gn3RGmMiPuPSfsiM2zDuX8BDNfwRdPgESSV9chcqYia7bGtPHeMzemmPNg",
+      "slot": 943,
+      "version": 1,
+      "cu": 240435,
+      "bytes": 1364,
+      "depth": 2,
+      "err": null,
+      "accounts": 31,
+      "writable": 15
+    },
+    {
+      "label": "professional maker wins against a wider pool",
+      "scenario": null,
+      "sig": "58pjUqKkmNGaTRyN9LqLSmZhZAV8VcBtH9oLXqtsVCvN5ZkD8hk12hSeA1WuZBEC4Vr1amTgUsd4c5HV1AQH9TC1",
+      "slot": 944,
+      "version": 1,
+      "cu": 214351,
+      "bytes": 1364,
+      "depth": 2,
+      "err": null,
+      "accounts": 31,
+      "writable": 15
+    },
+    {
+      "label": "build A inventory before competing reducing bids",
+      "scenario": null,
+      "sig": "2dRv1UEPRnwwdtAJUhWvfE1jznm4Q1g6kSyxNhGv4pSaGxn5xizXBDNjGN31yuPH8ZipSapJ1xAoL7GyWCcprxRi",
+      "slot": 945,
+      "version": 1,
+      "cu": 159197,
+      "bytes": 1122,
+      "depth": 2,
+      "err": null,
+      "accounts": 25,
+      "writable": 12
+    },
+    {
+      "label": "distinct professional and pool split",
+      "scenario": null,
+      "sig": "26GY157QN2h3SMHP255fhqnMHLtmy4Qnkb9ZYofJvrtTekS2dFPMiVvkEe5AKiWrRqMTckSDmdTHVGLrSahvs9EL",
+      "slot": 946,
+      "version": 1,
+      "cu": 348483,
+      "bytes": 1430,
+      "depth": 2,
+      "err": null,
+      "accounts": 33,
+      "writable": 15
+    },
+    {
+      "label": "healthy inventory stays open when the full queue can be funded",
+      "scenario": "811",
+      "sig": "5ud7UBmxzo32m7U62hy7q4s4bXhAciFJcq284NDWprcYD6Bz38oL8dtNDnJAbXSeM9JEtNBfRsBrnKroQQ58kDZv",
+      "slot": 947,
+      "version": 1,
+      "cu": 31250,
+      "bytes": 1487,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 33,
+      "writable": 13
+    },
+    {
+      "label": "refresh both independent books before concurrent fills",
+      "scenario": null,
+      "sig": "5LjvAPWicURMkrYg1bHDPaW3sCSmA61vgtMX39ArcCjgp8wsvaAb1UffPrrxfE8osKxLvGf2Nn4HdiCXGHVmJE8u",
+      "slot": 947,
+      "version": 1,
+      "cu": 41916,
+      "bytes": 650,
+      "depth": 2,
+      "err": null,
+      "accounts": 15,
+      "writable": 3
+    },
+    {
+      "label": "permissionless live release funds entire queue",
+      "scenario": "811",
+      "sig": "4GiHjSyKGhcDYoUD5eGJGiBgqUw2UTDi3d1cNwJ3Rss4Ke6iHp8XZCYeSVk5K6ACKsSco1adwu9bhsdqAYeGL6A8",
+      "slot": 948,
+      "version": 1,
+      "cu": 66622,
+      "bytes": 838,
+      "depth": 2,
+      "err": null,
+      "accounts": 18,
+      "writable": 7
+    },
+    {
+      "label": "concurrent independent explicit A",
+      "scenario": null,
+      "sig": "5Ppdtu8F3DN26t7o6SE6d2apVE3fBvQBcMryT7sD14Zt8D46qhLwGPcJT2wV1XAu6vVaTi2BJWJvkKLWXvQTmsgC",
+      "slot": 948,
+      "version": 1,
+      "cu": 161266,
+      "bytes": 1122,
+      "depth": 2,
+      "err": null,
+      "accounts": 25,
+      "writable": 12
+    },
+    {
+      "label": "concurrent independent explicit B",
+      "scenario": null,
+      "sig": "2ZXc8hGL8RaeFQTKgKjjETaSWsjmaYHBCWFRnscNX1KhVP7S8vP7yzuX3zqFun46aU4UtaysxkvxAc9hBh1dfxco",
+      "slot": 948,
+      "version": 1,
+      "cu": 149293,
+      "bytes": 1122,
+      "depth": 2,
+      "err": null,
+      "accounts": 25,
+      "writable": 12
+    },
+    {
+      "label": "return just released cash to LP treasury",
+      "scenario": "811",
+      "sig": "41W17CGtyvZkGBVyVAbFCeg2xNJZ5FfbJR9txQtr2xN8AzNnzLpFGN1rcXDW7zNi7NBGaer6pJhsBbrhYYS9C3tU",
+      "slot": 949,
+      "version": 1,
+      "cu": 28351,
+      "bytes": 850,
+      "depth": 3,
+      "err": null,
+      "accounts": 19,
+      "writable": 6
+    },
+    {
+      "label": "A holder cannot queue B shares",
+      "scenario": null,
+      "sig": "4Vjw4BqNSoxtvFHxncDSsM2rFXeHSto82kZwApwK5YaBYAWAgAEtKAMbHLGBJ8Ky8fYj8S6y9mJpUbjizDq6PMTD",
+      "slot": 949,
+      "version": 1,
+      "cu": 5241,
+      "bytes": 374,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 5,
+      "writable": 2
+    },
+    {
+      "label": "settle fifty shares with inventory still open",
+      "scenario": "811",
+      "sig": "49VLPztJTn54yFdRws9SiDYmEoCKEDqAQ9zTB6ibVpLYsvKvGvWpHyjZsibjmwDb6Ufie5s9fC3NcESDSe8LfDPb",
+      "slot": 950,
+      "version": 1,
+      "cu": 32993,
+      "bytes": 959,
+      "depth": 2,
+      "err": null,
+      "accounts": 19,
+      "writable": 5
+    },
+    {
+      "label": "A has independent LP redemption request",
+      "scenario": null,
+      "sig": "5GpKRRcMpz5pAQLd2PkgAErW1AFFpAPjGQHpBE61aJxFLyWo9fMJ3ZvGGCH4czsAB5izd6cSexfKrAMsXqYY6s4t",
+      "slot": 950,
+      "version": 1,
+      "cu": 7529,
+      "bytes": 374,
+      "depth": 1,
+      "err": null,
+      "accounts": 5,
+      "writable": 2
+    },
+    {
+      "label": "investor receives fifty funded atoms",
+      "scenario": "811",
+      "sig": "3L7VycLtuTohdb4jBV872aM6tWRoc3E9nZMrWtGmS1QLX9tW91oJMVyw1QYcwmn4fwyBMUdh2obCgfeZWtExDAmR",
+      "slot": 951,
+      "version": 1,
+      "cu": 4697,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    },
+    {
+      "label": "refresh passive quotation after funding finalized",
+      "scenario": "854",
+      "sig": "jJitLL7DVMqqFhb3X89mfjVbTTJGTtZ8vsCGu5E7ce7QkeFTthsWaHijkiySD6McAKAhiCkoPtYRvvpxo4JXwuF",
+      "slot": 1721,
+      "version": 1,
+      "cu": 17208,
+      "bytes": 468,
+      "depth": 2,
+      "err": null,
+      "accounts": 10,
+      "writable": 2
+    },
+    {
+      "label": "mature keeper closes both vaults after funding",
+      "scenario": null,
+      "sig": "4NoWwXSkNQWWnX1AKJjq9HQCGxp1u5Z1JmF3Svgt8Yq4pBQV5hPMrV2yUSnvFVsk7WgzY5v8QoiUPHwRBg53DDq",
+      "slot": 1099,
+      "version": 1,
+      "cu": 174111,
+      "bytes": 1386,
+      "depth": 2,
+      "err": null,
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "collect realized trading and funding debt before vault redemption",
+      "scenario": "854",
+      "sig": "2NgCSXMZ4NjQHJLCmUvkTvEnwMLSxo5m2GaQfRb3jGn5Gyx1x3uJX9dditz6kS2AHUGhjBPGi75ETuqDLKNihhVW",
+      "slot": 1723,
+      "version": 1,
+      "cu": 30959,
+      "bytes": 717,
+      "depth": 2,
+      "err": null,
+      "accounts": 15,
+      "writable": 7
+    },
+    {
+      "label": "withdraw post-funding managed assets",
+      "scenario": "854",
+      "sig": "2Eb1RCekeGFTkWzsrDdBLZHD4fG31swiZXjQuNSKfkZ3c5o27a2AEHZiDCxabK63w8JjMcJe8gBwN87JSHEUXfMc",
+      "slot": 1724,
+      "version": 1,
+      "cu": 20867,
+      "bytes": 684,
+      "depth": 3,
+      "err": null,
+      "accounts": 14,
+      "writable": 6
+    },
+    {
+      "label": "distribute post-funding investor assets",
+      "scenario": "854",
+      "sig": "5tQqiTmfgpDj1xuowzkKMmEXCudFuPPTpj7D5qrDW9D9zmYkUwQhm5xaXg2aooHQ4i5ejJuHgnkfhxADSLYQzFvL",
+      "slot": 1725,
+      "version": 1,
+      "cu": 6654,
+      "bytes": 465,
+      "depth": 1,
+      "err": null,
+      "accounts": 8,
+      "writable": 2
+    },
+    {
+      "label": "managed trader buys from independent liquidity vault",
+      "scenario": "845",
+      "sig": "5vnnFGX7V43xCxJBkwL6BXVDcpyZHHsUN6pxbfGNi5q9wUAqv5qxEnjRuwW2si3B598GTGt5jmNQXUdTQ4AihQzs",
+      "slot": 1233,
+      "version": 1,
+      "cu": 96832,
+      "bytes": 1386,
+      "depth": 2,
+      "err": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "managed trader buys from independent liquidity vault",
+      "scenario": "850",
+      "sig": "3mDpr4zoiDVjSsMuLq3CX6aEnDTfTFAAE9xdfskWKxxDevAAFxvjujNb66BUM2q8fAUp8Nn7vskeCj7AqHMUqxxa",
+      "slot": 1322,
+      "version": 1,
+      "cu": 149660,
+      "bytes": 1386,
+      "depth": 2,
+      "err": null,
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "fund independent backstop for 850",
+      "scenario": "850",
+      "sig": "8q7aR5U8vaQ2iVveQUEAWrFb4eEUNiYB3p2Z6oQoUFUqKhnoh1LtaQ8uUEnjVoqeitDzY5V8PuGzVe3prJK7ytg",
+      "slot": 1323,
+      "version": 1,
+      "cu": 30548,
+      "bytes": 701,
+      "depth": 2,
+      "err": null,
+      "accounts": 13,
+      "writable": 7
+    },
+    {
+      "label": "commit backstop capacity for 850",
+      "scenario": "850",
+      "sig": "5biQfNsKxpHUeYpgYH16X7ihJQFpvWRrtqnyr9bU29Kis69ZvsBheCd5FHM3BLZggJQXCuJYTRMvc9mtk5id9u5q",
+      "slot": 1324,
+      "version": 1,
+      "cu": 24738,
+      "bytes": 926,
+      "depth": 2,
+      "err": null,
+      "accounts": 17,
+      "writable": 9
+    },
+    {
+      "label": "fund independent backstop for 820",
+      "scenario": "820",
+      "sig": "2cY8TTutQQjXyQKqAVkZs1yZHoiqmyJn7F3JjzXWNBwA1Uh5L2iL6higAuYd3N1trSkrLscgHoZ5Q7Bajg4Cd3XB",
+      "slot": 1394,
+      "version": 1,
+      "cu": 32048,
+      "bytes": 701,
+      "depth": 2,
+      "err": null,
+      "accounts": 13,
+      "writable": 7
+    },
+    {
+      "label": "commit backstop capacity for 820",
+      "scenario": "820",
+      "sig": "U2iYemzVPy4MMyzr7icfDz2SkV7FTJtrSpuq7uT25QoQARUu517Rn4xjsDG2hdYxKkSskAxpUytCuwR2K1D9kmA",
+      "slot": 1395,
+      "version": 1,
+      "cu": 26381,
+      "bytes": 926,
+      "depth": 2,
+      "err": null,
+      "accounts": 17,
+      "writable": 9
+    },
+    {
+      "label": "operator pauses only A's price updates",
+      "scenario": null,
+      "sig": "3vQgjXSbKR2JQXXWDrPrPkuNsYfSqVpjDGceb9X3ygR2vGUWkaSL5RqEvpFcLfN2Qc7QmNvTnDrkkSoVUwNhu7VY",
+      "slot": 1414,
+      "version": 1,
+      "cu": 10759,
+      "bytes": 565,
+      "depth": 1,
+      "err": null,
+      "accounts": 11,
+      "writable": 2
+    },
+    {
+      "label": "A cannot refresh during its pause",
+      "scenario": null,
+      "sig": "4gMVL4qjauiSK8WxZP5dseDtShYhTnPYdeHfKeEin9WLnhSzkNAkJHPWdb6aG3sJT3CeUqYe5bEQeyviANWZppKW",
+      "slot": 1415,
+      "version": 1,
+      "cu": 5217,
+      "bytes": 468,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          "InvalidArgument"
+        ]
+      },
+      "accounts": 10,
+      "writable": 2
+    },
+    {
+      "label": "expired pool A cannot win an ordinary fill",
+      "scenario": null,
+      "sig": "4u5tRtQaGTtXYDoYbAKoTj8njgpXTLK814Pxy8WZo4vUm9eXLu9ZrpLVNHrqxtWijZUMj7s9brnzGfP8xjUPBwRr",
+      "slot": 1436,
+      "version": 1,
+      "cu": 83273,
+      "bytes": 1122,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "accounts": 25,
+      "writable": 12
+    },
+    {
+      "label": "unpaused B independently publishes",
+      "scenario": null,
+      "sig": "2krN9Jaj6KjuTS7frtuXiV7MfAx6prHn4NfKWswPEN88KFyCbAtMAXPbEbNqMiZqpCwwdD7gPrXyuBX85nYBrnX1",
+      "slot": 1439,
+      "version": 1,
+      "cu": 20208,
+      "bytes": 468,
+      "depth": 2,
+      "err": null,
+      "accounts": 10,
+      "writable": 2
+    },
+    {
+      "label": "B trades while A stays paused buy",
+      "scenario": null,
+      "sig": "VBWRr297jwEEJWs94JDFvdhbqJH5gojC7iUTFD9qA1VuxXa5BWLeUjcNHHWLzsMWvQWRDKNSDAXjNH9fTpUgPhx",
+      "slot": 1438,
+      "version": 1,
+      "cu": 129837,
+      "bytes": 1122,
+      "depth": 2,
+      "err": null,
+      "accounts": 25,
+      "writable": 12
+    },
+    {
+      "label": "B trades while A stays paused sell",
+      "scenario": null,
+      "sig": "57KNgYY7reEUjhWuZkBctXZhq3HVpqsGq7x41uXG9A7utW6ny71vneUU9LFEj22BpYyR2S3Z8pgJLBwCKzEek4Aj",
+      "slot": 1440,
+      "version": 1,
+      "cu": 149886,
+      "bytes": 1122,
+      "depth": 2,
+      "err": null,
+      "accounts": 25,
+      "writable": 12
+    },
+    {
+      "label": "B authorizes a claim-payment delegate",
+      "scenario": null,
+      "sig": "2bzfDEfwg7M2ZFKZat4AAJQP7zvzo4bqa7bNhQTT6nKBSXcnaFmMK4KmNJfkhsV4NbiaHW7yqzS3PeidyxwSMoiQ",
+      "slot": 1441,
+      "version": 1,
+      "cu": 17281,
+      "bytes": 652,
+      "depth": 2,
+      "err": null,
+      "accounts": 12,
+      "writable": 3
+    },
+    {
+      "label": "clearing verifies isolated maker A deficit at an authenticated mark",
+      "scenario": null,
+      "sig": "5ViFUBoyuJywFwv3WnoX82Z6sEj2wWwEQ8eJkGBEHtMP8kc6ufxEJ22YvoyCbWpYuJpJXWCm4Bo9537Jnqa8gxf4",
+      "slot": 1451,
+      "version": 1,
+      "cu": 19638,
+      "bytes": 574,
+      "depth": 2,
+      "err": null,
+      "accounts": 13,
+      "writable": 3
+    },
+    {
+      "label": "market default gates B's authorized ordinary profit payment",
+      "scenario": null,
+      "sig": "2FJvMvnjQVXmvJHGPQXCodG6ZoZY8x4STMjQ62NVE9pNUi9eF6hoxe5qDPfqdaVWxbPwuxxGeyPfs6dPMi2bpmoS",
+      "slot": 1452,
+      "version": 1,
+      "cu": 6523,
+      "bytes": 645,
+      "depth": 1,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6020
+          }
+        ]
+      },
+      "accounts": 13,
+      "writable": 6
+    },
+    {
+      "label": "managed trader buys from independent liquidity vault",
+      "scenario": "854",
+      "sig": "2Hsvmz27W7ZBU43jfzztG8N9rftFEjqYMKMFFoyB7g7hKA34grhZNYjYwov3H9pKZTH3rvN2LuUp1aR1oGkuLaob",
+      "slot": 1606,
+      "version": 1,
+      "cu": 156522,
+      "bytes": 1386,
+      "depth": 2,
+      "err": null,
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "fund cross trader PDA treasury",
+      "scenario": "855",
+      "sig": "655YVP1sHEnriLCAJFny3rLkQ5LYhkxZaHhcy7gtUko5eoqsf5CHnFYXtWezHHWFzKToM41YKMNUPaRBvs7rpjqH",
+      "slot": 1672,
+      "version": 1,
+      "cu": 14063,
+      "bytes": 395,
+      "depth": 2,
+      "err": null,
+      "accounts": 7,
+      "writable": 4
+    },
+    {
+      "label": "PDA grants cross trading on two attached markets",
+      "scenario": "855",
+      "sig": "2SWemgTCxx74J3hX2zopJneCvRCEUs5KSdPRbcjMzFmCq32BLuWxBnxB98YPjCzReBb3bB3fz1ao2h4VUYRcTVCa",
+      "slot": 1673,
+      "version": 1,
+      "cu": 50362,
+      "bytes": 895,
+      "depth": 3,
+      "err": null,
+      "accounts": 17,
+      "writable": 7
+    },
+    {
+      "label": "delegate opens in PDA cross portfolio",
+      "scenario": "855",
+      "sig": "52jDjQqvexkz6meYhj8vppN8o47nGmCJcHSrVD7ayKChG1NrVzBJJdwsTgRrn6t5ooxoPfQVDXWSc3C7nmdfTsoa",
+      "slot": 1674,
+      "version": 1,
+      "cu": 130015,
+      "bytes": 1251,
+      "depth": 2,
+      "err": null,
+      "accounts": 27,
+      "writable": 11
+    },
+    {
+      "label": "delegate closes in PDA cross portfolio",
+      "scenario": "855",
+      "sig": "29AXyJ4W6S94JY7hYXsj6q1CaLmd1nq6CX7n3Ta4cZmCTzzz9cT3PzzmNryShU1TvcXuEwKkrcyibb2US5vymcPZ",
+      "slot": 1675,
+      "version": 1,
+      "cu": 144677,
+      "bytes": 1251,
+      "depth": 2,
+      "err": null,
+      "accounts": 27,
+      "writable": 11
+    },
+    {
+      "label": "owner withdraws closed cross portfolio",
+      "scenario": "855",
+      "sig": "2WTajR33ZtpbVJgWn4SF4yLPbB6c77ZA33Lh3xyP6JAQZ4rDDmuFSjpzss3d22fm2yCUT8jErSjFwEtpE6yW4CGE",
+      "slot": 1676,
+      "version": 1,
+      "cu": 24159,
+      "bytes": 694,
+      "depth": 3,
+      "err": null,
+      "accounts": 13,
+      "writable": 5
+    },
+    {
+      "label": "mature keeper closes both vaults after funding",
+      "scenario": "854",
+      "sig": "4EanLWqZrZYT9EBnUKC4i7q9H5Gvqcy9bWzEUVfUpch4cqkA9GpNudy97uLZw3PTbzLkNw72sGJnuaRALaGpEujX",
+      "slot": 1722,
+      "version": 1,
+      "cu": 195104,
+      "bytes": 1434,
+      "depth": 2,
+      "err": null,
+      "accounts": 30,
+      "writable": 13
+    },
+    {
+      "label": "collect investor share after funding",
+      "scenario": "854",
+      "sig": "55abiVB6v6poNemksdxTVKsduf48T4vJrcb3z9KoHVobqMwZ6yJdyGVNWxuGh4ksq8FXvxQuNin4e2MhqbX1A7oc",
+      "slot": 1727,
+      "version": 1,
+      "cu": 7526,
+      "bytes": 473,
+      "depth": 2,
+      "err": null,
+      "accounts": 8,
+      "writable": 4
+    }
+  ]
+}

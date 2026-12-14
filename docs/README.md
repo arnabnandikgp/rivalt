@@ -7,6 +7,7 @@
 | How should we evaluate execution quality and fee allocation? | [Planned improvements and financial scenarios](operations/predecessor-handoff.md) |
 | How are positions, claims, custody and defaults accounted for? | [Financial design](design/01-architecture-and-math.md), [account contracts](design/02-accounts-and-custody.md) |
 | What does clearing verify for each signed action? | [Instruction contracts](design/03-instructions-and-transactions.md) and [design decisions](DECISIONS.md) |
+| How can an external application operate a maker or trader? | [Capital controllers and vault integration](application/open-liquidity.md), [reference applications](../examples/open-liquidity/README.md) |
 | How do the SDK, indexer and keepers interact? | [Application interface](application/interfaces.md), [durability](application/durability.md) and [actor contracts](design/05-actors-events-and-keepers.md) |
 | Which transaction format and packet measurements apply today? | [V1 qualification](verification/transaction-v1.md) |
 | How do I build, run and verify Rivalt? | [Local development](operations/local-development.md) and [validation](operations/validation.md) |
