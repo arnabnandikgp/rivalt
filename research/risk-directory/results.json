@@ -1,0 +1,1190 @@
+{
+  "sdk": {
+    "validator": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "clearing": "87cf835722ccd863c32da225eaf7c9c6abd3d3b83d9fba071c24bd42e716102a",
+    "version": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "finalized": 137,
+    "expected_errors": 1,
+    "page_lamports": 31466160,
+    "snapshots": {
+      "cold": {
+        "pages": 1,
+        "directory_bytes": 374,
+        "accounts": 11,
+        "rent": 12402720,
+        "probes": 4012,
+        "worst_nodes": 11,
+        "worst_accounts": 11
+      },
+      "cluster": {
+        "pages": 4,
+        "directory_bytes": 408,
+        "accounts": 12,
+        "rent": 13530240,
+        "probes": 4018,
+        "worst_nodes": 11,
+        "worst_accounts": 11
+      },
+      "signed": {
+        "pages": 7,
+        "directory_bytes": 782,
+        "accounts": 23,
+        "rent": 25932960,
+        "probes": 4024,
+        "worst_nodes": 11,
+        "worst_accounts": 11
+      },
+      "words16": {
+        "pages": 19,
+        "directory_bytes": 2108,
+        "accounts": 62,
+        "rent": 69906240,
+        "probes": 4088,
+        "worst_nodes": 21,
+        "worst_accounts": 21
+      },
+      "words64": {
+        "pages": 67,
+        "directory_bytes": 5338,
+        "accounts": 157,
+        "rent": 177020640,
+        "probes": 4376,
+        "worst_nodes": 21,
+        "worst_accounts": 21
+      },
+      "after-cap": {
+        "pages": 69,
+        "directory_bytes": 5372,
+        "accounts": 158,
+        "rent": 178148160,
+        "probes": 4384,
+        "worst_nodes": 21,
+        "worst_accounts": 21
+      }
+    },
+    "waves": {
+      "shared": {
+        "write_write_pairs": 28,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3352,
+          "median": 3701.0,
+          "p95": 4742,
+          "high": 4742
+        }
+      },
+      "different": {
+        "write_write_pairs": 0,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1",
+          "1"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3352,
+          "median": 3526.5,
+          "p95": 4742,
+          "high": 4742
+        }
+      },
+      "striped": {
+        "write_write_pairs": 0,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3352,
+          "median": 3352.0,
+          "p95": 3352,
+          "high": 3352
+        }
+      }
+    },
+    "sparse": {
+      "cu": {
+        "n": 58,
+        "low": 6442,
+        "median": 10248.0,
+        "p95": 11984,
+        "high": 12341
+      },
+      "bytes": {
+        "n": 58,
+        "low": 363,
+        "median": 420.0,
+        "p95": 420,
+        "high": 420
+      },
+      "fee": {
+        "n": 58,
+        "low": 5000,
+        "median": 5000.0,
+        "p95": 5000,
+        "high": 5000
+      },
+      "txs": {
+        "n": 58,
+        "low": 1,
+        "median": 1.0,
+        "p95": 1,
+        "high": 1
+      },
+      "unique_accounts": {
+        "n": 58,
+        "low": 6,
+        "median": 7.0,
+        "p95": 7,
+        "high": 7
+      },
+      "unique_writes": {
+        "n": 58,
+        "low": 4,
+        "median": 5.0,
+        "p95": 5,
+        "high": 5
+      },
+      "new_nodes": {
+        "n": 58,
+        "low": 1,
+        "median": 2.0,
+        "p95": 2,
+        "high": 2
+      },
+      "peak_loaded_sim": {
+        "n": 58,
+        "low": 2139616,
+        "median": 2139616.0,
+        "p95": 2139616,
+        "high": 2139616
+      }
+    },
+    "examples": {
+      "cold": {
+        "cu": 38652,
+        "bytes": 1427,
+        "fee": 15000,
+        "txs": 3,
+        "unique_accounts": 16,
+        "unique_writes": 13,
+        "new_nodes": 11,
+        "peak_loaded_sim": 2139646
+      },
+      "near": {
+        "cu": 3701,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2139616
+      },
+      "same-word-end": {
+        "cu": 3352,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2139616
+      },
+      "next-word": {
+        "cu": 7149,
+        "bytes": 363,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 6,
+        "unique_writes": 4,
+        "new_nodes": 1,
+        "peak_loaded_sim": 2139616
+      },
+      "cross-sign": {
+        "cu": 36747,
+        "bytes": 1376,
+        "fee": 15000,
+        "txs": 3,
+        "unique_accounts": 15,
+        "unique_writes": 13,
+        "new_nodes": 10,
+        "peak_loaded_sim": 2139616
+      },
+      "negative-near": {
+        "cu": 3701,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2139616
+      },
+      "negative-far": {
+        "cu": 7863,
+        "bytes": 363,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 6,
+        "unique_writes": 4,
+        "new_nodes": 1,
+        "peak_loaded_sim": 2139616
+      },
+      "minimum": {
+        "cu": 38531,
+        "bytes": 1376,
+        "fee": 15000,
+        "txs": 3,
+        "unique_accounts": 15,
+        "unique_writes": 13,
+        "new_nodes": 10,
+        "peak_loaded_sim": 2139616
+      },
+      "maximum": {
+        "cu": 38184,
+        "bytes": 1376,
+        "fee": 15000,
+        "txs": 3,
+        "unique_accounts": 15,
+        "unique_writes": 13,
+        "new_nodes": 10,
+        "peak_loaded_sim": 2139616
+      },
+      "word65": {
+        "cu": 6442,
+        "bytes": 363,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 6,
+        "unique_writes": 4,
+        "new_nodes": 1,
+        "peak_loaded_sim": 2139616
+      },
+      "existing-word-at-cap": {
+        "cu": 3352,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2139616
+      }
+    }
+  },
+  "radix": {
+    "validator": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "clearing": "87cf835722ccd863c32da225eaf7c9c6abd3d3b83d9fba071c24bd42e716102a",
+    "version": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "finalized": 113,
+    "expected_errors": 1,
+    "page_lamports": 31466160,
+    "snapshots": {
+      "cold": {
+        "pages": 1,
+        "directory_bytes": 374,
+        "accounts": 11,
+        "rent": 12402720,
+        "probes": 4012,
+        "worst_nodes": 11,
+        "worst_accounts": 11
+      },
+      "cluster": {
+        "pages": 4,
+        "directory_bytes": 408,
+        "accounts": 12,
+        "rent": 13530240,
+        "probes": 4018,
+        "worst_nodes": 11,
+        "worst_accounts": 11
+      },
+      "signed": {
+        "pages": 7,
+        "directory_bytes": 782,
+        "accounts": 23,
+        "rent": 25932960,
+        "probes": 4024,
+        "worst_nodes": 11,
+        "worst_accounts": 11
+      },
+      "words16": {
+        "pages": 19,
+        "directory_bytes": 2108,
+        "accounts": 62,
+        "rent": 69906240,
+        "probes": 4088,
+        "worst_nodes": 21,
+        "worst_accounts": 21
+      },
+      "words64": {
+        "pages": 67,
+        "directory_bytes": 5338,
+        "accounts": 157,
+        "rent": 177020640,
+        "probes": 4376,
+        "worst_nodes": 21,
+        "worst_accounts": 21
+      },
+      "after-cap": {
+        "pages": 69,
+        "directory_bytes": 5372,
+        "accounts": 158,
+        "rent": 178148160,
+        "probes": 4384,
+        "worst_nodes": 21,
+        "worst_accounts": 21
+      }
+    },
+    "waves": {
+      "shared": {
+        "write_write_pairs": 28,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3352,
+          "median": 3701.0,
+          "p95": 4742,
+          "high": 4742
+        }
+      },
+      "different": {
+        "write_write_pairs": 0,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "2",
+          "3"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3352,
+          "median": 3526.5,
+          "p95": 4742,
+          "high": 4742
+        }
+      },
+      "striped": {
+        "write_write_pairs": 0,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "2",
+          "3"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3352,
+          "median": 3352.0,
+          "p95": 3352,
+          "high": 3352
+        }
+      }
+    },
+    "sparse": {
+      "cu": {
+        "n": 58,
+        "low": 6442,
+        "median": 10248.0,
+        "p95": 11984,
+        "high": 12341
+      },
+      "bytes": {
+        "n": 58,
+        "low": 363,
+        "median": 420.0,
+        "p95": 420,
+        "high": 420
+      },
+      "fee": {
+        "n": 58,
+        "low": 5000,
+        "median": 5000.0,
+        "p95": 5000,
+        "high": 5000
+      },
+      "txs": {
+        "n": 58,
+        "low": 1,
+        "median": 1.0,
+        "p95": 1,
+        "high": 1
+      },
+      "unique_accounts": {
+        "n": 58,
+        "low": 6,
+        "median": 7.0,
+        "p95": 7,
+        "high": 7
+      },
+      "unique_writes": {
+        "n": 58,
+        "low": 4,
+        "median": 5.0,
+        "p95": 5,
+        "high": 5
+      },
+      "new_nodes": {
+        "n": 58,
+        "low": 1,
+        "median": 2.0,
+        "p95": 2,
+        "high": 2
+      },
+      "peak_loaded_sim": {
+        "n": 58,
+        "low": 2139616,
+        "median": 2139616.0,
+        "p95": 2139616,
+        "high": 2139616
+      }
+    },
+    "examples": {
+      "cold": {
+        "cu": 38652,
+        "bytes": 927,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 16,
+        "unique_writes": 13,
+        "new_nodes": 11,
+        "peak_loaded_sim": 2139646
+      },
+      "near": {
+        "cu": 3701,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2139616
+      },
+      "same-word-end": {
+        "cu": 3352,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2139616
+      },
+      "next-word": {
+        "cu": 7149,
+        "bytes": 363,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 6,
+        "unique_writes": 4,
+        "new_nodes": 1,
+        "peak_loaded_sim": 2139616
+      },
+      "cross-sign": {
+        "cu": 36747,
+        "bytes": 876,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 15,
+        "unique_writes": 13,
+        "new_nodes": 10,
+        "peak_loaded_sim": 2139616
+      },
+      "negative-near": {
+        "cu": 3701,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2139616
+      },
+      "negative-far": {
+        "cu": 7863,
+        "bytes": 363,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 6,
+        "unique_writes": 4,
+        "new_nodes": 1,
+        "peak_loaded_sim": 2139616
+      },
+      "minimum": {
+        "cu": 38531,
+        "bytes": 876,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 15,
+        "unique_writes": 13,
+        "new_nodes": 10,
+        "peak_loaded_sim": 2139616
+      },
+      "maximum": {
+        "cu": 38184,
+        "bytes": 876,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 15,
+        "unique_writes": 13,
+        "new_nodes": 10,
+        "peak_loaded_sim": 2139616
+      },
+      "word65": {
+        "cu": 6442,
+        "bytes": 363,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 6,
+        "unique_writes": 4,
+        "new_nodes": 1,
+        "peak_loaded_sim": 2139616
+      },
+      "existing-word-at-cap": {
+        "cu": 3352,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2139616
+      }
+    }
+  },
+  "sorted": {
+    "validator": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "clearing": "8be36df5f4f2906aeb728a8882c8ce56d5829e86adbdc6b64c41843e84ceab3e",
+    "version": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "finalized": 113,
+    "expected_errors": 2,
+    "page_lamports": 31466160,
+    "snapshots": {
+      "cold": {
+        "pages": 1,
+        "directory_bytes": 1064,
+        "accounts": 1,
+        "rent": 8296320,
+        "probes": 4012,
+        "worst_nodes": 2,
+        "worst_accounts": 1
+      },
+      "cluster": {
+        "pages": 4,
+        "directory_bytes": 1064,
+        "accounts": 1,
+        "rent": 8296320,
+        "probes": 4018,
+        "worst_nodes": 3,
+        "worst_accounts": 1
+      },
+      "signed": {
+        "pages": 7,
+        "directory_bytes": 1064,
+        "accounts": 1,
+        "rent": 8296320,
+        "probes": 4024,
+        "worst_nodes": 6,
+        "worst_accounts": 1
+      },
+      "words16": {
+        "pages": 19,
+        "directory_bytes": 1064,
+        "accounts": 1,
+        "rent": 8296320,
+        "probes": 4088,
+        "worst_nodes": 10,
+        "worst_accounts": 1
+      },
+      "words64": {
+        "pages": 67,
+        "directory_bytes": 1064,
+        "accounts": 1,
+        "rent": 8296320,
+        "probes": 4376,
+        "worst_nodes": 14,
+        "worst_accounts": 1
+      },
+      "after-cap": {
+        "pages": 68,
+        "directory_bytes": 1064,
+        "accounts": 1,
+        "rent": 8296320,
+        "probes": 4378,
+        "worst_nodes": 14,
+        "worst_accounts": 1
+      }
+    },
+    "waves": {
+      "shared": {
+        "write_write_pairs": 28,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3507,
+          "median": 3856.0,
+          "p95": 4897,
+          "high": 4897
+        }
+      },
+      "different": {
+        "write_write_pairs": 28,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3507,
+          "median": 3684.5,
+          "p95": 4901,
+          "high": 4901
+        }
+      },
+      "striped": {
+        "write_write_pairs": 0,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "2",
+          "2",
+          "3"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3469,
+          "median": 3469.0,
+          "p95": 3507,
+          "high": 3507
+        }
+      }
+    },
+    "sparse": {
+      "cu": {
+        "n": 58,
+        "low": 3554,
+        "median": 3598.0,
+        "p95": 4972,
+        "high": 5329
+      },
+      "bytes": {
+        "n": 58,
+        "low": 306,
+        "median": 306.0,
+        "p95": 306,
+        "high": 306
+      },
+      "fee": {
+        "n": 58,
+        "low": 5000,
+        "median": 5000.0,
+        "p95": 5000,
+        "high": 5000
+      },
+      "txs": {
+        "n": 58,
+        "low": 1,
+        "median": 1.0,
+        "p95": 1,
+        "high": 1
+      },
+      "unique_accounts": {
+        "n": 58,
+        "low": 5,
+        "median": 5.0,
+        "p95": 5,
+        "high": 5
+      },
+      "unique_writes": {
+        "n": 58,
+        "low": 3,
+        "median": 3.0,
+        "p95": 3,
+        "high": 3
+      },
+      "new_nodes": {
+        "n": 58,
+        "low": 0,
+        "median": 0.0,
+        "p95": 0,
+        "high": 0
+      },
+      "peak_loaded_sim": {
+        "n": 58,
+        "low": 2141670,
+        "median": 2141670.0,
+        "p95": 2141670,
+        "high": 2141670
+      }
+    },
+    "examples": {
+      "cold": {
+        "cu": 6829,
+        "bytes": 357,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 6,
+        "unique_writes": 3,
+        "new_nodes": 1,
+        "peak_loaded_sim": 2140670
+      },
+      "near": {
+        "cu": 3818,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2141670
+      },
+      "same-word-end": {
+        "cu": 3469,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2141670
+      },
+      "next-word": {
+        "cu": 3865,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2141670
+      },
+      "cross-sign": {
+        "cu": 3880,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2141670
+      },
+      "negative-near": {
+        "cu": 3844,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2141670
+      },
+      "negative-far": {
+        "cu": 3892,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2141670
+      },
+      "minimum": {
+        "cu": 3543,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2141670
+      },
+      "maximum": {
+        "cu": 3560,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2141670
+      },
+      "existing-word-at-cap": {
+        "cu": 3545,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2141670
+      }
+    }
+  },
+  "tree": {
+    "validator": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "clearing": "079b7017126118a56a5e8883683cd7f8ce2d9e9ca97e692ef45d6b8eb8c9b5c2",
+    "version": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "finalized": 113,
+    "expected_errors": 2,
+    "page_lamports": 31466160,
+    "snapshots": {
+      "cold": {
+        "pages": 1,
+        "directory_bytes": 2120,
+        "accounts": 1,
+        "rent": 15646080,
+        "probes": 4012,
+        "worst_nodes": 2,
+        "worst_accounts": 1
+      },
+      "cluster": {
+        "pages": 4,
+        "directory_bytes": 2120,
+        "accounts": 1,
+        "rent": 15646080,
+        "probes": 4018,
+        "worst_nodes": 4,
+        "worst_accounts": 1
+      },
+      "signed": {
+        "pages": 7,
+        "directory_bytes": 2120,
+        "accounts": 1,
+        "rent": 15646080,
+        "probes": 4024,
+        "worst_nodes": 6,
+        "worst_accounts": 1
+      },
+      "words16": {
+        "pages": 19,
+        "directory_bytes": 2120,
+        "accounts": 1,
+        "rent": 15646080,
+        "probes": 4088,
+        "worst_nodes": 10,
+        "worst_accounts": 1
+      },
+      "words64": {
+        "pages": 67,
+        "directory_bytes": 2120,
+        "accounts": 1,
+        "rent": 15646080,
+        "probes": 4376,
+        "worst_nodes": 16,
+        "worst_accounts": 1
+      },
+      "after-cap": {
+        "pages": 68,
+        "directory_bytes": 2120,
+        "accounts": 1,
+        "rent": 15646080,
+        "probes": 4378,
+        "worst_nodes": 16,
+        "worst_accounts": 1
+      }
+    },
+    "waves": {
+      "shared": {
+        "write_write_pairs": 28,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3542,
+          "median": 3891.0,
+          "p95": 4932,
+          "high": 4932
+        }
+      },
+      "different": {
+        "write_write_pairs": 28,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3517,
+          "median": 3704.0,
+          "p95": 4882,
+          "high": 4882
+        }
+      },
+      "striped": {
+        "write_write_pairs": 0,
+        "read_write_pairs": 0,
+        "distinct_slots": 1,
+        "worker_assignments": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1",
+          "2"
+        ],
+        "cu": {
+          "n": 8,
+          "low": 3492,
+          "median": 3492.0,
+          "p95": 3542,
+          "high": 3542
+        }
+      }
+    },
+    "sparse": {
+      "cu": {
+        "n": 58,
+        "low": 3794,
+        "median": 4236.5,
+        "p95": 5402,
+        "high": 6038
+      },
+      "bytes": {
+        "n": 58,
+        "low": 306,
+        "median": 306.0,
+        "p95": 306,
+        "high": 306
+      },
+      "fee": {
+        "n": 58,
+        "low": 5000,
+        "median": 5000.0,
+        "p95": 5000,
+        "high": 5000
+      },
+      "txs": {
+        "n": 58,
+        "low": 1,
+        "median": 1.0,
+        "p95": 1,
+        "high": 1
+      },
+      "unique_accounts": {
+        "n": 58,
+        "low": 5,
+        "median": 5.0,
+        "p95": 5,
+        "high": 5
+      },
+      "unique_writes": {
+        "n": 58,
+        "low": 3,
+        "median": 3.0,
+        "p95": 3,
+        "high": 3
+      },
+      "new_nodes": {
+        "n": 58,
+        "low": 0,
+        "median": 0.0,
+        "p95": 0,
+        "high": 0
+      },
+      "peak_loaded_sim": {
+        "n": 58,
+        "low": 2148030,
+        "median": 2148030.0,
+        "p95": 2148030,
+        "high": 2148030
+      }
+    },
+    "examples": {
+      "cold": {
+        "cu": 6879,
+        "bytes": 357,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 6,
+        "unique_writes": 3,
+        "new_nodes": 1,
+        "peak_loaded_sim": 2145974
+      },
+      "near": {
+        "cu": 3841,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2148030
+      },
+      "same-word-end": {
+        "cu": 3492,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2148030
+      },
+      "next-word": {
+        "cu": 3957,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2148030
+      },
+      "cross-sign": {
+        "cu": 3957,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2148030
+      },
+      "negative-near": {
+        "cu": 3866,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2148030
+      },
+      "negative-far": {
+        "cu": 4117,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2148030
+      },
+      "minimum": {
+        "cu": 3938,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2148030
+      },
+      "maximum": {
+        "cu": 3694,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2148030
+      },
+      "existing-word-at-cap": {
+        "cu": 3492,
+        "bytes": 306,
+        "fee": 5000,
+        "txs": 1,
+        "unique_accounts": 5,
+        "unique_writes": 3,
+        "new_nodes": 0,
+        "peak_loaded_sim": 2148030
+      }
+    }
+  }
+}
