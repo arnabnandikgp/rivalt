@@ -1,0 +1,460 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -575,6 +575,18 @@
+ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
+
+ [[package]]
++name = "lib-sokoban"
++version = "0.3.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1acf72a87f85040eb8128c9edbce1ec6e951caf9b07efe15a484edcd8a59e2e5"
++dependencies = [
++ "bytemuck",
++ "num-derive 0.3.3",
++ "num-traits",
++ "thiserror 1.0.69",
++]
++
++[[package]]
+ name = "libc"
+ version = "0.2.191"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -619,6 +631,17 @@
+  "keccak",
+  "rand_core",
+  "zeroize",
++]
++
++[[package]]
++name = "num-derive"
++version = "0.3.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "876a53fff98e03a936a674b29568b0e605f06b29372c2489ff4de23f1949743d"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 1.0.109",
+ ]
+
+ [[package]]
+@@ -874,6 +897,8 @@
+ dependencies = [
+  "anchor-lang",
+  "anchor-spl",
++ "bytemuck",
++ "lib-sokoban",
+  "maker-interface",
+  "rivalt-v03-core",
+  "rivalt-v03-maker",
+@@ -1588,7 +1613,7 @@
+  "itertools",
+  "js-sys",
+  "merlin",
+- "num-derive",
++ "num-derive 0.4.2",
+  "num-traits",
+  "rand",
+  "serde",
+@@ -1654,7 +1679,7 @@
+  "borsh",
+  "bytemuck",
+  "bytemuck_derive",
+- "num-derive",
++ "num-derive 0.4.2",
+  "num-traits",
+  "num_enum",
+  "solana-program-error",
+@@ -1673,7 +1698,7 @@
+ dependencies = [
+  "arrayref",
+  "bytemuck",
+- "num-derive",
++ "num-derive 0.4.2",
+  "num-traits",
+  "num_enum",
+  "solana-account-info",
+@@ -1731,7 +1756,7 @@
+ checksum = "841cbd6f2322d02719be4da1affedbe6495b1048b7b985ec9796032564026e22"
+ dependencies = [
+  "bytemuck",
+- "num-derive",
++ "num-derive 0.4.2",
+  "num-traits",
+  "num_enum",
+  "solana-address 2.9.0",
+@@ -1751,7 +1776,7 @@
+ dependencies = [
+  "arrayref",
+  "bytemuck",
+- "num-derive",
++ "num-derive 0.4.2",
+  "num-traits",
+  "num_enum",
+  "solana-instruction 3.5.1",
+@@ -1770,7 +1795,7 @@
+ checksum = "9c467c7c3bd056f8fe60119e7ec34ddd6f23052c2fa8f1f51999098063b72676"
+ dependencies = [
+  "borsh",
+- "num-derive",
++ "num-derive 0.4.2",
+  "num-traits",
+  "solana-borsh",
+  "solana-instruction 3.5.1",
+@@ -1789,7 +1814,7 @@
+ checksum = "2504631748c48d2a937414d64a12dcac4588d34bd07d355d648619c189d29435"
+ dependencies = [
+  "bytemuck",
+- "num-derive",
++ "num-derive 0.4.2",
+  "num-traits",
+  "num_enum",
+  "solana-account-info",
+@@ -1810,6 +1835,17 @@
+ version = "2.6.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
++
++[[package]]
++name = "syn"
++version = "1.0.109"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "72b64191b275b66ffe2469e8af2c1cfe3bafa67b529ead792a6d0160888b4237"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
+
+ [[package]]
+ name = "syn"
+--- a/programs/clearing/Cargo.toml
++++ b/programs/clearing/Cargo.toml
+@@ -10,6 +10,7 @@
+
+ [features]
+ default = []
++sokoban-page = ["dep:lib-sokoban"]
+ local-custody = []
+ local-unified = ["local-durable-intents", "rivalt-v03-core/unified"]
+ local-execution = ["local-custody"]
+@@ -44,3 +45,6 @@
+ maker-interface = { path = "../../crates/maker-interface" }
+ anchor-lang = { workspace = true }
+ anchor-spl = { workspace = true }
++
++bytemuck = "1"
++lib-sokoban = { version = "=0.3.3", optional = true }
+--- a/programs/clearing/src/lib.rs
++++ b/programs/clearing/src/lib.rs
+@@ -168,28 +168,31 @@
+     pub fn initialize_resting_order(
+         ctx: &mut Context<InitializeRestingOrder>,
+         id: u64,
++        financial: Address,
+     ) -> Result<()> {
+         require!(
+             cfg!(feature = "local-durable-intents") && ctx.remaining_accounts()?.is_empty(),
+             Fault::Profile
+         );
+-        execution::resting::initialize(ctx, id)
++        execution::resting::initialize(ctx, id, financial)
+     }
+     pub fn place_resting_order(
+         ctx: &mut Context<PlaceRestingOrder>,
+         terms: RestingTerms,
+         route: RouteIntent,
+         revision: u64,
++        id: u64,
+     ) -> Result<()> {
+         require!(cfg!(feature = "local-durable-intents"), Fault::Profile);
+-        execution::resting::place(ctx, terms, route, revision)
++        execution::resting::place(ctx, terms, route, revision, id)
+     }
+     pub fn cancel_resting_order(
+         ctx: &mut Context<CancelRestingOrder>,
+         revision: u64,
++        id: u64,
+     ) -> Result<()> {
+         require!(cfg!(feature = "local-durable-intents"), Fault::Profile);
+-        execution::resting::cancel(ctx, revision)
++        execution::resting::cancel(ctx, revision, id)
+     }
+     pub fn execute_resting_order(
+         ctx: &mut Context<ExecuteMarket>,
+--- a/programs/clearing/src/execution/resting.rs
++++ b/programs/clearing/src/execution/resting.rs
+@@ -1,6 +1,8 @@
+ //! Persistent trader instructions. A keeper supplies an order revision and an executable
+ //! quantity. The canonical order account supplies the economic terms and authority.
+ use super::*;
++use anchor_lang::AnchorAccount;
++mod page;
+ use rivalt_v03_core::{
+     intents::{Chunk, Order, Placement, Status, Trigger},
+     routing::RouteTotals,
+@@ -39,6 +41,15 @@
+
+ #[account(borsh)]
+ #[derive(InitSpace)]
++pub struct OrderPage {
++    pub margin: Address,
++    pub financial: Address,
++    pub number: u64,
++    pub active: u64,
++}
++
++#[account(borsh)]
++#[derive(InitSpace, Default)]
+ pub struct RestingOrder {
+     pub version: u8,
+     pub bump: u8,
+@@ -103,7 +114,7 @@
+         };
+     }
+     pub(super) fn persist(&self, a: &mut Accounts, idx: usize, reserved: u64) -> Result<()> {
+-        a.write(idx, self)?;
++        page::write(a.views[idx], self)?;
+         self.signal(reserved);
+         Ok(())
+     }
+@@ -153,14 +164,14 @@
+ }
+
+ #[derive(Accounts)]
+-#[instruction(id:u64)]
++#[instruction(id:u64,financial:Address)]
+ pub struct InitializeRestingOrder {
+     #[account(mut)]
+     pub signer: Signer,
+     #[account(seeds=[b"margin",margin.owner.as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,constraint=margin.version==VERSION && margin.closed==0 && margin.kind==0 @ Fault::Mode)]
+     pub margin: Box<BorshAccount<Margin>>,
+-    #[account(init,payer=signer,space=8+RestingOrder::INIT_SPACE,seeds=[b"resting",margin.address().as_ref(),&id.to_le_bytes()],bump)]
+-    pub order: BorshAccount<RestingOrder>,
++    #[account(init,payer=signer,space=page::SPACE,seeds=[b"bench-orders",margin.address().as_ref(),financial.as_ref(),&id.to_le_bytes()],bump)]
++    pub order: BorshAccount<OrderPage>,
+     pub system_program: Program<System>,
+ }
+ fn authorized(margin: &Margin, signer: Address, time: i64) -> bool {
+@@ -176,16 +187,17 @@
+     );
+     Ok(())
+ }
+-pub(crate) fn initialize(ctx: &mut Context<InitializeRestingOrder>, id: u64) -> Result<()> {
++pub(crate) fn initialize(ctx: &mut Context<InitializeRestingOrder>, id: u64, financial: Address) -> Result<()> {
+     top_level()?;
+     let c = &mut ctx.accounts;
+     require!(
+         authorized(&c.margin, *c.signer.address(), orders::now()?.time),
+         Fault::Authority
+     );
+-    c.order.version = VERSION;
+-    c.order.bump = ctx.bumps.order;
+-    c.order.id = id;
++    require!(id < page::PAGES && c.margin.mode == 0, Fault::Capacity);
++    c.order.number = id;
++    c.order.financial = financial;
++    c.order.active = 0;
+     c.order.margin = *c.margin.address();
+     Ok(())
+ }
+@@ -209,8 +221,9 @@
+     pub margin: Box<BorshAccount<Margin>>,
+     #[account(mut,seeds=[b"exec",record.financial.as_ref()],bump=record.bump,has_one=domain,constraint=record.version==VERSION && record.cross==margin.mode @ Fault::StaleMembership)]
+     pub record: BorshAccount<ExecutionRecord>,
+-    #[account(mut,seeds=[b"resting",margin.address().as_ref(),&order.id.to_le_bytes()],bump=order.bump,has_one=margin,constraint=order.version==VERSION @ Fault::Version)]
+-    pub order: Box<BorshAccount<RestingOrder>>,
++    /// CHECK: page::load verifies canonical page, owner and row binding.
++    #[account(mut)]
++    pub order: UncheckedAccount,
+ }
+
+ fn change_slot(
+@@ -275,19 +288,22 @@
+     terms: RestingTerms,
+     route: RouteIntent,
+     revision: u64,
++    id: u64,
+ ) -> Result<()> {
+     top_level()?;
+     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
+     let c = &mut ctx.accounts;
++    require!(c.margin.mode == 0, Fault::Mode);
++    let mut stored = page::load(c.order.account(), *c.margin.address(), c.record.financial, id, true)?;
+     let now = orders::now()?;
+     let signer = *c.signer.address();
+     require!(
+-        c.margin.active_session() == 0 && c.order.revision == revision,
+-        Fault::SignedOrder
+-    );
+-    let creating = c.order.status == 0;
+-    require!(
+-        creating || (c.order.financial == c.record.financial && c.order.market == c.market.id),
++        c.margin.active_session() == 0 && stored.revision == revision,
++        Fault::SignedOrder
++    );
++    let creating = stored.status == 0;
++    require!(
++        creating || (stored.financial == c.record.financial && stored.market == c.market.id),
+         Fault::SignedOrder
+     );
+     terms.condition()?;
+@@ -349,7 +365,7 @@
+                 .map_err(|_| Fault::Obligation)?,
+         )
+     } else {
+-        let old = c.order.active()?;
++        let old = stored.active()?;
+         (
+             old.held().map_err(|_| Fault::Arithmetic)?,
+             old.replace(revision, trader.slot.generation, &placement, participant)
+@@ -374,7 +390,7 @@
+         total,
+     )?;
+     advance(&mut c.record.order_nonce)?;
+-    let o = &mut c.order;
++    let o = &mut stored;
+     o.financial = c.record.financial;
+     o.market = route.market;
+     o.signer = signer;
+@@ -387,6 +403,7 @@
+     o.expiry_time = route.expiry_time;
+     o.candidates = route.candidates;
+     o.update(next);
++    page::write(*c.order.account(), o)?;
+     o.signal(total);
+     Ok(())
+ }
+@@ -404,15 +421,17 @@
+     pub margin: Box<BorshAccount<Margin>>,
+     #[account(mut,seeds=[b"exec",record.financial.as_ref()],bump=record.bump,has_one=domain,constraint=record.version==VERSION && record.cross==margin.mode @ Fault::StaleMembership)]
+     pub record: BorshAccount<ExecutionRecord>,
+-    #[account(mut,seeds=[b"resting",margin.address().as_ref(),&order.id.to_le_bytes()],bump=order.bump,has_one=margin,constraint=order.version==VERSION @ Fault::Version)]
+-    pub order: BorshAccount<RestingOrder>,
+-}
+-
+-pub(crate) fn cancel(ctx: &mut Context<CancelRestingOrder>, revision: u64) -> Result<()> {
++    /// CHECK: page::load verifies canonical page, owner and row binding.
++    #[account(mut)]
++    pub order: UncheckedAccount,
++}
++
++pub(crate) fn cancel(ctx: &mut Context<CancelRestingOrder>, revision: u64, id: u64) -> Result<()> {
+     top_level()?;
+     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
+     let c = &mut ctx.accounts;
+-    let o = &c.order;
++    require!(c.margin.mode == 0, Fault::Mode);
++    let mut o = page::load(c.order.account(), *c.margin.address(), c.record.financial, id, false)?;
+     require!(
+         o.financial == c.record.financial && o.market == c.market.id,
+         Fault::SignedOrder
+@@ -492,12 +511,13 @@
+         slot,
+         after,
+     )?;
+-    c.order.update(next);
+-    c.order.signal(after);
++    o.update(next);
++    page::write(*c.order.account(), &o)?;
++    o.signal(after);
+     Ok(())
+ }
+
+-pub(super) const MAX_ISOLATED_ORDERS: u32 = 16;
++pub(super) const MAX_ISOLATED_ORDERS: u32 = (page::WIDTH as u32) * (page::PAGES as u32);
+
+ #[derive(AnchorSerialize, AnchorDeserialize, IdlType)]
+ pub struct CancelledAdlOrder {
+@@ -528,7 +548,7 @@
+         }
+         let mut orders = Vec::with_capacity(self.writes.len());
+         for (index, order, receipt) in self.writes {
+-            accounts.write(index, &order)?;
++            page::write(accounts.views[index], &order)?;
+             orders.push(receipt);
+         }
+         emit!(AdlOrdersReleased {
+@@ -554,40 +574,45 @@
+     }
+     let mut unseen = slot;
+     let mut after = slot;
+-    let mut changes = Vec::new();
++    let mut changes = Vec::with_capacity(slot.open_orders as usize);
+     for index in 0..accounts.views.len() {
+         let view = &accounts.views[index];
+         if view.owner() != &ID || view.executable()
+-            || !view.try_borrow()?.starts_with(RestingOrder::DISCRIMINATOR)
++            || !view.try_borrow()?.starts_with(OrderPage::DISCRIMINATOR)
+         {
+             continue;
+         }
+-        let mut order: RestingOrder = accounts.read(index)?;
+-        if order.margin != margin || order.financial != financial {
++        let h = page::header(view)?;
++        if h.margin != margin || h.financial != financial {
+             continue;
+         }
+-        let old = order.active()?;
+-        require!(
+-            order.market == slot.market
+-                && order.generation != 0 && order.generation <= slot.generation,
+-            Fault::SignedOrder
+-        );
+-        let (key, bump) = find_program_address(&[b"resting", margin.as_ref(), &order.id.to_le_bytes()], &ID);
+-        require!(view.address() == &key && order.bump == bump, Fault::SignedOrder);
+-        let held = old.held().map_err(|_| Fault::Arithmetic)?;
+-        change_slot(&mut unseen, held, 0, false, true)?;
+-        if !exhausts_collateral && order.generation < slot.generation {
+-            accounts.witness(key, Fault::Obligation)?;
+-            continue;
+-        }
+-        accounts.lookup(key, true, Fault::Obligation)?;
+-        let (next, reserved) = old.cancel(order.revision, after.reservations, false)
+-            .map_err(|_| Fault::SignedOrder)?;
+-        change_slot(&mut after, held, 0, false, true)?;
+-        order.update(next);
+-        require!(reserved == after.reservations, Fault::Backing);
+-        let receipt = CancelledAdlOrder { id: order.id, revision: next.revision, released: held };
+-        changes.push((index, order, receipt));
++        let key = *view.address();
++        let mut mask = h.active;
++        while mask != 0 {
++            let row = mask.trailing_zeros() as usize;
++            mask &= mask - 1;
++            let mut order = page::read(&accounts.views[index], &h, row)?.ok_or(Fault::Obligation)?;
++            let old = order.active()?;
++            require!(
++                order.market == slot.market
++                    && order.generation != 0 && order.generation <= slot.generation,
++                Fault::SignedOrder
++            );
++            let held = old.held().map_err(|_| Fault::Arithmetic)?;
++            change_slot(&mut unseen, held, 0, false, true)?;
++            if !exhausts_collateral && order.generation < slot.generation {
++                accounts.witness(key, Fault::Obligation)?;
++                continue;
++            }
++            accounts.lookup(key, true, Fault::Obligation)?;
++            let (next, reserved) = old.cancel(order.revision, after.reservations, false)
++                .map_err(|_| Fault::SignedOrder)?;
++            change_slot(&mut after, held, 0, false, true)?;
++            order.update(next);
++            require!(reserved == after.reservations, Fault::Backing);
++            let receipt = CancelledAdlOrder { id: order.id, revision: next.revision, released: held };
++            changes.push((index, order, receipt));
++        }
+     }
+     require!(!unseen.has_orders() && unseen.reservations == 0, Fault::Obligation);
+     Ok((after, AdlOrderChanges { writes: changes }))
+@@ -662,9 +687,9 @@
+     top_level()?;
+     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
+     let c = &mut ctx.accounts;
+-    let address = key(&[b"resting", c.margin.address().as_ref(), &id.to_le_bytes()]);
++    let address = page::address(*c.margin.address(), c.record.financial, id)?;
+     let index = a.lookup(address, true, Fault::SignedOrder)?;
+-    let stored: RestingOrder = a.read(index)?;
++    let stored = page::load(&a.views[index], *c.margin.address(), c.record.financial, id, false)?;
+     require!(
+         stored.margin == *c.margin.address()
+             && stored.financial == c.record.financial

@@ -1,0 +1,234 @@
+{
+  "control": {
+    "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "sha256": {
+      "clearing": "87cf835722ccd863c32da225eaf7c9c6abd3d3b83d9fba071c24bd42e716102a",
+      "maker-a": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+      "maker-b": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+      "timed-oracle": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+    },
+    "checks": 470,
+    "refusals": {
+      "refuse activation without assigned capital": 1,
+      "capacity refusal": 2,
+      "refuse standalone keeper cancellation on the healthy opposite": 1,
+      "require the live receiver tick before releasing either book": 1,
+      "reject a read-only live-order witness before releasing either book": 1,
+      "reject incomplete ADL order witnesses": 1,
+      "reject another position's live order": 1,
+      "restore all source and opposing orders on late failure": 1,
+      "refuse consumed ADL permit": 4,
+      "stale revision": 1
+    },
+    "dense_storage": {
+      "1": {
+        "accounts": 1,
+        "bytes": 390,
+        "rent_lamports": 3605280
+      },
+      "4": {
+        "accounts": 4,
+        "bytes": 1560,
+        "rent_lamports": 14421120
+      },
+      "8": {
+        "accounts": 8,
+        "bytes": 3120,
+        "rent_lamports": 28842240
+      },
+      "16": {
+        "accounts": 16,
+        "bytes": 6240,
+        "rent_lamports": 57684480
+      }
+    },
+    "cancellations": {
+      "independent": {
+        "ww": [],
+        "rw": [],
+        "same_slot": true,
+        "assignments": [
+          "1",
+          "0"
+        ]
+      },
+      "same_position": {
+        "ww": [
+          "28HwNWMPkL7NpTa6dZAoskGTWGGADS2w8c8JHdeQjfHX",
+          "7e1NN3rhG6UZRey3f8HhZtzRBWekaJ8xico2nzjBRwUk",
+          "Q2ZYMsZtLZmEhzcpNxK38BEMPptK8KWfW1m9DrjyJ6Q",
+          "TqSMFyGkhTopRDJB5kXth2P8gAQu7xZQcNjFPo3Adyv"
+        ],
+        "rw": [],
+        "same_slot": true,
+        "assignments": [
+          "0",
+          "0"
+        ]
+      }
+    }
+  },
+  "array": {
+    "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "sha256": {
+      "clearing": "8658de7ecf9265352cb61ee183a3db9d30ca64f2420e7d600e0ca76c107c3a20",
+      "maker-a": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+      "maker-b": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+      "timed-oracle": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+    },
+    "checks": 832,
+    "refusals": {
+      "refuse activation without assigned capital": 1,
+      "refuse standalone keeper cancellation on the healthy opposite": 2,
+      "require the live receiver tick before releasing either book": 2,
+      "reject a read-only live-order witness before releasing either book": 2,
+      "reject incomplete ADL order witnesses": 2,
+      "reject another position's live order": 2,
+      "restore all source and opposing orders on late failure": 2,
+      "refuse consumed ADL permit": 6,
+      "stale revision": 1,
+      "stale id after reuse": 1
+    },
+    "dense_storage": {
+      "1": {
+        "accounts": 1,
+        "bytes": 6360,
+        "rent_lamports": 45156480
+      },
+      "4": {
+        "accounts": 1,
+        "bytes": 6360,
+        "rent_lamports": 45156480
+      },
+      "8": {
+        "accounts": 1,
+        "bytes": 6360,
+        "rent_lamports": 45156480
+      },
+      "16": {
+        "accounts": 1,
+        "bytes": 6360,
+        "rent_lamports": 45156480
+      },
+      "32": {
+        "accounts": 2,
+        "bytes": 12720,
+        "rent_lamports": 90312960
+      },
+      "64": {
+        "accounts": 4,
+        "bytes": 25440,
+        "rent_lamports": 180625920
+      }
+    },
+    "cancellations": {
+      "independent": {
+        "ww": [],
+        "rw": [],
+        "same_slot": true,
+        "assignments": [
+          "1",
+          "0"
+        ]
+      },
+      "same_position": {
+        "ww": [
+          "28HwNWMPkL7NpTa6dZAoskGTWGGADS2w8c8JHdeQjfHX",
+          "7e1NN3rhG6UZRey3f8HhZtzRBWekaJ8xico2nzjBRwUk",
+          "AcMCfMJepRxNUN55Z5orB4HqY2koQeNmttfFMkNojeWN",
+          "Q2ZYMsZtLZmEhzcpNxK38BEMPptK8KWfW1m9DrjyJ6Q",
+          "TqSMFyGkhTopRDJB5kXth2P8gAQu7xZQcNjFPo3Adyv"
+        ],
+        "rw": [],
+        "same_slot": true,
+        "assignments": [
+          "0",
+          "0"
+        ]
+      }
+    }
+  },
+  "sokoban": {
+    "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "sha256": {
+      "clearing": "9cafd46f21d9da3598ccd992d9a3b82101e7d60edffa015c2e3f6dcea89f335e",
+      "maker-a": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+      "maker-b": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+      "timed-oracle": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+    },
+    "checks": 832,
+    "refusals": {
+      "refuse activation without assigned capital": 1,
+      "refuse standalone keeper cancellation on the healthy opposite": 2,
+      "require the live receiver tick before releasing either book": 2,
+      "reject a read-only live-order witness before releasing either book": 2,
+      "reject incomplete ADL order witnesses": 2,
+      "reject another position's live order": 2,
+      "restore all source and opposing orders on late failure": 2,
+      "refuse consumed ADL permit": 6,
+      "stale revision": 1,
+      "stale id after reuse": 1
+    },
+    "dense_storage": {
+      "1": {
+        "accounts": 1,
+        "bytes": 6824,
+        "rent_lamports": 48385920
+      },
+      "4": {
+        "accounts": 1,
+        "bytes": 6824,
+        "rent_lamports": 48385920
+      },
+      "8": {
+        "accounts": 1,
+        "bytes": 6824,
+        "rent_lamports": 48385920
+      },
+      "16": {
+        "accounts": 1,
+        "bytes": 6824,
+        "rent_lamports": 48385920
+      },
+      "32": {
+        "accounts": 2,
+        "bytes": 13648,
+        "rent_lamports": 96771840
+      },
+      "64": {
+        "accounts": 4,
+        "bytes": 27296,
+        "rent_lamports": 193543680
+      }
+    },
+    "cancellations": {
+      "independent": {
+        "ww": [],
+        "rw": [],
+        "same_slot": true,
+        "assignments": [
+          "1",
+          "0"
+        ]
+      },
+      "same_position": {
+        "ww": [
+          "28HwNWMPkL7NpTa6dZAoskGTWGGADS2w8c8JHdeQjfHX",
+          "7e1NN3rhG6UZRey3f8HhZtzRBWekaJ8xico2nzjBRwUk",
+          "AcMCfMJepRxNUN55Z5orB4HqY2koQeNmttfFMkNojeWN",
+          "Q2ZYMsZtLZmEhzcpNxK38BEMPptK8KWfW1m9DrjyJ6Q",
+          "TqSMFyGkhTopRDJB5kXth2P8gAQu7xZQcNjFPo3Adyv"
+        ],
+        "rw": [],
+        "same_slot": true,
+        "assignments": [
+          "0",
+          "0"
+        ]
+      }
+    }
+  }
+}
