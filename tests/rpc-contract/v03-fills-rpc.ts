@@ -1939,6 +1939,99 @@ async function qualifyFirmExecution(user: NativeTrader) {
     );
 }
 
+async function preparePortfolioInputs(reporter: Keypair) {
+  await h.send("fund creation of packed risk inputs", [
+    getTransferSolInstruction({
+      source: payer,
+      destination: governance.address,
+      amount: 90_000_000n,
+    }),
+  ]);
+  return async (id: number) => {
+    const bytes = num(id),
+      other = await k("market", bytes),
+      state = await k("mstate", bytes),
+      input = await k("risk_snap", zero, bytes);
+    const feed = await pda(
+      oracle.RIVALT_V03_TEST_ORACLE_PROGRAM_ADDRESS,
+      "mark",
+      e(reporter.address),
+      bytes,
+    );
+    const revision = v
+      .getMarketStateDecoder()
+      .decode(await read(state)).revision;
+    await h.send(
+      "configure and publish occupied market " + id,
+      [
+        oracle.getInitializeInstruction({
+          authority: reporter,
+          feed,
+          market: id,
+        }),
+        oracle.getPublishInstruction({
+          authority: reporter,
+          feed,
+          expected: 0n,
+          price: BigInt(100 + id) * 1_000_000n,
+          confidence: 0n,
+        }),
+        v.getConfigureMarketInstruction({
+          governance,
+          protocol,
+          domain,
+          market: other,
+          marketState: state,
+          revision,
+          riskFeed: feed,
+          initialBps: process.env.RIVALT_V03_ADL === "1" && (id === 6 || id === 7 || id === 9) ? 30 : 1000,
+          maintenanceBps: process.env.RIVALT_V03_ADL === "1" && (id === 6 || id === 7 || id === 9) ? 15 : 500,
+        }),
+        v.getInitializeLocalRiskInstruction({
+          governance,
+          protocol,
+          domain,
+          market: other,
+          marketState: state,
+          risk: input,
+          confidenceBps: 100,
+        }),
+      ],
+      [reporter, governance],
+    );
+    const funding = await fundingFor(id);
+    if (funding) {
+      await h.send("configure hourly funding before first market observation " + id, [
+        v.getInitializeFundingInstruction({
+          governance, protocol, domain, market: other, marketState: state,
+          risk: input, funding, accumulator: await k("fund_acc", bytes),
+          compressed: false, impactAtoms: id === 10 ? 100n : 150n, hourlyCapBps: 100,
+          maxDeviationBps: 2500, universeRevision: 1n, makers: [makers[id === 10 ? 0 : 1].id],
+        }),
+      ], [governance]);
+    }
+    await h.send(
+      "authenticate and attach occupied market " + id,
+      [
+        refreshPortfolioMark({
+          domain, funding,
+          market: other,
+          marketState: state,
+          risk: input,
+          feed,
+        }),
+        v.getAttachCrossMarketInstruction({
+          owner,
+          margin: cross,
+          market: other,
+        }),
+      ],
+      [owner],
+    );
+    return {state,input};
+  };
+}
+
 async function run() {
   const init = { governance, protocol, market };
   await h.send(
@@ -2163,6 +2256,13 @@ async function run() {
   }
   if (process.env.RIVALT_V03_NATIVE_ORDERS === "1") {
     assert(cluster);
+    if (process.env.RIVALT_PACKED_ADL === "1") {
+      assert(clearingSchema === 7 && process.env.RIVALT_V03_ADL === "1");
+      const attach = await preparePortfolioInputs(await fixtureKey("timed-mark-reporter"));
+      await attach(6);
+      await verifyAdl(settlementHarness(), true);
+      return;
+    }
     const mode = process.env.RIVALT_V03_NATIVE_SETTLEMENT;
     if (mode) await measureNativeSettlement(settlementHarness(), mode);
     else await nativeOrders();
@@ -2643,95 +2743,10 @@ async function run() {
   );
   assert.deepEqual(closed.q, [0n, 0n, 0n, 0n]);
   const reporter = await fixtureKey("timed-mark-reporter");
+  const attach = await preparePortfolioInputs(reporter);
   const others: { state: Address; risk: Address }[] = [];
-  await h.send("fund creation of packed risk inputs", [
-    getTransferSolInstruction({
-      source: payer,
-      destination: governance.address,
-      amount: 90_000_000n,
-    }),
-  ]);
   for (let id = 1; id <= 15; id++) {
-    const bytes = num(id),
-      other = await k("market", bytes),
-      state = await k("mstate", bytes),
-      input = await k("risk_snap", zero, bytes);
-    const feed = await pda(
-      oracle.RIVALT_V03_TEST_ORACLE_PROGRAM_ADDRESS,
-      "mark",
-      e(reporter.address),
-      bytes,
-    );
-    const revision = v
-      .getMarketStateDecoder()
-      .decode(await read(state)).revision;
-    await h.send(
-      "configure and publish occupied market " + id,
-      [
-        oracle.getInitializeInstruction({
-          authority: reporter,
-          feed,
-          market: id,
-        }),
-        oracle.getPublishInstruction({
-          authority: reporter,
-          feed,
-          expected: 0n,
-          price: BigInt(100 + id) * 1_000_000n,
-          confidence: 0n,
-        }),
-        v.getConfigureMarketInstruction({
-          governance,
-          protocol,
-          domain,
-          market: other,
-          marketState: state,
-          revision,
-          riskFeed: feed,
-          initialBps: process.env.RIVALT_V03_ADL === "1" && (id === 6 || id === 7 || id === 9) ? 30 : 1000,
-          maintenanceBps: process.env.RIVALT_V03_ADL === "1" && (id === 6 || id === 7 || id === 9) ? 15 : 500,
-        }),
-        v.getInitializeLocalRiskInstruction({
-          governance,
-          protocol,
-          domain,
-          market: other,
-          marketState: state,
-          risk: input,
-          confidenceBps: 100,
-        }),
-      ],
-      [reporter, governance],
-    );
-    const funding = await fundingFor(id);
-    if (funding) {
-      await h.send("configure hourly funding before first market observation " + id, [
-        v.getInitializeFundingInstruction({
-          governance, protocol, domain, market: other, marketState: state,
-          risk: input, funding, accumulator: await k("fund_acc", bytes),
-          compressed: false, impactAtoms: id === 10 ? 100n : 150n, hourlyCapBps: 100,
-          maxDeviationBps: 2500, universeRevision: 1n, makers: [makers[id === 10 ? 0 : 1].id],
-        }),
-      ], [governance]);
-    }
-    await h.send(
-      "authenticate and attach occupied market " + id,
-      [
-        refreshPortfolioMark({
-          domain, funding,
-          market: other,
-          marketState: state,
-          risk: input,
-          feed,
-        }),
-        v.getAttachCrossMarketInstruction({
-          owner,
-          margin: cross,
-          market: other,
-        }),
-      ],
-      [owner],
-    );
+    const {state,input} = await attach(id);
     others.push({ state, risk: input });
     if (id !== 3 && id !== 15) continue;
     const coverage = broad.filter((p) => p.shard === makers[0].shard);

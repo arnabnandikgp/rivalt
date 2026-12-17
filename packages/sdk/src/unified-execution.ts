@@ -185,6 +185,8 @@ export async function buildUnifiedActivation(
   });
 }
 
+/** Individual order PDA for cross or draining legacy isolated orders.
+ * For new isolated orders use buildPackedExecution from @rivalt/sdk/packed-orders. */
 export async function buildUnifiedRestingExecution(
   input: Omit<
     u.ExecuteRestingOrderInput,

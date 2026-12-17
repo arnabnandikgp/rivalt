@@ -182,14 +182,14 @@ pub mod rivalt_v03_clearing {
         revision: u64,
     ) -> Result<()> {
         require!(cfg!(feature = "local-durable-intents"), Fault::Profile);
-        execution::resting::place(ctx, terms, route, revision)
+        execution::resting::place(ctx, terms, route, revision, None)
     }
     pub fn cancel_resting_order(
         ctx: &mut Context<CancelRestingOrder>,
         revision: u64,
     ) -> Result<()> {
         require!(cfg!(feature = "local-durable-intents"), Fault::Profile);
-        execution::resting::cancel(ctx, revision)
+        execution::resting::cancel(ctx, revision, None)
     }
     pub fn execute_resting_order(
         ctx: &mut Context<ExecuteMarket>,
@@ -199,7 +199,44 @@ pub mod rivalt_v03_clearing {
         explicit_lots: Vec<u64>,
     ) -> Result<()> {
         require!(cfg!(feature = "local-durable-intents"), Fault::Profile);
-        execution::resting::execute(ctx, id, revision, lots, explicit_lots)
+        execution::resting::execute(ctx, id, revision, lots, explicit_lots, false)
+    }
+    pub fn initialize_order_page(ctx: &mut Context<InitializeOrderPage>, number: u8) -> Result<()> {
+        require!(cfg!(feature = "local-unified"), Fault::Profile);
+        execution::resting::initialize_page(ctx, number)
+    }
+    pub fn close_order_page(ctx: &mut Context<CloseOrderPage>) -> Result<()> {
+        require!(cfg!(feature = "local-unified"), Fault::Profile);
+        require!(ctx.remaining_accounts()?.is_empty(), Fault::ExtraAccount);
+        execution::resting::close_page(ctx)
+    }
+    pub fn place_packed_order(
+        ctx: &mut Context<PlaceRestingOrder>,
+        terms: RestingTerms,
+        route: RouteIntent,
+        revision: u64,
+        id: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-unified"), Fault::Profile);
+        execution::resting::place(ctx, terms, route, revision, Some(id))
+    }
+    pub fn cancel_packed_order(
+        ctx: &mut Context<CancelRestingOrder>,
+        revision: u64,
+        id: u64,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-unified"), Fault::Profile);
+        execution::resting::cancel(ctx, revision, Some(id))
+    }
+    pub fn execute_packed_order(
+        ctx: &mut Context<ExecuteMarket>,
+        id: u64,
+        revision: u64,
+        lots: u64,
+        explicit_lots: Vec<u64>,
+    ) -> Result<()> {
+        require!(cfg!(feature = "local-unified"), Fault::Profile);
+        execution::resting::execute(ctx, id, revision, lots, explicit_lots, true)
     }
     pub fn collect_loss(ctx: &mut Context<ManageClaim>) -> Result<()> {
         require!(cfg!(feature = "local-settlement"), Fault::Profile);

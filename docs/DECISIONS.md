@@ -53,3 +53,7 @@ For an active lane, the owner approved funding actual exposure and reservations.
 ## 14 December 2026 · Managed trading vault reference mandate
 
 Investors subscribe to one fixed trading term before the manager takes risk. The manager may trade within the disclosed bounds during the term. From maturity, anyone may initiate a bounded strictly reducing order against a willing maker. Realized costs and funded receipts belong to the participating cohort pro rata. Maturity confers the right to initiate recovery. Execution and payment depend on live liquidity, admission and funded resources. This is the user's selected policy for the external trading example. Other controllers define their own mandates. [Developer contract](application/open-liquidity.md)
+
+## 17 December 2026 · Isolated durable order capacity
+
+The owner approved the direct packed array for durable orders only, with a 32-order limit subject to signed qualification. A full pair at that bound supplies four position-local pages and releases up to 64 live orders atomically. Keep the 16-order bound for individual schema-6 orders. The new bound applies to the opt-in unified profile. It does not change the keeper's authority, reservations, the emergency eligibility test, cross-margin storage or the risk directory. Further increases require another full-pair resource and rollback check. [Qualification and rollout boundary](verification/packed-orders.md)

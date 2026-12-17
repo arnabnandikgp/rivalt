@@ -547,10 +547,7 @@
         },
         {
           "name": "margin",
-          "writable": true,
-          "relations": [
-            "order"
-          ]
+          "writable": true
         },
         {
           "name": "record",
@@ -558,6 +555,9 @@
         },
         {
           "name": "order",
+          "docs": [
+            "CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row."
+          ],
           "writable": true
         }
       ],
@@ -4064,10 +4064,7 @@
         },
         {
           "name": "margin",
-          "writable": true,
-          "relations": [
-            "order"
-          ]
+          "writable": true
         },
         {
           "name": "record",
@@ -4075,6 +4072,9 @@
         },
         {
           "name": "order",
+          "docs": [
+            "CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row."
+          ],
           "writable": true
         }
       ],

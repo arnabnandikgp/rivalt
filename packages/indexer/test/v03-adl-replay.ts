@@ -65,10 +65,11 @@ for (const row of outcomes.filter((o: { closed: boolean }) => o.closed)) {
     loaded: read(dir + "/simulation-" + row.index + ".json").value
       .loadedAccountsDataSize,
   });
-  if (row.cancelledPerMargin === 16) {
+  if (row.cancelledPerMargin) {
     const sample = metrics[metrics.length - 1];
     assert(sample.bytes <= 4096 && sample.accounts <= 64 && sample.cu <= 1_400_000);
-    assert(sample.writable >= 32 && sample.loaded > 0);
+    assert.equal(row.cancelledPerMargin, clearingSchema === 7 ? 32 : 16);
+    assert((clearingSchema === 7 ? sample.writable === 14 : sample.writable >= 32) && sample.loaded > 0);
   }
 }
 await db.connect();
@@ -83,7 +84,7 @@ try {
           "SELECT order_id,status,revision,held FROM v03_resting_orders WHERE deployment=$1 AND margin_address=$2 ORDER BY order_id",
           [ns, margin]);
         assert.deepEqual(orders.rows.map(o => [String(o.order_id),Number(o.status),String(o.revision),String(o.held)]),
-          Array.from({length: sample.cancelledPerMargin}, (_, i) => [String(i+1),3,"2","0"]));
+          Array.from({length: sample.cancelledPerMargin}, (_, i) => [String(sample.cancelledIds?.[margin]?.[i] ?? i+1),3,"2","0"]));
         const events = await db.query("SELECT 1 FROM v03_risk_events WHERE deployment=$1 AND kind='adl_orders' AND signature=$2", [ns, stats[sample.index].signature]);
         assert.equal(events.rowCount, 2);
       }

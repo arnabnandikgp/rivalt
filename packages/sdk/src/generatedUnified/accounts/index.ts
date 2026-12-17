@@ -30,6 +30,7 @@ export * from "./marketFunding.js";
 export * from "./marketInsurance.js";
 export * from "./marketRiskEntry.js";
 export * from "./marketState.js";
+export * from "./orderPage.js";
 export * from "./orderSigningDomain.js";
 export * from "./portfolioLiquidation.js";
 export * from "./protocol.js";

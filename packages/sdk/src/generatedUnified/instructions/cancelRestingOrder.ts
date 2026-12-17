@@ -147,6 +147,7 @@ export type CancelRestingOrderInput<
   layout: TAccountLayout;
   margin: TAccountMargin;
   record: TAccountRecord;
+  /** CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row. */
   order: TAccountOrder;
   revision: CancelRestingOrderInstructionDataArgs["revision"];
   readonlyWitnesses?: Array<InstructionAccountInput>;
@@ -319,6 +320,7 @@ export type ParsedCancelRestingOrderInstruction<
     layout: TAccountMetas[3];
     margin: TAccountMetas[4];
     record: TAccountMetas[5];
+    /** CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row. */
     order: TAccountMetas[6];
   };
   data: CancelRestingOrderInstructionData;

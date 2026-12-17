@@ -5,6 +5,9 @@ import { AccountRole, type Address, type Instruction } from "@solana/kit";
 import { getTransferSolInstruction } from "@solana-program/system";
 import { getMintToInstruction } from "@solana-program/token";
 import * as v from "@rivalt/sdk/v03";
+import * as u from "@rivalt/sdk/unified";
+import { buildPackedPlacement, buildPackedCancellation, packedOrderId, decodeOrderPage,
+  packedOrderAddress, packedOrder, orderPagePda, MAX_PACKED_ORDERS } from "@rivalt/sdk/packed-orders";
 import * as orders from "@rivalt/sdk/v03-orders";
 import { buildV03RestingPlacement, buildV03RestingCancellation } from "@rivalt/sdk/v03-execution";
 import { getV03IsolatedDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
@@ -31,7 +34,10 @@ const withPages = (ix: Instruction, keys: Address[], role: AccountRole) => ({
 async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   const protectedCredit = id === 7 || id === 6,
     t17 = id === 8;
-  const fullBook = id === 6 && clearingSchema === 6;
+  const packed = clearingSchema === 7 && id === 6;
+  const limit = packed ? MAX_PACKED_ORDERS : 16;
+  const fullBook = id === 6 && clearingSchema >= 6;
+  const packedIds = new Map<Address, bigint[]>();
   const size = t17 ? 10n : protectedCredit ? 1n : 3n;
   const entry = t17 ? 1000n : fullBook ? 200n : 100n,
     mark = t17 ? 880n : protectedCredit ? 98n : 99n;
@@ -42,7 +48,7 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
     depth: size * 4n,
     shards: 1,
     collateral: t17 ? 1500n : fullBook ? 500n : 50n,
-    balances: [cash + fee(size, entry), 40n, 40n],
+    balances: [cash + fee(size, entry), packed ? 100n : 40n, 40n],
   });
   const { A, B, maker, send } = f;
   const receiver =
@@ -181,41 +187,62 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   const orderState = async (address: Address) => orders.getRestingOrderDecoder().decode(await c.read(address));
   const place = async (actor: typeof B, reduceOnly: boolean, idSeed: bigint, reject = false) => {
     const buy = actor !== A;
-    const address = await c.k("resting", c.e(actor.margin), nonce(idSeed));
+
     const route = await c.order(buy, 1n, buy ? 101n : 98n, undefined, false, [], {
       marketId: id, nominees: [maker], isolatedMargin: actor.margin,
       isolatedPosition: actor.position, traderSigner: actor.signer,
     });
     const { market: marketArg, ...intent } = v.getExecuteBestInstructionDataDecoder().decode(route.data!).intent;
-    const init = orders.getInitializeRestingOrderInstruction({ signer: actor.signer, margin: actor.margin, order: address, id: idSeed });
-    const ix = await buildV03RestingPlacement({ ...f.input(actor), ...intent, marketArg,
-      signing: await c.k("sign", c.e(domain)), signer: actor.signer, order: address, revision: 0n,
-      terms: { explicit: false, reduceOnly, partial: false, trigger: Number(idSeed % 3n), triggerPrice: idSeed % 3n ? 100_000_000n : 0n,
-        limitPrice: buy ? 100_000_000n : 99_000_000n },
-    }, { traderPosition: actor.position, pages: (await rec(actor.record)).indexed === 1 ? [pages[buy ? 1 : 0]] : [] });
-    await send((reject ? "refuse funded seventeenth order on " : "place live order on ") + actor.name, [init, ix], [actor.signer], reject ? 6011 : undefined);
-    if (reject) assert.equal(await c.h.read(address), null);
-    else assert.equal((await orderState(address)).status, 1);
+    const index = Number(idSeed-1n) % limit;
+    const logical = packed ? packedOrderId(intent.expectedMarginSequence, index) : idSeed;
+    const address = packed ? await packedOrderAddress(actor.margin, actor.position, logical)
+      : await c.k("resting", c.e(actor.margin), nonce(idSeed));
+    const setup: Instruction[] = [];
+    if (!packed) {
+      setup.push(orders.getInitializeRestingOrderInstruction({signer: actor.signer, margin: actor.margin, order: address, id: idSeed}));
+    } else if (!reject && index % 16 === 0) {
+      setup.push(u.getInitializeOrderPageInstruction({
+        signer:actor.signer,margin:actor.margin,position:actor.position,page:address,number:index/16,
+        readonlyWitnesses:index ? [(await orderPagePda(actor.margin,actor.position,0))[0]] : [],
+      }));
+    }
+    const terms = { explicit:false, reduceOnly, partial:false, trigger:Number(idSeed % 3n),
+      triggerPrice:idSeed % 3n ? 100_000_000n : 0n, limitPrice:buy ? 100_000_000n : 99_000_000n };
+    const common = { ...f.input(actor), signing:await c.k("sign", c.e(domain)), signer:actor.signer, revision:0n, terms };
+    const coverage = {traderPosition: actor.position, pages:(await rec(actor.record)).indexed === 1 ? [pages[buy ? 1 : 0]] : []};
+    const ix = packed ? await buildPackedPlacement({...common, id:logical, route:{...intent,market:marketArg}},coverage)
+      : await buildV03RestingPlacement({...common,...intent,marketArg,order:address},coverage);
+    const before = reject ? await c.h.read(address) : null;
+    await send((reject ? "refuse funded order above capacity on " : "place live order on ") + actor.name,
+      [...setup,ix], [actor.signer], reject ? 6011 : undefined);
+    if (reject) assert.deepEqual(await c.h.read(address),before);
+    else if (packed) {
+      assert.equal(packedOrder(await decodeOrderPage(address,await c.read(address)),logical).status,1);
+      packedIds.set(actor.margin,[...(packedIds.get(actor.margin) ?? []),logical]);
+    } else assert.equal((await orderState(address)).status,1);
     return address;
   };
-  const testOrders = clearingSchema === 6 && protectedCredit;
+  const testOrders = (clearingSchema === 6 && protectedCredit) || packed;
   const sourceOrders: Address[] = [], oppositeOrders: Address[] = [];
   const populate = async (actor: typeof A, keys: Address[], count: number) => {
     await send("fund order rent for " + actor.name, [getTransferSolInstruction({
-      source: c.payer, destination: actor.signer.address, amount: 80_000_000n,
+      source: c.payer, destination: actor.signer.address, amount: packed ? 130_000_000n : 80_000_000n,
     })]);
     for (let i = 1; i <= count; i++) keys.push(await place(actor, true, BigInt(i)));
     const position = await ip(actor.position);
     assert("openOrders" in position.core);
     assert.equal(position.core.openOrders, count);
-    if (count === 16) {
+    if (count === limit) {
       assert(position.cash - position.core.reservations >= 2n);
-      await place(actor, true, 17n, true);
+      await place(actor,true,BigInt(limit+1),true);
     }
   };
-  if (fullBook) await populate(A, sourceOrders, 16);
-  if (testOrders) await populate(B, oppositeOrders, fullBook ? 16 : 2);
-  const boundOrders = [...sourceOrders, ...oppositeOrders];
+  if (fullBook) await populate(A, sourceOrders, limit);
+  if (testOrders) await populate(B, oppositeOrders, fullBook ? limit : 2);
+  const boundOrders = [...new Set([...sourceOrders, ...oppositeOrders])];
+  if (packed) await send("fund unrelated order rent", [
+    getTransferSolInstruction({source:c.payer,destination:f.C.signer.address,amount:60_000_000n}),
+  ]);
   const sibling = testOrders ? await place(f.C, false, 1n) : undefined;
   await f.refresh(mark);
   assert.equal((await ip(A.position)).cash, cash);
@@ -339,9 +366,11 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   const state = () => Promise.all(held.map(c.read));
   const before = await state();
   if (sibling && id === 6) {
-    const cancel = await buildV03RestingCancellation({ ...f.input(B), signer: c.payer,
-      order: oppositeOrders[0], revision: 1n }, { traderPosition: B.position,
-      otherMarkets: [{ state: accounts.marketState, risk }], pages: [] });
+    const cancelInput = {...f.input(B),signer:c.payer,revision:1n};
+    const coverage = {traderPosition:B.position,otherMarkets:[{state:accounts.marketState,risk}],pages:[]};
+    const cancel = packed
+      ? await buildPackedCancellation({...cancelInput,id:packedIds.get(B.margin)![0]},coverage)
+      : await buildV03RestingCancellation({...cancelInput,order:oppositeOrders[0]},coverage);
     const cases: [string, Instruction[], number][] = [
       ["refuse standalone keeper cancellation on the healthy opposite", [cancel], 6001],
       ["require the live receiver tick before releasing either book",
@@ -512,8 +541,10 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   if (sibling) {
     assert.deepEqual(await c.read(sibling), before[held.indexOf(sibling)]);
     assert.equal((await ip(B.position)).core.reservations, 0n);
-    const closedOrders = await Promise.all(boundOrders.map(orderState));
-    assert.deepEqual(closedOrders.map(o => [o.status, o.revision, o.risk, o.feeLeft]), boundOrders.map(() => [3, 2n, 0n, 0n]));
+    const closedOrders = packed
+      ? (await Promise.all(boundOrders.map(async k => (await decodeOrderPage(k,await c.read(k))).rows))).flat().filter(o=>o!==null)
+      : await Promise.all(boundOrders.map(orderState));
+    assert.deepEqual(closedOrders.map(o => [o.status, o.revision, o.risk, o.feeLeft]), [...sourceOrders,...oppositeOrders].map(() => [3, 2n, 0n, 0n]));
     const batches = programData(tx.meta, v.RIVALT_V03_CLEARING_PROGRAM_ADDRESS)
       .filter(e => e.bytes.subarray(0, 8).equals(Buffer.from(orders.ADL_ORDERS_RELEASED_EVENT_DISCRIMINATOR)))
       .map(e => orders.getAdlOrdersReleasedEventDecoder().decode(e.bytes));
@@ -524,7 +555,7 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
       const batch = batches.find(e => e.financial === actor.position)!;
       assert.equal(batch.margin, actor.margin);
       assert.equal(batch.reservedAfter, 0n);
-      assert.deepEqual(batch.orders.map(o => [o.id, o.revision]), keys.map((_, i) => [BigInt(i+1), 2n]));
+      assert.deepEqual(batch.orders.map(o => [o.id, o.revision]), keys.map((_, i) => [packed ? packedIds.get(actor.margin)![i] : BigInt(i+1), 2n]));
       const slot = (await ip(actor.position)).core;
       assert("openOrders" in slot);
       assert.deepEqual([slot.reservations, slot.openOrders], [0n, 0]);
@@ -557,7 +588,8 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
     authorization,
     closed: true,
     cancelledMargins: sibling ? [A.margin, B.margin] : [],
-    cancelledPerMargin: fullBook ? 16 : 0,
+    cancelledPerMargin: fullBook ? limit : 0,
+    cancelledIds: Object.fromEntries(packedIds),
     index,
     gross,
     lots: size,
@@ -566,9 +598,9 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
   };
 }
 
-export async function verifyAdl(c: SettlementHarness) {
+export async function verifyAdl(c: SettlementHarness, fullOnly = false) {
   const outcomes = [];
-  for (const id of [9, 8, 7, 6] as const) outcomes.push(await exercise(c, id));
+  for (const id of fullOnly ? [6] as const : [9, 8, 7, 6] as const) outcomes.push(await exercise(c, id));
   await c.main.flush();
   writeFileSync(
     c.dir + "/summary.json",

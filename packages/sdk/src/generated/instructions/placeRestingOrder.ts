@@ -183,6 +183,7 @@ export type PlaceRestingOrderAsyncInput<
   layout: TAccountLayout;
   margin: TAccountMargin;
   record: TAccountRecord;
+  /** CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row. */
   order: TAccountOrder;
   terms: PlaceRestingOrderInstructionDataArgs["terms"];
   route: PlaceRestingOrderInstructionDataArgs["route"];
@@ -425,6 +426,7 @@ export type PlaceRestingOrderInput<
   layout: TAccountLayout;
   margin: TAccountMargin;
   record: TAccountRecord;
+  /** CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row. */
   order: TAccountOrder;
   terms: PlaceRestingOrderInstructionDataArgs["terms"];
   route: PlaceRestingOrderInstructionDataArgs["route"];
@@ -646,6 +648,7 @@ export type ParsedPlaceRestingOrderInstruction<
     layout: TAccountMetas[6];
     margin: TAccountMetas[7];
     record: TAccountMetas[8];
+    /** CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row. */
     order: TAccountMetas[9];
   };
   data: PlaceRestingOrderInstructionData;
