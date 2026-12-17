@@ -619,6 +619,65 @@
       ]
     },
     {
+      "name": "cancel_packed_order",
+      "discriminator": [
+        169,
+        251,
+        86,
+        194,
+        52,
+        141,
+        106,
+        144
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "market",
+            "layout",
+            "margin",
+            "record"
+          ]
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "margin",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true
+        },
+        {
+          "name": "order",
+          "docs": [
+            "CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "revision",
+          "type": "u64"
+        },
+        {
+          "name": "id",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "cancel_resting_order",
       "discriminator": [
         139,
@@ -652,10 +711,7 @@
         },
         {
           "name": "margin",
-          "writable": true,
-          "relations": [
-            "order"
-          ]
+          "writable": true
         },
         {
           "name": "record",
@@ -663,6 +719,9 @@
         },
         {
           "name": "order",
+          "docs": [
+            "CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row."
+          ],
           "writable": true
         }
       ],
@@ -729,6 +788,31 @@
         },
         {
           "name": "position",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_order_page",
+      "discriminator": [
+        202,
+        149,
+        190,
+        201,
+        45,
+        231,
+        157,
+        8
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "page",
           "writable": true
         }
       ],
@@ -1585,6 +1669,109 @@
             "defined": {
               "name": "AllocationMenu"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "execute_packed_order",
+      "discriminator": [
+        253,
+        196,
+        134,
+        0,
+        20,
+        105,
+        235,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "signing",
+            "market",
+            "risk",
+            "layout",
+            "margin",
+            "record"
+          ]
+        },
+        {
+          "name": "signing",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "domain"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk",
+            "budget",
+            "fee_counter"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "budget"
+        },
+        {
+          "name": "fee_counter",
+          "writable": true
+        },
+        {
+          "name": "margin",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "id",
+          "type": "u64"
+        },
+        {
+          "name": "revision",
+          "type": "u64"
+        },
+        {
+          "name": "lots",
+          "type": "u64"
+        },
+        {
+          "name": "explicit_lots",
+          "type": {
+            "vec": "u64"
           }
         }
       ]
@@ -2629,6 +2816,46 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "initialize_order_page",
+      "discriminator": [
+        227,
+        62,
+        224,
+        44,
+        177,
+        156,
+        89,
+        191
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "margin"
+        },
+        {
+          "name": "position"
+        },
+        {
+          "name": "page",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "number",
+          "type": "u8"
+        }
+      ]
     },
     {
       "name": "initialize_protocol",
@@ -4316,6 +4543,113 @@
       ]
     },
     {
+      "name": "place_packed_order",
+      "discriminator": [
+        30,
+        166,
+        144,
+        82,
+        174,
+        227,
+        180,
+        65
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "domain",
+          "relations": [
+            "signing",
+            "market",
+            "risk",
+            "layout",
+            "margin",
+            "record"
+          ]
+        },
+        {
+          "name": "signing",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  105,
+                  103,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "domain"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "relations": [
+            "market_state",
+            "risk"
+          ]
+        },
+        {
+          "name": "market_state"
+        },
+        {
+          "name": "risk"
+        },
+        {
+          "name": "layout"
+        },
+        {
+          "name": "margin",
+          "writable": true
+        },
+        {
+          "name": "record",
+          "writable": true
+        },
+        {
+          "name": "order",
+          "docs": [
+            "CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row."
+          ],
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "terms",
+          "type": {
+            "defined": {
+              "name": "RestingTerms"
+            }
+          }
+        },
+        {
+          "name": "route",
+          "type": {
+            "defined": {
+              "name": "RouteIntent"
+            }
+          }
+        },
+        {
+          "name": "revision",
+          "type": "u64"
+        },
+        {
+          "name": "id",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "place_resting_order",
       "discriminator": [
         24,
@@ -4381,10 +4715,7 @@
         },
         {
           "name": "margin",
-          "writable": true,
-          "relations": [
-            "order"
-          ]
+          "writable": true
         },
         {
           "name": "record",
@@ -4392,6 +4723,9 @@
         },
         {
           "name": "order",
+          "docs": [
+            "CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row."
+          ],
           "writable": true
         }
       ],
@@ -6625,6 +6959,19 @@
         96,
         164,
         194
+      ]
+    },
+    {
+      "name": "OrderPage",
+      "discriminator": [
+        110,
+        16,
+        26,
+        69,
+        189,
+        219,
+        27,
+        203
       ]
     },
     {
@@ -10770,6 +11117,42 @@
               "0 pending, 1 preactivation halt, 2 active, 3 postactivation halt."
             ],
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OrderPage",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "format",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "margin",
+            "type": "pubkey"
+          },
+          {
+            "name": "financial",
+            "type": "pubkey"
+          },
+          {
+            "name": "payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "number",
+            "type": "u8"
+          },
+          {
+            "name": "active",
+            "type": "u16"
           }
         ]
       }

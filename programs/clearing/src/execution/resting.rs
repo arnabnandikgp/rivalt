@@ -1,6 +1,9 @@
 //! Persistent trader instructions. A keeper supplies an order revision and an executable
 //! quantity. The canonical order account supplies the economic terms and authority.
 use super::*;
+use anchor_lang::{AccountDeserialize, AnchorAccount};
+mod page;
+pub use page::*;
 use rivalt_v03_core::{
     intents::{Chunk, Order, Placement, Status, Trigger},
     routing::RouteTotals,
@@ -38,7 +41,7 @@ impl RestingTerms {
 }
 
 #[account(borsh)]
-#[derive(InitSpace)]
+#[derive(InitSpace, Default)]
 pub struct RestingOrder {
     pub version: u8,
     pub bump: u8,
@@ -67,6 +70,52 @@ pub struct RestingOrder {
     pub status: u8,
 }
 impl RestingOrder {
+    fn load(
+        view: &AccountView,
+        margin: Address,
+        financial: Address,
+        packed: Option<u64>,
+        create: bool,
+    ) -> Result<Self> {
+        if let Some(id) = packed {
+            return page::load(view, margin, financial, id, create);
+        }
+        let order = Self::individual(view)?;
+        order.check_individual(view, margin)?;
+        Ok(order)
+    }
+    fn individual(view: &AccountView) -> Result<Self> {
+        require!(view.owner() == &ID && !view.executable(), Fault::Version);
+        let bytes = view.try_borrow()?;
+        require!(bytes.len() == 8 + Self::INIT_SPACE, Fault::Version);
+        Self::try_deserialize(&mut &bytes[..]).map_err(|_| Fault::Version.into())
+    }
+    fn check_individual(&self, view: &AccountView, margin: Address) -> Result<()> {
+        let (address, bump) =
+            find_program_address(&[b"resting", margin.as_ref(), &self.id.to_le_bytes()], &ID);
+        require!(
+            self.margin == margin
+                && self.version == VERSION
+                && self.bump == bump
+                && view.address() == &address,
+            Fault::SignedOrder
+        );
+        Ok(())
+    }
+    // Both formats were authenticated on load. No CPI receives these writable accounts.
+    fn store(&self, mut view: AccountView) -> Result<()> {
+        require!(
+            view.owner() == &ID && !view.executable() && view.is_writable(),
+            Fault::Version
+        );
+        if view.data_len() != 8 + Self::INIT_SPACE {
+            return page::write(view, self);
+        }
+        let mut bytes = view.try_borrow_mut()?;
+        require!(bytes[..8] == *Self::DISCRIMINATOR, Fault::Version);
+        <Self as SchemaWrite<anchor_lang::BorshConfig>>::write(&mut bytes[8..], self)
+            .map_err(|_| Fault::Version.into())
+    }
     fn active(&self) -> Result<Order> {
         require!(
             self.version == VERSION
@@ -103,7 +152,7 @@ impl RestingOrder {
         };
     }
     pub(super) fn persist(&self, a: &mut Accounts, idx: usize, reserved: u64) -> Result<()> {
-        a.write(idx, self)?;
+        self.store(a.views[idx])?;
         self.signal(reserved);
         Ok(())
     }
@@ -183,6 +232,10 @@ pub(crate) fn initialize(ctx: &mut Context<InitializeRestingOrder>, id: u64) -> 
         authorized(&c.margin, *c.signer.address(), orders::now()?.time),
         Fault::Authority
     );
+    require!(
+        !cfg!(feature = "local-unified") || c.margin.mode == 1,
+        Fault::Mode
+    );
     c.order.version = VERSION;
     c.order.bump = ctx.bumps.order;
     c.order.id = id;
@@ -209,8 +262,9 @@ pub struct PlaceRestingOrder {
     pub margin: Box<BorshAccount<Margin>>,
     #[account(mut,seeds=[b"exec",record.financial.as_ref()],bump=record.bump,has_one=domain,constraint=record.version==VERSION && record.cross==margin.mode @ Fault::StaleMembership)]
     pub record: BorshAccount<ExecutionRecord>,
-    #[account(mut,seeds=[b"resting",margin.address().as_ref(),&order.id.to_le_bytes()],bump=order.bump,has_one=margin,constraint=order.version==VERSION @ Fault::Version)]
-    pub order: Box<BorshAccount<RestingOrder>>,
+    /// CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row.
+    #[account(mut)]
+    pub order: UncheckedAccount,
 }
 
 fn change_slot(
@@ -275,19 +329,39 @@ pub(crate) fn place(
     terms: RestingTerms,
     route: RouteIntent,
     revision: u64,
+    packed: Option<u64>,
 ) -> Result<()> {
     top_level()?;
     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
     let c = &mut ctx.accounts;
+    let margin = *c.margin.address();
+    if let Some(id) = packed {
+        require!(c.margin.mode == 0, Fault::Mode);
+        if revision == 0 {
+            page::check_creation(&mut a, margin, c.margin.sequence, id)?;
+        }
+    } else {
+        require!(
+            !cfg!(feature = "local-unified") || c.margin.mode == 1,
+            Fault::Mode
+        );
+    }
+    let mut stored = RestingOrder::load(
+        c.order.account(),
+        margin,
+        c.record.financial,
+        packed,
+        revision == 0,
+    )?;
     let now = orders::now()?;
     let signer = *c.signer.address();
     require!(
-        c.margin.active_session() == 0 && c.order.revision == revision,
+        c.margin.active_session() == 0 && stored.revision == revision,
         Fault::SignedOrder
     );
-    let creating = c.order.status == 0;
+    let creating = stored.status == 0;
     require!(
-        creating || (c.order.financial == c.record.financial && c.order.market == c.market.id),
+        creating || (stored.financial == c.record.financial && stored.market == c.market.id),
         Fault::SignedOrder
     );
     terms.condition()?;
@@ -328,10 +402,24 @@ pub(crate) fn place(
         record: &c.record,
     };
     let trader = Trader::load(&mut a, &book, snap, now)?;
-    guard(&book, signer, &route, if terms.explicit { OrderKind::Explicit } else { OrderKind::Best }, &trader, now)?;
+    guard(
+        &book,
+        signer,
+        &route,
+        if terms.explicit {
+            OrderKind::Explicit
+        } else {
+            OrderKind::Best
+        },
+        &trader,
+        now,
+    )?;
     #[cfg(feature = "local-durable-intents")]
     if creating && c.margin.mode == 0 {
-        require!(trader.slot.open_orders < MAX_ISOLATED_ORDERS, Fault::Capacity);
+        require!(
+            trader.slot.open_orders < MAX_ISOLATED_ORDERS,
+            Fault::Capacity
+        );
     }
     let placement = Placement {
         market: route.market,
@@ -349,7 +437,7 @@ pub(crate) fn place(
                 .map_err(|_| Fault::Obligation)?,
         )
     } else {
-        let old = c.order.active()?;
+        let old = stored.active()?;
         (
             old.held().map_err(|_| Fault::Arithmetic)?,
             old.replace(revision, trader.slot.generation, &placement, participant)
@@ -374,7 +462,7 @@ pub(crate) fn place(
         total,
     )?;
     advance(&mut c.record.order_nonce)?;
-    let o = &mut c.order;
+    let o = &mut stored;
     o.financial = c.record.financial;
     o.market = route.market;
     o.signer = signer;
@@ -387,6 +475,7 @@ pub(crate) fn place(
     o.expiry_time = route.expiry_time;
     o.candidates = route.candidates;
     o.update(next);
+    o.store(*c.order.account())?;
     o.signal(total);
     Ok(())
 }
@@ -404,15 +493,27 @@ pub struct CancelRestingOrder {
     pub margin: Box<BorshAccount<Margin>>,
     #[account(mut,seeds=[b"exec",record.financial.as_ref()],bump=record.bump,has_one=domain,constraint=record.version==VERSION && record.cross==margin.mode @ Fault::StaleMembership)]
     pub record: BorshAccount<ExecutionRecord>,
-    #[account(mut,seeds=[b"resting",margin.address().as_ref(),&order.id.to_le_bytes()],bump=order.bump,has_one=margin,constraint=order.version==VERSION @ Fault::Version)]
-    pub order: BorshAccount<RestingOrder>,
+    /// CHECK: RestingOrder::load authenticates owner, discriminator, PDA and logical row.
+    #[account(mut)]
+    pub order: UncheckedAccount,
 }
 
-pub(crate) fn cancel(ctx: &mut Context<CancelRestingOrder>, revision: u64) -> Result<()> {
+pub(crate) fn cancel(
+    ctx: &mut Context<CancelRestingOrder>,
+    revision: u64,
+    packed: Option<u64>,
+) -> Result<()> {
     top_level()?;
     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
     let c = &mut ctx.accounts;
-    let o = &c.order;
+    require!(packed.is_none() || c.margin.mode == 0, Fault::Mode);
+    let mut o = RestingOrder::load(
+        c.order.account(),
+        *c.margin.address(),
+        c.record.financial,
+        packed,
+        false,
+    )?;
     require!(
         o.financial == c.record.financial && o.market == c.market.id,
         Fault::SignedOrder
@@ -444,9 +545,7 @@ pub(crate) fn cancel(ctx: &mut Context<CancelRestingOrder>, revision: u64) -> Re
         (c.margin.slots[i], c.margin.reserved)
     };
     let old = o.active()?;
-    if !authorized(&c.margin, *c.signer.address(), now.time)
-        && !expired
-    {
+    if !authorized(&c.margin, *c.signer.address(), now.time) && !expired {
         // A keeper proves a current normal maintenance breach before cancelling a
         // live order. A cross session alone cannot authorize this after recovery.
         let cash = isolated
@@ -492,12 +591,17 @@ pub(crate) fn cancel(ctx: &mut Context<CancelRestingOrder>, revision: u64) -> Re
         slot,
         after,
     )?;
-    c.order.update(next);
-    c.order.signal(after);
+    o.update(next);
+    o.store(*c.order.account())?;
+    o.signal(after);
     Ok(())
 }
 
-pub(super) const MAX_ISOLATED_ORDERS: u32 = 16;
+pub(super) const MAX_ISOLATED_ORDERS: u32 = if cfg!(feature = "local-unified") {
+    page::CAP
+} else {
+    16
+};
 
 #[derive(AnchorSerialize, AnchorDeserialize, IdlType)]
 pub struct CancelledAdlOrder {
@@ -522,18 +626,28 @@ pub(super) struct AdlOrderChanges {
 
 impl AdlOrderChanges {
     #[inline(never)]
-    pub(super) fn commit(self, accounts: &mut Accounts, margin: Address, financial: Address, slot: &Slot) -> Result<()> {
+    pub(super) fn commit(
+        self,
+        accounts: &mut Accounts,
+        margin: Address,
+        financial: Address,
+        slot: &Slot,
+    ) -> Result<()> {
         if self.writes.is_empty() {
             return Ok(());
         }
         let mut orders = Vec::with_capacity(self.writes.len());
         for (index, order, receipt) in self.writes {
-            accounts.write(index, &order)?;
+            order.store(accounts.views[index])?;
             orders.push(receipt);
         }
         emit!(AdlOrdersReleased {
-            schema: VERSION, margin, financial, market: slot.market,
-            reserved_after: slot.reservations, orders
+            schema: VERSION,
+            margin,
+            financial,
+            market: slot.market,
+            reserved_after: slot.reservations,
+            orders
         });
         Ok(())
     }
@@ -554,42 +668,64 @@ pub(super) fn plan_adl_orders(
     }
     let mut unseen = slot;
     let mut after = slot;
-    let mut changes = Vec::new();
+    require!(slot.order_count() <= MAX_ISOLATED_ORDERS, Fault::Capacity);
+    let mut changes = Vec::with_capacity(slot.order_count() as usize);
     for index in 0..accounts.views.len() {
-        let view = &accounts.views[index];
-        if view.owner() != &ID || view.executable()
-            || !view.try_borrow()?.starts_with(RestingOrder::DISCRIMINATOR)
+        let view = accounts.views[index];
+        if view.owner() != &ID || view.executable() {
+            continue;
+        }
+        let key = *view.address();
+        let mut visit = |mut order: RestingOrder| -> Result<()> {
+            let old = order.active()?;
+            require!(
+                order.market == slot.market
+                    && order.generation != 0
+                    && order.generation <= slot.generation,
+                Fault::SignedOrder
+            );
+            let held = old.held().map_err(|_| Fault::Arithmetic)?;
+            change_slot(&mut unseen, held, 0, false, true)?;
+            if !exhausts_collateral && order.generation < slot.generation {
+                accounts.witness(key, Fault::Obligation)?;
+                return Ok(());
+            }
+            accounts.lookup(key, true, Fault::Obligation)?;
+            let (next, reserved) = old
+                .cancel(order.revision, after.reservations, false)
+                .map_err(|_| Fault::SignedOrder)?;
+            change_slot(&mut after, held, 0, false, true)?;
+            order.update(next);
+            require!(reserved == after.reservations, Fault::Backing);
+            let receipt = CancelledAdlOrder {
+                id: order.id,
+                revision: next.revision,
+                released: held,
+            };
+            changes.push((index, order, receipt));
+            Ok(())
+        };
+        if cfg!(feature = "local-unified")
+            && view.try_borrow()?.starts_with(OrderPage::DISCRIMINATOR)
         {
-            continue;
+            let h = page::header(&view)?;
+            if h.margin == margin && h.financial == financial {
+                for row in page::slots(h.active) {
+                    visit(page::read(&view, &h, row)?.ok_or(Fault::Obligation)?)?;
+                }
+            }
+        } else if view.try_borrow()?.starts_with(RestingOrder::DISCRIMINATOR) {
+            let o = RestingOrder::individual(&view)?;
+            if o.margin == margin && o.financial == financial {
+                o.check_individual(&view, margin)?;
+                visit(o)?;
+            }
         }
-        let mut order: RestingOrder = accounts.read(index)?;
-        if order.margin != margin || order.financial != financial {
-            continue;
-        }
-        let old = order.active()?;
-        require!(
-            order.market == slot.market
-                && order.generation != 0 && order.generation <= slot.generation,
-            Fault::SignedOrder
-        );
-        let (key, bump) = find_program_address(&[b"resting", margin.as_ref(), &order.id.to_le_bytes()], &ID);
-        require!(view.address() == &key && order.bump == bump, Fault::SignedOrder);
-        let held = old.held().map_err(|_| Fault::Arithmetic)?;
-        change_slot(&mut unseen, held, 0, false, true)?;
-        if !exhausts_collateral && order.generation < slot.generation {
-            accounts.witness(key, Fault::Obligation)?;
-            continue;
-        }
-        accounts.lookup(key, true, Fault::Obligation)?;
-        let (next, reserved) = old.cancel(order.revision, after.reservations, false)
-            .map_err(|_| Fault::SignedOrder)?;
-        change_slot(&mut after, held, 0, false, true)?;
-        order.update(next);
-        require!(reserved == after.reservations, Fault::Backing);
-        let receipt = CancelledAdlOrder { id: order.id, revision: next.revision, released: held };
-        changes.push((index, order, receipt));
     }
-    require!(!unseen.has_orders() && unseen.reservations == 0, Fault::Obligation);
+    require!(
+        !unseen.has_orders() && unseen.reservations == 0,
+        Fault::Obligation
+    );
     Ok((after, AdlOrderChanges { writes: changes }))
 }
 
@@ -658,13 +794,25 @@ pub(crate) fn execute(
     revision: u64,
     lots: u64,
     exact: Vec<u64>,
+    packed: bool,
 ) -> Result<()> {
     top_level()?;
     let mut a = Accounts::new(ctx.remaining_accounts()?)?;
     let c = &mut ctx.accounts;
-    let address = key(&[b"resting", c.margin.address().as_ref(), &id.to_le_bytes()]);
+    let address = if packed {
+        require!(c.margin.mode == 0, Fault::Mode);
+        page::address(*c.margin.address(), c.record.financial, id)?
+    } else {
+        key(&[b"resting", c.margin.address().as_ref(), &id.to_le_bytes()])
+    };
     let index = a.lookup(address, true, Fault::SignedOrder)?;
-    let stored: RestingOrder = a.read(index)?;
+    let stored = RestingOrder::load(
+        &a.views[index],
+        *c.margin.address(),
+        c.record.financial,
+        packed.then_some(id),
+        false,
+    )?;
     require!(
         stored.margin == *c.margin.address()
             && stored.financial == c.record.financial
@@ -731,7 +879,11 @@ pub(crate) fn execute(
         &mut a,
         c,
         route,
-        if explicit { OrderKind::Explicit } else { OrderKind::Best },
+        if explicit {
+            OrderKind::Explicit
+        } else {
+            OrderKind::Best
+        },
         signer,
         Some(LiveOrder {
             index,

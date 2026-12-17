@@ -13,10 +13,10 @@ ORDER_FAMILY = {
 }
 
 UNIFIED_FAMILY = {
-    "instructions": {"initialize_fee_counter", "enroll_binding", "publish_binding", "reprice_binding", "revoke_binding", "execute_best_of_menu", "unwind_maker", "release_flat_maker_capital", "adjust_maker_capital"},
-    "accounts": {"BindingPublication", "FeeCounter"},
+    "instructions": {"initialize_order_page", "close_order_page", "place_packed_order", "cancel_packed_order", "execute_packed_order", "initialize_fee_counter", "enroll_binding", "publish_binding", "reprice_binding", "revoke_binding", "execute_best_of_menu", "unwind_maker", "release_flat_maker_capital", "adjust_maker_capital"},
+    "accounts": {"OrderPage", "BindingPublication", "FeeCounter"},
     "events": {"FeeCountersFolded", "ExecutionAuthorization"},
-    "types": {"BindingPublication", "FeeCounter", "FeeCountersFolded", "ExecutionAuthorization", "BindingTerms", "FirmRegion", "FirmPublication", "AllocationMenu", "ExecutionSource"},
+    "types": {"OrderPage", "BindingPublication", "FeeCounter", "FeeCountersFolded", "ExecutionAuthorization", "BindingTerms", "FirmRegion", "FirmPublication", "AllocationMenu", "ExecutionSource"},
 }
 
 for filename in sys.argv[1:]:

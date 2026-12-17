@@ -1,6 +1,7 @@
 import { blockhash, type Address, type Instruction } from "@solana/kit";
 import type { Keypair } from "@solana/web3.js";
 import type { Client, Pool } from "pg";
+import { packedOrderAddress } from "@rivalt/sdk/packed-orders";
 import { signCanonicalInstructions } from "@rivalt/sdk";
 import { RIVALT_V03_CLEARING_PROGRAM_ADDRESS } from "@rivalt/sdk/v03-orders";
 import {
@@ -50,18 +51,26 @@ export async function discoverRestingOrders(
  * can never establish that a missing signature failed. Only the queue's finalized witness
  * can authorize expiry and a new attempt for the same revision. */
 export async function stageOrderOriginal(
-  queue: Queue & {fundingSchema:number},
+  queue: Queue & { fundingSchema: number },
   margin: Address,
   id: bigint,
   revision: bigint,
   payer: Keypair,
   instruction: () => Promise<Instruction>,
+  position?: Address,
 ) {
   const { pool, runId } = queue.store;
-  const [account] = await orderPda(margin, id);
-  if(queue.fundingSchema!==6 && queue.fundingSchema!==7) throw Error("Unsupported durable order deployment");
+  if (position !== undefined && queue.fundingSchema !== 7)
+    throw Error("Unsupported packed order profile");
+  const account =
+    position === undefined
+      ? (await orderPda(margin, id))[0]
+      : await packedOrderAddress(margin, position, id);
+  if (queue.fundingSchema !== 6 && queue.fundingSchema !== 7)
+    throw Error("Unsupported durable order deployment");
   const authority: OrderRevisionAuthority = {
-    schema:queue.fundingSchema,
+    schema: queue.fundingSchema,
+    position,
     kind: "v03OrderRevision",
     account,
     margin,

@@ -60,6 +60,7 @@ import {
   getMarketInsuranceCodec,
   getMarketRiskEntryCodec,
   getMarketStateCodec,
+  getOrderPageCodec,
   getOrderSigningDomainCodec,
   getPortfolioLiquidationCodec,
   getProtocolCodec,
@@ -118,6 +119,8 @@ import {
   type MarketRiskEntryArgs,
   type MarketState,
   type MarketStateArgs,
+  type OrderPage,
+  type OrderPageArgs,
   type OrderSigningDomain,
   type OrderSigningDomainArgs,
   type PortfolioLiquidation,
@@ -146,9 +149,11 @@ import {
   getAttachCrossMarketInstruction,
   getAuthorizeEmergencyAdlInstructionAsync,
   getBeginCrossLiquidationInstructionAsync,
+  getCancelPackedOrderInstruction,
   getCancelRestingOrderInstruction,
   getCloseEmptyMarginInstruction,
   getCloseIsolatedPositionInstruction,
+  getCloseOrderPageInstruction,
   getCollectCrossDebtInstruction,
   getCollectLossInstruction,
   getConfigureExposureBudgetInstructionAsync,
@@ -161,6 +166,7 @@ import {
   getEnterDefaultRecoveryInstructionAsync,
   getExecuteBestInstructionAsync,
   getExecuteBestOfMenuInstructionAsync,
+  getExecutePackedOrderInstructionAsync,
   getExecuteRestingOrderInstructionAsync,
   getExecuteRouteInstructionAsync,
   getFinalizeFundingInstruction,
@@ -174,6 +180,7 @@ import {
   getInitializeInsuranceJournalInstructionAsync,
   getInitializeLocalRiskInstructionAsync,
   getInitializeMarketReservesInstructionAsync,
+  getInitializeOrderPageInstruction,
   getInitializeProtocolInstructionAsync,
   getInitializeRestingOrderInstructionAsync,
   getInitializeSigningDomainInstructionAsync,
@@ -189,6 +196,7 @@ import {
   getMaterializeReceiptInstructionAsync,
   getMoveIsolatedCashInstruction,
   getOpenMakerLaneInstructionAsync,
+  getPlacePackedOrderInstructionAsync,
   getPlaceRestingOrderInstructionAsync,
   getPrepareCrossRecordInstructionAsync,
   getPrepareDirectoryChildInstruction,
@@ -228,9 +236,11 @@ import {
   parseAttachCrossMarketInstruction,
   parseAuthorizeEmergencyAdlInstruction,
   parseBeginCrossLiquidationInstruction,
+  parseCancelPackedOrderInstruction,
   parseCancelRestingOrderInstruction,
   parseCloseEmptyMarginInstruction,
   parseCloseIsolatedPositionInstruction,
+  parseCloseOrderPageInstruction,
   parseCollectCrossDebtInstruction,
   parseCollectLossInstruction,
   parseConfigureExposureBudgetInstruction,
@@ -243,6 +253,7 @@ import {
   parseEnterDefaultRecoveryInstruction,
   parseExecuteBestInstruction,
   parseExecuteBestOfMenuInstruction,
+  parseExecutePackedOrderInstruction,
   parseExecuteRestingOrderInstruction,
   parseExecuteRouteInstruction,
   parseFinalizeFundingInstruction,
@@ -256,6 +267,7 @@ import {
   parseInitializeInsuranceJournalInstruction,
   parseInitializeLocalRiskInstruction,
   parseInitializeMarketReservesInstruction,
+  parseInitializeOrderPageInstruction,
   parseInitializeProtocolInstruction,
   parseInitializeRestingOrderInstruction,
   parseInitializeSigningDomainInstruction,
@@ -271,6 +283,7 @@ import {
   parseMaterializeReceiptInstruction,
   parseMoveIsolatedCashInstruction,
   parseOpenMakerLaneInstruction,
+  parsePlacePackedOrderInstruction,
   parsePlaceRestingOrderInstruction,
   parsePrepareCrossRecordInstruction,
   parsePrepareDirectoryChildInstruction,
@@ -310,9 +323,11 @@ import {
   type AttachCrossMarketInput,
   type AuthorizeEmergencyAdlAsyncInput,
   type BeginCrossLiquidationAsyncInput,
+  type CancelPackedOrderInput,
   type CancelRestingOrderInput,
   type CloseEmptyMarginInput,
   type CloseIsolatedPositionInput,
+  type CloseOrderPageInput,
   type CollectCrossDebtInput,
   type CollectLossInput,
   type ConfigureExposureBudgetAsyncInput,
@@ -325,6 +340,7 @@ import {
   type EnterDefaultRecoveryAsyncInput,
   type ExecuteBestAsyncInput,
   type ExecuteBestOfMenuAsyncInput,
+  type ExecutePackedOrderAsyncInput,
   type ExecuteRestingOrderAsyncInput,
   type ExecuteRouteAsyncInput,
   type FinalizeFundingInput,
@@ -338,6 +354,7 @@ import {
   type InitializeInsuranceJournalAsyncInput,
   type InitializeLocalRiskAsyncInput,
   type InitializeMarketReservesAsyncInput,
+  type InitializeOrderPageInput,
   type InitializeProtocolAsyncInput,
   type InitializeRestingOrderAsyncInput,
   type InitializeSigningDomainAsyncInput,
@@ -359,9 +376,11 @@ import {
   type ParsedAttachCrossMarketInstruction,
   type ParsedAuthorizeEmergencyAdlInstruction,
   type ParsedBeginCrossLiquidationInstruction,
+  type ParsedCancelPackedOrderInstruction,
   type ParsedCancelRestingOrderInstruction,
   type ParsedCloseEmptyMarginInstruction,
   type ParsedCloseIsolatedPositionInstruction,
+  type ParsedCloseOrderPageInstruction,
   type ParsedCollectCrossDebtInstruction,
   type ParsedCollectLossInstruction,
   type ParsedConfigureExposureBudgetInstruction,
@@ -374,6 +393,7 @@ import {
   type ParsedEnterDefaultRecoveryInstruction,
   type ParsedExecuteBestInstruction,
   type ParsedExecuteBestOfMenuInstruction,
+  type ParsedExecutePackedOrderInstruction,
   type ParsedExecuteRestingOrderInstruction,
   type ParsedExecuteRouteInstruction,
   type ParsedFinalizeFundingInstruction,
@@ -387,6 +407,7 @@ import {
   type ParsedInitializeInsuranceJournalInstruction,
   type ParsedInitializeLocalRiskInstruction,
   type ParsedInitializeMarketReservesInstruction,
+  type ParsedInitializeOrderPageInstruction,
   type ParsedInitializeProtocolInstruction,
   type ParsedInitializeRestingOrderInstruction,
   type ParsedInitializeSigningDomainInstruction,
@@ -402,6 +423,7 @@ import {
   type ParsedMaterializeReceiptInstruction,
   type ParsedMoveIsolatedCashInstruction,
   type ParsedOpenMakerLaneInstruction,
+  type ParsedPlacePackedOrderInstruction,
   type ParsedPlaceRestingOrderInstruction,
   type ParsedPrepareCrossRecordInstruction,
   type ParsedPrepareDirectoryChildInstruction,
@@ -435,6 +457,7 @@ import {
   type ParsedUnwindMakerInstruction,
   type ParsedUpdateRoleInstruction,
   type ParsedWithdrawInstruction,
+  type PlacePackedOrderAsyncInput,
   type PlaceRestingOrderAsyncInput,
   type PrepareCrossRecordAsyncInput,
   type PrepareDirectoryChildInput,
@@ -529,6 +552,7 @@ export enum RivaltV03ClearingAccount {
   Role,
   SettlementShard,
   TraderResidualBalance,
+  OrderPage,
 }
 
 export function identifyRivaltV03ClearingAccount(
@@ -908,6 +932,17 @@ export function identifyRivaltV03ClearingAccount(
     )
   ) {
     return RivaltV03ClearingAccount.TraderResidualBalance;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([110, 16, 26, 69, 189, 219, 27, 203]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingAccount.OrderPage;
   }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_ACCOUNT,
@@ -1442,6 +1477,11 @@ export enum RivaltV03ClearingInstruction {
   UnwindMaker,
   UpdateRole,
   Withdraw,
+  CancelPackedOrder,
+  CloseOrderPage,
+  ExecutePackedOrder,
+  InitializeOrderPage,
+  PlacePackedOrder,
 }
 
 export function identifyRivaltV03ClearingInstruction(
@@ -2350,6 +2390,61 @@ export function identifyRivaltV03ClearingInstruction(
   ) {
     return RivaltV03ClearingInstruction.Withdraw;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([169, 251, 86, 194, 52, 141, 106, 144]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.CancelPackedOrder;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([202, 149, 190, 201, 45, 231, 157, 8]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.CloseOrderPage;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([253, 196, 134, 0, 20, 105, 235, 99]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.ExecutePackedOrder;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([227, 62, 224, 44, 177, 156, 89, 191]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.InitializeOrderPage;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([30, 166, 144, 82, 174, 227, 180, 65]),
+      ),
+      0,
+    )
+  ) {
+    return RivaltV03ClearingInstruction.PlacePackedOrder;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION,
     { instructionData: data, programName: "rivaltV03Clearing" },
@@ -2604,7 +2699,22 @@ export type ParsedRivaltV03ClearingInstruction<
     } & ParsedUpdateRoleInstruction<TProgram>)
   | ({
       instructionType: RivaltV03ClearingInstruction.Withdraw;
-    } & ParsedWithdrawInstruction<TProgram>);
+    } & ParsedWithdrawInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.CancelPackedOrder;
+    } & ParsedCancelPackedOrderInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.CloseOrderPage;
+    } & ParsedCloseOrderPageInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.ExecutePackedOrder;
+    } & ParsedExecutePackedOrderInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.InitializeOrderPage;
+    } & ParsedInitializeOrderPageInstruction<TProgram>)
+  | ({
+      instructionType: RivaltV03ClearingInstruction.PlacePackedOrder;
+    } & ParsedPlacePackedOrderInstruction<TProgram>);
 
 export function parseRivaltV03ClearingInstruction<TProgram extends string>(
   instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
@@ -3187,6 +3297,41 @@ export function parseRivaltV03ClearingInstruction<TProgram extends string>(
         ...parseWithdrawInstruction(instruction),
       };
     }
+    case RivaltV03ClearingInstruction.CancelPackedOrder: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.CancelPackedOrder,
+        ...parseCancelPackedOrderInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.CloseOrderPage: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.CloseOrderPage,
+        ...parseCloseOrderPageInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.ExecutePackedOrder: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.ExecutePackedOrder,
+        ...parseExecutePackedOrderInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.InitializeOrderPage: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.InitializeOrderPage,
+        ...parseInitializeOrderPageInstruction(instruction),
+      };
+    }
+    case RivaltV03ClearingInstruction.PlacePackedOrder: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RivaltV03ClearingInstruction.PlacePackedOrder,
+        ...parsePlacePackedOrderInstruction(instruction),
+      };
+    }
     default:
       throw new SolanaError(
         SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
@@ -3275,6 +3420,8 @@ export type RivaltV03ClearingPluginAccounts = {
     SelfFetchFunctions<SettlementShardArgs, SettlementShard>;
   traderResidualBalance: ReturnType<typeof getTraderResidualBalanceCodec> &
     SelfFetchFunctions<TraderResidualBalanceArgs, TraderResidualBalance>;
+  orderPage: ReturnType<typeof getOrderPageCodec> &
+    SelfFetchFunctions<OrderPageArgs, OrderPage>;
 };
 
 export type RivaltV03ClearingPluginInstructions = {
@@ -3680,6 +3827,31 @@ export type RivaltV03ClearingPluginInstructions = {
     input: WithdrawInput,
     config?: { programAddress?: Address | HasAddress },
   ) => ReturnType<typeof getWithdrawInstruction> & SelfPlanAndSendFunctions;
+  cancelPackedOrder: (
+    input: CancelPackedOrderInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getCancelPackedOrderInstruction> &
+    SelfPlanAndSendFunctions;
+  closeOrderPage: (
+    input: MakeOptional<CloseOrderPageInput, "payer">,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getCloseOrderPageInstruction> &
+    SelfPlanAndSendFunctions;
+  executePackedOrder: (
+    input: ExecutePackedOrderAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getExecutePackedOrderInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  initializeOrderPage: (
+    input: InitializeOrderPageInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getInitializeOrderPageInstruction> &
+    SelfPlanAndSendFunctions;
+  placePackedOrder: (
+    input: PlacePackedOrderAsyncInput,
+    config?: { programAddress?: Address | HasAddress },
+  ) => ReturnType<typeof getPlacePackedOrderInstructionAsync> &
+    SelfPlanAndSendFunctions;
 };
 
 export type RivaltV03ClearingPluginPdas = {
@@ -3805,6 +3977,7 @@ export function rivaltV03ClearingProgram(
             client,
             getTraderResidualBalanceCodec(),
           ),
+          orderPage: addSelfFetchFunctions(client, getOrderPageCodec()),
         },
         instructions: {
           activateLocalMarket: (input, instructionConfig) =>
@@ -4501,6 +4674,49 @@ export function rivaltV03ClearingProgram(
             addSelfPlanAndSendFunctions(
               client,
               getWithdrawInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          cancelPackedOrder: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getCancelPackedOrderInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          closeOrderPage: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getCloseOrderPageInstruction(
+                { ...input, payer: input.payer ?? client.payer },
+                {
+                  programAddress:
+                    instructionConfig?.programAddress ?? config.programAddress,
+                },
+              ),
+            ),
+          executePackedOrder: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getExecutePackedOrderInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          initializeOrderPage: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getInitializeOrderPageInstruction(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              }),
+            ),
+          placePackedOrder: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getPlacePackedOrderInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               }),

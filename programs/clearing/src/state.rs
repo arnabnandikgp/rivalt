@@ -116,15 +116,18 @@ pub struct Slot {
     pub open_orders: u32,
 }
 impl Slot {
-    pub fn has_orders(&self) -> bool {
+    pub(crate) fn order_count(&self) -> u32 {
         #[cfg(feature = "local-durable-intents")]
         {
-            self.open_orders != 0
+            self.open_orders
         }
         #[cfg(not(feature = "local-durable-intents"))]
         {
-            false
+            0
         }
+    }
+    pub fn has_orders(&self) -> bool {
+        self.order_count() != 0
     }
     pub(crate) fn adjust_orders(&mut self, opened: bool, closed: bool) -> Result<()> {
         #[cfg(feature = "local-durable-intents")]

@@ -183,6 +183,15 @@ for (const [name, generatedFolder] of [
   for (const ix of idl.instructions)
     for (const account of ix.accounts)
       if (account.address?.includes(".")) delete account.address;
+  // Keep existing unified account and instruction enum ordinals stable.
+  if (name === "clearing-unified") {
+    const added = new Set(["initialize_order_page", "close_order_page", "place_packed_order",
+      "cancel_packed_order", "execute_packed_order", "OrderPage"]);
+    for (const section of ["instructions", "accounts"]) {
+      idl[section].sort((a: {name: string}, b: {name: string}) =>
+        Number(added.has(a.name)) - Number(added.has(b.name)));
+    }
+  }
   const root = rootNodeFromAnchor(idl);
   const dynamic = new Set([
     "executeBest", "executeRoute", "placeRestingOrder", "cancelRestingOrder", "executeRestingOrder",
@@ -193,6 +202,7 @@ for (const [name, generatedFolder] of [
   ]);
   if (name === "clearing-unified") {
     for (const instruction of [
+      "initializeOrderPage", "placePackedOrder", "cancelPackedOrder", "executePackedOrder",
       "executeBestOfMenu", "sweepFees", "activateLocalMarket",
       "adjustMakerCapital", "releaseFlatMakerCapital", "unwindMaker",
     ]) dynamic.add(instruction);

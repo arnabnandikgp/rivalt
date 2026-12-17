@@ -158,7 +158,7 @@ export class Queue {
               // Unchanged authority rules out the economic effect, not a failed
               // landing/network fee hidden by incomplete history. Keep any fee
               // reservation until independent transaction evidence exists.
-              if(value.toString()===authority.value){status='expired-unexecuted';result={slot:integer(a.context.slot).toString(),fee:null,error:null,economicEffect:'not-applied'};}
+              if(value!==null && value.toString()===authority.value){status='expired-unexecuted';result={slot:integer(a.context.slot).toString(),fee:null,error:null,economicEffect:'not-applied'};}
             }
           }else if(mayBroadcast&&confirmed.value===true&&r.status!=='expired-unexecuted'){
             // The INSERT was committed before this worker can broadcast. Lost

@@ -17,3 +17,9 @@ On a fresh successor deployment, start `projectV03RiskBlock` at the finalized pa
 New wallet and keeper originals use transaction v1 with inline accounts. A keeper restart checks the saved signature on the bound genesis and can resend only the exact saved v1 bytes. An older original remains eligible for finalized receipt and fee reconciliation. Existing finalized blockhash and authority witnesses govern proof of expiry. An absent signature alone leaves the outcome unresolved. On an older dispatch schema, startup observes pending originals before enabling new dispatch. Restart the worker to continue reconciliation if history is temporarily unavailable.
 
 The browser checks the signature against its saved wire. It polls historical signatures without resubmission and retains a pending original across reloads when the RPC cannot establish its outcome.
+
+## Isolated order originals on the unified profile
+
+Use [packed durable orders](../verification/packed-orders.md) for new schema-7 isolated placements. Keep finalized discovery keyed by deployment, margin and full order ID. Pass the isolated position to `stageOrderOriginal` for a packed row. Its signed wire binds the packed execution discriminator, margin, execution record, writable position and page, ID and revision. For individual accounts omit the position argument. Do not infer the format from low ID bits. Historical individual orders could have any ID.
+
+Before retrying, reconcile the persisted original on the recorded genesis. Only an unchanged full ID and revision in the authenticated finalized row can witness non-execution after the existing blockhash expiry checks. A missing page, empty slot, different ID or later revision leaves the result unresolved. A previous keeper cannot use a successor at revision one as evidence about an earlier order. Recover historical status from the original signature and finalized events. A page only stores the most recent occupant of each slot.
