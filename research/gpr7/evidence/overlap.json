@@ -1,0 +1,30 @@
+[
+  {
+    "available": 0,
+    "budget": 23691,
+    "conditional_deposits": 7540,
+    "count": 500,
+    "deficit": 1125,
+    "face": 24816,
+    "observed_insolvent": 376,
+    "other_insurance": 4,
+    "prior_locked": 3000,
+    "receiver_cash": 13125,
+    "second_per_old_short": "23691/752",
+    "shared_sources": 125
+  },
+  {
+    "available": 0,
+    "budget": 70941,
+    "conditional_deposits": 22540,
+    "count": 1500,
+    "deficit": 3375,
+    "face": 74316,
+    "observed_insolvent": 1126,
+    "other_insurance": 8,
+    "prior_locked": 9000,
+    "receiver_cash": 39375,
+    "second_per_old_short": "70941/2252",
+    "shared_sources": 375
+  }
+]

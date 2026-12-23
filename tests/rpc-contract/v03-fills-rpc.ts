@@ -2263,7 +2263,10 @@ async function run() {
       if (process.env.RIVALT_GPR_JOINT === "1") await attach(15);
       const gpr = await import("./gpr3.js");
       return gpr.exercise(settlementHarness(), 14, undefined, async () => {
-        for (const p of pages) await prepare(p);
+        for (const p of pages) {
+          if (process.env.RIVALT_GPR7 && await h.read(await riskPageAddress(p))) continue;
+          await prepare(p);
+        }
         for (const [i, maker] of makers.entries()) {
           await h.send("refresh independent BTC quote " + i, [
             publish(maker, 1n, amounts[i]),
