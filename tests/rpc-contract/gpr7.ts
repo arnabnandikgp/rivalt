@@ -94,7 +94,12 @@ export async function openMixed(
         )),
       );
     await f.reprice(120n);
-    await batch(name, offers);
+    // Match the largest GPR10 opening burst for the larger GPR11 book.
+    // Each fragment gets its own fresh blockhash. No change to the positions.
+    if (process.env.RIVALT_GPR11 && offers.length > 3750) {
+      for (let i = 0; i < offers.length; i += 3750)
+        await batch(name, offers.slice(i, i + 3750));
+    } else await batch(name, offers);
   }
   await send(
     "shared wallet buys target",
