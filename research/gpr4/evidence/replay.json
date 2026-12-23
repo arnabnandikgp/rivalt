@@ -1,0 +1,154 @@
+{
+  "band1500": {
+    "credited": 15,
+    "face": 48000,
+    "holders": 1500,
+    "journal": {
+      "draw": 385,
+      "impairment": 24000,
+      "writeoff": -24385
+    },
+    "new_w": -217500,
+    "old_w": -241500,
+    "protected": 23985,
+    "reserve": 24000
+  },
+  "band6": {
+    "credited": 15,
+    "face": 192,
+    "holders": 6,
+    "journal": {
+      "draw": 2,
+      "impairment": 96,
+      "writeoff": -98
+    },
+    "new_w": -870,
+    "old_w": -966,
+    "protected": 81,
+    "reserve": 96
+  },
+  "controls": {
+    "books": [
+      [
+        91,
+        0,
+        180,
+        126,
+        180,
+        126
+      ],
+      [
+        91,
+        0,
+        174,
+        120,
+        174,
+        120
+      ]
+    ],
+    "fees": 12,
+    "holders": 6,
+    "journal": {
+      "debt retired": -110,
+      "face impaired": 108,
+      "insurance": 2
+    },
+    "maker": 474,
+    "remaining_lots": -12,
+    "states": 42,
+    "transfers_to_insurance": 3,
+    "treasury": 2,
+    "unpaid": 0
+  },
+  "gain": {
+    "books": [
+      [
+        89,
+        0,
+        186,
+        93,
+        186,
+        93
+      ]
+    ],
+    "fees": 11,
+    "holders": 6,
+    "journal": {
+      "debt retired": -95,
+      "face impaired": 93,
+      "insurance": 2
+    },
+    "maker": 363,
+    "remaining_lots": -6,
+    "states": 36,
+    "transfers_to_insurance": 3,
+    "treasury": 2,
+    "unpaid": 0
+  },
+  "repeat": {
+    "books": [
+      [
+        91,
+        0,
+        180,
+        126,
+        180,
+        126
+      ],
+      [
+        91,
+        0,
+        174,
+        120,
+        174,
+        120
+      ]
+    ],
+    "fees": 12,
+    "holders": 6,
+    "journal": {
+      "debt retired": -110,
+      "face impaired": 108,
+      "insurance": 2
+    },
+    "maker": 474,
+    "remaining_lots": -12,
+    "states": 42,
+    "transfers_to_insurance": 3,
+    "treasury": 2,
+    "unpaid": 0
+  },
+  "repeat1500": {
+    "books": [
+      [
+        91,
+        0,
+        45000,
+        31500,
+        45000,
+        31500
+      ],
+      [
+        91,
+        0,
+        43500,
+        30000,
+        43500,
+        30000
+      ]
+    ],
+    "fees": 2359,
+    "holders": 1500,
+    "journal": {
+      "debt retired": -27500,
+      "face impaired": 27000,
+      "insurance": 500
+    },
+    "maker": 118500,
+    "remaining_lots": -3000,
+    "states": 6018,
+    "transfers_to_insurance": 768,
+    "treasury": 269,
+    "unpaid": 0
+  }
+}

@@ -177,9 +177,16 @@ export async function exercise(
   const count = Number(process.env.RIVALT_GPR_N),
     n = BigInt(count);
   assert(n >= 3n && n % 3n === 0n);
+  const cutoff = BigInt(process.env.RIVALT_GPR4 ?? 0);
   const fee = (120n * n * 2n + 9999n) / 10000n,
-    partial = n / 3n,
-    principal = cohort ? 45n * n : 20n * n - partial;
+    // The active book pays only one wave of fees. Preserve the same cap
+    // and size the borrower against the lesser of that cap and real resources.
+    available = 1n + (n + fee) / 4n,
+    partial = cutoff === 88n && available < n / 3n ? available : n / 3n,
+    principal = cohort
+      ? 45n * n
+      : (cutoff === 88n ? 16n * n : cutoff === 89n ? (31n * n) / 2n : 20n * n) -
+        partial;
   const {
     domain,
     ledger,
@@ -201,9 +208,21 @@ export async function exercise(
   const f = await createCounterpartyFixture(c, id, undefined, {
     lots: 2n * n + 10n,
     depth: 5n * n + 20n,
-    tickWidth: prior ? 3000000n : cohort ? 4000000n : undefined,
+    tickWidth: cutoff
+      ? cutoff !== 88n && n <= 150n
+        ? 150000000n
+        : undefined
+      : prior
+        ? 3000000n
+        : cohort
+          ? 4000000n
+          : undefined,
     collateral: prior ? 50n : 60n * n,
-    balances: [principal + fee, prior ? 21n : 42n, 42n],
+    balances: [
+      principal + fee,
+      cutoff ? 60n * n : prior ? 21n : 42n,
+      cutoff ? 20n * n + fee : 42n,
+    ],
     shards: 1,
   });
   const { A, maker, settlement, send } = f;
@@ -263,7 +282,7 @@ export async function exercise(
         market,
         insurance,
         journal,
-        limit: partial,
+        limit: n / 3n,
       }),
     ],
     [governance],
@@ -600,8 +619,13 @@ export async function exercise(
     await f.reprice(buy ? 90n : 120n);
     await batch(buy ? "realize" : "open", orders);
   }
-  await wave(false);
-  await wave(true);
+  if (cutoff === 88n) {
+    const { shorts } = await import("./gpr4.js");
+    await shorts(c, f, users, batch);
+  } else {
+    await wave(false);
+    await wave(true);
+  }
   const ip = async (key: Address) =>
     getV03IsolatedDecoder(7).decode(await read(key));
   const rec = async (key: Address) =>
@@ -625,11 +649,11 @@ export async function exercise(
       }
     }
   };
-  await usersAt(40n, 30n);
+  if (cutoff !== 88n) await usersAt(40n, 30n);
   const m = await ip(maker.position);
   assert.deepEqual(
     [m.core.q, m.core.basis, m.core.trading],
-    [-n, -90n * n * unit, 0n],
+    cutoff === 88n ? [0n, 0n, 0n] : [-n, -90n * n * unit, 0n],
   );
   assert.equal((await ip(A.position)).cash, principal);
   if (joint) {
@@ -802,6 +826,30 @@ export async function exercise(
       { address: f.keys[1], role: AccountRole.WRITABLE },
     ],
   };
+  if (cutoff) {
+    const { moving, grouped } = await import("./gpr4.js");
+    const outcome = await (cutoff === 88n ? grouped : moving)(c, f, {
+      lane,
+      seal,
+      evidence,
+      funds,
+      journal,
+      sweep,
+      principal,
+      fee,
+      partial,
+      cutoff,
+      n,
+      users,
+      batch,
+    });
+    await finalize(c, signatures);
+    writeFileSync(
+      c.dir + "/gpr3.json",
+      save({ ...outcome, checks: c.main.checks }),
+    );
+    return;
+  }
   if (pilot) await send("refuse unswept fees", [seal], [], 6013);
   await send("fold all four and transfer insurance", [sweep]);
   assert((await c.token(insuranceVault)) >= partial);

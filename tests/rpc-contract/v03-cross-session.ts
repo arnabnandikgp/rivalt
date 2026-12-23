@@ -1,4 +1,4 @@
-import { getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import { getV03IsolatedDecoder } from "./gpr3-layout.js";
 import assert from "node:assert/strict";
 import { withCandidateDatabase } from "../../packages/indexer/test/v03-cross-database.js";
 import {
@@ -437,6 +437,7 @@ export async function verifyCrossSessions(c: SettlementHarness) {
   await btc.reprice(100n);
   const fractional = await create(89, 62n);
   await buy(fractional, btc, [], 1n);
+  if (process.env.RIVALT_GPR4_CONTROLS === "1") await sol.reprice(100n);
   await buy(fractional, sol, [btc], 1n);
   await btc.refresh(99n, 600_000n);
   await sol.refresh(99n, 500_000n);

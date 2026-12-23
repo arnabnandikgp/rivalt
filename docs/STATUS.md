@@ -8,6 +8,8 @@ The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that imp
 
 [The integrated recovery experiment](../research/gpr3/README.md) uses disposable local banks to compare release clearing with a single-event partial-insurance prototype. [The evidence](../research/gpr3/EVIDENCE.md) separates the transfer, deferred payments, prior receipts and repeated-default hold. Final impairment remains disabled in the release. The open gates include active-position coverage, repeated-event liveness, integration with all financial writers and economic authorization.
 
+[GPR4](../research/gpr4/README.md) extends the isolated comparison to moving marks, overlapping receipts and a restricted group of open winners. [Signed local runs](../research/gpr4/EVIDENCE.md) exercise 1,500 funded traders in each of two different books. General active inventory, same-account overlapping rights and integration of every financial writer remain open. No change to release economics or activation.
+
 ## Open Liquidity maker implementation
 
 The coordinated maker branch implements producer-independent inventory reduction, flat principal release with an outstanding claim, and owner-only changes to live lane capital on the opt-in schema-7 profile. See the [maker checkpoint](verification/maker-capital.md) for signed evidence and operational limits. The Open Liquidity integration qualifies an ordinary PDA-owned trader and two independent reference vaults on a private native bank. The [developer contract](application/open-liquidity.md) and [qualification checkpoint](verification/open-liquidity.md) describe the authority boundaries, signed lifecycle evidence and public activation gates.

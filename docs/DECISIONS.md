@@ -57,3 +57,7 @@ Investors subscribe to one fixed trading term before the manager takes risk. The
 ## 17 December 2026 · Isolated durable order capacity
 
 The owner approved the direct packed array for durable orders only, with a 32-order limit subject to signed qualification. A full pair at that bound supplies four position-local pages and releases up to 64 live orders atomically. Keep the 16-order bound for individual schema-6 orders. The new bound applies to the opt-in unified profile. It does not change the keeper's authority, reservations, the emergency eligibility test, cross-margin storage or the risk directory. Further increases require another full-pair resource and rollback check. [Qualification and rollout boundary](verification/packed-orders.md)
+
+## 23 December 2026 · Experimental treatment of sealed awards during a later hold
+
+In GPR4 the owner approved access to an exclusively reserved earlier award during a subsequent default. For example, a debt-free flat account can claim its own sealed 20 atoms from G1 while the market handles a new 9-atom G2 deficit. A later debtor cannot spend the G1 reserve. Require the original owner or valid payment delegate, a matching generation, no exposure, debt, pending order or reservation, current inputs and atomic consumption. Ordinary unsettled claims remain restricted. This is a [local research decision](../research/gpr4/README.md) only. The release payout gate and emergency waterfall remain unchanged.

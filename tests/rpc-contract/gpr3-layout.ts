@@ -1,6 +1,6 @@
 import { getV03IsolatedDecoder as release } from "@rivalt/sdk/v03-preparation";
 
-// A separate bank image adds exactly one Borsh bool after the release prefix.
+// GPR3 adds one bool. GPR4 appends an epoch, face and locked amount.
 // Preserve the real SDK decoder and all its checks in the control.
 export function getV03IsolatedDecoder(schema: number) {
   const decoder = release(schema);
@@ -10,7 +10,7 @@ export function getV03IsolatedDecoder(schema: number) {
     decode(bytes: Parameters<typeof decoder.decode>[0]) {
       if (
         schema !== 7 ||
-        bytes.length !== decoder.fixedSize + 1 ||
+        bytes.length !== decoder.fixedSize + (process.env.RIVALT_GPR4 ? 41 : 1) ||
         bytes[decoder.fixedSize] > 1
       )
         throw RangeError("Invalid research position");

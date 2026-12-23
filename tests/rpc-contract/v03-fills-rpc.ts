@@ -2273,6 +2273,11 @@ async function run() {
           await order(true, 1n, 105n, undefined, false, pages),
         ], [owner]);
         assert.equal(getV03IsolatedDecoder(7).decode(await read(traderPos)).core.q, 1n);
+        if (process.env.RIVALT_GPR4_CONTROLS === "1") {
+          for (const mid of [10, 11, 12, 6]) await attach(mid);
+          await verifyCrossSessions(settlementHarness());
+          await verifyAdl(settlementHarness(), true);
+        }
       });
     }
     if (process.env.RIVALT_PACKED_ADL === "1") {

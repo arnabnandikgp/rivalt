@@ -1,0 +1,14 @@
+{
+  "books": 168,
+  "due_cash": 72,
+  "max_face": 148,
+  "max_loss": 84,
+  "min_face": 108,
+  "proofs": {
+    "cells": 7042,
+    "certified": 107882,
+    "conservative_fallback": 11070,
+    "needs_exact_work": 143192,
+    "positions": 262144
+  }
+}
