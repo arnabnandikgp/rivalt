@@ -1,0 +1,141 @@
+{
+  "books": [
+    {
+      "grouped": 500,
+      "insurer_left": 4,
+      "drawn": 125,
+      "matched": 751,
+      "affected": 126,
+      "first_generation": 3000,
+      "gross": 24816,
+      "collected": 19907,
+      "deficit": 4909,
+      "dust": 14,
+      "single": 26472074468085,
+      "large": 16597990691489361,
+      "lock": 26472074468086,
+      "small_payment": 50,
+      "big_payment": 16571,
+      "total_payment": 22821,
+      "small_residual": 59009308510625,
+      "remaining_claims": 85999999999986,
+      "remaining_cash": 233,
+      "cut": 4909000000000014
+    },
+    {
+      "grouped": 1500,
+      "insurer_left": 8,
+      "drawn": 375,
+      "matched": 2251,
+      "affected": 376,
+      "first_generation": 9000,
+      "gross": 74316,
+      "collected": 59657,
+      "deficit": 14659,
+      "dust": 10,
+      "single": 26490674955595,
+      "large": 49722996891651865,
+      "lock": 26490674955596,
+      "small_payment": 50,
+      "big_payment": 49696,
+      "total_payment": 68446,
+      "small_residual": 184003108348125,
+      "remaining_claims": 210999999999990,
+      "remaining_cash": 233,
+      "cut": 14659000000000010
+    },
+    {
+      "grouped": 5000,
+      "insurer_left": 24,
+      "drawn": 1250,
+      "matched": 7501,
+      "affected": 1251,
+      "first_generation": 30000,
+      "gross": 247566,
+      "collected": 198782,
+      "deficit": 48784,
+      "dust": 761,
+      "single": 26497200746467,
+      "large": 165660499066915489,
+      "lock": 26497200746468,
+      "small_payment": 50,
+      "big_payment": 165634,
+      "total_payment": 228134,
+      "small_residual": 621500933083750,
+      "remaining_claims": 647999999999239,
+      "remaining_cash": 233,
+      "cut": 48784000000000761
+    }
+  ],
+  "progress": [
+    {
+      "book": 500,
+      "updates": "oracle only",
+      "batches": 50,
+      "restarts": 0,
+      "complete": true
+    },
+    {
+      "book": 500,
+      "updates": "busy then quiet",
+      "batches": 147,
+      "restarts": 14,
+      "complete": true
+    },
+    {
+      "book": 500,
+      "updates": "continuous",
+      "batches": 200,
+      "restarts": 28,
+      "complete": false
+    },
+    {
+      "book": 1500,
+      "updates": "oracle only",
+      "batches": 150,
+      "restarts": 0,
+      "complete": true
+    },
+    {
+      "book": 1500,
+      "updates": "busy then quiet",
+      "batches": 443,
+      "restarts": 42,
+      "complete": true
+    },
+    {
+      "book": 1500,
+      "updates": "continuous",
+      "batches": 600,
+      "restarts": 85,
+      "complete": false
+    },
+    {
+      "book": 5000,
+      "updates": "oracle only",
+      "batches": 500,
+      "restarts": 0,
+      "complete": true
+    },
+    {
+      "book": 5000,
+      "updates": "busy then quiet",
+      "batches": 1493,
+      "restarts": 142,
+      "complete": true
+    },
+    {
+      "book": 5000,
+      "updates": "continuous",
+      "batches": 2000,
+      "restarts": 285,
+      "complete": false
+    }
+  ],
+  "selection": {
+    "held": 2833,
+    "matched": 1263,
+    "rejected_losing": 3707,
+    "zero_profit_closed": 194
+  }
+}
