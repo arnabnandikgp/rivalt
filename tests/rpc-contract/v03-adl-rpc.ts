@@ -10,7 +10,8 @@ import { buildPackedPlacement, buildPackedCancellation, packedOrderId, decodeOrd
   packedOrderAddress, packedOrder, orderPagePda, MAX_PACKED_ORDERS } from "@rivalt/sdk/packed-orders";
 import * as orders from "@rivalt/sdk/v03-orders";
 import { buildV03RestingPlacement, buildV03RestingCancellation } from "@rivalt/sdk/v03-execution";
-import { getV03IsolatedDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
+import { getV03IsolatedDecoder } from "./gpr3-layout.js";
+import { getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
 import { programData } from "../../packages/indexer/src/v03-program-data.js";
 import { createCounterpartyFixture } from "./v03-counterparty-rpc.js";
 import { fundReceiver, individualClosure, traderEntitlement, takeoverPages } from "./v03-takeover-fixture.js";
@@ -163,7 +164,11 @@ async function exercise(c: SettlementHarness, id: 6 | 7 | 8 | 9) {
       traderSequence: (await rec(trader.record)).sequence, receiverSequence: (await rec(receiver.receiverRecord)).sequence,
       policyRevision: (await policy()).riskPolicyVersion,
     });
-    const ix = { ...take, accounts: [...take.accounts, ...takeoverPages(f.settlement, [f.keys[0], receiver.destKey])] };
+    // The isolated GPR bank advances the policy snapshot in the takeover handler.
+    const metas = process.env.RIVALT_GPR4_CONTROLS === "1"
+      ? take.accounts.map(x => x.address === risk ? { ...x, role: AccountRole.WRITABLE } : x)
+      : take.accounts;
+    const ix = { ...take, accounts: [...metas, ...takeoverPages(f.settlement, [f.keys[0], receiver.destKey])] };
     await send("consume the receiver's only lot and index its live position", [ix]);
     assert.equal((await ip(receiver.receiverPosition)).core.q, 1n);
     await send("fund a new unrelated order after takeover", [
