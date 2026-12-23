@@ -1,0 +1,1278 @@
+{
+  "lifecycle": [
+    {
+      "bytes": 687,
+      "confirmed_ms": 426.15679099999943,
+      "cu": 13313,
+      "err": null,
+      "keys": 13,
+      "label": "rent and independently funded maker capital",
+      "signature": "4mHaCYLE2QXiu9rspJvstGUzU6AHHVXJFKnDF9tA8sxkzQLPFmM3wb6J1EwTJ5nZagKB9Ucv6fFZpme6VYsXwNyT",
+      "simulated_loaded_bytes": 2462035,
+      "slot": 231,
+      "writes": 8
+    },
+    {
+      "bytes": 819,
+      "confirmed_ms": 505.6001670000005,
+      "cu": 28220,
+      "err": null,
+      "keys": 16,
+      "label": "initialize separate market insurance",
+      "signature": "5vwwFNvXRAcPocYykNa3XnEPMA4JJ5ZR8Gvj4L14wVKf2Wsj58omYbMYm1XKj4zCc9HyPgUX8SEhB6uKdBMCD6Wr",
+      "simulated_loaded_bytes": 2460157,
+      "slot": 232,
+      "writes": 7
+    },
+    {
+      "bytes": 508,
+      "confirmed_ms": 506.7498749999995,
+      "cu": 7795,
+      "err": null,
+      "keys": 8,
+      "label": "allocate market exposure and risk layout",
+      "signature": "4BYEB5UBBqezfayt3nCkyFy5ijecsUkDkiXCAAQrj29J4rJpAV8qHeH9mBNgCd5Z1XzZdUKgP2Yf6WeWeoEQTnAE",
+      "simulated_loaded_bytes": 2350763,
+      "slot": 233,
+      "writes": 4
+    },
+    {
+      "bytes": 1006,
+      "confirmed_ms": 507.2651249999999,
+      "cu": 9771,
+      "err": null,
+      "keys": 6,
+      "label": "publish neutral two-sided book",
+      "signature": "3ei8su8unPg2zyYmLn9PrbWddBpTGpXgsE4YyzFVYyxCvd8VbhuT1hGDwZ47qcA9GnLARwSMSHoEBEcoZRwtieLh",
+      "simulated_loaded_bytes": 90718,
+      "slot": 234,
+      "writes": 4
+    },
+    {
+      "bytes": 890,
+      "confirmed_ms": 503.8864169999997,
+      "cu": 63941,
+      "err": null,
+      "keys": 18,
+      "label": "commit neutral maker collateral",
+      "signature": "3a5zS8R4xLpPqau42AADynmzP167EBMDcNKNVJjNvTcytgj1F8UEDhkvip5TaViJKeYvPvnnUPSnBZAdJiruEm6E",
+      "simulated_loaded_bytes": 2444470,
+      "slot": 235,
+      "writes": 7
+    },
+    {
+      "bytes": 372,
+      "confirmed_ms": 507.4650839999995,
+      "cu": 1196,
+      "err": null,
+      "keys": 4,
+      "label": "publish mark 100000",
+      "signature": "PMzfpQHq5hSvR77LWJyAxNHZpQnwyA3Adp3bvhvrrUhq6sQp7sP52DQLz1Q1yyBQaLa9yUiMUNgEWPaQbx7sNa7",
+      "simulated_loaded_bytes": 30215,
+      "slot": 236,
+      "writes": 2
+    },
+    {
+      "bytes": 367,
+      "confirmed_ms": 405.9437079999989,
+      "cu": 5265,
+      "err": null,
+      "keys": 7,
+      "label": "authenticate mark 100000",
+      "signature": "5FwrfwSwmmHZjbEo2NgZ2bCJdKL219mV3vK84cLeceprMDB82xsShGeq1oxXknzw6FsqMVYHPavtqPzx73a32o1j",
+      "simulated_loaded_bytes": 2351242,
+      "slot": 237,
+      "writes": 2
+    },
+    {
+      "bytes": 736,
+      "confirmed_ms": 604.3035420000015,
+      "cu": 9776,
+      "err": null,
+      "keys": 16,
+      "label": "activate dedicated market",
+      "signature": "4QddSiR873DY5rhLXb97nYieKByVEQns4W7jqszM1FYmSvV2EazCYZAHV2KCyb9E9eNfTw4bsYczwNMbcwjA4nif",
+      "simulated_loaded_bytes": 2352487,
+      "slot": 242,
+      "writes": 3
+    },
+    {
+      "bytes": 513,
+      "confirmed_ms": 403.64037499999904,
+      "cu": 765,
+      "err": null,
+      "keys": 6,
+      "label": "provision A",
+      "signature": "5z4Ec4g3s1yLk9HJUBAQ8Aqf9qiqqGV32gxFitoucXmCk6yfPDjkNwPvsLk21WPXgRSbB1t1zAxHCFDZpbTmtweL",
+      "simulated_loaded_bytes": 109104,
+      "slot": 243,
+      "writes": 4
+    },
+    {
+      "bytes": 813,
+      "confirmed_ms": 505.83958300000086,
+      "cu": 30447,
+      "err": null,
+      "keys": 16,
+      "label": "fund isolated trader A",
+      "signature": "2XYnghitUiB9U8eQQYhE2rkAFrx1A7NzL7RHMkX775KynbRTYwTeXu12kXy7hx1eB52cLAUP9DUWi26pCTagT3ou",
+      "simulated_loaded_bytes": 2460484,
+      "slot": 244,
+      "writes": 8
+    },
+    {
+      "bytes": 513,
+      "confirmed_ms": 505.75087500000154,
+      "cu": 765,
+      "err": null,
+      "keys": 6,
+      "label": "provision B",
+      "signature": "2DnsizYzGhwH92CQHnxH9BzyCNuMssExPvUec7bByQCUFF7VypjGe6ZEG5vCvUEtZD1gjwVXaQqMbzD45TVVcbqm",
+      "simulated_loaded_bytes": 109104,
+      "slot": 245,
+      "writes": 4
+    },
+    {
+      "bytes": 813,
+      "confirmed_ms": 403.0409579999978,
+      "cu": 30778,
+      "err": null,
+      "keys": 16,
+      "label": "fund isolated trader B",
+      "signature": "26NKZXwvJwRnMcTTYU5Ez7RiWhP7652RGc6XnUdGWpopdNVpjqHtzJ9tgSjktAm5TdFb1xvEDu9LT59pHQpQasFb",
+      "simulated_loaded_bytes": 2460484,
+      "slot": 246,
+      "writes": 8
+    },
+    {
+      "bytes": 513,
+      "confirmed_ms": 504.75395800000115,
+      "cu": 765,
+      "err": null,
+      "keys": 6,
+      "label": "provision C",
+      "signature": "5cSNcNWqe699UYCG73NP84nMPjL6mqNagN6R4cwZUxxxpd9F5mX4b32M88WTfXy8H8vYKwFnT3HAJ4xKfCHv3zMV",
+      "simulated_loaded_bytes": 109104,
+      "slot": 247,
+      "writes": 4
+    },
+    {
+      "bytes": 813,
+      "confirmed_ms": 508.06075000000055,
+      "cu": 33096,
+      "err": null,
+      "keys": 16,
+      "label": "fund isolated trader C",
+      "signature": "sy9WfgEzghgz7E2WjJ7qpMVE82EbiKCPuVAZJ2are4iwVbeCWCurYyayAjr8VGihYt3veToqdHGnedDy1n4NBcS",
+      "simulated_loaded_bytes": 2460484,
+      "slot": 248,
+      "writes": 8
+    },
+    {
+      "bytes": 658,
+      "confirmed_ms": 507.58599999999933,
+      "cu": 17074,
+      "err": null,
+      "keys": 12,
+      "label": "fund independent receiver source",
+      "signature": "4HKvYKo3y4QvSxRRsKYPjPVnBtzc1AnAUTTH65JUc9o2m84dqUSBwsvgP7fVRu5zbtuGA383SeytzT9QFh8aoXr",
+      "simulated_loaded_bytes": 2460209,
+      "slot": 265,
+      "writes": 7
+    },
+    {
+      "bytes": 763,
+      "confirmed_ms": 406.2883330000004,
+      "cu": 16373,
+      "err": null,
+      "keys": 13,
+      "label": "authorize exclusive receiver capacity",
+      "signature": "4g6oTsKCcSxPS4ts9LSknUwMhwafLD6EsrKHyK1mshtzZ9UaLpVNyC62xwnjJFHviMVau23oSAbWLzHfFerEbgeo",
+      "simulated_loaded_bytes": 2352875,
+      "slot": 266,
+      "writes": 7
+    },
+    {
+      "bytes": 732,
+      "confirmed_ms": 505.68512499999997,
+      "cu": 14016,
+      "err": null,
+      "keys": 15,
+      "label": "prepare receiver and draw cap",
+      "signature": "4cyqRUrrrxmDzngGAqV7p4iprtk6rnNDz6Ld4UWsSpa7iKRuLujASUrrAeNmUexuz7sdgH1PkxqF1LWhQSRDZAZ3",
+      "simulated_loaded_bytes": 2354979,
+      "slot": 267,
+      "writes": 5
+    },
+    {
+      "bytes": 372,
+      "confirmed_ms": 406.32300000000396,
+      "cu": 1196,
+      "err": null,
+      "keys": 4,
+      "label": "publish mark 120",
+      "signature": "3T2vKDzoyBjhdq1ZU5ZUEokYovakW6qJToZwsk3t7sRNCEe4fu5rNiHkkaRzKjJCRt3gVPGVbKrFvwe4P3jFmQ6r",
+      "simulated_loaded_bytes": 30215,
+      "slot": 291,
+      "writes": 2
+    },
+    {
+      "bytes": 367,
+      "confirmed_ms": 403.299334000003,
+      "cu": 5265,
+      "err": null,
+      "keys": 7,
+      "label": "authenticate mark 120",
+      "signature": "5pRCYjWEzRRLy3U3axR2aYEXi8dcHf4AZKdFXDr3YAiH9VSzd4PR6KE5iDXuqQDRKqRHLv1MSo5XHXmjXGt5hwBG",
+      "simulated_loaded_bytes": 2351242,
+      "slot": 292,
+      "writes": 2
+    },
+    {
+      "bytes": 389,
+      "confirmed_ms": 504.75012499999866,
+      "cu": 2511,
+      "err": null,
+      "keys": 5,
+      "label": "publish confirmed quote 120",
+      "signature": "32mLUqF9wY2jB5zYeY5erfhqeNomxSMPC6oXXHgLEvuaedfMKS1npqfrNR9NJ9Hz162MtwkdmH8P2PEWHo7MDSU3",
+      "simulated_loaded_bytes": 91462,
+      "slot": 293,
+      "writes": 2
+    },
+    {
+      "bytes": 1152,
+      "confirmed_ms": 506.2265000000043,
+      "cu": 138910,
+      "err": null,
+      "keys": 24,
+      "label": "borrower long",
+      "signature": "9o8wMDjMfxU4E8ndor2Q9E2brTT75Gg4NgiG4FSCsDA6ChWjmnANDaJ7YHYE69u4D4zsEdbSjYM31rEXt99kJWX",
+      "simulated_loaded_bytes": 2455163,
+      "slot": 294,
+      "writes": 10
+    },
+    {
+      "bytes": 372,
+      "confirmed_ms": 205.35933400000067,
+      "cu": 1196,
+      "err": null,
+      "keys": 4,
+      "label": "publish mark 118",
+      "signature": "5icqsgH3tsKzGaaQXEf79KKQ3eUGM5kYn9SWaxNZRCrP85mVmKzSMBZ3VxhjZkxAo7fYXKfq5RRsWfCZ8y3MfL7K",
+      "simulated_loaded_bytes": 30215,
+      "slot": 298,
+      "writes": 2
+    },
+    {
+      "bytes": 367,
+      "confirmed_ms": 505.3673340000023,
+      "cu": 5265,
+      "err": null,
+      "keys": 7,
+      "label": "authenticate mark 118",
+      "signature": "5eesX9tAZnWRSTUefnS1VgirvzBe82JR81fLsCth6k6ZoK3NWskPJ9AFYRSUGUxbg5YcDQEzSiDoo3vqqxDop9oC",
+      "simulated_loaded_bytes": 2351242,
+      "slot": 299,
+      "writes": 2
+    },
+    {
+      "bytes": 389,
+      "confirmed_ms": 508.3844160000008,
+      "cu": 2511,
+      "err": null,
+      "keys": 5,
+      "label": "publish confirmed quote 118",
+      "signature": "gFcuU3hYMx1oPN6QBjHrqY4hUKnHXjBPG3DfVFN4NsbgpJqv6fyJaj2nx17fxNjxyugyqKeAYj8Tr6qAreo6LJ2",
+      "simulated_loaded_bytes": 91462,
+      "slot": 300,
+      "writes": 2
+    },
+    {
+      "bytes": 372,
+      "confirmed_ms": 203.71216699999786,
+      "cu": 1196,
+      "err": null,
+      "keys": 4,
+      "label": "publish mark 122",
+      "signature": "4GGe7WfDxivmfMQwmkqXWHMgugUP7WRnTr5eZHJP6m76K2Wp6xRodSWK4jxFmUN4ZeEdNME7yx6ba7nBitXkeHna",
+      "simulated_loaded_bytes": 30215,
+      "slot": 314,
+      "writes": 2
+    },
+    {
+      "bytes": 367,
+      "confirmed_ms": 606.6834999999992,
+      "cu": 5265,
+      "err": null,
+      "keys": 7,
+      "label": "authenticate mark 122",
+      "signature": "4hz3mdcZz5qFLF4k4mei1KDyBTgNpHGNNkYBXdijLwswKRPEmUB4PNgB7SDEYBzrzUEtwfz1dwC5zuiyprQmzUsb",
+      "simulated_loaded_bytes": 2351242,
+      "slot": 315,
+      "writes": 2
+    },
+    {
+      "bytes": 389,
+      "confirmed_ms": 508.4281669999982,
+      "cu": 2511,
+      "err": null,
+      "keys": 5,
+      "label": "publish confirmed quote 122",
+      "signature": "4kTd4tYFJcibeH1ZpspDxA1tiYVRDNSWh2GDuuEKrMQthsRg7SVUK51NpTA85EwCrYJd8YCzfqNwQxrHahen2jGV",
+      "simulated_loaded_bytes": 91462,
+      "slot": 316,
+      "writes": 2
+    },
+    {
+      "bytes": 372,
+      "confirmed_ms": 202.6531660000037,
+      "cu": 1196,
+      "err": null,
+      "keys": 4,
+      "label": "publish mark 86",
+      "signature": "3CXPHz97f9JjUDGdVW6iejHPKYzfJRSSUN9PjwwqiKdanrdYcLcAsww1cCK4U54yq5huus4i2q9KPg3gUoXHtn9t",
+      "simulated_loaded_bytes": 30215,
+      "slot": 326,
+      "writes": 2
+    },
+    {
+      "bytes": 367,
+      "confirmed_ms": 407.05591700000514,
+      "cu": 5265,
+      "err": null,
+      "keys": 7,
+      "label": "authenticate mark 86",
+      "signature": "2AR1fFJ5PA1AiuT2sSidBau2dFL4eXgU4vP8iAqTqXjqmKLMnKyw7bHLKFwEh1yGDRGGHJkPQ8bDc6NogzVtuNVe",
+      "simulated_loaded_bytes": 2351242,
+      "slot": 327,
+      "writes": 2
+    },
+    {
+      "bytes": 389,
+      "confirmed_ms": 505.3269999999975,
+      "cu": 2511,
+      "err": null,
+      "keys": 5,
+      "label": "publish confirmed quote 86",
+      "signature": "2vA2fDFeinYNonmSVKvdZ7MJFXq2c4197ZYuCeQJnpgzcL8dTnv5vUd2XGVXkW4QB6j79Dhz6MjbVhvkGFK56AGG",
+      "simulated_loaded_bytes": 91462,
+      "slot": 328,
+      "writes": 2
+    },
+    {
+      "bytes": 1152,
+      "confirmed_ms": 508.43145899999945,
+      "cu": 160201,
+      "err": null,
+      "keys": 24,
+      "label": "open exception 86",
+      "signature": "2fS1wjegevKXLrgJ8gTgGVMfhk3ktyMWKoPer5C3nSfN6UzN5FbYguXzvMGkFbvJxbwQfnBZfpcxugRXry9VJwiz",
+      "simulated_loaded_bytes": 2455163,
+      "slot": 329,
+      "writes": 10
+    },
+    {
+      "bytes": 372,
+      "confirmed_ms": 505.8511670000007,
+      "cu": 1196,
+      "err": null,
+      "keys": 4,
+      "label": "publish mark 154",
+      "signature": "4pysUnV51KbHNp7ZWtdFPQfBuXEDMmSpmBp4qMoHddBh93jounhFT3eN3XdPdBmgPjQJgeVH2HZS9kM7TMZAhe13",
+      "simulated_loaded_bytes": 30215,
+      "slot": 330,
+      "writes": 2
+    },
+    {
+      "bytes": 367,
+      "confirmed_ms": 505.8573329999999,
+      "cu": 5265,
+      "err": null,
+      "keys": 7,
+      "label": "authenticate mark 154",
+      "signature": "4y2wxfyrR8hmAzpML4wRtSjWU35e3iTWQwc2RMTCAdLigTo3RntdGqJJ2zuuXubKWrtLjj8CsXRfjeZmzE5otjXz",
+      "simulated_loaded_bytes": 2351242,
+      "slot": 331,
+      "writes": 2
+    },
+    {
+      "bytes": 389,
+      "confirmed_ms": 440.2137079999957,
+      "cu": 2511,
+      "err": null,
+      "keys": 5,
+      "label": "publish confirmed quote 154",
+      "signature": "v2ZMQtFcSYMGqfxjAzUL9BT9YJuS96b4ycZvF9nNhQgSWUsvpFs6M65ziEgXSoVwymjMmWCG7hmyVqt14ECrbER",
+      "simulated_loaded_bytes": 91462,
+      "slot": 332,
+      "writes": 2
+    },
+    {
+      "bytes": 1119,
+      "confirmed_ms": 510.4125420000055,
+      "cu": 162621,
+      "err": null,
+      "keys": 23,
+      "label": "open exception 154",
+      "signature": "4n2DJgvqv1tG5dw1tUCgNHYUhwYrvG3iejbNCQgWfmud5Dvsyfo7Pzp4o6NCTMAKz5jo3M7bCU87aFg15U6ns7tX",
+      "simulated_loaded_bytes": 2450706,
+      "slot": 333,
+      "writes": 9
+    },
+    {
+      "bytes": 372,
+      "confirmed_ms": 505.18683299999975,
+      "cu": 1196,
+      "err": null,
+      "keys": 4,
+      "label": "publish mark 90",
+      "signature": "3DfxTgpWnFryjQNbSMPQoYchwUUSwKc3WdEh6gVNT6FVe3y1rmtn8LrG1x1wixAxKDVY6nUgA7bN6qPpvX7fJhf3",
+      "simulated_loaded_bytes": 30215,
+      "slot": 334,
+      "writes": 2
+    },
+    {
+      "bytes": 367,
+      "confirmed_ms": 511.3418339999989,
+      "cu": 5265,
+      "err": null,
+      "keys": 7,
+      "label": "authenticate mark 90",
+      "signature": "2JYM1eBhPzvMwoaACBGdyJ6VfYxhMMHCYjpzKCpySUAG118eGqbo9f6cRdue5yue6qJF6Nb6TFfJAjxXfSoGQBmW",
+      "simulated_loaded_bytes": 2351242,
+      "slot": 335,
+      "writes": 2
+    },
+    {
+      "bytes": 959,
+      "confirmed_ms": 412.16658299999835,
+      "cu": 58249,
+      "err": null,
+      "keys": 16,
+      "label": "fund order rent and reserve one short",
+      "signature": "49tB8Rdpg78GiG1Qj7G4nvuchjKmanvqanpBuaevumLyYxh6FsszWDZPK2dHtqYtwgMV3EivH3mnjenMzZKGA7AK",
+      "simulated_loaded_bytes": 2358162,
+      "slot": 336,
+      "writes": 7
+    },
+    {
+      "bytes": 574,
+      "confirmed_ms": 508.10429199999635,
+      "cu": 20719,
+      "err": null,
+      "keys": 13,
+      "label": "verified default",
+      "signature": "63Y1KjHG6h7Nre7h7JartT5JKGExrRfWQHpAg9HhoL81UABYD6u8JGCrdzyhtX7HzqcaahLkEobN3va9tx1WDe4r",
+      "simulated_loaded_bytes": 2357958,
+      "slot": 337,
+      "writes": 3
+    },
+    {
+      "bytes": 645,
+      "confirmed_ms": 506.2020409999968,
+      "cu": 6320,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6020
+          }
+        ]
+      },
+      "keys": 13,
+      "label": "eligible claim blocked",
+      "signature": "37MgkgrnkG4dRopZgKYQx31pfEVeCKU7eRwb5RG8PvACiik7UiMY6hTsneRFWkhNgoBDChbUQYJNfWKwfHcgfJZk",
+      "simulated_loaded_bytes": 2353877,
+      "slot": 338,
+      "writes": 6
+    },
+    {
+      "bytes": 1768,
+      "confirmed_ms": 410.3080409999966,
+      "cu": 269413,
+      "err": null,
+      "keys": 40,
+      "label": "unrelated BTC remains active",
+      "signature": "5JKS9PNeoLhyZVFMQQMzkCJ7NpcwW9akbMafnnoTD7gtJrXGCexY7jf2UvgENszt9AroQ8zncFxm9shzNxvhnq2a",
+      "simulated_loaded_bytes": 2558208,
+      "slot": 358,
+      "writes": 18
+    },
+    {
+      "bytes": 697,
+      "confirmed_ms": 602.9283750000031,
+      "cu": 17833,
+      "err": null,
+      "keys": 17,
+      "label": "sweep available insurance",
+      "signature": "3A3itKVgJVaVYGQ8KGQen94YokwuYc3xkLv4wwyAALvD2p119rHtrUooUNsZsCawGyeTnnKecQRBeWaSB4J4WK2t",
+      "simulated_loaded_bytes": 2461180,
+      "slot": 359,
+      "writes": 10
+    },
+    {
+      "bytes": 372,
+      "confirmed_ms": 401.8773749999964,
+      "cu": 1196,
+      "err": null,
+      "keys": 4,
+      "label": "publish mark 88",
+      "signature": "4VyZYUxkxqobFvfHrGvjFudqSmnDFEVD2ZPmW9zrQjBSVXF77chNh1uzN12kcXzq2HHANWMuurwXkQ2qFaGV1FCm",
+      "simulated_loaded_bytes": 30215,
+      "slot": 360,
+      "writes": 2
+    },
+    {
+      "bytes": 367,
+      "confirmed_ms": 506.5144169999985,
+      "cu": 5265,
+      "err": null,
+      "keys": 7,
+      "label": "authenticate mark 88",
+      "signature": "4DHAD2HwLpfG9Esx4akbzRkhS9fFUFrguxrZ1gfyakCr6nKsc7gk7V3azaXEXVLGzn4odKsTW8T1KResqS982Lix",
+      "simulated_loaded_bytes": 2351242,
+      "slot": 361,
+      "writes": 2
+    },
+    {
+      "bytes": 1555,
+      "confirmed_ms": 509.91687499999534,
+      "cu": 104413,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6012
+          }
+        ]
+      },
+      "keys": 42,
+      "label": "reserved member cannot be skipped",
+      "signature": "FmniT1Bk8QnanR7qjgv1bzMfnyrbdc7D8K3yZDMgTKnY9LvRYvV2J7rAzWCBA4QkPePjGDkzz9BEsHzAPAB7Ci2",
+      "simulated_loaded_bytes": 2482198,
+      "slot": 362,
+      "writes": 26
+    },
+    {
+      "bytes": 579,
+      "confirmed_ms": 405.6392909999995,
+      "cu": 25212,
+      "err": null,
+      "keys": 11,
+      "label": "owner removes reservation",
+      "signature": "gYFJxUuEQrAmf49TNasqzt1YjoY4a8iAySoixXYkd93wtSg6ki2BHcqAM2iq4D3vE2fhjxSZRZxRAESg75tYYEz",
+      "simulated_loaded_bytes": 2363928,
+      "slot": 363,
+      "writes": 6
+    },
+    {
+      "bytes": 1522,
+      "confirmed_ms": 505.7875000000058,
+      "cu": 77002,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6022
+          }
+        ]
+      },
+      "keys": 41,
+      "label": "require both short shards",
+      "signature": "3WaUpR2MuAh3a2Cbe8adVQmCm1PAcordqouNkUKkZMVouz5eAt6UhMjFztrqe7qXY86Aw4izBDMRHUstAgnxVwYs",
+      "simulated_loaded_bytes": 2477741,
+      "slot": 364,
+      "writes": 25
+    },
+    {
+      "bytes": 1522,
+      "confirmed_ms": 506.95350000000326,
+      "cu": 86045,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6012
+          }
+        ]
+      },
+      "keys": 41,
+      "label": "reject incomplete residual set",
+      "signature": "6629ViAF4hKY5WENUTb7Ppe6Y67ascnnWWJveEsRag4RTqdmRzNg1moZAfs3zvV8WWHDof3tyiveXdzVy3jcbqTe",
+      "simulated_loaded_bytes": 2482010,
+      "slot": 365,
+      "writes": 25
+    },
+    {
+      "bytes": 1621,
+      "confirmed_ms": 408.1024169999873,
+      "cu": 110039,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6012
+          }
+        ]
+      },
+      "keys": 44,
+      "label": "cannot double count grouped member",
+      "signature": "2SGyLsDzmgGwtEkPoL9Rqtv3CZV5eTxBRYuHQEhnX25T6HEsuzVb2SBfraanX5XeKh6ZygXQDL5LxR2MmzX7o7tE",
+      "simulated_loaded_bytes": 2482648,
+      "slot": 366,
+      "writes": 28
+    },
+    {
+      "bytes": 1582,
+      "confirmed_ms": 509.0495419999934,
+      "cu": 207316,
+      "err": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 6009
+          }
+        ]
+      },
+      "keys": 42,
+      "label": "rollback group and exact rows",
+      "signature": "3grNNX9hm3Qy55UDEP8vCwAFMGEqKfuYeLHMrCY46dn951A2WPipaB3a6rQxcPzs2ictLqZNXRdxcenXK5o6Gqpt",
+      "simulated_loaded_bytes": 2482198,
+      "slot": 367,
+      "writes": 31
+    },
+    {
+      "bytes": 1555,
+      "confirmed_ms": 509.17645800000173,
+      "cu": 198514,
+      "err": null,
+      "keys": 42,
+      "label": "hybrid transfer and seal",
+      "signature": "4Q4Ahbz7aL2UMi5dVUmc82m4NftXJTDygHbLktXHj1yzzT6wWzxL5Bqn6Qk2NEjZewSMXKiYWsDVSaVG2sBnkS47",
+      "simulated_loaded_bytes": 2482198,
+      "slot": 368,
+      "writes": 26
+    },
+    {
+      "bytes": 372,
+      "confirmed_ms": 504.66766700000153,
+      "cu": 1196,
+      "err": null,
+      "keys": 4,
+      "label": "publish mark 88",
+      "signature": "2pvyusgcPWCqFi37gKojbDPCBSNTHR8SWyUxpHrHN7XFy6h4m3ebVVrghUhPFBfXQGJN9pzTf9TQwwPnQNpLLM59",
+      "simulated_loaded_bytes": 30215,
+      "slot": 369,
+      "writes": 2
+    },
+    {
+      "bytes": 367,
+      "confirmed_ms": 405.08079200000793,
+      "cu": 5265,
+      "err": null,
+      "keys": 7,
+      "label": "authenticate mark 88",
+      "signature": "RgP7c4nnuMYaCPCU8uQX6fwHHjcax8mTHPQFYvLPuSbLcUjVKBrScwGhmi3hbNr74NYqiPKc7iBNiGYEUTnQ7Ud",
+      "simulated_loaded_bytes": 2351242,
+      "slot": 370,
+      "writes": 2
+    },
+    {
+      "bytes": 389,
+      "confirmed_ms": 604.8163340000028,
+      "cu": 2511,
+      "err": null,
+      "keys": 5,
+      "label": "publish confirmed quote 88",
+      "signature": "xkgqPgMyS6ZZLW3xSazMbkjwhk1k9nDADK1nVvKVpJWqToN7QpkjTfPdNKduVge71ezywA84hQikruwqZviSfTz",
+      "simulated_loaded_bytes": 91462,
+      "slot": 371,
+      "writes": 2
+    },
+    {
+      "bytes": 1119,
+      "confirmed_ms": 505.32033400000364,
+      "cu": 17100,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6023
+          }
+        ]
+      },
+      "keys": 23,
+      "label": "require projection before trade",
+      "signature": "3GdpfboSMDNWbxQ4Tiy35cXTWvG5a4PFFnk62SHfx9B23bkcuts7wuXoNAQWJRBjy4pcNDd1onZdHMa86hxK71mg",
+      "simulated_loaded_bytes": 2450706,
+      "slot": 372,
+      "writes": 9
+    },
+    {
+      "bytes": 566,
+      "confirmed_ms": 402.1268340000097,
+      "cu": 24096,
+      "err": null,
+      "keys": 13,
+      "label": "project first member",
+      "signature": "4YU4eYKwuB22n87y4oV2inFuw4EbKAjxpqj4eY3cgYY9W5rMzsEd5wSWMWfKPo9CX483EQZJVfHV6F4xmrVUDFfX",
+      "simulated_loaded_bytes": 2358371,
+      "slot": 373,
+      "writes": 7
+    },
+    {
+      "bytes": 566,
+      "confirmed_ms": 504.5079170000099,
+      "cu": 8192,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6023
+          }
+        ]
+      },
+      "keys": 13,
+      "label": "no repeated assignment",
+      "signature": "x8aKQJ44tyZfaGPcieQ8Do5UK6AvRCwqnqYLVANHSRyJBenHpQ375irqBQTmNuGHDMcw2n8dtAK7Wkw37X7dkfT",
+      "simulated_loaded_bytes": 2358371,
+      "slot": 374,
+      "writes": 7
+    },
+    {
+      "bytes": 372,
+      "confirmed_ms": 407.82399999999325,
+      "cu": 1196,
+      "err": null,
+      "keys": 4,
+      "label": "publish mark 88",
+      "signature": "3fByFGwtCTgfqndP9wPuFT6vom3zXfqYZyADy7Cq1pgh1kzCSSf4D7vZhqYSjQoAQSv3HDhmu3J1DtfcQrpBfjww",
+      "simulated_loaded_bytes": 30215,
+      "slot": 386,
+      "writes": 2
+    },
+    {
+      "bytes": 367,
+      "confirmed_ms": 510.3194580000127,
+      "cu": 5265,
+      "err": null,
+      "keys": 7,
+      "label": "authenticate mark 88",
+      "signature": "2DwnvPiwMFSC8U9ufewWux2YNPnfdSa7FskHpp7CJFnMutyCg64AqMJWEJoGf8Lu8UcfJev8V3RJKNnFaCZXtnWH",
+      "simulated_loaded_bytes": 2351242,
+      "slot": 387,
+      "writes": 2
+    },
+    {
+      "bytes": 389,
+      "confirmed_ms": 504.76750000000175,
+      "cu": 2511,
+      "err": null,
+      "keys": 5,
+      "label": "publish confirmed quote 88",
+      "signature": "5HeVj1JLSVSyMzV2xAFALj7fF6Re9saKRG7t2uodUbVrviDGyxkCBwqdgmVYWAkFhGpyP8bBbRshtgoPwuHhnsBs",
+      "simulated_loaded_bytes": 91462,
+      "slot": 388,
+      "writes": 2
+    },
+    {
+      "bytes": 1119,
+      "confirmed_ms": 509.0807919999934,
+      "cu": 172644,
+      "err": null,
+      "keys": 23,
+      "label": "close one of the projected shorts",
+      "signature": "3q9mnT6ow3ZCgiuPpoMrjD966pT8d1nrwofmxdD8sXz52ACTk8sxUooSTzufv4AB44hVgNA9mhLg9CKRnKdiTDdJ",
+      "simulated_loaded_bytes": 2450706,
+      "slot": 389,
+      "writes": 9
+    },
+    {
+      "bytes": 678,
+      "confirmed_ms": 504.29754200000025,
+      "cu": 27625,
+      "err": null,
+      "keys": 14,
+      "label": "pay assigned claim",
+      "signature": "XrN6MRVWuUAjvJySELY8vNZgb6mahuYbKTMrtNhgGQJk2veH6VtCuk4CZsGD2rkZupepDAEc6ysTq4UjvBYhqeq",
+      "simulated_loaded_bytes": 2354235,
+      "slot": 390,
+      "writes": 7
+    }
+  ],
+  "programs": {
+    "clearing": "83f4991ce1e678231012871ef1492f8d08703021050b50b1a70696ab57cc24cd",
+    "maker-a": "3bfcaee865bd2348ca83f340332407fcd440731adb78942f02b83f9f383ddcaf",
+    "maker-b": "d353c37e25bf03bf6d1b2c0d6d3a9da6e91d955e361142409a0888fc7a1dcb50",
+    "timed-oracle": "d321bd4da1dfa3f8aa0ab0cd83415d541fa070ac6e693bf9b52f9567509d2423"
+  },
+  "report": {
+    "after": [
+      [
+        "772",
+        "2",
+        "-1158",
+        "-152125",
+        "31667"
+      ],
+      [
+        "729",
+        "2",
+        "-1093",
+        "-143552",
+        "29889"
+      ]
+    ],
+    "before": [
+      [
+        "771",
+        "1",
+        "-1157",
+        "-170469",
+        "31611"
+      ],
+      [
+        "729",
+        "1",
+        "-1093",
+        "-161031",
+        "29889"
+      ]
+    ],
+    "book": [
+      "88",
+      "0",
+      "96002",
+      "48001",
+      "72000",
+      "36000"
+    ],
+    "cutoff": "88",
+    "end": [
+      "88",
+      "0",
+      "96002",
+      "48001",
+      "0",
+      "0"
+    ],
+    "fee": "72",
+    "held": "47986",
+    "kind": "hybrid",
+    "makerLots": "-749",
+    "n": "3000",
+    "partial": "394",
+    "post": {
+      "activeAtoms": "632999",
+      "bump": 255,
+      "discriminator": {
+        "data": [
+          127,
+          58,
+          92,
+          88,
+          165,
+          5,
+          130,
+          155
+        ],
+        "type": "Buffer"
+      },
+      "domain": "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+      "feeAtoms": "1181",
+      "sequence": "1516",
+      "settlementAtoms": "48001",
+      "shard": 0,
+      "version": 7
+    },
+    "pre": {
+      "activeAtoms": "680606",
+      "bump": 255,
+      "discriminator": {
+        "data": [
+          127,
+          58,
+          92,
+          88,
+          165,
+          5,
+          130,
+          155
+        ],
+        "type": "Buffer"
+      },
+      "domain": "EE5dBeTmPfyUok2DsjFjntKwMZ1wGhc9ao6nYG94MdHS",
+      "feeAtoms": "1181",
+      "sequence": "1515",
+      "settlementAtoms": "0",
+      "shard": 0,
+      "version": 7
+    },
+    "principal": "47605",
+    "shards": "010101110000010001010011011000100000000101111111011101000010001111101101101011111010111000001000110001111000110110001001101101000000001001101101011000001010111110000000010000100111000100100111101000101110010100100010110010000010100110011010010110001100010110010000110101101101101111000111110111000010101110101101100100110011010100001010001111001100110000001101011011111100000110100111101111010101100001010110001000010100000110101111010010100100001001010111100101101100111111101000100010001010101001110110100010011100001011110010110100011011010111010110101100111111001001001011101110001111100100110010010000001101100000111000111111000010110101100110110001110001111100111100001001011011011111010001100101111111100111101001000111000010100111100000110011001100000101111001001010000011100111100011000111100101001010001100000001011001010001011110001110010110110001110111000000100100110100010110100010101011111110100000010000100010000100100010000110100101000100010111111101011111100101110110011111011100111110111001110100110000010100111100100100000110110001110011011011100010101111100011000000011000110001100110111111101011100110110111011011011001101111100001011111010101011100110111001101000000100011110010111000010011010111100101100100001001111111000011101001110101111010101011100001101011100100100101100010000100001111110100001110100010110101000000010010111011000111001111100110100010110110010010100010001001010001010010111000001110100000010110010000010000100100100101011000100001101000100110110001011110"
+  },
+  "rounds": [
+    {
+      "elapsed": 335.247083000002,
+      "n": 150,
+      "stage": "fund",
+      "submitted": 26.943624999999884
+    },
+    {
+      "elapsed": 228.2142079999976,
+      "n": 150,
+      "stage": "fund",
+      "submitted": 24.27433299999393
+    },
+    {
+      "elapsed": 430.7303329999995,
+      "n": 150,
+      "stage": "fund",
+      "submitted": 16.199291999997513
+    },
+    {
+      "elapsed": 434.0412920000017,
+      "n": 150,
+      "stage": "fund",
+      "submitted": 22.282124999997905
+    },
+    {
+      "elapsed": 326.468292000005,
+      "n": 150,
+      "stage": "fund",
+      "submitted": 20.077375000000757
+    },
+    {
+      "elapsed": 428.84770800000115,
+      "n": 150,
+      "stage": "fund",
+      "submitted": 19.172082999997656
+    },
+    {
+      "elapsed": 430.73912500000006,
+      "n": 150,
+      "stage": "fund",
+      "submitted": 16.739041999993788
+    },
+    {
+      "elapsed": 332.5955840000024,
+      "n": 150,
+      "stage": "fund",
+      "submitted": 22.141333999999915
+    },
+    {
+      "elapsed": 531.1539170000033,
+      "n": 150,
+      "stage": "fund",
+      "submitted": 16.985208999998576
+    },
+    {
+      "elapsed": 327.732041999996,
+      "n": 150,
+      "stage": "fund",
+      "submitted": 21.845249999998487
+    },
+    {
+      "elapsed": 1833.8686250000028,
+      "n": 750,
+      "stage": "entry118",
+      "submitted": 77.05958300000202
+    },
+    {
+      "elapsed": 1715.439959000003,
+      "n": 750,
+      "stage": "entry122",
+      "submitted": 84.76908399999957
+    },
+    {
+      "elapsed": 1036.1242499999935,
+      "n": 1499,
+      "stage": "assign",
+      "submitted": 288.94024999999965
+    }
+  ],
+  "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+  "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+  "waves": {
+    "assign": {
+      "bytes": {
+        "max": 566,
+        "median": 566,
+        "p95": 566,
+        "p99": 566
+      },
+      "common": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+        "4WBKHpXnbo8f4Dw51HpBjTjdVFJikomaKR8pD7gcPouU"
+      ],
+      "cu": {
+        "max": 26483,
+        "median": 24066,
+        "p95": 25119,
+        "p99": 25801
+      },
+      "keys": {
+        "max": 13,
+        "median": 13,
+        "p95": 13,
+        "p99": 13
+      },
+      "ms": {
+        "max": 1032.8342080000002,
+        "median": 573.7775830000028,
+        "p95": 1031.505124999996,
+        "p99": 1031.5224159999925
+      },
+      "n": 1499,
+      "samples": [
+        {
+          "bytes": 566,
+          "cu": 24391,
+          "keys": 13,
+          "ms": 543.3878750000003,
+          "signature": "318y9uXrrRCxChSUUFhnB8pk3ao84fGEqTSc9At1RT2bXXohhziRbaA4MYEh62igzFCHXyC2BBASMbkVKJnphGV1",
+          "slot": 381,
+          "stage": "assign"
+        },
+        {
+          "bytes": 566,
+          "cu": 24407,
+          "keys": 13,
+          "ms": 573.8022499999934,
+          "signature": "4FUBx57xpfJEPX4HmvzpzoDTq1G6MaG93qr8etcq7xiCfgAZsvkQf3geGmGkt3d4ke2epFFkuCCmoTyv4HSRzz7S",
+          "slot": 381,
+          "stage": "assign"
+        }
+      ],
+      "signature_digest": "34fa321eb2805d818240c848d05935c1a01fb453081fef62d15327a7da3b1419",
+      "slots": 2,
+      "stages": {
+        "admitted": 1565,
+        "assigned": 1529,
+        "worker": 1529
+      },
+      "total_cu": 35587491,
+      "workers": {
+        "0": 1529
+      },
+      "writable": {
+        "max": 7,
+        "median": 7,
+        "p95": 7,
+        "p99": 7
+      }
+    },
+    "entry118": {
+      "bytes": {
+        "max": 1056,
+        "median": 1023,
+        "p95": 1056,
+        "p99": 1056
+      },
+      "common": [
+        "56bSapScsFW55y3QGhTsGTzzmAd17WVV7TtnaMa6XaGT",
+        "9bLPVJ4fpcwDgrzrHHoVU6cmP37YXFWmWpcyWfwxebV9",
+        "EJFeMdGCcUfByLQDKmWX8AAfYp6Y6MSb6jgX1NKdYoLc",
+        "Hoj3kvDduPaeVJ5ZDFz2PhPyFFdEpapdBXFcix467PGb"
+      ],
+      "cu": {
+        "max": 163012,
+        "median": 160607,
+        "p95": 161640,
+        "p99": 162330
+      },
+      "keys": {
+        "max": 23,
+        "median": 22,
+        "p95": 23,
+        "p99": 23
+      },
+      "ms": {
+        "max": 1828.6862919999985,
+        "median": 948.077833000003,
+        "p95": 1389.793875000003,
+        "p99": 1828.6728749999966
+      },
+      "n": 750,
+      "samples": [
+        {
+          "bytes": 1023,
+          "cu": 160624,
+          "keys": 22,
+          "ms": 503.24262499999895,
+          "signature": "4mBbMUaFSuMdTziDUr8TSimhz8LDorYzTqkd3ANAz3R4Y1iyRSKgTQfVJPkpR5opscjMVFz4RxiT8hVNM5qFtrdk",
+          "slot": 306,
+          "stage": "entry118"
+        },
+        {
+          "bytes": 1056,
+          "cu": 159710,
+          "keys": 23,
+          "ms": 843.893624999997,
+          "signature": "B5GHGmPZSov8Ke3KWwZV4pz2gCKyTJRmUxavDUjRpEaZC3LWuRFNomeeE91yNYinvhA8km4uCNEJeLJnqxT5kDg",
+          "slot": 307,
+          "stage": "entry118"
+        }
+      ],
+      "signature_digest": "164aafc290de7b3bea47bc8039591a4d5016c601bb320a88efea8fb2b7794220",
+      "slots": 4,
+      "stages": {
+        "admitted": 750,
+        "assigned": 1574,
+        "worker": 1574
+      },
+      "total_cu": 120248528,
+      "workers": {
+        "0": 1574
+      },
+      "writable": {
+        "max": 10,
+        "median": 9,
+        "p95": 10,
+        "p99": 10
+      }
+    },
+    "entry122": {
+      "bytes": {
+        "max": 1056,
+        "median": 1023,
+        "p95": 1056,
+        "p99": 1056
+      },
+      "common": [
+        "56bSapScsFW55y3QGhTsGTzzmAd17WVV7TtnaMa6XaGT",
+        "9bLPVJ4fpcwDgrzrHHoVU6cmP37YXFWmWpcyWfwxebV9",
+        "EJFeMdGCcUfByLQDKmWX8AAfYp6Y6MSb6jgX1NKdYoLc",
+        "Hoj3kvDduPaeVJ5ZDFz2PhPyFFdEpapdBXFcix467PGb"
+      ],
+      "cu": {
+        "max": 162951,
+        "median": 160562,
+        "p95": 161633,
+        "p99": 162334
+      },
+      "keys": {
+        "max": 23,
+        "median": 22,
+        "p95": 23,
+        "p99": 23
+      },
+      "ms": {
+        "max": 1714.7671250000058,
+        "median": 861.4567500000048,
+        "p95": 1712.5566670000044,
+        "p99": 1714.762834000001
+      },
+      "n": 750,
+      "samples": [
+        {
+          "bytes": 1023,
+          "cu": 161638,
+          "keys": 22,
+          "ms": 307.47020899999916,
+          "signature": "2nwxqRDfpygF8vmfJzEv5o2nppRiNzdfQ9zdoEgR6fW7j6GQVE2JNDg86oBa1bFhW2ZYHjEwQLfXBLFUctFtsgaR",
+          "slot": 322,
+          "stage": "entry122"
+        },
+        {
+          "bytes": 1023,
+          "cu": 160933,
+          "keys": 22,
+          "ms": 314.94774999999936,
+          "signature": "FnoeeCkMu9ogfa1MfWHpUoYxRT3qusRa6WaxmmXnYFDMWpV8Qhy5XMmyg3fSVLmcWxQ5h7pjxEuPMWCutTRcans",
+          "slot": 322,
+          "stage": "entry122"
+        }
+      ],
+      "signature_digest": "e778f98e625c256fbee7d285a45ca240abec33e6451d868b1f1be4da97ebf1db",
+      "slots": 4,
+      "stages": {
+        "admitted": 750,
+        "assigned": 1144,
+        "worker": 1137
+      },
+      "total_cu": 120245641,
+      "workers": {
+        "0": 1144
+      },
+      "writable": {
+        "max": 10,
+        "median": 9,
+        "p95": 10,
+        "p99": 10
+      }
+    },
+    "fund": {
+      "bytes": {
+        "max": 1008,
+        "median": 1008,
+        "p95": 1008,
+        "p99": 1008
+      },
+      "common": [
+        "3XxVtJi6gjvRL2JBJye78uWMEopWHW7P1DdLRpkdRYAP",
+        "3pqiRspTiPxKazcFgvYaaCtxVWivaXK13kFCSkfgUob7",
+        "73Bk7HNLg5Zh6ZmG87E8BFg4qqQk64sikqPDYVPxAar4",
+        "Ej8cBqXFUbMUyBDjxRUiSFdwSFbzEYxoz36HtBboXYyD"
+      ],
+      "cu": {
+        "max": 34882,
+        "median": 30539,
+        "p95": 32448,
+        "p99": 33217
+      },
+      "keys": {
+        "max": 16,
+        "median": 16,
+        "p95": 16,
+        "p99": 16
+      },
+      "ms": {
+        "max": 531.1509589999987,
+        "median": 335.2403750000012,
+        "p95": 531.1307089999973,
+        "p99": 531.1472090000025
+      },
+      "n": 1500,
+      "samples": [
+        {
+          "bytes": 1008,
+          "cu": 29857,
+          "keys": 16,
+          "ms": 335.1849580000053,
+          "signature": "672sBkt8eFTAzMzGnKfkHNybdCLX8qGhkbuD3pvmtxCSCVLpVU6aXPLz21Mjb7dfLkK5HWpAzQPTSmTM6Y5bDvDV",
+          "slot": 272,
+          "stage": "fund"
+        },
+        {
+          "bytes": 1008,
+          "cu": 30198,
+          "keys": 16,
+          "ms": 327.72962499999994,
+          "signature": "kMDCu4xGVa1nzBxYBqeK1oFjVrkoL98GBnB9MvsnLec2Wknun1qz48SaCfzSVTSuVwYqqrtAqdcYrALUqzakNEx",
+          "slot": 290,
+          "stage": "fund"
+        }
+      ],
+      "signature_digest": "9bd971ad33fa5cff31f521cd488497489e0f3ed3f973846eaf7b8d2d07612db9",
+      "slots": 10,
+      "stages": {
+        "admitted": 1500,
+        "assigned": 1500,
+        "worker": 1500
+      },
+      "total_cu": 46225210,
+      "workers": {
+        "0": 1500
+      },
+      "writable": {
+        "max": 9,
+        "median": 9,
+        "p95": 9,
+        "p99": 9
+      }
+    }
+  }
+}
