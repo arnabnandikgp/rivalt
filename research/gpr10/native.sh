@@ -17,5 +17,15 @@ export RIVALT_V03_ELF="$bin/rivalt_v03_clearing.so" RIVALT_MAKER_A_ELF="$bin/mak
 export RIVALT_CLEARING_SCHEMA=7 RIVALT_UNIFIED=1 RIVALT_V03_FINE=1 RIVALT_V03_EXACT_LANE=1 RIVALT_V03_COHORT_PAGES=1
 export RIVALT_V03_CROSS_SESSIONS=1 RIVALT_V03_DURABLE_INTENTS=1 RIVALT_V03_FILLS=1 RIVALT_V03_ORACLE=1 RIVALT_V03_NATIVE_ORDERS=1
 (cd "$bin" && shasum -a 256 -c artifacts.sha256)
-bash ops/v03-native-pages.sh
+if (( $2 >= 5000 )); then
+  # Keep the full short-lived bank for historical signature queries.
+  # The generated sibling needs the same relative repository root as ops/.
+  runner="$(mktemp "$PWD/target/gpr10-native.XXXXXX")"
+  trap 'rm -f "$runner"' EXIT
+  grep -q -- '--limit-ledger-size 10000 ' ops/v03-native-pages.sh
+  sed 's/--limit-ledger-size 10000 /--limit-ledger-size 1000000 /' ops/v03-native-pages.sh >"$runner"
+  bash "$runner"
+else
+  bash ops/v03-native-pages.sh
+fi
 test -s "$RIVALT_RUN_DIR/fills/gpr3.json"
