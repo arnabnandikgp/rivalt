@@ -28,6 +28,7 @@ export async function funded(
   moved: bigint[][],
   touch: (u: MarketFixture["A"], short: boolean) => Instruction,
   pay: Instruction,
+  wave?: { g2: Address; cross: Address },
 ) {
   const { domain, ledger, mint, vault, vaultAuthority, payer, k, e, read } = c;
   const { n, users, journal, lane, evidence, batch } = params;
@@ -46,6 +47,65 @@ export async function funded(
     settlement,
     journal,
   };
+  if (wave && ["rebound", "tight"].includes(process.env.RIVALT_GPR9 ?? "")) {
+    const { makeGate } = await import("./gpr9.js");
+    // Reuse only the shared funding prefix of the release account codec.
+    const gate = await makeGate(
+      c,
+      f,
+      v.getFinalizeReceiptInstruction({
+        ...funding,
+        receipt: evidence,
+        progress: wave.g2,
+      }),
+      pages,
+      evidence,
+      wave,
+      lane.receiverPosition,
+    );
+    const balances = () =>
+      Promise.all(
+        [
+          ledger,
+          vault,
+          lane.receiverPosition,
+          lane.receiverRecord,
+          ...pages,
+          journal,
+          funding.insuranceVault,
+          funding.insurance,
+          settlement,
+          evidence,
+          wave.g2,
+          wave.cross,
+        ].map((k) => read(k)),
+      );
+    const prior = await balances();
+    const envelope =
+      process.env.RIVALT_GPR9 === "tight"
+        ? await Promise.all(
+            pages.slice(0, 2).map(async (key) => {
+              const raw = await read(key);
+              assert.equal(raw.length, 41 + 64 * 69);
+              return raw[41 + 64 * 68 + 3];
+            }),
+          )
+        : undefined;
+    await gate.held();
+    const reopening = await gate.finish(async () => [
+      await balances(),
+      await read(risk),
+    ]);
+    assert.deepEqual(await balances(), prior);
+    return {
+      deficit,
+      reopening,
+      envelope,
+      spent: 0n,
+      oldLocked: 8n * n,
+      remaining: await c.token(funding.insuranceVault),
+    };
+  }
   const next = await fundReceiver(
     c,
     f,
@@ -68,9 +128,19 @@ export async function funded(
       source: c.wallet,
       amount,
     });
-  assert.equal(await c.token(funding.insuranceVault), 0n);
+  const blocked = process.env.RIVALT_GPR9 === "blocked",
+    live = process.env.RIVALT_GPR9 === "live";
+  if (!blocked) assert.equal(await c.token(funding.insuranceVault), 0n);
+  const discount = live ? moved[1][2] : 0n,
+    spent = deficit - discount,
+    resources = 33n * lots - discount;
+  const supplied = blocked
+    ? deficit
+    : live
+      ? moved[0][3] - 55n * moved[0][2] - 1n
+      : deficit - 1n;
   await send(
-    "fund all but one atom",
+    blocked ? "top up after gross cap exhausted" : "fund all but one atom",
     [
       v.getPreparePositionRecordInstruction({
         payer,
@@ -85,7 +155,7 @@ export async function funded(
         mintAuthority: payer,
         amount: deficit,
       }),
-      topup(deficit - 1n),
+      topup(supplied),
     ],
     [c.owner],
   );
@@ -144,6 +214,7 @@ export async function funded(
         ...ix.accounts,
         ...[...new Set([pages[i], next.destKey])].map(write),
         ro(evidence),
+        ...(wave ? [write(wave.g2)] : []),
       ],
     };
   });
@@ -174,6 +245,7 @@ export async function funded(
         ...single.accounts.map((a) => (a.address === risk ? write(risk) : a)),
         ro(lane.capacity),
         ...takeoverPages(settlement, [lane.destKey, next.destKey]),
+        ...(wave ? [write(wave.g2)] : []),
       ],
     },
   ];
@@ -200,28 +272,68 @@ export async function funded(
         funding.insurance,
         settlement,
         evidence,
+        ...(wave ? [wave.g2] : []),
         risk,
       ].map((k) => read(k)),
     );
   const old = await snapshot(),
     pre = await f.cl(),
     tokens = await c.token(vault);
-  await send("short one rolls back both cells", transaction, [], 6037);
+  const gate = wave
+    ? await (
+        await import("./gpr9.js")
+      ).makeGate(
+        c,
+        f,
+        v.getFinalizeReceiptInstruction({ ...funding, ...receipts[0] }),
+        pages,
+        evidence,
+        wave,
+      )
+    : undefined;
+  if (gate) {
+    assert.deepEqual(order, [0, 1]);
+    await gate.held();
+  }
+  await send(
+    blocked
+      ? "funded but cap exhausted"
+      : live
+        ? "first group one short"
+        : "short one rolls back both cells",
+    blocked || live ? [transaction[0]] : transaction,
+    [],
+    6037,
+  );
   assert.deepEqual(await snapshot(), old);
   for (const a of [
     ...receipts.flatMap((r) => [r.receipt, r.progress]),
     closure,
   ])
     assert(!(await c.h.read(a)));
+  if (blocked)
+    return {
+      deficit,
+      supplied,
+      remaining: await c.token(funding.insuranceVault),
+      status: "pending",
+    };
   await send("last atom", [topup(1n)], [c.owner]);
-  await send("two cells and committed receiver", transaction);
+  if (live && gate) {
+    await gate.progress(
+      transaction,
+      topup,
+      [moved[1][3] - 56n * moved[1][2], 3n * n],
+      snapshot,
+    );
+  } else await send("two cells and committed receiver", transaction);
   const post = await f.cl();
-  assert.equal(await c.token(vault), tokens + deficit);
+  assert.equal(await c.token(vault), tokens + spent);
   assert.equal(await c.token(funding.insuranceVault), 0n);
   assert.equal((await ip(lane.receiverPosition)).core.q, 0n);
   assert.equal((await ip(receiverPosition)).core.q, lots);
   assert.equal(pre.activeAtoms - post.activeAtoms, 53n * n - 1n);
-  assert.equal(post.settlementAtoms - pre.settlementAtoms, 33n * lots);
+  assert.equal(post.settlementAtoms - pre.settlementAtoms, resources);
   const pool = async () =>
     v.getSettlementShardDecoder().decode(await read(settlement)).poolSubatoms;
   const draws = await Promise.all(
@@ -235,10 +347,12 @@ export async function funded(
       return frozen.drawAtoms;
     }),
   );
-  assert.equal(draws[0] + draws[1], deficit - 3n * n);
-  await send("old flat after insured wave", [pay], [C.signer]);
+  assert.equal(draws[0] + draws[1], spent - 3n * n);
+  if (!wave) await send("old flat after insured wave", [pay], [C.signer]);
   assert.equal((await ip(C.position)).cash, 43n);
-  await f.refresh(96n);
+  const reopening = await gate?.finish(snapshot);
+  const resumed = gate && n >= 1125n ? await gate.resume(n) : undefined;
+  if (!gate) await f.refresh(96n);
   await c.main.flush();
   const requests = await Promise.all(
     users.map(async (u, i) => {
@@ -318,8 +432,11 @@ export async function funded(
       [0n, 0, true, draws[i] * unit],
     );
   }
-  assert.equal(await pool(), 33n * lots * unit);
-  assert.equal((await f.cl()).settlementAtoms, post.settlementAtoms - 3n);
+  assert.equal(await pool(), resources * unit);
+  assert.equal(
+    (await f.cl()).settlementAtoms,
+    post.settlementAtoms - (wave ? 0n : 3n),
+  );
   assert.equal((await ip(receiverPosition)).core.q, lots);
   return {
     draws,
@@ -327,7 +444,8 @@ export async function funded(
     lots,
     deficit,
     principal: 10n * lots,
-    settled: 33n * lots,
+    settled: resources,
+    ...(wave ? { reopening, spent, resumed } : {}),
     oldLocked: (24n * n) / 3n,
     memberWrites: 0,
   };
