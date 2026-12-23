@@ -176,22 +176,36 @@ export async function exercise(
 ): Promise<void> {
   const pilot = process.env.RIVALT_GPR3 === "pilot";
   const gpr6 = process.env.RIVALT_GPR6;
+  const mixed = process.env.RIVALT_GPR7;
   const heldHistory = process.env.RIVALT_GPR5 === "history";
   const count = Number(process.env.RIVALT_GPR_N),
     hybrid = process.env.RIVALT_GPR5 === "hybrid",
-    n = gpr6 ? (3n * BigInt(count)) / 2n : BigInt(count) * (hybrid ? 2n : 1n);
+    n = mixed
+      ? BigInt((3 * count) / 4)
+      : gpr6
+        ? (3n * BigInt(count)) / 2n
+        : BigInt(count) * (hybrid ? 2n : 1n);
   assert(n >= 3n && n % 3n === 0n);
   const cutoff = BigInt(process.env.RIVALT_GPR4 ?? 0);
   const fee = (120n * n * 2n + 9999n) / 10000n,
     // The active book pays only one wave of fees. Preserve the same cap
     // and size the borrower against the lesser of that cap and real resources.
     available =
-      1n + ((gpr6 ? BigInt(count) : hybrid ? n / 2n + 2n : n) + fee) / 4n,
+      1n +
+      ((mixed
+        ? BigInt(count) + 3n
+        : gpr6
+          ? BigInt(count)
+          : hybrid
+            ? n / 2n + 2n
+            : n) +
+        fee) /
+        4n,
     partial = cutoff === 88n && available < n / 3n ? available : n / 3n,
     principal = cohort
       ? 45n * n
       : (cutoff === 88n
-          ? 16n * n - (hybrid ? 1n : 0n)
+          ? 16n * n - (mixed ? 8n : hybrid ? 1n : 0n)
           : cutoff === 89n
             ? (31n * n) / 2n
             : 20n * n) - partial;
@@ -216,26 +230,27 @@ export async function exercise(
   const f = await createCounterpartyFixture(c, id, undefined, {
     lots: 2n * n + 10n,
     depth: 5n * n + 20n,
-    tickWidth: gpr6
-      ? 20_500_000n
-      : hybrid
-        ? 180000000n
-        : cutoff
-          ? cutoff !== 88n && n <= 150n
-            ? 150000000n
-            : undefined
-          : prior
-            ? 3000000n
-            : cohort
-              ? 4000000n
-              : undefined,
+    tickWidth:
+      mixed || gpr6
+        ? 20_500_000n
+        : hybrid
+          ? 180000000n
+          : cutoff
+            ? cutoff !== 88n && n <= 150n
+              ? 150000000n
+              : undefined
+            : prior
+              ? 3000000n
+              : cohort
+                ? 4000000n
+                : undefined,
     collateral: prior ? 50n : 60n * n,
     balances: [
       principal + fee,
       hybrid ? 146n : cutoff ? 60n * n : prior ? 21n : 42n,
-      hybrid ? 57n : cutoff ? 20n * n + fee : 42n,
+      mixed ? 42n : hybrid ? 57n : cutoff ? 20n * n + fee : 42n,
     ],
-    shards: hybrid || gpr6 ? 2 : 1,
+    shards: mixed || hybrid || gpr6 ? 2 : 1,
   });
   const { A, maker, settlement, send } = f;
   const { market, marketState, risk, layout } = f.input(A);
@@ -314,10 +329,20 @@ export async function exercise(
         margin,
         position,
         record: await c.rec(position),
-        amount: gpr6 && i % 2 ? 83n : cohort ? 21n : 42n,
+        amount: mixed
+          ? BigInt(i) < n
+            ? 56n
+            : 24n
+          : gpr6 && i % 2
+            ? 83n
+            : cohort
+              ? 21n
+              : 42n,
         name: String(i),
         shard:
-          hybrid || gpr6 ? await isolatedPositionShard(position, id, 2, 7) : 0,
+          mixed || hybrid || gpr6
+            ? await isolatedPositionShard(position, id, 2, 7)
+            : 0,
         residual: await k(
           "trader_residual",
           e(domain),
@@ -633,7 +658,9 @@ export async function exercise(
     await batch(buy ? "realize" : "open", orders);
   }
   let orderId: bigint | undefined;
-  if (gpr6) {
+  if (mixed) {
+    await (await import("./gpr7.js")).openMixed(c, f, users, batch, cross);
+  } else if (gpr6) {
     const { openLosses } = await import("./gpr6.js");
     await openLosses(c, f, users, batch);
   } else if (hybrid) {
@@ -673,13 +700,15 @@ export async function exercise(
   const m = await ip(maker.position);
   assert.deepEqual(
     [m.core.q, m.core.basis, m.core.trading],
-    gpr6
-      ? [-2n * n, -240n * n * unit, 0n]
-      : hybrid
-        ? [2n - n / 4n, (2n - n / 4n) * 120n * unit, 0n]
-        : cutoff === 88n
-          ? [0n, 0n, 0n]
-          : [-n, -90n * n * unit, 0n],
+    mixed
+      ? [-((5n * n) / 3n + 1n), (4n - 120n * ((5n * n) / 3n + 1n)) * unit, 0n]
+      : gpr6
+        ? [-2n * n, -240n * n * unit, 0n]
+        : hybrid
+          ? [2n - n / 4n, (2n - n / 4n) * 120n * unit, 0n]
+          : cutoff === 88n
+            ? [0n, 0n, 0n]
+            : [-n, -90n * n * unit, 0n],
   );
   assert.equal((await ip(A.position)).cash, principal);
   if (joint) {
@@ -719,8 +748,8 @@ export async function exercise(
     );
     await send(
       "eligible claim blocked",
-      [await f.pay(users[0], 1n)],
-      [users[0].signer],
+      [await f.pay(mixed ? f.C : users[0], 1n)],
+      [mixed ? f.C.signer : users[0].signer],
       6020,
     );
   };
@@ -757,14 +786,15 @@ export async function exercise(
       [],
     );
   };
-  if (mutate) {
+  if (mutate || (mixed === "mixed" && count >= 1500)) {
     assert(pilot && !joint && !cohort);
-    await send(
-      "unpaid face cannot leave as cash",
-      [release(41n)],
-      [users[0].signer],
-      6012,
-    );
+    if (!mixed)
+      await send(
+        "unpaid face cannot leave as cash",
+        [release(41n)],
+        [users[0].signer],
+        6012,
+      );
     const budget = await k("exposure_cap", num(id), zero);
     const adjust = async (toLane: boolean) =>
       getAdjustMakerCapitalInstructionAsync({
@@ -784,7 +814,7 @@ export async function exercise(
         ).sequence,
         expectedRecordSequence: (await rec(maker.record)).sequence,
         readonlyWitnesses: toLane ? [] : [marketState, risk],
-        writableWitnesses: [f.keys[1]],
+        writableWitnesses: [f.keys[mixed ? 3 : 1]],
       });
     const current = (await ip(maker.position)).cash;
     const subtract = await adjust(false);
@@ -852,6 +882,38 @@ export async function exercise(
       { address: f.keys[1], role: AccountRole.WRITABLE },
     ],
   };
+  if (mixed) {
+    const result = await (
+      await import("./gpr7.js")
+    ).run(
+      c,
+      f,
+      {
+        lane,
+        seal,
+        evidence,
+        funds,
+        journal,
+        sweep,
+        principal,
+        fee,
+        partial,
+        cutoff,
+        n,
+        users,
+        batch,
+      },
+      mixed,
+      { ...insured, accounts },
+      cross,
+    );
+    await finalize(c, signatures);
+    writeFileSync(
+      c.dir + "/gpr3.json",
+      save({ ...result, checks: c.main.checks }),
+    );
+    return;
+  }
   if (gpr6) {
     const { measure } = await import("./gpr6.js");
     const result = await measure(
