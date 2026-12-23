@@ -1,0 +1,8759 @@
+{
+  "mode": "svm",
+  "program": "6QGxNcHW3vsNrdd9hE4tcgBaQw3Vfa2z2ciGztkDi6MJ",
+  "sha256": "0ffb9246e14ea91243e2e6b081e11e06b881e5687545f8da9b44441e95cad62a",
+  "batches": [
+    {
+      "name": "2-1-0-100-full",
+      "n": 2,
+      "sign": 1,
+      "dense": true,
+      "active": 0,
+      "mark": 100,
+      "strategy": 0,
+      "rows": 10,
+      "checked": 36,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26481,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13402,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 38976,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 35964,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6994,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 16157,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 26820,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 33052,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 22372,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5463,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3648,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41330,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3400,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4766,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26375,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4317,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4318,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30153,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 179343
+      },
+      "lifecycle": {
+        "tx": 16,
+        "cu": 295646
+      }
+    },
+    {
+      "name": "2-1-0-100-debt",
+      "n": 2,
+      "sign": 1,
+      "dense": false,
+      "active": 0,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 10,
+      "checked": 37,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26527,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13441,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39017,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 36005,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 6540,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 17203,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 32994,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 22314,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5456,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3641,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41330,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4372,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30171,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 160027
+      },
+      "lifecycle": {
+        "tx": 16,
+        "cu": 276634
+      }
+    },
+    {
+      "name": "16--1-0-100-full",
+      "n": 16,
+      "sign": -1,
+      "dense": true,
+      "active": 0,
+      "mark": 100,
+      "strategy": 0,
+      "rows": 24,
+      "checked": 36,
+      "dust": "10",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26481,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13490,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39277,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 36265,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6994,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 42009,
+          "bytes": 455,
+          "keys": 10,
+          "writable": 8,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 53048,
+          "bytes": 455,
+          "keys": 10,
+          "writable": 8,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 41676,
+          "bytes": 455,
+          "keys": 10,
+          "writable": 8,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 30996,
+          "bytes": 455,
+          "keys": 10,
+          "writable": 8,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5463,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3648,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41328,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 17384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3400,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4766,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26375,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4317,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4318,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 17089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 21699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 19564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 17383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30129,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 19564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 44949,
+          "bytes": 1280,
+          "keys": 35,
+          "writable": 34,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 248970
+      },
+      "lifecycle": {
+        "tx": 16,
+        "cu": 429433
+      }
+    },
+    {
+      "name": "16--1-0-100-debt",
+      "n": 16,
+      "sign": -1,
+      "dense": false,
+      "active": 0,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 24,
+      "checked": 37,
+      "dust": "10",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26527,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13529,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39318,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 36306,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 22143,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 33182,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 17203,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 6523,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5457,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3642,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41328,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4372,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30147,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 45705,
+          "bytes": 1280,
+          "keys": 35,
+          "writable": 34,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 160327
+      },
+      "lifecycle": {
+        "tx": 16,
+        "cu": 317850
+      }
+    },
+    {
+      "name": "64-1-0-100-full",
+      "n": 64,
+      "sign": 1,
+      "dense": true,
+      "active": 0,
+      "mark": 100,
+      "strategy": 0,
+      "rows": 72,
+      "checked": 39,
+      "dust": "42",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26481,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13402,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 38976,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 35964,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6994,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 101433,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 112284,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 101288,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 90420,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5463,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3648,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41329,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 6884,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3400,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4766,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26375,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4316,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4317,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 6589,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 11199,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 9064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 6883,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30134,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 9064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 50653,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53072,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53072,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 30146,
+          "bytes": 884,
+          "keys": 23,
+          "writable": 22,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 486366
+      },
+      "lifecycle": {
+        "tx": 19,
+        "cu": 787826
+      }
+    },
+    {
+      "name": "64-1-0-100-debt",
+      "n": 64,
+      "sign": 1,
+      "dense": false,
+      "active": 0,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 72,
+      "checked": 40,
+      "dust": "42",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26527,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13441,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39017,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 36005,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 22143,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 32994,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 17391,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 6523,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5457,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3642,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41329,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4370,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30152,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 51517,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54044,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54044,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 30686,
+          "bytes": 884,
+          "keys": 23,
+          "writable": 22,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 160027
+      },
+      "lifecycle": {
+        "tx": 19,
+        "cu": 462139
+      }
+    },
+    {
+      "name": "1500-1-0-100-full",
+      "n": 1500,
+      "sign": 1,
+      "dense": true,
+      "active": 0,
+      "mark": 100,
+      "strategy": 0,
+      "rows": 1508,
+      "checked": 179,
+      "dust": "485",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26481,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13402,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 38976,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 35964,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6994,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 120465,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 96464,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 131128,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 96652,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 131316,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 85468,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 85468,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5463,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3648,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41330,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 6884,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3400,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4766,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26375,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4317,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4318,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 6589,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 11199,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 9064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 6883,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30135,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 9064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 50669,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 18680,
+          "bytes": 620,
+          "keys": 15,
+          "writable": 14,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 67,
+        "cu": 7693439
+      },
+      "lifecycle": {
+        "tx": 159,
+        "cu": 12230688
+      }
+    },
+    {
+      "name": "1500-1-0-100-debt",
+      "n": 1500,
+      "sign": 1,
+      "dense": false,
+      "active": 0,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 1508,
+      "checked": 120,
+      "dust": "485",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26527,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13441,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39017,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 36005,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 22143,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 32994,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 17391,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 6523,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5457,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3642,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41330,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4372,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30153,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 51533,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 19004,
+          "bytes": 620,
+          "keys": 15,
+          "writable": 14,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 160028
+      },
+      "lifecycle": {
+        "tx": 99,
+        "cu": 4775473
+      }
+    },
+    {
+      "name": "2-1-64-100-debt",
+      "n": 2,
+      "sign": 1,
+      "dense": false,
+      "active": 64,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 74,
+      "checked": 40,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26527,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13441,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39017,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 36005,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 256188,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 269859,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 282642,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 274970,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5456,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3641,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 183696,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184489,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184489,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 143814,
+          "bytes": 1148,
+          "keys": 31,
+          "writable": 30,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30154,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 10,
+        "cu": 1819793
+      },
+      "lifecycle": {
+        "tx": 19,
+        "cu": 1936382
+      }
+    },
+    {
+      "name": "2-1-64-100-band",
+      "n": 2,
+      "sign": 1,
+      "dense": false,
+      "active": 64,
+      "mark": 100,
+      "strategy": 2,
+      "rows": 74,
+      "checked": 41,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 28678,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 15043,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 40620,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 37608,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 6540,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 18272,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 34610,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 23396,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5456,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3641,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41331,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 12884,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 12589,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 17199,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 15064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 12883,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 31770,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 15064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242666,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242666,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242666,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 135458,
+          "bytes": 884,
+          "keys": 23,
+          "writable": 22,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 165398
+      },
+      "lifecycle": {
+        "tx": 20,
+        "cu": 1164210
+      }
+    },
+    {
+      "name": "2--1-64-102-debt",
+      "n": 2,
+      "sign": -1,
+      "dense": false,
+      "active": 64,
+      "mark": 102,
+      "strategy": 1,
+      "rows": 74,
+      "checked": 40,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26512,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13527,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39358,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 36300,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3059,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2234,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6963,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2279,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 256154,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 270011,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 282416,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 274934,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2161,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5502,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3687,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 183703,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184525,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184525,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 143842,
+          "bytes": 1148,
+          "keys": 31,
+          "writable": 30,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26384,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30148,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 10,
+        "cu": 1820097
+      },
+      "lifecycle": {
+        "tx": 19,
+        "cu": 1936650
+      }
+    },
+    {
+      "name": "2--1-64-102-band",
+      "n": 2,
+      "sign": -1,
+      "dense": false,
+      "active": 64,
+      "mark": 102,
+      "strategy": 2,
+      "rows": 74,
+      "checked": 40,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 28668,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 15168,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 40992,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 37934,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3059,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2234,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6963,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2279,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 273258,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 288541,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 301123,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 293464,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2161,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5502,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3687,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 183703,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184525,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184525,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 143842,
+          "bytes": 1148,
+          "keys": 31,
+          "writable": 30,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26384,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 31769,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 10,
+        "cu": 1894602
+      },
+      "lifecycle": {
+        "tx": 19,
+        "cu": 2014932
+      }
+    },
+    {
+      "name": "2-1-1500-100-debt",
+      "n": 2,
+      "sign": 1,
+      "dense": false,
+      "active": 1500,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 1510,
+      "checked": 180,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26527,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13441,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39017,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 36005,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 365409,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 251248,
+          "bytes": 785,
+          "keys": 20,
+          "writable": 18,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380396,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 254256,
+          "bytes": 785,
+          "keys": 20,
+          "writable": 18,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376260,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 266851,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 369716,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 270047,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5456,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3641,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 183710,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 103148,
+          "bytes": 884,
+          "keys": 23,
+          "writable": 22,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 8384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4372,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 8089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 12699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 10564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 8383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30154,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 10564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 150,
+        "cu": 39176629
+      },
+      "lifecycle": {
+        "tx": 159,
+        "cu": 39299219
+      }
+    },
+    {
+      "name": "2-1-1500-100-band",
+      "n": 2,
+      "sign": 1,
+      "dense": false,
+      "active": 1500,
+      "mark": 100,
+      "strategy": 2,
+      "rows": 1510,
+      "checked": 121,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 28678,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 15043,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 40620,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 37608,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 6540,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 18272,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 34610,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 23396,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5456,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3641,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41331,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4372,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 31770,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "deferred open",
+          "cu": 81860,
+          "bytes": 620,
+          "keys": 15,
+          "writable": 14,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 165398
+      },
+      "lifecycle": {
+        "tx": 100,
+        "cu": 20510387
+      }
+    },
+    {
+      "name": "16-1-64-100-debt-funding",
+      "n": 16,
+      "sign": 1,
+      "dense": false,
+      "active": 64,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 88,
+      "checked": 40,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26553,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 213976,
+          "bytes": 811,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39064,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 36006,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3059,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2234,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6963,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2279,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 272004,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 287307,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 267023,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 260745,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2161,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5503,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3688,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184015,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184795,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184795,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 144052,
+          "bytes": 1148,
+          "keys": 31,
+          "writable": 30,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 8384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26425,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 8089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 12699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 10564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 8383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30190,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 10564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 45687,
+          "bytes": 1280,
+          "keys": 35,
+          "writable": 34,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 10,
+        "cu": 1824430
+      },
+      "lifecycle": {
+        "tx": 19,
+        "cu": 1988029
+      }
+    },
+    {
+      "name": "16-1-64-100-band-funding",
+      "n": 16,
+      "sign": 1,
+      "dense": false,
+      "active": 64,
+      "mark": 100,
+      "strategy": 2,
+      "rows": 88,
+      "checked": 40,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26577,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 214948,
+          "bytes": 811,
+          "keys": 8,
+          "writable": 6,
+          "error": 71
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39088,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18
+        },
+        {
+          "label": "take",
+          "cu": 36030,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9
+        },
+        {
+          "label": "incomplete",
+          "cu": 3059,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2234,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6963,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2279,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13
+        },
+        {
+          "label": "process",
+          "cu": 273273,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 287523,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 267227,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "process",
+          "cu": 260937,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2161,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5503,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30
+        },
+        {
+          "label": "seal",
+          "cu": 3688,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184015,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184795,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184795,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 144052,
+          "bytes": 1148,
+          "keys": 31,
+          "writable": 30,
+          "error": null
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26425,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42
+        },
+        {
+          "label": "matched close",
+          "cu": 30214,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null
+        },
+        {
+          "label": "deferred",
+          "cu": 45687,
+          "bytes": 1280,
+          "keys": 35,
+          "writable": 34,
+          "error": null
+        }
+      ],
+      "recovery": {
+        "tx": 10,
+        "cu": 1826335
+      },
+      "lifecycle": {
+        "tx": 19,
+        "cu": 1983982
+      }
+    }
+  ]
+}

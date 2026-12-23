@@ -1,0 +1,1655 @@
+{
+  "mode": "rpc",
+  "program": "6QGxNcHW3vsNrdd9hE4tcgBaQw3Vfa2z2ciGztkDi6MJ",
+  "sha256": "0ffb9246e14ea91243e2e6b081e11e06b881e5687545f8da9b44441e95cad62a",
+  "batches": [
+    {
+      "name": "64-1-0-100-full",
+      "n": 64,
+      "sign": 1,
+      "dense": true,
+      "active": 0,
+      "mark": 100,
+      "strategy": 0,
+      "rows": 72,
+      "checked": 39,
+      "dust": "42",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26481,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "3hzXQD888sUEGxAREPdyDYqWgiF2tFvY9NDcJ3W2B3paMif4n7jcCmm54dXTH4Y6dXDR1EsDJmtsbAn8xABJQppR",
+          "slot": 1
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13402,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71,
+          "signature": "49ayj51za1HrxehuQtxYs18mtAimeEe521z5X1iQofjEGqoxqTxbpexq5N5KtFyyzTEVwh8bkYo6kS6DSW825emK",
+          "slot": 2
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "HWqri957zBZMgotfFH8dzJii7xUuZ4Grg8C52UNna5PpX8CiZxYasv2ydBZSJAGGuvxWJbpQ3HJAgCT5mqxYtCJ",
+          "slot": 3
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 38976,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18,
+          "signature": "5Txwd9iJ3aPeLbnHbugvc4oBo656ehgsuHZyg2BhFwBBaLcn524Uch4SKeC2Pi3XdRbMkAcpL7PWgnmor21Vp2h1",
+          "slot": 4
+        },
+        {
+          "label": "take",
+          "cu": 35964,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null,
+          "signature": "2K2Fp9quRZij7PDiGWUceRqShRx2qfuLsbGsPBhE95MT9oDpTnDLufSQj5N7cRwBP1K6DPXJG3tj93uUjFBuCQhC",
+          "slot": 5
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "5LTGbSk1JqWByjmhYb5YPqteSEgPhqqmGaFwKT2q7dierKxuBU1VMA4TXJ1sScr29gWN65dqXA9fwVw593RUDUmw",
+          "slot": 6
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18,
+          "signature": "5h8Q775WFka8jQ9r1eyciRzHpMFRMJ8YnyrDdeDDqqbeFHjQnt1LQxfn19MByS2pPpzMbG88zptnhTKNAiK5x5Ca",
+          "slot": 7
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7,
+          "signature": "2t9QJz2yhnX3wtM3B5Sv8RRXpq85s9rZGQ5Ucm2yDN7yju4KwUoTbdqzHYVMZMkmmie6eVNi6LeDbmm7FrxAjpWU",
+          "slot": 8
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6994,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "3xtnXTPP1wRmF7odeqcQjMZM5CygftBLc2vQJTnh4xsE1mTdEvTyETHzXTCfjSaxQ8AMP8QfEGhDra4izesrRVUg",
+          "slot": 9
+        },
+        {
+          "label": "process",
+          "cu": 101433,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null,
+          "signature": "5muMbQCoAEvTNreMaNX5KxFeKrsxErtnHykHoj1CSPh1B5wKNT95rRxjAokbHAizHQgA1JctE9pypKnD6YGeRvyq",
+          "slot": 10
+        },
+        {
+          "label": "process",
+          "cu": 112284,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null,
+          "signature": "49SSKWu325fHH9mudHa8kMMGQhUAEuwtDYHSd5TdXbYYbe3HPKkrdQwiV9z339gVtgeo531gDrDn7jbpRBYddX1A",
+          "slot": 11
+        },
+        {
+          "label": "process",
+          "cu": 101288,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null,
+          "signature": "3e4rGH9xQQDewuJQXgwX3uieeYinLoEtofegi2dLqk8XsaTftZuVxERZQNMbtJB2ZKAexZzJYhTGH7LgCsUtv6qP",
+          "slot": 12
+        },
+        {
+          "label": "process",
+          "cu": 90420,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null,
+          "signature": "WWjU5WZ9SQGMoJUNqQLeqhZdppiPakmn48vCjk5hRhvUW6r7pHorGcbJR5jo791cPStCo1HuQJd9j6ek6ejmRnN",
+          "slot": 13
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30,
+          "signature": "4CBh8qjh6qoPHRPbn6VD7RazTdCWGEJMDTLprmpTmMTbuauEJXvVxQMjL9Pdod11Z9JvsGVRheLFnY6Y7aty32qE",
+          "slot": 14
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7,
+          "signature": "4zM5keyeBf7F8nCaJYXqiuThpdE53FmdsKdM1hyVXBYp7MJpPmKj2r333iBVPitnYvXbajindqDb5VfedvUQBpFb",
+          "slot": 15
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5463,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30,
+          "signature": "34QnNDDTrKVuDWrsuS5kNXCHH4oWMx352eSnaNza4tqexV3EUMAyjUAJ5tTZkBHSEJszbvdSyMGDtUzRX8xYW4Jh",
+          "slot": 16
+        },
+        {
+          "label": "seal",
+          "cu": 3648,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null,
+          "signature": "5qKMP4MY5mKp4cuYoXsh3DEKsTTTtXaKAnZKErz8bq6ETFga2LkxC5Dyg99sGJSsCCxucrFwHQWbgxGNSRmedW9q",
+          "slot": 17
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17,
+          "signature": "5bTWuAzZMEJhzTJLQDYnB34qtcvPVGmGQMuro37yAT2FMB9cb51qBGj4auWzbLm8XFNnwfWu2MPNvTPpXnGZ1Xmx",
+          "slot": 18
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32,
+          "signature": "5unc1Xmd4P8AWNLSZpku1nRo3u7k2agRdu6q6BcqW9n5QZ1jSeAMWZEDAgve7KMWuEerDJQKMvKsESNoyR3V76wc",
+          "slot": 19
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41329,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null,
+          "signature": "4J2BPLjL3TFQ1b2fQippfsiYf7BwMrhtfxiH28TT9Mj1RUQySB1NEATkhyvh9UxWkkrEdk8rW8dwU7tarQvNYNj",
+          "slot": 20
+        },
+        {
+          "label": "locked gain",
+          "cu": 6884,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "2VPCC1bDCMtXek9h8uqX8QqQnD13wDTm57afsdZqKnwdkyUCaSsNfVyNQWwRb9kGhEhgbRPeeE6hfZb4upvF1boP",
+          "slot": 21
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3400,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33,
+          "signature": "21mDUzsDY2qyQfHUwJYgR1j6rKJ5QfY56y9BCmXdA2qjMZqdakvQC5XQDbF2BRGeGqjjFFxKTkQCTL6hLRVKoLJt",
+          "slot": 22
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4766,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "4cicPcxhwLoNPJwGPThw9qHozwAL6No438BDCdNLETGXZHEKZkRT7dNXd9hmZf2sTiLnrqmcgBP4A76y6zpxh1Ke",
+          "slot": 23
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26375,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "5qXYNSmqbbKMxBcHBZM5Jpn5iqXHgXK371uKsems3vLEikuSS9EbYehnRi3VjVziDAbtyDzbf7k3nfWcr6RAcbBn",
+          "slot": 24
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4316,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "4Qcv9UnRrTKEuRDAU9GGX9gHck643v9VK2JX912wEV24o4CA4zToHAKeZqhL3RtpfZpDqkjHXCev5V4LULb6Zo4P",
+          "slot": 25
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26,
+          "signature": "2vgr7jQocMqi4spvcbU2AknQdF7mkKSsV1nC9qdAFiLPnqKoKeZuBVgyo6dyZ3MkFmE5ZwyBwDD4tYzM3zuZCTs",
+          "slot": 26
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4317,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "iTMFCNWvexFpzxHmLyTq9cfA7H752gvZP29u4WUQrr1j9dXYzy4N177WrHScXj5EoDCYjiRwwYD1dCnT1ku62gb",
+          "slot": 27
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38,
+          "signature": "62R8PrNgzMaCEinuzbmBdJTfneKJZhvA6kDk8QqfgcPLqMCeuCBFXXnYQq278tK8j97nvSJ5Ncb7SkUJ7YQSLAqw",
+          "slot": 28
+        },
+        {
+          "label": "wrong destination",
+          "cu": 6589,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40,
+          "signature": "2PQYepHq3ePCpgVds6Y6YH5ePyYSMvj4FjYhZgrnqgEQ64iDrzyeiruYw1VCx78fxQkA9ijHhrGHnvK3UzZUHMFS",
+          "slot": 29
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 11199,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17,
+          "signature": "ZpShwndY2RxXiRfsCCFeAmjsV8rY1y8eZvfEpPdKTffXFXNtdCRCEY5TLfKw5cnzoawJ9HvtwanPg2xJpikVBfK",
+          "slot": 30
+        },
+        {
+          "label": "withdraw",
+          "cu": 9064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "21isTMH66bsARSQsTMMoB4dQmC6hDso4LfMt1Kzn8tpJKAEorKE4rNhKXa3S4rJkpQzWDLJa1rdh4Xgo1EY2YLHy",
+          "slot": 31
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 6883,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "2Jror6JGqcRZpVT6uLWz4D5MXEoAG5tZQjNxBUvTv7khKVg68ARs8dszDz4wbhqRdA5hm45iQshF6YTpsBx1KYqN",
+          "slot": 32
+        },
+        {
+          "label": "matched close",
+          "cu": 30134,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null,
+          "signature": "49Z2PNSjCEmaP2VygLzJLG3onMPGxaznh2Yz8uwNbu7rY9TW8EvY9DGKfUvMRv6eJQToAJfMLHc74KxDx1sHmu1L",
+          "slot": 33
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 9064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "2B9jZiEw9cj5RdSPrmMqGD3uT3KPrH4pcKMhcW4oiPcBt4wrk7DrLdfXWFRBz9yQN8zhZwiMugjRxanjVb23ZgZ7",
+          "slot": 34
+        },
+        {
+          "label": "deferred",
+          "cu": 50653,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "ohLaYUaYqo3fjoAQGRkCsh2Cr6TFahhDzyw2kuw799sYJBFqbrePJXw65qW5TJbPLkD1PX7gVXTV4vbE2x5C7qz",
+          "slot": 35
+        },
+        {
+          "label": "deferred",
+          "cu": 53072,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "57NZ2LbrbNUDhLUdzfS4eUeaFigBz7vwzRuFeLvhjpVrvBUwHrUS1zgB22XhRDd3Drf7nakeL4SwwiyhzApkKceK",
+          "slot": 36
+        },
+        {
+          "label": "deferred",
+          "cu": 53072,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2iVHQQYum7nLeuFKx9rZ3byZe82D6L7QunzZcWS8mn8mox2pEmWdTGuCdf1zQsmG4TLVwSi5ez7zbXcgC9H5c9SD",
+          "slot": 37
+        },
+        {
+          "label": "deferred",
+          "cu": 30146,
+          "bytes": 884,
+          "keys": 23,
+          "writable": 22,
+          "error": null,
+          "signature": "522fsNWsvzrX1zAzGxgxND26LorhkvgqYKxqCYz42VzC1H6k75UQareoQj4AS5v7TA5gCxTjQHwZnfpF5hx6bEhk",
+          "slot": 38
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 486366
+      },
+      "lifecycle": {
+        "tx": 19,
+        "cu": 787826
+      }
+    },
+    {
+      "name": "64-1-0-100-debt",
+      "n": 64,
+      "sign": 1,
+      "dense": false,
+      "active": 0,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 72,
+      "checked": 40,
+      "dust": "42",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26527,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "45Rje13vntQ2atmcLxwm9r7vrenkc2NhFTRitXBwNRYM7rZNtdrzVcdpMAznDbNqkWWP5wuq3jjS7dinymGaXyPL",
+          "slot": 39
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13441,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71,
+          "signature": "5VeDQPSg9pKX7qh9r8VBpN88hLMZYZvg6Uqudbb5JFJekAEsGBrpGSJaQTkBcjxuZr2gmq32kLfts3GPDT2fKej3",
+          "slot": 40
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "3jZUYnJTswdiJ1px4SGufV1HThjrqKbo25B7NNp6zTLzaQHV4uWd1KrFax7FPPa9eu4sxcM4Yvxy9V3doqcfC1Ec",
+          "slot": 41
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39017,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18,
+          "signature": "4tUBP7U3DSJSn3YpthTF1LKuovqXQQ1iqFj2TtkPwKAVUPJceaLRDQDjzYF5ckRSzXcFypEzF3yHfNWpsd5MqWMo",
+          "slot": 42
+        },
+        {
+          "label": "take",
+          "cu": 36005,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null,
+          "signature": "2dddQdh67ez5sJivS3Eu4XAFm6pFKE7QX5wRU7KEAGQQeXHRskokGjFUDq9aHRLYmKdFZdvDinTKVCUr1WNWtE5a",
+          "slot": 43
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "4eq5hxHE2RiPJA9sJZLG6WnTzoZoLEdFn7pFJjh585AQoEB4f2TxTfERM6eWpQ5TPvAV1Yc3CFeFnBopxSV75Yo3",
+          "slot": 44
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18,
+          "signature": "4Si3GTr8WVNTUXBJT9tovoGErgXHxgusxiJaxjCe4XNLmgERM2d4XDpd5U8PVtioyg27HYo8rnX1zRTnN9PEHLX8",
+          "slot": 45
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7,
+          "signature": "4kMuG7qHceb4JLF8T9Uygg7QD7MX1myfZUPjWwUf34Sf9BjdkJDzmAc8pYy5FUdrVUgnRQai7t1Td1jrUtLwBnMW",
+          "slot": 46
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "5hSuLx2UzbVRm1urwYgKFCvjyXREjVbwBQB8hXyGcPCxES4Uf63BJPinDKVcg4cjBvjUYVmiuM199GFHumCi9jBs",
+          "slot": 47
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "2fh8H7ahzVeGTaun5NhdCWJQUv8TJ6AwhnfP7pqMxZJahJztPXG5bYLzqmMFS8SwyMuvrzqSHMCPx8WS7XXz5aJa",
+          "slot": 48
+        },
+        {
+          "label": "process",
+          "cu": 22143,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null,
+          "signature": "3eKtuositeYj3Wt2BiYHYwqB3UWYxE1WEXgzmHtMCSUYe7vobKDg1uGRZZm246cnkqPxRjSzTwgMpSfiAKpewG4T",
+          "slot": 49
+        },
+        {
+          "label": "process",
+          "cu": 32994,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null,
+          "signature": "h2x5qNtVwD8gy3fR5rCxq2e8kUUZqjRABP6wo7bEJvNo35U5hLJaz7K1iH6KCDYeymiSsL4iwene6ZvLKnZ3a5C",
+          "slot": 50
+        },
+        {
+          "label": "process",
+          "cu": 17391,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null,
+          "signature": "hB2X9e4uijXgUsCXCQMvSS3e87xqsGefwuUB2YMEq3ZmiXzDHuFzuReL8DnqiccLWQ9r6YkPhs5Cg5wGsYfLfTJ",
+          "slot": 51
+        },
+        {
+          "label": "process",
+          "cu": 6523,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null,
+          "signature": "5GA9yYspkM4JoiLa1Y7cf8fdSTYzXY7WefNDpMm9x2xFTGMx4sEa9hLb1mrPe3CDygTkswe9KWdk7JffBNBSiUDL",
+          "slot": 52
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30,
+          "signature": "4jZ97WsQ6gfLvbLBaRibPJ1RQiaR7JYYBMXjsoYpXro5143q6gnDwbAmwzSoctqiWfbyq2srq7CB7UvcqPBZeeFa",
+          "slot": 53
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7,
+          "signature": "2tXKSwc6PgZ3Hg1WM7YDcdzDyFJ6nSvYhBDQucwqQCfZT5iXwPsBvudZ6mkuty2PHByYXRi7aNJi77yF2AV4QZRD",
+          "slot": 54
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5457,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30,
+          "signature": "48rFiTYz3aBbzYsA8dwiRiiY9rwM4kqG7RiqSGTjSKNKFhTkJsyv19bgi4oiy6j1eRYqsAMG9yyZ1Xw3SkS8fX3a",
+          "slot": 55
+        },
+        {
+          "label": "seal",
+          "cu": 3642,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null,
+          "signature": "2fdMMhhttYpdf7x5JMLSHbTKpkxsbrWCAZUYPbw1W41WUqjobLfYoC251MAL3NxC9aAn5MZoZr1kKYoyW4g77jn",
+          "slot": 56
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17,
+          "signature": "34U8G7vXi8Z5d51fDPLBrXKV5B7ks89CBZ2igLGuhHkVrSvy5Y22CLiwMdoSy7wbhGgXh81bQ381ncvp2zGt7YsL",
+          "slot": 57
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32,
+          "signature": "5JkS79YNNLvvstLnw1rqvrSXvpyX7YBF4S1BtKKhopNdi9hXfBAVPjTyFadMsTxdHNsnGtJSY1WBZBD23LjrjrC6",
+          "slot": 58
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41329,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null,
+          "signature": "2HKighfZRJshZ5b1pqirXmKCiUPUPmJzzUq33S9cNYdJ5qxLbMd9f9qgD4ZFkZyDazRQy44PJfZKE2RGMBjapSnm",
+          "slot": 59
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "3BzMikUiUyF5rxnd162odyaEXeN4mZfoQoxM4yeNQGfGteMaw4TcLN3oFg31TZE65DWp3nMf3Q5WNfQyZ5T6Vv3p",
+          "slot": 60
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33,
+          "signature": "33dB7GSkyT8PYTqsTNkvEyaZ8PooKXnFpWjxP4cAm5xtEsrBQzBMZMzCjzb32RZ4y3irMSspg4ovQ9YAHyVXgzsq",
+          "slot": 61
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "3EjHkMk2dUa7vyb8jyubAx9e2A2czL4XRUUm2DA2bX5uv1ErEfxrYz2DHYEkR1X8jhVCwpJVoTaN4GqmCoS1gyLe",
+          "slot": 62
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "4LzUZ2MPUT4dV8MpJcP8vRurUrKU2sbXpyphhgtmPTcJEc2N5t2TiZJnH8LbByDNLRvTCkmcbShxsQYnF1Rpw9CD",
+          "slot": 63
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4370,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "5izzpesNjUrteYt81AWt9THQL66auPPnsPTsnQzqaPS7Wn6U7SW9UATYr5A5su1pPiMqGbePBeFTQuwWJJs7SRwf",
+          "slot": 64
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26,
+          "signature": "52AJMWUk4oUdaN76D4QDRckULAo8ntezzSYZNnh3N4B3esdhscCEFUCHqQcGLXgNkNRLnD4zDhDr8CYQRv3JUSjy",
+          "slot": 65
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "tJyy13VxH7qr9huLUTiwtPEKiLmDxbC3CE4c3PTEtUuhvfABgpCaDWU8KU4qF2acnwzLj8GzuGrHuzY5reMzsVa",
+          "slot": 66
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38,
+          "signature": "2zXrpGitozNXvaeDV6fHWpj1BjavDKvtz21PVcqZKfrTN4Cj2hrMsFwDuqx4pxZdtzkUg51pzLNULbnwx27491Tw",
+          "slot": 67
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40,
+          "signature": "3DyMhpTHGpYHS9EvXzTLVK4Ph7mYbbRUqRBT3i5jhncZ4yv9PMeH5VojQKsjss5kLpQL6cuV7Hn17yaN9erTSBhe",
+          "slot": 68
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17,
+          "signature": "tBSWSMaLySAmuMGLqrRTsXAyUtwvwcCtAs76QKMBL4ViLfmveMezYxBUmTX6rFK6978Rtz47RALLkvYa6JsAwiw",
+          "slot": 69
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "on1nA77FAXZRr579gfHfTqAaFCKU1w5X7mWPeyzwuaWmHFTnUTW6k3kYx5LGiRwWrtcfhpFE7a82Fmz5T3d9UTH",
+          "slot": 70
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "564nUB9R2m32bkWnpvq2F57pZikbS2qsKi1o8PLnMWVXSWViTcFZsAPe2jQK7UqVJiaaE5yShnizzSYJrnST3Xa1",
+          "slot": 71
+        },
+        {
+          "label": "matched close",
+          "cu": 30152,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null,
+          "signature": "4BSfWdLDp2B87tqcdTe8Uh7477u3zZAbzVKR5btbWRxbvW3eZsXtYhVZMwabv5MSB7C2b49CGuXmkzkbPe6MteFN",
+          "slot": 72
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "tq63fNmPdzwu8ehgEagV5mmXv2qss6Qtu5xD1CFUVHiyDdnmYVVmiysMKxaZYLxqzPtxLCKB6kSDF2YciMnkQv4",
+          "slot": 73
+        },
+        {
+          "label": "deferred",
+          "cu": 51517,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3GupyvB8GCDNRyfh4Xbpoz5TAYMJSdM37y7BTT9zWCkfZ6N96xZfiivnNSqXqxHNYNuJVaNB5B2yzaFK94aLyrkS",
+          "slot": 74
+        },
+        {
+          "label": "deferred",
+          "cu": 54044,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5rggEu4ggtZPWqeacYvdEGod9tRrNDu37ydZfurhKC8YQ1VKQBXPDgsYm7ibVY75j5qPBAadot8wp5E6Shcozc55",
+          "slot": 75
+        },
+        {
+          "label": "deferred",
+          "cu": 54044,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2JTHPD7tcjdw2vDP5JJJCVagFfX3ApaHWFVvaXg5hFCXKLfGrzRxT2o4HJ5fkc1AfxRVydsnEpxT3zgSXfnDDy9S",
+          "slot": 76
+        },
+        {
+          "label": "deferred",
+          "cu": 30686,
+          "bytes": 884,
+          "keys": 23,
+          "writable": 22,
+          "error": null,
+          "signature": "3e1GiyNUbMJkfsoiaMbAPEURJC3DqMRxD3S87WDk68yZN2jNkJCGrpywrSn2TRZDvhqFytjPedGGwkiL65xyouU9",
+          "slot": 77
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 160027
+      },
+      "lifecycle": {
+        "tx": 19,
+        "cu": 462139
+      }
+    },
+    {
+      "name": "2-1-64-100-debt",
+      "n": 2,
+      "sign": 1,
+      "dense": false,
+      "active": 64,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 74,
+      "checked": 40,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26527,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "5BtvBivA7vW4bGo1eGH6D3C3tAjkcFrPo4z4bDxN2NMpKu48MNBmGF26b8QpFARsyZ7aBKgsQa6D2rL9sjHLyGBs",
+          "slot": 78
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13441,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71,
+          "signature": "33PrLkfApJ383iFXn7nQaiFkuAVXdFQahBLM9VwiXC3WyFWuTRcXPLhtUKwWdFZF4u8wq5RQMmXkGhZiPvpUsGyN",
+          "slot": 79
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "5YEk5zyvg9EzWyb64nr9zDZcdYAsz6aXUERo9mG1P7NCbbb3Qcrax6BWpxNYJmJ1zxeGB37BHfvKsPDV8g8HNyB1",
+          "slot": 80
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39017,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18,
+          "signature": "4Y8enF59sGQhyqvJ42typtD9M7LwfMuexm4JMFH38mKF7AyVCB7Z5BXWV7KFtqQfQ3Ua7Wgpn43yoFPSCBfTcDoK",
+          "slot": 81
+        },
+        {
+          "label": "take",
+          "cu": 36005,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null,
+          "signature": "5h7HHFics4KRLMYLibhDGLhSgChN8C5DyaavDog6hB1DoV4dZ9fkcTnHtqYfv8GihHvvE7uZQPwVvPu81mRBDqDN",
+          "slot": 82
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "g42Gt4VSjaArWMgQ2aPxKD2WnUAvEKiAPVzkyQ1EuULTNWCD9Z5FhVgaxaGRSp3MbYj4a9kJe6V7B7nHc66avhm",
+          "slot": 83
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18,
+          "signature": "5ZFiQhXCjePdeSCaqCFqTzhEHZv9M74vzqcASo7X32DXrd4UrTxiawig1kjgu8CaJPkTdyacZh145Hq4oehp1pdS",
+          "slot": 84
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7,
+          "signature": "QXNcXwc4JHVsmqen2LJvEs1rHRQS4yHdY8NZrxcWhhsh3zazejfmWd2SPRHexno6XSGrqJXqekz2dmS84SinED3",
+          "slot": 85
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "39Yxmj7L55Rcjez1r1B6nHnDhBnJDC3gjyK4JEWgiodBdGi9jKvUYnyqtdFvTgFSpYvJxFxbJ2yk9PKTrKGybvQf",
+          "slot": 86
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "44MbxCuDbixFEFQERrQQS9EE4TjdQawJVc7yjhrdXvAcCnSPUTpZpvCpvyRkVJcKYCi5WzHFoDgm3xau3WVmRuLq",
+          "slot": 87
+        },
+        {
+          "label": "process",
+          "cu": 256188,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null,
+          "signature": "5wVcviiUN9zmanGwpoKf1A4wrYfzgXV4Hz1yJEmdwzmTNqcs3ZtswuCq74i3BjntnCbWULFRBX9LnBbNqK3pVrqx",
+          "slot": 88
+        },
+        {
+          "label": "process",
+          "cu": 269859,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null,
+          "signature": "3YeeAopQwBFo6oDYKw6AP1Akk9fxeAY8j7zd2vVZhZWAKeQTwTjSGt4koWVtCMDwxuTFA8JSwVPnCDX2qhpFH1hx",
+          "slot": 89
+        },
+        {
+          "label": "process",
+          "cu": 282642,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null,
+          "signature": "5UMaBiadLsA7JNThQebjivSRsuFfDNUwibPcZqjzKv7m3895oMjy8Fdk6ALLnk5cNDdKkAse8mXEqPzesoRQnKRL",
+          "slot": 90
+        },
+        {
+          "label": "process",
+          "cu": 274970,
+          "bytes": 851,
+          "keys": 22,
+          "writable": 20,
+          "error": null,
+          "signature": "231iiVkXNcHuXD9gbpEwUzNiEsWrbRW1AqEUpbjNh9YKpTHh5oZGmpHammEjhsucmzErCwCEFi2e7KZdy7A5rZRF",
+          "slot": 91
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30,
+          "signature": "4WNut4mD66DFh2zvcCsB2A26MKtiycHYqRF6DdCyLK7gbFQYkjVycpSG8sQLh9BziyG4bnNRW73zTfJruaW8Ppvk",
+          "slot": 92
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7,
+          "signature": "2SXB4ct1aWi3tFmtZo139GEt8e2HNLbXmfgvLQeFmnFZ6WBJax7XA51DPog1uQLiZC9AKuZKxmWFnGYZCWvthWWG",
+          "slot": 93
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5456,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30,
+          "signature": "Tq7d1kZJrYYx2knLyNcemxAvM7gQNXK1Kqd3bz4V3fvLCgTai2LjzniTvtMwDDRoge2ePYzyGRFCpVw59zBBNht",
+          "slot": 94
+        },
+        {
+          "label": "seal",
+          "cu": 3641,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null,
+          "signature": "DsSMh3HyrRS6Y7ic3WVBWmfZchNp92xWtdv3AztXYXxYrCLmfYrWDcGyCiD7e9Bt4snCkdtC8yAjWnj6XBvDdj2",
+          "slot": 95
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17,
+          "signature": "46fG65UTc2ty1WTPRcvqQSKxHtB9z57XCsgCm8NsvmzPMqRy5gUEhFze1Z24R6rAAFEpr2LuzWXk8WZAMyFkGjs1",
+          "slot": 96
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32,
+          "signature": "keWngeQ7vpo72W3nq1XXaVWgYdyJBMjMWS7AizaxhcaSEYNWeQSkpvPB2vQd5Uj2rFEhsw9suhz5pXq7BQiRHxh",
+          "slot": 97
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 183696,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4dUHUG1WSQneZcVvnhnPyAnzvKMVu1WBmeMDpNWszKYrSCJpmDuuHy4zQZYgCBxMjF3biYY7dgrostTja2zV6Nvk",
+          "slot": 98
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184489,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2BRReyJ1giBJsKWRSQdcuQEA662UFBGyaYvgAhFuB6csRAuVt9LdjFT7ah4enMXXAYktKxaqDAAyFj1uyQCpH6UY",
+          "slot": 99
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184489,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "41HQdD1vv12pti6Uv5UZ1fB3Gzwrf8BYcfwCmrXrELoZf5346vNpLmJXrrrpLT7vcugMnTUVqSayjYDNiR9msSeM",
+          "slot": 100
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 143814,
+          "bytes": 1148,
+          "keys": 31,
+          "writable": 30,
+          "error": null,
+          "signature": "4aaU3Y5LbshA5oKvU9GFHiPUwKNR5TZ335KK4oZUCt4cKbKgtAArr57f6aHyW3HXKt7wWMABkArDEHyiKyXfkKp8",
+          "slot": 101
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "3rSW91Tc2eHC6Rk7CUhHujCYGTb1NxeX7tR4aXNvRjjJ361nteG5HVfXRz2LfrXDNohhYTNpA7ktWd9hfD1nDZDS",
+          "slot": 102
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33,
+          "signature": "3jgymiCvV2KyPn13DTYECDq6T5XAk9XgbKPhgd76HKackrK9uNiREY8Py2g7zAizev3z1hfEHpR7Z93E62KyTFsj",
+          "slot": 103
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "21hDrPXp3kgvGkDo1KyjVjuvXJpiegXyovmkrW8ycAhZVxUMj6ZVvqQo4uxJ5Q9MRKFSBPVkoxQY7cR1LXNp1NTY",
+          "slot": 104
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "3t6FxH4Jo7Xco7PTtBJpzjg5ft7RntMxYJgXdSFBrQDvJQP2KToJKRbXoMnWRtdGw4LvUULJnHkzGU5PjtWdfKVT",
+          "slot": 105
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "3kJVPkTyNP363Vrsa4Q7Lx4pYWYRyaCjm57M5qEuaQYbLRQzFhtEfjhbihPLunbxmnBgfiR4N6yoT7G7t9BsyMer",
+          "slot": 106
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26,
+          "signature": "3VXrxXmezactQM82KhXmw4qZDs1XpFJYzcKBVWFr133QyY8mu6axQDrES2nbsUWhCUZTejRHQp87x4n92RBmnHFJ",
+          "slot": 107
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "4kYmmgiAVjxjCZsc5Ly54TeqbwqRqsfcie6JZWSkTp9d4Z1EpKzPb6XukG1JcXEpGSgQBaeJVsEYmQ9x5bLDuiv1",
+          "slot": 108
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38,
+          "signature": "2ELKoyYi2k1o7JvL5yhiFTW1uaBanEYuBx87L9BWjvRjrKM7Ls2oHBKAiv4zxv1NJuEFCxpc8q41HgAGmZ2dyFwo",
+          "slot": 109
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40,
+          "signature": "2iCbrhAEWDfc6aaPEX1RU2NzPX76NZR46nwbayDF9zW8VtDkMq2R5kXY5oe6v6pghi57Vkm2b8VdKhTxg2XT5ugU",
+          "slot": 110
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17,
+          "signature": "3NMGuDBbYX2P8KAhLa3i84zbH2kTvuYXTqUR1R59hy8NWaMA7sS8AzZUoDkYofwszvcHtthfXtL4CbZVFsvXh63b",
+          "slot": 111
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "4ZkpB9XyiepgfaifY2RSkLvAmGfRmWixXXHLHVuWWCqKD8aGDPqjnxrFHxj7a5AnX2ZXR3GWJSjJ3nVDnaZGBQaN",
+          "slot": 112
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "K2emT1NsPAMq7ZRrKF4ZCoivuR8gGKRFN2q7achDaqvnbLzTnkToxfESVMYmycuRHZBnSMhc8v5ZGvisHfT8Hnb",
+          "slot": 113
+        },
+        {
+          "label": "matched close",
+          "cu": 30154,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null,
+          "signature": "aYB85MN3XibpRiQ9Fh8sgB2qRURUDmQshp3qPH5V1dnk9FfaTgE6dTnmTQrqV6PX5awE9A48aLoepvTdXjR3fcq",
+          "slot": 114
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "GLE8W1pssZQ4noymJV6jyKzwus2134nqAdNsseZH2sdwVQPigW6xhsMgBEFYLeBGKYVXhMwx7kD985CeCbvyWwb",
+          "slot": 115
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "PxW51YQ34nrbqp2pLkrQYaWFoMDeihN7jGDLLNJXMYZiKhKd37h995tbNdQhX8AeJfcNNVGPaGczNijkkKTPZXf",
+          "slot": 116
+        }
+      ],
+      "recovery": {
+        "tx": 10,
+        "cu": 1819793
+      },
+      "lifecycle": {
+        "tx": 19,
+        "cu": 1936382
+      }
+    },
+    {
+      "name": "2-1-64-100-band",
+      "n": 2,
+      "sign": 1,
+      "dense": false,
+      "active": 64,
+      "mark": 100,
+      "strategy": 2,
+      "rows": 74,
+      "checked": 41,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 28678,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "WZuYdQYWj3QhaCCsaP9jzpzRsqPPKM4ebY3HErQXRnM5osDxpPbCbx878QEkUAJ6GWLEj7XmJPsAvKEL9SdePfp",
+          "slot": 117
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 15043,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71,
+          "signature": "5Avywvz4QRELJNfCHyffhLJB6Mf7sL1m5WXYccqbfAUSVDFwgQehGfFHofDNbUYBcys75dDH5eU52MQ2XzWymKWf",
+          "slot": 118
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "4Jb6FGrWwGehqkyEX9ZHY7tk7PXB2RNHjFKAZXgjhSz4jNtvFcU4f2yyg19UJDGvCMJk6neiv8gyjZxPxgdqbCG1",
+          "slot": 119
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 40620,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18,
+          "signature": "1u8sFiwksReMU4JSF3XQpFJrn5K1SDLDdyh3PDgq8ynr6Uz2ULiVi92BwSRboRAVuWs38mQqeEG7XqsEDUcHJt9",
+          "slot": 120
+        },
+        {
+          "label": "take",
+          "cu": 37608,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null,
+          "signature": "3yCQ45T39xmRpfSrH5jteevkwxJ4sJpArg4Bkco7gChjDvYQBKzEXfTwJoXtx18m3phpbgjqcYxxWkFKPqgDvbSn",
+          "slot": 121
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "bYhNNHXNtnZQFhTuTEUV4rvkoqvE7SnnLvQ4LrCDypbuGsm1S4auHG4k58pyUHeyGiUXWtkSjFyVR4Fzay7GRKW",
+          "slot": 122
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18,
+          "signature": "2HvKfqcW5aYf7xXDbuNxLA5ExwVspEESdZsitMaFRWcb9JCBZaoB52cvQWBnGGjGj4eZdy74fMhcCuD8kFG4JBZg",
+          "slot": 123
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7,
+          "signature": "4hSgE3uqGxCofkRty1e8DBzEWMav9ANf8zFQnh6ymTABCxrQTYEL66aWBhSaSQfMkPzxe7YdPbxVWiwx2bxMn68L",
+          "slot": 124
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "BFFt5ouK4aq3wGpn5wfyJfJAvG3NXjfSouJ5AGH9VycNbPcLxrYrjMJqFmwTDdivWRPSRD6J6G2zfhtv6m7LWBK",
+          "slot": 125
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "5hipFarWExdkBjn8FmMHYkZHJGQXAUtjoUsWvjpvkBY3povVqAxG7fJNwbZnzxcuWcKbSeQuoWbLk393RhTZT42M",
+          "slot": 126
+        },
+        {
+          "label": "process",
+          "cu": 6540,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null,
+          "signature": "4xcTonaCu8qZ9TfatEVJf8n196NakoQfudShctYQrveL73t8yrivMJzAmr6jNYsdPsrSjYQirjfhiCz5kt5kFr39",
+          "slot": 127
+        },
+        {
+          "label": "process",
+          "cu": 18272,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null,
+          "signature": "5ddTUkVg2ZujHvVRCZV444AQr9FrGRi35QS9VqyFKwtrVnb7KKNH9yBCSRdVit48UJWYzUcymfhcG1avpF9ijSFw",
+          "slot": 128
+        },
+        {
+          "label": "process",
+          "cu": 34610,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null,
+          "signature": "r5LPPHSzsdW6VcbCuFGEnqhM7XuQuHgsLKq3Sft98tZ27G4yFdDFhRvkAiqwzA1q4BLfuaegZHAXDmGh92Nt3NS",
+          "slot": 129
+        },
+        {
+          "label": "process",
+          "cu": 23396,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null,
+          "signature": "Z9xqYrEJYYrC3DPxfYmPwTn8Tcq59CoaLLozYNTLq9T5pbazZUhZ9B7DFmq17Xrhg7PgHULwmHyGqkrpRxVTiRa",
+          "slot": 130
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30,
+          "signature": "2wEWfRPuTtt1bovGnWbUZSCtbxEdu2Ci7MDAPKm9evYpUEgHtgsaLZdc7nRCw4wt9WYsuDxmfPERhifJ9iNBgCwf",
+          "slot": 131
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7,
+          "signature": "5GNiuwcSmDXWqpghShJDbSv4Wsv65UxQEr96V9Wwbxmrnh3drfY2Xr4SZD2iVkFV5VGwcrkrRct34ibbacMxcTtb",
+          "slot": 132
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5456,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30,
+          "signature": "3QHFumV5gecdDo14gRGSbobewt5CYzsY7KocriGhRp2FSriLnRE7bpwBaQpfXnKvCwgvtr2fTS8xiok35i2ByyDn",
+          "slot": 133
+        },
+        {
+          "label": "seal",
+          "cu": 3641,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null,
+          "signature": "4pJSXd4snENSJMQJ9zoSZx2tqRRpKDDYvcGQbTTBVuWAYFAyPPo3JaVYdC92LtRDjWziCD3rbjRB2fSmB1seULVv",
+          "slot": 134
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17,
+          "signature": "5fAUzJ7QpJqVVQUP1MrkJVWzu9pTMsXWLa2VdhuAKKmeWoE595YddmLLeTzdPsLR3iLv5geKwnhGgFKWwgSx7Hqe",
+          "slot": 135
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32,
+          "signature": "4ZAw4V3QgvW4Nf6rEnkA3XXvpE2Tq52RkNaw5jEmo7F1nemtRbqZsTQQdx8gNJ5pn7yTub7LHvsqW3jawbVGBdVR",
+          "slot": 136
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41331,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null,
+          "signature": "5Srp7UsAjXriC3k6RhvZqF1uh1U4YvDqd919ieSp4Ms1TLhPN114kta9FbYzhgdbGY7bJRejE6a7o8TTYLeeHeov",
+          "slot": 137
+        },
+        {
+          "label": "locked gain",
+          "cu": 12884,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "2sE3VubyNmNhodsYAjFoYxxeGDbwQSDKF3arYrpQR73MY8eaQ6AjBBw6gFp1u9zuQQaBxpssiHqoEZVfL9F6NE2f",
+          "slot": 138
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33,
+          "signature": "621sPmbvrQ1qdb38vcie99s6mBYs15RioXTqpEGmNZnkASMfkdCiGxi7nDubaeQLAGWH4Pv4sUGLYMK3cmCQk7Cd",
+          "slot": 139
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "qFmH3CYGhhNojQUs5sJQkp4HrzbQ3jM5SfQ5Tpaf71YUapzDHrrxc1TyR6knakCP24UUvQw28fYX4TSDB4GGJmA",
+          "slot": 140
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "5TMsUkLiz3ot73q1kuJ1KLrRGaVsoLahMTtNxMzWjLR52ZGdCLxmwt84x1E3bwZ5se1Gn3kDKVzcGQSoRQFEMWLw",
+          "slot": 141
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "2KujJ7VDRgJTLD8VVsFf71AadJLubsHHxMsK8g3zsgaTUfPu5GasAw26bJYaJ2JsA8MU5fFVf2sRiXtH7RWgQkbU",
+          "slot": 142
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26,
+          "signature": "5ycgadowVteNN9vVJi7ZKn8itKw7y3cYA64N8h6MQqFDM1SzhebPwhthmrtx3AoJM1LQ1remSDW44tNw8VM1uyPH",
+          "slot": 143
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "s2JnCEuc6vpDGPezQfY7KKb9BPuHrXaHiZNanaksDbcDxZKPTbgA6XjMQyiToGcuhFQ1FdudvovkRpSrbJgghrc",
+          "slot": 144
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38,
+          "signature": "QTiJCz2YrWHA7FUtpzzwpkWaiCEQyJERCeCqfyrE6sKzgzo27DQRxArANidUX1ZPGqYMVBxxiEVqXwwuCLDxkJk",
+          "slot": 145
+        },
+        {
+          "label": "wrong destination",
+          "cu": 12589,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40,
+          "signature": "2YiyCMiE4pBnkZdcXFsFA2zcUuRBMRTWNUmLafLKugMZzsV59UfCSjZgLxbM7gbBGqNUiFPQ3UhjrjhfGbQZ2K5K",
+          "slot": 146
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 17199,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17,
+          "signature": "5Tj9sT5D82Pq7YJyHKDwRBpCC8KxMQjfDxaCCPvGPuUpXeoNvrHReBWPMNkCCfvAjYUweRsFzspjwkZ45rAH98z2",
+          "slot": 147
+        },
+        {
+          "label": "withdraw",
+          "cu": 15064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "3kh93ZzerNzoMgD5KNRizfb2VjNnm23W2Eb73zDqUAkHUXikJNG6ZWRe6tLr8qcREfpmmWWvL8cZ7SCTgbhg6ef8",
+          "slot": 148
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 12883,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "3vVw1o4PyjBB6D2M3JrvvDj2ggQ4cQPiu6tuziMcMrWX2jc2do5bQqpLFqKmTi3cdSz71PV3tBU15GaK3w5gbxm",
+          "slot": 149
+        },
+        {
+          "label": "matched close",
+          "cu": 31770,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null,
+          "signature": "3shHCgGNXtqwPmceENk1YfJH1Z1q2rj1Vo1iqSP5B6xmiMzQRF93LZ333nQHVhNtSLmL1Ro2j37vRvpfHRUw2w1E",
+          "slot": 150
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 15064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "3Qy7S9ANQo6hjCJc8N8ug48jNz5t8tikvCbWeKZzCScQLR1AtPXifkv5RHMgCBHb3kXBjuZA261iaVo2BfADG8NG",
+          "slot": 151
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "cKX5Ch8YV2EPLk1NtKdSnftsL9hTjdj5uqPgtJgtVTYPCo5S58uitzbPRw2J5fHYsk9UnkqPFGgpkudEaAVKjUR",
+          "slot": 152
+        },
+        {
+          "label": "deferred open",
+          "cu": 242666,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3TJvNdtUaNHNiXH6R4NxELWYX1tPwaCEV4acz2QTq6grwG3Uc23FoGfKF1jruZT5pTETdL1LTWQevxAezW1mSN3x",
+          "slot": 153
+        },
+        {
+          "label": "deferred open",
+          "cu": 242666,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "rVQ8qLKgrbaYLRmCfjNjtBfs2RqFrFEo6WEMh11ha7rG8Nnyj2NiibEvosR5Gj4mQPLPqZsmB7Cn28Jtpuv2Xf3",
+          "slot": 154
+        },
+        {
+          "label": "deferred open",
+          "cu": 242666,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4P4zs6LC5iTwa4gSrxL9MwmeC3mDCxTyhYFtYtcvchcg9G9m4rS76g7akhmaMw8d6EF2Eh6CJRvsyBpWZCXoonEs",
+          "slot": 155
+        },
+        {
+          "label": "deferred open",
+          "cu": 135458,
+          "bytes": 884,
+          "keys": 23,
+          "writable": 22,
+          "error": null,
+          "signature": "3pXox8TNv5LW75C3YDpb5ejpetpJ4Gjd66Ve45M47H3SgRvSdsG9rpDuJjiP42yqgEcTHn98k2H45mJCzyZgdwbf",
+          "slot": 156
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 165398
+      },
+      "lifecycle": {
+        "tx": 20,
+        "cu": 1164210
+      }
+    }
+  ]
+}
