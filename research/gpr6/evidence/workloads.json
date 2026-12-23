@@ -1,0 +1,3538 @@
+{
+  "books": [
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 0,
+      "gap": 0,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 507,
+      "makers": 8,
+      "market": "BTC",
+      "open_others": 507,
+      "population": 1500,
+      "release": "recovered",
+      "scenario": "rebound",
+      "traders": 500
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 0,
+      "gap": 0,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 507,
+      "makers": 8,
+      "market": "ETH",
+      "open_others": 507,
+      "population": 1500,
+      "release": "recovered",
+      "scenario": "rebound",
+      "traders": 500
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 0,
+      "gap": 0,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 507,
+      "makers": 8,
+      "market": "SOL",
+      "open_others": 507,
+      "population": 1500,
+      "release": "recovered",
+      "scenario": "rebound",
+      "traders": 500
+    },
+    {
+      "available_draw": 345,
+      "full_pair_candidates": 0,
+      "gap": 345,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 507,
+      "makers": 8,
+      "market": "BTC",
+      "open_others": 507,
+      "population": 1500,
+      "release": "insured",
+      "scenario": "insured",
+      "traders": 500
+    },
+    {
+      "available_draw": 345,
+      "full_pair_candidates": 0,
+      "gap": 345,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 507,
+      "makers": 8,
+      "market": "ETH",
+      "open_others": 507,
+      "population": 1500,
+      "release": "insured",
+      "scenario": "insured",
+      "traders": 500
+    },
+    {
+      "available_draw": 345,
+      "full_pair_candidates": 0,
+      "gap": 345,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 507,
+      "makers": 8,
+      "market": "SOL",
+      "open_others": 507,
+      "population": 1500,
+      "release": "insured",
+      "scenario": "insured",
+      "traders": 500
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 129,
+      "gap": 16,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 507,
+      "makers": 8,
+      "market": "BTC",
+      "open_others": 507,
+      "population": 1500,
+      "release": "full_pair",
+      "scenario": "exact_pair",
+      "traders": 500
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 98,
+      "gap": 16,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 507,
+      "makers": 8,
+      "market": "ETH",
+      "open_others": 507,
+      "population": 1500,
+      "release": "full_pair",
+      "scenario": "exact_pair",
+      "traders": 500
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 123,
+      "gap": 16,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 507,
+      "makers": 8,
+      "market": "SOL",
+      "open_others": 507,
+      "population": 1500,
+      "release": "full_pair",
+      "scenario": "exact_pair",
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 255,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 249
+        },
+        "8": {
+          "cells": 18,
+          "rows": 249
+        },
+        "in_signed_band": 97
+      },
+      "fractional_owners": 255,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 14746,
+      "group_upper_bound": 79,
+      "held": 14468,
+      "impairment": 278,
+      "individual_lower_bound": 428,
+      "keys_before_fixed_accounts": 856,
+      "makers": 8,
+      "market": "BTC",
+      "open_others": 507,
+      "other_cash_debits": 252,
+      "over_64": true,
+      "paid_in": 14378,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 252,
+      "scenario": "crash",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 252,
+          "gross": 14746,
+          "previous_debits": 0,
+          "ratio": "7234/7373",
+          "remaining": 14010,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13162,
+          "final_debits": 252,
+          "gross": 14746,
+          "previous_debits": 252,
+          "ratio": "7234/7373",
+          "remaining": 848,
+          "second_debits": 252
+        },
+        "overshoot": {
+          "early": 15706,
+          "final_debits": 0,
+          "gross": 16442,
+          "previous_debits": 252,
+          "ratio": "8082/8221",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12580,
+          "final_debits": 223,
+          "gross": 14746,
+          "previous_debits": 252,
+          "ratio": "7234/7373",
+          "remaining": 1430,
+          "second_debits": 223
+        },
+        "stable": {
+          "early": 14010,
+          "final_debits": 0,
+          "gross": 14746,
+          "previous_debits": 252,
+          "ratio": "7234/7373",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 231,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 273
+        },
+        "8": {
+          "cells": 18,
+          "rows": 273
+        },
+        "in_signed_band": 97
+      },
+      "fractional_owners": 231,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 14608,
+      "group_upper_bound": 74,
+      "held": 14330,
+      "impairment": 278,
+      "individual_lower_bound": 433,
+      "keys_before_fixed_accounts": 866,
+      "makers": 8,
+      "market": "ETH",
+      "open_others": 507,
+      "other_cash_debits": 276,
+      "over_64": true,
+      "paid_in": 14240,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 276,
+      "scenario": "crash",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 276,
+          "gross": 14608,
+          "previous_debits": 0,
+          "ratio": "7165/7304",
+          "remaining": 13872,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13030,
+          "final_debits": 276,
+          "gross": 14608,
+          "previous_debits": 276,
+          "ratio": "7165/7304",
+          "remaining": 842,
+          "second_debits": 276
+        },
+        "overshoot": {
+          "early": 15556,
+          "final_debits": 0,
+          "gross": 16292,
+          "previous_debits": 276,
+          "ratio": "8007/8146",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12402,
+          "final_debits": 242,
+          "gross": 14608,
+          "previous_debits": 276,
+          "ratio": "7165/7304",
+          "remaining": 1470,
+          "second_debits": 242
+        },
+        "stable": {
+          "early": 13872,
+          "final_debits": 0,
+          "gross": 14608,
+          "previous_debits": 276,
+          "ratio": "7165/7304",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 253,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 250
+        },
+        "8": {
+          "cells": 18,
+          "rows": 250
+        },
+        "in_signed_band": 100
+      },
+      "fractional_owners": 253,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 14644,
+      "group_upper_bound": 74,
+      "held": 14366,
+      "impairment": 278,
+      "individual_lower_bound": 433,
+      "keys_before_fixed_accounts": 866,
+      "makers": 8,
+      "market": "SOL",
+      "open_others": 507,
+      "other_cash_debits": 254,
+      "over_64": true,
+      "paid_in": 14276,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 254,
+      "scenario": "crash",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 254,
+          "gross": 14644,
+          "previous_debits": 0,
+          "ratio": "7183/7322",
+          "remaining": 13908,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13062,
+          "final_debits": 254,
+          "gross": 14644,
+          "previous_debits": 254,
+          "ratio": "7183/7322",
+          "remaining": 846,
+          "second_debits": 254
+        },
+        "overshoot": {
+          "early": 15600,
+          "final_debits": 0,
+          "gross": 16336,
+          "previous_debits": 254,
+          "ratio": "8029/8168",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12418,
+          "final_debits": 230,
+          "gross": 14644,
+          "previous_debits": 254,
+          "ratio": "7183/7322",
+          "remaining": 1490,
+          "second_debits": 230
+        },
+        "stable": {
+          "early": 13908,
+          "final_debits": 0,
+          "gross": 14644,
+          "previous_debits": 254,
+          "ratio": "7183/7322",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 253,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 250
+        },
+        "8": {
+          "cells": 18,
+          "rows": 250
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 253,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 14620,
+      "group_upper_bound": 0,
+      "held": 14296,
+      "impairment": 324,
+      "individual_lower_bound": 507,
+      "keys_before_fixed_accounts": 1014,
+      "makers": 8,
+      "market": "BTC",
+      "open_others": 507,
+      "other_cash_debits": 254,
+      "over_64": true,
+      "paid_in": 14206,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 254,
+      "scenario": "short_squeeze",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 254,
+          "gross": 14620,
+          "previous_debits": 0,
+          "ratio": "3574/3655",
+          "remaining": 13838,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 11318,
+          "final_debits": 254,
+          "gross": 14620,
+          "previous_debits": 254,
+          "ratio": "3574/3655",
+          "remaining": 2520,
+          "second_debits": 254
+        },
+        "overshoot": {
+          "early": 15518,
+          "final_debits": 0,
+          "gross": 16300,
+          "previous_debits": 254,
+          "ratio": "3994/4075",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12343,
+          "final_debits": 220,
+          "gross": 14620,
+          "previous_debits": 254,
+          "ratio": "3574/3655",
+          "remaining": 1495,
+          "second_debits": 220
+        },
+        "stable": {
+          "early": 13838,
+          "final_debits": 0,
+          "gross": 14620,
+          "previous_debits": 254,
+          "ratio": "3574/3655",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 277,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 226
+        },
+        "8": {
+          "cells": 18,
+          "rows": 226
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 277,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 14186,
+      "group_upper_bound": 0,
+      "held": 13862,
+      "impairment": 324,
+      "individual_lower_bound": 507,
+      "keys_before_fixed_accounts": 1014,
+      "makers": 8,
+      "market": "ETH",
+      "open_others": 507,
+      "other_cash_debits": 230,
+      "over_64": true,
+      "paid_in": 13772,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 230,
+      "scenario": "short_squeeze",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 230,
+          "gross": 14186,
+          "previous_debits": 0,
+          "ratio": "6931/7093",
+          "remaining": 13404,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 10968,
+          "final_debits": 230,
+          "gross": 14186,
+          "previous_debits": 230,
+          "ratio": "6931/7093",
+          "remaining": 2436,
+          "second_debits": 230
+        },
+        "overshoot": {
+          "early": 15028,
+          "final_debits": 0,
+          "gross": 15810,
+          "previous_debits": 230,
+          "ratio": "2581/2635",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 11917,
+          "final_debits": 201,
+          "gross": 14186,
+          "previous_debits": 230,
+          "ratio": "6931/7093",
+          "remaining": 1487,
+          "second_debits": 201
+        },
+        "stable": {
+          "early": 13404,
+          "final_debits": 0,
+          "gross": 14186,
+          "previous_debits": 230,
+          "ratio": "6931/7093",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 255,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 249
+        },
+        "8": {
+          "cells": 17,
+          "rows": 249
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 255,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 14350,
+      "group_upper_bound": 0,
+      "held": 14026,
+      "impairment": 324,
+      "individual_lower_bound": 507,
+      "keys_before_fixed_accounts": 1014,
+      "makers": 8,
+      "market": "SOL",
+      "open_others": 507,
+      "other_cash_debits": 252,
+      "over_64": true,
+      "paid_in": 13936,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 252,
+      "scenario": "short_squeeze",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 252,
+          "gross": 14350,
+          "previous_debits": 0,
+          "ratio": "7013/7175",
+          "remaining": 13568,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 11108,
+          "final_debits": 252,
+          "gross": 14350,
+          "previous_debits": 252,
+          "ratio": "7013/7175",
+          "remaining": 2460,
+          "second_debits": 252
+        },
+        "overshoot": {
+          "early": 15208,
+          "final_debits": 0,
+          "gross": 15990,
+          "previous_debits": 252,
+          "ratio": "2611/2665",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12091,
+          "final_debits": 213,
+          "gross": 14350,
+          "previous_debits": 252,
+          "ratio": "7013/7175",
+          "remaining": 1477,
+          "second_debits": 213
+        },
+        "stable": {
+          "early": 13568,
+          "final_debits": 0,
+          "gross": 14350,
+          "previous_debits": 252,
+          "ratio": "7013/7175",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 255,
+      "bounds": {
+        "41": {
+          "cells": 0,
+          "rows": 0
+        },
+        "8": {
+          "cells": 0,
+          "rows": 0
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 255,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 15640,
+      "group_upper_bound": 0,
+      "held": 15362,
+      "impairment": 278,
+      "individual_lower_bound": 507,
+      "keys_before_fixed_accounts": 1014,
+      "makers": 8,
+      "market": "BTC",
+      "open_others": 507,
+      "other_cash_debits": 507,
+      "over_64": true,
+      "paid_in": 15272,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 252,
+      "scenario": "shorts_pay",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 507,
+          "gross": 15640,
+          "previous_debits": 0,
+          "ratio": "7681/7820",
+          "remaining": 14904,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13632,
+          "final_debits": 252,
+          "gross": 15640,
+          "previous_debits": 507,
+          "ratio": "7681/7820",
+          "remaining": 1272,
+          "second_debits": 252
+        },
+        "overshoot": {
+          "early": 16600,
+          "final_debits": 0,
+          "gross": 17336,
+          "previous_debits": 507,
+          "ratio": "8529/8668",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 13428,
+          "final_debits": 416,
+          "gross": 15818,
+          "previous_debits": 252,
+          "ratio": "7770/7909",
+          "remaining": 1654,
+          "second_debits": 161
+        },
+        "stable": {
+          "early": 14904,
+          "final_debits": 0,
+          "gross": 15640,
+          "previous_debits": 507,
+          "ratio": "7681/7820",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 231,
+      "bounds": {
+        "41": {
+          "cells": 0,
+          "rows": 0
+        },
+        "8": {
+          "cells": 0,
+          "rows": 0
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 231,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 15496,
+      "group_upper_bound": 0,
+      "held": 15218,
+      "impairment": 278,
+      "individual_lower_bound": 507,
+      "keys_before_fixed_accounts": 1014,
+      "makers": 8,
+      "market": "ETH",
+      "open_others": 507,
+      "other_cash_debits": 507,
+      "over_64": true,
+      "paid_in": 15128,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 276,
+      "scenario": "shorts_pay",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 507,
+          "gross": 15496,
+          "previous_debits": 0,
+          "ratio": "7609/7748",
+          "remaining": 14760,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13497,
+          "final_debits": 276,
+          "gross": 15496,
+          "previous_debits": 507,
+          "ratio": "7609/7748",
+          "remaining": 1263,
+          "second_debits": 276
+        },
+        "overshoot": {
+          "early": 16444,
+          "final_debits": 0,
+          "gross": 17180,
+          "previous_debits": 507,
+          "ratio": "8451/8590",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 13244,
+          "final_debits": 402,
+          "gross": 15654,
+          "previous_debits": 276,
+          "ratio": "7688/7827",
+          "remaining": 1674,
+          "second_debits": 171
+        },
+        "stable": {
+          "early": 14760,
+          "final_debits": 0,
+          "gross": 15496,
+          "previous_debits": 507,
+          "ratio": "7609/7748",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 253,
+      "bounds": {
+        "41": {
+          "cells": 0,
+          "rows": 0
+        },
+        "8": {
+          "cells": 0,
+          "rows": 0
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 253,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 15536,
+      "group_upper_bound": 0,
+      "held": 15258,
+      "impairment": 278,
+      "individual_lower_bound": 507,
+      "keys_before_fixed_accounts": 1014,
+      "makers": 8,
+      "market": "SOL",
+      "open_others": 507,
+      "other_cash_debits": 507,
+      "over_64": true,
+      "paid_in": 15168,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 254,
+      "scenario": "shorts_pay",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 507,
+          "gross": 15536,
+          "previous_debits": 0,
+          "ratio": "7629/7768",
+          "remaining": 14800,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13531,
+          "final_debits": 254,
+          "gross": 15536,
+          "previous_debits": 507,
+          "ratio": "7629/7768",
+          "remaining": 1269,
+          "second_debits": 254
+        },
+        "overshoot": {
+          "early": 16492,
+          "final_debits": 0,
+          "gross": 17228,
+          "previous_debits": 507,
+          "ratio": "8475/8614",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 13264,
+          "final_debits": 411,
+          "gross": 15658,
+          "previous_debits": 254,
+          "ratio": "7690/7829",
+          "remaining": 1658,
+          "second_debits": 158
+        },
+        "stable": {
+          "early": 14800,
+          "final_debits": 0,
+          "gross": 15536,
+          "previous_debits": 507,
+          "ratio": "7629/7768",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 125,
+      "below_unit": 255,
+      "bounds": {
+        "41": {
+          "cells": 0,
+          "rows": 0
+        },
+        "8": {
+          "cells": 0,
+          "rows": 0
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 255,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 15640,
+      "group_upper_bound": 0,
+      "held": 15351,
+      "impairment": 289,
+      "individual_lower_bound": 507,
+      "keys_before_fixed_accounts": 1014,
+      "makers": 8,
+      "market": "BTC",
+      "open_others": 507,
+      "other_cash_debits": 252,
+      "over_64": true,
+      "paid_in": 15226,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 252,
+      "scenario": "longs_pay",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 252,
+          "gross": 15640,
+          "previous_debits": 0,
+          "ratio": "903/920",
+          "remaining": 14858,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 14010,
+          "final_debits": 252,
+          "gross": 15640,
+          "previous_debits": 252,
+          "ratio": "903/920",
+          "remaining": 848,
+          "second_debits": 252
+        },
+        "overshoot": {
+          "early": 16554,
+          "final_debits": 0,
+          "gross": 17336,
+          "previous_debits": 252,
+          "ratio": "17047/17336",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12580,
+          "final_debits": 252,
+          "gross": 15640,
+          "previous_debits": 252,
+          "ratio": "903/920",
+          "remaining": 2278,
+          "second_debits": 252
+        },
+        "stable": {
+          "early": 14858,
+          "final_debits": 0,
+          "gross": 15640,
+          "previous_debits": 252,
+          "ratio": "903/920",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 125,
+      "below_unit": 231,
+      "bounds": {
+        "41": {
+          "cells": 0,
+          "rows": 0
+        },
+        "8": {
+          "cells": 0,
+          "rows": 0
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 231,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 15496,
+      "group_upper_bound": 0,
+      "held": 15207,
+      "impairment": 289,
+      "individual_lower_bound": 507,
+      "keys_before_fixed_accounts": 1014,
+      "makers": 8,
+      "market": "ETH",
+      "open_others": 507,
+      "other_cash_debits": 276,
+      "over_64": true,
+      "paid_in": 15082,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 276,
+      "scenario": "longs_pay",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 276,
+          "gross": 15496,
+          "previous_debits": 0,
+          "ratio": "15207/15496",
+          "remaining": 14714,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13872,
+          "final_debits": 276,
+          "gross": 15496,
+          "previous_debits": 276,
+          "ratio": "15207/15496",
+          "remaining": 842,
+          "second_debits": 276
+        },
+        "overshoot": {
+          "early": 16398,
+          "final_debits": 0,
+          "gross": 17180,
+          "previous_debits": 276,
+          "ratio": "16891/17180",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12402,
+          "final_debits": 276,
+          "gross": 15496,
+          "previous_debits": 276,
+          "ratio": "15207/15496",
+          "remaining": 2312,
+          "second_debits": 276
+        },
+        "stable": {
+          "early": 14714,
+          "final_debits": 0,
+          "gross": 15496,
+          "previous_debits": 276,
+          "ratio": "15207/15496",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 125,
+      "below_unit": 253,
+      "bounds": {
+        "41": {
+          "cells": 0,
+          "rows": 0
+        },
+        "8": {
+          "cells": 0,
+          "rows": 0
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 253,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 15536,
+      "group_upper_bound": 0,
+      "held": 15247,
+      "impairment": 289,
+      "individual_lower_bound": 507,
+      "keys_before_fixed_accounts": 1014,
+      "makers": 8,
+      "market": "SOL",
+      "open_others": 507,
+      "other_cash_debits": 254,
+      "over_64": true,
+      "paid_in": 15122,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 254,
+      "scenario": "longs_pay",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 254,
+          "gross": 15536,
+          "previous_debits": 0,
+          "ratio": "15247/15536",
+          "remaining": 14754,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13908,
+          "final_debits": 254,
+          "gross": 15536,
+          "previous_debits": 254,
+          "ratio": "15247/15536",
+          "remaining": 846,
+          "second_debits": 254
+        },
+        "overshoot": {
+          "early": 16446,
+          "final_debits": 0,
+          "gross": 17228,
+          "previous_debits": 254,
+          "ratio": "16939/17228",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12418,
+          "final_debits": 254,
+          "gross": 15536,
+          "previous_debits": 254,
+          "ratio": "15247/15536",
+          "remaining": 2336,
+          "second_debits": 254
+        },
+        "stable": {
+          "early": 14754,
+          "final_debits": 0,
+          "gross": 15536,
+          "previous_debits": 254,
+          "ratio": "15247/15536",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 0,
+      "below_unit": 255,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 249
+        },
+        "8": {
+          "cells": 18,
+          "rows": 249
+        },
+        "in_signed_band": 97
+      },
+      "fractional_owners": 255,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 14746,
+      "group_upper_bound": 79,
+      "held": 14378,
+      "impairment": 368,
+      "individual_lower_bound": 428,
+      "keys_before_fixed_accounts": 856,
+      "makers": 8,
+      "market": "BTC",
+      "open_others": 507,
+      "other_cash_debits": 252,
+      "over_64": true,
+      "paid_in": 14378,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 252,
+      "scenario": "cap_spent",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 252,
+          "gross": 14746,
+          "previous_debits": 0,
+          "ratio": "7189/7373",
+          "remaining": 14010,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13162,
+          "final_debits": 252,
+          "gross": 14746,
+          "previous_debits": 252,
+          "ratio": "7189/7373",
+          "remaining": 848,
+          "second_debits": 252
+        },
+        "overshoot": {
+          "early": 15706,
+          "final_debits": 0,
+          "gross": 16442,
+          "previous_debits": 252,
+          "ratio": "8037/8221",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12580,
+          "final_debits": 223,
+          "gross": 14746,
+          "previous_debits": 252,
+          "ratio": "7189/7373",
+          "remaining": 1430,
+          "second_debits": 223
+        },
+        "stable": {
+          "early": 14010,
+          "final_debits": 0,
+          "gross": 14746,
+          "previous_debits": 252,
+          "ratio": "7189/7373",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 0,
+      "below_unit": 231,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 273
+        },
+        "8": {
+          "cells": 18,
+          "rows": 273
+        },
+        "in_signed_band": 97
+      },
+      "fractional_owners": 231,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 14608,
+      "group_upper_bound": 74,
+      "held": 14240,
+      "impairment": 368,
+      "individual_lower_bound": 433,
+      "keys_before_fixed_accounts": 866,
+      "makers": 8,
+      "market": "ETH",
+      "open_others": 507,
+      "other_cash_debits": 276,
+      "over_64": true,
+      "paid_in": 14240,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 276,
+      "scenario": "cap_spent",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 276,
+          "gross": 14608,
+          "previous_debits": 0,
+          "ratio": "890/913",
+          "remaining": 13872,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13030,
+          "final_debits": 276,
+          "gross": 14608,
+          "previous_debits": 276,
+          "ratio": "890/913",
+          "remaining": 842,
+          "second_debits": 276
+        },
+        "overshoot": {
+          "early": 15556,
+          "final_debits": 0,
+          "gross": 16292,
+          "previous_debits": 276,
+          "ratio": "3981/4073",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12402,
+          "final_debits": 242,
+          "gross": 14608,
+          "previous_debits": 276,
+          "ratio": "890/913",
+          "remaining": 1470,
+          "second_debits": 242
+        },
+        "stable": {
+          "early": 13872,
+          "final_debits": 0,
+          "gross": 14608,
+          "previous_debits": 276,
+          "ratio": "890/913",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 0,
+      "below_unit": 253,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 250
+        },
+        "8": {
+          "cells": 18,
+          "rows": 250
+        },
+        "in_signed_band": 100
+      },
+      "fractional_owners": 253,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 14644,
+      "group_upper_bound": 74,
+      "held": 14276,
+      "impairment": 368,
+      "individual_lower_bound": 433,
+      "keys_before_fixed_accounts": 866,
+      "makers": 8,
+      "market": "SOL",
+      "open_others": 507,
+      "other_cash_debits": 254,
+      "over_64": true,
+      "paid_in": 14276,
+      "population": 1500,
+      "release": "pending",
+      "repriced_cash_debits": 254,
+      "scenario": "cap_spent",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 254,
+          "gross": 14644,
+          "previous_debits": 0,
+          "ratio": "3569/3661",
+          "remaining": 13908,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 13062,
+          "final_debits": 254,
+          "gross": 14644,
+          "previous_debits": 254,
+          "ratio": "3569/3661",
+          "remaining": 846,
+          "second_debits": 254
+        },
+        "overshoot": {
+          "early": 15600,
+          "final_debits": 0,
+          "gross": 16336,
+          "previous_debits": 254,
+          "ratio": "998/1021",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 12418,
+          "final_debits": 230,
+          "gross": 14644,
+          "previous_debits": 254,
+          "ratio": "3569/3661",
+          "remaining": 1490,
+          "second_debits": 230
+        },
+        "stable": {
+          "early": 13908,
+          "final_debits": 0,
+          "gross": 14644,
+          "previous_debits": 254,
+          "ratio": "3569/3661",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 79,
+      "individual_lower_bound": 428,
+      "makers": 8,
+      "market": "BTC",
+      "open_others": 507,
+      "population": 1500,
+      "release": "no_receiver",
+      "scenario": "no_capacity",
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 74,
+      "individual_lower_bound": 433,
+      "makers": 8,
+      "market": "ETH",
+      "open_others": 507,
+      "population": 1500,
+      "release": "no_receiver",
+      "scenario": "no_capacity",
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 74,
+      "individual_lower_bound": 433,
+      "makers": 8,
+      "market": "SOL",
+      "open_others": 507,
+      "population": 1500,
+      "release": "no_receiver",
+      "scenario": "no_capacity",
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 79,
+      "individual_lower_bound": 428,
+      "makers": 8,
+      "market": "BTC",
+      "open_others": 507,
+      "population": 1500,
+      "release": "obligations",
+      "scenario": "reserved",
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 74,
+      "individual_lower_bound": 433,
+      "makers": 8,
+      "market": "ETH",
+      "open_others": 507,
+      "population": 1500,
+      "release": "obligations",
+      "scenario": "reserved",
+      "traders": 500
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 74,
+      "individual_lower_bound": 433,
+      "makers": 8,
+      "market": "SOL",
+      "open_others": 507,
+      "population": 1500,
+      "release": "obligations",
+      "scenario": "reserved",
+      "traders": 500
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 0,
+      "gap": 0,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1679,
+      "makers": 16,
+      "market": "BTC",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "recovered",
+      "scenario": "rebound",
+      "traders": 1664
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 0,
+      "gap": 0,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1678,
+      "makers": 16,
+      "market": "ETH",
+      "open_others": 1678,
+      "population": 4992,
+      "release": "recovered",
+      "scenario": "rebound",
+      "traders": 1664
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 0,
+      "gap": 0,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1679,
+      "makers": 16,
+      "market": "SOL",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "recovered",
+      "scenario": "rebound",
+      "traders": 1664
+    },
+    {
+      "available_draw": 345,
+      "full_pair_candidates": 1,
+      "gap": 345,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1679,
+      "makers": 16,
+      "market": "BTC",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "insured",
+      "scenario": "insured",
+      "traders": 1664
+    },
+    {
+      "available_draw": 345,
+      "full_pair_candidates": 0,
+      "gap": 345,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1678,
+      "makers": 16,
+      "market": "ETH",
+      "open_others": 1678,
+      "population": 4992,
+      "release": "insured",
+      "scenario": "insured",
+      "traders": 1664
+    },
+    {
+      "available_draw": 345,
+      "full_pair_candidates": 0,
+      "gap": 345,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1679,
+      "makers": 16,
+      "market": "SOL",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "insured",
+      "scenario": "insured",
+      "traders": 1664
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 395,
+      "gap": 16,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1679,
+      "makers": 16,
+      "market": "BTC",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "full_pair",
+      "scenario": "exact_pair",
+      "traders": 1664
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 426,
+      "gap": 16,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1678,
+      "makers": 16,
+      "market": "ETH",
+      "open_others": 1678,
+      "population": 4992,
+      "release": "full_pair",
+      "scenario": "exact_pair",
+      "traders": 1664
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 448,
+      "gap": 16,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1679,
+      "makers": 16,
+      "market": "SOL",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "full_pair",
+      "scenario": "exact_pair",
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 1,
+      "gap": 368,
+      "group_upper_bound": 258,
+      "individual_lower_bound": 1421,
+      "makers": 16,
+      "market": "BTC",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "full_pair",
+      "scenario": "crash",
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 874,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 792
+        },
+        "8": {
+          "cells": 18,
+          "rows": 792
+        },
+        "in_signed_band": 302
+      },
+      "fractional_owners": 874,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 44628,
+      "group_upper_bound": 304,
+      "held": 44350,
+      "impairment": 278,
+      "individual_lower_bound": 1374,
+      "keys_before_fixed_accounts": 2748,
+      "makers": 16,
+      "market": "ETH",
+      "open_others": 1678,
+      "other_cash_debits": 804,
+      "over_64": true,
+      "paid_in": 44260,
+      "population": 4992,
+      "release": "pending",
+      "repriced_cash_debits": 804,
+      "scenario": "crash",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 804,
+          "gross": 44628,
+          "previous_debits": 0,
+          "ratio": "22175/22314",
+          "remaining": 43892,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 41236,
+          "final_debits": 804,
+          "gross": 44628,
+          "previous_debits": 804,
+          "ratio": "22175/22314",
+          "remaining": 2656,
+          "second_debits": 804
+        },
+        "overshoot": {
+          "early": 49204,
+          "final_debits": 0,
+          "gross": 49940,
+          "previous_debits": 804,
+          "ratio": "24831/24970",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 39236,
+          "final_debits": 703,
+          "gross": 44628,
+          "previous_debits": 804,
+          "ratio": "22175/22314",
+          "remaining": 4656,
+          "second_debits": 703
+        },
+        "stable": {
+          "early": 43892,
+          "final_debits": 0,
+          "gross": 44628,
+          "previous_debits": 804,
+          "ratio": "22175/22314",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 883,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 786
+        },
+        "8": {
+          "cells": 18,
+          "rows": 786
+        },
+        "in_signed_band": 291
+      },
+      "fractional_owners": 883,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 44980,
+      "group_upper_bound": 299,
+      "held": 44702,
+      "impairment": 278,
+      "individual_lower_bound": 1380,
+      "keys_before_fixed_accounts": 2760,
+      "makers": 16,
+      "market": "SOL",
+      "open_others": 1679,
+      "other_cash_debits": 796,
+      "over_64": true,
+      "paid_in": 44612,
+      "population": 4992,
+      "release": "pending",
+      "repriced_cash_debits": 796,
+      "scenario": "crash",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 796,
+          "gross": 44980,
+          "previous_debits": 0,
+          "ratio": "22351/22490",
+          "remaining": 44244,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 41562,
+          "final_debits": 796,
+          "gross": 44980,
+          "previous_debits": 796,
+          "ratio": "22351/22490",
+          "remaining": 2682,
+          "second_debits": 796
+        },
+        "overshoot": {
+          "early": 49608,
+          "final_debits": 0,
+          "gross": 50344,
+          "previous_debits": 796,
+          "ratio": "25033/25172",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 39739,
+          "final_debits": 690,
+          "gross": 44980,
+          "previous_debits": 796,
+          "ratio": "22351/22490",
+          "remaining": 4505,
+          "second_debits": 690
+        },
+        "stable": {
+          "early": 44244,
+          "final_debits": 0,
+          "gross": 44980,
+          "previous_debits": 796,
+          "ratio": "22351/22490",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 882,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 787
+        },
+        "8": {
+          "cells": 18,
+          "rows": 787
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 882,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 44568,
+      "group_upper_bound": 0,
+      "held": 44244,
+      "impairment": 324,
+      "individual_lower_bound": 1679,
+      "keys_before_fixed_accounts": 3358,
+      "makers": 16,
+      "market": "BTC",
+      "open_others": 1679,
+      "other_cash_debits": 797,
+      "over_64": true,
+      "paid_in": 44154,
+      "population": 4992,
+      "release": "pending",
+      "repriced_cash_debits": 797,
+      "scenario": "short_squeeze",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 797,
+          "gross": 44568,
+          "previous_debits": 0,
+          "ratio": "1229/1238",
+          "remaining": 43786,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 35824,
+          "final_debits": 797,
+          "gross": 44568,
+          "previous_debits": 797,
+          "ratio": "1229/1238",
+          "remaining": 7962,
+          "second_debits": 797
+        },
+        "overshoot": {
+          "early": 49094,
+          "final_debits": 0,
+          "gross": 49876,
+          "previous_debits": 797,
+          "ratio": "12388/12469",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 39039,
+          "final_debits": 700,
+          "gross": 44568,
+          "previous_debits": 797,
+          "ratio": "1229/1238",
+          "remaining": 4747,
+          "second_debits": 700
+        },
+        "stable": {
+          "early": 43786,
+          "final_debits": 0,
+          "gross": 44568,
+          "previous_debits": 797,
+          "ratio": "1229/1238",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 805,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 871
+        },
+        "8": {
+          "cells": 18,
+          "rows": 871
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 805,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 44606,
+      "group_upper_bound": 0,
+      "held": 44282,
+      "impairment": 324,
+      "individual_lower_bound": 1678,
+      "keys_before_fixed_accounts": 3356,
+      "makers": 16,
+      "market": "ETH",
+      "open_others": 1678,
+      "other_cash_debits": 873,
+      "over_64": true,
+      "paid_in": 44192,
+      "population": 4992,
+      "release": "pending",
+      "repriced_cash_debits": 873,
+      "scenario": "short_squeeze",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 873,
+          "gross": 44606,
+          "previous_debits": 0,
+          "ratio": "22141/22303",
+          "remaining": 43824,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 35844,
+          "final_debits": 873,
+          "gross": 44606,
+          "previous_debits": 873,
+          "ratio": "22141/22303",
+          "remaining": 7980,
+          "second_debits": 873
+        },
+        "overshoot": {
+          "early": 49144,
+          "final_debits": 0,
+          "gross": 49926,
+          "previous_debits": 873,
+          "ratio": "8267/8321",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 39161,
+          "final_debits": 764,
+          "gross": 44606,
+          "previous_debits": 873,
+          "ratio": "22141/22303",
+          "remaining": 4663,
+          "second_debits": 764
+        },
+        "stable": {
+          "early": 43824,
+          "final_debits": 0,
+          "gross": 44606,
+          "previous_debits": 873,
+          "ratio": "22141/22303",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 797,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 877
+        },
+        "8": {
+          "cells": 18,
+          "rows": 877
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 797,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 45452,
+      "group_upper_bound": 0,
+      "held": 45128,
+      "impairment": 324,
+      "individual_lower_bound": 1679,
+      "keys_before_fixed_accounts": 3358,
+      "makers": 16,
+      "market": "SOL",
+      "open_others": 1679,
+      "other_cash_debits": 882,
+      "over_64": true,
+      "paid_in": 45038,
+      "population": 4992,
+      "release": "pending",
+      "repriced_cash_debits": 882,
+      "scenario": "short_squeeze",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 882,
+          "gross": 45452,
+          "previous_debits": 0,
+          "ratio": "11282/11363",
+          "remaining": 44670,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 36552,
+          "final_debits": 882,
+          "gross": 45452,
+          "previous_debits": 882,
+          "ratio": "11282/11363",
+          "remaining": 8118,
+          "second_debits": 882
+        },
+        "overshoot": {
+          "early": 50082,
+          "final_debits": 0,
+          "gross": 50864,
+          "previous_debits": 882,
+          "ratio": "12635/12716",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 39837,
+          "final_debits": 778,
+          "gross": 45452,
+          "previous_debits": 882,
+          "ratio": "11282/11363",
+          "remaining": 4833,
+          "second_debits": 778
+        },
+        "stable": {
+          "early": 44670,
+          "final_debits": 0,
+          "gross": 45452,
+          "previous_debits": 882,
+          "ratio": "11282/11363",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 1,
+      "gap": 368,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1679,
+      "makers": 16,
+      "market": "BTC",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "full_pair",
+      "scenario": "shorts_pay",
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 874,
+      "bounds": {
+        "41": {
+          "cells": 0,
+          "rows": 0
+        },
+        "8": {
+          "cells": 0,
+          "rows": 0
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 874,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 47330,
+      "group_upper_bound": 0,
+      "held": 47052,
+      "impairment": 278,
+      "individual_lower_bound": 1678,
+      "keys_before_fixed_accounts": 3356,
+      "makers": 16,
+      "market": "ETH",
+      "open_others": 1678,
+      "other_cash_debits": 1678,
+      "over_64": true,
+      "paid_in": 46962,
+      "population": 4992,
+      "release": "pending",
+      "repriced_cash_debits": 804,
+      "scenario": "shorts_pay",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 1678,
+          "gross": 47330,
+          "previous_debits": 0,
+          "ratio": "23526/23665",
+          "remaining": 46594,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 42610,
+          "final_debits": 804,
+          "gross": 47330,
+          "previous_debits": 1678,
+          "ratio": "23526/23665",
+          "remaining": 3984,
+          "second_debits": 804
+        },
+        "overshoot": {
+          "early": 51906,
+          "final_debits": 0,
+          "gross": 52642,
+          "previous_debits": 1678,
+          "ratio": "26182/26321",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 41892,
+          "final_debits": 1378,
+          "gross": 47854,
+          "previous_debits": 804,
+          "ratio": "23788/23927",
+          "remaining": 5226,
+          "second_debits": 504
+        },
+        "stable": {
+          "early": 46594,
+          "final_debits": 0,
+          "gross": 47330,
+          "previous_debits": 1678,
+          "ratio": "23526/23665",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 883,
+      "bounds": {
+        "41": {
+          "cells": 0,
+          "rows": 0
+        },
+        "8": {
+          "cells": 0,
+          "rows": 0
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 883,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 47708,
+      "group_upper_bound": 0,
+      "held": 47430,
+      "impairment": 278,
+      "individual_lower_bound": 1679,
+      "keys_before_fixed_accounts": 3358,
+      "makers": 16,
+      "market": "SOL",
+      "open_others": 1679,
+      "other_cash_debits": 1679,
+      "over_64": true,
+      "paid_in": 47340,
+      "population": 4992,
+      "release": "pending",
+      "repriced_cash_debits": 796,
+      "scenario": "shorts_pay",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 1679,
+          "gross": 47708,
+          "previous_debits": 0,
+          "ratio": "23715/23854",
+          "remaining": 46972,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 42949,
+          "final_debits": 796,
+          "gross": 47708,
+          "previous_debits": 1679,
+          "ratio": "23715/23854",
+          "remaining": 4023,
+          "second_debits": 796
+        },
+        "overshoot": {
+          "early": 52336,
+          "final_debits": 0,
+          "gross": 53072,
+          "previous_debits": 1679,
+          "ratio": "26397/26536",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 42421,
+          "final_debits": 1363,
+          "gross": 48222,
+          "previous_debits": 796,
+          "ratio": "23972/24111",
+          "remaining": 5065,
+          "second_debits": 480
+        },
+        "stable": {
+          "early": 46972,
+          "final_debits": 0,
+          "gross": 47708,
+          "previous_debits": 1679,
+          "ratio": "23715/23854",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 1664
+    },
+    {
+      "available_draw": 414,
+      "full_pair_candidates": 1,
+      "gap": 414,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1679,
+      "makers": 16,
+      "market": "BTC",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "insured",
+      "scenario": "longs_pay",
+      "traders": 1664
+    },
+    {
+      "available_draw": 414,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1678,
+      "makers": 16,
+      "market": "ETH",
+      "open_others": 1678,
+      "population": 4992,
+      "release": "insured",
+      "scenario": "longs_pay",
+      "traders": 1664
+    },
+    {
+      "available_draw": 414,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 1679,
+      "makers": 16,
+      "market": "SOL",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "insured",
+      "scenario": "longs_pay",
+      "traders": 1664
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 1,
+      "gap": 368,
+      "group_upper_bound": 258,
+      "individual_lower_bound": 1421,
+      "makers": 16,
+      "market": "BTC",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "full_pair",
+      "scenario": "cap_spent",
+      "traders": 1664
+    },
+    {
+      "available_draw": 0,
+      "below_unit": 874,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 792
+        },
+        "8": {
+          "cells": 18,
+          "rows": 792
+        },
+        "in_signed_band": 302
+      },
+      "fractional_owners": 874,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 44628,
+      "group_upper_bound": 304,
+      "held": 44260,
+      "impairment": 368,
+      "individual_lower_bound": 1374,
+      "keys_before_fixed_accounts": 2748,
+      "makers": 16,
+      "market": "ETH",
+      "open_others": 1678,
+      "other_cash_debits": 804,
+      "over_64": true,
+      "paid_in": 44260,
+      "population": 4992,
+      "release": "pending",
+      "repriced_cash_debits": 804,
+      "scenario": "cap_spent",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 804,
+          "gross": 44628,
+          "previous_debits": 0,
+          "ratio": "11065/11157",
+          "remaining": 43892,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 41236,
+          "final_debits": 804,
+          "gross": 44628,
+          "previous_debits": 804,
+          "ratio": "11065/11157",
+          "remaining": 2656,
+          "second_debits": 804
+        },
+        "overshoot": {
+          "early": 49204,
+          "final_debits": 0,
+          "gross": 49940,
+          "previous_debits": 804,
+          "ratio": "12393/12485",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 39236,
+          "final_debits": 703,
+          "gross": 44628,
+          "previous_debits": 804,
+          "ratio": "11065/11157",
+          "remaining": 4656,
+          "second_debits": 703
+        },
+        "stable": {
+          "early": 43892,
+          "final_debits": 0,
+          "gross": 44628,
+          "previous_debits": 804,
+          "ratio": "11065/11157",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 1664
+    },
+    {
+      "available_draw": 0,
+      "below_unit": 883,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 786
+        },
+        "8": {
+          "cells": 18,
+          "rows": 786
+        },
+        "in_signed_band": 291
+      },
+      "fractional_owners": 883,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 44980,
+      "group_upper_bound": 299,
+      "held": 44612,
+      "impairment": 368,
+      "individual_lower_bound": 1380,
+      "keys_before_fixed_accounts": 2760,
+      "makers": 16,
+      "market": "SOL",
+      "open_others": 1679,
+      "other_cash_debits": 796,
+      "over_64": true,
+      "paid_in": 44612,
+      "population": 4992,
+      "release": "pending",
+      "repriced_cash_debits": 796,
+      "scenario": "cap_spent",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 796,
+          "gross": 44980,
+          "previous_debits": 0,
+          "ratio": "11153/11245",
+          "remaining": 44244,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 41562,
+          "final_debits": 796,
+          "gross": 44980,
+          "previous_debits": 796,
+          "ratio": "11153/11245",
+          "remaining": 2682,
+          "second_debits": 796
+        },
+        "overshoot": {
+          "early": 49608,
+          "final_debits": 0,
+          "gross": 50344,
+          "previous_debits": 796,
+          "ratio": "6247/6293",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 39739,
+          "final_debits": 690,
+          "gross": 44980,
+          "previous_debits": 796,
+          "ratio": "11153/11245",
+          "remaining": 4505,
+          "second_debits": 690
+        },
+        "stable": {
+          "early": 44244,
+          "final_debits": 0,
+          "gross": 44980,
+          "previous_debits": 796,
+          "ratio": "11153/11245",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 1,
+      "gap": 368,
+      "group_upper_bound": 258,
+      "individual_lower_bound": 1421,
+      "makers": 16,
+      "market": "BTC",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "full_pair",
+      "scenario": "no_capacity",
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 304,
+      "individual_lower_bound": 1374,
+      "makers": 16,
+      "market": "ETH",
+      "open_others": 1678,
+      "population": 4992,
+      "release": "no_receiver",
+      "scenario": "no_capacity",
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 299,
+      "individual_lower_bound": 1380,
+      "makers": 16,
+      "market": "SOL",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "no_receiver",
+      "scenario": "no_capacity",
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 1,
+      "gap": 368,
+      "group_upper_bound": 258,
+      "individual_lower_bound": 1421,
+      "makers": 16,
+      "market": "BTC",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "obligations",
+      "scenario": "reserved",
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 304,
+      "individual_lower_bound": 1374,
+      "makers": 16,
+      "market": "ETH",
+      "open_others": 1678,
+      "population": 4992,
+      "release": "obligations",
+      "scenario": "reserved",
+      "traders": 1664
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 299,
+      "individual_lower_bound": 1380,
+      "makers": 16,
+      "market": "SOL",
+      "open_others": 1679,
+      "population": 4992,
+      "release": "obligations",
+      "scenario": "reserved",
+      "traders": 1664
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 0,
+      "gap": 0,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3365,
+      "makers": 32,
+      "market": "BTC",
+      "open_others": 3365,
+      "population": 10000,
+      "release": "recovered",
+      "scenario": "rebound",
+      "traders": 3334
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 0,
+      "gap": 0,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3364,
+      "makers": 32,
+      "market": "ETH",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "recovered",
+      "scenario": "rebound",
+      "traders": 3333
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 0,
+      "gap": 0,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3364,
+      "makers": 32,
+      "market": "SOL",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "recovered",
+      "scenario": "rebound",
+      "traders": 3333
+    },
+    {
+      "available_draw": 345,
+      "full_pair_candidates": 0,
+      "gap": 345,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3365,
+      "makers": 32,
+      "market": "BTC",
+      "open_others": 3365,
+      "population": 10000,
+      "release": "insured",
+      "scenario": "insured",
+      "traders": 3334
+    },
+    {
+      "available_draw": 345,
+      "full_pair_candidates": 0,
+      "gap": 345,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3364,
+      "makers": 32,
+      "market": "ETH",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "insured",
+      "scenario": "insured",
+      "traders": 3333
+    },
+    {
+      "available_draw": 345,
+      "full_pair_candidates": 1,
+      "gap": 345,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3364,
+      "makers": 32,
+      "market": "SOL",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "insured",
+      "scenario": "insured",
+      "traders": 3333
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 813,
+      "gap": 16,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3365,
+      "makers": 32,
+      "market": "BTC",
+      "open_others": 3365,
+      "population": 10000,
+      "release": "full_pair",
+      "scenario": "exact_pair",
+      "traders": 3334
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 828,
+      "gap": 16,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3364,
+      "makers": 32,
+      "market": "ETH",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "full_pair",
+      "scenario": "exact_pair",
+      "traders": 3333
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 884,
+      "gap": 16,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3364,
+      "makers": 32,
+      "market": "SOL",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "full_pair",
+      "scenario": "exact_pair",
+      "traders": 3333
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 1665,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 1686
+        },
+        "8": {
+          "cells": 18,
+          "rows": 1686
+        },
+        "in_signed_band": 625
+      },
+      "fractional_owners": 1665,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 88520,
+      "group_upper_bound": 563,
+      "held": 88242,
+      "impairment": 278,
+      "individual_lower_bound": 2802,
+      "keys_before_fixed_accounts": 5604,
+      "makers": 32,
+      "market": "BTC",
+      "open_others": 3365,
+      "other_cash_debits": 1700,
+      "over_64": true,
+      "paid_in": 88152,
+      "population": 10000,
+      "release": "pending",
+      "repriced_cash_debits": 1700,
+      "scenario": "crash",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 1700,
+          "gross": 88520,
+          "previous_debits": 0,
+          "ratio": "44121/44260",
+          "remaining": 87784,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 82468,
+          "final_debits": 1700,
+          "gross": 88520,
+          "previous_debits": 1700,
+          "ratio": "44121/44260",
+          "remaining": 5316,
+          "second_debits": 1700
+        },
+        "overshoot": {
+          "early": 98416,
+          "final_debits": 0,
+          "gross": 99152,
+          "previous_debits": 1700,
+          "ratio": "49437/49576",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 78508,
+          "final_debits": 1479,
+          "gross": 88520,
+          "previous_debits": 1700,
+          "ratio": "44121/44260",
+          "remaining": 9276,
+          "second_debits": 1479
+        },
+        "stable": {
+          "early": 87784,
+          "final_debits": 0,
+          "gross": 88520,
+          "previous_debits": 1700,
+          "ratio": "44121/44260",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 3334
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 1668,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 1682
+        },
+        "8": {
+          "cells": 18,
+          "rows": 1682
+        },
+        "in_signed_band": 612
+      },
+      "fractional_owners": 1668,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 89630,
+      "group_upper_bound": 569,
+      "held": 89352,
+      "impairment": 278,
+      "individual_lower_bound": 2795,
+      "keys_before_fixed_accounts": 5590,
+      "makers": 32,
+      "market": "ETH",
+      "open_others": 3364,
+      "other_cash_debits": 1696,
+      "over_64": true,
+      "paid_in": 89262,
+      "population": 10000,
+      "release": "pending",
+      "repriced_cash_debits": 1696,
+      "scenario": "crash",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 1696,
+          "gross": 89630,
+          "previous_debits": 0,
+          "ratio": "44676/44815",
+          "remaining": 88894,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 83518,
+          "final_debits": 1696,
+          "gross": 89630,
+          "previous_debits": 1696,
+          "ratio": "44676/44815",
+          "remaining": 5376,
+          "second_debits": 1696
+        },
+        "overshoot": {
+          "early": 99646,
+          "final_debits": 0,
+          "gross": 100382,
+          "previous_debits": 1696,
+          "ratio": "50052/50191",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 79725,
+          "final_debits": 1474,
+          "gross": 89630,
+          "previous_debits": 1696,
+          "ratio": "44676/44815",
+          "remaining": 9169,
+          "second_debits": 1474
+        },
+        "stable": {
+          "early": 88894,
+          "final_debits": 0,
+          "gross": 89630,
+          "previous_debits": 1696,
+          "ratio": "44676/44815",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 3333
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 1,
+      "gap": 368,
+      "group_upper_bound": 540,
+      "individual_lower_bound": 2824,
+      "makers": 32,
+      "market": "SOL",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "full_pair",
+      "scenario": "crash",
+      "traders": 3333
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 1701,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 1647
+        },
+        "8": {
+          "cells": 18,
+          "rows": 1647
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 1701,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 88664,
+      "group_upper_bound": 0,
+      "held": 88340,
+      "impairment": 324,
+      "individual_lower_bound": 3365,
+      "keys_before_fixed_accounts": 6730,
+      "makers": 32,
+      "market": "BTC",
+      "open_others": 3365,
+      "other_cash_debits": 1664,
+      "over_64": true,
+      "paid_in": 88250,
+      "population": 10000,
+      "release": "pending",
+      "repriced_cash_debits": 1664,
+      "scenario": "short_squeeze",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 1664,
+          "gross": 88664,
+          "previous_debits": 0,
+          "ratio": "22085/22166",
+          "remaining": 87882,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 71892,
+          "final_debits": 1664,
+          "gross": 88664,
+          "previous_debits": 1664,
+          "ratio": "22085/22166",
+          "remaining": 15990,
+          "second_debits": 1664
+        },
+        "overshoot": {
+          "early": 98542,
+          "final_debits": 0,
+          "gross": 99324,
+          "previous_debits": 1664,
+          "ratio": "2750/2759",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 78340,
+          "final_debits": 1465,
+          "gross": 88664,
+          "previous_debits": 1664,
+          "ratio": "22085/22166",
+          "remaining": 9542,
+          "second_debits": 1465
+        },
+        "stable": {
+          "early": 87882,
+          "final_debits": 0,
+          "gross": 88664,
+          "previous_debits": 1664,
+          "ratio": "22085/22166",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 3334
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 1697,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 1650
+        },
+        "8": {
+          "cells": 18,
+          "rows": 1650
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 1697,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 89602,
+      "group_upper_bound": 0,
+      "held": 89278,
+      "impairment": 324,
+      "individual_lower_bound": 3364,
+      "keys_before_fixed_accounts": 6728,
+      "makers": 32,
+      "market": "ETH",
+      "open_others": 3364,
+      "other_cash_debits": 1667,
+      "over_64": true,
+      "paid_in": 89188,
+      "population": 10000,
+      "release": "pending",
+      "repriced_cash_debits": 1667,
+      "scenario": "short_squeeze",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 1667,
+          "gross": 89602,
+          "previous_debits": 0,
+          "ratio": "44639/44801",
+          "remaining": 88820,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 72638,
+          "final_debits": 1667,
+          "gross": 89602,
+          "previous_debits": 1667,
+          "ratio": "44639/44801",
+          "remaining": 16182,
+          "second_debits": 1667
+        },
+        "overshoot": {
+          "early": 99608,
+          "final_debits": 0,
+          "gross": 100390,
+          "previous_debits": 1667,
+          "ratio": "50033/50195",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 79245,
+          "final_debits": 1469,
+          "gross": 89602,
+          "previous_debits": 1667,
+          "ratio": "44639/44801",
+          "remaining": 9575,
+          "second_debits": 1469
+        },
+        "stable": {
+          "early": 88820,
+          "final_debits": 0,
+          "gross": 89602,
+          "previous_debits": 1667,
+          "ratio": "44639/44801",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 3333
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 1680,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 1669
+        },
+        "8": {
+          "cells": 18,
+          "rows": 1669
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 1680,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "gross": 88542,
+      "group_upper_bound": 0,
+      "held": 88218,
+      "impairment": 324,
+      "individual_lower_bound": 3364,
+      "keys_before_fixed_accounts": 6728,
+      "makers": 32,
+      "market": "SOL",
+      "open_others": 3364,
+      "other_cash_debits": 1684,
+      "over_64": true,
+      "paid_in": 88128,
+      "population": 10000,
+      "release": "pending",
+      "repriced_cash_debits": 1684,
+      "scenario": "short_squeeze",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 1684,
+          "gross": 88542,
+          "previous_debits": 0,
+          "ratio": "4901/4919",
+          "remaining": 87760,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 71794,
+          "final_debits": 1684,
+          "gross": 88542,
+          "previous_debits": 1684,
+          "ratio": "4901/4919",
+          "remaining": 15966,
+          "second_debits": 1684
+        },
+        "overshoot": {
+          "early": 98404,
+          "final_debits": 0,
+          "gross": 99186,
+          "previous_debits": 1684,
+          "ratio": "16477/16531",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 78533,
+          "final_debits": 1469,
+          "gross": 88542,
+          "previous_debits": 1684,
+          "ratio": "4901/4919",
+          "remaining": 9227,
+          "second_debits": 1469
+        },
+        "stable": {
+          "early": 87760,
+          "final_debits": 0,
+          "gross": 88542,
+          "previous_debits": 1684,
+          "ratio": "4901/4919",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 3333
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 1665,
+      "bounds": {
+        "41": {
+          "cells": 0,
+          "rows": 0
+        },
+        "8": {
+          "cells": 0,
+          "rows": 0
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 1665,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 93882,
+      "group_upper_bound": 0,
+      "held": 93604,
+      "impairment": 278,
+      "individual_lower_bound": 3365,
+      "keys_before_fixed_accounts": 6730,
+      "makers": 32,
+      "market": "BTC",
+      "open_others": 3365,
+      "other_cash_debits": 3365,
+      "over_64": true,
+      "paid_in": 93514,
+      "population": 10000,
+      "release": "pending",
+      "repriced_cash_debits": 1700,
+      "scenario": "shorts_pay",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 3365,
+          "gross": 93882,
+          "previous_debits": 0,
+          "ratio": "46802/46941",
+          "remaining": 93146,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 85172,
+          "final_debits": 1700,
+          "gross": 93882,
+          "previous_debits": 3365,
+          "ratio": "46802/46941",
+          "remaining": 7974,
+          "second_debits": 1700
+        },
+        "overshoot": {
+          "early": 103778,
+          "final_debits": 0,
+          "gross": 104514,
+          "previous_debits": 3365,
+          "ratio": "52118/52257",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 83824,
+          "final_debits": 2728,
+          "gross": 94897,
+          "previous_debits": 1700,
+          "ratio": "94619/94897",
+          "remaining": 10337,
+          "second_debits": 1063
+        },
+        "stable": {
+          "early": 93146,
+          "final_debits": 0,
+          "gross": 93882,
+          "previous_debits": 3365,
+          "ratio": "46802/46941",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 3334
+    },
+    {
+      "available_draw": 90,
+      "below_unit": 1668,
+      "bounds": {
+        "41": {
+          "cells": 0,
+          "rows": 0
+        },
+        "8": {
+          "cells": 0,
+          "rows": 0
+        },
+        "in_signed_band": 0
+      },
+      "fractional_owners": 1668,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 95052,
+      "group_upper_bound": 0,
+      "held": 94774,
+      "impairment": 278,
+      "individual_lower_bound": 3364,
+      "keys_before_fixed_accounts": 6728,
+      "makers": 32,
+      "market": "ETH",
+      "open_others": 3364,
+      "other_cash_debits": 3364,
+      "over_64": true,
+      "paid_in": 94684,
+      "population": 10000,
+      "release": "pending",
+      "repriced_cash_debits": 1696,
+      "scenario": "shorts_pay",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 3364,
+          "gross": 95052,
+          "previous_debits": 0,
+          "ratio": "47387/47526",
+          "remaining": 94316,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 86252,
+          "final_debits": 1696,
+          "gross": 95052,
+          "previous_debits": 3364,
+          "ratio": "47387/47526",
+          "remaining": 8064,
+          "second_debits": 1696
+        },
+        "overshoot": {
+          "early": 105068,
+          "final_debits": 0,
+          "gross": 105804,
+          "previous_debits": 3364,
+          "ratio": "52763/52902",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 85101,
+          "final_debits": 2702,
+          "gross": 96111,
+          "previous_debits": 1696,
+          "ratio": "95833/96111",
+          "remaining": 10274,
+          "second_debits": 1034
+        },
+        "stable": {
+          "early": 94316,
+          "final_debits": 0,
+          "gross": 95052,
+          "previous_debits": 3364,
+          "ratio": "47387/47526",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 3333
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 1,
+      "gap": 368,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3364,
+      "makers": 32,
+      "market": "SOL",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "full_pair",
+      "scenario": "shorts_pay",
+      "traders": 3333
+    },
+    {
+      "available_draw": 414,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3365,
+      "makers": 32,
+      "market": "BTC",
+      "open_others": 3365,
+      "population": 10000,
+      "release": "insured",
+      "scenario": "longs_pay",
+      "traders": 3334
+    },
+    {
+      "available_draw": 414,
+      "full_pair_candidates": 0,
+      "gap": 414,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3364,
+      "makers": 32,
+      "market": "ETH",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "insured",
+      "scenario": "longs_pay",
+      "traders": 3333
+    },
+    {
+      "available_draw": 414,
+      "full_pair_candidates": 1,
+      "gap": 414,
+      "group_upper_bound": 0,
+      "individual_lower_bound": 3364,
+      "makers": 32,
+      "market": "SOL",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "insured",
+      "scenario": "longs_pay",
+      "traders": 3333
+    },
+    {
+      "available_draw": 0,
+      "below_unit": 1665,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 1686
+        },
+        "8": {
+          "cells": 18,
+          "rows": 1686
+        },
+        "in_signed_band": 625
+      },
+      "fractional_owners": 1665,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 88520,
+      "group_upper_bound": 563,
+      "held": 88152,
+      "impairment": 368,
+      "individual_lower_bound": 2802,
+      "keys_before_fixed_accounts": 5604,
+      "makers": 32,
+      "market": "BTC",
+      "open_others": 3365,
+      "other_cash_debits": 1700,
+      "over_64": true,
+      "paid_in": 88152,
+      "population": 10000,
+      "release": "pending",
+      "repriced_cash_debits": 1700,
+      "scenario": "cap_spent",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 1700,
+          "gross": 88520,
+          "previous_debits": 0,
+          "ratio": "11019/11065",
+          "remaining": 87784,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 82468,
+          "final_debits": 1700,
+          "gross": 88520,
+          "previous_debits": 1700,
+          "ratio": "11019/11065",
+          "remaining": 5316,
+          "second_debits": 1700
+        },
+        "overshoot": {
+          "early": 98416,
+          "final_debits": 0,
+          "gross": 99152,
+          "previous_debits": 1700,
+          "ratio": "6174/6197",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 78508,
+          "final_debits": 1479,
+          "gross": 88520,
+          "previous_debits": 1700,
+          "ratio": "11019/11065",
+          "remaining": 9276,
+          "second_debits": 1479
+        },
+        "stable": {
+          "early": 87784,
+          "final_debits": 0,
+          "gross": 88520,
+          "previous_debits": 1700,
+          "ratio": "11019/11065",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 3334
+    },
+    {
+      "available_draw": 0,
+      "below_unit": 1668,
+      "bounds": {
+        "41": {
+          "cells": 4,
+          "rows": 1682
+        },
+        "8": {
+          "cells": 18,
+          "rows": 1682
+        },
+        "in_signed_band": 612
+      },
+      "fractional_owners": 1668,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "gross": 89630,
+      "group_upper_bound": 569,
+      "held": 89262,
+      "impairment": 368,
+      "individual_lower_bound": 2795,
+      "keys_before_fixed_accounts": 5590,
+      "makers": 32,
+      "market": "ETH",
+      "open_others": 3364,
+      "other_cash_debits": 1696,
+      "over_64": true,
+      "paid_in": 89262,
+      "population": 10000,
+      "release": "pending",
+      "repriced_cash_debits": 1696,
+      "scenario": "cap_spent",
+      "schedules": {
+        "direct": {
+          "early": 0,
+          "final_debits": 1696,
+          "gross": 89630,
+          "previous_debits": 0,
+          "ratio": "44631/44815",
+          "remaining": 88894,
+          "second_debits": 0
+        },
+        "moving": {
+          "early": 83518,
+          "final_debits": 1696,
+          "gross": 89630,
+          "previous_debits": 1696,
+          "ratio": "44631/44815",
+          "remaining": 5376,
+          "second_debits": 1696
+        },
+        "overshoot": {
+          "early": 99646,
+          "final_debits": 0,
+          "gross": 100382,
+          "previous_debits": 1696,
+          "ratio": "50007/50191",
+          "remaining": 0,
+          "second_debits": 0
+        },
+        "rolling": {
+          "early": 79725,
+          "final_debits": 1474,
+          "gross": 89630,
+          "previous_debits": 1696,
+          "ratio": "44631/44815",
+          "remaining": 9169,
+          "second_debits": 1474
+        },
+        "stable": {
+          "early": 88894,
+          "final_debits": 0,
+          "gross": 89630,
+          "previous_debits": 1696,
+          "ratio": "44631/44815",
+          "remaining": 0,
+          "second_debits": 0
+        }
+      },
+      "traders": 3333
+    },
+    {
+      "available_draw": 0,
+      "full_pair_candidates": 1,
+      "gap": 368,
+      "group_upper_bound": 540,
+      "individual_lower_bound": 2824,
+      "makers": 32,
+      "market": "SOL",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "full_pair",
+      "scenario": "cap_spent",
+      "traders": 3333
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 563,
+      "individual_lower_bound": 2802,
+      "makers": 32,
+      "market": "BTC",
+      "open_others": 3365,
+      "population": 10000,
+      "release": "no_receiver",
+      "scenario": "no_capacity",
+      "traders": 3334
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 569,
+      "individual_lower_bound": 2795,
+      "makers": 32,
+      "market": "ETH",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "no_receiver",
+      "scenario": "no_capacity",
+      "traders": 3333
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 1,
+      "gap": 368,
+      "group_upper_bound": 540,
+      "individual_lower_bound": 2824,
+      "makers": 32,
+      "market": "SOL",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "full_pair",
+      "scenario": "no_capacity",
+      "traders": 3333
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 563,
+      "individual_lower_bound": 2802,
+      "makers": 32,
+      "market": "BTC",
+      "open_others": 3365,
+      "population": 10000,
+      "release": "obligations",
+      "scenario": "reserved",
+      "traders": 3334
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 0,
+      "gap": 368,
+      "group_upper_bound": 569,
+      "individual_lower_bound": 2795,
+      "makers": 32,
+      "market": "ETH",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "obligations",
+      "scenario": "reserved",
+      "traders": 3333
+    },
+    {
+      "available_draw": 90,
+      "full_pair_candidates": 1,
+      "gap": 368,
+      "group_upper_bound": 540,
+      "individual_lower_bound": 2824,
+      "makers": 32,
+      "market": "SOL",
+      "open_others": 3364,
+      "population": 10000,
+      "release": "obligations",
+      "scenario": "reserved",
+      "traders": 3333
+    }
+  ],
+  "collection_checks": 29227,
+  "distinct_books": 90,
+  "entries": 164920,
+  "matched": 90,
+  "outcomes": {
+    "full_pair": 17,
+    "insured": 15,
+    "no_receiver": 7,
+    "obligations": 9,
+    "pending": 33,
+    "recovered": 9
+  },
+  "timing": {
+    "no_sweep": {
+      "admission": 30,
+      "cash": 30,
+      "gain": 0,
+      "normal_surplus": 25,
+      "original_award": "80",
+      "rebounding_award": "0"
+    },
+    "sweep": {
+      "admission": 10,
+      "cash": 10,
+      "gain": 20,
+      "normal_surplus": 25,
+      "original_award": "250/3",
+      "rebounding_award": "50/3"
+    }
+  }
+}
