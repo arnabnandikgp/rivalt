@@ -14,6 +14,8 @@ One long entered at 102, posted 1 and faces a mark of 100. A willing funded rece
 
 [Mixed inventory](MIXED.md) now has a research rule. Add two lots to two with a locked award of ten. Closing one of four unlocks 2.5. The native example also handles another addition, another close, and a reversal. Exact fixed-size arithmetic has a real limit under repeated additions. A second interval experiment found a counterexample even with 28 extra digits of precision.
 
+[Keeper restart and Sokoban](DIRECTORY.md) compares three ways of finding account identities. Direct slots were cheapest in the tested 64-entry page. This is a separate signed data-structure experiment. Enumeration helps keepers find work. It cannot by itself authorize a seal.
+
 ### Native results
 
 Each row is one local Agave v1 run on a synthetic market. The full scan and individual checks use the same new program as their alternatives. They are feasible controls beyond the old eight-source limit. The 1,500 rows below are the **variable population**, in addition to the fixed test accounts.
