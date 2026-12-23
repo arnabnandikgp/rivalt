@@ -411,6 +411,23 @@ export async function run(
   assert.equal((await ip(C.position)).cash, 43n);
   const second = await terms();
   assert.equal(second[5], award - owed - 3n);
+  if (process.env.RIVALT_GPR9) {
+    const { funded } = await import("./gpr8.js");
+    return {
+      ...common,
+      after,
+      moved,
+      first,
+      second,
+      group,
+      loss: loss / unit,
+      owed,
+      wave: await funded(c, f, params, pages, moved, touch, await pay(C, 3n), {
+        g2,
+        cross,
+      }),
+    };
+  }
   await f.refresh(96n);
   const oldLedger = await f.cl();
   const oldG2 = await c.read(g2);

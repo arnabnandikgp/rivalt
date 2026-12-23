@@ -178,7 +178,9 @@ export async function exercise(
   const gpr6 = process.env.RIVALT_GPR6;
   const mixed = process.env.RIVALT_GPR7;
   const secondReceiver =
-    mixed === "mixed" && process.env.RIVALT_GPR8 === "funded";
+    mixed === "mixed" &&
+    (process.env.RIVALT_GPR8 === "funded" ||
+      ["funded", "live"].includes(process.env.RIVALT_GPR9 ?? ""));
   const heldHistory = process.env.RIVALT_GPR5 === "history";
   const count = Number(process.env.RIVALT_GPR_N),
     hybrid = process.env.RIVALT_GPR5 === "hybrid",

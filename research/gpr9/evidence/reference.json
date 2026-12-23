@@ -1,0 +1,302 @@
+{
+  "activity": [
+    {
+      "added_debtor_checks": 41,
+      "block_updates": 169,
+      "cache_evictions": 8,
+      "checks": 259,
+      "fresh_full_reads": 131054,
+      "invalidated": 169,
+      "member_fallbacks": 31479,
+      "rebuilt": 9962,
+      "reductions": 9
+    },
+    {
+      "added_debtor_checks": 53,
+      "block_updates": 167,
+      "cache_evictions": 8,
+      "checks": 257,
+      "fresh_full_reads": 387042,
+      "invalidated": 167,
+      "member_fallbacks": 41056,
+      "rebuilt": 18898,
+      "reductions": 7
+    }
+  ],
+  "blocked": {
+    "exhausted": true,
+    "insurance": 14667,
+    "open": 1126,
+    "pool": 0
+  },
+  "caps": {
+    "after_index": 5625,
+    "events": [
+      {
+        "draw": 5774,
+        "key": 0,
+        "lots": 575,
+        "price": 55,
+        "principal": 13201,
+        "remaining": 552
+      },
+      {
+        "draw": 6061,
+        "key": 1,
+        "lots": 551,
+        "price": 54,
+        "principal": 12673,
+        "remaining": 1
+      },
+      {
+        "draw": 5625,
+        "key": "R",
+        "lots": 1125,
+        "price": 54,
+        "principal": 33750,
+        "remaining": 0
+      }
+    ],
+    "old_gross": 12218,
+    "stalled": 4500
+  },
+  "funded": {
+    "basis": 41305,
+    "draw": 5038,
+    "events": [
+      {
+        "draw": 2034,
+        "key": 0,
+        "lots": 201,
+        "price": 55,
+        "principal": 4599,
+        "remaining": 176
+      },
+      {
+        "draw": 1750,
+        "key": 1,
+        "lots": 175,
+        "price": 55,
+        "principal": 4025,
+        "remaining": 1
+      },
+      {
+        "draw": 1125,
+        "key": "R",
+        "lots": 375,
+        "price": 55,
+        "principal": 11250,
+        "remaining": 0
+      }
+    ],
+    "old": 3000,
+    "pool": 24783,
+    "receipt_writeoff": 3784,
+    "receiver_gap": 3755,
+    "resumed": null
+  },
+  "high_water": {
+    "clears": 77,
+    "looser_than_one_bucket": 283,
+    "rounds": 4096
+  },
+  "live": {
+    "basis": 124356,
+    "draw": 14491,
+    "events": [
+      {
+        "draw": 5774,
+        "key": 0,
+        "lots": 575,
+        "price": 55,
+        "principal": 13201,
+        "remaining": 552
+      },
+      {
+        "draw": 4959,
+        "key": 1,
+        "lots": 551,
+        "price": 56,
+        "principal": 12673,
+        "remaining": 1
+      },
+      {
+        "draw": 3375,
+        "key": "R",
+        "lots": 1125,
+        "price": 55,
+        "principal": 33750,
+        "remaining": 0
+      }
+    ],
+    "old": 9000,
+    "pool": 73732,
+    "receipt_writeoff": 10733,
+    "receiver_gap": 11806,
+    "resumed": {
+      "charge": 22,
+      "maker": -1125,
+      "trader": -752,
+      "trading": -9000000000000000
+    }
+  },
+  "rebound": {
+    "edge_512": 41984,
+    "envelope": null,
+    "path": [
+      {
+        "gap": 14659,
+        "insolvent": 1126,
+        "mark": 55,
+        "proved": false
+      },
+      {
+        "gap": 14,
+        "insolvent": 1,
+        "mark": 70,
+        "proved": false
+      },
+      {
+        "gap": 0,
+        "insolvent": 0,
+        "mark": 78,
+        "proved": false
+      },
+      {
+        "gap": 0,
+        "insolvent": 0,
+        "mark": 96,
+        "proved": true
+      }
+    ]
+  },
+  "tight": {
+    "edge_512": 39442,
+    "envelope": [
+      193,
+      43
+    ],
+    "path": [
+      {
+        "gap": 14659,
+        "insolvent": 1126,
+        "mark": 55,
+        "proved": false
+      },
+      {
+        "gap": 14,
+        "insolvent": 1,
+        "mark": 70,
+        "proved": false
+      },
+      {
+        "gap": 0,
+        "insolvent": 0,
+        "mark": 78,
+        "proved": true
+      }
+    ]
+  },
+  "wide": {
+    "basis": 123805,
+    "draw": 15042,
+    "events": [
+      {
+        "draw": 5774,
+        "key": 0,
+        "lots": 575,
+        "price": 55,
+        "principal": 13201,
+        "remaining": 552
+      },
+      {
+        "draw": 5510,
+        "key": 1,
+        "lots": 551,
+        "price": 55,
+        "principal": 12673,
+        "remaining": 1
+      },
+      {
+        "draw": 3375,
+        "key": "R",
+        "lots": 1125,
+        "price": 55,
+        "principal": 33750,
+        "remaining": 0
+      }
+    ],
+    "old": 9000,
+    "pool": 74283,
+    "receipt_writeoff": 11284,
+    "receiver_gap": 11255,
+    "resumed": {
+      "charge": 22,
+      "maker": -1125,
+      "trader": -752,
+      "trading": -9000000000000000
+    }
+  },
+  "work": [
+    {
+      "blocks": 48,
+      "busy": 192,
+      "current_reads": 48,
+      "first_current": 48,
+      "first_fixed": 239,
+      "fixed_reads": 239,
+      "writer": "mark",
+      "writer_updates": 0
+    },
+    {
+      "blocks": 48,
+      "busy": 192,
+      "current_reads": 239,
+      "first_current": 239,
+      "first_fixed": 239,
+      "fixed_reads": 239,
+      "writer": "hot",
+      "writer_updates": 0
+    },
+    {
+      "blocks": 48,
+      "busy": 192,
+      "current_reads": 192,
+      "first_current": 49,
+      "first_fixed": 239,
+      "fixed_reads": 239,
+      "writer": "hot_round_robin",
+      "writer_updates": 0
+    },
+    {
+      "blocks": 48,
+      "busy": 192,
+      "current_reads": 47,
+      "first_current": 47,
+      "first_fixed": 239,
+      "fixed_reads": 239,
+      "writer": "hot_eager",
+      "writer_updates": 192
+    },
+    {
+      "blocks": 48,
+      "busy": 192,
+      "current_reads": 193,
+      "first_current": 193,
+      "first_fixed": 239,
+      "fixed_reads": 239,
+      "writer": "rotation",
+      "writer_updates": 0
+    },
+    {
+      "blocks": 48,
+      "busy": 192,
+      "current_reads": 31,
+      "first_current": 31,
+      "first_fixed": 239,
+      "fixed_reads": 239,
+      "writer": "eager",
+      "writer_updates": 192
+    }
+  ]
+}
