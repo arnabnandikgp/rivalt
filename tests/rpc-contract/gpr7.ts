@@ -357,6 +357,17 @@ export async function run(
   };
   await send("release maker award", [await pay(holder, owed)], [maker.signer]);
   assert.equal((await ip(maker.position)).cash, 60n * n + owed);
+  if (process.env.RIVALT_GPR8 === "funded") {
+    const { funded } = await import("./gpr8.js");
+    return {
+      ...common,
+      after,
+      moved,
+      first,
+      owed,
+      wave: await funded(c, f, params, pages, moved, touch, await pay(C, 3n)),
+    };
+  }
   await f.refresh(55n);
   const data = Buffer.alloc(8);
   data.writeBigUInt64LE(2n);
@@ -370,9 +381,28 @@ export async function run(
     evidence: g2,
     epoch: 2n,
   });
-  await send("receiver deficit G2", [
-    { ...observe, accounts: [...observe.accounts, read(lane.destKey)] },
-  ]);
+  const witness = process.env.RIVALT_GPR8 === "scarce";
+  const recorded = {
+    ...observe,
+    accounts: [...observe.accounts, read(lane.destKey)],
+  };
+  if (witness) {
+    const previous = await state();
+    await send("missing long shard", [recorded], [], 6022);
+    assert.deepEqual(await state(), previous);
+    for (const k of pages.slice(0, 2))
+      if (k !== lane.destKey) recorded.accounts.push(read(k));
+  }
+  await send("receiver deficit G2", [recorded]);
+  let group;
+  if (witness) {
+    const b = Buffer.from(await c.read(g2)),
+      off = b.length - 132;
+    const field = (i: number) =>
+      (b.readBigInt64LE(i + 8) << 64n) + b.readBigUInt64LE(i);
+    group = [BigInt(b.readUInt32LE(off)), field(off + 4), field(off + 20)];
+    assert.deepEqual(group, [n, n + 1n, (10n * n + 34n) * unit]);
+  }
   const hold = await state();
   assert.equal(hold.settlementStatus, 1);
   const loss = v.getDefaultCaseDecoder().decode(await c.read(g2)).deficit;
@@ -437,6 +467,7 @@ export async function run(
     final,
     owed,
     cross: current.cash,
+    group,
     loss: loss / unit,
     remaining: oldLedger.settlementAtoms - pre.settlementAtoms,
   };
