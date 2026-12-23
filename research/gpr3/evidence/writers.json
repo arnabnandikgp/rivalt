@@ -1,0 +1,45 @@
+{
+  "census": {
+    "actions": {
+      "checkpoint": 218,
+      "collect": 177,
+      "collect_refused": 9,
+      "create_isolated": 8,
+      "deposit": 192,
+      "fill": 434,
+      "fill_refused": 457,
+      "mark": 182,
+      "pay": 64,
+      "pay_refused": 110,
+      "sweep": 82,
+      "sweep_refused": 109,
+      "withdraw": 118,
+      "withdraw_refused": 56
+    },
+    "negative_stripe_observations": 821,
+    "omission_control": [
+      [
+        1,
+        10000000
+      ],
+      [
+        0,
+        10000000
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  "cross_pool_and_claim": {
+    "0": [
+      50,
+      0
+    ],
+    "1": [
+      10,
+      -40
+    ]
+  }
+}

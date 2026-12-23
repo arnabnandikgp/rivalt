@@ -1,4 +1,5 @@
-import { getV03MarginDecoder, getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import { getV03IsolatedDecoder } from "./gpr3-layout.js";
+import { getV03MarginDecoder } from "@rivalt/sdk/v03-preparation";
 import * as unified from "@rivalt/sdk/unified";
 import { effectiveMarketFees } from "../../packages/sdk/src/unified-balances.js";
 import { buildUnifiedMarketOrder,buildUnifiedActivation,marketFeeCounters,firmPublicationAddress,buildUnifiedSweep } from "@rivalt/sdk/unified-execution";
@@ -2256,6 +2257,24 @@ async function run() {
   }
   if (process.env.RIVALT_V03_NATIVE_ORDERS === "1") {
     assert(cluster);
+    if (process.env.RIVALT_GPR3) {
+      const attach = await preparePortfolioInputs(await fixtureKey("timed-mark-reporter"));
+      await attach(14);
+      if (process.env.RIVALT_GPR_JOINT === "1") await attach(15);
+      const gpr = await import("./gpr3.js");
+      return gpr.exercise(settlementHarness(), 14, undefined, async () => {
+        for (const p of pages) await prepare(p);
+        for (const [i, maker] of makers.entries()) {
+          await h.send("refresh independent BTC quote " + i, [
+            publish(maker, 1n, amounts[i]),
+          ], [maker.signer]);
+        }
+        await h.send("portfolio individual unrelated BTC remains active", [
+          await order(true, 1n, 105n, undefined, false, pages),
+        ], [owner]);
+        assert.equal(getV03IsolatedDecoder(7).decode(await read(traderPos)).core.q, 1n);
+      });
+    }
     if (process.env.RIVALT_PACKED_ADL === "1") {
       assert(clearingSchema === 7 && process.env.RIVALT_V03_ADL === "1");
       const attach = await preparePortfolioInputs(await fixtureKey("timed-mark-reporter"));
