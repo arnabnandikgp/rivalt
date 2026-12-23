@@ -1,0 +1,29 @@
+[package]
+name = "rivalt-gpr2-directory"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+[lib]
+crate-type = ["cdylib","rlib"]
+
+[features]
+default = []
+bank = ["dep:solana-account-info","dep:solana-program-entrypoint","dep:solana-program-error","dep:solana-pubkey"]
+
+[dependencies]
+lib-sokoban = "=0.3.3"
+bytemuck = {version="=1.25.2",features=["min_const_generics"]}
+solana-account-info = {version="=3.1.1",optional=true}
+solana-pubkey = {version="=3.0.0",optional=true}
+solana-program-error = {version="=3.0.1",optional=true}
+solana-program-entrypoint = {version="=3.1.1",optional=true}
+
+[profile.release]
+overflow-checks=true
+lto="fat"
+codegen-units=1
+
+[lints.rust]
+unexpected_cfgs = {level="warn",check-cfg=['cfg(feature, values("custom-heap", "custom-panic"))','cfg(target_os, values("solana"))']}

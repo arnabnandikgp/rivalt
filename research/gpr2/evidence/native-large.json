@@ -1,0 +1,6055 @@
+{
+  "mode": "rpc",
+  "program": "6QGxNcHW3vsNrdd9hE4tcgBaQw3Vfa2z2ciGztkDi6MJ",
+  "sha256": "0ffb9246e14ea91243e2e6b081e11e06b881e5687545f8da9b44441e95cad62a",
+  "batches": [
+    {
+      "name": "1500-1-0-100-full",
+      "n": 1500,
+      "sign": 1,
+      "dense": true,
+      "active": 0,
+      "mark": 100,
+      "strategy": 0,
+      "rows": 1508,
+      "checked": 179,
+      "dust": "485",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26481,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "5KRBkP3sTjpAdE8WGUxoCZYm165Df6doWaFkrCWK4ro88LUhVxaSsTc6oxFU7TxN2z3oi2fmF9AXCBHWQnMQf2Q9",
+          "slot": 2
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13402,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71,
+          "signature": "FbygsEKgeSYyUox1so73FjhbJfccbwDkRBKZHLnAsZXSknzx7dGLCR3F8eEF2hF9qxnoQpRhM88EkyHb4JVMbuv",
+          "slot": 3
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "5vcXjhYLWNpCXZbRFzWcsrBjcWPg7GJ4AvpuPRRr6dqCkk6Spu1Ru6cMcefsVFHzbstCzWYpmCjCC3DnN7fh6Vzn",
+          "slot": 4
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 38976,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18,
+          "signature": "3mvHxsXhuqDMaGY9ho5Y5XDigpejMHC4vFqb6MjpMdZS6V6YZ27qKb8bhqSWKiuWxErfmnQsHtSVgTZpwdCVDWG8",
+          "slot": 5
+        },
+        {
+          "label": "take",
+          "cu": 35964,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null,
+          "signature": "xtgRQMEJ74ozsU3mqH17diqo3WhKM1wsK6TzqrmxDbBFeF4XrtVLwDPbpgDrSCFRkKJQsbhELzLGWu9LgaK7ZtF",
+          "slot": 6
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "5pm7h3LeJGv1YmLpm1su7Jzv8j8qqRSHcvmoHdEqjzMitcEH3HNQnb9pc8mqW4tkkfP1LQS1Ztma18trA933HSvb",
+          "slot": 7
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18,
+          "signature": "2H7u6T3iVbn2jS2pzS8FuhpCRHxyghbb3bfw4AnZvfn7JpCjQvbUDntPbkUMdPJZJSPD2EGxBwWnPQN4U1Wr9uNB",
+          "slot": 8
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7,
+          "signature": "25R7fL35Wqva81RYFc5HGPcQ1xUZikf8JY7VwwfwRpcMJMEymZBvk4mRPvKAzsTEDbkMJG4w2kmt282bgkDNzCxG",
+          "slot": 9
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6994,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "wN8b1fr6jErpxdgsgkRz45MspBy39zDykKc2Qk4VurZsEAwCkW4MWvVHbvtTSG2tHgJEYpQLsQWeNZWzLx7Afde",
+          "slot": 10
+        },
+        {
+          "label": "process",
+          "cu": 120465,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4SbuJ2sgrJJnUVVyezGbyBZXVs78CckV8KHf66r2kcKbxKkhsCyiz9nzLEgqBivfskZfk4UTeJT4bwRBcmnuJvTd",
+          "slot": 11
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3WSc9PY1gdGif4W1z9EnznZb9AYh4EUyn8MhqktFzTm1BUByZ7ArkbZKpR6rupTZGEmrRmCTJsHk7rAZN2MfBRGQ",
+          "slot": 12
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4zPpXp1UTDgrqfH8zK5JL9tS5EGsHnnwKV1tUg9797z2BsXmDbsuY7Bg46iT4tNRqYNs6t1KL8STbnTSLDNLcVWz",
+          "slot": 13
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5R1ag444cGkyHp2xJoNXrPznqtuGXsKaMA4sAxtmT2ofWM26M3nEyTsy6FH17MjnwTgPiTjyf9m8JqybSQuxdoyH",
+          "slot": 14
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5N2mBnvkuptSWfSQcVnzMKk1JxtnmgnJpWQoymjQCy1j7Sf9hrgfJKDVGaeC4nXkJJaswdsB84AveicqQ7BXpcab",
+          "slot": 15
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "yL8LMf7AzG3iy1ajfAqQNUNExd16vLGHZFSqLPzMA59Ma7FjpZg4W5YGE8aUWxSA2nN4CLt3ysPjnVTsV4JGFu2",
+          "slot": 16
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3DuGSgVQYCT2YGiBrXd4PgoBpBN5kYNEKD67DDiZPSMk3bCqWvPWGEWgmJ3a6AW2zU61xSn7Q1UrvgETQ491jT3b",
+          "slot": 17
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5gBCkGr8wGooeSYHmLn8nJpZMJiLNhL55oGwPBdGoqVLujRcYd7atWLN23pFzsYYSmfJVecz5TTyXT6v48azF646",
+          "slot": 18
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3QBdexXJ6t43gmkWH2GXyq7eeReULLs3vTzKnRKzgU9i8a1gEghHrPNcRTb5L7imUgrjK6d9DNRTZckvb17AViGv",
+          "slot": 19
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4JSmVy8qc7itqhX5Cic7BsysBkCPSQ3yKqx1H7byRvCvJRx6sk6XWEUvqQmy7mc2DkCkHAKS6mJdrASNFMn1wSzA",
+          "slot": 20
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3qi3he4Qx6UhjeZWNmuza52iLjr8Zk9upisaa5uMEuKhXkBzmRRAbER3mR8nqatPjF4z1RrGk9VkTeoMUb2EkM1N",
+          "slot": 21
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2vqUUEx4Wgvx1h7R6ew6AzZFfWym7CWKyYeDtXrAmA1C8wr6gnvzf2a2uer2WqY3y5zwue6pTQEm3E6qmaACRNpQ",
+          "slot": 22
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4dJGg9KfrQBeDWmGwes2KCtLfCvE6NZAi41get2Y2rgXJpyJ6NJGZsrwvSHkonurauNoFJuJJ1KJBUNeRKW1ZZkb",
+          "slot": 23
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5K3FnrS9if3p3hqdTRUe1NPJnemfSk5Ak5GDHB11KxQXaZXCPS5k2FFPA4px6tiQ6D6gTVhdXGE6YXZCDPg4ayNu",
+          "slot": 24
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3cKZGfDhCPum2TLZKejpAHRHXnpqk7DZ1URWWKZ5NwfkmCV9MuLZ475gnS3A3Y494UP6hefigSDePGS6omJp1MH3",
+          "slot": 25
+        },
+        {
+          "label": "process",
+          "cu": 96464,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null,
+          "signature": "2Dm96UaZCGBXQxGswf3RWCLvV1uHoPoz7beeUmHy1mekufp3Yyu97Z9PQNrXER4bbxsnwpibdoknSeG4nyHWQ1YQ",
+          "slot": 26
+        },
+        {
+          "label": "process",
+          "cu": 131128,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2ydNmieVhWCzsD89D4E7xHGaonGmFTRGdDXFcVR48ZBbRcuCC5oQHzEu3QQf7yLidwyrdHYoUzxd6h9Z5v4nodpo",
+          "slot": 27
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "JwpefXAcSFBNvKfxXAhL6HxFQYxnJjoxkA2PWtTuFUAPMu9ReHGQQerdB3VWcRL45zKCBPeYKFnd6798CayaEjf",
+          "slot": 28
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2SQFpPVDcJNBbu6YMotxichuGbUsctfvNNndjnL37EHQXfTMTKXP9NMGxR7oW9wVwsWVW9q1pyFsSt6SAH4Cvctv",
+          "slot": 29
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4AYKzbQNrQx93ZnECxB4tCsy24cCmuDYsvxUYzUJhmdp75UqjsEECvABJcB1AYfBq2mKPPndjUSQUmmcLCaSgHUU",
+          "slot": 30
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2N61suWPvYFP1gcKAAxZN5SBseqmgEi8AssrncEwWoQwjwyYa1gB5xn2Pw8AjvCcGAgiNn6iNVy5Yxg3XXNNeCtv",
+          "slot": 31
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4LbR3DTW6g3rBzv9k2jzrhY5v9zUj8QaD1VzqTceYFmGapWS7hvsBnp9E1nurF7BvAckzmTxi6Ua9NHgTZYwmZXM",
+          "slot": 32
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2P2TADaHWZjdJtWou1KPxi9mmCnQkrD3AgkNKnM4UNWqnU9NunEwiQLEp9hjAyTXNS3DkXSEPsJAMBnGqbebQWGx",
+          "slot": 33
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3Dfx4utRgck5LttgsBLeVeDUmsvphqJpyoFfMu7z4BfLKeakrcAKP6uNvDNkws2Ev8d9tNEonENaZdgFieCesKfh",
+          "slot": 34
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5oMVf6bF24QziWz9wUqUoRJCCvoSzmCy4UHoSTbTRmU5tjbEvZJrqNuFSQnKVoTLpAMvNgYBXR6n9721UPHuSzkU",
+          "slot": 35
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2xuv1guxzEgrnnJABcGw34fmXF5jkAWsa7bYAc7xq4rGJ3qWRuqizQW9zcfWiNWr8LR2cQfuikRqnYqR3gFSQd2H",
+          "slot": 36
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2koWpo2ZBFzETpcGjRuKRcTqkT6J711LEVZNQnW7rRXLcXTXnSnCECjTbKgxXzEibwuBK9FyaZLYWnCaWznqKp8m",
+          "slot": 37
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4CRuKkLqKDmHwju7KDTbqqurqNusQNosDZMsysQLVpumz7yZKKmCL9EejkngC8YQ7RE9t14TjrB9S9YiVrudGryZ",
+          "slot": 38
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3YJwp7rZEMFRrdSWAZAczUjgdPZvtSRKN3c927uwJ6cYpv5cE9Sje9kwurvjpgVpxQfhuost4TtFaQ8NQWEcqaDR",
+          "slot": 39
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "duEEZAnLReT6rYA8tWq3rLKpFiu7BHCsvDJwos1f1KyYgraAcLQ8U1E5P5aMKa7nzDG8ykLcQYLYGDraa6RfQGH",
+          "slot": 40
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2h6z3H2MbSP6FXfZUQ5gUbv2GBEAcKj1MGgJrBWUXGxp1mgbzWHrvfitVFzwiGRCd887ijBK5PyXheLrnxGp3wGr",
+          "slot": 41
+        },
+        {
+          "label": "process",
+          "cu": 96652,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null,
+          "signature": "BrfRov5C1g8rfLVZRfvAZEDd2UvZkCSjeXqnBHy4KV9NMX9wPNnpoWdtwXo8KVvMrTPFZSwhuyFBEJSzuZLeqHs",
+          "slot": 42
+        },
+        {
+          "label": "process",
+          "cu": 131316,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2Qkkj4Qt6c2FP8crQkLygLyXJfFQQQbgjaQMEayBdRRagpefG9HBEuj8ju4bHGWXAHysr2MDhGar3xonegWsNMBh",
+          "slot": 43
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4iXcCbzpfnVhyANPeuxQBas3Q8xco6sc3JHoN4dYojyeZ6VAfTJ7VDGe6uED9pDa1WJd6VH2KZCaHYUU52zTw1zq",
+          "slot": 44
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2xyVSQogYstnQpAbEaTjKwNoTEXkaUsmbatnQQHHWbU2KQxKKEVQDDmYCuiRyvZhNbtFcVddKYv5j5zEgFhG2nW9",
+          "slot": 45
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5nNNEtCeaMTLXeeoQ6TGeM5gyn1K88w61WnZgsi7c9MP7efrxvdjCXKNXjd22t1qohS8MkKyLy2ceWmif8d8HvZX",
+          "slot": 46
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2GBxYkzmakAKqrRtQgR7atcpH3KDmoYuWuXC3MWAh6dfSoZ4pLBZXeZMTHgopL1SFhNEWkzW3EASidcGkrVMoy34",
+          "slot": 47
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2ZAe6jWMnR4KbuuRK1hRgW65qX6HUFEWAq3sxGeCLEJkZKum664nKR1nGm8hLvc6YCWBSmisTMebnKp9J6KvB8Aa",
+          "slot": 48
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3NPRB3A3GxvNrLQZjMu5Ke7QfgUcNnFRMReH3BRJE3m8jcjS16t7apYcYRai4T4eHuXDHbAEgZ44VniLJ1stz5aX",
+          "slot": 49
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5ZxuHFa2LwvEbvu6SuCi4Fekx1GGEAL6q74p2arsy2fmF8XABe4YfwEDi26RmAak58f6EMfhHhRrfgpqUCdoDPVV",
+          "slot": 50
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5nyYmG3M8h9vPKT6dNw5LRjA1Kg2n2E3UdnidG4cTsUKxDv7w11GixRqAHEZcLrWCYtoMvrq6Mn5yu6VDKfovBYr",
+          "slot": 51
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4gxz7VLQrfDjsgSUa3V9xZqdQiF8TaZntwg5gs2UFcDfhHjBYpsCckhnzFJM6QgxTMSfA5Xu57tgWWjgFieQXVxY",
+          "slot": 52
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2TupdUpBAmVLSFCstuxkbNpZi3qP8HhjYMSJDHzeFMjmAsZWL51URA5XnozQVCteUyogyMkiAUGHBnTXF3zH1PSg",
+          "slot": 53
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "8wih6mygaHVSgEy2sv6NC6ZvZSgDXCipjSw4vAoVRAKUbQAv4SCyPnky3zSNWYu4jdwMQrkKbPcR7AaY46yKJgX",
+          "slot": 54
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "31F77txavRqhHJgxU2zyxMF6boecaRiRmP6ASCFVE9AjBtK9TnSVzajXzXSxvuNtAnLLJAqu1RxzTKTz8h3crgqS",
+          "slot": 55
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "QSUZZQEZsyVM626Nq1fYZotJeM4Nq3cXd3Xy3BnUuRyzdNN6nwKNqthhoHyrDT1FZFvsp7VN3K3LGo4Duv2mXSP",
+          "slot": 56
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "hcC5JmjFQroPwje96zf6oGp4iHMH843spE3Gi7TKxpxVa7mSF8GZusEe1qcroJdzik6DnhzvAasi8YZUMe6Bs7d",
+          "slot": 57
+        },
+        {
+          "label": "process",
+          "cu": 85468,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null,
+          "signature": "2oigkLSZXgp4wjvJ4ThBdXykMdEP3MZpZT8HpkAmedPjPj32ZhYLGzKD6Nj4bMd1Q3Gy6ZTnMb5n6jwRGzfMAR39",
+          "slot": 58
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "UFYJ6PJYYKnVPasxNyF7pVHcpnqoXNrW1kmHurZYK49LfDF1kA8bSWFb5pyMryP4GgdUreHfpC4KSx49bPVEMQ2",
+          "slot": 59
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2wSTTjT9jFPmnwHhnSaLmr7HrFKChEc5fsZLQRYeZTvLjV2FLjeUdCDexUav8dMsaQEFx9yprVacfM6HW24wZpVQ",
+          "slot": 60
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2P44SommQieDepJgwTJMiFKadvU5fptL7Bteh9emKJHrT58pUCNaBW2pKnPb11NWdijneydDBPmZ6GPRHzAvwJzS",
+          "slot": 61
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4QwXCpfETDRCPhx3P6Jd9Vb1TTEMhVoGnQrfUK5qmXfyrUc8n9PfRrkKka3t8pDr4Z3Nk6mPScpni1wHpWpzcCFk",
+          "slot": 62
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4vAEAAe7TFuG3thDTNaLYJJk6pwfs8ojGK5H5YXMuGHdGBkWYAKFUp12boGtixDfzEZf9U5NdARUMW5DaUsQ3ua4",
+          "slot": 63
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "36cU9JWZ9n7Mj7DxbMKc1WTPHA7X91Yv1mCwaMtNZvnv8SjKWRKWp8ZmLrtsYTwXqc2NqjVHn1Y4a1b55v7LoS1Y",
+          "slot": 64
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "u8rhEwFCh8R1rQJyX3X6nhms9XpomWjKFMfKsEQsJKCUaQft9HdPfDE5kC9tYSVM1zJuzfPSc7argSeTYRKmPhc",
+          "slot": 65
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2AVjQysJDYktTWZYz3tTf9CfPa8dFTBPkLpHW4oCpDpQovM72m7uFXkag8VKUJ5dpiZyoPqx6Edp2Tg8gsN31hPi",
+          "slot": 66
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "46CvhLX4W1Q9TBG4x5xKLrE5EEZwVoYNcQLkdMYTk1HUSn2FYNzesPL1mVN2Q5cUbbREPt6rVMFwmC4eLdwAwyNf",
+          "slot": 67
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5u7yHHTUpZ3Hqcq1jdLyAz6WGgeM9qKfSEPG9pC53oqLafSJbQ97jHW7h9FUMdLW1NYUXybJivUVpTCLwfRgAiNd",
+          "slot": 68
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3NsFsLSJ1wPPmxtY6b9C854NHLkHfw5efRVJ89jMPhSpW5TSByT8njH9F78iqKFuNXBKFA2r4QPHc2jQPnqtwVPv",
+          "slot": 69
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4cZqW31A1XjrJ9V6ZJnjo2u3N8tcPFP3gFjzoDjm97pkr1SSp7VaYXgxCEeNr4rAMxEQw9muNsJeM7MDVKvdHw1N",
+          "slot": 70
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4r3HTVkVUQefmkLCFN6NnKBXRMXAjWuTEgksBYQMLcCGoxaKVyAzcRzx8HuVutMRN517YCxi8KQ8NFJ6c16yDKBz",
+          "slot": 71
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2L9wzeLsX6rsRLQ7hRVyQ94brxt7TUVu4E3KBgJeA1ZZZ3EkCQM8vjWx3suhnNN7LnVbu1cAWRoP5gx5uARUWe6t",
+          "slot": 72
+        },
+        {
+          "label": "process",
+          "cu": 120448,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "X2shwv4qLcTw6fFea3c2DPZ1Lgz8yfTKoHgDb6JBdWPXMCaWbnkvbhasC7jwt3fMFHC81PHqGAtvk5Ys2ZiYjVX",
+          "slot": 73
+        },
+        {
+          "label": "process",
+          "cu": 85468,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null,
+          "signature": "48yUTYzSpKFeDWqvsRNejzbJEaGx3qsVEaHpjtkqfwGP4Xg8o8MX5bFR4qr9hPEdxUswvzqnkUTpAKUP8yBD8Wdm",
+          "slot": 74
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30,
+          "signature": "3DMywFfkGk96PSnxCGM7UNudbnAgFeUw8gUDXEv8Bm5Bgxa4pRSskuMiudGyJMSb7WvLd8k6RXGPET8Ep6Rb8K7g",
+          "slot": 75
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7,
+          "signature": "4CYCfzfJgrLg2AhQr2m65euLJi21uBo4NWG73E8fghQGXVvHpjEV3eGezbPARL7s8jMhyCMVcH9vcC51dJ8Vq2TS",
+          "slot": 76
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5463,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30,
+          "signature": "H45PsTVYot8Nj2qCPGL4kkqdNMeuMCF9NgDFCsexwuKeBHFPZCaU9VVUueUJ8jgYgNZsb3kXKg4qvCqitvGNhSe",
+          "slot": 77
+        },
+        {
+          "label": "seal",
+          "cu": 3648,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null,
+          "signature": "3NrdfyWiY1Q7jrXfVVdoQx8aGcyUBeKtLD2XRxaE9EjdKJixFbAbDnzo81M38JidBpswX772HQFXfBDfNvkp1bCr",
+          "slot": 78
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17,
+          "signature": "4JymekHZhka4QxZpzfsZ3XZkAVHwbyBmhZt1jykjvxTLQ43oJy1HnbqFaYVe2kFDbtzQdjnQMHeAHeF3qsyHKr4m",
+          "slot": 79
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32,
+          "signature": "2d4wPunsMczs2V1oNg3WxkRyHbqiZAu3nQAt8yXeeqVeT7F3Eeve7QQUScJQEg4m8ZjjJ7ezP8pBpGdFBvG14kXW",
+          "slot": 80
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41330,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null,
+          "signature": "2QG7DhmHriQTdWfnKewKGRFk2P6zEiRLXxwHYXrUVzD2Pa8C3NT6Yr5Yrb6H13iNB82VxMZCDWcrqs1CTzUKqieh",
+          "slot": 81
+        },
+        {
+          "label": "locked gain",
+          "cu": 6884,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "63LuxyeJ5ZxkxyPykVQCXfJkF312hvyNnSxnhhpqWQz47H7Bq4AKzsjdnzKVFwxF2TaiTEq11nqSKaePTPnUdwoR",
+          "slot": 82
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3400,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33,
+          "signature": "22vepWDMBW5yLsr8tvPAhgsbiidXkgR7EjcizdGuTydbXLG5SqUGjyojeHZizh5jmjKn9FERB8muVgwhMu5cyxJ3",
+          "slot": 83
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4766,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "2XRfcKVAtotFzw2UXfxRGa1PTYi3RvwKH4n1awTUwfCxjmgKcgTmBW9tMnuZEfQNLJc6CYgR1eZZ87LYDiKsbheJ",
+          "slot": 84
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26375,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "3zGsZ4Hz388wPm7v8qGDafCa8cqVDbWtD7V2bS6uf8bNvWRxrXzGHZV87qD7fxjKbpC4sTyCyQEzbQh2RseoeaEd",
+          "slot": 85
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4317,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "4PQ3yLpGTY9ytPwChhBtGDyiiEoDjzp9YsJLhU32hKKXQYypn12yt2kT1FNno1S7UbcRMXGzsdTdshqobdrDBUBA",
+          "slot": 86
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26,
+          "signature": "5ZoMADTrdaeeA1Y2y36mdkwU4Mn2VsQY37suEWc4EfhLD3SrfbeEPUkrPLPW5UKTPdneAWrhwczRbj6y3FArqJJR",
+          "slot": 87
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4318,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "2EAnfzHMNFAkgF928xjwngqyjaRY6HxAjsu99MPNwScedebtgvtKZrt7bkn6xZAyFgYeAS9vz41FEpnRHUQVSLeo",
+          "slot": 88
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38,
+          "signature": "45J38ZSVB9cbT3PdofPK52FAMiXTsWfHREETL5c6j5QSdZNzk9v3s89d2PeLLuW7P1wn1TN7ef2fqBQQHenZ3A1P",
+          "slot": 89
+        },
+        {
+          "label": "wrong destination",
+          "cu": 6589,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40,
+          "signature": "3HVYNgfNt9aP2MEimhYHLA8HWCe88RSqUZQtPPyC6QXGinoHkJecabmpU8YcCF8EtkivrpfCdD2VCr6aGgYiKUhh",
+          "slot": 90
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 11199,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17,
+          "signature": "2Wu4ZJ8n7z3JsW7LpnLZGNNcTJxxTrPFRbF6FWAyXnRYCDfNaeRjcuxa9RtaNmqYGRU3nuVKwWbHfJamh2fEpkSo",
+          "slot": 91
+        },
+        {
+          "label": "withdraw",
+          "cu": 9064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "4yYYNcfQkjEmtbTUub12H8ui1bshd6Vj22z1VVoE1mX4u28UfuWkupS66JGXDdoiztoqPrHb1BwdVWZv67F2xXV9",
+          "slot": 92
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 6883,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "2htB8n994bqRvjN3EVmiakn3k59D1EzjAeeHxdcQiX6PiinZJmSG5vunjTAVuiJEPMHjwgDkojMCQTDaj4BErJd4",
+          "slot": 93
+        },
+        {
+          "label": "matched close",
+          "cu": 30135,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null,
+          "signature": "TKGrCyucpmhLHUzDNA4pa9cDTzsvwT2seHQ1T1eza91M2chYJCzgZk44dnp2GLv9xKWkKPPHetzeNjUmbTXU8Ys",
+          "slot": 94
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 9064,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "5GkoAcY5YgoffRzAMgNgJn3aemczzbdeaQCpXzpv6hbYLP83XoU6umXWHCrUN84SC5aXUbbu5op6YRzwD4ZyMNWe",
+          "slot": 95
+        },
+        {
+          "label": "deferred",
+          "cu": 50669,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2xdwJpcHyUpULam33LqftNxWUFeVbg3gJDsDjuamN1s1Vw8xM71AUgM3PfJYpMB4jjtz7tYvMC9spHUGT4LLHDEF",
+          "slot": 96
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3CdoehvjtLW4DecgcgRxkw8HVasSW3aA2nAXMi8PTj6SEndtrYRka3XoFJJrhVCnzmUSWg1Fyk4FmQSZPtf44oZm",
+          "slot": 97
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4wQKzDm9tXGq2ewrmunKHy5KC2yFC7b7sdngzf9NvuandYKPqLxLPbxmt5ke8qgymwH3LZnMFewmPbemXaBP6Zbm",
+          "slot": 98
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4bdPG9EihueruXQf2uDePi4uPainiZDpHVS7PuhD8SWzku6reKJ9hFc6EfrrTQ3rFoabyXDVKW6Nx4fPY5P2umVJ",
+          "slot": 99
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "65XQnG1ELZTqZmSMspeHCbi9siy9QLph8evjqYaBy4FZ3nU1TB1FPNAuCERPEA7krzpHaXXokPCC2F8xAr5E4Tyk",
+          "slot": 100
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4u7Ad4rVMYf6YS5RaLvdVFAhLN7bG4X4xreduQVbH2yUiCRyNiqxdUczkpV7S8ayqWamPErmsPkspzLbbDgScPVt",
+          "slot": 101
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3K7dLHot5HHNsDibTZFJFMoA4WQFW7YASd93fc6xUaJqLjMeh3nxLgcSwshGaqCdXJV2KBq3HtZp898sMVx8QS5n",
+          "slot": 102
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3k2Sb4Eq9RLXaX1UqJEkwPDZ12XF4gsKTPQM1Y2CbXWLRASxaGo6LQ3oETPP28Q8midF65ffwNykiNPHnejmsouw",
+          "slot": 103
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3KDtUpCbb6suyTdTrHoCYhzfZexRnMBBjozN6mojExbHZuee29rX6zdoAnMSNFJHwdjq6Se8F8VthyA3YYJuYYSH",
+          "slot": 104
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "451JSDLLjMYYTfvYZmhgiAxnLpt1PFF8EmmrJWG8Eg4nCJRsRfFQxvoABAWTABqWoRK8HqiXMLi62CvbnWzTidb",
+          "slot": 105
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "ZEPSR8t8vg6tApq8CQCQ5E3dGW6BXm32KKJnDZCD73a1sCWCX1q1oQEgLD9LZaBZVQJ7ZrWkLu4tMhSNani4PY1",
+          "slot": 106
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2dpKcawcAFjp8GFCwusFKoYPriHmtqZkFWP1ZVK2tmyS35PSDfwurXPJWYYFQfmSbnYSrQzJb13wZmVY8vdfwPbf",
+          "slot": 107
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4GgSTThijQiuTvo66oowwJHkNvU5saCCn1EFcZDPtTU3mtJekvA4RdwAV7FnjiwoYvqh3oHJrenCzoyy3k1jpddN",
+          "slot": 108
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5P5v5H7VrksERmBq2yL8jCW3RY7aheAKL3HL2m8p49i5H63Ft91Vu3tYSPFbrdHU2qCcSjVMYWQkMRBmkPMy4Qdq",
+          "slot": 109
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5b8jQdZHHUvjRHjc3evPoksZqoz3MhWtVERqZHodBGn1WyVbJHvfLHGHfFzbyBgUyo4kYznc7LM46rXjQBfbcZPp",
+          "slot": 110
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "R7AxpnewuiE3eAirwk9ep9nPpqZ1DP766ZYRp38tQm52DTCYeV2bSKzfD51fLLpZKcHzd1ihJahAncRSfN54gHN",
+          "slot": 111
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4Vm8A9yC42p2k1hGqTQ9m1J6ECkt4i8gNSCWtaodw4FHYeFwyvM88TFuM1xCMAkfifep122tYmCNJ8cCkoUZDiRN",
+          "slot": 112
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3uP9VHzU7oxhRFh7MeJ9mtnWTFYqcBZH216aoTnk3bjFzPmZTWnfQDdQvsn85HEedoCUx5RKW8AFTGei4RSP4qdh",
+          "slot": 113
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "41GCgqGGBKnfQ3LpajN2p7KjtcB3Fmg832FoUrY96hcwpqmUuJ6HWonNzAzNGXXe2WsviA4XZj1PD9Zzmp8JMhme",
+          "slot": 114
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "53vMt8zLkRkx1GSQh8WQr37q5LcS15wFbhDVetUBDvWKsxgui4hDpfH8sgmDU8TNKwBDhG4Cfd6CxVacqso2bXmz",
+          "slot": 115
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4cky6tAGaK5wN1PEGf8cyYfeEcqVtL2exX899AcdChwrq6XtYZSnTbEURUWGox4oSUFrWrMXQhEukwa2Vu3vArKT",
+          "slot": 116
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4BygnLXq8DzSrxyFkMpXih8m96PiExYz3Wd1h6TaQSSeArwrWc3FFmvEi2hpUBNg9PPXG71sy3HnYiHMLn961xhm",
+          "slot": 117
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2qryi4aditZUBqcWwb7vtd3HNdWcP5pxaS3Ks5THmEUNJUr2dputAY2w5idu3y9cezPYoyidaVmtKdJywf2EYrLG",
+          "slot": 118
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3uokAnx9qN55PdmKY3GzRVNLwMMmCog4uebcwSuEj2mghBbtuE3BNsCe9ihaf16sepzxpNDZmCawmVJANTJ8uSL7",
+          "slot": 119
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "S6r3EfPoFF3qQQF2sJcCoUEo4DTgs1wEPNpvcXmmWjbmi3xVPTr6wVZckrozwY8DZ2Wugh76TCad8T97scCim2e",
+          "slot": 120
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4TENrk6criJ3oBeGExgyEosmCv5jYTcfwPR9FbyJv76Go384dEXTUdgnFAoXsN7pqywee9XZ8TAAuW22AHC5CVyP",
+          "slot": 121
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4vp2VatKN6yWRPQ58xTrP3E7j3JYC7DXwNVkJjuFmj1rSx4xpVrQrg4KnNUSjL6JA3BArhR4rSSSUTg11YvcsHJF",
+          "slot": 122
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3W7HwhnjMaGyqmmXCeGQTWXrMHsGVg2XFb449D17RYTPu4S6cahJDtWmmnresdNvYPW3KFCLr14GE3okUDdUpsXe",
+          "slot": 123
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5WdQGE8TA3cdoi3P2Ney3sSB2c3x7HRqULGLgiFR58cA4D8vF3L12kAYgGQYJNH4aR9u29mmQgRYxYEkpbVm2L56",
+          "slot": 124
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "526wYyZfkAf6ySrBNsjDz2Jj59UdFFCdjLNjRYyY3J7JTtKAa2UU3jSYoMJAJRkMocsr7hS2G9tBhoGoexcMgm2f",
+          "slot": 125
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5bC1tcrcj5zqnKSXgrTN97bhD4Evd8JgL3voh9sE2fxd7digDdQuJBgfDFgtHvG7CKW25wz5Jma48K9iDDKSyXdU",
+          "slot": 126
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5fR1BgPp9EkvEAC5UZStXgTvFhD7atYCZVW8nNtn2JiTmMr3zZZMdbKpHc2h5yqw51wpVStaLBLVb3pUB9tr4rpW",
+          "slot": 127
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "Wsv6Kh7LCRQn8p8p3ed1eKRramcHKKGWbzKtX2XAew1QbcXbm5JEmr6rVJA1qrg1NGfTAf31G6k3Pg32n9ffPkg",
+          "slot": 128
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2FTSgfgM5qS4zQtsyybR3Lqqe94BHtkXbcoxSG1rbf14JWTibcqEGR3GyxxMotVxKoATh2166aqLuoCYKRzm769t",
+          "slot": 129
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3ASAgM5yB83g6avMUZFaYJyCAY5diQ13w5NJ4Jt7nMepSbBt1NVUtVqRmYFSo4khiFgkSfAZpEcFwvvDStq8qYaA",
+          "slot": 130
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4eazSrgJggQW821pYVYzhwnomfVRBMyuF833nd6by6LCrtzy125FMfZGmgNYb6hnrrjrgbw2oEcyfKZBsBXfqoBo",
+          "slot": 131
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4GEFYDxqFaEPSRPAGQt8nq96obfZwR6ZyhvSUjC3x3XJX1WxQnbq1HBbpiLnP99zgG4nGeaC6Aqtypv53iK5TbZt",
+          "slot": 132
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2dYH3PTWQT2VpCVQXGwcgxPuAZnCGm6E2wC5Hhaqc9x6SAqEpcZMbsVfaiyuSWxLvsvEp24cKP6DxVbeFjGxHjZP",
+          "slot": 133
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "53MQRVM1UjySUJut39yiYJFLwde1Nd3aYM2usq5ucyCc83qL7sJ771ren2tZ4Uf8duSkovBtwerWqKd9QKoH8TxN",
+          "slot": 134
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "54vAM1pvvXbjH8hHf1W7QPjpBBVC5uPn16HqsDjEwajWiUKZjNNTntwPcPRUNGtHMeqyzRRQXaQd52Zw93BmPgW5",
+          "slot": 135
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3aV7grgPDNSWHnDCv2QggR5GTPZkRBXVVG5iQGKf47Kniz8PWtM5t4CGRUV42DuggCUpSoPYU15zDpCKD3UZvW2F",
+          "slot": 136
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2LiKvbjWB8qGDPpEocSqh6J984uL2rZrskBdZuo6AE92YoW3ue6crLoxUnqkHSThQ5d4cgWzPh5UaBuL8AuY9LNh",
+          "slot": 137
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2JwhmKsDZqUTEkLKXxqLWLLkVkGnUxJUNXJ7qnLgmh6TLfyhCgW1BjZCVYMx3Tt8UJ8Qk9yGQNWfero7EF7SKCdu",
+          "slot": 138
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4ZGSWxaFzmFTZZdy2qCugqJWsqZfYidTC4hKXgG582T1kigwMyiCHgmqT9gmU6pveuf9s6jooksWb9kY6ZveNPyF",
+          "slot": 139
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4GEScPPqFhQ8rW33aSmbCrmiSGS1wAb6Q41h9Bidm6QxUt5JriuJmERBKC7wBEXqqSXhoyXb9xCmokVpALouQo8e",
+          "slot": 140
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "BHLwNCeEbxujf6bXQW6FJhCMfzXpNMxeiBohnziLpmv9rWBDfFqBVtsAQE865BkyjktTDBoJs2BqktDUzrzxrxd",
+          "slot": 141
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2wH9WUsR7G6d749PmeMsDN2RvVg8ge2K5WMmrd1GEVcBLQFRcWNX4NGK56BgHQPWFpSCJpNyrY1TzurJtrjmMkM",
+          "slot": 142
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5CaWRfbJUST2vJFBbiJs5MHpzAEbmyiagP1prqHBY1u4NDF5F5m7MpE5mPkjQy9cowD4fpectWzAAuSQiQhNnPQb",
+          "slot": 143
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4YbL5fAxsBsubZpgjPvKo7cURqDacpfiyaEeAxZS1aGA964ZHeEMggzq1CESeYyEUVNovGHZBa7pbHG5MKekj8dA",
+          "slot": 144
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "55Z3YhJsrimjKLTDMwpsMaRphCGmme6wRwEyCUxwPEWfGKtCBKqQ8okMXsSW5ZAL37fFsP345KfJ2vDhnhutZgwT",
+          "slot": 145
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3tpx74sgXYhKk4Gh9GcM9RWsqjzg72ZZ5ZJYBrpqz7zgqP6uiUHGnigadvrtRAHfavbT5r2D74n14KdL26pbqPvo",
+          "slot": 146
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3eicjbTFeHXJ8CPXKJrujn5Jsf8jBtXeWFWLJBr9rPZDjCS9bc1LGk9r3hWr5ezj335UvCLnRVyXoy3yeUFc6QHn",
+          "slot": 147
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4VjXTN2rNoqoRS5xiZhAvLqrFhmwo8tmC352FMsZazVrmRY9pQB7P2MLzriuxSq8yqQd3KSEEf7rmw4DJLoCDMjk",
+          "slot": 148
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "qLZVT9EhF6zLpaJRq3ysC9tHoHtqk1SZhFCWuvFwQmt4aRgFDgKb5AfzoLDJQw2kPrStTY8smRoEkgR4SZxRkvB",
+          "slot": 149
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3AKceBWraxcg7VcS33xqKMU6xcCnHv9oNJxwbYRTT9fxqoe2vZcqmUrH5GDTn29UuS5n2ep88HPTzYcZHUPdriXL",
+          "slot": 150
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5AjjKV5HZNyaCHX7WdLtvZaYoFoHCxePj42J4GYtv9p8RVjVYGwxxtoM9ATSnMFBFKti5zBAaMYp6cFaumcFFWTU",
+          "slot": 151
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "41m2GVSd7ZqvNs79ugdNa83odfztb5kAxuFnVLpLoH9wPHRNVnrzyMXiWLvtHnWV9o1bEFoTkAyEJ9MfYtJ5u3xB",
+          "slot": 152
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5dDCyfexJDyVkJF1zJVWLZAr8DQuUzJVtwttJcmtXD9LYEziiqTbeCE2RCFtHUYNmEG2xHAXix6BsPSPrNE7Q3Na",
+          "slot": 153
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3idmKAgJFajjpPLV4NvpAduXKfSM9uAkAsGXRPNcL8c9efVth7s6wymmMB51HRNEnmi1ChRf8FGsbTU2dbrcMfdY",
+          "slot": 154
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3nWwSMcmvdEXawE9U9TU49UVUa4XqktMwXBw8SJPz859VrJJ7WK5mnDk8aJPnfyaPcGnF51iFTDMQuacPYmptpw5",
+          "slot": 155
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4PMeFYKnv8vU2qHQo1notqnvoUwUknkMmzU314sW4tuYjZqCj3DW6sv3tr4BkhysKkwpvq6qRXwMWUmeXqHsseyp",
+          "slot": 156
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "238Xw6mZ1ZdTPcZh8eC19DFB61cDpHN6puu49DGqmjao1mu9FhLRbthfiYwEN1ZsqweCXwW6xvpuAc4BCxm8ZsyS",
+          "slot": 157
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "W4EkdXP5m3P7qcnokor69cRVyGKTJA5HxZKZ931w9otaCntUUKeMfKQa3FiXfZmdV8s4CqhHwwZNJspfzaaFutE",
+          "slot": 158
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2bRz751ZrXffxBDgWarT1MiyGvdg8jQBowms1PTLZFaTTJWrL5mpZ3AR3GaWhTqD2wVQbYu6EwgWHVAa3cAUQe6E",
+          "slot": 159
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "eLpMBiAcyACjmR4HVhtqwX1AUNXjFT8ymCZ9fPqMrMufTJPYfKuqVEqAsghvbe1hGC6rBUSBWMhJp929TjZEzFB",
+          "slot": 160
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5RA145bdTjQcn6J78LCXTH987nv2a3GQ1bWT5pLg2as9WYPYmrL5JppfBEDqqTLxTnkCEBZv7mk8goEh58UfBZum",
+          "slot": 161
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5aFMSaBxaJUx3HAtRnuGBixT5eKGLFEn5mLBcnpbvXjyxX8vjefoy9m1P7ydmmVKMXpSVEerQb4kCsTk5tmACSTK",
+          "slot": 162
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "jcAhMSPVeZ656b2meW5y8oXAv9LgrvPPNPd9XLCFJM12cgMGF9gce9th3sQKMJaywBjeunu9VN4cSvG4bB2bMRn",
+          "slot": 163
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4DvhkbXB2hXjsi7pxRsdwjUT9qjo6CQffZZQLvDGfrRdwzg8skBGmayaKzS7cgtiyW2vVqvXbmEnaZyH77HWmpKn",
+          "slot": 164
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4BFgEAQfKDbuJpSTPbm8xs8RHsMtQV1ft2XHEWsZzjnnkpyuW6siQ52SbhNBbQotnh69VM8BXQ1tjCUgvz2H9Azt",
+          "slot": 165
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "PJksj2vjGNvQiSLMZWt88tYqjSf7QDsc2x6rxf7SUF5TwBya9QLPKcYdKG4mZxoticYTadgvNFhHcoYBuzj84Z8",
+          "slot": 166
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4WePNAPKw9QqqTSTU6LjW6MgqjmXdaMCSiMH2qcWEDymePVktWRKE1hVw3mQtkfrGaViQWhYQwL9c2kPeg6iMJes",
+          "slot": 167
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4ArntXERdDGV7b9JkxMyoEpQZUYckZKrAcYqiK1a52YqDFQYFe38VgHajEYRAJs53kUfxAngvfmcsZS9BTvTduNU",
+          "slot": 168
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2PmuvPtMgYoLuMSKGh9DALhwugunxes93ahcASgubs5tHBaL8agzabxrcz2R1R2ckdkLi4a4JT6dcdxXQfuFyHWR",
+          "slot": 169
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "39qRJVQDDkhagPC1JUf8DAXPnVCMWqAtpoiwCTUBfnYgXYiagQmoVU7Ee5fwAhR77TAgGu1EBtXDpPqMzbKRGN5R",
+          "slot": 170
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "HZ7VZoHL3KBDn8bACqEfWrwucUG8Lq3ZsmmA6Yx1p9Hp26tgAsw1orRWkFWAwd6tBBfXUX9HXKEq5dmXRhGBRd7",
+          "slot": 171
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2KPigN9WLwQkitcHZbkre4HDN7AyXX7FrDereh5xRmGW92tKuoQuZ5wVaNg42gqfMufmzxz7gqRJANvi3NiB1MWY",
+          "slot": 172
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5VF5CNm4m4VURG5876q4DLZC31RqTjwGab6oppzRAFAHhxAvGpxxXDZApDuY1YXfs369MB4kRJJYdwqFaKoJVmtW",
+          "slot": 173
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "C27CyqhVkomKhpHuDP2jSCaNUTn6Bz8Gk27qXyhZejJG33N6K7t8BXaNF78gUkA885sUYg26f56Y3FNRD8CNu2m",
+          "slot": 174
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5Fm2fLuUwqHJoxkc5o19pjXWdWbz7sUKRYC9qhXp6x6tewq6hyXdn1QjkiSdckqPgJzJqX4RVXR45yawsQiC6npz",
+          "slot": 175
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2wK2sG1w7AApt2LesviQF2cQVBe3yLEUAM4BjVPjPXGXTaLsweVDpZPEtHgvkKKo4TY7UwbxoRV9DPom3Ek4C94k",
+          "slot": 176
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3wxUT7rnj6zGD9SJWivB1XkRorSzPn1XDMBCaGbkT7kJM9SPNCkTjvgHWZ4t22BorFQ7CF4XWeRxXtV2Aqf5rWyZ",
+          "slot": 177
+        },
+        {
+          "label": "deferred",
+          "cu": 53090,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5uthJpdLxtgtyL7vxB6Wns2kL588tD26MhmPq8knnfPJjrVe1Be157w897qy3nhUvs1GLUvinYD3NjKT6PKbw779",
+          "slot": 178
+        },
+        {
+          "label": "deferred",
+          "cu": 18680,
+          "bytes": 620,
+          "keys": 15,
+          "writable": 14,
+          "error": null,
+          "signature": "4yK4jGVKvjZrRyheUcXVrDxgR4EC9NpyEtMmX8boB1MywRnai3TuumKfasxGzDvd1q8EnJ2q1VhrWsNVKjvV3r2y",
+          "slot": 179
+        }
+      ],
+      "recovery": {
+        "tx": 67,
+        "cu": 7693439
+      },
+      "lifecycle": {
+        "tx": 159,
+        "cu": 12230688
+      }
+    },
+    {
+      "name": "1500-1-0-100-debt",
+      "n": 1500,
+      "sign": 1,
+      "dense": false,
+      "active": 0,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 1508,
+      "checked": 120,
+      "dust": "485",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26527,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "43KC4uo6BzAG3jG3HscgrXUwQ3rpft8xfDBCdTjeMTuSpPr1y5v4zvbzoperfagYhMRcKdt4PPrVf4Zo49JLukVo",
+          "slot": 181
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13441,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71,
+          "signature": "2MdUrCXxfHAtT1AmfoS2XZzptSR3Suj5grxabFcBzL4jknwjzbEkZAoYnwhcP1wBpH5LA4pcHSKYCWJS3uRj5QGd",
+          "slot": 182
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "3yNFTtR8n9uMFJxxEFKiyxm4uXvJgP4bNm7g7WebaEBTVfK96YsBb8Na4efK3jiMnpsigCvku4rgYJKYhehVWH6P",
+          "slot": 183
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39017,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18,
+          "signature": "4T9NmjH2nhg3DP2XLVXbtyUu4qgaY2G1NHk9FkZ6i6TG4vi4cdJ1poe7GHQF6MNJLGUNJfpqDDXo2VmPsPDvpxMU",
+          "slot": 184
+        },
+        {
+          "label": "take",
+          "cu": 36005,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null,
+          "signature": "5cpjwE37r8kPoBD4ABi4pR8dggsZsjcGHBwsfnEBTAT33dRo38aofmRgsG3Fjt8TJJZgb8i1DDtm4ZVBFKkLzrCh",
+          "slot": 185
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "4aj6EvmiXykiZC2J9kZxTDs51aTkwLsJbv1nU6wwHyECyw3vawgEnamEbX7UxygsZUG5mdCXuzmejeKZyKF8he51",
+          "slot": 186
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18,
+          "signature": "2aNscsrqrgB5tLbpWdsqLbFAUFkDgxUjZ4UpNWUJsW86r12MH3RDx3cZD4ufM5tYyX3xE7KZdFxvWTyTEwUnxhYK",
+          "slot": 187
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7,
+          "signature": "2yw7mNsgSKuedphzywwgoCZihxzcYKmmJVLN4SYKpefwRnZjhH2UA4KARktLTquUZJqhxn5qcpNfEngXtdxSHUC",
+          "slot": 188
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "4QvoX8uJSpFofSAGqnDFRNhVSZfoVi3cS5DMHiJhBN2r1nUsyUJELeuW9Mv4pkzdhUWABFXvk7QjdfLm21G7vi49",
+          "slot": 189
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "2424QXNqGccweD7kzyKjhHasdMDD7J4AFdLL7NPcuU5ygjjLLPmaUZChK4iGXkf16BXBujcxJ274q1Ru8TQJRfGR",
+          "slot": 190
+        },
+        {
+          "label": "process",
+          "cu": 22143,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null,
+          "signature": "5pvKz8DakNbfL4o5B4QrDDu7WpeNTpPHJ8ZMVeXZe8FnX2b9ujqPRnuLuUgcvXjc2w64ZPePyL5F8WSj9J6tUvbJ",
+          "slot": 191
+        },
+        {
+          "label": "process",
+          "cu": 32994,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null,
+          "signature": "bZ2LSbR7proDgC991AXTBAdoVXp2CSq5h8ao5g4YEE1hS7A2H2HgMLYiarCQAwjfqsnR2eeQSbAWZ14NkjkDLKt",
+          "slot": 192
+        },
+        {
+          "label": "process",
+          "cu": 17391,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null,
+          "signature": "5k37RRVscfna5dXiXsKsUnv5PjLEJeRJgnsx23js9mBR1sXX65kvTXhQiYJ7ZcaLdkJacFzq14eZ8tVMHHeytxMq",
+          "slot": 193
+        },
+        {
+          "label": "process",
+          "cu": 6523,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null,
+          "signature": "4gxprp1X8PLCB4XgVkS32WunyFq3MF5GkkXEQxQgxQac2rW4BYqPX3VCAf6jcXRgxfQssY7XmGrdmYrSpeMdUBuZ",
+          "slot": 194
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30,
+          "signature": "2gLByrdWpUkrtE1TR3eHLkYFnhXhCdkZqwugXw5LqoPuD3ePExXUYLJZ1wsxEnnSqEYuzC9gFXScJB6CQMGNmwiM",
+          "slot": 195
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7,
+          "signature": "37rzdjnE8K1huhHBY4JqJW56WNQcioXR6MGsHMywXthp7waqMXc1GJKddZVmGtD12wsE8oxxFzFsQoTRzr5d6Cra",
+          "slot": 196
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5457,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30,
+          "signature": "3bYjjXcGzxy6YVjZizcbcYd42JcqkkuyfbD1icCFxbuxgaARzwZyZCevwjJSgwFihH1Ahjbt5pkMtFkb5rg5GJVP",
+          "slot": 197
+        },
+        {
+          "label": "seal",
+          "cu": 3642,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null,
+          "signature": "K57BQYY4868G4JTZkb3s1znNGgmjGzujJMjieV5ZEuBqQfSiawBHLgQYRRGFoGDTvLQkw98dU5zWcnDwaYDGXTv",
+          "slot": 198
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17,
+          "signature": "21kJt16xrVgGSHB2LGnhJtD9jhvgQKgSc7BQ4izcyTrUnWdyzfiQ4tK4LWH67juH4iBxMFvCuzJ7tU4HTBN8knkf",
+          "slot": 199
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32,
+          "signature": "3zAiFQ8qNsWoHSugs5Zrno3EcpYs6RmSpcbCL6SL3MfWkoZ7XE5x5eBWguwRmCECePVR1w17t8DpjJoBujCv4dDN",
+          "slot": 200
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41330,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null,
+          "signature": "4YVwPBdnerDYkkZMkgaqn9TVcvR9modgcwwyebe19NygSZqQZgJSJtpyDJ7NVQiqARh3cctSvfqCGU6aeMpymWHQ",
+          "slot": 201
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "56iTnG4jMNjEeLSFf3kczXHNgEm5kqPh7A7MfU5rhJbZjYpr4vEghcVKNCvgpbWjYpMPd82V9o6eefHseKhV7XTz",
+          "slot": 202
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33,
+          "signature": "5FgcWK4RkYTHvG5WYDE6evA6bANXTogAnG8HHN765tGvPkZ8LDvkW7uCXbsWmPq11v4bUBscFkSTxKuqUBSGn9B7",
+          "slot": 203
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "3A57dqrMtkoWHf6WDBEu3UaA1i8pdSCctjQVE4Aw6KH48dQszphgjgimEYJoxqYtgM4Nck8y17MhgAKk8hJcxSjL",
+          "slot": 204
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "2JdLsQyjMgCissE2WH84mQd2yjXZqFDBSzeESLNrwytGyEqheDjCw3cXvWE1jwX8ri7GrnZPcLs5kAqo2Qxvz1KR",
+          "slot": 205
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "3LwY9Aa4c29ntpGWYUbHcH5R6Ww76DFbgZW1BZaSam6BK9AhLkKeQRfPgAZc6FuzHLe9t7Dg5ZxDsjUmeyjpotc7",
+          "slot": 206
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26,
+          "signature": "5REhUc4oXap1UxohwMK9km3f9CZxqnoUrVKYZkPrkR5ymPhVPG7cN3iUeNQV1FBsiEAdvCQG3mqhLA4rKDY7PR2x",
+          "slot": 207
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4372,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "38ungUNoseSvSyHsnRpJatABQcqoHQ7NcqNwcAcKXibiQhCSRAdUDio9LzPCBybcKkvBmPFc6GaLDDME7K4NLKkX",
+          "slot": 208
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38,
+          "signature": "GKfpvGVMmGatURFU4XnEGaB4jwzkZ6G47nyXGHufvgSDCgscAQdCNf1Xw98BZWAno4CztN1Xy5uyLx5bWL4XJ3o",
+          "slot": 209
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40,
+          "signature": "Cz4H144XErJYGjTcULeSuU4poPzjE5tYrMPWSQYd9MhCtbLBneZUZLpLynWgxxkzcvYomg3SEt6zyB1f53C6s6k",
+          "slot": 210
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17,
+          "signature": "nH9A14trZE1iLLWmQ86KyvpsdDirjwZEu5znH5txFMShchhK72NGFWBJzge5jMXDb1njYZeCuJon78eG6Zm2obz",
+          "slot": 211
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "3C3xchJKhM5pjWTeTjx8ykCDYF6fKFQQKUnBvbhqQ2XBJ2wmsaGadT4UfZ5Uz7yT9oRZiGvVYNDsespgwTUvdWjb",
+          "slot": 212
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "2vRwoJBwVgTcCSqyiNn2KbNsVkuYTqr6abcn6Vjx3LsLNm69ND9Fkas9kHxF4AnibqhTRatCEHyap18zpkrjXxva",
+          "slot": 213
+        },
+        {
+          "label": "matched close",
+          "cu": 30153,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null,
+          "signature": "4hx1rfDCHFoiUDfFaXr6mNHLEFvRSYtvaFucnc7QpvecSVCEAoKgBqC3X4e5NbTf2UMeLqobqj6XEWoFe7wRV68Q",
+          "slot": 214
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "2qizjvH8E4f14zBGQnkuBH4yNTWbRQJkhYPdtE2gRwS6gYJmWxSfJ2YDVjvwRYpSiZxK9zVbzQyWFqiB8Lgdt5ah",
+          "slot": 215
+        },
+        {
+          "label": "deferred",
+          "cu": 51533,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5Dwb9K1H8nXNDPPbNMorz8q5WGNfeb3PDuKPwzFcigovptGrMNE459pmRyeAXAid5sEcuoLC8L7kxpmWj6RAKobw",
+          "slot": 216
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "Hj1tPuPZ9Ej22SB9ye6AAjVP5fwMXLiAC7Bxzhmy7tgNcfYbopXzoZucHY8W2WfdJCu4xqHA6WxJ5eoA2qqLLtL",
+          "slot": 217
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "27bjPJKt3WjQLX4qgjjf4E6wSetshyWcKkH435JueDCVoeHEV7My4kc2K1wHL728amYt7EPzA5F2rmMpRVf6xKSt",
+          "slot": 218
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2SgcsaZxP2vF7LL2h9G7XSX5VheUssaCMc74xps8qwGUAW5q49Tgvf25KU67fFJ5XS8sF8yGvdcLfyQQP7LQ65Sq",
+          "slot": 219
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4FYe6CKSUHB8tbf6Xgj52tSUV764EBAXCCwCR8yMWDgk9YBjC2nu17cVqHqBJZJjRBCMJiL3wM6fLSa2zQoR6sb1",
+          "slot": 220
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "vtAhi8Rb5LWE7v1z825rMnQbAnFf2wgkBHeQhhjbt6cAbWB4H2SsZtxtQraQXhwqLdiPGKfLZpe5A69j6nf6mdZ",
+          "slot": 221
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5iUDz1K26P6ADRQPszKo7HAVBCo1vUCNqTvzRNhbn7ur3sRMT8MvQa7hbZthp1HgePT4t5odLyeVXG6MzhvddXwT",
+          "slot": 222
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4rRZDPmyx2fqYLKFTd4xdSn6M7dwF4vN2R92d6KbUhZ7w5mpJA2L6mrByRUdkKBYfg8drAQPKL5AzQdXiuVrzsgr",
+          "slot": 223
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5GacxtXNHyJKjTmGbYgFBiGKQk8JAru4pourVBiZzQRaFC2EpafG22VAgrp8jLnQN9chheB3iiBq5UvoX52sGETv",
+          "slot": 224
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4sngfHH7vrffyZX8Hymwb8VedgKYfbjZodNQ8kuy7UEL7W18FMU17AzzCqzqW2ANN1avuh3TyjVY5JpdMtuju8mQ",
+          "slot": 225
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5wqF7GAZY2TtKTZ9q3jf3UgTYeMcd5Mghr44Gg2qQSAyExTDTBoTazxh3QXHHhCuwDxUJGJxwsmRhiceaFm8Ciex",
+          "slot": 226
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3gxqGuC1fVcs6grbGTGhg6HB4Eqm5waHhAUj3VkFpTsz4BRo5ZyfwXMoNSftbZB23cCH3YXEjHq95shiWrLvgDFk",
+          "slot": 227
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "YMvNSgRSsFrhFTtZzKoB69FLEtx6XkrjVoYzh514vm1RB8J5krecw1anNLiH29wtRr75v3JAb27igJgh9NtbjRF",
+          "slot": 228
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2XMkenxvyyna8zfAoYe95eXSh44taXE1EDSUn9MHaftSrPEDfb5cnqxcEbiFd5HWBuLK2DRA3e4Va635St6F1ZnF",
+          "slot": 229
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "rDjhFr7W8ghsisgyvmh9erkmog2qGaKnp1a7YdYyVbGaAmk8hAESp8airAPyevxqQJK7YYVk267wiszdXgZ3tfB",
+          "slot": 230
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "f6QGgnUBMxSW7xE6kRg4cPVVxJFn4zWnBk8Pow5RJJyLuGWqAZ3UQzXcoQQhnjZh3Cc18JC7hRQtDXDnSKAJi5g",
+          "slot": 231
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "ofYFgasxATpNdVdsSfhyvjn2BN5f1zQgUQFpioitFS2DH9W8xAEqX3kMXVg3Uc4hZvYmKN8Z3kRhAJ5iPeXLuyH",
+          "slot": 232
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5TkEH9TXUimFNKWz1c5m3mZQ11v7vYemFArMzmaj64ZnXrecm6hdcZG5VT7tpfHLL4f5uYmachTrSJ7Mk5MNXG59",
+          "slot": 233
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "44YE3czCHiK2GRAdKBLVRstdGpzHR6Ajy6vtrN6JN1scvwAV9RGDiV78sBKL46gTByeAAEstr3ixXzqxfdRCABRH",
+          "slot": 234
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "rb7LDV8xWNnn6xYJ9zhJRSChA2Ghp53TJvYW9kw1nyrYTPvgtA5XwAgQYTA1SZXQbnEuwGUVXX4E6dLvbHfnmsV",
+          "slot": 235
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3rxYf2185YoobdpmnuXmaT7PKtmKHxkvs5aUcGtTNxbfu9Hg7LGrzadQM9eqHA3tvUQtzHi4w5iJptFeFsLqH1zx",
+          "slot": 236
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "xKk9UrHze15LhAjoRehx7mTbEYz8fSVpVnevcU5jULZTZrYsihykKtV7vzLjKZLpUphmQSzYcUvu3Fx9JVcb6PV",
+          "slot": 237
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4H74czH1bD4Yypxzfx3J2tyrQZXT5mekjGKECRBPRGjuafLPtSEYiPZSwTrwwREq2zvh4n4Zf4G51ZUGMANt8pHa",
+          "slot": 238
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "qJanRhyhQ1PweroME8kM91dNKvSXBzEon4AFuacphR75DDX8X3Z22FYQpZhHGTE9CyfLLsCELKFjzy6ggKru96H",
+          "slot": 239
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5wTXG6rb5LCXfm3g5P1CHgN225ArZQoa2UuUcjJ2EKvzgsJ1WPuf5tdVui3GeDdrCBXHziaB1cc6HMSq9uJUnLTb",
+          "slot": 240
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5XZJ4nutBLkwPZ95du65fm7bgvqMbWZTQ3FJ4SsWt5J44EDXTmUtk3QnL75D7PdbCYEQ9smFYnerAn1Jp4TyGhK4",
+          "slot": 241
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5KjQvMqnZtbemiEPRwHWZmPB9PTP582ggpadaHREjhpQD7nMaFugzm7D6JRCtqvzbFjh2kR6xwCXpqXCEhBnGSou",
+          "slot": 242
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5j2A7ET8NVg1x2KDx9h12zHGT85BViViSRTYoB4DmYt5BJGxg8zkYmBK3BqBJF2K1fambt5QhY7GLN3CsFFgbSst",
+          "slot": 243
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2xwdPx7LgP7qozqApjJsrcLab4AtVEHfjwrrHXAepx11GHR1tmCK8KNyF8mFdQown4SrBA3tw5XkLosRVeYp8ogF",
+          "slot": 244
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4HnyR5qg342L82URC2SkfiPCsWWbbfYKGtQeXoyBd5yQSafxhhWkNMbdzRVKUYV1CMsKkvzPw5eS2FmPYWMs3V2q",
+          "slot": 245
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2r8RCyd3Jg8wCYSdrYJ5MCMVUN1JmJcGmADVYgdPG8ECKzv3ArqKM6w7SsUGvwR9fWGsh7db5hn5A7CBpgJYZ4yM",
+          "slot": 246
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3pZJaunJBYacCxFoSJQzXU5mVBYXyzAjCUyAxUMAyUfQHVaotdT8ARuaPWfBP5yzJnJoDCPjNmH1BoBiyPYbd4Xi",
+          "slot": 247
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2C3qpVikGWsiJAr4BcUgU1rsDZuFkwCZYzCuUn2XRG3WseW4KRW8PpmP8LNQxJPje2v4AvuixSmQV7bLP2kGRrFn",
+          "slot": 248
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "46cLr75YQcPE3fQVW3oAMEBKSvDtKqSxmtXLZdYKjbSsq7Y3jLWzJBVFjdRjhPWQhBcJZ1k7b4UDy7nT6BhPxSxL",
+          "slot": 249
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4528QrVkw2N2VvWzcdUryordpTvqFt4ywtmYk2vbb17wMdngRqbQF5e1LnxvRmBBWhCYczhCRQYKjVx1uQQTzfmD",
+          "slot": 250
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4CGiccoKSiTRE1nZedKJzcC1oWFBq3WkAmcPNjx17yu1HScrZv1Dgn95fb2bgnRc2vDHcAea6FPFpPy7ndbmFb3a",
+          "slot": 251
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4XLKggRqKs2pzzQ2qeC5QGvsMMKCMRx3UXitMi1t4tYrm1NGRdduqqeJ5cMHCntKvm6GsCpxP5zgDSgGY2SpQ5sw",
+          "slot": 252
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4pK7aPaWXqUo2ssVJLkgvys9JNm27i2NsMxRLBHD2HQzGF4pS7DfyWrE3Bm8C9V6KeqQjb7PtZeGE6cvsEc4BMBK",
+          "slot": 253
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "jeA8Q74EQwXsidcHAGnKez46QfardSK8nokJ48rwW9irxYkNGHcxuMBsPYFZrnDzwEs2igVeZTYgfEwBhVxdPsA",
+          "slot": 254
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2NELRHJ7Szde4jJn2HSdELQAnRr7Frrw6DDxCQiBpoPE3xhHoxH6q63SChD5XEhcWuXRGU2QxeoR136MbS7ub8Lg",
+          "slot": 255
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "23HkBpkQ55tN6GDUAWWkuqFpPFJds9MB1wzFY1vcakrB72hD6eVoiNDAAyBrLdxmzmf45HkddTPDtMTUfqn4jzKB",
+          "slot": 256
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "xRSVyryn2bmEVDb7MoFndKz1iS4t28BKtTRPTg9X2cR4CfEFbJ6kJVmw4HwbN1EaeLVRrfDg15epkiKJ8SvzntG",
+          "slot": 257
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4GfT4nuxbWcvGVGS7tVwencWDJCv4ZiJWsaK6nA63GJo3TDLr7JpjwCGE5qTWVVXGsMrUzYwmamdoVTBiHuLib3t",
+          "slot": 258
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "52sgeehFuFohiUSPNemwR7zXKvahDz5EdEm9cnR4BEo2GSzHbzMbfGsUFGtuur5r6Tec1Cz8fqkVywc4pQP2Uf2f",
+          "slot": 259
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "Umv9vJdQkjFaoPHTMXygGrbr5JRwA8dxD12a1aWWoEzQ2vjSAgdgqWeYfoEEqKa3s3xf3rexeJnGPqgxmgzgdR3",
+          "slot": 260
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "333uqxswd84ifwLmsF6S8kUveFUmc7vadjgsN8jtEumXPs6sQQ9nqaYH9BrUDMEGrUEv6NFxqAbUxkcY79XasY17",
+          "slot": 261
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5K2JPLdsPkbTHPcMbWeqq2KAorbKtKTkmHxJ4dXYRFRQanX2jU8PwE4R1LMbLuqBW8L1nJRb2u3rfyr4xNwx8811",
+          "slot": 262
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2AG1HoTpYqXXnam95s7DNLspXGPjT8tuFbgsP7vxnNfkPYMSpoJ7fBXRH8zjvdEnprFfSesi55mxL9WEXQPZmhJp",
+          "slot": 263
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2RaRTSA4GuYq27hGH8RhbrszHN6HpbPEhPw91pcNaE3h2AtyijURVDUsVLRpHirC4XXksmZL9vDcD9VeWrmjq1Cj",
+          "slot": 264
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "46dayGsoSqQpNVT5YJRnBDpveu8FH8E8FBeWK2jz4494szywFt6oWmoU7rikjF3X5LHjufZtKu6YUVLusj6Cwhan",
+          "slot": 265
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2H5exErkGduiahtidzxWeRh82JRcuzTVyW4qYLDHSp2HyZvPLwpBeuAECN981o9nxdGt5Thf8xS3vvoy3jhx1EUa",
+          "slot": 266
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "RrYyxjPobzvMnfXULN6MMdxNxFmgndipY2q7a5dPSHqwqo63CzP6vmDKVKorkZKgBV9ZPMqmk2zXGqJNsqxwTeY",
+          "slot": 267
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "yaJmGQk5xKjR2Ddv34EbraYz2BJZnhynK6qtjDC42RJstiTKA4ZvupygbderMihkbmLE2JEbh8pMoDXQRYzzX3C",
+          "slot": 268
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5SWmMaAEEnUzZYwptpe7aHsoNRFfQemjjVS5Mj9nNic1JSpvPLPGVqmENunWX2qhcrHd752s5aUbdZ7zfaStuJo7",
+          "slot": 269
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "26heQSHbjFGwEEc6LCrWmkVXiFUbcXNW9wctuyNqu64qZzkqxp6RFEfrftubyL5mtSiazEjr8PcXxwHyVXSgkaTu",
+          "slot": 270
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "7smDo3Qip2Mo5JXpe4uLMLy9dEeuTfMLWfRFrowUjxBww7Qe8RFwrqxiHUuBCsJ7Cxo7tznkGQmAKF3C54yn8hQ",
+          "slot": 271
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "48sPrmnaQLNxAupVMcxvJXF2j7FN3p5h18ZqVY4DkTs4HcAvuiCWYnPBwCCiDJVffnLWyuYLv8eiZUWdrvuqi3A8",
+          "slot": 272
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5CQJEnhjb9E7Y4fFjYVweNKH9JdycVJEXyVrfQ8tNerHFrWw4bxxYuH7WxvKkCfAyMTvqpd9qicK6cRBhGiFE93o",
+          "slot": 273
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "idh8t51D5yJruSED1SWukR9tpyBFQiPD2HEL3zoy6uRmXhqtc3tu4J4TAAmpZbFtBapeAW12CXwcByq4V3A5xiS",
+          "slot": 274
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5nAHBde1z3a1CgsXNTH22sD1pJzefqxJwYVgBuKXVZhjEb5A9eJBd1q4bipgnnq3f9LGv3jYUcWUd1kKgZWxL3y2",
+          "slot": 275
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5YwDXm5FFye9G2DZiCpcBtatrvBhiiDhyMD1yjU6D6Duf4G1KHtBg13JFP3StZxTroUum2Tb8Q9fHTmi81JoXp8Y",
+          "slot": 276
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "65G1um3GbQz6VvSf5kSR4G6sVj1sfVaq8hQ2DsgvaN368jeJJNpPjct6gNTfG1tFYpuWdV3sjZPatAtqTDHuuH2u",
+          "slot": 277
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "52LAuVcmmnUCHvLQUC8tG223mx5ZAqycLHw2GyPNHKx3mz8P8K2tLvoco4HjpHyn53zwYtRFbP87PBJFZmBNsJ6W",
+          "slot": 278
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5UcvNvTp7N6TuiAcVGZLfivdke5By7dpNbP5vCQjKnAy4QQwvkmB7Qcs45QqqhAAbz1Q6N4L73DjDW5qsdh9LqDT",
+          "slot": 279
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5dkwk4omXonFMx8tNtjYq7MH189iYQWQQZeXNQmdGp5UU58zgHiDnW4bhQwrnFXjvZeaKwvo6CJqPVKRZohfFjzn",
+          "slot": 280
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "439jf6ZgEcb6ewf1NyyGNQc8dfq5eS36MGfbhKjmLxrongiUhE7F7B9TpF2stCiKmk45cEgNskQSVQW4TQW8F83K",
+          "slot": 281
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "47hajedngFZFSKh4inPVftFGQE1f96iuTdc6V9pMpqZ41VAhF3q7eB3FXPsLhnzreFfesB3KRKMMFghbVKXAdC5i",
+          "slot": 282
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2PMXx5YEmVfNRBPobm7VRMhw9vmCdGBY6dDVzu4mZ2f5hnkUZwLUGnRCQaRJyUYzEeQsM6njF9zS8iwbHdewjVA1",
+          "slot": 283
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "31nGK8uC8JBkacGiWV7trf7G6BQrxmSKeezsyYfyd4Q7cqVG4qf9zpkUfChXyWtUCQsXSDw6VCXLCUrSwfqoGXcq",
+          "slot": 284
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5zeVjpBDCWx8PYrN5hditRfw2URJDra2GxwFghCrEusSPyEiBncnFg1eyEnXTmun2T8dSM9xXEobFgDSJP9NcwfB",
+          "slot": 285
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "37xjQueaePeuBN9ZMdf3Ksr5AKvAH1Y2jzs2MoLvFY6cQWgRHtcuTSwACdsXr46HyGvyM2koioNViCFihyrW1R6S",
+          "slot": 286
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3xfY8FYhNgpYZMBzHCtnM5fHWCXkMNBWhGGKG87Phvb91qrc6XWWnmbTCPtkrLE35fJvC3fthBssgaPN8k6gSopv",
+          "slot": 287
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4iANrNA43BExC2ArAiw3wVhewha91dAvDZDNxUEBRQaftKtrEdhYSVfTCnbBjwVssHdvUAnNS9K6URNJYZg9DPap",
+          "slot": 288
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "7RRgWVshEN6B2VTHaH4wKWXeWH2amYNhYpmGWTcFS7ncoMQXkqx5mBJXzePT2wbXBGrCgxiy3PyCwVkSdFZpR9z",
+          "slot": 289
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2bm9SguTYPcAxV1QuUy4AmNdSFfhRdBkdZbSgrmKjSCqGrhazHqz9fxRkj4WT3VDEdsbCcuVCyg1vNybheyRucw6",
+          "slot": 290
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "xs1aDEh6cS4upzhho8oMbfCmz2we82ieLvDyDBRToYTnk6A5Trda5CFEzyfNSmV9UUMtNCQnQ6ezbarJg5mStZo",
+          "slot": 291
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "8EWFjFeFiMgw4eQAfobdTFFmemHU82jkXjkU5xBiPMsRUW9PxkiWtP7AJtqYprvihmXZuiVT78LA5o2vniKchoB",
+          "slot": 292
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5sqC8BbUzFQjAXPb9LFUEanf3GN86Bj2dD9ebiWg2vkWBHo1WrwPtJCYe913Bhv9zZ9rvMwZXakHLcVteAB5u2GP",
+          "slot": 293
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5hNvvrL4W2R2hRiRfeT3xieCtrykhoc9gBUDSViNKd6tLVYxq7gNzcvPLE8TjVLJ5M6jDGfZGWQiLxzsNDiJdGcu",
+          "slot": 294
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4trqJDHwFFMNifXbSPRfavQeRnSL5Z99rc7zbfurJosmQZX6TsxFi4eDiWgqTvkSWiAkaFMLuHtR6r1D8yr5kbKH",
+          "slot": 295
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5xJ6BumQoVZ8XFkgfNPQb2kTnPU3GotAdGqroLinfh7Wu5qApZjnSn9gy3Pt6Q5btHNgP6ieke4F1QBKVCp4undQ",
+          "slot": 296
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3wNqnASbfWmocdNDkWCpGCnQzeHWTWsd9ZWP2h2Umey8Y2rLsmkJLJqpaLeqTjzQJch5Tb7J5Mzqto2bEquExVHK",
+          "slot": 297
+        },
+        {
+          "label": "deferred",
+          "cu": 54062,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4zVT6kzWE9uahAAMQWY6RTJSQjsHzqYjz23D2WErGnDopc1vpBRd1F5nA9pCjDAWV9R8yc4ze8fioW4hBFPhrdt3",
+          "slot": 298
+        },
+        {
+          "label": "deferred",
+          "cu": 19004,
+          "bytes": 620,
+          "keys": 15,
+          "writable": 14,
+          "error": null,
+          "signature": "3VGHSpchE8yLQsKif8aE9atuYbM57hMHR6xZ5doM9Y6FRG6mc7bZyoDFNuvd53WcrLpGR4wZXjbuvCkXPncSosKG",
+          "slot": 299
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 160028
+      },
+      "lifecycle": {
+        "tx": 99,
+        "cu": 4775473
+      }
+    },
+    {
+      "name": "2-1-1500-100-debt",
+      "n": 2,
+      "sign": 1,
+      "dense": false,
+      "active": 1500,
+      "mark": 100,
+      "strategy": 1,
+      "rows": 1510,
+      "checked": 180,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 26527,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "5mo62rr3NNA4rJC6wQJosWikVeVq9TSWwsS8X8wKNCiqqQHDC6LwCsFwTCGF54F1nW8duGbd6eJW9hxfvixwUY5K",
+          "slot": 301
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 13441,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71,
+          "signature": "jSHFUxeK8EikvzBztGF7ejfkRksbHshsqmVUBSA8wvu6sTAJCfaPQ9xXY5Da8YSb9WTXUhTy7TeBG5VuTfCWjHA",
+          "slot": 302
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "5jE7BgRVfYJbwznCwsz2HdbnQqPs7hi2RUyR6B64W7kL3rexc5qdKgE2sAWZLNmhn87kKgjVeCa6wiEiwEWNuVUc",
+          "slot": 303
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 39017,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18,
+          "signature": "5xB8WBjqTzjQRvnkGhg7P7DQujsPwrtkoxapT3H1NExbZXbNKgdDvSuiHQZoc52VUeZsqpUHh4KDgggAVHh3Zmtf",
+          "slot": 304
+        },
+        {
+          "label": "take",
+          "cu": 36005,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null,
+          "signature": "4cvD6fwWXDhY5yg3L4Ayt5RG7aZYAVWQPFSZFFte76ne65FjczDZdGTcpuehNnbijF3FjVQctQBsQGt6SZWscsfq",
+          "slot": 305
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "4vGGBXdH8Yy92WYyxXe36nV2ARzbZW7dFT6zdaKh2kz9rxvkXKYHfHTWfX6ASVexWWYYhGRq9EYbsRwC1K4HZYFU",
+          "slot": 306
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18,
+          "signature": "2vuhgupdsbgJ7u166yUP7Ef5VTDTPpPboi4ni2iq49BtQKnbEDn5Cf9eo9macp1JjaY6Zsbg55RdM9sbjxf2x5dd",
+          "slot": 307
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7,
+          "signature": "5PfPRB1GfGvxPRjebVz8RRZpJDxjysnKYF3TekjxYS7VYPd67KXcG3eaXnhFcXbfh3XEo5tEd4XcQnSCdg6opbrC",
+          "slot": 308
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "3r4YiSzLMJn2sM9yMNjqaqaSXdeGVmgWW8DeBq9YsKps1cQDoXtnyvN1ehk44vEL8eR6MCUeyAaRPhyX9VCMmE1v",
+          "slot": 309
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "3dsLAARbZEmPzSfhcVfvEggcdQY53t7Xecg6WP8MFLxg1GYkgzb1N1cjxbwpVG2jAqPtB2wvhTwEtY8WCdEszDjr",
+          "slot": 310
+        },
+        {
+          "label": "process",
+          "cu": 365409,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2GAKUFjKbxn6xTmq6P5AzGz4kDqdkQufLKGyLB7s1ZcmnVNVuVNuDnuuwUAhQbfHPkY3tpcCLb5QjKGCcNkk95ua",
+          "slot": 311
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "49Rq49AiBy7p9g5FnvxRtQ4dEbCw7KwqwbeAHfqPxq82jxucAR8Swng4tcKoZBKTPKQcpH6i7jTxRs2VJoqGeGvq",
+          "slot": 312
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "298wkXHcHTht4REXwXnBWeeNSm7uBjtnWbKFmqTPbvv3nn6NtecKeWWu6F5NVe37smXsKJkpDKtmv4YoCnTw8rxx",
+          "slot": 313
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5tSUH6FUkeLktyxVoiNMg8q1f1T8YTqC1Y773jvSSvGDXY1ZfjEB1FgK8ykVSjiKXuYPaDXPpXx36xkksR7ykVPk",
+          "slot": 314
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "euzsSdTKjhC6iiKEMHVvxANNcWVt4bVddYTW2NtkUnrvayjhAjyAJ4YJ66oRHzVjF1ZYPy9a2a9ooMY8gVo3Jth",
+          "slot": 315
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "QJZGwzKxrF3hr7RJ75pacAYHSW6hrpYY4jENCjcfcBnRDFRJivYYs3keY6sMeozCJZcfdK6KUGdEdvWvu4VApkZ",
+          "slot": 316
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2im7ogcon14PBHVgaWfAt2kQ3eLxsjy1939f8MVgsugUQr66nNtDa786P3vTuesTyYsDt8vu6KMFkK1viVCjcBUF",
+          "slot": 317
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3mrMJzfVictEWDWYWWPMaXGiYrCPMQCbJ1o3s57hzRhFXvZi4yRPNKS7PRdQ6h67CHTd9jwGK9epU3qCY7iF4XSr",
+          "slot": 318
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "1MnNBZC8jmA668usY8ahjusVmZdTmpbdfwajKS4hNT8Rx23npaL6SnYRaMLHaUAAu3daWBy7m2CTFFAkCUx2fzN",
+          "slot": 319
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "458mbK3Wb3gWpCrMjwk3J1xKs1MrRLowhxAFQUoY5rDZsCEue2Q1gZ3s71c3Lc44bsEwmeKNt5yhAHAkAidJAqGf",
+          "slot": 320
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2fAczcCz7L89CgKVNoRPkVUDB5eGNKx71Y5Vg25VyZ7En3WZC3WDpHAnghRvyUMi7QUzJzCqnxzobGm5Pao9dEvQ",
+          "slot": 321
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2NHBtCxwDxYKs2UxHVVuNYLX7aDFKzkjACNHAXU7atxoxn4B4j5N3q7PLVxMouHyti5kJY725pfZSQLJQzaQo3HR",
+          "slot": 322
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "556Fmk3wHnvagHTtpJEEeH1N24WPbn2iEaB8okhwkr29AeYK4cNmCJdwrYNFoVjHVtYcqPrb6SkNZdBbruCdTreL",
+          "slot": 323
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5NffizTzixTgEdwv76gSgFLNejUbAf97VY1aLu5piXqY2RXPGf8E9b6BV9o2eRak8P8S2DMGM7zYs5Zmxv6k4cvQ",
+          "slot": 324
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3nMFouH8dW3yAxgtaSPtZmJ5aw7GZkpM4bGeeeXvNufgvT8WTNqG2s5dUi3BVYSN1M4SEqL75iokgSkv8PYV6NAd",
+          "slot": 325
+        },
+        {
+          "label": "process",
+          "cu": 251248,
+          "bytes": 785,
+          "keys": 20,
+          "writable": 18,
+          "error": null,
+          "signature": "5SDgCB6P2BYQv8EkXGpUxaBgoHZzPrhXcNekZqE3Rc34r6Bv7Gm5cuDER1V3C9okKnrC4NvYxcvFkVaytQnXGcVh",
+          "slot": 326
+        },
+        {
+          "label": "process",
+          "cu": 380396,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5YYLtEc6TLaKUCgXinAW2i6YhfGTDVAQQNVcVBJV3TBW9uCR1XSazCnKHTje3bLCKtHzNfLwvhW9FVpT6YiYzgbd",
+          "slot": 327
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2HbYvwF5zMhu1Px7cd7LnNGB5rtiGdjqvW6CU4vuJbaQQqDy3QEMuXJjTZBtZmQTErkMR98q8G5XscYhJ8hSeyaW",
+          "slot": 328
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4MbEzTVgH9XKdqcQDZQFdUYw44wWBevVFwSzWtCjFyEYAYzsuPuaWLG4diNSyEPTVn27YLe9Bbxgkio64JQeug9q",
+          "slot": 329
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5AqyGeJYfoCbp6a57BP8MLeA3mNQjo7LT6C9GH7aUE5bHpFKKGLnAG4aJniBS3FjoYZ9tkEFtsPrFknFs8szEQrT",
+          "slot": 330
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2s3dDbku7kjsBg6TUPDH4DLc7xGP9ksJTMENxMQBY3AG81iV3BL6gDSrBUHQMEuDCvAYCU9RFcKNTVAySincdGvz",
+          "slot": 331
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3KuNGoNKJn3nzJKB3UgKLtyiyW16hA3c1kfzf8oXNpMY48nSugPd4tZt2cQs21StJm89XWbWq2rTVKJMGkfs26YD",
+          "slot": 332
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4McRcGhFEvE2wZCppvfmrDihpAUtHkMiTJXeNWoJt4P3tFDXFpfGXjsN1giwzWVqBzTDeY6yV7dnMHxTJU5zAEBq",
+          "slot": 333
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5cJCUYABhKs77qPYPdWuDAJgn9iShCe9RPe5bJcey6zfmbQtczpijhnCtJKHRwyjNzpiPwzXbuY38G4EZQPnRDZ7",
+          "slot": 334
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4nZtmV7C27o66z48M3eYi7FdAcz5EvYcB9H8DaBa2EDMYZJ7acAyZeMry9Wi27Gz3a7qwkv4355SaU7A259Ykcz4",
+          "slot": 335
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5LtWASUeGq8W58sMbGH7ZXUvFRL7ELP8jFmswG9npe6ftHe7ujExzRDRMGDSd2eyZ2LiGtC9wQXQMwbNQvJuCi5A",
+          "slot": 336
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3zfPpcdn3hu9W1wCp4iA1EUHgqWwgHM2wjTH68RfFWTY1GJyuo9Schby9Fut898pJqDp6S4tTamPadUVMK9SBSuM",
+          "slot": 337
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5QnDvErYrXpEWNSTpJa8TstuY1LQH28fB7D3xZgw5Fqy7MFsDEevL9xzH9fQhnJymmUTP1948VoEAUGjzWzHrvRc",
+          "slot": 338
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3uagZn5nRZ84fpJjfsGRDGdqTq674GPpVZkr69Ftb9TiZEeQR8mC8EDYb4cXyHHkLXBD9HADNcEzF3rLozXUPmfT",
+          "slot": 339
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5ph1rTJJLQLJhLTgHG3dExzC1tuGqA6H54j3xf74R2ZAJGmwPCP2ThX1aCWmDgC9uzKG7briQgyKFyAdqvWea2A8",
+          "slot": 340
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "DVYqSFkFCmBtDhFZUbktVzToZKJA97MmXHmKKoBUoNGYANnpBqF2rqGmvNib32LPSC4BEZeSg1nR9pQTYvxRYRh",
+          "slot": 341
+        },
+        {
+          "label": "process",
+          "cu": 254256,
+          "bytes": 785,
+          "keys": 20,
+          "writable": 18,
+          "error": null,
+          "signature": "xmd2kKvNNvShd53PFAdZX4VZ7erMSuu7C6eV4UpybcL1SngJPRdoRG8WP3NiAksVU48ocS8UzPTQju6CSg5GwSN",
+          "slot": 342
+        },
+        {
+          "label": "process",
+          "cu": 376260,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5W4NX2oYr93kAKf9PG1ZmEXLJRP65bVhYYrKdgvP3KWENwT8PAFuZqU3Fa1BKxmnL9YcS6PrmhdiwS5MYo2qQe3e",
+          "slot": 343
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3ybGibCthN57XJTne4Bcw4E95kqa8MxCdcfPqL5Wy9WHt5J5Q4F4E8bUQn9H5mm8vJsLwJnEfRuUyCR6mfpja3K8",
+          "slot": 344
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "3BhRDJTHeNYvSDWjaQTkuHfypEQnjZRW9pnF5GyRei8Ya5nLry9NEw49wRDdkTa8qV97P5fNFZqWAkg1t53JV6YP",
+          "slot": 345
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4M4dV3wUHPSLB7nVq9YVtgLkyvPQpGDMatvvw5icS3FtcXzFNWYDXRNTqb1wNLWbQcPuKatXKV85ec1gL3QeMiwu",
+          "slot": 346
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2uJ75cp9kUKzNh7tVh8CZgHxuTALP2Puhspj8nMydACcxmKAFacGcmJwjcYgcJTny3wMVrtydqLn7KeeU8h8Nyi",
+          "slot": 347
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4PWpimD7UnnK6J4qTTUfQ3PErLU1cifQTV2s38JjhcRyP9BFNvoVvDR52t5owDqz2ktNxcCcsMfoCoEwP4aYraZj",
+          "slot": 348
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4fJVacR3meNhkG1Q5J5Xgg7HiaaAA6Jrnti9din3GNdQYUwdXxnMF8yJZsr4tE9E3cNDMzjsEsQ7qm1SVnCVB1ey",
+          "slot": 349
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2tzNr69FD7Y1AfEhoU7nrZ8rES22qsT4A2SfgY4z7NsQPHYFamUzh68dpRZ7shh2UBHW4Vx7EAzHmmZwoZwcxCzG",
+          "slot": 350
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "aQr8haYPxdT8Zby3mtDdPMKbf91MwQodwy9yehX6Sse92RdncNrnTWv7RRZvTAMAWwiYbdf2RimdyoPJWwXex5u",
+          "slot": 351
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4dTzGmAFXVK4NrPmGrwXijLi8WmyC5ELrnHfjLTqLseNQAWx9zuhhEVP1V2KTMpHezxEeUEMn1BDD1TsNzNkyow9",
+          "slot": 352
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4iUpmQFPA5xuNtU2bPtQQJhTqxHeUGdr1LjeciG5kPcisNqko52pCQzDw1wkLth6TntfU1nUiG21HvM55mYVfUPo",
+          "slot": 353
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2gaXQXkEvmP4T1cgH4rFFQ7K88QjUHgVZjq3PVTwS6WkRg91jLgntCDeEb5eo4acis9c7MMdZCCkfizofybcENtH",
+          "slot": 354
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2MPorkdQpWTdis82ThNqUtM3YHZeiAg9nop8fnBuiXtAnXuYCRjkPEWtfPXiSpXoRc1JvsTqFeZhtJQTX8FNBvmu",
+          "slot": 355
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "63Q86MepsoR5W3HjMo9f8L5k7xfNyMUGNsRPVz4xzbrNqRqZSxPRKDRNDERuvmCFN8TgKHVdLH7eziY6nb3EfZeb",
+          "slot": 356
+        },
+        {
+          "label": "process",
+          "cu": 376072,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4gtCmPk8sqUFzRhZqm7EmvQZ1riAr2PY31p6qS7gZPRjvKiFh2zmsXpPFWxwkwuxrdN3cJoxYbPZhXvAkjfWmT9V",
+          "slot": 357
+        },
+        {
+          "label": "process",
+          "cu": 266851,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null,
+          "signature": "4NHHr2s13a6rjgUtAQWL4eu8T5VWLfpghSVGCJ8VxfMDArKweE6pgJgM2jC3F5eCdiBp8KGYq9h7x88uXkp4yhL5",
+          "slot": 358
+        },
+        {
+          "label": "process",
+          "cu": 369716,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4AARv6RmvtA9P4tjuxaw4BBGf8crooLu5W7NPewHs8vG2pHm3x26p9RsYsLuUVQMBQGcc3xWu8nYmKTN23uq8bf5",
+          "slot": 359
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2DsAyP5CSWAjHikywhmsB1VvZJDPcZomwqewT5WTHkusKNY29Z4z1YbaK3ag3PYfU9XAZwgYkTrbPhXG3MtVjy9p",
+          "slot": 360
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "329WXBG5nz1fQGCKNXoTK53L1evrTBv4m2Lo3pGoRCWTAb9Xgnez2VDEnsVeZuWagYUPqJqXUvjynEaQoQEnVBMD",
+          "slot": 361
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2JgGgsvLLw3Um1qgTcbYsnfirRc5U53fMo9Zm2QVBy8EB1wnXuiwPfHUahnEiA4ftzcZcoieTqCbkLziBPQs6xj5",
+          "slot": 362
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4CGHSudULaKA563v62i5qenPzQDibkks4YDwEyX6iidfzdue9CdLEzA5jhXCb3TKHvp6vySo93wwNryNDmvyUpod",
+          "slot": 363
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "4bHveKBBcEhQDQSevcA7ac2nKnaQXQkWmA8yrusycVht3LiUS6jVjhS5tCdykYdzR2AKKawitgosuMcTFUTcA3hM",
+          "slot": 364
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "biCCNVhaAvYLkmYPN84U6zfxYmWMsxmYjHP8nNsQvcv7vZPmpJCbgbRXogmDpZ2aKcLbbVtt8LWZBduz6LH29ma",
+          "slot": 365
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "q9N6Bd1s9BaiByazTNnTSCvHAeeDqdxc49ASWtB9mdVMnQafMb4cMRjyJoF8F2y5UYojDsaF7e7aYdpwR5ciXb4",
+          "slot": 366
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "5imLCsciJr7YTL444oA4YUEGG2BYqPjthdA5a54trp72qSod23LADMEVwsDCpTrgNjLz2h6SNKBmDnrxeHXFhpgp",
+          "slot": 367
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "2e3mtAZ9spEfUj8ARAzRZPPBRkAUjXPMFiw5B5XSNjFVrPsRe7UgM9Q7TV2QAYdH4gNiTMuacnxv4tGyzLjkFLux",
+          "slot": 368
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "48qHesNGhpUPSG6j1oDD6JQXskayP5WBsjDhncXqhQP8eUcSj7fSa1i5s2GAuuMg81S4DYaLqtMF97Y1czjohKQf",
+          "slot": 369
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "8hW3dbDHb27TFM8ZMueqmfuuzRMPmSrTpE748MvAYv4cfFGvfDNdhXATRtJH2KQPNJzyr7EWb6TEutB8vhkvFZR",
+          "slot": 370
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "59seRLTthpJqqJMMmxS5xj8VMBxAwkPCDyKhGJ46W9fLkhbo185Eq3quMAVwbgZVkur3DGV6hz1tc32ErUtnpCT",
+          "slot": 371
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "7PfQ6euPPdxNK4aw4RQ4Y8sjnvUXNzfKNvk3FUb9ME5HXw4fYC9kxu1XJbvyyvVFGaVTSUcA8Na4N87Yfj8ahxS",
+          "slot": 372
+        },
+        {
+          "label": "process",
+          "cu": 380584,
+          "bytes": 1049,
+          "keys": 28,
+          "writable": 26,
+          "error": null,
+          "signature": "wYfVEEXUAmVC8s74jZQUExFQXW8x9EnqnGqu7zBzPQdfSUQqYd3f86mLhgzuiaCQWjjJPyuFXtYqVFViDBBie5j",
+          "slot": 373
+        },
+        {
+          "label": "process",
+          "cu": 270047,
+          "bytes": 818,
+          "keys": 21,
+          "writable": 19,
+          "error": null,
+          "signature": "4iz1HuqUHFHuYEWrueP2j6DZBLNwHhjAt8okRqHK8E6sYbQH4twiJRg4JM9qDEKW9fAFJqU1YP1ctb1DwDNeQs5H",
+          "slot": 374
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30,
+          "signature": "4GPdSgMEGqbJZzijrahqxWVet5DgENGkkZ7jCcHtHjF6sWKKa7kGEspud78fUPkeRHPPMr6ZwXuSGWHbfnrQ2vYU",
+          "slot": 375
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7,
+          "signature": "4q8EWtPqAEBfWziqSZa5aMs3n36GuzNibr728WLgH6hmnxAp2pPesWu7n9UffkUzu8kgTQahE9XGro4cnYvCLrAP",
+          "slot": 376
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5456,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30,
+          "signature": "2uzYxdhpgdgnQSJARxDzuHxgkfcUfnMv9bQGV8TftjxFEqnc9zxYjMKbqDb9izNUN6GC4sURRZRc3X5fjBsxWYqD",
+          "slot": 377
+        },
+        {
+          "label": "seal",
+          "cu": 3641,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null,
+          "signature": "56Qdqr4GfM8WTCpmVABdutHexEtAWFRQXtNHXgYp6s9MveG6X4kqGczZuQLS4rVUaUdRv9PYiSwUrTDtZx1F8cnn",
+          "slot": 378
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17,
+          "signature": "3ng1tDW744BgEsWYXQwMXEhR7wjboZhrVBTDGugyzWt3JZ2snreSG3siFHiahsQdStVaFP1sgoVoPkV8GfhB8y2t",
+          "slot": 379
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32,
+          "signature": "48sna5s6vcBxQNQ8e5Bmq4KDe2EbkAjWJAdvGsa8rgA2iKjQeoMdSd8SkuWjHKeUovRMqG3v7aVesAtP8uK54AUk",
+          "slot": 380
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 183710,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5jwM7PtMvppHpVugeQeRq2Chk1SKNsZHxMyDjXJcZke7cCDQHz8VHaxhPa55KnsKnjAQ6jCBxkqpnJN984AwaBw1",
+          "slot": 381
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4qysVpKE1e192iE5VTNS6kaTGDdrCdv4aKj2daWx5eJEbsCXESm9AL3T6fmrwNUgTc7hb5uuVjsV7HdFsbyL2Cjc",
+          "slot": 382
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5NijbgN37M5NRa4gYMRZYqvpgLDhuF3W8XULDv937SWznVQy6krg49jgDH7oZGPBXrE1A5jFxU3e8ePTuz9pFKKD",
+          "slot": 383
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "r7ARkoDyapL7NnnEqo8MTBo3r1YyWqVqxZNWUjvRFQtAqT9nVzUbyJkSX9cFhn48FEHrx3oV1jTWVAoZQcFxdym",
+          "slot": 384
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "35FqEbTX6LHgV4oxofiGuEJw3oz2SZ3YkPRjbvygDSNB8NnBt1GgSFLSPSunkRpnSJrXqdKWJaUMXg1JYZCNXtxE",
+          "slot": 385
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "iMrJG593Xte9tQLMc8Ev27rGEf7y7ydLH9fP9azaxHtdYNfxzs3ztaAeNHFGK2r6Sb96ECFVvrANmRyxdMzW4xK",
+          "slot": 386
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3ZPrGgsadp9myYfrS5yVnSryZp6GkDHbwYdFLo76LqTgita2HZxHmNA47BhL6XAZoukyt3JRGHZk9AUeGVT9kvW5",
+          "slot": 387
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "WtDs23hSPMf4sqFz8ui9ThSz6aAewSmuMh9KFNpnMKYBeLtHBZ61arTZrsmaZrzwq3z2GfhmA1daG2953PdZ9nw",
+          "slot": 388
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5pJpyC3CZLUuctTGYXeimbZDcTiHqu9EXapChdMkdSTMSn8V9t9kaBwcCjhQSEX1Xzr5AogqyJTr454jmP7SDZuC",
+          "slot": 389
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4KfwQTeJUVLxGnBMB4WaEk6azajdSuBqJ183RvQmP682Py1oTHZAyQDVULkfQR9PbzsU9V15o8EfNoqPzNgyHX4A",
+          "slot": 390
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3mDtsrRYnQVscqmmenmLecTon7G5anvuouTi6d1oULm4Ty9sXWB78VWCWkDkeRRswpeQXHdTBdCPezrnyibpTXrt",
+          "slot": 391
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4JUWAFCAud1FWVPjZaLHzLmt4Pi8T1TQ7JZKey8yRoscfSK6QYsYunHgEFSgTzrXu4RXqzJG6BNddW6BKeTGZY1u",
+          "slot": 392
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4kBZ892p5ruyKnPxcGrLvQbxDxobQ7Rks3XLowfLCR5bdp4s8gSnGYGxjpip6f1jrjuy58TdsGu2o3rdw8UraDse",
+          "slot": 393
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "dmjKEd1JQwqqnrvww8bN36SWSfu4rXRgkzd27NUUFHyFyCPadcaEgZpdEdPxWBLXAUxR2wzkQXh2Y54mUyAyzNq",
+          "slot": 394
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4BRHkqE7zyVA2GQPcvNJzwHpnhDjCTt2cZjQ2fHZ5QirzxH3c1EkUQUTNDr16XKdsAQkBTggxcDJA4LtUnsGna2z",
+          "slot": 395
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5wthGdjT9jFDgwWEhrGeM4Es8nfETHc6ByBsAnqMJPtgE33NdBidHdv76WMtQ6fcQkzRMmo55jSD97KxFh2jqMoL",
+          "slot": 396
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "rpyVtWixsUrmzChAsfL6TtZ8Up7QP31AxNAX1eRRzZnq9J13UtKpPYgs2aU8bqRp3UDsTFaiVaDKVo9Ah9T2qTR",
+          "slot": 397
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5rCFNxDUjbdD5g1mK1Z9PMRsJVkYyD3VagLY8gLLghqoBj8J3X2j5yMpZvNYrPqkpJ86M31eV6EuKcP1p9QH4Z1h",
+          "slot": 398
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "642eNiDEAvjWj41Nn6TtDGHXgTaBwAsQqn4CA8v6k7FRSuQP36WoGBDxTmYLunNNHvucT6hob8MGmoMAjvwQuo9n",
+          "slot": 399
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4FK1FaftE94ZJj81QMx2ouPUDxVLAV1S87rGPJoCiF5Bkt678TVidWr67BTQGQozzypPLvXsN8BEPZfhpQruRQqB",
+          "slot": 400
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "56PQC2fCrSDzm5XDygWNtFXLyvLzfPaAjFTTQVbn1u3GDB8UwwVHq8g39g8ZnjvA58SGfGMDzi7iYbLnNk7bEtCx",
+          "slot": 401
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "Hbvnt6aH129bEeS9ZgLFVzVCXigWrCFPhjEhvAd4pucG5tSadwakHVCUdzz6eqtW4PUxhmj5gZgx9mmrwAcSXzg",
+          "slot": 402
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "DPdUdHFcUEvSXQrjvADWkLh2foXukszQZvT7r4tPfLbZ3tq39aykHvRkLA1cVK3Q6fwi7D9cbEQBKE2VHjwecS9",
+          "slot": 403
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2YuMz4nQWkuSz683UaNduZjQU6GQnSCbVhsWZcWa7ZnJJMLEua3zpma1yycFXxjmJsyvAG3EU4JAHTEwnQhEfMUM",
+          "slot": 404
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5G88XWLQJ8TvP4T4Fymg7YkwAGr4CuWwQ3CKvs7Ei6WAg8bzH9Y6wSLmm6HmtzbTZcSQUdZwcPs7vyR7uXaz15u3",
+          "slot": 405
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4wR22om17oxekEMjXyfJcpWfKtgkctvqk15mNnxjZade6CAvTqG4hCNs8NySdctspRpjUs1x1viUc2etaykMRjWr",
+          "slot": 406
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2PjcogGNooMGayqZbkpdaQScPmmKGMMtdgKZkYLxqfg73pxCtjU42vhxfG5xyqanXLUBFCpfxh5p3p8oT1hoWGoL",
+          "slot": 407
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "26yw6q3PfhY3uX7DpaJGDrWeipYuFpw28sEQahkk7yXS2ZyU3YJFbrMZMKsK6ZwRJmxhkYDbmE97RAREt2uoe11g",
+          "slot": 408
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "49GUQPN2BqRvAahuidEbGAYfDDUHKSMvEmzsUhmb8A89g6Jzkv39WMYbDKeTPDPQn1o58V4jx12e9Pk7jJh33SuJ",
+          "slot": 409
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3K8Jw4FNji4XRzdGMHZ9oGE9CjaAKVyBFBwVDJhJhJ4jT3HzQ2XcLYdhVKxaydjAS4mGrHpY5Xa8iDcrtgMpYoTi",
+          "slot": 410
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5ecDHm4HLTcCcvtBHMAxXisZCttaY6PL9QwGMVkaa3CWf2ib5LLq99CAoQV2kV8owDLC4Mu7pGdthvDzDawGUgLW",
+          "slot": 411
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5gfFwK3hAkiGQ7kGEP9SNvrbqsS2Ff96a1ug1PVripZFSCbs41fZ6baEK4LjjPF8cMxWNydoXse3LNEvHwCAWLgA",
+          "slot": 412
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "YJbT55qw47Tv18opsaHtzyVeG5CkmW2MnHK2PucRKFoP1irVVHeqvrGPrBPhQ9JaVFizt8AC2gajvisMswpvbfp",
+          "slot": 413
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3eap2xzxjKFryGuq6Gszmu3yuKHD1tfG7VrcUiv29nz76ot24tt7JWAzGNoaCLXmmzpfuYMMsa1VCQVoEp25BdnL",
+          "slot": 414
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5WaVC5QjmZzxZK2B89ejf5RtGnP6aqnf45N5qEVKCC2kLGNMUCvcJ5Lf2aRKSkniZuVDqTNiJdMWFRDiihg29ZwT",
+          "slot": 415
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "zAg7tfmvcmWj2bs8teGYxeATxphVz34zfBBCSJBnajwhu8fzKRgRFHHzrmsWvFXUpcccqvy8g7Nt2n9K6nC9msr",
+          "slot": 416
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "ZrU9yPCBzMxv5aq3kNj9T5JyVGaoa8SgsJiYnY2fWErm5XsDgsDGgouHYR5Bcf9P3yx1mSviekqfADEre547jyM",
+          "slot": 417
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4S18RuKxsdazQUwsB8GB9ronCfjnfm57phBfYa1ser8FgyM6a6qV5sBXCcA32bsqEJtLnvMyySPY7D8u648HNRMy",
+          "slot": 418
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2fszQ5jrTegRtHRE1QiJoGsQ1WZrC8aNLPnRefLYfzBBFBXRvxWgGsfeyXMdZdjUQLXS9UyJnLndez6vNJp8JZdj",
+          "slot": 419
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5vjLjNRHPpYDivcbFhfe48xM9ppgJa48mJenr5A1PUAfUg2kuwZS8zJyzDa1te3ttyBR5xDg1fhYj824Ta1N5P4B",
+          "slot": 420
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "X8mhNa93CdPcyLuDb25ztdPtwJteckNYBAcdMV68V39Va3Xzi9DypFkndnw7zMWfSz1TjgCo141NdD7yYWd8Vq8",
+          "slot": 421
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "Pdw46BVix1sp2oQwMjjDAxtgEZP8uwojdo6pFN7wPRh3LaHnnTphQBPp9gcNSusNJhziQbdXSCXfX3hQoPNcmKy",
+          "slot": 422
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4QPEitz3RjqARRxX1m7P4sz6f3daMhDGJe7PWKM4qeYgHaCr9VkMu4C58hWVeofKXBhdcHQGR84dXQDHV2FfhNG8",
+          "slot": 423
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4TgWSyK9y6auqcEq5QqS2tKrjKgHPFGBq2V3qMiUBpantQtLRFSe3ttskDWCgfa5Dy32oNzJCYNnapVRzFhAG2TV",
+          "slot": 424
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4oK9apcmrsMUHQs4SVM6Qt7EbYSGHVxuGALCV76dYpeoNp3rk1wHMBtbEuVMHRtV5E7uuRNK6dspHb2ayatEzyQM",
+          "slot": 425
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3JdGhB3LyRjwkTm3vn9Y9XqGxti3z8FiuE8QA6hdxqRWAfweL1fikARTvjKx5QJWVBLkzTKBm12j6ZyC1mDx9B7M",
+          "slot": 426
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "37jEEYZtrJgUwMggGbunoDV4LW2agKfHdNr1k91RpS5qcTNFCDW9UKbWWrdVfJUxUAcHPkYmtg9QwPVCsU4D3AJz",
+          "slot": 427
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3o5Wg5jc8v3yzCZ7NZToEMWZM6mcPyL42mUZxCa2udokSVPL5kfMCpY5tcXtf3sDe34PBopkBmiLScRFqGmqi872",
+          "slot": 428
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "55Pxcr4dU79EPgaBHiLb1vAACkF5HnHuMH4K1BubX1toBtHUbfbCWi2nLH617Czd783Fbqnsme2mCDEjJREAqw4R",
+          "slot": 429
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "38zxySzGXkhajsnUfRSJqHgof8LYxGHeKQWM7cnpBqdm8Jge3e8gQ24oGeRwpBRmmyQpgf4hHQFaieqJAhi3Q6A",
+          "slot": 430
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5guMN8ETnvhQvRvpm8H7S53Ymgur1HY5M8mHNxL2NiEWbtyFsXC1cs2QprXiS3QvXiwgrT77k3iRBCHFH7canqkJ",
+          "slot": 431
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3MJmdUZ3yzU2GB8vs48pHnh4WFwgNVh7GM3pBDyuEH1P9y425qLxZiSGpGNYnBeLn9K3QnGwRxLmMVnBMa5YfpNA",
+          "slot": 432
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "9uMnU78vrSNGcdUbVyQKqBri5E2tySgKUBZ2CiX3A1npDT8tpA1D8YVYAKFH3FeaoT5XBZb4CyHca6VXWX1uSLW",
+          "slot": 433
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4642HBiVMAsUxUi2Qb9oqh3JNUHqTQhphkbBVkTx93yaEAJ1LDS743TdRDs7KVo1mS74Wrtr42zE47nyg9iUbsuS",
+          "slot": 434
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5TYpGPp7H9qMUtMeYRyPxkPcAoMnXDsdXZtqbU4gdaTQpDSNrag5528yLq8oTEHuKH3C6bSvekNwFQwM8oNBbvCD",
+          "slot": 435
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2hqqbE9HcmfLBcjyXsUeCc4pCox9RqZ54qPhqGBBQSqJXXTa4ZB6ZuKnXKku2ev14QuixmybXz5H7QTXS77bhXWX",
+          "slot": 436
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2VviTgv9kH79Scnn8nNUBwhCAkVM6UmmynhqtSHhLQU6rUqkft6JLUmjRypdM5KD68azTAikwA2cSKPuPvbDxWvU",
+          "slot": 437
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2PtzaaV7cGgc9DYZaANFcytU8ir79gQZ12k8o4sRLFv41CxAKRZEJhQsNY6iDrVPmSsYTgUHsZ2QyHEmadg1CRgz",
+          "slot": 438
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "33ZQLKv2ggu2AMeJvRnb8TNom9nfAiurAsqqGdrjbJhogdgYXcZaX7dAiySGPwcQB28RbsvyHdKy6P8ADgcn8RTx",
+          "slot": 439
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "p82asChGm5nnoUFbBEUxfi4eZfm7RYEzJrNCob9oVV9ewgnpixXAtySJ388ZVeGhptem9Sw73tnrTesT2oQX61o",
+          "slot": 440
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4sjGnxkiBLYJBWmtHHqHhZjYAEiUyic2Eph2dZifrXKztETg1Gb7ziDZ3oQLgN5Q6UcgadPnDDkrRCUTTv3Y7cfa",
+          "slot": 441
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5P77bziTKjy8Nq57KRK29c2gQSsobxym9NUnsC63nv7XcPzVo5cx8bqgT1XFYqAaG281J3N9bNX5vAH1qL8XXppP",
+          "slot": 442
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4rpLkhZcf4t5bVsHXyunQ8TTBtpipEijofh9yF3W2P3N9mzBnam4QCB9Dzrp8tDToKpxswUUJDCUY5BKu7Ly4L1B",
+          "slot": 443
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3s5kQnccpie6t4QzEA22Qm6q8LoVaz8MkurHEasbFqw4S57rbaf89Tqe3Xk22ZmMrdYxg3HoztXaEEDnzAJ9Jm2G",
+          "slot": 444
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5yMwNKqwCxiWqYuwMw5mqmQqZsGg2hQFszyQPbyZfz5kZt8qvk7geb3YkM5EihTBpEez6wwQAAoGfe1BdsXh5gKJ",
+          "slot": 445
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2hghsXwfxKHCpPSfoVzWnmjtfY55rxWaHhwtv31gviggedbRAZNt2BR4BLkkRvzBeUvXcd8aeH2BMAbQhgoFMnYm",
+          "slot": 446
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2QzYhFpKb2KR1YKQctpKhbkPMw5uT3eVyd8fNmgL7JrAUUg6eKXkZUJaMVZRT1FtSYGfKorrSGV1Uao7S6oeLXPF",
+          "slot": 447
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2EBF77D9d7p61cQSm5KzdxUgiaasU9uSoMW4DV4kYXUzw2Kw4yPQup1J6D8Eu9u6GF4QzxHPXv5RpFwC99WBmpNJ",
+          "slot": 448
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5VSKBdGsgs3z8JvT63qpRJGd2TTw18JfEw416vMGYRZrDjmUXGJeSjzjquGhR24L8R4S7MCuS4T7nAWu8rYoaJiv",
+          "slot": 449
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2TzZJoyWtZkyTYFu3rGuCYuLwAcrKqg5KExD3ZwmzM66tBck5FAuQBhZDFG8uTkHZb4v7gNxvYGiQYuUU75KVGuk",
+          "slot": 450
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4CGzZA5zsp3PNR6ZcmLPvfApdLdkhAfWybbvuHj7H17orjdYDytiAKDjnEkfdKQ5nWj1yqbAaY7p8VyTJxDYscxd",
+          "slot": 451
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "225FfshMUbg8jsvnzQwZvcFe7TzzT8vHfngWsYHmPUZMY3KF6kqw4Yp883orGZY94aezUbpkibvN1jZ8ma9t3VFo",
+          "slot": 452
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5r9JLo6avhYy82KJ9YfPHrLyaueuzLyCdHFcyjDJat2hBrgGJMsRb1ko5pX1xnvBreH4Gzm39pLganrrBamP936y",
+          "slot": 453
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2sKc3EW63EYvLJwmuFjJqUyA5NsEzS4o7LjkoZUSKMtLBgsLMXm3PruS5SRy8iwb7vmGAN2FPBbNn7sk9pxRbgaV",
+          "slot": 454
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2f6nrjC9i9JuG14QEFReJPP3QGPb5UPrwXcESB8Li6ZJfwY1vmFB2gjRa2dZAcMcUiHdgJWQXik4XHTL4Ht9Ygb",
+          "slot": 455
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3pVAP1wBnyTfySNQB1McDLFb3YksUNuH3ZfTzi98bAXS6YdGx3hQahJ47ZfAGfyyq8DCfAJSww4WwrAFxvC9RKMQ",
+          "slot": 456
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "BMzPszSybps3gexSNpzSyFHJ6ryo3kM1aG2uJ8QfZLBwCQoVosSs1H2W7NwFBqNpesf9C6ipu7zaTNTJdyjDxrm",
+          "slot": 457
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5BpjjnE9s3ZVrw7JAB2P1czinzR4ezv8F7XiFmAALtCFXzyKSdWfFDNJB4zCLCd1BWK3jFwfs8KjATKyP3fuB4CN",
+          "slot": 458
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2SCrSDT76wBq7nH4MUQZ5vQXZc4hzKphG9U4KXo3oCLm8BzMW5pApEe88SCRbdTjG34oUoXPjspfBTPiFNL6Ki9n",
+          "slot": 459
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2RsHBb9Zg2hqfDSrRFj8q9BroEpuiALtLzVVVcacR16zxTiahHvYv96pvwvDijP1AVdboVdw3yBkPn21vhM1beC6",
+          "slot": 460
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "31rCRHGfboVm6Gr9Hem6vk8j8wg5qfna7AcH8dAY4AbpBSWA8aPF55FDRg8uj2ekHSsYRCmwQ1Mf9znvpWAiUWuC",
+          "slot": 461
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "XhtVnLY586SgK8cPueMjNTE8UDafP4YFkiZFKAd294cqeMytwPf3rWpELdJzbwtzko2gmx1cGbnpWwx6nT8MakT",
+          "slot": 462
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 184507,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "mp6TAYM38PgjhPWe5MmMzJkT6ZhkrxAPYDW6tquHYqRdLMSosNf1mneG1q2PwibfgCK63P4HnBFdwGwHniRK6Er",
+          "slot": 463
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 103148,
+          "bytes": 884,
+          "keys": 23,
+          "writable": 22,
+          "error": null,
+          "signature": "4EpxisN7yjtfVwEYe1yfYzJTbHdBZUNrRrh5QVwqM69mLvB4Y4pMVo6NnaW4sPkyuzT2gFnA1AdNoN1UdNFcbGo6",
+          "slot": 464
+        },
+        {
+          "label": "locked gain",
+          "cu": 8384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "4qR4NWgQjpTLMEtipKYfDZJn1QreXhLRMKsg4MYvBnQ2Z4AMHAQUx1mkEvWYHDAKAp7prNZAHntn1izfo2PFZjQG",
+          "slot": 465
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33,
+          "signature": "2iPtjh1y9kSAgd6X8ZNSqEs6Ym5zLvt8X512yehnMwETQx6KJTxgzyizV1RDViwE47LfTc5JuTedQhj8oe9zPNHo",
+          "slot": 466
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "5MiHuEXdg1bUfkXzx8GvxYt6qR8jBPjzgZXVwXudqZEHNWLqCC7iQPJtdTXTmoE4uZv2gPHQ1zhqpLejeEwbe1Rp",
+          "slot": 467
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "3cDPgfX9dCrfD3bbXNiUbDFNEot2e5FkGmYVGPbZ6xGQajjWZvmgfqWiggPeBP5N61FPuHFKR3PPrLNjkuNi14Bh",
+          "slot": 468
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4372,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "2r7wk8ZMvMzR9NcJpp3CbqGxS96NseDtG5u2Y3cxnfZKE3d3tuawmA4Smp5JSdaWFRZihvkhFEfnBtL5TCRt88TX",
+          "slot": 469
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26,
+          "signature": "3pmnX6CoN7KW1ii28kgss3Z4gjtdgXdihRciaZp649jSrBXhaasgUPLeHiAGp1G8hVWCrSmXAj7xr6EHWyuungnM",
+          "slot": 470
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "5apcLJzMMyyueifBA5uUYDK7WSP8LUL5e6JbJJwGgdUbXycjipQJ5ZvXQ5DAET43bh851g8W3c77WsZvKY52oPVP",
+          "slot": 471
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38,
+          "signature": "2sRp7JwbSe2FDLcN33B3LQxcB9eQzcTxGuGJ1cnQM6iUwAyZWPXuq6ix91UhyMdnaxYsUtxKBMr5rot3mmMBT14d",
+          "slot": 472
+        },
+        {
+          "label": "wrong destination",
+          "cu": 8089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40,
+          "signature": "5xCkLBWp3vuYhKrzKg2LRjGHxRDHMztoFs2kyq614m2QTQqkamvrE11C73o21HjCHDsFnvyiVho5K9HrgaKa62zd",
+          "slot": 473
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 12699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17,
+          "signature": "1aF3M3do59w7Pz4fZN2cGvK3ixiVwuWWaFNAtSJpWii158CFLgQZwR8i96SxCRT4bEcVoSAwg4qbduywKt5ZssD",
+          "slot": 474
+        },
+        {
+          "label": "withdraw",
+          "cu": 10564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "21zB7kJfEVt1DnBDVZtrhjzjJvTuaZgyPFBc7ZQb8rxxMrJXWhQGe2FcRL8EpVSxCEUhwXJDqdDqhZmX5WpBCuWh",
+          "slot": 475
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 8383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "5mn8QSaT84hvmngFcz9jgJoGE8jzDeFBf3GuBsJB9fhcCTUFkWm5B6XuwVtisUjoGSeneAFDbpSxKAQFwVJCWR94",
+          "slot": 476
+        },
+        {
+          "label": "matched close",
+          "cu": 30154,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null,
+          "signature": "3w3BPgN1F2n734kNyHt4MuU8PLdzV7shBuJ8VsJEBAFPE71EH3h8VsBb4uCtfKcQZXbAv8Zjgoa61wmHiLS3JyLz",
+          "slot": 477
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 10564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "2CrtzT7pKzTZtCnA5cAPJDv8w6ihEYowu4mwysgSPKYkif2tANdCq2mxS45rxBLMKJijPxmdAjznDNoKgmTfNgzy",
+          "slot": 478
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "4hfXujv59rzM4suTdZYSC63zV3wsjPSiQdoiyc6GsqC8AfwnvmMHAeYb3wsFqKC4TMDZFxm7PnqqPvCwnCNbetCV",
+          "slot": 479
+        }
+      ],
+      "recovery": {
+        "tx": 150,
+        "cu": 39176629
+      },
+      "lifecycle": {
+        "tx": 159,
+        "cu": 39299219
+      }
+    },
+    {
+      "name": "2-1-1500-100-band",
+      "n": 2,
+      "sign": 1,
+      "dense": false,
+      "active": 1500,
+      "mark": 100,
+      "strategy": 2,
+      "rows": 1510,
+      "checked": 121,
+      "dust": "0",
+      "stats": [
+        {
+          "label": "funded match before cutoff",
+          "cu": 28678,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "3YbUPxRXRABv3EVM7Pk7kb79L6kWXKxYLfrEG7g5RSkdMkSMxEmSNu3kwNo11pBNoiw1ZLktKvvhs2Ziq7ZjHs72",
+          "slot": 480
+        },
+        {
+          "label": "cure before cutoff prevents takeover",
+          "cu": 15043,
+          "bytes": 460,
+          "keys": 8,
+          "writable": 6,
+          "error": 71,
+          "signature": "4bWZ5x7E2p6rVtfKrsBwrJZF88rZSfPT31e9ynxLQpW4u3PBzyoLyrhneqNS1DhpHYaNAvaadEQPXHGjJKSrxNDJ",
+          "slot": 481
+        },
+        {
+          "label": "wrong receiver",
+          "cu": 1835,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "5giDJ59gKMT9NVtUXX7BFr8DVBsWao72ZkT6kVBfWANJxKKjqNqT5ngtuDVd8zFGepooMQ1nQLqsrDGQ7b5Y8mNG",
+          "slot": 482
+        },
+        {
+          "label": "rollback after takeover",
+          "cu": 40620,
+          "bytes": 429,
+          "keys": 9,
+          "writable": 5,
+          "error": 18,
+          "signature": "5u49kX9Z74f8W1YJA2oEzMwW7FCuxCydD6vJhkwQzfCPCTqh33eC9qrN2ZLcC6CzfrocCtyAaqfirgqA8YiGhrPU",
+          "slot": 483
+        },
+        {
+          "label": "take",
+          "cu": 37608,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": null,
+          "signature": "4jyhj5uprCjdFT31oTNihueqhGnshu6dFWuHvaduJQp6a42isJMhq7cYVBLYkHrf8hRSfG8rSaueBKsEUVEdsjGA",
+          "slot": 484
+        },
+        {
+          "label": "repeat take",
+          "cu": 1814,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 5,
+          "error": 9,
+          "signature": "3LjSu21ZLkZVTa7snERsh53YidR9VHb1uBAwLqyM6GxLvXCAjn6NhqZSaPtiEa3B1eJDqNK9xGAmmGC4dQDm7pC",
+          "slot": 485
+        },
+        {
+          "label": "incomplete",
+          "cu": 3013,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 18,
+          "signature": "32JYs5AnZK3jnUTvJXdBSshSNtvYN7T6SsAiCS1u5ED218Txu3p98xin4EYX5gxGGawvkCgAuahFdYjKYJBt7Lhi",
+          "slot": 486
+        },
+        {
+          "label": "wrong shard",
+          "cu": 2236,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 7,
+          "signature": "26DZnK7BSPiuvNmbnco5KEPFVh69gwArzfPeZT1mLdGn3EX4sz1PPi1VhtQebzjyW5uGWAT6V1bifSWgRa69odyv",
+          "slot": 487
+        },
+        {
+          "label": "duplicate in batch",
+          "cu": 6965,
+          "bytes": 291,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "4sM3L8cNw57N4j2vF9XirenktMTKrJUQk8BCawTBmd5yTz7SQG2YYqX8zEJcFKzHxtWze1FRe6Lfjog1w8keAcSQ",
+          "slot": 488
+        },
+        {
+          "label": "substitute passive",
+          "cu": 2281,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": 13,
+          "signature": "2fYLa8dre2vS9ZVwQcyrkjunS5S8wRRTDh9MuoqorfJRNBrVujiaf3VZRdUeQznCzhkQSD5r31n5RgvKH2ZwetsS",
+          "slot": 489
+        },
+        {
+          "label": "process",
+          "cu": 6540,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null,
+          "signature": "phXLXcgaZniapLkLfRrnYNE4XSFq3UCFHuavXeRpWthsUVFR87HMJF85GZ399a4kLHSn7RDuv7LPF9pTQDz1cB6",
+          "slot": 490
+        },
+        {
+          "label": "process",
+          "cu": 18272,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 3,
+          "error": null,
+          "signature": "3gv3h9bgZmMeasszCH1J89x7bmhr4M9d68UtsBmDt4qZ3p1QBDgrD9Hdkpj5KK9xjjkCSeRP7W97UbrsJFAezvti",
+          "slot": 491
+        },
+        {
+          "label": "process",
+          "cu": 34610,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null,
+          "signature": "66ytzHXdpvLPgNDrdGLLGWG97ofNAi3UAhUiJ9Pc2zM4wkmhXjq2Y3x2AKjjfxuCcbUPuHtQfJNWzE65qZP9U9VP",
+          "slot": 492
+        },
+        {
+          "label": "process",
+          "cu": 23396,
+          "bytes": 323,
+          "keys": 6,
+          "writable": 4,
+          "error": null,
+          "signature": "Kw7y9RARBBTHMcoAkWhmze8mwbjU5UjdQXYsGgwAubDf7xsARe8p2AQMG4RoLduEdbWuDtBFrVJFx54jbjMQ4mB",
+          "slot": 493
+        },
+        {
+          "label": "late debtor cure",
+          "cu": 1816,
+          "bytes": 387,
+          "keys": 6,
+          "writable": 3,
+          "error": 30,
+          "signature": "4kWNu5mg6QtqFxSHT6on8w7otnSS3sRSfHYJ5BtzzpRpsorCHNoEgPRQM8ZRaGwLhwBxRbKV3zJF6vikGpg48fHp",
+          "slot": 494
+        },
+        {
+          "label": "repeat partition",
+          "cu": 2155,
+          "bytes": 324,
+          "keys": 6,
+          "writable": 2,
+          "error": 7,
+          "signature": "2isADggsLWg67vJ2PkLzDv3Lyyd9sWTEb7KdiYh2THwuUcBk5Q7PQ7DdrmfzXM7xi9MPkkwNELkCXrTQWsupKQMB",
+          "slot": 495
+        },
+        {
+          "label": "late failure rollback",
+          "cu": 5456,
+          "bytes": 525,
+          "keys": 10,
+          "writable": 4,
+          "error": 30,
+          "signature": "2qvURkGhuHpYFXTgaJSdDPTHUuth1CCzDs4HisVYTNF5xDVVBZFmAZW5dQbnekep6Gn2xr3oa1CciRxtCyw8RPVi",
+          "slot": 496
+        },
+        {
+          "label": "seal",
+          "cu": 3641,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": null,
+          "signature": "3DVs9ETAAAqR938EXbNWC9U4TcoNEhof5GfTgyrhWBx2TJjFDGCV8PvJhykjYqMrt3N2qN5x3yW5LvGH6UMPjgSn",
+          "slot": 497
+        },
+        {
+          "label": "repeat seal",
+          "cu": 2136,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 2,
+          "error": 17,
+          "signature": "5dJUvRQhKwatCpeejrTTmmaXoWgEmfkRCqewEb4VmDmpn25p8HAq8M2SjtgaYPqp2qEyRuiLSBLVdy1nkftcMX8F",
+          "slot": 498
+        },
+        {
+          "label": "no fresh trade on stale risk",
+          "cu": 2471,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": 32,
+          "signature": "mjKKBkpAk2k6K918ZajmzNkNV7GuHpgjBJpuowwmd9Y4EtDzj5Nn9KWvM1RLsrg9PumAdQtrfvogXES2cVvtL2V",
+          "slot": 499
+        },
+        {
+          "label": "refresh open risk",
+          "cu": 41331,
+          "bytes": 488,
+          "keys": 11,
+          "writable": 10,
+          "error": null,
+          "signature": "66DC87HzLk8Mdmkix5TQCpKThLuvgqEpzRt79qmVHQZGyhtadCz7uyVwJsgvroM14dZJwQvSqsY8yFb9NZ96v8ud",
+          "slot": 500
+        },
+        {
+          "label": "locked gain",
+          "cu": 5384,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "2eJ3jwpVMUV7FdZERdvniu4oPSnKzuMQkhNV1NJaTqztTEZD5oxowYefpuCQ1dTWM1KecFhXBZ42jeDckzEPyxBD",
+          "slot": 501
+        },
+        {
+          "label": "reject raw old face",
+          "cu": 3424,
+          "bytes": 423,
+          "keys": 7,
+          "writable": 4,
+          "error": 33,
+          "signature": "4y3WJbWZC5JKDp7idikKPaD5XAa5ooDi6XqjZXsgQ3DLpQAA6MG1horVi17DpPUFQRhGanL6q8tk4z41KBQ6QK8Z",
+          "slot": 502
+        },
+        {
+          "label": "admit new accounts",
+          "cu": 4874,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "W68BFSg1JQt6Xs8sXxDpkUVgisQy16o4sWPT9yCH8HbFkJiZWG7BV7hDtVzYwMqPzNnFoVZaRdt7KiJxgtXYMsD",
+          "slot": 503
+        },
+        {
+          "label": "fresh match before historical payout",
+          "cu": 26399,
+          "bytes": 519,
+          "keys": 8,
+          "writable": 4,
+          "error": null,
+          "signature": "5wVvKbHJs4DAsNDj7dqot34kQxq9KkAPifHUr52Sj2NeWYqWZVQecdDtTYTca3vwVh6L6snNWaAwn9obEdor4i7V",
+          "slot": 504
+        },
+        {
+          "label": "first Alice source",
+          "cu": 4372,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "4NzsUbrydsoLumFkQPc9NtNZ3GZ8Guc45rYiugZZrNrHwtqdqyKgp1Y4ox9WvJPWpJAToHM1vi3yKgrWWHRqBnH5",
+          "slot": 505
+        },
+        {
+          "label": "repeat source",
+          "cu": 2053,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": 26,
+          "signature": "4Dq2eZYxrhuyNYfoGkJw6aZ8W8FfQmnvUZF99ZsGnFmW7tQoUyCjfCrS2crkzApLWKCw5xGHNimceKJMVfVh3zvq",
+          "slot": 506
+        },
+        {
+          "label": "second Alice source",
+          "cu": 4371,
+          "bytes": 290,
+          "keys": 5,
+          "writable": 4,
+          "error": null,
+          "signature": "4hir3TBUmU2YWZJFVyaJhy9AquVCyer3spBRH17kaYLDrJ1EeY6YqLaWCAD9RAvR4moniDgazbqemJL69cn6awYP",
+          "slot": 507
+        },
+        {
+          "label": "wrong claimant",
+          "cu": 2947,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 38,
+          "signature": "4Wa4RLdjKej7hyfeWCEqEx7KjJnmTqVkDHnpEET9Edxw7qyXgynDvGWnse4vFdHZyX9j2jsPuaXTXmEvKb1qdVcA",
+          "slot": 508
+        },
+        {
+          "label": "wrong destination",
+          "cu": 5089,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 40,
+          "signature": "3HLeb5f2V1Dy7awzDYhbMwCmcvHvbGdx8kBAySAHujFgdrmNfDY6cRF8Dye9QFqQdAdtBoNUEFkLRGfhHif26wW3",
+          "slot": 509
+        },
+        {
+          "label": "rollback after SPL CPI",
+          "cu": 9699,
+          "bytes": 624,
+          "keys": 13,
+          "writable": 5,
+          "error": 17,
+          "signature": "3VFJZjzmMPdjLF5YJfYztPoi2suT4wTjPqUoiwVx9MUdAKBGU11jVv8fPV54JrrEb4cKutMzRXhgS4chVLJjiikP",
+          "slot": 510
+        },
+        {
+          "label": "withdraw",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "5kkJni5QfUcTkiXDuKSwniWSr728sG4WUeRKg6yj231woyv2fygw9arHwmwZkZgTDeNAZdUsLqHhrsu2ARMskYuE",
+          "slot": 511
+        },
+        {
+          "label": "repeat withdraw",
+          "cu": 5383,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": 42,
+          "signature": "5F4JgzfUx4YuoECH5W6btaFsCzSWBKHYNZxdP4n6mggvukLRumB7znArGJpHM4rcf121L62F2javpbAYkrZd6sAv",
+          "slot": 512
+        },
+        {
+          "label": "matched close",
+          "cu": 31770,
+          "bytes": 552,
+          "keys": 9,
+          "writable": 6,
+          "error": null,
+          "signature": "V28HiYPbjEgPQjNpZzLfK2M8SWNQcyzzzrZme3tJMZv1oB1v9xVJHwvzYhv5vojCaFy1ZHt39HHzVQP9tvPwgNM",
+          "slot": 513
+        },
+        {
+          "label": "withdraw after close",
+          "cu": 7564,
+          "bytes": 486,
+          "keys": 9,
+          "writable": 4,
+          "error": null,
+          "signature": "46Kr6PU4M6pgChfQtefkshGU9wgkGvQxDYaJwbtRBDDD2owLnv8WqWf1LJHJq33LfKXhvwqfU6sbBjavjUdf9vWY",
+          "slot": 514
+        },
+        {
+          "label": "deferred",
+          "cu": 4765,
+          "bytes": 356,
+          "keys": 7,
+          "writable": 6,
+          "error": null,
+          "signature": "QzXQZcKxXYWop7qrNBTTBQxdP1gLiz4oZotS1r4Ub6cCYxVc49mJ17X64BRaRvBcKXLjT7gp4QXRrDoLzCA7h2D",
+          "slot": 515
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "31kv6ekrjq4zyRHWxKzdmY6fzwMsam2Encpwjay3GshwwfwbcHxftxwZBYFT4dMvbJnZfjuACht69FtA3PYNJf4i",
+          "slot": 516
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "28Ebg2U926k7Ae2AbR7nRuSp1fS8QsFG4AC65314Tykbmr9uB6LeUZ4BTEz1RdgjyL2fxTatEAbRnvRUMrDwbwv3",
+          "slot": 517
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4uX2teYJXSVrV9owZ14LwRhWgwZUCNTaexsYkKUumTvQEbf1Ad3u95oWcovYgCGL1MVkcNXouPADSPuSUBPyF9it",
+          "slot": 518
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "22d9EyqsWJnEyfkcmwMjVVMASTT16scS59DJTuzyCEoAenJnZpoMP4y3UKrmLKSKhdBHHAxQ1f1v3YsF41LU5FZW",
+          "slot": 519
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3qx4exsmJeuTXsTLrvUh6GRhDAEBqL6rydGwxyuMCdWw66qoXmuU38jy8VTdk7hAAgWArSq35g6bspGpZWgNNhUN",
+          "slot": 520
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2MCv8RMRYKwVD81SVULBDzvgE5SwMUir4TyVPejukNtvTdiN68y4o1dRofY4o8tLAw2cbRSE5EH6wma44wJCsK7B",
+          "slot": 521
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2vDiwbdQpox8znkZiECADG54osUr2kU5G9D3a8vLHAXN82ARPFzD1Wk2W7YUrLPXm58jtZ67hTrABnZqLbSN45mT",
+          "slot": 522
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "A4CLBpwLbQGQVxAjwiZ3oqCyxp4cPG4BEaog3LTX4j8QEFwy5nk4vupxr2G9LTZ6Fks9PoUmgdZXid3b9dXV4ps",
+          "slot": 523
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "P96vVuVvjbFRsJ3CVMbnRJhaVvkXfBrbu6AuxY5TgWjuGgD4RrPmAZ87HJpuWwssEioEL7EKDyB6tsCD2aNyKRa",
+          "slot": 524
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3GToLSTSVCTYAsebJfkNNbWPX3AfzDN5iP2DeJtHLMGRfpgC4obLPctpnFfA6BXH957LP2kNe3jtET6dVKxJ9Y7W",
+          "slot": 525
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "63jE7R8wqhjbgUS1e3JvikVAQoCz7mr5sF8z9imCoUF6z6d9Vn1SSeYrkXqsW24Lg1pEaFVH3HgTrajbqDPaC6tx",
+          "slot": 526
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5718T72uEutAwGvQgRnvGH7Pi8ptZa9HBUSKM6xDSxQkZEcsLXNYRidG54dTLrFiKZYaKKo2F1ZmhDwCXHJLD3ce",
+          "slot": 527
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "35ovryJRK4eX4fPcz96wJ7Ya6W6MrVwhrr8N9y16LnDzDsiHbJm981kX8PtTr64KFqUnW1eKEdPpK2NjpwYvvgE",
+          "slot": 528
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2WGd4xPREjgPAm1Wqeir5vCLmMsBRJYVntt8ua6HiDLaH5qtq3nzjSdxxbrJqjRRLJ2LZzhmq285DVhuz6GhVFvA",
+          "slot": 529
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5KFo2WPvkaHiuaf9UBQpGNtaJATP5QbFw9VWeCjygcpf3wb64qhKXVV7rsgAYa3S4rUbLe5sM4HxG3XRXabiSCj3",
+          "slot": 530
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2QD4eecZPtU5SUPxGZp1nq62cM2CPUtRQWtimg9bgtFz4KgwUVW9qR4gMJ1KwYsFd42sVcSGi62C6tLDkqpNe7Ai",
+          "slot": 531
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5SHSHfx9zHC8mJctFgHEEkcwP4FEoDDexJbxwAYifS3v4HEKCE6A62CiivsyfLUE346XZxgkoE5jzCt9yVUMDwZj",
+          "slot": 532
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "f12Yf7AMhN9GJXHr9BBqzaa75Dg394KfmCWps5gxxXmxJDpKssPdpDYfeSgsdQHKMKCQcoqBHivq1PkH1wNAfrV",
+          "slot": 533
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "KmCg8SjswfSiGLafrFLVUsouRdwrTD5Nk24tu3xXSc2cZB1ZjXtyoy7izFRWZj1aPiHaZBoFcuHiv1Ewvc3qs6e",
+          "slot": 534
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2aXLzmdoVBxtNMYA7VW2RTv2tgspDBaAwwCTV3cdsWtBmek4wCxXimG2L2rfXKTnYc3a52BFFQpsDamZG5jdbUJN",
+          "slot": 535
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5k2Zu8S4udvCJp2B9yNKHhx15Nodv7WumXs9CoLnH7tvpohPW2WtxcK1mRutcXBtDVa5sDKvmRwpPEdjbh69qV9h",
+          "slot": 536
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5aALa5MroDcGNxz8cHh2EiBQnGu11sL88Lx2GmzkmkXwnZemR91699MQPyTGmCU69v45P2Q64aqP9h8mmMXS1QeW",
+          "slot": 537
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2zA8sf54ryQj7Afbae2uWD5WcNLUVSeBZ3AUXDTyhKvpEu3TXEQ8dzEZoiiNn8RUL46bHwkK74cDAm3VYHcCa5QG",
+          "slot": 538
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3GS2VP7bcKEkmaRAV3fNQKYTHRcRVXdQoSY1kQtUbPHdhSKCYLmkZrsg81ssDDRc3nHvdYCU8Bv5J4PvUgoLeSGh",
+          "slot": 539
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5cGpjcoeJdCumrzMMcqnR19qRXDweaX2GMkNm99Q4mCcEKp34HrP45skdiN2LoDNCDCE5Jvc1iqkDYeehGbgTYvm",
+          "slot": 540
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "281bUn1rqQCbBVZquScZuiC2uru5795pXET1arn12sEoN2g9WVv3Uj7HmGsBnijDGQPuhPgBGN1NonwgG7UU31d7",
+          "slot": 541
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3wt7Brwos1nct9VmAhcaqpoSGiZqeYTbz34kB3k3cSy2Kuqh7iVzE33YUjKt3AyYASHXnYk111Bo3VVk7XN65LpY",
+          "slot": 542
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3Tmf36gjtd4cxMfD9cc4SVK6JBESjzcqEsE8onrGLGW4wKGSMnjaqGHru2qLSJXJvpq4DB9jsesxLuFfyyquNF3R",
+          "slot": 543
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4UYAaCTftGMvNhMYMUyBdBX7t1wTSXGbBCWhq7M2pYzo19zwfHf31RivX9rR8asFUWFeEHGSLy6x8WnxKy6MBWuw",
+          "slot": 544
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5v7KqEYk9aLhKA3M5X6kGLTkeXMbKvqyg7cnDQTaw26d8XfQ7NM8AsP6n5BinecH2W45RAfy5hTMNwzmdfLESw2S",
+          "slot": 545
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2CmCDFnsh1yg4RAmZprEEzwB4geo9QfHRxNX7keMXzA9zFT2jMK4s1EJyvJRNnBNMDXaLApqaUQXKPNifHXU623",
+          "slot": 546
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2JcyP6WkYvB8dvNQuxmLXr2AJ5yWhB6iPa459fLeMy3Dk4ABgM1d45WTt6HsyiGAkVxNu4HmAPyenxkX8GhcCFkc",
+          "slot": 547
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5Csihhh97Mc2jGafBCohVHKxfjzcqnLjctr8md72GhvofKKMmGynFuYunRaGAZQxERkEZN5AV7dxeTRb5Q5Nsbyj",
+          "slot": 548
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3b2JXJQvSQtPyZ5jjA6aGhfMCVeFx2e2x5FMDQVjyMAqBsutbHKXbfeuKVLUqZaUEuS5XBuY7mY5GnWYKcKF11YZ",
+          "slot": 549
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2BSqnSFupNxDsiwEJ4imeK1hn9Wc5jMYZeUxPaLBXEELHLJ5pNzGJg8ZByEtZhfk7t7ApETuSgkJdxR2g3e6D1tp",
+          "slot": 550
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2uaJXqHvdCbDczMosFco9quHcSqrWmNAViumfE5yFJT5AmoRcU25g6cRNCYSpbLNCjQpGugih4A6MaiQi9odFC4Z",
+          "slot": 551
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2h1sc22A6GYEYSzXU8MimWusHbS51hjg1YksMTm7rBMiyUjd1jb47yqEKnfNCLM7iKfQr5AiEGUmCiqVFXy9ThwP",
+          "slot": 552
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "FUzbyQ2XvzLXKRX5zdCezzmHFaPdGoAgqGmj9hpNQJ9EAPm9ezzZ9yFbPQ3pNKGobXmcqzcePWKuBfihBnpVsER",
+          "slot": 553
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4JwwXJaWfevt7K1DK1oAKdfgGuLE54Bsvthi4S5novMZsWe5PihKKfg7JkWaDPrREjAi48KTgZ1nmYBtr3YQcD1C",
+          "slot": 554
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3nMCqVWc5HQCWj7AkApLZ6DQxPTDQfs6Ro8Je6qLsaAMGJbXNZPP8N6BNFraCeuV4gJTykCWyXzKPMENZ3W5sncF",
+          "slot": 555
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3mjsx4yA3KKKBRRVxE2VnMByYpog6aEowPvX8CgudVCWxBzcnbz7KNB8TUjZh8ZptxXqS5NtTbvUrcMYLUTgdf5v",
+          "slot": 556
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5k6sMygjsfB2hxZbxW68DWWqfHmiQyehqNPbZ98u98hUYvx9gLRBEXpaqUB9U6Y7vGb1WY7xMkkeuBrjvJqo1Vsf",
+          "slot": 557
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5VUrkQjSJjVGuFVMwyMPRUsK9ZbGKd2oAtHmgcNqru5XqG4im9iH21BZREXfcQgFLq2rYk5EV1RYUy6YXag2cGfd",
+          "slot": 558
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5qFM3we1bDPkUzaXSCmnt8pFJQFV4J92JKtQeJgNKpdiTzYbuLDDkTbMWgrhazuixhCnj6e3Nwqou5sRJhV8C8uM",
+          "slot": 559
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2vCtuht7xTeNiCTpRhKv7nxbj78o87EyC9v1vMnKHGacTv2o5pNtmYkH4Mr1twBkCq914xx2dGpwrrKdqA1aAj7H",
+          "slot": 560
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5FBjXF7iU8Lt7H9jQ6T8SdmnX5CwN4jtXsxQ6o24RffN4ft86YKfkoME42bT7JKG9ZXie58W7krvqeDxeUijrUqw",
+          "slot": 561
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "VRxLN1JUDqCasocDPUwpLb9qS7PKWEErJVumtfvoSrGCyNfb9ctZkmU1DTiR7MchnMH2EBXJYW8kB9uzwCS9kL2",
+          "slot": 562
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "Rr9wQS1xh2YhMZLCJ7nShzjUrubzLVF7hxy4SF58ZgGYuWBtrELFmPGZatVR9UDUwb9VdfyaXwa8WtqETpWJgfV",
+          "slot": 563
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5oGm8BzdEgvN2bmLwFNzHNB1QWM7qjGNmyc49pVJT4zRDcyk4v1SJ5Urno6SUpDvDSjaUXnZ8HirahydAB8hxPsW",
+          "slot": 564
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4FQZBEnZzgJbbNSN4ueYwXtBTcaMmoGcMVWTPYg8s5LhqrbRURhe3zLgKvW46BTFehNMgQNvqUdm8dHWX3n7L4ah",
+          "slot": 565
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2bY5FbomVyrKVT7zgrzKRFgPRqr8pTaW4tds117YyzBTwjHERVNm4A9yaK8MK1RzW2ULX8BFFQHzgRsvUy4LPBjS",
+          "slot": 566
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2bHjYiDQ61hP2NzPd6vSryxHNtF74pqVLSv2CcEVa16rVzggTdq6EkX5tXDjMcJhRUauwJeYXcg8uGTToG9qngfo",
+          "slot": 567
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4RGGfw6a4rDNKFJNP8vKGEC1yoSWePXc6yWMDvyFGeX74HEJx4q4prmeH7Fn9ofBitkzhcSnZLvTWiZ9XRAWNC8s",
+          "slot": 568
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "i4beBngJF3HosgiosfPuxGhQvDjkwPzyRaQW94jBkHV5JAfvesRFWszkacBeq8fgZZEqxr5fatP72wBxdsNNfwM",
+          "slot": 569
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "Zxf6off7VZ6WZo3JUoqFSjrGjsHxs3ccntkzrTf7CX6KpkQPosMYgGvsMF2NqJAALUc8xh8Mi2UjsbbgPgB6gWu",
+          "slot": 570
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "pfzGFcnEeVgfNVXrXwBLi4z2juwn5fRbCv4miTsBXvKmLHLVP9YXU5hXHEneZ7YseHJ2SsTW7zajd6iXiNY51AL",
+          "slot": 571
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4PNvh8gJwPoMAmFuhfaJeMTQv2uwc4mda8NiDJwJjKCqpaaNUpA4qoQ9jTU65M8x9hWR9VeLRnZK37wkoZFHNjYD",
+          "slot": 572
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "62arikWK72fXMnBr7DnhPrsBuADnKHgPVgajGf2dsCWdAQ8PFuDRzdGNyFKh3bX66tZNym3vtMqnu3pmBE7ag1Db",
+          "slot": 573
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "61KeYxMk2oH1Y6fstDBPca2te21Ae6xU6kJGmDSU41kJKwWkvwdgK6b7UjZcf4ASrHQYDGuJLmMjZEXquGEfYr5h",
+          "slot": 574
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4N1NVQeCJCYNfzZ1LTQrxkjDMLAwPSZn4EAD7FmkWkckJaU3trF5SmHXY5ZEHCCX3o8cnonV8AzHCSh58Rohdc4B",
+          "slot": 575
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "41cY1J8F12MK8CLboWn3zQQAyfhhxGn5aoEpDQrJwiNAUS6TTquUMH9hBRChjYPgTpwi2VZsadnN31V1GXdvLbo7",
+          "slot": 576
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4WLUKodHSp1dno81CBnBn2vZaQYyfjxHZJsnS4VcHvy4fo7A8Gfzg3LmwDkuLL29Trz5x9fVE7hNvEKiFE8DKDmu",
+          "slot": 577
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4mXipLgyw19dTR2PAv8UKni5QoZieRxvYKyXTpKeSpAwKK2n9YKKM1VLKrSnR6YnYxNThxmLpsuTtQXPzUAm6eLT",
+          "slot": 578
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3XvPjzYScgXDxLdDi7TyCDmXcqRNogWTQu1ZdVbzwMNwV2ETN4msr5D4wVcicSDECKWJE2ednGbzWwzY2znkiNAF",
+          "slot": 579
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5SyuHKYWB83WXZCqwfRUBDkTcG6CHETXHSQYjBDcY6UkvdTgqsSqGjoy6zJZsM9VVMUJNXQfS5bsoeYTPpEy84rC",
+          "slot": 580
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3Mf9UvEtdfeLSUzX99wivs5PwgLZnrewsaUyjJw9K4nnMHbt3DSDH5UxeF4Bwq7dJytXmu4dRTSoXrRVvJYqQNFw",
+          "slot": 581
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4fP9RA6LsMTbPwbXKs85VUs4Z7ebc6G1i9bqeB833JDA3nSrYi1dvG2CLZkXrVbTUuLmbNC734wUAvgWoBav41K8",
+          "slot": 582
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4NreQjBkweww7mVffeXnCuexQEbvFy5uMMma9dQGHqkhwTaYhhhZog6JVuwrfJbcz2Rowd9tCfoHvqnUCEH8wF34",
+          "slot": 583
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "iEzGLBNR8GjuyhDb6y9rFPW5MBuVyazvRtBj6aQup641boosTKqmDoGXZmCEkqTqq7AoUbQWCWjdeqPn6tcELCA",
+          "slot": 584
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "52Vr9qkqiouogR5AUb3YjR3XHp1dBG3DKuGS2HYpH8meVB4mtNf4ZjrRwNxmfvFPNAhxVVjk3idpkNnL4GtJy6G2",
+          "slot": 585
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3HSEvFCDs3f6L4aVPyoQGJhFtrzYjFN56ftFohDffY4PRdzNdv6ateVLzDdPogQjrcY65m8cK2U1hTg2jQuYuUXT",
+          "slot": 586
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5LXossVXZ4zXG8yoS3BiYaZzpzofenSx3yuPshiiexw2coJmVPgfsZsFRQw7WC6dNLucZ2g21xgU1ABbmbwcDiXZ",
+          "slot": 587
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "AvCGe35xJnPKTQMtb5bA91A7ShYseP42qmzSJkyse39g3ybgV65JibwJ654qPxXjpLioJQ6HJncR1LEEf1YSiLb",
+          "slot": 588
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2fRKtuaQ4N7kdckMkcRMCf6J4tJs8C6cbzVtSvGkBBkobfpQCSMZWmLTLwFjFTrpZ6b1Tu3cMpWUHf72ivHCcM2Q",
+          "slot": 589
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3HrtiorpSapVtxKQuw27gzp6e9YympPvU8e2VuhGps5RKPDzTmTNgBQStsJdNfBtaCofTHHNL2zn8dqovMFd7MN6",
+          "slot": 590
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "ncS83Bjfx8y1n8SFQ5gDsXifkHCsKw5A5wkc3YpRWarzJbmVR31oxQG4NzKKfTR9L5CBHpA638YdjN8QrNpnbBg",
+          "slot": 591
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "3eRhEnRUFkgM57moCKdgExK9xHb1xo4LFQioKumxCjxstbdxAVtAf3DLVAX4UQKeAJZbaU4Mzbm7UmPKZGwicqfY",
+          "slot": 592
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5inkVNcWNimMpryBExFfScCD5z8bTxBqz5UZfo6Pd67RCZ3fjBsSH4ohAs626qKeFhKC6tb9WCbqsteFQpBQbhKN",
+          "slot": 593
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "5xmQhWyuFrXfoCxU3jAo2G2HwtRqjP4cf861V95coyYJerB1aQ786YJpFwEx9ba2TTba26ML9CZAEw1uQ2hh5xsU",
+          "slot": 594
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "2RpmhTZgsacx5K1qN9frWqPhuQURxgP7fR9AGwzCUzJ4CjgnCacBhQiUr5CBj9utmPwECjpeX1zjTg5CaZUuQZda",
+          "slot": 595
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "43Caqad9iaysJQStLVHjT57x9zAuWJpPb2nrXGXSAQCjA4xSHPj4gv1fPebAvhLDam9ySMUpZCqxaGtyfm9ZhbEE",
+          "slot": 596
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "jFNPBtpnzmVc9R6DNwt23upPUwdnvKR9Amk5hYGKWjP1aioD2qCqT2d4Nwo97paPjcaWggXvrv9Tzpic4PPhPL5",
+          "slot": 597
+        },
+        {
+          "label": "deferred open",
+          "cu": 242684,
+          "bytes": 1412,
+          "keys": 39,
+          "writable": 38,
+          "error": null,
+          "signature": "4k3szZh4JT9Qk31M5FV6yV3TbN3gSz65P3dMVwVCDJZSBvAppDhnA2pXMh7Rks8WsGDp54Fm1MpHudvDv9J97ncw",
+          "slot": 598
+        },
+        {
+          "label": "deferred open",
+          "cu": 81860,
+          "bytes": 620,
+          "keys": 15,
+          "writable": 14,
+          "error": null,
+          "signature": "4np8BGCnBxALsNCQ2eXkGKAi2krHPpwA44MYWXsdqwgqFWbhiYjBrfqoPXGzUo1yFLnqE6CMGmE8EHrF5JLi2kmh",
+          "slot": 599
+        }
+      ],
+      "recovery": {
+        "tx": 7,
+        "cu": 165398
+      },
+      "lifecycle": {
+        "tx": 100,
+        "cu": 20510387
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+[package]
+name = "rivalt-gpr2-extension"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+bank = ["dep:solana-account-info", "dep:solana-pubkey", "dep:solana-program-error",
+        "dep:solana-program-entrypoint", "dep:solana-cpi", "dep:spl-token-interface",
+        "dep:solana-program-pack", "dep:borsh"]
+
+[dependencies]
+rivalt-gpr2-lab = {path=".."}
+rivalt-v03-core = {path="../../../crates/financial-core",features=["unified"]}
+borsh = {version="=1.8.1",features=["derive"],optional=true}
+solana-account-info = {version="=3.1.1",optional=true}
+solana-pubkey = {version="=3.0.0",features=["curve25519"],optional=true}
+solana-program-error = {version="=3.0.1",optional=true}
+solana-program-entrypoint = {version="=3.1.1",optional=true}
+solana-cpi = {version="=3.1.0",optional=true}
+solana-program-pack = {version="=3.1.0",optional=true}
+spl-token-interface = {version="=2.0.0",optional=true}
+
+[profile.release]
+overflow-checks=true
+lto="fat"
+codegen-units=1
+
+[lints.rust]
+unexpected_cfgs = {level="warn",check-cfg=['cfg(kani)','cfg(feature, values("custom-heap", "custom-panic"))','cfg(target_os, values("solana"))']}

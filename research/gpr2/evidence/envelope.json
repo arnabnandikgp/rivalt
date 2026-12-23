@@ -1,0 +1,15 @@
+{
+  "paths": 5009,
+  "changes": 132208,
+  "ambiguous": 834,
+  "original_paths_exceeding_exact_bound": 821,
+  "original_changes_from_first_exact_refusal": 5244,
+  "original_ambiguous_from_first_exact_refusal": 0,
+  "integer_boundary": "0:1 1:2 3:3",
+  "constructed_boundary_after_overflow": {
+    "first_refused_add": 30,
+    "sale": 50,
+    "exact": 1,
+    "interval": "0:1"
+  }
+}
