@@ -40,3 +40,15 @@ for name in ["svm", "native", "native-large"]:
     summary[name]=(completed,rejected)
 print("passed / refused",summary)
 print("unique finalized signatures",len(sigs))
+
+water = load("waterfall")
+native = load("waterfall-native")
+for key in ("program","sha256"):
+    assert water[key]==native[key]
+for expected,actual in zip(water["results"], native["results"], strict=True):
+    sig=actual.pop("signature")
+    assert actual==expected and sig not in sigs
+    sigs.add(sig)
+success=sum(x['error'] is None for x in water['results'])
+print("insurance and mixed inventory",success,"accepted",len(water["results"])-success,"refused")
+print("both programs, unique finalized signatures",len(sigs))

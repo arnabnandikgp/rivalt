@@ -1,0 +1,4 @@
+Checking harness proofs::no_extra_capacity_from_surplus_or_refund...
+ ** 0 of 86 failed
+ ** 3 of 3 cover properties satisfied
+Complete - 1 successfully verified harnesses, 0 failures, 1 total.

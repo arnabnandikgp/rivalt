@@ -57,3 +57,7 @@ Investors subscribe to one fixed trading term before the manager takes risk. The
 ## 17 December 2026 · Isolated durable order capacity
 
 The owner approved the direct packed array for durable orders only, with a 32-order limit subject to signed qualification. A full pair at that bound supplies four position-local pages and releases up to 64 live orders atomically. Keep the 16-order bound for individual schema-6 orders. The new bound applies to the opt-in unified profile. It does not change the keeper's authority, reservations, the emergency eligibility test, cross-margin storage or the risk directory. Further increases require another full-pair resource and rollback check. [Qualification and rollout boundary](verification/packed-orders.md)
+
+## 23 December 2026 · GPR research only, mixed inventory
+
+The owner delegated this experimental attribution decision. A same-side addition carries no historical profit. Each partial close releases the fraction of the remaining historical right equal to the fraction of the current side closed, consistent with average-cost inventory. Two old lots with a 10-atom award plus two new lots release 2.5 when one closes. Flat or reversal releases all remaining rights on the old side. Compute owner credit cumulatively at the frozen ratio and preserve scope locks. [Arithmetic, limits and counterexamples](../research/gpr2/MIXED.md). This decision does not activate impairment or change the release waterfall, payout policy or admission.

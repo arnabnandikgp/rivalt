@@ -12,8 +12,12 @@ export GPR_DIR=$(mktemp -d "$PWD/target/gpr.XXXXXX")
 echo "$GPR_DIR"
 "$RIVALT_AGAVE_VALIDATOR" --version | tee "$GPR_DIR/validator.version"
 grep -q '4.2.2' "$GPR_DIR/validator.version"
-node --import tsx bank.ts genesis
-elf=target/deploy/rivalt_gpr2_lab.so
+case "${1:-bank}" in
+  bank) runner=bank.ts; elf=target/deploy/rivalt_gpr2_lab.so ;;
+  waterfall) runner=waterfall.ts; elf=extension/target/deploy/rivalt_gpr2_extension.so ;;
+  *) exit 2 ;;
+esac
+node --import tsx "$runner" genesis
 "$RIVALT_AGAVE_VALIDATOR" --ledger "$GPR_DIR/ledger" --bind-address 127.0.0.1 \
   --rpc-port "$GPR_PORT" --gossip-port "$((GPR_PORT+7))" --faucet-port "$((GPR_PORT+4))" \
   --dynamic-port-range "$((GPR_PORT+40))-$((GPR_PORT+80))" --account-dir "$GPR_DIR/genesis" \
@@ -25,5 +29,5 @@ for i in {1..120}; do
   if curl -fsS --max-time 1 "http://127.0.0.1:$GPR_PORT" -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' 2>/dev/null | grep -q '"ok"'; then break; fi
   sleep 0.25
 done
-node --import tsx bank.ts rpc
+node --import tsx "$runner" rpc
 echo "Evidence in $GPR_DIR/rpc.json"

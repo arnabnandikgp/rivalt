@@ -88,3 +88,37 @@ GPR_SIZE=1500 GPR_PORT=21681 bash native.sh
 ```
 
 The harness prints each new report path. Native signatures and slot spans change. To compare a new run, use its two rpc.json files as native.json and native-large.json in a scratch copy of the evidence directory and run summarize.py from its parent. Neither a public endpoint nor a mainnet key is required.
+
+## Resource priority and mixed inventory extension
+
+The original population bank remains byte-identical. The [second standalone crate](extension) links the lab math with the entrypoint disabled and provides a separate feature-gated entrypoint. Its only dependencies are local code and the locked Solana, Borsh and SPL components. Program `6KVaP6kVMaEDM7MhyUhAGnakp9LGea8DndJccopbRg13`, ELF SHA-256 `ba84db8d7089669aa936cdeca7a22c0af09ef302943c81ca094eed694070cd0a`. Same tools, transaction domain and local runtime as above.
+
+- [Finalized Agave](evidence/waterfall-native.json) and [LiteSVM](evidence/waterfall.json) each executed 120 signed v1 transactions in 12 separate synthetic cases. 40 successes, 80 intentional refusals. The [runner](waterfall.ts) checks identical wire, errors, consumed CU and book plus vault bytes at confirmation and reads finalized state again. In RPC mode the mirror verifies signatures while Agave validates the RPC blockhash. Standalone LiteSVM verifies its own local blockhash. Across the two programs the tracked native files have 872 unique finalized signatures, 634 successes and 238 expected refusals.
+- Eight successful position transfers including dry, fully insured and partially insured cases used 42,255–56,339 CU. Two sweeps used 12,192 each. Five small seals used 5,384–5,545. Twenty-five subsequent signed matches used 27,962–33,628. One run per case. Refusals include a swapped fund, missing sweep, replay, excess capacity demand, rollback after SPL transfer, owner substitution, displaced sequence, already-covered debt, possible full ADL pair, insufficient receiver, regressing epoch and unbacked insurance. The [resource cases](RESOURCES.md) describe the policies and the [attribution tests](MIXED.md) cover the remaining locked entitlement.
+- This book hardcodes the common price at 100, funding at zero, three non-distressed participants with 1,000 atoms each, and ordinary post-rebase trades at the mark. It stores four pending balances **inside the book**. It does not authenticate four release fee accounts, perform JIT, rewrite risk pages, execute a privileged ADL, withdraw a partially released amount or concurrently mutate the funding epoch. It validates eligibility, uses actual matched financial transitions and real verified SPL transfers between two PDA-controlled accounts. It encodes the pre-cutoff basis through loss and signed lots, and encodes post-cutoff basis through signed lots at the fixed mark. The credited right is cumulative and remains backed inside settlement.
+- [Bounded Kani](evidence/insurance-kani.txt) checked release drawable capacity for u8 funded balances, surplus, limit, spent and refund units with spent ≤ limit. It checks the same epoch, a later epoch and rejection of a prior epoch. Three non-vacuous covers. The proof does not cover phase transitions or account authentication.
+- [Two-market test](evidence/portfolio.json) compares 22,011 collection, denominator and proportional award outputs with integer reference calculations. [Exact mixed tests](evidence/mixed.json) and [interval comparison](evidence/envelope.json) use independent Python fractions. The exact trial compares every accepted step, verifies that overflow refusals concern additions only and leaves the refused position unchanged. The interval trial replays desired quantities even after exact storage fails. The separate constructed counterexample is excluded from the metrics labeled original.
+
+Run these commands in `research/gpr2` after the population build and local setup above.
+
+```sh
+python3 -B portfolio.py | cmp - evidence/portfolio.json
+cd extension
+cargo fmt --check
+cargo test --locked --features bank
+cargo clippy --locked --all-targets --features bank -- -D warnings
+cargo build --locked --bins
+cargo kani --lib
+cargo build-sbf --arch v0 --tools-version v1.52 --features bank -- --locked --lib
+shasum -a 256 target/deploy/rivalt_gpr2_extension.so
+cd ..
+python3 -B mixed.py | cmp - evidence/mixed.json
+python3 -B envelope.py | cmp - evidence/envelope.json
+../../node_modules/.bin/tsc --noEmit --skipLibCheck --strict --target es2023 --module esnext --moduleResolution bundler --types node bank.ts waterfall.ts
+node --import tsx waterfall.ts
+cmp target/waterfall.json evidence/waterfall.json
+GPR_PORT=21881 bash native.sh waterfall
+python3 -B summarize.py
+```
+
+For a fresh native comparison use the final new rpc.json as waterfall-native.json in the same scratch evidence set. The checked-in summary reads the committed evidence by default. All fixture setup is local. No program or account was deployed to a public cluster.

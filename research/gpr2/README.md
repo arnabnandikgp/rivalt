@@ -8,6 +8,12 @@ The [old pilot](https://github.com/arnabnandikgp/rivalt/blob/de122255/research/g
 
 One long entered at 102, posted 1 and faces a mark of 100. A willing funded receiver takes the lot at 100. The borrower's 1 moves into settlement. Another 1 remains as an explicit debt. The receiver keeps its own cash and assumes future price risk. The short stays open. With 2 eligible historical profit and 1 available, the ratio is 1/2. If the profit is open, its award stays locked until the corresponding lot closes. A flat winner can request payment. The [release control](tests/compat.rs) also covers a zero-profit opposite with the 2 owed to a separate flat creditor. Existing ADL cannot take that hedge for the 1 loss. The new transfer can still work if a funded receiver is available.
 
+### Check the resources before charging a loss
+
+[Insurance, backstops, fees, ADL and earlier receipts](RESOURCES.md) belong in the decision. A separate signed extension refuses an impairment if a pending fee sweep can fund more insurance. In the 14-atom deficit example, a sweep supplies the last two atoms, avoiding the entire charge. In a capped case, four actually drawn atoms leave ten uncovered. The extension blocks the new path when an eligible full pair exists in its closed book. The large benchmark isolates the cost of recovery, independently of this choice.
+
+[Mixed inventory](MIXED.md) now has a research rule. Add two lots to two with a locked award of ten. Closing one of four unlocks 2.5. The native example also handles another addition, another close, and a reversal. Exact fixed-size arithmetic has a real limit under repeated additions. A second interval experiment found a counterexample even with 28 extra digits of precision.
+
 ### Native results
 
 Each row is one local Agave v1 run on a synthetic market. The full scan and individual checks use the same new program as their alternatives. They are feasible controls beyond the old eight-source limit. The 1,500 rows below are the **variable population**, in addition to the fixed test accounts.
@@ -36,6 +42,6 @@ Reopening runs from the transfer through the last mandatory risk refresh. The fi
 
 ## Next decision gate
 
-The next useful test is a fresh, disabled-by-default clearing realm, with actual writer coverage, risk pages, participants created by deposits and real routing, a partial-insurance shortfall, an outstanding receipt, one cross account and two defaults. Exercise a stalled keeper and all late mutation paths while BTC remains active. Require identical effective financial balances under eager and lazy settlement. Test failure and safe continuation when new market moves cause additional breaches. A permanent loss on previously unpaid gains requires explicit venue policy approval before enabling it.
+The next useful test combines both pilots in a fresh, disabled-by-default clearing realm, with actual writer coverage, risk pages, participants created by deposits and real routing, a partial-insurance shortfall, an outstanding receipt, one cross account and two defaults. Exercise a stalled keeper and all late mutation paths while BTC remains active. Require identical effective financial balances under eager and lazy settlement. Test failure and safe continuation when new market moves cause additional breaches. A permanent loss on previously unpaid gains requires explicit venue policy approval before enabling it.
 
 [Financial design and alternatives](DESIGN.md) · [Evidence and reproduction](EVIDENCE.md) · [SBF adapter](src/bank.rs) · [Full-book oracle](reference.py) · [Signed runner](bank.ts) · [Host comparisons](verify.py) · [Alternatives and integration gates](ALTERNATIVES.md)

@@ -240,16 +240,25 @@ fn rebased_history_preserves_later_trading_and_funding() {
         ..Position::default()
     };
     let mut earned = 0;
-    let mut retired = 0;
-    let mut old = 10;
-    // Close 3, add 2 new lots, then reverse beyond zero. Track historical
-    // lots separately under this test's old-first illustration.
-    for (dq, px, f) in [(-3, 3010, 1), (2, 3010, 1), (-11, 3010, 2)] {
+    // Track the exact share remaining over all current inventory. The second
+    // partial close takes 1/9 of the remaining 350 after the two new lots.
+    let (mut numerator, mut denominator) = (1, 1);
+    for (dq, px, f, expected) in [
+        (-3, 3010, 1, 150 * U),
+        (2, 3010, 1, 150 * U),
+        (-1, 3010, 1, 150 * U + 350 * U / 9),
+        (-10, 3010, 2, 500 * U),
+    ] {
+        let before = a.q;
         (a, b) = rivalt_v03_core::matched_fill(a, b, dq, px * U, f * U).unwrap();
-        let sold = old.min((-dq).max(0));
-        old -= sold;
-        retired += sold;
-        earned += sold * award / 10;
+        if before.signum() != a.q.signum() {
+            numerator = 0;
+        } else if a.q.abs() < before.abs() {
+            numerator *= a.q.abs();
+            denominator *= before.abs();
+        }
+        earned = award * (denominator - numerator) / denominator;
+        assert_eq!(earned, expected);
         assert_eq!(a.q + b.q, 0);
         assert_eq!(
             a.open(px * U).unwrap()
@@ -260,8 +269,7 @@ fn rebased_history_preserves_later_trading_and_funding() {
                 + b.funding,
             0
         );
-        assert_eq!(earned, award * retired / 10);
     }
     assert_eq!(a.q, -2);
-    assert_eq!((a.trading, a.funding, earned), (100 * U, -19 * U, 500 * U));
+    assert_eq!((a.trading, a.funding, earned), (100 * U, -18 * U, 500 * U));
 }

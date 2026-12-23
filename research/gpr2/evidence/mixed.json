@@ -1,0 +1,15 @@
+{
+  "seed": 904473,
+  "paths": 5005,
+  "adds": 60794,
+  "reductions": 61622,
+  "flat_or_reversed": 5005,
+  "replay_or_no_change": 6071,
+  "refused_additions": 2613,
+  "first_refused_one_in_1000_readdition": 10,
+  "directed": [
+    "0 0 2 5 7 10 x",
+    "0 0 2500000000000 5000000000000 7500000000000 10000000000000 x",
+    "0 1 2 4"
+  ]
+}
