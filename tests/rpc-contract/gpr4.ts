@@ -19,7 +19,8 @@ import { quoteUnits } from "./v03-profile.js";
 
 type Actor = MarketFixture["A"];
 type Offer = { payer: Keypair; signers: Keypair[]; ixs: Instruction[] };
-type Inputs = {
+export type Inputs = {
+  orderId?: bigint;
   lane: Awaited<ReturnType<typeof fundReceiver>>;
   seal: Instruction;
   evidence: Address;
@@ -121,6 +122,7 @@ export async function moving(
     evidence,
   );
   const winner = users[0];
+  const stack = process.env.RIVALT_GPR5 === "stack";
   const firstFace = (cutoff === 89n ? 31n : 30n) * n;
   const per = cutoff === 89n ? 15n : 21n;
   const debit = cutoff === 91n ? n : 0n;
@@ -147,8 +149,8 @@ export async function moving(
     0n,
     firstFace,
     firstBudget,
-    firstFace,
-    firstBudget,
+    stack ? 30n * n : firstFace,
+    stack ? per * n : firstBudget,
   ]);
   const m = await ip(maker.position),
     receiver = await ip(lane.receiverPosition),
@@ -196,7 +198,7 @@ export async function moving(
   let locked = firstOpen,
     qty = n,
     ownerCase = evidence;
-  if (cutoff === 91n) {
+  if (cutoff === 91n || stack) {
     const second = await fundReceiver(
       c,
       f,
@@ -252,7 +254,7 @@ export async function moving(
     assert.equal((await snap()).settlementStatus, 1);
     assert.equal(
       v.getDefaultCaseDecoder().decode(await read(evidence2)).deficit,
-      9n * n * unit,
+      (100n - cutoff) * n * unit,
     );
     await send(
       "ordinary payments held",
@@ -280,8 +282,8 @@ export async function moving(
     const left = await reserve(evidence);
     assert.deepEqual(left, [
       ...sealed.slice(0, 4),
-      firstFace - 30n,
-      firstBudget - per,
+      sealed[4] - 30n,
+      sealed[5] - per,
     ]);
     const gen = (await ip(C.position)).core.generation;
     const take = v.getLiquidateIsolatedInsuredInstruction({
@@ -332,21 +334,21 @@ export async function moving(
     assert.deepEqual(secondBook, [
       cutoff,
       0n,
-      29n * n,
+      (120n - cutoff) * n,
       20n * n,
-      29n * n,
-      20n * n,
+      stack ? 0n : 29n * n,
+      stack ? 0n : 20n * n,
     ]);
     assert.equal((await ip(second.receiverPosition)).core.q, n);
     assert.equal((await ip(lane.receiverPosition)).core.q, n);
     assert.equal((await ip(C.position)).core.q, 0n);
     receipts.push(evidence2);
     books.push(secondBook);
-    locked = 20n * n;
+    locked = firstOpen + 20n * n;
     qty = 2n * n;
     ownerCase = evidence2;
   }
-  const original = ownerCase === evidence ? n : 29n * n;
+  const original = stack ? locked : ownerCase === evidence ? n : 29n * n;
   assert.deepEqual(await tag(), [original * unit, locked * unit]);
   const early = await claim(makerAccount, locked, ownerCase);
   await send(
@@ -356,14 +358,46 @@ export async function moving(
     6012,
   );
   await f.reprice(cutoff);
-  const cost = (qty * cutoff * 2n + 9999n) / 10000n;
+  const size = stack ? n : qty;
+  const cost = (size * cutoff * 2n + 9999n) / 10000n;
+  if (stack) {
+    await send(
+      "close half the combined inventory",
+      [await f.makeOrder(B, false, cutoff, size * cutoff - cost, size)],
+      [B.signer],
+    );
+    assert.deepEqual(await tag(), [original * unit, (locked * unit) / 2n]);
+    assert.equal((await ip(maker.position)).core.q, -n);
+    await send(
+      "no payout on half-open inventory",
+      [plus(await claim(makerAccount, locked, evidence), keys[1])],
+      [maker.signer],
+      6012,
+    );
+    await f.reprice(cutoff);
+  }
   await send(
     "close through actual opposite",
-    [await f.makeOrder(B, false, cutoff, qty * cutoff - cost, qty)],
+    [await f.makeOrder(B, false, cutoff, size * cutoff - cost, size)],
     [B.signer],
   );
   assert.deepEqual(await tag(), [original * unit, 0n]);
   assert.equal((await ip(B.position)).core.q, -qty);
+  if (stack) {
+    await send(
+      "flat owner must present latest receipt",
+      [await claim(makerAccount, locked, evidence)],
+      [maker.signer],
+      6034,
+    );
+    await send(
+      "no partial withdrawal of combined award",
+      [await claim(makerAccount, locked - 1n, ownerCase)],
+      [maker.signer],
+      6012,
+    );
+    assert.deepEqual(await tag(), [original * unit, 0n]);
+  }
   await send("pay unlocked maker", [early], [maker.signer]);
   assert.equal((await ip(maker.position)).cash, m.cash + locked);
   assert.deepEqual(await tag(), [0n, 0n]);
@@ -420,6 +454,13 @@ export async function moving(
     locked,
     qty,
     previous,
+    ...(stack
+      ? {
+          kind: "stack",
+          halfLocked: locked / 2n,
+          makerCash: (await ip(maker.position)).cash,
+        }
+      : {}),
     makerTick: [oldRecord.offset, fresh.offset],
     post,
     pre,

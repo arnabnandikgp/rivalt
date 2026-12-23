@@ -8,7 +8,9 @@ The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that imp
 
 [The integrated recovery experiment](../research/gpr3/README.md) uses disposable local banks to compare release clearing with a single-event partial-insurance prototype. [The evidence](../research/gpr3/EVIDENCE.md) separates the transfer, deferred payments, prior receipts and repeated-default hold. Final impairment remains disabled in the release. The open gates include active-position coverage, repeated-event liveness, integration with all financial writers and economic authorization.
 
-[GPR4](../research/gpr4/README.md) extends the isolated comparison to moving marks, overlapping receipts and a restricted group of open winners. [Signed local runs](../research/gpr4/EVIDENCE.md) exercise 1,500 funded traders in each of two different books. General active inventory, same-account overlapping rights and integration of every financial writer remain open. No change to release economics or activation.
+[GPR4](../research/gpr4/README.md) extends the isolated comparison to moving marks, overlapping receipts and a restricted group of open winners. [Signed local runs](../research/gpr4/EVIDENCE.md) exercise 1,500 funded traders in each of two different books. That version left same-source overlap and general active inventory open.
+
+[GPR5](../research/gpr5/README.md) handles two overlapping awards on one maker in a signed 4,992-trader experiment. It also combines two short cells and three exceptions in a separate 1,500-member run. [Signed and host evidence](../research/gpr5/EVIDENCE.md) supports retaining release recovery. A cash debit still needs its funded source. In 22 synthetic books, even perfect winner grouping would leave at least 252 other contributors at cutoff. The signed candidate declines shared cross obligations and prior collective histories. No production activation or change to release economics.
 
 ## Open Liquidity maker implementation
 

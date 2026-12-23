@@ -23,6 +23,7 @@ import {
   getV03MarginDecoder,
   getV03MarketRiskEntryDecoder,
   type RiskPage,
+  isolatedPositionShard,
 } from "@rivalt/sdk/v03-preparation";
 import * as v from "@rivalt/sdk/v03";
 import { withWithdrawalAccounts } from "@rivalt/sdk/v03-execution";
@@ -174,19 +175,24 @@ export async function exercise(
   btc?: () => Promise<void>,
 ): Promise<void> {
   const pilot = process.env.RIVALT_GPR3 === "pilot";
+  const heldHistory = process.env.RIVALT_GPR5 === "history";
   const count = Number(process.env.RIVALT_GPR_N),
-    n = BigInt(count);
+    hybrid = process.env.RIVALT_GPR5 === "hybrid",
+    n = BigInt(count) * (hybrid ? 2n : 1n);
   assert(n >= 3n && n % 3n === 0n);
   const cutoff = BigInt(process.env.RIVALT_GPR4 ?? 0);
   const fee = (120n * n * 2n + 9999n) / 10000n,
     // The active book pays only one wave of fees. Preserve the same cap
     // and size the borrower against the lesser of that cap and real resources.
-    available = 1n + (n + fee) / 4n,
+    available = 1n + ((hybrid ? n / 2n + 2n : n) + fee) / 4n,
     partial = cutoff === 88n && available < n / 3n ? available : n / 3n,
     principal = cohort
       ? 45n * n
-      : (cutoff === 88n ? 16n * n : cutoff === 89n ? (31n * n) / 2n : 20n * n) -
-        partial;
+      : (cutoff === 88n
+          ? 16n * n - (hybrid ? 1n : 0n)
+          : cutoff === 89n
+            ? (31n * n) / 2n
+            : 20n * n) - partial;
   const {
     domain,
     ledger,
@@ -208,22 +214,24 @@ export async function exercise(
   const f = await createCounterpartyFixture(c, id, undefined, {
     lots: 2n * n + 10n,
     depth: 5n * n + 20n,
-    tickWidth: cutoff
-      ? cutoff !== 88n && n <= 150n
-        ? 150000000n
-        : undefined
-      : prior
-        ? 3000000n
-        : cohort
-          ? 4000000n
-          : undefined,
+    tickWidth: hybrid
+      ? 180000000n
+      : cutoff
+        ? cutoff !== 88n && n <= 150n
+          ? 150000000n
+          : undefined
+        : prior
+          ? 3000000n
+          : cohort
+            ? 4000000n
+            : undefined,
     collateral: prior ? 50n : 60n * n,
     balances: [
       principal + fee,
-      cutoff ? 60n * n : prior ? 21n : 42n,
-      cutoff ? 20n * n + fee : 42n,
+      hybrid ? 146n : cutoff ? 60n * n : prior ? 21n : 42n,
+      hybrid ? 57n : cutoff ? 20n * n + fee : 42n,
     ],
-    shards: 1,
+    shards: hybrid ? 2 : 1,
   });
   const { A, maker, settlement, send } = f;
   const { market, marketState, risk, layout } = f.input(A);
@@ -304,7 +312,7 @@ export async function exercise(
         record: await c.rec(position),
         amount: cohort ? 21n : 42n,
         name: String(i),
-        shard: 0,
+        shard: hybrid ? await isolatedPositionShard(position, id, 2, 7) : 0,
         residual: await k(
           "trader_residual",
           e(domain),
@@ -619,7 +627,11 @@ export async function exercise(
     await f.reprice(buy ? 90n : 120n);
     await batch(buy ? "realize" : "open", orders);
   }
-  if (cutoff === 88n) {
+  let orderId: bigint | undefined;
+  if (hybrid) {
+    const { openGroups } = await import("./gpr5.js");
+    orderId = await openGroups(c, f, users, batch);
+  } else if (cutoff === 88n) {
     const { shorts } = await import("./gpr4.js");
     await shorts(c, f, users, batch);
   } else {
@@ -653,7 +665,11 @@ export async function exercise(
   const m = await ip(maker.position);
   assert.deepEqual(
     [m.core.q, m.core.basis, m.core.trading],
-    cutoff === 88n ? [0n, 0n, 0n] : [-n, -90n * n * unit, 0n],
+    hybrid
+      ? [2n - n / 4n, (2n - n / 4n) * 120n * unit, 0n]
+      : cutoff === 88n
+        ? [0n, 0n, 0n]
+        : [-n, -90n * n * unit, 0n],
   );
   assert.equal((await ip(A.position)).cash, principal);
   if (joint) {
@@ -705,7 +721,7 @@ export async function exercise(
       getV03MarketRiskEntryDecoder(7).decode(
         await read(await k("risk_snap", zero, num(15))),
       ).settlementStatus,
-      0,
+      heldHistory ? 1 : 0,
     );
     await f.reprice(90n);
   } else {
@@ -826,9 +842,15 @@ export async function exercise(
       { address: f.keys[1], role: AccountRole.WRITABLE },
     ],
   };
-  if (cutoff) {
+  if (cutoff && pilot) {
     const { moving, grouped } = await import("./gpr4.js");
-    const outcome = await (cutoff === 88n ? grouped : moving)(c, f, {
+    const execute = hybrid
+      ? (await import("./gpr5.js")).combine
+      : cutoff === 88n
+        ? grouped
+        : moving;
+    const outcome = await execute(c, f, {
+      orderId,
       lane,
       seal,
       evidence,
@@ -847,6 +869,63 @@ export async function exercise(
     writeFileSync(
       c.dir + "/gpr3.json",
       save({ ...outcome, checks: c.main.checks }),
+    );
+    return;
+  }
+  if (!pilot && cutoff) await f.refresh(cutoff);
+  if (heldHistory) {
+    assert(joint && pilot && count === 3);
+    await send("fold held market " + id, [sweep]);
+    const verify = {
+      ...seal,
+      accounts: [
+        ...seal.accounts.map((a) =>
+          a.address === maker.record || a.address === maker.position
+            ? { ...a, role: AccountRole.WRITABLE }
+            : a,
+        ),
+        { address: evidence, role: AccountRole.WRITABLE },
+      ],
+    };
+    const watched = [
+      A.position,
+      lane.receiverPosition,
+      evidence,
+      cross,
+      settlement,
+      journal,
+      vault,
+      insuranceVault,
+    ];
+    const states = () => Promise.all(watched.map((a) => read(a)));
+    const before = await states();
+    await send(
+      historical
+        ? "keep receipt and cross obligations separate"
+        : "cross row remains outside isolated proof",
+      [verify],
+      [],
+      6012,
+    );
+    assert.deepEqual(await states(), before);
+    assert.equal((await snap()).settlementStatus, 1);
+    assert.equal((await ip(A.position)).core.q, n);
+    assert.equal((await ip(lane.receiverPosition)).core.q, 0n);
+    if (historical) await historical.materialize();
+    assert.equal((await snap()).settlementStatus, 1);
+    await finalize(c, signatures);
+    writeFileSync(
+      c.dir + (id === 14 ? "/gpr3.json" : "/secondary.json"),
+      save({
+        kind: "history",
+        id,
+        observed: 30n * n - principal,
+        borrowerLots: n,
+        receiverLots: 0n,
+        hold: (await snap()).settlementStatus,
+        protected: !!historical,
+        checks: c.main.checks,
+      }),
     );
     return;
   }
@@ -870,7 +949,8 @@ export async function exercise(
     custody,
     before,
     face: 30n * n,
-    deficit: 30n * n - principal,
+    deficit: (cutoff === 89n ? 31n : 30n) * n - principal,
+    ...(cutoff ? { cutoff, makerOpen: n * (90n - cutoff) } : {}),
   };
   if (pilot) {
     const reserve = async () => {
