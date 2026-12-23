@@ -1,0 +1,658 @@
+{
+  "matched": [
+    {
+      "disrupted": 125,
+      "drawable": 0,
+      "dust_units": 14,
+      "face": 24816,
+      "funded": 19907,
+      "loss": 4909,
+      "matched_edges": 376,
+      "old_face": 3003,
+      "order": "large first",
+      "remaining_cross_cash": 233,
+      "remaining_old_lock": 24,
+      "remaining_short": 499,
+      "retained_lock": "10094414893617/200000000000",
+      "rows": 500
+    },
+    {
+      "disrupted": 126,
+      "drawable": 0,
+      "dust_units": 14,
+      "face": 24816,
+      "funded": 19907,
+      "loss": 4909,
+      "matched_edges": 501,
+      "old_face": 3003,
+      "order": "small first",
+      "remaining_cross_cash": 233,
+      "remaining_old_lock": 0,
+      "remaining_short": "B",
+      "retained_lock": "502969414893617/19000000000000",
+      "rows": 500
+    },
+    {
+      "disrupted": 375,
+      "drawable": 0,
+      "dust_units": 10,
+      "face": 74316,
+      "funded": 59657,
+      "loss": 14659,
+      "matched_edges": 1126,
+      "old_face": 9003,
+      "order": "large first",
+      "remaining_cross_cash": 233,
+      "remaining_old_lock": 24,
+      "remaining_short": 1499,
+      "retained_lock": "10098134991119/200000000000",
+      "rows": 1500
+    },
+    {
+      "disrupted": 376,
+      "drawable": 0,
+      "dust_units": 10,
+      "face": 74316,
+      "funded": 59657,
+      "loss": 14659,
+      "matched_edges": 1501,
+      "old_face": 9003,
+      "order": "small first",
+      "remaining_cross_cash": 233,
+      "remaining_old_lock": 0,
+      "remaining_short": "B",
+      "retained_lock": "9944599378330373/375400000000000",
+      "rows": 1500
+    }
+  ],
+  "original": [
+    {
+      "borrowers": 376,
+      "deficit": 4909,
+      "exhausted_allowance": 125,
+      "fresh_receiver": 7510,
+      "group_gap": 3784,
+      "group_lots": 376,
+      "lots": 751,
+      "old_locked": 3000,
+      "pair_upper": 125,
+      "prior_draw_adjustment": 4,
+      "residual_gap": 3659,
+      "residual_lots": 626,
+      "rows": 500,
+      "settlement": 24783,
+      "undistributable": 4
+    },
+    {
+      "borrowers": 1126,
+      "deficit": 14659,
+      "exhausted_allowance": 375,
+      "fresh_receiver": 22510,
+      "group_gap": 11284,
+      "group_lots": 1126,
+      "lots": 2251,
+      "old_locked": 9000,
+      "pair_upper": 375,
+      "prior_draw_adjustment": 8,
+      "residual_gap": 10909,
+      "residual_lots": 1876,
+      "rows": 1500,
+      "settlement": 74283,
+      "undistributable": 8
+    }
+  ],
+  "overlap": [
+    {
+      "allowance": 0,
+      "carry": "60",
+      "checks": 19,
+      "events": [
+        {
+          "budget": 80,
+          "draw": 0,
+          "face": 128,
+          "generation": 1,
+          "locked": "20",
+          "unassigned": "40"
+        }
+      ],
+      "length": 1,
+      "paid_requests": 1,
+      "receipts": 1
+    },
+    {
+      "allowance": 60,
+      "carry": "96",
+      "checks": 19,
+      "events": [
+        {
+          "budget": 128,
+          "draw": 48,
+          "face": 128,
+          "generation": 1,
+          "locked": "32",
+          "unassigned": "64"
+        }
+      ],
+      "length": 1,
+      "paid_requests": 1,
+      "receipts": 1
+    },
+    {
+      "allowance": 240,
+      "carry": "96",
+      "checks": 19,
+      "events": [
+        {
+          "budget": 128,
+          "draw": 48,
+          "face": 128,
+          "generation": 1,
+          "locked": "32",
+          "unassigned": "64"
+        }
+      ],
+      "length": 1,
+      "paid_requests": 1,
+      "receipts": 1
+    },
+    {
+      "allowance": 0,
+      "carry": "242",
+      "checks": 39,
+      "events": [
+        {
+          "budget": 80,
+          "draw": 0,
+          "face": 128,
+          "generation": 1,
+          "locked": "20",
+          "unassigned": "40"
+        },
+        {
+          "budget": 208,
+          "draw": 0,
+          "face": 256,
+          "generation": 2,
+          "locked": "36",
+          "unassigned": "170"
+        }
+      ],
+      "length": 2,
+      "paid_requests": 2,
+      "receipts": 2
+    },
+    {
+      "allowance": 60,
+      "carry": "289",
+      "checks": 39,
+      "events": [
+        {
+          "budget": 128,
+          "draw": 48,
+          "face": 128,
+          "generation": 1,
+          "locked": "32",
+          "unassigned": "64"
+        },
+        {
+          "budget": 220,
+          "draw": 12,
+          "face": 256,
+          "generation": 2,
+          "locked": "87/2",
+          "unassigned": "403/2"
+        }
+      ],
+      "length": 2,
+      "paid_requests": 2,
+      "receipts": 2
+    },
+    {
+      "allowance": 240,
+      "carry": "320",
+      "checks": 39,
+      "events": [
+        {
+          "budget": 128,
+          "draw": 48,
+          "face": 128,
+          "generation": 1,
+          "locked": "32",
+          "unassigned": "64"
+        },
+        {
+          "budget": 256,
+          "draw": 48,
+          "face": 256,
+          "generation": 2,
+          "locked": "48",
+          "unassigned": "224"
+        }
+      ],
+      "length": 2,
+      "paid_requests": 2,
+      "receipts": 2
+    },
+    {
+      "allowance": 0,
+      "carry": "550",
+      "checks": 59,
+      "events": [
+        {
+          "budget": 80,
+          "draw": 0,
+          "face": 128,
+          "generation": 1,
+          "locked": "20",
+          "unassigned": "40"
+        },
+        {
+          "budget": 208,
+          "draw": 0,
+          "face": 256,
+          "generation": 2,
+          "locked": "36",
+          "unassigned": "170"
+        },
+        {
+          "budget": 336,
+          "draw": 0,
+          "face": 384,
+          "generation": 3,
+          "locked": "46",
+          "unassigned": "422"
+        }
+      ],
+      "length": 3,
+      "paid_requests": 3,
+      "receipts": 3
+    },
+    {
+      "allowance": 60,
+      "carry": "597",
+      "checks": 59,
+      "events": [
+        {
+          "budget": 128,
+          "draw": 48,
+          "face": 128,
+          "generation": 1,
+          "locked": "32",
+          "unassigned": "64"
+        },
+        {
+          "budget": 220,
+          "draw": 12,
+          "face": 256,
+          "generation": 2,
+          "locked": "87/2",
+          "unassigned": "403/2"
+        },
+        {
+          "budget": 336,
+          "draw": 0,
+          "face": 384,
+          "generation": 3,
+          "locked": "199/4",
+          "unassigned": "907/2"
+        }
+      ],
+      "length": 3,
+      "paid_requests": 3,
+      "receipts": 3
+    },
+    {
+      "allowance": 240,
+      "carry": "672",
+      "checks": 59,
+      "events": [
+        {
+          "budget": 128,
+          "draw": 48,
+          "face": 128,
+          "generation": 1,
+          "locked": "32",
+          "unassigned": "64"
+        },
+        {
+          "budget": 256,
+          "draw": 48,
+          "face": 256,
+          "generation": 2,
+          "locked": "48",
+          "unassigned": "224"
+        },
+        {
+          "budget": 384,
+          "draw": 48,
+          "face": 384,
+          "generation": 3,
+          "locked": "56",
+          "unassigned": "512"
+        }
+      ],
+      "length": 3,
+      "paid_requests": 3,
+      "receipts": 3
+    },
+    {
+      "allowance": 0,
+      "carry": "985",
+      "checks": 79,
+      "events": [
+        {
+          "budget": 80,
+          "draw": 0,
+          "face": 128,
+          "generation": 1,
+          "locked": "20",
+          "unassigned": "40"
+        },
+        {
+          "budget": 208,
+          "draw": 0,
+          "face": 256,
+          "generation": 2,
+          "locked": "36",
+          "unassigned": "170"
+        },
+        {
+          "budget": 336,
+          "draw": 0,
+          "face": 384,
+          "generation": 3,
+          "locked": "46",
+          "unassigned": "422"
+        },
+        {
+          "budget": 464,
+          "draw": 0,
+          "face": 512,
+          "generation": 4,
+          "locked": "52",
+          "unassigned": "799"
+        }
+      ],
+      "length": 4,
+      "paid_requests": 4,
+      "receipts": 4
+    },
+    {
+      "allowance": 60,
+      "carry": "1032",
+      "checks": 79,
+      "events": [
+        {
+          "budget": 128,
+          "draw": 48,
+          "face": 128,
+          "generation": 1,
+          "locked": "32",
+          "unassigned": "64"
+        },
+        {
+          "budget": 220,
+          "draw": 12,
+          "face": 256,
+          "generation": 2,
+          "locked": "87/2",
+          "unassigned": "403/2"
+        },
+        {
+          "budget": 336,
+          "draw": 0,
+          "face": 384,
+          "generation": 3,
+          "locked": "199/4",
+          "unassigned": "907/2"
+        },
+        {
+          "budget": 464,
+          "draw": 0,
+          "face": 512,
+          "generation": 4,
+          "locked": "431/8",
+          "unassigned": "1661/2"
+        }
+      ],
+      "length": 4,
+      "paid_requests": 4,
+      "receipts": 4
+    },
+    {
+      "allowance": 240,
+      "carry": "1152",
+      "checks": 79,
+      "events": [
+        {
+          "budget": 128,
+          "draw": 48,
+          "face": 128,
+          "generation": 1,
+          "locked": "32",
+          "unassigned": "64"
+        },
+        {
+          "budget": 256,
+          "draw": 48,
+          "face": 256,
+          "generation": 2,
+          "locked": "48",
+          "unassigned": "224"
+        },
+        {
+          "budget": 384,
+          "draw": 48,
+          "face": 384,
+          "generation": 3,
+          "locked": "56",
+          "unassigned": "512"
+        },
+        {
+          "budget": 512,
+          "draw": 48,
+          "face": 512,
+          "generation": 4,
+          "locked": "60",
+          "unassigned": "928"
+        }
+      ],
+      "length": 4,
+      "paid_requests": 4,
+      "receipts": 4
+    },
+    {
+      "allowance": 0,
+      "carry": "1548",
+      "checks": 99,
+      "events": [
+        {
+          "budget": 80,
+          "draw": 0,
+          "face": 128,
+          "generation": 1,
+          "locked": "20",
+          "unassigned": "40"
+        },
+        {
+          "budget": 208,
+          "draw": 0,
+          "face": 256,
+          "generation": 2,
+          "locked": "36",
+          "unassigned": "170"
+        },
+        {
+          "budget": 336,
+          "draw": 0,
+          "face": 384,
+          "generation": 3,
+          "locked": "46",
+          "unassigned": "422"
+        },
+        {
+          "budget": 464,
+          "draw": 0,
+          "face": 512,
+          "generation": 4,
+          "locked": "52",
+          "unassigned": "799"
+        },
+        {
+          "budget": 592,
+          "draw": 0,
+          "face": 640,
+          "generation": 5,
+          "locked": "278/5",
+          "unassigned": "6511/5"
+        }
+      ],
+      "length": 5,
+      "paid_requests": 5,
+      "receipts": 5
+    },
+    {
+      "allowance": 60,
+      "carry": "1595",
+      "checks": 99,
+      "events": [
+        {
+          "budget": 128,
+          "draw": 48,
+          "face": 128,
+          "generation": 1,
+          "locked": "32",
+          "unassigned": "64"
+        },
+        {
+          "budget": 220,
+          "draw": 12,
+          "face": 256,
+          "generation": 2,
+          "locked": "87/2",
+          "unassigned": "403/2"
+        },
+        {
+          "budget": 336,
+          "draw": 0,
+          "face": 384,
+          "generation": 3,
+          "locked": "199/4",
+          "unassigned": "907/2"
+        },
+        {
+          "budget": 464,
+          "draw": 0,
+          "face": 512,
+          "generation": 4,
+          "locked": "431/8",
+          "unassigned": "1661/2"
+        },
+        {
+          "budget": 592,
+          "draw": 0,
+          "face": 640,
+          "generation": 5,
+          "locked": "4523/80",
+          "unassigned": "13337/10"
+        }
+      ],
+      "length": 5,
+      "paid_requests": 5,
+      "receipts": 5
+    },
+    {
+      "allowance": 240,
+      "carry": "1760",
+      "checks": 99,
+      "events": [
+        {
+          "budget": 128,
+          "draw": 48,
+          "face": 128,
+          "generation": 1,
+          "locked": "32",
+          "unassigned": "64"
+        },
+        {
+          "budget": 256,
+          "draw": 48,
+          "face": 256,
+          "generation": 2,
+          "locked": "48",
+          "unassigned": "224"
+        },
+        {
+          "budget": 384,
+          "draw": 48,
+          "face": 384,
+          "generation": 3,
+          "locked": "56",
+          "unassigned": "512"
+        },
+        {
+          "budget": 512,
+          "draw": 48,
+          "face": 512,
+          "generation": 4,
+          "locked": "60",
+          "unassigned": "928"
+        },
+        {
+          "budget": 640,
+          "draw": 48,
+          "face": 640,
+          "generation": 5,
+          "locked": "62",
+          "unassigned": "1472"
+        }
+      ],
+      "length": 5,
+      "paid_requests": 5,
+      "receipts": 5
+    }
+  ],
+  "writers": [
+    {
+      "changed": 1024,
+      "extra_rows": 0,
+      "refreshed_members": 1152,
+      "size": 1,
+      "stale_refusals": 1024,
+      "summaries": 512
+    },
+    {
+      "changed": 1024,
+      "extra_rows": 458932,
+      "refreshed_members": 4608,
+      "size": 4,
+      "stale_refusals": 1024,
+      "summaries": 128
+    },
+    {
+      "changed": 1024,
+      "extra_rows": 524288,
+      "refreshed_members": 18432,
+      "size": 16,
+      "stale_refusals": 1024,
+      "summaries": 32
+    },
+    {
+      "changed": 1024,
+      "extra_rows": 524288,
+      "refreshed_members": 73728,
+      "size": 64,
+      "stale_refusals": 1024,
+      "summaries": 8
+    },
+    {
+      "changed": 1024,
+      "extra_rows": 524288,
+      "refreshed_members": 589824,
+      "size": 512,
+      "stale_refusals": 1024,
+      "summaries": 1
+    }
+  ]
+}
