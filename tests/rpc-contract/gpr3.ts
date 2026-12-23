@@ -177,6 +177,8 @@ export async function exercise(
   const pilot = process.env.RIVALT_GPR3 === "pilot";
   const gpr6 = process.env.RIVALT_GPR6;
   const mixed = process.env.RIVALT_GPR7;
+  const secondReceiver =
+    mixed === "mixed" && process.env.RIVALT_GPR8 === "funded";
   const heldHistory = process.env.RIVALT_GPR5 === "history";
   const count = Number(process.env.RIVALT_GPR_N),
     hybrid = process.env.RIVALT_GPR5 === "hybrid",
@@ -201,7 +203,10 @@ export async function exercise(
             : n) +
         fee) /
         4n,
-    partial = cutoff === 88n && available < n / 3n ? available : n / 3n,
+    partial =
+      secondReceiver || (cutoff === 88n && available < n / 3n)
+        ? available
+        : n / 3n,
     principal = cohort
       ? 45n * n
       : (cutoff === 88n
@@ -309,7 +314,7 @@ export async function exercise(
         market,
         insurance,
         journal,
-        limit: n / 3n,
+        limit: secondReceiver ? available + 13n * n + 34n : n / 3n,
       }),
     ],
     [governance],
@@ -426,7 +431,7 @@ export async function exercise(
                 position,
                 record,
               }),
-              ...(cohort
+              ...(cohort || secondReceiver
                 ? [
                     v.getPrepareTraderResidualInstruction({
                       payer,
