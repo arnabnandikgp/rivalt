@@ -1,0 +1,58 @@
+{
+  "live": [
+    {
+      "rows": 500,
+      "stale_gap": 4909,
+      "recovered_gap": 0,
+      "rebuilt_rows": 7586,
+      "checks": 126,
+      "positive_gap": 72,
+      "reductions": 6,
+      "restarts": 4
+    },
+    {
+      "rows": 1500,
+      "stale_gap": 14659,
+      "recovered_gap": 0,
+      "rebuilt_rows": 12586,
+      "checks": 126,
+      "positive_gap": 41,
+      "reductions": 6,
+      "restarts": 4
+    }
+  ],
+  "frozen": [
+    {
+      "rows": 500,
+      "generations": 3,
+      "positive_scopes": 779,
+      "owner_awards": 484,
+      "dust_units": 235,
+      "locked_units": 8287380902777929
+    },
+    {
+      "rows": 1500,
+      "generations": 3,
+      "positive_scopes": 2340,
+      "owner_awards": 1432,
+      "dust_units": 692,
+      "locked_units": 28518593813008614
+    },
+    {
+      "rows": 5000,
+      "generations": 3,
+      "positive_scopes": 7835,
+      "owner_awards": 4828,
+      "dust_units": 2487,
+      "locked_units": 93901008500781025
+    },
+    {
+      "rows": 10000,
+      "generations": 3,
+      "positive_scopes": 15669,
+      "owner_awards": 9776,
+      "dust_units": 4869,
+      "locked_units": 182526371616833402
+    }
+  ]
+}
