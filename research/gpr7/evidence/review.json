@@ -1,0 +1,8 @@
+{
+  "actions": 448,
+  "reconciled": 64,
+  "refused_dirty": 256,
+  "rollback": 64,
+  "rows_refreshed": 320,
+  "source_comparisons": 704
+}

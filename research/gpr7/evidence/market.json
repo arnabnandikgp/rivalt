@@ -1,0 +1,1850 @@
+{
+  "controls": 120,
+  "mixed": [
+    {
+      "affected": 43,
+      "candidates": 166,
+      "changed": 6,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 5626,
+      "grouped_stable": 123,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 6,
+          "scanned": 22,
+          "summaries": 60
+        },
+        "8": {
+          "migrated": 6,
+          "scanned": 22,
+          "summaries": 60
+        }
+      },
+      "locked": "15033228/2813",
+      "makers": 8,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 60,
+        "splits": 5
+      },
+      "population": 500,
+      "post_cells": 14,
+      "reserve": 5348,
+      "scenario": "crash",
+      "traders": 167,
+      "wide": true
+    },
+    {
+      "affected": 50,
+      "candidates": 166,
+      "changed": 7,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 5394,
+      "grouped_stable": 116,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 7,
+          "scanned": 18,
+          "summaries": 60
+        },
+        "8": {
+          "migrated": 7,
+          "scanned": 18,
+          "summaries": 60
+        }
+      },
+      "locked": "4554550/899",
+      "makers": 8,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 126,
+        "runs": 60,
+        "splits": 4
+      },
+      "population": 500,
+      "post_cells": 14,
+      "reserve": 5070,
+      "scenario": "short_squeeze",
+      "traders": 167,
+      "wide": true
+    },
+    {
+      "affected": 43,
+      "candidates": 166,
+      "changed": 6,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 5970,
+      "grouped_stable": 123,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 6,
+          "scanned": 22,
+          "summaries": 60
+        },
+        "8": {
+          "migrated": 6,
+          "scanned": 22,
+          "summaries": 60
+        }
+      },
+      "locked": "16979236/2985",
+      "makers": 8,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 60,
+        "splits": 5
+      },
+      "population": 500,
+      "post_cells": 14,
+      "reserve": 5692,
+      "scenario": "shorts_pay",
+      "traders": 167,
+      "wide": true
+    },
+    {
+      "affected": 43,
+      "candidates": 166,
+      "changed": 6,
+      "draw": 41,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 5970,
+      "grouped_stable": 123,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 6,
+          "scanned": 22,
+          "summaries": 60
+        },
+        "8": {
+          "migrated": 6,
+          "scanned": 22,
+          "summaries": 60
+        }
+      },
+      "locked": "16695851/2985",
+      "makers": 8,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 60,
+        "splits": 5
+      },
+      "population": 500,
+      "post_cells": 14,
+      "reserve": 5597,
+      "scenario": "longs_pay",
+      "traders": 167,
+      "wide": true
+    },
+    {
+      "affected": 43,
+      "candidates": 166,
+      "changed": 6,
+      "draw": 0,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 5626,
+      "grouped_stable": 123,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 6,
+          "scanned": 22,
+          "summaries": 60
+        },
+        "8": {
+          "migrated": 6,
+          "scanned": 22,
+          "summaries": 60
+        }
+      },
+      "locked": "14780238/2813",
+      "makers": 8,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 60,
+        "splits": 5
+      },
+      "population": 500,
+      "post_cells": 14,
+      "reserve": 5258,
+      "scenario": "cap_spent",
+      "traders": 167,
+      "wide": true
+    },
+    {
+      "affected": 33,
+      "candidates": 166,
+      "changed": 4,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 6026,
+      "grouped_stable": 133,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 4,
+          "scanned": 9,
+          "summaries": 60
+        },
+        "8": {
+          "migrated": 4,
+          "scanned": 9,
+          "summaries": 61
+        }
+      },
+      "locked": "17307228/3013",
+      "makers": 8,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 122,
+        "runs": 60,
+        "splits": 3
+      },
+      "population": 500,
+      "post_cells": 16,
+      "reserve": 5748,
+      "scenario": "crash",
+      "traders": 167,
+      "wide": true
+    },
+    {
+      "affected": 62,
+      "candidates": 166,
+      "changed": 8,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 5580,
+      "grouped_stable": 104,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 8,
+          "scanned": 15,
+          "summaries": 60
+        },
+        "8": {
+          "migrated": 8,
+          "scanned": 15,
+          "summaries": 61
+        }
+      },
+      "locked": "814096/155",
+      "makers": 8,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 125,
+        "runs": 60,
+        "splits": 3
+      },
+      "population": 500,
+      "post_cells": 16,
+      "reserve": 5256,
+      "scenario": "short_squeeze",
+      "traders": 167,
+      "wide": true
+    },
+    {
+      "affected": 33,
+      "candidates": 166,
+      "changed": 4,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 6396,
+      "grouped_stable": 133,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 4,
+          "scanned": 9,
+          "summaries": 60
+        },
+        "8": {
+          "migrated": 4,
+          "scanned": 9,
+          "summaries": 61
+        }
+      },
+      "locked": "9776564/1599",
+      "makers": 8,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 122,
+        "runs": 60,
+        "splits": 3
+      },
+      "population": 500,
+      "post_cells": 16,
+      "reserve": 6118,
+      "scenario": "shorts_pay",
+      "traders": 167,
+      "wide": true
+    },
+    {
+      "affected": 33,
+      "candidates": 166,
+      "changed": 5,
+      "draw": 41,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 6396,
+      "grouped_stable": 133,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 5,
+          "scanned": 9,
+          "summaries": 60
+        },
+        "8": {
+          "migrated": 5,
+          "scanned": 9,
+          "summaries": 61
+        }
+      },
+      "locked": "9624754/1599",
+      "makers": 8,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 122,
+        "runs": 60,
+        "splits": 3
+      },
+      "population": 500,
+      "post_cells": 16,
+      "reserve": 6023,
+      "scenario": "longs_pay",
+      "traders": 167,
+      "wide": true
+    },
+    {
+      "affected": 33,
+      "candidates": 166,
+      "changed": 5,
+      "draw": 0,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 6026,
+      "grouped_stable": 133,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 5,
+          "scanned": 9,
+          "summaries": 60
+        },
+        "8": {
+          "migrated": 5,
+          "scanned": 9,
+          "summaries": 61
+        }
+      },
+      "locked": "740706/131",
+      "makers": 8,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 122,
+        "runs": 60,
+        "splits": 3
+      },
+      "population": 500,
+      "post_cells": 16,
+      "reserve": 5658,
+      "scenario": "cap_spent",
+      "traders": 167,
+      "wide": true
+    },
+    {
+      "affected": 41,
+      "candidates": 165,
+      "changed": 6,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 5594,
+      "grouped_stable": 124,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 6,
+          "scanned": 16,
+          "summaries": 57
+        },
+        "8": {
+          "migrated": 6,
+          "scanned": 16,
+          "summaries": 58
+        }
+      },
+      "locked": "14858220/2797",
+      "makers": 8,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 120,
+        "runs": 57,
+        "splits": 4
+      },
+      "population": 500,
+      "post_cells": 16,
+      "reserve": 5316,
+      "scenario": "crash",
+      "traders": 166,
+      "wide": true
+    },
+    {
+      "affected": 59,
+      "candidates": 165,
+      "changed": 9,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 5836,
+      "grouped_stable": 106,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 9,
+          "scanned": 23,
+          "summaries": 57
+        },
+        "8": {
+          "migrated": 9,
+          "scanned": 22,
+          "summaries": 58
+        }
+      },
+      "locked": "8036496/1459",
+      "makers": 8,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 121,
+        "runs": 57,
+        "splits": 5
+      },
+      "population": 500,
+      "post_cells": 16,
+      "reserve": 5512,
+      "scenario": "short_squeeze",
+      "traders": 166,
+      "wide": true
+    },
+    {
+      "affected": 41,
+      "candidates": 165,
+      "changed": 6,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 5936,
+      "grouped_stable": 124,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 6,
+          "scanned": 16,
+          "summaries": 57
+        },
+        "8": {
+          "migrated": 6,
+          "scanned": 16,
+          "summaries": 58
+        }
+      },
+      "locked": "4195407/742",
+      "makers": 8,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 120,
+        "runs": 57,
+        "splits": 4
+      },
+      "population": 500,
+      "post_cells": 16,
+      "reserve": 5658,
+      "scenario": "shorts_pay",
+      "traders": 166,
+      "wide": true
+    },
+    {
+      "affected": 41,
+      "candidates": 165,
+      "changed": 9,
+      "draw": 41,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 5936,
+      "grouped_stable": 124,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 9,
+          "scanned": 21,
+          "summaries": 57
+        },
+        "8": {
+          "migrated": 9,
+          "scanned": 21,
+          "summaries": 58
+        }
+      },
+      "locked": "8249929/1484",
+      "makers": 8,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 121,
+        "runs": 57,
+        "splits": 6
+      },
+      "population": 500,
+      "post_cells": 16,
+      "reserve": 5563,
+      "scenario": "longs_pay",
+      "traders": 166,
+      "wide": true
+    },
+    {
+      "affected": 41,
+      "candidates": 165,
+      "changed": 9,
+      "draw": 0,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 5594,
+      "grouped_stable": 124,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 9,
+          "scanned": 21,
+          "summaries": 57
+        },
+        "8": {
+          "migrated": 9,
+          "scanned": 21,
+          "summaries": 58
+        }
+      },
+      "locked": "14606670/2797",
+      "makers": 8,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 121,
+        "runs": 57,
+        "splits": 6
+      },
+      "population": 500,
+      "post_cells": 16,
+      "reserve": 5226,
+      "scenario": "cap_spent",
+      "traders": 166,
+      "wide": true
+    },
+    {
+      "affected": 126,
+      "candidates": 499,
+      "changed": 14,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 14782,
+      "grouped_stable": 373,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 14,
+          "scanned": 79,
+          "summaries": 63
+        },
+        "8": {
+          "migrated": 14,
+          "scanned": 64,
+          "summaries": 86
+        }
+      },
+      "locked": "107170056/7391",
+      "makers": 8,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 149,
+        "runs": 63,
+        "splits": 9
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 14504,
+      "scenario": "crash",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 152,
+      "candidates": 499,
+      "changed": 8,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 14658,
+      "grouped_stable": 347,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 8,
+          "scanned": 82,
+          "summaries": 63
+        },
+        "8": {
+          "migrated": 8,
+          "scanned": 61,
+          "summaries": 86
+        }
+      },
+      "locked": "35008406/2443",
+      "makers": 8,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 146,
+        "runs": 63,
+        "splits": 8
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 14334,
+      "scenario": "short_squeeze",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 126,
+      "candidates": 499,
+      "changed": 14,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 15678,
+      "grouped_stable": 373,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 14,
+          "scanned": 79,
+          "summaries": 63
+        },
+        "8": {
+          "migrated": 14,
+          "scanned": 64,
+          "summaries": 86
+        }
+      },
+      "locked": "120689800/7839",
+      "makers": 8,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 149,
+        "runs": 63,
+        "splits": 9
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 15400,
+      "scenario": "shorts_pay",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 126,
+      "candidates": 499,
+      "changed": 15,
+      "draw": 125,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 15678,
+      "grouped_stable": 373,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 15,
+          "scanned": 79,
+          "summaries": 63
+        },
+        "8": {
+          "migrated": 15,
+          "scanned": 64,
+          "summaries": 86
+        }
+      },
+      "locked": "120603593/7839",
+      "makers": 8,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 149,
+        "runs": 63,
+        "splits": 9
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 15389,
+      "scenario": "longs_pay",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 126,
+      "candidates": 499,
+      "changed": 15,
+      "draw": 0,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 14782,
+      "grouped_stable": 373,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 15,
+          "scanned": 79,
+          "summaries": 63
+        },
+        "8": {
+          "migrated": 15,
+          "scanned": 64,
+          "summaries": 86
+        }
+      },
+      "locked": "106505046/7391",
+      "makers": 8,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 149,
+        "runs": 63,
+        "splits": 9
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 14414,
+      "scenario": "cap_spent",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 107,
+      "candidates": 499,
+      "changed": 6,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 14644,
+      "grouped_stable": 392,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 6,
+          "scanned": 31,
+          "summaries": 64
+        },
+        "8": {
+          "migrated": 6,
+          "scanned": 30,
+          "summaries": 88
+        }
+      },
+      "locked": "52579560/3661",
+      "makers": 8,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 139,
+        "runs": 64,
+        "splits": 5
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 14366,
+      "scenario": "crash",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 176,
+      "candidates": 499,
+      "changed": 13,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 14224,
+      "grouped_stable": 323,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 13,
+          "scanned": 109,
+          "summaries": 64
+        },
+        "8": {
+          "migrated": 13,
+          "scanned": 78,
+          "summaries": 88
+        }
+      },
+      "locked": "12353625/889",
+      "makers": 8,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 158,
+        "runs": 64,
+        "splits": 10
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 13900,
+      "scenario": "short_squeeze",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 107,
+      "candidates": 499,
+      "changed": 6,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 15534,
+      "grouped_stable": 392,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 6,
+          "scanned": 31,
+          "summaries": 64
+        },
+        "8": {
+          "migrated": 6,
+          "scanned": 30,
+          "summaries": 88
+        }
+      },
+      "locked": "118462840/7767",
+      "makers": 8,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 139,
+        "runs": 64,
+        "splits": 5
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 15256,
+      "scenario": "shorts_pay",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 107,
+      "candidates": 499,
+      "changed": 6,
+      "draw": 125,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 15534,
+      "grouped_stable": 392,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 6,
+          "scanned": 31,
+          "summaries": 64
+        },
+        "8": {
+          "migrated": 6,
+          "scanned": 30,
+          "summaries": 88
+        }
+      },
+      "locked": "118377425/7767",
+      "makers": 8,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 139,
+        "runs": 64,
+        "splits": 5
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 15245,
+      "scenario": "longs_pay",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 107,
+      "candidates": 499,
+      "changed": 6,
+      "draw": 0,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 14644,
+      "grouped_stable": 392,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 6,
+          "scanned": 31,
+          "summaries": 64
+        },
+        "8": {
+          "migrated": 6,
+          "scanned": 30,
+          "summaries": 88
+        }
+      },
+      "locked": "52250160/3661",
+      "makers": 8,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 139,
+        "runs": 64,
+        "splits": 5
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 14276,
+      "scenario": "cap_spent",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 125,
+      "candidates": 499,
+      "changed": 8,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 14680,
+      "grouped_stable": 374,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 8,
+          "scanned": 52,
+          "summaries": 64
+        },
+        "8": {
+          "migrated": 8,
+          "scanned": 41,
+          "summaries": 87
+        }
+      },
+      "locked": "26420469/1835",
+      "makers": 8,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 142,
+        "runs": 64,
+        "splits": 6
+      },
+      "population": 1500,
+      "post_cells": 15,
+      "reserve": 14402,
+      "scenario": "crash",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 150,
+      "candidates": 499,
+      "changed": 12,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 14388,
+      "grouped_stable": 349,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 12,
+          "scanned": 80,
+          "summaries": 64
+        },
+        "8": {
+          "migrated": 12,
+          "scanned": 62,
+          "summaries": 87
+        }
+      },
+      "locked": "16858048/1199",
+      "makers": 8,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 151,
+        "runs": 64,
+        "splits": 8
+      },
+      "population": 1500,
+      "post_cells": 16,
+      "reserve": 14064,
+      "scenario": "short_squeeze",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 125,
+      "candidates": 499,
+      "changed": 8,
+      "draw": 90,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 15574,
+      "grouped_stable": 374,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 8,
+          "scanned": 52,
+          "summaries": 64
+        },
+        "8": {
+          "migrated": 8,
+          "scanned": 41,
+          "summaries": 87
+        }
+      },
+      "locked": "119079360/7787",
+      "makers": 8,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 142,
+        "runs": 64,
+        "splits": 6
+      },
+      "population": 1500,
+      "post_cells": 15,
+      "reserve": 15296,
+      "scenario": "shorts_pay",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 125,
+      "candidates": 499,
+      "changed": 8,
+      "draw": 125,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 414,
+      "gross": 15574,
+      "grouped_stable": 374,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 8,
+          "scanned": 52,
+          "summaries": 64
+        },
+        "8": {
+          "migrated": 8,
+          "scanned": 41,
+          "summaries": 87
+        }
+      },
+      "locked": "118993725/7787",
+      "makers": 8,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 142,
+        "runs": 64,
+        "splits": 6
+      },
+      "population": 1500,
+      "post_cells": 15,
+      "reserve": 15285,
+      "scenario": "longs_pay",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 125,
+      "candidates": 499,
+      "changed": 8,
+      "draw": 0,
+      "exceptions": 8,
+      "explicit": 9,
+      "gap": 368,
+      "gross": 14680,
+      "grouped_stable": 374,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 8,
+          "scanned": 52,
+          "summaries": 64
+        },
+        "8": {
+          "migrated": 8,
+          "scanned": 41,
+          "summaries": 87
+        }
+      },
+      "locked": "26255364/1835",
+      "makers": 8,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 142,
+        "runs": 64,
+        "splits": 6
+      },
+      "population": 1500,
+      "post_cells": 15,
+      "reserve": 14312,
+      "scenario": "cap_spent",
+      "traders": 500,
+      "wide": true
+    },
+    {
+      "affected": 0,
+      "candidates": 1666,
+      "changed": 1,
+      "draw": 90,
+      "exceptions": 15,
+      "explicit": 17,
+      "gap": 368,
+      "gross": 46154,
+      "grouped_stable": 1666,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 1,
+          "scanned": 0,
+          "summaries": 82
+        },
+        "8": {
+          "migrated": 1,
+          "scanned": 0,
+          "summaries": 236
+        }
+      },
+      "locked": "1058588700/23077",
+      "makers": 16,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 5000,
+      "post_cells": 23,
+      "reserve": 45876,
+      "scenario": "crash",
+      "traders": 1667,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 1666,
+      "changed": 1,
+      "draw": 90,
+      "exceptions": 15,
+      "explicit": 17,
+      "gap": 414,
+      "gross": 46394,
+      "grouped_stable": 1666,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 1,
+          "scanned": 0,
+          "summaries": 82
+        },
+        "8": {
+          "migrated": 1,
+          "scanned": 0,
+          "summaries": 236
+        }
+      },
+      "locked": "1068593650/23197",
+      "makers": 16,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 5000,
+      "post_cells": 23,
+      "reserve": 46070,
+      "scenario": "short_squeeze",
+      "traders": 1667,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 1666,
+      "changed": 1,
+      "draw": 90,
+      "exceptions": 15,
+      "explicit": 17,
+      "gap": 368,
+      "gross": 48950,
+      "grouped_stable": 1666,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 1,
+          "scanned": 0,
+          "summaries": 82
+        },
+        "8": {
+          "migrated": 1,
+          "scanned": 0,
+          "summaries": 236
+        }
+      },
+      "locked": "1191149856/24475",
+      "makers": 16,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 5000,
+      "post_cells": 23,
+      "reserve": 48672,
+      "scenario": "shorts_pay",
+      "traders": 1667,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 1666,
+      "changed": 1,
+      "draw": 0,
+      "exceptions": 15,
+      "explicit": 17,
+      "gap": 368,
+      "gross": 46154,
+      "grouped_stable": 1666,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 1,
+          "scanned": 0,
+          "summaries": 82
+        },
+        "8": {
+          "migrated": 1,
+          "scanned": 0,
+          "summaries": 236
+        }
+      },
+      "locked": "1056511950/23077",
+      "makers": 16,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 5000,
+      "post_cells": 23,
+      "reserve": 45786,
+      "scenario": "cap_spent",
+      "traders": 1667,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 1666,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 16,
+      "explicit": 17,
+      "gap": 414,
+      "gross": 44080,
+      "grouped_stable": 1666,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 76
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 235
+        }
+      },
+      "locked": "120536841/2755",
+      "makers": 16,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 5000,
+      "post_cells": 24,
+      "reserve": 43756,
+      "scenario": "short_squeeze",
+      "traders": 1667,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 1665,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 16,
+      "explicit": 17,
+      "gap": 368,
+      "gross": 44394,
+      "grouped_stable": 1665,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 80
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 235
+        }
+      },
+      "locked": "979154620/22197",
+      "makers": 16,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 5000,
+      "post_cells": 23,
+      "reserve": 44116,
+      "scenario": "crash",
+      "traders": 1666,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 1665,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 16,
+      "explicit": 17,
+      "gap": 414,
+      "gross": 44344,
+      "grouped_stable": 1665,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 80
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 235
+        }
+      },
+      "locked": "243980850/5543",
+      "makers": 16,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 5000,
+      "post_cells": 23,
+      "reserve": 44020,
+      "scenario": "short_squeeze",
+      "traders": 1666,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 1665,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 16,
+      "explicit": 17,
+      "gap": 368,
+      "gross": 47090,
+      "grouped_stable": 1665,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 80
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 235
+        }
+      },
+      "locked": "1102094916/23545",
+      "makers": 16,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 5000,
+      "post_cells": 23,
+      "reserve": 46812,
+      "scenario": "shorts_pay",
+      "traders": 1666,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 1665,
+      "changed": 0,
+      "draw": 0,
+      "exceptions": 16,
+      "explicit": 17,
+      "gap": 368,
+      "gross": 44394,
+      "grouped_stable": 1665,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 80
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 235
+        }
+      },
+      "locked": "977157070/22197",
+      "makers": 16,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 5000,
+      "post_cells": 23,
+      "reserve": 44026,
+      "scenario": "cap_spent",
+      "traders": 1666,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 3333,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 32,
+      "explicit": 33,
+      "gap": 368,
+      "gross": 88556,
+      "grouped_stable": 3333,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 134
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 445
+        }
+      },
+      "locked": "1954298364/22139",
+      "makers": 32,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 10000,
+      "post_cells": 39,
+      "reserve": 88278,
+      "scenario": "crash",
+      "traders": 3334,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 3333,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 32,
+      "explicit": 33,
+      "gap": 414,
+      "gross": 88702,
+      "grouped_stable": 3333,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 134
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 445
+        }
+      },
+      "locked": "3919475922/44351",
+      "makers": 32,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 10000,
+      "post_cells": 39,
+      "reserve": 88378,
+      "scenario": "short_squeeze",
+      "traders": 3334,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 3333,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 32,
+      "explicit": 33,
+      "gap": 368,
+      "gross": 93920,
+      "grouped_stable": 3333,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 134
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 445
+        }
+      },
+      "locked": "1099310259/11740",
+      "makers": 32,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 10000,
+      "post_cells": 39,
+      "reserve": 93642,
+      "scenario": "shorts_pay",
+      "traders": 3334,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 3333,
+      "changed": 0,
+      "draw": 0,
+      "exceptions": 32,
+      "explicit": 33,
+      "gap": 368,
+      "gross": 88556,
+      "grouped_stable": 3333,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 134
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 445
+        }
+      },
+      "locked": "1952305944/22139",
+      "makers": 32,
+      "market": "BTC",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 10000,
+      "post_cells": 39,
+      "reserve": 88188,
+      "scenario": "cap_spent",
+      "traders": 3334,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 3332,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 32,
+      "explicit": 33,
+      "gap": 368,
+      "gross": 89666,
+      "grouped_stable": 3332,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 132
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 443
+        }
+      },
+      "locked": "4007353428/44833",
+      "makers": 32,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 10000,
+      "post_cells": 38,
+      "reserve": 89388,
+      "scenario": "crash",
+      "traders": 3333,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 3332,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 32,
+      "explicit": 33,
+      "gap": 414,
+      "gross": 89640,
+      "grouped_stable": 3332,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 132
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 443
+        }
+      },
+      "locked": "37064486/415",
+      "makers": 32,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 10000,
+      "post_cells": 37,
+      "reserve": 89316,
+      "scenario": "short_squeeze",
+      "traders": 3333,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 3332,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 32,
+      "explicit": 33,
+      "gap": 368,
+      "gross": 95090,
+      "grouped_stable": 3332,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 132
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 443
+        }
+      },
+      "locked": "4507646916/47545",
+      "makers": 32,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 10000,
+      "post_cells": 38,
+      "reserve": 94812,
+      "scenario": "shorts_pay",
+      "traders": 3333,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 3332,
+      "changed": 0,
+      "draw": 0,
+      "exceptions": 32,
+      "explicit": 33,
+      "gap": 368,
+      "gross": 89666,
+      "grouped_stable": 3332,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 132
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 443
+        }
+      },
+      "locked": "4003318638/44833",
+      "makers": 32,
+      "market": "ETH",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 10000,
+      "post_cells": 38,
+      "reserve": 89298,
+      "scenario": "cap_spent",
+      "traders": 3333,
+      "wide": false
+    },
+    {
+      "affected": 0,
+      "candidates": 3332,
+      "changed": 0,
+      "draw": 90,
+      "exceptions": 32,
+      "explicit": 33,
+      "gap": 414,
+      "gross": 88580,
+      "grouped_stable": 3332,
+      "groups": 8,
+      "leaves": {
+        "32": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 138
+        },
+        "8": {
+          "migrated": 0,
+          "scanned": 0,
+          "summaries": 447
+        }
+      },
+      "locked": "1954340864/22145",
+      "makers": 32,
+      "market": "SOL",
+      "ordered": {
+        "endpoint_probes": 128,
+        "runs": 64,
+        "splits": 0
+      },
+      "population": 10000,
+      "post_cells": 39,
+      "reserve": 88256,
+      "scenario": "short_squeeze",
+      "traders": 3333,
+      "wide": false
+    }
+  ],
+  "remedies": {
+    "full_pair": 20,
+    "insured": 18,
+    "no_receiver": 10,
+    "obligations": 12,
+    "pending": 48,
+    "recovered": 12
+  },
+  "unique_wallets": 776,
+  "wallets": {
+    "eth_allocations": [
+      7,
+      10,
+      12,
+      37,
+      40,
+      42,
+      50
+    ],
+    "paths": 768
+  }
+}

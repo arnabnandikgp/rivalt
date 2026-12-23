@@ -1,0 +1,689 @@
+{
+  "boundary": {
+    "aggregates": 0,
+    "singletons": 512,
+    "visited": 1023
+  },
+  "cases": [
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 8,
+      "moved": 13,
+      "n": 500,
+      "name": "crash",
+      "ordered": {
+        "aggregates": 11,
+        "singletons": 2,
+        "visited": 22
+      },
+      "unsorted": {
+        "aggregates": 23,
+        "singletons": 26,
+        "visited": 94
+      },
+      "winners": 250
+    },
+    {
+      "disperse": true,
+      "exact_runs": 249,
+      "groups": 4,
+      "makers": 8,
+      "moved": 13,
+      "n": 500,
+      "name": "crash",
+      "ordered": {
+        "aggregates": 11,
+        "singletons": 2,
+        "visited": 22
+      },
+      "unsorted": {
+        "aggregates": 23,
+        "singletons": 26,
+        "visited": 94
+      },
+      "winners": 250
+    },
+    {
+      "disperse": false,
+      "exact_runs": 31,
+      "groups": 4,
+      "makers": 8,
+      "moved": 8,
+      "n": 500,
+      "name": "short_squeeze",
+      "ordered": {
+        "aggregates": 12,
+        "singletons": 4,
+        "visited": 28
+      },
+      "unsorted": {
+        "aggregates": 23,
+        "singletons": 16,
+        "visited": 74
+      },
+      "winners": 249
+    },
+    {
+      "disperse": true,
+      "exact_runs": 247,
+      "groups": 4,
+      "makers": 8,
+      "moved": 8,
+      "n": 500,
+      "name": "short_squeeze",
+      "ordered": {
+        "aggregates": 12,
+        "singletons": 4,
+        "visited": 28
+      },
+      "unsorted": {
+        "aggregates": 23,
+        "singletons": 16,
+        "visited": 74
+      },
+      "winners": 249
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 8,
+      "moved": 13,
+      "n": 500,
+      "name": "shorts_pay",
+      "ordered": {
+        "aggregates": 11,
+        "singletons": 2,
+        "visited": 22
+      },
+      "unsorted": {
+        "aggregates": 23,
+        "singletons": 26,
+        "visited": 94
+      },
+      "winners": 250
+    },
+    {
+      "disperse": true,
+      "exact_runs": 249,
+      "groups": 4,
+      "makers": 8,
+      "moved": 13,
+      "n": 500,
+      "name": "shorts_pay",
+      "ordered": {
+        "aggregates": 11,
+        "singletons": 2,
+        "visited": 22
+      },
+      "unsorted": {
+        "aggregates": 23,
+        "singletons": 26,
+        "visited": 94
+      },
+      "winners": 250
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 8,
+      "moved": 13,
+      "n": 500,
+      "name": "longs_pay",
+      "ordered": {
+        "aggregates": 11,
+        "singletons": 2,
+        "visited": 22
+      },
+      "unsorted": {
+        "aggregates": 23,
+        "singletons": 26,
+        "visited": 94
+      },
+      "winners": 250
+    },
+    {
+      "disperse": true,
+      "exact_runs": 249,
+      "groups": 4,
+      "makers": 8,
+      "moved": 13,
+      "n": 500,
+      "name": "longs_pay",
+      "ordered": {
+        "aggregates": 11,
+        "singletons": 2,
+        "visited": 22
+      },
+      "unsorted": {
+        "aggregates": 23,
+        "singletons": 26,
+        "visited": 94
+      },
+      "winners": 250
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 8,
+      "moved": 13,
+      "n": 500,
+      "name": "cap_spent",
+      "ordered": {
+        "aggregates": 11,
+        "singletons": 2,
+        "visited": 22
+      },
+      "unsorted": {
+        "aggregates": 23,
+        "singletons": 26,
+        "visited": 94
+      },
+      "winners": 250
+    },
+    {
+      "disperse": true,
+      "exact_runs": 249,
+      "groups": 4,
+      "makers": 8,
+      "moved": 13,
+      "n": 500,
+      "name": "cap_spent",
+      "ordered": {
+        "aggregates": 11,
+        "singletons": 2,
+        "visited": 22
+      },
+      "unsorted": {
+        "aggregates": 23,
+        "singletons": 26,
+        "visited": 94
+      },
+      "winners": 250
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 8,
+      "moved": 0,
+      "n": 1500,
+      "name": "crash",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 750
+    },
+    {
+      "disperse": true,
+      "exact_runs": 750,
+      "groups": 4,
+      "makers": 8,
+      "moved": 0,
+      "n": 1500,
+      "name": "crash",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 750
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 8,
+      "moved": 0,
+      "n": 1500,
+      "name": "short_squeeze",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 749
+    },
+    {
+      "disperse": true,
+      "exact_runs": 749,
+      "groups": 4,
+      "makers": 8,
+      "moved": 0,
+      "n": 1500,
+      "name": "short_squeeze",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 749
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 8,
+      "moved": 0,
+      "n": 1500,
+      "name": "shorts_pay",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 750
+    },
+    {
+      "disperse": true,
+      "exact_runs": 750,
+      "groups": 4,
+      "makers": 8,
+      "moved": 0,
+      "n": 1500,
+      "name": "shorts_pay",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 750
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 8,
+      "moved": 0,
+      "n": 1500,
+      "name": "longs_pay",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 750
+    },
+    {
+      "disperse": true,
+      "exact_runs": 750,
+      "groups": 4,
+      "makers": 8,
+      "moved": 0,
+      "n": 1500,
+      "name": "longs_pay",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 750
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 8,
+      "moved": 0,
+      "n": 1500,
+      "name": "cap_spent",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 750
+    },
+    {
+      "disperse": true,
+      "exact_runs": 750,
+      "groups": 4,
+      "makers": 8,
+      "moved": 0,
+      "n": 1500,
+      "name": "cap_spent",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 750
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 16,
+      "moved": 0,
+      "n": 5000,
+      "name": "crash",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 2474
+    },
+    {
+      "disperse": true,
+      "exact_runs": 2467,
+      "groups": 4,
+      "makers": 16,
+      "moved": 0,
+      "n": 5000,
+      "name": "crash",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 2474
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 16,
+      "moved": 0,
+      "n": 5000,
+      "name": "short_squeeze",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 2525
+    },
+    {
+      "disperse": true,
+      "exact_runs": 2522,
+      "groups": 4,
+      "makers": 16,
+      "moved": 0,
+      "n": 5000,
+      "name": "short_squeeze",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 2525
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 16,
+      "moved": 0,
+      "n": 5000,
+      "name": "shorts_pay",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 2474
+    },
+    {
+      "disperse": true,
+      "exact_runs": 2467,
+      "groups": 4,
+      "makers": 16,
+      "moved": 0,
+      "n": 5000,
+      "name": "shorts_pay",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 2474
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 16,
+      "moved": 0,
+      "n": 5000,
+      "name": "cap_spent",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 2474
+    },
+    {
+      "disperse": true,
+      "exact_runs": 2467,
+      "groups": 4,
+      "makers": 16,
+      "moved": 0,
+      "n": 5000,
+      "name": "cap_spent",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 2474
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 32,
+      "moved": 0,
+      "n": 10000,
+      "name": "crash",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 5085
+    },
+    {
+      "disperse": true,
+      "exact_runs": 5074,
+      "groups": 4,
+      "makers": 32,
+      "moved": 0,
+      "n": 10000,
+      "name": "crash",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 5085
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 32,
+      "moved": 0,
+      "n": 10000,
+      "name": "shorts_pay",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 5085
+    },
+    {
+      "disperse": true,
+      "exact_runs": 5074,
+      "groups": 4,
+      "makers": 32,
+      "moved": 0,
+      "n": 10000,
+      "name": "shorts_pay",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 5085
+    },
+    {
+      "disperse": false,
+      "exact_runs": 32,
+      "groups": 4,
+      "makers": 32,
+      "moved": 0,
+      "n": 10000,
+      "name": "cap_spent",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 5085
+    },
+    {
+      "disperse": true,
+      "exact_runs": 5074,
+      "groups": 4,
+      "makers": 32,
+      "moved": 0,
+      "n": 10000,
+      "name": "cap_spent",
+      "ordered": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "unsorted": {
+        "aggregates": 4,
+        "singletons": 0,
+        "visited": 4
+      },
+      "winners": 5085
+    }
+  ]
+}
