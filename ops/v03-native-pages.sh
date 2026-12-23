@@ -70,6 +70,7 @@ if [[ "${RIVALT_V03_NATIVE_ORDERS:-0}" = 1 ]]; then
   for step in custody risk-rpc reserves-rpc fills-rpc; do
     node --import tsx "tests/rpc-contract/v03-$step.ts" rpc > "$RIVALT_RUN_DIR/$step.log" 2>&1
   done
+  if [[ -n "${RIVALT_GPR3:-}" ]]; then exit 0; fi
   if [[ "${RIVALT_MAKER_CAPITAL:-0}" = 1 || "${RIVALT_PACKED_ADL:-0}" = 1 ]]; then exit 0; fi
   if [[ "${RIVALT_UNIFIED:-0}" = 1 && -z "${RIVALT_V03_NATIVE_SETTLEMENT:-}" ]]; then
     node --import tsx packages/indexer/test/unified-bank.ts

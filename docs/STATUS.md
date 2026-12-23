@@ -4,6 +4,10 @@ For work already underway on a branch, use the [agent handoff](../AGENTS.md#resu
 
 The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that implementation into the root workspaces. The primary local clearing release uses schema and signing version 6. The default release refuses financial writes. The [history](HISTORY.md) identifies the immutable checkouts for both comparisons.
 
+## Isolated GPR research
+
+[The integrated recovery experiment](../research/gpr3/README.md) uses disposable local banks to compare release clearing with a single-event partial-insurance prototype. [The evidence](../research/gpr3/EVIDENCE.md) separates the transfer, deferred payments, prior receipts and repeated-default hold. Final impairment remains disabled in the release. The open gates include active-position coverage, repeated-event liveness, integration with all financial writers and economic authorization.
+
 ## Open Liquidity maker implementation
 
 The coordinated maker branch implements producer-independent inventory reduction, flat principal release with an outstanding claim, and owner-only changes to live lane capital on the opt-in schema-7 profile. See the [maker checkpoint](verification/maker-capital.md) for signed evidence and operational limits. The Open Liquidity integration qualifies an ordinary PDA-owned trader and two independent reference vaults on a private native bank. The [developer contract](application/open-liquidity.md) and [qualification checkpoint](verification/open-liquidity.md) describe the authority boundaries, signed lifecycle evidence and public activation gates.

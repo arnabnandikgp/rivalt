@@ -1,0 +1,18 @@
+{
+  "control": {
+    "audited_states": 4507,
+    "deficit": 15500,
+    "remaining_exposure": 1500,
+    "status": "pending"
+  },
+  "pilot": {
+    "audited_states": 6011,
+    "draw": 500,
+    "extinguished": 15000,
+    "creditors": 1500,
+    "final_held": 0,
+    "transferred": 1500,
+    "net_quantity": 0,
+    "postings": 0
+  }
+}

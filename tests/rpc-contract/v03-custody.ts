@@ -1,5 +1,6 @@
+import { getV03IsolatedDecoder } from "./gpr3-layout.js";
 import { fundLocalWallet } from "./local-sol.js";
-import { getV03MarginDecoder, getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import { getV03MarginDecoder } from "@rivalt/sdk/v03-preparation";
 import { clearingSchema } from "./v03-profile.js";
 /** P02 lifecycle with the fresh v0.3 program, executed by SVM or signed RPC. */
 import assert from "node:assert/strict";

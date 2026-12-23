@@ -1,0 +1,44 @@
+{
+  "dirty_work": {
+    "0": {
+      "pending": 0,
+      "reads": 1500,
+      "rounds": 94
+    },
+    "1": {
+      "pending": 0,
+      "reads": 1599,
+      "rounds": 100
+    },
+    "8": {
+      "pending": 0,
+      "reads": 2988,
+      "rounds": 187
+    },
+    "16": {
+      "pending": 1500,
+      "reads": 4800,
+      "rounds": 300
+    }
+  },
+  "generations": {
+    "audits": 8,
+    "discharges": 4,
+    "draws": 5,
+    "held": 11,
+    "peak": {
+      "0": 18,
+      "1": 11,
+      "2": 18
+    }
+  },
+  "movement": {
+    "admitted_actions": 896,
+    "all_restarts_rows": 6144,
+    "cached_health_values_invalidated": 1024,
+    "full_book_agreements": 128,
+    "revisited_rows": 640,
+    "scoped_freeze_would_delay_actions": 512,
+    "stale_snapshot_mismatches": 128
+  }
+}
