@@ -328,13 +328,16 @@ export async function exercise(
     Array.from({ length: count }, async (_, i) => {
       const signer = await fixtureKey("gpr3-trader-" + id + "-" + i),
         wallet = await fixtureKey("gpr3-wallet-" + id + "-" + i);
-      const margin = await c.root(signer.address, 33),
+      const rootId =
+        process.env.RIVALT_GPR11 === "other" && i === count - 1 ? 34 : 33;
+      const margin = await c.root(signer.address, rootId),
         position = await k("iso", e(margin), num(id), zero);
       return {
         signer,
         wallet,
         margin,
         position,
+        rootId,
         record: await c.rec(position),
         amount: mixed
           ? BigInt(i) < n
@@ -371,6 +374,7 @@ export async function exercise(
         .map(
           ({
             signer: owner,
+            rootId,
             wallet,
             margin,
             position,
@@ -408,7 +412,7 @@ export async function exercise(
                 owner,
                 domain,
                 margin,
-                id: 33,
+                id: rootId,
                 mode: 0,
               }),
               v.getCreateIsolatedPositionInstruction({

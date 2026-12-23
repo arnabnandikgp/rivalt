@@ -94,12 +94,16 @@ export async function offset(
     progress: g2,
   });
   const width = 10;
-  const sorted = [...users].sort((a, b) =>
-    Buffer.compare(
-      Buffer.from(c.e(a.signer.address)),
-      Buffer.from(c.e(b.signer.address)),
-    ),
-  );
+  const experiment = process.env.RIVALT_GPR11;
+  const direct = experiment === "direct" || experiment === "other";
+  const sorted = direct
+    ? []
+    : [...users].sort((a, b) =>
+        Buffer.compare(
+          Buffer.from(c.e(a.signer.address)),
+          Buffer.from(c.e(b.signer.address)),
+        ),
+      );
   const build = async (
     mode: number,
     index: number,
@@ -136,21 +140,35 @@ export async function offset(
       i,
       points.flatMap((x) => [x.margin, x.position, x.record].map(read)),
     );
-  const blank = await c.read(g2);
-  await send(
-    "reject unordered owners",
-    [await group(0, [sorted[1], sorted[0]])],
-    [owner],
-    6027,
-  );
-  assert.deepEqual(await c.read(g2), blank);
-  const start = Date.now();
-  const first = await group(0);
-  await send("review first", [first], [owner]);
-  await send("reject replay of review", [first], [owner], 6023);
-  for (let i = width; i < users.length; i += width)
-    await send("review batch", [await group(i)], [owner]);
-  const reviewMs = Date.now() - start;
+  let reviewMs = 0;
+  if (!direct) {
+    const blank = await c.read(g2);
+    await send(
+      "reject unordered owners",
+      [await group(0, [sorted[1], sorted[0]])],
+      [owner],
+      6027,
+    );
+    assert.deepEqual(await c.read(g2), blank);
+    const start = Date.now();
+    const first = await group(0);
+    await send("review first", [first], [owner]);
+    await send("reject replay of review", [first], [owner], 6023);
+    if (experiment === "control") {
+      const second = await group(width);
+      const { release } = await import("./gpr11.js");
+      const moved = await release(c, f, pages);
+      const partial = await c.read(g2);
+      await send("review after cash release", [second], [owner], 6023);
+      await send("retry stale page", [await group(width)], [owner], 6023);
+      await send("restart with zero cursor", [await group(0)], [owner], 6023);
+      assert.deepEqual(await c.read(g2), partial);
+      return { moved, stoppedAt: width };
+    }
+    for (let i = width; i < users.length; i += width)
+      await send("review batch", [await group(i)], [owner]);
+    reviewMs = Date.now() - start;
+  }
   const m = n / 3n,
     lots = 2n * n + 1n,
     total = lots + 1n,
@@ -160,8 +178,8 @@ export async function offset(
     big = (paid * U * large) / total,
     lock = (big + large - 1n) / large,
     dust = paid * U - award * m - big;
-  const oldB = await ip(B.position),
-    wallet = await root();
+  let oldB = await ip(B.position);
+  const wallet = await root();
   const destination: RiskPage = {
     market: id,
     shard: B.shard,
@@ -190,9 +208,16 @@ export async function offset(
     ...counters.map(read),
     write(key),
   ];
-  const seal = () => build(2, users.length, remaining);
+  const seal = () => build(2, direct ? 0 : users.length, remaining);
   await f.refresh(55n);
   const stale = await seal();
+  if (experiment === "other") {
+    const before = await c.read(g2);
+    await send("uncovered owner stays pending", [stale], [owner], 6027);
+    assert.deepEqual(await c.read(g2), before);
+    assert.equal((await state()).settlementStatus, 1);
+    return { refused: true };
+  }
   await f.refresh(60n);
   await send("reject stale close", [stale], [owner], 6023);
   await send("receiver recovered", [await seal()], [owner], 6033);
@@ -223,6 +248,28 @@ export async function offset(
         key,
       ].map((k) => c.read(k)),
     );
+  const changes = [];
+  const coverage = async () =>
+    Promise.all(
+      pages.map(async (k, i) => {
+        const b = Buffer.from(await c.read(k)),
+          tick = i < 2 ? 3 : 6;
+        const off = 41 + 60 * tick;
+        assert.equal(b.length, 41 + 72 * 64 + 8);
+        return [b.readUInt32LE(off), b.readUInt32LE(41 + 68 * 64 + 4 * tick)];
+      }),
+    );
+  const covered = direct ? await coverage() : [];
+  if (direct) {
+    const { release } = await import("./gpr11.js");
+    for (let i = 0; i < 3; i++) changes.push(await release(c, f, pages));
+    oldB = await ip(B.position);
+    assert.deepEqual(await coverage(), covered);
+    assert.deepEqual(
+      covered.map(([members, lower], j) => members - lower),
+      pages.map((_, j) => Number(j === 2 + B.shard)),
+    );
+  }
   const before = await snapshot();
   const cold = await c.read(users[0].position);
   const initial = await f.cl();
@@ -270,6 +317,8 @@ export async function offset(
     const i = 41 + (j < 2 ? 3 : 6) * 60;
     assert.equal(b.readUInt32LE(i), 0);
     assert.equal(b.readBigUInt64LE(i + 4), 3n);
+    if (direct)
+      assert.equal(b.readUInt32LE(41 + 68 * 64 + 4 * (j < 2 ? 3 : 6)), 0);
   }
   const cases = async (k: Address) => {
     const b = Buffer.from(await c.read(k));
@@ -290,7 +339,7 @@ export async function offset(
   );
   const result = {
     reviewMs,
-    width,
+    ...(direct ? { changes, covered } : { width }),
     large,
     lots,
     paid,
