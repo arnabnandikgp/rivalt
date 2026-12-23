@@ -890,6 +890,12 @@ export async function exercise(
     ],
   };
   if (mixed) {
+    // In the large GPR10 experiment, check every opening signature before
+    // the long sequential holder review. Only clear verified signatures.
+    if (process.env.RIVALT_GPR10 && count >= 5000) {
+      await finalize(c, signatures);
+      signatures.length = 0;
+    }
     const result = await (
       await import("./gpr7.js")
     ).run(
