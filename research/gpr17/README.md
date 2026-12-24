@@ -1,6 +1,6 @@
 # GPR17 · Which recovery design should Rivalt implement?
 
-**Status · Protocol for the final comparison. No GPR17 market runs or verdict yet.** This is one implementation decision for a fresh Rivalt market. Keep the release, prior results and unmerged branches intact.
+**Decision · RETAIN the current waterfall.** Read the [decision memo](RESULT.md) and [verification record](EVIDENCE.md). Both experimental journals needed an additional involuntary BTC reduction on a matched ETH loss. The development stop left the large confirmation matrix unrun. The original plan follows for comparison.
 
 [Financial rules and worked examples](ECONOMICS.md) · [Execution runbook](RUNBOOK.md) · [Predeclared gates](DECISION.md) · [Manifest](manifest.json)
 
@@ -20,7 +20,7 @@ Two controls isolate the award rule. **L** replays the original GPR16 banks. **F
 
 [GPR16](../gpr16/README.md) split a ten-atom shortfall between B and D as six and four. D retained an 18-atom award that could not support its own continuing short. When the market rebounded, D had ten active atoms and owed twelve. Other winners lost two while D kept eighteen. The original control ended after the first pair, so no downstream advantage over ADL has been established.
 
-The owner [approved testing](../../docs/DECISIONS.md#24-december-2026--test-backing-for-the-same-continuing-exposure-in-gpr17) a funded award as backing for the exposure that earned it. GPR17 requires D to retain sixteen atoms of maintenance equity at that rebound, with an enforceable claim on the backing and no extra withdrawal or leverage. A separate case adds a new genuine debtor. It forces G2 even when D remains healthy, with 34 collectible against 36 of current face. These are expected results for the new rule. They remain to be demonstrated.
+The owner [approved testing](../../docs/DECISIONS.md#24-december-2026--test-backing-for-the-same-continuing-exposure-in-gpr17) a funded award as backing for the exposure that earned it. GPR17 requires D to retain sixteen atoms of maintenance equity at that rebound, with an enforceable claim on the backing and no extra withdrawal or leverage. A separate case adds a new genuine debtor. It forces G2 even when D remains healthy, with 34 collectible against 36 of current face. The [evidence](EVIDENCE.md) distinguishes these model predictions from the signed journal observations.
 
 ## Size of the comparison
 

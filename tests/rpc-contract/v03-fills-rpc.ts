@@ -2257,6 +2257,11 @@ async function run() {
   }
   if (process.env.RIVALT_V03_NATIVE_ORDERS === "1") {
     assert(cluster);
+    if (process.env.RIVALT_GPR17_CROSS === "1") {
+      const attach = await preparePortfolioInputs(await fixtureKey("timed-mark-reporter"));
+      const experiment = await import("./gpr17-cross.js");
+      return experiment.run(settlementHarness(), attach);
+    }
     if (process.env.RIVALT_GPR16) {
       const attach = await preparePortfolioInputs(await fixtureKey("timed-mark-reporter"));
       const experiment = await import("./gpr16.js");

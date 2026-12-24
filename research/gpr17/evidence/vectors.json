@@ -1,0 +1,619 @@
+{
+  "cross_shock": [
+    5,
+    -5,
+    -55
+  ],
+  "exposure_only": {
+    "eligible": 3,
+    "impairment": [
+      [
+        1,
+        1,
+        1
+      ],
+      0
+    ]
+  },
+  "flat_debt": {
+    "award": [
+      [
+        3,
+        2
+      ],
+      1
+    ],
+    "forced": 0,
+    "protected_principal": 20,
+    "refund": 1
+  },
+  "fractional": {
+    "pools": [
+      400000000000,
+      500000000000
+    ],
+    "unassigned_units": 100000000000
+  },
+  "funded_first": [
+    {
+      "balance": 12,
+      "draw": 9,
+      "limit": 12,
+      "state": "active",
+      "transfer": true
+    },
+    {
+      "balance": 12,
+      "draw": 9,
+      "limit": 12,
+      "state": "full",
+      "transfer": false
+    },
+    {
+      "balance": 12,
+      "draw": 9,
+      "limit": 12,
+      "state": "exiting",
+      "transfer": false
+    },
+    {
+      "balance": 12,
+      "draw": 4,
+      "limit": 4,
+      "state": "active",
+      "transfer": true
+    },
+    {
+      "balance": 12,
+      "draw": 4,
+      "limit": 4,
+      "state": "full",
+      "transfer": false
+    },
+    {
+      "balance": 12,
+      "draw": 4,
+      "limit": 4,
+      "state": "exiting",
+      "transfer": false
+    },
+    {
+      "balance": 3,
+      "draw": 3,
+      "limit": 12,
+      "state": "active",
+      "transfer": true
+    },
+    {
+      "balance": 3,
+      "draw": 3,
+      "limit": 12,
+      "state": "full",
+      "transfer": false
+    },
+    {
+      "balance": 3,
+      "draw": 3,
+      "limit": 12,
+      "state": "exiting",
+      "transfer": false
+    },
+    {
+      "balance": 0,
+      "draw": 0,
+      "limit": 12,
+      "state": "active",
+      "transfer": true
+    },
+    {
+      "balance": 0,
+      "draw": 0,
+      "limit": 12,
+      "state": "full",
+      "transfer": false
+    },
+    {
+      "balance": 0,
+      "draw": 0,
+      "limit": 12,
+      "state": "exiting",
+      "transfer": false
+    }
+  ],
+  "no_exit": {
+    "incomplete membership": [
+      "hold",
+      "recheck"
+    ],
+    "no eligible opposite": [
+      "hold",
+      "recheck"
+    ],
+    "weak survivor": [
+      "hold",
+      "recheck"
+    ]
+  },
+  "old_vs_new": {
+    "addition": 0,
+    "fee": 0,
+    "other": 0,
+    "same": 1
+  },
+  "owner_split": {
+    "merged": [
+      [
+        1,
+        0
+      ],
+      1
+    ],
+    "source": [
+      0,
+      1
+    ],
+    "split": [
+      [
+        0,
+        0,
+        0
+      ],
+      2
+    ]
+  },
+  "partial_flip": {
+    "cumulative": [
+      0,
+      1,
+      3,
+      5
+    ],
+    "reverse_backing": 0
+  },
+  "protected_flat": {
+    "independent_debt": 9,
+    "protected": 20
+  },
+  "rebound": [
+    {
+      "b_payment": "early",
+      "direction": 1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": false,
+      "mm": 3950575000000,
+      "rebased_equity": 16000000000000
+    },
+    {
+      "b_payment": "hold",
+      "direction": 1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": false,
+      "mm": 3950575000000,
+      "rebased_equity": 16000000000000
+    },
+    {
+      "b_payment": "late",
+      "direction": 1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": false,
+      "mm": 3950575000000,
+      "rebased_equity": 16000000000000
+    },
+    {
+      "b_payment": "early",
+      "direction": -1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": false,
+      "mm": 6049425000000,
+      "rebased_equity": 16000000000000
+    },
+    {
+      "b_payment": "hold",
+      "direction": -1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": false,
+      "mm": 6049425000000,
+      "rebased_equity": 16000000000000
+    },
+    {
+      "b_payment": "late",
+      "direction": -1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": false,
+      "mm": 6049425000000,
+      "rebased_equity": 16000000000000
+    }
+  ],
+  "reserve_peer": [
+    {
+      "authorized": false,
+      "reservation": 1,
+      "spent": 0,
+      "stale_after_cancel": false
+    },
+    {
+      "authorized": true,
+      "reservation": 0,
+      "spent": 1,
+      "stale_after_cancel": false
+    }
+  ],
+  "true_second": [
+    {
+      "actions": [
+        [
+          "cash",
+          12000000000000,
+          12000000000000,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "move pledge",
+          0,
+          0,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "write off",
+          2000000000000,
+          0,
+          -2000000000000
+        ],
+        [
+          "impair",
+          -2000000000001,
+          0,
+          2000000000001
+        ]
+      ],
+      "awards": [
+        11333333333333,
+        11333333333333,
+        11333333333333
+      ],
+      "b_payment": "early",
+      "direction": 1,
+      "dust": 1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": true,
+      "mm": 3950575000000,
+      "rebased_equity": 16000000000000,
+      "remaining": 16000000000000
+    },
+    {
+      "actions": [
+        [
+          "cash",
+          12000000000000,
+          12000000000000,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "move pledge",
+          0,
+          0,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "write off",
+          2000000000000,
+          0,
+          -2000000000000
+        ],
+        [
+          "impair",
+          -2000000000001,
+          0,
+          2000000000001
+        ]
+      ],
+      "awards": [
+        11333333333333,
+        11333333333333,
+        11333333333333
+      ],
+      "b_payment": "hold",
+      "direction": 1,
+      "dust": 1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": true,
+      "mm": 3950575000000,
+      "rebased_equity": 16000000000000,
+      "remaining": 16000000000000
+    },
+    {
+      "actions": [
+        [
+          "cash",
+          12000000000000,
+          12000000000000,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "move pledge",
+          0,
+          0,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "write off",
+          2000000000000,
+          0,
+          -2000000000000
+        ],
+        [
+          "impair",
+          -2000000000001,
+          0,
+          2000000000001
+        ],
+        [
+          "prior flat",
+          -27000000000000,
+          -27000000000000,
+          0
+        ]
+      ],
+      "awards": [
+        11333333333333,
+        11333333333333,
+        11333333333333
+      ],
+      "b_payment": "late",
+      "direction": 1,
+      "dust": 1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": true,
+      "mm": 3950575000000,
+      "rebased_equity": 16000000000000,
+      "remaining": 16000000000000
+    },
+    {
+      "actions": [
+        [
+          "cash",
+          12000000000000,
+          12000000000000,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "move pledge",
+          0,
+          0,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "write off",
+          2000000000000,
+          0,
+          -2000000000000
+        ],
+        [
+          "impair",
+          -2000000000001,
+          0,
+          2000000000001
+        ]
+      ],
+      "awards": [
+        11333333333333,
+        11333333333333,
+        11333333333333
+      ],
+      "b_payment": "early",
+      "direction": -1,
+      "dust": 1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": true,
+      "mm": 6049425000000,
+      "rebased_equity": 16000000000000,
+      "remaining": 16000000000000
+    },
+    {
+      "actions": [
+        [
+          "cash",
+          12000000000000,
+          12000000000000,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "move pledge",
+          0,
+          0,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "write off",
+          2000000000000,
+          0,
+          -2000000000000
+        ],
+        [
+          "impair",
+          -2000000000001,
+          0,
+          2000000000001
+        ]
+      ],
+      "awards": [
+        11333333333333,
+        11333333333333,
+        11333333333333
+      ],
+      "b_payment": "hold",
+      "direction": -1,
+      "dust": 1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": true,
+      "mm": 6049425000000,
+      "rebased_equity": 16000000000000,
+      "remaining": 16000000000000
+    },
+    {
+      "actions": [
+        [
+          "cash",
+          12000000000000,
+          12000000000000,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "move pledge",
+          0,
+          0,
+          0
+        ],
+        [
+          "cash",
+          10000000000000,
+          10000000000000,
+          0
+        ],
+        [
+          "write off",
+          2000000000000,
+          0,
+          -2000000000000
+        ],
+        [
+          "impair",
+          -2000000000001,
+          0,
+          2000000000001
+        ],
+        [
+          "prior flat",
+          -27000000000000,
+          -27000000000000,
+          0
+        ]
+      ],
+      "awards": [
+        11333333333333,
+        11333333333333,
+        11333333333333
+      ],
+      "b_payment": "late",
+      "direction": -1,
+      "dust": 1,
+      "first": [
+        27000000000000,
+        18000000000000
+      ],
+      "independent_loss": true,
+      "mm": 6049425000000,
+      "rebased_equity": 16000000000000,
+      "remaining": 16000000000000
+    }
+  ],
+  "two_vintages": [
+    [
+      2,
+      1
+    ],
+    [
+      1,
+      0
+    ]
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "A_forced": [
+    "B.ETH"
+  ],
+  "A_reopened": false,
+  "arm": "G",
+  "candidate_forced": [
+    "B.ETH",
+    "X.BTC"
+  ],
+  "cut": "ETH80_BTC71",
+  "event": "95cf5f9fe87a1dd75cfecf5cc73cd2a290d554d66192a22c1aba1a5540d95cce",
+  "evidence": {
+    "baseline": "01b8ed3785559c2c6f8318dc5c3cc2f2944d94417be76d6a5c38ae9531d6463f",
+    "census": "20fd7fad187a0b358c924a44ef6fed8f80e563519d9a87ad6db905702278e75c",
+    "development_freeze": "e822ee6d69f60587d5f41868e852314043988ccf219bd291be3e2af35a62b3a3",
+    "grid": "a88c7fdcee389654b81beee93b7bbcaf9c0b27852bc2850fb49ac2d32caf1b87",
+    "native": "cc6a09fa1fa8d391defd54955cce1701420bfd283542090e9ea6ca6a72489a08",
+    "proofs": "0860202438cff4a48443c7cb07dd007e4a91cfd7705114552b8d468193391fac",
+    "vectors": "bb7dd6326d37876b0c7a5f463d07e4d6ff81bdfa39223acdc0ec750cb87ca603"
+  },
+  "gate": "extra_healthy_lots_on_matched_cuts",
+  "genesis": [
+    "2t3g8BPDvTTd8YK7h9qw7ukeJgJ9qr4QcynGuLVhzt1m",
+    "DUg9BXw9fUGgS3KLPG1v9zmzLbcUjLS2HY5rmoHg84MW"
+  ],
+  "healthy_at_common_input": [
+    "B.ETH",
+    "X.BTC"
+  ],
+  "minimum_extra_whole_cash": 3,
+  "minimum_forced": 2,
+  "post_restriction_healthy_forced": 1,
+  "surplus_twentieths": [
+    269,
+    169,
+    -51,
+    20
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "accounting": {
+    "covers": 2,
+    "failures": 0,
+    "properties": 94,
+    "unreachable": 0
+  },
+  "membership": {
+    "covers": 2,
+    "failures": 0,
+    "properties": 8,
+    "unreachable": 0
+  },
+  "progress": {
+    "covers": 2,
+    "failures": 0,
+    "properties": 18,
+    "unreachable": 0
+  },
+  "rights": {
+    "covers": 2,
+    "failures": 0,
+    "properties": 69,
+    "unreachable": 0
+  },
+  "risk": {
+    "covers": 3,
+    "failures": 0,
+    "properties": 51,
+    "unreachable": 1
+  }
+}

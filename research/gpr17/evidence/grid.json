@@ -1,0 +1,80 @@
+{
+  "counts": {
+    "extra_forced_input_healthy_and_positive_after_haircut": 440,
+    "haircut_alone_sufficient": 20,
+    "hold": 660,
+    "keep": 5410,
+    "move": 440,
+    "still_positive_without_cap": 1080
+  },
+  "digest": "8085b8d1e849092bf7949eb0fb8f0a24093e360fab409d14fdc14c4c31fc3577",
+  "neighborhood": {
+    "70": {
+      "after_haircut": "750",
+      "btc": "70",
+      "cash": "30",
+      "choice": "hold",
+      "loss": "10",
+      "original": "1250",
+      "pledge": "1500",
+      "restricted": "-350",
+      "revised": "hold"
+    },
+    "71": {
+      "after_haircut": "845",
+      "btc": "71",
+      "cash": "30",
+      "choice": "hold",
+      "loss": "10",
+      "original": "1345",
+      "pledge": "1500",
+      "restricted": "-255",
+      "revised": "move"
+    },
+    "72": {
+      "after_haircut": "940",
+      "btc": "72",
+      "cash": "30",
+      "choice": "hold",
+      "loss": "10",
+      "original": "1440",
+      "pledge": "1500",
+      "restricted": "-160",
+      "revised": "move"
+    },
+    "73": {
+      "after_haircut": "1035",
+      "btc": "73",
+      "cash": "30",
+      "choice": "hold",
+      "loss": "10",
+      "original": "1535",
+      "pledge": "1500",
+      "restricted": "-65",
+      "revised": "move"
+    },
+    "74": {
+      "after_haircut": "1130",
+      "btc": "74",
+      "cash": "30",
+      "choice": "continue",
+      "loss": "10",
+      "original": "1630",
+      "pledge": "1500",
+      "restricted": "30",
+      "revised": "keep"
+    },
+    "75": {
+      "after_haircut": "1225",
+      "btc": "75",
+      "cash": "30",
+      "choice": "continue",
+      "loss": "10",
+      "original": "1725",
+      "pledge": "1500",
+      "restricted": "125",
+      "revised": "keep"
+    }
+  },
+  "rows": 6510
+}
