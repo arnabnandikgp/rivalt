@@ -457,7 +457,7 @@ async function order(
 const insuranceRollover = process.env.RIVALT_V03_INSURANCE_ROLLOVER === "1";
 const cohortMakerFunding = process.env.RIVALT_V03_COHORT_MAKER === "1";
 const fundingFor = async (id: number) =>
-  (insuranceRollover && id === 1) || (cohortMakerFunding && id === 10)
+  (process.env.RIVALT_GPR16 && id === 14) || (insuranceRollover && id === 1) || (cohortMakerFunding && id === 10)
     ? k("fund", num(id))
     : undefined;
 const SCALE = quoteUnits.perAtom;
@@ -2006,8 +2006,8 @@ async function preparePortfolioInputs(reporter: Keypair) {
         v.getInitializeFundingInstruction({
           governance, protocol, domain, market: other, marketState: state,
           risk: input, funding, accumulator: await k("fund_acc", bytes),
-          compressed: false, impactAtoms: id === 10 ? 100n : 150n, hourlyCapBps: 100,
-          maxDeviationBps: 2500, universeRevision: 1n, makers: [makers[id === 10 ? 0 : 1].id],
+          compressed: !!process.env.RIVALT_GPR16, impactAtoms: id === 10 || id === 14 ? 100n : 150n, hourlyCapBps: 100,
+          maxDeviationBps: 2500, universeRevision: 1n, makers: [makers[id === 10 || id === 14 ? 0 : 1].id],
         }),
       ], [governance]);
     }
@@ -2257,6 +2257,11 @@ async function run() {
   }
   if (process.env.RIVALT_V03_NATIVE_ORDERS === "1") {
     assert(cluster);
+    if (process.env.RIVALT_GPR16) {
+      const attach = await preparePortfolioInputs(await fixtureKey("timed-mark-reporter"));
+      const experiment = await import("./gpr16.js");
+      return experiment.run(settlementHarness(), attach);
+    }
     if (process.env.RIVALT_GPR3) {
       const attach = await preparePortfolioInputs(await fixtureKey("timed-mark-reporter"));
       await attach(14);
