@@ -79,3 +79,9 @@ For [GPR16](../research/gpr16/README.md) the owner accepted the recommendation t
 Earlier funded awards remain segregated. In the same case D still owns 18 from G1, has 10 in current collateral and owes 12 in G2. D contributes 10, goes flat and can later redeem the 18. The two current winners each lose 1. Treating that 18 as collateral would change both liquidation eligibility and who bears the shortfall. Reassess admission and risk limits with this consequence in view before enabling real markets.
 
 The owner also confirmed there are no deployed positions to migrate. Target one fresh schema at first launch. This decision guides implementation design. The experiment changes no release authority, settlement rule or deployed state.
+
+## 24 December 2026 · Test backing for the same continuing exposure in GPR17
+
+For [GPR17](../research/gpr17/ECONOMICS.md), the owner approved testing a funded award as backing for the position that earned it. A continuing position has one locked, exclusively funded atom, no free cash and one atom of its own debt. Apply that atom to this debt once. Nothing remains for redemption and this atom creates no shortfall for other winners. Under the GPR16 control the atom stays protected, leaving one unpaid. With zero equity an open position can still breach maintenance.
+
+Only the surviving exposure that earned the award may use this backing. The amount must be assigned by the experimental ledger and actually collectible in the same settlement. It cannot fund new exposure, fees, unrelated debt or a withdrawal while pledged. Keep prior flat rights protected. This tests whether preserving adjusted maintenance equity avoids a second loss without promising unavailable cash. Retain the GPR16 rule as a measured control. The authorization covers research only. Exact attribution, rounding, cross treatment and any change to release policy still require review.
