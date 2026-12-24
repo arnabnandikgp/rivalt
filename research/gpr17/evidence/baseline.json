@@ -1,0 +1,1156 @@
+{
+  "control": {
+    "artifacts": {
+      "clearing": "aa6b6ed07c6f6d8275d78cd6062fd20d4957189310c691831aca70b0eedf5dae",
+      "maker-a": "3bfcaee865bd2348ca83f340332407fcd440731adb78942f02b83f9f383ddcaf",
+      "maker-b": "d353c37e25bf03bf6d1b2c0d6d3a9da6e91d955e361142409a0888fc7a1dcb50",
+      "timed-oracle": "d321bd4da1dfa3f8aa0ab0cd83415d541fa070ac6e693bf9b52f9567509d2423"
+    },
+    "runtime": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "log": "9ea1a1fd35f086fac69c60d9eeca8af8c844ff1d357dbfd679d185f95eeada12",
+    "fillsHarness": 74,
+    "expectedRefusals": 2,
+    "selected": {
+      "refuse activation without assigned capital": [
+        5230,
+        732,
+        16,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6011
+            }
+          ]
+        }
+      ],
+      "JIT open": [
+        296090,
+        1570,
+        29,
+        null
+      ],
+      "insured takeover": [
+        72462,
+        1093,
+        28,
+        null
+      ],
+      "JIT secondPair": [
+        296120,
+        1570,
+        29,
+        null
+      ],
+      "receiver capacity exhausted": [
+        29835,
+        1093,
+        28,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6011
+            }
+          ]
+        }
+      ],
+      "commit scoped hold 1": [
+        19733,
+        574,
+        13,
+        null
+      ],
+      "permit 1": [
+        21934,
+        841,
+        16,
+        null
+      ],
+      "control bankruptcy pair": [
+        63992,
+        1085,
+        28,
+        null
+      ]
+    },
+    "model": {
+      "cuts": [],
+      "balances": {
+        "A": 0,
+        "B": 16,
+        "C": 0,
+        "D": 10,
+        "R": 30,
+        "M": 45
+      },
+      "discovery": [],
+      "checks": 6
+    },
+    "postgres": {
+      "blocks": 129,
+      "events": 16,
+      "journal": 4,
+      "blocked": true,
+      "stale": "",
+      "summary": [
+        {
+          "label": "start",
+          "active": 0,
+          "candidates": []
+        },
+        {
+          "label": "open",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "insured",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "secondPair",
+          "active": 4,
+          "candidates": []
+        },
+        {
+          "label": "hold1",
+          "active": 4,
+          "candidates": [
+            "A",
+            "B",
+            "D",
+            "R"
+          ]
+        },
+        {
+          "label": "cut1",
+          "active": 2,
+          "candidates": [
+            "D",
+            "R"
+          ]
+        }
+      ]
+    },
+    "blocksDigest": "fa64bdfcd9ae410d895480a91336690c21c8191f704a44c7bf852c1631e15c03",
+    "genesis": "CgkwXD2SkxfCgnRZf6EKcAn7Fj2j4RbQLpdtjj54bmes"
+  },
+  "eager": {
+    "artifacts": {
+      "clearing": "b0958cef5c6e0aa05b717111e186d29ae5458c23975b608d630fe52406aab36d",
+      "maker-a": "3bfcaee865bd2348ca83f340332407fcd440731adb78942f02b83f9f383ddcaf",
+      "maker-b": "d353c37e25bf03bf6d1b2c0d6d3a9da6e91d955e361142409a0888fc7a1dcb50",
+      "timed-oracle": "d321bd4da1dfa3f8aa0ab0cd83415d541fa070ac6e693bf9b52f9567509d2423"
+    },
+    "runtime": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "log": "c757aea0ebbfa6bfa46172e8e7664706b37ae988dd427ac7d831a21243f196d5",
+    "fillsHarness": 137,
+    "expectedRefusals": 13,
+    "selected": {
+      "refuse activation without assigned capital": [
+        5228,
+        732,
+        16,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6011
+            }
+          ]
+        }
+      ],
+      "JIT open": [
+        301212,
+        1604,
+        30,
+        null
+      ],
+      "insured takeover": [
+        72909,
+        1093,
+        28,
+        null
+      ],
+      "JIT secondPair": [
+        301253,
+        1604,
+        30,
+        null
+      ],
+      "receiver capacity exhausted": [
+        29835,
+        1093,
+        28,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6011
+            }
+          ]
+        }
+      ],
+      "commit scoped hold 1": [
+        19731,
+        574,
+        13,
+        null
+      ],
+      "permit 1": [
+        21934,
+        841,
+        16,
+        null
+      ],
+      "interrupted census 1": [
+        28381,
+        1349,
+        36,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6027
+            }
+          ]
+        }
+      ],
+      "payment blocked by incomplete census 1": [
+        17663,
+        678,
+        14,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6020
+            }
+          ]
+        }
+      ],
+      "rollback after cut 1": [
+        187370,
+        1454,
+        37,
+        {
+          "InstructionError": [
+            1,
+            {
+              "Custom": 6020
+            }
+          ]
+        }
+      ],
+      "common mark G1": [
+        179446,
+        1382,
+        37,
+        null
+      ],
+      "redeem B": [
+        27421,
+        645,
+        13,
+        null
+      ],
+      "locked winner cannot spend": [
+        16996,
+        678,
+        14,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6012
+            }
+          ]
+        }
+      ],
+      "reserve during deferred recovery": [
+        35829,
+        926,
+        15,
+        null
+      ],
+      "owner cancels reservation": [
+        13465,
+        546,
+        10,
+        null
+      ],
+      "resume JIT": [
+        397726,
+        1912,
+        38,
+        null
+      ],
+      "funding epoch 0": [
+        5572,
+        375,
+        7,
+        null
+      ],
+      "funding epoch 1": [
+        7312,
+        375,
+        7,
+        null
+      ],
+      "insurance exhausted at rebound": [
+        47573,
+        1126,
+        29,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6037
+            }
+          ]
+        }
+      ],
+      "commit scoped hold 2": [
+        21546,
+        574,
+        13,
+        null
+      ],
+      "permit 2": [
+        23755,
+        841,
+        16,
+        null
+      ],
+      "interrupted census 2": [
+        37560,
+        1349,
+        36,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6027
+            }
+          ]
+        }
+      ],
+      "payment blocked by incomplete census 2": [
+        11346,
+        645,
+        13,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6020
+            }
+          ]
+        }
+      ],
+      "rollback after cut 2": [
+        198218,
+        1454,
+        37,
+        {
+          "InstructionError": [
+            1,
+            {
+              "Custom": 6020
+            }
+          ]
+        }
+      ],
+      "common mark G2": [
+        190294,
+        1382,
+        37,
+        null
+      ],
+      "surviving trader award still locked": [
+        17239,
+        678,
+        14,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6012
+            }
+          ]
+        }
+      ],
+      "redeem R": [
+        26747,
+        645,
+        13,
+        null
+      ],
+      "redeem D": [
+        26756,
+        645,
+        13,
+        null
+      ],
+      "healthy survivor fails exact liquidation check": [
+        20339,
+        862,
+        21,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6039
+            }
+          ]
+        }
+      ],
+      "absorb residual short by ordinary liquidation": [
+        62243,
+        862,
+        21,
+        null
+      ],
+      "net residual long by ordinary liquidation": [
+        64938,
+        895,
+        22,
+        null
+      ],
+      "redeem C": [
+        28436,
+        645,
+        13,
+        null
+      ],
+      "redeem R again": [
+        26462,
+        645,
+        13,
+        null
+      ],
+      "no duplicate payment": [
+        19811,
+        645,
+        13,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6012
+            }
+          ]
+        }
+      ]
+    },
+    "model": {
+      "cuts": [
+        {
+          "face": {
+            "B": 33,
+            "D": 22
+          },
+          "budget": 45,
+          "prior": {},
+          "total": {
+            "B": 27,
+            "D": 18
+          }
+        },
+        {
+          "face": {
+            "C": 12,
+            "R": 12
+          },
+          "budget": 22,
+          "prior": {
+            "D": 18
+          },
+          "total": {
+            "D": 18,
+            "C": 11,
+            "R": 11
+          }
+        }
+      ],
+      "balances": {
+        "A": 0,
+        "B": 43,
+        "C": 11,
+        "D": 18,
+        "R": 45,
+        "M": 45
+      },
+      "discovery": [
+        "D"
+      ],
+      "checks": 24
+    },
+    "postgres": {
+      "blocks": 353,
+      "events": 37,
+      "journal": 6,
+      "blocked": true,
+      "stale": "safe",
+      "summary": [
+        {
+          "label": "start",
+          "active": 0,
+          "candidates": []
+        },
+        {
+          "label": "open",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "insured",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "secondPair",
+          "active": 4,
+          "candidates": []
+        },
+        {
+          "label": "hold1",
+          "active": 4,
+          "candidates": [
+            "A",
+            "B",
+            "D",
+            "R"
+          ]
+        },
+        {
+          "label": "cut1",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "paidB",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "depositA",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "depositC",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "reserved",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "cancelled",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "competitor",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "resume",
+          "active": 4,
+          "candidates": []
+        },
+        {
+          "label": "uncovered",
+          "active": 4,
+          "candidates": []
+        },
+        {
+          "label": "funding",
+          "active": 4,
+          "candidates": []
+        },
+        {
+          "label": "rebound",
+          "active": 4,
+          "candidates": [
+            "D"
+          ]
+        },
+        {
+          "label": "hold2",
+          "active": 4,
+          "candidates": [
+            "A",
+            "C",
+            "D",
+            "R"
+          ]
+        },
+        {
+          "label": "cut2",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "paidR",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "paidD",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "receiverShort",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "flat",
+          "active": 0,
+          "candidates": []
+        },
+        {
+          "label": "paidC",
+          "active": 0,
+          "candidates": []
+        },
+        {
+          "label": "paidR",
+          "active": 0,
+          "candidates": []
+        }
+      ]
+    },
+    "blocksDigest": "75aaad089149fd88f05eb1a3e2e709ecc1adbf11fa7519f08b960519f0e7cb27",
+    "genesis": "DFLcDFwmszTEJgerWUnT8SaAq2xp5dRxbDai1ZS4RShx",
+    "svm": {
+      "1": {
+        "cu": 179446,
+        "writable": 20,
+        "refusals": 2
+      },
+      "2": {
+        "cu": 190294,
+        "writable": 20,
+        "refusals": 2
+      }
+    }
+  },
+  "candidate": {
+    "artifacts": {
+      "clearing": "b0958cef5c6e0aa05b717111e186d29ae5458c23975b608d630fe52406aab36d",
+      "maker-a": "3bfcaee865bd2348ca83f340332407fcd440731adb78942f02b83f9f383ddcaf",
+      "maker-b": "d353c37e25bf03bf6d1b2c0d6d3a9da6e91d955e361142409a0888fc7a1dcb50",
+      "timed-oracle": "d321bd4da1dfa3f8aa0ab0cd83415d541fa070ac6e693bf9b52f9567509d2423"
+    },
+    "runtime": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "log": "7975645fc1c445d6508aae4de5bf9c700f127e448a4c295d3202ecc6145d3bf7",
+    "fillsHarness": 137,
+    "expectedRefusals": 13,
+    "selected": {
+      "refuse activation without assigned capital": [
+        5228,
+        732,
+        16,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6011
+            }
+          ]
+        }
+      ],
+      "JIT open": [
+        301212,
+        1604,
+        30,
+        null
+      ],
+      "insured takeover": [
+        72909,
+        1093,
+        28,
+        null
+      ],
+      "JIT secondPair": [
+        301253,
+        1604,
+        30,
+        null
+      ],
+      "receiver capacity exhausted": [
+        29835,
+        1093,
+        28,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6011
+            }
+          ]
+        }
+      ],
+      "commit scoped hold 1": [
+        19731,
+        574,
+        13,
+        null
+      ],
+      "permit 1": [
+        21934,
+        841,
+        16,
+        null
+      ],
+      "interrupted census 1": [
+        28381,
+        1349,
+        36,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6027
+            }
+          ]
+        }
+      ],
+      "payment blocked by incomplete census 1": [
+        17663,
+        678,
+        14,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6020
+            }
+          ]
+        }
+      ],
+      "rollback after cut 1": [
+        187370,
+        1454,
+        37,
+        {
+          "InstructionError": [
+            1,
+            {
+              "Custom": 6020
+            }
+          ]
+        }
+      ],
+      "common mark G1": [
+        179446,
+        1382,
+        37,
+        null
+      ],
+      "locked winner cannot spend": [
+        16996,
+        678,
+        14,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6012
+            }
+          ]
+        }
+      ],
+      "reserve during deferred recovery": [
+        35829,
+        926,
+        15,
+        null
+      ],
+      "owner cancels reservation": [
+        13465,
+        546,
+        10,
+        null
+      ],
+      "resume JIT": [
+        397726,
+        1912,
+        38,
+        null
+      ],
+      "funding epoch 0": [
+        5572,
+        375,
+        7,
+        null
+      ],
+      "funding epoch 1": [
+        7312,
+        375,
+        7,
+        null
+      ],
+      "insurance exhausted at rebound": [
+        47573,
+        1126,
+        29,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6037
+            }
+          ]
+        }
+      ],
+      "commit scoped hold 2": [
+        21546,
+        574,
+        13,
+        null
+      ],
+      "permit 2": [
+        23755,
+        841,
+        16,
+        null
+      ],
+      "interrupted census 2": [
+        37560,
+        1349,
+        36,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6027
+            }
+          ]
+        }
+      ],
+      "payment blocked by incomplete census 2": [
+        11369,
+        645,
+        13,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6020
+            }
+          ]
+        }
+      ],
+      "rollback after cut 2": [
+        198218,
+        1454,
+        37,
+        {
+          "InstructionError": [
+            1,
+            {
+              "Custom": 6020
+            }
+          ]
+        }
+      ],
+      "common mark G2": [
+        190294,
+        1382,
+        37,
+        null
+      ],
+      "surviving trader award still locked": [
+        17239,
+        678,
+        14,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6012
+            }
+          ]
+        }
+      ],
+      "redeem B": [
+        27421,
+        645,
+        13,
+        null
+      ],
+      "redeem R": [
+        26747,
+        645,
+        13,
+        null
+      ],
+      "redeem D": [
+        26756,
+        645,
+        13,
+        null
+      ],
+      "healthy survivor fails exact liquidation check": [
+        20339,
+        862,
+        21,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6039
+            }
+          ]
+        }
+      ],
+      "absorb residual short by ordinary liquidation": [
+        62243,
+        862,
+        21,
+        null
+      ],
+      "net residual long by ordinary liquidation": [
+        64938,
+        895,
+        22,
+        null
+      ],
+      "redeem C": [
+        28436,
+        645,
+        13,
+        null
+      ],
+      "redeem R again": [
+        26462,
+        645,
+        13,
+        null
+      ],
+      "no duplicate payment": [
+        19811,
+        645,
+        13,
+        {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6012
+            }
+          ]
+        }
+      ]
+    },
+    "model": {
+      "cuts": [
+        {
+          "face": {
+            "B": 33,
+            "D": 22
+          },
+          "budget": 45,
+          "prior": {},
+          "total": {
+            "B": 27,
+            "D": 18
+          }
+        },
+        {
+          "face": {
+            "C": 12,
+            "R": 12
+          },
+          "budget": 22,
+          "prior": {
+            "B": 27,
+            "D": 18
+          },
+          "total": {
+            "B": 27,
+            "D": 18,
+            "C": 11,
+            "R": 11
+          }
+        }
+      ],
+      "balances": {
+        "A": 0,
+        "B": 43,
+        "C": 11,
+        "D": 18,
+        "R": 45,
+        "M": 45
+      },
+      "discovery": [
+        "D"
+      ],
+      "checks": 24
+    },
+    "postgres": {
+      "blocks": 379,
+      "events": 37,
+      "journal": 6,
+      "blocked": true,
+      "stale": "safe",
+      "summary": [
+        {
+          "label": "start",
+          "active": 0,
+          "candidates": []
+        },
+        {
+          "label": "open",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "insured",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "secondPair",
+          "active": 4,
+          "candidates": []
+        },
+        {
+          "label": "hold1",
+          "active": 4,
+          "candidates": [
+            "A",
+            "B",
+            "D",
+            "R"
+          ]
+        },
+        {
+          "label": "cut1",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "depositA",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "depositC",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "reserved",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "cancelled",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "competitor",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "resume",
+          "active": 4,
+          "candidates": []
+        },
+        {
+          "label": "uncovered",
+          "active": 4,
+          "candidates": []
+        },
+        {
+          "label": "funding",
+          "active": 4,
+          "candidates": []
+        },
+        {
+          "label": "rebound",
+          "active": 4,
+          "candidates": [
+            "D"
+          ]
+        },
+        {
+          "label": "hold2",
+          "active": 4,
+          "candidates": [
+            "A",
+            "C",
+            "D",
+            "R"
+          ]
+        },
+        {
+          "label": "cut2",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "paidB",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "paidR",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "paidD",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "receiverShort",
+          "active": 2,
+          "candidates": []
+        },
+        {
+          "label": "flat",
+          "active": 0,
+          "candidates": []
+        },
+        {
+          "label": "paidC",
+          "active": 0,
+          "candidates": []
+        },
+        {
+          "label": "paidR",
+          "active": 0,
+          "candidates": []
+        }
+      ]
+    },
+    "blocksDigest": "e352639d5d697f3ab60becc9f4e51d84d76a18b21e26304b9f76131372430fd8",
+    "genesis": "nMUXHT8QHGRixoi53Z8PcK8VKD9ZJrBSn7j7PJq2dG9",
+    "svm": {
+      "1": {
+        "cu": 179446,
+        "writable": 20,
+        "refusals": 2
+      },
+      "2": {
+        "cu": 190294,
+        "writable": 20,
+        "refusals": 2
+      }
+    }
+  }
+}

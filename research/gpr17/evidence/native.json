@@ -1,0 +1,2348 @@
+{
+  "actions": [
+    [
+      "configure funded market capacity and fixed primary layout",
+      7348,
+      504,
+      10000,
+      null
+    ],
+    [
+      "initialize fee counter QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR 0",
+      2928,
+      299,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR 1",
+      3259,
+      299,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR 2",
+      3921,
+      299,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter QAPWVoiCmfRjwYfvg1fgRqXFG7VjCvH49Y3mcJyLavR 3",
+      2928,
+      299,
+      5000,
+      null
+    ],
+    [
+      "refuse activation without assigned capital",
+      5230,
+      732,
+      10000,
+      6011
+    ],
+    [
+      "provision provider wallet 0",
+      653,
+      509,
+      10000,
+      null
+    ],
+    [
+      "enroll and deposit provider 0",
+      64896,
+      880,
+      15000,
+      null
+    ],
+    [
+      "price provider 0",
+      9964,
+      1002,
+      10000,
+      null
+    ],
+    [
+      "fund independent lane and order record 0",
+      65061,
+      886,
+      15000,
+      null
+    ],
+    [
+      "provision provider wallet 1",
+      653,
+      509,
+      10000,
+      null
+    ],
+    [
+      "enroll and deposit provider 1",
+      67246,
+      880,
+      15000,
+      null
+    ],
+    [
+      "price provider 1",
+      9996,
+      1002,
+      10000,
+      null
+    ],
+    [
+      "fund independent lane and order record 1",
+      63413,
+      886,
+      15000,
+      null
+    ],
+    [
+      "provision provider wallet 2",
+      653,
+      509,
+      10000,
+      null
+    ],
+    [
+      "enroll and deposit provider 2",
+      64875,
+      880,
+      15000,
+      null
+    ],
+    [
+      "price provider 2",
+      9964,
+      1002,
+      10000,
+      null
+    ],
+    [
+      "fund independent lane and order record 2",
+      66677,
+      886,
+      15000,
+      null
+    ],
+    [
+      "activate funded ordinary market",
+      10948,
+      732,
+      10000,
+      null
+    ],
+    [
+      "create and allocate isolated trader",
+      28965,
+      809,
+      10000,
+      null
+    ],
+    [
+      "fund new cross trader with no occupied slots",
+      19650,
+      668,
+      10000,
+      null
+    ],
+    [
+      "fund creation of packed risk inputs",
+      150,
+      236,
+      5000,
+      null
+    ],
+    [
+      "configure and publish occupied market 10",
+      11783,
+      789,
+      15000,
+      null
+    ],
+    [
+      "authenticate and attach occupied market 10",
+      6954,
+      506,
+      10000,
+      null
+    ],
+    [
+      "configure and publish occupied market 11",
+      12120,
+      789,
+      15000,
+      null
+    ],
+    [
+      "authenticate and attach occupied market 11",
+      7742,
+      506,
+      10000,
+      null
+    ],
+    [
+      "rent and independently funded maker capital",
+      13313,
+      687,
+      10000,
+      null
+    ],
+    [
+      "initialize separate market insurance",
+      24540,
+      819,
+      15000,
+      null
+    ],
+    [
+      "allocate market exposure and risk layout",
+      8415,
+      508,
+      10000,
+      null
+    ],
+    [
+      "publish neutral two-sided book",
+      10076,
+      1006,
+      10000,
+      null
+    ],
+    [
+      "commit neutral maker collateral",
+      63159,
+      890,
+      15000,
+      null
+    ],
+    [
+      "publish mark 100000",
+      1196,
+      372,
+      10000,
+      null
+    ],
+    [
+      "authenticate mark 100000",
+      4603,
+      367,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter 8yHCdS2czjRmL9wPPD8jVeh6WkpYnQQL1wkPphPZnpjs 0",
+      2928,
+      299,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter 8yHCdS2czjRmL9wPPD8jVeh6WkpYnQQL1wkPphPZnpjs 1",
+      2928,
+      299,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter 8yHCdS2czjRmL9wPPD8jVeh6WkpYnQQL1wkPphPZnpjs 2",
+      4914,
+      299,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter 8yHCdS2czjRmL9wPPD8jVeh6WkpYnQQL1wkPphPZnpjs 3",
+      2928,
+      299,
+      5000,
+      null
+    ],
+    [
+      "activate dedicated market",
+      11666,
+      736,
+      10000,
+      null
+    ],
+    [
+      "provision A",
+      765,
+      513,
+      10000,
+      null
+    ],
+    [
+      "fund isolated trader A",
+      29983,
+      813,
+      10000,
+      null
+    ],
+    [
+      "provision B",
+      765,
+      513,
+      10000,
+      null
+    ],
+    [
+      "fund isolated trader B",
+      29658,
+      813,
+      10000,
+      null
+    ],
+    [
+      "provision C",
+      765,
+      513,
+      10000,
+      null
+    ],
+    [
+      "fund isolated trader C",
+      29642,
+      813,
+      10000,
+      null
+    ],
+    [
+      "prepare root 0",
+      2972,
+      301,
+      5000,
+      null
+    ],
+    [
+      "prepare branch 0/0",
+      17178,
+      535,
+      5000,
+      null
+    ],
+    [
+      "prepare branch 0/5",
+      16825,
+      535,
+      5000,
+      null
+    ],
+    [
+      "prepare destination 0",
+      3343,
+      306,
+      5000,
+      null
+    ],
+    [
+      "prepare root 0",
+      3682,
+      301,
+      5000,
+      null
+    ],
+    [
+      "prepare branch 0/0",
+      15403,
+      535,
+      5000,
+      null
+    ],
+    [
+      "prepare branch 0/5",
+      17180,
+      535,
+      5000,
+      null
+    ],
+    [
+      "prepare destination 0",
+      3343,
+      306,
+      5000,
+      null
+    ],
+    [
+      "rent and independently funded maker capital",
+      13313,
+      687,
+      10000,
+      null
+    ],
+    [
+      "initialize separate market insurance",
+      26133,
+      819,
+      15000,
+      null
+    ],
+    [
+      "allocate market exposure and risk layout",
+      7795,
+      508,
+      10000,
+      null
+    ],
+    [
+      "publish neutral two-sided book",
+      11055,
+      1006,
+      10000,
+      null
+    ],
+    [
+      "commit neutral maker collateral",
+      64452,
+      890,
+      15000,
+      null
+    ],
+    [
+      "publish mark 100000",
+      1196,
+      372,
+      10000,
+      null
+    ],
+    [
+      "authenticate mark 100000",
+      5265,
+      367,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter CCVgZ8bdAB9qtxaHuc5MPXhgSZmKDkroMRCLek1ofchH 0",
+      3921,
+      299,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter CCVgZ8bdAB9qtxaHuc5MPXhgSZmKDkroMRCLek1ofchH 1",
+      2928,
+      299,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter CCVgZ8bdAB9qtxaHuc5MPXhgSZmKDkroMRCLek1ofchH 2",
+      3921,
+      299,
+      5000,
+      null
+    ],
+    [
+      "initialize fee counter CCVgZ8bdAB9qtxaHuc5MPXhgSZmKDkroMRCLek1ofchH 3",
+      3259,
+      299,
+      5000,
+      null
+    ],
+    [
+      "activate dedicated market",
+      11997,
+      736,
+      10000,
+      null
+    ],
+    [
+      "provision A",
+      765,
+      513,
+      10000,
+      null
+    ],
+    [
+      "fund isolated trader A",
+      30605,
+      813,
+      10000,
+      null
+    ],
+    [
+      "provision B",
+      765,
+      513,
+      10000,
+      null
+    ],
+    [
+      "fund isolated trader B",
+      30671,
+      813,
+      10000,
+      null
+    ],
+    [
+      "provision C",
+      765,
+      513,
+      10000,
+      null
+    ],
+    [
+      "fund isolated trader C",
+      29627,
+      813,
+      10000,
+      null
+    ],
+    [
+      "prepare root 0",
+      4392,
+      301,
+      5000,
+      null
+    ],
+    [
+      "prepare branch 0/0",
+      17533,
+      535,
+      5000,
+      null
+    ],
+    [
+      "prepare branch 0/5",
+      16470,
+      535,
+      5000,
+      null
+    ],
+    [
+      "prepare destination 0",
+      4033,
+      306,
+      5000,
+      null
+    ],
+    [
+      "prepare root 0",
+      3682,
+      301,
+      5000,
+      null
+    ],
+    [
+      "prepare branch 0/0",
+      16113,
+      535,
+      5000,
+      null
+    ],
+    [
+      "prepare branch 0/5",
+      17180,
+      535,
+      5000,
+      null
+    ],
+    [
+      "prepare destination 0",
+      3343,
+      306,
+      5000,
+      null
+    ],
+    [
+      "fund two-market participant",
+      21374,
+      688,
+      10000,
+      null
+    ],
+    [
+      "authorize A with zero drawable insurance",
+      9474,
+      596,
+      10000,
+      null
+    ],
+    [
+      "fund independent receiver source",
+      16743,
+      658,
+      10000,
+      null
+    ],
+    [
+      "authorize exclusive receiver capacity",
+      15318,
+      763,
+      15000,
+      null
+    ],
+    [
+      "prepare independent BTC receiver",
+      5279,
+      368,
+      5000,
+      null
+    ],
+    [
+      "publish mark 100",
+      1196,
+      372,
+      10000,
+      null
+    ],
+    [
+      "authenticate mark 100",
+      4603,
+      367,
+      5000,
+      null
+    ],
+    [
+      "publish confirmed quote 100",
+      2511,
+      389,
+      10000,
+      null
+    ],
+    [
+      "funded cross entry 10",
+      267416,
+      1503,
+      15000,
+      null
+    ],
+    [
+      "publish mark 60",
+      1196,
+      372,
+      10000,
+      null
+    ],
+    [
+      "authenticate mark 60",
+      5265,
+      367,
+      5000,
+      null
+    ],
+    [
+      "publish confirmed quote 60",
+      2511,
+      389,
+      10000,
+      null
+    ],
+    [
+      "funded cross entry 11",
+      284236,
+      1569,
+      15000,
+      null
+    ],
+    [
+      "publish mark 100",
+      1196,
+      372,
+      10000,
+      null
+    ],
+    [
+      "authenticate mark 100",
+      5265,
+      367,
+      5000,
+      null
+    ],
+    [
+      "publish confirmed quote 100",
+      2511,
+      389,
+      10000,
+      null
+    ],
+    [
+      "relay A/B",
+      282320,
+      1569,
+      15000,
+      null
+    ],
+    [
+      "publish mark 80",
+      1196,
+      372,
+      10000,
+      null
+    ],
+    [
+      "authenticate mark 80",
+      5265,
+      367,
+      5000,
+      null
+    ],
+    [
+      "publish mark 71",
+      1196,
+      372,
+      10000,
+      null
+    ],
+    [
+      "authenticate mark 71",
+      4603,
+      367,
+      5000,
+      null
+    ],
+    [
+      "commit hold on ETH",
+      21116,
+      574,
+      5000,
+      null
+    ],
+    [
+      "A guardian confirms no receiver",
+      23064,
+      809,
+      10000,
+      null
+    ],
+    [
+      "A matched bankruptcy pair",
+      54500,
+      953,
+      5000,
+      null
+    ],
+    [
+      "A retains healthy two-market account",
+      23570,
+      475,
+      5000,
+      6039
+    ],
+    [
+      "journal P cross allocate",
+      150,
+      344,
+      10000,
+      null
+    ],
+    [
+      "journal P cross no capacity",
+      70170,
+      297,
+      10000,
+      17003
+    ],
+    [
+      "journal P cross atomic retry",
+      182346,
+      308,
+      10000,
+      17002
+    ],
+    [
+      "journal P cross commit",
+      182201,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal P second allocate",
+      150,
+      344,
+      10000,
+      null
+    ],
+    [
+      "journal P second atomic retry",
+      98009,
+      308,
+      10000,
+      17002
+    ],
+    [
+      "journal P second commit",
+      97864,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal P second overlap",
+      117363,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal P buffer allocate",
+      150,
+      344,
+      10000,
+      null
+    ],
+    [
+      "journal P buffer atomic retry",
+      105962,
+      308,
+      10000,
+      17002
+    ],
+    [
+      "journal P buffer commit",
+      105817,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal G cross allocate",
+      150,
+      344,
+      10000,
+      null
+    ],
+    [
+      "journal G cross no capacity",
+      70170,
+      297,
+      10000,
+      17003
+    ],
+    [
+      "journal G cross atomic retry",
+      182347,
+      308,
+      10000,
+      17002
+    ],
+    [
+      "journal G cross commit",
+      182202,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal G cross apply",
+      190,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal G cross no repeat",
+      150,
+      297,
+      10000,
+      17002
+    ],
+    [
+      "journal G second allocate",
+      150,
+      344,
+      10000,
+      null
+    ],
+    [
+      "journal G second atomic retry",
+      98010,
+      308,
+      10000,
+      17002
+    ],
+    [
+      "journal G second commit",
+      97865,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal G second overlap",
+      117364,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal G second apply",
+      190,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal G second no repeat",
+      150,
+      297,
+      10000,
+      17002
+    ],
+    [
+      "journal G buffer allocate",
+      150,
+      344,
+      10000,
+      null
+    ],
+    [
+      "journal G buffer atomic retry",
+      105963,
+      308,
+      10000,
+      17002
+    ],
+    [
+      "journal G buffer commit",
+      105818,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal G buffer apply",
+      190,
+      297,
+      10000,
+      null
+    ],
+    [
+      "journal G buffer no repeat",
+      150,
+      297,
+      10000,
+      17002
+    ]
+  ],
+  "banks": [
+    {
+      "blocks": 131,
+      "finalized": "a1c6c4f57c59414e38c91c7c14b0ca0a2ee31ed9d19c58144604279157915531",
+      "genesis": "2t3g8BPDvTTd8YK7h9qw7ukeJgJ9qr4QcynGuLVhzt1m",
+      "raw": "846f54000104ad89a6df62226c34fd821fb8eb5729c9481d4e74af7963eeb95f",
+      "slots": [
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        244,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258,
+        259,
+        260,
+        261,
+        262,
+        263,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        270,
+        271,
+        272,
+        273,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283,
+        284,
+        285,
+        286,
+        287,
+        288,
+        289,
+        290,
+        291,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        299,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329,
+        330,
+        331,
+        332,
+        333,
+        334,
+        335,
+        336
+      ]
+    },
+    {
+      "blocks": 131,
+      "finalized": "d95584b167f2388bfe4fc27fe7226696d209c0d7186057763ec5074362d02b12",
+      "genesis": "DUg9BXw9fUGgS3KLPG1v9zmzLbcUjLS2HY5rmoHg84MW",
+      "raw": "5ddfd4031e6449a5a9f33ae1140de19c6ab679ed3ee290636b45cc8783bfae09",
+      "slots": [
+        207,
+        208,
+        209,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        244,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250,
+        251,
+        252,
+        253,
+        254,
+        255,
+        256,
+        257,
+        258,
+        259,
+        260,
+        261,
+        262,
+        263,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        270,
+        271,
+        272,
+        273,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283,
+        284,
+        285,
+        286,
+        287,
+        288,
+        289,
+        290,
+        291,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        299,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329,
+        330,
+        331,
+        332,
+        333,
+        334,
+        335,
+        336,
+        337
+      ]
+    }
+  ],
+  "columns": [
+    "label",
+    "CU",
+    "wire_bytes",
+    "payer_fee_lamports",
+    "error"
+  ],
+  "common": {
+    "artifacts": {
+      "clearing": "aa6b6ed07c6f6d8275d78cd6062fd20d4957189310c691831aca70b0eedf5dae",
+      "journal": "e3eb62773fba435a5f0b5770a3604a3c1cf271111519167b3c18f65d041dfe2a",
+      "maker-a": "3bfcaee865bd2348ca83f340332407fcd440731adb78942f02b83f9f383ddcaf",
+      "maker-b": "d353c37e25bf03bf6d1b2c0d6d3a9da6e91d955e361142409a0888fc7a1dcb50",
+      "timed-oracle": "d321bd4da1dfa3f8aa0ab0cd83415d541fa070ac6e693bf9b52f9567509d2423"
+    },
+    "control": [
+      {
+        "active": "302758",
+        "cash": "30",
+        "equity": "21000000000000",
+        "inputs": [
+          {
+            "hold": 0,
+            "id": 10,
+            "index": "0",
+            "initial": 1000,
+            "maintenance": 500,
+            "pool": "0",
+            "price": "71000000"
+          },
+          {
+            "hold": 0,
+            "id": 11,
+            "index": "0",
+            "initial": 1000,
+            "maintenance": 500,
+            "pool": "0",
+            "price": "80000000"
+          }
+        ],
+        "label": "shock",
+        "legs": [
+          {
+            "basis": "100000000000000",
+            "checkpoint": "0",
+            "funding": "0",
+            "generation": "1",
+            "market": 10,
+            "openOrders": 0,
+            "q": "1",
+            "reservations": "0",
+            "trading": "0"
+          },
+          {
+            "basis": "60000000000000",
+            "checkpoint": "0",
+            "funding": "0",
+            "generation": "1",
+            "market": 11,
+            "openOrders": 0,
+            "q": "1",
+            "reservations": "0",
+            "trading": "0"
+          }
+        ],
+        "mm": "7550000000000",
+        "receiver": {
+          "active": 1,
+          "cash": "30",
+          "exitAfter": "0",
+          "market": 10,
+          "maxAbsBase": "1",
+          "q": "0",
+          "reservedBase": "0",
+          "stressAtoms": "1"
+        },
+        "rows": [
+          {
+            "basis": "100000000000000",
+            "cash": "10",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "1",
+            "trading": "0"
+          },
+          {
+            "basis": "-100000000000000",
+            "cash": "30",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "-1",
+            "trading": "0"
+          },
+          {
+            "basis": "-60000000000000",
+            "cash": "60",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "-1",
+            "trading": "0"
+          },
+          {
+            "basis": "-100000000000000",
+            "cash": "30",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 10,
+            "q": "-1",
+            "trading": "0"
+          },
+          {
+            "basis": "0",
+            "cash": "600",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 10,
+            "q": "0",
+            "trading": "0"
+          },
+          {
+            "basis": "0",
+            "cash": "600",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "0",
+            "trading": "0"
+          }
+        ],
+        "settled": "0",
+        "vault": "302765"
+      },
+      {
+        "active": "302758",
+        "cash": "30",
+        "equity": "21000000000000",
+        "inputs": [
+          {
+            "hold": 0,
+            "id": 10,
+            "index": "0",
+            "initial": 1000,
+            "maintenance": 500,
+            "pool": "0",
+            "price": "71000000"
+          },
+          {
+            "hold": 1,
+            "id": 11,
+            "index": "0",
+            "initial": 1000,
+            "maintenance": 500,
+            "pool": "0",
+            "price": "80000000"
+          }
+        ],
+        "label": "hold",
+        "legs": [
+          {
+            "basis": "100000000000000",
+            "checkpoint": "0",
+            "funding": "0",
+            "generation": "1",
+            "market": 10,
+            "openOrders": 0,
+            "q": "1",
+            "reservations": "0",
+            "trading": "0"
+          },
+          {
+            "basis": "60000000000000",
+            "checkpoint": "0",
+            "funding": "0",
+            "generation": "1",
+            "market": 11,
+            "openOrders": 0,
+            "q": "1",
+            "reservations": "0",
+            "trading": "0"
+          }
+        ],
+        "mm": "7550000000000",
+        "receiver": {
+          "active": 1,
+          "cash": "30",
+          "exitAfter": "0",
+          "market": 10,
+          "maxAbsBase": "1",
+          "q": "0",
+          "reservedBase": "0",
+          "stressAtoms": "1"
+        },
+        "rows": [
+          {
+            "basis": "100000000000000",
+            "cash": "10",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "1",
+            "trading": "0"
+          },
+          {
+            "basis": "-100000000000000",
+            "cash": "30",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "-1",
+            "trading": "0"
+          },
+          {
+            "basis": "-60000000000000",
+            "cash": "60",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "-1",
+            "trading": "0"
+          },
+          {
+            "basis": "-100000000000000",
+            "cash": "30",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 10,
+            "q": "-1",
+            "trading": "0"
+          },
+          {
+            "basis": "0",
+            "cash": "600",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 10,
+            "q": "0",
+            "trading": "0"
+          },
+          {
+            "basis": "0",
+            "cash": "600",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "0",
+            "trading": "0"
+          }
+        ],
+        "settled": "0",
+        "vault": "302765"
+      },
+      {
+        "active": "302748",
+        "cash": "30",
+        "equity": "21000000000000",
+        "inputs": [
+          {
+            "hold": 0,
+            "id": 10,
+            "index": "0",
+            "initial": 1000,
+            "maintenance": 500,
+            "pool": "0",
+            "price": "71000000"
+          },
+          {
+            "hold": 1,
+            "id": 11,
+            "index": "0",
+            "initial": 1000,
+            "maintenance": 500,
+            "pool": "10000000000000",
+            "price": "80000000"
+          }
+        ],
+        "label": "paired",
+        "legs": [
+          {
+            "basis": "100000000000000",
+            "checkpoint": "0",
+            "funding": "0",
+            "generation": "1",
+            "market": 10,
+            "openOrders": 0,
+            "q": "1",
+            "reservations": "0",
+            "trading": "0"
+          },
+          {
+            "basis": "60000000000000",
+            "checkpoint": "0",
+            "funding": "0",
+            "generation": "1",
+            "market": 11,
+            "openOrders": 0,
+            "q": "1",
+            "reservations": "0",
+            "trading": "0"
+          }
+        ],
+        "mm": "7550000000000",
+        "receiver": {
+          "active": 1,
+          "cash": "30",
+          "exitAfter": "0",
+          "market": 10,
+          "maxAbsBase": "1",
+          "q": "0",
+          "reservedBase": "0",
+          "stressAtoms": "1"
+        },
+        "rows": [
+          {
+            "basis": "0",
+            "cash": "0",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "0",
+            "trading": "0"
+          },
+          {
+            "basis": "0",
+            "cash": "30",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "0",
+            "trading": "10000000000000"
+          },
+          {
+            "basis": "-60000000000000",
+            "cash": "60",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "-1",
+            "trading": "0"
+          },
+          {
+            "basis": "-100000000000000",
+            "cash": "30",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 10,
+            "q": "-1",
+            "trading": "0"
+          },
+          {
+            "basis": "0",
+            "cash": "600",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 10,
+            "q": "0",
+            "trading": "0"
+          },
+          {
+            "basis": "0",
+            "cash": "600",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "0",
+            "trading": "0"
+          }
+        ],
+        "settled": "10",
+        "vault": "302765"
+      },
+      {
+        "active": "302748",
+        "cash": "30",
+        "equity": "21000000000000",
+        "inputs": [
+          {
+            "hold": 0,
+            "id": 10,
+            "index": "0",
+            "initial": 1000,
+            "maintenance": 500,
+            "pool": "0",
+            "price": "71000000"
+          },
+          {
+            "hold": 1,
+            "id": 11,
+            "index": "0",
+            "initial": 1000,
+            "maintenance": 500,
+            "pool": "10000000000000",
+            "price": "80000000"
+          }
+        ],
+        "label": "after-refusal",
+        "legs": [
+          {
+            "basis": "100000000000000",
+            "checkpoint": "0",
+            "funding": "0",
+            "generation": "1",
+            "market": 10,
+            "openOrders": 0,
+            "q": "1",
+            "reservations": "0",
+            "trading": "0"
+          },
+          {
+            "basis": "60000000000000",
+            "checkpoint": "0",
+            "funding": "0",
+            "generation": "1",
+            "market": 11,
+            "openOrders": 0,
+            "q": "1",
+            "reservations": "0",
+            "trading": "0"
+          }
+        ],
+        "mm": "7550000000000",
+        "receiver": {
+          "active": 1,
+          "cash": "30",
+          "exitAfter": "0",
+          "market": 10,
+          "maxAbsBase": "1",
+          "q": "0",
+          "reservedBase": "0",
+          "stressAtoms": "1"
+        },
+        "rows": [
+          {
+            "basis": "0",
+            "cash": "0",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "0",
+            "trading": "0"
+          },
+          {
+            "basis": "0",
+            "cash": "30",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "0",
+            "trading": "10000000000000"
+          },
+          {
+            "basis": "-60000000000000",
+            "cash": "60",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "-1",
+            "trading": "0"
+          },
+          {
+            "basis": "-100000000000000",
+            "cash": "30",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 10,
+            "q": "-1",
+            "trading": "0"
+          },
+          {
+            "basis": "0",
+            "cash": "600",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 10,
+            "q": "0",
+            "trading": "0"
+          },
+          {
+            "basis": "0",
+            "cash": "600",
+            "checkpoint": "0",
+            "funding": "0",
+            "market": 11,
+            "q": "0",
+            "trading": "0"
+          }
+        ],
+        "settled": "10",
+        "vault": "302765"
+      }
+    ],
+    "events": {
+      "journal G buffer commit": {
+        "digest": "b87f2093056a987fb1337678905bcbcbd44c71c71854d1c61bdd4d522537eb0b",
+        "effective": [
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "30000000000000",
+            "0",
+            "15000000000000",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "80000000000000",
+            "0",
+            "33000000000000",
+            "15000000000000",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "-1",
+            "-80000000000000",
+            "0",
+            "40000000000000",
+            "0",
+            "0",
+            "0",
+            "0"
+          ]
+        ],
+        "error": null,
+        "header": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "label": "journal G buffer commit",
+        "physical": "cd71ab23f9c4fce3476a71373f0feb39c9e419b7fae2f14519f887be81211854",
+        "svmCU": 105818,
+        "totals": [
+          "40000000000000",
+          "30000000000000",
+          "0",
+          "16450000000000",
+          "450000000000",
+          "1000000000000",
+          "0",
+          "0",
+          "450000000000"
+        ]
+      },
+      "journal G cross commit": {
+        "digest": "95cf5f9fe87a1dd75cfecf5cc73cd2a290d554d66192a22c1aba1a5540d95cce",
+        "effective": [
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "30000000000000",
+            "0",
+            "15000000000000",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "80000000000000",
+            "0",
+            "30000000000000",
+            "15000000000000",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "-1",
+            "-80000000000000",
+            "0",
+            "40000000000000",
+            "0",
+            "0",
+            "0",
+            "0"
+          ]
+        ],
+        "error": null,
+        "header": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "label": "journal G cross commit",
+        "physical": "c4b96bb25a2e5955d25cbe059d343e7566ef9704e533c69815e13f2e01812e35",
+        "svmCU": 182202,
+        "totals": [
+          "40000000000000",
+          "30000000000000",
+          "0",
+          "13450000000000",
+          "-2550000000000",
+          "0",
+          "-29000000000000",
+          "1000000000000",
+          "1000000000000"
+        ]
+      },
+      "journal G second commit": {
+        "digest": "cf5f608e8aa2c09653296607e0c667086edc04209e8a089c7102fca2468221c4",
+        "effective": [
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "16000000000000",
+            "0",
+            "27000000000000",
+            "0",
+            "0"
+          ],
+          [
+            "-1",
+            "-67000000000000",
+            "0",
+            "10000000000000",
+            "18000000000000",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "67000000000000",
+            "0",
+            "8000000000000",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ]
+        ],
+        "error": null,
+        "header": [
+          2,
+          1,
+          1,
+          2
+        ],
+        "label": "journal G second commit",
+        "physical": "eb279b13e251f0f497766e3ad73675269895ef79892aa55f9c3db69b4775dbbf",
+        "svmCU": 97865,
+        "totals": [
+          "55000000000000",
+          "45000000000000",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "journal G second overlap": {
+        "digest": "19dcfe539a8f70a82abb3e430dbbb43d977184e87422df3026e56c27faeae1ca",
+        "effective": [
+          [
+            "-1",
+            "-79011500000000",
+            "-11500000000",
+            "6000000000000",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "16000000000000",
+            "0",
+            "27000000000000",
+            "0",
+            "0"
+          ],
+          [
+            "-1",
+            "-79011500000000",
+            "-11500000000",
+            "0",
+            "16000000000000",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "8000000000000",
+            "0",
+            "11333333333333",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "79011500000000",
+            "11500000000",
+            "20000000000000",
+            "11333333333333",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "79011500000000",
+            "11500000000",
+            "20000000000000",
+            "11333333333333",
+            "0",
+            "0",
+            "0"
+          ]
+        ],
+        "error": null,
+        "header": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "label": "journal G second overlap",
+        "physical": "eb279b13e251f0f497766e3ad73675269895ef79892aa55f9c3db69b4775dbbf",
+        "svmCU": 117364,
+        "totals": [
+          "36000000000000",
+          "34000000000000",
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "journal P buffer commit": {
+        "digest": "419853f04d5a8f7e0e5a7ce17ec18b160862a8014a15c99575ff1d4cc9d4f1f6",
+        "effective": [
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "30000000000000",
+            "0",
+            "15000000000000",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "80000000000000",
+            "0",
+            "33000000000000",
+            "15000000000000",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "-1",
+            "-80000000000000",
+            "0",
+            "40000000000000",
+            "0",
+            "0",
+            "0",
+            "0"
+          ]
+        ],
+        "error": null,
+        "header": [
+          1,
+          1,
+          0,
+          1
+        ],
+        "label": "journal P buffer commit",
+        "physical": "66f0570755757b497da4c70b942f3d8b0e9fa3a0af826dd0902902e7f3561cee",
+        "svmCU": 105817,
+        "totals": [
+          "40000000000000",
+          "30000000000000",
+          "0",
+          "16450000000000",
+          "450000000000",
+          "1000000000000",
+          "0",
+          "0",
+          "450000000000"
+        ]
+      },
+      "journal P cross commit": {
+        "digest": "b13e105da88339fa3b2906a5c6e40ea64cf2244cfb53afbd0ae8d9a30a5df6d5",
+        "effective": [
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "30000000000000",
+            "0",
+            "15000000000000",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "80000000000000",
+            "0",
+            "30000000000000",
+            "15000000000000",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "-1",
+            "-80000000000000",
+            "0",
+            "40000000000000",
+            "0",
+            "0",
+            "0",
+            "0"
+          ]
+        ],
+        "error": null,
+        "header": [
+          1,
+          1,
+          0,
+          1
+        ],
+        "label": "journal P cross commit",
+        "physical": "70de0e904d96b31b818b5d68cf08778f54331af4a7bfea771beb4739caadac50",
+        "svmCU": 182201,
+        "totals": [
+          "40000000000000",
+          "30000000000000",
+          "0",
+          "13450000000000",
+          "-2550000000000",
+          "0",
+          "-29000000000000",
+          "1000000000000",
+          "1000000000000"
+        ]
+      },
+      "journal P second commit": {
+        "digest": "becca0302dae971101f6ecf4d9c7b34377211705fe381c5fe924c90ce5234704",
+        "effective": [
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "16000000000000",
+            "0",
+            "27000000000000",
+            "0",
+            "0"
+          ],
+          [
+            "-1",
+            "-67000000000000",
+            "0",
+            "10000000000000",
+            "18000000000000",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "67000000000000",
+            "0",
+            "8000000000000",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ]
+        ],
+        "error": null,
+        "header": [
+          1,
+          1,
+          0,
+          2
+        ],
+        "label": "journal P second commit",
+        "physical": "012b9f360f6dc3246c0ef46166cb3b7bff40d38bcb548dce9851de61b8400822",
+        "svmCU": 97864,
+        "totals": [
+          "55000000000000",
+          "45000000000000",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "journal P second overlap": {
+        "digest": "be190e85410b68cf58fdde3f503bf5f3f28b8a439019f6a574d9c6c1e735d1a2",
+        "effective": [
+          [
+            "-1",
+            "-79011500000000",
+            "-11500000000",
+            "6000000000000",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "16000000000000",
+            "0",
+            "27000000000000",
+            "0",
+            "0"
+          ],
+          [
+            "-1",
+            "-79011500000000",
+            "-11500000000",
+            "0",
+            "16000000000000",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "8000000000000",
+            "0",
+            "11333333333333",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "79011500000000",
+            "11500000000",
+            "20000000000000",
+            "11333333333333",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "1",
+            "79011500000000",
+            "11500000000",
+            "20000000000000",
+            "11333333333333",
+            "0",
+            "0",
+            "0"
+          ]
+        ],
+        "error": null,
+        "header": [
+          1,
+          2,
+          0,
+          2
+        ],
+        "label": "journal P second overlap",
+        "physical": "20e9d5b4e389f982e9dc437a22b81baece3d34170afc27bc93dbc742aad9ae6b",
+        "svmCU": 117363,
+        "totals": [
+          "36000000000000",
+          "34000000000000",
+          "1",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      }
+    },
+    "journal_actions": 28,
+    "profile": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+    "refused": 13
+  }
+}

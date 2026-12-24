@@ -1,0 +1,195 @@
+{
+  "alternative_health_timing": {
+    "decision_without_other_evidence": "RETAIN",
+    "extra_healthy_lots": 0,
+    "reason": "incomplete"
+  },
+  "basis": "paired input health, hard stop reproduced, missing common evidence independently prevents promotion",
+  "before_close": {
+    "decision": "INCOMPLETE",
+    "missing": 3489
+  },
+  "counts": {
+    "blocked_G": 1835,
+    "blocked_P": 1835,
+    "replayed_A": 1,
+    "replayed_L": 2,
+    "unscored_A": 1830,
+    "unscored_F": 1654
+  },
+  "development_only": true,
+  "selector": {
+    "decision": "RETAIN",
+    "missing": 3489
+  },
+  "sensitivity": [
+    {
+      "benefit_pct": 10,
+      "decision": "RETAIN",
+      "overhead_factor": "1/2",
+      "slots": 150
+    },
+    {
+      "benefit_pct": 10,
+      "decision": "RETAIN",
+      "overhead_factor": "1/2",
+      "slots": 300
+    },
+    {
+      "benefit_pct": 10,
+      "decision": "RETAIN",
+      "overhead_factor": "1/2",
+      "slots": 600
+    },
+    {
+      "benefit_pct": 25,
+      "decision": "RETAIN",
+      "overhead_factor": "1/2",
+      "slots": 150
+    },
+    {
+      "benefit_pct": 25,
+      "decision": "RETAIN",
+      "overhead_factor": "1/2",
+      "slots": 300
+    },
+    {
+      "benefit_pct": 25,
+      "decision": "RETAIN",
+      "overhead_factor": "1/2",
+      "slots": 600
+    },
+    {
+      "benefit_pct": 40,
+      "decision": "RETAIN",
+      "overhead_factor": "1/2",
+      "slots": 150
+    },
+    {
+      "benefit_pct": 40,
+      "decision": "RETAIN",
+      "overhead_factor": "1/2",
+      "slots": 300
+    },
+    {
+      "benefit_pct": 40,
+      "decision": "RETAIN",
+      "overhead_factor": "1/2",
+      "slots": 600
+    },
+    {
+      "benefit_pct": 10,
+      "decision": "RETAIN",
+      "overhead_factor": "1",
+      "slots": 150
+    },
+    {
+      "benefit_pct": 10,
+      "decision": "RETAIN",
+      "overhead_factor": "1",
+      "slots": 300
+    },
+    {
+      "benefit_pct": 10,
+      "decision": "RETAIN",
+      "overhead_factor": "1",
+      "slots": 600
+    },
+    {
+      "benefit_pct": 25,
+      "decision": "RETAIN",
+      "overhead_factor": "1",
+      "slots": 150
+    },
+    {
+      "benefit_pct": 25,
+      "decision": "RETAIN",
+      "overhead_factor": "1",
+      "slots": 300
+    },
+    {
+      "benefit_pct": 25,
+      "decision": "RETAIN",
+      "overhead_factor": "1",
+      "slots": 600
+    },
+    {
+      "benefit_pct": 40,
+      "decision": "RETAIN",
+      "overhead_factor": "1",
+      "slots": 150
+    },
+    {
+      "benefit_pct": 40,
+      "decision": "RETAIN",
+      "overhead_factor": "1",
+      "slots": 300
+    },
+    {
+      "benefit_pct": 40,
+      "decision": "RETAIN",
+      "overhead_factor": "1",
+      "slots": 600
+    },
+    {
+      "benefit_pct": 10,
+      "decision": "RETAIN",
+      "overhead_factor": "2",
+      "slots": 150
+    },
+    {
+      "benefit_pct": 10,
+      "decision": "RETAIN",
+      "overhead_factor": "2",
+      "slots": 300
+    },
+    {
+      "benefit_pct": 10,
+      "decision": "RETAIN",
+      "overhead_factor": "2",
+      "slots": 600
+    },
+    {
+      "benefit_pct": 25,
+      "decision": "RETAIN",
+      "overhead_factor": "2",
+      "slots": 150
+    },
+    {
+      "benefit_pct": 25,
+      "decision": "RETAIN",
+      "overhead_factor": "2",
+      "slots": 300
+    },
+    {
+      "benefit_pct": 25,
+      "decision": "RETAIN",
+      "overhead_factor": "2",
+      "slots": 600
+    },
+    {
+      "benefit_pct": 40,
+      "decision": "RETAIN",
+      "overhead_factor": "2",
+      "slots": 150
+    },
+    {
+      "benefit_pct": 40,
+      "decision": "RETAIN",
+      "overhead_factor": "2",
+      "slots": 300
+    },
+    {
+      "benefit_pct": 40,
+      "decision": "RETAIN",
+      "overhead_factor": "2",
+      "slots": 600
+    }
+  ],
+  "sha256": {
+    "G.json": "aa0a07796647e5d5242b98f3ce0a673aabe8796b2332f5073ad87090af527e67",
+    "P.json": "27d65b02857bc4b5c740b83bc096d7ae24a906f2712555f8f01f992d303be1c4",
+    "reports.jsonl": "5c247fdd8bb156d4d01eb43c1dbd841184c425a3bfeea747d309e616d72fa6b9",
+    "scorecard.json": "2ff352a91da1aacef07116f44c5de6542c46d5666804974d1dbb2f396e5bc121"
+  }
+}
