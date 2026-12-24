@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "bundles": 1838,
+  "by_phase": {
+    "baseline": 3,
+    "oracle": 14,
+    "proof": 5,
+    "sweep": 8,
+    "development": 96,
+    "decision": 1536,
+    "svm": 14,
+    "rpc": 8,
+    "operations": 6,
+    "native": 72,
+    "normal": 72,
+    "review": 4
+  },
+  "by_arm": {
+    "A": 1831,
+    "L": 2,
+    "P": 1835,
+    "G": 1835,
+    "F": 1654
+  },
+  "manifest_sha256": "224ca7bfe6b31ec5e812cbb622344c87e5344b57632cc1310f9f6328f25ed26f"
+}
