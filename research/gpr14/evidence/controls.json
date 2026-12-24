@@ -1,0 +1,581 @@
+{
+  "quiet": [
+    {
+      "size": 500,
+      "changed_stage_peaks": {
+        "project 1": [
+          108447,
+          108446
+        ],
+        "project 2": [
+          108447,
+          108446
+        ]
+      },
+      "transactions": 102,
+      "digests": [
+        "4f2da947da691714fa3af9fddb80a50d548b8b819c80e6a2eef7dd4c3af45544",
+        "6c3e958c3b2e3e88c6dfb73c99de194f5b0322f62cdaafc0c91c2a6aa1c7cddd",
+        "ed4b9ed6f8d4a822fd20938123df81530680cc119003a190a0416df65a65e7c9"
+      ],
+      "seals": [
+        "5SLeudcNwBRaD7RhkVcaqEz9Nn2mdxXAkEQPMPa3g2QHB9v8CavLzwSC1U3uwNwMiQAcyyGcj484ey98zocUGoWF",
+        "4MY95Er3bTCohghWeQ8haEaKHAEiWKBGsB3pbCarExxPftxJbzLWqmDcve8nB1CZLVkRpRFCDRRPBChqehwLQ4t8"
+      ],
+      "message_hash": "0ee0e99a837a0e2b095f9ec4c96903df1b1838c85e5ff061463dade55cf1ce99",
+      "cu": 7064477
+    },
+    {
+      "size": 10000,
+      "changed_stage_peaks": {},
+      "transactions": 1157,
+      "digests": [
+        "5a8deb1e7846d7bc537fb1f42968fd5f62ed067349e18b81316eaae322d5b43a",
+        "3c22ae12e275d2a00bd55444bc7e74db8062ea58a57a21cc18da8332a3447b6a",
+        "3fee1494ddf2c695635ce98a9326eee83b1eeb4f428e61cf4cd92dad6647ca38"
+      ],
+      "seals": [
+        "odcKktLYUzwuX5Eh42hXvGQsp418Gvm1LU3GKXP6ghejcUaGssTPib1SF4Bkez38nwncd2hQXDvfobtAQ7skdEf",
+        "4Uvxf8cRmNMNd5XNts74Yb5h5WGDPqGdj6UCbri2H8xMv8woQKT1SdSPNapo6Tauncv8ibmyvTnowGTSApy5rqzq"
+      ],
+      "message_hash": "fc620fad6cab1c9b2d452921047c91c4130a8515169eed364684c82e36ca8957",
+      "cu": 123007869
+    }
+  ],
+  "hot": {
+    "n": 10000,
+    "varied": 10000,
+    "activity": [
+      [
+        246,
+        250
+      ],
+      [
+        250,
+        0,
+        1
+      ],
+      [
+        250,
+        0,
+        1
+      ],
+      [
+        250,
+        0,
+        1
+      ],
+      [
+        250,
+        0,
+        1
+      ]
+    ],
+    "tx": 3172,
+    "events": {
+      "admitted": 3270,
+      "assigned": 3271,
+      "worker": 3271
+    },
+    "message_hash": "599ef819c2962ce14abf18b2c8896174d9320a8dff26be7b0f7370924746a158",
+    "groups": {
+      "clear active": [
+        250,
+        282500,
+        1130,
+        283,
+        4,
+        1
+      ],
+      "coalesced recheck": [
+        1,
+        54151,
+        54151,
+        368,
+        5,
+        1
+      ],
+      "competing": [
+        500,
+        13911750,
+        54571,
+        368,
+        5,
+        1
+      ],
+      "first scan": [
+        1,
+        108329,
+        108329,
+        307,
+        5,
+        1
+      ],
+      "init": [
+        1,
+        521,
+        521,
+        407,
+        4,
+        1
+      ],
+      "late plan": [
+        1000,
+        164540588,
+        174397,
+        368,
+        5,
+        8
+      ],
+      "late repair": [
+        128,
+        13695796,
+        108650,
+        403,
+        6,
+        4
+      ],
+      "plan 1": [
+        250,
+        41135147,
+        174397,
+        368,
+        5,
+        2
+      ],
+      "plan 2": [
+        250,
+        34933332,
+        168893,
+        368,
+        5,
+        1
+      ],
+      "project 1": [
+        63,
+        6778025,
+        108447,
+        473,
+        8,
+        1
+      ],
+      "project 2": [
+        63,
+        6772125,
+        108447,
+        473,
+        8,
+        1
+      ],
+      "race repair": [
+        123,
+        13321059,
+        108680,
+        403,
+        6,
+        1
+      ],
+      "refused": [
+        16,
+        7141,
+        1052,
+        368,
+        5,
+        16
+      ],
+      "register": [
+        250,
+        6057304,
+        24281,
+        906,
+        5,
+        1
+      ],
+      "restart": [
+        1,
+        108329,
+        108329,
+        307,
+        5,
+        1
+      ],
+      "review while reserved": [
+        125,
+        13479340,
+        108650,
+        403,
+        6,
+        1
+      ],
+      "scan 1": [
+        1,
+        54151,
+        54151,
+        368,
+        5,
+        1
+      ],
+      "scan 2": [
+        125,
+        13342298,
+        114564,
+        403,
+        6,
+        1
+      ],
+      "seal 1": [
+        1,
+        858,
+        858,
+        333,
+        4,
+        1
+      ],
+      "seal 2": [
+        1,
+        861,
+        861,
+        333,
+        4,
+        1
+      ],
+      "snapshot": [
+        4,
+        10658,
+        2674,
+        261,
+        3,
+        4
+      ],
+      "speculative": [
+        1,
+        155152,
+        155152,
+        368,
+        5,
+        1
+      ],
+      "writes": [
+        17,
+        34520,
+        4074,
+        283,
+        4,
+        17
+      ]
+    },
+    "refusals": {
+      "authority": [
+        13002,
+        1
+      ],
+      "duplicate review": [
+        13008,
+        1
+      ],
+      "missed seal": [
+        13008,
+        4
+      ],
+      "premature": [
+        13008,
+        1
+      ],
+      "race reservations": [
+        13009,
+        1
+      ],
+      "repeat 1": [
+        13006,
+        1
+      ],
+      "repeat 2": [
+        13006,
+        1
+      ],
+      "reserve blocks": [
+        13009,
+        1
+      ],
+      "rollback 1": [
+        13006,
+        1
+      ],
+      "rollback 2": [
+        13006,
+        1
+      ],
+      "stale": [
+        13007,
+        1
+      ],
+      "stale plan": [
+        13008,
+        1
+      ],
+      "wrong page": [
+        13004,
+        1
+      ]
+    },
+    "rent": 67706880,
+    "trace": [
+      [
+        0,
+        1,
+        0,
+        0,
+        249,
+        0
+      ],
+      [
+        5,
+        1,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        0,
+        2,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        3,
+        1,
+        0
+      ],
+      [
+        2,
+        1,
+        0,
+        4,
+        1,
+        0
+      ],
+      [
+        3,
+        1,
+        0,
+        5,
+        1,
+        0
+      ],
+      [
+        4,
+        0,
+        0,
+        6,
+        1,
+        0
+      ],
+      [
+        6,
+        0,
+        0,
+        7,
+        1,
+        0
+      ],
+      [
+        4,
+        2,
+        249,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        3,
+        0,
+        10,
+        1,
+        0
+      ],
+      [
+        1,
+        3,
+        0,
+        11,
+        1,
+        0
+      ],
+      [
+        0,
+        3,
+        0,
+        12,
+        1,
+        0
+      ],
+      [
+        1,
+        3,
+        0,
+        13,
+        1,
+        0
+      ],
+      [
+        0,
+        3,
+        0,
+        14,
+        1,
+        0
+      ],
+      [
+        1,
+        3,
+        0,
+        15,
+        1,
+        0
+      ],
+      [
+        0,
+        3,
+        0,
+        16,
+        1,
+        0
+      ],
+      [
+        1,
+        3,
+        0,
+        17,
+        1,
+        0
+      ]
+    ],
+    "discovered": 249,
+    "digests": [
+      "5a8deb1e7846d7bc537fb1f42968fd5f62ed067349e18b81316eaae322d5b43a",
+      "3c22ae12e275d2a00bd55444bc7e74db8062ea58a57a21cc18da8332a3447b6a",
+      "3fee1494ddf2c695635ce98a9326eee83b1eeb4f428e61cf4cd92dad6647ca38"
+    ],
+    "stages": [
+      {
+        "values": {
+          "vault": 1898377500000000000,
+          "cash": 1676640296000000000,
+          "reserves": 221732203999998021,
+          "insurance": 4000000000000,
+          "allowance": 0,
+          "fees": 0,
+          "dust": 1979,
+          "gross": 341413900000000000,
+          "gap": 132186196000000000,
+          "collected": 209227704000000000,
+          "need_long": 7202,
+          "need_short": 0,
+          "eligible_long": 0,
+          "eligible_short": 10978,
+          "orders": 0,
+          "awards": 209234703999998021,
+          "newly_locked": 71695957370585860,
+          "reduced_long": 0,
+          "reduced_short": 7202,
+          "net": 0,
+          "cash_after": 1676640296000000000,
+          "count": 10000,
+          "budget": 209234704000000000,
+          "draw": 7000000000000,
+          "carry": 359,
+          "free": 1000000000000
+        },
+        "revision": 3,
+        "signature": "5zahAiXqfAgnPd8rD9HS8YcUJiVeuQ9FhqAYUP5cKFQTL7Z5NLuoyB29Uja5x8x2T7EHuZuhxb3ZcLuDQk8okoZT",
+        "slot": 60,
+        "confirmed_ms": 568,
+        "lite": {
+          "rollback": 13006,
+          "cu": 858,
+          "hash": "d91479fdecc63d92969383a90ec3bf20d1735705ace29b162b9699e1c7d1e5e8"
+        }
+      },
+      {
+        "values": {
+          "vault": 1898377500000000000,
+          "cash": 1543294293000000000,
+          "reserves": 355078206999997405,
+          "insurance": 4000000000000,
+          "allowance": 0,
+          "fees": 0,
+          "dust": 2595,
+          "gross": 173696000000000000,
+          "gap": 40349997000000000,
+          "collected": 133346003000000000,
+          "need_long": 2402,
+          "need_short": 0,
+          "eligible_long": 0,
+          "eligible_short": 3776,
+          "orders": 0,
+          "awards": 133346002999999384,
+          "newly_locked": 48521559354342997,
+          "reduced_long": 0,
+          "reduced_short": 2402,
+          "net": 0,
+          "cash_after": 1543294293000000000,
+          "count": 10000,
+          "budget": 133346003000000000,
+          "draw": 0,
+          "carry": 253,
+          "free": 1000000000000
+        },
+        "revision": 4,
+        "signature": "3jvPqeoJEE3dVyzKiSqsUKpMeLC77AKftgkCPrYAYU3vPvun4YfCuWGvNMm1GmMcK2JfjMRNWgtyzoMJ5s43wWTa",
+        "slot": 67,
+        "confirmed_ms": 491,
+        "lite": {
+          "rollback": 13006,
+          "cu": 861,
+          "hash": "14a954d97486fb8746325e31380b661614b90641092a018f01d906145b8c1e59"
+        }
+      }
+    ]
+  },
+  "computed": {
+    "n": 10000,
+    "varied": 10000,
+    "churn": true,
+    "tx": 3172,
+    "refused": 16,
+    "registered": 6057825,
+    "plan1": 41135147,
+    "plan2": 34933332,
+    "projection": 13550150,
+    "all_cu": 328783935,
+    "max_cu": 174397,
+    "max_bytes": 906,
+    "max_keys": 8,
+    "details": [
+      {
+        "owners": 9166,
+        "forced": 3086,
+        "partial": 0,
+        "distressed": 3086,
+        "locked": 71695957370585860,
+        "old_unlocked": 0
+      },
+      {
+        "owners": 9166,
+        "forced": 1030,
+        "partial": 1,
+        "distressed": 1029,
+        "locked": 74590406640223497,
+        "old_unlocked": 45627110084705360
+      }
+    ]
+  },
+  "bank": "c0493d2c484a5b303b9c1d165ee4d05b6bfe6770ee41fe688c4132994f04b8ce"
+}

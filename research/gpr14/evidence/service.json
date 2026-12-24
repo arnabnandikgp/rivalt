@@ -1,0 +1,210 @@
+{
+  "service": {
+    "quiet": {
+      "restart": {
+        "turn": 25,
+        "quiet_tail": 0,
+        "writes": 0,
+        "reads": 10000
+      },
+      "page": {
+        "turn": 25,
+        "quiet_tail": 0,
+        "writes": 0,
+        "reads": 10000
+      },
+      "row": {
+        "turn": 25,
+        "quiet_tail": 0,
+        "writes": 0,
+        "reads": 10000
+      },
+      "writer": {
+        "turn": 25,
+        "quiet_tail": 0,
+        "writes": 0,
+        "writer_terms": 0,
+        "reads": 10000
+      }
+    },
+    "one": {
+      "restart": {
+        "turn": 524,
+        "quiet_tail": 24,
+        "writes": 500,
+        "reads": 209600
+      },
+      "page": {
+        "turn": 26,
+        "quiet_tail": 0,
+        "writes": 26,
+        "reads": 10040
+      },
+      "row": {
+        "turn": 26,
+        "quiet_tail": 0,
+        "writes": 26,
+        "reads": 10001
+      },
+      "writer": {
+        "turn": 25,
+        "quiet_tail": 0,
+        "writes": 25,
+        "writer_terms": 25,
+        "reads": 9999
+      }
+    },
+    "scattered": {
+      "restart": {
+        "turn": 524,
+        "quiet_tail": 24,
+        "writes": 6000,
+        "reads": 209600
+      },
+      "page": {
+        "turn": 502,
+        "quiet_tail": 2,
+        "writes": 6000,
+        "reads": 200800
+      },
+      "row": {
+        "turn": 26,
+        "quiet_tail": 0,
+        "writes": 312,
+        "reads": 10161
+      },
+      "writer": {
+        "turn": 25,
+        "quiet_tail": 0,
+        "writes": 300,
+        "writer_terms": 300,
+        "reads": 9850
+      }
+    },
+    "busy": {
+      "restart": {
+        "turn": 524,
+        "quiet_tail": 24,
+        "writes": 200000,
+        "reads": 209600
+      },
+      "page": {
+        "turn": 520,
+        "quiet_tail": 20,
+        "writes": 200000,
+        "reads": 207640
+      },
+      "row": {
+        "turn": 512,
+        "quiet_tail": 12,
+        "writes": 200000,
+        "reads": 204800
+      },
+      "writer": {
+        "turn": 16,
+        "quiet_tail": 0,
+        "writes": 6400,
+        "writer_terms": 6400,
+        "reads": 6212
+      }
+    },
+    "missed": {
+      "restart": {
+        "turn": 524,
+        "quiet_tail": 24,
+        "writes": 180000,
+        "reads": 184800
+      },
+      "page": {
+        "turn": 522,
+        "quiet_tail": 22,
+        "writes": 180000,
+        "reads": 183680
+      },
+      "row": {
+        "turn": 522,
+        "quiet_tail": 22,
+        "writes": 180000,
+        "reads": 183764
+      },
+      "writer": {
+        "turn": 18,
+        "quiet_tail": 0,
+        "writes": 6480,
+        "writer_terms": 6480,
+        "reads": 6262
+      }
+    },
+    "price": {
+      "restart": {
+        "turn": 521,
+        "quiet_tail": 21,
+        "writes": 0,
+        "reads": 208400
+      },
+      "page": {
+        "turn": 521,
+        "quiet_tail": 21,
+        "writes": 0,
+        "reads": 208400
+      },
+      "row": {
+        "turn": 521,
+        "quiet_tail": 21,
+        "writes": 0,
+        "reads": 208400
+      },
+      "writer": {
+        "turn": 521,
+        "quiet_tail": 21,
+        "writes": 0,
+        "writer_terms": 0,
+        "reads": 208400
+      }
+    }
+  },
+  "edits": [
+    {
+      "n": 10000,
+      "x": 0,
+      "cached": 10000,
+      "evicted": 119,
+      "initial_classes": 3,
+      "work": {
+        "full": 320000,
+        "page": 34640,
+        "row": 30117,
+        "writers": 142,
+        "maintained": 319
+      }
+    },
+    {
+      "n": 10000,
+      "x": 5000,
+      "cached": 5000,
+      "evicted": 62,
+      "initial_classes": 3,
+      "work": {
+        "full": 320000,
+        "page": 34680,
+        "row": 30117,
+        "writers": 142,
+        "maintained": 15235
+      }
+    },
+    {
+      "n": 10000,
+      "x": 10000,
+      "cached": 0,
+      "evicted": 0,
+      "initial_classes": 0,
+      "work": {
+        "full": 320000,
+        "page": 34520,
+        "row": 30117,
+        "writers": 142,
+        "maintained": 30117
+      }
+    }
+  ]
+}

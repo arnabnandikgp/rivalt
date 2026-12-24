@@ -1,0 +1,31 @@
+{
+  "coverage": {
+    "valuations": 144,
+    "trader": {
+      "passes economic screen": 13,
+      "no deficit": 28,
+      "maker deficit": 94,
+      "short capacity": 4,
+      "covered by allowance": 2,
+      "weak survivor": 3
+    },
+    "expanded": {
+      "passes economic screen": 33,
+      "no deficit": 28,
+      "covered by allowance": 2,
+      "weak survivor": 70,
+      "short capacity": 11
+    }
+  },
+  "owner": {
+    "owner_carries": 123605,
+    "duplicates": 279270,
+    "orders": 2000,
+    "sources": 281270
+  },
+  "partial": {
+    "equal": 288670,
+    "award_more": 16355,
+    "face_more": 4935
+  }
+}

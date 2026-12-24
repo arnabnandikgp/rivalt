@@ -1,0 +1,699 @@
+{
+  "transactions": 15031,
+  "refused": 508,
+  "commits": 75,
+  "rows": 176000,
+  "negative_control": 18,
+  "results": [
+    {
+      "n": 500,
+      "x": 0,
+      "mode": "normal",
+      "transactions": 77,
+      "total_cu": 9854612,
+      "seals": [
+        44345,
+        6328
+      ],
+      "deferred_cu": 5021449,
+      "peak_cu": 645790,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        187,
+        62
+      ]
+    },
+    {
+      "n": 500,
+      "x": 1,
+      "mode": "normal",
+      "transactions": 68,
+      "total_cu": 8911991,
+      "seals": [
+        44345,
+        6328
+      ],
+      "deferred_cu": 5021449,
+      "peak_cu": 645459,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        187,
+        62
+      ]
+    },
+    {
+      "n": 500,
+      "x": 5,
+      "mode": "normal",
+      "transactions": 68,
+      "total_cu": 8910436,
+      "seals": [
+        44345,
+        6328
+      ],
+      "deferred_cu": 5019931,
+      "peak_cu": 645459,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        188,
+        62
+      ]
+    },
+    {
+      "n": 500,
+      "x": 25,
+      "mode": "normal",
+      "transactions": 68,
+      "total_cu": 8903809,
+      "seals": [
+        44345,
+        6328
+      ],
+      "deferred_cu": 5008978,
+      "peak_cu": 646283,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        199,
+        66
+      ]
+    },
+    {
+      "n": 500,
+      "x": 125,
+      "mode": "normal",
+      "transactions": 68,
+      "total_cu": 9012448,
+      "seals": [
+        44339,
+        6322
+      ],
+      "deferred_cu": 5071720,
+      "peak_cu": 650904,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        228,
+        79
+      ]
+    },
+    {
+      "n": 500,
+      "x": 250,
+      "mode": "normal",
+      "transactions": 68,
+      "total_cu": 9078419,
+      "seals": [
+        44336,
+        6319
+      ],
+      "deferred_cu": 5093648,
+      "peak_cu": 653559,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        272,
+        91
+      ]
+    },
+    {
+      "n": 500,
+      "x": 500,
+      "mode": "normal",
+      "transactions": 79,
+      "total_cu": 10049564,
+      "seals": [
+        44659,
+        6322
+      ],
+      "deferred_cu": 5038863,
+      "peak_cu": 645497,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        365,
+        119
+      ]
+    },
+    {
+      "n": 1500,
+      "x": 0,
+      "mode": "normal",
+      "transactions": 134,
+      "total_cu": 25883327,
+      "seals": [
+        54552,
+        16553
+      ],
+      "deferred_cu": 15018146,
+      "peak_cu": 653828,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        562,
+        187
+      ]
+    },
+    {
+      "n": 1500,
+      "x": 1,
+      "mode": "normal",
+      "transactions": 134,
+      "total_cu": 25881264,
+      "seals": [
+        54552,
+        16553
+      ],
+      "deferred_cu": 15016083,
+      "peak_cu": 653379,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        562,
+        187
+      ]
+    },
+    {
+      "n": 1500,
+      "x": 15,
+      "mode": "normal",
+      "transactions": 134,
+      "total_cu": 25883753,
+      "seals": [
+        54552,
+        16553
+      ],
+      "deferred_cu": 15018714,
+      "peak_cu": 653559,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        570,
+        187
+      ]
+    },
+    {
+      "n": 1500,
+      "x": 75,
+      "mode": "normal",
+      "transactions": 134,
+      "total_cu": 25931572,
+      "seals": [
+        54549,
+        16550
+      ],
+      "deferred_cu": 15039315,
+      "peak_cu": 653379,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        589,
+        197
+      ]
+    },
+    {
+      "n": 1500,
+      "x": 375,
+      "mode": "normal",
+      "transactions": 134,
+      "total_cu": 26200586,
+      "seals": [
+        54537,
+        16544
+      ],
+      "deferred_cu": 15203894,
+      "peak_cu": 653708,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        694,
+        230
+      ]
+    },
+    {
+      "n": 1500,
+      "x": 750,
+      "mode": "normal",
+      "transactions": 134,
+      "total_cu": 26493632,
+      "seals": [
+        54522,
+        16535
+      ],
+      "deferred_cu": 15360989,
+      "peak_cu": 653888,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        822,
+        275
+      ]
+    },
+    {
+      "n": 1500,
+      "x": 1500,
+      "mode": "normal",
+      "transactions": 134,
+      "total_cu": 26156013,
+      "seals": [
+        54895,
+        16535
+      ],
+      "deferred_cu": 15124865,
+      "peak_cu": 652255,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        1079,
+        365
+      ]
+    },
+    {
+      "n": 5000,
+      "x": 0,
+      "mode": "normal",
+      "transactions": 366,
+      "total_cu": 85565694,
+      "seals": [
+        127563,
+        52136
+      ],
+      "deferred_cu": 50215703,
+      "peak_cu": 653710,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        1874,
+        625
+      ]
+    },
+    {
+      "n": 5000,
+      "x": 1,
+      "mode": "normal",
+      "transactions": 366,
+      "total_cu": 85568194,
+      "seals": [
+        127563,
+        52136
+      ],
+      "deferred_cu": 50218203,
+      "peak_cu": 653439,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        1874,
+        625
+      ]
+    },
+    {
+      "n": 5000,
+      "x": 50,
+      "mode": "normal",
+      "transactions": 366,
+      "total_cu": 85592907,
+      "seals": [
+        127563,
+        52133
+      ],
+      "deferred_cu": 50227096,
+      "peak_cu": 653648,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        1894,
+        631
+      ]
+    },
+    {
+      "n": 5000,
+      "x": 250,
+      "mode": "normal",
+      "transactions": 366,
+      "total_cu": 85769066,
+      "seals": [
+        127554,
+        52130
+      ],
+      "deferred_cu": 50324837,
+      "peak_cu": 653499,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        1959,
+        654
+      ]
+    },
+    {
+      "n": 5000,
+      "x": 1250,
+      "mode": "normal",
+      "transactions": 366,
+      "total_cu": 86505100,
+      "seals": [
+        127515,
+        52109
+      ],
+      "deferred_cu": 50710788,
+      "peak_cu": 653708,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        2306,
+        772
+      ]
+    },
+    {
+      "n": 5000,
+      "x": 2500,
+      "mode": "normal",
+      "transactions": 366,
+      "total_cu": 87425260,
+      "seals": [
+        127470,
+        52082
+      ],
+      "deferred_cu": 51196053,
+      "peak_cu": 653708,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        2737,
+        914
+      ]
+    },
+    {
+      "n": 5000,
+      "x": 5000,
+      "mode": "normal",
+      "transactions": 366,
+      "total_cu": 86301510,
+      "seals": [
+        129442,
+        52088
+      ],
+      "deferred_cu": 50409322,
+      "peak_cu": 652762,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        3599,
+        1201
+      ]
+    },
+    {
+      "n": 10000,
+      "x": 0,
+      "mode": "normal",
+      "transactions": 700,
+      "total_cu": 170646089,
+      "seals": [
+        178595,
+        103261
+      ],
+      "deferred_cu": 100422909,
+      "peak_cu": 653319,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        3749,
+        1250
+      ]
+    },
+    {
+      "n": 10000,
+      "x": 1,
+      "mode": "normal",
+      "transactions": 700,
+      "total_cu": 170646089,
+      "seals": [
+        178595,
+        103261
+      ],
+      "deferred_cu": 100422909,
+      "peak_cu": 653319,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        3749,
+        1250
+      ]
+    },
+    {
+      "n": 10000,
+      "x": 100,
+      "mode": "normal",
+      "transactions": 700,
+      "total_cu": 170737529,
+      "seals": [
+        178592,
+        103258
+      ],
+      "deferred_cu": 100474546,
+      "peak_cu": 653708,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        3785,
+        1263
+      ]
+    },
+    {
+      "n": 10000,
+      "x": 500,
+      "mode": "normal",
+      "transactions": 700,
+      "total_cu": 171025507,
+      "seals": [
+        178577,
+        103249
+      ],
+      "deferred_cu": 100625914,
+      "peak_cu": 653708,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        3927,
+        1307
+      ]
+    },
+    {
+      "n": 10000,
+      "x": 2500,
+      "mode": "normal",
+      "transactions": 700,
+      "total_cu": 172541327,
+      "seals": [
+        178499,
+        103207
+      ],
+      "deferred_cu": 101434401,
+      "peak_cu": 653828,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        4612,
+        1539
+      ]
+    },
+    {
+      "n": 10000,
+      "x": 5000,
+      "mode": "normal",
+      "transactions": 700,
+      "total_cu": 174381962,
+      "seals": [
+        178406,
+        103156
+      ],
+      "deferred_cu": 102405187,
+      "peak_cu": 653888,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        5474,
+        1826
+      ]
+    },
+    {
+      "n": 10000,
+      "x": 10000,
+      "mode": "normal",
+      "transactions": 700,
+      "total_cu": 172121385,
+      "seals": [
+        179484,
+        103165
+      ],
+      "deferred_cu": 100824596,
+      "peak_cu": 652804,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        7202,
+        2402
+      ]
+    },
+    {
+      "n": 25000,
+      "x": 25000,
+      "mode": "normal",
+      "transactions": 1700,
+      "total_cu": 429577841,
+      "seals": [
+        333388,
+        256399
+      ],
+      "deferred_cu": 252054804,
+      "peak_cu": 652804,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        18002,
+        6003
+      ]
+    },
+    {
+      "n": 10000,
+      "x": 10000,
+      "mode": "active",
+      "transactions": 1715,
+      "total_cu": 230334036,
+      "seals": [
+        179147,
+        103165
+      ],
+      "deferred_cu": 100824596,
+      "peak_cu": 652804,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        7202,
+        2402
+      ]
+    },
+    {
+      "n": 10000,
+      "x": 10000,
+      "mode": "early",
+      "transactions": 700,
+      "total_cu": 145577055,
+      "seals": [
+        179484,
+        103165
+      ],
+      "deferred_cu": 100824596,
+      "peak_cu": 652804,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        7202,
+        2402
+      ]
+    },
+    {
+      "n": 10000,
+      "x": 10000,
+      "mode": "fused",
+      "transactions": 1716,
+      "total_cu": 230564491,
+      "seals": [
+        180131,
+        103165
+      ],
+      "deferred_cu": 100824596,
+      "peak_cu": 652804,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        7202,
+        2402
+      ]
+    },
+    {
+      "n": 500,
+      "x": 500,
+      "mode": "touch",
+      "transactions": 82,
+      "total_cu": 9894737,
+      "seals": [
+        44659,
+        6322
+      ],
+      "deferred_cu": 5038864,
+      "peak_cu": 651756,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        365,
+        119
+      ]
+    },
+    {
+      "n": 500,
+      "x": 500,
+      "mode": "triple",
+      "transactions": 94,
+      "total_cu": 15934226,
+      "seals": [
+        44659,
+        6319,
+        161190
+      ],
+      "deferred_cu": 7345844,
+      "peak_cu": 645497,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        365,
+        86,
+        33
+      ]
+    },
+    {
+      "n": 500,
+      "x": 0,
+      "mode": "waterfall",
+      "transactions": 33,
+      "total_cu": 4184694,
+      "seals": [
+        82422
+      ],
+      "deferred_cu": 2692057,
+      "peak_cu": 645791,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        186
+      ]
+    },
+    {
+      "n": 500,
+      "x": 0,
+      "mode": "window",
+      "transactions": 95,
+      "total_cu": 31543793,
+      "seals": [
+        6292,
+        6304,
+        6310,
+        6319,
+        6351
+      ],
+      "deferred_cu": 12658658,
+      "peak_cu": 1087508,
+      "max_keys": 7,
+      "max_bytes": 906,
+      "matched": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "prior": {
+    "seal 1": {
+      "slot_distance": 27,
+      "confirmed_wait_ms": 13075,
+      "cu": 55119295
+    },
+    "seal 2": {
+      "slot_distance": 34,
+      "confirmed_wait_ms": 16087,
+      "cu": 110177728
+    }
+  },
+  "prior_active": {
+    "seal 1": {
+      "slot_distance": 56,
+      "confirmed_wait_ms": 25345,
+      "cu": 260895361
+    },
+    "seal 2": {
+      "slot_distance": 63,
+      "confirmed_wait_ms": 28244,
+      "cu": 315953794
+    }
+  },
+  "overlap": {
+    "seal 1": {
+      "slot_distance": 23,
+      "confirmed_wait_ms": 11991,
+      "cu": 19857328
+    },
+    "seal 2": {
+      "slot_distance": 30,
+      "confirmed_wait_ms": 15221,
+      "cu": 65242813
+    },
+    "normalize 1": {
+      "slot_distance": 34,
+      "confirmed_wait_ms": 17113,
+      "cu": 118782026
+    },
+    "normalize 2": {
+      "slot_distance": 37,
+      "confirmed_wait_ms": 18527,
+      "cu": 166068560
+    }
+  },
+  "active": {
+    "seal 1": {
+      "slot_distance": 50,
+      "confirmed_wait_ms": 23615,
+      "cu": 78069979
+    },
+    "seal 2": {
+      "slot_distance": 57,
+      "confirmed_wait_ms": 26911,
+      "cu": 123455464
+    },
+    "normalize 1": {
+      "slot_distance": 61,
+      "confirmed_wait_ms": 28721,
+      "cu": 176994677
+    },
+    "normalize 2": {
+      "slot_distance": 64,
+      "confirmed_wait_ms": 30041,
+      "cu": 224281211
+    }
+  },
+  "early": {
+    "seal 1": {
+      "slot_distance": 23,
+      "confirmed_wait_ms": 11322,
+      "cu": 19857328
+    },
+    "normalize 1": {
+      "slot_distance": 27,
+      "confirmed_wait_ms": 13124,
+      "cu": 73396686
+    },
+    "seal 2": {
+      "slot_distance": 31,
+      "confirmed_wait_ms": 14930,
+      "cu": 92237022
+    },
+    "normalize 2": {
+      "slot_distance": 36,
+      "confirmed_wait_ms": 17336,
+      "cu": 139524230
+    }
+  },
+  "fused": {
+    "seal 1": {
+      "slot_distance": 43,
+      "confirmed_wait_ms": 20144,
+      "cu": 78300434
+    },
+    "seal 2": {
+      "slot_distance": 50,
+      "confirmed_wait_ms": 23345,
+      "cu": 123685919
+    },
+    "normalize 1": {
+      "slot_distance": 54,
+      "confirmed_wait_ms": 25225,
+      "cu": 177225132
+    },
+    "normalize 2": {
+      "slot_distance": 57,
+      "confirmed_wait_ms": 26618,
+      "cu": 224511666
+    }
+  },
+  "25000": {
+    "seal 1": {
+      "slot_distance": 24,
+      "confirmed_wait_ms": 13738,
+      "cu": 48927395
+    },
+    "seal 2": {
+      "slot_distance": 33,
+      "confirmed_wait_ms": 18444,
+      "cu": 162390567
+    },
+    "normalize 1": {
+      "slot_distance": 39,
+      "confirmed_wait_ms": 21769,
+      "cu": 296232767
+    },
+    "normalize 2": {
+      "slot_distance": 44,
+      "confirmed_wait_ms": 24258,
+      "cu": 414446522
+    }
+  },
+  "core": {
+    "seal 1": {
+      "slot_distance": 28,
+      "confirmed_wait_ms": 13677,
+      "cu": 2434959
+    },
+    "touch buy": {
+      "slot_distance": 33,
+      "confirmed_wait_ms": 16208,
+      "cu": 2890974
+    },
+    "normalize 1": {
+      "slot_distance": 37,
+      "confirmed_wait_ms": 17998,
+      "cu": 5450900
+    }
+  }
+}

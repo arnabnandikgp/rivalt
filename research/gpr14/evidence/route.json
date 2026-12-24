@@ -1,0 +1,322 @@
+{
+  "bank": "b9d659abe3db08fe67c21ec74e2e69613df2c8ec180e4ff7a64ad9b975932bf0",
+  "observations": [
+    [
+      {
+        "q": "1",
+        "cash": "26552000000000",
+        "tick": "42"
+      },
+      {
+        "q": "-1",
+        "cash": "120976000000000",
+        "tick": "189"
+      }
+    ],
+    [
+      {
+        "q": "0",
+        "cash": "25552000000000",
+        "tick": "-9223372036854775808"
+      },
+      {
+        "q": "0",
+        "cash": "120976000000000",
+        "tick": "-9223372036854775808"
+      }
+    ],
+    [
+      {
+        "q": "1",
+        "cash": "24552000000000",
+        "tick": "44"
+      },
+      {
+        "q": "-1",
+        "cash": "120976000000000",
+        "tick": "189"
+      }
+    ],
+    [
+      {
+        "q": "0",
+        "cash": "23552000000000",
+        "tick": "-9223372036854775808"
+      },
+      {
+        "q": "0",
+        "cash": "120976000000000",
+        "tick": "-9223372036854775808"
+      }
+    ]
+  ],
+  "initial": "4f2da947da691714fa3af9fddb80a50d548b8b819c80e6a2eef7dd4c3af45544",
+  "final": "741a5f873201b819daafbdded3c035504c7738389ff01754e10f9a1d2cb5bdbb",
+  "committed": [
+    94497625000000000,
+    83472032000000000,
+    11020593000000000,
+    4000000000000,
+    0,
+    0,
+    0,
+    1000000000000
+  ],
+  "end": [
+    94497625000000000,
+    83468032000000000,
+    11020592999999900,
+    4000000000000,
+    0,
+    4000000000000,
+    100,
+    1000000000000
+  ],
+  "dust": 100,
+  "lite": {
+    "compared": 2,
+    "rollback": 14006,
+    "cu": 44663,
+    "hash": "e9470ffb7e94f1d33a8d9fcc5d18ea2acc808d295c07248e4592887e7e2ddb4a"
+  },
+  "signatures": [
+    "tzUVfyUFrkfb7N1fhmBV2Uv29gpgzNibfM7qkNFccsQvUakdq2rVPF2tBbTbtAsGgqMRWoJMftkHSaBUoAH4BxL",
+    "45RAQDguJo59FtvpRisbR7nkeo5zbs5Hs3YpkhPDwFN2nnxFmzxJZfg55G4QDCxHcf9vsN23SfnbSuSubgZdHHhy",
+    "2x7hZDqD38SB2YiXBm5Fw8SiY6rJS6PYAYVZXQPXNuua4K1mBRyKFgCYcYgGS4MUtnmSGtmpMthVw5JuouW9HCQf",
+    "2c1pEms77QXCgpUL2Q8GEqR95G2VB9xzptS885MwYsvnMyAnzQqZiatWFAbHYesQ5YfABYZyTwpyshr2BZwkqQbf"
+  ],
+  "tx": 66,
+  "events": {
+    "admitted": 66,
+    "assigned": 66,
+    "worker": 66
+  },
+  "groups": {
+    "buy": [
+      1,
+      31418,
+      31418,
+      281,
+      4,
+      1
+    ],
+    "cancel": [
+      1,
+      988,
+      988,
+      283,
+      4,
+      1
+    ],
+    "coalesced recheck": [
+      1,
+      76150,
+      76150,
+      368,
+      5,
+      1
+    ],
+    "deposit": [
+      2,
+      2468,
+      1411,
+      283,
+      4,
+      2
+    ],
+    "expire": [
+      1,
+      1129,
+      1129,
+      283,
+      4,
+      1
+    ],
+    "first scan": [
+      1,
+      153416,
+      153416,
+      307,
+      5,
+      1
+    ],
+    "init": [
+      1,
+      520,
+      520,
+      407,
+      4,
+      1
+    ],
+    "normalize 1": [
+      4,
+      2465546,
+      645510,
+      446,
+      7,
+      1
+    ],
+    "ordinary review": [
+      7,
+      1011577,
+      164915,
+      403,
+      6,
+      1
+    ],
+    "place": [
+      2,
+      2666,
+      1510,
+      283,
+      4,
+      2
+    ],
+    "reduce": [
+      1,
+      3547,
+      3547,
+      283,
+      4,
+      1
+    ],
+    "refused": [
+      14,
+      310946,
+      211886,
+      403,
+      5,
+      14
+    ],
+    "register": [
+      13,
+      303056,
+      24244,
+      906,
+      5,
+      1
+    ],
+    "release": [
+      1,
+      1671,
+      1671,
+      283,
+      4,
+      1
+    ],
+    "replace": [
+      1,
+      1501,
+      1501,
+      283,
+      4,
+      1
+    ],
+    "restart": [
+      1,
+      153416,
+      153416,
+      307,
+      5,
+      1
+    ],
+    "review while reserved": [
+      6,
+      881161,
+      154052,
+      403,
+      6,
+      1
+    ],
+    "seal 1": [
+      1,
+      44663,
+      44663,
+      383,
+      5,
+      1
+    ],
+    "sell": [
+      2,
+      62962,
+      31481,
+      281,
+      4,
+      2
+    ],
+    "snapshot": [
+      4,
+      3000,
+      750,
+      261,
+      3,
+      4
+    ],
+    "touch buy": [
+      1,
+      242675,
+      242675,
+      403,
+      5,
+      1
+    ]
+  },
+  "refused": {
+    "authority": [
+      14002,
+      1
+    ],
+    "duplicate review": [
+      14008,
+      1
+    ],
+    "no deficit": [
+      14010,
+      1
+    ],
+    "peer debit": [
+      14014,
+      1
+    ],
+    "premature": [
+      14008,
+      1
+    ],
+    "raw route": [
+      14016,
+      1
+    ],
+    "repeat 1": [
+      14006,
+      1
+    ],
+    "reserve blocks": [
+      14009,
+      1
+    ],
+    "rollback 1": [
+      14006,
+      1
+    ],
+    "stale": [
+      14007,
+      1
+    ],
+    "stale plan": [
+      14008,
+      1
+    ],
+    "touch rollback": [
+      14007,
+      1
+    ],
+    "untouched writer": [
+      14016,
+      1
+    ],
+    "wrong page": [
+      14004,
+      1
+    ]
+  }
+}
