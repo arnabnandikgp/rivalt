@@ -1,0 +1,55 @@
+# Fresh-market implementation blueprint
+
+## Decision boundary
+
+Use one fresh account and instruction schema at the first deployment. The owner confirmed that Rivalt has no deployed market or external balances. Initialize the new market empty. Do not ship a dual ledger, a balance importer, a grace period or a second set of executable recovery prices. Use the current implementation as a regression control. This research branch changes no release binary.
+
+GPR16 tests a deliberately narrow contract. It moves every affected risk contribution to its current value at the decision boundary. A funded receipt can remain unpaid. A stale risk contribution cannot remain on a reopened market. This trades the ability to reopen early on a large book for a simple invariant that the current risk index can consume. The [GPR15 result](../gpr15/INTEGRATION.md) for four-row catch-up does not establish this property for a full exchange.
+
+## Financial contract
+
+For the fresh isolated market take one authenticated mark P, funding index F, funding epoch, snapshot sequence, policy revision and frozen account set. Use signed fine units throughout. A position has quantity q, basis B, previously realized trading and funding U, signed funding checkpoint J and cash c. Its current claim is
+
+    t = q P − B + U + J − q F
+
+An owner's eligible current face is its positive net claim under the approved market and owner rules. GPR16 admits distinct owners, one isolated position each and integral net atoms. Opposite signed exposure sums to zero. Every other case stays restricted until its actual owner and liability mapping can be evaluated.
+
+1. **Default.** Check fresh, exact maintenance. Attempt ordinary liquidation against executable willing or committed capacity. Use authorized drawable insurance. Pending default requires a verified deficit, never an empty settlement pool. Commit the scoped restriction separately so an unsuccessful recovery cannot undo it.
+2. **Exposure.** Revalue at current P and F. A funded receiver that can net the distressed quantity takes priority even when it cannot finance the shortfall. Verify notice, reserved capacity, exact admission, post-transfer exposure and stress. If no such receiver exists, the bounded case closes the oldest qualifying profitable healthy opposing trader for equal lots. Pair at P. The GPR16 binary admits exactly one distressed lot, one named backstop and an exact full offset. A willing external search is still a guardian responsibility. Never infer exhaustion from one empty quote.
+3. **Collection.** Debit only the current source, at most its own available cash. Refuse an unserviceable second debtor, unresolved owner, nonzero funded remainder, live reservation, fractional net claim or unsafe surviving position. In this experiment unused drawable insurance must be zero before committing impairment. General partial draws require additional accounting.
+4. **Allocation.** Let G be total eligible face, D be residual uncollectible loss after available funded contributions and W be unreserved available settlement cash plus collections. Require W = G − D and 0 ≤ W ≤ G. For each eligible owner reserve floor(face × W / G) once. Separate dust Z = W − sum(awards). Withdrawn profit, previously sealed awards and reserved cash never enter G or W. No prior right finances margin or reduces the new loss. The impairment journal is G − sum(awards) = D + Z. Cash debits move from active to settlement with zero net change to custody. Actual insurance draws change the relevant token vaults. Recheck net exposure, disjoint custody and the market journal T − S + X = 0 after each commit.
+5. **Continuation.** Clear current categories and set B = q P and J = q F for survivors. Replace the old tick contribution with the new one through the same clearing movement code as ordinary fills. Check normal maintenance again. When every required account and movement is accounted for, advance the policy revision and release this isolated hold. A cross hold cannot be cleared here.
+6. **Redemption.** Keep the funded award outside spendable cash until its source is eligible. Require an authorized owner or delegate, closed exposure, no debt or live orders and a complete payment. Move the award to the ordinary pool and realized claim in the same transaction as its consumption. Roll back both steps on failure. Fresh release receipts must bind source, owner, epoch and destination independently. Ordinary withdrawal remains a separate funded custody action.
+
+Here S in the market journal includes outstanding funded rights as well as the available pool and allocated dust. The available budget W deliberately excludes earlier reserves. At G1 collection adds 34 to both T and S, the debt write-off adds 10 to T and subtracts 10 from X, and the impairment subtracts 10 from T and adds 10 to X. Reserving the 45 changes no total. At G2 the corresponding amounts are 22, 2 and 2. With B unpaid, T and S both finish G2 at 67. Paying B early instead leaves 40. Redeeming any award reduces both by exactly the amount credited to collateral. The two cuts left no rounding dust. Any later implementation with nonzero dust needs a policy for servicing that reserve before the next cut.
+
+## State and wire contract
+
+The [assembly script](assemble.py) builds a separate image with the release financial core, maker authentication, oracle, fee handling, settlement, insurance and tick writers. Its local account prefix and schema-7 SDK are fixture conveniences only. A release build needs a new version, typed instructions and regenerated SDK. Do not reuse the experiment's instruction adapter.
+
+| Component | Executed bounded version | Required fresh implementation |
+|---|---|---|
+| Market risk | Existing isolated hold, default epoch, oracle sequence and policy revision | Explicit pending, review, applying and normal phases. Bind every mutable dependency and preserve independent cross holds. |
+| Ownership census | Settlement PDA grows from 88 to 504 bytes. Eight 32-byte addresses, eight opening sequences, eight receipts, eight kinds and three counters. Never evicted. | Shard the position registry and owner totals. Atomically enroll on every exposure or claim writer, including a flat creditor. Keep stable identity across dormant pages. |
+| Order and fill | Strict Best and explicit writers consult the same enrollment hook. Candidate adds one writable settlement account on the tested market. | Remove the shared hot lock before general admission. Expire or cancel orders under existing authority. Include every generation, quote, inventory, reservation and dependent market. |
+| Case and permit | Existing default record plus distinct local `gpr_permit` and `gpr_cut` discriminators. Keeper, guardian, expiry, source, opposite and live controls checked on chain. | Bind the full economic input set, eligible receiver directory, allocation plan, revision, coverage counts and cursor. Emit dedicated funding, collection, impairment and redemption events. |
+| Recovery and risk | One atomic cut rewrites all affected positions, records, tick pages, ledger, receipts and hold state. | For larger directories prepare bounded pages and a complete manifest. Keep the affected market restricted during partial application. Do not expose half-applied state to other markets sharing margin. Require all affected records, peer health, aggregate reconciliation and an up-to-date discovery fence before reopening. |
+| Receipts | One funded atom balance per slot. A closed slot with an unpaid right cannot open a new generation. | Separate principals, per-generation rights, rounding reserve and claim destinations. Bound history and explicitly service the oldest unresolved page before reuse. |
+| Repricing | A changed source sequence, policy, funding epoch or price invalidates the permit inputs. | Reprice or replace outdated evidence without releasing the hold. Define how to complete an irrevocable batch after a mark moves. Do not silently resume a partial batch at a different price. |
+
+The fixed array and global settlement lock bound the pilot and also limit its use. Growth in distinct historical participants alone eventually prevents a ninth enrollment. One full-book transaction cannot scale to the populations in [GPR15](../gpr15/README.md). Aggregate certification can optimize proven homogeneous cases. It cannot omit an exception or grant authority to move money.
+
+## Keepers and index recovery
+
+The permissionless observation records default before committing any loss. A scoped guardian identifies a receiver and a keeper. The keeper must resolve the enrolled addresses from program state, verify all current account versions, simulate the exact transaction, persist the original signature with its genesis and reconcile the same signature on restart. If a page is unavailable, keep the affected market pending. A timeout, an empty poll or a stale projection never proves coverage. A missing keeper can delay progress indefinitely. The integration checks omission and retry, without proving autonomous keeper availability.
+
+Index from the ordered finalized block manifest and compare projected cells with on-chain totals. A stale fence blocks discovery. Check every candidate against current maintenance in clearing. Tick pages remain an acceleration structure and cannot authorize seizure. The design requires a current projection for operational readiness. The research program cannot observe an off-chain database and does not gate its on-chain hold release on PostgreSQL.
+
+## Implementation milestones and stop conditions
+
+1. **Admit a precisely supported market.** Specify owner identity, prior rights, permitted makers and receivers, reservations, precision and the maximum supported book. Prove admission cannot create a state with no defined resolution. Keep unsupported products disabled or provide explicit scoped containment.
+2. **Implement the fresh contract.** Build the registry, separate receipts, recovery journal, keeper authorization, current risk and settlement events together. Preserve exact prior economics for ordinary actions. Require full inventory and independent reconciliation for every writer, including cross margin and committed maker defaults, before enabling that writer.
+3. **Qualify the release path.** Test signed native execution, full block restart, actual custody exit, competing keeper work, common writable-account scheduling and capacity at the proposed admission ceiling. Prove that recovery either completes under stated availability assumptions or stays restricted with an explicit recapitalization path. No automatic timeout payout.
+4. **Decide the launch envelope.** Retire bankruptcy-price ADL only for an envelope in which all reachable cases have a qualified resolution or an explicitly accepted hold. The bounded trial establishes no general necessity for bankruptcy pricing and no universal substitute. A single deployment cut does not remove the need to qualify unsupported states.
+
+These are implementation gates. There is no automatic further research cohort or authorization to deploy.
