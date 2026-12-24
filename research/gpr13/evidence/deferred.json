@@ -1,0 +1,730 @@
+[
+  {
+    "n": 500,
+    "varied": 0,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 6,
+          "half": 246,
+          "invalid": 500
+        },
+        "owners": 500,
+        "dust": 0
+      },
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 5,
+          "half": 245,
+          "invalid": 500
+        },
+        "owners": 500,
+        "dust": 0
+      }
+    ]
+  },
+  {
+    "n": 500,
+    "varied": 1,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 6,
+          "half": 246,
+          "invalid": 500
+        },
+        "owners": 500,
+        "dust": 0
+      },
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 5,
+          "half": 245,
+          "invalid": 500
+        },
+        "owners": 500,
+        "dust": 0
+      }
+    ]
+  },
+  {
+    "n": 500,
+    "varied": 5,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 8,
+          "half": 248,
+          "invalid": 500
+        },
+        "owners": 499,
+        "dust": 49
+      },
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 6,
+          "half": 246,
+          "invalid": 500
+        },
+        "owners": 499,
+        "dust": 0
+      }
+    ]
+  },
+  {
+    "n": 500,
+    "varied": 25,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 28,
+          "half": 268,
+          "invalid": 500
+        },
+        "owners": 498,
+        "dust": 95
+      },
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 19,
+          "half": 259,
+          "invalid": 500
+        },
+        "owners": 498,
+        "dust": 34
+      }
+    ]
+  },
+  {
+    "n": 500,
+    "varied": 125,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 128,
+          "half": 324,
+          "invalid": 500
+        },
+        "owners": 489,
+        "dust": 113
+      },
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 89,
+          "half": 299,
+          "invalid": 500
+        },
+        "owners": 489,
+        "dust": 65
+      }
+    ]
+  },
+  {
+    "n": 500,
+    "varied": 250,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 254,
+          "half": 374,
+          "invalid": 500
+        },
+        "owners": 479,
+        "dust": 117
+      },
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 176,
+          "half": 330,
+          "invalid": 500
+        },
+        "owners": 479,
+        "dust": 90
+      }
+    ]
+  },
+  {
+    "n": 500,
+    "varied": 500,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 500,
+          "half": 500,
+          "invalid": 500
+        },
+        "owners": 458,
+        "dust": 100
+      },
+      {
+        "term_evaluations": {
+          "off": 500,
+          "on": 345,
+          "half": 414,
+          "invalid": 500
+        },
+        "owners": 458,
+        "dust": 40
+      }
+    ]
+  },
+  {
+    "n": 1500,
+    "varied": 0,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 6,
+          "half": 745,
+          "invalid": 1500
+        },
+        "owners": 1500,
+        "dust": 250
+      },
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 5,
+          "half": 745,
+          "invalid": 1500
+        },
+        "owners": 1500,
+        "dust": 0
+      }
+    ]
+  },
+  {
+    "n": 1500,
+    "varied": 1,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 6,
+          "half": 745,
+          "invalid": 1500
+        },
+        "owners": 1500,
+        "dust": 500
+      },
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 5,
+          "half": 745,
+          "invalid": 1500
+        },
+        "owners": 1500,
+        "dust": 0
+      }
+    ]
+  },
+  {
+    "n": 1500,
+    "varied": 15,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 19,
+          "half": 758,
+          "invalid": 1500
+        },
+        "owners": 1499,
+        "dust": 28
+      },
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 13,
+          "half": 753,
+          "invalid": 1500
+        },
+        "owners": 1499,
+        "dust": 58
+      }
+    ]
+  },
+  {
+    "n": 1500,
+    "varied": 75,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 78,
+          "half": 783,
+          "invalid": 1500
+        },
+        "owners": 1494,
+        "dust": 278
+      },
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 54,
+          "half": 771,
+          "invalid": 1500
+        },
+        "owners": 1494,
+        "dust": 110
+      }
+    ]
+  },
+  {
+    "n": 1500,
+    "varied": 375,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 379,
+          "half": 943,
+          "invalid": 1500
+        },
+        "owners": 1469,
+        "dust": 153
+      },
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 262,
+          "half": 878,
+          "invalid": 1500
+        },
+        "owners": 1469,
+        "dust": 254
+      }
+    ]
+  },
+  {
+    "n": 1500,
+    "varied": 750,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 754,
+          "half": 1133,
+          "invalid": 1500
+        },
+        "owners": 1437,
+        "dust": 491
+      },
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 521,
+          "half": 1007,
+          "invalid": 1500
+        },
+        "owners": 1437,
+        "dust": 184
+      }
+    ]
+  },
+  {
+    "n": 1500,
+    "varied": 1500,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 1500,
+          "half": 1500,
+          "invalid": 1500
+        },
+        "owners": 1375,
+        "dust": 323
+      },
+      {
+        "term_evaluations": {
+          "off": 1500,
+          "on": 1037,
+          "half": 1265,
+          "invalid": 1500
+        },
+        "owners": 1375,
+        "dust": 66
+      }
+    ]
+  },
+  {
+    "n": 5000,
+    "varied": 0,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 6,
+          "half": 2486,
+          "invalid": 5000
+        },
+        "owners": 5000,
+        "dust": 0
+      },
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 5,
+          "half": 2485,
+          "invalid": 5000
+        },
+        "owners": 5000,
+        "dust": 0
+      }
+    ]
+  },
+  {
+    "n": 5000,
+    "varied": 1,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 6,
+          "half": 2486,
+          "invalid": 5000
+        },
+        "owners": 5000,
+        "dust": 0
+      },
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 5,
+          "half": 2485,
+          "invalid": 5000
+        },
+        "owners": 5000,
+        "dust": 0
+      }
+    ]
+  },
+  {
+    "n": 5000,
+    "varied": 50,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 54,
+          "half": 2524,
+          "invalid": 5000
+        },
+        "owners": 4996,
+        "dust": 1022
+      },
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 37,
+          "half": 2511,
+          "invalid": 5000
+        },
+        "owners": 4996,
+        "dust": 155
+      }
+    ]
+  },
+  {
+    "n": 5000,
+    "varied": 250,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 254,
+          "half": 2614,
+          "invalid": 5000
+        },
+        "owners": 4979,
+        "dust": 198
+      },
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 177,
+          "half": 2571,
+          "invalid": 5000
+        },
+        "owners": 4979,
+        "dust": 216
+      }
+    ]
+  },
+  {
+    "n": 5000,
+    "varied": 1250,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 1254,
+          "half": 3124,
+          "invalid": 5000
+        },
+        "owners": 4896,
+        "dust": 1307
+      },
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 865,
+          "half": 2923,
+          "invalid": 5000
+        },
+        "owners": 4896,
+        "dust": 444
+      }
+    ]
+  },
+  {
+    "n": 5000,
+    "varied": 2500,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 2504,
+          "half": 3744,
+          "invalid": 5000
+        },
+        "owners": 4791,
+        "dust": 1747
+      },
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 1719,
+          "half": 3346,
+          "invalid": 5000
+        },
+        "owners": 4791,
+        "dust": 444
+      }
+    ]
+  },
+  {
+    "n": 5000,
+    "varied": 5000,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 5000,
+          "half": 5000,
+          "invalid": 5000
+        },
+        "owners": 4583,
+        "dust": 998
+      },
+      {
+        "term_evaluations": {
+          "off": 5000,
+          "on": 3416,
+          "half": 4198,
+          "invalid": 5000
+        },
+        "owners": 4583,
+        "dust": 443
+      }
+    ]
+  },
+  {
+    "n": 10000,
+    "varied": 0,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 6,
+          "half": 5005,
+          "invalid": 10000
+        },
+        "owners": 10000,
+        "dust": 0
+      },
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 5,
+          "half": 5005,
+          "invalid": 10000
+        },
+        "owners": 10000,
+        "dust": 0
+      }
+    ]
+  },
+  {
+    "n": 10000,
+    "varied": 1,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 6,
+          "half": 5005,
+          "invalid": 10000
+        },
+        "owners": 10000,
+        "dust": 0
+      },
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 5,
+          "half": 5005,
+          "invalid": 10000
+        },
+        "owners": 10000,
+        "dust": 0
+      }
+    ]
+  },
+  {
+    "n": 10000,
+    "varied": 100,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 104,
+          "half": 5063,
+          "invalid": 10000
+        },
+        "owners": 9991,
+        "dust": 3282
+      },
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 71,
+          "half": 5043,
+          "invalid": 10000
+        },
+        "owners": 9991,
+        "dust": 516
+      }
+    ]
+  },
+  {
+    "n": 10000,
+    "varied": 500,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 504,
+          "half": 5263,
+          "invalid": 10000
+        },
+        "owners": 9958,
+        "dust": 2389
+      },
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 348,
+          "half": 5177,
+          "invalid": 10000
+        },
+        "owners": 9958,
+        "dust": 157
+      }
+    ]
+  },
+  {
+    "n": 10000,
+    "varied": 2500,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 2504,
+          "half": 6263,
+          "invalid": 10000
+        },
+        "owners": 9791,
+        "dust": 3864
+      },
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 1720,
+          "half": 5867,
+          "invalid": 10000
+        },
+        "owners": 9791,
+        "dust": 640
+      }
+    ]
+  },
+  {
+    "n": 10000,
+    "varied": 5000,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 5004,
+          "half": 7523,
+          "invalid": 10000
+        },
+        "owners": 9583,
+        "dust": 2270
+      },
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 3391,
+          "half": 6712,
+          "invalid": 10000
+        },
+        "owners": 9583,
+        "dust": 1253
+      }
+    ]
+  },
+  {
+    "n": 10000,
+    "varied": 10000,
+    "stages": [
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 10000,
+          "half": 10000,
+          "invalid": 10000
+        },
+        "owners": 9166,
+        "dust": 1979
+      },
+      {
+        "term_evaluations": {
+          "off": 10000,
+          "on": 6482,
+          "half": 8253,
+          "invalid": 10000
+        },
+        "owners": 9166,
+        "dust": 616
+      }
+    ]
+  }
+]
