@@ -1,0 +1,109 @@
+{
+  "core": {
+    "portfolios": 40000,
+    "two_markets": 20000,
+    "ticks": 8836
+  },
+  "risk": [
+    {
+      "applied": 1,
+      "price": 24,
+      "index": -500,
+      "due": 1029,
+      "wrongly_included": 3086,
+      "missed": 0,
+      "interval_candidates": 1029,
+      "hybrid_candidates": 6985
+    },
+    {
+      "applied": 1,
+      "price": 70,
+      "index": 1000,
+      "due": 0,
+      "wrongly_included": 3086,
+      "missed": 0,
+      "interval_candidates": 0,
+      "hybrid_candidates": 6640
+    },
+    {
+      "applied": 1,
+      "price": 150,
+      "index": 0,
+      "due": 0,
+      "wrongly_included": 0,
+      "missed": 0,
+      "interval_candidates": 0,
+      "hybrid_candidates": 6640
+    },
+    {
+      "applied": 1,
+      "price": 200,
+      "index": 2000,
+      "due": 1619,
+      "wrongly_included": 0,
+      "missed": 1619,
+      "interval_candidates": 1619,
+      "hybrid_candidates": 7185
+    },
+    {
+      "applied": 1,
+      "price": 3,
+      "index": -1000,
+      "due": 1029,
+      "wrongly_included": 3086,
+      "missed": 0,
+      "interval_candidates": 1029,
+      "hybrid_candidates": 6985
+    },
+    {
+      "applied": 2,
+      "price": 24,
+      "index": -500,
+      "due": 0,
+      "wrongly_included": 1029,
+      "missed": 0,
+      "interval_candidates": 0,
+      "hybrid_candidates": 6640
+    },
+    {
+      "applied": 2,
+      "price": 70,
+      "index": 1000,
+      "due": 0,
+      "wrongly_included": 0,
+      "missed": 0,
+      "interval_candidates": 0,
+      "hybrid_candidates": 6640
+    },
+    {
+      "applied": 2,
+      "price": 150,
+      "index": 0,
+      "due": 589,
+      "wrongly_included": 0,
+      "missed": 589,
+      "interval_candidates": 589,
+      "hybrid_candidates": 6846
+    },
+    {
+      "applied": 2,
+      "price": 200,
+      "index": 2000,
+      "due": 590,
+      "wrongly_included": 1029,
+      "missed": 0,
+      "interval_candidates": 590,
+      "hybrid_candidates": 6846
+    },
+    {
+      "applied": 2,
+      "price": 3,
+      "index": -1000,
+      "due": 0,
+      "wrongly_included": 1029,
+      "missed": 0,
+      "interval_candidates": 0,
+      "hybrid_candidates": 6640
+    }
+  ]
+}
