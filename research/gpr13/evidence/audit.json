@@ -1,0 +1,967 @@
+{
+  "control_transactions": 18,
+  "control_refusals": 4,
+  "positions": 129000,
+  "commits": 58,
+  "transactions": 17515,
+  "refusals": 327,
+  "cases": [
+    {
+      "n": 500,
+      "varied": 0,
+      "churn": false,
+      "tx": 100,
+      "refused": 12,
+      "registered": 304610,
+      "plan1": 1994211,
+      "plan2": 1635605,
+      "projection": 678592,
+      "all_cu": 7045604,
+      "max_cu": 161533,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 500,
+          "forced": 187,
+          "partial": 0,
+          "distressed": 187,
+          "locked": 1038376000000000,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 500,
+          "forced": 62,
+          "partial": 0,
+          "distressed": 62,
+          "locked": 0,
+          "old_unlocked": 1038376000000000
+        }
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 1,
+      "churn": false,
+      "tx": 91,
+      "refused": 11,
+      "registered": 304610,
+      "plan1": 1994211,
+      "plan2": 1635605,
+      "projection": 678592,
+      "all_cu": 6370589,
+      "max_cu": 161533,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 500,
+          "forced": 187,
+          "partial": 0,
+          "distressed": 187,
+          "locked": 1038624000000000,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 500,
+          "forced": 62,
+          "partial": 0,
+          "distressed": 62,
+          "locked": 0,
+          "old_unlocked": 1038624000000000
+        }
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 5,
+      "churn": false,
+      "tx": 91,
+      "refused": 11,
+      "registered": 304598,
+      "plan1": 1993300,
+      "plan2": 1634952,
+      "projection": 678592,
+      "all_cu": 6363698,
+      "max_cu": 161533,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 499,
+          "forced": 187,
+          "partial": 0,
+          "distressed": 187,
+          "locked": 1038683688288026,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 499,
+          "forced": 62,
+          "partial": 0,
+          "distressed": 62,
+          "locked": 0,
+          "old_unlocked": 1038683688288026
+        }
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 25,
+      "churn": false,
+      "tx": 91,
+      "refused": 11,
+      "registered": 304538,
+      "plan1": 1993626,
+      "plan2": 1623435,
+      "projection": 678592,
+      "all_cu": 6357248,
+      "max_cu": 161574,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 498,
+          "forced": 183,
+          "partial": 0,
+          "distressed": 187,
+          "locked": 1113400393343172,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 498,
+          "forced": 66,
+          "partial": 0,
+          "distressed": 62,
+          "locked": 0,
+          "old_unlocked": 1113400393343172
+        }
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 125,
+      "churn": false,
+      "tx": 91,
+      "refused": 11,
+      "registered": 304409,
+      "plan1": 1991394,
+      "plan2": 1686097,
+      "projection": 678432,
+      "all_cu": 6426590,
+      "max_cu": 161533,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 489,
+          "forced": 151,
+          "partial": 0,
+          "distressed": 179,
+          "locked": 1692380204237605,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 489,
+          "forced": 79,
+          "partial": 0,
+          "distressed": 60,
+          "locked": 792656708082112,
+          "old_unlocked": 1407347748787061
+        }
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 250,
+      "churn": false,
+      "tx": 91,
+      "refused": 11,
+      "registered": 304211,
+      "plan1": 1989240,
+      "plan2": 1707723,
+      "projection": 678242,
+      "all_cu": 6456166,
+      "max_cu": 161593,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 479,
+          "forced": 117,
+          "partial": 1,
+          "distressed": 170,
+          "locked": 2311381811572649,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 479,
+          "forced": 91,
+          "partial": 0,
+          "distressed": 57,
+          "locked": 1824270532780815,
+          "old_unlocked": 1668826278791809
+        }
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 500,
+      "churn": false,
+      "tx": 102,
+      "refused": 13,
+      "registered": 303836,
+      "plan1": 1977997,
+      "plan2": 1665827,
+      "projection": 678312,
+      "all_cu": 7064477,
+      "max_cu": 161132,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 458,
+          "forced": 157,
+          "partial": 1,
+          "distressed": 155,
+          "locked": 3482678600996834,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 458,
+          "forced": 52,
+          "partial": 1,
+          "distressed": 51,
+          "locked": 3603838579468779,
+          "old_unlocked": 2203704291798311
+        }
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 0,
+      "churn": false,
+      "tx": 203,
+      "refused": 11,
+      "registered": 911785,
+      "plan1": 6010774,
+      "plan2": 4883672,
+      "projection": 2034014,
+      "all_cu": 18266566,
+      "max_cu": 162899,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 1500,
+          "forced": 562,
+          "partial": 0,
+          "distressed": 562,
+          "locked": 3132125333333271,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 1500,
+          "forced": 187,
+          "partial": 0,
+          "distressed": 187,
+          "locked": 0,
+          "old_unlocked": 3132125333333271
+        }
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 1,
+      "churn": false,
+      "tx": 203,
+      "refused": 11,
+      "registered": 911785,
+      "plan1": 6008711,
+      "plan2": 4883672,
+      "projection": 2034014,
+      "all_cu": 18264563,
+      "max_cu": 162858,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 1500,
+          "forced": 562,
+          "partial": 0,
+          "distressed": 562,
+          "locked": 3132374666666542,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 1500,
+          "forced": 187,
+          "partial": 0,
+          "distressed": 187,
+          "locked": 0,
+          "old_unlocked": 3132374666666542
+        }
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 15,
+      "churn": false,
+      "tx": 203,
+      "refused": 11,
+      "registered": 911743,
+      "plan1": 6011388,
+      "plan2": 4883580,
+      "projection": 2034014,
+      "all_cu": 18266329,
+      "max_cu": 162918,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 1499,
+          "forced": 562,
+          "partial": 0,
+          "distressed": 562,
+          "locked": 3128619744623615,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 1499,
+          "forced": 187,
+          "partial": 0,
+          "distressed": 187,
+          "locked": 0,
+          "old_unlocked": 3128619744623615
+        }
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 75,
+      "churn": false,
+      "tx": 203,
+      "refused": 11,
+      "registered": 911617,
+      "plan1": 6006790,
+      "plan2": 4907528,
+      "projection": 2033934,
+      "all_cu": 18290041,
+      "max_cu": 162859,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 1494,
+          "forced": 542,
+          "partial": 0,
+          "distressed": 558,
+          "locked": 3483356407354705,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 1494,
+          "forced": 197,
+          "partial": 0,
+          "distressed": 186,
+          "locked": 370289186628472,
+          "old_unlocked": 3347420547555497
+        }
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 375,
+      "churn": false,
+      "tx": 203,
+      "refused": 11,
+      "registered": 911188,
+      "plan1": 5997500,
+      "plan2": 5075606,
+      "projection": 2033524,
+      "all_cu": 18472855,
+      "max_cu": 162858,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 1469,
+          "forced": 459,
+          "partial": 0,
+          "distressed": 538,
+          "locked": 4926671226792189,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 1469,
+          "forced": 230,
+          "partial": 0,
+          "distressed": 179,
+          "locked": 2423862667070985,
+          "old_unlocked": 4061413556136930
+        }
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 750,
+      "churn": false,
+      "tx": 203,
+      "refused": 11,
+      "registered": 910677,
+      "plan1": 5995285,
+      "plan2": 5227324,
+      "projection": 2033004,
+      "all_cu": 18653758,
+      "max_cu": 162919,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 1437,
+          "forced": 352,
+          "partial": 1,
+          "distressed": 512,
+          "locked": 6881350150450589,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 1437,
+          "forced": 275,
+          "partial": 0,
+          "distressed": 171,
+          "locked": 5235565268190676,
+          "old_unlocked": 5032887305132204
+        }
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 1500,
+      "churn": false,
+      "tx": 203,
+      "refused": 11,
+      "registered": 909591,
+      "plan1": 5960447,
+      "plan2": 5030362,
+      "projection": 2033134,
+      "all_cu": 18387758,
+      "max_cu": 162950,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 1375,
+          "forced": 463,
+          "partial": 1,
+          "distressed": 462,
+          "locked": 10823942751225943,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 1375,
+          "forced": 156,
+          "partial": 1,
+          "distressed": 155,
+          "locked": 11136846447791774,
+          "old_unlocked": 6870011951940297
+        }
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 0,
+      "churn": false,
+      "tx": 595,
+      "refused": 11,
+      "registered": 3036396,
+      "plan1": 20316684,
+      "plan2": 16726991,
+      "projection": 6778328,
+      "all_cu": 60651207,
+      "max_cu": 167522,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 5000,
+          "forced": 1874,
+          "partial": 0,
+          "distressed": 1874,
+          "locked": 10471000000000000,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 5000,
+          "forced": 625,
+          "partial": 0,
+          "distressed": 625,
+          "locked": 0,
+          "old_unlocked": 10471000000000000
+        }
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 1,
+      "churn": false,
+      "tx": 595,
+      "refused": 11,
+      "registered": 3036396,
+      "plan1": 20319184,
+      "plan2": 16726991,
+      "projection": 6778328,
+      "all_cu": 60653647,
+      "max_cu": 167542,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 5000,
+          "forced": 1874,
+          "partial": 0,
+          "distressed": 1874,
+          "locked": 10471250000000000,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 5000,
+          "forced": 625,
+          "partial": 0,
+          "distressed": 625,
+          "locked": 0,
+          "old_unlocked": 10471250000000000
+        }
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 50,
+      "churn": false,
+      "tx": 595,
+      "refused": 11,
+      "registered": 3036267,
+      "plan1": 20310875,
+      "plan2": 16743431,
+      "projection": 6778288,
+      "all_cu": 60662675,
+      "max_cu": 167502,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 4996,
+          "forced": 1863,
+          "partial": 0,
+          "distressed": 1872,
+          "locked": 10663243928831440,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 4996,
+          "forced": 631,
+          "partial": 0,
+          "distressed": 624,
+          "locked": 181749334984764,
+          "old_unlocked": 10596073888334864
+        }
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 250,
+      "churn": false,
+      "tx": 595,
+      "refused": 11,
+      "registered": 3035997,
+      "plan1": 20318903,
+      "plan2": 16828853,
+      "projection": 6777978,
+      "all_cu": 60773928,
+      "max_cu": 167562,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 4979,
+          "forced": 1803,
+          "partial": 0,
+          "distressed": 1857,
+          "locked": 11710268246554904,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 4979,
+          "forced": 654,
+          "partial": 0,
+          "distressed": 620,
+          "locked": 1626049315862720,
+          "old_unlocked": 11115407014872144
+        }
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 1250,
+      "churn": false,
+      "tx": 595,
+      "refused": 11,
+      "registered": 3034534,
+      "plan1": 20292930,
+      "plan2": 17221258,
+      "projection": 6776638,
+      "all_cu": 61221392,
+      "max_cu": 167522,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 4896,
+          "forced": 1522,
+          "partial": 0,
+          "distressed": 1791,
+          "locked": 16660675195732564,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 4896,
+          "forced": 772,
+          "partial": 0,
+          "distressed": 599,
+          "locked": 8376650263633080,
+          "old_unlocked": 13668481669612688
+        }
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 2500,
+      "churn": false,
+      "tx": 595,
+      "refused": 11,
+      "registered": 3032771,
+      "plan1": 20266925,
+      "plan2": 17708067,
+      "projection": 6774898,
+      "all_cu": 61783518,
+      "max_cu": 167522,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 4791,
+          "forced": 1173,
+          "partial": 0,
+          "distressed": 1709,
+          "locked": 22995692735824734,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 4791,
+          "forced": 910,
+          "partial": 0,
+          "distressed": 570,
+          "locked": 17802813083471045,
+          "old_unlocked": 16720279303109335
+        }
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 5000,
+      "churn": false,
+      "tx": 595,
+      "refused": 11,
+      "registered": 3029141,
+      "plan1": 20151339,
+      "plan2": 17051436,
+      "projection": 6775368,
+      "all_cu": 60897025,
+      "max_cu": 167346,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 4583,
+          "forced": 1543,
+          "partial": 1,
+          "distressed": 1542,
+          "locked": 35848340558308778,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 4583,
+          "forced": 515,
+          "partial": 1,
+          "distressed": 516,
+          "locked": 37435017176176796,
+          "old_unlocked": 22721249878690847
+        }
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 0,
+      "churn": false,
+      "tx": 1157,
+      "refused": 11,
+      "registered": 6072271,
+      "plan1": 41453684,
+      "plan2": 34282116,
+      "projection": 13556050,
+      "all_cu": 122500719,
+      "max_cu": 174127,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 10000,
+          "forced": 3749,
+          "partial": 0,
+          "distressed": 3749,
+          "locked": 20939750000000000,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 10000,
+          "forced": 1250,
+          "partial": 0,
+          "distressed": 1250,
+          "locked": 0,
+          "old_unlocked": 20939750000000000
+        }
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 1,
+      "churn": false,
+      "tx": 1157,
+      "refused": 11,
+      "registered": 6072271,
+      "plan1": 41453684,
+      "plan2": 34282116,
+      "projection": 13556050,
+      "all_cu": 122500579,
+      "max_cu": 174127,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 10000,
+          "forced": 3749,
+          "partial": 0,
+          "distressed": 3749,
+          "locked": 20940000000000000,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 10000,
+          "forced": 1250,
+          "partial": 0,
+          "distressed": 1250,
+          "locked": 0,
+          "old_unlocked": 20940000000000000
+        }
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 100,
+      "churn": false,
+      "tx": 1157,
+      "refused": 11,
+      "registered": 6072077,
+      "plan1": 41460362,
+      "plan2": 34324991,
+      "projection": 13555920,
+      "all_cu": 122556704,
+      "max_cu": 174147,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 9991,
+          "forced": 3721,
+          "partial": 0,
+          "distressed": 3744,
+          "locked": 21442651219919248,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 9991,
+          "forced": 1263,
+          "partial": 0,
+          "distressed": 1248,
+          "locked": 591416510861241,
+          "old_unlocked": 21224191607177124
+        }
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 500,
+      "churn": false,
+      "tx": 1157,
+      "refused": 11,
+      "registered": 6071497,
+      "plan1": 41452183,
+      "plan2": 34476959,
+      "projection": 13555390,
+      "all_cu": 122732064,
+      "max_cu": 174147,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 9958,
+          "forced": 3612,
+          "partial": 0,
+          "distressed": 3717,
+          "locked": 23304994991697016,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 9958,
+          "forced": 1307,
+          "partial": 0,
+          "distressed": 1239,
+          "locked": 3061076154007278,
+          "old_unlocked": 22184725749561544
+        }
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 2500,
+      "churn": false,
+      "tx": 1157,
+      "refused": 11,
+      "registered": 6068646,
+      "plan1": 41423531,
+      "plan2": 35274538,
+      "projection": 13552620,
+      "all_cu": 123665134,
+      "max_cu": 174187,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 9791,
+          "forced": 3044,
+          "partial": 0,
+          "distressed": 3584,
+          "locked": 33313719295902230,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 9791,
+          "forced": 1539,
+          "partial": 0,
+          "distressed": 1195,
+          "locked": 17017127831824785,
+          "old_unlocked": 27242196597446085
+        }
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 5000,
+      "churn": false,
+      "tx": 1157,
+      "refused": 11,
+      "registered": 6065016,
+      "plan1": 41373441,
+      "plan2": 36246626,
+      "projection": 13549170,
+      "all_cu": 124787914,
+      "max_cu": 174207,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 9583,
+          "forced": 2346,
+          "partial": 1,
+          "distressed": 3417,
+          "locked": 46015063394300644,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 9583,
+          "forced": 1819,
+          "partial": 0,
+          "distressed": 1141,
+          "locked": 35727033002360032,
+          "old_unlocked": 33427518519227460
+        }
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 10000,
+      "churn": false,
+      "tx": 1157,
+      "refused": 11,
+      "registered": 6057825,
+      "plan1": 41135147,
+      "plan2": 34933332,
+      "projection": 13550150,
+      "all_cu": 123007869,
+      "max_cu": 174397,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 9166,
+          "forced": 3086,
+          "partial": 0,
+          "distressed": 3086,
+          "locked": 71695957370585860,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 9166,
+          "forced": 1030,
+          "partial": 1,
+          "distressed": 1029,
+          "locked": 74590406640223497,
+          "old_unlocked": 45627110084705360
+        }
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 10000,
+      "churn": true,
+      "tx": 3173,
+      "refused": 16,
+      "registered": 6057825,
+      "plan1": 41135147,
+      "plan2": 34933332,
+      "projection": 13550150,
+      "all_cu": 328892174,
+      "max_cu": 174398,
+      "max_bytes": 906,
+      "max_keys": 8,
+      "details": [
+        {
+          "owners": 9166,
+          "forced": 3086,
+          "partial": 0,
+          "distressed": 3086,
+          "locked": 71695957370585860,
+          "old_unlocked": 0
+        },
+        {
+          "owners": 9166,
+          "forced": 1030,
+          "partial": 1,
+          "distressed": 1029,
+          "locked": 74590406640223497,
+          "old_unlocked": 45627110084705360
+        }
+      ]
+    }
+  ]
+}

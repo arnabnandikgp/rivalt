@@ -28,8 +28,14 @@ def compare(base):
         fresh = extract(base / f"{n}-{n}-native.json", schedule)
         assert original["message_hash"] != fresh["message_hash"]
         assert check(original) == check(fresh)
-        for name in original["groups"]:
-            assert original["groups"][name][:5] == fresh["groups"][name][:5]
+        # Page order can affect which operation executes the last-page branch.
+        # Match stage totals and report every change in a stage maximum.
+        peaks = {}
+        for name, a in original["groups"].items():
+            b = fresh["groups"][name]
+            assert a[:2] == b[:2] and a[3:5] == b[3:5]
+            if a[2] != b[2]:
+                peaks[name] = [a[2], b[2]]
         assert original["digests"] == fresh["digests"]
         assert [s["values"] for s in original["stages"]] == [
             s["values"] for s in fresh["stages"]
@@ -37,6 +43,7 @@ def compare(base):
         out.append(
             dict(
                 size=n,
+                changed_stage_peaks=peaks,
                 transactions=fresh["tx"],
                 digests=fresh["digests"],
                 seals=[s["signature"] for s in fresh["stages"]],

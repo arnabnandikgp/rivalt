@@ -1,0 +1,315 @@
+{
+  "cases": {
+    "0/0/0": {
+      "result": "resolved",
+      "forced": 3,
+      "match": {
+        "A": 1,
+        "B": 2
+      },
+      "draw": 0,
+      "loss": 18,
+      "awards": {
+        "A": 6000000000000,
+        "B": 6000000000000
+      },
+      "dust": 0
+    },
+    "0/1/0": {
+      "result": "resolved",
+      "forced": 2,
+      "match": {
+        "V": 1,
+        "A": 1,
+        "B": 1
+      },
+      "draw": 0,
+      "loss": 18,
+      "awards": {
+        "A": 6000000000000,
+        "B": 6000000000000
+      },
+      "dust": 0
+    },
+    "0/1/1": {
+      "result": "resolved",
+      "forced": 1,
+      "match": {
+        "V": 1,
+        "R": 1,
+        "A": 1
+      },
+      "draw": 0,
+      "loss": 18,
+      "awards": {
+        "A": 6000000000000,
+        "B": 6000000000000
+      },
+      "dust": 0
+    },
+    "0/1/2": {
+      "result": "resolved",
+      "forced": 0,
+      "match": {
+        "V": 1,
+        "R": 2
+      },
+      "draw": 0,
+      "loss": 18,
+      "awards": {
+        "A": 6000000000000,
+        "B": 6000000000000
+      },
+      "dust": 0
+    },
+    "0/0/3": {
+      "result": "resolved",
+      "forced": 0,
+      "match": {
+        "R": 3
+      },
+      "draw": 0,
+      "loss": 18,
+      "awards": {
+        "A": 6000000000000,
+        "B": 6000000000000
+      },
+      "dust": 0
+    },
+    "6/0/0": {
+      "result": "resolved",
+      "forced": 3,
+      "match": {
+        "A": 1,
+        "B": 2
+      },
+      "draw": 6,
+      "loss": 12,
+      "awards": {
+        "A": 9000000000000,
+        "B": 9000000000000
+      },
+      "dust": 0
+    },
+    "6/1/0": {
+      "result": "resolved",
+      "forced": 2,
+      "match": {
+        "V": 1,
+        "A": 1,
+        "B": 1
+      },
+      "draw": 6,
+      "loss": 12,
+      "awards": {
+        "A": 9000000000000,
+        "B": 9000000000000
+      },
+      "dust": 0
+    },
+    "6/1/1": {
+      "result": "resolved",
+      "forced": 1,
+      "match": {
+        "V": 1,
+        "R": 1,
+        "A": 1
+      },
+      "draw": 6,
+      "loss": 12,
+      "awards": {
+        "A": 9000000000000,
+        "B": 9000000000000
+      },
+      "dust": 0
+    },
+    "6/1/2": {
+      "result": "resolved",
+      "forced": 0,
+      "match": {
+        "V": 1,
+        "R": 2
+      },
+      "draw": 6,
+      "loss": 12,
+      "awards": {
+        "A": 9000000000000,
+        "B": 9000000000000
+      },
+      "dust": 0
+    },
+    "6/0/3": {
+      "result": "resolved",
+      "forced": 0,
+      "match": {
+        "R": 3
+      },
+      "draw": 6,
+      "loss": 12,
+      "awards": {
+        "A": 9000000000000,
+        "B": 9000000000000
+      },
+      "dust": 0
+    },
+    "18/0/0": {
+      "result": "resolved",
+      "forced": 3,
+      "match": {
+        "A": 1,
+        "B": 2
+      },
+      "draw": 18,
+      "loss": 0,
+      "awards": {
+        "A": 15000000000000,
+        "B": 15000000000000
+      },
+      "dust": 0
+    },
+    "18/1/0": {
+      "result": "resolved",
+      "forced": 2,
+      "match": {
+        "V": 1,
+        "A": 1,
+        "B": 1
+      },
+      "draw": 18,
+      "loss": 0,
+      "awards": {
+        "A": 15000000000000,
+        "B": 15000000000000
+      },
+      "dust": 0
+    },
+    "18/1/1": {
+      "result": "resolved",
+      "forced": 1,
+      "match": {
+        "V": 1,
+        "R": 1,
+        "A": 1
+      },
+      "draw": 18,
+      "loss": 0,
+      "awards": {
+        "A": 15000000000000,
+        "B": 15000000000000
+      },
+      "dust": 0
+    },
+    "18/1/2": {
+      "result": "resolved",
+      "forced": 0,
+      "match": {
+        "V": 1,
+        "R": 2
+      },
+      "draw": 18,
+      "loss": 0,
+      "awards": {
+        "A": 15000000000000,
+        "B": 15000000000000
+      },
+      "dust": 0
+    },
+    "18/0/3": {
+      "result": "resolved",
+      "forced": 0,
+      "match": {
+        "R": 3
+      },
+      "draw": 18,
+      "loss": 0,
+      "awards": {
+        "A": 15000000000000,
+        "B": 15000000000000
+      },
+      "dust": 0
+    }
+  },
+  "owner": {
+    "orders": 120,
+    "independent": 2,
+    "joint": 3,
+    "locks": [
+      3,
+      3,
+      2,
+      0
+    ],
+    "old": 7,
+    "dust": 1
+  },
+  "prior": {
+    "funded": {
+      "events": [
+        {
+          "key": 0,
+          "price": 55,
+          "lots": 189,
+          "principal": 4323,
+          "draw": 1914,
+          "remaining": 188
+        },
+        {
+          "key": 1,
+          "price": 57,
+          "lots": 187,
+          "principal": 4301,
+          "draw": 1496,
+          "remaining": 1
+        },
+        {
+          "key": "R",
+          "price": 56,
+          "lots": 375,
+          "principal": 11250,
+          "draw": 750,
+          "remaining": 0
+        }
+      ],
+      "pool": 24034,
+      "old": 3000,
+      "draw": 4289,
+      "receiver_gap": 4504,
+      "resumed": null,
+      "receipt_writeoff": 3410,
+      "basis": 42054
+    },
+    "exhausted": {
+      "exhausted": true,
+      "open": 376,
+      "insurance": 4913,
+      "pool": 0
+    },
+    "rebound": {
+      "path": [
+        {
+          "mark": 55,
+          "insolvent": 376,
+          "gap": 4909,
+          "proved": false
+        },
+        {
+          "mark": 70,
+          "insolvent": 1,
+          "gap": 14,
+          "proved": false
+        },
+        {
+          "mark": 78,
+          "insolvent": 0,
+          "gap": 0,
+          "proved": true
+        }
+      ],
+      "envelope": [
+        193,
+        43
+      ],
+      "edge_512": 39442
+    }
+  }
+}

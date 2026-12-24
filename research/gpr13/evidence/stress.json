@@ -1,0 +1,767 @@
+{
+  "marks": [
+    [
+      55,
+      0
+    ],
+    [
+      88,
+      0
+    ],
+    [
+      101,
+      -2
+    ],
+    [
+      112,
+      3
+    ],
+    [
+      65,
+      -5
+    ],
+    [
+      150,
+      4
+    ]
+  ],
+  "counts": {
+    "trader": {
+      "passes economic screen": 13,
+      "no deficit": 28,
+      "maker deficit": 94,
+      "short capacity": 4,
+      "covered by allowance": 2,
+      "weak survivor": 3
+    },
+    "with_makers": {
+      "passes economic screen": 33,
+      "no deficit": 28,
+      "covered by allowance": 2,
+      "weak survivor": 70,
+      "short capacity": 11
+    }
+  },
+  "cases": [
+    {
+      "n": 500,
+      "varied": 0,
+      "results": [
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 1,
+      "results": [
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "short capacity",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 5,
+      "results": [
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ],
+        [
+          "covered by allowance",
+          "covered by allowance"
+        ],
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ],
+        [
+          "weak survivor",
+          "weak survivor"
+        ],
+        [
+          "covered by allowance",
+          "covered by allowance"
+        ],
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 25,
+      "results": [
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "weak survivor",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 125,
+      "results": [
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    },
+    {
+      "n": 500,
+      "varied": 500,
+      "results": [
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 0,
+      "results": [
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 1,
+      "results": [
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "short capacity",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 15,
+      "results": [
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ],
+        [
+          "weak survivor",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ],
+        [
+          "maker deficit",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 75,
+      "results": [
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 375,
+      "results": [
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    },
+    {
+      "n": 1500,
+      "varied": 1500,
+      "results": [
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ]
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 0,
+      "results": [
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 1,
+      "results": [
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "short capacity",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 50,
+      "results": [
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 250,
+      "results": [
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 1250,
+      "results": [
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    },
+    {
+      "n": 5000,
+      "varied": 5000,
+      "results": [
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 0,
+      "results": [
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "passes economic screen",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 1,
+      "results": [
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "no deficit",
+          "no deficit"
+        ],
+        [
+          "maker deficit",
+          "passes economic screen"
+        ],
+        [
+          "short capacity",
+          "passes economic screen"
+        ]
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 100,
+      "results": [
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 500,
+      "results": [
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 2500,
+      "results": [
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    },
+    {
+      "n": 10000,
+      "varied": 10000,
+      "results": [
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ],
+        [
+          "maker deficit",
+          "short capacity"
+        ],
+        [
+          "maker deficit",
+          "weak survivor"
+        ]
+      ]
+    }
+  ]
+}

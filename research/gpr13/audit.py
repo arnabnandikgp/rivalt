@@ -148,6 +148,19 @@ def run():
     assert len({s["signature"] for c in cases for s in c["stages"]}) == 2 * len(cases)
     assert cases[-1]["digests"] == cases[-2]["digests"]
     results = [check(c) for c in cases]
+    repeats = json.loads((HERE / "evidence/repeat.json").read_text())
+    assert [item["size"] for item in repeats] == [500, 10000]
+    for repeat in repeats:
+        n = repeat["size"]
+        idx = CASES.index((n, n))
+        trial = cases[idx]
+        assert repeat["digests"] == trial["digests"]
+        assert repeat["transactions"] == trial["tx"]
+        assert repeat["cu"] == results[idx]["all_cu"]
+        assert repeat["message_hash"] != trial["message_hash"]
+        assert len(set(repeat["seals"])) == 2
+        for name, (old, new) in repeat["changed_stage_peaks"].items():
+            assert old == trial["groups"][name][2] and old != new
     return dict(
         control_transactions=18,
         control_refusals=4,

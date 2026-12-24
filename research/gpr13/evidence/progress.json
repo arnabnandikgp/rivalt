@@ -1,0 +1,973 @@
+{
+  "lifecycle": {
+    "retired": 40,
+    "reentered": 40,
+    "live": 81,
+    "separate_rights": 80,
+    "peer_fanout": 27,
+    "writer_counter": 364,
+    "identical_value_rewrites": 81
+  },
+  "service": {
+    "500": {
+      "quiet": {
+        "restart": {
+          "turn": 3,
+          "active": true,
+          "reads": 13,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 3,
+          "active": true,
+          "reads": 13,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 2,
+          "active": true,
+          "reads": 13,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 2,
+          "active": true,
+          "reads": 13,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        }
+      },
+      "hot": {
+        "restart": {
+          "turn": 502,
+          "active": false,
+          "reads": 5003,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 501,
+          "active": false,
+          "reads": 512,
+          "plans": 13,
+          "discarded": 4479,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 2,
+          "active": true,
+          "reads": 14,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 2,
+          "active": true,
+          "reads": 12,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 2
+        }
+      },
+      "spread": {
+        "restart": {
+          "turn": 502,
+          "active": false,
+          "reads": 5003,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 502,
+          "active": false,
+          "reads": 4504,
+          "plans": 13,
+          "discarded": 495,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 4,
+          "active": true,
+          "reads": 40,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 1,
+          "active": true,
+          "reads": 4,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 9
+        }
+      },
+      "ahead": {
+        "restart": {
+          "turn": 502,
+          "active": false,
+          "reads": 5003,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 502,
+          "active": false,
+          "reads": 5000,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 2,
+          "active": true,
+          "reads": 20,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 1,
+          "active": true,
+          "reads": 3,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 10
+        }
+      },
+      "equal": {
+        "restart": {
+          "turn": 502,
+          "active": false,
+          "reads": 5003,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 502,
+          "active": false,
+          "reads": 5003,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 501,
+          "active": false,
+          "reads": 5003,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 1,
+          "active": true,
+          "reads": 3,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 10
+        }
+      },
+      "missed": {
+        "restart": {
+          "turn": 502,
+          "active": false,
+          "reads": 4383,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 502,
+          "active": false,
+          "reads": 4008,
+          "plans": 13,
+          "discarded": 371,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 4,
+          "active": true,
+          "reads": 40,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 1,
+          "active": true,
+          "reads": 4,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 9
+        }
+      },
+      "reprice": {
+        "restart": {
+          "turn": 3,
+          "active": true,
+          "reads": 13,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 3,
+          "active": true,
+          "reads": 13,
+          "plans": 13,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 2,
+          "active": true,
+          "reads": 13,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 2,
+          "active": true,
+          "reads": 13,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        }
+      }
+    },
+    "1500": {
+      "quiet": {
+        "restart": {
+          "turn": 8,
+          "active": true,
+          "reads": 38,
+          "plans": 38,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 8,
+          "active": true,
+          "reads": 38,
+          "plans": 38,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 4,
+          "active": true,
+          "reads": 38,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 4,
+          "active": true,
+          "reads": 38,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        }
+      },
+      "hot": {
+        "restart": {
+          "turn": 507,
+          "active": false,
+          "reads": 5028,
+          "plans": 38,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 503,
+          "active": false,
+          "reads": 535,
+          "plans": 38,
+          "discarded": 4456,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 4,
+          "active": true,
+          "reads": 39,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 4,
+          "active": true,
+          "reads": 37,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 4
+        }
+      },
+      "spread": {
+        "restart": {
+          "turn": 507,
+          "active": false,
+          "reads": 5028,
+          "plans": 38,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 504,
+          "active": false,
+          "reads": 4529,
+          "plans": 38,
+          "discarded": 470,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 29,
+          "active": true,
+          "reads": 290,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 3,
+          "active": true,
+          "reads": 29,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 27
+        }
+      },
+      "ahead": {
+        "restart": {
+          "turn": 507,
+          "active": false,
+          "reads": 5028,
+          "plans": 38,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 504,
+          "active": false,
+          "reads": 5000,
+          "plans": 38,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 4,
+          "active": true,
+          "reads": 40,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 3,
+          "active": true,
+          "reads": 28,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 30
+        }
+      },
+      "equal": {
+        "restart": {
+          "turn": 507,
+          "active": false,
+          "reads": 5028,
+          "plans": 38,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 507,
+          "active": false,
+          "reads": 5028,
+          "plans": 38,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 503,
+          "active": false,
+          "reads": 5028,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 3,
+          "active": true,
+          "reads": 28,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 30
+        }
+      },
+      "missed": {
+        "restart": {
+          "turn": 507,
+          "active": false,
+          "reads": 4408,
+          "plans": 38,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 507,
+          "active": false,
+          "reads": 4405,
+          "plans": 38,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 503,
+          "active": false,
+          "reads": 4405,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 3,
+          "active": true,
+          "reads": 29,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 27
+        }
+      },
+      "reprice": {
+        "restart": {
+          "turn": 504,
+          "active": false,
+          "reads": 2736,
+          "plans": 38,
+          "discarded": 2262,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 504,
+          "active": false,
+          "reads": 2736,
+          "plans": 38,
+          "discarded": 2262,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 4,
+          "active": true,
+          "reads": 38,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 4,
+          "active": true,
+          "reads": 38,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        }
+      }
+    },
+    "5000": {
+      "quiet": {
+        "restart": {
+          "turn": 25,
+          "active": true,
+          "reads": 125,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 25,
+          "active": true,
+          "reads": 125,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 13,
+          "active": true,
+          "reads": 125,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 13,
+          "active": true,
+          "reads": 125,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        }
+      },
+      "hot": {
+        "restart": {
+          "turn": 524,
+          "active": false,
+          "reads": 5115,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 512,
+          "active": false,
+          "reads": 613,
+          "plans": 125,
+          "discarded": 4378,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 13,
+          "active": true,
+          "reads": 126,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 13,
+          "active": true,
+          "reads": 124,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 13
+        }
+      },
+      "spread": {
+        "restart": {
+          "turn": 524,
+          "active": false,
+          "reads": 5115,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 513,
+          "active": false,
+          "reads": 4616,
+          "plans": 125,
+          "discarded": 383,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 116,
+          "active": true,
+          "reads": 1160,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 12,
+          "active": true,
+          "reads": 116,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 108
+        }
+      },
+      "ahead": {
+        "restart": {
+          "turn": 524,
+          "active": false,
+          "reads": 5115,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 513,
+          "active": false,
+          "reads": 5000,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 13,
+          "active": true,
+          "reads": 130,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 12,
+          "active": true,
+          "reads": 115,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 120
+        }
+      },
+      "equal": {
+        "restart": {
+          "turn": 524,
+          "active": false,
+          "reads": 5115,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 524,
+          "active": false,
+          "reads": 5115,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 512,
+          "active": false,
+          "reads": 5115,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 12,
+          "active": true,
+          "reads": 115,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 120
+        }
+      },
+      "missed": {
+        "restart": {
+          "turn": 524,
+          "active": false,
+          "reads": 4495,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 524,
+          "active": false,
+          "reads": 4489,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 511,
+          "active": false,
+          "reads": 4489,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 13,
+          "active": true,
+          "reads": 114,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 117
+        }
+      },
+      "reprice": {
+        "restart": {
+          "turn": 521,
+          "active": false,
+          "reads": 5085,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 521,
+          "active": false,
+          "reads": 5085,
+          "plans": 125,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 509,
+          "active": false,
+          "reads": 5085,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 509,
+          "active": false,
+          "reads": 5085,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        }
+      }
+    },
+    "10000": {
+      "quiet": {
+        "restart": {
+          "turn": 50,
+          "active": true,
+          "reads": 250,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 50,
+          "active": true,
+          "reads": 250,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 25,
+          "active": true,
+          "reads": 250,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 25,
+          "active": true,
+          "reads": 250,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        }
+      },
+      "hot": {
+        "restart": {
+          "turn": 549,
+          "active": false,
+          "reads": 5240,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 525,
+          "active": false,
+          "reads": 725,
+          "plans": 250,
+          "discarded": 4266,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 26,
+          "active": true,
+          "reads": 251,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 25,
+          "active": true,
+          "reads": 249,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 25
+        }
+      },
+      "spread": {
+        "restart": {
+          "turn": 549,
+          "active": false,
+          "reads": 5240,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 525,
+          "active": false,
+          "reads": 4741,
+          "plans": 250,
+          "discarded": 258,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 241,
+          "active": true,
+          "reads": 2410,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 25,
+          "active": true,
+          "reads": 241,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 225
+        }
+      },
+      "ahead": {
+        "restart": {
+          "turn": 549,
+          "active": false,
+          "reads": 5240,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 525,
+          "active": false,
+          "reads": 5000,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 25,
+          "active": true,
+          "reads": 250,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 24,
+          "active": true,
+          "reads": 240,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 240
+        }
+      },
+      "equal": {
+        "restart": {
+          "turn": 549,
+          "active": false,
+          "reads": 5240,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 549,
+          "active": false,
+          "reads": 5240,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 524,
+          "active": false,
+          "reads": 5240,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 24,
+          "active": true,
+          "reads": 240,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 240
+        }
+      },
+      "missed": {
+        "restart": {
+          "turn": 549,
+          "active": false,
+          "reads": 4620,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 545,
+          "active": false,
+          "reads": 4573,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 520,
+          "active": false,
+          "reads": 4573,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 27,
+          "active": true,
+          "reads": 235,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 243
+        }
+      },
+      "reprice": {
+        "restart": {
+          "turn": 546,
+          "active": false,
+          "reads": 5210,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "eager": {
+          "turn": 546,
+          "active": false,
+          "reads": 5210,
+          "plans": 250,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "ratio": {
+          "turn": 521,
+          "active": false,
+          "reads": 5210,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        },
+        "writer": {
+          "turn": 521,
+          "active": false,
+          "reads": 5210,
+          "plans": 0,
+          "discarded": 0,
+          "writer_work": 0
+        }
+      }
+    }
+  }
+}
