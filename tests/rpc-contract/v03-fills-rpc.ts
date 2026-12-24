@@ -2269,7 +2269,7 @@ async function run() {
         }
         for (const [i, maker] of makers.entries()) {
           await h.send("refresh independent BTC quote " + i, [
-            publish(maker, 1n, amounts[i]),
+            publish(maker, i === 0 && process.env.RIVALT_GPR12 && Number(process.env.RIVALT_GPR_N) >= 10_000 ? 2n : 1n, amounts[i]),
           ], [maker.signer]);
         }
         await h.send("portfolio individual unrelated BTC remains active", [

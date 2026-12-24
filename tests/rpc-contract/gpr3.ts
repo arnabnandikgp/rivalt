@@ -326,10 +326,25 @@ export async function exercise(
     : undefined;
   const users = await Promise.all(
     Array.from({ length: count }, async (_, i) => {
-      const signer = await fixtureKey("gpr3-trader-" + id + "-" + i),
+      const trial = process.env.RIVALT_GPR12 ?? "";
+      const signerIndex =
+        ["shared", "pair"].includes(trial) && i === count - 1 ? i - 1 : i;
+      const extra =
+        i >= 1 &&
+        i <=
+          (trial === "many"
+            ? 6
+            : ["cash", "mixed", "pair"].includes(trial)
+              ? 1
+              : 0);
+      const signer = await fixtureKey("gpr3-trader-" + id + "-" + signerIndex),
         wallet = await fixtureKey("gpr3-wallet-" + id + "-" + i);
       const rootId =
-        process.env.RIVALT_GPR11 === "other" && i === count - 1 ? 34 : 33;
+        (process.env.RIVALT_GPR11 === "other" ||
+          ["root", "shared", "mixed", "pair"].includes(trial)) &&
+        i === count - 1
+          ? 34
+          : 33;
       const margin = await c.root(signer.address, rootId),
         position = await k("iso", e(margin), num(id), zero);
       return {
@@ -341,7 +356,9 @@ export async function exercise(
         record: await c.rec(position),
         amount: mixed
           ? BigInt(i) < n
-            ? 56n
+            ? extra
+              ? 57n
+              : 56n
             : 24n
           : gpr6 && i % 2
             ? 83n

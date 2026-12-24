@@ -61,6 +61,16 @@ export async function openMixed(
   // Root 22 already has actual collateral. Put a real BTC leg on it.
   const btc = page(0, c.makers[0].shard, "short");
   if (!(await c.h.read(await riskPageAddress(btc)))) await c.prepare(btc);
+  if (process.env.RIVALT_GPR12 && users.length >= 10_000) {
+    // Funding ten thousand accounts can outlive the 120-second BTC quote.
+    // Publish the same anchor under the next sequence, leaving TTL unchanged.
+    const producer = c.makers[0];
+    await send(
+      "renew BTC before cross fill",
+      [c.publish(producer, 1n, 98n)],
+      [producer.signer],
+    );
+  }
   await send(
     "cross buys BTC",
     [
@@ -406,7 +416,14 @@ export async function run(
     const field = (i: number) =>
       (b.readBigInt64LE(i + 8) << 64n) + b.readBigUInt64LE(i);
     group = [BigInt(b.readUInt32LE(off)), field(off + 4), field(off + 20)];
-    assert.deepEqual(group, [n, n + 1n, (10n * n + 34n) * unit]);
+    const trial = process.env.RIVALT_GPR12 ?? "";
+    const added =
+      trial === "many"
+        ? 6n
+        : ["cash", "mixed", "pair"].includes(trial)
+          ? 1n
+          : 0n;
+    assert.deepEqual(group, [n, n + 1n, (10n * n + 34n - added) * unit]);
   }
   const hold = await state();
   assert.equal(hold.settlementStatus, 1);
