@@ -1,0 +1,576 @@
+[
+  {
+    "exceptions": 0,
+    "lots": 500,
+    "outcomes": {
+      "matched": 2,
+      "solvent": 4
+    },
+    "partial": 0,
+    "size": 500,
+    "trader_only": false,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 0,
+    "lots": 500,
+    "outcomes": {
+      "matched": 2,
+      "solvent": 4
+    },
+    "partial": 0,
+    "size": 500,
+    "trader_only": true,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 1,
+    "lots": 501,
+    "outcomes": {
+      "matched": 3,
+      "solvent": 3
+    },
+    "partial": 0,
+    "size": 500,
+    "trader_only": false,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 1,
+    "lots": 251,
+    "outcomes": {
+      "matched": 2,
+      "short_capacity": 1,
+      "solvent": 3
+    },
+    "partial": 0,
+    "size": 500,
+    "trader_only": true,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 5,
+    "lots": 499,
+    "outcomes": {
+      "matched": 4,
+      "no_open_debtor": 2
+    },
+    "partial": 0,
+    "size": 500,
+    "trader_only": false,
+    "weak_survivor_books": 1
+  },
+  {
+    "exceptions": 5,
+    "lots": 499,
+    "outcomes": {
+      "matched": 4,
+      "no_open_debtor": 2
+    },
+    "partial": 0,
+    "size": 500,
+    "trader_only": true,
+    "weak_survivor_books": 1
+  },
+  {
+    "exceptions": 25,
+    "lots": 587,
+    "outcomes": {
+      "matched": 6
+    },
+    "partial": 4,
+    "size": 500,
+    "trader_only": false,
+    "weak_survivor_books": 4
+  },
+  {
+    "exceptions": 25,
+    "lots": 324,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 4,
+    "size": 500,
+    "trader_only": true,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 125,
+    "lots": 1049,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 4,
+    "size": 500,
+    "trader_only": false,
+    "weak_survivor_books": 4
+  },
+  {
+    "exceptions": 125,
+    "lots": 363,
+    "outcomes": {
+      "matched": 3,
+      "short_capacity": 3
+    },
+    "partial": 5,
+    "size": 500,
+    "trader_only": true,
+    "weak_survivor_books": 3
+  },
+  {
+    "exceptions": 500,
+    "lots": 2418,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 4,
+    "size": 500,
+    "trader_only": false,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 500,
+    "lots": 1268,
+    "outcomes": {
+      "matched": 3,
+      "short_capacity": 3
+    },
+    "partial": 5,
+    "size": 500,
+    "trader_only": true,
+    "weak_survivor_books": 3
+  },
+  {
+    "exceptions": 0,
+    "lots": 1500,
+    "outcomes": {
+      "matched": 2,
+      "solvent": 4
+    },
+    "partial": 0,
+    "size": 1500,
+    "trader_only": false,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 0,
+    "lots": 1500,
+    "outcomes": {
+      "matched": 2,
+      "solvent": 4
+    },
+    "partial": 0,
+    "size": 1500,
+    "trader_only": true,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 1,
+    "lots": 1501,
+    "outcomes": {
+      "matched": 3,
+      "solvent": 3
+    },
+    "partial": 0,
+    "size": 1500,
+    "trader_only": false,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 1,
+    "lots": 751,
+    "outcomes": {
+      "matched": 2,
+      "short_capacity": 1,
+      "solvent": 3
+    },
+    "partial": 0,
+    "size": 1500,
+    "trader_only": true,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 15,
+    "lots": 1543,
+    "outcomes": {
+      "matched": 6
+    },
+    "partial": 2,
+    "size": 1500,
+    "trader_only": false,
+    "weak_survivor_books": 3
+  },
+  {
+    "exceptions": 15,
+    "lots": 1543,
+    "outcomes": {
+      "matched": 6
+    },
+    "partial": 1,
+    "size": 1500,
+    "trader_only": true,
+    "weak_survivor_books": 3
+  },
+  {
+    "exceptions": 75,
+    "lots": 1876,
+    "outcomes": {
+      "matched": 6
+    },
+    "partial": 6,
+    "size": 1500,
+    "trader_only": false,
+    "weak_survivor_books": 4
+  },
+  {
+    "exceptions": 75,
+    "lots": 255,
+    "outcomes": {
+      "matched": 4,
+      "short_capacity": 2
+    },
+    "partial": 6,
+    "size": 1500,
+    "trader_only": true,
+    "weak_survivor_books": 4
+  },
+  {
+    "exceptions": 375,
+    "lots": 3049,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 4,
+    "size": 1500,
+    "trader_only": false,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 375,
+    "lots": 1029,
+    "outcomes": {
+      "matched": 3,
+      "short_capacity": 3
+    },
+    "partial": 5,
+    "size": 1500,
+    "trader_only": true,
+    "weak_survivor_books": 3
+  },
+  {
+    "exceptions": 1500,
+    "lots": 5713,
+    "outcomes": {
+      "matched": 4,
+      "short_capacity": 2
+    },
+    "partial": 7,
+    "size": 1500,
+    "trader_only": false,
+    "weak_survivor_books": 4
+  },
+  {
+    "exceptions": 1500,
+    "lots": 3914,
+    "outcomes": {
+      "matched": 3,
+      "short_capacity": 3
+    },
+    "partial": 6,
+    "size": 1500,
+    "trader_only": true,
+    "weak_survivor_books": 3
+  },
+  {
+    "exceptions": 0,
+    "lots": 5000,
+    "outcomes": {
+      "matched": 2,
+      "solvent": 4
+    },
+    "partial": 0,
+    "size": 5000,
+    "trader_only": false,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 0,
+    "lots": 5000,
+    "outcomes": {
+      "matched": 2,
+      "solvent": 4
+    },
+    "partial": 0,
+    "size": 5000,
+    "trader_only": true,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 1,
+    "lots": 5001,
+    "outcomes": {
+      "matched": 3,
+      "solvent": 3
+    },
+    "partial": 0,
+    "size": 5000,
+    "trader_only": false,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 1,
+    "lots": 2501,
+    "outcomes": {
+      "matched": 2,
+      "short_capacity": 1,
+      "solvent": 3
+    },
+    "partial": 0,
+    "size": 5000,
+    "trader_only": true,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 50,
+    "lots": 5298,
+    "outcomes": {
+      "matched": 6
+    },
+    "partial": 4,
+    "size": 5000,
+    "trader_only": false,
+    "weak_survivor_books": 4
+  },
+  {
+    "exceptions": 50,
+    "lots": 2757,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 2,
+    "size": 5000,
+    "trader_only": true,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 250,
+    "lots": 6056,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 4,
+    "size": 5000,
+    "trader_only": false,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 250,
+    "lots": 451,
+    "outcomes": {
+      "matched": 2,
+      "short_capacity": 4
+    },
+    "partial": 0,
+    "size": 5000,
+    "trader_only": true,
+    "weak_survivor_books": 2
+  },
+  {
+    "exceptions": 1250,
+    "lots": 10091,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 2,
+    "size": 5000,
+    "trader_only": false,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 1250,
+    "lots": 3306,
+    "outcomes": {
+      "matched": 3,
+      "short_capacity": 3
+    },
+    "partial": 5,
+    "size": 5000,
+    "trader_only": true,
+    "weak_survivor_books": 3
+  },
+  {
+    "exceptions": 5000,
+    "lots": 24741,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 6,
+    "size": 5000,
+    "trader_only": false,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 5000,
+    "lots": 13097,
+    "outcomes": {
+      "matched": 3,
+      "short_capacity": 3
+    },
+    "partial": 4,
+    "size": 5000,
+    "trader_only": true,
+    "weak_survivor_books": 3
+  },
+  {
+    "exceptions": 0,
+    "lots": 10000,
+    "outcomes": {
+      "matched": 2,
+      "solvent": 4
+    },
+    "partial": 0,
+    "size": 10000,
+    "trader_only": false,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 0,
+    "lots": 10000,
+    "outcomes": {
+      "matched": 2,
+      "solvent": 4
+    },
+    "partial": 0,
+    "size": 10000,
+    "trader_only": true,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 1,
+    "lots": 10001,
+    "outcomes": {
+      "matched": 3,
+      "solvent": 3
+    },
+    "partial": 0,
+    "size": 10000,
+    "trader_only": false,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 1,
+    "lots": 5001,
+    "outcomes": {
+      "matched": 2,
+      "short_capacity": 1,
+      "solvent": 3
+    },
+    "partial": 0,
+    "size": 10000,
+    "trader_only": true,
+    "weak_survivor_books": 0
+  },
+  {
+    "exceptions": 100,
+    "lots": 10418,
+    "outcomes": {
+      "matched": 6
+    },
+    "partial": 7,
+    "size": 10000,
+    "trader_only": false,
+    "weak_survivor_books": 6
+  },
+  {
+    "exceptions": 100,
+    "lots": 5361,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 6,
+    "size": 10000,
+    "trader_only": true,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 500,
+    "lots": 12212,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 2,
+    "size": 10000,
+    "trader_only": false,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 500,
+    "lots": 1452,
+    "outcomes": {
+      "matched": 3,
+      "short_capacity": 3
+    },
+    "partial": 3,
+    "size": 10000,
+    "trader_only": true,
+    "weak_survivor_books": 3
+  },
+  {
+    "exceptions": 2500,
+    "lots": 19986,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 5,
+    "size": 10000,
+    "trader_only": false,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 2500,
+    "lots": 6679,
+    "outcomes": {
+      "matched": 3,
+      "short_capacity": 3
+    },
+    "partial": 2,
+    "size": 10000,
+    "trader_only": true,
+    "weak_survivor_books": 3
+  },
+  {
+    "exceptions": 10000,
+    "lots": 51007,
+    "outcomes": {
+      "matched": 5,
+      "short_capacity": 1
+    },
+    "partial": 4,
+    "size": 10000,
+    "trader_only": false,
+    "weak_survivor_books": 5
+  },
+  {
+    "exceptions": 10000,
+    "lots": 26954,
+    "outcomes": {
+      "matched": 3,
+      "short_capacity": 3
+    },
+    "partial": 3,
+    "size": 10000,
+    "trader_only": true,
+    "weak_survivor_books": 3
+  }
+]

@@ -1,0 +1,422 @@
+{
+  "cases": [
+    {
+      "dust_units": 0,
+      "entries": 0,
+      "groups": 2,
+      "kinds": {
+        "trader": 500
+      },
+      "max_prefix_evaluations": 0,
+      "no_deficit": 4,
+      "outside": 0,
+      "owner_rounding_units": 0,
+      "passes_quantity_only": 2,
+      "size": 500
+    },
+    {
+      "dust_units": 124,
+      "entries": 6,
+      "groups": 2,
+      "kinds": {
+        "maker": 1,
+        "trader": 499
+      },
+      "max_prefix_evaluations": 8,
+      "no_deficit": 3,
+      "outside": 1,
+      "owner_rounding_units": 0,
+      "passes_quantity_only": 3,
+      "size": 500
+    },
+    {
+      "dust_units": 662,
+      "entries": 22,
+      "flat_deficits": 6,
+      "groups": 2,
+      "kinds": {
+        "flat": 2,
+        "trader": 498
+      },
+      "max_prefix_evaluations": 6,
+      "outside": 5,
+      "owner_rounding_units": 0,
+      "passes_quantity_only": 6,
+      "size": 500
+    },
+    {
+      "dust_units": 645,
+      "entries": 230,
+      "flat_deficits": 6,
+      "groups": 2,
+      "kinds": {
+        "flat": 4,
+        "maker": 2,
+        "trader": 494
+      },
+      "max_prefix_evaluations": 14,
+      "outside": 25,
+      "owner_rounding_units": 3,
+      "passes_quantity_only": 6,
+      "size": 500
+    },
+    {
+      "dust_units": 556,
+      "entries": 1574,
+      "groups": 2,
+      "insufficient_opposing_lots": 1,
+      "kinds": {
+        "flat": 18,
+        "maker": 12,
+        "trader": 470
+      },
+      "max_prefix_evaluations": 22,
+      "outside": 125,
+      "owner_rounding_units": 21,
+      "passes_quantity_only": 5,
+      "size": 500
+    },
+    {
+      "dust_units": 666,
+      "entries": 6308,
+      "flat_deficits": 24,
+      "groups": 0,
+      "insufficient_opposing_lots": 1,
+      "kinds": {
+        "flat": 72,
+        "maker": 48,
+        "trader": 380
+      },
+      "max_prefix_evaluations": 104,
+      "outside": 500,
+      "owner_rounding_units": 118,
+      "passes_quantity_only": 5,
+      "size": 500
+    },
+    {
+      "dust_units": 0,
+      "entries": 0,
+      "groups": 2,
+      "kinds": {
+        "trader": 1500
+      },
+      "max_prefix_evaluations": 0,
+      "no_deficit": 4,
+      "outside": 0,
+      "owner_rounding_units": 0,
+      "passes_quantity_only": 2,
+      "size": 1500
+    },
+    {
+      "dust_units": 302,
+      "entries": 6,
+      "groups": 2,
+      "kinds": {
+        "maker": 1,
+        "trader": 1499
+      },
+      "max_prefix_evaluations": 8,
+      "no_deficit": 3,
+      "outside": 1,
+      "owner_rounding_units": 0,
+      "passes_quantity_only": 3,
+      "size": 1500
+    },
+    {
+      "dust_units": 1805,
+      "entries": 118,
+      "groups": 2,
+      "kinds": {
+        "flat": 2,
+        "maker": 1,
+        "trader": 1497
+      },
+      "max_prefix_evaluations": 12,
+      "outside": 15,
+      "owner_rounding_units": 1,
+      "passes_quantity_only": 6,
+      "size": 1500
+    },
+    {
+      "dust_units": 1726,
+      "entries": 894,
+      "flat_deficits": 6,
+      "groups": 2,
+      "kinds": {
+        "flat": 12,
+        "maker": 8,
+        "trader": 1480
+      },
+      "max_prefix_evaluations": 20,
+      "outside": 75,
+      "owner_rounding_units": 8,
+      "passes_quantity_only": 6,
+      "size": 1500
+    },
+    {
+      "dust_units": 1466,
+      "entries": 4766,
+      "flat_deficits": 30,
+      "groups": 2,
+      "insufficient_opposing_lots": 1,
+      "kinds": {
+        "flat": 54,
+        "maker": 36,
+        "trader": 1410
+      },
+      "max_prefix_evaluations": 78,
+      "outside": 375,
+      "owner_rounding_units": 86,
+      "passes_quantity_only": 5,
+      "size": 1500
+    },
+    {
+      "dust_units": 1984,
+      "entries": 18788,
+      "flat_deficits": 84,
+      "groups": 0,
+      "insufficient_opposing_lots": 2,
+      "kinds": {
+        "flat": 216,
+        "maker": 143,
+        "trader": 1141
+      },
+      "max_prefix_evaluations": 272,
+      "outside": 1500,
+      "owner_rounding_units": 337,
+      "passes_quantity_only": 4,
+      "size": 1500
+    },
+    {
+      "dust_units": 0,
+      "entries": 0,
+      "groups": 2,
+      "kinds": {
+        "trader": 5000
+      },
+      "max_prefix_evaluations": 0,
+      "no_deficit": 4,
+      "outside": 0,
+      "owner_rounding_units": 0,
+      "passes_quantity_only": 2,
+      "size": 5000
+    },
+    {
+      "dust_units": 2234,
+      "entries": 6,
+      "groups": 2,
+      "kinds": {
+        "maker": 1,
+        "trader": 4999
+      },
+      "max_prefix_evaluations": 8,
+      "no_deficit": 3,
+      "outside": 1,
+      "owner_rounding_units": 0,
+      "passes_quantity_only": 3,
+      "size": 5000
+    },
+    {
+      "dust_units": 6730,
+      "entries": 540,
+      "groups": 2,
+      "kinds": {
+        "flat": 8,
+        "maker": 5,
+        "trader": 4987
+      },
+      "max_prefix_evaluations": 16,
+      "outside": 50,
+      "owner_rounding_units": 11,
+      "passes_quantity_only": 6,
+      "size": 5000
+    },
+    {
+      "dust_units": 4249,
+      "entries": 3148,
+      "flat_deficits": 12,
+      "groups": 2,
+      "insufficient_opposing_lots": 1,
+      "kinds": {
+        "flat": 36,
+        "maker": 24,
+        "trader": 4940
+      },
+      "max_prefix_evaluations": 54,
+      "outside": 250,
+      "owner_rounding_units": 62,
+      "passes_quantity_only": 5,
+      "size": 5000
+    },
+    {
+      "dust_units": 5548,
+      "entries": 15656,
+      "flat_deficits": 42,
+      "groups": 2,
+      "insufficient_opposing_lots": 1,
+      "kinds": {
+        "flat": 180,
+        "maker": 119,
+        "trader": 4701
+      },
+      "max_prefix_evaluations": 222,
+      "outside": 1250,
+      "owner_rounding_units": 228,
+      "passes_quantity_only": 5,
+      "size": 5000
+    },
+    {
+      "dust_units": 6652,
+      "entries": 63212,
+      "flat_deficits": 282,
+      "groups": 0,
+      "insufficient_opposing_lots": 1,
+      "kinds": {
+        "flat": 716,
+        "maker": 477,
+        "trader": 3807
+      },
+      "max_prefix_evaluations": 902,
+      "outside": 5000,
+      "owner_rounding_units": 1077,
+      "passes_quantity_only": 5,
+      "size": 5000
+    },
+    {
+      "dust_units": 0,
+      "entries": 0,
+      "groups": 2,
+      "kinds": {
+        "trader": 10000
+      },
+      "max_prefix_evaluations": 0,
+      "no_deficit": 4,
+      "outside": 0,
+      "owner_rounding_units": 0,
+      "passes_quantity_only": 2,
+      "size": 10000
+    },
+    {
+      "dust_units": 2179,
+      "entries": 6,
+      "groups": 2,
+      "kinds": {
+        "maker": 1,
+        "trader": 9999
+      },
+      "max_prefix_evaluations": 8,
+      "no_deficit": 3,
+      "outside": 1,
+      "owner_rounding_units": 0,
+      "passes_quantity_only": 3,
+      "size": 10000
+    },
+    {
+      "dust_units": 16114,
+      "entries": 1248,
+      "flat_deficits": 6,
+      "groups": 2,
+      "kinds": {
+        "flat": 16,
+        "maker": 10,
+        "trader": 9974
+      },
+      "max_prefix_evaluations": 26,
+      "outside": 100,
+      "owner_rounding_units": 25,
+      "passes_quantity_only": 6,
+      "size": 10000
+    },
+    {
+      "dust_units": 15480,
+      "entries": 6296,
+      "flat_deficits": 30,
+      "groups": 2,
+      "insufficient_opposing_lots": 1,
+      "kinds": {
+        "flat": 72,
+        "maker": 48,
+        "trader": 9880
+      },
+      "max_prefix_evaluations": 96,
+      "outside": 500,
+      "owner_rounding_units": 114,
+      "passes_quantity_only": 5,
+      "size": 10000
+    },
+    {
+      "dust_units": 7625,
+      "entries": 31808,
+      "flat_deficits": 180,
+      "groups": 2,
+      "insufficient_opposing_lots": 1,
+      "kinds": {
+        "flat": 358,
+        "maker": 238,
+        "trader": 9404
+      },
+      "max_prefix_evaluations": 448,
+      "outside": 2500,
+      "owner_rounding_units": 526,
+      "passes_quantity_only": 5,
+      "size": 10000
+    },
+    {
+      "dust_units": 13404,
+      "entries": 127500,
+      "flat_deficits": 498,
+      "groups": 0,
+      "insufficient_opposing_lots": 1,
+      "kinds": {
+        "flat": 1430,
+        "maker": 953,
+        "trader": 7617
+      },
+      "max_prefix_evaluations": 1816,
+      "outside": 10000,
+      "owner_rounding_units": 2161,
+      "passes_quantity_only": 5,
+      "size": 10000
+    }
+  ],
+  "collision": [
+    [
+      2,
+      180,
+      1,
+      2
+    ],
+    [
+      2,
+      180,
+      0,
+      0
+    ]
+  ],
+  "marks": [
+    [
+      55,
+      0
+    ],
+    [
+      88,
+      0
+    ],
+    [
+      101,
+      -2
+    ],
+    [
+      112,
+      3
+    ],
+    [
+      65,
+      -5
+    ],
+    [
+      150,
+      4
+    ]
+  ]
+}
