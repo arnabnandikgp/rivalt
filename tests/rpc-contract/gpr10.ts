@@ -95,6 +95,10 @@ export async function offset(
   });
   const width = 10;
   const experiment = process.env.RIVALT_GPR11;
+  const trial = process.env.RIVALT_GPR12 ?? "";
+  const hybrid = trial !== "" && trial !== "restart";
+  const added =
+    trial === "many" ? 6n : ["cash", "mixed", "pair"].includes(trial) ? 1n : 0n;
   const direct = experiment === "direct" || experiment === "other";
   const sorted = direct
     ? []
@@ -163,7 +167,21 @@ export async function offset(
       await send("retry stale page", [await group(width)], [owner], 6023);
       await send("restart with zero cursor", [await group(0)], [owner], 6023);
       assert.deepEqual(await c.read(g2), partial);
-      return { moved, stoppedAt: width };
+      if (process.env.RIVALT_GPR12 !== "restart")
+        return { moved, stoppedAt: width };
+      await send(
+        "restart at committed cursor",
+        [
+          await build(
+            0,
+            width,
+            sorted
+              .slice(0, width)
+              .flatMap((x) => [x.margin, x.position, x.record].map(read)),
+          ),
+        ],
+        [owner],
+      );
     }
     for (let i = width; i < users.length; i += width)
       await send("review batch", [await group(i)], [owner]);
@@ -173,7 +191,7 @@ export async function offset(
     lots = 2n * n + 1n,
     total = lots + 1n,
     large = total - m,
-    paid = 53n * n + 32n;
+    paid = 53n * n + 32n + added;
   const award = (paid * U) / total,
     big = (paid * U * large) / total,
     lock = (big + large - 1n) / large,
@@ -208,7 +226,14 @@ export async function offset(
     ...counters.map(read),
     write(key),
   ];
-  const seal = () => build(2, direct ? 0 : users.length, remaining);
+  const driver = hybrid ? await import("./gpr12.js") : undefined;
+  const found = driver ? await driver.discover(c, id, pages) : undefined;
+  const tail = found?.keys.map(read) ?? [];
+  const seal = () =>
+    build(2, direct ? (found?.count ?? 0) : users.length, [
+      ...remaining,
+      ...tail,
+    ]);
   await f.refresh(55n);
   const stale = await seal();
   if (experiment === "other") {
@@ -222,10 +247,21 @@ export async function offset(
   await send("reject stale close", [stale], [owner], 6023);
   await send("receiver recovered", [await seal()], [owner], 6033);
   await f.refresh(55n);
+  if (trial === "pair") {
+    // Same two roots, different live mark. A joint internal unit appears.
+    const prior = await c.read(g2);
+    await f.refresh(45n);
+    await send("hold indivisible owner carry", [await seal()], [owner], 6012);
+    assert.deepEqual(await c.read(g2), prior);
+    assert.equal((await state()).settlementStatus, 1);
+    await f.refresh(55n);
+  }
   const ix = await seal();
   const omit = (k: Address) => ({
     ...ix,
-    accounts: ix.accounts.filter((a) => a.address !== k),
+    accounts: hybrid
+      ? ix.accounts.map((a) => (a.address === k ? read(governance.address) : a))
+      : ix.accounts.filter((a) => a.address !== k),
   });
   const snapshot = () =>
     Promise.all(
@@ -255,7 +291,7 @@ export async function offset(
         const b = Buffer.from(await c.read(k)),
           tick = i < 2 ? 3 : 6;
         const off = 41 + 60 * tick;
-        assert.equal(b.length, 41 + 72 * 64 + 8);
+        assert.equal(b.length, 41 + 72 * 64 + 8 + (hybrid ? 193 : 0));
         return [b.readUInt32LE(off), b.readUInt32LE(41 + 68 * 64 + 4 * tick)];
       }),
     );
@@ -267,19 +303,61 @@ export async function offset(
     assert.deepEqual(await coverage(), covered);
     assert.deepEqual(
       covered.map(([members, lower], j) => members - lower),
-      pages.map((_, j) => Number(j === 2 + B.shard)),
+      pages.map((_, j) => Number(j === 2 + B.shard) + (found?.counts[j] ?? 0)),
     );
   }
   const before = await snapshot();
   const cold = await c.read(users[0].position);
   const initial = await f.cl();
   const rawRole = await c.read(role);
+  if (found && driver) {
+    assert.deepEqual(await driver.discover(c, id, pages), found);
+    if (found.count) {
+      if (trial === "many")
+        await send(
+          "over exact capacity",
+          [await build(2, 7, [...remaining, ...tail])],
+          [owner],
+          6011,
+        );
+      await send(
+        "omit exact tail",
+        [await build(2, 0, remaining)],
+        [owner],
+        6027,
+      );
+      await send(
+        "repeat exact witness",
+        [await build(2, found.count, [...remaining, ...tail, tail[0]])],
+        [owner],
+        6008,
+      );
+      const ordinary = users[8];
+      await send(
+        "substitute certified long",
+        [
+          await build(2, 1, [
+            ...remaining,
+            ...[ordinary.margin, ordinary.position, ordinary.record].map(read),
+          ]),
+        ],
+        [owner],
+        6027,
+      );
+      assert.deepEqual(await snapshot(), before);
+    }
+  }
   await send("require all counters", [omit(counters[1])], [owner], 6013);
   await send("require complete wallet", [omit(c.risk)], [owner], 6027);
   await send("require survivor page", [omit(key)], [owner], 6022);
   await send("rollback repeated seal", [ix, ix], [owner], 6034);
   assert.deepEqual(await snapshot(), before);
+  const compare = await driver?.fork(c, ix).catch((e) => {
+    console.error("SVM fork failed", e);
+    return undefined;
+  });
   await send("atomic matched offset", [ix], [owner]);
+  const lite = await compare?.();
   const after = await snapshot();
   await send("reject second offset", [ix], [owner], 6034);
   assert.deepEqual(await snapshot(), after);
@@ -338,6 +416,16 @@ export async function offset(
     dust,
   );
   const result = {
+    ...(found
+      ? {
+          trial,
+          added,
+          exceptions: found.count,
+          hints: found.counts,
+          tail: tail.length,
+          lite: lite ?? null,
+        }
+      : {}),
     reviewMs,
     ...(direct ? { changes, covered } : { width }),
     large,
