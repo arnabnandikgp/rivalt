@@ -3,6 +3,7 @@
 | Question | Start here |
 |---|---|
 | What runs today and what remains gated? | [Project status](STATUS.md) |
+| What should Rivalt tackle next? | [Proposed venue roadmap](ROADMAP.md) and [execution replay, stress tests and release criteria](operations/venue-qualification.md) |
 | Which six venue questions remain open after v0.3? | [Design questions and the evidence each needs](venue-design-questions.md) |
 | How should we evaluate execution quality and fee allocation? | [Planned improvements and financial scenarios](operations/predecessor-handoff.md) |
 | How are positions, claims, custody and defaults accounted for? | [Financial design](design/01-architecture-and-math.md), [account contracts](design/02-accounts-and-custody.md) |
