@@ -1,0 +1,189 @@
+{
+  "arm": "control",
+  "rows": [
+    {
+      "label": "first relay",
+      "inventory": [
+        "9",
+        "-9",
+        "0",
+        "0",
+        "0"
+      ],
+      "positionCash": [
+        "94500",
+        "154100",
+        "52600",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "settlement": "0",
+      "returned": "0",
+      "pendingFees": "360",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "second relay",
+      "inventory": [
+        "9",
+        "-14",
+        "5",
+        "0",
+        "0"
+      ],
+      "positionCash": [
+        "94500",
+        "154000",
+        "52500",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "settlement": "0",
+      "returned": "0",
+      "pendingFees": "560",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "gap",
+      "inventory": [
+        "9",
+        "-14",
+        "5",
+        "0",
+        "0"
+      ],
+      "positionCash": [
+        "94500",
+        "154000",
+        "52500",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "-72000",
+        "112000",
+        "-40000",
+        "0",
+        "0"
+      ],
+      "settlement": "0",
+      "returned": "0",
+      "pendingFees": "560",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "first takeover",
+      "inventory": [
+        "0",
+        "-14",
+        "5",
+        "0",
+        "9"
+      ],
+      "positionCash": [
+        "0",
+        "154000",
+        "52500",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "0",
+        "112000",
+        "-40000",
+        "0",
+        "0"
+      ],
+      "settlement": "72000",
+      "returned": "22500",
+      "pendingFees": "560",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "second held",
+      "inventory": [
+        "0",
+        "-14",
+        "5",
+        "0",
+        "9"
+      ],
+      "positionCash": [
+        "0",
+        "154000",
+        "52500",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "0",
+        "112000",
+        "-40000",
+        "0",
+        "0"
+      ],
+      "settlement": "72000",
+      "returned": "22500",
+      "pendingFees": "560",
+      "receiverTrading": "0"
+    }
+  ],
+  "tx": [
+    {
+      "label": "first takeover",
+      "error": null,
+      "bytes": 895,
+      "keys": 22,
+      "writable": 13,
+      "cu": 55997,
+      "feeLamports": "5000"
+    },
+    {
+      "label": "no room for second takeover",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6011
+          }
+        ]
+      },
+      "bytes": 895,
+      "keys": 22,
+      "writable": 13,
+      "cu": 26274,
+      "feeLamports": "5000"
+    },
+    {
+      "label": "ordinary trade unavailable",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6005
+          }
+        ]
+      },
+      "bytes": 1152,
+      "keys": 24,
+      "writable": 10,
+      "cu": 6379,
+      "feeLamports": "10000"
+    }
+  ],
+  "actions": 75
+}

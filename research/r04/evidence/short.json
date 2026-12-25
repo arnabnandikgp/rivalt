@@ -1,0 +1,363 @@
+{
+  "arm": "candidate",
+  "atomic": true,
+  "rows": [
+    {
+      "label": "first relay",
+      "inventory": [
+        "-9",
+        "9",
+        "0",
+        "0",
+        "0"
+      ],
+      "positionCash": [
+        "94500",
+        "154100",
+        "52600",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "settlement": "0",
+      "returned": "0",
+      "pendingFees": "360",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "second relay",
+      "inventory": [
+        "-9",
+        "14",
+        "-5",
+        "0",
+        "0"
+      ],
+      "positionCash": [
+        "94500",
+        "154000",
+        "52500",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "settlement": "0",
+      "returned": "0",
+      "pendingFees": "560",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "gap",
+      "inventory": [
+        "-9",
+        "14",
+        "-5",
+        "0",
+        "0"
+      ],
+      "positionCash": [
+        "94500",
+        "154000",
+        "52500",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "-72000",
+        "112000",
+        "-40000",
+        "0",
+        "0"
+      ],
+      "settlement": "0",
+      "returned": "0",
+      "pendingFees": "560",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "first takeover",
+      "inventory": [
+        "0",
+        "14",
+        "-5",
+        "0",
+        "-9"
+      ],
+      "positionCash": [
+        "0",
+        "154000",
+        "52500",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "0",
+        "112000",
+        "-40000",
+        "0",
+        "0"
+      ],
+      "settlement": "72000",
+      "returned": "22500",
+      "pendingFees": "560",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "second held",
+      "inventory": [
+        "0",
+        "14",
+        "-5",
+        "0",
+        "-9"
+      ],
+      "positionCash": [
+        "0",
+        "154000",
+        "52500",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "0",
+        "112000",
+        "-40000",
+        "0",
+        "0"
+      ],
+      "settlement": "72000",
+      "returned": "22500",
+      "pendingFees": "560",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "intact after refusals",
+      "inventory": [
+        "0",
+        "14",
+        "-5",
+        "0",
+        "-9"
+      ],
+      "positionCash": [
+        "0",
+        "154000",
+        "52500",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "0",
+        "112000",
+        "-40000",
+        "0",
+        "0"
+      ],
+      "settlement": "72000",
+      "returned": "22500",
+      "pendingFees": "560",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "rollback",
+      "inventory": [
+        "0",
+        "14",
+        "-5",
+        "0",
+        "-9"
+      ],
+      "positionCash": [
+        "0",
+        "154000",
+        "52500",
+        "150000",
+        "110000"
+      ],
+      "claims": [
+        "0",
+        "112000",
+        "-40000",
+        "0",
+        "0"
+      ],
+      "settlement": "72000",
+      "returned": "22500",
+      "pendingFees": "560",
+      "receiverTrading": "0"
+    },
+    {
+      "label": "restored",
+      "inventory": [
+        "0",
+        "14",
+        "0",
+        "-4",
+        "-10"
+      ],
+      "positionCash": [
+        "0",
+        "154000",
+        "0",
+        "150000",
+        "109913"
+      ],
+      "claims": [
+        "0",
+        "112000",
+        "0",
+        "4",
+        "-4"
+      ],
+      "settlement": "112000",
+      "returned": "35000",
+      "pendingFees": "647",
+      "receiverTrading": "-4"
+    }
+  ],
+  "tx": [
+    {
+      "label": "first takeover",
+      "error": null,
+      "bytes": 895,
+      "keys": 22,
+      "writable": 13,
+      "cu": 54858,
+      "feeLamports": "5000"
+    },
+    {
+      "label": "no room for second takeover",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6011
+          }
+        ]
+      },
+      "bytes": 895,
+      "keys": 22,
+      "writable": 13,
+      "cu": 26411,
+      "feeLamports": "5000"
+    },
+    {
+      "label": "ordinary trade unavailable",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6005
+          }
+        ]
+      },
+      "bytes": 1152,
+      "keys": 24,
+      "writable": 10,
+      "cu": 8967,
+      "feeLamports": "10000"
+    },
+    {
+      "label": "owner required",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6001
+          }
+        ]
+      },
+      "bytes": 1185,
+      "keys": 25,
+      "writable": 10,
+      "cu": 9105,
+      "feeLamports": "10000"
+    },
+    {
+      "label": "direction",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6020
+          }
+        ]
+      },
+      "bytes": 1185,
+      "keys": 25,
+      "writable": 10,
+      "cu": 17455,
+      "feeLamports": "10000"
+    },
+    {
+      "label": "no flip",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6020
+          }
+        ]
+      },
+      "bytes": 1185,
+      "keys": 25,
+      "writable": 10,
+      "cu": 17461,
+      "feeLamports": "10000"
+    },
+    {
+      "label": "maximum spend",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6026
+          }
+        ]
+      },
+      "bytes": 1185,
+      "keys": 25,
+      "writable": 10,
+      "cu": 79964,
+      "feeLamports": "10000"
+    },
+    {
+      "label": "stale joint plan",
+      "error": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 6023
+          }
+        ]
+      },
+      "bytes": 1538,
+      "keys": 34,
+      "writable": 17,
+      "cu": 165271,
+      "feeLamports": "10000"
+    },
+    {
+      "label": "atomic pair",
+      "error": null,
+      "bytes": 1538,
+      "keys": 34,
+      "writable": 17,
+      "cu": 214988,
+      "feeLamports": "10000"
+    }
+  ],
+  "actions": 77
+}

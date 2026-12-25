@@ -57,3 +57,7 @@ Investors subscribe to one fixed trading term before the manager takes risk. The
 ## 17 December 2026 · Isolated durable order capacity
 
 The owner approved the direct packed array for durable orders only, with a 32-order limit subject to signed qualification. A full pair at that bound supplies four position-local pages and releases up to 64 live orders atomically. Keep the 16-order bound for individual schema-6 orders. The new bound applies to the opt-in unified profile. It does not change the keeper's authority, reservations, the emergency eligibility test, cross-margin storage or the risk directory. Further increases require another full-pair resource and rollback check. [Qualification and rollout boundary](verification/packed-orders.md)
+
+## 26 December 2026 · R04 voluntary exit experiment only
+
+The owner chose to charge both the execution concession and the normal funded trading fee to the consenting backstop's own lane in the preferred research comparison. Selling a lot marked at 100 for 99 with a one-atom fee reduces that lane's marked equity by two atoms. One atom is an execution loss and one is a cash fee. This keeps the cost with the signer who sets the limit and preserves trader collateral and insurance. No new reward, haircut, permission, production instruction or change in liquidation eligibility is approved. The [research gates](../research/r04/PLAN.md) leave the current implementation as control.

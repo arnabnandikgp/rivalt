@@ -1,0 +1,684 @@
+{
+  "cover_74": {
+    "equity": {
+      "A": 0,
+      "B": 3220,
+      "C": -75,
+      "M": 1344,
+      "R0": 997
+    },
+    "fees": 7,
+    "held": true,
+    "insurance": 74,
+    "pool": 720,
+    "q": {
+      "A": 0,
+      "B": -14,
+      "C": 5,
+      "M": 4,
+      "R0": 5
+    },
+    "totals": [
+      0,
+      720000000,
+      720000000,
+      0
+    ]
+  },
+  "cover_75": {
+    "equity": {
+      "A": 0,
+      "B": 3220,
+      "C": 0,
+      "M": 1344,
+      "R0": 997
+    },
+    "fees": 7,
+    "held": false,
+    "insurance": 0,
+    "pool": 1320,
+    "q": {
+      "A": 0,
+      "B": -14,
+      "C": 0,
+      "M": 4,
+      "R0": 10
+    },
+    "totals": [
+      0,
+      1320000000,
+      1320000000,
+      0
+    ]
+  },
+  "insufficient_short_margin": {
+    "equity": {
+      "ethA": 0,
+      "ethB": 3220,
+      "ethC": -75,
+      "ethM": 1344,
+      "ethR0": 997
+    },
+    "fees": 7,
+    "held": false,
+    "insurance": 75,
+    "pool": 720,
+    "q": {
+      "ethA": 0,
+      "ethB": 14,
+      "ethC": -5,
+      "ethM": -4,
+      "ethR0": -5
+    },
+    "totals": [
+      0,
+      720000000,
+      720000000,
+      0
+    ]
+  },
+  "intervening_rebound": {
+    "equity": {
+      "A": 0,
+      "B": 1540,
+      "C": 525,
+      "M": 1824,
+      "R0": 1597
+    },
+    "fees": 7,
+    "held": false,
+    "insurance": 1,
+    "pool": 720,
+    "q": {
+      "A": 0,
+      "B": -14,
+      "C": 5,
+      "M": 4,
+      "R0": 5
+    },
+    "totals": [
+      0,
+      720000000,
+      720000000,
+      0
+    ]
+  },
+  "lost_headroom": {
+    "equity": {
+      "A": 0,
+      "B": 2660,
+      "C": 125,
+      "M": 1504,
+      "R0": 917
+    },
+    "fees": 7,
+    "held": false,
+    "insurance": 1,
+    "pool": 720,
+    "q": {
+      "A": 0,
+      "B": -14,
+      "C": 5,
+      "M": 4,
+      "R0": 5
+    },
+    "totals": [
+      0,
+      720000000,
+      720000000,
+      0
+    ]
+  },
+  "native_reference": {
+    "first relay": {
+      "claims": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "inventory": [
+        9,
+        -9,
+        0,
+        0,
+        0
+      ],
+      "pendingFees": 360,
+      "positionCash": [
+        94500,
+        154100,
+        52600,
+        150000,
+        110000
+      ],
+      "receiverTrading": 0,
+      "returned": 0,
+      "settlement": 0
+    },
+    "first takeover": {
+      "claims": [
+        0,
+        112000,
+        -40000,
+        0,
+        0
+      ],
+      "inventory": [
+        0,
+        -14,
+        5,
+        0,
+        9
+      ],
+      "pendingFees": 560,
+      "positionCash": [
+        0,
+        154000,
+        52500,
+        150000,
+        110000
+      ],
+      "receiverTrading": 0,
+      "returned": 22500,
+      "settlement": 72000
+    },
+    "gap": {
+      "claims": [
+        -72000,
+        112000,
+        -40000,
+        0,
+        0
+      ],
+      "inventory": [
+        9,
+        -14,
+        5,
+        0,
+        0
+      ],
+      "pendingFees": 560,
+      "positionCash": [
+        94500,
+        154000,
+        52500,
+        150000,
+        110000
+      ],
+      "receiverTrading": 0,
+      "returned": 0,
+      "settlement": 0
+    },
+    "intact after refusals": {
+      "claims": [
+        0,
+        112000,
+        -40000,
+        0,
+        0
+      ],
+      "inventory": [
+        0,
+        -14,
+        5,
+        0,
+        9
+      ],
+      "pendingFees": 560,
+      "positionCash": [
+        0,
+        154000,
+        52500,
+        150000,
+        110000
+      ],
+      "receiverTrading": 0,
+      "returned": 22500,
+      "settlement": 72000
+    },
+    "reduced": {
+      "claims": [
+        0,
+        112000,
+        -40000,
+        4,
+        -4
+      ],
+      "inventory": [
+        0,
+        -14,
+        5,
+        4,
+        5
+      ],
+      "pendingFees": 634,
+      "positionCash": [
+        0,
+        154000,
+        52500,
+        150000,
+        109926
+      ],
+      "receiverTrading": -4,
+      "returned": 22500,
+      "settlement": 72000
+    },
+    "restored": {
+      "claims": [
+        0,
+        112000,
+        0,
+        4,
+        -4
+      ],
+      "inventory": [
+        0,
+        -14,
+        0,
+        4,
+        10
+      ],
+      "pendingFees": 634,
+      "positionCash": [
+        0,
+        154000,
+        0,
+        150000,
+        109926
+      ],
+      "receiverTrading": -4,
+      "returned": 35000,
+      "settlement": 112000
+    },
+    "rollback": {
+      "claims": [
+        0,
+        112000,
+        -40000,
+        0,
+        0
+      ],
+      "inventory": [
+        0,
+        -14,
+        5,
+        0,
+        9
+      ],
+      "pendingFees": 560,
+      "positionCash": [
+        0,
+        154000,
+        52500,
+        150000,
+        110000
+      ],
+      "receiverTrading": 0,
+      "returned": 22500,
+      "settlement": 72000
+    },
+    "second held": {
+      "claims": [
+        0,
+        112000,
+        -40000,
+        0,
+        0
+      ],
+      "inventory": [
+        0,
+        -14,
+        5,
+        0,
+        9
+      ],
+      "pendingFees": 560,
+      "positionCash": [
+        0,
+        154000,
+        52500,
+        150000,
+        110000
+      ],
+      "receiverTrading": 0,
+      "returned": 22500,
+      "settlement": 72000
+    },
+    "second relay": {
+      "claims": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "inventory": [
+        9,
+        -14,
+        5,
+        0,
+        0
+      ],
+      "pendingFees": 560,
+      "positionCash": [
+        94500,
+        154000,
+        52500,
+        150000,
+        110000
+      ],
+      "receiverTrading": 0,
+      "returned": 0,
+      "settlement": 0
+    }
+  },
+  "notice": {
+    "before_collection": {
+      "equity": {
+        "A": 0,
+        "B": 2660,
+        "C": 125,
+        "M": 1509,
+        "R0": 1191
+      },
+      "fees": 8,
+      "held": false,
+      "insurance": 1,
+      "pool": 720,
+      "q": {
+        "A": 0,
+        "B": -14,
+        "C": 5,
+        "M": 9,
+        "R0": 0
+      },
+      "totals": [
+        0,
+        720000000,
+        720000000,
+        0
+      ]
+    },
+    "withdrawn": 1191
+  },
+  "opposite_flow": {
+    "equity": {
+      "A": 0,
+      "B": 1220,
+      "C": 0,
+      "M": 1500,
+      "R0": 2642
+    },
+    "fees": 6,
+    "held": false,
+    "insurance": 1,
+    "pool": 1120,
+    "q": {
+      "A": 0,
+      "B": -4,
+      "C": 0,
+      "M": 0,
+      "R0": 4
+    },
+    "totals": [
+      0,
+      1120000000,
+      1120000000,
+      0
+    ]
+  },
+  "redistribution": {
+    "after": {
+      "equity": {
+        "A": 0,
+        "B": 1900,
+        "C": 0,
+        "M": 1500,
+        "R0": 721,
+        "R1": 482
+      },
+      "fees": 5,
+      "held": false,
+      "insurance": 1,
+      "pool": 800,
+      "q": {
+        "A": 0,
+        "B": -10,
+        "C": 0,
+        "M": 0,
+        "R0": 6,
+        "R1": 4
+      },
+      "totals": [
+        0,
+        800000000,
+        800000000,
+        0
+      ]
+    },
+    "before": {
+      "equity": {
+        "A": 0,
+        "B": 1900,
+        "C": 125,
+        "M": 1500,
+        "R0": 722,
+        "R1": 482
+      },
+      "fees": 4,
+      "held": false,
+      "insurance": 1,
+      "pool": 400,
+      "q": {
+        "A": 0,
+        "B": -10,
+        "C": 5,
+        "M": 0,
+        "R0": 5,
+        "R1": 0
+      },
+      "totals": [
+        0,
+        400000000,
+        400000000,
+        0
+      ]
+    },
+    "redistributed": {
+      "equity": {
+        "A": 0,
+        "B": 1900,
+        "C": 125,
+        "M": 1500,
+        "R0": 721,
+        "R1": 482
+      },
+      "fees": 5,
+      "held": false,
+      "insurance": 1,
+      "pool": 400,
+      "q": {
+        "A": 0,
+        "B": -10,
+        "C": 5,
+        "M": 0,
+        "R0": 1,
+        "R1": 4
+      },
+      "totals": [
+        0,
+        400000000,
+        400000000,
+        0
+      ]
+    }
+  },
+  "second_shock": {
+    "equity": {
+      "A": 0,
+      "B": 4480,
+      "C": 0,
+      "M": 984,
+      "R0": -103
+    },
+    "fees": 7,
+    "held": false,
+    "insurance": 1,
+    "pool": 1120,
+    "q": {
+      "A": 0,
+      "B": -14,
+      "C": 0,
+      "M": 4,
+      "R0": 10
+    },
+    "totals": [
+      0,
+      1120000000,
+      1120000000,
+      0
+    ]
+  },
+  "sold_another_lot": {
+    "equity": {
+      "A": 0,
+      "B": 2660,
+      "C": 0,
+      "M": 1505,
+      "R0": 915
+    },
+    "fees": 8,
+    "held": false,
+    "insurance": 1,
+    "pool": 1120,
+    "q": {
+      "A": 0,
+      "B": -14,
+      "C": 0,
+      "M": 5,
+      "R0": 9
+    },
+    "totals": [
+      0,
+      1120000000,
+      1120000000,
+      0
+    ]
+  },
+  "third_alternative": {
+    "equity": {
+      "A": 0,
+      "B": 1900,
+      "C": 0,
+      "D": 0,
+      "M": 1500,
+      "R0": 722,
+      "R1": 482
+    },
+    "fees": 6,
+    "held": false,
+    "insurance": 1,
+    "pool": 800,
+    "q": {
+      "A": 0,
+      "B": -10,
+      "C": 0,
+      "D": 0,
+      "M": 0,
+      "R0": 6,
+      "R1": 4
+    },
+    "totals": [
+      0,
+      800000000,
+      800000000,
+      0
+    ]
+  },
+  "third_fit": {
+    "equity": {
+      "A": 0,
+      "B": 1900,
+      "C": 0,
+      "D": 100,
+      "M": 1500,
+      "R0": 722,
+      "R1": 482
+    },
+    "fees": 6,
+    "held": false,
+    "insurance": 1,
+    "pool": 480,
+    "q": {
+      "A": 0,
+      "B": -10,
+      "C": 0,
+      "D": 4,
+      "M": 0,
+      "R0": 4,
+      "R1": 2
+    },
+    "totals": [
+      0,
+      480000000,
+      480000000,
+      0
+    ]
+  },
+  "two_markets": [
+    {
+      "equity": {
+        "A": 0,
+        "B": 3220,
+        "C": -75,
+        "M": 1344,
+        "R0": 997
+      },
+      "fees": 7,
+      "held": true,
+      "insurance": 74,
+      "pool": 720,
+      "q": {
+        "A": 0,
+        "B": -14,
+        "C": 5,
+        "M": 4,
+        "R0": 5
+      },
+      "totals": [
+        0,
+        720000000,
+        720000000,
+        0
+      ]
+    },
+    {
+      "equity": {
+        "ethA": 0,
+        "ethB": 3220,
+        "ethC": 0,
+        "ethM": 1344,
+        "ethR0": 1197
+      },
+      "fees": 7,
+      "held": false,
+      "insurance": 0,
+      "pool": 1320,
+      "q": {
+        "ethA": 0,
+        "ethB": 14,
+        "ethC": 0,
+        "ethM": -4,
+        "ethR0": -10
+      },
+      "totals": [
+        0,
+        1320000000,
+        1320000000,
+        0
+      ]
+    }
+  ]
+}

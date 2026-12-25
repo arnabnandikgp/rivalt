@@ -1,0 +1,146 @@
+--- a/crates/financial-core/src/routing.rs
++++ b/crates/financial-core/src/routing.rs
+@@ -428,6 +428,7 @@
+     Explicit,
+     BestOfMenu,
+     MakerUnwind,
++    BackstopUnwind,
+ }
+
+ #[derive(Clone, Copy, PartialEq, Eq)]
+--- a/programs/clearing/src/orders.rs
++++ b/programs/clearing/src/orders.rs
+@@ -156,7 +156,7 @@
+     #[account(seeds=[b"exposure_cap",&$market.id.to_le_bytes(),&0u16.to_le_bytes()],bump=budget.bump,has_one=$market,constraint=budget.version==VERSION @ Fault::Version)]
+     pub budget: BorshAccount<ExposureBudget>,
+     $($accounting)*
+-    #[account(mut,seeds=[b"margin",margin.owner.as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=$domain,constraint=margin.version==VERSION && (margin.kind==0 || (cfg!(feature="local-unified") && margin.kind==1)) && margin.closed==0 && margin.home_shard==0 && margin.mode<=1 @ Fault::Inactive)]
++    #[account(mut,seeds=[b"margin",margin.owner.as_ref(),&margin.id.to_le_bytes()],bump=margin.bump,has_one=$domain,constraint=margin.version==VERSION && (margin.kind==0 || (cfg!(feature="local-unified") && matches!(margin.kind, 1 | 2))) && margin.closed==0 && margin.home_shard==0 && margin.mode<=1 @ Fault::Inactive)]
+     pub margin: Box<BorshAccount<Margin>>,
+     #[account(mut,seeds=[b"exec",record.financial.as_ref()],bump=record.bump,has_one=$domain,constraint=record.version==VERSION && record.cross==margin.mode @ Fault::StaleMembership)]
+     pub record: BorshAccount<ExecutionRecord>,
+--- a/programs/clearing/src/lib.rs
++++ b/programs/clearing/src/lib.rs
+@@ -159,6 +159,15 @@
+             ctx,
+             intent,
+             rivalt_v03_core::routing::OrderKind::MakerUnwind,
++        )
++    }
++    /// R04 laboratory only. Explicit, top-level and owner signed.
++    pub fn unwind_backstop(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
++        require!(cfg!(feature = "local-unified"), Fault::Profile);
++        execution::execute(
++            ctx,
++            intent,
++            rivalt_v03_core::routing::OrderKind::BackstopUnwind,
+         )
+     }
+     pub fn execute_route(ctx: &mut Context<ExecuteMarket>, intent: RouteIntent) -> Result<()> {
+--- a/programs/clearing/src/execution/mod.rs
++++ b/programs/clearing/src/execution/mod.rs
+@@ -400,6 +400,40 @@
+     Ok(reg.producer)
+ }
+
++/// Existing notice can bar new assignments without preventing disposal.
++/// The capacity and absolute stress reserve remain committed until ordinary release.
++#[inline(never)]
++fn check_receiver_exit(
++    a: &mut Accounts,
++    c: &ExecuteMarket,
++    t: &Trader,
++    fill: Fill,
++) -> Result<()> {
++    use rivalt_v03_core::{risk::portfolio_funded, SCALE};
++    let mid = c.market.id.to_le_bytes();
++    let address = key(&[b"backstop_cap", c.margin.address().as_ref(), &mid]);
++    let idx = a.witness(address, Fault::MakerBinding)?;
++    let cap: backstop::BackstopCapacity = a.read(idx)?;
++    require!(
++        cap.version == VERSION && cap.margin == *c.margin.address()
++            && cap.position == c.record.financial && cap.market == c.market.id
++            && cap.active == 1 && cap.reserved_base == 0 && t.reserved == 0
++            && fill.position.q.abs() <= i128::from(cap.max_abs_base),
++        Fault::Obligation
++    );
++    let funded = |cash: u64| i128::from(cash) * SCALE + i128::from(t.funded_fraction);
++    let before = portfolio_funded(funded(t.cash), 0, &t.rows)
++        .map_err(|_| Fault::Arithmetic)?;
++    let after = portfolio_funded(funded(fill.cash), 0, &[(c.market.id, fill.position, t.rows[0].2)])
++        .map_err(|_| Fault::Arithmetic)?;
++    require!(
++        before.surplus_bps > 0 && after.surplus_bps > 0
++            && after.eligible >= (after.initial_atoms + i128::from(cap.stress_atoms)) * SCALE,
++        Fault::Obligation
++    );
++    Ok(())
++}
++
+ fn run_order(
+     a: &mut Accounts,
+     c: &mut ExecuteMarket,
+@@ -410,8 +444,18 @@
+     menu: Option<&AllocationMenu>,
+ ) -> Result<()> {
+     let unwind = kind == OrderKind::MakerUnwind;
+-    let explicit = matches!(kind, OrderKind::Explicit | OrderKind::MakerUnwind);
+-    require!(c.margin.kind == u8::from(unwind), Fault::Inactive);
++    let recycle = kind == OrderKind::BackstopUnwind;
++    let explicit = recycle || matches!(kind, OrderKind::Explicit | OrderKind::MakerUnwind);
++    if recycle {
++        require!(
++            c.margin.kind == backstop::BACKSTOP && c.margin.mode == 0
++                && c.margin.active_session() == 0 && c.risk.settlement_status == 0
++                && c.margin.owner == signer && intent.candidates.len() == 1,
++            Fault::Authority
++        );
++    } else {
++        require!(c.margin.kind == u8::from(unwind), Fault::Inactive);
++    }
+     let now = orders::now()?;
+     require!(
+         (1..=3).contains(&intent.candidates.len())
+@@ -434,7 +478,12 @@
+     } else {
+         None
+     };
+-    if unwind || !trader.restricted_markets.is_empty() || c.margin.active_session() != 0 {
++    if recycle {
++        let (_, ip) = trader.isolated.as_ref().ok_or(Fault::Mode)?;
++        require!(ip.sub_id == 0 && !ip.core.has_orders(), Fault::Obligation);
++        trader.funded_fraction = ip.fraction();
++    }
++    if recycle || unwind || !trader.restricted_markets.is_empty() || c.margin.active_session() != 0 {
+         let q = trader.slot.q;
+         require!(
+             q != 0 && intent.buy == (q < 0) && intent.quantity <= q.unsigned_abs(),
+@@ -454,6 +503,7 @@
+             original_producer != Some(nominee.registration.producer),
+             Fault::MakerBinding
+         );
++        require!(!recycle || signer != nominee.registration.owner, Fault::Authority);
+         nominees.push(nominee);
+     }
+     match intent.candidates.len() {
+@@ -565,6 +615,9 @@
+     } else {
+         choose::<N>(c, intent, explicit, now, &trader, nominees, chunk)?
+     };
++    if c.margin.kind == backstop::BACKSTOP {
++        check_receiver_exit(a, c, &trader, selected.fills.trader)?;
++    }
+     let settled = if let Some(live) = stored {
+         Some(live.book_fill(
+             &mut trader,
+@@ -669,7 +722,9 @@
+         schema: VERSION,
+         trader: c.record.financial,
+         nonce: intent.nonce,
+-        policy: if c.margin.kind == 1 {
++        policy: if c.margin.kind == backstop::BACKSTOP {
++            4
++        } else if c.margin.kind == 1 {
+             3
+         } else if menu.is_some() {
+             2
