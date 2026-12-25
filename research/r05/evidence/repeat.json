@@ -1,0 +1,738 @@
+{
+  "arm": "repeat",
+  "rows": [
+    {
+      "label": "gap",
+      "status": 0,
+      "epoch": "0",
+      "revision": "1",
+      "lots": [
+        "1",
+        "-1",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "-120",
+        "120",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "100",
+        "110",
+        "111",
+        "1500"
+      ],
+      "pending": "2",
+      "returned": "0",
+      "pool": "0"
+    },
+    {
+      "label": "pending",
+      "status": 1,
+      "epoch": "1",
+      "revision": "2",
+      "lots": [
+        "1",
+        "-1",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "-120",
+        "120",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "100",
+        "110",
+        "111",
+        "1500"
+      ],
+      "pending": "2",
+      "returned": "0",
+      "pool": "0"
+    },
+    {
+      "label": "pair closed",
+      "status": 1,
+      "epoch": "1",
+      "revision": "2",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "100",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "110",
+        "111",
+        "1500"
+      ],
+      "pending": "2",
+      "returned": "0",
+      "pool": "100"
+    },
+    {
+      "label": "capacity restored",
+      "status": 1,
+      "epoch": "1",
+      "revision": "2",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "100",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "110",
+        "111",
+        "1500",
+        "120"
+      ],
+      "pending": "2",
+      "returned": "0",
+      "pool": "100"
+    },
+    {
+      "label": "unchanged",
+      "status": 1,
+      "epoch": "1",
+      "revision": "2",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "100",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "110",
+        "111",
+        "1500",
+        "120"
+      ],
+      "pending": "2",
+      "returned": "0",
+      "pool": "100"
+    },
+    {
+      "label": "reopened",
+      "status": 0,
+      "epoch": "1",
+      "revision": "3",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "100",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "110",
+        "111",
+        "1500",
+        "120"
+      ],
+      "pending": "2",
+      "returned": "0",
+      "pool": "100"
+    },
+    {
+      "label": "paid",
+      "status": 0,
+      "epoch": "1",
+      "revision": "3",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "210",
+        "111",
+        "1500",
+        "120"
+      ],
+      "pending": "2",
+      "returned": "0",
+      "pool": "0"
+    },
+    {
+      "label": "withdrawn",
+      "status": 0,
+      "epoch": "1",
+      "revision": "3",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "110",
+        "111",
+        "1500",
+        "120"
+      ],
+      "pending": "2",
+      "returned": "100",
+      "pool": "0"
+    },
+    {
+      "label": "new trade",
+      "status": 0,
+      "epoch": "1",
+      "revision": "3",
+      "lots": [
+        "0",
+        "-1",
+        "1",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "109",
+        "110",
+        "1500",
+        "120"
+      ],
+      "pending": "4",
+      "returned": "100",
+      "pool": "0"
+    },
+    {
+      "label": "solvent close",
+      "status": 0,
+      "epoch": "1",
+      "revision": "3",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "10",
+        "-10",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "108",
+        "109",
+        "1500",
+        "120"
+      ],
+      "pending": "6",
+      "returned": "100",
+      "pool": "0"
+    },
+    {
+      "label": "solvent withdrawn",
+      "status": 0,
+      "epoch": "1",
+      "revision": "3",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "108",
+        "99",
+        "1500",
+        "120"
+      ],
+      "pending": "6",
+      "returned": "110",
+      "pool": "0"
+    },
+    {
+      "label": "second pending",
+      "status": 1,
+      "epoch": "2",
+      "revision": "4",
+      "lots": [
+        "0",
+        "-1",
+        "1",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "120",
+        "-120",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "107",
+        "98",
+        "1500",
+        "120"
+      ],
+      "pending": "8",
+      "returned": "110",
+      "pool": "0"
+    },
+    {
+      "label": "second closed",
+      "status": 1,
+      "epoch": "2",
+      "revision": "4",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "98",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "107",
+        "0",
+        "1500",
+        "120"
+      ],
+      "pending": "8",
+      "returned": "110",
+      "pool": "98"
+    },
+    {
+      "label": "second reopened",
+      "status": 0,
+      "epoch": "2",
+      "revision": "5",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "98",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "107",
+        "0",
+        "1500",
+        "120"
+      ],
+      "pending": "8",
+      "returned": "110",
+      "pool": "98"
+    },
+    {
+      "label": "second paid",
+      "status": 0,
+      "epoch": "2",
+      "revision": "5",
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "0",
+        "205",
+        "0",
+        "1500",
+        "120"
+      ],
+      "pending": "8",
+      "returned": "110",
+      "pool": "0"
+    }
+  ],
+  "tx": [
+    {
+      "label": "relay A/B",
+      "error": null,
+      "cu": 263415,
+      "bytes": 1569,
+      "keys": 29,
+      "writable": 14,
+      "lamports": "15000"
+    },
+    {
+      "label": "R05 detect",
+      "error": null,
+      "cu": 21324,
+      "bytes": 574,
+      "keys": 13,
+      "writable": 3,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 authorize",
+      "error": null,
+      "cu": 22869,
+      "bytes": 809,
+      "keys": 16,
+      "writable": 3,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 equal pair",
+      "error": null,
+      "cu": 52391,
+      "bytes": 953,
+      "keys": 24,
+      "writable": 12,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 pending payment",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6020
+          }
+        ]
+      },
+      "cu": 6520,
+      "bytes": 645,
+      "keys": 13,
+      "writable": 6,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 incomplete roster",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6027
+          }
+        ]
+      },
+      "cu": 9751,
+      "bytes": 911,
+      "keys": 23,
+      "writable": 2,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 outdated policy",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6034
+          }
+        ]
+      },
+      "cu": 9245,
+      "bytes": 977,
+      "keys": 25,
+      "writable": 2,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 interrupted bundle",
+      "error": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 6034
+          }
+        ]
+      },
+      "cu": 64763,
+      "bytes": 1028,
+      "keys": 25,
+      "writable": 2,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 reconcile",
+      "error": null,
+      "cu": 55525,
+      "bytes": 977,
+      "keys": 25,
+      "writable": 2,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 already reopened",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6034
+          }
+        ]
+      },
+      "cu": 9238,
+      "bytes": 977,
+      "keys": 25,
+      "writable": 2,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 pay",
+      "error": null,
+      "cu": 22736,
+      "bytes": 645,
+      "keys": 13,
+      "writable": 6,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 withdraw",
+      "error": null,
+      "cu": 15898,
+      "bytes": 627,
+      "keys": 12,
+      "writable": 6,
+      "lamports": "10000"
+    },
+    {
+      "label": "relay C/B",
+      "error": null,
+      "cu": 263264,
+      "bytes": 1569,
+      "keys": 29,
+      "writable": 14,
+      "lamports": "15000"
+    },
+    {
+      "label": "relay B/C",
+      "error": null,
+      "cu": 284633,
+      "bytes": 1569,
+      "keys": 29,
+      "writable": 14,
+      "lamports": "15000"
+    },
+    {
+      "label": "R05 solvent",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6033
+          }
+        ]
+      },
+      "cu": 13030,
+      "bytes": 541,
+      "keys": 12,
+      "writable": 3,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 pool empty",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6035
+          }
+        ]
+      },
+      "cu": 16947,
+      "bytes": 645,
+      "keys": 13,
+      "writable": 6,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 collect solvent",
+      "error": null,
+      "cu": 22995,
+      "bytes": 533,
+      "keys": 12,
+      "writable": 6,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 solvent payment",
+      "error": null,
+      "cu": 22736,
+      "bytes": 645,
+      "keys": 13,
+      "writable": 6,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 solvent withdraw",
+      "error": null,
+      "cu": 15898,
+      "bytes": 627,
+      "keys": 12,
+      "writable": 6,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 second entry",
+      "error": null,
+      "cu": 263264,
+      "bytes": 1569,
+      "keys": 29,
+      "writable": 14,
+      "lamports": "15000"
+    },
+    {
+      "label": "R05 second detect",
+      "error": null,
+      "cu": 21669,
+      "bytes": 574,
+      "keys": 13,
+      "writable": 3,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 second authorize",
+      "error": null,
+      "cu": 22869,
+      "bytes": 809,
+      "keys": 16,
+      "writable": 3,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 second pair",
+      "error": null,
+      "cu": 52391,
+      "bytes": 953,
+      "keys": 24,
+      "writable": 12,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 prior epoch",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6034
+          }
+        ]
+      },
+      "cu": 9243,
+      "bytes": 977,
+      "keys": 25,
+      "writable": 2,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 second reconcile",
+      "error": null,
+      "cu": 55525,
+      "bytes": 977,
+      "keys": 25,
+      "writable": 2,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 second payment",
+      "error": null,
+      "cu": 22736,
+      "bytes": 645,
+      "keys": 13,
+      "writable": 6,
+      "lamports": "10000"
+    }
+  ]
+}

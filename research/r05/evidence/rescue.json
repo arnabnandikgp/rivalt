@@ -1,0 +1,472 @@
+{
+  "arm": "rescue",
+  "rows": [
+    {
+      "label": "gap",
+      "status": 0,
+      "revision": "1",
+      "epoch": "0",
+      "prepared": 4,
+      "lots": [
+        "1",
+        "0",
+        "1",
+        "-2"
+      ],
+      "claims": [
+        "50",
+        "0",
+        "50",
+        "-100"
+      ],
+      "cash": [
+        "101",
+        "100",
+        "101",
+        "80"
+      ],
+      "pending": "2",
+      "pool": "0",
+      "ins": "1",
+      "draw": "0"
+    },
+    {
+      "label": "recovery",
+      "status": 2,
+      "revision": "3",
+      "epoch": "1",
+      "prepared": 4,
+      "lots": [
+        "1",
+        "0",
+        "1",
+        "-2"
+      ],
+      "claims": [
+        "50",
+        "0",
+        "50",
+        "-100"
+      ],
+      "cash": [
+        "101",
+        "100",
+        "101",
+        "80"
+      ],
+      "pending": "2",
+      "pool": "0",
+      "ins": "1",
+      "draw": "0"
+    },
+    {
+      "label": "flat",
+      "status": 2,
+      "revision": "3",
+      "epoch": "1",
+      "prepared": 4,
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "50",
+        "0",
+        "50",
+        "-100"
+      ],
+      "cash": [
+        "100",
+        "100",
+        "100",
+        "80"
+      ],
+      "pending": "4",
+      "pool": "0",
+      "ins": "1",
+      "draw": "0"
+    },
+    {
+      "label": "collected",
+      "status": 2,
+      "revision": "3",
+      "epoch": "1",
+      "prepared": 4,
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "50",
+        "0",
+        "50",
+        "-20"
+      ],
+      "cash": [
+        "100",
+        "100",
+        "100",
+        "0"
+      ],
+      "pending": "4",
+      "pool": "80",
+      "ins": "1",
+      "draw": "0"
+    },
+    {
+      "label": "nineteen",
+      "status": 2,
+      "revision": "3",
+      "epoch": "1",
+      "prepared": 4,
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "50",
+        "0",
+        "50",
+        "-20"
+      ],
+      "cash": [
+        "100",
+        "100",
+        "100",
+        "0"
+      ],
+      "pending": "4",
+      "pool": "80",
+      "ins": "19",
+      "draw": "0"
+    },
+    {
+      "label": "insured",
+      "status": 2,
+      "revision": "3",
+      "epoch": "1",
+      "prepared": 4,
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "50",
+        "0",
+        "50",
+        "0"
+      ],
+      "cash": [
+        "100",
+        "100",
+        "100",
+        "0"
+      ],
+      "pending": "4",
+      "pool": "100",
+      "ins": "0",
+      "draw": "20"
+    },
+    {
+      "label": "restored",
+      "status": 2,
+      "revision": "3",
+      "epoch": "1",
+      "prepared": 24,
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "50",
+        "0",
+        "50",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "100",
+        "100",
+        "100",
+        "0",
+        "120"
+      ],
+      "pending": "4",
+      "pool": "100",
+      "ins": "1",
+      "draw": "20"
+    },
+    {
+      "label": "reopened",
+      "status": 0,
+      "revision": "4",
+      "epoch": "1",
+      "prepared": 24,
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "50",
+        "0",
+        "50",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "100",
+        "100",
+        "100",
+        "0",
+        "120"
+      ],
+      "pending": "4",
+      "pool": "100",
+      "ins": "1",
+      "draw": "20"
+    },
+    {
+      "label": "paid C",
+      "status": 0,
+      "revision": "4",
+      "epoch": "1",
+      "prepared": 24,
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "50",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "100",
+        "100",
+        "150",
+        "0",
+        "120"
+      ],
+      "pending": "4",
+      "pool": "50",
+      "ins": "1",
+      "draw": "20"
+    },
+    {
+      "label": "paid A",
+      "status": 0,
+      "revision": "4",
+      "epoch": "1",
+      "prepared": 24,
+      "lots": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "claims": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "cash": [
+        "150",
+        "100",
+        "150",
+        "0",
+        "120"
+      ],
+      "pending": "4",
+      "pool": "0",
+      "ins": "1",
+      "draw": "20"
+    }
+  ],
+  "tx": [
+    {
+      "label": "R05 open A",
+      "error": null,
+      "cu": 129335,
+      "bytes": 1152,
+      "keys": 24,
+      "writable": 10,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 open C",
+      "error": null,
+      "cu": 143638,
+      "bytes": 1152,
+      "keys": 24,
+      "writable": 10,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 detect maker",
+      "error": null,
+      "cu": 19306,
+      "bytes": 574,
+      "keys": 13,
+      "writable": 3,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 recovery",
+      "error": null,
+      "cu": 18140,
+      "bytes": 662,
+      "keys": 14,
+      "writable": 2,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 reduce A",
+      "error": null,
+      "cu": 161974,
+      "bytes": 1152,
+      "keys": 24,
+      "writable": 10,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 reduce C",
+      "error": null,
+      "cu": 153844,
+      "bytes": 1152,
+      "keys": 24,
+      "writable": 10,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 collect",
+      "error": null,
+      "cu": 22997,
+      "bytes": 533,
+      "keys": 12,
+      "writable": 6,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 blocked A",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6020
+          }
+        ]
+      },
+      "cu": 6520,
+      "bytes": 645,
+      "keys": 13,
+      "writable": 6,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 blocked C",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6020
+          }
+        ]
+      },
+      "cu": 6520,
+      "bytes": 645,
+      "keys": 13,
+      "writable": 6,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 one short",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6037
+          }
+        ]
+      },
+      "cu": 16878,
+      "bytes": 853,
+      "keys": 21,
+      "writable": 10,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 insure",
+      "error": null,
+      "cu": 28074,
+      "bytes": 853,
+      "keys": 21,
+      "writable": 10,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 no buffer",
+      "error": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6013
+          }
+        ]
+      },
+      "cu": 55355,
+      "bytes": 977,
+      "keys": 25,
+      "writable": 2,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 full roster",
+      "error": null,
+      "cu": 166357,
+      "bytes": 2231,
+      "keys": 63,
+      "writable": 2,
+      "lamports": "5000"
+    },
+    {
+      "label": "R05 pay C",
+      "error": null,
+      "cu": 22736,
+      "bytes": 645,
+      "keys": 13,
+      "writable": 6,
+      "lamports": "10000"
+    },
+    {
+      "label": "R05 pay A",
+      "error": null,
+      "cu": 24101,
+      "bytes": 645,
+      "keys": 13,
+      "writable": 6,
+      "lamports": "10000"
+    }
+  ]
+}

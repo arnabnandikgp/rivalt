@@ -1,0 +1,117 @@
+{
+  "candidate": {
+    "block_seconds_from_detection": {
+      "R05 already reopened": 6,
+      "R05 authorize": 1,
+      "R05 detect": 0,
+      "R05 equal pair": 1,
+      "R05 incomplete roster": 4,
+      "R05 interrupted bundle": 5,
+      "R05 outdated policy": 4,
+      "R05 pay": 6,
+      "R05 pending payment": 2,
+      "R05 reconcile": 5,
+      "R05 withdraw": 7,
+      "relay C/B": 9
+    },
+    "measured": 13,
+    "program_sha256": {
+      "clearing.so": "36e6429990c810cd5299eec7a484ef0c40fc0ae1be00274a3df6d9f1c1841c95",
+      "maker-a.so": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+      "maker-b.so": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+      "timed-oracle.so": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+    },
+    "refused": 5,
+    "summary_sha256": "44d321b4696ffde384d3c92d13312812ec90f2b9153ab53523982bc8f0495491",
+    "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "version": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)"
+  },
+  "control": {
+    "block_seconds_from_detection": {
+      "R05 authorize": 0,
+      "R05 detect": 0,
+      "R05 equal pair": 1,
+      "R05 pending payment": 1,
+      "R05 still held after replenishment": 3
+    },
+    "measured": 6,
+    "program_sha256": {
+      "clearing.so": "0ad8245f2f3a440bc12573560e830f7d26878056b7fb97b28df84f8ab3287d1a",
+      "maker-a.so": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+      "maker-b.so": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+      "timed-oracle.so": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+    },
+    "refused": 2,
+    "summary_sha256": "105a510adea6a25d5e62c63c8122855768703c516084e68f6cb52a73f4cd747e",
+    "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "version": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)"
+  },
+  "repeat": {
+    "block_seconds_from_detection": {
+      "R05 already reopened": 5,
+      "R05 authorize": 0,
+      "R05 collect solvent": 11,
+      "R05 detect": 0,
+      "R05 equal pair": 1,
+      "R05 incomplete roster": 3,
+      "R05 interrupted bundle": 4,
+      "R05 outdated policy": 4,
+      "R05 pay": 6,
+      "R05 pending payment": 1,
+      "R05 pool empty": 11,
+      "R05 prior epoch": 17,
+      "R05 reconcile": 5,
+      "R05 second authorize": 16,
+      "R05 second detect": 16,
+      "R05 second entry": 14,
+      "R05 second pair": 17,
+      "R05 second payment": 18,
+      "R05 second reconcile": 18,
+      "R05 solvent": 10,
+      "R05 solvent payment": 12,
+      "R05 solvent withdraw": 12,
+      "R05 withdraw": 6,
+      "relay B/C": 10,
+      "relay C/B": 8
+    },
+    "measured": 26,
+    "program_sha256": {
+      "clearing.so": "36e6429990c810cd5299eec7a484ef0c40fc0ae1be00274a3df6d9f1c1841c95",
+      "maker-a.so": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+      "maker-b.so": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+      "timed-oracle.so": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+    },
+    "refused": 8,
+    "summary_sha256": "8ced337e2341a3abea1be41c44088a7155a354a0c3ceffb029295bc0114cd3d7",
+    "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "version": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)"
+  },
+  "rescue": {
+    "block_seconds_from_detection": {
+      "R05 blocked A": 3,
+      "R05 blocked C": 3,
+      "R05 collect": 2,
+      "R05 detect maker": 0,
+      "R05 full roster": 17,
+      "R05 insure": 5,
+      "R05 no buffer": 7,
+      "R05 one short": 4,
+      "R05 pay A": 18,
+      "R05 pay C": 18,
+      "R05 recovery": 1,
+      "R05 reduce A": 1,
+      "R05 reduce C": 2
+    },
+    "measured": 15,
+    "program_sha256": {
+      "clearing.so": "36e6429990c810cd5299eec7a484ef0c40fc0ae1be00274a3df6d9f1c1841c95",
+      "maker-a.so": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+      "maker-b.so": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+      "timed-oracle.so": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+    },
+    "refused": 4,
+    "summary_sha256": "b71f37bdc62c48923333e45885d2d566b34486ed2de32f1b8f0f8e83a3c5a2db",
+    "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e",
+    "version": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)"
+  }
+}
