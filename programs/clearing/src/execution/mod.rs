@@ -17,6 +17,8 @@ mod menu;
 mod nominees;
 #[cfg(feature = "local-unified")]
 pub mod recovery;
+#[cfg(feature = "local-recovery-shadow")]
+mod shadow;
 use membership::{apply_movements, Movement};
 pub(crate) mod adl;
 pub(crate) mod backstop;
@@ -567,6 +569,17 @@ fn apply<const N: usize>(
     } else {
         choose::<N>(c, intent, explicit, now, &trader, nominees, chunk)?
     };
+    #[cfg(feature = "local-recovery-shadow")]
+    let shadow = {
+        let mut batch = shadow::Batch::new(&c.layout);
+        batch.capture(a, c.record.financial, &trader.slot, trader.funded_fraction, trader.isolated.is_none())?;
+        for (i, m) in nominees.iter().enumerate() {
+            if selected.fills.makers[i].is_some() {
+                batch.capture(a, m.record.financial, &m.position.core, m.position.fraction(), false)?;
+            }
+        }
+        batch
+    };
     let settled = if let Some(live) = stored {
         Some(live.book_fill(
             &mut trader,
@@ -622,6 +635,8 @@ fn apply<const N: usize>(
         c.record.indexed = if trader.slot.has_orders() { 2 } else { 0 };
     }
     trader.commit(a, c, selected.fills.trader, locations[N])?;
+    #[cfg(feature = "local-recovery-shadow")]
+    shadow.commit(a, c.record.financial, &trader.slot, trader.funded_fraction, trader.isolated.is_none())?;
     if let Some((idx, order)) = settled {
         order.persist(a, idx, trader.reserved)?;
     }
@@ -629,6 +644,8 @@ fn apply<const N: usize>(
     for (i, m) in nominees.iter_mut().enumerate() {
         if let Some(f) = selected.fills.makers[i] {
             m.commit(a, f, intent.buy, lots[i], locations[i])?;
+            #[cfg(feature = "local-recovery-shadow")]
+            shadow.commit(a, m.record.financial, &m.position.core, m.position.fraction(), false)?;
             emit_position(
                 c.market.id,
                 m.record.financial,

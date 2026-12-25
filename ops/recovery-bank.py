@@ -19,8 +19,8 @@ def archived(name):
     )
 
 
-def run(elf):
-    if hashlib.sha256(elf.read_bytes()).hexdigest() != CONTROL:
+def run(elf, shadow=False):
+    if not shadow and hashlib.sha256(elf.read_bytes()).hexdigest() != CONTROL:
         raise ValueError("expected the R05 unified control binary")
     (ROOT / ".local").mkdir(exist_ok=True)
     lab = Path(tempfile.mkdtemp(prefix="recovery-", dir=ROOT / ".local"))
@@ -46,6 +46,29 @@ def run(elf):
         if bank.count(token) != 1:
             raise ValueError(token)
         bank = bank.replace(token, replacement)
+    if shadow:
+        tests = control / "tests/rpc-contract"
+        shutil.copyfile(ROOT / "tests/rpc-contract/recovery-shadow.ts", tests / "recovery-shadow.ts")
+        start = control / "ops/v03-native-pages.sh"
+        start.write_text(start.read_text().replace("program_args=()", """
+node --import tsx tests/rpc-contract/recovery-shadow.ts shadow-genesis
+program_args=(--account-dir "$RIVALT_RUN_DIR/recovery-genesis")
+"""))
+        counterparty = tests / "v03-counterparty-rpc.ts"
+        original = "const instructions = [buy, sell];"
+        if counterparty.read_text().count(original) != 1:
+            raise ValueError("relay fixture changed")
+        counterparty.write_text('import { includeRegister } from "./recovery-shadow.js";\n'
+            + counterparty.read_text().replace(original, "const instructions = [buy, sell].map(includeRegister);"))
+        bank = 'import { register, includeRegister } from "./recovery-shadow.js";\n' + bank
+        bank = bank.replace("extra(pair,", "extra(includeRegister(pair),")
+        bank = bank.replace('row.label.includes("relay ")', 'row.label.includes("relay ")||row.label.includes("rollback A/B")')
+        relay = "  await f.relay(A,B,1000n,false,1n);"
+        bank = bank.replace(relay, """
+  const empty = await read(register);
+  await f.relay(A,B,1000n,true,1n);
+  assert.deepEqual(await read(register), empty);
+""" + relay)
     (fixture / "bank.ts").write_text(bank)
     (fixture / "native.sh").write_text(archived("native.sh"))
     subprocess.run(["bash", "research/r05/native.sh", "baseline", "images"], cwd=lab, check=True)
@@ -60,9 +83,11 @@ def compare(path):
     ]:
         raise ValueError("expected the five R05 control checkpoints")
     files = [path / f"observation-{i}.txt" for i in range(len(rows))]
+    shadow = (path.parent / "recovery-genesis").is_dir()
+    extra = ["--shadow"] if shadow else []
     output = subprocess.check_output([
         "cargo", "run", "--locked", "--quiet", "-p", "rivalt-v03-clearing",
-        "--features", "local-unified", "--example", "recovery_bank", "--", *files
+        "--features", "local-unified", "--example", "recovery_bank", "--", *extra, *files
     ], cwd=ROOT, text=True)
     observed = output.splitlines()
     if len(observed) != len(rows):
@@ -87,6 +112,9 @@ def compare(path):
             pool_units=int(row["pool"]) * SCALE,
             compared="true" if int(row["epoch"]) else "false",
         )
+        if shadow:
+            # Four live updates inside the relay and two in the pair. Revision starts at one.
+            expected["shadow_revision_sum"] = 5 if any(lots) else 7
         for key, amount in expected.items():
             if values[key] != str(amount):
                 raise ValueError((row["label"], key, values[key], amount))
@@ -97,6 +125,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--control-elf", type=Path)
+    group.add_argument("--shadow", action="store_true", help="use the local shadow build")
     group.add_argument("--fills", type=Path)
     args = parser.parse_args()
-    compare(args.fills or run(args.control_elf))
+    path = args.fills or run(ROOT / ".local/recovery-shadow.so" if args.shadow else args.control_elf, args.shadow)
+    compare(path)

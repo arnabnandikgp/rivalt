@@ -1,6 +1,7 @@
 //! Constant-space register of nonempty contributions. The clearing adapter
 //! must derive the old and new record from the same canonical account in one
 //! transaction. A caller-supplied record, count or list is never evidence.
+mod codec;
 use super::{
     scan::{Directory, Member, Scan, Scope, PAGE_LIMIT},
     Contribution, Layout, Shard, Totals,

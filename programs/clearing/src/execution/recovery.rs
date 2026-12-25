@@ -103,35 +103,6 @@ impl Reader {
         Ok(margin)
     }
 
-    fn slot(
-        &self,
-        address: Address,
-        slot: &Slot,
-        fraction: u64,
-        cross: bool,
-    ) -> Result<Projection> {
-        let market = self.layout.market;
-        require!(
-            slot.market == market && slot.generation > 0,
-            Fault::StaleMembership
-        );
-        let contribution = Item::slot(SlotState {
-            position: slot.financial()?,
-            funded_fraction: fraction.into(),
-            reserved_atoms: slot.reservations.into(),
-            orders: slot.order_count(),
-            cross,
-        })
-        .map_err(|_| Fault::Arithmetic)?;
-        Ok(Projection {
-            address,
-            market,
-            shard: position_shard(address, market, self.layout.shards)?,
-            generation: slot.generation,
-            contribution,
-        })
-    }
-
     pub fn isolated(&self, root: Image<'_>, image: Image<'_>) -> Result<Projection> {
         let margin = self.margin(root, 0)?;
         let p: Isolated = image.decode()?;
@@ -158,7 +129,7 @@ impl Reader {
             p.closed == 0 || (p.core.clear() && p.fraction() == 0 && p.cash == 0),
             Fault::Obligation
         );
-        self.slot(image.address, &p.core, p.fraction(), false)
+        project(self.layout, image.address, &p.core, p.fraction(), false)
     }
 
     pub fn cross(&self, image: Image<'_>) -> Result<Projection> {
@@ -184,7 +155,7 @@ impl Reader {
             .ok_or(Fault::IncompletePortfolio)?;
         // Shared collateral is never copied into a market's claim total.
         // Session holds are independent barriers checked at market level.
-        self.slot(image.address, slot, 0, true)
+        project(self.layout, image.address, slot, 0, true)
     }
 
     pub fn receipt(&self, image: Image<'_>, progress: Image<'_>) -> Result<Projection> {
@@ -245,4 +216,33 @@ impl Reader {
             },
         })
     }
+}
+
+pub(super) fn project(
+    layout: Layout,
+    address: Address,
+    slot: &Slot,
+    fraction: u64,
+    cross: bool,
+) -> Result<Projection> {
+    let market = layout.market;
+    require!(
+        slot.market == market && slot.generation > 0,
+        Fault::StaleMembership
+    );
+    let contribution = Item::slot(SlotState {
+        position: slot.financial()?,
+        funded_fraction: fraction.into(),
+        reserved_atoms: slot.reservations.into(),
+        orders: slot.order_count(),
+        cross,
+    })
+    .map_err(|_| Fault::Arithmetic)?;
+    Ok(Projection {
+        address,
+        market,
+        shard: position_shard(address, market, layout.shards)?,
+        generation: slot.generation,
+        contribution,
+    })
 }

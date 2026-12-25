@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Local fixture only. This binary has a different remaining-account contract.
+set -euo pipefail
+: "${RIVALT_PLATFORM_TOOLS:?set to the v1.54 platform tools directory}"
+export CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$PWD/target/recovery-sbf"
+export RUSTC="$RIVALT_PLATFORM_TOOLS/rust/bin/rustc"
+export PATH="$RIVALT_PLATFORM_TOOLS/rust/bin:$PATH"
+mkdir -p .local
+cargo build --locked --offline --release --target sbpfv3-solana-solana \
+    -p rivalt-v03-clearing --features local-recovery-shadow 2>&1 | tee .local/recovery-shadow.log
+if grep -Ei 'stack offset .* exceeded|max.*stack frame.*exceeded|stack frame of .* bytes.*exceed' .local/recovery-shadow.log; then
+  echo "Stack qualification failed" >&2
+  exit 1
+fi
+"$RIVALT_PLATFORM_TOOLS/llvm/bin/llvm-objcopy" --strip-all \
+    "$CARGO_TARGET_DIR/sbpfv3-solana-solana/release/rivalt_v03_clearing.so" .local/recovery-shadow.so
+shasum -a 256 .local/recovery-shadow.so

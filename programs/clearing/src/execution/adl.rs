@@ -456,6 +456,13 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
             )?,
         ),
     ];
+    #[cfg(feature = "local-recovery-shadow")]
+    let shadow = {
+        let mut batch = shadow::Batch::new(&a.layout);
+        batch.capture(&mut pages, *a.position.address(), &a.position.core, a.position.fraction(), false)?;
+        batch.capture(&mut pages, *a.opposite_position.address(), &a.opposite_position.core, a.opposite_position.fraction(), false)?;
+        batch
+    };
     pages.finish()?;
     let locations = apply_movements(&mut pages, &a.layout, &moves)?;
     a.record.indexed = 0;
@@ -496,6 +503,11 @@ pub(crate) fn pair(ctx: &mut Context<ExecuteAdlPair>, guard: AdlPairGuard) -> Re
     a.authorization.used = 1;
     source_orders.commit(&mut pages, *a.margin.address(), *a.position.address(), &source_slot)?;
     opposite_orders.commit(&mut pages, *a.opposite.address(), *a.opposite_position.address(), &opposite_slot)?;
+    #[cfg(feature = "local-recovery-shadow")]
+    {
+        shadow.commit(&mut pages, *a.position.address(), &a.position.core, a.position.fraction(), false)?;
+        shadow.commit(&mut pages, *a.opposite_position.address(), &a.opposite_position.core, a.opposite_position.fraction(), false)?;
+    }
     emit!(AdlPairClosed {
         schema: VERSION,
         domain: *a.domain.address(),

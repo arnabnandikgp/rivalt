@@ -193,3 +193,41 @@ fn retired_history_costs_no_pages_and_late_receipts_require_one_restart() {
         }
     }
 }
+
+#[test]
+fn persisted_register_has_a_fixed_independent_wire_format() {
+    let s = scope(8);
+    let mut r = Register::new(s.layout, 3, 9).unwrap();
+    let mut bytes = [0; Register::LEN];
+    for record in [
+        slot(1, 3, 100),
+        slot(2, 3, -7),
+        Record {
+            value: Contribution::RECEIPT,
+            ..slot(3, 3, 0)
+        },
+    ] {
+        r = change(r, None, record);
+        r.encode(&mut bytes).unwrap();
+        assert_eq!(Register::decode(s.layout, 3, &bytes).unwrap(), r);
+    }
+    assert_eq!(bytes.len(), 120);
+    assert_eq!(&bytes[..8], b"RIVLREG1");
+    assert_eq!(&bytes[16..24], &9u64.to_le_bytes());
+    assert_eq!(&bytes[24..32], &4u64.to_le_bytes());
+    assert_eq!(&bytes[32..40], &3u64.to_le_bytes());
+    assert_eq!(&bytes[80..88], &1u64.to_le_bytes());
+    assert_eq!(&bytes[88..104], &(100 * SCALE as u128).to_le_bytes());
+    assert_eq!(&bytes[104..], &(7 * SCALE as u128).to_le_bytes());
+    assert!(Register::decode(s.layout, 4, &bytes).is_err());
+    assert!(Register::decode(scope(1).layout, 3, &bytes).is_err());
+    for end in 0..bytes.len() {
+        assert!(Register::decode(s.layout, 3, &bytes[..end]).is_err());
+        assert!(r.encode(&mut bytes[..end]).is_err());
+    }
+    for at in [0, 8, 12, 14, 32, 40, 48, 80] {
+        let mut changed = bytes;
+        changed[at] = 255;
+        assert!(Register::decode(s.layout, 3, &changed).is_err());
+    }
+}
