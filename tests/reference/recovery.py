@@ -1,7 +1,7 @@
 """Full-ledger recovery oracle. Reports facts only and never changes market policy."""
 from dataclasses import dataclass
 
-from ledger import SCALE, require
+from ledger import Ledger, SCALE, require
 
 
 @dataclass(frozen=True)
@@ -85,3 +85,33 @@ def inspect_market(w, mid):
     return RecoveryReport(mid, m.default_epoch, m.policy_revision, m.restricted, holds,
                           active, gross, credit, debt, available, w.held_for_insurance(mid),
                           min(m.insurance_funded, remaining), frozenset(blockers))
+
+
+class RecoveryLedger(Ledger):
+    """Opt-in reference only. The baseline Ledger keeps its original payment gate."""
+
+    def _apply(self, op, args):
+        if op != "pay_reconciled":
+            return super()._apply(op, args)
+        signer, who, mid, epoch, policy, requested, minimum = args
+        r = inspect_market(self, mid)
+        require(r.isolated and r.reconciled and (epoch, policy) == (r.epoch, r.policy),
+                "current fully backed isolated default required")
+        account, market = self.accounts[who], self.markets[mid]
+        require(account.isolated_market == mid and set(account.legs) == {mid}, "isolated beneficiary")
+        grant = account.payment_delegate
+        require(signer == account.owner or grant and signer == grant[0] and self.time < grant[1],
+                "owner or live payment grant")
+        require(isinstance(requested, int) and isinstance(minimum, int)
+                and 0 <= minimum <= requested <= 10**15, "positive recovery payment")
+        leg = account.legs[mid]
+        leg.prepare(market)
+        due = leg.trading + leg.funding
+        amount = min(requested, due // SCALE)
+        require(amount > 0 and minimum <= amount <= market.pool, "insufficient eligible claim")
+        leg.apply_payment(amount)
+        market.pool -= amount
+        account.cash += amount
+        after = inspect_market(self, mid)
+        require(after.reconciled and after.available_units == r.available_units - amount * SCALE
+                and after.credit_units == r.credit_units - amount * SCALE, "remaining backing")
