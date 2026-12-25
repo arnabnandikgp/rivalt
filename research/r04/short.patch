@@ -1,0 +1,107 @@
+--- a/tests/rpc-contract/v03-takeover-fixture.ts
++++ b/tests/rpc-contract/v03-takeover-fixture.ts
+@@ -107,5 +107,5 @@
+   const dest = {
+     market: id,
+-    side: "long" as const,
++    side: "short" as const,
+     shard: await isolatedPositionShard(
+       receiverPosition,
+--- a/tests/rpc-contract/v03-counterparty-rpc.ts
++++ b/tests/rpc-contract/v03-counterparty-rpc.ts
+@@ -469,7 +469,7 @@
+   });
+   const pages = [
+-    rowPage(A, "long"),
+-    rowPage(B, "short"),
+-    rowPage(C, "long"),
++    rowPage(A, "short"),
++    rowPage(B, "long"),
++    rowPage(C, "short"),
+     rowPage(maker, "short"),
+   ];
+--- a/tests/rpc-contract/r04.ts
++++ b/tests/rpc-contract/r04.ts
+@@ -19,5 +19,5 @@
+   const atomic = arm==="candidate" && process.env.R04_ATOMIC==="1";
+   assert(["control","candidate"].includes(arm!) && clearingSchema === 7);
+-  const first = 9n, second = 5n, entry = 100000n, mark = 92000n;
++  const first = 9n, second = 5n, entry = 100000n, mark = 108000n;
+   const { payer, domain, read, vault, owner } = c;
+   const f = await createCounterpartyFixture(c, 8, undefined, {
+@@ -37,5 +37,5 @@
+   const pending = async () => (await Promise.all(counters.map(async address =>
+     getFeeCounterDecoder().decode(await read(address)).pendingAtoms))).reduce((a,b)=>a+b,0n);
+-  const dest = {market:8,side:"long" as const,shard:await isolatedPositionShard(r.receiverPosition,8,16,7),index:0n};
++  const dest = {market:8,side:"short" as const,shard:await isolatedPositionShard(r.receiverPosition,8,16,7),index:0n};
+   const passive = {...dest,shard:maker.shard};
+   for (const page of [dest,passive]) {
+@@ -58,5 +58,5 @@
+     const p=await Promise.all(positions.map(ip));
+     const inventory=p.map(x=>x.core.q);
+-    assert.deepEqual(inventory,q,label);
++    assert.deepEqual(inventory,q.map(n => -n),label);
+     assert.equal(inventory.reduce((a,b)=>a+b,0n),0n);
+     const claim=p.map(x=>x.core.q*price*scale-x.core.basis+x.core.trading+x.core.funding+x.core.checkpoint);
+@@ -64,10 +64,10 @@
+     const T=claim.reduce((a,b)=>a+b,0n);
+     assert.equal(T, settled.poolSubatoms);
+-    assert.equal(settled.poolSubatoms,taken*(entry-mark)*scale);
++    assert.equal(settled.poolSubatoms,taken*(mark-entry)*scale);
+     assert.equal(settled.dustSubatoms,0n);
+     const fees=await pending();
+     const ledger=await cl();
+-    assert.equal(ledger.activeAtoms-initialLedger.activeAtoms,-taken*(entry-mark));
+-    assert.equal(ledger.settlementAtoms-initialLedger.settlementAtoms,taken*(entry-mark));
++    assert.equal(ledger.activeAtoms-initialLedger.activeAtoms,-taken*(mark-entry));
++    assert.equal(ledger.settlementAtoms-initialLedger.settlementAtoms,taken*(mark-entry));
+     assert.equal(ledger.feeAtoms,initialLedger.feeAtoms);
+     assert.equal(fees,fee);
+@@ -91,7 +91,7 @@
+     return {...ix,accounts:[...ix.accounts,...takeoverPages(settlement,[page,r.destKey])]};
+   };
+-  await f.relay(A,B,entry,false,first);
++  await f.relay(B,A,entry,false,first);
+   await check("first relay",[9n,-9n,0n,0n,0n],0n,360n,entry);
+-  await f.relay(C,B,entry,false,second);
++  await f.relay(B,C,entry,false,second);
+   await check("second relay",[9n,-14n,5n,0n,0n],0n,560n,entry);
+   await f.refresh(mark);
+@@ -102,8 +102,8 @@
+   await send("R04 no room for second takeover",[await take(C,keys[2])],[],6011);
+   await check("second held",held,9n,560n,mark);
+-  const quote = mark-1n;
++  const quote = mark+1n;
+   const seq = m.getPriceDecoder().decode(await read(maker.price)).sequence;
+-  await send("publish independent bid", [c.publish(maker,seq,quote)], [maker.signer]);
+-  async function build(size=4n,buy=false,limitDelta=0n,signer=owner) {
++  await send("publish independent ask", [c.publish(maker,seq,quote)], [maker.signer]);
++  async function build(size=4n,buy=true,limitDelta=0n,signer=owner) {
+     const fee=(size*quote*2n+9999n)/10000n;
+     const ix=await c.order(buy,size,size*quote+(buy?fee:-fee)+limitDelta,[size],false,
+@@ -117,8 +117,8 @@
+   await send("R04 ordinary trade unavailable",[explicit],[owner],6005);
+   if (arm==="candidate") {
+-    await send("R04 owner required",[(await build(4n,false,0n,B.signer)).exit],[B.signer],6001);
+-    await send("R04 direction",[(await build(1n,true)).exit],[owner],6020);
++    await send("R04 owner required",[(await build(4n,true,0n,B.signer)).exit],[B.signer],6001);
++    await send("R04 direction",[(await build(1n,false)).exit],[owner],6020);
+     await send("R04 no flip",[(await build(10n)).exit],[owner],6020);
+-    await send("R04 minimum proceeds",[(await build(4n,false,1n)).exit],[owner],6026);
++    await send("R04 maximum spend",[(await build(4n,true,-1n)).exit],[owner],6026);
+     await check("intact after refusals",held,9n,560n,mark);
+     if (atomic) {
+@@ -128,10 +128,10 @@
+       await send("R04 atomic pair",[exit,await take(C,keys[2],1n)],[owner]);
+     } else {
+-      await send("R04 sell four",[exit],[owner]);
+-      await check("reduced",[0n,-14n,5n,4n,5n],9n,634n,mark);
++      await send("R04 buy four",[exit],[owner]);
++      await check("reduced",[0n,-14n,5n,4n,5n],9n,647n,mark);
+       assert.equal((await ip(r.receiverPosition)).core.trading,-4n*scale);
+       await send("R04 second takeover",[await take(C,keys[2])]);
+     }
+-    await check("restored",[0n,-14n,0n,4n,10n],14n,634n,mark);
++    await check("restored",[0n,-14n,0n,4n,10n],14n,647n,mark);
+   }
+   await c.main.flush();

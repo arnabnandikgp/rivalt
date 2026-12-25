@@ -1,0 +1,62 @@
+{
+  "base": "64f0fd006ca36bb061c2e57f767dbcc03b0a4b0a",
+  "runs": {
+    "atomic": {
+      "fixture_sha256": "2001d03b1c4146a4dfd7dca63e346c6802500a479f629a51b9009ea21652d687",
+      "program_sha256": {
+        "clearing.so": "7208624b6976d223743af812d28cab10f7fb4fbb09a817bc46801ce66565860a",
+        "maker-a.so": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+        "maker-b.so": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+        "timed-oracle.so": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+      },
+      "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+      "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e"
+    },
+    "control": {
+      "fixture_sha256": "410b90c27744f51f11df1ad61c9a196eb70c8201db3c6fbd47b208a5dad32500",
+      "program_sha256": {
+        "clearing.so": "0ad8245f2f3a440bc12573560e830f7d26878056b7fb97b28df84f8ab3287d1a",
+        "maker-a.so": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+        "maker-b.so": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+        "timed-oracle.so": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+      },
+      "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+      "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e"
+    },
+    "short": {
+      "fixture_sha256": "7f1d0bbd0c74a19fea00ee039578b9bfc788dea901e6fee0f30672c7d28bd2f6",
+      "program_sha256": {
+        "clearing.so": "7208624b6976d223743af812d28cab10f7fb4fbb09a817bc46801ce66565860a",
+        "maker-a.so": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+        "maker-b.so": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+        "timed-oracle.so": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+      },
+      "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+      "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e"
+    },
+    "split": {
+      "fixture_sha256": "2001d03b1c4146a4dfd7dca63e346c6802500a479f629a51b9009ea21652d687",
+      "program_sha256": {
+        "clearing.so": "7208624b6976d223743af812d28cab10f7fb4fbb09a817bc46801ce66565860a",
+        "maker-a.so": "3d62f5a68493e9c9cf7ffd40f276350297869583f51228cfab0f8cd7ea3b7f48",
+        "maker-b.so": "44fe13b385f7dd95aa538b051b20738230e30cc5b34c94231a62c860801ca91f",
+        "timed-oracle.so": "c1632d42318b92ea19a257b7ab8bc373d9b25a48b97fb09e49504c7184948a7c"
+      },
+      "validator": "solana-test-validator 4.2.2 (src:c9c6f328; feat:21b0d33a, client:Agave)",
+      "validator_sha256": "58a20f8f6061681cc59c9e867d4b406f6023f481088cfced2e87929e4db78e7e"
+    }
+  },
+  "sha256": {
+    "bank.ts": "2001d03b1c4146a4dfd7dca63e346c6802500a479f629a51b9009ea21652d687",
+    "bounds.rs": "1c4036913cc65b993f2c32efe6b545d775955858601ce89395d22c00e0e8145b",
+    "build.sh": "3219b45d331172c04f450ba4f16cef80e8e3cde64d0f1fffabdeb67379c80fd6",
+    "candidate.patch": "33c34680c4c4d5a5579b89a34f069748d8aa6f0f036ede67a193c0cad9429633",
+    "evidence/atomic.json": "7180bd58e3e9234f79ac914893dca3d6df7b590ac27f0930929e94b63b93a9b2",
+    "evidence/control.json": "5d915b8127c16e6dc8596cdf7b1d0610b95951026149581f9239487f2724917f",
+    "evidence/short.json": "8441ae28fa9f20ad987a5ef4fce06f58201b6037bcab3d6a13ef5e08b4b5b0d0",
+    "evidence/split.json": "1408b8969d4fe380516e9aecb6b8282ba415b82e5c3edf1798c77c7743307196",
+    "native.sh": "d787ae0ea6e7c7dacbb2fdbb1f2edabf9e32acb667f10a4eb5427b9c6f5c6509",
+    "prepare.py": "c84ce7365eb3a03124422b0d35219c9699f317a573f518102a678e11f5935028",
+    "short.patch": "5165e5c9574dbbad5d09aed707e80bc987e7ad32030b871d92333896322b1510"
+  }
+}

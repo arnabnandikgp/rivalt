@@ -1,0 +1,14 @@
+[workspace]
+
+[package]
+name = "r04-differential"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "compare"
+path = "compare.rs"
+
+[dependencies]
+rivalt-v03-core = { path = "../../crates/financial-core", features = ["unified"] }

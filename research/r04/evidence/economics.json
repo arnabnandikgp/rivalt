@@ -1,0 +1,320 @@
+{
+  "direct": [
+    {
+      "depth": 4,
+      "equity_at_mark": 125,
+      "mark": 920
+    },
+    {
+      "after_direct": 119,
+      "depth": 5,
+      "equity_at_mark": 125,
+      "mark": 920,
+      "trader_concession_and_fee": 6
+    },
+    {
+      "depth": 4,
+      "equity_at_mark": 0,
+      "mark": 895
+    },
+    {
+      "after_direct": -6,
+      "depth": 5,
+      "equity_at_mark": 0,
+      "mark": 895,
+      "trader_concession_and_fee": 6
+    }
+  ],
+  "participation": [
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": -20,
+      "hedge_cost": 0,
+      "required_compensation": 58
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": 0,
+      "hedge_cost": 0,
+      "required_compensation": 78
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": 20,
+      "hedge_cost": 0,
+      "required_compensation": 98
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": -20,
+      "hedge_cost": 40,
+      "required_compensation": 98
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": 0,
+      "hedge_cost": 40,
+      "required_compensation": 118
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": 20,
+      "hedge_cost": 40,
+      "required_compensation": 138
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 31,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": -20,
+      "hedge_cost": 0,
+      "required_compensation": 89
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 31,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": 0,
+      "hedge_cost": 0,
+      "required_compensation": 109
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 31,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": 20,
+      "hedge_cost": 0,
+      "required_compensation": 129
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 31,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": -20,
+      "hedge_cost": 40,
+      "required_compensation": 129
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 31,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": 0,
+      "hedge_cost": 40,
+      "required_compensation": 149
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 31,
+      "capital_days": 110000,
+      "days": 1,
+      "funding_paid": 20,
+      "hedge_cost": 40,
+      "required_compensation": 169
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": -20,
+      "hedge_cost": 0,
+      "required_compensation": 58
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": 0,
+      "hedge_cost": 0,
+      "required_compensation": 78
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": 20,
+      "hedge_cost": 0,
+      "required_compensation": 98
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": -20,
+      "hedge_cost": 40,
+      "required_compensation": 98
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": 0,
+      "hedge_cost": 40,
+      "required_compensation": 118
+    },
+    {
+      "annual_bps": 0,
+      "capital_cost": 0,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": 20,
+      "hedge_cost": 40,
+      "required_compensation": 138
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 211,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": -20,
+      "hedge_cost": 0,
+      "required_compensation": 269
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 211,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": 0,
+      "hedge_cost": 0,
+      "required_compensation": 289
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 211,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": 20,
+      "hedge_cost": 0,
+      "required_compensation": 309
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 211,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": -20,
+      "hedge_cost": 40,
+      "required_compensation": 309
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 211,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": 0,
+      "hedge_cost": 40,
+      "required_compensation": 329
+    },
+    {
+      "annual_bps": 1000,
+      "capital_cost": 211,
+      "capital_days": 770000,
+      "days": 7,
+      "funding_paid": 20,
+      "hedge_cost": 40,
+      "required_compensation": 349
+    }
+  ],
+  "shock_incidence": [
+    {
+      "change_vs_hold": {
+        "debtor": 0,
+        "fee_counter": 74,
+        "maker": 4,
+        "receiver": -78
+      },
+      "price": 92000
+    },
+    {
+      "change_vs_hold": {
+        "debtor": 390,
+        "fee_counter": 74,
+        "maker": -308,
+        "receiver": -156
+      },
+      "price": 91922
+    },
+    {
+      "change_vs_hold": {
+        "debtor": -390,
+        "fee_counter": 74,
+        "maker": 316,
+        "receiver": 0
+      },
+      "price": 92078
+    },
+    {
+      "change_vs_hold": {
+        "debtor": 5000,
+        "fee_counter": 74,
+        "maker": -3996,
+        "receiver": -1078
+      },
+      "price": 91000
+    },
+    {
+      "change_vs_hold": {
+        "debtor": -5000,
+        "fee_counter": 74,
+        "maker": 4004,
+        "receiver": 922
+      },
+      "price": 93000
+    }
+  ],
+  "standby": [
+    {
+      "cash": 1202,
+      "complete": false,
+      "limit": 10
+    },
+    {
+      "cash": 1290,
+      "complete": false,
+      "limit": 10
+    },
+    {
+      "cash": 1202,
+      "complete": false,
+      "limit": 14
+    },
+    {
+      "cash": 1289,
+      "complete": false,
+      "limit": 14
+    },
+    {
+      "cash": 1290,
+      "complete": true,
+      "limit": 14
+    }
+  ]
+}
