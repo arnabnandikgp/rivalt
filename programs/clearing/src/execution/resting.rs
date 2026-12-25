@@ -305,13 +305,22 @@ fn commit_reserve(
         let locations = apply_movements(a, layout, &[(0, movement)])?;
         record.indexed = if slot.has_orders() { 2 } else { 0 };
         record.set_location(locations[0]);
+        #[cfg(feature = "local-recovery-shadow")]
+        shadow::track(
+            a, layout, record.financial,
+            (&ip.core, ip.fraction()), (&slot, ip.fraction()), false,
+        )?;
         ip.core = slot;
         a.write(idx, &ip)?;
     } else {
-        match margin
-            .slots
-            .binary_search_by_key(&slot.market, |s| s.market)
+        let index = margin.slots.binary_search_by_key(&slot.market, |s| s.market);
+        #[cfg(feature = "local-recovery-shadow")]
         {
+            let empty = Slot { market: slot.market, generation: 1, ..Slot::default() };
+            let previous = index.map(|i| &margin.slots[i]).unwrap_or(&empty);
+            shadow::track(a, layout, record.financial, (previous, 0), (&slot, 0), true)?;
+        }
+        match index {
             Ok(i) => margin.slots[i] = slot,
             Err(i) => {
                 require!(margin.slots.len() < CAPACITY, Fault::Capacity);

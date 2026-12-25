@@ -451,6 +451,13 @@ pub(crate) fn close(
         plan.receiver_after,
         a.receiver_position.cash,
     )?;
+    #[cfg(feature = "local-recovery-shadow")]
+    let batch = {
+        let mut batch = shadow::Batch::new(&a.layout);
+        batch.capture_position(&mut accounts, &a.receiver_position)?;
+        shadow::receipt(&mut accounts, &a.layout, *a.receipt.address(), &origin, true)?;
+        batch
+    };
     accounts.finish()?;
     let receipt = plan.receipt;
     let held = receipt.reserves();
@@ -542,6 +549,8 @@ pub(crate) fn close(
     let positions = apply_movements(&mut accounts, &a.layout, &[(0, movement)])?;
     a.receiver_record.set_location(positions[0]);
     a.receiver_position.core.apply(plan.receiver_after)?;
+    #[cfg(feature = "local-recovery-shadow")]
+    batch.commit_position(&mut accounts, &a.receiver_position)?;
     advance(&mut a.receiver.sequence)?;
     advance(&mut a.receiver_record.sequence)?;
     advance(&mut a.receiver_record.order_nonce)?;
@@ -572,6 +581,13 @@ pub(crate) fn materialize(ctx: &mut Context<MaterializeReceipt>) -> Result<()> {
             && rec.cohort_generation == r.origin.generation,
         Fault::StaleMembership
     );
+    #[cfg(feature = "local-recovery-shadow")]
+    let batch = {
+        let layout = shadow::peer_layout(&mut extras, r.domain, r.market)?;
+        let mut batch = shadow::Batch::new(&layout);
+        batch.capture_position(&mut extras, &a.position)?;
+        batch
+    };
     let qty = a.position.core.q;
     let p = a.position.core.financial()?;
     let before = membership::TickMember::at(
@@ -652,6 +668,8 @@ pub(crate) fn materialize(ctx: &mut Context<MaterializeReceipt>) -> Result<()> {
     require!(a.ledger.allocated()? == allocated, Fault::Backing);
     advance(&mut a.ledger.sequence)?;
     a.position.core.apply(Position::default())?;
+    #[cfg(feature = "local-recovery-shadow")]
+    batch.commit_position(&mut extras, &a.position)?;
     a.record.set_location(None);
     advance(&mut a.record.sequence)?;
     advance(&mut a.record.order_nonce)?;
@@ -688,7 +706,10 @@ pub(crate) fn materialize(ctx: &mut Context<MaterializeReceipt>) -> Result<()> {
 
 #[inline(never)]
 pub(crate) fn finalize(ctx: &mut Context<FinalizeReceipt>) -> Result<()> {
+    #[cfg(not(feature = "local-recovery-shadow"))]
     require!(ctx.remaining_accounts()?.is_empty(), Fault::ExtraAccount);
+    #[cfg(feature = "local-recovery-shadow")]
+    let mut extras = Accounts::new(ctx.remaining_accounts()?)?;
     let a = &mut ctx.accounts;
     let r = &a.receipt;
     let f = &mut a.funds;
@@ -738,6 +759,12 @@ pub(crate) fn finalize(ctx: &mut Context<FinalizeReceipt>) -> Result<()> {
         .ok_or(Fault::Arithmetic)?;
     advance(&mut f.settlement.sequence)?;
     a.progress.finalized = true;
+    #[cfg(feature = "local-recovery-shadow")]
+    {
+        let layout = shadow::peer_layout(&mut extras, r.domain, r.market)?;
+        shadow::receipt(&mut extras, &layout, *r.address(), &r.origin, false)?;
+        extras.finish()?;
+    }
     advance(&mut a.progress.sequence)?;
     emit!(ReceiptFinalized {
         schema: VERSION,

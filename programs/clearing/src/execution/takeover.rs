@@ -508,6 +508,13 @@ fn transfer(
             )?,
         ),
     ];
+    #[cfg(feature = "local-recovery-shadow")]
+    let batch = {
+        let mut batch = shadow::Batch::new(&a.layout);
+        batch.capture_position(&mut pages, &a.position)?;
+        batch.capture_position(&mut pages, &a.receiver_position)?;
+        batch
+    };
     pages.finish()?;
     let locations = apply_movements(&mut pages, &a.layout, &moves)?;
     a.record.set_location(locations[0]);
@@ -533,6 +540,11 @@ fn transfer(
         a.position.set_fraction(remainder)?;
         0
     };
+    #[cfg(feature = "local-recovery-shadow")]
+    {
+        batch.commit_position(&mut pages, &a.position)?;
+        batch.commit_position(&mut pages, &a.receiver_position)?;
+    }
     advance(&mut a.margin.sequence)?;
     advance(&mut a.receiver.sequence)?;
     advance(&mut a.record.sequence)?;
@@ -767,6 +779,13 @@ pub(crate) fn release_fraction(
     owner.units = u128::try_from(normalized.retained_units).map_err(|_| Fault::Arithmetic)?;
     advance(&mut owner.sequence)?;
     a.write(idx, &owner)?;
+    #[cfg(feature = "local-recovery-shadow")]
+    {
+        let layout = shadow::peer_layout(&mut a, root.domain, ip.core.market)?;
+        shadow::track(
+            &mut a, &layout, *ip.address(), (&ip.core, fraction), (&ip.core, 0), false,
+        )?;
+    }
     ip.set_fraction(0)?;
     a.finish()?;
     emit!(LaneResidualReleased {

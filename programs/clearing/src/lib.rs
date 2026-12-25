@@ -276,7 +276,8 @@ pub mod rivalt_v03_clearing {
         record_sequence: u64,
     ) -> Result<()> {
         require!(
-            cfg!(feature = "local-flat-insurance") && ctx.remaining_accounts()?.is_empty(),
+            cfg!(feature = "local-flat-insurance")
+                && (cfg!(feature = "local-recovery-shadow") || ctx.remaining_accounts()?.is_empty()),
             Fault::Profile
         );
         execution::insurance::insure(ctx, epoch, generation, record_sequence)
