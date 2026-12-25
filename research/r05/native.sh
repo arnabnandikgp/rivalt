@@ -10,7 +10,9 @@ run=${2:?choose a fresh run name}
 export RIVALT_MAKER_A_ELF="$RIVALT_UNIFIED_OUT/maker-a.so"
 export RIVALT_MAKER_B_ELF="$RIVALT_UNIFIED_OUT/maker-b.so"
 export RIVALT_V03_ORACLE_ELF="$RIVALT_UNIFIED_OUT/rivalt_v03_test_oracle.so"
-export RIVALT_V03_ELF="${RIVALT_V03_ELF:-$PWD/.local/r05-$tag.so}"
+# Always pair the archived checkout with its own build, even after release setup.
+export RIVALT_V03_ELF="$PWD/.local/r05-$tag.so"
+test -s "$RIVALT_V03_ELF"
 export RIVALT_RUN_DIR=".local/$run" RIVALT_CLEARING_SCHEMA=7 RIVALT_UNIFIED=1 RIVALT_V03_FINE=1
 export RIVALT_V03_EXACT_LANE=1 RIVALT_V03_COHORT_PAGES=1 RIVALT_V03_CROSS_SESSIONS=1
 export RIVALT_V03_DURABLE_INTENTS=1 RIVALT_V03_FILLS=1 RIVALT_V03_ORACLE=1
