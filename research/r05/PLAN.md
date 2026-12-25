@@ -1,0 +1,12 @@
+# R05–R08 architecture study
+
+One decision record for a single pre-stress review, building on [R04](https://github.com/arnabnandikgp/rivalt/pull/370). Keep the [baseline](https://github.com/arnabnandikgp/rivalt/tree/64f0fd006ca36bb061c2e57f767dbcc03b0a4b0a) and all prior branches untouched. Keep the owner-approved waterfall and economic boundaries. No new impairment, fee, priority or liquidation authority. A new experimental gate cannot authorize a production release.
+
+| Stage | Alternatives and metric | Decision test |
+|---|---|---|
+| R05 | Pending, funded reconciliation, continued hold. Compare ordinary cash access, obligations, residual shortfall, ability to resume, writable accounts and CU. | Require a complete eligible population and a full reconciliation. For a narrow fresh isolated profile, seek a signed close, held payment, checked reopening, payout, actual withdrawal and new trade. Leave unsupported states held and identify what is missing. |
+| R06 | Current liveness, falling back to stale inputs, or selective waiting with dependency-aware catch-up. Measure availability of safe actions, unsupported commitments, funding error, blocked periods and resumption. | Preserve freshness and full-portfolio coverage. Prefer the most available schedule under existing admissibility rules. Separate outage-timing models from program evidence. |
+| R07 | Admission against nominal lots or depth, funded one-wave admission and repeated-shock capacity. Compare completed whole transfers, deficits, receiver health, cover, and unused or stranded capacity under loss of a participant. | Credit only resources that remain committed and executable in the stated scenario. Distinguish a zero robust limit from insufficient evidence to choose live parameters. |
+| R08 | Compare routing and keeper policies on identical quotes, arrival sequences, writable dependencies and interruptions. Measure on-time fills, all-in cost, head-of-line delays, unresolved obligations and final cash access. | Prefer a measurable improvement without loss of accounting correctness, duplicate financial effects or hidden exclusions. Include an integrated decision and the gates before real load qualification. |
+
+Compare small counterexamples as well as aggregate counts. Use local synthetic inputs, explain weighting, and qualify claims by evidence level. No probability estimates, guarantees of live liquidity, paid integrations, external actions, funded deployment or broad stress campaign. Treat any unsupported return to normal as a remaining release blocker.
