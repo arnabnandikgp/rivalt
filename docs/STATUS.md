@@ -4,6 +4,10 @@ For work already underway on a branch, use the [agent handoff](../AGENTS.md#resu
 
 The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that implementation into the root workspaces. The primary local clearing release uses schema and signing version 6. The default release refuses financial writes. The [history](HISTORY.md) identifies the immutable checkouts for both comparisons.
 
+## Architecture research through R08
+
+The [cumulative decision record](RESEARCH.md) recommends keeping the existing waterfall and prioritizing a complete, scalable exit from default holds before broad stress qualification. A disposable, isolated-only candidate reached a signed withdrawal and another trade. Its 24-record demonstration used 63 keys. Funding schedules, two-shock capacity, routing and keeper comparisons have separate [evidence levels](../research/r08/METHODS.md). This research changes no release instruction, parameter, economic decision or launch gate.
+
 ## Open Liquidity maker implementation
 
 The coordinated maker branch implements producer-independent inventory reduction, flat principal release with an outstanding claim, and owner-only changes to live lane capital on the opt-in schema-7 profile. See the [maker checkpoint](verification/maker-capital.md) for signed evidence and operational limits. The Open Liquidity integration qualifies an ordinary PDA-owned trader and two independent reference vaults on a private native bank. The [developer contract](application/open-liquidity.md) and [qualification checkpoint](verification/open-liquidity.md) describe the authority boundaries, signed lifecycle evidence and public activation gates.

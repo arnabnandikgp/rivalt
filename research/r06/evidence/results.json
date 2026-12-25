@@ -1,0 +1,924 @@
+{
+  "availability": {
+    "actions": {
+      "cross.collect": {
+        "blanket": 1,
+        "market_pause": 1,
+        "opportunities": 64,
+        "selective": 8,
+        "unsupported_stale_attempts": 24
+      },
+      "cross.deposit_root": {
+        "blanket": 1,
+        "market_pause": 1,
+        "opportunities": 64,
+        "selective": 64,
+        "unsupported_stale_attempts": 0
+      },
+      "cross.liquidate": {
+        "blanket": 1,
+        "market_pause": 1,
+        "opportunities": 64,
+        "selective": 8,
+        "unsupported_stale_attempts": 24
+      },
+      "cross.open": {
+        "blanket": 1,
+        "market_pause": 1,
+        "opportunities": 64,
+        "selective": 2,
+        "unsupported_stale_attempts": 6
+      },
+      "cross.owner_cancel": {
+        "blanket": 1,
+        "market_pause": 1,
+        "opportunities": 64,
+        "selective": 64,
+        "unsupported_stale_attempts": 0
+      },
+      "cross.pay": {
+        "blanket": 1,
+        "market_pause": 1,
+        "opportunities": 64,
+        "selective": 4,
+        "unsupported_stale_attempts": 12
+      },
+      "cross.reduce": {
+        "blanket": 1,
+        "market_pause": 1,
+        "opportunities": 64,
+        "selective": 4,
+        "unsupported_stale_attempts": 12
+      },
+      "cross.withdraw_exposed": {
+        "blanket": 1,
+        "market_pause": 1,
+        "opportunities": 64,
+        "selective": 8,
+        "unsupported_stale_attempts": 24
+      },
+      "independent.collect": {
+        "blanket": 1,
+        "market_pause": 32,
+        "opportunities": 64,
+        "selective": 32,
+        "unsupported_stale_attempts": 32
+      },
+      "independent.deposit_root": {
+        "blanket": 1,
+        "market_pause": 32,
+        "opportunities": 64,
+        "selective": 64,
+        "unsupported_stale_attempts": 0
+      },
+      "independent.liquidate": {
+        "blanket": 1,
+        "market_pause": 32,
+        "opportunities": 64,
+        "selective": 32,
+        "unsupported_stale_attempts": 32
+      },
+      "independent.open": {
+        "blanket": 1,
+        "market_pause": 32,
+        "opportunities": 64,
+        "selective": 32,
+        "unsupported_stale_attempts": 32
+      },
+      "independent.owner_cancel": {
+        "blanket": 1,
+        "market_pause": 32,
+        "opportunities": 64,
+        "selective": 64,
+        "unsupported_stale_attempts": 0
+      },
+      "independent.pay": {
+        "blanket": 1,
+        "market_pause": 32,
+        "opportunities": 64,
+        "selective": 32,
+        "unsupported_stale_attempts": 32
+      },
+      "independent.reduce": {
+        "blanket": 1,
+        "market_pause": 32,
+        "opportunities": 64,
+        "selective": 32,
+        "unsupported_stale_attempts": 32
+      },
+      "independent.withdraw_exposed": {
+        "blanket": 1,
+        "market_pause": 32,
+        "opportunities": 64,
+        "selective": 32,
+        "unsupported_stale_attempts": 32
+      },
+      "isolated.collect": {
+        "blanket": 1,
+        "market_pause": 2,
+        "opportunities": 64,
+        "selective": 16,
+        "unsupported_stale_attempts": 16
+      },
+      "isolated.deposit_root": {
+        "blanket": 1,
+        "market_pause": 2,
+        "opportunities": 64,
+        "selective": 64,
+        "unsupported_stale_attempts": 0
+      },
+      "isolated.liquidate": {
+        "blanket": 1,
+        "market_pause": 2,
+        "opportunities": 64,
+        "selective": 16,
+        "unsupported_stale_attempts": 16
+      },
+      "isolated.open": {
+        "blanket": 1,
+        "market_pause": 2,
+        "opportunities": 64,
+        "selective": 4,
+        "unsupported_stale_attempts": 4
+      },
+      "isolated.owner_cancel": {
+        "blanket": 1,
+        "market_pause": 2,
+        "opportunities": 64,
+        "selective": 64,
+        "unsupported_stale_attempts": 0
+      },
+      "isolated.pay": {
+        "blanket": 1,
+        "market_pause": 2,
+        "opportunities": 64,
+        "selective": 8,
+        "unsupported_stale_attempts": 8
+      },
+      "isolated.reduce": {
+        "blanket": 1,
+        "market_pause": 2,
+        "opportunities": 64,
+        "selective": 8,
+        "unsupported_stale_attempts": 8
+      },
+      "isolated.withdraw_exposed": {
+        "blanket": 1,
+        "market_pause": 2,
+        "opportunities": 64,
+        "selective": 16,
+        "unsupported_stale_attempts": 16
+      }
+    },
+    "total": {
+      "blanket": 24,
+      "cuts": 64,
+      "market_pause": 280,
+      "opportunities": 1536,
+      "selective": 678,
+      "unsupported_stale_attempts": 362
+    }
+  },
+  "bias": {
+    "-2500": [
+      "Covered",
+      3600,
+      -1000000000000,
+      0
+    ],
+    "-800": [
+      "Covered",
+      3600,
+      -1000000000000,
+      0
+    ],
+    "0": [
+      "Covered",
+      3600,
+      0,
+      0
+    ],
+    "2500": [
+      "Covered",
+      3600,
+      1000000000000,
+      0
+    ],
+    "800": [
+      "Covered",
+      3600,
+      1000000000000,
+      0
+    ]
+  },
+  "clocks": 36,
+  "cutoffs": [
+    {
+      "boundary": [
+        3600,
+        3600
+      ],
+      "result": [
+        "InsufficientCoverage",
+        2879,
+        0,
+        120
+      ],
+      "seconds": 2879
+    },
+    {
+      "boundary": [
+        3000,
+        3600
+      ],
+      "result": [
+        "InsufficientCoverage",
+        2879,
+        0,
+        120
+      ],
+      "seconds": 2879
+    },
+    {
+      "boundary": [
+        2999,
+        3600
+      ],
+      "result": [
+        "InsufficientCoverage",
+        2879,
+        0,
+        120
+      ],
+      "seconds": 2879
+    },
+    {
+      "boundary": [
+        3600,
+        3601
+      ],
+      "result": [
+        "InsufficientCoverage",
+        2879,
+        0,
+        120
+      ],
+      "seconds": 2879
+    },
+    {
+      "boundary": [
+        -1,
+        -1
+      ],
+      "result": [
+        "InsufficientCoverage",
+        2879,
+        0,
+        120
+      ],
+      "seconds": 2879
+    },
+    {
+      "boundary": [
+        3600,
+        3600
+      ],
+      "result": [
+        "Covered",
+        2880,
+        1000000000000,
+        0
+      ],
+      "seconds": 2880
+    },
+    {
+      "boundary": [
+        3000,
+        3600
+      ],
+      "result": [
+        "Covered",
+        2880,
+        1000000000000,
+        0
+      ],
+      "seconds": 2880
+    },
+    {
+      "boundary": [
+        2999,
+        3600
+      ],
+      "result": [
+        "MissingBoundary",
+        2880,
+        0,
+        120
+      ],
+      "seconds": 2880
+    },
+    {
+      "boundary": [
+        3600,
+        3601
+      ],
+      "result": [
+        "MissingBoundary",
+        2880,
+        0,
+        120
+      ],
+      "seconds": 2880
+    },
+    {
+      "boundary": [
+        -1,
+        -1
+      ],
+      "result": [
+        "MissingBoundary",
+        2880,
+        0,
+        120
+      ],
+      "seconds": 2880
+    },
+    {
+      "boundary": [
+        3600,
+        3600
+      ],
+      "result": [
+        "Covered",
+        2881,
+        1000000000000,
+        0
+      ],
+      "seconds": 2881
+    },
+    {
+      "boundary": [
+        3000,
+        3600
+      ],
+      "result": [
+        "Covered",
+        2881,
+        1000000000000,
+        0
+      ],
+      "seconds": 2881
+    },
+    {
+      "boundary": [
+        2999,
+        3600
+      ],
+      "result": [
+        "MissingBoundary",
+        2881,
+        0,
+        120
+      ],
+      "seconds": 2881
+    },
+    {
+      "boundary": [
+        3600,
+        3601
+      ],
+      "result": [
+        "MissingBoundary",
+        2881,
+        0,
+        120
+      ],
+      "seconds": 2881
+    },
+    {
+      "boundary": [
+        -1,
+        -1
+      ],
+      "result": [
+        "MissingBoundary",
+        2881,
+        0,
+        120
+      ],
+      "seconds": 2881
+    },
+    {
+      "boundary": [
+        3600,
+        3600
+      ],
+      "result": [
+        "Covered",
+        3600,
+        1000000000000,
+        0
+      ],
+      "seconds": 3600
+    },
+    {
+      "boundary": [
+        3000,
+        3600
+      ],
+      "result": [
+        "Covered",
+        3600,
+        1000000000000,
+        0
+      ],
+      "seconds": 3600
+    },
+    {
+      "boundary": [
+        2999,
+        3600
+      ],
+      "result": [
+        "MissingBoundary",
+        3600,
+        0,
+        120
+      ],
+      "seconds": 3600
+    },
+    {
+      "boundary": [
+        3600,
+        3601
+      ],
+      "result": [
+        "MissingBoundary",
+        3600,
+        0,
+        120
+      ],
+      "seconds": 3600
+    },
+    {
+      "boundary": [
+        -1,
+        -1
+      ],
+      "result": [
+        "MissingBoundary",
+        3600,
+        0,
+        120
+      ],
+      "seconds": 3600
+    }
+  ],
+  "epochs": 793,
+  "examples": {
+    "Covered": {
+      "covered": 3540,
+      "ideal": 0,
+      "length": 60,
+      "policy": "60s",
+      "rates": [
+        800,
+        -800
+      ],
+      "source": "process",
+      "start": 0,
+      "ticks": -16949152542
+    },
+    "InsufficientCoverage": {
+      "covered": 2820,
+      "ideal": 1000000000000,
+      "length": 721,
+      "policy": "60s",
+      "rates": [
+        800,
+        800
+      ],
+      "source": "process",
+      "start": 0,
+      "ticks": 0
+    }
+  },
+  "groups": {
+    "15s.all": {
+      "absolute_error": 30185222801676,
+      "covered_error": 60,
+      "delay": 4800,
+      "max_error": 1000000000000,
+      "paths": 192,
+      "reports": 39648,
+      "scheduled": 46080,
+      "zero_fallback": 40
+    },
+    "15s.common": {
+      "absolute_error": 15092611400838,
+      "covered_error": 30,
+      "delay": 2400,
+      "max_error": 1000000000000,
+      "paths": 96,
+      "reports": 19824,
+      "scheduled": 23040,
+      "zero_fallback": 20
+    },
+    "15s.process": {
+      "absolute_error": 15092611400838,
+      "covered_error": 30,
+      "delay": 2400,
+      "max_error": 1000000000000,
+      "paths": 96,
+      "reports": 19824,
+      "scheduled": 23040,
+      "zero_fallback": 20
+    },
+    "30s.all": {
+      "absolute_error": 30383665885284,
+      "covered_error": 60,
+      "delay": 4800,
+      "max_error": 1000000000000,
+      "paths": 192,
+      "reports": 19808,
+      "scheduled": 23040,
+      "zero_fallback": 40
+    },
+    "30s.common": {
+      "absolute_error": 15191832942642,
+      "covered_error": 30,
+      "delay": 2400,
+      "max_error": 1000000000000,
+      "paths": 96,
+      "reports": 9904,
+      "scheduled": 11520,
+      "zero_fallback": 20
+    },
+    "30s.process": {
+      "absolute_error": 15191832942642,
+      "covered_error": 30,
+      "delay": 2400,
+      "max_error": 1000000000000,
+      "paths": 96,
+      "reports": 9904,
+      "scheduled": 11520,
+      "zero_fallback": 20
+    },
+    "60s.all": {
+      "absolute_error": 39471186440672,
+      "covered_error": 48,
+      "delay": 7680,
+      "max_error": 1000000000000,
+      "paths": 192,
+      "reports": 9888,
+      "scheduled": 11520,
+      "zero_fallback": 64
+    },
+    "60s.common": {
+      "absolute_error": 19735593220336,
+      "covered_error": 24,
+      "delay": 3840,
+      "max_error": 1000000000000,
+      "paths": 96,
+      "reports": 4944,
+      "scheduled": 5760,
+      "zero_fallback": 32
+    },
+    "60s.process": {
+      "absolute_error": 19735593220336,
+      "covered_error": 24,
+      "delay": 3840,
+      "max_error": 1000000000000,
+      "paths": 96,
+      "reports": 4944,
+      "scheduled": 5760,
+      "zero_fallback": 32
+    },
+    "staggered.all": {
+      "absolute_error": 15442533222742,
+      "covered_error": 50,
+      "delay": 2400,
+      "max_error": 1000000000000,
+      "paths": 192,
+      "reports": 20608,
+      "scheduled": 23040,
+      "zero_fallback": 20
+    },
+    "staggered.common": {
+      "absolute_error": 15191832942642,
+      "covered_error": 30,
+      "delay": 2400,
+      "max_error": 1000000000000,
+      "paths": 96,
+      "reports": 9904,
+      "scheduled": 11520,
+      "zero_fallback": 20
+    },
+    "staggered.process": {
+      "absolute_error": 250700280100,
+      "covered_error": 20,
+      "delay": 0,
+      "max_error": 16666666666,
+      "paths": 96,
+      "reports": 10704,
+      "scheduled": 11520,
+      "zero_fallback": 0
+    }
+  },
+  "restart": [
+    {
+      "confirmation": 1,
+      "elapsed": 3600,
+      "epochs": 1,
+      "pause": 121,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 3600,
+      "epochs": 1,
+      "pause": 121,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 3600,
+      "epochs": 1,
+      "pause": 130,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 3600,
+      "epochs": 1,
+      "pause": 130,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 3600,
+      "epochs": 1,
+      "pause": 180,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 3600,
+      "epochs": 1,
+      "pause": 180,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 3719,
+      "epochs": 1,
+      "pause": 2,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 3719,
+      "epochs": 1,
+      "pause": 61,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 3719,
+      "epochs": 1,
+      "pause": 11,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 3719,
+      "epochs": 1,
+      "pause": 70,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 3719,
+      "epochs": 1,
+      "pause": 61,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 3719,
+      "epochs": 1,
+      "pause": 120,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 3720,
+      "epochs": 1,
+      "pause": 1,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 3720,
+      "epochs": 1,
+      "pause": 1,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 3720,
+      "epochs": 1,
+      "pause": 10,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 3720,
+      "epochs": 1,
+      "pause": 10,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 3720,
+      "epochs": 1,
+      "pause": 60,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 3720,
+      "epochs": 1,
+      "pause": 60,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 7200,
+      "epochs": 2,
+      "pause": 121,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 7200,
+      "epochs": 2,
+      "pause": 122,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 7200,
+      "epochs": 2,
+      "pause": 130,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 7200,
+      "epochs": 2,
+      "pause": 140,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 7200,
+      "epochs": 2,
+      "pause": 180,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 7200,
+      "epochs": 2,
+      "pause": 180,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 7320,
+      "epochs": 2,
+      "pause": 2,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 7320,
+      "epochs": 2,
+      "pause": 62,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 7320,
+      "epochs": 2,
+      "pause": 20,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 7320,
+      "epochs": 2,
+      "pause": 80,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 7320,
+      "epochs": 2,
+      "pause": 120,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 7320,
+      "epochs": 2,
+      "pause": 180,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 10800,
+      "epochs": 3,
+      "pause": 121,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 10800,
+      "epochs": 3,
+      "pause": 123,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 10800,
+      "epochs": 3,
+      "pause": 130,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 10800,
+      "epochs": 3,
+      "pause": 150,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 10800,
+      "epochs": 3,
+      "pause": 180,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 10800,
+      "epochs": 3,
+      "pause": 300,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 10920,
+      "epochs": 3,
+      "pause": 3,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 1,
+      "elapsed": 10920,
+      "epochs": 3,
+      "pause": 123,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 10920,
+      "epochs": 3,
+      "pause": 30,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 10,
+      "elapsed": 10920,
+      "epochs": 3,
+      "pause": 150,
+      "rule": "periodic"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 10920,
+      "epochs": 3,
+      "pause": 180,
+      "rule": "after_each"
+    },
+    {
+      "confirmation": 60,
+      "elapsed": 10920,
+      "epochs": 3,
+      "pause": 300,
+      "rule": "periodic"
+    }
+  ]
+}

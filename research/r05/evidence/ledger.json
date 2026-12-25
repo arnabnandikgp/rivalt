@@ -1,0 +1,1404 @@
+{
+  "books": [
+    {
+      "before": [
+        50,
+        50
+      ],
+      "cash_needed": 20,
+      "cover": 0,
+      "drawn": 0,
+      "final_pool": 80,
+      "initial_pool": 80,
+      "prepaid": null,
+      "reopened": false,
+      "unresolved_debt": 20
+    },
+    {
+      "before": [
+        50,
+        50
+      ],
+      "cash_needed": 1,
+      "cover": 19,
+      "drawn": 0,
+      "final_pool": 80,
+      "initial_pool": 80,
+      "prepaid": null,
+      "reopened": false,
+      "unresolved_debt": 20
+    },
+    {
+      "before": [
+        50,
+        50
+      ],
+      "cash_needed": 0,
+      "cover": 20,
+      "drawn": 20,
+      "final_pool": 100,
+      "initial_pool": 80,
+      "prepaid": null,
+      "reopened": false,
+      "unresolved_debt": 0
+    },
+    {
+      "before": [
+        50,
+        50
+      ],
+      "cash_needed": 0,
+      "cover": 21,
+      "drawn": 20,
+      "final_pool": 0,
+      "initial_pool": 80,
+      "prepaid": null,
+      "reopened": true,
+      "unresolved_debt": 0
+    },
+    {
+      "before": [
+        50,
+        50
+      ],
+      "cash_needed": 20,
+      "cover": 0,
+      "drawn": 0,
+      "final_pool": 80,
+      "initial_pool": 80,
+      "prepaid": "",
+      "reopened": false,
+      "unresolved_debt": 20
+    },
+    {
+      "before": [
+        50,
+        50
+      ],
+      "cash_needed": 1,
+      "cover": 19,
+      "drawn": 0,
+      "final_pool": 80,
+      "initial_pool": 80,
+      "prepaid": "",
+      "reopened": false,
+      "unresolved_debt": 20
+    },
+    {
+      "before": [
+        50,
+        50
+      ],
+      "cash_needed": 0,
+      "cover": 20,
+      "drawn": 20,
+      "final_pool": 100,
+      "initial_pool": 80,
+      "prepaid": "",
+      "reopened": false,
+      "unresolved_debt": 0
+    },
+    {
+      "before": [
+        50,
+        50
+      ],
+      "cash_needed": 0,
+      "cover": 21,
+      "drawn": 20,
+      "final_pool": 0,
+      "initial_pool": 80,
+      "prepaid": "",
+      "reopened": true,
+      "unresolved_debt": 0
+    },
+    {
+      "before": [
+        0,
+        50
+      ],
+      "cash_needed": 20,
+      "cover": 0,
+      "drawn": 0,
+      "final_pool": 30,
+      "initial_pool": 30,
+      "prepaid": "A",
+      "reopened": false,
+      "unresolved_debt": 20
+    },
+    {
+      "before": [
+        0,
+        50
+      ],
+      "cash_needed": 1,
+      "cover": 19,
+      "drawn": 0,
+      "final_pool": 30,
+      "initial_pool": 30,
+      "prepaid": "A",
+      "reopened": false,
+      "unresolved_debt": 20
+    },
+    {
+      "before": [
+        0,
+        50
+      ],
+      "cash_needed": 0,
+      "cover": 20,
+      "drawn": 20,
+      "final_pool": 50,
+      "initial_pool": 30,
+      "prepaid": "A",
+      "reopened": false,
+      "unresolved_debt": 0
+    },
+    {
+      "before": [
+        0,
+        50
+      ],
+      "cash_needed": 0,
+      "cover": 21,
+      "drawn": 20,
+      "final_pool": 0,
+      "initial_pool": 30,
+      "prepaid": "A",
+      "reopened": true,
+      "unresolved_debt": 0
+    },
+    {
+      "before": [
+        50,
+        0
+      ],
+      "cash_needed": 20,
+      "cover": 0,
+      "drawn": 0,
+      "final_pool": 30,
+      "initial_pool": 30,
+      "prepaid": "B",
+      "reopened": false,
+      "unresolved_debt": 20
+    },
+    {
+      "before": [
+        50,
+        0
+      ],
+      "cash_needed": 1,
+      "cover": 19,
+      "drawn": 0,
+      "final_pool": 30,
+      "initial_pool": 30,
+      "prepaid": "B",
+      "reopened": false,
+      "unresolved_debt": 20
+    },
+    {
+      "before": [
+        50,
+        0
+      ],
+      "cash_needed": 0,
+      "cover": 20,
+      "drawn": 20,
+      "final_pool": 50,
+      "initial_pool": 30,
+      "prepaid": "B",
+      "reopened": false,
+      "unresolved_debt": 0
+    },
+    {
+      "before": [
+        50,
+        0
+      ],
+      "cash_needed": 0,
+      "cover": 21,
+      "drawn": 20,
+      "final_pool": 0,
+      "initial_pool": 30,
+      "prepaid": "B",
+      "reopened": true,
+      "unresolved_debt": 0
+    }
+  ],
+  "larger": {
+    "B": {
+      "cash": 100,
+      "claim": 150,
+      "equity": 250,
+      "lots": 3
+    },
+    "D": {
+      "cash": 80,
+      "claim": -100,
+      "equity": -20,
+      "lots": -2
+    },
+    "X": {
+      "cash": 100,
+      "claim": -50,
+      "equity": 50,
+      "lots": -1
+    }
+  },
+  "native": {
+    "candidate": [
+      {
+        "cash": [
+          100,
+          110,
+          111,
+          1500
+        ],
+        "claims": [
+          -120,
+          120,
+          0,
+          0
+        ],
+        "epoch": 0,
+        "label": "gap",
+        "lots": [
+          1,
+          -1,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 0,
+        "returned": 0,
+        "revision": 1,
+        "status": 0
+      },
+      {
+        "cash": [
+          100,
+          110,
+          111,
+          1500
+        ],
+        "claims": [
+          -120,
+          120,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "pending",
+        "lots": [
+          1,
+          -1,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 0,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "pair closed",
+        "lots": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "capacity restored",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "unchanged",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "reopened",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 3,
+        "status": 0
+      },
+      {
+        "cash": [
+          0,
+          210,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "paid",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 0,
+        "returned": 0,
+        "revision": 3,
+        "status": 0
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "withdrawn",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 0,
+        "returned": 100,
+        "revision": 3,
+        "status": 0
+      },
+      {
+        "cash": [
+          0,
+          109,
+          110,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "new trade",
+        "lots": [
+          0,
+          -1,
+          1,
+          0,
+          0
+        ],
+        "pending": 4,
+        "pool": 0,
+        "returned": 100,
+        "revision": 3,
+        "status": 0
+      }
+    ],
+    "control": [
+      {
+        "cash": [
+          100,
+          110,
+          111,
+          1500
+        ],
+        "claims": [
+          -120,
+          120,
+          0,
+          0
+        ],
+        "epoch": 0,
+        "label": "gap",
+        "lots": [
+          1,
+          -1,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 0,
+        "returned": 0,
+        "revision": 1,
+        "status": 0
+      },
+      {
+        "cash": [
+          100,
+          110,
+          111,
+          1500
+        ],
+        "claims": [
+          -120,
+          120,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "pending",
+        "lots": [
+          1,
+          -1,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 0,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "pair closed",
+        "lots": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "capacity restored",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "still held",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      }
+    ],
+    "repeat": [
+      {
+        "cash": [
+          100,
+          110,
+          111,
+          1500
+        ],
+        "claims": [
+          -120,
+          120,
+          0,
+          0
+        ],
+        "epoch": 0,
+        "label": "gap",
+        "lots": [
+          1,
+          -1,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 0,
+        "returned": 0,
+        "revision": 1,
+        "status": 0
+      },
+      {
+        "cash": [
+          100,
+          110,
+          111,
+          1500
+        ],
+        "claims": [
+          -120,
+          120,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "pending",
+        "lots": [
+          1,
+          -1,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 0,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "pair closed",
+        "lots": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "capacity restored",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "unchanged",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 2,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          100,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "reopened",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 100,
+        "returned": 0,
+        "revision": 3,
+        "status": 0
+      },
+      {
+        "cash": [
+          0,
+          210,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "paid",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 0,
+        "returned": 0,
+        "revision": 3,
+        "status": 0
+      },
+      {
+        "cash": [
+          0,
+          110,
+          111,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "withdrawn",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 2,
+        "pool": 0,
+        "returned": 100,
+        "revision": 3,
+        "status": 0
+      },
+      {
+        "cash": [
+          0,
+          109,
+          110,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "new trade",
+        "lots": [
+          0,
+          -1,
+          1,
+          0,
+          0
+        ],
+        "pending": 4,
+        "pool": 0,
+        "returned": 100,
+        "revision": 3,
+        "status": 0
+      },
+      {
+        "cash": [
+          0,
+          108,
+          109,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          10,
+          -10,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "solvent close",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 6,
+        "pool": 0,
+        "returned": 100,
+        "revision": 3,
+        "status": 0
+      },
+      {
+        "cash": [
+          0,
+          108,
+          99,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "epoch": 1,
+        "label": "solvent withdrawn",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 6,
+        "pool": 0,
+        "returned": 110,
+        "revision": 3,
+        "status": 0
+      },
+      {
+        "cash": [
+          0,
+          107,
+          98,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          120,
+          -120,
+          0,
+          0
+        ],
+        "epoch": 2,
+        "label": "second pending",
+        "lots": [
+          0,
+          -1,
+          1,
+          0,
+          0
+        ],
+        "pending": 8,
+        "pool": 0,
+        "returned": 110,
+        "revision": 4,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          107,
+          0,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          98,
+          0,
+          0,
+          0
+        ],
+        "epoch": 2,
+        "label": "second closed",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 8,
+        "pool": 98,
+        "returned": 110,
+        "revision": 4,
+        "status": 1
+      },
+      {
+        "cash": [
+          0,
+          107,
+          0,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          98,
+          0,
+          0,
+          0
+        ],
+        "epoch": 2,
+        "label": "second reopened",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 8,
+        "pool": 98,
+        "returned": 110,
+        "revision": 5,
+        "status": 0
+      },
+      {
+        "cash": [
+          0,
+          205,
+          0,
+          1500,
+          120
+        ],
+        "claims": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "epoch": 2,
+        "label": "second paid",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 8,
+        "pool": 0,
+        "returned": 110,
+        "revision": 5,
+        "status": 0
+      }
+    ],
+    "rescue": [
+      {
+        "cash": [
+          101,
+          100,
+          101,
+          80
+        ],
+        "claims": [
+          50,
+          0,
+          50,
+          -100
+        ],
+        "draw": 0,
+        "epoch": 0,
+        "ins": 1,
+        "label": "gap",
+        "lots": [
+          1,
+          0,
+          1,
+          -2
+        ],
+        "pending": 2,
+        "pool": 0,
+        "prepared": 4,
+        "revision": 1,
+        "status": 0
+      },
+      {
+        "cash": [
+          101,
+          100,
+          101,
+          80
+        ],
+        "claims": [
+          50,
+          0,
+          50,
+          -100
+        ],
+        "draw": 0,
+        "epoch": 1,
+        "ins": 1,
+        "label": "recovery",
+        "lots": [
+          1,
+          0,
+          1,
+          -2
+        ],
+        "pending": 2,
+        "pool": 0,
+        "prepared": 4,
+        "revision": 3,
+        "status": 2
+      },
+      {
+        "cash": [
+          100,
+          100,
+          100,
+          80
+        ],
+        "claims": [
+          50,
+          0,
+          50,
+          -100
+        ],
+        "draw": 0,
+        "epoch": 1,
+        "ins": 1,
+        "label": "flat",
+        "lots": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 4,
+        "pool": 0,
+        "prepared": 4,
+        "revision": 3,
+        "status": 2
+      },
+      {
+        "cash": [
+          100,
+          100,
+          100,
+          0
+        ],
+        "claims": [
+          50,
+          0,
+          50,
+          -20
+        ],
+        "draw": 0,
+        "epoch": 1,
+        "ins": 1,
+        "label": "collected",
+        "lots": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 4,
+        "pool": 80,
+        "prepared": 4,
+        "revision": 3,
+        "status": 2
+      },
+      {
+        "cash": [
+          100,
+          100,
+          100,
+          0
+        ],
+        "claims": [
+          50,
+          0,
+          50,
+          -20
+        ],
+        "draw": 0,
+        "epoch": 1,
+        "ins": 19,
+        "label": "nineteen",
+        "lots": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 4,
+        "pool": 80,
+        "prepared": 4,
+        "revision": 3,
+        "status": 2
+      },
+      {
+        "cash": [
+          100,
+          100,
+          100,
+          0
+        ],
+        "claims": [
+          50,
+          0,
+          50,
+          0
+        ],
+        "draw": 20,
+        "epoch": 1,
+        "ins": 0,
+        "label": "insured",
+        "lots": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 4,
+        "pool": 100,
+        "prepared": 4,
+        "revision": 3,
+        "status": 2
+      },
+      {
+        "cash": [
+          100,
+          100,
+          100,
+          0,
+          120
+        ],
+        "claims": [
+          50,
+          0,
+          50,
+          0,
+          0
+        ],
+        "draw": 20,
+        "epoch": 1,
+        "ins": 1,
+        "label": "restored",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 4,
+        "pool": 100,
+        "prepared": 24,
+        "revision": 3,
+        "status": 2
+      },
+      {
+        "cash": [
+          100,
+          100,
+          100,
+          0,
+          120
+        ],
+        "claims": [
+          50,
+          0,
+          50,
+          0,
+          0
+        ],
+        "draw": 20,
+        "epoch": 1,
+        "ins": 1,
+        "label": "reopened",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 4,
+        "pool": 100,
+        "prepared": 24,
+        "revision": 4,
+        "status": 0
+      },
+      {
+        "cash": [
+          100,
+          100,
+          150,
+          0,
+          120
+        ],
+        "claims": [
+          50,
+          0,
+          0,
+          0,
+          0
+        ],
+        "draw": 20,
+        "epoch": 1,
+        "ins": 1,
+        "label": "paid C",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 4,
+        "pool": 50,
+        "prepared": 24,
+        "revision": 4,
+        "status": 0
+      },
+      {
+        "cash": [
+          150,
+          100,
+          150,
+          0,
+          120
+        ],
+        "claims": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "draw": 20,
+        "epoch": 1,
+        "ins": 1,
+        "label": "paid A",
+        "lots": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "pending": 4,
+        "pool": 0,
+        "prepared": 24,
+        "revision": 4,
+        "status": 0
+      }
+    ]
+  },
+  "runs": 64
+}

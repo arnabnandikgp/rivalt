@@ -1,0 +1,3355 @@
+{
+  "audits": {
+    "paths": 432,
+    "takeovers": 690
+  },
+  "books": 33,
+  "cases": 57024,
+  "checks": 63552,
+  "examples": {
+    "fit_loses": {
+      "book": [
+        4,
+        1
+      ],
+      "cover": 100,
+      "departure": "all",
+      "results": {
+        "first": [
+          2,
+          1,
+          0,
+          0,
+          90
+        ],
+        "fit": [
+          2,
+          0,
+          1,
+          0,
+          90
+        ],
+        "reserve": [
+          2,
+          1,
+          0,
+          0,
+          90
+        ]
+      },
+      "shock": [
+        -1,
+        120,
+        310,
+        110,
+        260
+      ],
+      "split": [
+        6,
+        4
+      ]
+    },
+    "second_hurts": {
+      "book": [
+        4,
+        1
+      ],
+      "cover": 100,
+      "departure": "all",
+      "results": {
+        "first": [
+          2,
+          1,
+          0,
+          0,
+          90
+        ],
+        "fit": [
+          2,
+          0,
+          1,
+          0,
+          90
+        ],
+        "reserve": [
+          2,
+          1,
+          0,
+          0,
+          90
+        ]
+      },
+      "shock": [
+        -1,
+        120,
+        310,
+        110,
+        260
+      ],
+      "split": [
+        6,
+        4
+      ]
+    },
+    "single_wave_misleads": {
+      "book": [
+        1,
+        1
+      ],
+      "cover": 100,
+      "departure": "all",
+      "results": {
+        "first": [
+          1,
+          0,
+          0,
+          80,
+          50
+        ],
+        "fit": [
+          1,
+          0,
+          0,
+          80,
+          50
+        ],
+        "reserve": [
+          1,
+          0,
+          0,
+          80,
+          50
+        ]
+      },
+      "shock": [
+        1,
+        160,
+        310,
+        110,
+        230
+      ],
+      "split": [
+        10
+      ]
+    }
+  },
+  "first_wave": {
+    "all": {
+      "accepted": 16284,
+      "fragmented": 1716,
+      "insurance": 1008
+    },
+    "notice_between": {
+      "accepted": 16284,
+      "fragmented": 1716,
+      "insurance": 1008
+    },
+    "receiver_away": {
+      "accepted": 9804,
+      "fragmented": 1980,
+      "insurance": 1008,
+      "room": 6216
+    }
+  },
+  "frontier": [
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        10
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        10
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        10
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 5,
+        "max_total": 7,
+        "robust_books": 14,
+        "single_maker_away": 12
+      },
+      "fit": {
+        "guaranteed_total": 5,
+        "max_total": 7,
+        "robust_books": 14,
+        "single_maker_away": 12
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 5,
+        "max_total": 7,
+        "robust_books": 14,
+        "single_maker_away": 12
+      },
+      "reserve": {
+        "guaranteed_total": 5,
+        "max_total": 7,
+        "robust_books": 14,
+        "single_maker_away": 12
+      },
+      "split": [
+        10
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        10
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        10
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 6,
+        "max_total": 9,
+        "robust_books": 25,
+        "single_maker_away": 16
+      },
+      "fit": {
+        "guaranteed_total": 6,
+        "max_total": 9,
+        "robust_books": 25,
+        "single_maker_away": 16
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 6,
+        "max_total": 9,
+        "robust_books": 25,
+        "single_maker_away": 16
+      },
+      "reserve": {
+        "guaranteed_total": 6,
+        "max_total": 9,
+        "robust_books": 25,
+        "single_maker_away": 16
+      },
+      "split": [
+        10
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        10
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        10
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        6,
+        4
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        6,
+        4
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        6,
+        4
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 13,
+        "single_maker_away": 12
+      },
+      "fit": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 11,
+        "single_maker_away": 10
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 13,
+        "single_maker_away": 12
+      },
+      "reserve": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 13,
+        "single_maker_away": 12
+      },
+      "split": [
+        6,
+        4
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 3,
+        "max_total": 4,
+        "robust_books": 4,
+        "single_maker_away": 4
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 4,
+        "robust_books": 4,
+        "single_maker_away": 4
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 3,
+        "max_total": 4,
+        "robust_books": 4,
+        "single_maker_away": 4
+      },
+      "reserve": {
+        "guaranteed_total": 3,
+        "max_total": 4,
+        "robust_books": 4,
+        "single_maker_away": 4
+      },
+      "split": [
+        6,
+        4
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 13,
+        "single_maker_away": 12
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 6,
+        "robust_books": 5,
+        "single_maker_away": 4
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 13,
+        "single_maker_away": 12
+      },
+      "reserve": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 13,
+        "single_maker_away": 12
+      },
+      "split": [
+        6,
+        4
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 5,
+        "max_total": 8,
+        "robust_books": 17,
+        "single_maker_away": 16
+      },
+      "fit": {
+        "guaranteed_total": 4,
+        "max_total": 8,
+        "robust_books": 17,
+        "single_maker_away": 12
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 5,
+        "max_total": 8,
+        "robust_books": 21,
+        "single_maker_away": 16
+      },
+      "reserve": {
+        "guaranteed_total": 5,
+        "max_total": 8,
+        "robust_books": 21,
+        "single_maker_away": 16
+      },
+      "split": [
+        6,
+        4
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 3,
+        "max_total": 4,
+        "robust_books": 4,
+        "single_maker_away": 4
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 4,
+        "robust_books": 4,
+        "single_maker_away": 4
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 3,
+        "max_total": 4,
+        "robust_books": 4,
+        "single_maker_away": 4
+      },
+      "reserve": {
+        "guaranteed_total": 3,
+        "max_total": 4,
+        "robust_books": 4,
+        "single_maker_away": 4
+      },
+      "split": [
+        6,
+        4
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 5,
+        "max_total": 8,
+        "robust_books": 16,
+        "single_maker_away": 16
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 4,
+        "robust_books": 4,
+        "single_maker_away": 4
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 5,
+        "max_total": 8,
+        "robust_books": 16,
+        "single_maker_away": 16
+      },
+      "reserve": {
+        "guaranteed_total": 5,
+        "max_total": 8,
+        "robust_books": 16,
+        "single_maker_away": 16
+      },
+      "split": [
+        6,
+        4
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        5,
+        5
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        5,
+        5
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        5,
+        5
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 12,
+        "single_maker_away": 12
+      },
+      "fit": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 12,
+        "single_maker_away": 12
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 12,
+        "single_maker_away": 12
+      },
+      "reserve": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 12,
+        "single_maker_away": 12
+      },
+      "split": [
+        5,
+        5
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 4,
+        "max_total": 5,
+        "robust_books": 8,
+        "single_maker_away": 8
+      },
+      "fit": {
+        "guaranteed_total": 4,
+        "max_total": 5,
+        "robust_books": 8,
+        "single_maker_away": 8
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 4,
+        "max_total": 5,
+        "robust_books": 8,
+        "single_maker_away": 8
+      },
+      "reserve": {
+        "guaranteed_total": 4,
+        "max_total": 5,
+        "robust_books": 8,
+        "single_maker_away": 8
+      },
+      "split": [
+        5,
+        5
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 12,
+        "single_maker_away": 12
+      },
+      "fit": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 12,
+        "single_maker_away": 12
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 12,
+        "single_maker_away": 12
+      },
+      "reserve": {
+        "guaranteed_total": 5,
+        "max_total": 6,
+        "robust_books": 12,
+        "single_maker_away": 12
+      },
+      "split": [
+        5,
+        5
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 4,
+        "max_total": 8,
+        "robust_books": 15,
+        "single_maker_away": 12
+      },
+      "fit": {
+        "guaranteed_total": 4,
+        "max_total": 8,
+        "robust_books": 15,
+        "single_maker_away": 12
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 4,
+        "max_total": 8,
+        "robust_books": 15,
+        "single_maker_away": 12
+      },
+      "reserve": {
+        "guaranteed_total": 4,
+        "max_total": 8,
+        "robust_books": 15,
+        "single_maker_away": 12
+      },
+      "split": [
+        5,
+        5
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "reserve": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "split": [
+        5,
+        5
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 4,
+        "max_total": 8,
+        "robust_books": 15,
+        "single_maker_away": 12
+      },
+      "fit": {
+        "guaranteed_total": 4,
+        "max_total": 8,
+        "robust_books": 15,
+        "single_maker_away": 12
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 4,
+        "max_total": 8,
+        "robust_books": 15,
+        "single_maker_away": 12
+      },
+      "reserve": {
+        "guaranteed_total": 4,
+        "max_total": 8,
+        "robust_books": 15,
+        "single_maker_away": 12
+      },
+      "split": [
+        5,
+        5
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        4,
+        3,
+        3
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        4,
+        3,
+        3
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "fit": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "insurance": 100,
+      "possible": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "reserve": {
+        "guaranteed_total": 0,
+        "max_total": 0,
+        "robust_books": 0,
+        "single_maker_away": 0
+      },
+      "split": [
+        4,
+        3,
+        3
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 9,
+        "single_maker_away": 9
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 7,
+        "single_maker_away": 7
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 10,
+        "single_maker_away": 10
+      },
+      "reserve": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 10,
+        "single_maker_away": 10
+      },
+      "split": [
+        4,
+        3,
+        3
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "reserve": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "split": [
+        4,
+        3,
+        3
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 9,
+        "single_maker_away": 9
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "insurance": 400,
+      "possible": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 9,
+        "single_maker_away": 9
+      },
+      "reserve": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 9,
+        "single_maker_away": 9
+      },
+      "split": [
+        4,
+        3,
+        3
+      ]
+    },
+    {
+      "departure": "all",
+      "first": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 9,
+        "single_maker_away": 9
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 6,
+        "robust_books": 8,
+        "single_maker_away": 8
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 11,
+        "single_maker_away": 11
+      },
+      "reserve": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 11,
+        "single_maker_away": 11
+      },
+      "split": [
+        4,
+        3,
+        3
+      ]
+    },
+    {
+      "departure": "receiver_away",
+      "first": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "reserve": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "split": [
+        4,
+        3,
+        3
+      ]
+    },
+    {
+      "departure": "notice_between",
+      "first": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 9,
+        "single_maker_away": 9
+      },
+      "fit": {
+        "guaranteed_total": 3,
+        "max_total": 5,
+        "robust_books": 6,
+        "single_maker_away": 6
+      },
+      "insurance": 600,
+      "possible": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 9,
+        "single_maker_away": 9
+      },
+      "reserve": {
+        "guaranteed_total": 4,
+        "max_total": 6,
+        "robust_books": 9,
+        "single_maker_away": 9
+      },
+      "split": [
+        4,
+        3,
+        3
+      ]
+    }
+  ],
+  "sensitivity": {
+    "10": [
+      {
+        "all": 0,
+        "insurance": 100,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 0,
+        "insurance": 110,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 0,
+        "insurance": 120,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 130,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 140,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 150,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 160,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 170,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 180,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 190,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 200,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 3,
+        "insurance": 210,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 3,
+        "insurance": 220,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 3,
+        "insurance": 230,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 3,
+        "insurance": 240,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 3,
+        "insurance": 250,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 3,
+        "insurance": 260,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 3,
+        "insurance": 270,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 3,
+        "insurance": 280,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 4,
+        "insurance": 290,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 4,
+        "insurance": 300,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 4,
+        "insurance": 310,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 4,
+        "insurance": 320,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 4,
+        "insurance": 330,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 4,
+        "insurance": 340,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 4,
+        "insurance": 350,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 4,
+        "insurance": 360,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 370,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 380,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 390,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 400,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 410,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 420,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 430,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 440,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 450,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 460,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 470,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 480,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 490,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 500,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 510,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 520,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 7,
+        "insurance": 530,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 7,
+        "insurance": 540,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 550,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 560,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 570,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 580,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 590,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 600,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 610,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 620,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 630,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 640,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 650,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 660,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 670,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 680,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 690,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 700,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 710,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 720,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 730,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 740,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 750,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 760,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 770,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 780,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 790,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 800,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 810,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 820,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 830,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 840,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 850,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 6,
+        "insurance": 860,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 870,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 880,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 890,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 5,
+        "insurance": 900,
+        "notice_between": 0,
+        "receiver_away": 0
+      }
+    ],
+    "4+3+3": [
+      {
+        "all": 0,
+        "insurance": 100,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 0,
+        "insurance": 110,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 0,
+        "insurance": 120,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 130,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 140,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 150,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 160,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 170,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 180,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 190,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 200,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 3,
+        "insurance": 210,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 220,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 230,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 240,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 250,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 260,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 270,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 280,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 290,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 300,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 310,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 320,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 330,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 340,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 350,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 360,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 370,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 380,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 390,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 400,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 410,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 420,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 430,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 440,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 450,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 460,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 470,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 480,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 490,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 500,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 510,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 520,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 530,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 540,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 550,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 560,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 570,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 580,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 590,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 600,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 610,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 620,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 630,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 640,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 650,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 660,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 670,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 680,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 690,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 700,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 710,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 720,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 730,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 740,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 750,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 760,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 770,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 780,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 790,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 800,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 810,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 820,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 830,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 840,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 850,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 860,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 870,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 880,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 890,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 900,
+        "notice_between": 3,
+        "receiver_away": 2
+      }
+    ],
+    "5+5": [
+      {
+        "all": 0,
+        "insurance": 100,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 0,
+        "insurance": 110,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 0,
+        "insurance": 120,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 130,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 140,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 150,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 160,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 170,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 180,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 190,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 200,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 3,
+        "insurance": 210,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 220,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 230,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 240,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 250,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 260,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 270,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 280,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 290,
+        "notice_between": 4,
+        "receiver_away": 4
+      },
+      {
+        "all": 4,
+        "insurance": 300,
+        "notice_between": 4,
+        "receiver_away": 4
+      },
+      {
+        "all": 4,
+        "insurance": 310,
+        "notice_between": 4,
+        "receiver_away": 4
+      },
+      {
+        "all": 4,
+        "insurance": 320,
+        "notice_between": 4,
+        "receiver_away": 4
+      },
+      {
+        "all": 4,
+        "insurance": 330,
+        "notice_between": 4,
+        "receiver_away": 4
+      },
+      {
+        "all": 4,
+        "insurance": 340,
+        "notice_between": 4,
+        "receiver_away": 4
+      },
+      {
+        "all": 4,
+        "insurance": 350,
+        "notice_between": 4,
+        "receiver_away": 4
+      },
+      {
+        "all": 4,
+        "insurance": 360,
+        "notice_between": 4,
+        "receiver_away": 4
+      },
+      {
+        "all": 5,
+        "insurance": 370,
+        "notice_between": 5,
+        "receiver_away": 4
+      },
+      {
+        "all": 5,
+        "insurance": 380,
+        "notice_between": 5,
+        "receiver_away": 4
+      },
+      {
+        "all": 5,
+        "insurance": 390,
+        "notice_between": 5,
+        "receiver_away": 4
+      },
+      {
+        "all": 5,
+        "insurance": 400,
+        "notice_between": 5,
+        "receiver_away": 4
+      },
+      {
+        "all": 5,
+        "insurance": 410,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 420,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 430,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 440,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 450,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 460,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 470,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 480,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 490,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 500,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 510,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 520,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 530,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 540,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 550,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 560,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 570,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 580,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 590,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 600,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 610,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 620,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 630,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 640,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 650,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 660,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 670,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 680,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 690,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 700,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 710,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 720,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 730,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 740,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 750,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 760,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 770,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 780,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 790,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 800,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 810,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 820,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 830,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 840,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 850,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 860,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 870,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 880,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 890,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 900,
+        "notice_between": 4,
+        "receiver_away": 3
+      }
+    ],
+    "6+4": [
+      {
+        "all": 0,
+        "insurance": 100,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 0,
+        "insurance": 110,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 0,
+        "insurance": 120,
+        "notice_between": 0,
+        "receiver_away": 0
+      },
+      {
+        "all": 2,
+        "insurance": 130,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 140,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 150,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 160,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 170,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 180,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 190,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 2,
+        "insurance": 200,
+        "notice_between": 2,
+        "receiver_away": 2
+      },
+      {
+        "all": 3,
+        "insurance": 210,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 220,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 230,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 240,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 250,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 260,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 270,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 3,
+        "insurance": 280,
+        "notice_between": 3,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 290,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 300,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 310,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 320,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 330,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 340,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 350,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 4,
+        "insurance": 360,
+        "notice_between": 4,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 370,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 380,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 390,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 400,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 410,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 420,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 430,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 440,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 6,
+        "insurance": 450,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 6,
+        "insurance": 460,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 6,
+        "insurance": 470,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 480,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 490,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 500,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 510,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 520,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 530,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 540,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 550,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 560,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 570,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 580,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 590,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 600,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 610,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 620,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 630,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 640,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 650,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 660,
+        "notice_between": 5,
+        "receiver_away": 3
+      },
+      {
+        "all": 5,
+        "insurance": 670,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 680,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 690,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 700,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 710,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 720,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 730,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 740,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 750,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 760,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 770,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 780,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 790,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 800,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 810,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 820,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 830,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 840,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 850,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 860,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 870,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 880,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 5,
+        "insurance": 890,
+        "notice_between": 5,
+        "receiver_away": 2
+      },
+      {
+        "all": 4,
+        "insurance": 900,
+        "notice_between": 4,
+        "receiver_away": 2
+      }
+    ]
+  },
+  "shock_paths": 48,
+  "totals": {
+    "first.all": {
+      "books": 19008,
+      "both": 11189,
+      "clean": 10858,
+      "feasible": 11889,
+      "first_possible": 16284,
+      "insurance": 1487560,
+      "receiver_breach": 464,
+      "unresolved_debt": 3166520
+    },
+    "first.notice_between": {
+      "books": 19008,
+      "both": 7308,
+      "clean": 6977,
+      "feasible": 6977,
+      "first_possible": 16284,
+      "insurance": 1201180,
+      "receiver_breach": 464,
+      "unresolved_debt": 3452900
+    },
+    "first.receiver_away": {
+      "books": 19008,
+      "both": 3047,
+      "clean": 2971,
+      "feasible": 2971,
+      "first_possible": 9804,
+      "insurance": 526790,
+      "receiver_breach": 500,
+      "unresolved_debt": 7121290
+    },
+    "fit.all": {
+      "books": 19008,
+      "both": 12285,
+      "clean": 11713,
+      "feasible": 11889,
+      "first_possible": 16284,
+      "insurance": 1609640,
+      "receiver_breach": 800,
+      "unresolved_debt": 3044440
+    },
+    "fit.notice_between": {
+      "books": 19008,
+      "both": 6085,
+      "clean": 5678,
+      "feasible": 6977,
+      "first_possible": 16284,
+      "insurance": 1110340,
+      "receiver_breach": 800,
+      "unresolved_debt": 3543740
+    },
+    "fit.receiver_away": {
+      "books": 19008,
+      "both": 3047,
+      "clean": 2971,
+      "feasible": 2971,
+      "first_possible": 9804,
+      "insurance": 526790,
+      "receiver_breach": 500,
+      "unresolved_debt": 7121290
+    },
+    "reserve.all": {
+      "books": 19008,
+      "both": 12285,
+      "clean": 11889,
+      "feasible": 11889,
+      "first_possible": 16284,
+      "insurance": 1609640,
+      "receiver_breach": 548,
+      "unresolved_debt": 3044440
+    },
+    "reserve.notice_between": {
+      "books": 19008,
+      "both": 7308,
+      "clean": 6977,
+      "feasible": 6977,
+      "first_possible": 16284,
+      "insurance": 1201180,
+      "receiver_breach": 464,
+      "unresolved_debt": 3452900
+    },
+    "reserve.receiver_away": {
+      "books": 19008,
+      "both": 3047,
+      "clean": 2971,
+      "feasible": 2971,
+      "first_possible": 9804,
+      "insurance": 526790,
+      "receiver_breach": 500,
+      "unresolved_debt": 7121290
+    }
+  }
+}
