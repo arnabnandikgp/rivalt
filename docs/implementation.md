@@ -7,7 +7,7 @@ Each change builds on the preceding implementation branch. Research PRs remain s
 | Stage | Delivered here | Gate to clear |
 |---|---|---|
 | I01 · Recovery contract | [Transition and writer map](design/recovery.md), [read-only reference](../tests/reference/recovery.py), [tests](../tests/reference/test_recovery.py) | Keep payout and new exposure decisions explicit. A backed observation conveys neither permission. |
-| I02 · Bounded recovery | Open | Track live obligations and retirement. Bound keys, writes, bytes and compute. Compare with a paged scan. Verify 24, 25, 1,000 and 10,000 mixed records, interruptions and concurrent changes. |
+| I02 · Bounded recovery | [I02a · Rolling accounting and differential tests](design/recovery.md#i02a--bounded-accounting-primitive) | Track live obligations and retirement. Bound keys, writes, bytes and compute. Compare with a paged scan. Verify 24, 25, 1,000 and 10,000 mixed records, interruptions and concurrent changes. |
 | I03 · Cash access | Open | Authenticate all writers, reconcile across shards and holds, implement authorized settlement and requalification. Sign an actual wallet withdrawal, new trade and second incident. Integrate events, SDK, clients and projections. |
 | I04 · Inputs | Open | Stagger authorized reporting and recover overdue epochs. Check disagreement, common outages and missing portfolio legs. Verify signed fallback and resumption. |
 | I05 · Capacity | Open | Test simultaneous BTC/ETH losses, notices, sequential transfers and receiver health. Credit each committed resource once. Voluntary exits require a separate qualification. |
