@@ -1,0 +1,52 @@
+# Default recovery contract
+
+[I01 · Implementation sequence](../implementation.md) · [Financial authority](01-architecture-and-math.md#72-default-detection-settlement-priority-and-last-resort-recovery-adr-015) · [Ledger oracle](../../tests/reference/recovery.py)
+
+**Scope.** This contract defines a conservative, fully backed exit for a verified default. The first implementation target is an opt-in unified market. The release has no general isolated exit. The [R05 prototype](https://github.com/arnabnandikgp/rivalt/blob/93752c691bc814a1066c1c320cd72971f553ab69/research/r05/README.md) is evidence for two small books. Its append-only counter, test market ID and token capacity thresholds are excluded from this design.
+
+## Three questions for each affected market
+
+1. Who owns the exposure? Continue eligible risk-reducing actions, funded takeover and the existing guardian-authorized equal opposite isolated pair. A remaining position belongs to its actual holder, including a backstop. Zero signed lots alone can conceal two open sides.
+2. Which claims have backing? Stop ordinary payments when the first attributable default commits. Keep custody, settlement resources, residuals, pending fees and source-owned insurance refunds disjoint. A previously funded balance remains funded. Include pending receipt entitlements exactly once. Preserve earlier valid payments and check the full portfolio before any new payment or withdrawal.
+3. Which new risk can the market carry? Test fresh independent marks, current funding, index and page readiness, active receiver commitments and remaining insurance draw limits separately. A new deposit does not itself answer the first two questions.
+
+## Transitions and authority
+
+| Input | Required effect | What remains possible |
+|---|---|---|
+| Empty pool, solvent debt | Stay ordinary. A minimum payment may fail. | Collect, then pay the eligible claim and allow an otherwise eligible owner withdrawal. |
+| Verified isolated deficit | Record evidence once and advance the epoch and policy as applicable. An existing cross hold can already own the epoch. | Continue authorized recovery operations. Other markets remain independent. |
+| Verified cross deficit | One hold per affected session and debtor market, complete portfolio valuation, shared cash in ascending market order. | Remove only the dependency that actually settled. The last cross collection can clear a cross-only hold. |
+| Escalation | Preserve evidence and epoch, advance policy once. | Ordinary payout stays disabled. A payout cannot be inferred from the stored evidence. |
+| Reconciliation in progress | Bind a bounded observation to market, epoch, policy, contributing state revisions and complete membership. | Resume after interruption. A changed dependency requires replacement or restart of its affected work. No stale seal can authorize a transition. |
+| Full financial reconciliation | Report the result separately from authority. Never use a keeper-provided claim sum or an indexer as proof. | Continue the existing hold pending a verified release instruction. |
+| Return to normal | Require current backing, zero other holds, qualified risk data, adequate sustainable capacity, correct revision and one policy transition. | Invalidate pre-transition work and preserve old evidence. The next verified incident gets a new epoch. |
+
+The full-reconciliation observation is deliberately conservative. The first path requires flat positions, no negative claims or unsettled competing entitlements, no unresolved reservations or orders, no unprocessed receipts or insurance obligations, no unresolved fractions or dust, exact matching of the available pool to eligible positive claims and physical custody coverage. Unsupported portfolios or uncertain membership stay held. No instruction may apply this restriction to an unrelated healthy market.
+
+**Open economic decision.** Two flat winners have claims of 50. At 80 collected, both claims remain 50. Insurance of 19 cannot settle the complete 20 debt. With 20 drawn, the pool becomes 100 but the source can be empty. Paying from a reconciled pool while keeping risk paused is a distinct permission. Until an explicit decision, the current release gate applies. With 21 funded and a gross limit of 20 the leftover atom is still unavailable for another draw in the same funding epoch.
+
+## Writer inventory
+
+Each public entry point appears once in the primary responsibility list below. This list is a review obligation for changes to the ABI. It does not certify program writes. An operation may affect more than one category. A future adapter must inspect the actual post-state and update every affected contribution atomically. Reads and pure preparation do not warrant a new global write per fill.
+
+| Responsibility | Entry points | What to track or recheck |
+|---|---|---|
+| Deployment and market configuration | `initialize_protocol` `initialize_domain` `list_market` `configure_market` `set_market_status` `activate_local_market` `revise_market_maintenance` | Identity, configured revisions, risk terms and life cycle. |
+| Authority | `initialize_signing_domain` `grant_role` `update_role` `set_delegate` | Recheck current authorization at action time. Never turn review authority into custody authority. |
+| Price and funding | `initialize_local_risk` `refresh_risk_snapshot` `initialize_funding` `refresh_funding_mark` `sample_premium` `finalize_funding` | Mark freshness, boundary, finalized index, funding epoch, sequence and policy. |
+| Registry and ticks | `configure_risk_layout` `prepare_directory_root` `prepare_directory_child` `prepare_tick_page` `prepare_position_record` `prepare_cross_record` | Distinguish registration from open exposure. A flat position with a claim can lack an active tick. |
+| Membership | `create_margin` `create_isolated_position` `attach_cross_market` `close_isolated_position` `close_empty_margin` | Handle retirement, reuse, generation and portfolio changes. |
+| Custody | `deposit` `withdraw` `release_position_cash` `move_isolated_cash` `transfer_internal_cash` `prepare_trader_residual` | Disjoint allocations and collection on withdrawal, including affected cross legs. |
+| Price publication | `enroll_binding` `publish_binding` `reprice_binding` `revoke_binding` | Publication eligibility and reservations. A quote is never admission capital. |
+| Fills | `execute_best` `execute_route` `execute_best_of_menu` `unwind_maker` `execute_resting_order` `execute_packed_order` | All participating legs, accrued fee, order status, reservation, membership and portfolio. |
+| Reservations | `initialize_resting_order` `place_resting_order` `cancel_resting_order` `initialize_order_page` `close_order_page` `place_packed_order` `cancel_packed_order` | Track live orders even with zero held atoms. Distinguish page storage from obligations. |
+| Settlement | `initialize_market_reserves` `collect_loss` `settle_profit` `initialize_fee_counter` `sweep_fees` | Exact claims and pool, gross losses, fee liabilities and wallet eligibility. |
+| Insurance | `initialize_insurance_journal` `top_up_insurance` `insure_flat_default` | Actual source delta, physical transfer, refund carry, gross budget and written-off debt. |
+| Exposure | `liquidate_isolated` `liquidate_isolated_insured` `liquidate_committed_lane` `liquidate_committed_lane_insured` `liquidate_cohort` `materialize_receipt` `finalize_receipt` | Old and new holders, insurance, residual ownership, unmaterialized and reserved entitlements. |
+| Cross | `begin_cross_liquidation` `liquidate_cross_leg` `record_cross_deficit` `collect_cross_debt` `finish_cross_liquidation` | Every changed market, shared cash once, session serial and step, independent holds. |
+| Default | `record_default_pending` `authorize_emergency_adl` `adl_pair` `enter_default_recovery` | Evidence, permit consumption, both generations, reservations, claims and policy revision. |
+| Backstops | `initialize_exposure_budget` `configure_exposure_budget` `register_backstop` `request_backstop_exit` `release_backstop` | Commitments, encumbrances, notices and configuration are checked again before admitting risk. |
+| Maker capital | `register_maker` `open_maker_lane` `manage_maker_lane` `retire_maker_lane` `release_flat_maker_capital` `adjust_maker_capital` `retire_maker` | A released principal can leave a live claim. A stopped quote never retires the financial claim. |
+
+The [reference oracle](../../tests/reference/recovery.py) covers the existing ledger's state, including its explicit cross-session and durable-order extensions. It performs a complete scan, keeps positive and negative sides separate, and never mutates the market. It cannot authenticate a scan, process an unrepresented receipt, or confer a payment right. Test program account coverage and requalification separately.
