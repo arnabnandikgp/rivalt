@@ -6,7 +6,7 @@ The P00–P13 stack landed on main at `a61afc53`. This cutover promotes that imp
 
 ## Recovery implementation
 
-The [implementation sequence](implementation.md) starts with the [recovery contract](design/recovery.md) and a full-ledger reference observation. A pure sharded accounting primitive now matches full host scans. A resumable scan reproduces the totals after an interrupted observation and a changed directory. The next gate is authenticated writer coverage and a native comparison of the account layouts. Ordinary payouts and risk increases retain their existing restrictions. No general isolated reopening instruction is qualified.
+The [implementation sequence](implementation.md) starts with the [recovery contract](design/recovery.md) and a full-ledger reference observation. A pure sharded accounting primitive now matches full host scans. A resumable scan reproduces the totals after an interrupted observation and a changed directory. The unified reader projects serialized isolated positions, cross margins and receipts into the same accounting. The next gate is authenticated writer coverage and a native comparison of the account layouts. Ordinary payouts and risk increases retain their existing restrictions. No general isolated reopening instruction is qualified.
 
 ## Open Liquidity maker implementation
 
