@@ -250,3 +250,44 @@ pub(super) fn receipt(
         after,
     )
 }
+/// Runs only during the immutable layout's init instruction. A financial
+/// writer can never initialize, import or reset a register on first use.
+#[inline(never)]
+pub(crate) fn initialize(ctx: &mut Context<ConfigureRiskLayout>) -> Result<()> {
+    let mut views = ctx.remaining_accounts()?;
+    let a = &ctx.accounts;
+    let layout = Layout {
+        market: a.layout.market,
+        shards: a.layout.shards,
+    };
+    require!(
+        views.len() == usize::from(layout.shards),
+        Fault::IncompletePortfolio
+    );
+    let mid = layout.market.to_le_bytes();
+    for (shard, view) in (0..layout.shards).zip(&mut views) {
+        let ordinal = shard.to_le_bytes();
+        let (expected, bump) = find_program_address(&[b"recovery_shadow", &mid, &ordinal], &ID);
+        require!(
+            *view.address() == expected
+                && view.is_writable()
+                && !view.executable()
+                && view.owner() == a.system_program.address()
+                && view.data_len() == 0,
+            Fault::RiskLayout
+        );
+        anchor_lang::cpi::create_account_signed(
+            a.governance.account(),
+            view,
+            Register::LEN,
+            &ID,
+            &[b"recovery_shadow", &mid, &ordinal, &[bump]],
+        )?;
+        require!(view.owner() == &ID, Fault::Version);
+        let mut data = view.try_borrow_mut()?;
+        Register::new(layout, shard, 1)
+            .and_then(|empty| empty.encode(&mut data))
+            .map_err(|_| Fault::RiskLayout)?;
+    }
+    Ok(())
+}
