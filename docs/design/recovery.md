@@ -63,3 +63,23 @@ Subtract the old contribution and add the replacement with checked arithmetic. R
 The host tests compare 81 observations per precision profile, including nine observations from actual reference transitions. The remainder exercise structural membership and churn at 24, 25, 1,000 and 10,000 identities over 1, 8 and 32 shards. These include a receipt phase and a full retirement followed by reuse. The structural books are arithmetic fixtures, with no claim of market reachability. Kani checks the replacement algebra with bounded magnitudes, sequence handling including overflow and signed rounding around one whole atom. Run `pnpm test:financial` and `cargo test -p rivalt-v03-core --test obligations --features unified`. The Kani harnesses are discoverable through the existing proof inventory.
 
 A rolling summary costs at most one changed summary per touched shard if aggregated in the adapter. It can introduce new shared writes on opening and closure. Compare this with a revision-bound paged snapshot before selecting an account layout. Native keys, writable overlap, bytes, CU, liveness under concurrent changes and completeness of writer integration remain open.
+## I02b · Resumable directory comparison
+
+[Scan primitive](../../crates/financial-core/src/obligations/scan.rs) · [Comparison](../../crates/financial-core/tests/recovery_scan.rs)
+
+Pin the market layout, epoch and policy across all work. Start each shard from its current directory incarnation, revision and dense member count. Apply at most 16 consecutive, authenticated contributions per step. A partial page never commits on failure. Re-read all current directories when combining the results. A changed directory invalidates its own scan, even if membership count is unchanged. Reuse other shards only when the global scope and their versions still match.
+
+The host comparison assigns records round-robin, runs both paths, changes one outstanding receipt on the first shard after the last page and verifies the old combined result refuses. A replacement scan for that shard must reproduce the rolling totals. All 12 books also agree before the change. The table counts pages with members. Final checks still include empty shards.
+
+| Members | Shards | Initial pages | Members to reread | Retry pages |
+|---:|---:|---:|---:|---:|
+| 24 | 1 | 2 | 24 | 2 |
+| 25 | 1 | 2 | 25 | 2 |
+| 1,000 | 8 | 64 | 125 | 8 |
+| 10,000 | 1 | 625 | 10,000 | 625 |
+| 10,000 | 8 | 632 | 1,250 | 79 |
+| 10,000 | 32 | 640 | 313 | 20 |
+
+Reproduce with `cargo test --locked -p rivalt-v03-core --features unified --test recovery_scan -- --nocapture`. The page limit is a host bound. Pages are not measured Solana transactions. One final observation checks up to 32 pairs of directory and result values. Storing each in a separate account would consume 64 keys at 32 shards before any other account. A future adapter must co-locate values, choose fewer shards or use an independently qualified layout. Repeated changes to a busy directory could also starve a scan.
+
+Prefer rolling totals for the ordinary recovery path, using the slower complete scan to check them independently. Both paths require authenticated membership and versioning. Neither can prove that an unobserved writer participated. Compare actual account writes and signed costs before selecting the live layout. The release remains unchanged.
