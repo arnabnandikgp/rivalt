@@ -445,14 +445,27 @@ pub(crate) fn manage(ctx: &mut Context<ManageClaim>, action: Action) -> Result<(
             )?;
             let locations = apply_movements(&mut a, &c.layout, &[(0, movement)])?;
             c.record.set_location(locations[0]);
+            #[cfg(feature = "local-recovery-shadow")]
+            let previous = ip.core;
             ip.core.apply(change.after)?;
             ip.cash = change.cash;
             ip.set_fraction(fraction)?;
+            #[cfg(feature = "local-recovery-shadow")]
+            shadow::track(
+                &mut a, &c.layout, c.record.financial,
+                (&previous, prior_fraction), (&ip.core, ip.fraction()), false,
+            )?;
             a.write(*idx, ip)?;
             ip.core
         } else {
             let slot = &mut c.margin.slots[row_index];
+            #[cfg(feature = "local-recovery-shadow")]
+            let previous = *slot;
             slot.apply(change.after)?;
+            #[cfg(feature = "local-recovery-shadow")]
+            shadow::cross(
+                &mut a, *c.domain.address(), c.record.financial, Some(&c.layout), &previous, slot,
+            )?;
             c.margin.cash = change.cash;
             c.margin.slots[row_index]
         };

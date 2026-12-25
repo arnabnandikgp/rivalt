@@ -51,6 +51,12 @@ impl Register {
         self.directory
     }
 
+    /// Compare a single register with an independent projection. A change in
+    /// another shard must never offset a discrepancy in this one.
+    pub fn totals(&self) -> Totals {
+        self.shard.totals
+    }
+
     fn validate(&self, r: Record) -> Result<()> {
         if r.market != self.directory.layout.market
             || r.shard != self.directory.shard

@@ -154,3 +154,28 @@ Run `pnpm test:financial` and `cargo test --locked -p rivalt-v03-core --features
 The ordered comparison is a correctness check. Requiring a complete fresh scan per payout would make a full exit quadratic in the number of creditors. Production use needs authenticated rolling updates and bounded rechecks. The caller must still derive complete membership, canonical journal and custody inputs, current beneficiary and signing authority, fresh portfolio state, and commit the updates together. No on-chain handler calls this planner.
 
 Kani 0.68 with CBMC 6.11 checked `recovery_payment_preserves_the_second_creditor` under unified precision. The harness fixes the two 50-atom claims and the 100-atom pool, varies the valid positive request up to `MAX_CASH` and checks the transfer, remaining claim coverage and journal. Both partial and full payment covers were reached. The earlier attempt with two arbitrary u16-sized claims was interrupted without a verdict. The proof does not cover the entire planner, authority or the Solana program.
+
+## I03b · Cash writers across shards
+
+[Cash fixture](../../tests/rpc-contract/recovery-cash.ts) · [Native comparison](../../ops/recovery-bank.py)
+
+The private profile now derives membership changes from the actual slot immediately before and after claim management, collection on withdrawal and maker cash release. A pure cash movement that leaves the projection unchanged needs no register. Each changed cross leg uses its own market layout. A supplied peer layout must match the clearing PDA, domain, version, bump and market. The host compares the full projected totals and live count **per shard**, including empty shards. Matching a summed market balance alone is insufficient.
+
+Run the I02e build and `python3 -B ops/recovery-bank.py --cash`. Repeat the host comparison with `--fills <saved fills directory>`. The fixture starts with 201 atoms each for A, B and C, plus 1,500 for the maker. The two round trips cost eight atoms in fees. Each close leaves a 10-atom loss and a 10-atom gain. The fixture checks net lots, settlement, fee counters, cash, custody, the actual token accounts and the clearing ledger. The host checks the expected allocations and error locations against the saved trace.
+
+On private Agave 4.2.2, build `167de589298816a3cc028061757af0210b1c580ced6b3240a560b9bfaf6603b6` assigned A, B, C and maker to 3, 6, 1 and 1 of eight shards. The register revisions start at one per shard. Each distinct transaction in this table was signed. Amounts are whole atoms. Wallet amounts are cumulative receipts.
+
+| Finalized slot | Observation | Flat debt | Flat credit | Pool | Wallet | Revision sum |
+|---|---|---:|---:|---:|---:|---:|
+| 275 | First close | 10 | 10 | 0 | 0 | 16 |
+| 277 | Collect when releasing A's cash | 0 | 10 | 10 | 0 | 17 |
+| 278 | Pay four then request ten, rolled back | 0 | 10 | 10 | 0 | 17 |
+| 279 | Pay four | 0 | 6 | 6 | 0 | 18 |
+| 280 | Pay six, move and withdraw ten | 0 | 0 | 0 | 10 | 19 |
+| 288 | Second close | 10 | 10 | 0 | 10 | 27 |
+| 289 | Collect C's debt explicitly | 0 | 10 | 10 | 10 | 28 |
+| 290 | Pay ten, move and withdraw ten | 0 | 0 | 0 | 20 | 29 |
+
+Empty-pool payment failed with 6035 at instruction zero. The two-payment transaction failed with 6012 at instruction one. Partial payment used 26,309 CU, 14 keys and 678 bytes. Each combined payment, move and withdrawal used 42,211 CU, 19 keys and 891 bytes. Relays used 285,587–309,041 CU across two or three distinct registers. These samples establish neither cost distributions nor scheduling behavior.
+
+Only ordinary solvent isolated collection and payment ran here. The default epoch stayed zero. This does not exercise the I03a planner, recovery authorization, risk resumption, cross legs or maker release. Keep the registers observational.

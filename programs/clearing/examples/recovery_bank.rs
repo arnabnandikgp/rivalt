@@ -184,6 +184,7 @@ impl Replay {
                 let d = actual.directory();
                 assert_eq!(d.incarnation, 1);
                 assert_eq!(d.members, projected.directory().members);
+                assert_eq!(actual.totals(), projected.totals(), "shard {}", d.shard);
                 revision += d.revision;
             }
         }

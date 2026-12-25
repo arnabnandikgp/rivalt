@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,7 +20,7 @@ def archived(name):
     )
 
 
-def run(elf, shadow=False):
+def run(elf, shadow=False, cash=False):
     if not shadow and hashlib.sha256(elf.read_bytes()).hexdigest() != CONTROL:
         raise ValueError("expected the R05 unified control binary")
     (ROOT / ".local").mkdir(exist_ok=True)
@@ -59,7 +60,8 @@ program_args=(--account-dir "$RIVALT_RUN_DIR/recovery-genesis")
         if counterparty.read_text().count(original) != 1:
             raise ValueError("relay fixture changed")
         counterparty.write_text('import { includeRegister } from "./recovery-shadow.js";\n'
-            + counterparty.read_text().replace(original, "const instructions = [buy, sell].map(includeRegister);"))
+            + counterparty.read_text().replace(original, """const instructions = [includeRegister(buy, buyer.shard, maker.shard),
+      includeRegister(sell, seller.shard, maker.shard)];"""))
         bank = 'import { register, includeRegister } from "./recovery-shadow.js";\n' + bank
         bank = bank.replace("extra(pair,", "extra(includeRegister(pair),")
         bank = bank.replace('row.label.includes("relay ")', 'row.label.includes("relay ")||row.label.includes("rollback A/B")')
@@ -69,21 +71,54 @@ program_args=(--account-dir "$RIVALT_RUN_DIR/recovery-genesis")
   await f.relay(A,B,1000n,true,1n);
   assert.deepEqual(await read(register), empty);
 """ + relay)
+    if cash:
+        bank = (ROOT / "tests/rpc-contract/recovery-cash.ts").read_text()
     (fixture / "bank.ts").write_text(bank)
     (fixture / "native.sh").write_text(archived("native.sh"))
-    subprocess.run(["bash", "research/r05/native.sh", "baseline", "images"], cwd=lab, check=True)
+    subprocess.run(["bash", "research/r05/native.sh", "baseline", "images"], cwd=lab,
+                   env={**os.environ, "RIVALT_RECOVERY_CASH": str(int(cash))}, check=True)
     return control / ".local/images/fills"
 
 
 def compare(path):
     control = json.loads((path / "r05.json").read_text())
     rows = control["rows"]
-    if control["arm"] != "control" or [r["label"] for r in rows] != [
-        "gap", "pending", "pair closed", "capacity restored", "still held"
-    ]:
-        raise ValueError("expected the five R05 control checkpoints")
+    cash = control["arm"] == "cash"
+    if cash:
+        buckets = control["buckets"]
+        if len(buckets) != 4 or not all(0 <= v < 8 for v in buckets) or len(set(buckets)) < 2:
+            raise ValueError("need multiple occupied shards")
+        labels = ["flat debt", "collected on release", "rolled back", "partial", "withdrawn",
+                  "second debt", "second collected", "second withdrawn"]
+        revisions = [16, 17, 17, 18, 19, 27, 28, 29]
+        refusals = [(t["label"], t["error"]) for t in control["tx"] if t["error"] is not None]
+        if refusals != [
+            ("cash empty pool", {"InstructionError": [0, {"Custom": 6035}]}),
+            ("cash rollback", {"InstructionError": [1, {"Custom": 6012}]}),
+        ]:
+            raise ValueError("wrong refusal or rollback point")
+        # Independent atom balances for the two losing trades, fees and wallet exits.
+        balances = [
+            (199, 199, 201, 0, 0), (189, 199, 201, 10, 0), (189, 199, 201, 10, 0),
+            (189, 203, 201, 6, 0), (189, 199, 201, 0, 10), (189, 197, 199, 0, 10),
+            (189, 197, 189, 10, 10), (189, 197, 189, 0, 20),
+        ]
+        for row, (a, b, c, pool, returned) in zip(rows, balances):
+            if (list(map(int, row["cash"])) != [a, b, c, 1500]
+                    or int(row["pool"]) != pool or int(row["returned"]) != returned
+                    or a + b + c + pool + returned + int(row["pending"]) != 603):
+                raise ValueError(("cash allocation", row["label"]))
+    elif control["arm"] == "control":
+        labels = ["gap", "pending", "pair closed", "capacity restored", "still held"]
+        revisions = [5, 5, 7, 7, 7]
+    else:
+        raise ValueError("unknown trial")
+    if [r["label"] for r in rows] != labels:
+        raise ValueError("incomplete checkpoints")
     files = [path / f"observation-{i}.txt" for i in range(len(rows))]
     shadow = (path.parent / "recovery-genesis").is_dir()
+    if cash and not shadow:
+        raise ValueError("missing cash registers")
     extra = ["--shadow"] if shadow else []
     output = subprocess.check_output([
         "cargo", "run", "--locked", "--quiet", "-p", "rivalt-v03-clearing",
@@ -92,7 +127,7 @@ def compare(path):
     observed = output.splitlines()
     if len(observed) != len(rows):
         raise ValueError("incomplete replay")
-    for row, line in zip(rows, observed):
+    for row, line, revision in zip(rows, observed, revisions):
         label, *fields = line.split()
         if label != "observed_only":
             raise ValueError(label)
@@ -113,8 +148,7 @@ def compare(path):
             compared="true" if int(row["epoch"]) else "false",
         )
         if shadow:
-            # Four live updates inside the relay and two in the pair. Revision starts at one.
-            expected["shadow_revision_sum"] = 5 if any(lots) else 7
+            expected["shadow_revision_sum"] = revision
         for key, amount in expected.items():
             if values[key] != str(amount):
                 raise ValueError((row["label"], key, values[key], amount))
@@ -126,7 +160,9 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--control-elf", type=Path)
     group.add_argument("--shadow", action="store_true", help="use the local shadow build")
+    group.add_argument("--cash", action="store_true", help="two solvent cycles on eight shards")
     group.add_argument("--fills", type=Path)
     args = parser.parse_args()
-    path = args.fills or run(ROOT / ".local/recovery-shadow.so" if args.shadow else args.control_elf, args.shadow)
+    shadow = args.shadow or args.cash
+    path = args.fills or run(ROOT / ".local/recovery-shadow.so" if shadow else args.control_elf, shadow, args.cash)
     compare(path)
