@@ -6,7 +6,7 @@ Start with BTC and ETH. Give traders a price they can act on, an explanation whe
 
 **First deliverable** — [Replay identical trader demand under two maker update schedules](operations/venue-qualification.md#first-deliverable). In parallel, specify [how an affected market gets back to normal](operations/venue-qualification.md#default-and-reopening). I would block a funded launch on the second question even if execution looks excellent.
 
-[Status](STATUS.md) records qualified behavior. [Decisions](DECISIONS.md) governs economics. This is a proposed work list. **Existing** identifies a documented objective or outstanding gate. **New** identifies an additional recommendation. The order, test designs and success criteria below are proposals.
+[Status](STATUS.md) records qualified behavior. [Decisions](DECISIONS.md) governs economics. This is a proposed work list. **Existing** identifies a documented objective or outstanding gate. **New** identifies an additional recommendation. The order, test designs and success criteria below are proposals. The open participant gates P15B and P16B use the [original acceptance criteria](https://github.com/arnabnandikgp/rivalt/blob/36d3524b028df19ca73c49cbf0e5b5c808522571/docs/STATUS.md#next-action-and-open-gates).
 
 ## Where to concentrate
 
@@ -41,7 +41,7 @@ Start with BTC and ETH. Give traders a price they can act on, an explanation whe
 | 9 · New | **A transparent market data and account API** | A separate client rebuilds quotes, consumed depth, funding, fills, positions and cash from a snapshot and ordered updates. Demonstrate gap detection, reconnect, historical export and exact reconciliation to finalized accounts. Publish observed availability, delay and data age. |
 | 10 · Existing | **Continuous 24-hour qualification** | Run mixed signed traffic through real funding boundaries, restarts and recovery. Every intended action has a terminal outcome or a justified outstanding obligation. All eligible queues drain and the final bank, independent ledger and replay agree. |
 | 11 · New | **A repeatable comparison with other Solana venues** | Publish size-by-size results for opening, holding and getting out, including misses and costs. Identify where Rivalt wins, loses or lacks comparable evidence. Use the results to choose the next product change. |
-| 12 · Existing | **Release review and authorization (P16B)** | Independently review the exact candidate, economic limits, operating responsibilities and incident procedures. Exercise the [release checklist](operations/venue-qualification.md#release-checklist). A funded pilot still requires explicit authorization. |
+| 12 · Existing | **Independent review and funded pilot approval (P16B)** | Independently review the exact candidate, economic limits, operating responsibilities and incident procedures. Exercise the [release checklist](operations/venue-qualification.md#release-checklist). A funded pilot still requires explicit authorization. |
 
 **Dependencies.** Start the maker kit walkthrough, wallet compatibility checks and comparator design during the first replay. Use the recovery and stale-input cases to drive keeper work. Set proposed risk limits from the stress results, then repeat the limiting cases with those limits. Run endurance on the exact candidate. Independent participation and review can take longer than code changes.
 
