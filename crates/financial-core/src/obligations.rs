@@ -3,6 +3,7 @@
 //! The adapter owns membership. Start from an empty market and replace the old
 //! canonical contribution alongside every financial mutation. Never initialize
 //! a shard from a keeper-supplied total. These values do not authorize release.
+pub mod live;
 pub mod scan;
 
 use crate::{bounded, Error, Position, Result, MAX_CASH, SCALE};

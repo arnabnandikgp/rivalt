@@ -79,7 +79,8 @@ def compare(path):
         flat = [amount for q, amount in zip(lots, claims) if not q]
         expected = dict(
             market=8, epoch=row["epoch"], policy=row["revision"], status=row["status"],
-            members=len(lots), open=sum(q != 0 for q in lots), encumbered=0,
+            members=len(lots), live=sum(q != 0 or c != 0 for q, c in zip(lots, claims)),
+            open=sum(q != 0 for q in lots), encumbered=0,
             cross=0, fractional=0, receipts=0, dust_units=0,
             credit_units=sum(max(v, 0) for v in flat) * SCALE,
             debt_units=sum(max(-v, 0) for v in flat) * SCALE,

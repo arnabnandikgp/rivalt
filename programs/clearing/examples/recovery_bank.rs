@@ -10,9 +10,9 @@ use anchor_lang::{
     AccountDeserialize,
 };
 use rivalt_v03_core::obligations::{
-    observe,
-    scan::{finish, Directory, Member, Scan, Scope, PAGE_LIMIT},
-    Contribution, Layout, Shard,
+    live::{observe, OrderedScan, Register},
+    scan::{Scope, PAGE_LIMIT},
+    Layout,
 };
 use std::{collections::BTreeMap, env, fs};
 
@@ -135,7 +135,7 @@ struct Replay {
     layout: Layout,
     slot: u64,
     rows: Book,
-    shards: Vec<Shard>,
+    shards: Vec<Register>,
 }
 
 impl Replay {
@@ -146,7 +146,7 @@ impl Replay {
             slot: 0,
             rows: Book::new(),
             shards: (0..layout.shards)
-                .map(|i| Shard::empty(layout, i).unwrap())
+                .map(|i| Register::new(layout, i, 1).unwrap())
                 .collect(),
         }
     }
@@ -159,51 +159,37 @@ impl Replay {
         let mut members = vec![Vec::new(); self.shards.len()];
         for (&key, entry) in &rows {
             let i = usize::from(entry.shard);
-            let old = self.rows.get(&key).map_or(Contribution::EMPTY, |old| {
-                assert_eq!(old.shard, entry.shard);
-                assert!(old.generation <= entry.generation);
-                old.contribution
-            });
-            if old != entry.contribution {
-                let s = self.shards[i];
-                self.shards[i] = s.replace(s.sequence(), old, entry.contribution).unwrap();
-                changed += 1;
+            let old = self.rows.get(&key).map(Projection::record);
+            let after = entry.record();
+            let prior = self.shards[i];
+            self.shards[i] = prior.replace(prior.directory(), old, after).unwrap();
+            changed += usize::from(self.shards[i] != prior);
+            if after.live() {
+                members[i].push(after);
             }
-            let ordinal = members[i].len() as u64;
-            members[i].push(Member {
-                shard: entry.shard,
-                ordinal,
-                value: entry.contribution,
-            });
         }
-        let total = observe(self.layout, &self.shards).unwrap();
+        let total = observe(self.layout, &self.shards, None).unwrap();
+        let live: u64 = self.shards.iter().map(|r| r.directory().members).sum();
         if risk.default_epoch > 0 {
             let scope = Scope {
                 layout: self.layout,
                 epoch: risk.default_epoch,
                 policy: risk.risk_policy_version,
             };
-            let mut dirs = Vec::new();
             let mut scans = Vec::new();
-            for (i, bucket) in members.iter().enumerate() {
-                // Host-only identity for this immutable input, never a live directory revision.
-                let d = Directory {
-                    layout: self.layout,
-                    shard: i as u16,
-                    incarnation: 1,
-                    revision: slot,
-                    members: bucket.len() as u64,
-                };
-                let mut scan = Scan::start(scope, d).unwrap();
+            for (register, bucket) in self.shards.iter().zip(members) {
+                let mut scan = OrderedScan::start(scope, *register).unwrap();
                 for chunk in bucket.chunks(PAGE_LIMIT) {
-                    scan = scan.advance(scope, d, chunk).unwrap();
+                    scan = scan.advance(scope, *register, chunk).unwrap();
                 }
-                dirs.push(d);
                 scans.push(scan);
             }
-            assert_eq!(total, finish(scope, &dirs, &scans).unwrap());
+            assert_eq!(
+                total,
+                observe(self.layout, &self.shards, Some((scope, &scans))).unwrap()
+            );
         }
-        println!("observed_only slot={slot} market={} epoch={} policy={} status={} members={} changed={changed} open={} encumbered={} cross={} fractional={} receipts={} credit_units={} debt_units={} pool_units={} dust_units={} compared={}",
+        println!("observed_only slot={slot} market={} epoch={} policy={} status={} members={} live={live} changed={changed} open={} encumbered={} cross={} fractional={} receipts={} credit_units={} debt_units={} pool_units={} dust_units={} compared={}",
             self.layout.market,risk.default_epoch,risk.risk_policy_version,risk.settlement_status,rows.len(),
             total.open,total.encumbered,total.cross,total.fractional,total.receipts,total.credit_units,total.debt_units,
             pool.pool_subatoms,pool.dust_subatoms,risk.default_epoch>0);
