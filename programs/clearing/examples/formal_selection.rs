@@ -11,7 +11,13 @@ use rivalt_v03_core::{
 };
 use std::io::{self, BufRead};
 
-fn run(row: [u64; 12]) -> Option<[i128; 9]> {
+enum Decision {
+    SearchLimit(Option<[i128; 9]>),
+    Refused,
+    Fill([i128; 9]),
+}
+
+fn run(row: [u64; 12]) -> Decision {
     let [kind, buy, cash, capital, state, a, b, c, second, all_in, max_fee, missing] = row;
     let mut levels = [PriceRegion::default(); MAX_REGIONS];
     levels[0].end_lots = 2;
@@ -81,13 +87,50 @@ fn run(row: [u64; 12]) -> Option<[i128; 9]> {
         2 => books[0].current.depth_epoch += 1,
         _ => panic!("bad state"),
     }
-    let selected = match select(1, 100, &limits, trader, makers, books) {
-        Ok(s) => s,
+    let evaluate = |order: &Limits| match select(1, 100, order, trader, makers, books) {
+        Ok(s) => Ok(Some(s)),
+        Err(Refusal::Quote(maker_interface::QuoteError::SearchLimit)) => Err(()),
         Err(
             Refusal::NoFill
             | Refusal::Finance(Error::Minimum | Error::Debt | Error::Bounds | Error::Restricted),
-        ) => return None,
+        ) => Ok(None),
         Err(e) => panic!("unexpected selector error {e:?}"),
+    };
+    let (selected, limited) = match evaluate(&limits) {
+        Ok(Some(s)) => (s, false),
+        Ok(None) => return Decision::Refused,
+        Err(()) => {
+            // Diagnostic only. Preserve the refusal and separately compare the
+            // unlimited optimum via explicit orders with the same books and limits.
+            assert!(matches!(limits.execution, Execution::Best));
+            let best = [
+                [2, 0, 0],
+                [0, 2, 0],
+                [0, 0, 2],
+                [1, 1, 0],
+                [1, 0, 1],
+                [0, 1, 1],
+            ]
+            .into_iter()
+            .filter_map(|lots| {
+                evaluate(&Limits {
+                    execution: Execution::Explicit(lots),
+                    ..limits
+                })
+                .unwrap()
+            })
+            .reduce(|a, b| {
+                if a.allocation.better(b.allocation, u8::from(!limits.buy)) {
+                    a
+                } else {
+                    b
+                }
+            });
+            match best {
+                Some(s) => (s, true),
+                None => return Decision::SearchLimit(None),
+            }
+        }
     };
     let w = selected.allocation;
     let fills = selected.fills;
@@ -122,10 +165,16 @@ fn run(row: [u64; 12]) -> Option<[i128; 9]> {
         .copied()
         .filter(|p| missing == 0 || p.shard != 1)
         .collect();
-    check_winning_pages(&pages, &provided).ok()?;
+    if check_winning_pages(&pages, &provided).is_err() {
+        return if limited {
+            Decision::SearchLimit(None)
+        } else {
+            Decision::Refused
+        };
+    }
     let [x, y, z] = w.lots;
     assert_eq!(t.position.basis % SCALE, 0);
-    Some([
+    let values = [
         x.into(),
         y.into(),
         z.into(),
@@ -135,7 +184,12 @@ fn run(row: [u64; 12]) -> Option<[i128; 9]> {
         t.cash.into(),
         t.position.q,
         t.position.basis / SCALE,
-    ])
+    ];
+    if limited {
+        Decision::SearchLimit(Some(values))
+    } else {
+        Decision::Fill(values)
+    }
 }
 
 fn main() {
@@ -146,8 +200,10 @@ fn main() {
             .map(|x| x.parse().unwrap())
             .collect();
         match run(row.try_into().unwrap()) {
-            Some(v) => println!("{}", v.map(|n| n.to_string()).join(" ")),
-            None => println!("reject"),
+            Decision::SearchLimit(None) => println!("-1"),
+            Decision::SearchLimit(Some(v)) => println!("-1 {}", v.map(|n| n.to_string()).join(" ")),
+            Decision::Fill(v) => println!("{}", v.map(|n| n.to_string()).join(" ")),
+            Decision::Refused => println!("reject"),
         }
     }
 }

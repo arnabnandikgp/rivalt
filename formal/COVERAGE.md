@@ -26,4 +26,4 @@ Rows follow [the 23 implementation invariants](../docs/design/01-architecture-an
 | I20 | Eligible profit | `Risk.noOpenGain`, `Payment.categorySplit` | Actual cost slices, open positions and netting |
 | I21 | Payout gate | `Payout.zeroBlockers`, `Payout.blocked`, `Payout.permitted`, `Pilot.realizesPayment`, `Default.deficit`, `Payment.amount`, `Payment.blocked`, `Payment.refused` | Incident evidence, atomicity and all affected shards |
 | I22 | Discount | `Funding.discountOnlyGains`, `Funding.stressRange` | Versioned certificates, group invalidation and one-time application |
-| I23 | Signed JIT | `Routing.limits`, `Routing.direction`, `Routing.feasible`, `Routing.feeCeiling`, `Routing.missingPage`, `Execution.exhaustive`, `Execution.bestTwo` | Candidate and plan construction, live CPI quotes, ties and tick updates |
+| I23 | Signed JIT | `Routing.limits`, `Routing.direction`, `Routing.feasible`, `Routing.feeCeiling`, `Routing.missingPage`, `Execution.exhaustive`, `Execution.oneCheckPerPlan`, `Execution.withinBudget`, `Execution.bestTwo` | Candidate and plan construction, live CPI quotes, ties and tick updates |

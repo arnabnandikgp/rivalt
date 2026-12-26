@@ -29,12 +29,21 @@ def run(group, module):
     for (row, expected), lean, rust in zip(cases, spec, host, strict=True):
         if expected != lean or expected != rust:
             raise SystemExit(f"{group} {row}\nreference {expected}\nLean {lean}\nRust {rust}")
-        outcomes[row[0], expected is not None] += 1
+        label = "refused" if expected is None else "accepted"
+        if module is routing and expected and expected[0] == routing.SEARCH_LIMIT:
+            label = "limit"
+        outcomes[row[0], label] += 1
     for tag in module.TAGS:
-        if not outcomes[tag, True] or not outcomes[tag, False]:
+        if not outcomes[tag, "accepted"] or not outcomes[tag, "refused"]:
             raise SystemExit(f"{group} missing outcome in {tag}")
     if set(module.TAGS) != {tag for tag, _ in outcomes}:
         raise SystemExit(f"Unregistered operation in {group}")
+    if module is routing:
+        limited = [exp for _, exp in cases if exp and exp[0] == routing.SEARCH_LIMIT]
+        blocked = sum(len(exp) > 1 for exp in limited)
+        if not blocked or outcomes[1, "limit"]:
+            raise SystemExit("Expected budget refusals with feasible Best routes only")
+        print("With unlimited admission checks", blocked, "additional fills")
     print(group, len(cases), "matched", dict(sorted(outcomes.items())))
 
 

@@ -17,29 +17,37 @@ def funded(cash, q, gross, maker=False):
     return eligible >= (ceil(initial / SCALE) + stress) * SCALE
 
 
-def expected(kind, buy, cash, capital, state, a, b, c, second, limit, cap, missing):
+# A budget refusal can carry the unlimited winner as diagnostic data.
+SEARCH_LIMIT = -1
+
+
+def evaluate(kind, buy, cash, capital, state, a, b, c, second, limit, cap, missing):
     prices, funds = (a, b, c), (capital, second, 555)
     side = 1 if buy else -1
-    accepted = []
+    candidates = []
     for lots in product(range(3), repeat=3):
         if sum(lots) != 2 or (kind and lots != (1, 1, 0)):
             continue
         ids = tuple(i for i in range(3) if lots[i])
-        if (state and lots[0]) or any(not funded(funds[i], -side*lots[i], prices[i]*lots[i], True)
-                                      for i in ids):
+        if state and lots[0]:
             continue
         gross = sum(p*q for p, q in zip(prices, lots))
         fee = ceil(Fraction(2*gross, 10000))
         net = gross + side*fee
-        if fee > cap or side*net > side*limit or not funded(cash-fee, side*2, gross):
+        if fee > cap or side*net > side*limit:
             continue
         rank = (side*net, len(ids), ids, -lots[ids[0]])
-        accepted.append((rank, (*lots, gross, fee, net, cash-fee, side*2, side*gross)))
-    if accepted:
-        _, winner = min(accepted)
-        if not missing or not winner[0]:
-            return winner
-    return None
+        ok = funded(cash-fee, side*2, gross) and all(
+            funded(funds[i], -side*lots[i], prices[i]*lots[i], True) for i in ids)
+        candidates.append((rank, ok, (*lots, gross, fee, net, cash-fee, side*2, side*gross)))
+
+    # Singles precede pairs, then registration order. An admission is
+    # necessary exactly when no earlier funded candidate dominates this one.
+    eligible = [(rank, fill) for rank, ok, fill in candidates if ok]
+    checks = sum(not any(prev[1:] < rank[1:] and prev < rank for prev, _ in eligible)
+                 for rank, _, _ in candidates)
+    winner = min(eligible)[1] if eligible else None
+    return checks, winner if winner and not (missing and winner[0]) else None
 
 
 def cases():
@@ -50,4 +58,5 @@ def cases():
             TAGS, (0, 1), (501, 505), (0, 275, 555), (0, 1, 2), books, (False, True), (1, 2), (0, 1)):
         limit = 5000 + (1 if buy else -1) * (1 if tight else 5)
         row = (kind, buy, cash, capital, state, *book, limit, cap, missing)
-        yield row, expected(*row)
+        checks, winner = evaluate(*row)
+        yield row, (SEARCH_LIMIT, *(winner or ())) if checks > 4 else winner
