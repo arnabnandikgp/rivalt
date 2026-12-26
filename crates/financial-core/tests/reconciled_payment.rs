@@ -279,3 +279,101 @@ fn current_registers_match_full_observation_and_preserve_each_remaining_claim() 
         }
     }
 }
+/// Keep total positive credit exactly covered while changing a different
+/// register entry. Never infer permission from the beneficiary shard alone.
+#[test]
+fn current_payment_checks_other_shards_and_exact_partition() {
+    use rivalt_v03_core::obligations::{
+        live::Register, payment::plan_current, Contribution, Layout, SlotState,
+    };
+    use rivalt_v03_core::Position;
+
+    let scope = rivalt_v03_core::obligations::scan::Scope {
+        layout: Layout {
+            market: 1,
+            shards: 2,
+        },
+        ..SCOPE
+    };
+    let one = Register::new(scope.layout, 0, 1).unwrap();
+    let two = Register::new(scope.layout, 1, 1).unwrap();
+    let beneficiary = claim(1);
+    let one = one
+        .replace(one.directory(), None, beneficiary.record)
+        .unwrap();
+    let second = Record {
+        shard: 1,
+        ..claim(2).record
+    };
+    let two = two.replace(two.directory(), None, second).unwrap();
+    let b = backing();
+    let run =
+        |rows: &[Register], backing| plan_current(scope, backing, rows, snapshot(), beneficiary);
+    assert!(run(&[one, two], b).is_ok());
+    for rows in [&[one][..], &[two, one], &[one, one]] {
+        assert!(run(rows, b).is_err());
+    }
+    for atoms in [99, 101] {
+        let altered = Backing {
+            pool_units: atoms * SCALE as u128,
+            settlement_atoms: atoms as u64 + 7,
+            vault_atoms: 313,
+            ..b
+        };
+        assert!(run(&[one, two], altered).is_err());
+    }
+    let slot = |s| Contribution::slot(s).unwrap();
+    for blocker in [
+        Contribution::RECEIPT,
+        slot(SlotState {
+            funded_fraction: 1,
+            ..SlotState::default()
+        }),
+        slot(SlotState {
+            reserved_atoms: 1,
+            ..SlotState::default()
+        }),
+        slot(SlotState {
+            orders: 1,
+            ..SlotState::default()
+        }),
+        slot(SlotState {
+            position: Position {
+                trading: -SCALE,
+                ..Position::default()
+            },
+            ..SlotState::default()
+        }),
+        slot(SlotState {
+            position: Position::default().fill(1, SCALE, 0).unwrap(),
+            ..SlotState::default()
+        }),
+    ] {
+        let extra = Record {
+            address: [3; 32],
+            value: blocker,
+            ..second
+        };
+        let blocked = two.replace(two.directory(), None, extra).unwrap();
+        assert_eq!(two.totals().credit_units, blocked.totals().credit_units);
+        assert!(run(&[one, blocked], b).is_err());
+        let clear = Record {
+            value: Contribution::EMPTY,
+            ..extra
+        };
+        let restored = blocked
+            .replace(blocked.directory(), Some(extra), clear)
+            .unwrap();
+        assert!(run(&[one, restored], b).is_ok());
+    }
+    let cross = Record {
+        value: slot(SlotState {
+            cross: true,
+            ..claim(2).state
+        }),
+        ..second
+    };
+    let other = two.replace(two.directory(), Some(second), cross).unwrap();
+    assert_eq!(two.totals().credit_units, other.totals().credit_units);
+    assert!(run(&[one, other], b).is_err());
+}

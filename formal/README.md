@@ -66,3 +66,28 @@ An exact external top-up can enable FV03 under its other premises. With insuffic
 The [Strict Best](../docs/unified-execution.md) model uses only positive legs in canonical order and a finite list of enumerated routes. An executed route has at most two legs, live identities and structural epochs from the signed set of up to three, exact quantity, one rounded fee, and acceptable all-in price. Before the page check, a winner exists exactly when an eligible route does. Its net cost is minimal on buys or proceeds maximal on sells among those routes. Missing a required page of that winner refuses execution.
 
 Examples include an outsider, a three-leg alternative, a missing winning page and a sell fee plateau. The model uses the [tie order](../crates/maker-interface/src/routing.rs), but the general optimality statement concerns the economic score. Actual tie equivalence, authentication, enumeration and pruning, unused candidates, [financial admission](../programs/clearing/src/selection.rs), account and page derivation, and atomic writes are external. No global or exhaustive integer split optimum is asserted. Explicit and menu policies have separate contracts.
+
+### FV07A · [Current-register payments](Rivalt/Payment.lean)
+
+The [Rust planner](../crates/financial-core/src/obligations/payment.rs) takes existing authenticated registers. The Lean input projects the complete list at a chosen beneficiary and recomputes its net eligible balance. `amount` characterizes success in both directions, including the zero-minimum case. `refines` proves that a successful request realizes an FV03 step, so its journal follows from `Payout.journal`. `preserved` keeps coverage, active plus settlement plus fees, and per-beneficiary cash plus claims exact. `register` proves the credit and member-count deltas for every shard. `replay` and `terminal` cover finite request histories with refusals under the same gate. A refusal leaves the model unchanged. The pure Rust planner returns a value or an error. Atomic application by the clearing program is a separate obligation.
+
+This scope assumes current canonical identities and registers, correct slot and blocker projection, a valid snapshot and authority, and representable counters. The model checks that the active allocation covers the projected slots together. The Rust planner only sees the beneficiary cash and the aggregate, so this global precondition must come from the caller. The model does not derive a payout from an aggregate alone. The core supports independently reconciled earmarks. The [private clearing adapter](../programs/clearing/src/execution/paused.rs) requires no additional settlement allocation.
+
+Run `python3 -B formal/payments.py`. CI replays 25 continuous histories across 1, 2, 4, 8, 16 and 32 shards. Each begins with synthetic balanced flat positions followed by a recorded isolated default, collection and funded insurance settlement in the [reference ledger](../tests/reference/recovery.py). Cases include all six payout orders for three creditors, mixed trading and funding signs, repeated partial requests, exhausted claims, a full cash-cap book and a shard exceeding one scan page. The Lean driver, Rust and Python compare paid atoms, the target's cash, residual net, signed trading and funding, pool, active and settlement totals, shard credit and live count. Rust and Python also compare directory revision. `categorySplit` proves the closed form of both remaining categories after netting and paying trading first. The host adapter checks the actual journal and immutable holds, register encoding, retirement, scan invalidation and fresh full scans against `plan_current`. Refusal codes are grouped. These histories begin eligible. Independent blocker checks are separate.
+[Kani bounds](../crates/financial-core/src/obligations/payment/proofs.rs) on the unified profile
+
+| Check | Quantified inputs | Fixed assumptions |
+|---|---|---|
+| Current payment | Claim 1–8, second creditor 1–256, any two u64 request and minimum values | Two canonical slots in two shards, trading one atom above each net and funding −1. Seven earmarked atoms, two posted fees, exact vault coverage |
+| Independent holds | All combinations of eleven pending status, evidence, funding and other-shard receipt conditions | One-atom request against five and eight eligible atoms before blockers |
+| Backing | Independent u64 active, posted fee, settlement and vault amounts and u128 other settlement units | Exact matching credit and one available pool atom, valid policy and no other holds |
+
+Kani 0.68.0 with CBMC 6.11.0 could not resolve `memcmp` for record addresses. [Verification builds](../crates/financial-core/src/obligations/live.rs) compare each byte and the other record fields explicitly. A host test compares that implementation with native derived equality for each of 256 single-bit address changes and each other field. The two planner harnesses use unwind 34. No financial function is replaced. The backing check uses a widened reference sum and explicit carry. The [host tests](../crates/financial-core/tests/reconciled_payment.rs) also check a missing or out-of-order register, excess and insufficient coverage, and individual blockers on another shard while credit remains unchanged.
+
+```sh
+cargo test --locked -p rivalt-v03-core --features unified
+cargo kani -p rivalt-v03-core --features unified \
+  --harness recovery_live_generation_never_reuses_a_revision \
+  --harness fv07a_backing_widths --harness fv07a_current_payment \
+  --harness fv07a_independent_holds --output-format terse
+```
