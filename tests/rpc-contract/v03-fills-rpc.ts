@@ -1,4 +1,5 @@
 import { getV03MarginDecoder, getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
+import { discoverUnified } from "../../packages/sdk/src/unified-discovery.js";
 import * as unified from "@rivalt/sdk/unified";
 import { effectiveMarketFees } from "../../packages/sdk/src/unified-balances.js";
 import { buildUnifiedMarketOrder,buildUnifiedActivation,marketFeeCounters,firmPublicationAddress,buildUnifiedSweep } from "@rivalt/sdk/unified-execution";
@@ -1491,7 +1492,20 @@ async function checkTickCells(label: string, positions: Array<ReturnType<ReturnT
 
 async function nativeOrders() {
   const users: NativeTrader[] = [];
-  const fund = 1001n;
+  const matched = process.env.RIVALT_MATCHED_MENUS === "1";
+  const quantity = matched ? 6n : 1n;
+  const fund = 1001n * quantity;
+  const offered = matched ? discoverUnified({
+    quantity, buy: true, maxFee: 1n, allInLimit: 625n, grossLimit: 624n,
+    makers: makers.map((m, i) => ({ id: m.id, minimum: 1n, maximum: quantity,
+      quantityHints: [1n, 2n, 3n, 4n, 5n], executableGross: lots => lots * amounts[i] })),
+    admitsTrader: () => true, // Test vectors only. Clearing rechecks both funded parties.
+  }) : null;
+  if (offered) {
+    assert(clearingSchema === 7 && process.env.RIVALT_V03_SCALING !== "1");
+    assert.equal(offered.menu.length, 16);
+    assert.deepEqual(offered.nominees, makers.map(m => m.id));
+  }
   const scaling = process.env.RIVALT_V03_SCALING === "1";
   const width = v.getRiskLayoutDecoder().decode(await read(layout)).tickWidth;
   for (let i = 0; i < 8; i++) {
@@ -1584,8 +1598,9 @@ async function nativeOrders() {
   }
   const checkedKeys = [...new Set(await Promise.all([...users.flatMap(u=>scaling ? [at("long",u.shard), {...at("long",u.shard),index:0n}] : [at("long",u.shard)]), ...makers.map(m=>at("short",m.shard))].map(riskPageAddress)))];
   const build = async (u: NativeTrader, i: number, kind: FillBurst) => {
+    const menu = kind === "menu-8" ? 8 : kind === "menu-16" ? 16 : 0;
     const nominated =
-      kind === "jit-three-candidates"
+      kind === "jit-three-candidates" || menu
         ? makers
         : [makers[kind === "explicit-three-lanes" ? i % 3 : 0]];
     let traderPages = [at("long", u.shard)];
@@ -1603,12 +1618,14 @@ async function nativeOrders() {
     }
     return order(
       true,
-      1n,
-      105n,
-      kind === "jit-three-candidates" ? undefined : [1n],
+      quantity,
+      matched ? 625n : 105n,
+      kind === "jit-three-candidates" || menu ? undefined : [quantity],
       false,
       [...traderPages, ...nominated.map((m) => at("short", m.shard))],
       {
+        menu: menu ? { kind: "bestOfMenu", grossLimit: 624n, generations: [0n, 0n, 0n],
+          vectors: offered!.menu.slice(0, menu) } : undefined,
         traderSigner: u.signer,
         isolatedMargin: u.margin,
         isolatedPosition: u.position,
@@ -1636,13 +1653,13 @@ async function nativeOrders() {
   const verify = async (kind: FillBurst, winners: number[]) => {
     wave++;
     for (const [i, winner] of winners.entries()) {
-      cost[i] += amounts[winner] * SCALE;
-      providerLots[winner]++;
-      providerCost[winner] += amounts[winner] * SCALE;
+      cost[i] += quantity * amounts[winner] * SCALE;
+      providerLots[winner] += quantity;
+      providerCost[winner] += quantity * amounts[winner] * SCALE;
       const ip = getV03IsolatedDecoder(clearingSchema).decode(await read(users[i].position));
       assert.deepEqual(
         [ip.core.q, ip.core.basis, ip.core.trading, ip.core.funding, ip.cash],
-        [wave, cost[i], 0n, 0n, fund - wave],
+        [quantity * wave, cost[i], 0n, 0n, fund - wave],
         kind,
       );
     }
@@ -1677,6 +1694,12 @@ async function nativeOrders() {
     const parties = [...users, ...makers];
     const isolated = await Promise.all(parties.map(async party => getV03IsolatedDecoder(clearingSchema).decode(await read(party.position))));
     await checkTickCells(kind, isolated, parties.map(p => p.record), checkedKeys, width);
+    if (matched) writeFileSync(dir + "/native/" + kind + "-economics.json", JSON.stringify({
+      quantity, allInLimit: 625n, fee: 1n, makerLots: providerLots,
+      charged: winners.map(i => amounts[i] * quantity + 1n),
+      preview: offered!.best!.allIn, poolDelta: cl.settlementAtoms - before.settlementAtoms,
+      makers: makers.map(m => m.id),
+    }, (_, value) => typeof value === "bigint" ? String(value) : value));
   };
   if (mixed) {
     await mixed.run(users,(user,i)=>build(user,i,"jit-three-candidates"),renew,()=>verify("jit-three-candidates",users.map(()=>0)));

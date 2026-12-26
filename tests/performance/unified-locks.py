@@ -1,4 +1,4 @@
-"""Classify every signed account intersection in the three native eight-trader bursts."""
+"""Classify every signed account intersection and optional matched burst outcomes."""
 import argparse
 import itertools
 import json
@@ -49,6 +49,32 @@ def classify(directory):
                            static_accounts=run["total"], writable=run["writable"],
                            confirmed_ms=run["elapsedMs"], signatures=[r["signature"] for r in rows],
                            intersections=pairs))
+
+    matched = list(directory.glob("*-economics.json"))
+    if matched:
+        policies = ["explicit-one-lane", "explicit-three-lanes", "jit-three-candidates", "menu-8", "menu-16"]
+        if len(matched) != len(policies) or [r["workload"] for r in output] != policies:
+            raise ValueError("incomplete matched series")
+        previous = [0, 0, 0]
+        for r in output:
+            policy = r["workload"]
+            economics = read(directory / (policy + "-economics.json"))
+            rows = read(directory / (policy + ".json"))["rows"]
+            delays = sorted(row["confirmationMs"] for row in rows)
+            charged = list(map(int, economics["charged"]))
+            inventory = list(map(int, economics["makerLots"]))
+            delta = [v - old for v, old in zip(inventory, previous)]
+            if (len(rows) != 8 or len(charged) != 8 or len(delta) != 3 or min(delta) < 0
+                    or sum(delta) != 48 or int(economics["quantity"]) != 6
+                    or int(economics["fee"]) != 1 or int(economics["allInLimit"]) != 625
+                    or int(economics["preview"]) != 589 or int(economics["poolDelta"]) != 0
+                    or min(charged) < 589 or max(charged) > 625
+                    or sum(charged) != 8 + sum(n*p for n,p in zip(delta, [98,99,104]))):
+                raise ValueError("signed inventory or payment mismatch")
+            previous = inventory
+            r["matched"] = dict(offered=8, missed=8-len(rows), average=sum(charged)/8,
+                                extra_vs_best=sum(charged)-8*589, maker_lots=delta,
+                                confirmation_ms=dict(median=median(delays), p95=delays[-1], p99=delays[-1]))
     return output
 
 

@@ -12,7 +12,7 @@ export type NativeTrader = {
   shard: number;
 };
 export type FillBurst =
-  "explicit-one-lane" | "explicit-three-lanes" | "jit-three-candidates";
+  "explicit-one-lane" | "explicit-three-lanes" | "jit-three-candidates" | "menu-8" | "menu-16";
 export async function measureNativeFills(
   dir: string,
   traders: NativeTrader[],
@@ -61,6 +61,10 @@ export async function measureNativeFills(
       "explicit-three-lanes",
       "jit-three-candidates",
     ];
+    if (process.env.RIVALT_MATCHED_MENUS === "1") {
+      assert(!listing);
+      kinds.push("menu-8", "menu-16");
+    }
     const rounds = listing ? 4 : 1;
     for (let wave = 0; wave < rounds * kinds.length; wave++) {
       const round = Math.floor(wave / kinds.length);
@@ -124,7 +128,7 @@ export async function measureNativeFills(
           )
           .concat(hist.meta.loadedAddresses.writable);
         const unused =
-          kind === "jit-three-candidates" && check.label !== listLabel
+          (kind === "jit-three-candidates" || kind.startsWith("menu-")) && check.label !== listLabel
             ? makerKeys.slice(1).flatMap((keys) => [...keys])
             : [];
         assert(unused.every((k) => write.includes(k)));

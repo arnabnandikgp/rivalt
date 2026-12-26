@@ -68,7 +68,10 @@ try {
       reporter,
     );
     assert(action.kind === "original", action.kind);
-    if (mode === "interrupt" || mode === "recover") await queue.step(action.id);
+    if (mode === "interrupt" || mode === "recover") {
+      const ids = await queue.dispatchReady([{ id: action.id, deadline: 1, requires: [] }]);
+      assert.deepEqual(ids, [action.id]);
+    }
     else assert.equal(mode, "stage");
     console.log(JSON.stringify(await queue.get(action.id)));
   } else {
