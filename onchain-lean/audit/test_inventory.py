@@ -1,0 +1,61 @@
+"""Mutation tests for the review gates. Never change the actual checkout."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import shutil
+import unittest
+
+from inventory import AUDIT, ROOT, inventory
+from proofs import declarations
+
+
+class InventoryTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.audit = self.root / "onchain-lean/audit"
+        for relative in [*json.loads((AUDIT / "scope.json").read_text())["files"],
+                         "docs/design/recovery.md", "docs/design/01-architecture-and-math.md",
+                         "formal/COVERAGE.md", "onchain-lean/audit/scope.json",
+                         "onchain-lean/audit/handlers.tsv", "onchain-lean/lakefile.toml",
+                         "onchain-lean/lake-manifest.json", "onchain-lean/lean-toolchain"]:
+            dest = self.root / relative
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / relative, dest)
+        inventory(self.root, self.audit)
+
+    def mutate(self, path, before, after, reason):
+        p = self.root / path
+        s = p.read_text()
+        self.assertIn(before, s)
+        p.write_text(s.replace(before, after, 1))
+        with self.assertRaisesRegex(ValueError, reason):
+            inventory(self.root, self.audit)
+
+    def test_new_writer(self):
+        self.mutate("programs/clearing/src/lib.rs", "    pub fn deposit(",
+                    "    pub fn another() {}\n    pub fn deposit(", "writer inventory")
+
+    def test_disabled_path(self):
+        self.mutate("onchain-lean/audit/handlers.tsv", "\trefuse\t", "\treview\t", "resume_isolated")
+
+    def test_features(self):
+        self.mutate("programs/clearing/Cargo.toml", 'default = []',
+                    'default = ["local-recovery"]', "profile or interface")
+
+    def test_missing_obligation(self):
+        self.mutate("onchain-lean/audit/handlers.tsv", "\tquote\t", "\tunknown\t", "review register")
+
+    def test_missing_import(self):
+        root = self.root / "onchain-lean"
+        (root / "Venue").mkdir()
+        (root / "Venue.lean").write_text("")
+        (root / "Venue/New.lean").write_text("namespace Venue.New\nend Venue.New\n")
+        with self.assertRaisesRegex(SystemExit, "import"):
+            declarations(root, "Venue")
+
+
+if __name__ == "__main__":
+    unittest.main()

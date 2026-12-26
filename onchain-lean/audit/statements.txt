@@ -1,0 +1,460 @@
+Rivalt.Cash.allocation : ∀ (a b : Int),
+  0 ≤ a →
+    0 ≤ b →
+      have cost := Rivalt.Cash.atoms (a + b);
+      have dust := cost * Rivalt.Cash.scale - (a + b);
+      0 ≤ Rivalt.Cash.atoms a ∧
+        Rivalt.Cash.atoms a ≤ cost ∧
+          0 ≤ dust ∧
+            dust < Rivalt.Cash.scale ∧
+              Rivalt.Cash.atoms a + (cost - Rivalt.Cash.atoms a) = cost ∧ a + b + dust = cost * Rivalt.Cash.scale
+@Rivalt.Cash.externalCash : ∀ {s t : Rivalt.Cash.Shard} {d : Int},
+  Rivalt.Cash.move s d = some t →
+    Rivalt.Cash.ready t ∧
+      t.active - t.owner = s.active - s.owner ∧
+        t.other = s.other ∧ t.vault - t.active = s.vault - s.active ∧ Rivalt.Cash.move t (-d) = some s
+@Rivalt.Cash.freeCash : ∀ {c r x a b : Int} {out : List Int},
+  Rivalt.Cash.withdrawal c r x a b = some out →
+    r ≤ c - Rivalt.Cash.atoms (a + b) - x ∧ a + b ≤ (c - r - x) * Rivalt.Cash.scale
+@Rivalt.Cash.injection : ∀ {s v p n : Int} {out : List Int},
+  Rivalt.Cash.inject s v p n = some out →
+    out = [s - n, v + n, p + n, 0, n * Rivalt.Cash.scale, n * Rivalt.Cash.scale] ∧
+      s - n + (v + n) = s + v ∧ 0 ≤ s - n ∧ p + n ≤ v + n ∧ v + n ≤ Rivalt.Cash.cap
+@Rivalt.Cash.projected : ∀ {s t : Rivalt.Cash.Shard} {d : Int},
+  Rivalt.Cash.move s d = some t →
+    ∀ (b : Rivalt.Book),
+      b.funds.active = s.active →
+        b.funds.vault = s.vault →
+          Rivalt.Commit b
+            { market := b.market,
+              funds :=
+                have __src := b.funds;
+                { vault := t.vault, active := t.active, posted := __src.posted, earmarked := __src.earmarked } }
+Rivalt.Default.deficit : ∀ (cash amount : Nat) (claim : Int),
+  Rivalt.Default.evidence cash claim = some amount ↔ 0 < amount ∧ ↑cash + claim = -↑amount
+Rivalt.Default.drawable : ∀ (funded limit used draw : Nat),
+  used ≤ limit → (draw ≤ min funded (limit - used) ↔ draw ≤ funded ∧ used + draw ≤ limit)
+Rivalt.Default.exactNeed : ∀ (cash added : Nat) (debts : List Nat),
+  (Rivalt.Default.collect (cash + added) debts).remaining.sum = 0 ↔ debts.sum - cash ≤ added
+Rivalt.Default.pair : ∀ (q price cash source opposite openProfit : Int),
+  cash + source < 0 →
+    -(cash + source) ≤ openProfit →
+      -(cash + source) ≤ opposite →
+        have equity := cash + source;
+        have gross := q * price - equity;
+        have a := Rivalt.Default.close source q price gross;
+        have b := Rivalt.Default.close opposite (-q) price (-gross);
+        a = -cash ∧
+          0 ≤ b ∧
+            opposite - b = -equity ∧
+              0 < opposite - b ∧ opposite - b ≤ openProfit ∧ a + b = source + opposite ∧ b - (source + opposite) = cash
+Rivalt.Default.recapitalize : ∀ (slots : List Rivalt.Payout.Slot) (cash : Nat),
+  cash ≤ Rivalt.Payout.due slots →
+    ∀ (g : Rivalt.Payout.Gate),
+      g.clear →
+        have gap := Rivalt.Payout.due slots - cash;
+        have start := { slots := slots, pool := cash + gap };
+        Rivalt.Trace (Rivalt.Payout.Step g) start { slots := List.map Rivalt.Payout.finish slots, pool := 0 }
+Rivalt.Default.receipt : ∀ (q w lower upper y : Int),
+  min (q * lower) (q * upper) ≤ w →
+    w ≤ max (q * lower) (q * upper) →
+      have a := q * (y - lower);
+      have b := q * (y - upper);
+      have equity := q * y - w;
+      max equity 0 ≤ max (max a b) 0 ∧ max (-equity) 0 ≤ -min (min a b) 0
+Rivalt.Default.refund : ∀ (held face prior scale : Nat),
+  0 < scale →
+    face ≤ held →
+      prior < scale →
+        have unused := prior + held - face;
+        have atoms := unused / scale;
+        have carry := unused % scale;
+        face + scale * atoms + carry = prior + held ∧ carry < scale ∧ (face = held → atoms = 0 ∧ carry = prior)
+Rivalt.Default.scope : ∀ (h : Rivalt.Default.Holds) (market remaining : Nat),
+  (∀ (m : Nat),
+      m ≠ market →
+        (Rivalt.Default.blocked (Rivalt.Default.release h market remaining) m ↔ Rivalt.Default.blocked h m)) ∧
+    (Rivalt.Default.blocked (Rivalt.Default.release h market remaining) market ↔
+        remaining ≠ 0 ∧ h.own market = true ∨ 0 < h.others market ∨ h.isolated market = true) ∧
+      (Rivalt.Default.release (Rivalt.Default.release h market remaining) market remaining).own =
+        (Rivalt.Default.release h market remaining).own
+Rivalt.Default.shortfall : ∀ (cash incoming required : Nat),
+  cash + incoming < required → ¬∃ leftover paid, leftover + paid = cash + incoming ∧ required ≤ paid
+Rivalt.Default.singleBudget : ∀ (cash : Nat) (debts : List Nat),
+  have result := Rivalt.Default.collect cash debts;
+  result.cash + result.paid.sum = cash ∧
+    result.remaining.sum + result.paid.sum = debts.sum ∧
+      result.remaining.sum = debts.sum - cash ∧ result.cash = cash - debts.sum
+Rivalt.Default.vqCross : ∀ (extra : Nat), (Rivalt.Default.collect (24 + extra) [70, 70]).remaining.sum = 0 ↔ 116 ≤ extra
+Rivalt.Execution.bestTwo : ∀ (o : Rivalt.Routing.Order) (build : Nat × Nat × Nat → Rivalt.Routing.Route)
+  (pages : List Nat) (w : Rivalt.Routing.Route),
+  Rivalt.Execution.bounded o (List.map build Rivalt.Execution.splits) pages = Except.ok (some w) →
+    w.admitted = true ∧
+      (∀ (p : Nat), p ∈ w.pages → p ∈ pages) ∧
+        ∀ (a b c : Nat),
+          a + b + c = 2 →
+            Rivalt.Routing.eligible o (build (a, b, c)) →
+              Rivalt.Routing.score o w ≤ Rivalt.Routing.score o (build (a, b, c))
+Rivalt.Execution.exhaustive : ∀ (a b c : Nat), (a, b, c) ∈ Rivalt.Execution.splits ↔ a + b + c = 2
+Rivalt.Execution.funded : ∀ (cash pnl im stress : Int),
+  Rivalt.Execution.admits cash pnl im stress ↔ im + stress ≤ cash ∧ im + stress ≤ cash + pnl
+Rivalt.Execution.matched : ∀ (a b x y mark cash paid : Int),
+  have q := a + b;
+  have cost := x + y;
+  q - a - b = 0 ∧ q * mark - cost + (x - a * mark) + (y - b * mark) = 0 ∧ cash - paid + paid = cash
+Rivalt.Execution.oneCheckPerPlan : ∀ (o : Rivalt.Routing.Order) (prev : Option Rivalt.Routing.Route)
+  (routes : List Rivalt.Routing.Route), Rivalt.Execution.checks o prev routes ≤ routes.length
+Rivalt.Execution.withinBudget : ∀ (o : Rivalt.Routing.Order) (routes : List Rivalt.Routing.Route) (pages : List Nat),
+  routes.length ≤ 4 → Rivalt.Execution.bounded o routes pages = Except.ok (Rivalt.Routing.execute o routes pages)
+@Rivalt.Funding.committed : ∀ {s t : Rivalt.Funding.Index} {e now close grace sec covered : Nat} {fresh : Bool}
+  {delta : Int},
+  Rivalt.Funding.finalize s e now close grace sec covered fresh delta = some t →
+    e = s.epoch ∧
+      close ≤ now ∧
+        t.epoch = e + 1 ∧
+          (4 * sec ≤ 5 * covered ∧ fresh = true ∧ t.ticks = s.ticks + delta ∨
+            (5 * covered < 4 * sec ∨ fresh = false) ∧ close + grace ≤ now ∧ t.ticks = s.ticks)
+Rivalt.Funding.commonDelta : ∀ (lots : List Int) (index delta : Int),
+  (List.map (fun q => Rivalt.Funding.change q index delta) lots).sum = -(lots.sum * delta)
+Rivalt.Funding.conserved : ∀ (lots : List Int) (index delta : Int),
+  lots.sum = 0 → (List.map (fun q => Rivalt.Funding.change q index delta) lots).sum = 0
+Rivalt.Funding.discountOnlyGains : ∀ (xs : List (Int × Bool)),
+  0 ≤ Rivalt.Funding.withheld xs ∧ Rivalt.Funding.withheld xs ≤ (List.map (fun p => max p.fst 0) xs).sum
+Rivalt.Funding.hourly : ∀ (seconds : Nat), 4 * 3600 ≤ 5 * seconds ↔ 2880 ≤ seconds
+@Rivalt.Funding.noReplay : ∀ {s t : Rivalt.Funding.Index} {e now close grace sec covered : Nat} {fresh : Bool}
+  {delta : Int},
+  Rivalt.Funding.finalize s e now close grace sec covered fresh delta = some t →
+    ∀ (now' close' grace' sec' covered' : Nat) (fresh' : Bool) (delta' : Int),
+      Rivalt.Funding.finalize t e now' close' grace' sec' covered' fresh' delta' = none
+Rivalt.Funding.stressRange : ∀ (normal : Int) (xs : List (Int × Bool)) (a b : Int),
+  0 ≤ a →
+    a ≤ b →
+      b ≤ 10000 →
+        have w := Rivalt.Funding.withheld xs;
+        normal - w * 10000 ≤ Rivalt.Funding.stress normal w a ∧
+          Rivalt.Funding.stress normal w a ≤ Rivalt.Funding.stress normal w b ∧
+            Rivalt.Funding.stress normal w b ≤ normal ∧ Rivalt.Funding.stress normal w 10000 = normal
+Rivalt.Inventory.markDelta : ∀ (l : Rivalt.Risk.Leg) (dq signed r p i : Int),
+  Rivalt.Risk.claim (Rivalt.Risk.trade l dq signed r i) p i = Rivalt.Risk.claim l p i + dq * p - signed
+Rivalt.Inventory.signedRemainder : ∀ (n d : Int),
+  0 < d →
+    have r := Rivalt.Inventory.parts n d;
+    d * r.fst + r.snd = n ∧ -d < r.snd ∧ r.snd < d ∧ (n < 0 → r.snd ≤ 0) ∧ (0 ≤ n → 0 ≤ r.snd)
+Rivalt.Inventory.sliceFloor : ∀ (s b n q : Int),
+  0 < n →
+    0 < q →
+      have r := Rivalt.Inventory.realized s b n q;
+      have d := max q n;
+      have numerator := -s * q - b * n;
+      r * d ≤ numerator ∧ numerator < (r + 1) * d
+Rivalt.Payment.amount : ∀ (s : Rivalt.Payment.Input) (n : Nat),
+  Rivalt.Payment.plan s = some n ↔
+    Rivalt.Payment.clear s ∧ s.request ≤ Rivalt.Pilot.cap ∧ n = min s.target.slot.owed s.request ∧ 0 < n ∧ s.minimum ≤ n
+Rivalt.Payment.blocked : ∀ (s : Rivalt.Payment.Input),
+  ¬Rivalt.Payment.clear s → Rivalt.Payment.plan s = none ∧ Rivalt.Payment.attempt s = s
+Rivalt.Payment.categorySplit : ∀ (t f n : Int),
+  0 < n →
+    n ≤ t + f →
+      have out := Rivalt.Payment.categories t f n;
+      0 ≤ out.fst ∧
+        0 ≤ out.snd ∧
+          out.fst + out.snd = t + f - n ∧ out.fst = max 0 (min t (t + f) - n) ∧ out.snd = min (max 0 f) (t + f - n)
+@Rivalt.Payment.prefixPay : ∀ {x y : List Rivalt.Payout.Slot} {n : Nat},
+  Rivalt.Payout.Pay x y n → ∀ (xs : List Rivalt.Payout.Slot), Rivalt.Payout.Pay (xs ++ x) (xs ++ y) n
+@Rivalt.Payment.preserved : ∀ {s : Rivalt.Payment.Input} {n : Nat},
+  Rivalt.Payment.plan s = some n →
+    Rivalt.Payment.clear (s.next n) ∧
+      (s.next n).allocated = s.allocated ∧
+        (s.next n).vault = s.vault ∧
+          (s.next n).earmarked = s.earmarked ∧
+            (s.next n).posted = s.posted ∧
+              List.map Rivalt.Payout.finish (s.next n).state.slots = List.map Rivalt.Payout.finish s.state.slots
+@Rivalt.Payment.refines : ∀ {s : Rivalt.Payment.Input} {n : Nat},
+  Rivalt.Payment.plan s = some n → Rivalt.Payout.Step s.gate s.state (s.next n).state
+Rivalt.Payment.refused : ∀ (s : Rivalt.Payment.Input), Rivalt.Payment.plan s = none → Rivalt.Payment.attempt s = s
+@Rivalt.Payment.register : ∀ {s : Rivalt.Payment.Input} {n : Nat},
+  Rivalt.Payment.plan s = some n →
+    ∀ (k : Nat),
+      have debit := if s.target.shard = k then n else 0;
+      have retire := if s.target.shard = k ∧ s.target.slot.owed = n then 1 else 0;
+      (List.map (Rivalt.Payment.credit k) (s.next n).rows).sum + debit =
+          (List.map (Rivalt.Payment.credit k) s.rows).sum ∧
+        (List.map (Rivalt.Payment.member k) (s.next n).rows).sum + retire =
+          (List.map (Rivalt.Payment.member k) s.rows).sum
+@Rivalt.Payment.replay : ∀ {g : Rivalt.Payout.Gate} {a b : Rivalt.Payout.State},
+  Rivalt.Trace (Rivalt.Payment.Request g) a b → Rivalt.Trace (Rivalt.Payout.Step g) a b
+Rivalt.Payment.slotBounds : ∀ (s : Rivalt.Payment.Input),
+  s.target.slot.cash ≤ Rivalt.Payout.active s.state.slots ∧ s.target.slot.owed ≤ Rivalt.Payout.due s.state.slots
+@Rivalt.Payment.terminal : ∀ {g : Rivalt.Payout.Gate} {a b : Rivalt.Payout.State},
+  Rivalt.Payout.backed a →
+    Rivalt.Trace (Rivalt.Payment.Request g) a b →
+      b.pool = 0 → b = { slots := List.map Rivalt.Payout.finish a.slots, pool := 0 }
+@Rivalt.Payout.blocked : ∀ {s : Rivalt.Payout.State} {g : Rivalt.Payout.Gate},
+  ¬g.clear ∨ s.pool ≠ Rivalt.Payout.due s.slots → ¬∃ t, Rivalt.Payout.Step g s t
+@Rivalt.Payout.canFinish : ∀ {g : Rivalt.Payout.Gate},
+  g.clear →
+    ∀ {s : Rivalt.Payout.State},
+      Rivalt.Payout.backed s →
+        Rivalt.Trace (Rivalt.Payout.Step g) s { slots := List.map Rivalt.Payout.finish s.slots, pool := 0 }
+Rivalt.Payout.empty : ∀ (xs : List Rivalt.Payout.Slot), Rivalt.Payout.due xs = 0 → List.map Rivalt.Payout.finish xs = xs
+@Rivalt.Payout.entry : ∀ {xs ys : List Rivalt.Payout.Slot} {n : Nat},
+  Rivalt.Payout.Pay xs ys n →
+    0 < n ∧
+      Rivalt.Payout.due ys + n = Rivalt.Payout.due xs ∧
+        Rivalt.Payout.active ys = Rivalt.Payout.active xs + n ∧
+          List.map Rivalt.Payout.finish ys = List.map Rivalt.Payout.finish xs
+@Rivalt.Payout.history : ∀ {g : Rivalt.Payout.Gate} {s t : Rivalt.Payout.State},
+  Rivalt.Payout.backed s →
+    Rivalt.Trace (Rivalt.Payout.Step g) s t →
+      Rivalt.Payout.backed t ∧
+        Rivalt.Payout.active t.slots + t.pool = Rivalt.Payout.active s.slots + s.pool ∧
+          List.map Rivalt.Payout.finish t.slots = List.map Rivalt.Payout.finish s.slots
+@Rivalt.Payout.journal : ∀ {g : Rivalt.Payout.Gate} {s t : Rivalt.Payout.State},
+  Rivalt.Payout.Step g s t →
+    ∀ (base : Rivalt.Book),
+      0 ≤ base.market.resources → Rivalt.Commit (Rivalt.Payout.project s base) (Rivalt.Payout.project t base)
+Rivalt.Payout.payable : ∀ (xs : List Rivalt.Payout.Slot), 0 < Rivalt.Payout.due xs → ∃ ys n, Rivalt.Payout.Pay xs ys n
+@Rivalt.Payout.permitted : ∀ {g : Rivalt.Payout.Gate} {s t : Rivalt.Payout.State},
+  Rivalt.Payout.Step g s t →
+    g.clear ∧
+      Rivalt.Payout.backed s ∧
+        Rivalt.Payout.backed t ∧
+          t.pool < s.pool ∧
+            Rivalt.Payout.active t.slots + t.pool = Rivalt.Payout.active s.slots + s.pool ∧
+              List.map Rivalt.Payout.finish t.slots = List.map Rivalt.Payout.finish s.slots
+@Rivalt.Payout.replaceField : ∀ {α : Type} (field : α → Nat) (left right : List α) (old fresh : α),
+  have scan := fun xs => (List.map field xs).sum;
+  field old ≤ scan (left ++ old :: right) ∧
+    scan (left ++ old :: right) - field old + field fresh = scan (left ++ fresh :: right)
+@Rivalt.Payout.uniqueEnd : ∀ {g : Rivalt.Payout.Gate} {s t : Rivalt.Payout.State},
+  Rivalt.Payout.backed s →
+    Rivalt.Trace (Rivalt.Payout.Step g) s t →
+      t.pool = 0 → t = { slots := List.map Rivalt.Payout.finish s.slots, pool := 0 }
+@Rivalt.Payout.zeroBlockers : ∀ {α : Type} (block : α → Nat) (xs : List α),
+  (List.map block xs).sum = 0 ↔ ∀ (x : α), x ∈ xs → block x = 0
+Rivalt.Pilot.fundSpec : ∀ (owed cash pool request minimum n : Nat) (restricted : Bool),
+  Rivalt.Pilot.fund owed cash pool request minimum restricted = some n ↔
+    restricted = false ∧
+      pool ≤ Rivalt.Pilot.cap ∧
+        request ≤ Rivalt.Pilot.cap ∧ n = min (min owed pool) request ∧ minimum ≤ n ∧ cash + n ≤ Rivalt.Pilot.cap
+Rivalt.Pilot.moveSpec : ∀ (s d n left right : Nat),
+  Rivalt.Pilot.move s d n = some (left, right) ↔ Rivalt.Pilot.validMove s d n ∧ left + n = s ∧ right = d + n
+Rivalt.Pilot.realizesPayment : ∀ (g : Rivalt.Payout.Gate),
+  g.clear →
+    ∀ (p : Rivalt.Payout.Slot) (rest : List Rivalt.Payout.Slot) (pool request minimum n : Nat),
+      pool = Rivalt.Payout.due (p :: rest) →
+        Rivalt.Pilot.fund p.owed p.cash pool request minimum false = some n →
+          0 < n →
+            Rivalt.Payout.Step g { slots := p :: rest, pool := pool }
+                { slots := { owed := p.owed - n, cash := p.cash + n } :: rest, pool := pool - n } ∧
+              Rivalt.Pilot.move pool p.cash n = some (pool - n, p.cash + n)
+Rivalt.Resolution.minimalDraw : ∀ (bound : Int),
+  0 < bound →
+    0 < Rivalt.Resolution.charge bound ∧
+      (Rivalt.Resolution.charge bound - 1) * Rivalt.Cash.scale < bound ∧
+        bound ≤ Rivalt.Resolution.charge bound * Rivalt.Cash.scale
+Rivalt.Resolution.ownCapacity : ∀ (h q b c im : Int),
+  Rivalt.Resolution.accepts h q b c im →
+    ¬Rivalt.Resolution.accepts h q b (im + 1) im ∧
+      Rivalt.Resolution.accepts h q b (im + 2) im ∧
+        ¬Rivalt.Resolution.accepts h q (q - 1) c im ∧ ¬Rivalt.Resolution.accepts 1 q b c im
+Rivalt.Resolution.settlement : ∀ (prior face bound : Int),
+  0 ≤ prior ∧ prior < Rivalt.Cash.scale →
+    0 < face ∧ face ≤ bound →
+      have held := Rivalt.Resolution.charge bound * Rivalt.Cash.scale;
+      have returns := (prior + held - face) / Rivalt.Cash.scale;
+      have carry := (prior + held - face) % Rivalt.Cash.scale;
+      0 ≤ returns ∧
+        returns ≤ Rivalt.Resolution.charge bound ∧
+          held - returns * Rivalt.Cash.scale = face + carry - prior ∧ 0 ≤ carry ∧ carry < Rivalt.Cash.scale
+Rivalt.Risk.aggregate : ∀ (members : List (Int × Int)) (x : Int),
+  (List.map (fun p => p.fst * x - p.snd * 10000) members).sum =
+    (List.map Prod.fst members).sum * x - (List.map Prod.snd members).sum * 10000
+Rivalt.Risk.breach : ∀ (l : Rivalt.Risk.Leg) (cash price index mm : Int),
+  Rivalt.Risk.health l cash price index mm ≤ 0 ↔
+    l.q * Rivalt.Risk.coordinate (Rivalt.Risk.side l.q) price index mm ≤ Rivalt.Risk.key l cash * 10000
+Rivalt.Risk.crossCandidate : ∀ (xs : List (Int × Int)),
+  xs ≠ [] →
+    ∀ (budget : Int),
+      (List.map Prod.fst xs).sum = budget →
+        budget + (List.map Prod.snd xs).sum ≤ 0 → ∃ x, x ∈ xs ∧ Rivalt.Risk.virtualHealth x ≤ 0
+Rivalt.Risk.endpoints : ∀ (x lower upper : Int),
+  (x / 10000 ≥ upper ↔ x ≥ upper * 10000) ∧
+    (x / 10000 < lower ↔ x < lower * 10000) ∧
+      (x / 10000 < lower ∨ x / 10000 = lower ∧ x % 10000 = 0 ↔ x ≤ lower * 10000)
+Rivalt.Risk.fundingBound : ∀ (claims : List Int), Rivalt.Risk.losses claims ≤ 0 ∧ Rivalt.Risk.losses claims ≤ claims.sum
+Rivalt.Risk.interval : ∀ (size weight lower upper x : Int),
+  0 < size →
+    size * lower ≤ weight →
+      weight < size * upper →
+        (x ≥ upper * 10000 → 0 < size * x - weight * 10000) ∧
+          (x ≤ lower * 10000 → size * x - weight * 10000 ≤ 0) ∧
+            (x < lower * 10000 → 0 < weight * 10000 - size * x) ∧ (x ≥ upper * 10000 → weight * 10000 - size * x ≤ 0)
+Rivalt.Risk.keyExact : ∀ (l : Rivalt.Risk.Leg) (cash price index mm : Int),
+  l.q * Rivalt.Risk.coordinate (Rivalt.Risk.side l.q) price index mm - Rivalt.Risk.key l cash * 10000 =
+    Rivalt.Risk.health l cash price index mm
+Rivalt.Risk.matched : ∀ (a b : Rivalt.Risk.Leg) (p i dq signed ra rb : Int),
+  have left := Rivalt.Risk.trade a dq signed ra i;
+  have right := Rivalt.Risk.trade b (-dq) (-signed) rb i;
+  left.q + right.q = a.q + b.q ∧
+    Rivalt.Risk.claim left p i + Rivalt.Risk.claim right p i = Rivalt.Risk.claim a p i + Rivalt.Risk.claim b p i
+Rivalt.Risk.noOpenGain : ∀ (l : Rivalt.Risk.Leg) (p i offset : Int),
+  have after := Rivalt.Risk.prepared l p i offset;
+  Rivalt.Risk.claim after p i = Rivalt.Risk.claim l p i ∧
+    after.q * p - after.basis = max (l.q * p - l.basis) 0 ∧
+      after.trading + after.funding ≤ l.trading + l.funding + l.checkpoint - l.q * i
+Rivalt.Risk.positiveSum : ∀ (xs : List (Int × Int)),
+  (∀ (x : Int × Int), x ∈ xs → 0 < Rivalt.Risk.virtualHealth x) →
+    0 ≤ (List.map Rivalt.Risk.virtualHealth xs).sum ∧ (xs ≠ [] → 0 < (List.map Rivalt.Risk.virtualHealth xs).sum)
+Rivalt.Risk.settleExact : ∀ (l : Rivalt.Risk.Leg) (cash price index mm paid : Int),
+  Rivalt.Risk.key (Rivalt.Risk.settle l index paid) (cash + paid) = Rivalt.Risk.key l cash ∧
+    Rivalt.Risk.health (Rivalt.Risk.settle l index paid) (cash + paid) price index mm =
+      Rivalt.Risk.health l cash price index mm
+Rivalt.Risk.signedFloor : ∀ (w denominator : Int),
+  0 < denominator →
+    have t := w / denominator;
+    t * denominator ≤ w ∧ w < (t + 1) * denominator ∧ t / 64 * 64 + t % 64 = t ∧ 0 ≤ t % 64 ∧ t % 64 < 64
+Rivalt.Risk.virtualSum : ∀ (legs : List (Int × Int)),
+  (List.map Rivalt.Risk.virtualHealth legs).sum = (List.map Prod.fst legs).sum + (List.map Prod.snd legs).sum
+Rivalt.Risk.withdrawBound : ∀ (claims : List Int) (cash reserved initial amount : Int),
+  0 ≤ reserved →
+    0 ≤ initial →
+      initial + amount ≤ cash - reserved + Rivalt.Risk.losses claims →
+        amount ≤ cash - reserved ∧ initial ≤ cash - amount + claims.sum
+@Rivalt.Routing.committed : ∀ {o : Rivalt.Routing.Order} {xs : List Rivalt.Routing.Route} {pages : List Nat}
+  {w : Rivalt.Routing.Route},
+  Rivalt.Routing.execute o xs pages = some w → Rivalt.Routing.optimal o xs w ∧ ∀ (p : Nat), p ∈ w.pages → p ∈ pages
+Rivalt.Routing.compare : ∀ (o : Rivalt.Routing.Order) (a b : Rivalt.Routing.Route),
+  (Rivalt.Routing.choose o a b = a ∨ Rivalt.Routing.choose o a b = b) ∧
+    Rivalt.Routing.score o (Rivalt.Routing.choose o a b) ≤ Rivalt.Routing.score o a ∧
+      Rivalt.Routing.score o (Rivalt.Routing.choose o a b) ≤ Rivalt.Routing.score o b
+@Rivalt.Routing.direction : ∀ {o : Rivalt.Routing.Order} {xs : List Rivalt.Routing.Route} {pages : List Nat}
+  {w r : Rivalt.Routing.Route},
+  Rivalt.Routing.execute o xs pages = some w →
+    r ∈ xs →
+      Rivalt.Routing.eligible o r →
+        if o.buy = true then Rivalt.Routing.net o w ≤ Rivalt.Routing.net o r
+        else Rivalt.Routing.net o r ≤ Rivalt.Routing.net o w
+Rivalt.Routing.feasible : ∀ (o : Rivalt.Routing.Order) (xs : List Rivalt.Routing.Route),
+  (∃ w, Rivalt.Routing.best o xs = some w) ↔ ∃ r, r ∈ xs ∧ Rivalt.Routing.eligible o r
+Rivalt.Routing.feeCeiling : ∀ (n : Nat),
+  Rivalt.Routing.fee n * 5000 ≥ n ∧ Rivalt.Routing.fee n * 5000 < n + 5000 ∧ Rivalt.Routing.fee n ≤ n
+@Rivalt.Routing.limits : ∀ {o : Rivalt.Routing.Order} {xs : List Rivalt.Routing.Route} {pages : List Nat}
+  {w : Rivalt.Routing.Route},
+  Rivalt.Routing.execute o xs pages = some w →
+    o.signed.length ≤ 3 ∧
+      w.legs.length ≤ 2 ∧
+        Rivalt.Routing.lots w = o.quantity ∧
+          (∀ (l : Rivalt.Routing.Leg), l ∈ w.legs → l.current ∈ o.signed ∧ l.live = true) ∧
+            Rivalt.Routing.fee (Rivalt.Routing.gross w) ≤ o.maxFee ∧
+              if o.buy = true then Rivalt.Routing.net o w ≤ o.limit else o.limit ≤ Rivalt.Routing.net o w
+@Rivalt.Routing.missingPage : ∀ {o : Rivalt.Routing.Order} {xs : List Rivalt.Routing.Route} {pages : List Nat}
+  {w : Rivalt.Routing.Route} {p : Nat},
+  Rivalt.Routing.best o xs = some w → p ∈ w.pages → ¬p ∈ pages → Rivalt.Routing.execute o xs pages = none
+Rivalt.Routing.search : ∀ (o : Rivalt.Routing.Order) (xs : List Rivalt.Routing.Route),
+  Rivalt.Routing.result o xs (Rivalt.Routing.best o xs)
+@Rivalt.Trace.preserve : ∀ {α : Type} {step : α → α → Prop} {s t : α},
+  Rivalt.Trace step s t → ∀ (P : α → Prop), P s → (∀ (a b : α), P a → step a b → P b) → P t
+Rivalt.feeConservation : ∀ (xs : List Nat) (r : Nat),
+  r < 4 →
+    have out := Rivalt.feeStream xs r;
+    out.fst + out.snd.fst = xs.sum ∧ out.fst * 4 + out.snd.snd = xs.sum + r ∧ out.snd.snd < 4
+@Rivalt.finalDust : ∀ {scale debt : Int},
+  0 < debt → debt < scale → 0 < scale - debt ∧ scale - debt < scale ∧ debt + (scale - debt) = scale ∧ -debt + debt = 0
+@Rivalt.journalStep : ∀ {a b : Rivalt.Book},
+  a.ok → Rivalt.Commit a b → b.ok ∧ b.surplus = a.surplus ∧ b.funds.earmarked = a.funds.earmarked
+@Rivalt.journalTrace : ∀ {a b : Rivalt.Book},
+  a.ok → Rivalt.Trace Rivalt.Commit a b → b.ok ∧ b.surplus = a.surplus ∧ b.funds.earmarked = a.funds.earmarked
+Venue.Proofs.conservation : Venue.Headline.Conservation
+Venue.Proofs.fundEveryone : Venue.Exit.FundEveryone
+Venue.Proofs.fundSuffix : ∀ (g : Rivalt.Payout.Gate),
+  g.clear →
+    ∀ (todo left : List Rivalt.Payout.Slot) (pool : Nat),
+      Rivalt.Payout.backed { slots := left ++ todo, pool := pool } →
+        Rivalt.Payout.due left = 0 →
+          ∃ n,
+            n ≤ todo.length ∧
+              Venue.Exit.Payments g { slots := left ++ todo, pool := pool }
+                { slots := left ++ List.map Rivalt.Payout.finish todo, pool := 0 } n
+Venue.Proofs.fundedWithdrawal : Venue.Headline.FundedWithdrawal
+Venue.Proofs.noDowngrade : Venue.Never.NoDowngrade
+Venue.Proofs.noShortcut : Venue.Never.NoShortcut
+Venue.Proofs.noUnfundedExit : Venue.Exit.NoUnfundedExit
+Venue.Proofs.oneBudget : Venue.Headline.OneBudget
+Venue.Proofs.scopedHolds : Venue.Never.ScopedHolds
+Venue.Proofs.signedFill : Venue.Never.SignedFill
+Venue.Witnesses.bothOrders : have a := { slots := [{ owed := 0, cash := 50 }, { owed := 50, cash := 0 }], pool := 50 };
+have b := { slots := [{ owed := 50, cash := 0 }, { owed := 0, cash := 50 }], pool := 50 };
+have paid := { slots := [{ owed := 0, cash := 50 }, { owed := 0, cash := 50 }], pool := 0 };
+Rivalt.Payout.Step Venue.Witnesses.incident (Venue.Witnesses.both 100) a ∧
+  Rivalt.Payout.Step Venue.Witnesses.incident a paid ∧
+    Rivalt.Payout.Step Venue.Witnesses.incident (Venue.Witnesses.both 100) b ∧
+      Rivalt.Payout.Step Venue.Witnesses.incident b paid
+Venue.Witnesses.fifthCheck : have routes := List.map Venue.Witnesses.offers Rivalt.Execution.splits;
+have winner := Venue.Witnesses.offers (1, 0, 1);
+Rivalt.Execution.checks Venue.Witnesses.sell none routes = 5 ∧
+  Rivalt.Execution.bounded Venue.Witnesses.sell routes [1, 2, 3] = Except.error () ∧
+    Rivalt.Routing.execute Venue.Witnesses.sell routes [1, 2, 3] = some winner ∧
+      Rivalt.Routing.net Venue.Witnesses.sell winner = 4999 ∧
+        Rivalt.Execution.bounded Venue.Witnesses.sell [winner] [1, 2, 3] = Except.ok (some winner) ∧
+          Rivalt.Execution.bounded Venue.Witnesses.sell [winner] [2, 3] = Except.ok none
+Venue.Witnesses.noPreferenceAt80 : ¬∃ t, Rivalt.Payout.Step Venue.Witnesses.incident (Venue.Witnesses.both 80) t
+Venue.Witnesses.nonemptyBook : have b :=
+  { market := { lots := 0, claims := 30, resources := 30, external := 0 },
+    funds := { vault := 100, active := 50, posted := 12, earmarked := 8 } };
+b.ok ∧ Rivalt.Commit b (Rivalt.Change.withdraw.apply b 25)
+Venue.Witnesses.withoutCapital : (Rivalt.Default.collect 24 [70, 70]).remaining = [46, 70] ∧
+  ¬∃ left paid, left + paid = 24 ∧ 140 ≤ paid
+def Venue.Exit.FundEveryone : Prop :=
+∀ (g : Rivalt.Payout.Gate) (s t : Rivalt.Payout.State),
+  g.clear →
+    Rivalt.Payout.backed s →
+      Rivalt.Trace (Rivalt.Payout.Step g) s t →
+        ∃ n,
+          n ≤ t.slots.length ∧ Venue.Exit.Payments g t { slots := List.map Rivalt.Payout.finish s.slots, pool := 0 } n
+def Venue.Exit.NoUnfundedExit : Prop :=
+∀ (cash : Nat) (slots : List Rivalt.Payout.Slot),
+  cash < Rivalt.Payout.due slots → ¬∃ leftover paid, leftover + paid = cash ∧ Rivalt.Payout.due slots ≤ paid
+def Venue.Headline.Conservation : Prop :=
+∀ (a b : Rivalt.Book),
+  a.ok →
+    Rivalt.Trace Rivalt.Commit a b →
+      b.market.lots = 0 ∧
+        b.market.claims - b.market.resources + b.market.external = 0 ∧
+          0 ≤ b.market.resources ∧ b.funds.ok b.market.resources ∧ b.surplus = a.surplus
+def Venue.Headline.FundedWithdrawal : Prop :=
+∀ (claims : List Int) (cash reserved initial amount : Int),
+  0 ≤ reserved →
+    0 ≤ initial →
+      initial + amount ≤ cash - reserved + Rivalt.Risk.losses claims →
+        amount ≤ cash - reserved ∧ initial ≤ cash - amount + claims.sum
+def Venue.Headline.OneBudget : Prop :=
+∀ (cash : Nat) (debts : List Nat),
+  have result := Rivalt.Default.collect cash debts;
+  result.cash + result.paid.sum = cash ∧
+    result.remaining.sum + result.paid.sum = debts.sum ∧ result.remaining.sum = debts.sum - cash
+def Venue.Never.NoDowngrade : Prop :=
+∀ (o : Rivalt.Routing.Order) (routes : List Rivalt.Routing.Route) (pages : List Nat) (w : Rivalt.Routing.Route)
+  (p : Nat),
+  Rivalt.Routing.best o routes = some w →
+    p ∈ w.pages → ¬p ∈ pages → ¬∃ r, Rivalt.Execution.bounded o routes pages = Except.ok (some r)
+def Venue.Never.NoShortcut : Prop :=
+(∀ (cash : Nat) (claim : Int), 0 ≤ ↑cash + claim → Rivalt.Default.evidence cash claim = none) ∧
+  ∀ (s : Rivalt.Payout.State) (g : Rivalt.Payout.Gate),
+    s.pool < Rivalt.Payout.due s.slots → ¬∃ t, Rivalt.Payout.Step g s t
+def Venue.Never.ScopedHolds : Prop :=
+∀ (h : Rivalt.Default.Holds) (m remaining : Nat),
+  (∀ (j : Nat),
+      j ≠ m → (Rivalt.Default.blocked (Rivalt.Default.release h m remaining) j ↔ Rivalt.Default.blocked h j)) ∧
+    (Rivalt.Default.blocked (Rivalt.Default.release h m remaining) m ↔
+      remaining ≠ 0 ∧ h.own m = true ∨ 0 < h.others m ∨ h.isolated m = true)
+def Venue.Never.SignedFill : Prop :=
+∀ (o : Rivalt.Routing.Order) (routes : List Rivalt.Routing.Route) (pages : List Nat) (w : Rivalt.Routing.Route),
+  Rivalt.Execution.bounded o routes pages = Except.ok (some w) →
+    o.signed.length ≤ 3 ∧
+      w.legs.length ≤ 2 ∧
+        Rivalt.Routing.lots w = o.quantity ∧
+          (∀ (l : Rivalt.Routing.Leg), l ∈ w.legs → l.current ∈ o.signed ∧ l.live = true) ∧
+            Rivalt.Routing.fee (Rivalt.Routing.gross w) ≤ o.maxFee ∧
+              (if o.buy = true then Rivalt.Routing.net o w ≤ o.limit else o.limit ≤ Rivalt.Routing.net o w) ∧
+                ∀ (p : Nat), p ∈ w.pages → p ∈ pages

@@ -59,7 +59,7 @@ theorem signedRemainder (n d : Int) (hd : 0 < d) :
     let r := parts n d
     d * r.1 + r.2 = n ∧ -d < r.2 ∧ r.2 < d ∧
       (n < 0 → r.2 ≤ 0) ∧ (0 ≤ n → 0 ≤ r.2) := by
-  have := Int.ediv_add_emod (n.natAbs : Int) d
+  have := Int.emod_def (n.natAbs : Int) d
   have := Int.emod_nonneg (n.natAbs : Int) (by omega : d ≠ 0)
   have := Int.emod_lt_of_pos (n.natAbs : Int) hd
   unfold parts side

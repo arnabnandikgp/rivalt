@@ -1,0 +1,16 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"url": "https://github.com/aeyakovenko/lean-svm.git",
+   "type": "git",
+   "subDir": null,
+   "scope": "",
+   "rev": "dca7379d8963c66e87bcaa6d6936816febbfad71",
+   "name": "«lean-svm»",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": "dca7379d8963c66e87bcaa6d6936816febbfad71",
+   "inherited": false,
+   "configFile": "lakefile.toml"}],
+ "name": "rivaltVenue",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

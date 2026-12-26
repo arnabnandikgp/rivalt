@@ -1,0 +1,26 @@
+{
+  "compiler": {
+    "git": "https://github.com/aeyakovenko/lean-svm.git",
+    "rev": "dca7379d8963c66e87bcaa6d6936816febbfad71",
+    "toolchain": "leanprover/lean4:v4.36.0"
+  },
+  "programs": {
+    "clearing": [
+      "CgLT2AgsUKz5jwJLrKw2FbjKpFAecbXM32Kxap4wBF8p"
+    ],
+    "maker": [
+      "HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU",
+      "HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe"
+    ]
+  },
+  "files": {
+    "idl/clearing-unified.json": "446dffa239ff32ec5bf71c7b67d88426b21d09cc0d764793d70e9170f80a3690",
+    "idl/clearing-recovery.json": "701057f8e828b9beebdc44aa9f91c83537b14ce7908cb42a5457392079dd87d5",
+    "idl/maker.json": "e06b2ea3b60ab56ff29890c738fb00aa086e11237afa206dec3915162387a880",
+    "programs/clearing/Cargo.toml": "e3b8ee11713299268ba27ee2cf6a534680196a7621267e8e3f41d51b12577346",
+    "programs/maker/Cargo.toml": "8904b079035694e2b81e068f33b54f19eeecf24a26478a65c340f326088e1e59",
+    "ops/build-unified.sh": "ea5b443bc518e5aa1833ed6ac7b579e3ca2ed440d8c10f804016a199e0dd21c2",
+    "programs/clearing/src/lib.rs": "a827c7f57343439620e7830f533e57e9fc7d0346027380f8181d59bd50a5766d",
+    "programs/maker/src/lib.rs": "b68724e2cb02abd8a626d4e0c5f28ad6ed2021ac95455cd6b2186d64a167ef0c"
+  }
+}

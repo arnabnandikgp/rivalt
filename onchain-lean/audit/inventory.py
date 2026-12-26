@@ -1,0 +1,123 @@
+"""Cross-check the reviewed handler register against Rust, IDLs and the writer contract."""
+
+import csv
+import hashlib
+import json
+from pathlib import Path
+import re
+import tomllib
+
+AUDIT = Path(__file__).resolve().parent
+ROOT = AUDIT.parents[1]
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def unique(items, label):
+    result = {}
+    for key, value in items:
+        require(key not in result, f"Duplicate {label}: {key}")
+        result[key] = value
+    return result
+
+
+def equal(left, right, what):
+    diff = set(left) ^ set(right)
+    require(not diff, f"{what} mismatch: {sorted(diff)}")
+
+
+def handlers(source):
+    """Accept the current conventional Anchor module and fail on unsupported declarations."""
+    require(source.count("#[program]") == 1, "Expected one #[program] module")
+    body = source.split("#[program]")[1].split("\n}")[0]
+    names = re.findall(r"^    pub fn (\w+)\(", body, re.M)
+    require(len(names) == len(re.findall(r"\bfn\s+", body)), "Review dispatch syntax")
+    return unique(((name, True) for name in names), "Rust handler")
+
+
+def wire(path):
+    data = json.loads(path.read_text())
+    instructions = unique(((ix["name"], ix) for ix in data["instructions"]), "IDL name")
+    for name, ix in instructions.items():
+        discriminator = hashlib.sha256(f"global:{name}".encode()).digest()[:8]
+        require(bytes(ix["discriminator"]) == discriminator, f"Check discriminator for {name}")
+    unique(((bytes(ix["discriminator"]), name) for name, ix in instructions.items()), "discriminator")
+    return data["address"], instructions
+
+
+def writer_groups(contract):
+    table = contract.split("## Writer inventory")[1].split("\n## ")[0]
+    return unique(((name, row.split("|")[1].strip()) for row in table.splitlines()
+                   if row.startswith("| ") for name in re.findall(r"`(\w+)`", row.split("|")[2])),
+                  "writer")
+
+
+def inventory(root=ROOT, audit=AUDIT):
+    def read(path):
+        return (root / path).read_text()
+
+    ids = [f"I{n:02}" for n in range(1, 24)]
+    for file in ["docs/design/01-architecture-and-math.md", "formal/COVERAGE.md"]:
+        require(re.findall(r"^\| (I\d+) \|", read(file), re.M) == ids, f"Check I01–23 in {file}")
+    writers = writer_groups(read("docs/design/recovery.md"))
+    scope = json.loads((audit / "scope.json").read_text())
+    with (audit / "handlers.tsv").open() as f:
+        rows = unique((((r["program"], r["instruction"]), r)
+                       for r in csv.DictReader(f, delimiter="\t")), "handler")
+    canon = {}
+    for program in ["clearing", "maker"]:
+        source = read(f"programs/{program}/src/lib.rs")
+        require(re.findall(r'declare_id!\("([A-Za-z0-9]+)"\)', source) ==
+                scope["programs"][program], f"Check {program} IDs")
+        names = handlers(source)
+        if program == "clearing":
+            equal(writers, names, "writer inventory")
+        address, interfaces = wire(root / ("idl/clearing-unified.json" if program == "clearing"
+                                          else "idl/maker.json"))
+        require(address == scope["programs"][program][0], f"Wrong IDL for {program}")
+        if program == "clearing":
+            private_id, private = wire(root / "idl/clearing-recovery.json")
+            require(address == private_id and list(private) == ["resume_isolated"]
+                    and not private.keys() & interfaces.keys(), "Check private-only operation")
+            interfaces.update(private)
+        equal(names, interfaces, f"{program} dispatch and IDL")
+        for name, ix in interfaces.items():
+            canon[program, name] = ix
+    equal(rows, canon, "review register")
+    require(len(rows) == 92 and len(writers) == 88, "Review baseline size")
+    for (program, name), row in rows.items():
+        ix = canon[program, name]
+        require(row["selector"] == bytes(ix["discriminator"]).hex(), name)
+        require(row["family"] == writers.get(name, "Maker pricing"), f"Writer family: {name}")
+        require(row["unified"] == ("refuse" if name == "resume_isolated" else "review"), name)
+        require(row["pr"] in ("3", "4", "5") and row["obligation"].strip(), name)
+        related = row["invariants"].split()
+        require(related and set(related) <= set(ids), f"Unknown invariant for {name}")
+        for key, field in [("signers", "signer"), ("writes", "writable")]:
+            expected = [a["name"] for a in ix["accounts"] if a.get(field)]
+            require(row[key].split() == expected, f"Static {key} changed for {name}")
+        require(row["variants"].strip(), f"Review branches for {name}")
+    equal(ids, {n for r in rows.values() for n in r["invariants"].split()}, "related invariants")
+    # Include nested wire types and feature definitions. A new ABI or feature must be reviewed.
+    for path, expected in scope["files"].items():
+        require(hashlib.sha256((root / path).read_bytes()).hexdigest() == expected,
+                f"Review profile or interface change: {path}")
+    toml = tomllib.loads((audit.parent / "lakefile.toml").read_text())
+    manifest = json.loads((audit.parent / "lake-manifest.json").read_text())
+    pin = scope["compiler"]
+    require(len(toml["require"]) == len(manifest["packages"]) == 1, "Review dependencies")
+    dep, lock = toml["require"][0], manifest["packages"][0]
+    require(dep["git"] == lock["url"] == pin["git"] and
+            dep["rev"] == lock["rev"] == lock["inputRev"] == pin["rev"], "Compiler pin mismatch")
+    require((audit.parent / "lean-toolchain").read_text().strip() == pin["toolchain"],
+            "Unexpected Lean toolchain")
+    return rows
+
+
+if __name__ == "__main__":
+    records = inventory()
+    print(f"{len(records)} reviewed instruction names, 88 clearing writers, 4 maker handlers, "
+          "23 invariant IDs. All program obligations remain open.")

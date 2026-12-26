@@ -84,7 +84,7 @@ theorem amount (s : Input) (n : Nat) :
     have ok : plan s = some n ↔
         Pilot.fund s.target.slot.owed s.target.slot.cash s.pool s.request s.minimum false =
           some n ∧ 0 < n := by
-      simp only [plan, if_pos pre]
+      simp only [plan, pre, ite_true]
       cases Pilot.fund s.target.slot.owed s.target.slot.cash s.pool s.request s.minimum false with
       | none => simp
       | some v => by_cases zero : v = 0 <;> simp [zero] <;> omega
@@ -135,14 +135,14 @@ theorem register {s : Input} {n : Nat} (ok : plan s = some n) (k : Nat) :
   have live : 0 < s.target.slot.owed := by omega
   by_cases selected : s.target.shard = k
   · by_cases last : s.target.slot.owed = n
-    · simp only [Input.rows, Input.next, member, credit, selected, last, pos, if_true,
-        Nat.sub_self, Nat.lt_irrefl, if_false, and_self] at *
+    · simp only [Input.rows, Input.next, member, credit, selected, last, pos, ite_true,
+        Nat.sub_self, Nat.lt_irrefl, ite_false, and_self] at *
       omega
     · have rem : 0 < s.target.slot.owed - n := by omega
       simp only [Input.rows, Input.next, member, credit, selected, last, live, rem,
-        if_true, if_false, and_false] at *
+        ite_true, ite_false, and_false] at *
       omega
-  · simp only [Input.rows, Input.next, member, credit, selected, if_false,
+  · simp only [Input.rows, Input.next, member, credit, selected, ite_false,
       Nat.lt_irrefl, false_and] at *
     omega
 
