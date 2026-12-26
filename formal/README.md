@@ -1,0 +1,20 @@
+# Rivalt financial specifications
+
+These proofs describe selected economics of the [numbered contract](../docs/design/01-architecture-and-math.md) at the VQ08 baseline `cfbf0ea4`. See [coverage](COVERAGE.md) for the exact scope. A proof of an equation is useful even when the instruction that should establish its premises has no proof yet.
+
+## Reproduce locally
+
+With the toolchain in `lean-toolchain` on PATH (or elan resolving the pin) and Python 3.10+, run from the repository root
+
+```sh
+python3 -B formal/check.py
+```
+
+No Mathlib, hosted prover, wallets or RPC needed. The check builds all imported proofs with warnings as errors and queries Lean for each named theorem's dependencies. The trusted base includes the Lean kernel and the standard logical principles reported by the checker. Review the definitions and premises too. A checker cannot tell whether a theorem states the right contract.
+
+## Reading the models
+
+* [Model](Rivalt/Model.lean) defines finite committed histories. `Trace.preserve` lifts an initial invariant and a one-step argument to all reachable states. A refused request can leave the history unchanged. This assumes atomic commits and says nothing about how rollback is achieved.
+* Use integer subatoms for aggregate accounting or uniformly rescale an exact whole-atom book. Lots are signed. Resources include settlement reserves. Count each funded unit once. Other markets' allocations stay earmarked in a one-market projection. Authority, sharding, register completeness and a valid initial projection are external obligations.
+* Unless widths appear explicitly, theorems use mathematical integers or naturals. A successful model step need not fit machine bounds. Check Rust arithmetic, serialization, instruction guards and scheduling separately. Kani, differential tests, LiteSVM and signed bank evidence answer different questions.
+* This tree makes no release, deployment or policy decision. Recheck the mapping when economics or writers change. Never infer approval to distribute a shortfall from a conservation identity.
