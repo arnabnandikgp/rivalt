@@ -2010,3 +2010,62 @@ fn k17_cross_fractional_debts_share_atomic_backing() {
     kani::cover!(a + b == SCALE);
     kani::cover!(a + b > SCALE && plan[1].position.funding < 0);
 }
+/// Mirrors Pilot.validMove with a widened sum, independent of checked_add.
+#[kani::proof]
+#[kani::unwind(6)]
+fn fv07_full_width_funded_move() {
+    let (s, d, n) = (kani::any::<u64>(), kani::any::<u64>(), kani::any::<u64>());
+    let credit = u128::from(d) + u128::from(n);
+    let admitted = s <= MAX_CASH as u64 && n > 0 && n <= s && credit <= MAX_CASH as u128;
+    let result = crate::settlement::move_funded(s, d, n);
+    if admitted {
+        let (left, right) = result.unwrap();
+        assert_eq!(left, s - n);
+        assert_eq!(u128::from(right), credit);
+    } else {
+        assert_eq!(result, Err(Error::Bounds));
+    }
+    kani::cover!(admitted && n == s);
+    kani::cover!(credit > u128::from(u64::MAX));
+}
+
+/// Positive and zero payouts, insufficient minimum, cash capacity and restriction.
+/// Flat, whole, trading-only claims. See formal/Rivalt/Pilot.lean.
+#[kani::proof]
+#[kani::unwind(6)]
+fn fv07_flat_funding() {
+    let amount = || i128::from(kani::any::<u16>());
+    let claim = i128::from(kani::any::<u8>());
+    let pool = amount();
+    let cash = if kani::any() {
+        MAX_CASH - amount()
+    } else {
+        amount()
+    };
+    let request = amount();
+    let minimum = amount();
+    let restricted = kani::any();
+    let position = Position {
+        trading: claim * SCALE,
+        ..Position::default()
+    };
+    let result = fund(position, SCALE, 0, cash, pool, request, minimum, restricted);
+    let paid = claim.min(pool).min(request);
+    let admitted = !restricted && minimum <= paid && cash + paid <= MAX_CASH;
+    if admitted {
+        let t = result.unwrap();
+        assert_eq!(t.paid, paid);
+        assert_eq!(t.cash, cash + paid);
+        assert_eq!(t.pool, pool - paid);
+        assert_eq!(t.position.trading, (claim - paid) * SCALE);
+        assert_eq!(t.position.funding, 0);
+        assert_eq!(t.journal.claims, -paid * SCALE);
+        assert_eq!(t.journal.resources, -paid * SCALE);
+        assert_eq!(t.journal.adjustment, 0);
+    } else {
+        assert!(result.is_err());
+    }
+    kani::cover!(admitted && paid > 0 && paid < claim);
+    kani::cover!(admitted && paid == claim && claim > 0);
+    kani::cover!(!restricted && minimum <= paid && cash + paid > MAX_CASH);
+}
