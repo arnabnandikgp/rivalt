@@ -28,3 +28,20 @@ Given a valid book, any finite interleaving of the nine modeled operations prese
 For [isolated pending settlement](../crates/financial-core/src/obligations/payment.rs), assume complete stable beneficiary slots, whole flat nonnegative claims, current verified custody and capacity, and no competing changes. `zeroBlockers` and `replaceField` apply separately to the nonnegative fields of [Totals](../crates/financial-core/src/obligations.rs). Identity, scan completeness and atomic maintenance of the real registers remain assumptions.
 
 Matching the entire pool is necessary for each modeled positive payment. A payment reduces the remaining obligation by exactly the pool debit, preserves each slot's cash plus claim, and projects to FV02. Any prefix admits a finite completion with access to beneficiaries. Every completion yields the same per-slot balances, even with arbitrary splits or ordering. This assumes valid positive requests can be submitted and does not imply keeper liveness. Fractions, changing holds, reopening and shortfalls lie outside the completion result.
+
+### FV07 · [Early correspondence pilot](Rivalt/Pilot.lean)
+
+We placed this pilot directly after FV03 to test the proof-to-code connection before widening the model. There are three distinct checks.
+
+1. Lean derives necessary and sufficient conditions for the modeled checked debit and credit (including the u64 addition limit) and for a flat, nonnegative trading-only whole-atom payment with a valid price and index. A positive funded payment to the first slot under the verified gate realizes an FV03 step and the same disjoint bucket move. A zero minimum can allow zero at the primitive. The adapter still requires progress.
+2. [Kani harnesses](../crates/financial-core/src/proofs.rs) check the actual Rust against the corresponding arithmetic predicates. `fv07_full_width_funded_move` quantifies all three u64 inputs with u128 reference addition. `fv07_flat_funding` uses a u8 claim and u16 pool, request, minimum, cash or distance from the cash cap, and either restriction flag. Both use unwind 6. The harness/spec correspondence is manually reviewed. No extraction or general Rust semantics proof is claimed.
+3. `python3 -B formal/compare.py` compares the Lean executable and [Rust host adapter](../crates/financial-core/examples/formal_pilot.rs) on deterministic small grids and boundary inputs. It checks acceptance or refusal, balances and, for funding, amount, trading, funding and all three journal fields in unified subatoms. Rejection codes are coarsened. This is sampled agreement, independent of Kani. CI runs this and the Lean check.
+
+Run from the repository root with Rust and Kani on PATH (tested with Kani 0.68.0, CBMC 6.11.0).
+
+```sh
+source ops/env.sh
+python3 -B formal/compare.py
+cargo kani -p rivalt-v03-core --features unified \
+  --harness fv07_full_width_funded_move --harness fv07_flat_funding --output-format terse
+```

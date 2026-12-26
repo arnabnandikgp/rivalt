@@ -41,3 +41,21 @@ jobs:
       - run: python3 tests/reference/differential.py
       - run: python3 tests/financial/check_maker_curve_parity.py --implementation rust-ladder
       - run: for script in ops/*.sh; do bash -n "$script"; done
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Install pinned Lean
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst \
+            --output lean.tar.zst
+          echo '6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  lean.tar.zst' | sha256sum -c -
+          tar --zstd -xf lean.tar.zst
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+      - run: python3 -B formal/check.py
+      - run: python3 -B formal/compare.py

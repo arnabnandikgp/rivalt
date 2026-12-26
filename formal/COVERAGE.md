@@ -5,7 +5,7 @@ Rows follow [the 23 implementation invariants](../docs/design/01-architecture-an
 | ID | Subject | Model results | Outstanding implementation obligations |
 |---|---|---|---|
 | I01 | Funded custody | `journalTrace` | Complete disjoint shard projection and physical custody |
-| I02 | Allocation | `journalTrace`, `feeConservation`, `finalDust` | Actual token movement, fee posting and all dust paths |
+| I02 | Allocation | `journalTrace`, `feeConservation`, `finalDust`, `Pilot.moveSpec` | Actual token movement, fee posting and all dust paths |
 | I03 | Signed lots | `journalTrace` | All markets, generations and backstops counted exactly once |
 | I04 | Matched fills | `journalStep` | Program price binding, CPI and atomic rollback |
 | I05 | Risk keys | — | Tick directory completeness, bounds and index updates |
@@ -19,11 +19,11 @@ Rows follow [the 23 implementation invariants](../docs/design/01-architecture-an
 | I13 | Default accounting | — | Bankruptcy price, ADL and source priority |
 | I14 | Capacity | — | Exclusive maker and backstop reservations |
 | I15 | Identity | — | Canonical accounts, signatures, domains and replay |
-| I16 | Refusals | — | Machine errors and rollback across all instructions |
+| I16 | Refusals | `Pilot.fundSpec` | Machine errors and rollback across all instructions |
 | I17 | Default priority | `Payout.history`, `Payout.uniqueEnd`, `Payout.canFinish` | Complete cohort, dynamic holds and mixed portfolios |
 | I18 | Pending orders | — | Generation checks, invalidation and release |
 | I19 | Claims journal | `journalTrace`, `Payout.journal`, `Payout.replaceField` | Independent projection of every writer, receipt and flat claim |
 | I20 | Eligible profit | — | Actual cost slices, open positions and netting |
-| I21 | Payout gate | `Payout.zeroBlockers`, `Payout.blocked`, `Payout.permitted` | Incident evidence, atomicity and all affected shards |
+| I21 | Payout gate | `Payout.zeroBlockers`, `Payout.blocked`, `Payout.permitted`, `Pilot.realizesPayment` | Incident evidence, atomicity and all affected shards |
 | I22 | Discount | — | Versioned certificates, group invalidation and one-time application |
 | I23 | Signed JIT | — | Candidate and plan construction, live CPI quotes, ties and tick updates |
