@@ -49,7 +49,7 @@ The initial host suite passed 83 reference tests (84 after the VQ02 grid), 13,54
 
 **Limits.** The combined cases support the existing isolated fixtures and separate decisions for payout and reopening. The private reopening thresholds have no release standing. Neither proportional impairment nor partial or cross ADL is authorized by these results. Simultaneous BTC/ETH stress, general cross and isolated hold interaction on a single signed bank, complete writer reconciliation, outage funding, endurance and external participation remain open. Keep unqualified paths disabled.
 
-**Next gate.** The six absent calls are `record_cross_deficit`, `execute_best_of_menu` and `enroll_binding`, `publish_binding`, `reprice_binding`, `revoke_binding`. Close the deficit and overlapping-hold gap first. Then cover the binding lifecycle and menu with the same independent ledger checks. Successful setup calls alone cannot close a financial writer. Repeat the affected controls on a single candidate profile before treating the evidence as release qualification.
+**Next gate at VQ02.** See the [follow-up evidence](venue-followup.md) for subsequent runs. The six absent calls are `record_cross_deficit`, `execute_best_of_menu` and `enroll_binding`, `publish_binding`, `reprice_binding`, `revoke_binding`. Close the deficit and overlapping-hold gap first. Then cover the binding lifecycle and menu with the same independent ledger checks. Successful setup calls alone cannot close a financial writer. Repeat the affected controls on a single candidate profile before treating the evidence as release qualification.
 
 ## Reproduction
 

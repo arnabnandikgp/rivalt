@@ -43,7 +43,8 @@ case "${RIVALT_UNIFIED_SCENARIO:-orders}" in
   orders)
     RIVALT_P11_CASE=orders node --import tsx tests/rpc-contract/v03-fills-rpc.ts > "$RIVALT_RUN_DIR/orders.log" 2>&1
     suite=order ;;
-  cross)
+  cross|shock)
+    if [[ "$RIVALT_UNIFIED_SCENARIO" = shock ]]; then export RIVALT_VENUE_SHOCK=1; fi
     RIVALT_P10_CASE=session node --import tsx tests/rpc-contract/v03-fills-rpc.ts > "$RIVALT_RUN_DIR/cross.log" 2>&1
     suite=cross-session ;;
   adl)

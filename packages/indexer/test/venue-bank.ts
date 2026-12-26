@@ -252,9 +252,10 @@ for (const name of application === "lanes" ? [""] : ["", "risk-inputs", "reserve
   const dir = base + name;
   readSeries(dir, get(dir + (name ? "/summary.json" : "/custody.json")).stats);
 }
-const cross = [];
+const cross: object[] = [];
+const deficit: object[] = [];
 const suites: Record<string, string[]> = {
-  cross: ["cross-session"], local: ["durable-orders", "funding"], packed: ["durable-orders"],
+  shock: ["cross-session"], cross: ["cross-session"], local: ["durable-orders", "funding"], packed: ["durable-orders"],
   settlement: ["durable-orders", "settlement"],
   backstop: ["durable-orders", "committed-backstop", "backstop"],
   takeover: ["committed-maker"], adl: ["emergency-pair"], insured: ["individual-insurance"],
@@ -291,13 +292,15 @@ if (application && suites[application]) for (const name of ["fills", ...suites[a
     for (const { bytes } of programData(tx.meta, clearing)) {
       if (!bytes.subarray(0, 8).equals(Buffer.from(v.CROSS_DEBT_COLLECTED_EVENT_DISCRIMINATOR))) continue;
       const e = v.parseCrossDebtCollectedEvent(bytes);
-      if (e.margin !== summary.unresolved.margin) continue;
-      cross.push({ market: e.market, atoms: e.atoms, cash: e.cash, debt: e.remainingDebt,
+      const rows = e.margin === summary.unresolved.margin ? cross
+        : application === "shock" && e.margin === summary.shock.margin ? deficit : undefined;
+      if (!rows) continue;
+      rows.push({ market: e.market, atoms: e.atoms, cash: e.cash, debt: e.remainingDebt,
         credit: e.poolCredit, dust: e.dustCredit, step: e.step, slot: tx.slot, id: tx.transaction.signatures[0] });
     }
   }
 }
 const result = venue ? bank() : null;
-console.log(JSON.stringify({ result, cross, names: [...names.values()], counts, signed: signatures.size,
+console.log(JSON.stringify({ result, cross, ...(application === "shock" && { deficit }), names: [...names.values()], counts, signed: signatures.size,
   committed, digest: digest.digest("hex") },
   (_, value) => typeof value === "bigint" ? String(value) : value));
