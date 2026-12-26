@@ -20,10 +20,10 @@ Rows follow [the 23 implementation invariants](../docs/design/01-architecture-an
 | I14 | Capacity | — | Exclusive maker and backstop reservations |
 | I15 | Identity | — | Canonical accounts, signatures, domains and replay |
 | I16 | Refusals | — | Machine errors and rollback across all instructions |
-| I17 | Default priority | — | Complete cohort, dynamic holds and mixed portfolios |
+| I17 | Default priority | `Payout.history`, `Payout.uniqueEnd`, `Payout.canFinish` | Complete cohort, dynamic holds and mixed portfolios |
 | I18 | Pending orders | — | Generation checks, invalidation and release |
-| I19 | Claims journal | `journalTrace` | Independent projection of every writer, receipt and flat claim |
+| I19 | Claims journal | `journalTrace`, `Payout.journal`, `Payout.replaceField` | Independent projection of every writer, receipt and flat claim |
 | I20 | Eligible profit | — | Actual cost slices, open positions and netting |
-| I21 | Payout gate | — | Incident evidence, atomicity and all affected shards |
+| I21 | Payout gate | `Payout.zeroBlockers`, `Payout.blocked`, `Payout.permitted` | Incident evidence, atomicity and all affected shards |
 | I22 | Discount | — | Versioned certificates, group invalidation and one-time application |
 | I23 | Signed JIT | — | Candidate and plan construction, live CPI quotes, ties and tick updates |

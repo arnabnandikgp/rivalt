@@ -22,3 +22,9 @@ No Mathlib, hosted prover, wallets or RPC needed. The check builds all imported 
 ### FV02 · [Conservation](Rivalt/Conservation.lean)
 
 Given a valid book, any finite interleaving of the nine modeled operations preserves signed lots, T − S + X, coverage, exact vault surplus and other earmarks. See [Law III](../docs/design/01-architecture-and-math.md) and [settlement](../crates/financial-core/src/settlement.rs). A write-off records extinguished debt. Its authorization and amount are inputs. The projection alone permits spending reserved resources, so never use it for admission. The fee proof counts all protocol and insurance atoms and the remaining quarter-atom carry over any finite fee stream. The final-fraction proof concerns only the split of one atom.
+
+### FV03 · [Fully backed payments](Rivalt/Payout.lean)
+
+For [isolated pending settlement](../crates/financial-core/src/obligations/payment.rs), assume complete stable beneficiary slots, whole flat nonnegative claims, current verified custody and capacity, and no competing changes. `zeroBlockers` and `replaceField` apply separately to the nonnegative fields of [Totals](../crates/financial-core/src/obligations.rs). Identity, scan completeness and atomic maintenance of the real registers remain assumptions.
+
+Matching the entire pool is necessary for each modeled positive payment. A payment reduces the remaining obligation by exactly the pool debit, preserves each slot's cash plus claim, and projects to FV02. Any prefix admits a finite completion with access to beneficiaries. Every completion yields the same per-slot balances, even with arbitrary splits or ordering. This assumes valid positive requests can be submitted and does not imply keeper liveness. Fractions, changing holds, reopening and shortfalls lie outside the completion result.
