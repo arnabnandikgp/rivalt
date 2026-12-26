@@ -96,3 +96,26 @@ python3 -B ops/venue-extended.py scheduling .local/vq-firm
 python3 -B ops/venue-extended.py scheduling .local/vq-shift
 pnpm test packages/services/src/ready.test.ts
 ```
+## VQ07 · Restart and custody rehearsal
+
+**Passed the controlled restart. Endurance remains open.** Each VQ05 capture first passed the usual two database projections. On a fresh private database the test then stopped the indexer after the JIT wave, restarted PostgreSQL with a clean shutdown and started a new Node process. It verified the entire prefix before resuming, repeated the boundary block to model a missing acknowledgment, finished the chain and replayed the complete chain once more.
+
+| Schedule | Persisted blocks | Persisted entries | Final blocks | Final entries |
+|---|---:|---:|---:|---:|
+| Steady | 322 | 24 | 500 | 43 |
+| Moving | 324 | 24 | 504 | 43 |
+
+All block hashes, manifests and journal entries matched. Each bank retained 42 fills and one fold. The projection and replay oracle share the journal decoder. The VQ05 position calculation is separate. This is evidence of recovery at a committed boundary, with a complete local block source. It leaves mid-commit failures, missing history and provider failover untested. The original VQ01 worker restart remains separate.
+
+A fresh schema-6 Surfpool rehearsal covered four wall-clock minutes and five checkpoints including time zero. Deposits of one through five atoms returned to the same baseline after each withdrawal. All ten movements finalized, with one accepted SQL insertion and one ignored duplicate apiece. The slowest round took 18.957 seconds. The result explicitly has `completed24h=false`. Do not add this to the [interrupted runs](implementation-stack.md) or use it to qualify prolonged trading load.
+
+Use fresh native capture directories for restart outputs. The restart option controls only the disposable database started by the script. Run the custody command in a separate shell with the [schema-6 local build](../operations/local-development.md).
+
+```sh
+for schedule in firm shift; do
+  RIVALT_RUN_DIR=".local/vq-$schedule" RIVALT_VENUE_RESTART=1 bash ops/replay-unified-capture.sh || exit 1
+  python3 -B ops/venue-extended.py restart ".local/vq-$schedule" || exit 1
+done
+RIVALT_VENUE_SOCKET=1 RIVALT_RUN_DIR=.local/vq-soak RIVALT_ENDURANCE_MINUTES=4 bash ops/qualify-endurance.sh
+python3 -B ops/venue-extended.py rehearsal .local/vq-soak
+```

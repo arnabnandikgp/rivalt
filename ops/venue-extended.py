@@ -220,7 +220,29 @@ def scheduling(path):
     return dict(trace=digest(path / "scheduler.trace"), waves=report)
 
 
-CASES = {"firm": firm, "scheduling": scheduling, "shock": shock}
+def restart(path):
+    capture = get(path / "finalized-evidence.json")
+    report = get(path / "restart-result.json")
+    boundary = max(row["slot"] for row in get(path / "fills/native/jit-three-candidates.json")["rows"])
+    blocks = [json.loads(x) for x in (path / "finalized-blocks.jsonl").read_text().splitlines()]
+    prefix = [b for b in blocks if b["slot"] <= boundary]
+    check(prefix and prefix[-1]["slot"] == boundary and len(prefix) < len(blocks), "restart boundary")
+    first, complete = report["first"], report["complete"]
+    check(first == get(path / "restart-prefix.json") and first["blocks"] == len(prefix)
+          and first["entries"] == 24, "restart prefix")
+    check(complete["blocks"] == len(blocks) == capture["blocks"]
+          and complete["entries"] == 43 == capture["fills"] + capture["folds"], "restart completion")
+    check(first["digest"] != complete["digest"], "unchanged restart journal")
+    return report
+
+
+def rehearsal(path):
+    result = implementation["endurance"](path, True)
+    check(result["elf"] == digest(path / "clearing.so"), "endurance binary")
+    return result
+
+
+CASES = {"firm": firm, "scheduling": scheduling, "rehearsal": rehearsal, "restart": restart, "shock": shock}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
