@@ -80,5 +80,44 @@ class CaptureTest(unittest.TestCase):
                 verify(rows, result)
 
 
+class VenueReviewTest(unittest.TestCase):
+    """Check the compact public evidence independently of private run directories."""
+    def setUp(self):
+        root = Path(__file__).resolve().parent
+        self.review = runpy.run_path(str(root / "venue-review.py"))
+        docs = root.parent / "docs/verification"
+        self.report = reader["get"](docs / "venue-followup.json")
+        path = docs / "venue-qualification.json"
+        self.baseline = reader["get"](path)
+        self.assertEqual(self.report["baseline"], self.review["digest"](path))
+        self.names = runpy.run_path(str(root / "qualify-venue.py"))["inventory"]()
+
+    def test_summary(self):
+        result = self.review["review"](self.baseline, self.names, self.report)
+        self.assertEqual(result, self.report["numberedInventory"])
+        self.assertFalse(self.report["releaseQualified"])
+        self.assertFalse(self.report["rehearsal"]["completed24h"])
+        self.assertEqual([self.report[k]["betterOutside"] for k in ("steady", "moving")], [5, 13])
+
+    def test_incomplete_comparisons(self):
+        from copy import deepcopy
+        for path, value in [
+            (("moving", "demand"), "different"),
+            (("moving", "orders", "menu-8", 0, 2), 596),
+            (("moving", "digest"), self.report["steady"]["digest"]),
+            (("steady", "restart", "complete", "entries"), 42),
+            (("steady", "scheduling", "waves", 1, "pairs"), 27),
+            (("shock", "committedNames"), []),
+            (("rehearsal", "elf"), self.report["shock"]["elf"]),
+        ]:
+            copy = deepcopy(self.report)
+            ref = copy
+            for key in path[:-1]:
+                ref = ref[key]
+            ref[path[-1]] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                self.review["review"](self.baseline, self.names, copy)
+
+
 if __name__ == "__main__":
     unittest.main()

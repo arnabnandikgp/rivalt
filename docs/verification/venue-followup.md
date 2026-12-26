@@ -119,3 +119,29 @@ done
 RIVALT_VENUE_SOCKET=1 RIVALT_RUN_DIR=.local/vq-soak RIVALT_ENDURANCE_MINUTES=4 bash ops/qualify-endurance.sh
 python3 -B ops/venue-extended.py rehearsal .local/vq-soak
 ```
+## VQ08 · Decision
+
+**Continue local engineering. Keep public and funded deployment closed.** The [combined report](venue-followup.json) covers 5,515 numbered originals across 18 banks, with 4,635 commits and 880 expected refusals. The VQ01–02 replay reproduced its original report byte for byte. The new runs added the last six names, bringing the union to 88 of 88 clearing entry points. Repeated setup, support instructions and private experimental handlers count. The hourly fork, custody rehearsal, separate keeper original and repeated database passes stay outside those totals.
+
+The report lists each wave in trader order. Each row gives simulated all-in cost, best feasible cost among signed makers, actual cost and best cost among all three funded makers. All 80 orders achieved the signed best for this linear fixture. Five steady and 13 moving orders had a better maker outside the explicit nomination. In the moving schedule 35 of 40 landed above simulation. Even the best live route paid six more atoms per order than the initial JIT estimate. The observation supports keeping strict JIT as the comparison baseline. The two menu sizes showed no price advantage here. A more complex maker curve can change that comparison.
+
+| Decision area | Result | Remaining limit |
+|---|---|---|
+| Isolated recovery and paired losses | Selected accounting checks passed | The newly stressed cross portfolio still needed an external deposit. Unfunded closeout and repeated recovery with mixed holds remain open. |
+| Funding | Zero increments through two silent hours, then normal recovery | Local synthetic input and clock. No independent price or availability evidence. |
+| Execution and contention | Same demand, two schedules, five policies | One linear book with a deliberate update. No independent maker behavior, refusal-rate estimate or sustained capacity result. |
+| Operations | Resume from a committed prefix, duplicate replay and short custody rehearsal passed | Uninterrupted 24 hours and operational failover remain open. |
+| Release | Hold | Schema 6, opt-in unified schema 7 and private recovery are separate executables. No single release candidate has passed the combined suite. P15B and P16B still require independent participants. |
+
+**Next decision.** Select one candidate build and enumerate its enabled financial writers. Re-run the applicable cases against that exact binary with a full independent reconciliation on its mixed cross and isolated paths, including the point at which replenishment is unavailable. Document which claims and lots remain and what can reopen. Keep unresolved economic choices explicit. Run sustained load and the uninterrupted endurance gate on an always-on host once authorized. Seek independent maker and operator results separately. No financial rules, release switches or deployment permissions changed here. There was no new Kani run.
+
+### Replay the combined report
+
+First regenerate the baseline into a fresh file using the [VQ01–02 replay](venue-qualification.md#reproduction). Use the same schema-6 source for the hourly fork. Supply the outputs from the commands above. Offline review rejoins receipts, decoded events, traces and stored results. It does not run validators or PostgreSQL. The compact CI tests check report consistency and incomplete comparisons without private captures.
+
+```sh
+python3 -B ops/venue-review.py --baseline .local/venue.json --local .local/vq-local \
+  --shock .local/vq-shock --outage .local/vq-outage --firm .local/vq-firm \
+  --shift .local/vq-shift --soak .local/vq-soak > .local/followup.json
+python3 -B ops/test_implementation.py
+```
