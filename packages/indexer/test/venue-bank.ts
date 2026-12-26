@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { getBase58Encoder, getBase58Decoder, getTransactionDecoder, getCompiledTransactionMessageDecoder } from "@solana/kit";
 import * as v from "@rivalt/sdk/v03";
 import { getV03IsolatedDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
+import * as u from "@rivalt/sdk/unified";
 import { getFeeCounterDecoder } from "@rivalt/sdk/unified";
 import { programData } from "../src/v03-program-data.js";
 import { recoveryHistory } from "../src/recovery.js";
@@ -247,6 +248,59 @@ function bank() {
   return { states, arm, frameDigest: frameDigest.digest("hex") };
 }
 
+function firmBook() {
+  const dir = path + "/fills";
+  const book = get(dir + "/firm.json");
+  assert.deepEqual([book.generation, book.sequence], ["3", "4"]);
+  const main = readSeries(dir, book.stats);
+  const updates = readSeries(dir + "/reprice", book.updates);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].label, "update binding anchor after signing");
+  const moves = main.filter(x => x.label === "move first ask after all eight signatures");
+  const native = readSeries(dir + "/native", undefined, 40);
+  const routes = [];
+  for (const [folder, rows] of [[dir, main], [dir + "/native", native]] as const) {
+    for (const [i, {tx, label, ops}] of rows.entries()) {
+      if (tx.meta.err || !ops.some(op => op.startsWith("execute_"))) continue;
+      const events = (meta: typeof tx.meta, tag: ArrayLike<number>) =>
+        programData(meta, clearing).filter(x => x.bytes.subarray(0, 8).equals(Buffer.from(tag)));
+      const route = (meta: typeof tx.meta) => {
+        const all = events(meta, u.ROUTE_EXECUTED_EVENT_DISCRIMINATOR);
+        assert.equal(all.length, 1);
+        return u.parseRouteExecutedEvent(all[0].bytes);
+      };
+      const simulation = get(folder + "/simulation-" + i + ".json");
+      assert.equal(simulation.value.err, null);
+      const before = route({ logMessages: simulation.value.logs, err: null });
+      const after = route(tx.meta);
+      assert.equal(after.trader, before.trader);
+      assert.equal(after.nonce, before.nonce);
+      assert.equal(after.slot, BigInt(tx.slot));
+      assert.equal(ops.length, 1);
+      const ix = tx.transaction.message.instructions.find((ix: {programIdIndex: number}) =>
+        tx.transaction.message.accountKeys[ix.programIdIndex] === clearing);
+      const data = b58(ix.data);
+      const decoded = ops[0] === "execute_best_of_menu"
+        ? u.getExecuteBestOfMenuInstructionDataDecoder().decode(data)
+        : ops[0] === "execute_route" ? u.getExecuteRouteInstructionDataDecoder().decode(data)
+        : u.getExecuteBestInstructionDataDecoder().decode(data);
+      const { genesis, expirySlot, expiryTime, ...intent } = decoded.intent;
+      assert.equal(intent.nonce, after.nonce);
+      assert(intent.buy && intent.schema === 7 && intent.market === 0);
+      assert.equal(intent.quantity, after.lots);
+      assert(after.fee <= intent.maxFee && after.net <= intent.allIn);
+      if (folder !== dir) assert.deepEqual([intent.quantity, intent.allIn, intent.maxFee], [6n, 625n, 1n]);
+      const terms = { policy: ops[0], intent, menu: "menu" in decoded ? decoded.menu : null };
+      const fills = events(tx.meta, u.FILL_APPLIED_EVENT_DISCRIMINATOR)
+        .map(x => u.parseFillAppliedEvent(x.bytes));
+      routes.push({ signature: tx.transaction.signatures[0], label, simulated: before.net,
+        previewSlot: simulation.context.slot, terms, after, fills });
+    }
+  }
+  assert.equal(routes.length, 42);
+  return { routes, moves: moves.map(x => x.tx.slot), anchorSlot: updates[0].tx.slot };
+}
+
 const base = venue ? path + "/../" : path + "/";
 for (const name of application === "lanes" ? [""] : ["", "risk-inputs", "reserves"]) {
   const dir = base + name;
@@ -260,6 +314,7 @@ const suites: Record<string, string[]> = {
   backstop: ["durable-orders", "committed-backstop", "backstop"],
   takeover: ["committed-maker"], adl: ["emergency-pair"], insured: ["individual-insurance"],
 };
+const firm = application === "firm" ? firmBook() : undefined;
 if (application === "lanes") {
   readSeries(base + "maker-wire", get(base + "maker-wire/summary.json").checks);
   readSeries(base + "funded-lane", get(base + "funded-lane/custody.json").stats);
@@ -268,7 +323,7 @@ if (application === "lanes") {
 } else if (application === "capital") {
   readSeries(base + "fills", get(base + "fills/summary.json").stats);
   assert(get(base + "custody-replay.json") && get(base + "risk-inputs/replay.json"));
-} else if (application) {
+} else if (application && !firm) {
   assert(suites[application]);
   for (const suffix of ["custody-replay.json", "risk-inputs/replay.json", "fills/portfolio-replay.json"])
     assert(get(base + suffix));
@@ -301,6 +356,6 @@ if (application && suites[application]) for (const name of ["fills", ...suites[a
   }
 }
 const result = venue ? bank() : null;
-console.log(JSON.stringify({ result, cross, ...(application === "shock" && { deficit }), names: [...names.values()], counts, signed: signatures.size,
+console.log(JSON.stringify({ result, firm, cross, ...(application === "shock" && { deficit }), names: [...names.values()], counts, signed: signatures.size,
   committed, digest: digest.digest("hex") },
   (_, value) => typeof value === "bigint" ? String(value) : value));
