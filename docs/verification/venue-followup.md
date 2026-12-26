@@ -77,3 +77,22 @@ for schedule in firm shift; do
   python3 -B ops/venue-extended.py firm "$RIVALT_RUN_DIR" || exit 1
 done
 ```
+## VQ06 · Native scheduling and service dispatch
+
+**Measured on the same 80 wave originals.** Both Agave banks have an admission, assignment and worker event for every signature in the comparison. Recompute read/write intersections from each transaction and join the validator trace by signature. The service planner independently classified all 280 pairs the same way. The host exercise treats all originals as pending with no dependencies and ranks them in fixture order. Only the validator trace measures actual scheduling.
+
+| Policy | Writable | Common writers | Independent pairs of 28 | Workers steady / moving | Median CU steady / moving | Median admission to worker in ms, steady / moving |
+|---|---:|---:|---:|---:|---:|---:|
+| Explicit first maker | 10 | 4 | 0 | 1 / 1 | 146,076 / 146,073 | 3.40 / 4.54 |
+| Explicit round robin | 10 | 0 | 18 | 3 / 1 | 158,726 / 158,717 | 1.59 / 5.58 |
+| JIT | 18 | 12 | 0 | 1 / 1 | 444,558.5 / 443,771 | 7.30 / 11.14 |
+| Menu 8 | 18 | 12 | 0 | 1 / 1 | 474,042 / 480,795.5 | 8.42 / 7.95 |
+| Menu 16 | 18 | 12 | 0 | 1 / 1 | 596,031.5 / 593,621 | 9.72 / 9.19 |
+
+**Interpretation.** The round-robin write sets permitted independent execution on both banks. Only one wave used three workers. Changing the winner alone did not relieve contention on the three shared nominees. Each JIT and menu order also requested write access to the lane, position and record accounts of both unused makers. Their financial state did not change for that order. Keep JIT as the local baseline and explicit routes as a comparison. Test a measured improvement in contention together with its price cost before changing defaults. There is one wave per cell. No throughput, latency guarantee or causal timing claim follows.
+
+```sh
+python3 -B ops/venue-extended.py scheduling .local/vq-firm
+python3 -B ops/venue-extended.py scheduling .local/vq-shift
+pnpm test packages/services/src/ready.test.ts
+```
