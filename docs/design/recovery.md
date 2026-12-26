@@ -107,3 +107,13 @@ An RPC enumeration cannot establish that every root was returned. The test uses 
 | Payment refused | 270 | 5 | 0 | 100 / 100 | Pending |
 
 The two open claims were −120 and +120 in the control's marked calculation. Neither is flat credit. Registering the flat receiver changed membership without changing contribution totals. Directory revisions must therefore advance independently of aggregate sequences.
+
+## I02d · Live membership
+
+[Register and ordered scan](../../crates/financial-core/src/obligations/live.rs) · [Tests](../../crates/financial-core/tests/live_register.rs)
+
+Maintain one register per shard. Its directory counts nonempty contributions. Moving into or out of that set updates the count. Any changed contribution or new generation of a live member advances its revision, including replacements that preserve the amounts. An empty receiver is part of the physical inventory in I02c and absent from the live set. Its capacity still needs an independent check before risk resumes.
+
+Given an exact program-maintained count, a page can present only canonical live members in strictly increasing address order, retaining the last address between pages. All supplied records must belong to that shard and market. A subset of a finite set with the same cardinality is the whole set, so no persistent list of former registrations is needed. Recheck each directory, the epoch, policy, count and per-shard totals at the end. That argument requires an authenticated initial state and every financial writer. A keeper-supplied count or unrestricted replacement would invalidate it.
+
+The I02c snapshots gave 2, 2, 1, 1 and 1 live obligations as the physical count grew from four to five. Across 12 host books (24, 25, 1,000 and 10,000 records with 1, 8 or 32 shards), a new receipt invalidated the previous result, rescanning the changed shard restored comparison and retiring the whole book left zero pages. Use `cargo test --locked -p rivalt-v03-core --features unified --test live_register`. A bounded Kani harness for a single live generation change checks revision overflow and count preservation. This work does not measure SBF costs or establish writer coverage.

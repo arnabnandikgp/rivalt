@@ -72,6 +72,14 @@ impl Scan {
         Ok(())
     }
 
+    pub(super) fn complete(&self, scope: Scope, directory: Directory) -> Result<Totals> {
+        self.current(scope, directory)?;
+        if self.cursor != directory.members {
+            return Err(Error::IncompletePortfolio);
+        }
+        Ok(self.totals)
+    }
+
     /// Plan an entire page by value. A failed last member cannot partly advance
     /// a cursor. The adapter binds each ordinal to its live canonical record.
     pub fn advance(mut self, scope: Scope, directory: Directory, page: &[Member]) -> Result<Self> {
@@ -102,11 +110,10 @@ pub fn finish(scope: Scope, directories: &[Directory], scans: &[Scan]) -> Result
     }
     let mut total = Totals::default();
     for (i, (directory, scan)) in directories.iter().zip(scans).enumerate() {
-        scan.current(scope, *directory)?;
-        if usize::from(directory.shard) != i || scan.cursor != directory.members {
+        if usize::from(directory.shard) != i {
             return Err(Error::IncompletePortfolio);
         }
-        total = total.replace(Totals::ZERO, scan.totals)?;
+        total = total.replace(Totals::ZERO, scan.complete(scope, *directory)?)?;
     }
     Ok(total)
 }

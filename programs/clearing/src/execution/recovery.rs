@@ -3,7 +3,7 @@
 //! not provenance or completeness of an RPC response. It cannot lift a hold.
 use super::*;
 use anchor_lang::AccountDeserialize;
-use rivalt_v03_core::obligations::{Contribution as Item, Layout, SlotState};
+use rivalt_v03_core::obligations::{live::Record, Contribution as Item, Layout, SlotState};
 
 #[derive(Clone, Copy)]
 pub struct Image<'a> {
@@ -40,6 +40,18 @@ pub struct Projection {
     pub shard: u16,
     pub generation: u64,
     pub contribution: Item,
+}
+
+impl Projection {
+    pub fn record(&self) -> Record {
+        Record {
+            address: self.address.to_bytes(),
+            market: self.market,
+            shard: self.shard,
+            generation: self.generation,
+            value: self.contribution,
+        }
+    }
 }
 
 pub struct Reader {
