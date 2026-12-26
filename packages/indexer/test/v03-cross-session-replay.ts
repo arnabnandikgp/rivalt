@@ -14,7 +14,7 @@ import {
 const root = process.env.RIVALT_RUN_DIR!,
   dir = root + "/cross-session";
 const read = (file: string) => JSON.parse(readFileSync(file, "utf8"));
-const { stats, unresolved, recovered, eth } = read(dir + "/summary.json");
+const { stats, unresolved, recovered, eth, shock } = read(dir + "/summary.json");
 const first = read(root + "/fills/transaction-0.json").slot,
   last = read(dir + "/transaction-" + (stats.length - 1) + ".json").slot;
 const rpc = new Rpc(process.env.RIVALT_RPC_URL!);
@@ -48,7 +48,11 @@ try {
       "SELECT margin_address,step,completed FROM v03_cross_sessions WHERE deployment=$1 ORDER BY margin_address",
       [ns],
     );
-    assert.equal(sessions.rowCount, 2);
+    assert.equal(sessions.rowCount, shock ? 3 : 2);
+    if (shock) {
+      assert.deepEqual(sessions.rows.find(row => row.margin_address === shock.margin),
+        { margin_address: shock.margin, step: "2", completed: false });
+    }
     assert.deepEqual(
       sessions.rows.find((row) => row.margin_address === recovered.margin),
       { margin_address: recovered.margin, step: "2", completed: true },
@@ -73,8 +77,14 @@ try {
       [
         ["50", "0"],
         ["10", "40000000000000"],
+        ...(shock ? [["70", "0"], ["70", "0"]] : []),
       ],
     );
+    if (shock) {
+      assert.equal(posts.rows[2].signature, posts.rows[3].signature);
+      assert.equal(posts.rows[2].payload.step, posts.rows[3].payload.step);
+      assert.notEqual(posts.rows[0].signature, posts.rows[2].signature);
+    }
     assert.equal(posts.rows[0].signature, posts.rows[1].signature);
     assert.equal(posts.rows[0].payload.step, posts.rows[1].payload.step);
     const refused = stats

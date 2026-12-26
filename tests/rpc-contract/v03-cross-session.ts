@@ -10,6 +10,8 @@ import { writeFileSync } from "node:fs";
 import { AccountRole, type Address, type Instruction } from "@solana/kit";
 import { getMintToInstruction } from "@solana-program/token";
 import * as v from "@rivalt/sdk/v03";
+import * as oracle from "@rivalt/sdk/v03-test-oracle";
+import { refreshPortfolioMark } from "./v03-portfolio-freshness.js";
 import {
   getV03MarginDecoder,
   getV03MarketRiskEntryDecoder,
@@ -195,6 +197,13 @@ export async function verifyCrossSessions(c: SettlementHarness) {
   assert.equal((await account(flat)).slots[0].trading, 5n * quoteUnits.perAtom);
   assert.equal((await observe(flat)).kind, "clear");
   await eth.reprice(100n);
+  // Reserve a second portfolio before any market is paused.
+  const extra = process.env.RIVALT_VENUE_SHOCK === "1" ? await create(90, 26n) : undefined;
+  if (extra) {
+    await buy(extra, btc, [], 1n);
+    await buy(extra, eth, [btc], 1n);
+    assert.equal((await account(extra)).cash, 24n);
+  }
   const margin = await create(86, 62n);
   await buy(margin, btc, [], 1n);
   await buy(margin, eth, [btc], 1n);
@@ -467,12 +476,81 @@ export async function verifyCrossSessions(c: SettlementHarness) {
   const after = await account(fractional);
   assert.equal(after.cash, 58n);
   assert.deepEqual(after.slots.map(s => [s.q,s.trading,s.funding]), [[1n,0n,0n],[1n,0n,0n]]);
+  let shock;
+  if (extra) {
+    const markBoth = async (price: bigint) => {
+      const bundle: Instruction[] = [];
+      for (const m of both) {
+        const src = oracle.getLocalMarkDecoder().decode(await c.read(m.feed));
+        bundle.push(oracle.getPublishInstruction({ authority: m.reporter, feed: m.feed,
+          expected: src.sequence, price: price * 1_000_000n, confidence: 0n }),
+          refreshPortfolioMark({ ...m.input(m.A), feed: m.feed }));
+      }
+      const reporters = [...new Map(both.map(m => [m.reporter.address, m.reporter])).values()];
+      // Refresh reads a read-only feed. Both clearing marks still advance together.
+      await btc.send("paired publish " + price, [bundle[0]!, bundle[2]!], reporters);
+      await btc.send("paired mark " + price, [bundle[1]!, bundle[3]!]);
+      for (const m of both) assert.equal((await marketRisk(m)).price, price * 1_000_000n);
+    };
+    await markBoth(90n);
+    const late = await begin(extra, both, []);
+    const stages: object[] = [];
+    const checkpoint = async (name: string) => {
+      const p = await account(extra), s = await state(late.session), l = await btc.cl();
+      const risks = await Promise.all(both.map(marketRisk));
+      const pools = await Promise.all(both.map(shard));
+      const vault = await c.token(c.vault);
+      assert.equal(vault - l.activeAtoms - l.feeAtoms - l.settlementAtoms, 7n);
+      stages.push({ name, cash: p.cash, step: s.step, held: s.heldMarkets,
+        lots: p.slots.map(x => x.q), trading: p.slots.map(x => x.trading),
+        holds: risks.map(r => r.crossHolds), isolated: risks.map(r => r.isolatedDefault),
+        status: risks.map(r => r.settlementStatus), epochs: risks.map(r => r.defaultEpoch),
+        pools: pools.map(x => x.poolSubatoms), vault, active: l.activeAtoms, settled: l.settlementAtoms });
+    };
+    await checkpoint("maintenance");
+    const record = async () => witness(v.getRecordCrossDeficitInstruction({
+      ...late, ...(await guard(late.session, extra)) }), both, both.map(m => m.risk));
+    await btc.send("no deficit at positive equity", [await record()], [], 6033);
+    await markBoth(30n);
+    const collectBoth = async () => witness(v.getCollectCrossDebtInstruction({
+      ...late, ledger, market: btc.id, ...(await guard(late.session, extra)) }),
+      both, both.map(m => m.risk), both.map(m => m.settlement));
+    await btc.send("record new debts first", [await collectBoth()], [], 6043);
+    const ix = await record();
+    await btc.send("record both new debtor markets", [ix]);
+    await btc.send("old deficit step", [ix], [], 6042);
+    await checkpoint("recorded");
+    const epoch = (await marketRisk(btc)).defaultEpoch;
+    const bytes = Buffer.alloc(8);
+    bytes.writeBigUInt64LE(epoch);
+    const evidence = await c.k("default_case", c.e(domain), c.num(btc.id), bytes);
+    const observeIsolated = v.getRecordDefaultPendingInstruction({
+      ...btc.input(btc.C), payer, position: btc.C.position, evidence, epoch });
+    await btc.send("isolated joins the same BTC epoch", [{ ...observeIsolated,
+      accounts: [...observeIsolated.accounts!, { address: btc.keys[2], role: AccountRole.READONLY }] }]);
+    await checkpoint("overlap");
+    await btc.send("supply exactly the remaining cross shortfall", [
+      getMintToInstruction({ mint, token: wallet, mintAuthority: payer, amount: 116n }),
+      c.moveDeposit(owner, wallet, extra, 116n)], [owner]);
+    await checkpoint("funded");
+    await btc.send("clear only the new cross obligations", [await collectBoth()]);
+    await checkpoint("cleared");
+    assert.deepEqual((await state(late.session)).heldMarkets, []);
+    assert.equal((await marketRisk(btc)).defaultEpoch, epoch);
+    for (const m of both) {
+      assert.equal((await marketRisk(m)).settlementStatus, 1);
+      await m.send("other hold remains " + m.id, [m.pay(m.A, 1n)], [m.A.signer], 6020);
+    }
+    await sol.send("healthy book still pays", [sol.pay(sol.A, 1n)], [sol.A.signer]);
+    shock = { ...late, stages };
+  }
   await c.main.flush();
   writeFileSync(
     c.dir + "/summary.json",
     c.serialized({
       stats: c.main.checks,
       unresolved: case1,
+      shock,
       recovered: case2,
       btc: btc.id,
       eth: eth.id,
