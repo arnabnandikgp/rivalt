@@ -39,6 +39,7 @@ jobs:
       - run: python3 tests/reference/unified_fees.py
       - run: python3 -m unittest discover -s tests/reference
       - run: python3 tests/reference/differential.py
+      - run: python3 tests/financial/check_maker_curve_parity.py --implementation rust
       - run: python3 tests/financial/check_maker_curve_parity.py --implementation rust-ladder
       - run: for script in ops/*.sh; do bash -n "$script"; done
   formal:

@@ -7,11 +7,9 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "tests/reference"))
-from cases import risk
-from cases import loss
-from cases import custody
+from cases import custody, loss, risk, routing
 
-GROUPS = {"loss": loss, "risk": risk, "custody": custody}
+GROUPS = {"custody": custody, "risk": risk, "loss": loss, "routing": routing}
 
 
 def run(group, module):
@@ -24,8 +22,9 @@ def run(group, module):
                 for line in result.splitlines()]
 
     spec = replay("lake env lean --run Finance.lean", HERE)
-    host = replay("cargo run --quiet --locked -p rivalt-v03-core --features unified "
-                  "--example formal_finance --", HERE.parent)
+    target = ("rivalt-v03-clearing --features local-unified --example formal_selection"
+              if module is routing else "rivalt-v03-core --features unified --example formal_finance")
+    host = replay(f"cargo run --quiet --locked -p {target} --", HERE.parent)
     outcomes = Counter()
     for (row, expected), lean, rust in zip(cases, spec, host, strict=True):
         if expected != lean or expected != rust:
