@@ -26,6 +26,19 @@ The application receipt count comprises 47 custody, 18 risk-input, nine reserve,
 
 For unified clearing, the build wrapper rejected the installed toolchain. The native run used the pinned v1.54 platform compiler directly with `cargo build --offline --locked --release --target sbpfv3-solana-solana -p rivalt-v03-clearing --features local-unified`, checked the compiler output for stack overruns and stripped the ELF with that toolchain's `llvm-objcopy --strip-all`. Maker and oracle binaries came from the pinned unified control. The validator dumped each loaded program for byte comparison.
 
+## Unified regression at `22834a69`
+
+Run `bash ops/qualify-unified-application.sh` with the schema-7 binary above, a fresh `RIVALT_RUN_DIR` per case and `RIVALT_UNIFIED_SCENARIO` set to the indicated value. Each case used a separate loopback Surfpool bank with 50 ms slots and a new local PostgreSQL database. The totals include the repeated custody, risk, reserve and fill fixtures. Refusals are expected transaction results within successful runs.
+
+| Scenario | Numbered receipts | Successful | Refused | Scenario-specific replay |
+|---|---:|---:|---:|---|
+| `cross` | 465 | 402 | 63 | 1,164 blocks |
+| `adl` | 561 | 493 | 68 | 1,232 blocks |
+| `insured` | 339 | 286 | 53 | Common projections only. The signed fixture checks the 200-atom gap and rollback. |
+| `orders` | 452 | 381 | 71 | 1,061 blocks |
+
+The first order attempt stopped after 450 receipts. The last cancellation landed at 02:00:00 UTC on December 26, 2026. The next placement simulation returned `FundingDue`. This oracle fixture does not advance funding at the hour. The completed row uses the same binary on a fresh bank within a single funding interval. It qualifies the order path within that interval. The separate [funding runs](../application/funding-cohort.md) do not establish automatic rollover for this configuration.
+
 ## Endurance procedure
 
 After building, run `bash ops/qualify-endurance.sh` on a fresh local path. Allow at least two GiB of spare space beyond expected growth. This uses the schema-6 orders build on one loopback Surfpool bank with 200 ms slots and a private PostgreSQL container. Every minute, including the start and end, a separate synthetic margin receives one to seven atoms and returns them to its wallet. New RPC, WS and database connections are opened each cycle. Each signed movement must finalize, the ledger and vault must reconcile at each step and inserting the same receipt twice must leave exactly one database entry. A missed checkpoint, changed bank, changed local binary, insufficient space or failed assertion aborts. A restart begins a new interval.
@@ -38,3 +51,4 @@ python3 -B ops/check-implementation.py --application "$APP" --native "$NATIVE" -
 
 A rehearsal uses `RIVALT_ENDURANCE_MINUTES=1` and the explicit `--rehearsal` verifier option. Keep raw captures, database directories and keys local. Endurance measures a continuing low-rate custody and projection workload. Native scheduling, continuous order-book stress, keeper outages, independent maker participation and real liquidity quality are separate questions.
 The fixed one-minute rehearsal passed two complete cycles, four finalized movements and duplicate projection checks. The full run remains pending. Initial harness attempts exposed package boundaries between RPC and database code. Split them into two modules. A subsequent rehearsal completed the movements but failed during shell exit after an in-place launcher edit. Only the fresh run with unchanged scripts counts.
+The first 24-hour attempt at `22834a69` ended during minute 119. The 119 completed cycles yielded 238 distinct finalized movements with the expected token deltas. macOS entered maintenance sleep for 966 seconds during the next deposit. The timeout snapshot showed the signed original confirmed with no error at slot 34,779 but the finalized slot was 34,764. There is no finalized receipt for that deposit. The test correctly stopped. Keep the interrupted bank separate and begin again at minute zero. On macOS, `caffeinate -s bash ops/qualify-endurance.sh` requests wakefulness on AC power for the duration of the command. The host must stay available for the whole run.
