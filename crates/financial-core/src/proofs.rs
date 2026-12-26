@@ -2069,3 +2069,42 @@ fn fv07_flat_funding() {
     kani::cover!(admitted && paid == claim && claim > 0);
     kani::cover!(!restricted && minimum <= paid && cash + paid > MAX_CASH);
 }
+/// FV07B. Widen the balances before computing the final signed equations.
+/// The adapter still has to include fee and settlement allocations.
+#[kani::proof]
+fn fv07b_cash_widths() {
+    let cash: u64 = kani::any();
+    let active: u64 = kani::any();
+    let vault: u64 = kani::any();
+    let amount: u64 = kani::any();
+    let withdraw: bool = kani::any();
+    let delta = if withdraw {
+        -i128::from(amount)
+    } else {
+        i128::from(amount)
+    };
+    let next = (
+        i128::from(cash) + delta,
+        i128::from(active) + delta,
+        i128::from(vault) + delta,
+    );
+    let valid = amount > 0
+        && cash <= active
+        && active <= vault
+        && i128::from(active) <= MAX_CASH
+        && next.0 >= 0
+        && next.1 <= MAX_CASH
+        && next.2 <= i128::from(u64::MAX);
+    let out = crate::settlement::external_cash(cash, active, vault, amount, withdraw);
+    assert_eq!(out.is_ok(), valid);
+    if let Ok((c, a, v)) = out {
+        assert_eq!((i128::from(c), i128::from(a), i128::from(v)), next);
+        assert_eq!(a - c, active - cash);
+        assert_eq!(v - a, vault - active);
+    }
+    kani::cover!(valid && withdraw && cash == amount);
+    kani::cover!(valid && !withdraw && next.1 == MAX_CASH);
+    kani::cover!(
+        !valid && !withdraw && vault == u64::MAX && active == 0 && cash == 0 && amount == 1
+    );
+}
