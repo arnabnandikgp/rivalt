@@ -203,6 +203,8 @@ def compare(path):
             raise ValueError("receipt refusal or rollback point")
     elif insurance:
         labels = ["gap", "recovery", "flat", "collected", "nineteen", "insured", "paid C", "paid A"]
+        if control.get("reversed"):
+            labels[-2:] = ["paid A", "paid C"]
         revisions = [11, 11, 14, 15, 15, 16, 17, 18]
         if ([int(r["pool"]) for r in rows] != [0, 0, 0, 80, 80, 100, 50, 0]
                 or [int(r["ins"]) for r in rows] != [1, 1, 1, 1, 19, 0, 0, 0]

@@ -185,6 +185,22 @@ function bank() {
         assert(e.schema === 7 && e.market === k.market && e.domain === k.domain);
         poolChanges += e.resourceDelta;
       }
+      if (matches(v.FLAT_DEFAULT_INSURED_EVENT_DISCRIMINATOR)) {
+        const e = v.parseFlatDefaultInsuredEvent(bytes);
+        assert(e.schema === 7 && e.market === k.market && e.domain === k.domain);
+        assert.equal(e.custodyAtoms, balances[0]);
+        assert.equal(e.sourceAtoms, balances[1]);
+        poolChanges += e.faceUnits;
+      }
+      if (matches(v.ADL_PAIR_CLOSED_EVENT_DISCRIMINATOR)) {
+        const e = v.parseAdlPairClosedEvent(bytes);
+        assert(e.schema === 7 && e.market === k.market && e.domain === k.domain);
+        assert.equal(e.closedLots, 1n);
+        assert.equal(e.sacrifice, (e.epoch === 1n ? 20n : 10n) * 10n**12n);
+        assert.equal(e.claimsDelta - e.resourcesDelta + e.externalDelta, 0n);
+        poolChanges += e.resourcesDelta;
+        assert.equal(poolChanges, e.poolAfter);
+      }
       if (matches(v.WITHDRAWAL_COLLECTION_EVENT_DISCRIMINATOR)) {
         const e = v.parseWithdrawalCollectionEvent(bytes);
         assert(e.market === k.market && e.domain === k.domain && e.dustCredit === 0n);
@@ -240,6 +256,8 @@ const cross = [];
 const suites: Record<string, string[]> = {
   cross: ["cross-session"], local: ["durable-orders", "funding"], packed: ["durable-orders"],
   settlement: ["durable-orders", "settlement"],
+  backstop: ["durable-orders", "committed-backstop", "backstop"],
+  takeover: ["committed-maker"], adl: ["emergency-pair"], insured: ["individual-insurance"],
 };
 if (application === "lanes") {
   readSeries(base + "maker-wire", get(base + "maker-wire/summary.json").checks);
@@ -256,7 +274,9 @@ if (application === "lanes") {
 }
 if (application && suites[application]) for (const name of ["fills", ...suites[application]]) {
   const dir = base + name;
-  assert(get(dir + "/replay.json"));
+  // The individual insured takeover has common SQL projections and direct
+  // fixture assertions only. It lacks a scenario-specific SQL replay.
+  if (name !== "individual-insurance") assert(get(dir + "/replay.json"));
   if (name === "fills") {
     // The intervening signed publication uses its own RPC client. The
     // primary fixture's stats omit it.

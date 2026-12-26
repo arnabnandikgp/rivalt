@@ -49,6 +49,11 @@ case "${RIVALT_UNIFIED_SCENARIO:-orders}" in
   adl)
     RIVALT_P09_CASE=pair node --import tsx tests/rpc-contract/v03-fills-rpc.ts > "$RIVALT_RUN_DIR/adl.log" 2>&1
     suite=adl ;;
+  takeover)
+    # The maker takeover and durable-order fixtures both initialize market 10.
+    # Run them on separate banks.
+    RIVALT_P07_CASES=maker node --import tsx tests/rpc-contract/v03-fills-rpc.ts > "$RIVALT_RUN_DIR/takeover.log" 2>&1
+    suite=maker-takeover ;;
   insured)
     RIVALT_P07_CASES=insured node --import tsx tests/rpc-contract/v03-fills-rpc.ts > "$RIVALT_RUN_DIR/insured.log" 2>&1
     suite="" ;;

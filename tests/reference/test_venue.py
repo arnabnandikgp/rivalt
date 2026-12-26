@@ -12,13 +12,17 @@ runner = runpy.run_path(str(Path(__file__).resolve().parents[2] / "ops/qualify-v
 class VenueTests(unittest.TestCase):
     def test_coverage_separates_setup_rollback_and_measured_work(self):
         cases = {**runner["APPLICATION"], **dict.fromkeys(runner["PRIVATE"], "local-recovery")}
-        runs = {name: {"profile": profile, "clearing": profile, "receiptDigest": name,
+        runs = {name: {"profile": profile, "clearing": profile, "receiptDigest": name, "terminal": {"pool": 0},
                        "instructions": {"deposit": [1, 0, 0, 0], "withdraw": [0, 1, 1, 1]}}
                 for name, profile in cases.items()}
         report = runner["aggregate"](runs, runner["inventory"]())
         self.assertEqual(report["committedNames"], 1)
         self.assertIn("withdraw", report["noCommit"])
         self.assertFalse(report["measuredNames"])
+        runs["reverse"]["terminal"]["pool"] = 1
+        with self.assertRaisesRegex(ValueError, "order dependence"):
+            runner["aggregate"](runs, runner["inventory"]())
+        runs["reverse"]["terminal"]["pool"] = 0
         runs["receipt"]["clearing"] = "different"
         with self.assertRaises(ValueError):
             runner["aggregate"](runs, runner["inventory"]())

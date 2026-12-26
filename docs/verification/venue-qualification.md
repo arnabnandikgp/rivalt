@@ -1,6 +1,6 @@
 # Venue qualification
 
-**VQ01 is limited.** On the financial code at `516bbd1f`, eight fresh banks produced 2,322 finalized signed transactions, including 406 expected refusals. 70 of 88 clearing entry points committed at least once. The [machine-readable report](venue-qualification.json) identifies every remaining entry point, each loaded clearing hash, per-run receipt digest and the much smaller set observed with a financial model. All funds were synthetic. No permission or production profile changed.
+**VQ01 and VQ02 are limited.** On the financial code at `516bbd1f`, 15 fresh banks produced 4,587 finalized numbered transactions. 3,835 committed and 752 were expected refusals. 82 of 88 clearing entry points committed at least once. Five Agave runs contributed 130 measured sends after setup, 23 unchanged refusals and 45 independent register checkpoints. The 30 instruction names inside the measured transactions include support operations. Only the effects specified below have a financial comparison. The [machine-readable report](venue-qualification.json) identifies every remaining entry point, each loaded clearing hash, per-run receipt digest and the much smaller set observed with a financial model. All funds were synthetic. No permission or production profile changed.
 
 ## How to read the evidence
 
@@ -11,6 +11,8 @@
 Each native transaction has one poststate, including a bundle with several instructions. `measured` counts successful instructions inside those transactions. This does not prove every field of every such instruction independently. The tests trust a private sequential bank, fixed participants, zero funding in the modeled legs and the harness's finalized capture. They do not establish complete discovery on an external RPC, solvency at arbitrary scale or the performance of real liquidity.
 
 ## VQ01 · Financial conservation and coverage
+
+The first eight banks accounted for 2,322 transactions, 406 expected refusals and 70 distinct committed entry points. Their per-run records were unchanged on the combined replay.
 
 | Case | Profile and runtime | Committed | Refused | Evidence |
 |---|---|---:|---:|---|
@@ -25,7 +27,29 @@ Each native transaction has one poststate, including a bundle with several instr
 
 All 39 measured sends matched, including five refusals with unchanged clearing and tracked SPL images. A 10-atom debt collected during release appears in `WithdrawalCollection`. A replay using only `ClaimChanged` would miss it. In the receipt case 12 insurance atoms entered custody, 2 covered written-off debt and 10 returned. The independent short and receiver retained four opposing lots. In the cross case a single collection credited BTC 50 then ETH 10. The unresolved ETH debt remained 40. The cross check compares the signed allocation to an independent calculation and the application projection. Full per-send cross portfolio reconciliation remains open.
 
-The host suite passed 83 reference tests, 13,540 Rust comparisons across 2,880 actions, 19,200 fee bundles and 3,172 maker vectors in both implementations. Separately, the in-process funding fixture reported 84 checks and the hourly forks recorded 864 accepts and four refusals. No new Kani result, scheduling measurement, long soak or independent participation result is claimed.
+The initial host suite passed 83 reference tests (84 after the VQ02 grid), 13,540 Rust comparisons across 2,880 actions, 19,200 fee bundles and 3,172 maker vectors in both implementations. Separately, the in-process funding fixture reported 84 checks and the hourly forks recorded 864 accepts and four refusals. No new Kani result, scheduling measurement, long soak or independent participation result is claimed.
+
+## VQ02 · Default containment
+
+| Case | Profile and runtime | Committed | Refused | Evidence |
+|---|---|---:|---:|---|
+| insurance | Private recovery, Agave | 128 | 31 | C then A, eight checkpoints |
+| reverse | Private recovery, Agave | 128 | 31 | A then C, eight checkpoints |
+| resume | Private recovery, Agave | 138 | 37 | Two incident epochs, 12 checkpoints |
+| backstop | Schema 6, Surfpool | 394 | 73 | Committed transfer, fractional carry, exit and withdrawal |
+| adl | Unified, Surfpool | 493 | 68 | Three pair closures and one escalated case |
+| insured | Unified, Surfpool | 286 | 53 | Individual insured transfer and rollback, common SQL projections only |
+| takeover | Unified, Surfpool | 352 | 53 | Maker retirement and insured committed-lane transfer, including source-owned carry |
+
+**Payment under a pause.** Two isolated creditors held 50 each. After collecting 80, ordinary payments and the early recovery payment failed. A reserve of 19 could not cover 20. After a further atom the full 20 was drawn. Both claimants received 50 in position cash and each withdrew 50 to a separate wallet. Both orders ended with identical selected financial fields, empty pool and insurance, and an escalated hold. The [host grid](../../tests/reference/test_venue_defaults.py) varied the shortfall from 1 to 80 at eight points, with both funding and the draw limit at one below, exactly at and one above each shortfall. Of 72 combinations, 40 withheld the draw and 32 supported all 192 interleavings tested. Only the 20-atom shortfall has the new signed two-order comparison.
+
+**Exposure and payment.** The private one-lot pair gave up 20 of 120 open profit in the first incident, then 10 of 120 in the second. A two-request transaction reverted. The first 40 paid into position cash, followed by 60 and a 100-atom wallet withdrawal. Reopening required actual replenishment, a distinct governance action and current evidence. The second withdrawal brought wallet receipts to 210 while the second hold persisted. The unified ADL control retained the open-profit requirement, refused a pair with only a prior two-atom gain and released 32 orders on each side in a separate full pair.
+
+**Maker accounting.** A separate maker lane had 5.6 funded atoms against a six-atom loss. The uninsured transaction failed. A physical draw of one covered the 0.4 gap and left 0.6 attributable to the insurance source. The separate owner's 0.6 residual was unchanged. The signed fixture and SQL replay checked the transfer. The first launcher combined two fixtures that both created market 10. A separate bank exposed a schema-6 assumption in the fixture that active funding equals participant cash. The schema-7 check now reads all four fee counters and checks the charged fee separately. No clearing change was needed. Only the completed runs are counted.
+
+**Limits.** The combined cases support the existing isolated fixtures and separate decisions for payout and reopening. The private reopening thresholds have no release standing. Neither proportional impairment nor partial or cross ADL is authorized by these results. Simultaneous BTC/ETH stress, general cross and isolated hold interaction on a single signed bank, complete writer reconciliation, outage funding, endurance and external participation remain open. Keep unqualified paths disabled.
+
+**Next gate.** The six absent calls are `record_cross_deficit`, `execute_best_of_menu` and `enroll_binding`, `publish_binding`, `reprice_binding`, `revoke_binding`. Close the deficit and overlapping-hold gap first. Then cover the binding lifecycle and menu with the same independent ledger checks. Successful setup calls alone cannot close a financial writer. Repeat the affected controls on a single candidate profile before treating the evidence as release qualification.
 
 ## Reproduction
 
@@ -40,10 +64,15 @@ bash ops/build-recovery-shadow.sh --payments
 bash ops/build-recovery-shadow.sh --unified
 python3 -B ops/qualify-venue.py capture orders
 python3 -B ops/qualify-venue.py capture receipt
+python3 -B ops/qualify-venue.py capture insurance
+python3 -B ops/qualify-venue.py capture reverse
+python3 -B ops/qualify-venue.py capture resume
 
 export RIVALT_VENUE_SOCKET=1
 RIVALT_RUN_DIR=.local/vq-local RIVALT_V03_FUNDING=1 pnpm qualify:local
 RIVALT_RUN_DIR=.local/vq-settlement RIVALT_V03_SETTLEMENT=1 pnpm qualify:local
+RIVALT_RUN_DIR=.local/vq-backstop RIVALT_V03_BACKSTOP_CAPITAL=1 \
+  RIVALT_V03_COMMITTED_TAKEOVER=1 pnpm qualify:local
 RIVALT_RUN_DIR=.local/vq-lanes RIVALT_V03_MAKERS=1 RIVALT_V03_LANES=1 \
   RIVALT_V03_FINE=1 RIVALT_V03_EXACT_LANE=1 RIVALT_V03_COHORT_PAGES=1 \
   RIVALT_V03_CROSS_SESSIONS=1 RIVALT_V03_DURABLE_INTENTS=1 \
@@ -56,15 +85,17 @@ export RIVALT_V03_ELF="$PWD/.local/unified.so"
 export RIVALT_MAKER_A_ELF="$RIVALT_UNIFIED_OUT/maker-a.so"
 export RIVALT_MAKER_B_ELF="$RIVALT_UNIFIED_OUT/maker-b.so"
 export RIVALT_V03_ORACLE_ELF="$RIVALT_UNIFIED_OUT/rivalt_v03_test_oracle.so"
-for scenario in cross orders capital; do
+for scenario in cross orders capital adl insured takeover; do
   RIVALT_RUN_DIR=".local/vq-$scenario" RIVALT_UNIFIED_SCENARIO="$scenario" \
     bash ops/qualify-unified-application.sh || exit 1
 done
-# Set ORDERS and RECEIPT to the two printed native fills paths.
+# Set the five uppercase variables to the respective printed native fills paths.
 python3 -B ops/qualify-venue.py replay --orders "$ORDERS" --receipt "$RECEIPT" \
   --local .local/vq-local --settlement .local/vq-settlement --lanes .local/vq-lanes \
   --cross .local/vq-cross --packed .local/vq-orders --capital .local/vq-capital \
-  --out .local/venue.json
+  --insurance "$INSURANCE" --reverse "$REVERSE" --resume "$RESUME" \
+  --backstop .local/vq-backstop --adl .local/vq-adl --insured .local/vq-insured \
+  --takeover .local/vq-takeover --out .local/venue.json
 ```
 
 Preserve the generated report and the private replay inputs separately. Use the hashes of the dumped binaries when comparing runs. A new compile, changed writer or different profile needs its own evidence. [Prior implementation qualification](implementation-stack.md)
