@@ -251,6 +251,8 @@ pub(crate) fn insure(
     generation: u64,
     record_sequence: u64,
 ) -> Result<()> {
+    #[cfg(feature = "local-recovery-shadow")]
+    let mut extras = Accounts::new(ctx.remaining_accounts()?)?;
     let a = &mut ctx.accounts;
     require!(
         a.risk.default_epoch == epoch
@@ -340,7 +342,18 @@ pub(crate) fn insure(
     );
     a.settlement.pool_subatoms =
         u128::try_from(after.available_units).map_err(|_| Fault::Backing)?;
+    #[cfg(feature = "local-recovery-shadow")]
+    let previous = a.position.core;
     a.position.core.apply(empty)?;
+    #[cfg(feature = "local-recovery-shadow")]
+    {
+        let ip = &a.position;
+        shadow::track(
+            &mut extras, &a.layout, *ip.address(),
+            (&previous, ip.fraction()), (&ip.core, ip.fraction()), false,
+        )?;
+        extras.finish()?;
+    }
     advance(&mut a.record.sequence)?;
     advance(&mut a.margin.sequence)?;
     advance(&mut a.settlement.sequence)?;

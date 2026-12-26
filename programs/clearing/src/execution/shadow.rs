@@ -3,7 +3,7 @@
 use super::*;
 use rivalt_v03_core::obligations::{
     live::{Record, Register},
-    Layout,
+    Contribution as Item, Layout,
 };
 
 struct Pending {
@@ -25,6 +25,34 @@ impl Batch {
             },
             pending: Vec::with_capacity(3),
         }
+    }
+
+    pub(super) fn capture_position(
+        &mut self,
+        accounts: &mut Accounts,
+        position: &BorshAccount<Isolated>,
+    ) -> Result<()> {
+        self.capture(
+            accounts,
+            *position.address(),
+            &position.core,
+            position.fraction(),
+            false,
+        )
+    }
+
+    pub(super) fn commit_position(
+        &self,
+        accounts: &mut Accounts,
+        position: &BorshAccount<Isolated>,
+    ) -> Result<()> {
+        self.commit(
+            accounts,
+            *position.address(),
+            &position.core,
+            position.fraction(),
+            false,
+        )
     }
 
     #[inline(never)]
@@ -153,19 +181,72 @@ pub(super) fn cross(
     let layout = match target {
         Some(l) if l.market == before.market => l,
         _ => {
-            let (key, bump) =
-                find_program_address(&[b"risk_layout", &before.market.to_le_bytes()], &ID);
-            let idx = accounts.witness(key, Fault::IncompletePortfolio)?;
-            peer = accounts.read(idx)?;
-            require!(
-                peer.version == VERSION
-                    && peer.market == before.market
-                    && peer.bump == bump
-                    && peer.domain == domain,
-                Fault::RiskLayout
-            );
+            peer = peer_layout(accounts, domain, before.market)?;
             &peer
         }
     };
     track(accounts, layout, address, (before, 0), (after, 0), true)
+}
+
+#[inline(never)]
+pub(super) fn peer_layout(
+    accounts: &mut Accounts,
+    domain: Address,
+    market: u32,
+) -> Result<RiskLayout> {
+    let (key, bump) = find_program_address(&[b"risk_layout", &market.to_le_bytes()], &ID);
+    let idx = accounts.witness(key, Fault::IncompletePortfolio)?;
+    let peer: RiskLayout = accounts.read(idx)?;
+    require!(
+        peer.version == VERSION
+            && peer.market == market
+            && peer.bump == bump
+            && peer.domain == domain,
+        Fault::RiskLayout
+    );
+    Ok(peer)
+}
+
+/// A receipt belongs to the frozen cell's shard. Its address is not a
+/// position address. The last member does not retire the receipt until
+/// the separate finalization instruction releases its reserves.
+#[inline(never)]
+pub(super) fn receipt(
+    accounts: &mut Accounts,
+    layout: &RiskLayout,
+    address: Address,
+    origin: &collective::ReceiptKey,
+    opening: bool,
+) -> Result<()> {
+    require!(
+        origin.risk_shard < layout.shards && origin.incarnation == 1,
+        Fault::RiskLayout
+    );
+    let empty = Record {
+        address: address.to_bytes(),
+        market: layout.market,
+        shard: origin.risk_shard,
+        generation: origin.generation,
+        value: Item::EMPTY,
+    };
+    let live = Record {
+        value: Item::RECEIPT,
+        ..empty
+    };
+    let (before, after) = if opening {
+        (empty, live)
+    } else {
+        (live, empty)
+    };
+    let index = register_index(accounts, &before)?;
+    store(
+        accounts,
+        Layout {
+            market: layout.market,
+            shards: layout.shards,
+        },
+        index,
+        before,
+        after,
+    )
 }

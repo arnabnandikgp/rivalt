@@ -179,3 +179,44 @@ On private Agave 4.2.2, build `167de589298816a3cc028061757af0210b1c580ced6b3240a
 Empty-pool payment failed with 6035 at instruction zero. The two-payment transaction failed with 6012 at instruction one. Partial payment used 26,309 CU, 14 keys and 678 bytes. Each combined payment, move and withdrawal used 42,211 CU, 19 keys and 891 bytes. Relays used 285,587–309,041 CU across two or three distinct registers. These samples establish neither cost distributions nor scheduling behavior.
 
 Only ordinary solvent isolated collection and payment ran here. The default epoch stayed zero. This does not exercise the I03a planner, recovery authorization, risk resumption, cross legs or maker release. Keep the registers observational.
+
+## I03c · Reservations and exposure transfers
+
+[Private writer](../../programs/clearing/src/execution/shadow.rs) · [Packed orders](../../tests/rpc-contract/recovery-cash.ts) · [Cohort test](../../tests/rpc-contract/recovery-receipt.ts)
+
+The opt-in profile now tracks the following changes in the financial instruction that commits them. These rules describe blockers and gross flat claims. They never substitute for reading the cash ledger, insurance journal, active holds or price inputs.
+
+| Operation | Register rule |
+|---|---|
+| Placement, replacement, expiry, cancellation | Use the actual slot before the order edit, including a first cross reservation in a new market. An order counts even with zero reserved atoms. Stored fills already capture before releasing any reservation. |
+| Individual or committed transfer | Capture source and receiver, including both fractional balances. Derive both replacements after the transfer and residual allocation. If they share a shard, the second edit reads the first edit's result. |
+| Flat insurance payment | Retire the actual debt once the position is clear. The insurance journal and token transfer remain independently required. |
+| Cross transfer and collection | Update source and receiver in the transferred market. A collection uses the relevant layout for every changed peer. Never allocate shared cash into each of several markets. |
+| Residual release | Use the old and new funded fraction. A maker who releases principal can retain a claim. A cleared position can retire without adding history to the live count. Owner residual balances still need separate accounting. |
+| Cohort transfer | Update the receiver and add one receipt in the source cell's shard. Keep historical positions as blockers until their individual materializations. A materialized position with a funded fraction stays live. Retire the receipt only on finalization. |
+
+A frozen position remains visible in the physical open-slot count, so that count cannot be used as open interest. Economic lots transfer at cohort close. Count the receiver and exclude frozen historical lots for exposure conservation. The receipt owns the remaining signed member equity and reserved funds.
+
+**Order evidence.** Run `python3 -B ops/recovery-bank.py --cash` on the private build. The repeated solvent case and four additional checkpoints passed on Agave 4.2.2 with ELF `45aa9650bfed06eeaff283cfb7913abaeda4cd7cf2cb041fba033cdee073a2c8`. At slots 291–294, B had no position or claim. Two packed orders reserved 11 atoms each. The fixture compared the following post-states to the canonical slot and every shard.
+
+| Edit | Orders | Reserved | Live slots | Encumbered | Revision sum | CU | Keys | Bytes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| First placement | 1 | 11 | 1 | 1 | 30 | 32,790 | 15 | 891 |
+| Second placement | 2 | 22 | 1 | 1 | 30 | 30,026 | 14 | 858 |
+| First cancellation | 1 | 11 | 1 | 1 | 30 | 13,690 | 10 | 546 |
+| Last cancellation | 0 | 0 | 0 | 0 | 31 | 15,338 | 11 | 579 |
+
+The middle two instructions omit the register. Changing the reservation amount without changing blocker status or generation leaves the recovery projection unchanged. Ordinary order and margin sequences still advance.
+**Receipt evidence.** Run `python3 -B ops/recovery-bank.py --receipt`. In the same build on a separate one-shard bank, two traders bought one and three lots at 120. Their funded balances after fees were 20 and 55. At 101 their equities were +1 and −2. A funded receiver took the four lots opposite the independent short. A 12-atom draw funded the initial reserves. After paying one atom and writing off two, ten went back to the insurance vault. The final settlement pool of 76 covered the short's gain at this mark.
+
+| Finalized slot | Observation | Physical nonzero slots | Receipt blockers | Live rows | Pool | Net draw | Revision |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 271 | Transfer and invalid second instruction rolled back | 3 | 0 | 3 | 0 | 0 | 8 |
+| 272 | Receiver takes four lots | 4 | 1 | 5 | 64 | 12 | 10 |
+| 274 | Materialize debtor | 3 | 1 | 4 | 64 | 12 | 11 |
+| 275 | Materialize creditor | 2 | 1 | 3 | 64 | 12 | 12 |
+| 276 | Finalize and refund | 2 | 0 | 2 | 76 | 2 | 13 |
+
+The signed transfer used 66,998 CU, 26 keys and 1,071 bytes. Materializations used 28,327 and 27,636 CU. Finalization used 25,040 CU. Insufficient insurance (6037), an invalid member after a transfer (6023 on instruction one) and premature finalization (6012) left writable state unchanged. The host re-read all five checkpoints. The register tracked only the blockers and flat claims. The fixture independently checked lots, signed equity, the funding adjustment, pool, ledger and token balances.
+
+These tests do not qualify cross transfers, individual or committed transfers, flat insurance, fractional retirement or general writer completeness. They do not consume a register for payment.

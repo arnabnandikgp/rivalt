@@ -437,11 +437,23 @@ pub(crate) fn take(
         transfer.receiver_after,
         ip.cash,
     )?;
+    #[cfg(feature = "local-recovery-shadow")]
+    let batch = {
+        let mut batch = shadow::Batch::new(&c.layout);
+        batch.capture_position(&mut a, ip)?;
+        batch.capture(&mut a, *c.margin.address(), &c.margin.slots[i], 0, true)?;
+        batch
+    };
     a.finish()?;
     let locations = apply_movements(&mut a, &c.layout, &[(0, movement)])?;
     c.receiver_record.set_location(locations[0]);
     ip.core.apply(transfer.receiver_after)?;
     c.margin.slots[i].apply(transfer.source_after)?;
+    #[cfg(feature = "local-recovery-shadow")]
+    {
+        batch.commit_position(&mut a, ip)?;
+        batch.commit(&mut a, *c.margin.address(), &c.margin.slots[i], 0, true)?;
+    }
     advance(&mut c.receiver_record.sequence)?;
     advance(&mut c.receiver_record.order_nonce)?;
     advance(&mut c.receiver.sequence)?;
@@ -508,7 +520,13 @@ pub(crate) fn collect(
             withdrawal::credit_collection(&mut a, &mut c.ledger, row)?;
         }
         c.margin.cash = c.margin.cash.checked_sub(atoms).ok_or(Fault::Backing)?;
+        #[cfg(feature = "local-recovery-shadow")]
+        let previous = c.margin.slots[i];
         c.margin.slots[i].apply(row.position)?;
+        #[cfg(feature = "local-recovery-shadow")]
+        shadow::cross(
+            &mut a, *c.domain.address(), *c.margin.address(), None, &previous, &c.margin.slots[i],
+        )?;
         if release {
             change_hold(&mut a, &c.domain, &mut c.session, row.market, 0, false)?;
         }

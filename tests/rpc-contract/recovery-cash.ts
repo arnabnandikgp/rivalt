@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { AccountRole, type Instruction } from "@solana/kit";
+import { getTransferSolInstruction } from "@solana-program/system";
 import * as v from "@rivalt/sdk/v03";
+import * as unified from "@rivalt/sdk/unified";
+import { buildPackedPlacement, buildPackedCancellation, packedOrderId, orderPagePda } from "@rivalt/sdk/packed-orders";
 import { withWithdrawalAccounts } from "@rivalt/sdk/v03-execution";
 import { getV03IsolatedDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
 import { marketFeeCounters } from "@rivalt/sdk/unified-execution";
@@ -33,7 +36,7 @@ export async function trial(c: SettlementHarness) {
   const rows: object[] = [];
   const snapshots = recoveryBank(c, id);
 
-  async function check(label: string, claims: bigint[], pool: bigint, fees: bigint, returned: bigint) {
+  async function check(label: string, claims: bigint[], pool: bigint, fees: bigint, returned: bigint, orders = 0) {
     const pol = getV03MarketRiskEntryDecoder(7).decode(await read(risk));
     const sb = v.getSettlementShardDecoder().decode(await read(settlement));
     const positions = await Promise.all(participants.map(async p =>
@@ -42,6 +45,11 @@ export async function trial(c: SettlementHarness) {
     const perAtom = quoteUnits.perAtom;
     const actual = positions.map(({core: p}) => p.trading + p.funding);
     const cash = positions.map(p => p.cash);
+    for (const [i, { core }] of positions.entries()) {
+      assert("openOrders" in core);
+      assert.equal(core.openOrders, i === 1 ? orders : 0);
+      assert.equal(core.reservations > 0n, i === 1 && orders > 0);
+    }
     const sum = (xs: bigint[]) => xs.reduce((a, b) => a + b, 0n);
     assert.equal(pol.settlementStatus, 0);
     assert.deepEqual(lots, [0n, 0n, 0n, 0n]);
@@ -62,7 +70,7 @@ export async function trial(c: SettlementHarness) {
     assert(initialVault - returned >= cl.activeAtoms + cl.feeAtoms + cl.settlementAtoms);
     await snapshots.capture();
     rows.push({ label, status: 0, epoch: pol.defaultEpoch, revision: pol.riskPolicyVersion,
-      lots, claims, cash, pool, pending, returned });
+      lots, claims, cash, pool, pending, returned, orders, reserved: positions[1].core.reservations });
   }
 
   const pay = async (amount: bigint) => includeRegister(await f.pay(B, amount), B.shard);
@@ -108,11 +116,47 @@ export async function trial(c: SettlementHarness) {
   await check("second collected", [0n, 10n, 0n, 0n], 10n, 8n, 10n);
   await send("cash second complete", [await pay(10n), move(10n), withdraw(10n)], [B.signer]);
   await check("second withdrawn", [0n, 0n, 0n, 0n], 0n, 8n, 20n);
+  // Two independent resting orders keep a single otherwise empty position live.
+  await f.refresh(100n);
+  const [page] = await orderPagePda(B.margin, B.position, 0);
+  await send("fund order rent", [getTransferSolInstruction({
+    source: payer, destination: B.signer.address, amount: 60_000_000n,
+  })]);
+  await send("initialize packed page", [unified.getInitializeOrderPageInstruction({
+    signer: B.signer, margin: B.margin, position: B.position, page, number: 0, readonlyWitnesses: [],
+  })], [B.signer]);
+  const signing = await c.k("sign", c.e(domain));
+  const coverage = { traderPosition: B.position, pages: [] };
+  const resting = { ...f.input(B), signer: B.signer };
+  const ids: bigint[] = [];
+  const flat = [0n, 0n, 0n, 0n];
+  for (const index of [0, 1]) {
+    const ix = await c.order(true, 1n, 101n, undefined, false, [], {
+      marketId: id, nominees: [maker], isolatedMargin: B.margin,
+      isolatedPosition: B.position, traderSigner: B.signer,
+    });
+    const route = v.getExecuteBestInstructionDataDecoder().decode(ix.data!).intent;
+    const order = packedOrderId(route.expectedMarginSequence, index);
+    ids.push(order);
+    const place = await buildPackedPlacement({
+      ...resting, signing, route, id: order, revision: 0n,
+      terms: { explicit: false, reduceOnly: false, partial: false,
+        trigger: 0, triggerPrice: 0n, limitPrice: 100_000_000n },
+    }, coverage);
+    // Only the first order changes the live projection.
+    await send("cash reserve " + index, [index ? place : includeRegister(place, B.shard)], [B.signer]);
+    await check("reserve " + index, flat, 0n, 8n, 20n, index + 1);
+  }
+  for (const [index, order] of ids.entries()) {
+    const cancel = await buildPackedCancellation({ ...resting, id: order, revision: 1n }, coverage);
+    await send("cash cancel " + index, [index ? includeRegister(cancel, B.shard) : cancel], [B.signer]);
+    await check("cancel " + index, flat, 0n, 8n, 20n, 1 - index);
+  }
   await c.main.flush();
   await snapshots.finalize();
   const tx = c.main.checks.filter(t => /individual (cash |relay )/.test(String(t.label))).map(t => ({
     label: String(t.label).split("individual ")[1], cu: t.computeUnits, keys: t.loadedAccounts,
     bytes: t.bytes, error: t.error,
   }));
-  writeFileSync(c.dir + "/r05.json", c.serialized({ arm: "cash", buckets, rows, tx }) + "\n");
+  writeFileSync(c.dir + "/r05.json", c.serialized({ arm: "orders", buckets, rows, tx }) + "\n");
 }

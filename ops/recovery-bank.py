@@ -20,7 +20,30 @@ def archived(name):
     )
 
 
-def run(elf, shadow=False, cash=False):
+def adl_scenario(shadow):
+    bank = 'import { recoveryBank } from "./recovery-bank.js";\n' + archived("bank.ts")
+    for token, replacement in (
+        ("const rows:object[]=[];", "const rows:object[]=[];\n  const snapshots = recoveryBank(c, id);"),
+        ("rows.push({label,status,", "await snapshots.capture();\n    rows.push({label,status,"),
+        ("await c.main.flush();", "await c.main.flush();\n  await snapshots.finalize();"),
+    ):
+        if bank.count(token) != 1:
+            raise ValueError(token)
+        bank = bank.replace(token, replacement)
+    if shadow:
+        bank = 'import { register, includeRegister } from "./recovery-shadow.js";\n' + bank
+        bank = bank.replace("extra(pair,", "extra(includeRegister(pair),")
+        bank = bank.replace('row.label.includes("relay ")', 'row.label.includes("relay ")||row.label.includes("rollback A/B")')
+        relay = "  await f.relay(A,B,1000n,false,1n);"
+        bank = bank.replace(relay, """
+  const empty = await read(register);
+  await f.relay(A,B,1000n,true,1n);
+  assert.deepEqual(await read(register), empty);
+""" + relay)
+    return bank
+
+
+def run(elf, shadow=False, cash=False, receipt=False):
     if not shadow and hashlib.sha256(elf.read_bytes()).hexdigest() != CONTROL:
         raise ValueError("expected the R05 unified control binary")
     (ROOT / ".local").mkdir(exist_ok=True)
@@ -38,15 +61,6 @@ def run(elf, shadow=False, cash=False):
     shutil.copyfile(elf, control.with_suffix(".so"))
     shutil.copyfile(ROOT / "tests/rpc-contract/recovery-bank.ts",
                     control / "tests/rpc-contract/recovery-bank.ts")
-    bank = 'import { recoveryBank } from "./recovery-bank.js";\n' + archived("bank.ts")
-    for token, replacement in (
-        ("const rows:object[]=[];", "const rows:object[]=[];\n  const snapshots = recoveryBank(c, id);"),
-        ("rows.push({label,status,", "await snapshots.capture();\n    rows.push({label,status,"),
-        ("await c.main.flush();", "await c.main.flush();\n  await snapshots.finalize();"),
-    ):
-        if bank.count(token) != 1:
-            raise ValueError(token)
-        bank = bank.replace(token, replacement)
     if shadow:
         tests = control / "tests/rpc-contract"
         shutil.copyfile(ROOT / "tests/rpc-contract/recovery-shadow.ts", tests / "recovery-shadow.ts")
@@ -62,17 +76,12 @@ program_args=(--account-dir "$RIVALT_RUN_DIR/recovery-genesis")
         counterparty.write_text('import { includeRegister } from "./recovery-shadow.js";\n'
             + counterparty.read_text().replace(original, """const instructions = [includeRegister(buy, buyer.shard, maker.shard),
       includeRegister(sell, seller.shard, maker.shard)];"""))
-        bank = 'import { register, includeRegister } from "./recovery-shadow.js";\n' + bank
-        bank = bank.replace("extra(pair,", "extra(includeRegister(pair),")
-        bank = bank.replace('row.label.includes("relay ")', 'row.label.includes("relay ")||row.label.includes("rollback A/B")')
-        relay = "  await f.relay(A,B,1000n,false,1n);"
-        bank = bank.replace(relay, """
-  const empty = await read(register);
-  await f.relay(A,B,1000n,true,1n);
-  assert.deepEqual(await read(register), empty);
-""" + relay)
     if cash:
         bank = (ROOT / "tests/rpc-contract/recovery-cash.ts").read_text()
+    elif receipt:
+        bank = (ROOT / "tests/rpc-contract/recovery-receipt.ts").read_text()
+    else:
+        bank = adl_scenario(shadow)
     (fixture / "bank.ts").write_text(bank)
     (fixture / "native.sh").write_text(archived("native.sh"))
     subprocess.run(["bash", "research/r05/native.sh", "baseline", "images"], cwd=lab,
@@ -80,10 +89,56 @@ program_args=(--account-dir "$RIVALT_RUN_DIR/recovery-genesis")
     return control / ".local/images/fills"
 
 
+def receipt_expected(row):
+    # Frozen obligations still occupy register rows. Only the receiver and
+    # the short are economically open after the transfer.
+    state = {
+        # lots A/B/C/maker/receiver, remaining, finalized, draw, paid, cancelled, pool
+        "rolled back": ([1, -4, 3, 0, 0], -1, False, 0, 0, 0, 0),
+        "frozen": ([1, -4, 3, 0, 4], 2, False, 12, 0, 0, 64),
+        "debtor": ([1, -4, 0, 0, 4], 1, False, 12, 0, 2, 64),
+        "materialized": ([0, -4, 0, 0, 4], 0, False, 12, 1, 2, 64),
+        "finalized": ([0, -4, 0, 0, 4], 0, True, 2, 1, 2, 76),
+    }
+    lots, remaining, finalized, draw, paid, cancelled, pool = state[row["label"]]
+    if (list(map(int, row["lots"])) != lots or row["remaining"] != remaining
+            or row["finalized"] != finalized
+            or [int(row[k]) for k in ("draw", "paid", "writtenOff", "pool")]
+            != [draw, paid, cancelled, pool]):
+        raise ValueError(("receipt accounting", row["label"]))
+    opened = sum(q != 0 for q in lots)
+    receipts = int(remaining >= 0 and not finalized)
+    return dict(market=8, epoch=0, policy=1, status=0, members=5 + int(remaining >= 0),
+                live=opened + receipts, open=opened, encumbered=0, cross=0, fractional=0,
+                receipts=receipts, dust_units=0, credit_units=0, debt_units=0,
+                pool_units=pool * SCALE, compared="false")
+
+
+def trading_expected(row, orders):
+    lots = list(map(int, row["lots"]))
+    claims = list(map(int, row["claims"]))
+    if len(claims) != len(lots) or sum(lots) or sum(claims) != int(row["pool"]):
+        raise ValueError("control journal")
+    flat = [amount for q, amount in zip(lots, claims) if not q]
+    encumbered = int(orders and row["orders"] > 0)
+    return dict(
+        market=8, epoch=row["epoch"], policy=row["revision"], status=row["status"],
+        members=len(lots), live=encumbered + sum(q != 0 or c != 0 for q, c in zip(lots, claims)),
+        open=sum(q != 0 for q in lots), encumbered=encumbered,
+        cross=0, fractional=0, receipts=0, dust_units=0,
+        credit_units=sum(max(v, 0) for v in flat) * SCALE,
+        debt_units=sum(max(-v, 0) for v in flat) * SCALE,
+        pool_units=int(row["pool"]) * SCALE,
+        compared="true" if int(row["epoch"]) else "false",
+    )
+
+
 def compare(path):
     control = json.loads((path / "r05.json").read_text())
     rows = control["rows"]
-    cash = control["arm"] == "cash"
+    receipt = control["arm"] == "receipt"
+    orders = control["arm"] == "orders"
+    cash = orders or control["arm"] == "cash"
     if cash:
         buckets = control["buckets"]
         if len(buckets) != 4 or not all(0 <= v < 8 for v in buckets) or len(set(buckets)) < 2:
@@ -103,11 +158,30 @@ def compare(path):
             (189, 203, 201, 6, 0), (189, 199, 201, 0, 10), (189, 197, 199, 0, 10),
             (189, 197, 189, 10, 10), (189, 197, 189, 0, 20),
         ]
+        if orders:
+            labels.extend(["reserve 0", "reserve 1", "cancel 0", "cancel 1"])
+            revisions.extend([30, 30, 30, 31])
+            balances.extend([balances[-1]] * 4)
+            if [r["orders"] for r in rows] != [0] * 8 + [1, 2, 1, 0]:
+                raise ValueError("incorrect order count")
+            held = int(rows[8]["reserved"])
+            if held <= 0 or any(int(r["reserved"]) != held * r["orders"] for r in rows):
+                raise ValueError("incorrect reservation")
         for row, (a, b, c, pool, returned) in zip(rows, balances):
             if (list(map(int, row["cash"])) != [a, b, c, 1500]
                     or int(row["pool"]) != pool or int(row["returned"]) != returned
                     or a + b + c + pool + returned + int(row["pending"]) != 603):
                 raise ValueError(("cash allocation", row["label"]))
+    elif receipt:
+        labels = ["rolled back", "frozen", "debtor", "materialized", "finalized"]
+        revisions = [8, 10, 11, 12, 13]
+        refusals = [(t["label"], t["error"]) for t in control["tx"] if t["error"] is not None]
+        if refusals != [
+            ("receipt insufficient insurance", {"InstructionError": [0, {"Custom": 6037}]}),
+            ("receipt rollback", {"InstructionError": [1, {"Custom": 6023}]}),
+            ("receipt premature", {"InstructionError": [0, {"Custom": 6012}]}),
+        ]:
+            raise ValueError("receipt refusal or rollback point")
     elif control["arm"] == "control":
         labels = ["gap", "pending", "pair closed", "capacity restored", "still held"]
         revisions = [5, 5, 7, 7, 7]
@@ -117,8 +191,8 @@ def compare(path):
         raise ValueError("incomplete checkpoints")
     files = [path / f"observation-{i}.txt" for i in range(len(rows))]
     shadow = (path.parent / "recovery-genesis").is_dir()
-    if cash and not shadow:
-        raise ValueError("missing cash registers")
+    if (cash or receipt) and not shadow:
+        raise ValueError("missing registers")
     extra = ["--shadow"] if shadow else []
     output = subprocess.check_output([
         "cargo", "run", "--locked", "--quiet", "-p", "rivalt-v03-clearing",
@@ -132,21 +206,7 @@ def compare(path):
         if label != "observed_only":
             raise ValueError(label)
         values = dict(item.split("=", 1) for item in fields)
-        lots = list(map(int, row["lots"]))
-        claims = list(map(int, row["claims"]))
-        if len(claims) != len(lots) or sum(lots) or sum(claims) != int(row["pool"]):
-            raise ValueError("control journal")
-        flat = [amount for q, amount in zip(lots, claims) if not q]
-        expected = dict(
-            market=8, epoch=row["epoch"], policy=row["revision"], status=row["status"],
-            members=len(lots), live=sum(q != 0 or c != 0 for q, c in zip(lots, claims)),
-            open=sum(q != 0 for q in lots), encumbered=0,
-            cross=0, fractional=0, receipts=0, dust_units=0,
-            credit_units=sum(max(v, 0) for v in flat) * SCALE,
-            debt_units=sum(max(-v, 0) for v in flat) * SCALE,
-            pool_units=int(row["pool"]) * SCALE,
-            compared="true" if int(row["epoch"]) else "false",
-        )
+        expected = receipt_expected(row) if receipt else trading_expected(row, orders)
         if shadow:
             expected["shadow_revision_sum"] = revision
         for key, amount in expected.items():
@@ -160,9 +220,11 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--control-elf", type=Path)
     group.add_argument("--shadow", action="store_true", help="use the local shadow build")
-    group.add_argument("--cash", action="store_true", help="two solvent cycles on eight shards")
+    group.add_argument("--cash", action="store_true", help="two solvent cycles and packed orders on eight shards")
+    group.add_argument("--receipt", action="store_true", help="two frozen members and an insurance refund")
     group.add_argument("--fills", type=Path)
     args = parser.parse_args()
-    shadow = args.shadow or args.cash
-    path = args.fills or run(ROOT / ".local/recovery-shadow.so" if shadow else args.control_elf, shadow, args.cash)
+    shadow = args.shadow or args.cash or args.receipt
+    path = args.fills or run(ROOT / ".local/recovery-shadow.so" if shadow else args.control_elf,
+                             shadow, args.cash, args.receipt)
     compare(path)
