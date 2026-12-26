@@ -18,7 +18,7 @@ The [formal verification stack](../formal/README.md) adds model proofs for conse
 
 The [first Lean milestone](../onchain-lean/README.md) builds the existing 87 named results from the same sources on Lean 4.19 and 4.36. The latter adds nine checked model promises, a bounded payment sequence and concrete [witnesses](../onchain-lean/Venue/Witnesses.lean). The [register](../onchain-lean/audit/handlers.tsv) covers 88 clearing names and four maker names. All program obligations remain open. The compiler check uses upstream fixtures only. [Open findings](../onchain-lean/audit/FINDINGS.md) include CPI certification, runtime alignment and the limits of recovery without an inflow.
 
-Next for this workstream, review the guarantees and define common runtime and resource limits before executable withdrawal and two-maker pilots. Qualification, cutover and release remain separate.
+The [signed pilots](../onchain-lean/pilots/README.md) exercise real token transfers, a withdrawal with 16 collections and both maker programs in LiteSVM. Eight Lean arithmetic results and 4,032 signed selector comparisons cover limited projections. Matching custody bytes still lack Anchor events. The combined quote program failed strict compiler replay and the compiler lacks a kernel certificate for CPI. No handler is discharged. Keep Rust in place. Next isolate these compiler gaps and establish full instruction equivalence before committing to a binary-verified rewrite. Qualification, cutover and release remain separate.
 
 ## Open Liquidity maker implementation
 

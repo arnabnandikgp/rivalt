@@ -57,6 +57,8 @@ def main():
     check(f"version {pin}," in version, f"Expected Lean {pin}, got {version}")
     existing, _ = declarations(ROOT.parent / "formal", "Rivalt")
     new, promises = declarations(ROOT, "Venue")
+    pilots, _ = declarations(ROOT, "Pilot")
+    check(len(pilots) == 8, "Review the executable pilot arithmetic")
     check(len(existing) == 87, "Review the inherited theorem inventory")
     check(len(promises) == 9, "Review the public statement inventory")
     run("lake", "build", "--wfail", "Venue")

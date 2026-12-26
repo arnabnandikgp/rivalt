@@ -13,6 +13,8 @@ A failed proof remains unresolved until we understand why it failed. A counterex
 | F002 | Resolved in model | False generalization | A bounded search may refuse a feasible trade |
 | F003 | Open at program level | Economic limit | Full payment requires available backing |
 | F004 | Open | Runtime assumption | Prior native measurements use a different validator version |
+| F005 | Open | Observable behavior | Missing Anchor events block application parity |
+| F006 | Open | Compiler | Strict replay rejects the combined quote caller |
 
 ## F001 · Calls to other programs
 
@@ -41,6 +43,14 @@ Preserve unpaid obligations, unrelated backing and the existing source order. Sh
 ## F004 · Runtime model
 
 The [compiler assumptions](https://github.com/aeyakovenko/lean-svm/blob/dca7379d/AUDIT.md#then-what-is-assumed) and the [native harness](../../docs/operations/validation.md) use different Agave baselines. Compare the active features, loader, account access, runtime checks and call behavior. Select one target and replay both builds there before drawing comparative conclusions in PR 2.
+
+## F005 · Committed events
+
+At the [pilot revision](../pilots/README.md), a deposit of 20 on an empty portfolio with 200 trader cash, 250 active and 260 in the vault gives the same resulting accounts and SPL transfer on both banks. Rust logs one Anchor event. Lean logs zero. The 16-collection withdrawal misses all 17 events. This affects the application and replay contract even if balances match. The pin models some costs for `sol_log_data` but we found no corresponding Lean source intrinsic and lowering. Require byte-identical ordered events and replay on the successful instruction. Failed transactions can log before rollback. Do not derive commits from those logs.
+
+## F006 · Sequential calls
+
+For the [quote program](../Pilot/Quotes.lean) the compatibility check including static spills succeeds. Strict replay reports `Strict lowering certification failed for Pilot.Quotes.entry: replayed lowering certificate rejected`. The selector alone passes strict validation. The failure precedes kernel proof generation. It does not identify a particular syscall as the cause. A synthetic one-lot buy at 2,500 plus one at 2,501 returns 5,003 including fee in LiteSVM. Preserve those effects, reduce the failing source, then seek an upstream fix or a verified formulation. Kernel support for CPI and reading return data is an independent requirement under F001. Keep the production handler and the original acceptance conditions.
 
 ## Review rule
 

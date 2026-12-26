@@ -1,5 +1,7 @@
 # Rivalt Lean
 
+**Decision after the [executable pilots](pilots/README.md)** — Continue source proofs and keep Rust as the implementation. The signed tests exercised four-seed token transfers and two sequential maker responses. Event parity and certification of both call paths remain open. A green observation job records these limits.
+
 ### Pilot input sizes
 
 Run `pnpm exec vitest run packages/sdk/src/lean-pilot-wire.test.ts` after the standard workspace install. The [offline test](../packages/sdk/src/lean-pilot-wire.test.ts) signs synthetic v1 messages with distinct account addresses. A single withdrawal with 16 markets and 16 collections takes 2,059 bytes and 58 keys with the owner paying, or 2,155 bytes and 59 keys with a separate payer. The [transaction ceilings](../docs/design/02-accounts-and-custody.md#8-account-lock-and-size-engineering) are 4,096 bytes, 64 accounts and 1.4M CU. This fixture requests 256 KiB heap and a 32 MiB loaded-data budget. The maker codec writes 142 bytes for a quote instruction including its discriminator and 166 bytes for the response.
@@ -62,7 +64,7 @@ The reviewed compiler models a specific Agave 4.3.2 feature set. Rivalt's [sched
 | Whole system | 6. Histories and exit | Establish all applicable invariants from initialization by induction. Prove individual and joint exits including the final beneficiary under explicit market, funding and scheduling premises. |
 | Whole system | 7. Binaries and qualification | Independently rebuild and recheck every in-scope first-party program, compose the proofs with exact sBPF bytes, qualify the candidate and separately review a single local cutover. |
 
-Before PR 2, fix the acceptance budgets and use identical v1 messages, initial accounts and pinned runtime features across Rust and Lean. Compare signed outcomes, bytes, events, transfers, independent projections, refusal classes, compute distributions and maxima, stack, heap, transaction size, locks and scheduling. Preserve the existing portfolio and execution bounds. Report source feasibility and binary feasibility separately. Require demonstrable support for both CPI patterns before committing to a full binary-verified rewrite. Keep compiler work separate if it requires a fork.
+The [pilot protocol](pilots/README.md) sets the acceptance budgets. For a complete comparison use identical v1 messages, initial accounts and pinned runtime features across Rust and Lean. Compare signed outcomes, bytes, events, transfers, independent projections, refusal classes, compute distributions and maxima, stack, heap, transaction size, locks and scheduling. Preserve the existing portfolio and execution bounds. Report source feasibility and binary feasibility separately. Require demonstrable support for both CPI patterns before committing to a full binary-verified rewrite. Keep compiler work separate if it requires a fork.
 
 Every implemented handler needs independently stated admission and refusal conditions, exact effects, unaffected accounts, checked arithmetic and reachable examples. A successful fill enforces signed terms at execution. Future losses on the resulting exposure are governed by the risk engine. Global optimality, guaranteed fills, perfect SDK discovery and price quality are outside these promises.
 

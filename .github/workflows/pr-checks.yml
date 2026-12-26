@@ -87,3 +87,5 @@ jobs:
         working-directory: onchain-lean
       - name: Check compiler certificate scope on upstream fixtures
         run: bash onchain-lean/audit/compiler.sh
+      - name: Replay pilot proofs and record compiler limits on exact test artifacts
+        run: bash onchain-lean/pilots/check.sh --observe

@@ -18,3 +18,7 @@ srcDir = "../formal"
 
 [[lean_lib]]
 name = "Venue"
+
+# Isolated, never a release or default build target.
+[[lean_lib]]
+name = "Pilot"
