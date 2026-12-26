@@ -58,23 +58,35 @@ def native(path):
 
 def endurance(path, rehearsal):
     root = path / "endurance"
+    check((root / "result.json").is_file(), "incomplete endurance run, use --inspect-interrupted for diagnostics")
     result = get(root / "result.json")
     n = result["minutes"]
     check(1 <= n <= 1440 and (n == 1440 or rehearsal), "24 hours required")
     check(result["completed24h"] == (n == 1440) and result["elapsed"] >= n*60_000
           and result["wallEnd"]-result["wallStart"] >= n*60_000, "elapsed time")
     check(result["cycles"] == n+1 and result["finalizedMovements"] == 2*(n+1), "cycle totals")
+    progress = verify_movements(path)
+    check(len(progress) == n + 1, "missing interval")
+    return {k: result[k] for k in ("completed24h", "elf", "minutes", "cycles", "finalizedMovements", "p95", "maximum")}
+
+
+def verify_movements(path):
+    root = path / "endurance"
     progress = [json.loads(s) for s in (root / "progress.jsonl").read_text().splitlines()]
-    check([x["tick"] for x in progress] == list(range(n+1)), "missing interval")
+    check(1 <= len(progress) <= 1441 and [x["tick"] for x in progress] == list(range(len(progress))),
+          "missing interval")
     ids = get(path / "custody.json")["identities"]
     seen = set()
     last = -1
     for i, point in enumerate(progress):
         check(point["free"] >= 2**31 and point["skew"] < 30_000 and point["ms"] < 60_000, "cadence")
         for side in (0, 1):
-            receipt = get(root / f"minute-{i}" / f"transaction-{side+int(i == 0)}.json")
+            batch = root / f"minute-{i}"
+            index = side + int(i == 0)
+            receipt = get(batch / f"transaction-{index}.json")
             meta, tx = receipt["meta"], receipt["transaction"]
             sig = tx["signatures"][0]
+            check(sig == get(batch / f"wire-{index}.json")["signature"], "signed original")
             check(meta["err"] is None and sig not in seen and receipt["slot"] >= last, "original")
             last = receipt["slot"]
             seen.add(sig)
@@ -87,14 +99,33 @@ def endurance(path, rehearsal):
                 addr = ids[account]
                 check(balances[1][addr]-balances[0][addr] == change, "unexpected SPL movement")
         check(last == point["lastSlot"], "slot checkpoint")
-    return {k: result[k] for k in ("completed24h", "elf", "minutes", "cycles", "finalizedMovements", "p95", "maximum")}
+    return progress
+
+
+def interrupted(path):
+    """Read completed pairs only. Never infer finality for an in-flight transaction."""
+    check(not (path / "endurance/result.json").exists(), "use the full verifier for completed runs")
+    progress = verify_movements(path)
+    times = sorted(x["ms"] for x in progress)
+    return dict(qualified=False, cycles=len(times), lastTick=progress[-1]["tick"],
+                finalizedMovements=2*len(times), p95Ms=times[(95*len(times)-1)//100],
+                maximumMs=times[-1], elf=sha256((path / "clearing.so").read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inspect-interrupted", type=Path, help="report completed custody pairs only, no qualification")
     for name in ("application", "native", "endurance"):
-        parser.add_argument("--"+name, type=Path, required=True)
+        parser.add_argument("--"+name, type=Path)
     parser.add_argument("--rehearsal", action="store_true", help="allow a shorter duration, always label it")
     args = parser.parse_args()
-    print(json.dumps(dict(application=application(args.application), native=native(args.native),
-                          endurance=endurance(args.endurance, args.rehearsal)), indent=2))
+    paths = (args.application, args.native, args.endurance)
+    if args.inspect_interrupted:
+        if any(paths) or args.rehearsal:
+            parser.error("--inspect-interrupted must be used alone")
+        print(json.dumps(interrupted(args.inspect_interrupted), indent=2))
+    else:
+        if not all(paths):
+            parser.error("--application, --native and --endurance are required for verification")
+        print(json.dumps(dict(application=application(args.application), native=native(args.native),
+                              endurance=endurance(args.endurance, args.rehearsal)), indent=2))
