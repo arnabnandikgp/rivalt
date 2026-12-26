@@ -3,6 +3,7 @@
 | Question | Start here |
 |---|---|
 | What runs today and what remains gated? | [Project status](STATUS.md) |
+| Which financial properties have Lean proofs, and what remains assumed? | [Local verification](../formal/README.md) and [invariant coverage](../formal/COVERAGE.md) |
 | How is the post-R08 implementation sequenced? | [Implementation tracker](implementation.md) and [recovery contract](design/recovery.md) |
 | Which six venue questions remain open after v0.3? | [Design questions and the evidence each needs](venue-design-questions.md) |
 | How should we evaluate execution quality and fee allocation? | [Planned improvements and financial scenarios](operations/predecessor-handoff.md) |
