@@ -91,3 +91,11 @@ cargo kani -p rivalt-v03-core --features unified \
   --harness fv07a_backing_widths --harness fv07a_current_payment \
   --harness fv07a_independent_holds --output-format terse
 ```
+
+### FV07B · [Custody](Rivalt/Cash.lean)
+
+`python3 -B formal/finance.py` checks each operation in the following sections by passing the same rows to executable Lean and the real unified Rust functions. Independent Python calculations provide the expected values. Each tag needs both an accepted and a refused example. CI reruns the comparisons. A rejection is compared at the outcome level. Pure Rust results by themselves cannot prove rollback of a transaction.
+
+[Cash cases](cases/custody.py) and [Rust driver](../crates/financial-core/examples/support/fv07/custody.rs) compare signed cash changes, fee carry, two sorted flat debts on withdrawal and the recovery journal. The driver reproduces the aggregate allocation caps around `external_cash` from [clearing](../programs/clearing/src/lib.rs). The proof preserves sibling balances, surplus and reversibility at unchanged allocations. FV02 receives the corresponding accounting step. The withdrawal cases use the ledger's independent collection and remaining-capacity logic on a common precision grid. Neither token-program effects nor open maker withdrawals follow from these results.
+
+On the unified profile run `cargo kani -p rivalt-v03-core --features unified --harness fv07b_cash_widths --harness classify_two_interleaved_fees --harness envelope_preserves_external_spending --output-format terse`. The new predicate uses i128 balances and ranges over every u64 input and both directions of the primitive. Fee and envelope checks retain their stated Rust preconditions.
