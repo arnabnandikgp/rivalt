@@ -26,6 +26,12 @@ The application receipt count comprises 47 custody, 18 risk-input, nine reserve,
 
 For unified clearing, the build wrapper rejected the installed toolchain. The native run used the pinned v1.54 platform compiler directly with `cargo build --offline --locked --release --target sbpfv3-solana-solana -p rivalt-v03-clearing --features local-unified`, checked the compiler output for stack overruns and stripped the ELF with that toolchain's `llvm-objcopy --strip-all`. Maker and oracle binaries came from the pinned unified control. The validator dumped each loaded program for byte comparison.
 
+## Review checks
+
+The SDK test pins the 32 register addresses for market 8 using the Solana CLI and checks account order and roles for all 63 claimant choices across the six shard counts. CI runs `cargo test --locked -p rivalt-v03-clearing --features local-recovery` separately from the ordinary builds. Run `python3 -B ops/test_implementation.py` for the offline evidence regression cases.
+
+The application verifier requires each fixture's numbered receipts to match its summary, including the last entry, original signatures, versions and transaction outcomes. The native verifier uses the repository's Node and tsx dependencies to decode `finalized-blocks.jsonl` with the indexer. It checks the block chain, matches each of the 40 distinct wave originals to a finalized fill under the expected policy and reconciles policy totals with the PostgreSQL replay. Retain the per-wave files in `fills/native`. Endurance verification reconstructs cycle start times from UTC completion timestamps and durations, checks spacing and the run window, and rejects gaps. Interrupted runs can establish relative timing only.
+
 ## Unified regression at `22834a69`
 
 Run `bash ops/qualify-unified-application.sh` with the schema-7 binary above, a fresh `RIVALT_RUN_DIR` per case and `RIVALT_UNIFIED_SCENARIO` set to the indicated value. Each case used a separate loopback Surfpool bank with 50 ms slots and a new local PostgreSQL database. The totals include the repeated custody, risk, reserve and fill fixtures. Refusals are expected transaction results within successful runs.

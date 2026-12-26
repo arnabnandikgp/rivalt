@@ -1,8 +1,11 @@
 """Summarize independent private-bank gates. Never import raw transactions into documentation."""
 import argparse
+from collections import Counter
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
 
 
 def get(path):
@@ -19,14 +22,19 @@ def application(path):
     success = 0
     for name in ("", "risk-inputs", "reserves", "fills", "durable-orders", "funding"):
         directory = path / name
-        files = list(directory.glob("transaction-*.json"))
-        check(files, name + " receipts")
+        stats = get(directory / ("summary.json" if name else "custody.json"))["stats"]
+        expected = {f"transaction-{i}.json" for i in range(len(stats))}
+        check(expected and {p.name for p in directory.glob("transaction-*.json")} == expected,
+              f"{name or 'custody'} receipt manifest")
         if name:
             check(get(directory / "replay.json"), name + " projection")
-        for i in range(len(files)):
+        for i, entry in enumerate(stats):
             receipt = get(directory / f"transaction-{i}.json")
             sig = receipt["transaction"]["signatures"][0]
-            check(sig not in signatures and receipt["version"] == 1, "duplicate or non-v1 receipt")
+            check(sig and sig == entry["signature"] and receipt["meta"]["err"] == entry["error"],
+                  f"{name or 'custody'} receipt {i} disagrees with summary")
+            check(sig not in signatures and entry["version"] == receipt["version"] == 1,
+                  "duplicate or non-v1 receipt")
             signatures.add(sig)
             success += int(receipt["meta"]["err"] is None)
     keeper = get(path / "funding/keeper-restart.json")
@@ -40,6 +48,24 @@ def application(path):
                 hourly_accepts=hourly["accepted"], hourly_refusals=hourly["refused"])
 
 
+WAVES = (("explicit-one-lane", 1), ("explicit-three-lanes", 1), ("jit-three-candidates", 0),
+         ("menu-8", 2), ("menu-16", 2))
+
+
+def verify_waves(path, series, fills):
+    check(len(series) == len(WAVES), "incomplete comparison")
+    seen = set()
+    for wave, (name, policy) in zip(series, WAVES):
+        sigs = wave["signatures"]
+        check(wave["workload"] == name and wave["matched"]["offered"] == wave["samples"] == len(sigs) == 8
+              and wave["matched"]["missed"] == 0, "incomplete comparison")
+        rows = get(path / "fills/native" / (name + ".json"))["rows"]
+        check(sigs == [row["signature"] for row in rows if row["action"] == "fill"], "wrong wave originals")
+        for sig in sigs:
+            check(sig not in seen and fills.get(sig) == policy, "missing, repeated or wrong-policy finalized fill")
+            seen.add(sig)
+
+
 def native(path):
     capture = get(path / "finalized-evidence.json")
     projection = get(path / "postgres-recovery.json")
@@ -49,8 +75,12 @@ def native(path):
         check(sum(r["count"] for r in rows if r["kind"] == kind) == capture[key], key)
     check(sum(r["count"] for r in rows if r["policy"] == "2") == capture["menus"], "menu count")
     series = get(path / "locks.json")
-    check(len(series) == 5 and all(s["matched"]["offered"] == s["samples"] == 8 and
-                                   s["matched"]["missed"] == 0 for s in series), "incomplete comparison")
+    helper = Path(__file__).resolve().with_name("implementation-journal.ts")
+    fills = json.loads(subprocess.check_output(
+        ["node", "--import", "tsx", helper, path.resolve()], cwd=helper.parent.parent))
+    check(Counter(fills.values()) == Counter({int(r["policy"]): r["count"] for r in rows if r["kind"] == "fill"}),
+          "native policy totals")
+    verify_waves(path, series, fills)
     return dict(elf=sha256((path / "clearing.so").read_bytes()).hexdigest(),
                 fills=capture["fills"], menus=capture["menus"], blocks=capture["blocks"],
                 independent=[s["independent"] for s in series])
@@ -65,21 +95,43 @@ def endurance(path, rehearsal):
     check(result["completed24h"] == (n == 1440) and result["elapsed"] >= n*60_000
           and result["wallEnd"]-result["wallStart"] >= n*60_000, "elapsed time")
     check(result["cycles"] == n+1 and result["finalizedMovements"] == 2*(n+1), "cycle totals")
-    progress = verify_movements(path)
+    progress = verify_movements(path, result)
     check(len(progress) == n + 1, "missing interval")
     return {k: result[k] for k in ("completed24h", "elf", "minutes", "cycles", "finalizedMovements", "p95", "maximum")}
 
 
-def verify_movements(path):
+def verify_timing(progress, result):
+    # 'at' is written after database verification. Compare cycle starts to the
+    # original schedule so slow cycles and cumulative drift cannot hide a gap.
+    origin = result["wallStart"] if result else None
+    previous_start = previous_end = None
+    for i, point in enumerate(progress):
+        stamp = datetime.strptime(point["at"], "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
+        end = round(stamp.timestamp() * 1000)
+        duration = point["ms"]
+        check(point["free"] >= 2**31 and 0 <= point["skew"] < 30_000 and 0 <= duration < 60_000, "cadence")
+        start = end - duration
+        if origin is None:
+            origin = start  # Interrupted runs lack a result and can only establish relative cadence.
+        if result:
+            check(origin - 1 <= start <= end <= result["wallEnd"], "checkpoint outside run")
+        if previous_end is not None:
+            check(end > previous_end and start >= previous_end - 1, "overlapping checkpoints")
+            check(abs(start - previous_start - 60_000) < 30_000, "checkpoint spacing")
+        check(abs(start - origin - i*60_000) < 30_000, "checkpoint off schedule")
+        previous_start, previous_end = start, end
+
+
+def verify_movements(path, result=None):
     root = path / "endurance"
     progress = [json.loads(s) for s in (root / "progress.jsonl").read_text().splitlines()]
     check(1 <= len(progress) <= 1441 and [x["tick"] for x in progress] == list(range(len(progress))),
           "missing interval")
+    verify_timing(progress, result)
     ids = get(path / "custody.json")["identities"]
     seen = set()
     last = -1
     for i, point in enumerate(progress):
-        check(point["free"] >= 2**31 and point["skew"] < 30_000 and point["ms"] < 60_000, "cadence")
         for side in (0, 1):
             batch = root / f"minute-{i}"
             index = side + int(i == 0)

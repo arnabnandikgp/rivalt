@@ -34,6 +34,8 @@ jobs:
       - run: bash examples/open-liquidity/check.sh
       - run: cargo test --workspace --locked --features local-durable-intents,local-pricing,local-marks
       - run: cargo test --locked -p rivalt-v03-core -p rivalt-v03-clearing --features rivalt-v03-clearing/local-unified
+      - run: cargo test --locked -p rivalt-v03-clearing --features local-recovery
+      - run: python3 -B ops/test_implementation.py
       - run: python3 tests/reference/unified_fees.py
       - run: python3 -m unittest discover -s tests/reference
       - run: python3 tests/reference/differential.py
