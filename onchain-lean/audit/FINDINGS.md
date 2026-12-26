@@ -15,6 +15,7 @@ A failed proof remains unresolved until we understand why it failed. A counterex
 | F004 | Open | Runtime assumption | Prior native measurements use a different validator version |
 | F005 | Open | Observable behavior | Missing Anchor events block application parity |
 | F006 | Open | Compiler | Strict replay rejects the combined quote caller |
+| F007 | Open | Compiler | The projected selector has no kernel certificate |
 
 ## F001 · Calls to other programs
 
@@ -51,6 +52,14 @@ At the [pilot revision](../pilots/README.md), a deposit of 20 on an empty portfo
 ## F006 · Sequential calls
 
 For the [quote program](../Pilot/Quotes.lean) the compatibility check including static spills succeeds. Strict replay reports `Strict lowering certification failed for Pilot.Quotes.entry: replayed lowering certificate rejected`. The selector alone passes strict validation. The failure precedes kernel proof generation. It does not identify a particular syscall as the cause. A synthetic one-lot buy at 2,500 plus one at 2,501 returns 5,003 including fee in LiteSVM. Preserve those effects, reduce the failing source, then seek an upstream fix or a verified formulation. Kernel support for CPI and reading return data is an independent requirement under F001. Keep the production handler and the original acceptance conditions.
+
+## F007 · Selector buffers
+
+The [first pilot CI run](https://github.com/arnabnandikgp/rivalt/actions/runs/52018175870/job/160836053559) at `3b539510` validated strict lowering for [Select](../Pilot/Select.lean) and then rejected the exact 4,040-byte ELF. The kernel driver reports `a load or store of a buffer is not shown to stay off the stack cell`. This applies even without CPI. It is a program-level proof gap. There is no failing trade input implied by this message.
+
+The [certificate generator](https://github.com/aeyakovenko/lean-svm/blob/dca7379d/LeanSVM/Compiler/CertDump.lean#L960-L984) groups layout, frame, spill, arity and allocation checks behind this diagnostic. It does not localize a single failed check. A separate [restriction on stack allocations](https://github.com/aeyakovenko/lean-svm/blob/dca7379d/LeanSVM/Compiler/AllocHostSafe.lean#L18-L30) excludes setting return data with that allocation path. Select allocates an 88-byte workspace and returns 72 bytes. Retain the result contract. Isolate the failing check and establish both the frame proof and support for the returned buffer. A version discarding the result would not settle this finding.
+
+The same run obtained no automatic read-bounds certificate for either Select or Custody. Quote replay stopped earlier. [The observation job](../pilots/check.sh) records the three distinct refusals. The certification gate still requires three checked theorems. Account bounds and the runtime assumptions remain separate obligations.
 
 ## Review rule
 

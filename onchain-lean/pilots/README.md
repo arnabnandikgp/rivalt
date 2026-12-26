@@ -20,6 +20,18 @@ A missing certificate or behavior difference blocks a full port. A narrower expe
 
 [Eight results](../Pilot/Proofs.lean) concern UInt64 arithmetic. The actual pilots import [the same functions](../Pilot/Terms.lean). Three guarded subtractions test an unbounded three-term sum exactly. The withdrawal and two-leg buy checks have precise acceptance conditions. An accepted total cannot wrap. At gross amounts up to 5,002 the pilot fee is the least integer covering two basis points. The deposit and collection equations preserve the indicated backing and cash relationships under their stated assumptions. Concrete boundaries include refusing a wrapped sum. These results assume the input quantities. They do not establish how a handler derives those quantities or applies the updates.
 
+### What the compiler established
+
+[The first exact-byte run](https://github.com/arnabnandikgp/rivalt/actions/runs/52018175870/job/160836053559) failed on an additional selector check. Preserve the failures as regression evidence. All three test files passed compatibility compilation with the static spill check. **Zero of three have a kernel certificate.**
+
+| Test program | Bytes | Strict validation | Exact-byte kernel result |
+|---|---:|---|---|
+| Custody | 11,392 | Passed | Unsupported syscall class including CPI |
+| Quotes | 7,664 | Rejected | Lowering replay stopped before byte proof |
+| Select | 4,040 | Passed | Buffer separation from the compiler stack cell unproved |
+
+The driver also reported no automatic read-bounds proof for Custody or Select. The [findings](../audit/FINDINGS.md#f007--selector-buffers) distinguish the actual diagnostic from additional compiler restrictions. No result implies a particular transaction accesses an invalid address.
+
 ### What was executed
 
 The control uses the clearing and maker sources at `d6f21d3d`, freshly built with `local-unified`, v1.54 platform tools and sBPF v3. Compare the [Rust hashes](rust.sha256) and [pilot hashes](elf.sha256). Both banks use the same locked JS LiteSVM, verified signatures and blockhash checks. The fixed synthetic slot and Unix timestamp are both 10,000. Measurements below include the transaction and its calls. They describe the fixtures only.
@@ -65,10 +77,10 @@ bash ops/build-unified.sh
 node --import tsx tests/rpc-contract/lean-pilots.ts target/unified-deploy onchain-lean/.lake/build/rivalt-pilots --observe
 ```
 
-The [build driver](Build.lean) emits compatibility bytes with static spill checks, then applies strict validation to the same result. [The script](check.sh) separately requests kernel proofs against the supplied files. A strict check alone does not prove a theorem about an ELF. Review any digest change before comparing new results. Observation mode permits the recorded compiler refusals and reports missing events. To require success, replace the first `--observe` with `--require-certified` and the second with `--require-custody-parity`. Run independently. Both gates are currently blocked. Even two successful checks would still leave full trade equivalence open.
+The [build driver](Build.lean) emits compatibility bytes with static spill checks, then applies strict validation to the same result. [The script](check.sh) separately requests kernel proofs against the supplied files. A strict check alone does not prove a theorem about an ELF. Review any digest change before comparing new results. Compiler observation mode requires all three recorded refusals and exactly two strict passes. Any change requires review. Runtime observation mode reports missing events. To require success, replace the first `--observe` with `--require-certified` and the second with `--require-custody-parity`. Run independently. Both gates are currently blocked. Even two successful checks would still leave full trade equivalence open.
 
 ## Before committing to the port
 
-1. Reduce the strict replay failure. Establish compiler support for CPI with signer seeds, return data and ordered event logs. Require kernel checks against the bytes actually executed.
+1. Reduce the strict replay and stack proof failures. Establish compiler support for CPI with signer seeds, return data and ordered event logs. Require kernel checks against the bytes actually executed.
 2. Compare full signed handlers with the Rust control under a common runtime, including all financial writes, refusals, events, unaffected accounts and rollback. Connect the source theorems to these handlers.
 3. Reconcile validator features and measure the complete operations under the agreed ceilings, including native scheduling. Reassess the port only after those results. Continue independently useful accounting proofs meanwhile.
