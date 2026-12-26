@@ -12,12 +12,12 @@ Rows follow [the 23 implementation invariants](../docs/design/01-architecture-an
 | I06 | Price and settlement | `Risk.settleExact`, `Risk.noOpenGain` | All writers, rounding and lazy updates |
 | I07 | Cohort membership | `Risk.aggregate` | Exact membership and aggregate equality |
 | I08 | Cohort transfer | `Risk.interval` | Eligibility, snapshot and reserves |
-| I09 | Receipts | `Default.receipt`, `Default.refund` | Unique consumption, generation, reserve and final refund |
+| I09 | Receipts | `Default.receipt`, `Default.refund`, `Resolution.minimalDraw`, `Resolution.settlement` | Unique consumption, generation, reserve and final refund |
 | I10 | Withdrawal | `Risk.fundingBound`, `Risk.withdrawBound`, `Cash.freeCash` | Actual reservations, freshness and portfolio checks |
 | I11 | Funding | `Funding.committed`, `Funding.noReplay`, `Funding.hourly`, `Funding.conserved`, `Inventory.signedRemainder` | Observation validity, epoch storage and clock |
 | I12 | Cross health | `Risk.virtualSum`, `Risk.crossCandidate` | Complete portfolios and directory enumeration |
 | I13 | Default accounting | `Default.singleBudget`, `Default.exactNeed`, `Default.pair`, `Default.shortfall`, `Default.drawable` | Bankruptcy price, ADL and source priority |
-| I14 | Capacity | `Default.drawable` | Exclusive maker and backstop reservations |
+| I14 | Capacity | `Default.drawable`, `Resolution.ownCapacity` | Exclusive maker and backstop reservations |
 | I15 | Identity | — | Canonical accounts, signatures, domains and replay |
 | I16 | Refusals | `Pilot.fundSpec`, `Routing.missingPage` | Machine errors and rollback across all instructions |
 | I17 | Default priority | `Payout.history`, `Payout.uniqueEnd`, `Payout.canFinish`, `Default.scope`, `Default.recapitalize`, `Default.vqCross`, `Payment.replay`, `Payment.terminal` | Complete cohort, dynamic holds and mixed portfolios |

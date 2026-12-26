@@ -8,9 +8,10 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "tests/reference"))
 from cases import risk
+from cases import loss
 from cases import custody
 
-GROUPS = {"risk": risk, "custody": custody}
+GROUPS = {"loss": loss, "risk": risk, "custody": custody}
 
 
 def run(group, module):
