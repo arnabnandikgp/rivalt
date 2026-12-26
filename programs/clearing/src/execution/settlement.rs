@@ -365,6 +365,15 @@ pub(crate) fn manage(ctx: &mut Context<ManageClaim>, action: Action) -> Result<(
                             && now.time < c.margin.delegate_expiry)),
                 Fault::Authority
             );
+            #[cfg(feature = "local-recovery")]
+            if matches!(c.risk.settlement_status, 1 | 2) && c.margin.mode == 0 && c.risk.has_isolated_default() {
+                // Only the separately qualified branch may use a pending snapshot.
+                // The ordinary gate remains unchanged for every other instruction.
+                c.risk.current_snapshot(now, c.market_state.revision)?
+            } else {
+                c.risk.ordinary_snapshot(now, c.market_state.revision)?
+            }
+            #[cfg(not(feature = "local-recovery"))]
             c.risk.ordinary_snapshot(now, c.market_state.revision)?
         }
     };
@@ -417,7 +426,28 @@ pub(crate) fn manage(ctx: &mut Context<ManageClaim>, action: Action) -> Result<(
     }
     let changes = match action {
         Action::Collect => collect_rows(&mut a, c, cash, reserved, &rows, &mut fraction)?,
-        Action::Pay { requested, minimum } => pay(&mut a, c, cash, &rows, requested, minimum)?,
+        Action::Pay { requested, minimum } => {
+            #[cfg(feature = "local-recovery")]
+            if c.risk.settlement_status != 0 {
+                let (_, ip) = isolated.as_ref().ok_or(Fault::DefaultRestricted)?;
+                let checked = paused::payment(&mut a, c, ip, snap, requested, minimum)?;
+                let changes = pay(&mut a, c, cash, &rows, requested, minimum)?;
+                let actual = &changes[0];
+                require!(
+                    actual.after == checked.transfer.position
+                        && i128::from(actual.cash) == checked.transfer.cash
+                        && actual.resources == checked.transfer.journal.resources
+                        && c.ledger.active_atoms == checked.backing.active_atoms
+                        && c.ledger.settlement_atoms == checked.backing.settlement_atoms,
+                    Fault::Backing
+                );
+                changes
+            } else {
+                pay(&mut a, c, cash, &rows, requested, minimum)?
+            }
+            #[cfg(not(feature = "local-recovery"))]
+            pay(&mut a, c, cash, &rows, requested, minimum)?
+        }
     };
     let next_sequence = c.record.sequence.checked_add(1).ok_or(Fault::Arithmetic)?;
     let mut changed = false;

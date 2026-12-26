@@ -240,3 +240,18 @@ This replaces the private genesis allocation from I02e. Existing saved checkpoin
 
 These are individual v1 transactions on a private bank. Maximum-size market creation does not establish the cost of reading every register during a payment or sustained writer throughput.
 The same run then repeated all 12 I03b–I03c solvent and order checkpoints at slots 305–328. Per-shard comparisons passed, the wallet received 20 atoms, and after the last cancellation no live obligation remained. This is a solvent round trip. The protocol has no new authority to release payments during a default.
+## I03e · Payment under a hold
+
+Only the private `local-recovery` binary interprets the additional accounts on `settle_profit`. Start a fresh isolated-only market with the full I03d layout. Use `withRecoveryPayment` to append the current case, original source position, market insurance journal, custody vault and every register in shard order. Only the beneficiary register needs write access. The normal beneficiary, authority, margin, portfolio, current mark and funding checks still apply. The incident must be pending or escalated at its corresponding policy revision, with a clear source and zero cross holds. All current obligations must be whole flat credits with complete pool backing. Refuse unresolved debt, open positions, encumbrances, dust, fractions, receipts, insurance refunds and other settlement allocations. The vault must cover the complete ledger. An insurance limit or deposit alone adds nothing to the pool.
+
+Under the transaction locks, derive the current member from the canonical account, check its shard, plan the exact debit and compare the normal payment result and both ledger balances. Register changes and the existing claim event share the financial commit. The hold persists. No scan receipt, cached total or keeper-supplied balance conveys authority. Safety depends on every writer maintaining the registers. This experiment does not qualify any unsupported writer.
+
+The Rust comparison pays 24, 25, 1,000 and 10,000 whole claims on each of one, eight and 32 shards. All 33,147 payments read one claimant and the register set. Full scans agree before, halfway through and after each series. This measures host accounting, without transaction or contention extrapolation.
+Reproduce on the private Agave 4.2.2 setup above with `bash ops/build-recovery-shadow.sh --payments` followed by `python3 -B ops/recovery-bank.py --payments` and `--insurance` in separate runs. Clearing SHA256 `43d5a63782d791c92ae91d69487aa0930cf135fb39f28da4ec6193642bb6daa7`. Both banks used eight test-market shards. The following are signed, finalized v1 results.
+
+| Scenario | Account comparison | Outcome |
+|---|---|---|
+| Equal ADL | Six checkpoints, slots 305–313 | An incomplete witness set failed. Requesting 40 then 100 in one transaction reverted both. Forty paid for 53,862 CU. The next 60, move and SPL withdrawal of 100 used 69,769 CU, 29 accounts and 1,222 bytes. Duplicate payment and new risk failed. |
+| Two flat claims | Eight checkpoints through slot 324 | Pool 80, maker debt 20, two claims of 50. Early payment and a draw with only 19 failed. With 20, the full draw used 31,775 CU. C then A each received 50 for 52,475 and 53,853 CU. Both pool and insurance ended empty, with the escalated hold intact. |
+
+All 14 account snapshots agreed per shard with the full independent reader. The two-claim test checks position cash. The first test checks an actual wallet delta. An earlier build used an incomplete vault seed and refused the partial payment. The fix derives the vault with the mint. One earlier validator timed out during setup. Both runs above started with fresh banks.

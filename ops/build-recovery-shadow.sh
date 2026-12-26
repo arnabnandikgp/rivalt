@@ -6,12 +6,21 @@ export CARGO_INCREMENTAL=0 CARGO_TARGET_DIR="$PWD/target/recovery-sbf"
 export RUSTC="$RIVALT_PLATFORM_TOOLS/rust/bin/rustc"
 export PATH="$RIVALT_PLATFORM_TOOLS/rust/bin:$PATH"
 mkdir -p .local
+profile=local-recovery-shadow
+output=.local/recovery-shadow.so
+if [[ "${1:-}" == "--payments" ]]; then
+    profile=local-recovery
+    output=.local/recovery.so
+elif (( $# )); then
+    echo 'Expected no arguments or --payments' >&2
+    exit 2
+fi
 cargo build --locked --offline --release --target sbpfv3-solana-solana \
-    -p rivalt-v03-clearing --features local-recovery-shadow 2>&1 | tee .local/recovery-shadow.log
+    -p rivalt-v03-clearing --features "$profile" 2>&1 | tee .local/recovery-shadow.log
 if grep -Ei 'stack offset .* exceeded|max.*stack frame.*exceeded|stack frame of .* bytes.*exceed' .local/recovery-shadow.log; then
   echo "Stack qualification failed" >&2
   exit 1
 fi
 "$RIVALT_PLATFORM_TOOLS/llvm/bin/llvm-objcopy" --strip-all \
-    "$CARGO_TARGET_DIR/sbpfv3-solana-solana/release/rivalt_v03_clearing.so" .local/recovery-shadow.so
-shasum -a 256 .local/recovery-shadow.so
+    "$CARGO_TARGET_DIR/sbpfv3-solana-solana/release/rivalt_v03_clearing.so" "$output"
+shasum -a 256 "$output"

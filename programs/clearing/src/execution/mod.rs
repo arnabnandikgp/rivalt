@@ -19,6 +19,8 @@ mod nominees;
 pub mod recovery;
 #[cfg(feature = "local-recovery-shadow")]
 pub(crate) mod shadow;
+#[cfg(feature = "local-recovery")]
+mod paused;
 use membership::{apply_movements, Movement};
 pub(crate) mod adl;
 pub(crate) mod backstop;
