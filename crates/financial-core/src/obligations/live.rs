@@ -8,13 +8,73 @@ use super::{
 };
 use crate::{Error, Result};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Eq)]
+#[cfg_attr(not(kani), derive(PartialEq))]
 pub struct Record {
     pub address: [u8; 32],
     pub market: u32,
     pub shard: u16,
     pub generation: u64,
     pub value: Contribution,
+}
+
+// Kani 0.68 lowers array equality to an unavailable memcmp. Keep the
+// native implementation outside verification and compare every byte here.
+#[cfg(any(kani, test))]
+fn address_eq(a: &[u8; 32], b: &[u8; 32]) -> bool {
+    for i in 0..32 {
+        if a[i] != b[i] {
+            return false;
+        }
+    }
+    true
+}
+
+#[cfg(any(kani, test))]
+fn record_eq(a: &Record, b: &Record) -> bool {
+    address_eq(&a.address, &b.address)
+        && a.market == b.market
+        && a.shard == b.shard
+        && a.generation == b.generation
+        && a.value == b.value
+}
+
+#[cfg(kani)]
+impl PartialEq for Record {
+    fn eq(&self, other: &Self) -> bool {
+        record_eq(self, other)
+    }
+}
+
+#[cfg(all(test, not(kani)))]
+#[test]
+fn proof_equality_matches_native_record() {
+    let a = Record {
+        address: [0x55; 32],
+        market: 1,
+        shard: 0,
+        generation: 2,
+        value: Contribution::EMPTY,
+    };
+    for b in [
+        a,
+        Record { market: 2, ..a },
+        Record { shard: 1, ..a },
+        Record { generation: 3, ..a },
+        Record {
+            value: Contribution::RECEIPT,
+            ..a
+        },
+    ] {
+        assert_eq!(record_eq(&a, &b), a == b);
+    }
+    for i in 0..32 {
+        for bit in 0..8 {
+            let mut b = a;
+            b.address[i] ^= 1 << bit;
+            assert_eq!(record_eq(&a, &b), a == b);
+        }
+    }
 }
 
 impl Record {
@@ -81,7 +141,11 @@ impl Register {
         self.validate(after)?;
         if let Some(old) = before {
             self.validate(old)?;
-            if old.address != after.address || old.generation > after.generation {
+            #[cfg(not(kani))]
+            let different = old.address != after.address;
+            #[cfg(kani)]
+            let different = !address_eq(&old.address, &after.address);
+            if different || old.generation > after.generation {
                 return Err(Error::IncompletePortfolio);
             }
         }
