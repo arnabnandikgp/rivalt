@@ -5,6 +5,8 @@ use std::io::{self, BufRead};
 
 #[path = "support/fv07/custody.rs"]
 mod custody;
+#[path = "support/fv07/loss.rs"]
+mod loss;
 #[path = "support/fv07/risk.rs"]
 mod risk;
 
@@ -32,6 +34,7 @@ fn main() {
         let out = match group.as_str() {
             "custody" => custody::run(&row),
             "risk" => risk::run(&row),
+            "loss" => loss::run(&row),
             _ => panic!("unknown group"),
         };
         match out {
