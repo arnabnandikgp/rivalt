@@ -83,3 +83,27 @@ The host comparison assigns records round-robin, runs both paths, changes one ou
 Reproduce with `cargo test --locked -p rivalt-v03-core --features unified --test recovery_scan -- --nocapture`. The page limit is a host bound. Pages are not measured Solana transactions. One final observation checks up to 32 pairs of directory and result values. Storing each in a separate account would consume 64 keys at 32 shards before any other account. A future adapter must co-locate values, choose fewer shards or use an independently qualified layout. Repeated changes to a busy directory could also starve a scan.
 
 Prefer rolling totals for the ordinary recovery path, using the slower complete scan to check them independently. Both paths require authenticated membership and versioning. Neither can prove that an unobserved writer participated. Compare actual account writes and signed costs before selecting the live layout. The release remains unchanged.
+
+## I02c · Canonical account projection
+
+The unified [reader](../../programs/clearing/src/execution/recovery.rs) takes the actual bytes of an isolated position and its margin, a cross margin, or a receipt and its settlement. It checks address, owner, type, exact size, version, bump and local relationships before projecting a contribution. The identity is the market and physical address. A generation change is distinct from a change in claim value. Portfolio cash stays at the root. A closed child must be clear and can remain in history. A receipt with no remaining members continues to block until finalization.
+
+The [host replay](../../programs/clearing/examples/recovery_bank.rs) reads small local bank images in increasing slot order. It checks child counts, preserves the previous member set and applies only changed contributions. During a default epoch it also rebuilds the book using paged scans from scratch. The two algorithms share a decoder. The TypeScript fixture checks its own beneficiaries, custody, fee and exposure equations independently.
+
+To reproduce with the archived R05 fixture available locally, follow the [R05 setup](https://github.com/arnabnandikgp/rivalt/tree/93752c691bc814a1066c1c320cd72971f553ab69/research/r05) for the Agave 4.2.2 validator, unified companion binaries and the baseline clearing build. Source `ops/env.sh`. With `RIVALT_AGAVE_VALIDATOR` and `RIVALT_UNIFIED_OUT` set, run `python3 ops/recovery-bank.py --control-elf PATH_TO_BASELINE_SO` from this checkout. It checks the control hash, makes a new ignored archive and instruments only its RPC fixture. Recheck a completed run with `python3 ops/recovery-bank.py --fills PATH_TO_FILLS`. Use `cargo test --locked -p rivalt-v03-clearing --features local-unified --test recovery` without historical fixtures.
+
+Each snapshot is one confirmed program-account read. After the signed trial finishes, the collector requires its slot to finalize with the same block hash before writing the snapshot. Reading the most recent finalized slot immediately after confirmation can observe an earlier transaction. Retain no evidence from such an unmatched read. The private file header is the hex domain address, decimal market and decimal slot. Each following row is a hex address, hex owner, executable flag and hex account data, separated by spaces.
+
+An RPC enumeration cannot establish that every root was returned. The test uses the fixture's known membership as an independent check. The reader does not verify every journal, prove membership in production or change payment eligibility. No new account or instruction is deployed.
+
+**Control replay.** The pinned schema-seven clearing ELF (`0ad8245f2f3a440bc12573560e830f7d26878056b7fb97b28df84f8ab3287d1a`) ran on a fresh private native Agave bank. The reader ran on the host. All five observations matched the signed control's independently decoded register of expected participants and claims. The four epoch-one scans agreed with the rolling projection.
+
+| Checkpoint | Finalized slot | Members | Open | Flat credit / pool, atoms | Status |
+|---|---:|---:|---:|---:|---|
+| Price gap | 262 | 4 | 2 | 0 / 0 | Ordinary |
+| Attributed default | 263 | 4 | 2 | 0 / 0 | Pending |
+| Authorized pair closed | 265 | 4 | 0 | 100 / 100 | Pending |
+| Receiver added | 269 | 5 | 0 | 100 / 100 | Pending |
+| Payment refused | 270 | 5 | 0 | 100 / 100 | Pending |
+
+The two open claims were −120 and +120 in the control's marked calculation. Neither is flat credit. Registering the flat receiver changed membership without changing contribution totals. Directory revisions must therefore advance independently of aggregate sequences.

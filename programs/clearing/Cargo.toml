@@ -44,3 +44,7 @@ rivalt-v03-core = { path = "../../crates/financial-core" }
 maker-interface = { path = "../../crates/maker-interface" }
 anchor-lang = { workspace = true }
 anchor-spl = { workspace = true }
+
+[[example]]
+name = "recovery_bank"
+required-features = ["local-unified"]

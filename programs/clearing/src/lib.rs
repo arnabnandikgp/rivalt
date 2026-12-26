@@ -16,6 +16,8 @@ pub use execution::collective::*;
 pub use execution::cross_session::*;
 pub use execution::fee_counter::*;
 pub use execution::insurance::*;
+#[cfg(feature = "local-unified")]
+pub use execution::recovery;
 pub use execution::resting::*;
 pub use execution::settlement::*;
 pub use execution::takeover::*;

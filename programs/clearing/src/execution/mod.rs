@@ -15,6 +15,8 @@ mod membership;
 #[cfg(feature = "local-unified")]
 mod menu;
 mod nominees;
+#[cfg(feature = "local-unified")]
+pub mod recovery;
 use membership::{apply_movements, Movement};
 pub(crate) mod adl;
 pub(crate) mod backstop;
