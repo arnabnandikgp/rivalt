@@ -1,3 +1,7 @@
+import { fundReceiver } from "./v03-takeover-fixture.js";
+import { getMintToInstruction } from "@solana-program/token";
+import { getResumeIsolatedInstruction } from "../../packages/sdk/src/generatedRecovery/index.js";
+import { recoveryRegisters } from "../../packages/sdk/src/recovery.js";
 import { includeRegister, shards } from "./recovery-shadow.js";
 import { recoveryBank } from "./recovery-bank.js";
 /** Adapted from the R05 control. The owner can collect while new risk remains paused. */
@@ -46,6 +50,7 @@ export async function trial(c: SettlementHarness) {
   const snapshots = recoveryBank(c, id);
   const wallet0=await c.token(B.wallet.address);
   let items=[A,B,C,maker].map(t=>[t.position,t.record]);
+  let reserve = 1n;
   const custody0=await c.token(vault);
   async function check(label:string, status:number, price:bigint) {
     const pol=await policy(), cash=await f.cl();
@@ -60,7 +65,7 @@ export async function trial(c: SettlementHarness) {
     assert.equal(lots.reduce((a,b)=>a+b,0n),0n);
     assert.equal(claim.reduce((a,b)=>a+b,0n),pool.poolSubatoms);
     assert.equal(pool.dustSubatoms,0n);
-    assert.equal(await c.token(insuranceVault),1n);
+    assert.equal(await c.token(insuranceVault),reserve);
     assert.equal(await c.token(vault),custody0+(items.length===5?120n:0n)-returned);
     assert.equal(pos.reduce((a,p)=>a+p.cash,0n)+pool.poolSubatoms/scale+pending+returned,
       1823n+(items.length===5?120n:0n));
@@ -121,11 +126,87 @@ export async function trial(c: SettlementHarness) {
   const riskOrder = await f.makeOrder(C, true, 880n, 881n, 1n);
   await send("risk stays paused", [includeRegister(riskOrder, C.shard, maker.shard)], [C.signer], 6020);
   assert.equal((await policy()).settlementStatus, 1);
+  if (process.env.RIVALT_RESUME === "1") {
+    const r = await fundReceiver(c, f, 76, owner, c.wallet, 1n, 120n);
+    await send("prepare replenished receiver", [v.getPreparePositionRecordInstruction({
+      payer, layout, margin: r.receiver, position: r.receiverPosition, record: r.receiverRecord,
+    })]);
+    items.push([r.receiverPosition, r.receiverRecord]);
+    const revision = (await policy()).riskPolicyVersion;
+    const args = {
+      governance, protocol, domain, market, marketState, risk, layout, ledger, settlement,
+      insurance, insuranceVault, journal, capacity: r.capacity, margin: r.receiver,
+      position: r.receiverPosition, record: r.receiverRecord, epoch: 1n, revision,
+      lots: 1n, insuranceFloor: 2n,
+    };
+    const keys = [evidence, A.position, vault, ...await recoveryRegisters(id, shards)];
+    const resolve = extra(getResumeIsolatedInstruction(args), keys, AccountRole.READONLY);
+    await send("insufficient headroom", [resolve], [governance], 6013);
+    const insuranceAuthority = await c.k("ins_auth", mid);
+    await send("replenish", [
+      getMintToInstruction({ mint, token: c.wallet, mintAuthority: payer, amount: 1n }),
+      v.getTopUpInsuranceInstruction({ funder: owner, domain, market, mint, insuranceAuthority,
+        insuranceVault, insurance, source: c.wallet, amount: 1n }),
+    ], [owner]);
+    reserve = 2n;
+    await send("insufficient lots", [
+      extra(getResumeIsolatedInstruction({ ...args, lots: 2n }), keys, AccountRole.READONLY),
+    ], [governance], 6011);
+    await send("stale second instruction", [resolve, resolve], [governance], 6034);
+    await check("reopen rollback", 1, 880n);
+    await send("resume", [resolve], [governance]);
+    assert.equal((await policy()).riskPolicyVersion, revision + 1n);
+    await check("reopened", 0, 880n);
+    await f.reprice(880n);
+    await f.relay(C, B, 880n, false, 1n);
+    await check("new trade", 0, 880n);
+    const source = f.input(C);
+    const second = await c.k("default_case", c.e(domain), mid, word(2n));
+    const detect = v.getRecordDefaultPendingInstruction({ ...source, payer,
+      position: C.position, evidence: second, epoch: 2n });
+    const owned = (await ip(C.position)).cash;
+    assert.equal(owned, 110n);
+    await f.refresh(760n);
+    await send("second detect", [extra(detect, [f.keys[2]], AccountRole.READONLY)]);
+    await check("second pending", 1, 760n);
+    const loss = 120n - owned;
+    assert.equal(v.getDefaultCaseDecoder().decode(await read(second)).deficit, loss * scale);
+    const auth = await c.k("adl_auth", c.e(second), c.e(role), word(1n));
+    const next = v.getAuthorizeEmergencyAdlInstruction({ ...source, guardian: owner, role,
+      position: C.position, evidence: second, authorization: auth, nonce: 1n, keeper: payer.address,
+      expiresAt: 3999999999n, namedBackstop: null,
+      reportDigest: createHash("sha256").update(c.serialized({
+        insuranceVault, atoms: await c.token(insuranceVault), deficit: loss, capacity: r.capacity,
+      })).digest() });
+    await send("second authorize", [extra(next, [f.keys[2]], AccountRole.READONLY)], [owner]);
+    const close = v.getAdlPairInstruction({ ...source, keeper: payer, writableWitnesses: [], role,
+      evidence: second, authorization: auth, position: C.position, opposite: B.margin,
+      oppositePosition: B.position, oppositeRecord: B.record, settlement, vault, ledger,
+      insurance, insuranceVault, journal, sourceSequence: (await rec(C.record)).sequence,
+      oppositeSequence: (await rec(B.record)).sequence,
+      oppositeGeneration: (await ip(B.position)).core.generation });
+    await send("second pair", [extra(includeRegister(close, C.shard, B.shard),
+      [f.keys[2], f.keys[1]], AccountRole.WRITABLE)]);
+    await check("second closed", 1, 760n);
+    await send("prior epoch", [resolve], [governance], 6034);
+    await send("prior claim evidence", [payout], [B.signer], 6020);
+    await send("second withdrawal", [
+      await withRecoveryPayment(await f.pay(B, owned), {
+        marketId: id, shards, shard: B.shard, evidence: second, source: C.position, journal, vault,
+      }),
+      v.getMoveIsolatedCashInstruction({ owner: B.signer, margin: B.margin, position: B.position,
+        amount: owned, toPosition: false }),
+      v.getWithdrawInstruction({ owner: B.signer, domain, margin: B.margin, ledger, mint, vaultAuthority,
+        vault, wallet: B.wallet.address, amount: owned }),
+    ], [B.signer]);
+    await check("second paid", 1, 760n);
+    assert.equal(await c.token(B.wallet.address) - wallet0, 210n);
+  }
   await c.main.flush();
   await snapshots.finalize();
   const tx = c.main.checks.filter(t => String(t.label).includes("individual ")).map(t => ({
     label: String(t.label).split("individual ")[1], cu: t.computeUnits, keys: t.loadedAccounts,
     bytes: t.bytes, error: t.error,
   }));
-  writeFileSync(c.dir + "/r05.json", c.serialized({ arm: "payments", rows, tx }) + "\n");
+  writeFileSync(c.dir + "/r05.json", c.serialized({ arm: process.env.RIVALT_RESUME === "1" ? "resume" : "payments", rows, tx }) + "\n");
 }

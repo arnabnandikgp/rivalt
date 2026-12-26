@@ -18,6 +18,7 @@ pub use execution::fee_counter::*;
 pub use execution::insurance::*;
 #[cfg(feature = "local-unified")]
 pub use execution::recovery;
+pub use execution::resume::*;
 pub use execution::resting::*;
 pub use execution::settlement::*;
 pub use execution::takeover::*;
@@ -254,6 +255,21 @@ pub mod rivalt_v03_clearing {
             ctx,
             execution::settlement::Action::Pay { requested, minimum },
         )
+    }
+    pub fn resume_isolated(
+        ctx: &mut Context<ResumeIsolated>,
+        epoch: u64,
+        revision: u64,
+        lots: u64,
+        insurance_floor: u64,
+    ) -> Result<()> {
+        #[cfg(feature = "local-recovery")]
+        return execution::resume::resume(ctx, epoch, revision, lots, insurance_floor);
+        #[cfg(not(feature = "local-recovery"))]
+        {
+            let _ = (ctx, epoch, revision, lots, insurance_floor);
+            Err(Fault::Profile.into())
+        }
     }
     pub fn record_default_pending(ctx: &mut Context<RecordDefault>, epoch: u64) -> Result<()> {
         require!(cfg!(feature = "local-settlement"), Fault::Profile);

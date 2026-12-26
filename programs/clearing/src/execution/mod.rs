@@ -21,6 +21,7 @@ pub mod recovery;
 pub(crate) mod shadow;
 #[cfg(feature = "local-recovery")]
 mod paused;
+pub(crate) mod resume;
 use membership::{apply_movements, Movement};
 pub(crate) mod adl;
 pub(crate) mod backstop;

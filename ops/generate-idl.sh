@@ -19,6 +19,8 @@ generate clearing-exact rivalt_v03_clearing local-exact-lane-cash
 generate clearing-cross rivalt_v03_clearing local-cross-sessions
 generate clearing-orders rivalt_v03_clearing local-durable-intents
 generate clearing-unified rivalt_v03_clearing local-unified
+generate clearing-recovery rivalt_v03_clearing local-recovery
+python3 ops/recovery-idl.py "$scratch"
 generate maker rivalt_v03_maker local-pricing
 generate test-oracle rivalt_v03_test_oracle local-marks
 python3 ops/profile-idl.py "$scratch/clearing.json" "$scratch/clearing-exact.json" "$scratch/clearing-cross.json" "$scratch/clearing-orders.json"
