@@ -59,3 +59,4 @@ jobs:
           echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
       - run: python3 -B formal/check.py
       - run: python3 -B formal/compare.py
+      - run: python3 -B formal/payments.py

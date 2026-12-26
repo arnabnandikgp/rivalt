@@ -223,6 +223,9 @@ fn checked_payment(
 }
 
 #[cfg(kani)]
+mod proofs;
+
+#[cfg(kani)]
 #[kani::proof]
 fn recovery_payment_preserves_the_second_creditor() {
     // The approved example, with any valid positive whole-atom request.
