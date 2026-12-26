@@ -16,10 +16,13 @@ import venue
 
 BANK = runpy.run_path(str(ROOT / "ops/recovery-bank.py"))
 STACK = runpy.run_path(str(ROOT / "ops/check-implementation.py"))
-PRIVATE = {"orders": venue.orders, "receipt": venue.receipt}
+PRIVATE = {"orders": venue.orders, "receipt": venue.receipt, "insurance": venue.insurance,
+           "reverse": lambda rows: venue.insurance(rows, reverse=True), "resume": venue.resume}
 APPLICATION = {"local": "local-durable-intents", "lanes": "local-durable-intents",
                "settlement": "local-durable-intents", "cross": "local-unified",
-               "packed": "local-unified", "capital": "local-unified"}
+               "packed": "local-unified", "capital": "local-unified",
+               "backstop": "local-durable-intents", "takeover": "local-unified",
+               "adl": "local-unified", "insured": "local-unified"}
 
 
 def inventory():
@@ -35,8 +38,11 @@ def inventory():
 
 def capture(case):
     os.environ["RIVALT_VENUE"] = "1"
+    os.environ["RIVALT_FIRST_A"] = str(int(case == "reverse"))
     path = BANK["run"](ROOT / ".local/recovery.so", shadow=True,
-                       cash=case == "orders", receipt=case == "receipt")
+                       cash=case == "orders", receipt=case == "receipt",
+                       payments=case == "resume", resume=case == "resume",
+                       insurance=case in ("insurance", "reverse"))
     print("Captured", path)
 
 
@@ -55,9 +61,18 @@ def inspect(case, directory, names):
                   receiptDigest=data["digest"], instructions=dict(sorted(data["counts"].items())))
     if private:
         trial = data["result"]
-        venue.same(trial["arm"], case, "bank scenario")
+        venue.same(trial["arm"], "insurance" if case == "reverse" else case, "bank scenario")
         states = trial["states"]
         PRIVATE[case](states)
+        if case in ("insurance", "reverse"):
+            # Identical selected financial fields after both cash-outs. Exclude
+            # block, signature and slot metadata, which must differ across banks.
+            last = states[-1]
+            result["terminal"] = {key: last[key] for key in
+                                  ("positions", "balances", "status", "epoch", "pending")}
+            result["terminal"]["pool"] = last["shard"]["poolSubatoms"]
+            result["terminal"]["paid"] = last["incident"]["paidUnits"]
+            result["terminal"]["draw"] = last["journal"]["drawnTotal"]
         measured = states[1:]
         result.update(frameDigest=trial["frameDigest"], frames=len(states), checkpoints=sum("check" in r for r in measured),
                       unchangedRefusals=sum(r["error"] is not None for r in measured),
@@ -75,6 +90,7 @@ def inspect(case, directory, names):
 
 def aggregate(runs, names):
     venue.same(set(runs), set(PRIVATE) | set(APPLICATION), "required scenarios")
+    venue.same(runs["insurance"]["terminal"], runs["reverse"]["terminal"], "payout order dependence")
     profiles = {r["profile"] for r in runs.values()}
     venue.same(len({r["clearing"] for r in runs.values()}), len(profiles), "separate profile binaries")
     for profile in profiles:

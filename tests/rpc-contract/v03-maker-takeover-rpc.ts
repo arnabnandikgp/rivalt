@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { AccountRole, type Address } from "@solana/kit";
 import * as v from "@rivalt/sdk/v03";
+import { getFeeCounterDecoder } from "@rivalt/sdk/unified";
+import { marketFeeCounters } from "@rivalt/sdk/unified-execution";
 import {
   getV03MarginDecoder,
   getV03MarketRiskEntryDecoder,
@@ -226,6 +228,11 @@ export async function verifyMakerTakeover(c: SettlementHarness) {
     const whole = async () =>
       sum((await Promise.all(positions.map(ip))).map((p) => p.cash)) +
       sum((await Promise.all(roots.map(root))).map((p) => p.cash));
+    const counters = clearingSchema === 7 ? await marketFeeCounters(market) : [];
+    const pending = async () => sum(await Promise.all(counters.map(async key =>
+      getFeeCounterDecoder().decode(await read(key)).pendingAtoms)));
+    const initialPending = await pending();
+    let charged = 0n;
     const opening = await f.cl(),
       startingActive = await whole(),
       startVault = await c.token(vault);
@@ -252,8 +259,12 @@ export async function verifyMakerTakeover(c: SettlementHarness) {
         (1n - (await c.token(insuranceVault))) * scale -
         (j?.writtenOffUnits ?? 0n);
       assert.equal(claims + external, sb.poolSubatoms + (j?.refundUnits ?? 0n));
+      // Schema 7 keeps unposted fees in active funding. Reconcile that
+      // allocation separately from participant balances and posted fees.
+      const unposted = (await pending()) - initialPending;
+      assert.equal(unposted + bank.feeAtoms - opening.feeAtoms, charged);
       assert.equal(
-        (await whole()) - startingActive,
+        (await whole()) - startingActive + unposted,
         bank.activeAtoms - opening.activeAtoms,
       );
       assert.equal(
@@ -282,6 +293,7 @@ export async function verifyMakerTakeover(c: SettlementHarness) {
     const sell = async (price: bigint) => {
       const ix = await f.makeOrder(B, false, price, price - 1n, 1n, "long");
       await send("maker buys at " + price, [ix], [B.signer]);
+      charged += 1n;
       await check();
     };
     await f.reprice(200n);

@@ -42,6 +42,8 @@ export async function trial(c:SettlementHarness) {
   const items=[A,B,C,maker].map(t=>[t.position,t.record]);
   const fees=await marketFeeCounters(market);
   const snapshots = recoveryBank(c, 8);
+  await snapshots.track(() => items.map(t => t[0]), settlement, risk, fees, [A.wallet.address, C.wallet.address]);
+  const reversed = process.env.RIVALT_FIRST_A === "1";
   const rows:object[]=[];
   const vault0=await c.token(vault);
   const withPage=(ix:Instruction)=>({...ix,accounts:[...ix.accounts!,{
@@ -110,7 +112,7 @@ export async function trial(c:SettlementHarness) {
   await topup(1n);
   await send("R05 insure",[includeRegister(draw, maker.shard)]);
   await check("insured",2,20n);
-  for (const t of [C, A]) {
+  for (const t of reversed ? [A, C] : [C, A]) {
     assert.equal(await c.token(insuranceVault), 0n);
     const before = await ip(t.position);
     await send("pay " + t.name, [await payout(t)], [t.signer]);
@@ -119,11 +121,24 @@ export async function trial(c:SettlementHarness) {
     assert.equal(after.core.trading + after.core.funding, 0n);
     await check("paid " + t.name, 2, 20n);
   }
+  if (process.env.RIVALT_VENUE === "1") {
+    for (const t of [A, C]) {
+      const initial = await c.token(t.wallet.address);
+      await send("withdraw " + t.name, [
+        v.getMoveIsolatedCashInstruction({ owner: t.signer, margin: t.margin, position: t.position,
+          amount: 50n, toPosition: false }),
+        v.getWithdrawInstruction({ owner: t.signer, domain, margin: t.margin, ledger, mint, vaultAuthority,
+          vault, wallet: t.wallet.address, amount: 50n }),
+      ], [t.signer]);
+      assert.equal(await c.token(t.wallet.address), initial + 50n);
+      assert.equal((await policy()).settlementStatus, 2);
+    }
+  }
   await c.main.flush();
   await snapshots.finalize();
   const tx = c.main.checks.filter(t => String(t.label).includes("individual ")).map(t => ({
     label: String(t.label).split("individual ")[1], cu: t.computeUnits, keys: t.loadedAccounts,
     bytes: t.bytes, error: t.error,
   }));
-  writeFileSync(c.dir + "/r05.json", c.serialized({ arm: "insurance", rows, tx }) + "\n");
+  writeFileSync(c.dir + "/r05.json", c.serialized({ arm: "insurance", reversed, rows, tx }) + "\n");
 }

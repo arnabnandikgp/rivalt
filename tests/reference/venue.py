@@ -154,3 +154,87 @@ def cross(events):
         cash -= paid
         same(ints(event, "market", "atoms", "cash", "debt", "credit", "dust"),
              (mid, paid, cash, (50-paid)*U, paid*U, 0), "ordered cross allocation")
+
+
+def insurance(rows, reverse=False):
+    expected = [("R05 blocked A", 6020), ("R05 blocked C", 6020),
+                ("reject early creditor", 6012), ("R05 one short", 6037)]
+    same([(r["label"].removeprefix("portfolio individual "), r["error"]) for r in rows if r["error"]],
+         [(name, {"InstructionError": [0, {"Custom": code}]}) for name, code in expected], "insurance refusals")
+    book = Book([102, 100, 102, 80], 2)
+    paid = []
+    for row in rows:
+        k = row["label"].removeprefix("portfolio individual ")
+        if k.startswith("R05 open "):
+            book.fill(0 if k.endswith("A") else 2, 3, 200)
+        elif k == "R05 detect maker":
+            book.epoch, book.status = 1, 1
+        elif k == "R05 recovery":
+            book.status = 2
+        elif k.startswith("R05 reduce "):
+            book.fill(3, 0 if k.endswith("A") else 2, 250)
+        elif k == "R05 collect":
+            book.transfer(3, -80)
+        elif k in ("fund 18", "fund 1"):
+            book.topup += int(k.split()[1])
+        elif k == "R05 insure":
+            # Two 50 claims less 80 collected. The draw cancels the full
+            # remaining debt. Nobody receives a transfer from insurance twice.
+            debt = 2 * (250 - 200) - 80
+            book.draw = book.loss = debt
+            book.legs[3].apply_subatoms(-debt * U)
+            book.pool += debt
+        elif k in ("pay A", "pay C"):
+            book.transfer(0 if k == "pay A" else 2, 50)
+            paid.append(k[-1])
+        elif k in ("withdraw A", "withdraw C"):
+            wallet = 0 if k == "withdraw A" else 1
+            book.withdraw(2 * wallet, 50, wallet)
+        book.check(row, rows[0])
+        same(int((row.get("incident") or {}).get("paidUnits", 0)), len(paid)*50*U, k + " replay")
+        same(int(row["poolChanges"]), book.pool * U, k + " emitted pool")
+    same((paid, book.wallets, book.pool, book.status),
+         (list("AC" if reverse else "CA"), [50, 50], 0, 2), "payout order")
+
+
+def resume(rows):
+    book = Book([101, 111, 111, 1500, None], 1)
+    paid = 0
+    for row in rows:
+        k = row["label"].removeprefix("portfolio individual ")
+        if k in ("relay A/B", "relay C/B"):
+            first = k == "relay A/B"
+            book.fill(0 if first else 2, 1, 1000 if first else 880)
+        elif k in ("R05 detect", "second detect"):
+            paid = 0
+            book.epoch += 1
+            book.status = 1
+        elif k in ("R05 equal pair", "second pair"):
+            # At either mark the long has lost 120. A full one-lot pair
+            # realizes only the funded loss at the long's bankruptcy price.
+            source = 0 if book.epoch == 1 else 2
+            available = book.cash[source]
+            close = book.legs[source].entry - available * U
+            book.legs[source].fill(-1, close, 0)
+            book.legs[1].fill(1, close, 0)
+            book.transfer(source, -available)
+        elif k == "pay forty":
+            book.transfer(1, 40)
+            paid += 40
+        elif k in ("cash out while paused", "second withdrawal"):
+            amount = 100 if book.epoch == 1 else 110
+            book.transfer(1, amount - paid)
+            book.withdraw(1, amount)
+            paid = amount
+        elif k == "fund independent receiver source":
+            book.extra = 120
+        elif k == "authorize exclusive receiver capacity":
+            book.cash[4] = 120
+        elif k == "replenish":
+            book.topup = 1
+        elif k == "resume":
+            book.status = 0
+        book.check(row, rows[0])
+        same(int((row.get("incident") or {}).get("paidUnits", 0)), paid * U, k + " replay")
+        same(int(row["poolChanges"]), book.pool * U, k + " event pool")
+    same((book.wallets, book.epoch, book.status, book.pool), ([210], 2, 1, 0), "repeat incident")

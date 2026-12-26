@@ -10,7 +10,7 @@ The [implementation sequence](implementation.md) starts with the [recovery contr
 
 I01–I07 add staggered funding observation, a host preview for two stressed books and priority scheduling for durable originals. The signed [five-wave native comparison](application/dispatch.md#signed-comparison) and schema-6 application replay passed. The default signing policy and release waterfall remain unchanged. CI also tests the private recovery build separately.
 
-[VQ01](verification/venue-qualification.md) recorded committed calls to 70 of 88 entry points. The two private scenarios reconciled 39 sends. Full writer and cross-margin coverage remains open. Next, compare both payment orders, backstop use and a repeat incident under the current rules. Signed simultaneous BTC/ETH losses, funding continuity during outages and independent participation remain open. See the [qualification report](verification/implementation-stack.md) for the scope of the retained evidence.
+[VQ01 and VQ02](verification/venue-qualification.md) recorded 4,587 signed transactions across 15 private banks. 82 of 88 entry points committed. Five scenarios reconciled 130 post-setup sends. Both isolated payment orders delivered 50 atoms to each wallet with the hold intact. The result remains limited. Next, reconcile newly recorded cross deficits and overlapping holds on one bank, then close the binding and menu gaps. Signed simultaneous BTC/ETH losses, funding continuity during outages and independent participation remain open. See the [qualification report](verification/implementation-stack.md) for the scope of the retained evidence.
 
 ## Open Liquidity maker implementation
 

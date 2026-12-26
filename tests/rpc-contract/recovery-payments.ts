@@ -50,6 +50,7 @@ export async function trial(c: SettlementHarness) {
   const snapshots = recoveryBank(c, id);
   const wallet0=await c.token(B.wallet.address);
   let items=[A,B,C,maker].map(t=>[t.position,t.record]);
+  await snapshots.track(() => items.map(t => t[0]), settlement, risk, fees, [B.wallet.address]);
   let reserve = 1n;
   const custody0=await c.token(vault);
   async function check(label:string, status:number, price:bigint) {
