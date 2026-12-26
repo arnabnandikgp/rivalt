@@ -26,8 +26,13 @@ mkdir -p "$RIVALT_RUN_DIR"
 node ops/local-keys.mjs --missing
 RIVALT_FIXTURE_UPGRADE_AUTHORITY=$(solana-keygen pubkey .local/keys/payer.json) \
   node --import tsx tests/rpc-contract/v03-program-snapshot.ts
+slot_ms=50
+if [[ -n "${RIVALT_ENDURANCE_MINUTES:-}" ]]; then
+  slot_ms=200
+  export RIVALT_RPC_FINALITY_TIMEOUT_MS=30000
+fi
 surfpool start --snapshot "$RIVALT_RUN_DIR/program-snapshot.json" --offline --no-deploy --no-tui --no-studio --disable-instruction-profiling \
-  --port "$RIVALT_RPC_PORT" --ws-port "$RIVALT_WS_PORT" --slot-time 50 \
+  --port "$RIVALT_RPC_PORT" --ws-port "$RIVALT_WS_PORT" --slot-time "$slot_ms" \
   --airdrop-amount 0 --log-path "$RIVALT_RUN_DIR/logs" > "$RIVALT_RUN_DIR/surfpool.log" 2>&1 &
 surf_pid=$!
 unset RIVALT_PG_CONTAINER
@@ -157,5 +162,8 @@ elif [[ "${RIVALT_V03_FUNDING:-0}" = 1 ]]; then
   node --import tsx packages/indexer/test/v03-funding-replay.ts
   node --import tsx tests/rpc-contract/v03-reporter-svm.ts
   node --import tsx tests/rpc-contract/v03-funding-hourly.ts
+fi
+if [[ -n "${RIVALT_ENDURANCE_MINUTES:-}" ]]; then
+  node --import tsx tests/rpc-contract/v03-endurance.ts
 fi
 printf 'Signed custody evidence in %s\n' "$RIVALT_RUN_DIR"
