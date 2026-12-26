@@ -29,6 +29,7 @@ function applyMakerInputChecks(folder: string) {
 for (const [name, generatedFolder] of [
   ["clearing-orders", "src/generated"],
   ["clearing-unified","src/generatedUnified"],
+  ["clearing-recovery","src/generatedRecovery"],
   ["clearing", "src/generatedV03"],
   ["clearing-exact", "src/generatedV03Exact"],
   ["clearing-cross", "src/generatedV03Cross"],

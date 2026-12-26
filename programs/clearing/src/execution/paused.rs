@@ -38,7 +38,7 @@ pub(super) fn registers(a: &mut Accounts, layout: Layout) -> Result<Vec<Register
 
 // Classic SPL Token only, with the same fixed mint, PDA and authority as custody.
 #[inline(never)]
-fn custody(a: &mut Accounts, domain: &Domain) -> Result<u64> {
+pub(super) fn custody(a: &mut Accounts, domain: &Domain) -> Result<u64> {
     let d = domain.id.to_le_bytes();
     let s = 0u16.to_le_bytes();
     let vault = key(&[b"vault", &d, &s, domain.mint.as_ref()]);
