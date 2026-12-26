@@ -11,6 +11,8 @@ crate-type = ["cdylib", "lib"]
 [features]
 default = []
 local-custody = []
+# Private equivalence tests only. Never consumed as a recovery authorization.
+local-recovery-shadow = ["local-unified"]
 local-unified = ["local-durable-intents", "rivalt-v03-core/unified"]
 local-execution = ["local-custody"]
 local-oracle = ["local-execution"]

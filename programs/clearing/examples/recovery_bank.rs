@@ -150,7 +150,14 @@ impl Replay {
                 .collect(),
         }
     }
-    fn step(&mut self, slot: u64, rows: Book, risk: MarketRiskEntry, pool: SettlementShard) {
+    fn step(
+        &mut self,
+        slot: u64,
+        rows: Book,
+        risk: MarketRiskEntry,
+        pool: SettlementShard,
+        shadow: &[Register],
+    ) {
         assert!(slot > self.slot);
         // The unified schema keeps retired positions and finalized receipts.
         // A disappearing address is not a verified release.
@@ -170,6 +177,16 @@ impl Replay {
         }
         let total = observe(self.layout, &self.shards, None).unwrap();
         let live: u64 = self.shards.iter().map(|r| r.directory().members).sum();
+        let mut revision = 0;
+        if !shadow.is_empty() {
+            assert_eq!(observe(self.layout, shadow, None).unwrap(), total);
+            for (actual, projected) in shadow.iter().zip(&self.shards) {
+                let d = actual.directory();
+                assert_eq!(d.incarnation, 1);
+                assert_eq!(d.members, projected.directory().members);
+                revision += d.revision;
+            }
+        }
         if risk.default_epoch > 0 {
             let scope = Scope {
                 layout: self.layout,
@@ -189,7 +206,7 @@ impl Replay {
                 observe(self.layout, &self.shards, Some((scope, &scans))).unwrap()
             );
         }
-        println!("observed_only slot={slot} market={} epoch={} policy={} status={} members={} live={live} changed={changed} open={} encumbered={} cross={} fractional={} receipts={} credit_units={} debt_units={} pool_units={} dust_units={} compared={}",
+        println!("observed_only slot={slot} market={} epoch={} policy={} status={} members={} live={live} shadow_revision_sum={revision} changed={changed} open={} encumbered={} cross={} fractional={} receipts={} credit_units={} debt_units={} pool_units={} dust_units={} compared={}",
             self.layout.market,risk.default_epoch,risk.risk_policy_version,risk.settlement_status,rows.len(),
             total.open,total.encumbered,total.cross,total.fractional,total.receipts,total.credit_units,total.debt_units,
             pool.pool_subatoms,pool.dust_subatoms,risk.default_epoch>0);
@@ -200,7 +217,9 @@ impl Replay {
 
 fn main() {
     let mut replay = None;
-    for file in env::args_os().skip(1) {
+    let mut files = env::args_os().skip(1).peekable();
+    let check_shadow = files.next_if(|v| v == "--shadow").is_some();
+    for file in files {
         let (domain, market, slot, accounts) = read_bank(&fs::read_to_string(file).unwrap());
         let (layout, rows) = project(&accounts, domain, market);
         let d: Domain = decode(&accounts[&domain]);
@@ -221,7 +240,14 @@ fn main() {
         );
         let replay = replay.get_or_insert_with(|| Replay::new(domain, layout));
         assert_eq!((replay.domain, replay.layout), (domain, layout));
-        replay.step(slot, rows, risk, pool);
+        let mut shadow = Vec::new();
+        if check_shadow {
+            for shard in 0..layout.shards {
+                let key = pda(&[b"recovery_shadow", &mid, &shard.to_le_bytes()]);
+                shadow.push(Register::decode(layout, shard, &accounts[&key]).unwrap());
+            }
+        }
+        replay.step(slot, rows, risk, pool, &shadow);
     }
     assert!(
         replay.is_some(),
