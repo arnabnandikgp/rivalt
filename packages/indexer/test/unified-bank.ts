@@ -61,7 +61,8 @@ while (!folds || menus < 2) {
   }
   cursor = head + 1;
 }
-assert(start && fills >= 26 && menus === 2 && folds === 1);
+const extra = process.env.RIVALT_MATCHED_MENUS === "1" ? 16 : 0;
+assert(start && fills >= 26 + extra && menus === 2 + extra && folds === 1);
 const custody = await readUnifiedCustody(rpc, 0, BigInt(cursor - 1));
 fs.writeFileSync(
   dir + "/finalized-evidence.json",

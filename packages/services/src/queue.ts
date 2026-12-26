@@ -8,7 +8,8 @@ import * as v03 from '@rivalt/sdk/v03';
 import { V1_PACKET_LIMIT } from '@rivalt/sdk';
 import {assertFundingCursorWire,fundingCursorValue,type FundingCursorAuthority} from './v03-funding-original.js';
 import {persistLiquidityInputs,type LiquidityInputs} from './liquidity-inputs.js';
-import {declareDispatch,prepareDispatch,reserveDispatch,PendingDispatchMigration} from './dispatch.js';
+import { readyWave, type Priority, type Original } from "./ready.js";
+import {boundedDispatch,declareDispatch,prepareDispatch,reserveDispatch,PendingDispatchMigration} from './dispatch.js';
 
 import {assertOrderOriginal,orderRevisionValue,type OrderRevisionAuthority} from './v03-order-original.js';
 
@@ -88,6 +89,25 @@ export class Queue {
   }
   async get(id:string){return (await this.store.pool.query('SELECT request_id,signature,status,attempts,result FROM service_intents WHERE run_id=$1 AND request_id=$2',[this.store.runId,id])).rows[0]??null;}
   async pending(){return (await this.store.pool.query(`SELECT request_id FROM service_intents WHERE run_id=$1 AND status IN ('pending','unresolved','expired-unexecuted') AND next_attempt<=now() ORDER BY next_attempt LIMIT 32`,[this.store.runId])).rows.map(r=>r.request_id as string);}
+  /** Load original statuses and immutable access from the same SQL snapshot.
+   * Queue.step still rechecks ownership, FIFO conflicts, finality and expiry. */
+  async dispatchReady(plan: readonly Priority[]) {
+    if (plan.length > 256) throw Error("Oversized work plan");
+    const result = await this.store.pool.query<Original>(`
+      SELECT i.request_id AS id,i.status,i.next_attempt<=now() AS due,
+        EXISTS (SELECT 1 FROM service_dispatch_access h
+          WHERE h.run_id=i.run_id AND h.request_id=i.request_id) AS held,
+        coalesce(array_agg(a.address) FILTER (WHERE a.writable),'{}') AS writes,
+        coalesce(array_agg(a.address) FILTER (WHERE NOT a.writable),'{}') AS reads
+      FROM service_intents i JOIN service_intent_access a USING(run_id,request_id)
+      WHERE i.run_id=$1 AND i.request_id=ANY($2::text[])
+      GROUP BY i.run_id,i.request_id,i.status,i.next_attempt`,
+      [this.store.runId,plan.map(j=>j.id)]);
+    const ids=readyWave(plan,result.rows);
+    const finalized=new Set(result.rows.filter(row=>row.status==="finalized").map(row=>row.id));
+    await boundedDispatch(ids,id=>this.step(id,plan.find(j=>j.id===id)!.requires.some(k=>!finalized.has(k))));
+    return ids;
+  }
   async step(id:string,observeOnly=false){
     const c=await this.store.pool.connect();
     const requestLock=`${this.store.runId}/dispatch-original/${id}`;
