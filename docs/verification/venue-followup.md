@@ -24,3 +24,22 @@ Use the four unified ELF variables in the [initial reproduction instructions](ve
 RIVALT_RUN_DIR=.local/vq-shock RIVALT_UNIFIED_SCENARIO=shock bash ops/qualify-unified-application.sh
 python3 -B ops/venue-extended.py shock .local/vq-shock
 ```
+## VQ04 · Funding interruption
+
+**Passed on a signed schema-6 LiteSVM fork.** The private VQ01 funding snapshot, original binaries and synthetic keeper roles were reused. The fork clock advances by instruction. Nine tracked financial account images ended unchanged. The test checks the epoch, prior index, increment, reason and coverage in each reported event. On refused sends it also compares the risk, funding and accumulator bytes.
+
+| Epoch | Covered seconds | Result |
+|---|---:|---|
+| 1 | 2,910 | Missing boundary, zero |
+| 2 | 3,480 | +10¹² index units |
+| 3 and 4 | 0 each | Two separate zero increments after silence |
+| 5 | 3,480 | Fresh inputs resume, +10¹² |
+| 6 | 2,879 | Insufficient coverage, zero |
+| 7 | 2,880 | Exact threshold, +10¹² |
+
+One second before the second lost epoch's grace deadline, the first can finalize. The SDK waits on the second. Clearing rejects both an early send and a subsequent duplicate. Total activity including setup and freshness controls was 2,101 accepts and seven expected refusals. A separate control reproduced the original 864 accepts and four refusals. Service tests cover alternating sample windows and disagreeing observations separately. This leaves real provider availability, market representativeness and concurrent operator recovery open. Silent hours do not create retroactive payments.
+
+```sh
+bash ops/venue-outage.sh .local/vq-local .local/vq-outage
+pnpm test packages/services/src/funding-cohort.test.ts
+```

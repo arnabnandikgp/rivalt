@@ -25,6 +25,7 @@ import {
   svmInstructionError,
 } from "./instruction-errors.js";
 
+const outage = process.env.RIVALT_VENUE_OUTAGE === "1";
 const dir = process.env.RIVALT_RUN_DIR! + "/funding",
   bank = JSON.parse(readFileSync(dir + "/pending.json", "utf8"));
 const svm = forkFundingBank(bank),
@@ -142,7 +143,7 @@ await send(
     protocol,
     domain,
     role,
-    expiry: start + 15000n,
+    expiry: start + (outage ? 40000n : 15000n),
   }),
   [governance],
 );
@@ -220,17 +221,17 @@ const outcomes: {
   increment: string;
   reason: number;
 }[] = [];
-async function sustained(epoch: number, last: number) {
+async function sustained(epoch: number, last: number, first = 120) {
   const base = start + BigInt(epoch * 3600),
     end = base + 3600n,
     previous = rp().fundingIndex;
-  for (let t = 120; t <= last; t += 30) {
+  for (let t = first; t <= last; t += 30) {
     advance(base + BigInt(t));
     await publish();
     await send(await observe(), [reporter]);
   }
-  const coverage = fa().coverage + Math.min(60, 3600 - last);
-  assert(coverage >= 2880);
+  const coverage = Math.min(last + 60, 3600) - first;
+  assert.equal(fa().coverage, last - first);
   advance(end);
   const action = await nextV03FundingAction(
     rpc,
@@ -239,13 +240,19 @@ async function sustained(epoch: number, last: number) {
     reporter,
   );
   const missing = last < 3000;
-  if (missing) {
+  if (missing || coverage < 2880) {
     assert(action.kind === "waiting" && action.until === end + 120n);
     advance(end + 119n);
     await send(final(BigInt(epoch)), [], 6032);
     advance(end + 120n);
   } else assert(action.kind === "finalize");
-  const result = await send(final(BigInt(epoch)));
+  await finish(epoch, coverage, coverage < 2880 ? 1 : missing ? 2 : 0, previous);
+}
+async function finish(epoch: number, coverage: number, reason: number, previous: bigint) {
+  const action = await nextV03FundingAction(rpc, bank.domainId, bank.id, reporter);
+  assert(action.kind === "finalize");
+  assert.equal(action.epoch, BigInt(epoch));
+  const result = await send(action.instruction);
   assert(!(result instanceof FailedTransactionMetadata));
   const events = result
     .logs()
@@ -259,9 +266,13 @@ async function sustained(epoch: number, last: number) {
   assert.equal(events.length, 1);
   const event = c.getFundingFinalizedEventDecoder().decode(events[0]);
   assert.equal(event.coverage, coverage);
-  assert.equal(event.reason, missing ? 2 : 0);
+  assert.equal(event.reason, reason);
+  assert.equal(event.epoch, BigInt(epoch));
+  assert.equal(event.previous, previous);
+  assert.equal(rp().fundingEpoch, BigInt(epoch + 1));
   const change = rp().fundingIndex - previous;
-  assert.equal(change, missing ? 0n : 1_000_000_000_000n);
+  assert.equal(change, reason === 0 ? 1_000_000_000_000n : 0n);
+  assert.equal(event.increment, change);
   outcomes.push({
     epoch,
     coverage,
@@ -271,6 +282,23 @@ async function sustained(epoch: number, last: number) {
 }
 await sustained(1, 2970);
 await sustained(2, 3570);
+if (outage) {
+  // No publication or sample for two full hours. A late keeper must advance
+  // one epoch at a time and still respect the last epoch's grace period.
+  const resume = start + 5n * 3600n, previous = rp().fundingIndex;
+  advance(resume + 119n, 18_300n);
+  await finish(3, 0, 1, previous);
+  const waiting = await nextV03FundingAction(rpc, bank.domainId, bank.id, reporter);
+  assert(waiting.kind === "waiting" && waiting.until === resume + 120n);
+  await send(final(4n), [], 6032);
+  advance(resume + 120n);
+  await finish(4, 0, 1, previous);
+  await send(final(4n), [], 6031);
+  await sustained(5, 3570);
+  await sustained(6, 3571, 721);
+  await sustained(7, 3570, 720);
+  assert.equal(rp().fundingIndex, 3_000_000_000_000n);
+}
 assert.deepEqual(bank.financial.map(bytes), before);
 writeFileSync(
   dir + "/hourly.json",
