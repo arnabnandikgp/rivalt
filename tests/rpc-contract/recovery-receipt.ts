@@ -65,6 +65,10 @@ export async function trial(c: SettlementHarness) {
   const receipt = await k("receipt", e(domain), e(origin.sourcePage), Uint8Array.of(origin.offset),
     word(origin.incarnation), word(origin.generation));
   const progress = await k("receipt_settle", e(receipt));
+  const images = recoveryBank(c, id);
+  const { marketFeeCounters } = await import("@rivalt/sdk/unified-execution");
+  await images.track(() => [A.position, B.position, C.position, f.maker.position, lane.receiverPosition],
+    settlement, risk, await marketFeeCounters(market), [], progress);
   const extra = (ix: Instruction, writable: Address[], peer = false) => includeRegister({
     ...ix, accounts: [...ix.accounts!, ...Array.from(new Set(writable), address =>
       ({ address, role: AccountRole.WRITABLE })),
@@ -85,7 +89,6 @@ export async function trial(c: SettlementHarness) {
     getMintToInstruction({ mint, token: wallet, mintAuthority: payer, amount: 11n }),
     v.getTopUpInsuranceInstruction({ ...funds, funder: owner, source: wallet, amount: 11n }),
   ], [owner]);
-  const images = recoveryBank(c, id);
   const initialVault = await c.token(vault), initial = await f.cl();
   const rows: object[] = [];
   const pos = async (key: Address) => getV03IsolatedDecoder(7).decode(await read(key));
