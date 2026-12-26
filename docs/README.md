@@ -11,6 +11,7 @@
 | How can an external application operate a maker or trader? | [Capital controllers and vault integration](application/open-liquidity.md), [reference applications](../examples/open-liquidity/README.md) |
 | How do the SDK, indexer and keepers interact? | [Application interface](application/interfaces.md), [durability](application/durability.md) and [actor contracts](design/05-actors-events-and-keepers.md) |
 | Which transaction format and packet measurements apply today? | [V1 qualification](verification/transaction-v1.md) |
+| Which signed actions and financial effects have been reconciled? | [Venue qualification](verification/venue-qualification.md) |
 | How do I build, run and verify Rivalt? | [Local development](operations/local-development.md) and [validation](operations/validation.md) |
 | What changes on the fresh unified clearing profile? | [Architecture, custody and execution policies](unified-execution.md), [signed qualification and outstanding gates](verification/unified/README.md) |
 | How do isolated durable orders work? | [Page layout, placement, recovery and signed measurements](verification/packed-orders.md) |

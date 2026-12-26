@@ -21,7 +21,7 @@ if [[ ${RIVALT_V03_CLUSTER:-0} == 1 || ${RIVALT_V03_PAGE_ROUTE:-0} == 1 || ${RIV
   export RIVALT_V03_FILLS=1
 fi
 python3 ops/check-ports.py "$RIVALT_RPC_PORT" "$RIVALT_WS_PORT" "$RIVALT_PG_PORT"
-container system status >/dev/null
+if [[ "${RIVALT_VENUE_SOCKET:-0}" != 1 ]]; then container system status >/dev/null; fi
 mkdir -p "$RIVALT_RUN_DIR"
 node ops/local-keys.mjs --missing
 RIVALT_FIXTURE_UPGRADE_AUTHORITY=$(solana-keygen pubkey .local/keys/payer.json) \
@@ -37,13 +37,18 @@ surfpool start --snapshot "$RIVALT_RUN_DIR/program-snapshot.json" --offline --no
 surf_pid=$!
 unset RIVALT_PG_CONTAINER
 cleanup() {
+  if declare -F stop_venue_postgres >/dev/null; then stop_venue_postgres; fi
   if [[ -n ${RIVALT_PG_CONTAINER:-} ]]; then container stop "$RIVALT_PG_CONTAINER" >/dev/null || true; fi
   kill "$surf_pid" 2>/dev/null || true
   wait "$surf_pid" 2>/dev/null || true
 }
 trap cleanup EXIT
 source ops/deploy-local.sh
-source ops/postgres.sh
+if [[ "${RIVALT_VENUE_SOCKET:-0}" == 1 ]]; then
+  source ops/venue-postgres.sh
+else
+  source ops/postgres.sh
+fi
 node --import tsx tests/rpc-contract/v03-custody.ts rpc
 node --import tsx packages/indexer/test/v03-custody-replay.ts
 if [[ "${RIVALT_V03_MAKERS:-0}" = 1 ]]; then

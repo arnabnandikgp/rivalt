@@ -35,6 +35,7 @@ export async function trial(c: SettlementHarness) {
   const initialLedger = await f.cl();
   const rows: object[] = [];
   const snapshots = recoveryBank(c, id);
+  await snapshots.track(() => participants.map(p => p.position), settlement, risk, counters, [B.wallet.address]);
 
   async function check(label: string, claims: bigint[], pool: bigint, fees: bigint, returned: bigint, orders = 0) {
     const pol = getV03MarketRiskEntryDecoder(7).decode(await read(risk));

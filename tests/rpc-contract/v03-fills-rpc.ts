@@ -2275,6 +2275,8 @@ async function run() {
   );
   if (makerCapital) {
     await (await import("./maker-capital.js")).verifyMakerCapital(settlementHarness(), pages, reconcile);
+    await main.flush();
+    writeFileSync(dir + "/summary.json", serialized({ stats: main.checks }), { flag: "wx" });
     return;
   }
   if (process.env.RIVALT_V03_NATIVE_ORDERS === "1") {

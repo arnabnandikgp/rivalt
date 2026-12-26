@@ -11,8 +11,11 @@ output=.local/recovery-shadow.so
 if [[ "${1:-}" == "--payments" ]]; then
     profile=local-recovery
     output=.local/recovery.so
+elif [[ "${1:-}" == "--unified" ]]; then
+    profile=local-unified
+    output=.local/unified.so
 elif (( $# )); then
-    echo 'Expected no arguments or --payments' >&2
+    echo 'Expected no arguments, --payments or --unified' >&2
     exit 2
 fi
 cargo build --locked --offline --release --target sbpfv3-solana-solana \
