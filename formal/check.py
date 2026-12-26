@@ -30,10 +30,16 @@ def main():
         require(len(ns) == 1, f"Use a single namespace in {path}")
         # Additional source hygiene. The kernel dependency report is authoritative.
         require(not re.search(r"\b(sorry|admit|axiom|native_decide|unsafe)\b", source), path)
-        found = re.findall(r"^theorem ([\w.]+)", source, re.M)
+        # Read the entire whitespace-delimited name first. Fail on unsupported
+        # syntax so the query cannot accidentally refer to a shorter name.
+        found = re.findall(r"^theorem (\S+)", source, re.M)
+        for name in found:
+            require(re.fullmatch(r"[\w'?!]+(?:\.[\w'?!]+)*", name),
+                    f"Unsupported Lean name {name!r} in {path}")
         require(found and len(found) == len(re.findall(r"\b(?:lemma|theorem)\b", source)),
                 f"Use named top-level theorems in {path}")
         names.extend(f"{ns[0]}.{name}" for name in found)
+    require(len(set(names)) == len(names), "Duplicate declaration in proof inventory")
     query = "import Rivalt\n"
     query += "".join(f"#print axioms {name}\n" for name in names)
     report = subprocess.check_output(["lake", "env", "lean", "--stdin"], cwd=ROOT,
@@ -52,7 +58,7 @@ def main():
     coverage = (ROOT / "COVERAGE.md").read_text()
     ids = re.findall(r"^\| (I\d+) \|", coverage, re.M)
     require(ids == [f"I{i:02}" for i in range(1, 24)], "Expected I01–I23 in order")
-    for name in re.findall(r"`([\w.]+)`", coverage):
+    for name in re.findall(r"`([^`\n]*)`", coverage):
         require("Rivalt." + name in names, f"Unknown result {name}")
     print(f"{len(names)} theorems across {len(modules)} modules. Axioms {sorted(used)}")
 
