@@ -19,13 +19,18 @@ def FundedWithdrawal : Prop :=
     0 ≤ reserved → 0 ≤ initial → initial + amount ≤ cash - reserved + Risk.losses claims →
     amount ≤ cash - reserved ∧ initial ≤ cash - amount + claims.sum
 
-/-- Across any number of verified market debts the same cash is spent only once.
-The outstanding amount is determined without assuming recapitalization. -/
+/-- The caller supplies whole-atom debts in market order. Each slot receives the
+lesser of its debt and the budget left after all earlier slots. -/
 def OneBudget : Prop :=
   ∀ (cash : Nat) (debts : List Nat),
     let result := Default.collect cash debts
     result.cash + result.paid.sum = cash ∧
     result.remaining.sum + result.paid.sum = debts.sum ∧
-    result.remaining.sum = debts.sum - cash
+    result.remaining.sum = debts.sum - cash ∧
+    result.paid.length = debts.length ∧ result.remaining.length = debts.length ∧
+    ∀ (before after : List Nat) (debt : Nat), debts = before ++ debt :: after →
+      let payment := min (cash - before.sum) debt
+      result.paid[before.length]? = some payment ∧
+      result.remaining[before.length]? = some (debt - payment)
 
 end Venue.Headline

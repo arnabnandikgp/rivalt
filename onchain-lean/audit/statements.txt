@@ -432,7 +432,14 @@ def Venue.Headline.OneBudget : Prop :=
 ∀ (cash : Nat) (debts : List Nat),
   have result := Rivalt.Default.collect cash debts;
   result.cash + result.paid.sum = cash ∧
-    result.remaining.sum + result.paid.sum = debts.sum ∧ result.remaining.sum = debts.sum - cash
+    result.remaining.sum + result.paid.sum = debts.sum ∧
+      result.remaining.sum = debts.sum - cash ∧
+        result.paid.length = debts.length ∧
+          result.remaining.length = debts.length ∧
+            ∀ (before after : List Nat) (debt : Nat),
+              debts = before ++ debt :: after →
+                have payment := min (cash - before.sum) debt;
+                result.paid[before.length]? = some payment ∧ result.remaining[before.length]? = some (debt - payment)
 def Venue.Never.NoDowngrade : Prop :=
 ∀ (o : Rivalt.Routing.Order) (routes : List Rivalt.Routing.Route) (pages : List Nat) (w : Rivalt.Routing.Route)
   (p : Nat),

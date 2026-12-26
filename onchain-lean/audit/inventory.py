@@ -93,7 +93,8 @@ def inventory(root=ROOT, audit=AUDIT):
         require(row["selector"] == bytes(ix["discriminator"]).hex(), name)
         require(row["family"] == writers.get(name, "Maker pricing"), f"Writer family: {name}")
         require(row["unified"] == ("refuse" if name == "resume_isolated" else "review"), name)
-        require(row["pr"] in ("3", "4", "5") and row["obligation"].strip(), name)
+        require(row["pr"] in ("3", "4", "5"), f"Review phase for {name}")
+        require(row["obligation"].strip(), f"Missing proof obligation for {name}")
         related = row["invariants"].split()
         require(related and set(related) <= set(ids), f"Unknown invariant for {name}")
         for key, field in [("signers", "signer"), ("writes", "writable")]:

@@ -1,5 +1,11 @@
 # Rivalt Lean
 
+### Pilot input sizes
+
+Run `pnpm exec vitest run packages/sdk/src/lean-pilot-wire.test.ts` after the standard workspace install. The [offline test](../packages/sdk/src/lean-pilot-wire.test.ts) signs synthetic v1 messages with distinct account addresses. A single withdrawal with 16 markets and 16 collections takes 2,059 bytes and 58 keys with the owner paying, or 2,155 bytes and 59 keys with a separate payer. The [transaction ceilings](../docs/design/02-accounts-and-custody.md#8-account-lock-and-size-engineering) are 4,096 bytes, 64 accounts and 1.4M CU. This fixture requests 256 KiB heap and a 32 MiB loaded-data budget. The maker codec writes 142 bytes for a quote instruction including its discriminator and 166 bytes for the response.
+
+These are wire measurements only. Account validity, actual calls, execution cost, rollback and headroom for bundled operations require runtime tests. See [F001](audit/FINDINGS.md#f001--calls-to-other-programs) for the signer and return-data requirements.
+
 The first milestone gives the venue a checked specification and a register of open program obligations. **No Rivalt handler or Rivalt binary is verified here.** The Rust programs remain the implementation. The comparison target is the fresh schema-7 `local-unified` build at `d6f21d3d`, including both maker identities. The schema-6 control, private recovery profiles and the local test oracle have separate evidence. The default financial write gate remains in place.
 
 ## What has a proof
@@ -10,7 +16,7 @@ Read the statements before the [proofs](Venue/Proofs.lean). Each row describes a
 |---|---|---|
 | [Headline.Conservation](Venue/Headline.lean) | Every prefix of the one-market journal preserves matched lots, signed claims reconciliation and custody slack. | Count every market, allocation, receipt, remainder and shard exactly once, and derive the journal from each writer. |
 | [Headline.FundedWithdrawal](Venue/Headline.lean) | Under funded admission, withdrawals respect reservations and leave enough for initial margin including losses. | Decode the entire portfolio, collect debt, check signer, current inputs and token deltas. |
-| [Headline.OneBudget](Venue/Headline.lean) | Ordered collection spends the shared budget once, preserving unpaid balances. | Show the actual market ordering and conversion from internal units. |
+| [Headline.OneBudget](Venue/Headline.lean) | Each debt gets the smaller of its amount and the cash left after preceding debts. Every slot retains its exact unpaid balance. | Show the actual market ordering and conversion from internal units. |
 | [Never.SignedFill](Venue/Never.lean) | Successful modeled Best fills respect the nominee list, quantities, leg limit, fee and all-in bounds and require the winning pages. | Authenticate every input, derive the search and required pages, enforce other signed terms and commit both sides atomically. |
 | [Never.NoDowngrade](Venue/Never.lean) | A missing winning page rules out a successful fallback to a worse route. | Connect the modeled page set to the physical tick directory and rollback. |
 | [Never.ScopedHolds](Venue/Never.lean) | A session release preserves other markets and independent holds. | Prove the session, membership and aggregate hold records are current. |
@@ -32,7 +38,7 @@ python3 -B onchain-lean/audit/proofs.py
 (cd onchain-lean && lake env leanchecker --fresh Venue)
 ```
 
-[Check.lean](audit/Check.lean) examines the elaborated program of proofs. Each public closed proposition in Headline, Never and Exit must have a theorem of exactly that type in Proofs. The transitive axiom check allows only `propext`, `Classical.choice` and `Quot.sound`. The fresh checker replays the imports. The [statement snapshot](audit/statements.txt) exposes edits to public propositions and the signatures of named results. Regenerate with `proofs.py --write-statements` and review the diff alongside any changed definitions. Matching pretty-printed types cannot validate the economic meaning or completeness of the specification.
+[Check.lean](audit/Check.lean) examines the elaborated program of proofs. Each public closed proposition in Headline, Never and Exit must have a theorem of exactly that type in Proofs. The transitive axiom check allows only `propext`, `Classical.choice` and `Quot.sound`. The fresh checker replays the imports. The [statement snapshot](audit/statements.txt) exposes edits to public propositions and the signatures of named results. Regenerate from the repository root with `python3 -B onchain-lean/audit/proofs.py --write-statements` and review the diff alongside any changed definitions. Matching pretty-printed types cannot validate the economic meaning or completeness of the specification.
 
 The [handler table](audit/handlers.tsv) records program, discriminator, unified disposition, planned implementation PR, writer family, related invariants, branch examples, static signer and writable accounts, and the distinct proof target. Every row is open. `review` marks an instruction present in the unified or maker interface. `refuse` requires a refusal proof for the private-only call. The same four maker operations apply to each maker ID. Static accounts exclude dynamically supplied records. Variants are review prompts. Full branch coverage and derived read/write sets must be established during implementation.
 

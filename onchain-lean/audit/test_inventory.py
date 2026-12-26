@@ -45,8 +45,14 @@ class InventoryTests(unittest.TestCase):
         self.mutate("programs/clearing/Cargo.toml", 'default = []',
                     'default = ["local-recovery"]', "profile or interface")
 
-    def test_missing_obligation(self):
+    def test_unknown_handler(self):
         self.mutate("onchain-lean/audit/handlers.tsv", "\tquote\t", "\tunknown\t", "review register")
+
+    def test_missing_obligation(self):
+        path = "onchain-lean/audit/handlers.tsv"
+        row = next(line for line in (self.root / path).read_text().splitlines()
+                   if line.startswith("maker\tquote\t"))
+        self.mutate(path, row, row.rsplit("\t", 1)[0] + "\t ", "Missing proof obligation for quote")
 
     def test_missing_import(self):
         root = self.root / "onchain-lean"

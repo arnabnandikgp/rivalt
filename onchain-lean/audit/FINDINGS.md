@@ -1,5 +1,10 @@
 # Verification findings
 
+Two source-level details matter for the pilots.
+
+* The [clearing vault](../../programs/clearing/src/lib.rs) uses four signer seeds, `vault_auth`, the little-endian two-byte domain, two zero bytes and the bump. The [pinned helper](https://github.com/aeyakovenko/lean-svm/blob/dca7379d/LeanSVM/CPI.lean#L96-L123) for signed checked transfers assumes three seeds with a different layout. Test a dedicated wrapper using the generic [four-seed writer](https://github.com/aeyakovenko/lean-svm/blob/dca7379d/LeanSVM/CPI.lean#L370-L384). Prove the invocation and signer match. Do not change the vault address to fit the helper.
+* [Quote confirmation](../../programs/clearing/src/execution/nominees.rs) passes only read-only book and price accounts to each maker. The return must match the producer, entire request, gross, depth, sequence and anchor. The compiler's return-data setter example alone cannot establish the behavior of a caller reading two sequential responses.
+
 A failed proof remains unresolved until we understand why it failed. A counterexample to a universal promise must meet its premises. Claims about the running program additionally require a reachable program state. Preserve the original proposition, evidence and scope when a narrower claim replaces it.
 
 | ID | Status | Category | Effect |

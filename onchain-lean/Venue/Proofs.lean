@@ -14,8 +14,27 @@ theorem fundedWithdrawal : Headline.FundedWithdrawal := Risk.withdrawBound
 
 theorem oneBudget : Headline.OneBudget := by
   intro cash debts
-  obtain ⟨c, d, remaining, _⟩ := Default.singleBudget cash debts
-  exact ⟨c, d, remaining⟩
+  obtain ⟨c, d, remaining, finalCash⟩ := Default.singleBudget cash debts
+  have lengths (budget : Nat) (xs : List Nat) :
+      (Default.collect budget xs).paid.length = xs.length ∧
+      (Default.collect budget xs).remaining.length = xs.length := by
+    induction xs generalizing budget with
+    | nil => exact ⟨rfl, rfl⟩
+    | cons x xs ih =>
+      obtain ⟨p, r⟩ := ih (budget - min budget x)
+      exact ⟨congrArg Nat.succ p, congrArg Nat.succ r⟩
+  refine ⟨c, d, remaining, (lengths cash debts).1, (lengths cash debts).2, ?_⟩
+  intro before after debt eq
+  subst debts
+  clear c d remaining finalCash
+  induction before generalizing cash with
+  | nil => simp [Default.collect]
+  | cons x xs ih =>
+    have budget : cash - min cash x - xs.sum = cash - (x + xs.sum) := by omega
+    have slot := ih (cash - min cash x)
+    rw [budget] at slot
+    simpa only [List.cons_append, List.length_cons, List.sum_cons, Default.collect,
+      List.getElem?_cons_succ] using slot
 
 theorem signedFill : Never.SignedFill := by
   intro o routes pages w ok
