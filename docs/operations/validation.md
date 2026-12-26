@@ -23,3 +23,6 @@ The signed fill fixtures use the validator Clock. Starting setup immediately bef
 ## Transaction transport
 
 Use the [v1 qualification report](../verification/transaction-v1.md) for packet bytes, account counts, transaction fees and native scheduling observations. The signed harness saves the submitted wire, compares it with the finalized binary receipt, and checks v1 and zero lookup-loaded addresses. Raw historic evidence retains the format used in its original run.
+### Implementation stack
+
+See [the qualification record](../verification/implementation-stack.md) for pinned scopes and the cross-run verification command. Use `RIVALT_ENDURANCE_MINUTES=1 bash ops/qualify-endurance.sh` to rehearse. Use `bash ops/qualify-endurance.sh` for the 24-hour signed custody run. Keep the tree fixed and reserve the local ports for the whole interval. Avoid regenerating SDK files during a signed run. A rolling static comparison cannot establish elapsed time.
