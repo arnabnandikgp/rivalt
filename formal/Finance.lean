@@ -3,6 +3,7 @@ import Rivalt
 def execute (group : String) (row : List Int) : Option (List Int) :=
   match group with
   | "custody" => Rivalt.Cash.replay row
+  | "risk" => Rivalt.Inventory.replay row
   | _ => none
 
 def main (args : List String) : IO Unit := do
