@@ -13,6 +13,8 @@ default = []
 local-custody = []
 # Private equivalence tests only. Never consumed as a recovery authorization.
 local-recovery-shadow = ["local-unified"]
+# Fresh private markets only. No production or upgrade path.
+local-recovery = ["local-recovery-shadow"]
 local-unified = ["local-durable-intents", "rivalt-v03-core/unified"]
 local-execution = ["local-custody"]
 local-oracle = ["local-execution"]

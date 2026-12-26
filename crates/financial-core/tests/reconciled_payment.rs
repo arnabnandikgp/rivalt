@@ -202,3 +202,80 @@ fn no_partial_coverage_or_other_earmarks_can_fund_a_claim() {
     assert_eq!(rest.transfer.cash, 150);
     assert_eq!(rest.backing.pool_units, 50 * SCALE as u128);
 }
+#[test]
+fn current_registers_match_full_observation_and_preserve_each_remaining_claim() {
+    use rivalt_v03_core::obligations::{
+        live::{observe, OrderedScan, Register},
+        payment::plan_current,
+        scan::{Scope, PAGE_LIMIT},
+        Layout,
+    };
+    for count in [24_usize, 25, 1000, 10_000] {
+        for shards in [1_u16, 8, 32] {
+            let scope = Scope {
+                layout: Layout { market: 1, shards },
+                ..SCOPE
+            };
+            let mut registers: Vec<_> = (0..shards)
+                .map(|i| Register::new(scope.layout, i, 1).unwrap())
+                .collect();
+            let mut members = vec![Vec::new(); usize::from(shards)];
+            let mut canonical = Vec::new();
+            let amount = count as u64 * 50;
+            let mut b = Backing {
+                pool_units: amount as u128 * SCALE as u128,
+                settlement_atoms: amount + 7,
+                active_atoms: count as u64 * 100 + 2,
+                vault_atoms: count as u64 * 150 + 12,
+                ..backing()
+            };
+            for i in 0..count {
+                let mut c = claim(1);
+                c.record.address[..8].copy_from_slice(&(i as u64).to_be_bytes());
+                let index = i % usize::from(shards);
+                c.record.shard = index as u16;
+                let r = &mut registers[index];
+                *r = r.replace(r.directory(), None, c.record).unwrap();
+                members[index].push(c.record);
+                canonical.push(c);
+            }
+            let compare = |regs: &[Register], rows: &[Vec<Record>]| {
+                let scans: Vec<_> = regs
+                    .iter()
+                    .zip(rows)
+                    .map(|(&r, members)| {
+                        let mut scan = OrderedScan::start(scope, r).unwrap();
+                        for page in members.chunks(PAGE_LIMIT) {
+                            scan = scan.advance(scope, r, page).unwrap();
+                        }
+                        scan
+                    })
+                    .collect();
+                assert_eq!(
+                    observe(scope.layout, regs, None),
+                    observe(scope.layout, regs, Some((scope, &scans)))
+                );
+            };
+            compare(&registers, &members);
+            assert!(plan_current(scope, b, &registers[1..], snapshot(), canonical[0]).is_err());
+            // Each subsequent claim is the authentic slot under the same write lock.
+            // The full directory is the independent comparator, never a payment input.
+            for (i, c) in canonical.into_iter().enumerate().rev() {
+                let idx = usize::from(c.record.shard);
+                let p = plan_current(scope, b, &registers, snapshot(), c).unwrap();
+                assert_eq!(members[idx].pop(), Some(c.record));
+                assert_eq!(p.transfer.paid, 50);
+                assert_eq!(p.backing.pool_units, i as u128 * 50 * SCALE as u128);
+                assert_eq!(p.backing.policy, backing().policy);
+                assert_eq!(p.backing.vault_atoms, b.vault_atoms);
+                registers[idx] = p.register;
+                b = p.backing;
+                if i == count / 2 || i == 0 {
+                    compare(&registers, &members);
+                }
+            }
+            assert!(registers.iter().all(|r| r.directory().members == 0));
+            assert_eq!(b.settlement_atoms, 7);
+        }
+    }
+}

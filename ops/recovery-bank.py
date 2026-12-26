@@ -43,7 +43,7 @@ def adl_scenario(shadow):
     return bank
 
 
-def run(elf, shadow=False, cash=False, receipt=False):
+def run(elf, shadow=False, cash=False, receipt=False, payments=False, insurance=False):
     if not shadow and hashlib.sha256(elf.read_bytes()).hexdigest() != CONTROL:
         raise ValueError("expected the R05 unified control binary")
     (ROOT / ".local").mkdir(exist_ok=True)
@@ -86,7 +86,11 @@ def run(elf, shadow=False, cash=False, receipt=False):
             body = body.replace(old, new)
         counterparty.write_text(
             'import { configure, includeRegister, verifyInitialization } from "./recovery-shadow.js";\n' + body)
-    if cash:
+    if payments or insurance:
+        shutil.copyfile(ROOT / "packages/sdk/src/recovery.ts", control / "packages/sdk/src/recovery.ts")
+        name = "insurance" if insurance else "payments"
+        bank = (ROOT / f"tests/rpc-contract/recovery-{name}.ts").read_text()
+    elif cash:
         bank = (ROOT / "tests/rpc-contract/recovery-cash.ts").read_text()
     elif receipt:
         bank = (ROOT / "tests/rpc-contract/recovery-receipt.ts").read_text()
@@ -95,7 +99,7 @@ def run(elf, shadow=False, cash=False, receipt=False):
     (fixture / "bank.ts").write_text(bank)
     (fixture / "native.sh").write_text(archived("native.sh"))
     subprocess.run(["bash", "research/r05/native.sh", "baseline", "images"], cwd=lab,
-                   env={**os.environ, "RIVALT_RECOVERY_CASH": str(int(cash))}, check=True)
+                   env={**os.environ, "RIVALT_RECOVERY_CASH": str(int(cash or payments or insurance))}, check=True)
     return control / ".local/images/fills"
 
 
@@ -146,6 +150,8 @@ def trading_expected(row, orders):
 def compare(path):
     control = json.loads((path / "r05.json").read_text())
     rows = control["rows"]
+    insurance = control["arm"] == "insurance"
+    payments = control["arm"] == "payments"
     receipt = control["arm"] == "receipt"
     orders = control["arm"] == "orders"
     cash = orders or control["arm"] == "cash"
@@ -192,6 +198,28 @@ def compare(path):
             ("receipt premature", {"InstructionError": [0, {"Custom": 6012}]}),
         ]:
             raise ValueError("receipt refusal or rollback point")
+    elif insurance:
+        labels = ["gap", "recovery", "flat", "collected", "nineteen", "insured", "paid C", "paid A"]
+        revisions = [11, 11, 14, 15, 15, 16, 17, 18]
+        if ([int(r["pool"]) for r in rows] != [0, 0, 0, 80, 80, 100, 50, 0]
+                or [int(r["ins"]) for r in rows] != [1, 1, 1, 1, 19, 0, 0, 0]
+                or [r["status"] for r in rows] != [0] + [2] * 7):
+            raise ValueError("incorrect insurance or pool allocation")
+    elif payments:
+        labels = ["gap", "pending", "pair closed", "rollback", "partial", "withdrawn"]
+        revisions = [12, 12, 14, 14, 15, 16]
+        if ([int(r["pool"]) for r in rows] != [0, 0, 100, 100, 60, 0]
+                or [int(r["returned"]) for r in rows] != [0, 0, 0, 0, 0, 100]
+                or [r["status"] for r in rows] != [0, 1, 1, 1, 1, 1]):
+            raise ValueError("incorrect release under hold")
+        failure = {t["label"]: t["error"] for t in control["tx"]}
+        for label, index, code in [
+            ("R05 pending payment", 0, 6020), ("withhold incomplete proof", 0, 6027),
+            ("revert second request", 1, 6012), ("refuse repeated payout", 0, 6012),
+            ("risk stays paused", 0, 6020),
+        ]:
+            if failure[label] != {"InstructionError": [index, {"Custom": code}]}:
+                raise ValueError(label)
     elif control["arm"] == "control":
         labels = ["gap", "pending", "pair closed", "capacity restored", "still held"]
         revisions = [5, 5, 7, 7, 7]
@@ -204,15 +232,15 @@ def compare(path):
     initialized = path / "recovery-init.json"
     if initialized.is_file():
         setup = json.loads(initialized.read_text())
-        if setup["primary"] != 32 or setup["shards"] != (8 if cash else 1):
+        if setup["primary"] != 32 or setup["shards"] != (8 if cash or payments or insurance else 1):
             raise ValueError("unexpected initial layouts")
         errors = [None, {"InstructionError": [0, {"Custom": 6027}]}]
-        if cash:
+        if cash or payments or insurance:
             errors.append({"InstructionError": [0, {"Custom": 6021}]})
         if [tx["error"] for tx in setup["tx"]] != errors + [None]:
             raise ValueError("initialization refusal or retry")
         shadow = True
-    if (cash or receipt) and not shadow:
+    if (cash or receipt or payments or insurance) and not shadow:
         raise ValueError("missing registers")
     extra = ["--shadow"] if shadow else []
     output = subprocess.check_output([
@@ -243,9 +271,12 @@ if __name__ == "__main__":
     group.add_argument("--shadow", action="store_true", help="use the local shadow build")
     group.add_argument("--cash", action="store_true", help="two solvent cycles and packed orders on eight shards")
     group.add_argument("--receipt", action="store_true", help="two frozen members and an insurance refund")
+    group.add_argument("--payments", action="store_true", help="signed private payout under a risk pause")
+    group.add_argument("--insurance", action="store_true", help="two paid creditors after full insurance")
     group.add_argument("--fills", type=Path)
     args = parser.parse_args()
-    shadow = args.shadow or args.cash or args.receipt
-    path = args.fills or run(ROOT / ".local/recovery-shadow.so" if shadow else args.control_elf,
-                             shadow, args.cash, args.receipt)
+    shadow = args.shadow or args.cash or args.receipt or args.payments or args.insurance
+    binary = ".local/recovery.so" if args.payments or args.insurance else ".local/recovery-shadow.so"
+    path = args.fills or run(ROOT / binary if shadow else args.control_elf,
+                             shadow, args.cash, args.receipt, args.payments, args.insurance)
     compare(path)

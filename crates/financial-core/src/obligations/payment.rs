@@ -1,5 +1,5 @@
 //! Settlement-only calculation for an already verified isolated incident.
-//! No on-chain call site. The adapter is responsible for canonical membership,
+//! The adapter is responsible for canonical membership,
 //! fresh inputs, beneficiary and signer, disjoint journals and complete writes.
 use super::{
     live::{self, OrderedScan, Record, Register},
@@ -118,21 +118,50 @@ pub struct Payment {
 /// without mutating the inputs. A successful payment invalidates that scan.
 pub fn plan(
     scope: Scope,
-    mut backing: Backing,
+    backing: Backing,
     registers: &[Register],
     scans: &[OrderedScan],
     beneficiary: BeneficiaryScan,
     snapshot: Snapshot,
     claim: Claim,
 ) -> Result<Payment> {
-    snapshot.validate()?;
     let total = live::observe(scope.layout, registers, Some((scope, scans)))?;
+    if beneficiary.member != Some(claim.record)
+        || scans.get(usize::from(claim.record.shard)) != Some(&beneficiary.scan)
+    {
+        return Err(Error::Restricted);
+    }
+    checked_payment(scope, backing, registers, total, snapshot, claim)
+}
+
+/// Bounded adapter for a fresh market with atomic membership from inception.
+/// The adapter must read the entire canonical shard set and the actual current
+/// beneficiary account under the same transaction locks. An arbitrary record,
+/// user-supplied aggregate or a previously observed snapshot is insufficient.
+pub fn plan_current(
+    scope: Scope,
+    backing: Backing,
+    registers: &[Register],
+    snapshot: Snapshot,
+    claim: Claim,
+) -> Result<Payment> {
+    let total = live::observe(scope.layout, registers, None)?;
+    checked_payment(scope, backing, registers, total, snapshot, claim)
+}
+
+fn checked_payment(
+    scope: Scope,
+    mut backing: Backing,
+    registers: &[Register],
+    total: super::Totals,
+    snapshot: Snapshot,
+    claim: Claim,
+) -> Result<Payment> {
+    snapshot.validate()?;
     backing.reconcile(scope, total.flat_credit())?;
     let old = claim.record;
     let before = claim.state;
-    if beneficiary.member != Some(old)
-        || scans.get(usize::from(old.shard)) != Some(&beneficiary.scan)
-        || old.market != scope.layout.market
+    if old.market != scope.layout.market
         || before.cross
         || before.position.q != 0
         || before.funded_fraction != 0
