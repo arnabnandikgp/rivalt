@@ -19,11 +19,11 @@ Rows follow [the 23 implementation invariants](../docs/design/01-architecture-an
 | I13 | Default accounting | `Default.singleBudget`, `Default.exactNeed`, `Default.pair`, `Default.shortfall`, `Default.drawable` | Bankruptcy price, ADL and source priority |
 | I14 | Capacity | `Default.drawable` | Exclusive maker and backstop reservations |
 | I15 | Identity | — | Canonical accounts, signatures, domains and replay |
-| I16 | Refusals | `Pilot.fundSpec` | Machine errors and rollback across all instructions |
+| I16 | Refusals | `Pilot.fundSpec`, `Routing.missingPage` | Machine errors and rollback across all instructions |
 | I17 | Default priority | `Payout.history`, `Payout.uniqueEnd`, `Payout.canFinish`, `Default.scope`, `Default.recapitalize`, `Default.vqCross` | Complete cohort, dynamic holds and mixed portfolios |
 | I18 | Pending orders | — | Generation checks, invalidation and release |
 | I19 | Claims journal | `journalTrace`, `Payout.journal`, `Payout.replaceField` | Independent projection of every writer, receipt and flat claim |
 | I20 | Eligible profit | `Risk.noOpenGain` | Actual cost slices, open positions and netting |
 | I21 | Payout gate | `Payout.zeroBlockers`, `Payout.blocked`, `Payout.permitted`, `Pilot.realizesPayment`, `Default.deficit` | Incident evidence, atomicity and all affected shards |
 | I22 | Discount | `Funding.discountOnlyGains`, `Funding.stressRange` | Versioned certificates, group invalidation and one-time application |
-| I23 | Signed JIT | — | Candidate and plan construction, live CPI quotes, ties and tick updates |
+| I23 | Signed JIT | `Routing.limits`, `Routing.direction`, `Routing.feasible`, `Routing.feeCeiling`, `Routing.missingPage` | Candidate and plan construction, live CPI quotes, ties and tick updates |
