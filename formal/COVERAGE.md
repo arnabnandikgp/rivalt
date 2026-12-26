@@ -12,18 +12,18 @@ Rows follow [the 23 implementation invariants](../docs/design/01-architecture-an
 | I06 | Price and settlement | `Risk.settleExact`, `Risk.noOpenGain` | All writers, rounding and lazy updates |
 | I07 | Cohort membership | `Risk.aggregate` | Exact membership and aggregate equality |
 | I08 | Cohort transfer | `Risk.interval` | Eligibility, snapshot and reserves |
-| I09 | Receipts | — | Unique consumption, generation, reserve and final refund |
+| I09 | Receipts | `Default.receipt`, `Default.refund` | Unique consumption, generation, reserve and final refund |
 | I10 | Withdrawal | `Risk.fundingBound`, `Risk.withdrawBound` | Actual reservations, freshness and portfolio checks |
 | I11 | Funding | `Funding.committed`, `Funding.noReplay`, `Funding.hourly`, `Funding.conserved` | Observation validity, epoch storage and clock |
 | I12 | Cross health | `Risk.virtualSum`, `Risk.crossCandidate` | Complete portfolios and directory enumeration |
-| I13 | Default accounting | — | Bankruptcy price, ADL and source priority |
-| I14 | Capacity | — | Exclusive maker and backstop reservations |
+| I13 | Default accounting | `Default.singleBudget`, `Default.exactNeed`, `Default.pair`, `Default.shortfall`, `Default.drawable` | Bankruptcy price, ADL and source priority |
+| I14 | Capacity | `Default.drawable` | Exclusive maker and backstop reservations |
 | I15 | Identity | — | Canonical accounts, signatures, domains and replay |
 | I16 | Refusals | `Pilot.fundSpec` | Machine errors and rollback across all instructions |
-| I17 | Default priority | `Payout.history`, `Payout.uniqueEnd`, `Payout.canFinish` | Complete cohort, dynamic holds and mixed portfolios |
+| I17 | Default priority | `Payout.history`, `Payout.uniqueEnd`, `Payout.canFinish`, `Default.scope`, `Default.recapitalize`, `Default.vqCross` | Complete cohort, dynamic holds and mixed portfolios |
 | I18 | Pending orders | — | Generation checks, invalidation and release |
 | I19 | Claims journal | `journalTrace`, `Payout.journal`, `Payout.replaceField` | Independent projection of every writer, receipt and flat claim |
 | I20 | Eligible profit | `Risk.noOpenGain` | Actual cost slices, open positions and netting |
-| I21 | Payout gate | `Payout.zeroBlockers`, `Payout.blocked`, `Payout.permitted`, `Pilot.realizesPayment` | Incident evidence, atomicity and all affected shards |
+| I21 | Payout gate | `Payout.zeroBlockers`, `Payout.blocked`, `Payout.permitted`, `Pilot.realizesPayment`, `Default.deficit` | Incident evidence, atomicity and all affected shards |
 | I22 | Discount | `Funding.discountOnlyGains`, `Funding.stressRange` | Versioned certificates, group invalidation and one-time application |
 | I23 | Signed JIT | — | Candidate and plan construction, live CPI quotes, ties and tick updates |
