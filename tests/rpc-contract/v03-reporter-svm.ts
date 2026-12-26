@@ -1,4 +1,6 @@
 import { getV03MarginDecoder, getV03MarketRiskEntryDecoder } from "@rivalt/sdk/v03-preparation";
+import { compareObservations, sampleWindow } from "../../packages/services/src/funding-cohort.js";
+import { fundingObservation } from "@rivalt/sdk/v03-funding";
 import { clearingSchema } from "./v03-profile.js";
 /** Fork the finalized signed E03 bank and advance an authenticated local Clock deterministically. */
 import assert from "node:assert/strict";
@@ -206,6 +208,13 @@ for (const t of [firstSample, ...[11n, 20n, 29n, 38n, 47n, 55n].filter(t => t >=
     reporter,
   );
   assert(action.kind === "sample");
+  const report = fundingObservation(x);
+  const phase = Number((report.time / report.interval) % 2n) as 0 | 1;
+  assert.equal(sampleWindow(report, phase), report.time);
+  assert(sampleWindow(report, phase === 0 ? 1 : 0) > report.time);
+  assert.equal(compareObservations(action.observation, report), "agreed");
+  const shifted = fundingObservation({ ...x, report: { ...x.report, bidGross: x.report.bidGross + 1n } });
+  assert.equal(compareObservations(action.observation, shifted), "source-disagreement");
   await send("signed negative premium", action.instruction, [reporter]);
   const restart = await nextV03FundingAction(
     fetcher,

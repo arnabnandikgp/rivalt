@@ -68,3 +68,22 @@ export function allocatePublishedFundingSide(makers: readonly PublishedFundingCu
   }
   return best;
 }
+/** Independently reprice the selected vector without the pair optimizer or
+ * its caches. This validates the reported depth and gross against published
+ * curves. It says nothing about hidden liquidity or a maker's future fill. */
+export function verifyFundingLegs(curves: readonly PublishedFundingCurve[], target: bigint,
+  side: 0 | 1, route: FundingAllocation) {
+  requireValue(target > 0n && route.quantities.length === curves.length, "Impact vector shape");
+  let lots = 0n, gross = 0n, legs = 0;
+  for (const [i, n] of route.quantities.entries()) {
+    if (n === 0n) continue;
+    const c = curves[i];
+    const after = c.inventory + (side === 0 ? -n : n);
+    requireValue(n > 0n && ++legs <= 2 && after <= c.baseLimit && after >= -c.baseLimit,
+      "Impact exceeds committed lane");
+    const consumed = side === 0 ? c.buyConsumed : c.sellConsumed;
+    gross += quoteCanonical(c.shape, c.anchor, side, n, c.inventory, consumed, 800).gross;
+    lots += n;
+  }
+  requireValue(lots === target && gross === route.gross, "Impact execution mismatch");
+}

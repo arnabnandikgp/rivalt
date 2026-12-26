@@ -1,6 +1,7 @@
 /** Execute one local keeper action. An operator can resume the same run with its original signers. */
 import { readFile, stat } from "node:fs/promises";
 import { Keypair } from "@solana/web3.js";
+import { fundingRound } from "./funding-cohort.js";
 import { Rpc } from "../../indexer/src/rpc.js";
 import {
   openFundingQueue,
@@ -20,38 +21,33 @@ async function signer(path: string) {
   );
 }
 const domain = Number(required("RIVALT_DOMAIN_ID")),
-  market = Number(required("RIVALT_MARKET_INDEX"));
-if (
-  !Number.isInteger(domain) ||
-  domain < 0 ||
-  domain > 65535 ||
-  !Number.isInteger(market) ||
-  market < 0 ||
-  market > 0xffffffff
-)
-  throw new Error("Invalid funding domain or market ID");
+  marketList = (process.env.RIVALT_FUNDING_MARKETS ?? required("RIVALT_MARKET_INDEX")).split(",");
+if (!Number.isInteger(domain) || domain < 0 || domain > 65535 ||
+    marketList.some(x => !/^(0|[1-9][0-9]*)$/.test(x))) throw new Error("Invalid market or domain");
+const phase = process.env.RIVALT_FUNDING_PHASE;
+const peer = process.env.RIVALT_FUNDING_PEER;
+if ((phase !== undefined || peer !== undefined) &&
+    ((phase !== "0" && phase !== "1") || !peer || peer === required("RIVALT_RPC_URL")))
+  throw new Error("Specify phase 0 or 1 and a separate observer endpoint");
+const genesis = required("RIVALT_EXPECTED_GENESIS");
 const queue = await openFundingQueue(
-  required("RIVALT_DATABASE_URL"),
-  new Rpc(required("RIVALT_RPC_URL")),
-  required("RIVALT_RUN_ID"),
-  domain,
-  required("RIVALT_EXPECTED_GENESIS"),
+  required("RIVALT_DATABASE_URL"), new Rpc(required("RIVALT_RPC_URL")),
+  required("RIVALT_RUN_ID"), domain, genesis,
 );
 try {
-  const action = await stageFundingOriginal(
-    queue,
-    domain,
-    market,
-    await signer(required("RIVALT_PAYER_PATH")),
-    await signer(required("RIVALT_SIGNER_PATH")),
-  );
-  if (action.kind === "original") {
+  const payer = await signer(required("RIVALT_PAYER_PATH"));
+  const reporter = await signer(required("RIVALT_SIGNER_PATH"));
+  const cohort = peer ? { phase: Number(phase) as 0 | 1, peer: new Rpc(peer), genesis } : undefined;
+  const step = async (market: number) => {
+    const action = await stageFundingOriginal(queue, domain, market, payer, reporter, cohort);
+    if (action.kind !== "original") return action;
     await queue.step(action.id);
-    console.log(JSON.stringify(await queue.get(action.id)));
-  } else
-    console.log(
-      JSON.stringify(action, (_, v) => (typeof v === "bigint" ? String(v) : v)),
-    );
+    return await queue.get(action.id);
+  };
+  const rows = await fundingRound(marketList.map(Number), step);
+  if (rows.some(x => "error" in x)) process.exitCode = 1;
+  const output = rows.length === 1 && !("error" in rows[0]) ? rows[0].result : rows;
+  console.log(JSON.stringify(output, (_, v) => typeof v === "bigint" ? String(v) : v));
 } finally {
   await queue.store.pool.end();
 }

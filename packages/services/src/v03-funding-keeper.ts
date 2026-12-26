@@ -10,7 +10,8 @@ import type { Keypair } from "@solana/web3.js";
 import pg from "pg";
 import { signCanonicalInstructions } from "@rivalt/sdk";
 import * as c from "@rivalt/sdk/v03";
-import { nextV03FundingAction } from "@rivalt/sdk/v03-funding";
+import { compareObservations, sampleWindow } from "./funding-cohort.js";
+import { nextV03FundingAction, readV03FundingReport, fundingObservation } from "@rivalt/sdk/v03-funding";
 import { Rpc } from "../../indexer/src/rpc.js";
 import { Queue } from "./queue.js";
 const program = c.RIVALT_V03_CLEARING_PROGRAM_ADDRESS;
@@ -111,6 +112,7 @@ export async function stageFundingOriginal(
   marketId: number,
   payer: Keypair,
   reporter: Keypair,
+  cohort?: { phase: 0 | 1; peer: Rpc; genesis: string },
 ) {
   const { pool, runId } = queue.store,
     scope = `v03:funding:${domainId}:${marketId}:`;
@@ -131,6 +133,18 @@ export async function stageFundingOriginal(
     queue.fundingSchema,
   );
   if (action.kind !== "sample" && action.kind !== "finalize") return action;
+  if (cohort && action.kind === "sample") {
+    const until = sampleWindow(action.observation, cohort.phase);
+    if (until > action.observation.time) return { kind: "other-reporter-window" as const, until };
+    if (await cohort.peer.call("getGenesisHash") !== cohort.genesis)
+      return { kind: "wrong-peer-bank" as const };
+    const check = await readV03FundingReport(cohort.peer, domainId, marketId, queue.fundingSchema);
+    if (check.kind !== "ready") return { kind: "peer-unavailable" as const, reason: check.kind };
+    const peer = fundingObservation(check);
+    const status = compareObservations(action.observation, peer);
+    if (status !== "agreed") return { kind: status };
+    if (sampleWindow(peer, cohort.phase) !== peer.time) return { kind: "window-ended" as const };
+  }
   const cursor = (action.epoch << 64n) | action.sequence;
   const logical =
     scope +

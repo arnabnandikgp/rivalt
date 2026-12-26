@@ -23,6 +23,7 @@ import { readCoherentAccounts } from "./coherent-accounts.js";
 import { fundingClock, fundingSnapshotDigest } from "./funding-publisher.js";
 import {
   allocatePublishedFundingSide,
+  verifyFundingLegs,
   type PublishedFundingCurve,
 } from "./funding-impact.js";
 import {
@@ -558,6 +559,8 @@ export async function readV03FundingReport(
   const bid = allocatePublishedFundingSide(curves, lots, 1),
     ask = allocatePublishedFundingSide(curves, lots, 0);
   if (!bid || !ask) return { kind: "insufficient-depth" as const };
+  verifyFundingLegs(curves, lots, 1, bid);
+  verifyFundingLegs(curves, lots, 0, ask);
   const grossOracle = lots * r.price,
     bound = grossOracle * BigInt(f.maxDeviationBps);
   if (
@@ -602,6 +605,8 @@ export async function readV03FundingReport(
   return {
     kind: "ready" as const,
     schema: f.version,
+    oraclePrice: r.price,
+    interval: f.compressed ? 5n : 30n,
     nextSample: a.sequence ? a.acceptedAt + (f.compressed ? 5n : 30n) : 0n,
     domain,
     market,
@@ -693,5 +698,18 @@ export async function nextV03FundingAction(
       reporter,
     }),
     manifest: x.manifest,
+    observation: fundingObservation(x),
+  };
+}
+/** Compare economics across independent reads, excluding the RPC context
+ * slot, local clock and snapshot digest, which can differ between banks. */
+export function fundingObservation(x: Extract<Awaited<ReturnType<typeof readV03FundingReport>>, {kind:"ready"}>) {
+  const r = x.report;
+  const values = [x.schema, x.domain, x.market, r.epoch, r.sequence, r.universeRevision,
+    r.oracleSource, r.oracleSequence, x.oraclePrice, r.impactAtoms, r.lots, r.bidGross, r.askGross,
+    x.interval, JSON.stringify(x.routes)];
+  return {
+    time: r.observedTime, slot: r.observedSlot, interval: x.interval,
+    source: r.oracleSource, economics: JSON.stringify(values.map(String)),
   };
 }
