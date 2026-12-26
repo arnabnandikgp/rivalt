@@ -5,6 +5,7 @@ def execute (group : String) (row : List Int) : Option (List Int) :=
   | "custody" => Rivalt.Cash.replay row
   | "risk" => Rivalt.Inventory.replay row
   | "loss" => Rivalt.Resolution.replay row
+  | "routing" => Rivalt.Execution.replay row
   | _ => none
 
 def main (args : List String) : IO Unit := do
