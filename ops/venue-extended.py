@@ -68,7 +68,109 @@ def shock(path):
                 isolated=stages[-1]["isolated"], stageDigest=sha256(json.dumps(stages).encode()).hexdigest())
 
 
-CASES = {"shock": shock}
+def firm(path):
+    records = originals(path, "firm")
+    book = records["firm"]
+    check(len(book["moves"]) in (0, 5), "incomplete update schedule")
+    shifted = bool(book["moves"])
+    counts = records["counts"]
+    for name, n in (("enroll", 2), ("reprice", 1), ("revoke", 1), ("publish", 1)):
+        check(counts[name + "_binding"][0] == n, name)
+    check(counts["execute_best_of_menu"] == [18, 1, 3, 0], "menu outcomes")
+    chain = implementation["native"](path)
+    check(chain["fills"] == 42 and chain["menus"] == 18, "native journal")
+    fills = {r["signature"]: r for r in book["routes"]}
+    check(len(fills) == 42, "distinct originals")
+    ordered = []
+    for line in (path / "finalized-blocks.jsonl").read_text().splitlines():
+        block = json.loads(line)
+        for row in block["transactions"]:
+            if row["signature"] in fills:
+                route = fills.pop(row["signature"])
+                check(int(route["after"]["slot"]) == block["slot"], "landing slot")
+                ordered.append(route)
+    check(not fills, "orphaned route")
+    return dict(**inventory(path, records), shifted=shifted, blocks=chain["blocks"],
+                **positions(ordered, book, shifted, get(path / "finalized-evidence.json")["custody"]))
+
+
+def positions(ordered, book, shifted, custody):
+    # Independent, opening-only book. One fee atom per trader fill. The two
+    # one-lot firm legs follow the five waves, in separate transactions.
+    waves = ["explicit-one-lane", "explicit-three-lanes", "jit-three-candidates", "menu-8", "menu-16"]
+    prices = [103 if shifted else 98, 99, 104]
+    accounts, owners, makers = {}, {}, {}
+    totals = [0] * 5
+    schedule = []
+    unit = 10**12
+    for index, original in enumerate(ordered):
+        r = original["after"]
+        trader = r["trader"]
+        wave = index // 8
+        if index < 40:
+            name, number = original["label"].split()
+            i = int(number)
+            check(0 <= i < 8 and name == waves[wave], "wave")
+            check(owners.setdefault(i, trader) == trader, "trader changed")
+            chosen = (i % 3 if wave == 1 else 0) if wave < 2 else prices.index(min(prices))
+            legs = [(chosen, 6, prices[chosen])]
+            preview = 6 * [98, 99, 104][i % 3 if wave == 1 else 0] + 1
+            if shifted:
+                check(original["previewSlot"] < book["moves"][wave] <= int(r["slot"]), "late update")
+            check(int(r["nonce"]) == wave, "missing participant or duplicate nonce")
+        else:
+            check(trader == owners[0] and int(r["nonce"]) == index-35, "firm participant")
+            legs = [(0, 1, 99 if index == 40 else 100), (1, 1, 101)]
+            preview = 202
+            if index == 40:
+                check(original["previewSlot"] < book["anchorSlot"] <= int(r["slot"]), "firm timing")
+        gross = sum(n*p for _, n, p in legs)
+        lots = sum(n for _, n, _ in legs)
+        check(int(original["simulated"]) == preview, "signed preview")
+        check(r["buy"] and r["market"] == 0 and r["schema"] == 7 and
+              [int(r[k]) for k in ("lots", "gross", "fee", "net")] == [lots, gross, 1, gross+1],
+              "landed economics")
+        if 16 <= index < 40:
+            check([x["maker"] for x in r["legs"]] == [100, 200, 300], "nominee set")
+        else:
+            check(len(r["legs"]) == len(legs), "leg count")
+        used = [leg for leg in r["legs"] if int(leg["lots"])]
+        check(len(used) == len(legs) and all(int(leg["lots"]) or int(leg["gross"]) == 0
+                                            for leg in r["legs"]), "maker count")
+        if index < 40:
+            totals[wave] += gross + 1
+            schedule.append([wave, i, trader, preview, original["terms"]])
+        deltas = {trader: (lots, gross, 1)}
+        for (maker, n, price), leg in zip(legs, used):
+            check([leg["maker"], int(leg["lots"]), int(leg["gross"])] ==
+                  [(maker+1)*100, n, n*price], "maker allocation")
+            key = leg["position"]
+            check(makers.setdefault(maker, key) == key and key not in deltas, "maker identity")
+            deltas[key] = (-n, -n*price, 0)
+        check(len(original["fills"]) == len(deltas), "fill events")
+        for event in original["fills"]:
+            key = event["position"]
+            q, basis, fee = deltas.pop(key)
+            old = accounts.get(key, (0, 0, 6006 if fee else 100000))
+            new = (old[0]+q, old[1]+basis*unit, old[2]-fee)
+            check(tuple(int(event[k]) for k in ("q", "basis", "cash", "trading", "funding"))
+                  == (*new, 0, 0), "position mismatch")
+            accounts[key] = new
+        check(not deltas and sum(a[0] for a in accounts.values()) == 0
+              and sum(a[1] for a in accounts.values()) == 0, "unbalanced book")
+    check(len(accounts) == 11 and len(owners) == 8 and len(makers) == 3, "book size")
+    check(sum(a[2] for a in accounts.values()) + 42 == 8*6006 + 3*100000, "cash and fee sum")
+    market = next(m for m in custody["markets"] if m["id"] == 0)
+    check([int(market[k]) for k in ("protocolAtoms", "insuranceCarry", "pending")] == [32, 2, 0]
+          and int(custody["physical"]) == int(custody["active"]) + 32 + 7
+          and [int(custody[k]) for k in ("fees", "settlement", "pending", "surplus")] == [32, 0, 0, 7],
+          "fee fold and custody")
+    return dict(reconciled=len(ordered), allInTotals=totals, fees=42,
+                demand=sha256(json.dumps(sorted(schedule)).encode()).hexdigest(),
+                makerLots=[-accounts[makers[i]][0] for i in range(3)])
+
+
+CASES = {"firm": firm, "shock": shock}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

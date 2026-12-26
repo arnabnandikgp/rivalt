@@ -64,16 +64,17 @@ def classify(directory):
             charged = list(map(int, economics["charged"]))
             inventory = list(map(int, economics["makerLots"]))
             delta = [v - old for v, old in zip(inventory, previous)]
+            prices = [103, 99, 104] if economics.get("shifted", False) else [98, 99, 104]
             if (len(rows) != 8 or len(charged) != 8 or len(delta) != 3 or min(delta) < 0
                     or sum(delta) != 48 or int(economics["quantity"]) != 6
                     or int(economics["fee"]) != 1 or int(economics["allInLimit"]) != 625
                     or int(economics["preview"]) != 589 or int(economics["poolDelta"]) != 0
                     or min(charged) < 589 or max(charged) > 625
-                    or sum(charged) != 8 + sum(n*p for n,p in zip(delta, [98,99,104]))):
+                    or sum(charged) != 8 + sum(n*p for n,p in zip(delta, prices))):
                 raise ValueError("signed inventory or payment mismatch")
             previous = inventory
             r["matched"] = dict(offered=8, missed=8-len(rows), average=sum(charged)/8,
-                                extra_vs_best=sum(charged)-8*589, maker_lots=delta,
+                                extra_vs_best=sum(charged)-8*(6*min(prices)+1), maker_lots=delta,
                                 confirmation_ms=dict(median=median(delays), p95=delays[-1], p99=delays[-1]))
     return output
 

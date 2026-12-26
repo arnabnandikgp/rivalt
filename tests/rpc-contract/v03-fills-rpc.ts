@@ -1596,6 +1596,19 @@ async function nativeOrders() {
     const short = at("short", maker.shard);
     if (!(await h.read(await riskPageAddress(short)))) await prepare(short);
   }
+  const shift = process.env.RIVALT_VENUE_SHIFT === "1";
+  if (shift) {
+    assert(matched && process.env.RIVALT_VENUE_FIRM === "1");
+    assert(offered!.menu.slice(0, 8).some(v => v[1] === quantity));
+  }
+  const landed = shift ? [103n, 99n, 104n] : amounts;
+  const reprice = async () => {
+    const maker = makers[0];
+    const old = m.getPriceDecoder().decode(await read(maker.price));
+    await h.send("move first ask after all eight signatures", [
+      publish(maker, old.sequence, landed[0]),
+    ], [maker.signer]);
+  };
   const checkedKeys = [...new Set(await Promise.all([...users.flatMap(u=>scaling ? [at("long",u.shard), {...at("long",u.shard),index:0n}] : [at("long",u.shard)]), ...makers.map(m=>at("short",m.shard))].map(riskPageAddress)))];
   const build = async (u: NativeTrader, i: number, kind: FillBurst) => {
     const menu = kind === "menu-8" ? 8 : kind === "menu-16" ? 16 : 0;
@@ -1653,9 +1666,9 @@ async function nativeOrders() {
   const verify = async (kind: FillBurst, winners: number[]) => {
     wave++;
     for (const [i, winner] of winners.entries()) {
-      cost[i] += quantity * amounts[winner] * SCALE;
+      cost[i] += quantity * landed[winner] * SCALE;
       providerLots[winner] += quantity;
-      providerCost[winner] += quantity * amounts[winner] * SCALE;
+      providerCost[winner] += quantity * landed[winner] * SCALE;
       const ip = getV03IsolatedDecoder(clearingSchema).decode(await read(users[i].position));
       assert.deepEqual(
         [ip.core.q, ip.core.basis, ip.core.trading, ip.core.funding, ip.cash],
@@ -1696,7 +1709,7 @@ async function nativeOrders() {
     await checkTickCells(kind, isolated, parties.map(p => p.record), checkedKeys, width);
     if (matched) writeFileSync(dir + "/native/" + kind + "-economics.json", JSON.stringify({
       quantity, allInLimit: 625n, fee: 1n, makerLots: providerLots,
-      charged: winners.map(i => amounts[i] * quantity + 1n),
+      charged: winners.map(i => landed[i] * quantity + 1n), shifted: shift,
       preview: offered!.best!.allIn, poolDelta: cl.settlementAtoms - before.settlementAtoms,
       makers: makers.map(m => m.id),
     }, (_, value) => typeof value === "bigint" ? String(value) : value));
@@ -1725,6 +1738,7 @@ async function nativeOrders() {
     verify,
     makers.map((m) => [m.lane, m.position, m.record]),
     listing,
+    shift ? reprice : undefined,
   );
   if(clearingSchema===7) await qualifyFirmExecution(users[0]);
 }
@@ -1732,6 +1746,7 @@ async function nativeOrders() {
 async function qualifyFirmExecution(user: NativeTrader) {
   const slot = BigInt(await rpc.call("getSlot", [{ commitment: "confirmed" }]));
   const noms: Array<Maker & { firmPublication: Address }> = [];
+  const publications: Parameters<typeof unified.getPublishBindingInstruction>[0]["terms"][] = [];
   for (const [i, maker] of makers.slice(0, 2).entries()) {
     const publication = await firmPublicationAddress(maker.lane);
     const family = i + 1;
@@ -1765,6 +1780,7 @@ async function qualifyFirmExecution(user: NativeTrader) {
       ],
       [governance, maker.signer],
     );
+    publications.push(terms);
     noms.push({ ...maker, firmPublication: publication });
   }
   const coverage = [
@@ -1960,6 +1976,29 @@ async function qualifyFirmExecution(user: NativeTrader) {
       unified.getFeeCounterDecoder().decode(await read(key)).pendingAtoms,
       0n,
     );
+  if (process.env.RIVALT_VENUE_FIRM === "1") {
+    // Replacing the revoked publication advances its generation without
+    // giving the maker extra depth or changing balances.
+    const ledgerBefore = await Promise.all([ledger, vault, first.lane, first.position].map(read));
+    const publication = first.firmPublication;
+    const decode = async () => unified.getBindingPublicationDecoder().decode(await read(publication));
+    const old = await decode();
+    assert(!old.active);
+    const update = unified.getPublishBindingInstruction({
+      owner: first.signer, registration: first.registration, lane: first.lane, publication,
+      expected: old.sequence, terms: publications[0],
+    });
+    await h.send("replace revoked binding", [update], [first.signer]);
+    const now = await decode();
+    assert.deepEqual([now.active, now.generation, now.sequence, now.anchor],
+      [true, old.generation + 1n, old.sequence + 1n, 100n]);
+    assert.deepEqual(await Promise.all([ledger, vault, first.lane, first.position].map(read)), ledgerBefore);
+    await main.flush();
+    await aux.flush();
+    writeFileSync(dir + "/firm.json", serialized({
+      stats: main.checks, updates: aux.checks, generation: now.generation, sequence: now.sequence,
+    }), { flag: "wx" });
+  }
 }
 
 async function preparePortfolioInputs(reporter: Keypair) {

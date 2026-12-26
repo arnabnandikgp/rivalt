@@ -43,3 +43,37 @@ One second before the second lost epoch's grace deadline, the first can finalize
 bash ops/venue-outage.sh .local/vq-local .local/vq-outage
 pnpm test packages/services/src/funding-cohort.test.ts
 ```
+## VQ05 · Same signed demand, two quote schedules
+
+**Passed on two fresh schema-7 Agave 4.2.2 banks.** The steady bank had 220 numbered transactions, 190 commits and 30 refusals. The moving bank had five additional successful price updates. All 80 comparison orders filled. Each wave has eight six-lot buys with an all-in ceiling of 625 and a one-atom fee. The decoded intent and menu match across runs after excluding genesis and expiry. The comparison also matches trader, wave, policy and simulated net. It does not reuse signatures across banks.
+
+| Policy | Steady mean cost | Moving mean cost | Extra per order over best moving quote |
+|---|---:|---:|---:|
+| Explicit first maker | 589 | 619 | 24 |
+| Explicit round robin | 600.25 | 611.50 | 16.50 |
+| Three-candidate JIT | 589 | 595 | 0 |
+| Eight-vector menu | 589 | 595 | 0 |
+| Sixteen-vector menu | 589 | 595 | 0 |
+
+Asks started at 98, 99 and 104. On the second bank the first maker moved to 103 after each set of eight signatures and simulations, before broadcast. The landing best became 99. JIT and both menus switched the full 48 lots per wave from maker 100 to maker 200. Each saved 192 atoms over the fixed first maker in the moving wave. All eight allocated to the same winner. Neither menu earned an additional atom in this linear book.
+
+Two more fills per bank exercised two binding families and a mixed canonical and binding order. A post-signing reprice changed the first simulated 202 to 201 including the fee. Revoke and republish ended at generation 3, sequence 4, with the selected balances and depth unchanged by replacement. Each bank had 18 committed menu instructions, three refused and one rolled back. The receipt decoder also checks enrollment, publication, reprice and revocation. Publication terms alone do not establish capital sufficiency.
+
+The Python opening-position book replays all 42 successful fills per bank in finalized order, including individual maker allocations and the two extra orders. It checks zero net lots and basis, zero trading and funding, cash and fees, and the final custody partition. The fold left 32 protocol atoms, carry 2, no pending fees and seven surplus atoms. The tests use funded, stationary synthetic makers, a single market and the same order of policies. They cannot estimate maker participation, adverse selection, production fill probability or sustainable spreads.
+
+Use the [unified program paths and native environment](unified/README.md#reproduction) including the instrumented validator. Each iteration needs its own private ledger.
+
+```sh
+export RIVALT_UNIFIED=1 RIVALT_V03_NATIVE_ORDERS=1 RIVALT_V03_DURABLE_INTENTS=1
+export RIVALT_V03_CROSS_SESSIONS=1 RIVALT_V03_COHORT_PAGES=1 RIVALT_V03_EXACT_LANE=1
+export RIVALT_CLEARING_SCHEMA=7 RIVALT_V03_ORACLE=1 RIVALT_V03_FILLS=1
+export RIVALT_MATCHED_MENUS=1 RIVALT_VENUE_FIRM=1
+for schedule in firm shift; do
+  export RIVALT_RUN_DIR=".local/vq-$schedule" RIVALT_VENUE_SHIFT=0
+  if [ "$schedule" = shift ]; then export RIVALT_VENUE_SHIFT=1; fi
+  bash ops/v03-native-pages.sh || exit 1
+  python3 -B tests/performance/unified-locks.py "$RIVALT_RUN_DIR/fills/native" "$RIVALT_RUN_DIR/locks.json" || exit 1
+  bash ops/replay-unified-capture.sh || exit 1
+  python3 -B ops/venue-extended.py firm "$RIVALT_RUN_DIR" || exit 1
+done
+```

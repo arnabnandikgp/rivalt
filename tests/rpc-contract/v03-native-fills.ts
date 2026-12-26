@@ -25,6 +25,7 @@ export async function measureNativeFills(
     instruction: Instruction;
     verify(): Promise<void>;
   },
+  afterSigning?: () => Promise<void>,
 ) {
   const path = dir + "/native";
   mkdirSync(path);
@@ -48,6 +49,7 @@ export async function measureNativeFills(
       beforeBroadcast: async () => {
         waiting++;
         if (waiting === expected) {
+          await afterSigning?.();
           start = performance.now();
           release();
         }
@@ -105,7 +107,7 @@ export async function measureNativeFills(
       const elapsedMs = Math.max(...confirmed) - start;
       await harness.flush();
       const winners = traders.map((_, i) =>
-        kind === "explicit-three-lanes" ? i % 3 : 0,
+        kind === "explicit-three-lanes" ? i % 3 : afterSigning && kind !== "explicit-one-lane" ? 1 : 0,
       );
       await verify(kind, winners);
       await concurrentListing?.verify();
@@ -129,7 +131,7 @@ export async function measureNativeFills(
           .concat(hist.meta.loadedAddresses.writable);
         const unused =
           (kind === "jit-three-candidates" || kind.startsWith("menu-")) && check.label !== listLabel
-            ? makerKeys.slice(1).flatMap((keys) => [...keys])
+            ? makerKeys.filter((_, i) => i !== winners[0]).flatMap((keys) => [...keys])
             : [];
         assert(unused.every((k) => write.includes(k)));
         return {
