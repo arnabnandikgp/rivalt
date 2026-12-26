@@ -170,7 +170,57 @@ def positions(ordered, book, shifted, custody):
                 makerLots=[-accounts[makers[i]][0] for i in range(3)])
 
 
-CASES = {"firm": firm, "shock": shock}
+def scheduling(path):
+    from statistics import median
+    native = path / "fills/native"
+    tools = runpy.run_path("tests/performance/unified-locks.py")
+    series = tools["classify"](native)
+    check(series == get(path / "locks.json"), "lock analysis differs")
+    implementation["native"](path)
+    receipts = {}
+    for f in native.glob("transaction-*.json"):
+        tx = get(f)
+        receipts[tx["transaction"]["signatures"][0]] = tx
+    check(len(receipts) == 40, "incomplete matched waves")
+    stages = {s: [] for s in receipts}
+    for line in (path / "scheduler.trace").read_text().splitlines():
+        t, stage, _, signature, worker = line.split()
+        if signature in stages:
+            stages[signature].append((int(t), stage, worker))
+    report, batches = [], []
+    for wave in series:
+        delays, assignments, batch = [], set(), []
+        compute = [receipts[s]["meta"]["computeUnitsConsumed"] for s in wave["signatures"]]
+        check([median(compute), max(compute)] == [wave["cu"]["median"], wave["cu"]["maximum"]],
+              "compute summary")
+        for sig in wave["signatures"]:
+            trace = sorted(stages.pop(sig))
+            check([x[1] for x in trace] == ["admitted", "assigned", "worker"], "scheduler events")
+            delays.append(trace[2][0]-trace[0][0])
+            assignments.add(trace[1][2])
+            writes, reads = tools["access"](receipts[sig])
+            batch.append(dict(id=sig, held=False, due=True, status="pending",
+                              writes=sorted(writes), reads=sorted(reads)))
+        check(sorted(assignments) == wave["workers"] and "-" not in assignments, "assigned workers")
+        widths = [len(x["writes"]) for x in batch]
+        check(wave["writable"] == [min(widths), max(widths)], "write counts")
+        batches.append(batch)
+        report.append(dict(policy=wave["workload"], pairs=wave["pairs"], independent=wave["independent"],
+                           workers=len(assignments), commonWriters=len(wave["common_writers"]),
+                           medianQueueMicros=median(delays), maxQueueMicros=max(delays),
+                           medianCU=wave["cu"]["median"], maxCU=wave["cu"]["maximum"],
+                           writable=wave["writable"], bytes=wave["bytes"]))
+    check(not stages, "missing trace")
+    planned = json.loads(subprocess.check_output(["node", "--import", "tsx", "ops/venue-ready.ts"],
+                                                 input=json.dumps(batches).encode()))
+    for wave, result, out in zip(series, planned, report, strict=True):
+        expected = [[x["a"], x["b"]] for x in wave["intersections"] if not x["ww"] and not x["wr"]]
+        check(result["independent"] == expected and sum(result["widths"]) == 8, "host plan mismatch")
+        out["hostRounds"] = len(result["widths"])
+    return dict(trace=digest(path / "scheduler.trace"), waves=report)
+
+
+CASES = {"firm": firm, "scheduling": scheduling, "shock": shock}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
