@@ -1,0 +1,631 @@
+{
+  "scope": "limited",
+  "releaseQualified": false,
+  "baseline": "9fcd5849f73f509f0bf02c29faf13b4f80a5e400be686c6b629bda9435bb465b",
+  "numberedInventory": {
+    "banks": 18,
+    "signed": 5515,
+    "committed": 4635,
+    "refused": 880,
+    "committedNames": 88,
+    "inventory": 88,
+    "added": [
+      "enroll_binding",
+      "execute_best_of_menu",
+      "publish_binding",
+      "record_cross_deficit",
+      "reprice_binding",
+      "revoke_binding"
+    ]
+  },
+  "orderColumns": [
+    "simulated",
+    "bestSigned",
+    "actual",
+    "bestOfThree"
+  ],
+  "shock": {
+    "elf": "4ce32794221a3eca49ed2d550e10631b9e244ff0c0283895d7313d49f9ac6140",
+    "signed": 483,
+    "committed": 415,
+    "digest": "55d12dafbcf1584c33abe63740195bd86509e804c141203ba81830a8b0cea9ff",
+    "committedNames": [
+      "activate_local_market",
+      "attach_cross_market",
+      "begin_cross_liquidation",
+      "close_empty_margin",
+      "close_isolated_position",
+      "collect_cross_debt",
+      "collect_loss",
+      "configure_exposure_budget",
+      "configure_market",
+      "configure_risk_layout",
+      "create_isolated_position",
+      "create_margin",
+      "deposit",
+      "execute_best",
+      "execute_route",
+      "finish_cross_liquidation",
+      "grant_role",
+      "initialize_domain",
+      "initialize_exposure_budget",
+      "initialize_fee_counter",
+      "initialize_local_risk",
+      "initialize_market_reserves",
+      "initialize_protocol",
+      "initialize_signing_domain",
+      "liquidate_cross_leg",
+      "list_market",
+      "manage_maker_lane",
+      "move_isolated_cash",
+      "open_maker_lane",
+      "prepare_cross_record",
+      "prepare_directory_child",
+      "prepare_directory_root",
+      "prepare_position_record",
+      "prepare_tick_page",
+      "record_cross_deficit",
+      "record_default_pending",
+      "refresh_risk_snapshot",
+      "register_backstop",
+      "register_maker",
+      "release_position_cash",
+      "set_delegate",
+      "set_market_status",
+      "settle_profit",
+      "top_up_insurance",
+      "transfer_internal_cash",
+      "update_role",
+      "withdraw"
+    ],
+    "checkpoints": 5,
+    "deposit": 116,
+    "paidToPools": [
+      70,
+      70
+    ],
+    "residualHolds": [
+      0,
+      1
+    ],
+    "isolated": [
+      true,
+      false
+    ],
+    "stageDigest": "3b4a40626f99728bbd8c2c8fc6e1d6ba6bda42ba53b703675f28212ba810969a"
+  },
+  "funding": {
+    "elf": "587e7442a0d9319e4b60ba4a0a76006fbce6022034095c817bb981913506de5f",
+    "source": "f241208321abf4788f34347f8dc7d1eedc68a8aef63b3c8e01f1da7e56f79fdf",
+    "accepted": 2101,
+    "refused": 7,
+    "unchanged": 9,
+    "ageSeconds": 120,
+    "ageSlots": 800,
+    "outcomes": [
+      {
+        "epoch": 1,
+        "coverage": 2910,
+        "increment": "0",
+        "reason": 2
+      },
+      {
+        "epoch": 2,
+        "coverage": 3480,
+        "increment": "1000000000000",
+        "reason": 0
+      },
+      {
+        "epoch": 3,
+        "coverage": 0,
+        "increment": "0",
+        "reason": 1
+      },
+      {
+        "epoch": 4,
+        "coverage": 0,
+        "increment": "0",
+        "reason": 1
+      },
+      {
+        "epoch": 5,
+        "coverage": 3480,
+        "increment": "1000000000000",
+        "reason": 0
+      },
+      {
+        "epoch": 6,
+        "coverage": 2879,
+        "increment": "0",
+        "reason": 1
+      },
+      {
+        "epoch": 7,
+        "coverage": 2880,
+        "increment": "1000000000000",
+        "reason": 0
+      }
+    ]
+  },
+  "rehearsal": {
+    "completed24h": false,
+    "elf": "587e7442a0d9319e4b60ba4a0a76006fbce6022034095c817bb981913506de5f",
+    "minutes": 4,
+    "cycles": 5,
+    "finalizedMovements": 10,
+    "p95": 18957,
+    "maximum": 18957
+  },
+  "steady": {
+    "elf": "4ce32794221a3eca49ed2d550e10631b9e244ff0c0283895d7313d49f9ac6140",
+    "signed": 220,
+    "committed": 190,
+    "digest": "30507547a79e26fd2a5920659ead9aa2354b8d1d851ee0938a63953cdd19760e",
+    "committedNames": [
+      "activate_local_market",
+      "attach_cross_market",
+      "close_empty_margin",
+      "close_isolated_position",
+      "configure_market",
+      "configure_risk_layout",
+      "create_isolated_position",
+      "create_margin",
+      "deposit",
+      "enroll_binding",
+      "execute_best",
+      "execute_best_of_menu",
+      "execute_route",
+      "grant_role",
+      "initialize_domain",
+      "initialize_exposure_budget",
+      "initialize_fee_counter",
+      "initialize_local_risk",
+      "initialize_market_reserves",
+      "initialize_protocol",
+      "initialize_signing_domain",
+      "list_market",
+      "move_isolated_cash",
+      "open_maker_lane",
+      "prepare_cross_record",
+      "prepare_directory_child",
+      "prepare_directory_root",
+      "prepare_position_record",
+      "prepare_tick_page",
+      "publish_binding",
+      "refresh_risk_snapshot",
+      "register_maker",
+      "reprice_binding",
+      "revoke_binding",
+      "set_delegate",
+      "set_market_status",
+      "sweep_fees",
+      "top_up_insurance",
+      "transfer_internal_cash",
+      "update_role",
+      "withdraw"
+    ],
+    "shifted": false,
+    "blocks": 500,
+    "reconciled": 42,
+    "allInTotals": [
+      4712,
+      4802,
+      4712,
+      4712,
+      4712
+    ],
+    "fees": 42,
+    "orders": {
+      "explicit-one-lane": [
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589]
+      ],
+      "explicit-three-lanes": [
+        [589, 589, 589, 589],
+        [595, 595, 595, 589],
+        [625, 625, 625, 589],
+        [589, 589, 589, 589],
+        [595, 595, 595, 589],
+        [625, 625, 625, 589],
+        [589, 589, 589, 589],
+        [595, 595, 595, 589]
+      ],
+      "jit-three-candidates": [
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589]
+      ],
+      "menu-8": [
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589]
+      ],
+      "menu-16": [
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589],
+        [589, 589, 589, 589]
+      ]
+    },
+    "betterOutside": 5,
+    "demand": "7a6acb6a052b533901eb82215d3517a7fcb80ead3edacbb217864677ee568490",
+    "makerLots": [
+      212,
+      20,
+      12
+    ],
+    "scheduling": {
+      "trace": "47220ddff4cf7cf22076234e480b19cefc3cdd92ae95103d5d4704cac3fe12cc",
+      "waves": [
+        {
+          "policy": "explicit-one-lane",
+          "pairs": 28,
+          "independent": 0,
+          "workers": 1,
+          "commonWriters": 4,
+          "medianQueueMicros": 3399.0,
+          "maxQueueMicros": 6253,
+          "medianCU": 146076.0,
+          "maxCU": 147646,
+          "writable": [
+            10,
+            10
+          ],
+          "bytes": [
+            1056,
+            1056
+          ],
+          "hostRounds": 8
+        },
+        {
+          "policy": "explicit-three-lanes",
+          "pairs": 28,
+          "independent": 18,
+          "workers": 3,
+          "commonWriters": 0,
+          "medianQueueMicros": 1591.0,
+          "maxQueueMicros": 2799,
+          "medianCU": 158726.0,
+          "maxCU": 164105,
+          "writable": [
+            10,
+            10
+          ],
+          "bytes": [
+            1056,
+            1056
+          ],
+          "hostRounds": 5
+        },
+        {
+          "policy": "jit-three-candidates",
+          "pairs": 28,
+          "independent": 0,
+          "workers": 1,
+          "commonWriters": 12,
+          "medianQueueMicros": 7301.5,
+          "maxQueueMicros": 14232,
+          "medianCU": 444558.5,
+          "maxCU": 448723,
+          "writable": [
+            18,
+            18
+          ],
+          "bytes": [
+            1672,
+            1672
+          ],
+          "hostRounds": 8
+        },
+        {
+          "policy": "menu-8",
+          "pairs": 28,
+          "independent": 0,
+          "workers": 1,
+          "commonWriters": 12,
+          "medianQueueMicros": 8417.5,
+          "maxQueueMicros": 15806,
+          "medianCU": 474042.0,
+          "maxCU": 478205,
+          "writable": [
+            18,
+            18
+          ],
+          "bytes": [
+            1904,
+            1904
+          ],
+          "hostRounds": 8
+        },
+        {
+          "policy": "menu-16",
+          "pairs": 28,
+          "independent": 0,
+          "workers": 1,
+          "commonWriters": 12,
+          "medianQueueMicros": 9724.0,
+          "maxQueueMicros": 18404,
+          "medianCU": 596031.5,
+          "maxCU": 599454,
+          "writable": [
+            18,
+            18
+          ],
+          "bytes": [
+            2096,
+            2096
+          ],
+          "hostRounds": 8
+        }
+      ]
+    },
+    "restart": {
+      "first": {
+        "blocks": 322,
+        "entries": 24,
+        "digest": "46dff93e8dce5f187bc34ff2d8f9a5e519741997c786e893e8653f957d4f7d8f"
+      },
+      "complete": {
+        "blocks": 500,
+        "entries": 43,
+        "digest": "62f8eb0dad4a7760e7dbadd1fc8ac550a5c1bb8c0adba304852aa5867d2c726f"
+      }
+    }
+  },
+  "moving": {
+    "elf": "4ce32794221a3eca49ed2d550e10631b9e244ff0c0283895d7313d49f9ac6140",
+    "signed": 225,
+    "committed": 195,
+    "digest": "ff2a1187f67729578e377c172a383955e829b5b6edf4a82e2d4348af725db0a1",
+    "committedNames": [
+      "activate_local_market",
+      "attach_cross_market",
+      "close_empty_margin",
+      "close_isolated_position",
+      "configure_market",
+      "configure_risk_layout",
+      "create_isolated_position",
+      "create_margin",
+      "deposit",
+      "enroll_binding",
+      "execute_best",
+      "execute_best_of_menu",
+      "execute_route",
+      "grant_role",
+      "initialize_domain",
+      "initialize_exposure_budget",
+      "initialize_fee_counter",
+      "initialize_local_risk",
+      "initialize_market_reserves",
+      "initialize_protocol",
+      "initialize_signing_domain",
+      "list_market",
+      "move_isolated_cash",
+      "open_maker_lane",
+      "prepare_cross_record",
+      "prepare_directory_child",
+      "prepare_directory_root",
+      "prepare_position_record",
+      "prepare_tick_page",
+      "publish_binding",
+      "refresh_risk_snapshot",
+      "register_maker",
+      "reprice_binding",
+      "revoke_binding",
+      "set_delegate",
+      "set_market_status",
+      "sweep_fees",
+      "top_up_insurance",
+      "transfer_internal_cash",
+      "update_role",
+      "withdraw"
+    ],
+    "shifted": true,
+    "blocks": 504,
+    "reconciled": 42,
+    "allInTotals": [
+      4952,
+      4892,
+      4760,
+      4760,
+      4760
+    ],
+    "fees": 42,
+    "orders": {
+      "explicit-one-lane": [
+        [589, 619, 619, 595],
+        [589, 619, 619, 595],
+        [589, 619, 619, 595],
+        [589, 619, 619, 595],
+        [589, 619, 619, 595],
+        [589, 619, 619, 595],
+        [589, 619, 619, 595],
+        [589, 619, 619, 595]
+      ],
+      "explicit-three-lanes": [
+        [589, 619, 619, 595],
+        [595, 595, 595, 595],
+        [625, 625, 625, 595],
+        [589, 619, 619, 595],
+        [595, 595, 595, 595],
+        [625, 625, 625, 595],
+        [589, 619, 619, 595],
+        [595, 595, 595, 595]
+      ],
+      "jit-three-candidates": [
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595]
+      ],
+      "menu-8": [
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595]
+      ],
+      "menu-16": [
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595],
+        [589, 595, 595, 595]
+      ]
+    },
+    "betterOutside": 13,
+    "demand": "7a6acb6a052b533901eb82215d3517a7fcb80ead3edacbb217864677ee568490",
+    "makerLots": [
+      68,
+      164,
+      12
+    ],
+    "scheduling": {
+      "trace": "7ef7142348590459db9e0db1cbae4358d4d5e52f7efd02601e16e1930d2b8683",
+      "waves": [
+        {
+          "policy": "explicit-one-lane",
+          "pairs": 28,
+          "independent": 0,
+          "workers": 1,
+          "commonWriters": 4,
+          "medianQueueMicros": 4539.0,
+          "maxQueueMicros": 8068,
+          "medianCU": 146073.0,
+          "maxCU": 147643,
+          "writable": [
+            10,
+            10
+          ],
+          "bytes": [
+            1056,
+            1056
+          ],
+          "hostRounds": 8
+        },
+        {
+          "policy": "explicit-three-lanes",
+          "pairs": 28,
+          "independent": 18,
+          "workers": 1,
+          "commonWriters": 0,
+          "medianQueueMicros": 5576.0,
+          "maxQueueMicros": 7555,
+          "medianCU": 158717.0,
+          "maxCU": 164099,
+          "writable": [
+            10,
+            10
+          ],
+          "bytes": [
+            1056,
+            1056
+          ],
+          "hostRounds": 4
+        },
+        {
+          "policy": "jit-three-candidates",
+          "pairs": 28,
+          "independent": 0,
+          "workers": 1,
+          "commonWriters": 12,
+          "medianQueueMicros": 11139.5,
+          "maxQueueMicros": 17601,
+          "medianCU": 443771.0,
+          "maxCU": 447949,
+          "writable": [
+            18,
+            18
+          ],
+          "bytes": [
+            1672,
+            1672
+          ],
+          "hostRounds": 8
+        },
+        {
+          "policy": "menu-8",
+          "pairs": 28,
+          "independent": 0,
+          "workers": 1,
+          "commonWriters": 12,
+          "medianQueueMicros": 7952.5,
+          "maxQueueMicros": 15495,
+          "medianCU": 480795.5,
+          "maxCU": 484958,
+          "writable": [
+            18,
+            18
+          ],
+          "bytes": [
+            1904,
+            1904
+          ],
+          "hostRounds": 8
+        },
+        {
+          "policy": "menu-16",
+          "pairs": 28,
+          "independent": 0,
+          "workers": 1,
+          "commonWriters": 12,
+          "medianQueueMicros": 9189.0,
+          "maxQueueMicros": 17813,
+          "medianCU": 593621.0,
+          "maxCU": 597792,
+          "writable": [
+            18,
+            18
+          ],
+          "bytes": [
+            2096,
+            2096
+          ],
+          "hostRounds": 8
+        }
+      ]
+    },
+    "restart": {
+      "first": {
+        "blocks": 324,
+        "entries": 24,
+        "digest": "bf322f02a2e25136b7a01cf60fa49a2ec605dcf57772bd444b8821ce8517ff3a"
+      },
+      "complete": {
+        "blocks": 504,
+        "entries": 43,
+        "digest": "0f1dd64879bf23685a1531c4a4f7e39c0b9df0ac7bb2daed0489f34d64c86cfa"
+      }
+    }
+  }
+}

@@ -101,7 +101,7 @@ def positions(ordered, book, shifted, custody):
     prices = [103 if shifted else 98, 99, 104]
     accounts, owners, makers = {}, {}, {}
     totals = [0] * 5
-    schedule = []
+    schedule, comparisons = [], [[None] * 8 for _ in waves]
     unit = 10**12
     for index, original in enumerate(ordered):
         r = original["after"]
@@ -138,6 +138,12 @@ def positions(ordered, book, shifted, custody):
         check(len(used) == len(legs) and all(int(leg["lots"]) or int(leg["gross"]) == 0
                                             for leg in r["legs"]), "maker count")
         if index < 40:
+            nominees = [c["id"] for c in original["terms"]["intent"]["candidates"]]
+            check(nominees == ([100*(chosen+1)] if wave < 2 else [100, 200, 300]), "signed makers")
+            best = min(prices) * lots + 1
+            eligible = min(prices[n//100-1] for n in nominees) * lots + 1
+            check(gross+1 == eligible and comparisons[wave][i] is None, "best eligible price")
+            comparisons[wave][i] = [preview, eligible, gross + 1, best]
             totals[wave] += gross + 1
             schedule.append([wave, i, trader, preview, original["terms"]])
         deltas = {trader: (lots, gross, 1)}
@@ -166,6 +172,8 @@ def positions(ordered, book, shifted, custody):
           and [int(custody[k]) for k in ("fees", "settlement", "pending", "surplus")] == [32, 0, 0, 7],
           "fee fold and custody")
     return dict(reconciled=len(ordered), allInTotals=totals, fees=42,
+                orders=dict(zip(waves, comparisons)),
+                betterOutside=sum(row[2] > row[3] for wave in comparisons for row in wave),
                 demand=sha256(json.dumps(sorted(schedule)).encode()).hexdigest(),
                 makerLots=[-accounts[makers[i]][0] for i in range(3)])
 
