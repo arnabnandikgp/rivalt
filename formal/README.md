@@ -45,3 +45,10 @@ python3 -B formal/compare.py
 cargo kani -p rivalt-v03-core --features unified \
   --harness fv07_full_width_funded_move --harness fv07_flat_funding --output-format terse
 ```
+
+### FV04 · [Risk](Rivalt/Risk.lean) and [funding](Rivalt/Funding.lean)
+
+* [Risk keys](../crates/financial-core/src/risk.rs) give exact normal maintenance including the equality boundary. Signed floor and page decomposition handle negative ticks. The interval implications use a positive size, normalized weight and a half-open membership hypothesis. Same-side aggregate surplus follows for a common coordinate. None of this proves who is present on a page.
+* The [leg equations](../crates/financial-core/src/lib.rs) conserve aggregate claims on a matched trade even for arbitrary realized slices. This shows why conservation by itself cannot certify the correct cost slice. Loss-only preparation leaves positive open gain open. Settlement moves a signed amount between cash and realized trading with a common index checkpoint. This is an algebraic identity, with category attribution and permissions checked separately.
+* Admission deducts every negative claim and reservations in common units. Virtual maintenance allocations require a complete signed budget, including flat claims. With at least one active leg a nonpositive total implies at least one candidate. Actual portfolio enumeration and the rounded initial requirement are inputs.
+* [Finalization](../crates/financial-core/src/funding.rs) assumes valid schedule, observation summary, mark freshness flag and computed increment. Proved the 80% boundary, grace fallback, epoch advance, immediate replay refusal and aggregate cancellation at zero net lots. [Scenario valuation](../crates/financial-core/src/default.rs) withholds only positive pending net claims and interpolates monotonically in surplus × BPS. It does not decide liquidation.
