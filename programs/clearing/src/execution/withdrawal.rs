@@ -108,7 +108,11 @@ pub(crate) fn cross(ctx: &mut Context<Cash>, amount: u64) -> Result<()> {
     let owner_account = *c.margin.address();
     for (slot, row) in c.margin.slots.iter_mut().zip(&p.collections) {
         collect(&mut a, &mut c.ledger, owner_account, row, slot)?;
+        #[cfg(feature = "local-recovery-shadow")]
+        let previous = *slot;
         slot.apply(row.position)?;
+        #[cfg(feature = "local-recovery-shadow")]
+        shadow::cross(&mut a, *c.domain.address(), owner_account, None, &previous, slot)?;
     }
     a.finish()?;
     c.margin.cash = u64::try_from(p.available_cash).map_err(|_| Fault::Arithmetic)?;
@@ -143,10 +147,20 @@ pub(crate) fn isolated(ctx: &mut Context<ReleasePositionCash>, amount: u64) -> R
     .map_err(|_| Fault::Amount)?;
     let movement = Movement::plan(&mut a, &c.layout, &c.record, ip, row.position, after)?;
     collect(&mut a, &mut c.ledger, *ip.address(), row, &ip.core)?;
+    #[cfg(not(feature = "local-recovery-shadow"))]
     a.finish()?;
+    #[cfg(feature = "local-recovery-shadow")]
+    let previous = ip.core;
     let locations = apply_movements(&mut a, &c.layout, &[(0, movement)])?;
     c.record.set_location(locations[0]);
     ip.core.apply(row.position)?;
+    #[cfg(feature = "local-recovery-shadow")]
+    shadow::track(
+        &mut a, &c.layout, *ip.address(),
+        (&previous, ip.fraction()), (&ip.core, ip.fraction()), false,
+    )?;
+    #[cfg(feature = "local-recovery-shadow")]
+    a.finish()?;
     ip.cash = after;
     c.margin.cash = free;
     advance(&mut c.record.sequence)?;
@@ -275,12 +289,22 @@ pub(crate) fn maker(
         cash,
         fraction,
     )?;
+    #[cfg(not(feature = "local-recovery-shadow"))]
     accounts.finish()?;
+    #[cfg(feature = "local-recovery-shadow")]
+    let previous = ip.core;
     let locations = apply_movements(&mut accounts, &c.layout, &[(0, movement)])?;
     c.record.set_location(locations[0]);
     ip.core.apply(post)?;
     ip.cash = cash;
     ip.set_fraction(fraction)?;
+    #[cfg(feature = "local-recovery-shadow")]
+    shadow::track(
+        &mut accounts, &c.layout, *ip.address(),
+        (&previous, prior_fraction), (&ip.core, fraction), false,
+    )?;
+    #[cfg(feature = "local-recovery-shadow")]
+    accounts.finish()?;
     c.margin.cash = free;
     advance(&mut c.record.sequence)?;
     advance(&mut c.lane.sequence)?;
