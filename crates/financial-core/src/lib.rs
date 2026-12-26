@@ -3,6 +3,8 @@
 pub mod adl;
 #[cfg(feature = "unified")]
 pub mod admission;
+#[cfg(feature = "unified")]
+pub mod capacity;
 pub mod cohort;
 pub mod cross_liquidation;
 pub mod default;
