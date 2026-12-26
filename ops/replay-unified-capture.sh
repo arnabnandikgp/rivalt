@@ -11,4 +11,10 @@ initdb --username=rivalt --auth-local=trust --auth-host=scram-sha-256 -D "$datab
 pg_ctl -D "$database_dir" -l "$database_dir.server.log" -o "-k $socket_dir -h ''" start
 trap 'pg_ctl -D "$database_dir" -m fast stop >/dev/null; rmdir "$socket_dir"' EXIT
 export RIVALT_DATABASE_URL="postgresql:///postgres?host=$socket_dir&user=rivalt"
-node --import tsx packages/indexer/test/unified-recovery.ts
+if [[ "${RIVALT_VENUE_RESTART:-}" == 1 ]]; then
+  node --import tsx packages/indexer/test/venue-restart.ts prefix
+  pg_ctl -D "$database_dir" -l "$database_dir.server.log" -m fast restart
+  node --import tsx packages/indexer/test/venue-restart.ts resume
+else
+  node --import tsx packages/indexer/test/unified-recovery.ts
+fi
