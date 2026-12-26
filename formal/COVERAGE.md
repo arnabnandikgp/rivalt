@@ -4,10 +4,10 @@ Rows follow [the 23 implementation invariants](../docs/design/01-architecture-an
 
 | ID | Subject | Model results | Outstanding implementation obligations |
 |---|---|---|---|
-| I01 | Funded custody | — | Complete disjoint shard projection and physical custody |
-| I02 | Allocation | — | Actual token movement, fee posting and all dust paths |
-| I03 | Signed lots | — | All markets, generations and backstops counted exactly once |
-| I04 | Matched fills | — | Program price binding, CPI and atomic rollback |
+| I01 | Funded custody | `journalTrace` | Complete disjoint shard projection and physical custody |
+| I02 | Allocation | `journalTrace`, `feeConservation`, `finalDust` | Actual token movement, fee posting and all dust paths |
+| I03 | Signed lots | `journalTrace` | All markets, generations and backstops counted exactly once |
+| I04 | Matched fills | `journalStep` | Program price binding, CPI and atomic rollback |
 | I05 | Risk keys | — | Tick directory completeness, bounds and index updates |
 | I06 | Price and settlement | — | All writers, rounding and lazy updates |
 | I07 | Cohort membership | — | Exact membership and aggregate equality |
@@ -22,7 +22,7 @@ Rows follow [the 23 implementation invariants](../docs/design/01-architecture-an
 | I16 | Refusals | — | Machine errors and rollback across all instructions |
 | I17 | Default priority | — | Complete cohort, dynamic holds and mixed portfolios |
 | I18 | Pending orders | — | Generation checks, invalidation and release |
-| I19 | Claims journal | — | Independent projection of every writer, receipt and flat claim |
+| I19 | Claims journal | `journalTrace` | Independent projection of every writer, receipt and flat claim |
 | I20 | Eligible profit | — | Actual cost slices, open positions and netting |
 | I21 | Payout gate | — | Incident evidence, atomicity and all affected shards |
 | I22 | Discount | — | Versioned certificates, group invalidation and one-time application |
