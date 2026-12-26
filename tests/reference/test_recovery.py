@@ -6,8 +6,8 @@ from recovery import inspect_market
 from test_cross_session import SessionLedger
 
 
-def book(cash=80, cover=20, cap=100):
-    w = Ledger({1: 100*S, 2: 200*S})
+def book(cash=80, cover=20, cap=100, ledger=Ledger):
+    w = ledger({1: 100*S, 2: 200*S})
     w.apply("set_initial_insurance_limit", 1, cap)
     if cover:
         w.apply("insurance_top_up", 1, cover)
