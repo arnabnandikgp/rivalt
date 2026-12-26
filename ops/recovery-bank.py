@@ -64,18 +64,28 @@ def run(elf, shadow=False, cash=False, receipt=False):
     if shadow:
         tests = control / "tests/rpc-contract"
         shutil.copyfile(ROOT / "tests/rpc-contract/recovery-shadow.ts", tests / "recovery-shadow.ts")
-        start = control / "ops/v03-native-pages.sh"
-        start.write_text(start.read_text().replace("program_args=()", """
-node --import tsx tests/rpc-contract/recovery-shadow.ts shadow-genesis
-program_args=(--account-dir "$RIVALT_RUN_DIR/recovery-genesis")
-"""))
+        primary = tests / "v03-fills-rpc.ts"
+        original = "v.getConfigureRiskLayoutInstruction({\n        ...init,"
+        if primary.read_text().count(original) != 1:
+            raise ValueError("primary layout fixture changed")
+        primary.write_text('import { configure } from "./recovery-shadow.js";\n'
+            + primary.read_text().replace(original, "await configure(0, {\n        ...init,"))
         counterparty = tests / "v03-counterparty-rpc.ts"
-        original = "const instructions = [buy, sell];"
-        if counterparty.read_text().count(original) != 1:
-            raise ValueError("relay fixture changed")
-        counterparty.write_text('import { includeRegister } from "./recovery-shadow.js";\n'
-            + counterparty.read_text().replace(original, """const instructions = [includeRegister(buy, buyer.shard, maker.shard),
-      includeRegister(sell, seller.shard, maker.shard)];"""))
+        body = counterparty.read_text()
+        for old, new in (
+            ("const instructions = [buy, sell];",
+             """const instructions = [includeRegister(buy, buyer.shard, maker.shard),
+      includeRegister(sell, seller.shard, maker.shard)];"""),
+            ("v.getConfigureRiskLayoutInstruction({", "await configure(id, {"),
+            ("cohortBaseCap: 4n * bookLots,\n      }),", """cohortBaseCap: 4n * bookLots,
+      }, (ix, code) => send("incomplete layout " + code, [ix], [governance], code)),"""),
+            ("  const levels = c.levels.map", "  await verifyInitialization(c);\n  const levels = c.levels.map"),
+        ):
+            if body.count(old) != 1:
+                raise ValueError("fixture changed: " + old)
+            body = body.replace(old, new)
+        counterparty.write_text(
+            'import { configure, includeRegister, verifyInitialization } from "./recovery-shadow.js";\n' + body)
     if cash:
         bank = (ROOT / "tests/rpc-contract/recovery-cash.ts").read_text()
     elif receipt:
@@ -191,6 +201,17 @@ def compare(path):
         raise ValueError("incomplete checkpoints")
     files = [path / f"observation-{i}.txt" for i in range(len(rows))]
     shadow = (path.parent / "recovery-genesis").is_dir()
+    initialized = path / "recovery-init.json"
+    if initialized.is_file():
+        setup = json.loads(initialized.read_text())
+        if setup["primary"] != 32 or setup["shards"] != (8 if cash else 1):
+            raise ValueError("unexpected initial layouts")
+        errors = [None, {"InstructionError": [0, {"Custom": 6027}]}]
+        if cash:
+            errors.append({"InstructionError": [0, {"Custom": 6021}]})
+        if [tx["error"] for tx in setup["tx"]] != errors + [None]:
+            raise ValueError("initialization refusal or retry")
+        shadow = True
     if (cash or receipt) and not shadow:
         raise ValueError("missing registers")
     extra = ["--shadow"] if shadow else []

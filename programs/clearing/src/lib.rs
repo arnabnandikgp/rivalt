@@ -315,8 +315,12 @@ pub mod rivalt_v03_clearing {
         shards: u16,
         cohort_base_cap: u64,
     ) -> Result<()> {
+        #[cfg(not(feature = "local-recovery-shadow"))]
         execution_only!(ctx);
-        ticks::configure(ctx, tick_width, shards, cohort_base_cap)
+        ticks::configure(ctx, tick_width, shards, cohort_base_cap)?;
+        #[cfg(feature = "local-recovery-shadow")]
+        execution::shadow::initialize(ctx)?;
+        Ok(())
     }
     pub fn prepare_directory_root(
         ctx: &mut Context<PrepareDirectoryRoot>,

@@ -122,9 +122,9 @@ The I02c snapshots gave 2, 2, 1, 1 and 1 live obligations as the physical count 
 
 [Writer](../../programs/clearing/src/execution/shadow.rs) · [Fixed representation](../../crates/financial-core/src/obligations/live/codec.rs) · [Private fixture](../../ops/recovery-bank.py)
 
-The opt-in `local-recovery-shadow` feature adds a writable register for each touched shard in a routed fill and an authorized ADL pair. This is a private measurement profile. Default and unified release builds omit the writer. No program uses the register to authorize settlement, withdrawal or a new order. Only use the comparison with an initially empty fixture. Other financial writers still lack coverage.
+The opt-in `local-recovery-shadow` feature adds a writable register for each touched shard in a routed fill and an authorized ADL pair. This is a private measurement profile. Default and unified release builds omit the writer. No program uses the register to authorize settlement, withdrawal or a new order. Only use the comparison with an initially empty fixture. I03b–I03d below extend the writer and replace the initial setup.
 
-The additional PDA uses `recovery_shadow`, market u32 and shard u16, both little endian, under clearing. The 120-byte image contains the eight-byte tag `RIVLREG1`, market, shard count, shard ordinal, incarnation, directory revision, live count, aggregate sequence, five blocker counts and two u128 gross claim totals. All other integers following the ordinal are u64. The test validator supplies the empty PDA at genesis. The profile has no live registry initializer or import path.
+The additional PDA uses `recovery_shadow`, market u32 and shard u16, both little endian, under clearing. The 120-byte image contains the eight-byte tag `RIVLREG1`, market, shard count, shard ordinal, incarnation, directory revision, live count, aggregate sequence, five blocker counts and two u128 gross claim totals. All other integers following the ordinal are u64. I02e supplied the empty PDA at genesis. [I03d](#i03d--fresh-market-initialization) replaces that setup with atomic creation on a fresh layout. There is no import path.
 
 A fill captures the old contributions of the trader and selected makers. A pair captures both positions before retiring their generations. For each new contribution the same instruction loads the latest image, including any earlier changes to that shard, and replaces the contribution. This can add shared writable locks even if the totals stay constant. In a transaction with two instructions the maker can become active and flat again between two host observations. Compare the program's revision against all four participant changes, not the net change.
 
@@ -220,3 +220,23 @@ The middle two instructions omit the register. Changing the reservation amount w
 The signed transfer used 66,998 CU, 26 keys and 1,071 bytes. Materializations used 28,327 and 27,636 CU. Finalization used 25,040 CU. Insufficient insurance (6037), an invalid member after a transfer (6023 on instruction one) and premature finalization (6012) left writable state unchanged. The host re-read all five checkpoints. The register tracked only the blockers and flat claims. The fixture independently checked lots, signed equity, the funding adjustment, pool, ledger and token balances.
 
 These tests do not qualify cross transfers, individual or committed transfers, flat insurance, fractional retirement or general writer completeness. They do not consume a register for payment.
+## I03d · Fresh market initialization
+
+[Private program](../../programs/clearing/src/execution/shadow.rs) · [Private transaction builder](../../tests/rpc-contract/recovery-shadow.ts)
+
+In the shadow build only, the governance instruction that creates an immutable risk layout must also create all of its registers. Its remaining accounts are exactly the writable PDAs for that market in shard order, from zero to the configured count minus one. The existing layout rules require a power of two from one through 32. Governance pays the rent. The program checks the address, write privilege, system owner and empty data, creates the PDA through the system program and writes a 120-byte empty record. Incarnation and directory revision start at one. The aggregate sequence, live count and every total start at zero.
+
+Creation has no separate initializer, lazy path or reset instruction. Failed creation rolls back the layout and every register together. An already configured market cannot use this path to infer a zero balance. The writer remains disabled in the default and ordinary unified profiles. Those profiles retain the original empty remaining-account contract.
+
+This replaces the private genesis allocation from I02e. Existing saved checkpoint directories can still be replayed using `--fills`. Fresh shadow runs must use the matching program and builder. These checks do not migrate an existing bank, permit an upgrade onto active financial state or enable any new payout.
+**Native evidence.** On private Agave 4.2.2, `bash ops/build-recovery-shadow.sh` produced `a8ae55796806b7a408131c4b02b924e750df208a7d801b6efb659edf8e93fe94`. Run `python3 -B ops/recovery-bank.py --cash`. The harness verified all 40 initial images byte for byte before starting the eight-shard financial workload. Each success below includes exposure budget creation and the immutable layout. The refusals exercise layout creation alone.
+
+| Signed transaction | CU | Keys | Bytes | Result |
+|---|---:|---:|---:|---|
+| Primary market, 32 shards | 83,397 | 40 | 1,560 | All 32 created |
+| Test market, seven of eight supplied | 4,525 | 14 | 680 | 6027, no layout or registers |
+| Test market, final two out of order | 18,707 | 15 | 713 | 6021, earlier creations rolled back |
+| Retry with all eight in order | 25,808 | 16 | 772 | All eight created |
+
+These are individual v1 transactions on a private bank. Maximum-size market creation does not establish the cost of reading every register during a payment or sustained writer throughput.
+The same run then repeated all 12 I03b–I03c solvent and order checkpoints at slots 305–328. Per-shard comparisons passed, the wallet received 20 atoms, and after the last cancellation no live obligation remained. This is a solvent round trip. The protocol has no new authority to release payments during a default.
