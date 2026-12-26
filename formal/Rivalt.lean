@@ -8,3 +8,4 @@ import Rivalt.Default
 import Rivalt.Routing
 import Rivalt.Payment
 import Rivalt.Cash
+import Rivalt.Inventory

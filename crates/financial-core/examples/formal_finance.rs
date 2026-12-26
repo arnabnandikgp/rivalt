@@ -5,6 +5,8 @@ use std::io::{self, BufRead};
 
 #[path = "support/fv07/custody.rs"]
 mod custody;
+#[path = "support/fv07/risk.rs"]
+mod risk;
 
 fn mark(price: i128, index: i128) -> Snapshot {
     Snapshot {
@@ -29,6 +31,7 @@ fn main() {
             .collect();
         let out = match group.as_str() {
             "custody" => custody::run(&row),
+            "risk" => risk::run(&row),
             _ => panic!("unknown group"),
         };
         match out {
