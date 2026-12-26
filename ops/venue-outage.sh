@@ -13,5 +13,6 @@ export RIVALT_V03_ELF="$src/clearing.so" RIVALT_V03_ORACLE_ELF="$src/timed-oracl
 export RIVALT_MAKER_A_ELF="$src/maker-a.so" RIVALT_MAKER_B_ELF="$src/maker-b.so"
 export RIVALT_V03_FINE=1 RIVALT_V03_EXACT_LANE=1 RIVALT_V03_COHORT_PAGES=1
 export RIVALT_V03_CROSS_SESSIONS=1 RIVALT_V03_DURABLE_INTENTS=1 RIVALT_CLEARING_SCHEMA=6
-export RIVALT_VENUE_OUTAGE=1
+# v03-profile.ts selects its codecs from this flag before looking at durable orders.
+export RIVALT_UNIFIED=0 RIVALT_VENUE_OUTAGE=1
 node --import tsx tests/rpc-contract/v03-funding-hourly.ts
