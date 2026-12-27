@@ -65,3 +65,24 @@ Use a clean checkout of the [compiler fork](https://github.com/arnabnandikgp/lea
 * 273 signed messages matched the Lean host projection, including the previous 44 cash cases. For the other 229 (170 commits and 59 refusals), LiteSVM also ran the identical signed transaction on a second bank with the [owner program](program/Owner.lean). The comparison covered full non-program accounts including payer and balances, exact custom errors, no inner calls, event data in order and rollback. The 136 successful attachment cases cover every insertion index for each initial width from zero to 15.
 * On those 229 fixtures the Rust CU minimum, median, nearest-rank p95 and maximum were 1,386 / 3,044 / 3,578 / 6,159. Lean used 1,764 / 3,726 / 3,922 / 4,793. The largest owner message used 374 bytes and five keys. The compiler reported a 112-byte entry frame and zero heap allocation. These measurements apply to this synthetic mix only.
 * The 12,000-byte [owner binary](program/owner.sha256) passed lowering, optimization and translation checks. Adding `--kernel` to the reproduction command **fails** at the [frame check](audit/FINDINGS.md#f012--owner-program-bounds). The two implementations share `Transfer.allowed`. Their other code, including the two insertion algorithms, still needs a correspondence proof. PDA inputs on the host come from the fixture. Full Anchor refusal precedence, noncanonical inputs, alias behavior, all serialized effects and the on-chain entry proofs are open.
+
+## Governance, records and funding
+
+The following 25 additional instructions have an executable host projection. The comparisons use fresh synthetic account images and the signed Rust program on LiteSVM. All of these rows remain open.
+
+| Source | Scope of comparison | Source results |
+|---|---|---|
+| [Creation](Venue/Creation.lean) | Initialize protocol, domain and signing domain, list a market, grant a role, create margin and isolated position, configure layout | Eligibility for a fresh system account, single use, empty margin economics, monotone next market, valid shard counts |
+| [Governance](Venue/Governance.lean) | Configure a market, set status, revise maintenance, renew or revoke a role | Admissible status edges, exact local writes, risk and market revision increments, stale risk refusal under unique lookups |
+| [Registry](Venue/Registry.lean) | Prepare directory root, child, page, position record, cross record and residual | Parent and child relation, exact allocation bit, unique signed page decomposition, flatness for every slot, shard bound |
+| [Observation](Venue/Observation.lean) | Initialize risk and funding, refresh ordinary and funding marks | Clock limits, source change rule, strictly later funding boundary and protection of the prior observation after the boundary |
+| [Activation](Venue/Activation.lean) | Activate a local market | Four distinct counter witnesses, admissible previous statuses and revision changes under validated reserves and risk |
+| [Epoch](Venue/Epoch.lean) and [funding writer](Venue/FundingWire.lean) | Sample premium and finalize funding | Minimum depth quantity, signed discarded fraction, capped contribution time, clipping and grace rules. The epoch advances exactly once. Reset preserves the prior digest and publication fields and leaves the incident and hold data alone. |
+
+```sh
+node --import tsx tests/rpc-contract/lean-admin.ts "$RUST_DIR/rivalt_v03_clearing.so"
+```
+
+The [driver](../tests/rpc-contract/lean-admin.ts) compared 345 signed cases (130 commits and 215 refusals) against the [Lean reader](audit/AdminBank.lean). Maxima were 26,421 Rust CU, 769 bytes and 17 keys. Each row prints name, Rust outcome, calls, CU, bytes and keys. The host comparison covers acceptance, owners, non-executable data and committed event bytes. The driver separately checks the expected Rust error, exact rollback of instruction accounts, successful account creation payloads, rent, signer debit and vault initialization. Multiple calls can precede a refusal. For example, the five-decimal mint fixture attempts four calls and commits none.
+
+Assume valid serialized input shapes, fresh zero-lamport destinations, a successful rent-funded System create and an ordinary mint. The host trusts canonical PDA and shard-hash results, test-oracle identity, the clock and the reporter’s depth attestation. The projection does not model arbitrary prefunded addresses, all Anchor variants, complete attempted calls, reason precedence or every fixed-width intermediate. These comparisons neither prove Rust correspondence nor execute a second Lean binary. Whole-program invariants, all branch proofs and native resource qualification remain open.

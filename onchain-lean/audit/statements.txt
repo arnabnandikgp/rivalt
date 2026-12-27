@@ -365,6 +365,26 @@ Rivalt.feeConservation : ∀ (xs : List Nat) (r : Nat),
   a.ok → Rivalt.Commit a b → b.ok ∧ b.surplus = a.surplus ∧ b.funds.earmarked = a.funds.earmarked
 @Rivalt.journalTrace : ∀ {a b : Rivalt.Book},
   a.ok → Rivalt.Trace Rivalt.Commit a b → b.ok ∧ b.surplus = a.surplus ∧ b.funds.earmarked = a.funds.earmarked
+@Venue.Activation.activate_iff : ∀ {clock : Venue.RiskWire.Clock} {st a x y : Venue.CashWire.Raw} {rev : UInt64},
+  Venue.Activation.activate clock st a rev = some (x, y) ↔
+    (Venue.CashWire.byte st 50 = 0 ∨ Venue.CashWire.byte st 50 = 3) ∧
+      Venue.CashWire.word st 42 = rev ∧
+        Venue.Activation.ordinary clock a rev = true ∧
+          ∃ next seq,
+            next.toNat = rev.toNat + 1 ∧
+              seq.toNat = (Venue.CashWire.word a 230).toNat + 1 ∧
+                x =
+                    { account := st.account, signer := st.signer, executable := st.executable,
+                      data := Venue.Wire.put st.data 42 (Venue.Wire.encode 8 next.toNat ++ [2]) } ∧
+                  y =
+                    { account := a.account, signer := a.signer, executable := a.executable,
+                      data := Venue.Wire.write64 (Venue.Wire.write64 a.data 169 next) 230 seq }
+Venue.Activation.counterSet : ∀ (e : Venue.Governance.Env) (m : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw),
+  Venue.Activation.counters e m xs = true ↔
+    (List.map (fun x => x.account.key) xs).Nodup ∧
+      xs.length = 4 ∧ ∀ (i : Nat), i < 4 → ∃ a, a ∈ xs ∧ Venue.Activation.counter e m a (UInt8.ofNat i) = true
+@Venue.Activation.distinct : ∀ {e : Venue.Governance.Env} {m a : Venue.CashWire.Raw} {i j : UInt8},
+  Venue.Activation.counter e m a i = true → Venue.Activation.counter e m a j = true → i = j
 Venue.CashAccounts.check_iff : ∀ (r : Venue.CashAccounts.Runtime) (c : Venue.CashAccounts.Context),
   Venue.CashAccounts.check r c = true ↔ Venue.CashAccounts.authorized r c
 @Venue.CashEntry.conserved : ∀ {s t : Venue.CashEntry.Balances} {n : UInt64} {w : Bool},
@@ -436,6 +456,76 @@ Venue.CashWire.ledgerReadback : ∀ (bytes : Venue.Wire.Bytes) (t : Venue.CashEn
 Venue.CashWire.refused : ∀ (r : Venue.CashAccounts.Runtime) (ix : Venue.Wire.Bytes) (accounts : List Venue.CashWire.Raw)
   (host : Venue.CashEntry.Call → Venue.CashEntry.Response),
   (Venue.CashWire.run r ix accounts host).log = none → (Venue.CashWire.run r ix accounts host).post = accounts
+@Venue.Creation.init_iff : ∀ {e : Venue.Governance.Env} {a post : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes}
+  {tag payload : Venue.Wire.Bytes},
+  Venue.Creation.init e a seeds tag payload = some post ↔
+    a.account.program = 0 ∧
+      a.account.writable = true ∧
+        a.executable = false ∧
+          a.data = [] ∧
+            ∃ b,
+              e.derive seeds = some (a.account.key, b) ∧
+                post =
+                  {
+                    account :=
+                      have __src := a.account;
+                      { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+                    signer := a.signer, executable := a.executable, data := tag ++ [7, b] ++ payload }
+Venue.Creation.layoutSizing : ∀ (shards : Nat),
+  [1, 2, 4, 8, 16, 32].contains shards = true ↔ ∃ k, k ≤ 5 ∧ shards = 2 ^ k
+@Venue.Creation.newMargin : ∀ {e : Venue.Governance.Env} {owner d a out : Venue.CashWire.Raw} {id : UInt32}
+  {mode : UInt8},
+  Venue.Creation.margin e owner d a id mode = some out ↔
+    mode ≤ 1 ∧
+      a.account.program = 0 ∧
+        a.account.writable = true ∧
+          a.executable = false ∧
+            a.data = [] ∧
+              ∃ bump,
+                e.derive
+                      [Venue.Creation.seed "margin", Venue.Governance.asBytes owner.account.key,
+                        Venue.Wire.encode 4 id.toNat] =
+                    some (a.account.key, bump) ∧
+                  out =
+                    {
+                      account :=
+                        have __src := a.account;
+                        { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+                      signer := a.signer, executable := a.executable,
+                      data :=
+                        [152, 17, 142, 195, 80, 196, 161, 48, 7, bump] ++ Venue.Governance.asBytes d.account.key ++
+                                    Venue.Governance.asBytes owner.account.key ++
+                                  Venue.Wire.encode 4 id.toNat ++
+                                [mode] ++
+                              Venue.Creation.zeros 22 ++
+                            Venue.Wire.encode 8 1 ++
+                          Venue.Creation.zeros 1589 }
+@Venue.Creation.nextMarket : ∀ {e : Venue.Governance.Env} {d m st a b c : Venue.CashWire.Raw} {id : UInt32}
+  {cross : UInt8},
+  Venue.Creation.list e d m st id cross = some (a, b, c) →
+    List.length d.data = 82 →
+      Venue.Wire.read d.data 78 4 = id.toNat ∧
+        Venue.Wire.read a.data 78 4 = id.toNat + 1 ∧
+          List.take 78 a.data = List.take 78 d.data ∧
+            cross ≤ 1 ∧
+              ∃ bump,
+                c.data =
+                  [0, 125, 123, 215, 95, 96, 164, 194, 7, bump] ++ Venue.Governance.asBytes m.account.key ++
+                      Venue.Wire.encode 8 1 ++
+                    [0]
+@Venue.Creation.singleUse : ∀ {e : Venue.Governance.Env} {a post : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes}
+  {tag payload : Venue.Wire.Bytes},
+  Venue.Creation.init e a seeds tag payload = some post →
+    ∀ (s : List Venue.Wire.Bytes) (x y : Venue.Wire.Bytes), Venue.Creation.init e post s x y = none
+@Venue.Creation.zeroMargin : ∀ {e : Venue.Governance.Env} {owner d a out : Venue.CashWire.Raw} {id : UInt32}
+  {mode : UInt8},
+  Venue.Creation.margin e owner d a id mode = some out →
+    List.length out.data = 1698 ∧
+      Venue.CashWire.word out 83 = 0 ∧
+        Venue.CashWire.word out 91 = 0 ∧
+          Venue.Wire.read out.data 99 2 = 0 ∧
+            Venue.CashWire.word out 101 = 1 ∧
+              Venue.Wire.read out.data 150 4 = 0 ∧ Venue.CashWire.word out 154 = 0 ∧ Venue.CashWire.byte out 82 = 0
 @Venue.Cross.collection_exact : ∀ {s t : Venue.CashEntry.Balances} {available : Int},
   Venue.Cross.collect s available = some t →
     ↑t.funds.cash.toNat = available ∧
@@ -536,6 +626,159 @@ Venue.Custody.plan_refines : ∀ (s : Venue.Custody.State) (n : UInt64) (w : Boo
   Venue.Custody.plan s n w = some t → Venue.Custody.backed t = true ∧ (Venue.Custody.plan t n !w) = some s
 @Venue.Custody.unchanged : ∀ {s t : Venue.Custody.State} {n : UInt64} {w : Bool},
   Venue.Custody.plan s n w = some t → t.fees = s.fees ∧ t.settlement = s.settlement
+@Venue.Epoch.advances : ∀ {s : Rivalt.Funding.Index} {cfg : Venue.Epoch.Schedule} {epoch now stop price covered : Nat}
+  {integral : Int} {fresh : Bool} {o : Venue.Epoch.Decision},
+  Venue.Epoch.settle s cfg epoch now stop price integral covered fresh = some o →
+    epoch = s.epoch ∧
+      stop ≤ now ∧
+        o.index.epoch = epoch + 1 ∧
+          o.index.ticks = s.ticks + o.increment.ticks ∧
+            (4 * cfg.seconds ≤ 5 * covered ∧ fresh = true ∧ o.reason = 0 ∨
+              stop + cfg.grace ≤ now ∧
+                o.increment.ticks = 0 ∧
+                  (5 * covered < 4 * cfg.seconds ∧ o.reason = 1 ∨
+                    4 * cfg.seconds ≤ 5 * covered ∧ fresh = false ∧ o.reason = 2))
+@Venue.Epoch.clipped : ∀ {cfg : Venue.Epoch.Schedule} {price covered : Nat} {integral : Int},
+  integral.natAbs * 10000 > cfg.cap * (8 * covered * 10 ^ 21) →
+    have q := Venue.Epoch.increment cfg price integral covered;
+    ↑q.denominator * q.ticks + q.remainder = integral.sign * ↑cfg.cap * ↑price * 1000000 * ↑cfg.seconds ∧
+      q.remainder.natAbs < 36000000
+Venue.Epoch.exactFraction : ∀ (x : Int) (d : Nat),
+  0 < d →
+    have q := Venue.Epoch.divide x d;
+    ↑q.denominator * q.ticks + q.remainder = x ∧ q.remainder.natAbs < q.denominator
+@Venue.Epoch.lotsMinimal : ∀ {x : Venue.Epoch.Depth},
+  Venue.Epoch.enough x = true → x.target * 1000000 ≤ x.lots * x.price ∧ (x.lots - 1) * x.price < x.target * 1000000
+@Venue.Epoch.segment : ∀ {cfg : Venue.Epoch.Schedule} {start now integral : Int} {a : Venue.Epoch.Acc} {covered : Nat},
+  a.seq ≠ 0 →
+    Venue.Epoch.through cfg start now a = some (integral, covered) →
+      have dt := min (now - a.accepted).toNat cfg.hold;
+      start ≤ a.accepted ∧
+        a.accepted ≤ now ∧ covered = a.covered + dt ∧ covered ≤ cfg.seconds ∧ integral = a.integral + a.rate * ↑dt
+@Venue.FundingWire.boundReport : ∀ {now : Venue.RiskWire.Clock} {a f x : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Venue.FundingWire.report now a f x ix = true →
+    Venue.Wire.read ix 8 8 = Venue.Wire.read a.data 197 8 ∧
+      Venue.Wire.read ix 16 8 = Venue.Wire.read x.data 50 8 ∧
+        Venue.Wire.read ix 40 8 = Venue.Wire.read a.data 111 8 ∧
+          Venue.Wire.read ix 48 32 = Venue.Wire.read a.data 79 32 ∧
+            Venue.Wire.read ix 80 8 = Venue.Wire.read f.data 55 8 ∧
+              Venue.Wire.read ix 88 8 = Venue.Wire.read f.data 43 8 ∧
+                now.time < Venue.FundingWire.int a 205 8 ∧
+                  Venue.Wire.read ix 136 32 ≠ 0 ∧
+                    (Venue.Wire.read x.data 118 32 ≠ 0 →
+                      Venue.Wire.read x.data 102 8 < Venue.Wire.read ix 24 8 ∧
+                        Venue.FundingWire.int x 110 8 < Venue.RiskWire.signed ix 32 8)
+@Venue.FundingWire.epochFrame : ∀ {t : Venue.RiskWire.Clock} {m a f x : Venue.CashWire.Raw} {epoch : Nat}
+  {out : Venue.FundingWire.Final},
+  Venue.FundingWire.finish t m a f x epoch = some out →
+    List.length a.data = 243 →
+      List.length x.data = 150 →
+        List.take 181 out.risk.data = List.take 181 a.data ∧
+          Venue.Wire.read out.risk.data 213 17 = Venue.Wire.read a.data 213 17 ∧
+            (Venue.CashWire.word out.risk 230).toNat = (Venue.CashWire.word a 230).toNat + 1 ∧
+              List.drop 238 out.risk.data = List.drop 238 a.data ∧
+                List.drop 102 out.accumulator.data = List.drop 102 x.data ∧
+                  Venue.Wire.read out.accumulator.data 42 8 = epoch + 1 ∧ Venue.Wire.read out.accumulator.data 50 52 = 0
+Venue.Governance.authority_iff : ∀ (e : Venue.Governance.Env) (g p : Venue.CashWire.Raw),
+  Venue.Governance.authority e g p = true ↔
+    g.signer = true ∧
+      p.account.program = e.runtime.clearing ∧
+        p.executable = false ∧
+          List.length p.data = 42 ∧
+            List.take 8 p.data = [45, 39, 101, 43, 115, 72, 131, 40] ∧
+              Venue.CashWire.byte p 8 = 7 ∧
+                e.derive [[99, 102, 103]] = some (p.account.key, Venue.CashWire.byte p 9) ∧
+                  Venue.CashWire.key p 10 = g.account.key
+@Venue.Governance.configuration : ∀ {m st a b : Venue.CashWire.Raw} {rev : UInt64} {feed : Venue.CashAccounts.Key}
+  {im mm : Nat},
+  Venue.Governance.configure m st rev feed im mm = some (a, b) ↔
+    Venue.CashWire.word st 42 = rev ∧
+      Venue.CashWire.byte st 50 = 0 ∧
+        feed ≠ 0 ∧
+          mm ≤ im ∧
+            im ≤ 10000 ∧
+              mm < 10000 ∧
+                ∃ x,
+                  x.toNat = rev.toNat + 1 ∧
+                    a =
+                        { account := m.account, signer := m.signer, executable := m.executable,
+                          data :=
+                            Venue.Wire.put m.data 47
+                              (Venue.Governance.asBytes feed ++ Venue.Wire.encode 2 im ++ Venue.Wire.encode 2 mm) } ∧
+                      b =
+                        { account := st.account, signer := st.signer, executable := st.executable,
+                          data := Venue.Wire.write64 st.data 42 x }
+@Venue.Governance.maintenance : ∀ {m st a : Venue.CashWire.Raw} {slot bps : Nat} {rev : UInt64}
+  {out : Venue.Governance.Update},
+  Venue.Governance.revise slot m st a rev bps = some out ↔
+    Venue.CashWire.byte st 50 = 2 ∧
+      Venue.CashWire.word st 42 = rev ∧
+        Venue.CashWire.word a 169 = rev ∧
+          Venue.Wire.read a.data 177 2 = Venue.Wire.read m.data 79 2 ∧
+            Venue.Wire.read a.data 179 2 = Venue.Wire.read m.data 81 2 ∧
+              0 < Venue.CashWire.word a 230 ∧
+                Venue.CashWire.byte a 213 = 0 ∧
+                  bps ≠ Venue.Wire.read m.data 81 2 ∧
+                    bps < 10000 ∧
+                      bps ≤ Venue.Wire.read m.data 79 2 ∧
+                        ∃ x y,
+                          x.toNat = rev.toNat + 1 ∧
+                            y.toNat = (Venue.CashWire.word a 230).toNat + 1 ∧
+                              out =
+                                {
+                                  terms :=
+                                    { account := m.account, signer := m.signer, executable := m.executable,
+                                      data := Venue.Wire.put m.data 81 (Venue.Wire.encode 2 bps) },
+                                  state :=
+                                    { account := st.account, signer := st.signer, executable := st.executable,
+                                      data := Venue.Wire.write64 st.data 42 x },
+                                  risk :=
+                                    { account := a.account, signer := a.signer, executable := a.executable,
+                                      data :=
+                                        Venue.Wire.write64
+                                          (Venue.Wire.put (Venue.Wire.write64 a.data 169 x) 179
+                                            (Venue.Wire.encode 2 bps))
+                                          230 y },
+                                  event := Venue.Governance.notify slot m rev x y bps }
+@Venue.Governance.renewal : ∀ {r post : Venue.CashWire.Raw} {t now : Int},
+  Venue.Governance.renew r t now = some post ↔
+    (t = 0 ∨ now < t) ∧
+      post =
+        { account := r.account, signer := r.signer, executable := r.executable,
+          data :=
+            Venue.Wire.put r.data 79 (Venue.Wire.encode 8 (t % 2 ^ 64).toNat ++ [if (t == 0) = true then 0 else 1]) }
+@Venue.Governance.revisionReadback : ∀ {m st a : Venue.CashWire.Raw} {slot bps : Nat} {rev : UInt64}
+  {out : Venue.Governance.Update},
+  Venue.Governance.revise slot m st a rev bps = some out →
+    List.length m.data = 83 →
+      List.length st.data = 51 →
+        List.length a.data = 243 →
+          (Venue.CashWire.word out.state 42).toNat = rev.toNat + 1 ∧
+            Venue.CashWire.word out.risk 169 = Venue.CashWire.word out.state 42 ∧
+              Venue.CashWire.word a 169 ≠ Venue.CashWire.word out.state 42 ∧
+                (Venue.CashWire.word out.risk 230).toNat = (Venue.CashWire.word a 230).toNat + 1 ∧
+                  Venue.Wire.read out.terms.data 81 2 = bps ∧
+                    Venue.Wire.read out.risk.data 179 2 = bps ∧
+                      Venue.Wire.read out.risk.data 181 49 = Venue.Wire.read a.data 181 49 ∧
+                        Venue.Wire.read out.risk.data 238 5 = Venue.Wire.read a.data 238 5
+@Venue.Governance.staleRefused : ∀ {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock}
+  {dom : Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {mid : UInt32}
+  {leg : Rivalt.Risk.Leg} {st a : Venue.CashWire.Raw},
+  (∀ (v : Venue.CashWire.Raw), v ∈ xs → v.account.key = keys.state → v = st) →
+    (∀ (v : Venue.CashWire.Raw), v ∈ xs → v.account.key = keys.risk → v = a) →
+      Venue.CashWire.word a 169 ≠ Venue.CashWire.word st 42 → Venue.RiskWire.load r now dom xs keys mid leg = none
+@Venue.Governance.statusChange : ∀ {st out : Venue.CashWire.Raw} {rev : UInt64} {s : UInt8},
+  Venue.Governance.setStatus st rev s = some out ↔
+    Venue.CashWire.word st 42 = rev ∧
+      (Venue.CashWire.byte st 50 = 0 ∧ s = 1 ∨
+          Venue.CashWire.byte st 50 = 1 ∧ s = 0 ∨ Venue.CashWire.byte st 50 = 2 ∧ s = 3) ∧
+        ∃ x,
+          x.toNat = rev.toNat + 1 ∧
+            out =
+              { account := st.account, signer := st.signer, executable := st.executable,
+                data := Venue.Wire.put st.data 42 (Venue.Wire.encode 8 x.toNat ++ [s]) }
+Venue.Governance.status_iff : ∀ (old new : UInt8),
+  Venue.Governance.transition old new = true ↔ old = 0 ∧ new = 1 ∨ old = 1 ∧ new = 0 ∨ old = 2 ∧ new = 3
 @Venue.Membership.add_iff : ∀ {xs ys : List Venue.Membership.Slot} {id : UInt32} {session seq next : UInt64},
   Venue.Membership.add xs id session seq = some (ys, next) ↔
     session = 0 ∧
@@ -577,6 +820,24 @@ Venue.Membership.slotWidth : ∀ (m : Venue.CashWire.Raw),
                           ys.length ≤ 16 ∧
                             List.take (12 + 96 * ys.length) (List.drop 150 out.data) = Venue.Membership.pack ys ∧
                               List.drop (162 + 96 * ys.length) out.data = List.drop (162 + 96 * ys.length) m.data
+@Venue.Observation.afterBoundary : ∀ {e : Venue.Governance.Env} {a fund : Venue.CashWire.Raw},
+  Venue.RiskWire.signed a.data 205 8 < e.clock.time →
+    List.length fund.data = 283 →
+      Venue.Wire.read fund.data 63 4 ≤ 32 →
+        have k := 67 + 4 * Venue.Wire.read fund.data 63 4 + 72;
+        List.take k (Venue.Observation.retain e a fund).data = List.take k fund.data ∧
+          List.take 16 (List.drop k (Venue.Observation.retain e a fund).data) =
+            Venue.Wire.encode 8 (e.clock.time % 2 ^ 64).toNat ++ Venue.Wire.encode 8 e.clock.slot
+Venue.Observation.boundary : ∀ (t length : Nat),
+  0 < length →
+    t < Venue.Observation.nextTime t length ∧
+      Venue.Observation.nextTime t length ≤ t + length ∧ Venue.Observation.nextTime t length = (t / length + 1) * length
+Venue.Observation.fresh_iff : ∀ (clock : Venue.RiskWire.Clock) (slot : Nat) (time : Int),
+  Venue.Observation.recent clock slot time = true ↔
+    slot ≤ clock.slot ∧ clock.slot ≤ slot + 4000 ∧ 0 ≤ time ∧ time ≤ clock.time ∧ clock.time ≤ time + 600
+Venue.Observation.source_iff : ∀ (old src : Venue.CashAccounts.Key) (prev seq original current : UInt64),
+  Venue.Observation.sameSource old src prev seq original current = true ↔
+    prev ≠ 0 → old = src ∧ prev < seq ∨ old ≠ src ∧ original < current
 Venue.Owner.cashReadback : ∀ (m : Venue.CashWire.Raw) (cash seq : UInt64),
   List.length m.data = 1698 →
     have post := Venue.Owner.withWord (Venue.Owner.withWord m 83 cash) 101 seq;
@@ -776,6 +1037,25 @@ Venue.Proofs.noUnfundedExit : Venue.Exit.NoUnfundedExit
 Venue.Proofs.oneBudget : Venue.Headline.OneBudget
 Venue.Proofs.scopedHolds : Venue.Never.ScopedHolds
 Venue.Proofs.signedFill : Venue.Never.SignedFill
+Venue.Registry.allocation : ∀ (old address i : Nat),
+  (Venue.Registry.addBit old address).testBit i = true ↔ old.testBit i = true ∨ i = address % 64
+Venue.Registry.bounded : ∀ (old address : Nat), old < 2 ^ 64 → Venue.Registry.addBit old address < 2 ^ 64
+Venue.Registry.branch_iff : ∀ (p k l x : Nat),
+  Venue.Registry.branch p k l x = true ↔ l < 10 ∧ p = l + 1 ∧ (∃ i, i < 64 ∧ x = k * 64 + i) ∧ (p = 10 → x < 16)
+Venue.Registry.flat_iff : ∀ (m : Venue.CashWire.Raw),
+  Venue.Registry.flat m = true ↔
+    ∀ (i : Nat), i < Venue.Wire.read m.data 150 4 → Venue.Wire.read m.data (158 + 96 * i) 8 = 0
+Venue.Registry.marked : ∀ (a : Venue.CashWire.Raw) (path : Nat),
+  List.length a.data = 34 →
+    List.take 26 (Venue.Registry.mark a path).data = List.take 26 a.data ∧
+      List.length (Venue.Registry.mark a path).data = 34 ∧
+        ∀ (i : Nat),
+          (Venue.CashWire.word (Venue.Registry.mark a path) 26).toNat.testBit i = true ↔
+            (Venue.CashWire.word a 26).toNat.testBit i = true ∨ i = path % 64
+@Venue.Registry.pageUnique : ∀ {x y : Nat},
+  Venue.Registry.biased x / 64 = Venue.Registry.biased y / 64 →
+    Venue.Registry.biased x % 64 = Venue.Registry.biased y % 64 → x = y
+Venue.Registry.shardRange : ∀ (h n : Nat), [1, 2, 4, 8, 16, 32].contains n = true → h &&& n - 1 < n
 Venue.RiskWire.live_iff : ∀ (now : Venue.RiskWire.Clock) (slot : Nat) (time next : Int),
   Venue.RiskWire.live now slot time next = true ↔
     slot ≤ now.slot ∧ now.slot ≤ slot + 4000 ∧ 0 ≤ time ∧ time ≤ now.time ∧ now.time ≤ time + 600 ∧ now.time < next
@@ -816,6 +1096,9 @@ Venue.Transfer.allowed_iff : ∀ (b s d n : UInt64),
 Venue.Wire.disjoint64 : ∀ (data : Venue.Wire.Bytes) (i : Nat) (x : UInt64),
   i + 8 ≤ List.length data →
     ∀ (j n : Nat), j + n ≤ i ∨ i + 8 ≤ j → Venue.Wire.read (Venue.Wire.write64 data i x) j n = Venue.Wire.read data j n
+Venue.Wire.disjointPut : ∀ (data v : Venue.Wire.Bytes) (i j n : Nat),
+  i + List.length v ≤ List.length data →
+    j + n ≤ i ∨ i + List.length v ≤ j → Venue.Wire.read (Venue.Wire.put data i v) j n = Venue.Wire.read data j n
 Venue.Wire.length64 : ∀ (data : Venue.Wire.Bytes) (i : Nat) (x : UInt64),
   i + 8 ≤ List.length data → List.length (Venue.Wire.write64 data i x) = List.length data
 Venue.Wire.overwrite : ∀ (data value : Venue.Wire.Bytes) (i : Nat),
@@ -825,6 +1108,8 @@ Venue.Wire.overwrite : ∀ (data value : Venue.Wire.Bytes) (i : Nat),
       List.take i out = List.take i data ∧
         List.take (List.length value) (List.drop i out) = value ∧
           List.drop (i + List.length value) out = List.drop (i + List.length value) data
+Venue.Wire.read_put : ∀ (data : Venue.Wire.Bytes) (i k x : Nat),
+  i + k ≤ List.length data → x < 256 ^ k → Venue.Wire.read (Venue.Wire.put data i (Venue.Wire.encode k x)) i k = x
 Venue.Wire.read_write64 : ∀ (data : Venue.Wire.Bytes) (i : Nat) (x : UInt64),
   i + 8 ≤ List.length data → Venue.Wire.read (Venue.Wire.write64 data i x) i 8 = x.toNat
 Venue.Wire.roundTrip : ∀ (k x : Nat), x < 256 ^ k → Venue.Wire.decode (Venue.Wire.encode k x) = x

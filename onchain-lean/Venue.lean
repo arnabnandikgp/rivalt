@@ -13,4 +13,11 @@ import Venue.RiskWire
 import Venue.Cross
 import Venue.Owner
 import Venue.Membership
+import Venue.Governance
+import Venue.Creation
+import Venue.Registry
+import Venue.Observation
+import Venue.Activation
+import Venue.Epoch
+import Venue.FundingWire
 import Venue.Witnesses

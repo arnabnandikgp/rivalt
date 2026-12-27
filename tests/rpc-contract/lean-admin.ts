@@ -1,0 +1,1343 @@
+/** Match signed schema-7 creation and governance transactions against the Lean host model. */
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import {
+  createNoopSigner,
+  getAddressDecoder,
+  getAddressEncoder,
+  getCompiledTransactionMessageDecoder,
+  getProgramDerivedAddress,
+  getTransactionDecoder,
+  getU16Encoder,
+  getU32Encoder,
+  lamports,
+  type Address,
+  type ReadonlyUint8Array,
+  type Instruction,
+} from "@solana/kit";
+import { Keypair } from "@solana/web3.js";
+import {
+  getMintEncoder,
+  TOKEN_PROGRAM_ADDRESS as token,
+} from "@solana-program/token";
+import { FailedTransactionMetadata, LiteSVM } from "litesvm";
+import * as oracleSdk from "@rivalt/sdk/v03-test-oracle";
+import * as c from "@rivalt/sdk/unified";
+import { signCanonicalInstructions } from "@rivalt/sdk";
+import { fundLocalWallet } from "./local-sol.js";
+import { svmInstructionError } from "./instruction-errors.js";
+
+const program = c.RIVALT_V03_CLEARING_PROGRAM_ADDRESS;
+const elf = readFileSync(process.argv[2]);
+const hash = createHash("sha256").update(elf).digest("hex");
+assert(
+  readFileSync("onchain-lean/pilots/rust.sha256", "utf8")
+    .split("\n")
+    .includes(hash + "  rivalt_v03_clearing.so"),
+);
+const bytes = (k: Address) => Array.from(getAddressEncoder().encode(k));
+const key = (n: number) =>
+  getAddressDecoder().decode(new Uint8Array(32).fill(n));
+const u16 = (n: number) => getU16Encoder().encode(n);
+const u32 = (n: number) => getU32Encoder().encode(n);
+type Seed = ReadonlyUint8Array | string;
+const pdas: { seeds: number[][]; address: number[]; bump: number }[] = [];
+async function pda(...seeds: Seed[]) {
+  const [address, bump] = await getProgramDerivedAddress({
+    programAddress: program,
+    seeds,
+  });
+  pdas.push({
+    seeds: seeds.map((s) =>
+      Array.from(typeof s === "string" ? Buffer.from(s) : s),
+    ),
+    address: bytes(address),
+    bump,
+  });
+  return [address, bump] as const;
+}
+const payer = await Keypair.fromSeed(new Uint8Array(32).fill(105));
+const gov = await Keypair.fromSeed(
+  createHash("sha256").update("rivalt/v0.3/local-only/governance").digest(),
+);
+const governance = createNoopSigner(gov.address);
+assert.equal(
+  governance.address,
+  "BKAB7hYwPHfRpY9VbMnygeiKTeM7EhLEZYiufujUgRsJ",
+);
+const mint = key(14),
+  source = key(17),
+  delegate = key(24),
+  system = key(0);
+const oracle = oracleSdk.RIVALT_V03_TEST_ORACLE_PROGRAM_ADDRESS;
+const markSeeds = [Buffer.from("mark"), Uint8Array.from(bytes(source)), u32(3)];
+const [feed, feedBump] = await getProgramDerivedAddress({
+  programAddress: oracle,
+  seeds: markSeeds,
+});
+const [funding, fb] = await pda("fund", u32(3));
+const [accumulator, ab] = await pda("fund_acc", u32(3));
+const [protocol, pb] = await pda("cfg");
+const [domain, db] = await pda("domain", u16(0));
+const [ledger] = await pda("cash", u16(0), u16(0));
+const [vaultAuthority, sb] = await pda("vault_auth", u16(0), u16(0));
+const [vault, vb] = await pda(
+  "vault",
+  u16(0),
+  u16(0),
+  Uint8Array.from(bytes(mint)),
+);
+const [market, mb] = await pda("market", u32(3));
+const [marketState, stb] = await pda("mstate", u32(3));
+const [risk, rb] = await pda("risk_snap", u16(0), u32(3));
+const [signing] = await pda("sign", Uint8Array.from(bytes(domain)));
+const [margin, mab] = await pda(
+  "margin",
+  Uint8Array.from(bytes(gov.address)),
+  u32(4),
+);
+const [position, ipb] = await pda(
+  "iso",
+  Uint8Array.from(bytes(margin)),
+  u32(3),
+  u16(2),
+);
+const [layout, lb] = await pda("risk_layout", u32(3));
+const [role, ob] = await pda(
+  "role",
+  u16(0),
+  u32(3),
+  Uint8Array.of(1),
+  Uint8Array.from(bytes(delegate)),
+);
+const now = 10000;
+const high = (1n << 64n) - 1n;
+const markData = {
+  version: 1,
+  bump: feedBump,
+  authority: source,
+  market: 3,
+  sequence: 4n,
+  price: 100000000n,
+  confidence: 10000n,
+  slot: BigInt(now),
+  time: BigInt(now),
+};
+const params = {
+  compressed: false,
+  impactAtoms: 150n,
+  hourlyCapBps: 100,
+  maxDeviationBps: 2500,
+  universeRevision: 1n,
+  makers: [1, 4],
+};
+const fundingData = {
+  ...params,
+  version: 7,
+  bump: fb,
+  market,
+  boundaryPrice: 71n,
+  boundaryPublished: 9100n,
+  boundaryAccepted: 9130n,
+  boundarySource: feed,
+  boundarySequence: 3n,
+  latestAccepted: 9130n,
+  latestAcceptedSlot: 9130n,
+};
+function paddedFunding(data: typeof fundingData) {
+  const out = Buffer.alloc(283);
+  out.set(c.getMarketFundingEncoder().encode(data));
+  return out;
+}
+const authority = { governance, protocol, domain };
+const terms = { ...authority, market, marketState };
+const termData = {
+  version: 7,
+  bump: mb,
+  domain,
+  id: 3,
+  crossEligible: 1,
+  riskFeed: feed,
+  initialBps: 1000,
+  maintenanceBps: 500,
+};
+const stateData = { version: 7, bump: stb, market, revision: 5n, status: 2 };
+const riskData = {
+  version: 7,
+  bump: rb,
+  profile: 1,
+  domain,
+  market,
+  marketId: 3,
+  source: feed,
+  sourceSequence: 3n,
+  publishSlot: BigInt(now),
+  publishTime: BigInt(now),
+  price: 100000000n,
+  confidence: 0n,
+  confidenceBps: 1,
+  configRevision: 5n,
+  initialBps: 1000,
+  maintenanceBps: 500,
+  fundingIndex: -91n,
+  fundingEpoch: 1n,
+  nextFundingTime: BigInt(now + 3600),
+  settlementStatus: 0,
+  riskPolicyVersion: 1n,
+  defaultEpoch: 0n,
+  sequence: 4n,
+  crossHolds: 0,
+  isolatedDefault: false,
+};
+const domainData = {
+  version: 7,
+  bump: db,
+  id: 0,
+  mint,
+  vault,
+  vaultBump: vb,
+  signerBump: sb,
+  nextMarket: 3,
+};
+const marginData = {
+  version: 7,
+  bump: mab,
+  domain,
+  owner: gov.address,
+  id: 4,
+  mode: 0,
+  kind: 0,
+  homeShard: 0,
+  closed: 0,
+  reserved: 0n,
+  children: 0,
+  cash: 7n,
+  sequence: 1n,
+  delegate: key(0),
+  delegateExpiry: 0n,
+  delegateFlags: 0,
+  slots: [],
+  liquidationSession: 0n,
+};
+const arr = (a: Address) => Uint8Array.from(bytes(a));
+const u64 = (x: bigint) => {
+  const b = Buffer.alloc(8);
+  b.writeBigUInt64LE(BigInt.asUintN(64, x));
+  return b;
+};
+const hashInput = [...bytes(position), ...u32(3), 7];
+const digest = Array.from(
+  createHash("sha256").update(Buffer.from(hashInput)).digest().subarray(0, 2),
+);
+const layoutData = {
+  version: 7,
+  bump: lb,
+  domain,
+  market: 3,
+  tickWidth: 1n,
+  shards: 8,
+  cohortBaseCap: 500n,
+};
+const slotData = {
+  market: 3,
+  q: 0n,
+  basis: 0n,
+  trading: 1n,
+  checkpoint: 0n,
+  funding: 0n,
+  generation: 1n,
+  reservations: 0n,
+  openOrders: 0,
+};
+const results: { name: string; bank: unknown; expected: unknown }[] = [];
+type Options = {
+  create?: Address[];
+  error?: number;
+  status?: number;
+  revision?: bigint;
+  snapshot?: Partial<typeof riskData>;
+  mark?: Partial<typeof markData>;
+  children?: number;
+  sequence?: bigint;
+  mode?: number;
+  kind?: number;
+  q?: bigint;
+  slots?: (typeof slotData)[];
+  records?: [Address, ReadonlyUint8Array][];
+  shards?: number;
+  decimals?: number;
+  nextMarket?: number;
+};
+async function compare(name: string, ix: Instruction, o: Options = {}) {
+  const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
+  svm.addProgram(program, elf);
+  for (const signer of [payer, gov])
+    fundLocalWallet(svm, signer.address, lamports(1_000_000_000n));
+  const clock = svm.getClock();
+  clock.slot = clock.unixTimestamp = BigInt(now);
+  svm.setClock(clock);
+  const created = o.create ?? [];
+  function put(
+    address: Address,
+    data: ReadonlyUint8Array,
+    programAddress: Address = program,
+  ) {
+    if (created.includes(address)) return;
+    const space = BigInt(data.length);
+    svm.setAccount({
+      address,
+      data: Buffer.from(data),
+      programAddress,
+      space,
+      executable: false,
+      lamports: lamports(svm.minimumBalanceForRentExemption(space)),
+    });
+  }
+  put(
+    protocol,
+    c
+      .getProtocolEncoder()
+      .encode({ version: 7, bump: pb, governance: gov.address }),
+  );
+  put(
+    domain,
+    c
+      .getDomainEncoder()
+      .encode({ ...domainData, nextMarket: o.nextMarket ?? 3 }),
+  );
+  put(
+    mint,
+    getMintEncoder().encode({
+      mintAuthority: null,
+      supply: 0n,
+      decimals: o.decimals ?? 6,
+      isInitialized: true,
+      freezeAuthority: null,
+    }),
+    token,
+  );
+  put(market, c.getMarketEncoder().encode(termData));
+  put(
+    feed,
+    oracleSdk.getLocalMarkEncoder().encode({ ...markData, ...o.mark }),
+    oracle,
+  );
+  put(funding, paddedFunding(fundingData));
+  put(
+    marketState,
+    c.getMarketStateEncoder().encode({
+      ...stateData,
+      status: o.status ?? 2,
+      revision: o.revision ?? 5n,
+    }),
+  );
+  put(
+    risk,
+    c.getMarketRiskEntryEncoder().encode({ ...riskData, ...o.snapshot }),
+  );
+  put(
+    role,
+    c.getRoleEncoder().encode({
+      version: 7,
+      bump: ob,
+      domain,
+      key: delegate,
+      market: 3,
+      tag: 1,
+      expiry: 20000n,
+      enabled: 1,
+    }),
+  );
+  const m = Buffer.alloc(1698);
+  m.set(
+    c.getMarginEncoder().encode({
+      ...marginData,
+      kind: o.kind ?? 0,
+      slots: o.slots ?? [],
+      mode: o.mode ?? 0,
+      sequence: o.sequence ?? 1n,
+      children: o.children ?? 0,
+    }),
+  );
+  put(margin, m);
+  put(
+    layout,
+    c.getRiskLayoutEncoder().encode({ ...layoutData, shards: o.shards ?? 8 }),
+  );
+  put(
+    position,
+    c.getIsolatedEncoder().encode({
+      version: 7,
+      bump: ipb,
+      margin,
+      subId: 2,
+      closed: 0,
+      cash: 0n,
+      core: { ...slotData, q: o.q ?? 0n },
+      fundedRemainder: 0n,
+    }),
+  );
+  for (const [address, data] of o.records ?? []) put(address, data);
+  const signed = await signCanonicalInstructions(
+    {
+      async getLatestBlockhash() {
+        return {
+          blockhash: svm.latestBlockhash(),
+          lastValidBlockHeight: 999999n,
+        };
+      },
+    },
+    payer,
+    [ix],
+    {
+      computeUnitLimit: 1_400_000,
+      heapSize: 256 * 1024,
+      loadedAccountsDataSizeLimit: 32 * 1024 * 1024,
+    },
+    ix.accounts?.some((x) => x.address === gov.address) ? [gov] : [],
+  );
+  const wire = signed.transaction.serialize();
+  const tx = getTransactionDecoder().decode(wire);
+  const msg = getCompiledTransactionMessageDecoder().decode(tx.messageBytes);
+  assert(
+    msg.version === 1 &&
+      msg.numInstructions === 1 &&
+      wire.length <= 4096 &&
+      msg.numStaticAccounts <= 64,
+  );
+  const keys = msg.staticAccounts;
+  assert.equal(keys[msg.instructionHeaders[0].programAccountIndex], program);
+  const { instructionData, instructionAccountIndices: indices } =
+    msg.instructionPayloads[0];
+  const {
+    numSignerAccounts: signers,
+    numReadonlySignerAccounts: readonly,
+    numReadonlyNonSignerAccounts: rest,
+  } = msg.header;
+  function image(i: number) {
+    const a = svm.getAccount(keys[i]),
+      signer = i < signers;
+    return {
+      address: bytes(keys[i]),
+      program: bytes(a.exists ? a.programAddress : system),
+      signer,
+      writable: signer ? i < signers - readonly : i < keys.length - rest,
+      executable: a.exists && a.executable,
+      data: a.exists && !a.executable ? Array.from(a.data) : [],
+    };
+  }
+  const accounts = indices.map(image);
+  const bank = {
+    ix: Array.from(instructionData),
+    clearing: bytes(program),
+    token: bytes(token),
+    accounts,
+    oracle: bytes(oracle),
+    mark: {
+      seeds: markSeeds.map((x) => Array.from(x)),
+      address: bytes(feed),
+      bump: feedBump,
+    },
+    hashInput,
+    digest,
+    pdas: pdas.filter((p) =>
+      accounts.some((a) =>
+        Buffer.from(a.address).equals(Buffer.from(p.address)),
+      ),
+    ),
+    slot: now,
+  };
+  const initial = indices.map((i) => svm.getAccount(keys[i]));
+  const out = svm.sendTransaction(tx);
+  const failed = out instanceof FailedTransactionMetadata;
+  const meta = failed ? out.meta() : out;
+  assert.deepEqual(
+    failed ? svmInstructionError(out) : null,
+    o.error === undefined ? null : { Custom: o.error },
+    name + " " + meta.logs().join(" "),
+  );
+  const events = meta
+    .logs()
+    .filter((s) => s.startsWith("Program data: "))
+    .map((s) => Array.from(Buffer.from(s.slice(14), "base64")));
+  const calls = meta
+    .innerInstructions()
+    .flat()
+    .map((x) => {
+      const ix = x.instruction();
+      return {
+        program: keys[ix.programIdIndex()],
+        accounts: Array.from(ix.accounts(), (i) => keys[i]),
+        data: Buffer.from(ix.data()),
+      };
+    });
+  const post = indices.map(image);
+  const cu = Number(meta.computeUnitsConsumed());
+  assert(cu > 0 && cu <= 1_400_000);
+  if (failed) {
+    assert.deepEqual(
+      indices.map((i) => svm.getAccount(keys[i])),
+      initial,
+      name,
+    );
+  } else {
+    const creates = calls.filter((c) => c.program === system);
+    assert.deepEqual(
+      creates.map((c) => c.accounts[1]),
+      created,
+      name,
+    );
+    let total = 0n;
+    for (const [i, address] of created.entries()) {
+      const a = svm.getAccount(address);
+      assert(a.exists);
+      const rent = svm.minimumBalanceForRentExemption(a.space);
+      assert.equal(a.lamports, rent, name);
+      assert.deepEqual(creates[i].accounts, [gov.address, address]);
+      const data = creates[i].data;
+      assert.equal(data.readUInt32LE(), 0);
+      assert.equal(data.readBigUInt64LE(4), rent);
+      assert.equal(data.readBigUInt64LE(12), a.space);
+      assert.deepEqual(Array.from(data.subarray(20)), bytes(a.programAddress));
+      total += rent;
+    }
+    const govAfter = svm.getAccount(gov.address);
+    assert(govAfter.exists);
+    assert.equal(govAfter.lamports + total, 1_000_000_000n);
+    assert.equal(
+      calls.length,
+      created.length + Number(created.includes(vault)),
+      name,
+    );
+    if (created.includes(vault)) {
+      const init = calls.find((c) => c.program === token);
+      assert(init);
+      assert.deepEqual(init.accounts, [vault, mint]);
+      assert.deepEqual(Array.from(init.data), [18, ...bytes(vaultAuthority)]);
+    }
+  }
+  results.push({
+    name,
+    bank,
+    expected: {
+      accepted: !failed,
+      post: post.map((a) => a.data),
+      owners: post.map((a) => a.program),
+      events: failed ? [] : events,
+    },
+  });
+  console.log(
+    name,
+    o.error ?? "commit",
+    calls.length,
+    cu,
+    wire.length,
+    keys.length,
+  );
+}
+
+await compare(
+  "protocol",
+  c.getInitializeProtocolInstruction({ governance, protocol }),
+  { create: [protocol] },
+);
+for (const decimals of [6, 5]) {
+  await compare(
+    "domain-" + decimals,
+    c.getInitializeDomainInstruction({
+      ...authority,
+      mint,
+      vaultAuthority,
+      vault,
+      ledger,
+      id: 0,
+    }),
+    {
+      create: [domain, vault, ledger],
+      decimals,
+      error: decimals === 6 ? undefined : 6003,
+    },
+  );
+}
+for (const [crossEligible, nextMarket] of [
+  [0, 3],
+  [1, 3],
+  [2, 3],
+  [1, 2],
+]) {
+  await compare(
+    `list-${crossEligible}-${nextMarket}`,
+    c.getListMarketInstruction({ ...terms, id: 3, crossEligible }),
+    {
+      create: [market, marketState],
+      nextMarket,
+      error: crossEligible > 1 || nextMarket !== 3 ? 6007 : undefined,
+    },
+  );
+}
+for (const v of [0, 19]) {
+  await compare(
+    "signing-" + v,
+    c.getInitializeSigningDomainInstruction({
+      ...authority,
+      signing,
+      genesis: new Uint8Array(32).fill(v),
+    }),
+    { create: [signing], error: v === 0 ? 6002 : undefined },
+  );
+}
+for (const mode of [0, 1, 2]) {
+  await compare(
+    "margin-" + mode,
+    c.getCreateMarginInstruction({
+      owner: governance,
+      domain,
+      margin,
+      id: 4,
+      mode,
+    }),
+    { create: [margin], error: mode > 1 ? 6006 : undefined },
+  );
+}
+for (const o of [
+  {},
+  { children: 65534 },
+  { children: 65535, error: 6011 },
+  { mode: 1, error: 6006 },
+  { sequence: high, error: 6010 },
+]) {
+  await compare(
+    "isolated-" + results.length,
+    c.getCreateIsolatedPositionInstruction({
+      owner: governance,
+      margin,
+      market,
+      position,
+      subId: 2,
+    }),
+    { create: [position], ...o },
+  );
+}
+for (const expiry of [0n, -1n, 10000n, 10001n, (1n << 63n) - 1n]) {
+  await compare(
+    "grant-" + expiry,
+    c.getGrantRoleInstruction({
+      ...authority,
+      market,
+      role,
+      tag: 1,
+      key: delegate,
+      expiry,
+    }),
+    { create: [role], error: expiry <= now ? 6001 : undefined },
+  );
+  await compare(
+    "renew-" + expiry,
+    c.getUpdateRoleInstruction({ ...authority, role, expiry }),
+    { error: expiry !== 0n && expiry <= now ? 6001 : undefined },
+  );
+}
+for (const shards of [0, 1, 2, 3, 4, 8, 16, 32, 64])
+  for (const tickWidth of [0n, 1n, 10n ** 15n, 10n ** 15n + 1n]) {
+    await compare(
+      `layout-${shards}-${tickWidth}`,
+      c.getConfigureRiskLayoutInstruction({
+        governance,
+        protocol,
+        market,
+        layout,
+        tickWidth,
+        shards,
+        cohortBaseCap: 500n,
+      }),
+      {
+        create: [layout],
+        error:
+          tickWidth > 0n &&
+          tickWidth <= 10n ** 15n &&
+          [1, 2, 4, 8, 16, 32].includes(shards)
+            ? undefined
+            : 6021,
+      },
+    );
+  }
+for (const status of [0, 1, 2, 3])
+  for (const target of [0, 1, 2, 3, 4, 255]) {
+    const ok = ["0-1", "1-0", "2-3"].includes(status + "-" + target);
+    await compare(
+      `status-${status}-${target}`,
+      c.getSetMarketStatusInstruction({
+        ...terms,
+        revision: 5n,
+        status: target,
+      }),
+      { status, error: ok ? undefined : 6007 },
+    );
+  }
+for (const [initialBps, maintenanceBps, feedId, status] of [
+  [0, 0, 1, 0],
+  [10000, 9999, 1, 0],
+  [10000, 10000, 1, 0],
+  [10001, 500, 1, 0],
+  [10, 11, 1, 0],
+  [10, 1, 0, 0],
+  [1000, 500, 1, 1],
+  [1000, 500, 1, 2],
+]) {
+  const ok =
+    status === 0 &&
+    feedId !== 0 &&
+    initialBps <= 10000 &&
+    maintenanceBps <= Math.min(9999, initialBps);
+  await compare(
+    "configuration-" + results.length,
+    c.getConfigureMarketInstruction({
+      ...terms,
+      revision: 5n,
+      riskFeed: key(feedId),
+      initialBps,
+      maintenanceBps,
+    }),
+    { status, error: ok ? undefined : 6007 },
+  );
+}
+for (const maintenanceBps of [0, 1, 500, 501, 999, 1000, 1001, 10000]) {
+  await compare(
+    "maintenance-" + maintenanceBps,
+    c.getReviseMarketMaintenanceInstruction({
+      ...terms,
+      risk,
+      expectedRevision: 5n,
+      maintenanceBps,
+    }),
+    {
+      error: maintenanceBps === 500 || maintenanceBps > 1000 ? 6007 : undefined,
+    },
+  );
+}
+for (const o of [
+  { status: 3 },
+  { revision: 6n },
+  { snapshot: { configRevision: 4n } },
+  { snapshot: { initialBps: 1 } },
+  { snapshot: { maintenanceBps: 1 } },
+  { snapshot: { settlementStatus: 1 } },
+  { snapshot: { sequence: 0n } },
+  { snapshot: { sequence: high }, error: 6010 },
+  { snapshot: { configRevision: high }, revision: high, error: 6010 },
+]) {
+  await compare(
+    "revision-" + results.length,
+    c.getReviseMarketMaintenanceInstruction({
+      ...terms,
+      risk,
+      expectedRevision: o.revision === high ? high : 5n,
+      maintenanceBps: 600,
+    }),
+    { error: 6007, ...o },
+  );
+}
+const [residual] = await pda(
+  "trader_residual",
+  arr(domain),
+  arr(gov.address),
+  u16(0),
+);
+for (const kind of [0, 1, 2, 3]) {
+  await compare(
+    "residual-" + kind,
+    c.getPrepareTraderResidualInstruction({
+      payer: governance,
+      domain,
+      margin,
+      residual,
+    }),
+    { kind, create: [residual], error: kind === 3 ? 6006 : undefined },
+  );
+}
+const [crossRecord] = await pda("exec", arr(margin));
+for (const n of [0, 1, 16])
+  for (const live of n ? [false, true] : [false]) {
+    const slots = Array.from({ length: n }, (_, i) => ({
+      ...slotData,
+      market: i,
+      q: i === n - 1 && live ? 1n : 0n,
+    }));
+    await compare(
+      `cross-record-${n}-${live}`,
+      c.getPrepareCrossRecordInstruction({
+        payer: governance,
+        margin,
+        record: crossRecord,
+      }),
+      { mode: 1, slots, create: [crossRecord], error: live ? 6023 : undefined },
+    );
+  }
+const [ipRecord] = await pda("exec", arr(position));
+for (const shards of [1, 2, 4, 8, 16, 32])
+  for (const q of [0n, 1n, -1n]) {
+    await compare(
+      `ip-record-${shards}-${q}`,
+      c.getPreparePositionRecordInstruction({
+        payer: governance,
+        layout,
+        margin,
+        position,
+        record: ipRecord,
+      }),
+      { q, shards, create: [ipRecord], error: q ? 6023 : undefined },
+    );
+  }
+const directory = (side: number, shard: number, level: number, path: bigint) =>
+  pda(
+    "rdir",
+    u32(3),
+    Uint8Array.of(side),
+    u16(shard),
+    Uint8Array.of(level),
+    u64(path),
+  );
+for (const side of [0, 1, 2])
+  for (const shard of [0, 7, 8]) {
+    const [node] = await directory(side, shard, 10, 0n);
+    await compare(
+      `root-${side}-${shard}`,
+      c.getPrepareDirectoryRootInstruction({
+        payer: governance,
+        layout,
+        node,
+        side,
+        shard,
+      }),
+      { create: [node], error: side > 1 || shard >= 8 ? 6021 : undefined },
+    );
+  }
+const dirData = (bump: number, level: number, prefix: bigint) =>
+  c.getRiskDirectoryEncoder().encode({
+    version: 7,
+    bump,
+    market: 3,
+    side: 0,
+    shard: 1,
+    level,
+    prefix,
+    allocated: 2n,
+  });
+for (const level of [9, 8, 4, 0]) {
+  const parentPath = level === 9 ? 0n : 15n;
+  const [parent, bump] = await directory(0, 1, level + 1, parentPath);
+  for (const index of [0, 15, 16, 63, 64]) {
+    const prefix = 64n * parentPath + BigInt(index);
+    const [node] = await directory(0, 1, level, prefix);
+    await compare(
+      `child-${level}-${index}`,
+      c.getPrepareDirectoryChildInstruction({
+        payer: governance,
+        parent,
+        node,
+        level,
+        prefix,
+      }),
+      {
+        records: [[parent, dirData(bump, level + 1, parentPath)]],
+        create: [node],
+        error: index >= (level === 9 ? 16 : 64) ? 6021 : undefined,
+      },
+    );
+  }
+}
+for (const pageId of [
+  -(1n << 63n),
+  -65n,
+  -64n,
+  -1n,
+  0n,
+  1n,
+  63n,
+  64n,
+  (1n << 63n) - 1n,
+])
+  for (const offset of [0n, 1n]) {
+    const prefix = (pageId + (1n << 63n)) / 64n + offset;
+    const [leaf, bump] = await directory(0, 1, 0, prefix);
+    const [page] = await pda(
+      "tick",
+      u32(3),
+      Uint8Array.of(0),
+      u16(1),
+      u64(pageId),
+    );
+    await compare(
+      `page-${pageId}-${offset}`,
+      c.getPrepareTickPageInstruction({
+        payer: governance,
+        leaf,
+        page,
+        pageId,
+      }),
+      {
+        records: [[leaf, dirData(bump, 0, prefix)]],
+        create: [page],
+        error: offset ? 6021 : undefined,
+      },
+    );
+  }
+for (const status of [0, 1, 2])
+  for (const confidenceBps of [0, 9999, 10000]) {
+    await compare(
+      `init-risk-${status}-${confidenceBps}`,
+      c.getInitializeLocalRiskInstruction({ ...terms, risk, confidenceBps }),
+      {
+        status,
+        create: [risk],
+        error: status !== 0 || confidenceBps >= 10000 ? 6007 : undefined,
+      },
+    );
+  }
+const emptyRisk = {
+  fundingIndex: 0n,
+  fundingEpoch: 0n,
+  sequence: 0n,
+  sourceSequence: 0n,
+};
+for (const compressed of [false, true])
+  for (const change of [
+    {},
+    { makers: [] },
+    { makers: [1, 1] },
+    { makers: [2, 1] },
+    { makers: Array.from({ length: 32 }, (_, i) => i + 1) },
+    { makers: Array.from({ length: 33 }, (_, i) => i + 1) },
+    { impactAtoms: 0n },
+    { hourlyCapBps: 10001 },
+    { maxDeviationBps: 10001 },
+    { universeRevision: 0n },
+  ]) {
+    const config = { ...params, ...change, compressed };
+    const valid =
+      Object.keys(change).length === 0 || config.makers.length === 32;
+    await compare(
+      "init-funding-" + results.length,
+      c.getInitializeFundingInstruction({
+        ...terms,
+        risk,
+        funding,
+        accumulator,
+        ...config,
+      }),
+      {
+        create: [funding, accumulator],
+        status: 0,
+        snapshot: emptyRisk,
+        error: valid ? undefined : 6029,
+      },
+    );
+  }
+const observations: Options[] = [
+  {},
+  { mark: { confidence: 10001n }, error: 6017 },
+  { mark: { confidence: (1n << 128n) - 1n }, error: 6017 },
+  { mark: { price: 0n }, error: 6016 },
+  { mark: { price: -1n }, error: 6016 },
+  { mark: { price: 10n ** 15n + 1n }, error: 6016 },
+  { mark: { slot: 10001n }, error: 6018 },
+  { mark: { time: 10001n }, error: 6018 },
+  { mark: { time: 9400n, slot: 6000n } },
+  { mark: { time: 9399n }, error: 6018 },
+  { mark: { slot: 5999n }, error: 6018 },
+  { mark: { sequence: 0n }, error: 6016 },
+  { mark: { sequence: 3n }, error: 6018 },
+  { mark: { slot: 9000n }, snapshot: { publishSlot: 9001n }, error: 6018 },
+  { snapshot: { source: key(83) }, error: 6018 },
+  { snapshot: { source: key(83), configRevision: 4n } },
+  { snapshot: { sequence: high }, error: 6010 },
+  { snapshot: { nextFundingTime: 9999n } },
+  { snapshot: { nextFundingTime: 10000n } },
+  {
+    snapshot: { settlementStatus: 1, defaultEpoch: 1n, isolatedDefault: true },
+  },
+];
+for (const profile of [1, 2])
+  for (const o of observations) {
+    const accounts = { domain, market, marketState, risk, feed };
+    const ix =
+      profile === 1
+        ? c.getRefreshRiskSnapshotInstruction(accounts)
+        : c.getRefreshFundingMarkInstruction({ ...accounts, funding });
+    await compare(`observe-${profile}-${results.length}`, ix, {
+      ...o,
+      snapshot: {
+        profile,
+        publishSlot: 5900n,
+        publishTime: 9300n,
+        ...o.snapshot,
+      },
+    });
+  }
+const [insurance, ib] = await pda("ins", u32(3));
+const [fees, feesBump] = await pda("fee", u32(3), u16(0));
+const [budget, bb] = await pda("exposure_cap", u32(3), u16(0));
+const counterKeys = await Promise.all(
+  [0, 1, 2, 3].map((i) => pda("fee_counter", arr(market), Uint8Array.of(i))),
+);
+const counters = counterKeys.map(([k]) => k);
+for (const [status, revision, funded, assigned, missing, error] of [
+  [0, 5, 1, 1, 0, 0],
+  [3, 5, 1, 1, 0, 0],
+  [1, 5, 1, 1, 0, 6007],
+  [2, 5, 1, 1, 0, 6007],
+  [0, 4, 1, 1, 0, 6007],
+  [0, 5, 0, 1, 0, 6013],
+  [0, 5, 1, 0, 0, 6011],
+  [0, 5, 1, 2, 0, 6011],
+  [0, 5, 1, 1, 1, 6013],
+  [0, 5, 1, 1, 2, 6028],
+  [0, 5, 1, 1, 3, 6008],
+  [0, 5, 1, 1, 4, 6013],
+  [0, 5, 1, 1, 5, 6020],
+  [0, 5, 1, 1, 6, 6019],
+  [0, 5, 1, 1, 7, 6018],
+  [0, 5, 1, 1, 8, 6010],
+  [3, 5, 1, 1, 9, 0],
+]) {
+  const witnesses = [...counters].reverse();
+  if (missing === 1) witnesses.pop();
+  if (missing === 2) witnesses.push(delegate);
+  if (missing === 3) witnesses.push(counters[0]);
+  const records: [Address, ReadonlyUint8Array][] = [
+    [
+      insurance,
+      c.getMarketInsuranceEncoder().encode({
+        version: 7,
+        bump: ib,
+        market,
+        vault,
+        vaultBump: vb,
+        signerBump: sb,
+        funded,
+        sequence: 1n,
+      }),
+    ],
+    [
+      fees,
+      c.getFeeLaneEncoder().encode({
+        version: 7,
+        bump: feesBump,
+        market,
+        shard: 0,
+        protocolAtoms: 1n,
+        insuranceAtoms: 0n,
+        insuranceCarry: 1,
+        sequence: 1n,
+      }),
+    ],
+    [
+      budget,
+      c.getExposureBudgetEncoder().encode({
+        version: 7,
+        bump: bb,
+        market,
+        maximum: 1n,
+        makerStressBps: 10000,
+        riskRevision: 5n,
+        assigned,
+        sequence: 1n,
+      }),
+    ],
+  ];
+  for (const [shard, [address, bump]] of counterKeys.entries())
+    records.push([
+      address,
+      c.getFeeCounterEncoder().encode({
+        version: 7,
+        bump,
+        market,
+        shard,
+        pendingAtoms: 2n,
+        pendingFills: missing === 4 && shard === 3 ? 3n : 1n,
+      }),
+    ]);
+  await compare(
+    "activate-" + results.length,
+    c.getActivateLocalMarketInstruction({
+      ...terms,
+      risk,
+      insurance,
+      fees,
+      budget,
+      layout,
+      revision,
+      readonlyWitnesses: witnesses,
+    }),
+    {
+      status,
+      records,
+      error: error || undefined,
+      snapshot: {
+        settlementStatus: missing === 5 ? 1 : 0,
+        nextFundingTime: missing === 6 ? BigInt(now) : BigInt(now + 1),
+        configRevision: missing === 7 ? 4n : 5n,
+        sequence: missing === 8 ? high : 2n,
+        profile: missing === 9 ? 2 : 1,
+      },
+    },
+  );
+}
+const [reporterRole, rrb] = await pda(
+  "role",
+  u16(0),
+  u32(3),
+  Uint8Array.of(1),
+  arr(gov.address),
+);
+const previous = {
+  version: 7,
+  bump: ab,
+  market,
+  epoch: 1n,
+  sequence: 0n,
+  acceptedAt: 0n,
+  lastRate: 0n,
+  integral: 0n,
+  coverage: 0,
+  observedSlot: 0n,
+  observedTime: 0n,
+  lastDigest: new Uint8Array(32),
+};
+const prices = {
+  epoch: 1n,
+  sequence: 0n,
+  observedSlot: 10000n,
+  observedTime: 10000n,
+  oracleSequence: 3n,
+  oracleSource: feed,
+  universeRevision: 1n,
+  impactAtoms: 150n,
+  lots: 2n,
+  bidDepth: 2n,
+  askDepth: 2n,
+  bidGross: 201n,
+  askGross: 210n,
+  routeDigest: new Uint8Array(32).fill(61),
+};
+const reporterData = {
+  version: 7,
+  bump: rrb,
+  domain,
+  key: gov.address,
+  market: 3,
+  tag: 1,
+  expiry: 10001n,
+  enabled: 1,
+};
+const depthReports: [Partial<typeof prices>, number?][] = [
+  [{}],
+  [{ bidGross: 199n, askGross: 201n }],
+  [{ bidGross: 180n, askGross: 190n }],
+  [{ bidGross: 210n, askGross: 209n }, 6029],
+  [{ bidGross: 149n }, 6029],
+  [{ askGross: 251n }, 6029],
+  [{ lots: 1n }, 6029],
+  [{ bidDepth: 1n }, 6029],
+  [{ askDepth: 1n }, 6029],
+  [{ impactAtoms: 151n }, 6029],
+  [{ universeRevision: 2n }, 6029],
+  [{ oracleSequence: 4n }, 6029],
+  [{ oracleSource: delegate }, 6029],
+  [{ routeDigest: new Uint8Array(32) }, 6029],
+  [{ observedSlot: 10001n }, 6030],
+  [{ observedTime: 9879n }, 6030],
+  [{ sequence: 1n }, 6031],
+  [{ epoch: 0n }, 6031],
+];
+for (const [report, error] of depthReports) {
+  await compare(
+    "sample-" + results.length,
+    c.getSamplePremiumInstruction({
+      reporter: governance,
+      domain,
+      market,
+      marketState,
+      role: reporterRole,
+      risk,
+      funding,
+      accumulator,
+      ...prices,
+      ...report,
+    }),
+    {
+      error,
+      snapshot: { profile: 2, nextFundingTime: 10800n },
+      records: [
+        [accumulator, c.getFundingAccumulatorEncoder().encode(previous)],
+        [reporterRole, c.getRoleEncoder().encode(reporterData)],
+      ],
+    },
+  );
+}
+for (const [elapsed, expiry, expected] of [
+  [1, 10001, 0],
+  [61, 10001, 0],
+  [500, 10001, 0],
+  [0, 10001, 6031],
+  [1, 10000, 6001],
+]) {
+  await compare(
+    "segment-" + results.length,
+    c.getSamplePremiumInstruction({
+      reporter: governance,
+      domain,
+      market,
+      marketState,
+      role: reporterRole,
+      risk,
+      funding,
+      accumulator,
+      ...prices,
+      sequence: 1n,
+    }),
+    {
+      error: expected || undefined,
+      snapshot: { profile: 2, nextFundingTime: 10800n },
+      records: [
+        [
+          accumulator,
+          c
+            .getFundingAccumulatorEncoder()
+            .encode({
+              ...previous,
+              acceptedAt: BigInt(now - elapsed),
+              sequence: 1n,
+              lastRate: -123456789012345n,
+              lastDigest: new Uint8Array(32).fill(1),
+            }),
+        ],
+        [reporterRole, c.getRoleEncoder().encode({ ...reporterData, expiry })],
+      ],
+    },
+  );
+}
+const rateScale = 10n ** 21n;
+const finalize = c.getFinalizeFundingInstruction({
+  domain,
+  market,
+  risk,
+  funding,
+  accumulator,
+  epoch: 1n,
+});
+for (const compressed of [true, false]) {
+  const seconds = compressed ? 60 : 3600,
+    grace = compressed ? 10 : 120;
+  for (const late of [-1, 0, grace - 1, grace])
+    for (const shortage of [0, 1])
+      for (const available of [false, true]) {
+        const coverage = (seconds * 4) / 5 - shortage;
+        const end = BigInt(now - late);
+        const previousRate = rateScale / 4n;
+        const records: [Address, ReadonlyUint8Array][] = [
+          [
+            funding,
+            paddedFunding({
+              ...fundingData,
+              compressed,
+              boundaryPrice: available ? 100000001n : 0n,
+              boundaryPublished: end - 10n,
+              boundaryAccepted: end - 1n,
+            }),
+          ],
+          [
+            accumulator,
+            c
+              .getFundingAccumulatorEncoder()
+              .encode({
+                ...previous,
+                sequence: 1n,
+                acceptedAt: end - 1n,
+                lastRate: previousRate,
+                integral: BigInt(coverage - 1) * previousRate,
+                coverage: coverage - 1,
+              }),
+          ],
+        ];
+        const reject =
+          late < 0 || ((!available || shortage !== 0) && late < grace);
+        await compare(
+          `final-${seconds}-${late}-${shortage}-${available}`,
+          finalize,
+          {
+            records,
+            snapshot: { profile: 2, nextFundingTime: end },
+            error: reject ? 6032 : undefined,
+          },
+        );
+      }
+}
+for (const lastRate of [
+  -rateScale,
+  -123456789123456789n,
+  0n,
+  123456789123456789n,
+  rateScale,
+]) {
+  for (const hourlyCapBps of [0, 100, 10000]) {
+    await compare(`round-${lastRate}-${hourlyCapBps}`, finalize, {
+      snapshot: { profile: 2, nextFundingTime: 10000n },
+      records: [
+        [
+          funding,
+          paddedFunding({
+            ...fundingData,
+            hourlyCapBps,
+            boundaryPrice: 999999999999999n,
+            boundaryPublished: 9400n,
+            boundaryAccepted: 9900n,
+          }),
+        ],
+        [
+          accumulator,
+          c
+            .getFundingAccumulatorEncoder()
+            .encode({
+              ...previous,
+              sequence: 1n,
+              acceptedAt: 9939n,
+              lastRate,
+              integral: lastRate * 3000n,
+              coverage: 3000,
+            }),
+        ],
+      ],
+    });
+  }
+}
+for (const [snapshot, error] of [
+  [{ fundingEpoch: 0n }, 6031],
+  [{ sequence: high }, 6010],
+  [{}, 0],
+] as const) {
+  await compare("silent-" + results.length, finalize, {
+    snapshot: { profile: 2, nextFundingTime: 9880n, ...snapshot },
+    error: error || undefined,
+    records: [[accumulator, c.getFundingAccumulatorEncoder().encode(previous)]],
+  });
+}
+const output = execFileSync(
+  "lake",
+  ["env", "lean", "-DwarningAsError=true", "--run", "audit/AdminBank.lean"],
+  {
+    cwd: "onchain-lean",
+    encoding: "utf8",
+    input: results.map((r) => JSON.stringify(r.bank) + "\n").join(""),
+    maxBuffer: 32 * 1024 * 1024,
+  },
+);
+const reports = output
+  .trim()
+  .split("\n")
+  .map((s) => JSON.parse(s));
+assert.equal(reports.length, results.length);
+for (const [i, { name, expected }] of results.entries())
+  assert.deepEqual(reports[i], expected, name);

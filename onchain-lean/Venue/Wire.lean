@@ -71,4 +71,22 @@ theorem disjoint64 (data : Bytes) (i : Nat) (x : UInt64) (h : i + 8 ≤ data.len
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hafter
     simp only [read, ← List.drop_drop, hs]
 
+theorem disjointPut (data v : Bytes) (i j n : Nat) (h : i + v.length ≤ data.length)
+    (sep : j + n ≤ i ∨ i + v.length ≤ j) :
+    read (put data i v) j n = read data j n := by
+  have ho := overwrite data v i h
+  rcases sep with hbefore | hafter
+  · have part (xs : Bytes) : read xs j n = read (xs.take i) j n := by
+      simp only [read, List.drop_take, List.take_take, Nat.min_eq_left (by omega : n ≤ i - j)]
+    rw [part, ho.2.1, ← part]
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hafter
+    simp only [read, ← List.drop_drop, ho.2.2.2]
+
+theorem read_put (data : Bytes) (i k x : Nat) (h : i + k ≤ data.length)
+    (widthOK : x < 256^k) :
+    read (put data i (encode k x)) i k = x := by
+  have hw := (overwrite data (encode k x) i (by rw [width]; exact h)).2.2.1
+  rw [width] at hw
+  rw [read, hw, roundTrip _ _ widthOK]
+
 end Venue.Wire
