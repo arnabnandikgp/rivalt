@@ -16,6 +16,7 @@ A failed proof remains unresolved until we understand why it failed. A counterex
 | F005 | Open on original | Observable behavior | Separate adapter matches signed event fixtures. General replay is open. |
 | F006 | Resolved on fork | Compiler | Quote replay passes. CPI certification remains under F001. |
 | F007 | Resolved on fork | Compiler | Exact selector and output statements checked. Read bounds remain open. |
+| F008 | Open | Compiler | Neither custody artifact reaches certificate generation. |
 
 ## F001 · Calls to other programs
 
@@ -66,6 +67,12 @@ The [certificate generator](https://github.com/aeyakovenko/lean-svm/blob/dca7379
 The same run obtained no automatic read-bounds certificate for either Select or Custody. Quote replay stopped earlier. [The observation job](../pilots/check.sh) records the three distinct refusals. The certification gate still requires three checked theorems. Account bounds and the runtime assumptions remain separate obligations.
 
 At [fc45e97](../pilots/COMPILER.md), the fork checks both the ELF and successful output statements against the same 4,040-byte program. The exact 72-byte return is included under the modeled host. The general source algorithm, input bounds and full execution contract remain separate. The original pin and its expected refusals remain unchanged.
+
+## F008 · Custody helper boundaries
+
+The [C12 replay](../pilots/COMPILER.md#c12-custody-and-the-port-decision) checked the same four supplied files on one revision. The original and event-bearing custody programs both failed the frame preflight. The [diagnostics](../pilots/fork/c12.txt) identify unresolved loads and nested calls. The event variant also lacks a checked 32-byte source for the copied margin key. Both log descriptor checks pass there.
+
+The [collector proof](../pilots/fork/CustodyCollect.lean) derives the correct serialized indices and preservation of headers on successful calls under the fixed pilot layout. The compiler needs evidence at the point of each instruction, including prefixes of calls that ultimately fail. Carry pointer contents through writes and helper calls, tie the dynamic cursor to the serialized walk, and discharge both invocation sites. Recheck the exact files and the signed cases. Keep the broader handler obligations open.
 
 ## Review rule
 

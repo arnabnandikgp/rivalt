@@ -4,7 +4,7 @@ The [original pilots](README.md) remain the control. The fork started at [dbe7e3
 
 ## Decision
 
-**Keep Rust in place. C07 certified Select and [C10](#c10-two-maker-confirmation) certified Quotes on separate compiler revisions. Custody is still open.** At [fc45e97](https://github.com/arnabnandikgp/lean-svm/commit/fc45e971facfa365a2c2be5929f74a7597952189) the full probe completed with exit 3. All three matched the original bytes and passed strict validation. The [recorded results](fork/checkpoint.txt) include the separately printed theorem types and axiom sets. The generated selector proof has linter warnings about unused names and simplification arguments.
+**[C12](#c12-custody-and-the-port-decision) checked Select and Quotes together. Custody still blocks the port. Keep Rust in place.** At [fc45e97](https://github.com/arnabnandikgp/lean-svm/commit/fc45e971facfa365a2c2be5929f74a7597952189) the full probe completed with exit 3. All three matched the original bytes and passed strict validation. The [recorded results](fork/checkpoint.txt) include the separately printed theorem types and axiom sets. The generated selector proof has linter warnings about unused names and simplification arguments.
 
 | Pilot | Bytes | Kernel result at C07 |
 |---|---:|---|
@@ -14,7 +14,7 @@ The [original pilots](README.md) remain the control. The fork started at [dbe7e3
 
 The selector result links the Lean entry to the machine model. It does not establish that the projected plan is optimal or that its inputs are authenticated. The compiler reported no automatic read-bounds certificate for any pilot. Quotes and Custody also fail independent spill and host checks. Adding syscall names to an acceptance list would leave those obligations open.
 
-**Next replay all three original programs and the [C11 event variant](#c11-ordered-binary-events) on one compiler revision.** The [C08 transfer](#c08-checked-transfer) and [C09 signer](#c09-four-seed-signer) cover separate fixtures. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
+The [C11 event sender](#c11-ordered-binary-events) and the [C12 collector](#what-the-collector-proves) establish different parts of the custody path. The [C08 transfer](#c08-checked-transfer) and [C09 signer](#c09-four-seed-signer) cover separate fixtures. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
 
 ## C08 checked transfer
 
@@ -91,6 +91,58 @@ compiler=../lean-svm
 pilots=onchain-lean/.lake/build/rivalt-pilots
 bash onchain-lean/pilots/fork/check-event-order.sh "$compiler"
 bash onchain-lean/pilots/fork/check-event-order.sh "$compiler" --observe-custody "$pilots" target/unified-deploy
+```
+
+## C12 custody and the port decision
+
+**Keep Rust for clearing and both makers. The port gate failed.** The [C12 compiler](https://github.com/arnabnandikgp/lean-svm/tree/0f55135e7beb120ce36c2745a7c93186315c5569) checked the [three original files](elf.sha256) and the [event variant](fork/event.sha256) in one checkout. All four matched the supplied bytes and passed strict lowering. The independent [binary comparison](fork/check-c12.sh) finished with exit 3.
+
+| Program | Bytes | Exact binary and successful outputs | Remaining limit |
+|---|---:|---|---|
+| Select | 4,040 | Both passed | Projected selector over supplied data |
+| Quotes | 7,664 | Both passed with the C10 call proofs | Two confirmations and the bounded result |
+| Custody | 11,392 | No certificate | Frame preflight, missing events on seven successes |
+| EventCustody | 13,208 | No certificate | Frame preflight and an unproved copy source |
+
+The [selected diagnostic lines](fork/c12.txt) distinguish a rejected preflight from a rejected Lean theorem. Neither custody file reached certificate generation. No file obtained automatic read bounds. The successful certificates use the modeled platform and host premises. The generated Lean files emit linter warnings. The fresh Quotes application imports both statements from the same certificate.
+
+### What the collector proves
+
+The [source check](fork/check-custody-collect.sh) builds the unchanged original [Custody](../Pilot/Custody.lean) separately. [CustodyCollect.result](fork/CustodyCollect.lean) requires a valid serialized input with a 16-byte instruction, the correct margin and portfolio addresses, a full 1,698-byte margin account, the token cursor check, a scratch write below the input, at most 16 markets and exactly nine fixed accounts plus three per market.
+
+* On success the actual four batches run one settlement per occupied market in order. The three cursors correspond to serialized indices `9 + 3i`, `10 + 3i` and `11 + 3i`. The final computed boundary is exactly the end of the account list, also when the portfolio is empty.
+* [CustodyWalk.settleWrites](fork/CustodyWalk.lean) derives the exact state after clearing both debt words, writing one atom in subatoms into the shard and incrementing its sequence without wraparound. The three record reads determine their strides.
+* [CustodyFrame.preserved](fork/CustodyFrame.lean) checks the four writes against the two payload lengths and the intervening scratch write against the input boundary. It derives header validity after each step from the initial state.
+
+The result is conditional on a successful collector invocation. It does not establish that the entry point supplies the premises, that every well-formed request succeeds, that the computed margin or payment is correct, or that the compiled code follows the walk. It covers the original fixed bank. The event variant has a different helper and requires its own argument.
+
+### Why the port stops
+
+The compiler preserves a known non-duplicate account offset across helpers, reconstructs block-entry facts for logs and admits read-only copies from bounded clean caller memory. In the before and after diagnostics on the same files, the number of reported failing instructions fell from 43 to 10 in each custody program. These are diagnostic counts. Multiple sites can depend on one fact.
+
+* Four loads through the second pointer in `pubkeyEq` and one account-info load at offset 80 remain unresolved. The checker also loses the evidence needed for the three record calls and two next-cursor calls inside settlement.
+* Both forms of the event program pass descriptor checks. One 32-byte copy still has an unknown source in each form. The [collection log](fork/Events.lean) loads the margin key through a temporary word at offset 48. The compiler needs to know what a helper may reload after intervening writes and calls. A source-level success implication alone cannot establish safety at every earlier instruction, including refusal paths.
+
+The signed LiteSVM comparison again found the original seven event gaps. The event variant matched the [14 cases](#signed-event-comparison) including 36 committed and 31 reverted records. The 4,032 selector comparisons and 14 quote cases exercise projections. They contain no complete signed Explicit or Strict Best financial transition with both sides' writes, fees, reservations, risk pages and rollback. No native scheduling, indexer replay or release result follows.
+
+Before opening implementation PRs 3–5, require a checked compiler argument for the missing memory and invocation facts on the actual files and a complete signed financial path against Rust. Reconcile the runtime and measure the complete operations under the original [pilot conditions](README.md#acceptance-conditions-fixed-before-execution). Histories, exits and release proofs in PRs 6–7 still require the actual handlers. The project compiler pin and default write gate stay in place.
+
+### Reproduce C12
+
+Use Lean 4.36.0 and a clean C12 checkout. Prepare the [original files](README.md#reproduce) and keep the directory containing the event file from the [extended C11 run](#c11-ordered-binary-events) separately. The latter also contains the original Select and Quotes files. Use the schema-7 local-unified Rust controls. Run the final comparison independently. An exit of 3 indicates a completed comparison with a missing certificate. A script error or interrupted run is inconclusive.
+
+```sh
+source ops/env.sh
+compiler=../lean-svm
+pilots=onchain-lean/.lake/build/rivalt-pilots
+rust=target/unified-deploy
+# Set event to the directory printed by the extended C11 run.
+export LEAN_NUM_THREADS=2
+(cd "$compiler" && bash scripts/check-cert-diagnostics.sh)
+bash onchain-lean/pilots/fork/check-custody-collect.sh "$compiler"
+node --import tsx tests/rpc-contract/lean-pilots.ts "$rust" "$pilots" --observe
+node --import tsx tests/rpc-contract/lean-pilots.ts "$rust" "$event" --require-event-parity
+bash onchain-lean/pilots/fork/check-c12.sh "$compiler" "$pilots" "$event"
 ```
 
 ## What changed

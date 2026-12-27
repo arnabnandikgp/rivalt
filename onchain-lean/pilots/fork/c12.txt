@@ -1,0 +1,95 @@
+0f55135e7beb120ce36c2745a7c93186315c5569
+
+Pilot.Select.entry bytes=4040 sha256=2dfc6c990918dab10b4dfe8a19c842481004b3e79ce117933a6403671bdbc2fa
+ok supplied ELF
+ok strict
+ok kernel.extern
+ok cell.spill
+ok cell.host
+ok emitted.spill
+ok emitted.host
+  read-bounds  : NOT CERTIFIED (checkDataLenBounds found no certificate)
+.so SHA-256 : 2dfc6c990918dab10b4dfe8a19c842481004b3e79ce117933a6403671bdbc2fa (4040 bytes)
+axioms: [Quot.sound, Classical.choice, propext]
+kernel-outputs PASS: LsvmKernelCert_7cbf9310b9a3a17b.certifiedOutputs_so for .so SHA-256 2dfc6c990918dab10b4dfe8a19c842481004b3e79ce117933a6403671bdbc2fa
+kernel-proof PASS: LsvmKernelCert_7cbf9310b9a3a17b.certifiedElf_so for .so SHA-256 2dfc6c990918dab10b4dfe8a19c842481004b3e79ce117933a6403671bdbc2fa
+
+Pilot.Quotes.entry bytes=7664 sha256=88151614eb39fc7e5b178dd405fa97467cd5f977beb90dd8e602f194113abf62
+ok supplied ELF
+ok strict
+ok kernel.extern
+ok cell.spill
+ok cell.host
+ok emitted.spill
+ok emitted.host
+  read-bounds  : NOT CERTIFIED (checkDataLenBounds found no certificate)
+.so SHA-256 : 88151614eb39fc7e5b178dd405fa97467cd5f977beb90dd8e602f194113abf62 (7664 bytes)
+axioms: [Quot.sound, Classical.choice, propext]
+kernel-outputs PASS: LsvmKernelCert_5456173e2372bca6.certifiedOutputs_so for .so SHA-256 88151614eb39fc7e5b178dd405fa97467cd5f977beb90dd8e602f194113abf62
+kernel-proof PASS: LsvmKernelCert_5456173e2372bca6.certifiedElf_so for .so SHA-256 88151614eb39fc7e5b178dd405fa97467cd5f977beb90dd8e602f194113abf62
+
+Pilot.Custody.entry bytes=11392 sha256=8c62bc888103fe649b296f8494f1e08121f2f1cf21bd0e171a8274722a20dbe7
+ok supplied ELF
+ok strict
+ok kernel.extern
+rejected cell.spill
+ok cell.host
+rejected emitted.spill
+ok emitted.host
+rejected spill function=2 label=fn_2_
+rejected spill step=1 instruction=LeanSVM.Compiler.Stmt.load (LeanSVM.SBPF.MemSize.b8) 3 1 0
+rejected spill step=4 instruction=LeanSVM.Compiler.Stmt.load (LeanSVM.SBPF.MemSize.b8) 9 1 8
+rejected spill step=4 instruction=LeanSVM.Compiler.Stmt.load (LeanSVM.SBPF.MemSize.b8) 16 1 16
+rejected spill step=4 instruction=LeanSVM.Compiler.Stmt.load (LeanSVM.SBPF.MemSize.b8) 22 1 24
+rejected spill function=5 label=fn_5_
+rejected spill step=2 instruction=LeanSVM.Compiler.Stmt.load (LeanSVM.SBPF.MemSize.b8) 4 1 80
+rejected spill function=7 label=fn_8_
+rejected spill step=2 instruction=LeanSVM.Compiler.Stmt.callTagWord 11 12 "fn_1_" #[0, 2, 9, 10]
+rejected spill step=3 instruction=LeanSVM.Compiler.Stmt.call (some 18) "fn_0_" #[0]
+rejected spill step=2 instruction=LeanSVM.Compiler.Stmt.callTagWord 26 27 "fn_1_" #[20, 2, 24, 25]
+rejected spill step=2 instruction=LeanSVM.Compiler.Stmt.call (some 32) "fn_0_" #[20]
+rejected spill step=2 instruction=LeanSVM.Compiler.Stmt.callTagWord 40 41 "fn_1_" #[34, 2, 38, 39]
+kernel-proof FAIL (Pilot.Custody.entry): renderCursorCertModule: a load or store of a buffer is not shown to stay off the stack cell, or a call to another program passes account infos that are not in a stack buffer of the program
+  read-bounds  : NOT CERTIFIED (checkDataLenBounds found no certificate)
+.so SHA-256 : 8c62bc888103fe649b296f8494f1e08121f2f1cf21bd0e171a8274722a20dbe7 (11392 bytes)
+
+Pilot.EventCustody.entry bytes=13208 sha256=cb8b2480783ea11d01acda032f9212e4a8424c455566beacfd6d62ff4125c90f
+ok supplied ELF
+ok strict
+ok kernel.extern
+rejected cell.spill
+rejected cell.host
+ok cell.logFields
+rejected cell.buffers
+rejected emitted.spill
+rejected emitted.host
+ok emitted.logFields
+rejected emitted.buffers
+rejected spill function=2 label=fn_2_
+rejected spill step=1 instruction=LeanSVM.Compiler.Stmt.load (LeanSVM.SBPF.MemSize.b8) 3 1 0
+rejected spill step=4 instruction=LeanSVM.Compiler.Stmt.load (LeanSVM.SBPF.MemSize.b8) 9 1 8
+rejected spill step=4 instruction=LeanSVM.Compiler.Stmt.load (LeanSVM.SBPF.MemSize.b8) 16 1 16
+rejected spill step=4 instruction=LeanSVM.Compiler.Stmt.load (LeanSVM.SBPF.MemSize.b8) 22 1 24
+rejected spill function=5 label=fn_5_
+rejected spill step=2 instruction=LeanSVM.Compiler.Stmt.load (LeanSVM.SBPF.MemSize.b8) 4 1 80
+rejected spill function=8 label=fn_8_
+rejected spill step=2 instruction=LeanSVM.Compiler.Stmt.callTagWord 14 15 "fn_1_" #[0, 2, 12, 13]
+rejected spill step=3 instruction=LeanSVM.Compiler.Stmt.call (some 21) "fn_0_" #[0]
+rejected spill step=2 instruction=LeanSVM.Compiler.Stmt.callTagWord 29 30 "fn_1_" #[23, 2, 27, 28]
+rejected spill step=1 instruction=LeanSVM.Compiler.Stmt.call (some 180) "fn_0_" #[23]
+rejected spill step=2 instruction=LeanSVM.Compiler.Stmt.callTagWord 188 189 "fn_1_" #[182, 2, 186, 187]
+rejected cell.buffer sol_memcpy_ args=#[23, 21, 15] facts=#[LeanSVM.Compiler.SpillVal.regionPtr 20480 258040 20541 257837, LeanSVM.Compiler.SpillVal.unknown,
+  LeanSVM.Compiler.SpillVal.const 32]
+rejected emitted.buffer sol_memcpy_ args=#[23, 21, 15] facts=#[LeanSVM.Compiler.SpillVal.regionPtr 20480 258040 20541 257837, LeanSVM.Compiler.SpillVal.unknown,
+  LeanSVM.Compiler.SpillVal.const 32]
+kernel-proof FAIL (Pilot.EventCustody.entry): renderCursorCertModule: a load or store of a buffer is not shown to stay off the stack cell, or a call to another program passes account infos that are not in a stack buffer of the program
+  read-bounds  : NOT CERTIFIED (checkDataLenBounds found no certificate)
+.so SHA-256 : cb8b2480783ea11d01acda032f9212e4a8424c455566beacfd6d62ff4125c90f (13208 bytes)
+
+[Hygiene & Axiom Audit PASSED] 1 theorems under `CheckedQuotes.`: 0 unconstrained existentials, strictly [propext, Classical.choice, Quot.sound].
+2/3 original pilots certified, 0/1 event variant certified
+[Hygiene & Axiom Audit PASSED] 36 theorems under `Pilot.CustodyWalk.`: 0 unconstrained existentials, strictly [propext, Classical.choice, Quot.sound].
+[Hygiene & Axiom Audit PASSED] 67 theorems under `Pilot.CustodyFrame.`: 0 unconstrained existentials, strictly [propext, Classical.choice, Quot.sound].
+[Hygiene & Axiom Audit PASSED] 29 theorems under `Pilot.CustodyCollect.`: 0 unconstrained existentials, strictly [propext, Classical.choice, Quot.sound].
+Checked Pilot.CustodyCollect.result at source level only
+Ordered custody events matched { cases: 14, committedEvents: 36, revertedEvents: 31 }
