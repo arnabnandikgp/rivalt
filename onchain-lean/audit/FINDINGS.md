@@ -16,7 +16,9 @@ A failed proof remains unresolved until we understand why it failed. A counterex
 | F005 | Open on original | Observable behavior | Separate adapter matches signed event fixtures. General replay is open. |
 | F006 | Resolved on fork | Compiler | Quote replay passes. CPI certification remains under F001. |
 | F007 | Resolved on fork | Compiler | Exact selector and output statements checked. Read bounds remain open. |
-| F008 | Open | Compiler | Neither custody artifact reaches certificate generation. |
+| F008 | Open on originals | Compiler | Both C13 revisions reached binary verification. |
+| F009 | Resolved on pilot | Execution | First risk-page projection omitted funded cash. Admission also missed the reservation witness rule. |
+| F010 | Open in automation | Compiler | Two generated source comparisons and the recursion limit require explicit proof support. |
 
 ## F001 · Calls to other programs
 
@@ -79,6 +81,20 @@ The [collector proof](../pilots/fork/CustodyCollect.lean) derives the correct se
 [Two revised sources](../pilots/c13/README.md) passed the frame and invocation gates with the same C12 compiler. For example, the event sender copies the margin key from 32 bytes at a fixed offset in the caller's context. It no longer reloads a pointer from a mutable scratch word. The transfer checks the participating lengths against their parsed values. This preserves the original control and adds a rejection if a length has changed. The pilot handles both calls without assuming a particular SPL response. Only the event-bearing file passed the log comparison. Both exact-file checks passed, including a separate application of the successful-output theorem to the event entry's admission conditions.
 
 Keep the original refusal, automatic read bounds, general pointer recovery, full financial postconditions and complete signed execution open. The local evidence establishes a workable layout for the pilot. It does not certify arbitrary helper graphs or either release program.
+
+## F009 · Signed fill effects
+
+**Observation.** The first C14 implementation matched two maker calls and eight binary records, yet the three changed risk pages differed. The cell contains scaled funded cash. Schema 7 also carries a separate whole-atom word for each offset. The initial pilot wrote only the scaled value.
+
+The first reservation comparison also surfaced a discrepancy. A flat trader with 1,000 cash, 978 reserved, a fee of one, initial margin of 20 and adverse mark difference of one meets the numerical limit exactly. A synthetic reservation without a live order still fails [movement planning](../../programs/clearing/src/execution/membership.rs) with 6012. At 979, routing already fails with 6026. The analogous maker boundary is 588 and 589 at 600 cash. These synthetic rows do not establish reachability through the production handlers.
+
+**Resolution.** [C14](../pilots/c14/README.md) updates both cash representations. On the flat no-order path it checks for unsupported reserves on selected positions after testing admission and before any maker call. The [harness](../../tests/rpc-contract/lean-execution.ts) checks whole pages, the separate cash field, exact errors and ordering. The Rust logic and economic rules are unchanged. Live order state and general membership updates remain open.
+
+## F010 · Source comparison for generated trade blocks
+
+**Observation.** On C12 the exact 20,000-byte C14 file passed strict diagnostics. The automatic kernel run built 170 support modules. The final module failed while comparing the selector and the risk-page insert with their generated blocks. Three deeply nested applications also hit the default recursion limit. Neither successful execution nor a failed comparison establishes that the generated programs agree or disagree.
+
+**Disposition.** [Two proof steps](../pilots/c14/complete.py) supply subtraction by zero and split long from short before comparing page addresses. Two applications still exceeded the recursion limit at 65,536. Marking `liftStep` locally irreducible for the event proofs let Lean compare its arguments without expanding the full action. The separate final module passed with the same declarations, definitions and program bytes. The [check](../pilots/c14/check-c14.sh) retains the original refusal. Automatic generation remains open until the same file passes without pilot-specific proof edits. Reproduce both comparisons against upstream's changed join tactic before proposing a compiler change.
 
 ## Review rule
 

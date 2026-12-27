@@ -1,0 +1,50 @@
+import C14_CERT
+import FillPolicy
+import LeanSVM.Compiler.CertKernel
+
+/-! Fresh import. Re-run the compiler's statement checker on the supplied
+file for both predicates, then apply the two results to a single execution. -/
+set_option autoImplicit false
+set_option maxRecDepth 16384
+set_option maxHeartbeats 12000000
+namespace CheckedFill
+open LeanSVM LeanSVM.Svm Pilot.FillPolicy
+
+open Lean LeanSVM.Compiler.CertKernel in
+run_cmd do
+  let some path ← IO.getEnv "C14_SUPPLIED_ELF" | throwError "missing ELF path"
+  let bytes ← IO.FS.readBinFile path
+  unless bytes.size == 20000 do throwError "unexpected ELF size"
+  let different := bytes.set! (bytes.size - 1) (bytes[bytes.size - 1]! ^^^ 1)
+  let env ← getEnv
+  for thm in [``C14_CERT.certifiedElf_so, ``C14_CERT.certifiedOutputs_so] do
+    -- Avoid expanding a 20,000-element list in the kernel on mismatches.
+    -- Matching inputs must also pass the compiler's full statement check.
+    let verify := fun (candidate : ByteArray) =>
+      if candidate != C14_CERT.suppliedElf then .error "file mismatch"
+      else checkStatement env thm candidate ``Pilot.Fill.entry
+    match verify bytes with
+    | .ok axs => logInfo m!"{thm} checked against supplied file, axioms {axs}"
+    | .error reason => throwError "{reason}"
+    -- The same theorem must fail for a same-length file differing in its final bit.
+    match verify different with
+    | .ok _ => throwError "accepted a different ELF"
+    | .error reason =>
+      unless reason == "file mismatch" do
+        throwError "unexpected refusal {reason}"
+      logInfo m!"{thm} file comparison refused a one-bit change to the last byte"
+
+theorem digest : LeanSVM.Compiler.CertificateSHA256Chunks.sha256Hex C14_CERT.suppliedElf =
+    "0a049a0b27bbf0fbad4d1552b16e12894bbbc78c31aae459d14c594d5bc1f781" :=
+  C14_CERT.so_sha256
+
+theorem result {c metas signers data progId cpi linked returns z}
+    (ran : ElfRan C14_CERT.suppliedElf c metas signers data progId cpi linked returns z) :
+    Outcome (instrStart c metas signers data progId cpi linked returns) z :=
+  machine C14_CERT.certifiedElf_so C14_CERT.certifiedOutputs_so ran
+
+end CheckedFill
+
+open Lean Elab Command in
+#eval show CommandElabM Unit from liftTermElabM do
+  LeanSVM.Verify.Hygiene.auditNamespace "CheckedFill."

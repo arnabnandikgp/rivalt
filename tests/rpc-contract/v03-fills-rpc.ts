@@ -2539,6 +2539,43 @@ async function run() {
   const initial = await reconcile("before first fill");
   assert.equal(initial.fees, 0n);
   const best = await order(true, 2n, 201n);
+  if (process.argv[3] === "--capture-c14") {
+    assert.equal(clearingSchema, 7);
+    assert.equal(makers.length, 3);
+    assert.equal(pages.length, 4);
+    assert.equal(initial.fees, 0n);
+    const instructions = {
+      best,
+      explicit: await order(true, 2n, 201n, [1n, 1n, 0n]),
+      explicitAC: await order(true, 2n, 201n, [1n, 0n, 1n]),
+      explicitBC: await order(true, 2n, 201n, [0n, 1n, 1n]),
+      expired: await order(true, 2n, 201n, undefined, false, pages, { expirySlot: 0n }),
+      foreign: await order(true, 2n, 201n, undefined, false, pages, { genesis: new Uint8Array(32) }),
+      price: await order(true, 2n, 195n),
+      fee: await order(true, 2n, 201n, undefined, false, pages, { fee: 0n }),
+      page: await order(true, 2n, 201n, undefined, false,
+        pages.filter((page) => page.shard !== makers[0].shard)),
+    };
+    await main.flush();
+    const clock = address("SysvarC1ock11111111111111111111111111111111");
+    const keys = [...new Set([
+      ...Object.values(instructions).flatMap((ix) => ix.accounts!.map((meta) => meta.address)),
+      payer.address, clock, mint, wallet, vault, ledger,
+    ])];
+    const snapshot = await rpc.call("getMultipleAccounts", [
+      keys, { encoding: "base64", commitment: "finalized" },
+    ]);
+    assert(snapshot.value.every(Boolean));
+    // Only public synthetic account data and unsigned instructions enter this fixture.
+    const orders = Object.fromEntries(Object.entries(instructions).map(([name, ix]) =>
+      [name, { programAddress: ix.programAddress,
+        accounts: ix.accounts!.map(({address, role}) => ({address, role})),
+        data: Buffer.from(ix.data!).toString("base64") }]));
+    writeFileSync(dir + "/orders-bank.json", JSON.stringify({
+      keys, accounts: snapshot.value, clock, orders, payer: payer.address, owner: owner.address,
+    }));
+    return;
+  }
   for (const binding of [
     { schema: clearingSchema === 1 ? 2 : 1 },
     { signatureVersion: clearingSchema === 1 ? 2 : 1 },
