@@ -8,7 +8,9 @@ abbrev Key := BitVec 256
 
 inductive Seed where
   | domain (id : UInt16)
+  | market (id : UInt32)
   | margin (owner : Key) (id : UInt32)
+  | isolated (margin : Key) (market : UInt32) (subId : UInt16)
   | cash (domain shard : UInt16)
   | vaultAuth (domain shard : UInt16)
   | vault (domain shard : UInt16) (mint : Key)

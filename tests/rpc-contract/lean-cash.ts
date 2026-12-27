@@ -30,6 +30,12 @@ import { fundLocalWallet } from "./local-sol.js";
 import { svmInstructionError } from "./instruction-errors.js";
 
 const elf = readFileSync(process.argv[2]);
+const ownerElf = process.argv[3] ? readFileSync(process.argv[3]) : undefined;
+if (ownerElf)
+  assert.equal(
+    readFileSync("onchain-lean/program/owner.sha256", "utf8").trim(),
+    createHash("sha256").update(ownerElf).digest("hex") + "  owner.so",
+  );
 const digest = createHash("sha256").update(elf).digest("hex");
 assert(
   readFileSync("onchain-lean/pilots/rust.sha256", "utf8")
@@ -78,6 +84,30 @@ type Case = {
   withdraw?: boolean;
   id?: number;
   occupied?: boolean;
+  operation?:
+    | "attach"
+    | "transfer"
+    | "allocate"
+    | "release"
+    | "closeMargin"
+    | "closePosition"
+    | "delegate";
+  positionCash?: bigint;
+  generation?: bigint;
+  destCash?: bigint;
+  destSeq?: bigint;
+  destClosed?: boolean;
+  foreignDomain?: boolean;
+  maker?: boolean;
+  children?: number;
+  target?: number;
+  ineligible?: boolean;
+  clearSlots?: boolean;
+  lastOrder?: boolean;
+  delegateKey?: number;
+  flags?: number;
+  expiry?: bigint;
+  positionClaim?: bigint;
   count?: number;
   held?: bigint;
   rolledBack?: number;
@@ -97,6 +127,378 @@ type Case = {
   error?: number;
 };
 const cases: Case[] = [
+  ...Array.from({ length: 16 }, (_, count) =>
+    Array.from({ length: count + 1 }, (_, idx) => ({
+      name: `attach-${count}-at-${idx}`,
+      operation: "attach" as const,
+      count,
+      target: idx * 2,
+      amount: 0n,
+    })),
+  ).flat(),
+  {
+    name: "attach-duplicate",
+    operation: "attach",
+    count: 15,
+    target: 13,
+    amount: 0n,
+    error: 6007,
+  },
+  {
+    name: "attach-cap",
+    operation: "attach",
+    count: 16,
+    target: 32,
+    amount: 0n,
+    error: 6011,
+  },
+  {
+    name: "attach-ineligible",
+    operation: "attach",
+    count: 1,
+    target: 2,
+    amount: 0n,
+    ineligible: true,
+    error: 6006,
+  },
+  {
+    name: "attach-foreign",
+    operation: "attach",
+    count: 1,
+    target: 2,
+    amount: 0n,
+    foreignDomain: true,
+    error: 6006,
+  },
+  {
+    name: "attach-session",
+    operation: "attach",
+    count: 15,
+    target: 0,
+    amount: 0n,
+    session: true,
+    error: 6042,
+  },
+  {
+    name: "attach-late",
+    operation: "attach",
+    count: 15,
+    target: 0,
+    amount: 0n,
+    marginSeq: high,
+    error: 6010,
+  },
+  {
+    name: "attach-inactive",
+    operation: "attach",
+    count: 1,
+    target: 2,
+    amount: 0n,
+    closed: true,
+    error: 6006,
+  },
+  { name: "transfer", operation: "transfer", amount: 37n },
+  { name: "transfer-all", operation: "transfer", amount: 200n },
+  {
+    name: "transfer-overdraw",
+    operation: "transfer",
+    amount: 201n,
+    error: 6009,
+  },
+  {
+    name: "transfer-destination-full",
+    operation: "transfer",
+    destCash: cap,
+    amount: 1n,
+    error: 6009,
+  },
+  {
+    name: "transfer-obligation",
+    operation: "transfer",
+    amount: 1n,
+    held: 1n,
+    error: 6012,
+  },
+  {
+    name: "transfer-late",
+    operation: "transfer",
+    amount: 1n,
+    destSeq: high,
+    error: 6010,
+  },
+  { name: "allocate", operation: "allocate", amount: 75n },
+  { name: "release", operation: "release", amount: 5n, positionCash: 5n },
+  {
+    name: "release-unfunded",
+    operation: "release",
+    amount: 6n,
+    positionCash: 5n,
+    error: 6009,
+  },
+  {
+    name: "allocate-claim",
+    operation: "allocate",
+    amount: 5n,
+    positionClaim: 1n,
+    error: 6012,
+  },
+  {
+    name: "close-position",
+    operation: "closePosition",
+    amount: 0n,
+    positionCash: 0n,
+  },
+  {
+    name: "close-generation",
+    operation: "closePosition",
+    amount: 0n,
+    positionCash: 0n,
+    generation: high,
+    error: 6010,
+  },
+  {
+    name: "close-position-funded",
+    operation: "closePosition",
+    amount: 0n,
+    positionCash: 1n,
+    error: 6012,
+  },
+  { name: "close-margin", operation: "closeMargin", amount: 0n, cash: 0n },
+  {
+    name: "close-funded",
+    operation: "closeMargin",
+    amount: 0n,
+    cash: 1n,
+    error: 6012,
+  },
+  {
+    name: "close-pending",
+    operation: "closeMargin",
+    amount: 0n,
+    cash: 0n,
+    occupied: true,
+    error: 6012,
+  },
+  { name: "set-delegate", operation: "delegate", amount: 0n, flags: 7 },
+  { name: "revoke-delegate", operation: "delegate", amount: 0n, flags: 0 },
+  {
+    name: "expires-now",
+    operation: "delegate",
+    amount: 0n,
+    flags: 1,
+    expiry: BigInt(now),
+    error: 6001,
+  },
+  {
+    name: "maker-only-flag",
+    operation: "delegate",
+    amount: 0n,
+    flags: 8,
+    error: 6001,
+  },
+  {
+    name: "empty-16",
+    operation: "closeMargin",
+    amount: 0n,
+    cash: 0n,
+    occupied: true,
+    clearSlots: true,
+  },
+  {
+    name: "last-order",
+    operation: "closeMargin",
+    amount: 0n,
+    cash: 0n,
+    occupied: true,
+    clearSlots: true,
+    lastOrder: true,
+    error: 6012,
+  },
+  {
+    name: "last-session",
+    operation: "transfer",
+    amount: 1n,
+    occupied: true,
+    clearSlots: true,
+    session: true,
+    error: 6012,
+  },
+  {
+    name: "transfer-16",
+    operation: "transfer",
+    amount: 1n,
+    occupied: true,
+    clearSlots: true,
+  },
+  { name: "transfer-zero", operation: "transfer", amount: 0n, error: 6009 },
+  {
+    name: "transfer-source-late",
+    operation: "transfer",
+    amount: 1n,
+    marginSeq: high,
+    error: 6010,
+  },
+  {
+    name: "transfer-inactive",
+    operation: "transfer",
+    amount: 1n,
+    closed: true,
+    error: 6005,
+  },
+  {
+    name: "transfer-to-retired",
+    operation: "transfer",
+    amount: 1n,
+    destClosed: true,
+    error: 6008,
+  },
+  {
+    name: "transfer-domain",
+    operation: "transfer",
+    amount: 1n,
+    foreignDomain: true,
+    error: 6008,
+  },
+  {
+    name: "position-max",
+    operation: "release",
+    cash: cap - 1n,
+    positionCash: 1n,
+    amount: 1n,
+  },
+  {
+    name: "position-above",
+    operation: "release",
+    cash: cap,
+    positionCash: 1n,
+    amount: 1n,
+    error: 6009,
+  },
+  {
+    name: "position-late",
+    operation: "allocate",
+    amount: 1n,
+    marginSeq: high,
+    error: 6010,
+  },
+  {
+    name: "position-mode",
+    operation: "allocate",
+    amount: 1n,
+    maker: true,
+    error: 6006,
+  },
+  {
+    name: "position-inactive",
+    operation: "allocate",
+    amount: 1n,
+    closed: true,
+    error: 6006,
+  },
+  {
+    name: "retire-without-child",
+    operation: "closePosition",
+    amount: 0n,
+    children: 0,
+    error: 6010,
+  },
+  {
+    name: "retire-with-claim",
+    operation: "closePosition",
+    amount: 0n,
+    positionClaim: 1n,
+    error: 6012,
+  },
+  {
+    name: "retire-late",
+    operation: "closePosition",
+    amount: 0n,
+    marginSeq: high,
+    error: 6010,
+  },
+  {
+    name: "retire-parent",
+    operation: "closeMargin",
+    amount: 0n,
+    cash: 0n,
+    children: 1,
+    error: 6012,
+  },
+  {
+    name: "retire-maker",
+    operation: "closeMargin",
+    amount: 0n,
+    cash: 0n,
+    maker: true,
+    error: 6012,
+  },
+  {
+    name: "retire-overflow",
+    operation: "closeMargin",
+    amount: 0n,
+    cash: 0n,
+    marginSeq: high,
+    error: 6010,
+  },
+  {
+    name: "delegation-pre-epoch",
+    operation: "delegate",
+    amount: 0n,
+    flags: 1,
+    expiry: -1n,
+    error: 6001,
+  },
+  {
+    name: "delegation-max-time",
+    operation: "delegate",
+    amount: 0n,
+    flags: 1,
+    expiry: (1n << 63n) - 1n,
+  },
+  {
+    name: "delegation-late",
+    operation: "delegate",
+    amount: 0n,
+    flags: 7,
+    marginSeq: high,
+    error: 6010,
+  },
+  {
+    name: "delegation-null-key",
+    operation: "delegate",
+    amount: 0n,
+    flags: 1,
+    delegateKey: 0,
+    error: 6001,
+  },
+  {
+    name: "revoke-nonzero-key",
+    operation: "delegate",
+    amount: 0n,
+    flags: 0,
+    delegateKey: 42,
+    error: 6001,
+  },
+  {
+    name: "revoke-nonzero-time",
+    operation: "delegate",
+    amount: 0n,
+    flags: 0,
+    expiry: 1n,
+    error: 6001,
+  },
+  ...[true, false].flatMap((maker) =>
+    [
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 32, 64, 128, 255,
+    ].map((flags) => ({
+      name: `permission-${maker ? "maker" : "trader"}-${flags}`,
+      operation: "delegate" as const,
+      amount: 0n,
+      flags,
+      maker,
+      error: (flags & ~(maker ? 15 : 7)) === 0 ? undefined : 6001,
+    })),
+  ),
   { name: "deposit", amount: 20n },
   { name: "occupied", amount: 1n, occupied: true, id: 719 },
   { name: "deposit-during-session", amount: 4n, occupied: true, session: true },
@@ -287,19 +689,21 @@ async function compare(t: Case) {
     (_, market) => {
       const q = t.mixed ? BigInt((market % 3) - 1) : 0n;
       return {
-        market,
+        market: t.operation === "attach" ? market * 2 + 1 : market,
         q,
         basis: q * 100n * unit,
         checkpoint: 0n,
-        trading: t.fractional
-          ? (-(market === 0 ? 4n : 5n) * unit) / 10n
-          : t.mixed && market % 4 === 0
-            ? unit
-            : -unit,
+        trading: t.clearSlots
+          ? 0n
+          : t.fractional
+            ? (-(market === 0 ? 4n : 5n) * unit) / 10n
+            : t.mixed && market % 4 === 0
+              ? unit
+              : -unit,
         funding: t.mixed ? unit / 8n : 0n,
-        generation: 1n,
+        generation: t.operation === "attach" ? BigInt(market + 2) : 1n,
         reservations: 0n,
-        openOrders: 0,
+        openOrders: t.lastOrder && market === 15 ? 1 : 0,
       };
     },
   );
@@ -310,6 +714,21 @@ async function compare(t: Case) {
   const debit = t.withdraw
     ? (debts.reduce((a, b) => a + b, 0n) + unit - 1n) / unit
     : 0n;
+  const [destination, destBump] = await pda(
+    "margin",
+    getAddressEncoder().encode(owner.address),
+    getU32Encoder().encode(id + 1),
+  );
+  const [position, positionBump] = await pda(
+    "iso",
+    getAddressEncoder().encode(margin),
+    getU32Encoder().encode(3),
+    getU16Encoder().encode(1),
+  );
+  const isolated =
+    t.operation === "allocate" ||
+    t.operation === "release" ||
+    t.operation === "closePosition";
   const marginBytes = Buffer.alloc(1698);
   marginBytes.set(
     c.getMarginEncoder().encode({
@@ -318,22 +737,62 @@ async function compare(t: Case) {
       domain,
       owner: owner.address,
       id,
-      mode: 1,
-      kind: 0,
+      mode: isolated ? 0 : 1,
+      kind: Number(!!t.maker),
       homeShard: 0,
       closed: Number(!!t.closed),
       reserved: t.held ?? 0n,
-      children: 0,
+      children: t.children ?? (isolated ? 1 : 0),
       cash,
       sequence: marginSeq,
-      delegate: key(0),
-      delegateExpiry: 0n,
-      delegateFlags: 0,
+      delegate: key(t.flags === 0 ? 41 : 0),
+      delegateExpiry: t.flags === 0 ? BigInt(now + 1) : 0n,
+      delegateFlags: t.flags === 0 ? 1 : 0,
       slots,
       liquidationSession: t.session ? 1n : 0n,
     }),
   );
   put(margin, marginBytes);
+  if (t.operation === "transfer") {
+    const dest = Buffer.alloc(1698);
+    dest.set(
+      c.getMarginEncoder().encode({
+        ...c.getMarginDecoder().decode(marginBytes),
+        bump: destBump,
+        closed: Number(!!t.destClosed),
+        domain: t.foreignDomain ? key(21) : domain,
+        id: id + 1,
+        cash: t.destCash ?? 4n,
+        sequence: t.destSeq ?? 10n,
+        reserved: 0n,
+      }),
+    );
+    put(destination, dest);
+  }
+  if (isolated)
+    put(
+      position,
+      c.getIsolatedEncoder().encode({
+        version: 7,
+        bump: positionBump,
+        margin,
+        subId: 1,
+        closed: 0,
+        cash: t.positionCash ?? 0n,
+        core: {
+          market: 3,
+          q: 0n,
+          basis: 0n,
+          checkpoint: 0n,
+          trading: t.positionClaim ?? 0n,
+          funding: 0n,
+          generation: t.generation ?? 1n,
+          reservations: 0n,
+          openOrders: 0,
+        },
+        fundedRemainder: 0n,
+      }),
+    );
   put(
     ledger,
     c.getCashLedgerEncoder().encode({
@@ -381,62 +840,56 @@ async function compare(t: Case) {
     const fault = r.id === rows.length - 1 ? t.fault : undefined;
     put(
       r.state,
-      c
-        .getMarketStateEncoder()
-        .encode({
-          version: 7,
-          bump: r.stateBump,
-          market: r.market,
-          revision: 1n,
-          status: 2,
-        }),
+      c.getMarketStateEncoder().encode({
+        version: 7,
+        bump: r.stateBump,
+        market: r.market,
+        revision: 1n,
+        status: 2,
+      }),
     );
     put(
       r.risk,
-      c
-        .getMarketRiskEntryEncoder()
-        .encode({
-          version: 7,
-          bump: r.riskBump,
-          profile: 1,
-          domain,
-          market: r.market,
-          marketId: r.id,
-          source: key(17),
-          sourceSequence: 1n,
-          publishSlot: fault === "stale" ? 1n : BigInt(now),
-          publishTime: BigInt(now),
-          price: 100000000n,
-          confidence: 0n,
-          confidenceBps: 1,
-          configRevision: 1n,
-          initialBps: 1000,
-          maintenanceBps: 500,
-          fundingIndex: t.mixed ? unit / 4n : 0n,
-          fundingEpoch: 1n,
-          nextFundingTime: BigInt(now + (fault === "funding" ? 0 : 3600)),
-          settlementStatus: 0,
-          riskPolicyVersion: 1n,
-          defaultEpoch: 0n,
-          sequence: 1n,
-          crossHolds: 0,
-          isolatedDefault: false,
-        }),
+      c.getMarketRiskEntryEncoder().encode({
+        version: 7,
+        bump: r.riskBump,
+        profile: 1,
+        domain,
+        market: r.market,
+        marketId: r.id,
+        source: key(17),
+        sourceSequence: 1n,
+        publishSlot: fault === "stale" ? 1n : BigInt(now),
+        publishTime: BigInt(now),
+        price: 100000000n,
+        confidence: 0n,
+        confidenceBps: 1,
+        configRevision: 1n,
+        initialBps: 1000,
+        maintenanceBps: 500,
+        fundingIndex: t.mixed ? unit / 4n : 0n,
+        fundingEpoch: 1n,
+        nextFundingTime: BigInt(now + (fault === "funding" ? 0 : 3600)),
+        settlementStatus: 0,
+        riskPolicyVersion: 1n,
+        defaultEpoch: 0n,
+        sequence: 1n,
+        crossHolds: 0,
+        isolatedDefault: false,
+      }),
     );
     put(
       r.settlement,
-      c
-        .getSettlementShardEncoder()
-        .encode({
-          version: 7,
-          bump: r.bump,
-          domain,
-          market: r.id,
-          shard: 0,
-          poolSubatoms: 0n,
-          dustSubatoms: 0n,
-          sequence: fault === "seq" ? high : 5n,
-        }),
+      c.getSettlementShardEncoder().encode({
+        version: 7,
+        bump: r.bump,
+        domain,
+        market: r.id,
+        shard: 0,
+        poolSubatoms: 0n,
+        dustSubatoms: 0n,
+        sequence: fault === "seq" ? high : 5n,
+      }),
     );
   }
   const input = {
@@ -450,7 +903,7 @@ async function compare(t: Case) {
     wallet,
     amount: t.amount,
   };
-  const ix = t.withdraw
+  const cashIx = t.withdraw
     ? withWithdrawalAccounts(
         c.getWithdrawInstruction(input),
         rows.map((r) =>
@@ -462,6 +915,60 @@ async function compare(t: Case) {
         t.fault === "extra" ? [key(68)] : [],
       )
     : c.getDepositInstruction(input);
+  const target = t.target ?? 0;
+  const [market, marketBump] = await pda(
+    "market",
+    getU32Encoder().encode(target),
+  );
+  if (t.operation === "attach")
+    put(
+      market,
+      c.getMarketEncoder().encode({
+        version: 7,
+        bump: marketBump,
+        domain: t.foreignDomain ? key(23) : domain,
+        id: target,
+        crossEligible: Number(!t.ineligible),
+        riskFeed: key(45),
+        initialBps: 1000,
+        maintenanceBps: 500,
+      }),
+    );
+  const ownerIx = { owner: signedOwner, margin, position };
+  const ix = (() => {
+    switch (t.operation) {
+      case "attach":
+        return c.getAttachCrossMarketInstruction({ ...ownerIx, market });
+      case "transfer":
+        return c.getTransferInternalCashInstruction({
+          owner: signedOwner,
+          source: margin,
+          destination,
+          amount: t.amount,
+        });
+      case "allocate":
+      case "release":
+        return c.getMoveIsolatedCashInstruction({
+          ...ownerIx,
+          amount: t.amount,
+          toPosition: t.operation === "allocate",
+        });
+      case "closeMargin":
+        return c.getCloseEmptyMarginInstruction(ownerIx);
+      case "closePosition":
+        return c.getCloseIsolatedPositionInstruction(ownerIx);
+      case "delegate":
+        return c.getSetDelegateInstruction({
+          owner: signedOwner,
+          margin,
+          key: key(t.delegateKey ?? (t.flags === 0 ? 0 : 42)),
+          flags: t.flags!,
+          expiry: t.expiry ?? (t.flags === 0 ? 0n : BigInt(now + 1)),
+        });
+      default:
+        return cashIx;
+    }
+  })();
   const signed = await signCanonicalInstructions(
     {
       async getLatestBlockhash() {
@@ -519,6 +1026,7 @@ async function compare(t: Case) {
     spl: bytes(token),
     slot: String(now),
     domainId: 0,
+    target,
     marginId: id,
     markets: rows.map((r) => [
       r.id,
@@ -532,8 +1040,27 @@ async function compare(t: Case) {
       [lb, bytes(ledger)],
       [sb, bytes(vaultAuthority)],
       [vb, bytes(vault)],
+      [destBump, bytes(destination)],
+      [positionBump, bytes(position)],
+      [marketBump, bytes(market)],
     ],
   };
+  const compiled =
+    t.operation && ownerElf
+      ? new LiteSVM().withSigverify(true).withBlockhashCheck(true)
+      : undefined;
+  if (compiled) {
+    compiled.addProgram(program, ownerElf!);
+    compiled.setClock(clock);
+    assert.equal(compiled.latestBlockhash(), svm.latestBlockhash());
+    for (const address of keys) {
+      if (address === program) continue;
+      const a = svm.getAccount(address);
+      assert(a.exists);
+      compiled.setAccount(a);
+      assert.deepEqual(compiled.getAccount(address), a, t.name);
+    }
+  }
   const out = svm.sendTransaction(tx);
   const meta = out instanceof FailedTransactionMetadata ? out.meta() : out;
   const error =
@@ -562,6 +1089,35 @@ async function compare(t: Case) {
     .logs()
     .filter((x) => x.startsWith("Program data: "))
     .map((x) => Array.from(Buffer.from(x.slice(14), "base64")));
+  let leanCu = 0;
+  if (compiled) {
+    const result = compiled.sendTransaction(
+      getTransactionDecoder().decode(wire),
+    );
+    const failed = result instanceof FailedTransactionMetadata;
+    const receipt = failed ? result.meta() : result;
+    assert.deepEqual(
+      failed ? svmInstructionError(result) : null,
+      error,
+      t.name + " " + receipt.logs().join(" "),
+    );
+    assert.equal(receipt.innerInstructions().flat().length, 0);
+    assert.equal(calls.length, 0);
+    assert.deepEqual(
+      receipt.logs().filter((x) => x.startsWith("Program data: ")),
+      meta.logs().filter((x) => x.startsWith("Program data: ")),
+      t.name,
+    );
+    for (const address of keys)
+      if (address !== program)
+        assert.deepEqual(
+          compiled.getAccount(address),
+          svm.getAccount(address),
+          t.name + " " + address,
+        );
+    leanCu = Number(receipt.computeUnitsConsumed());
+    assert(leanCu > 0 && leanCu <= 1_400_000);
+  }
   const cu = Number(meta.computeUnitsConsumed());
   assert(cu > 0 && cu <= 1_400_000);
   if (t.error !== undefined) {
@@ -571,6 +1127,61 @@ async function compare(t: Case) {
       t.name,
     );
     assert.equal(events.length, t.rolledBack ?? 0, t.name);
+  } else if (t.operation) {
+    const after = c.getMarginDecoder().decode(Buffer.from(post[1]));
+    assert.equal(after.sequence, marginSeq + 1n);
+    assert.equal(calls.length, 0);
+    const moved = ["transfer", "allocate", "release"].includes(t.operation);
+    assert.equal(events.length, Number(moved));
+    if (moved)
+      assert.equal(
+        after.cash,
+        cash + (t.operation === "release" ? t.amount : -t.amount),
+      );
+    if (t.operation === "attach") {
+      assert.equal(after.liquidationSession, 0n);
+      const expected = [
+        ...slots,
+        {
+          market: target,
+          q: 0n,
+          basis: 0n,
+          checkpoint: 0n,
+          trading: 0n,
+          funding: 0n,
+          generation: 1n,
+          reservations: 0n,
+          openOrders: 0,
+        },
+      ].sort((a, b) => a.market - b.market);
+      assert.deepEqual(after.slots, expected, t.name);
+    }
+    if (t.operation === "transfer") {
+      const dest = c.getMarginDecoder().decode(Buffer.from(post[2]));
+      assert.equal(dest.cash, (t.destCash ?? 4n) + t.amount);
+      assert.equal(dest.sequence, (t.destSeq ?? 10n) + 1n);
+      assert.equal(after.cash + dest.cash, cash + (t.destCash ?? 4n));
+    }
+    if (isolated) {
+      const child = c.getIsolatedDecoder().decode(Buffer.from(post[2]));
+      assert.equal(after.cash + child.cash, cash + (t.positionCash ?? 0n));
+    }
+    if (t.operation === "closeMargin") assert.equal(after.closed, 1);
+    if (t.operation === "closePosition") {
+      const ip = c.getIsolatedDecoder().decode(Buffer.from(post[2]));
+      assert.deepEqual(
+        [ip.closed, ip.core.generation, after.children],
+        [1, 2n, 0],
+      );
+    }
+    if (t.operation === "delegate") {
+      assert.equal(after.delegateFlags, t.flags);
+      assert.equal(after.delegate, key(t.flags === 0 ? 0 : 42));
+      assert.equal(
+        after.delegateExpiry,
+        t.flags === 0 ? 0n : (t.expiry ?? BigInt(now + 1)),
+      );
+    }
   } else {
     const delta = t.withdraw ? -t.amount : t.amount;
     const l = c.getCashLedgerDecoder().decode(Buffer.from(post[3]));
@@ -606,8 +1217,9 @@ async function compare(t: Case) {
   return {
     name: t.name,
     bank,
-    report: { post, calls, events: error ? [] : events },
+    report: { accepted: !error, post, calls, events: error ? [] : events },
     cu,
+    leanCu,
     size: wire.length,
     keys: keys.length,
     error: t.error,
@@ -616,6 +1228,11 @@ async function compare(t: Case) {
 
 const results = [];
 for (const t of cases) results.push(await compare(t));
+assert.equal(new Set(results.map((r) => r.name)).size, cases.length);
+assert.equal(
+  results.filter((r) => r.leanCu > 0).length,
+  ownerElf ? cases.filter((t) => t.operation).length : 0,
+);
 const lean = execFileSync(
   "lake",
   ["env", "lean", "-DwarningAsError=true", "--run", "audit/CashBank.lean"],
@@ -632,7 +1249,7 @@ const reports = lean
   .map((x) => JSON.parse(x));
 assert.equal(reports.length, results.length);
 for (const [i, r] of results.entries()) {
-  for (const k of ["events", "calls", "post"] as const)
+  for (const k of ["accepted", "events", "calls", "post"] as const)
     assert.deepEqual(reports[i][k], r.report[k], r.name + " " + k);
   console.log(
     r.name,
@@ -641,5 +1258,6 @@ for (const [i, r] of results.entries()) {
     r.cu,
     r.size,
     r.keys,
+    r.leanCu,
   );
 }

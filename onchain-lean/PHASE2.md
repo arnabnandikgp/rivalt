@@ -48,3 +48,20 @@ node --import tsx tests/rpc-contract/lean-cash.ts "$RUST_DIR/rivalt_v03_clearing
 * The signed run checked 44 synthetic v1 transactions, 26 commits and 18 refusals. LiteSVM executed Rust. The Lean host adapter consumed the decoded instruction bytes, meta flags and original account data. Compare all input account data after execution, attempted token payloads and keys, and committed event bytes in order. The Rust run also asserts expected error codes and reverted log counts separately. Maxima were 2,155 bytes, 59 keys and 264,536 Rust CU.
 
 Both handlers stay open. The adapter assumes ordinary initialized non-native SPL accounts and canonical PDA results. It does not implement every Anchor/SPL failure, distinguish Lean refusal codes or model attempted log prefixes on rollback. The portfolio uses mathematical integers with validity guards. General bounds on intermediate arithmetic, all account and event encodings, platform behavior and execution of this source as a signed program remain to verify. C13 certified a different, restricted program.
+
+## Owner changes and cross membership
+
+[Owner](Venue/Owner.lean) models five operations on the decoded, initialized margin and optional child or destination. The source checks the owner signature, addresses, PDA witnesses, state and privileges. The exact movement results specify which balances change, which sequences advance and which event is written. The position must be clear in both directions. The close conditions preserve claims by refusing retirement with a nonzero trading or funding claim. The delegate mask result covers all 256 flag values for each account kind and the writeback result preserves the slot vector. A zero flag revokes only with an empty key and zero expiry.
+
+[Membership](Venue/Membership.lean) inserts a fresh generation-one slot into a strictly ordered portfolio. The proofs keep every old slot, require a new market, limit the output to 16 unique entries and preserve the account outside the sequence and new vector including its trailing session word. This assumes a valid initial ordering. The reader and writer use schema-7 images. A general proof of decoding arbitrary serialized portfolios after insertion remains open.
+
+```sh
+source ops/env.sh
+bash onchain-lean/program/check-owner.sh "$C12_MERGE_DIR" "$RUST_DIR"
+```
+
+Use a clean checkout of the [compiler fork](https://github.com/arnabnandikgp/lean-svm/commit/bfc8ff5a86e70d213cff3ab14616caa3e2f3a825) and the same reviewed clearing build. The driver prints the case name, Rust outcome, call count, Rust CU, message bytes, keys and Lean CU. A zero Lean CU entry means host comparison only.
+
+* 273 signed messages matched the Lean host projection, including the previous 44 cash cases. For the other 229 (170 commits and 59 refusals), LiteSVM also ran the identical signed transaction on a second bank with the [owner program](program/Owner.lean). The comparison covered full non-program accounts including payer and balances, exact custom errors, no inner calls, event data in order and rollback. The 136 successful attachment cases cover every insertion index for each initial width from zero to 15.
+* On those 229 fixtures the Rust CU minimum, median, nearest-rank p95 and maximum were 1,386 / 3,044 / 3,578 / 6,159. Lean used 1,764 / 3,726 / 3,922 / 4,793. The largest owner message used 374 bytes and five keys. The compiler reported a 112-byte entry frame and zero heap allocation. These measurements apply to this synthetic mix only.
+* The 12,000-byte [owner binary](program/owner.sha256) passed lowering, optimization and translation checks. Adding `--kernel` to the reproduction command **fails** at the [frame check](audit/FINDINGS.md#f012--owner-program-bounds). The two implementations share `Transfer.allowed`. Their other code, including the two insertion algorithms, still needs a correspondence proof. PDA inputs on the host come from the fixture. Full Anchor refusal precedence, noncanonical inputs, alias behavior, all serialized effects and the on-chain entry proofs are open.

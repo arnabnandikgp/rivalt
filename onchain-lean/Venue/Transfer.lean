@@ -22,9 +22,12 @@ theorem next_iff {x y : UInt64} :
   · simp only [reduceCtorEq, false_iff]
     omega
 
+@[inline] def allowed (bound source destination amount : UInt64) : Bool :=
+  0 < amount && amount ≤ source && source ≤ bound &&
+    destination ≤ bound && amount ≤ bound - destination
+
 def move (bound source destination amount : UInt64) : Option (UInt64 × UInt64) :=
-  if 0 < amount && amount ≤ source && source ≤ bound &&
-      destination ≤ bound && amount ≤ bound - destination then
+  if allowed bound source destination amount then
     some (source - amount, destination + amount)
   else none
 
@@ -33,7 +36,7 @@ theorem move_iff {b s d n l r : UInt64} :
       0 < n.toNat ∧ s.toNat ≤ b.toNat ∧ l.toNat + n.toNat = s.toNat ∧
       r.toNat = d.toNat + n.toNat ∧ r.toNat ≤ b.toNat := by
   have hb := b.toNat_lt
-  simp only [move, Bool.and_eq_true, decide_eq_true_eq,
+  simp only [move, allowed, Bool.and_eq_true, decide_eq_true_eq,
     UInt64.lt_iff_toNat_lt, UInt64.toNat_zero, UInt64.le_iff_toNat_le]
   split
   · next h =>
@@ -55,5 +58,16 @@ theorem conserves {b s d n l r : UInt64} (h : move b s d n = some (l, r)) :
   have := move_iff.mp h
   rw [move_iff]
   omega
+
+theorem allowed_iff (b s d n : UInt64) :
+    allowed b s d n = true ↔
+    0 < n.toNat ∧ n.toNat ≤ s.toNat ∧ s.toNat ≤ b.toNat ∧ d.toNat + n.toNat ≤ b.toNat := by
+  simp only [allowed, Bool.and_eq_true, decide_eq_true_eq, UInt64.lt_iff_toNat_lt,
+    UInt64.toNat_zero, UInt64.le_iff_toNat_le]
+  by_cases hd : d ≤ b
+  · rw [UInt64.toNat_sub_of_le _ _ hd]
+    omega
+  · rw [UInt64.le_iff_toNat_le] at hd
+    omega
 
 end Venue.Transfer

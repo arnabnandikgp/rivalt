@@ -10,7 +10,7 @@ These are wire measurements only. Account validity, actual calls, execution cost
 
 The first milestone gives the venue a checked specification and a register of open program obligations. **All full venue handlers and release binaries remain unverified.** The Rust programs remain the implementation. The comparison target is the fresh schema-7 `local-unified` build at `d6f21d3d`, including both maker identities. The schema-6 control, private recovery profiles and the local test oracle have separate evidence. The default financial write gate remains in place.
 
-[Phase 2](PHASE2.md) starts with executable deposit and withdrawal cash arithmetic. The 64-bit planner agrees with the integer model for every input. Authentication, transfers and complete instruction proofs remain open.
+[Phase 2](PHASE2.md) checks cash arithmetic, cross admission, owner operations and membership. The 64-bit planner agrees with the integer model for every input. The six-instruction owner program matched 229 signed cases. Its binary proof and complete instruction proofs remain open.
 
 ## What has a proof
 

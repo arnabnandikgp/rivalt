@@ -103,6 +103,12 @@ The first cross withdrawal on top of `a5db1d77` reused the nine-account writer. 
 
 Write the whole planned settlement balance once. [ledgerReadback](../Venue/CashWire.lean) proves that all three written words read back correctly and that the header, length and fees are preserved for every 76-byte ledger. The [signed replay](../../tests/rpc-contract/lean-cash.ts) retains the case. Rust and the economic contract were unchanged. The writer proof assumes the correct input projection and planned balances.
 
+## F012 · Owner program bounds
+
+**Claim tested.** The [owner comparison](../program/check-owner.sh) could produce an exact binary certificate on the C12 merge at `bfc8ff5a`. The five-instruction build at SHA-256 prefix `200e86665c9c` passed 86 signed cases. The kernel generator could not establish separation of a buffer from a stack cell. Adding sorted membership insertion with a memory-set call hit an unsupported syscall instead. Explicit stores for the new slot remove that dependency.
+
+**Still open.** Rebuild the [current six-instruction version](../program/owner.sha256) with `--kernel`. The supplied ELF and strict diagnostics pass. The first spill rejection is the eight-byte store at block 59 step 1 of the entry function. The checker tracks the account cursor but cannot discharge the frame condition. The host and emitted checks also fail. Automatic read bounds are absent. The separate signed replay includes the single transfer of 37 from 200 to 4. Successful execution does not establish the universal memory property. Preserve the failure and require a checked derivation before claiming the executable is verified. No production change or compiler relaxation.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

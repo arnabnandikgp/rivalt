@@ -11,4 +11,6 @@ import Venue.CashWire
 import Venue.Portfolio
 import Venue.RiskWire
 import Venue.Cross
+import Venue.Owner
+import Venue.Membership
 import Venue.Witnesses
