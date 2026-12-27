@@ -14,7 +14,7 @@ The [original pilots](README.md) remain the control. The fork started at [dbe7e3
 
 The selector result links the Lean entry to the machine model. It does not establish that the projected plan is optimal or that its inputs are authenticated. The compiler reported no automatic read-bounds certificate for any pilot. Quotes and Custody also fail independent spill and host checks. Adding syscall names to an acceptance list would leave those obligations open.
 
-**Next prove the four-slice signer.** The [C08 transfer](#c08-checked-transfer) discharged the smaller call on a separate fixture. Both maker replies and event logs follow. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
+**Next check both maker replies.** The [C08 transfer](#c08-checked-transfer) and [C09 signer](#c09-four-seed-signer) cover separate fixtures. Event logs follow. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
 
 ## C08 checked transfer
 
@@ -33,6 +33,24 @@ compiler=../lean-svm
 # Set evidence to the path printed relative to the compiler root.
 node --import tsx tests/rpc-contract/lean-transfer.ts "$compiler/$evidence/deposit.so" \
   d73097b1b5a31240f75b9c4912ccdf8eeb3bac91ed0717bf90b3e80ed091d86d
+```
+
+## C09 four-seed signer
+
+The [C09 fork](https://github.com/arnabnandikgp/lean-svm/tree/534afaeee844b2d971195f509e2e92e2079fc20c) certifies a separate 2,928-byte fixture. It uses the four-slice layout of the vault signer. The fixture takes the domain, shard and bump from the instruction and fixes a synthetic destination. The custody pilot instead reads the domain and bump from state and uses shard zero. This fixture has no customer ledger, canonical bump check or withdrawal entitlement. Its account set and authority assumptions should never be used as a venue instruction.
+
+The [signer theorem](https://github.com/arnabnandikgp/lean-svm/blob/534afaeee844b2d971195f509e2e92e2079fc20c/Examples/VaultTransferSigner.lean) decodes the group after the inner call frame has been prepared. The [payment theorem](https://github.com/arnabnandikgp/lean-svm/blob/534afaeee844b2d971195f509e2e92e2079fc20c/Examples/VaultTransferEffect.lean) proves that every successful execution has the derived vault owner, a fixed destination and an exact, nonwrapping debit and credit. It assumes the modeled platform, SPL policy, 472 bytes of stack room, distinct canonical transfer accounts, no outer signature on the four token slots and no source delegate. Both ELF statements passed. A source refusal precludes successful machine execution. Automatic read bounds remain open.
+
+Five of 22 signed LiteSVM 1.6.1 transactions succeeded. Each used 375 bytes, 1,501 CU and one checked transfer, with only the fee payer signing. The comparison covers zero and maximum shard IDs, maximum domain ID, changes to each seed field, the fixed recipient, a substituted signer, invalid lengths, amount, precision, program, owner, account count, duplicate and writable privileges. All 17 refusals left the checked accounts unchanged. The invalid bump produced a general program failure with a specific signer-seed diagnostic. The harness checks both. These failure classes and rollback are observations on this runtime.
+
+Use the compiler at `534afaeee844b2d971195f509e2e92e2079fc20c` and the printed evidence directory.
+
+```sh
+source ops/env.sh
+compiler=../lean-svm
+(cd "$compiler" && bash scripts/check-checked-deposit.sh vault)
+node --import tsx tests/rpc-contract/lean-transfer.ts "$compiler/$evidence/vault.so" \
+  24014ba536cda12df49fac2943c26c127b69e0dae8363aacb7187d46ad1b2650 --vault
 ```
 
 ## What changed

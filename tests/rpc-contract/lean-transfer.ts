@@ -1,9 +1,11 @@
-/** Signed local comparison for C08. The caller supplies the very ELF checked by the compiler. */
+/** Signed local comparison for C08 and C09. The caller supplies the very ELF checked by the compiler. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   getAddressDecoder,
+  getProgramDerivedAddress,
+  getU16Encoder,
   getCompiledTransactionMessageDecoder,
   getTransactionDecoder,
   getU64Encoder,
@@ -77,6 +79,7 @@ async function sign(svm: LiteSVM, ix: Instruction, withOwner: boolean) {
   );
   const wire = signed.transaction.serialize();
   const tx = getTransactionDecoder().decode(wire);
+  assert.equal(Object.keys(tx.signatures).length, withOwner ? 2 : 1);
   const keys = getCompiledTransactionMessageDecoder().decode(
     tx.messageBytes,
   ).staticAccounts;
@@ -88,24 +91,49 @@ async function sign(svm: LiteSVM, ix: Instruction, withOwner: boolean) {
   return { wire, keys };
 }
 
-const [path, expectedHash, ...extra] = process.argv.slice(2);
+const [path, expectedHash, mode, ...extra] = process.argv.slice(2);
+const withdraw = mode === "--vault";
 assert(
-  path && expectedHash && extra.length === 0,
-  "Pass the ELF and its reviewed SHA-256",
+  path &&
+    expectedHash &&
+    extra.length === 0 &&
+    (mode === undefined || withdraw),
+  "Pass the ELF and its reviewed SHA-256, then --vault for C09",
 );
 const elf = readFileSync(path);
 const digest = createHash("sha256").update(elf).digest("hex");
 assert.equal(digest, expectedHash);
-console.log("CheckedDeposit", elf.length, digest);
+console.log(withdraw ? "VaultTransfer" : "CheckedDeposit", elf.length, digest);
+
+const word = (n: number) => Uint8Array.from(getU16Encoder().encode(n));
+const derived = (domain: number, shard: number) =>
+  getProgramDerivedAddress({
+    programAddress: program,
+    seeds: ["vault_auth", word(domain), word(shard)],
+  });
+const primary = await derived(0x1234, 0x5678);
+const source = withdraw ? vault : wallet;
+const recipient = withdraw ? wallet : vault;
 
 // LiteSVM 1.6.1 distinguishes fieldless instruction errors and SPL custom codes.
 const data = 2,
   account = 3,
   programId = 6,
-  privilege = 37;
+  privilege = 37,
+  failedToComplete = 39;
 const insufficient = { custom: 1 },
   decimals = { custom: 18 },
   authority = { custom: 4 };
+const onlyVault = [
+  ["shardZero", 17n, null, 1],
+  ["maxIds", 20n, null, 1],
+  ["otherDomain", 1n, privilege, 0],
+  ["otherShard", 1n, privilege, 0],
+  ["wrongBump", 1n, failedToComplete, 0],
+  ["highBits", 1n, data, 0],
+  ["otherRecipient", 1n, account, 0],
+  ["signerSubstitute", 1n, account, 0],
+] as const;
 const scenarios = [
   ["one", 1n, null, 1],
   ["part", 13n, null, 1],
@@ -115,7 +143,7 @@ const scenarios = [
   ["zero", 0n, data, 0],
   ["decimals", 1n, decimals, 1],
   ["otherOwner", 1n, authority, 1],
-  ["missingSigner", 1n, privilege, 0],
+  ...(withdraw ? onlyVault : ([["missingSigner", 1n, privilege, 0]] as const)),
   ["duplicate", 1n, account, 0],
   ["short", 1n, data, 0],
   ["long", 1n, data, 0],
@@ -125,6 +153,37 @@ const scenarios = [
 ] as const;
 for (const [name, amount, expectedError, callCount] of scenarios) {
   const svm = bank(elf);
+  const domain =
+    name === "maxIds" ? 65535 : name === "otherDomain" ? 1 : 0x1234;
+  const shard =
+    name === "maxIds"
+      ? 65535
+      : name === "shardZero"
+        ? 0
+        : name === "otherShard"
+          ? 2
+          : 0x5678;
+  const [pda, bump] = await derived(domain, shard);
+  const authorityKey =
+    !withdraw || name === "signerSubstitute"
+      ? owner.address
+      : name === "otherDomain" || name === "otherShard"
+        ? primary[0]
+        : pda;
+  const destination = name === "otherRecipient" ? key(19) : recipient;
+  const instruction = withdraw
+    ? Uint8Array.of(
+        ...wide(amount),
+        ...word(domain),
+        ...word(shard),
+        name === "wrongBump" ? bump - 1 : bump,
+        0,
+        0,
+        name === "highBits" ? 1 : 0,
+      )
+    : Uint8Array.from(wide(amount));
+  if (withdraw && authorityKey !== owner.address)
+    put(svm, authorityKey, new Uint8Array());
   put(
     svm,
     mint,
@@ -152,20 +211,22 @@ for (const [name, amount, expectedError, callCount] of scenarios) {
     );
   put(
     svm,
-    wallet,
-    tok(name === "otherOwner" ? payer.address : owner.address, 20n),
+    source,
+    tok(name === "otherOwner" ? payer.address : authorityKey, 20n),
     token,
   );
-  put(svm, vault, tok(vaultAuthority, 260n), token);
-  const signed = name !== "missingSigner";
+  put(svm, destination, tok(vaultAuthority, 260n), token);
+  const signed = withdraw
+    ? name === "signerSubstitute"
+    : name !== "missingSigner";
   const accounts: NonNullable<Instruction["accounts"]>[number][] = [
-    { address: wallet, role: 1 },
+    { address: source, role: 1 },
     { address: mint, role: 0 },
     {
-      address: name === "duplicate" ? wallet : vault,
+      address: name === "duplicate" ? source : destination,
       role: name === "readonly" ? 0 : 1,
     },
-    { address: owner.address, role: signed ? 2 : 0 },
+    { address: authorityKey, role: signed ? 2 : 0 },
     { address: name === "program" ? program : token, role: 0 },
   ];
   if (name === "extra") accounts.push({ address: key(71), role: 0 });
@@ -176,12 +237,12 @@ for (const [name, amount, expectedError, callCount] of scenarios) {
       accounts,
       data:
         name === "long"
-          ? Uint8Array.of(...wide(amount), 0)
-          : wide(amount).slice(0, name === "short" ? 7 : 8),
+          ? Uint8Array.of(...instruction, 0)
+          : instruction.slice(0, name === "short" ? -1 : undefined),
     },
     signed,
   );
-  const all = [wallet, mint, vault, owner.address, token, program];
+  const all = [source, mint, destination, authorityKey, token, program];
   const before = all.map((a) => svm.getAccount(a));
   const result = svm.sendTransaction(getTransactionDecoder().decode(tx.wire));
   const failed = result instanceof FailedTransactionMetadata;
@@ -189,6 +250,11 @@ for (const [name, amount, expectedError, callCount] of scenarios) {
   const inner = receipt.innerInstructions().flat();
   const success = expectedError === null;
   if (result instanceof FailedTransactionMetadata) {
+    if (name === "wrongBump")
+      assert.match(
+        receipt.logs().join("\n"),
+        /Could not create program address with signer seeds/,
+      );
     const failure = result.err();
     assert(typeof failure === "object" && "err" in failure, name);
     const tag = failure.err();
@@ -218,7 +284,7 @@ for (const [name, amount, expectedError, callCount] of scenarios) {
           ...v,
           data:
             i === 0
-              ? tok(owner.address, 20n - changed)
+              ? tok(authorityKey, 20n - changed)
               : tok(vaultAuthority, 260n + changed),
         },
   );
@@ -233,7 +299,7 @@ for (const [name, amount, expectedError, callCount] of scenarios) {
     assert.equal(tx.keys[ix.programIdIndex()], token);
     assert.deepEqual(
       [...ix.accounts()].map((i) => tx.keys[i]),
-      [wallet, mint, vault, owner.address],
+      [source, mint, destination, authorityKey],
     );
     assert.deepEqual([...ix.data()], [12, ...wide(amount), 6]);
   }
