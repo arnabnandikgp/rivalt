@@ -4,9 +4,9 @@ The [original pilots](README.md) remain the control. The fork started at [dbe7e3
 
 ## Decision
 
-**Keep Rust in place. The fork certified one of the three original binaries.** At [fc45e97](https://github.com/arnabnandikgp/lean-svm/commit/fc45e971facfa365a2c2be5929f74a7597952189) the full probe completed with exit 3. All three matched the original bytes and passed strict validation. The [recorded results](fork/checkpoint.txt) include the separately printed theorem types and axiom sets. The generated selector proof has linter warnings about unused names and simplification arguments.
+**Keep Rust in place. C07 certified Select and [C10](#c10-two-maker-confirmation) certified Quotes on separate compiler revisions. Custody is still open.** At [fc45e97](https://github.com/arnabnandikgp/lean-svm/commit/fc45e971facfa365a2c2be5929f74a7597952189) the full probe completed with exit 3. All three matched the original bytes and passed strict validation. The [recorded results](fork/checkpoint.txt) include the separately printed theorem types and axiom sets. The generated selector proof has linter warnings about unused names and simplification arguments.
 
-| Pilot | Bytes | Kernel result on the fork |
+| Pilot | Bytes | Kernel result at C07 |
 |---|---:|---|
 | Select | 4,040 | Both theorems passed for the signed program, including its 72-byte result. |
 | Quotes | 7,664 | Missing invocation, return-slot read and memory comparison witnesses. |
@@ -14,7 +14,7 @@ The [original pilots](README.md) remain the control. The fork started at [dbe7e3
 
 The selector result links the Lean entry to the machine model. It does not establish that the projected plan is optimal or that its inputs are authenticated. The compiler reported no automatic read-bounds certificate for any pilot. Quotes and Custody also fail independent spill and host checks. Adding syscall names to an acceptance list would leave those obligations open.
 
-**Next check both maker replies.** The [C08 transfer](#c08-checked-transfer) and [C09 signer](#c09-four-seed-signer) cover separate fixtures. Event logs follow. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
+**Next check ordered event logs and memory copies.** The [C08 transfer](#c08-checked-transfer) and [C09 signer](#c09-four-seed-signer) cover separate fixtures. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
 
 ## C08 checked transfer
 
@@ -51,6 +51,26 @@ compiler=../lean-svm
 (cd "$compiler" && bash scripts/check-checked-deposit.sh vault)
 node --import tsx tests/rpc-contract/lean-transfer.ts "$compiler/$evidence/vault.so" \
   24014ba536cda12df49fac2943c26c127b69e0dae8363aacb7187d46ad1b2650 --vault
+```
+
+## C10 two-maker confirmation
+
+The [C10 compiler](https://github.com/arnabnandikgp/lean-svm/tree/de24ed7e5da09d768911327839d64e679324f0a7) checked both kernel statements for the original 7,664-byte `Quotes.so` at SHA-256 `88151614eb39fc7e5b178dd405fa97467cd5f977beb90dd8e602f194113abf62`. The earlier witness-free run stopped at the invocation guard. The [caller proof](fork/QuoteProof.lean) derives that guard from the six serialized slots and the 452-byte instruction. It covers the scratch regions and the two 142-byte request spans, including paths that refuse.
+
+The [machine theorem](fork/QuoteEntry.lean) specializes both statements to the same successful run. Under the compiler's `ElfRan` premises it recovers a successful strict parse, both ordered confirmations and the [final checks](fork/QuotePair.lean). The maker amounts match the words read at offsets 40 and 48 in the final state before returning. The fee is within its cap. The sum fits the limit without wrapping. The program returns the eight little-endian bytes of that sum and the modeled caller identity.
+
+The [call trace](fork/QuoteTrace.lean) exposes both zero-result invocations and their decoders. For each return slot whose byte count fits a u64, the [decoder proof](fork/QuoteEffect.lean) establishes that this very invocation supplied the reply, its padded producer matches the 32-byte account key, and all 166 bytes equal the expected bytes in that leg immediately after the call, before the reply copy. The amount comes from offset 142 of those bytes. The host remains a model. No result attributes arbitrary handler behavior to a verified maker implementation, or establishes an automatic read-bounds certificate, signed-order authorization, input authenticity, optimality, a portfolio update or a trade.
+
+In a separate LiteSVM run against the pinned Rust makers the three successful cases each returned 5,003. Best and exact-reserve used 15,249 CU and Explicit used 14,837 CU. All 14 signed messages used eight keys and 844 bytes. Five refusals preceded both calls, one followed the first call and five followed the second. The harness checks the exact inner requests, order and unchanged maker accounts. These counts are observations on the signed fixtures.
+
+Reproduce from the Rivalt root with the C10 checkout, Lean 4.36.0, and the [control artifacts](README.md#reproduce). The [gate](fork/check-quotes.sh) checks the supplied digest, compiles the proofs separately from the pinned project, requires both kernel statements and applies them in a fresh Lean module. `QUOTE_JOBS` sets the number of parallel proof workers. The separate signed command here uses the original control set. The [event comparison](#signed-event-comparison) exercises the same maker cases with the event variant.
+
+```sh
+source ops/env.sh
+compiler=../lean-svm
+pilots=onchain-lean/.lake/build/rivalt-pilots
+LEAN_NUM_THREADS=2 QUOTE_JOBS=2 bash onchain-lean/pilots/fork/check-quotes.sh "$compiler" "$pilots"
+node --import tsx tests/rpc-contract/lean-pilots.ts target/unified-deploy "$pilots" --observe
 ```
 
 ## What changed

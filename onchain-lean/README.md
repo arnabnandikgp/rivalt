@@ -1,6 +1,6 @@
 # Rivalt Lean
 
-**Decision after the [executable pilots](pilots/README.md)** — Continue source proofs and keep Rust as the implementation. The signed tests exercised four-seed token transfers and two sequential maker responses. Event parity and certification of both call paths remain open. A green observation job records these limits.
+**Decision after the [executable pilots](pilots/README.md)** — Continue source proofs and keep Rust as the implementation. The signed tests exercised four-seed token transfers and two sequential maker responses. The [compiler fork](pilots/COMPILER.md#c10-two-maker-confirmation) has separate exact proofs for Select and Quotes. The original Custody and its event variant remain open. A green observation job records these limits.
 
 ### Pilot input sizes
 
@@ -8,7 +8,7 @@ Run `pnpm exec vitest run packages/sdk/src/lean-pilot-wire.test.ts` after the st
 
 These are wire measurements only. Account validity, actual calls, execution cost, rollback and headroom for bundled operations require runtime tests. See [F001](audit/FINDINGS.md#f001--calls-to-other-programs) for the signer and return-data requirements.
 
-The first milestone gives the venue a checked specification and a register of open program obligations. **No Rivalt handler or Rivalt binary is verified here.** The Rust programs remain the implementation. The comparison target is the fresh schema-7 `local-unified` build at `d6f21d3d`, including both maker identities. The schema-6 control, private recovery profiles and the local test oracle have separate evidence. The default financial write gate remains in place.
+The first milestone gives the venue a checked specification and a register of open program obligations. **All full venue handlers and release binaries remain unverified.** The Rust programs remain the implementation. The comparison target is the fresh schema-7 `local-unified` build at `d6f21d3d`, including both maker identities. The schema-6 control, private recovery profiles and the local test oracle have separate evidence. The default financial write gate remains in place.
 
 ## What has a proof
 

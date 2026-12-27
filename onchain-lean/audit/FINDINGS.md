@@ -23,7 +23,7 @@ A failed proof remains unresolved until we understand why it failed. A counterex
 
 [Upstream audit](https://github.com/aeyakovenko/lean-svm/blob/dca7379d/AUDIT.md#not-covered) excludes cross-program calls from automatic kernel certification. The [compiler check](compiler.sh) exercises a supported example, alternate bytes and the upstream unsupported call. This is a compiler limitation. No Rivalt execution is tested by these fixtures.
 
-Keep the pin for source development. In PR 2 isolate an SPL transfer and a maker quote with return data. Evaluate upstream progress or a scoped compiler change. Require exact artifact proofs and discharged assumptions for both calls and the final binaries before extending any public guarantee to compiled code. Retain the original program semantics. No fork or upstream submission is implied.
+Keep the pin for source development. The [fork review](../pilots/COMPILER.md) covers the two transfer fixtures at C08 and C09 and the original Quotes artifact at C10. Each proof has its own compiler revision and host premises. Require exact artifact proofs and discharged assumptions for the full handlers and final binaries before extending any public guarantee to compiled code.
 
 ## F002 · Feasibility does not imply execution
 
