@@ -74,6 +74,12 @@ The [C12 replay](../pilots/COMPILER.md#c12-custody-and-the-port-decision) checke
 
 The [collector proof](../pilots/fork/CustodyCollect.lean) derives the correct serialized indices and preservation of headers on successful calls under the fixed pilot layout. The compiler needs evidence at the point of each instruction, including prefixes of calls that ultimately fail. Carry pointer contents through writes and helper calls, tie the dynamic cursor to the serialized walk, and discharge both invocation sites. Recheck the exact files and the signed cases. Keep the broader handler obligations open.
 
+### C13 disposition
+
+[Two revised sources](../pilots/c13/README.md) passed the frame and invocation gates with the same C12 compiler. For example, the event sender copies the margin key from 32 bytes at a fixed offset in the caller's context. It no longer reloads a pointer from a mutable scratch word. The transfer checks the participating lengths against their parsed values. This preserves the original control and adds a rejection if a length has changed. The pilot handles both calls without assuming a particular SPL response. Only the event-bearing file passed the log comparison. Both exact-file checks passed, including a separate application of the successful-output theorem to the event entry's admission conditions.
+
+Keep the original refusal, automatic read bounds, general pointer recovery, full financial postconditions and complete signed execution open. The local evidence establishes a workable layout for the pilot. It does not certify arbitrary helper graphs or either release program.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

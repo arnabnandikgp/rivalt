@@ -1,0 +1,11 @@
+--- Pilot/Events.lean
++++ Pilot/Events.lean
+@@ -19,7 +19,7 @@
+   storeU8 e 8 7
+   memcpy (e + 9) (pool + 10) 32
+   storeU32 e 41 (← loadU32 slot 0)
+-  memcpy (e + 45) (← loadU64 ctx 48) 32
++  memcpy (e + 45) (ctx + 144) 32
+   storeU64 e 77 (← loadU64 pool 80)
+   storeU64 e 85 1
+   memcpy (e + 93) (slot + 4) 24

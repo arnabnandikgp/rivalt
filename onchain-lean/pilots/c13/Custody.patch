@@ -1,0 +1,113 @@
+--- Pilot/Custody.lean
++++ Pilot/Custody.lean
+@@ -1 +1 @@
+-import LeanSVM.CPI
++import Pilot.Transfer
+@@ -20,0 +21,17 @@
++@[inline] def marketRecord (acc : AccountView) (pid : Ptr) (size tag : UInt64) : SolanaM Ptr := do
++  AccountView.requireNonDup acc
++  check (← pubkeyEq (AccountView.ownerPtr acc) pid)
++  check ((← AccountView.dataLen acc) == size)
++  let p := AccountView.dataPtr acc
++  check ((← loadU64 p 0) == tag && (← loadU8 p 8) == 7)
++  return p
++
++@[inline] def step (acc : AccountView) : SolanaM Ptr := do
++  let dup ← rawLoadU8 acc
++  if dup == ABI.nonDupMarker then
++    let dlen ← rawLoadU64 (acc + ABI.accDataLenOffset)
++    let stride := (dlen + ABI.accStrideRoundAdd) &&& ABI.align8Mask
++    return acc + stride
++  else
++    return acc + 8
++
+@@ -23 +40 @@
+-  let state ← record cursor pid 51 0xc2a4605fd77b7d00
++  let state ← marketRecord cursor pid 51 0xc2a4605fd77b7d00
+@@ -25,2 +42,2 @@
+-  check (second == (← AccountView.nextCursor cursor))
+-  let risk ← record second pid 243 0x0daa795200b17e82
++  check (second == (← step cursor))
++  let risk ← marketRecord second pid 243 0x0daa795200b17e82
+@@ -28,2 +45,2 @@
+-  check (third == (← AccountView.nextCursor second))
+-  let _ ← record third pid 88 0x51b763cb3a2c481a
++  check (third == (← step second))
++  let _ ← marketRecord third pid 88 0x51b763cb3a2c481a
+@@ -66 +83 @@
+-  settle cursor slot (← loadU64 ctx 0) (← loadU64 ctx 8) id
++  settle cursor slot (ctx + 80) (ctx + 112) id
+@@ -69 +86 @@
+-  settle (cursor + marketStride) (slot + 96) (← loadU64 ctx 0) (← loadU64 ctx 8) (id + 1)
++  settle (cursor + marketStride) (slot + 96) (ctx + 80) (ctx + 112) (id + 1)
+@@ -72 +89 @@
+-  settle (cursor + 2 * marketStride) (slot + 192) (← loadU64 ctx 0) (← loadU64 ctx 8) (id + 2)
++  settle (cursor + 2 * marketStride) (slot + 192) (ctx + 80) (ctx + 112) (id + 2)
+@@ -75 +92 @@
+-  settle (cursor + 3 * marketStride) (slot + 288) (← loadU64 ctx 0) (← loadU64 ctx 8) (id + 3)
++  settle (cursor + 3 * marketStride) (slot + 288) (ctx + 80) (ctx + 112) (id + 3)
+@@ -85,29 +101,0 @@
+-/-- Build classic Token TransferChecked with Rivalt's unchanged authority seeds. -/
+-@[noinline] def pay (token vault mint wallet : AccountView) (ctx : Ptr) : SolanaM Unit := do
+-  let auth ← loadU64 ctx 16
+-  let domain ← loadU64 ctx 24
+-  let amount ← loadU64 ctx 32
+-  let buf ← stackAlloc 440
+-  let metas := buf + 40
+-  let infos := buf + 104
+-  let instruction := buf + 328
+-  let tag := buf + 344
+-  storeU64 tag 0 0x75615f746c756176
+-  storeU16 tag 8 0x6874
+-  storeU16 tag 10 0
+-  let seeds ← writePdaSignerSeeds4 (buf + 360) tag 10 (domain + 10) 2 (tag + 10) 2 (domain + 77) 1
+-  storeU8 instruction 0 12
+-  storeU64 instruction 1 amount
+-  storeU8 instruction 9 6
+-  writeMeta metas vault 1 0
+-  writeMeta (metas + 16) mint 0 0
+-  writeMeta (metas + 32) wallet 1 0
+-  writeMeta (metas + 48) auth 0 1
+-  writeAccountInfo infos vault
+-  writeAccountInfo (infos + 56) mint
+-  writeAccountInfo (infos + 112) wallet
+-  writeAccountInfo (infos + 168) auth
+-  writeInstruction buf (AccountView.keyPtr token) metas 4 instruction 10
+-  let status ← sysInvokeSignedC buf infos 4 seeds 1
+-  SolanaM.require (status == 0) status
+-
+@@ -126,0 +115,10 @@
++@[inline] def copyKey (dst src : Ptr) : SolanaM Unit := do
++  let w0 ← rawLoadU64 src
++  rawStoreU64 dst w0
++  let w1 ← rawLoadU64 (src + 8)
++  rawStoreU64 (dst + 8) w1
++  let w2 ← rawLoadU64 (src + 16)
++  rawStoreU64 (dst + 16) w2
++  let w3 ← rawLoadU64 (src + 24)
++  rawStoreU64 (dst + 24) w3
++
+@@ -136,0 +135,6 @@
++  let nt ← AccountView.dataLen token
++  let nw ← AccountView.dataLen wallet
++  let nm ← AccountView.dataLen mint
++  let nv ← AccountView.dataLen vault
++  let no ← AccountView.dataLen owner
++  let na ← AccountView.dataLen auth
+@@ -139 +143 @@
+-  let ctx ← stackAlloc 80
++  let ctx ← stackAlloc 144
+@@ -173,5 +177,2 @@
+-    storeU64 ctx 0 pid
+-    storeU64 ctx 8 dk
+-    storeU64 ctx 16 auth
+-    storeU64 ctx 24 d
+-    storeU64 ctx 32 amount
++    copyKey (ctx + 80) pid
++    copyKey (ctx + 112) dk
+@@ -184 +185 @@
+-    pay token vault mint wallet ctx
++    Transfer.withdraw token vault mint wallet auth nt nv nm nw na amount d
+@@ -192 +193 @@
+-    tokenTransferChecked token wallet mint vault owner amount 6
++    Transfer.deposit token wallet mint vault owner nt nw nm nv no amount
