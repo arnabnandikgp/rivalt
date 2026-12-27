@@ -1,0 +1,77 @@
+--- Custody.lean
++++ EventCustody.lean
+@@ -2,0 +3 @@
++import Pilot.Events
+@@ -8 +9 @@
+-namespace Pilot.Custody
++namespace Pilot.EventCustody
+@@ -21 +22,2 @@
+-@[noinline] def settle (cursor slot pid domain : Ptr) (id : UInt64) : SolanaM Unit := do
++@[noinline] def settle (cursor slot pid ctx : Ptr) (id : UInt64) : SolanaM Unit := do
++  let domain ← loadU64 ctx 8
+@@ -27,4 +28,0 @@
+-  let third := second + ABI.accFixedStride + 248
+-  check (third == (← AccountView.nextCursor second))
+-  let _ ← record third pid 88 0x51b763cb3a2c481a
+-  let pool := AccountView.dataPtr third
+@@ -41,4 +38,0 @@
+-  check (← pubkeyEq (pool + 10) domain)
+-  check ((← loadU32 pool 42).toUInt64 == id && (← loadU16 pool 46) == 0)
+-  check ((← loadU64 pool 48) == 0 && (← loadU64 pool 56) == 0)
+-  check ((← loadU64 pool 64) == 0 && (← loadU64 pool 72) == 0)
+@@ -51,0 +46,15 @@
++  -- The planner validates every snapshot and the cash limit before
++  -- collection. A missing final shard is discovered during collection.
++  if (← loadU8 ctx 56) == 0 then return ()
++  SolanaM.require (id * 3 + 3 <= (← loadU64 ctx 64)) 6027
++  let third := second + ABI.accFixedStride + 248
++  check (third == (← AccountView.nextCursor second))
++  let _ ← record third pid 88 0x51b763cb3a2c481a
++  let pool := AccountView.dataPtr third
++  check (← pubkeyEq (pool + 10) domain)
++  check ((← loadU32 pool 42).toUInt64 == id && (← loadU16 pool 46) == 0)
++  check ((← loadU64 pool 48) == 0 && (← loadU64 pool 56) == 0)
++  check ((← loadU64 pool 64) == 0 && (← loadU64 pool 72) == 0)
++  storeU64 pool 48 1000000000000
++  storeU64 pool 80 (← checkedAdd64 (← loadU64 pool 80) 1)
++  Events.collection ctx slot pool
+@@ -54,2 +62,0 @@
+-  storeU64 pool 48 1000000000000
+-  storeU64 pool 80 (← checkedAdd64 (← loadU64 pool 80) 1)
+@@ -66 +73 @@
+-  settle cursor slot (← loadU64 ctx 0) (← loadU64 ctx 8) id
++  settle cursor slot (← loadU64 ctx 0) ctx id
+@@ -69 +76 @@
+-  settle (cursor + marketStride) (slot + 96) (← loadU64 ctx 0) (← loadU64 ctx 8) (id + 1)
++  settle (cursor + marketStride) (slot + 96) (← loadU64 ctx 0) ctx (id + 1)
+@@ -72 +79 @@
+-  settle (cursor + 2 * marketStride) (slot + 192) (← loadU64 ctx 0) (← loadU64 ctx 8) (id + 2)
++  settle (cursor + 2 * marketStride) (slot + 192) (← loadU64 ctx 0) ctx (id + 2)
+@@ -75 +82 @@
+-  settle (cursor + 3 * marketStride) (slot + 288) (← loadU64 ctx 0) (← loadU64 ctx 8) (id + 3)
++  settle (cursor + 3 * marketStride) (slot + 288) (← loadU64 ctx 0) ctx (id + 3)
+@@ -141,0 +149 @@
++  let now ← loadU64 ctx 40
+@@ -171 +179,3 @@
+-    SolanaM.require (n == 9 + slots * 3) 6027
++    -- The fixture orders each triple as state, risk, shard. Only the
++    -- last shard can be absent. Each risk pair must still be present.
++    SolanaM.require (n == 9 + slots * 3 || n + 1 == 9 + slots * 3) 6027
+@@ -178,0 +189 @@
++    storeU64 ctx 48 (AccountView.keyPtr margin)
+@@ -180,0 +192,2 @@
++    storeU8 ctx 56 0
++    storeU64 ctx 64 (n - 9)
+@@ -183,0 +197,3 @@
++    storeU8 ctx 56 1
++    storeU64 ctx 40 0
++    let _ ← collect ctx start (m + 154) slots
+@@ -201,2 +217,6 @@
+-
+-end Pilot.Custody
++  storeU64 ctx 40 now
++  storeU8 ctx 56 (if withdraw then 1 else 0)
++  storeU64 ctx 64 amount
++  Events.movement ctx owner domain margin wallet
++
++end Pilot.EventCustody

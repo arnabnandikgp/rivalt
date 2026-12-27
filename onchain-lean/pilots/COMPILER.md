@@ -1,0 +1,79 @@
+# Compiler fork review
+
+The [original pilots](README.md) remain the control. The fork started at [dbe7e3a](https://github.com/aeyakovenko/lean-svm/commit/dbe7e3a82948fb6245202be6925c14ca8b327b8f), a later upstream revision than the project's pinned [dca7379d](https://github.com/aeyakovenko/lean-svm/commit/dca7379d). Use the same Lean 4.36.0 toolchain and the original [three signed pilot binaries](elf.sha256). Keep the Lake manifest unchanged. No public deployment, migration or change to the Rust financial rules is proposed.
+
+## Decision
+
+**Keep Rust in place. The fork certified one of the three original binaries.** At [fc45e97](https://github.com/arnabnandikgp/lean-svm/commit/fc45e971facfa365a2c2be5929f74a7597952189) the full probe completed with exit 3. All three matched the original bytes and passed strict validation. The [recorded results](fork/checkpoint.txt) include the separately printed theorem types and axiom sets. The generated selector proof has linter warnings about unused names and simplification arguments.
+
+| Pilot | Bytes | Kernel result on the fork |
+|---|---:|---|
+| Select | 4,040 | Both theorems passed for the signed program, including its 72-byte result. |
+| Quotes | 7,664 | Missing invocation, return-slot read and memory comparison witnesses. |
+| Custody | 11,392 | Missing invocation witnesses at two sites. |
+
+The selector result links the Lean entry to the machine model. It does not establish that the projected plan is optimal or that its inputs are authenticated. The compiler reported no automatic read-bounds certificate for any pilot. Quotes and Custody also fail independent spill and host checks. Adding syscall names to an acceptance list would leave those obligations open.
+
+**Next prove one complete call.** Start with the smaller unsigned checked transfer, derive its descriptor, account and memory conditions from a reachable caller and carry the runtime effect through the machine replay. Require the exact file, both checked statements and a signed comparison. Then cover the four-slice signer, both maker replies and event logs. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
+
+## What changed
+
+| Review | Evidence | Limit |
+|---|---|---|
+| [C01](https://github.com/arnabnandikgp/lean-svm/pull/1) | Recompile, compare the supplied bytes, report the rejected nodes and run the kernel driver separately. All three baseline certificates were blocked. | Diagnostic predicates can locate a failure. Passing them alone proves no theorem about a file. |
+| [C02](https://github.com/arnabnandikgp/lean-svm/pull/2) | The stack proof covers a fixed-length return buffer inside a known allocation, separated from the compiler stack cell. Small direct and helper-written returns certify. | The proof needs the actual pointer and length facts. Unknown lengths and overruns still fail. |
+| [C03](https://github.com/arnabnandikgp/lean-svm/pull/4) | Strict replay now checks the comparison ABI. The exact quote binary passes strict validation. Large proofs can use one worker with at most four lowering chunks per module. | Replay still needs a comparison witness for kernel certification. |
+| [C04](https://github.com/arnabnandikgp/lean-svm/pull/5) | The actual four-slice writer stages ten words. The decoder reconstructs the signer group when those words survive. A separate theorem derives unsigned checked-transfer balance conservation and privileges. | Assumes appropriate account geometry, distinct keys, successful transfer and the existing runtime policy. Signed transfer effects remain open. |
+| [C05](https://github.com/arnabnandikgp/lean-svm/pull/6) | The full count, program ID and all compared bytes are tied to the current return slot. The tests cover shorter and longer replies, a different producer and a changed last byte. | The source of that slot and the sequencing of two real calls still need proof. |
+| [C06](https://github.com/arnabnandikgp/lean-svm/pull/7) | Lower binary log fields and execute a separate event adapter. Test base64, multiple fields and no memory writes in the model. | Assumes valid readable slices. The compiler refuses to certify this call. |
+| [C07](https://github.com/arnabnandikgp/lean-svm/pull/8) | For the no-rodata path the driver checks a second theorem against the exact entry and supplied bytes. Its negative control uses the right theorem name with the wrong proposition. | This concerns successful runs under the modeled host. Validator conformance, read bounds and resource ceilings remain separate. |
+
+The original `CertifiedElf` success clause gives a halting machine run with zero return code and the same account memory and CPI calls. A selector could satisfy that statement without a theorem about the selected plan it returns. The fork also checks `CertifiedOutputs`, retaining the exact return bytes, producer and ordered host log on the same run. The original failure clause excludes zero status on a halting error path. It does not equate exact error codes or error logs. Both proofs must pass the driver's independent statement and axiom checks.
+
+The first large replay exceeded the laptop's practical memory budget. Separating the lowering modules from the worker count was insufficient. One forward optimization step in `Pilot.Select.consider` still contained 82 blocks. C07 checks its header, groups of four block pairs and the remaining tail with separate kernel declarations. A generic theorem recombines them into the compiler's existing `validateOptStepWithCert` proposition. A five-block regression changes only the last return. The header and first four blocks pass and the tail fails. An isolated run of the 82-block proof passed with `lean -M4200 -DElab.async=false`. This limit applies to that run only. Earlier interrupted replays are excluded from the result.
+
+[Two local lemmas](fork/Boundaries.lean) specialize the components to Rivalt. The vault lemma uses the original ten-byte tag, two domain bytes, two zero bytes and the bump. It assumes the authority and the invocation-time descriptor and slice contents. The quote lemma derives the required buffer separation for the 392-byte layout, with displacement 184 for data and 352 for the producer. It requires the 166-byte return count, a 32-byte producer and the indicated successful runtime operations. It compares the producer against the key visible after the copy. The caller must establish these premises and the identity of that key.
+
+## Signed event comparison
+
+The control's seven successful calls omit 36 events. An early 12,728-byte development build matched all committed events, but produced different pre-rollback traces in four failed calls. It collected while reading each market. Rust [plans across all snapshots first](../../programs/clearing/src/execution/withdrawal.rs) and looks up each shard during collection. The revised [patch](fork/Custody.patch) checks the fixed layout and snapshots, computes availability, then collects and logs in order. The [encoder](fork/Events.lean) uses the two schema-7 discriminators, account identities, quantities, sequences and little-endian fields. The fixed scenario has zero funding, empty initial pools and a one-atom debt per occupied slot.
+
+The final [13,208-byte file](fork/event.sha256) was compared with the [Rust control](rust.sha256) on fresh LiteSVM 1.6.1 banks. All 14 signed custody cases matched on the full compared account state, expected outcome, checked transfer inputs, exact ordered binary logs and their position relative to SPL invocation. This includes **36 committed events** and **31 events on failed calls**. Only the former belong in the committed ledger. Unrelated text logs, timings and compute use are outside this comparison.
+
+| Successful fixture | Rust CU | Event pilot CU | Matching events |
+|---|---:|---:|---:|
+| Deposit | 12,576 | 2,714 | 1 |
+| Deposit with 16 slots | 13,647 | 2,714 | 1 |
+| Withdraw without slots | 12,648 | 2,982 | 1 |
+| One flat slot | 27,719 | 4,243 | 2 |
+| Four longs | 87,754 | 8,044 | 5 |
+| Eight mixed | 135,742 | 13,106 | 9 |
+| Sixteen mixed | 264,130 | 23,230 | 17 |
+
+The one-atom overshoot, reserve, active session, stale last market and token refusal produced no binary logs. The missing final shard logged 15 collections. Late sequence overflow logged 16 and rolled back the token transfer. The pilot assumes canonical accounts in a fixed order, the specified sizes and a restricted slot shape. It is smaller than the Rust handler and performs less validation. These measurements give no production speedup estimate. The 4,032 selector and 14 maker cases also passed their original projections. Neither projection implements a full trade.
+
+A second compiler invocation reproduced all 13,208 bytes. Strict replay rejected the 14 memory-copy and two binary-log nodes at the ABI check. The kernel witness scan additionally rejects both invocation sites. Binary logs require a host model for the two levels of reads, operational bounds and an ordered trace proof. The experiment does not cover actual indexer replay, Surfpool, Agave, production features or other instructions.
+
+## Reproduce the review
+
+Use a separate checkout of [the compiler fork](https://github.com/arnabnandikgp/lean-svm) at `fc45e971facfa365a2c2be5929f74a7597952189`. Put Lean 4.36.0 and Lake on PATH. Start at the Rivalt root with the locked JS dependencies and the [control artifacts](README.md#reproduce). Adjust these three paths for the local checkouts. Keeping the controls elsewhere avoids replacing the files under test.
+
+```sh
+source ops/env.sh
+compiler=../lean-svm
+pilots=onchain-lean/.lake/build/rivalt-pilots
+rust=target/unified-deploy
+export LEAN_NUM_THREADS=1
+(cd "$compiler" && bash scripts/check-cert-diagnostics.sh)
+bash onchain-lean/pilots/probe-fork.sh "$compiler" "$pilots"
+```
+
+Run the event experiment separately.
+
+```sh
+bash onchain-lean/pilots/fork/check-events.sh "$compiler" "$pilots" "$rust"
+```
+
+The [probe](probe-fork.sh) checks the original digests, rebuilds the pilot sources and checks the arithmetic and [call premises](fork/Boundaries.lean) with the fork. It stores separate diagnostic and kernel logs per pilot in a fresh directory. Exit 0 requires three pairs of exact-byte and output certificates. Exit 3 means all three comparisons finished with at least one recognized compiler refusal. A tool error, unexpected proof failure or mismatch is an error even when there are also expected refusals.
+
+The [event experiment](fork/check-events.sh) checks the baseline source digest before applying a zero-context patch to a temporary copy. It requires the reviewed event digest, independent recompilation, the recorded strict and host-call refusals, then the signed comparison. A change to any verdict requires review. The baseline's two acceptance commands remain available independently. Never count a matching refusal as a certificate.

@@ -37,10 +37,14 @@ import { svmInstructionError } from "./instruction-errors.js";
 const [rust, lean, mode, ...rest] = process.argv.slice(2);
 assert(
   rest.length === 0 &&
-    (mode === "--observe" || mode === "--require-custody-parity"),
-  "Choose --observe for regression evidence or --require-custody-parity for the custody gate",
+    (mode === "--observe" ||
+      mode === "--require-custody-parity" ||
+      mode === "--require-event-parity"),
+  "Choose --observe, --require-custody-parity or --require-event-parity",
 );
 const gaps: string[] = [];
+let committedEvents = 0;
+let revertedEvents = 0;
 assert(
   rust && lean,
   "Pass the schema-7 Rust artifact directory and Lean pilot directory",
@@ -48,7 +52,12 @@ assert(
 const digest = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 function artifact(dir: string, name: string) {
   const buf = readFileSync(join(dir, name + ".so"));
-  const manifest = dir === rust ? "rust.sha256" : "elf.sha256";
+  const manifest =
+    dir === rust
+      ? "rust.sha256"
+      : name === "EventCustody"
+        ? "fork/event.sha256"
+        : "elf.sha256";
   const lines = readFileSync(
     join("onchain-lean/pilots", manifest),
     "utf8",
@@ -61,7 +70,10 @@ function artifact(dir: string, name: string) {
 }
 const control = artifact(rust, "rivalt_v03_clearing");
 const selectCode = artifact(lean, "Select");
-const cashCode = artifact(lean, "Custody"),
+const cashCode = artifact(
+    lean,
+    mode === "--require-event-parity" ? "EventCustody" : "Custody",
+  ),
   quoteCode = artifact(lean, "Quotes");
 const makers = [artifact(rust, "maker-a"), artifact(rust, "maker-b")];
 const program = c.RIVALT_V03_CLEARING_PROGRAM_ADDRESS;
@@ -174,8 +186,14 @@ function run(svm: LiteSVM, signed: Signed) {
     });
   const cu = Number(meta.computeUnitsConsumed());
   assert(cu > 0 && cu <= budget.computeUnitLimit);
-  const events = meta.logs().filter((log) => log.startsWith("Program data: "));
-  return { error, cu, events, calls, result: meta.returnData() };
+  const logs = meta.logs();
+  const events = logs.filter((log) => log.startsWith("Program data: "));
+  const observations = logs.filter(
+    (line) =>
+      line.startsWith("Program data: ") ||
+      line.startsWith(`Program ${token} invoke [`),
+  );
+  return { error, cu, events, calls, observations, result: meta.returnData() };
 }
 const accounts = Array.from({ length: 16 }, async (_, id) => {
   const [market] = await pda("market", word(id));
@@ -506,6 +524,20 @@ async function custody(label: keyof typeof labels) {
       label + " Lean " + addr,
     );
   }
+  if (mode === "--require-event-parity") {
+    assert.equal(
+      ra.observations.length,
+      ra.events.length + ra.calls.length,
+      label,
+    );
+    assert.deepEqual(
+      rb.observations,
+      ra.observations,
+      label + " event/CPI order",
+    );
+    if (success) committedEvents += ra.events.length;
+    else revertedEvents += ra.events.length;
+  }
   if (success) {
     assert.equal(
       ra.events.length,
@@ -736,6 +768,14 @@ if (gaps.length) console.log("Custody parity BLOCKED", gaps);
 console.log(
   "Execution parity BLOCKED: projected selector and quote calls only",
 );
-if (mode === "--require-custody-parity") {
+if (mode !== "--observe") {
   assert.deepEqual(gaps, [], "Committed custody event differences");
+}
+if (mode === "--require-event-parity") {
+  assert.deepEqual([committedEvents, revertedEvents], [36, 31]);
+  console.log("Ordered custody events matched", {
+    cases: Object.keys(labels).length,
+    committedEvents,
+    revertedEvents,
+  });
 }

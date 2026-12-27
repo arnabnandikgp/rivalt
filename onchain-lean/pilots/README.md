@@ -12,7 +12,9 @@ Use fresh LiteSVM 1.6.1 JS banks from the workspace lock with signature and bloc
 
 A missing certificate or behavior difference blocks a full port. A narrower experiment may demonstrate a mechanism. Record the missing cases as open. Require runtime feature reconciliation and matched native scheduling before making performance or release claims.
 
-## Decision
+## Decision on the pinned compiler
+
+The [separate compiler comparison](COMPILER.md) records C01–C07. The results below remain the control for the original compiler and pilot files.
 
 **Keep Rust in place. The gate for the full port failed.** Both call patterns execute on the test bank. Only the custody pilot speaks the corresponding clearing instruction format. Its seven successful cases miss committed events. The combined quote caller fails strict lowering replay. The [compiler boundary](../audit/FINDINGS.md) also excludes certification of these cross-program calls. No production obligation is closed.
 
