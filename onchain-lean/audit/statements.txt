@@ -970,6 +970,118 @@ Venue.Owner.permissions : ∀ (maker : Bool) (k : Venue.CashAccounts.Key) (expir
         Venue.CashWire.key m 10 = Venue.CashWire.key d 10 ∧
           Venue.CashWire.key m 42 = owner.account.key ∧
             Venue.CashWire.key d 42 = owner.account.key ∧ Venue.Owner.clear m = true
+Venue.OwnerContract.active_iff : ∀ (r : Venue.CashAccounts.Runtime) (o m : Venue.CashWire.Raw),
+  Venue.Owner.margin r o m = true ↔ Venue.OwnerContract.Active r o m
+Venue.OwnerContract.attach_iff : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock)
+  (o m a : Venue.CashWire.Raw) (z : Venue.OwnerContract.Result),
+  Venue.Membership.dispatch r now [116, 223, 191, 72, 63, 82, 23, 90] [o, m, a] = some z ↔
+    Venue.OwnerContract.Attached r o m a z
+Venue.OwnerContract.child_iff : ∀ (r : Venue.CashAccounts.Runtime) (o m p : Venue.CashWire.Raw),
+  Venue.Owner.isolated r o m p = true ↔ Venue.OwnerContract.Child r o m p
+Venue.OwnerContract.clear_iff : ∀ (m : Venue.CashWire.Raw), Venue.Owner.clear m = true ↔ Venue.OwnerContract.Clear m
+Venue.OwnerContract.close_iff : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock)
+  (o m p : Venue.CashWire.Raw) (z : Venue.OwnerContract.Result),
+  Venue.Membership.dispatch r now [59, 143, 135, 241, 48, 167, 78, 170] [o, m, p] = some z ↔
+    Venue.OwnerContract.Closed r o m p z
+Venue.OwnerContract.committed : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes)
+  (xs : List Venue.CashWire.Raw) (z : Venue.OwnerContract.Result),
+  Venue.OwnerContract.receipt r now ix xs = (true, z) ↔ Venue.OwnerContract.Contract r now ix xs z
+Venue.OwnerContract.delegate_iff : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock)
+  (o m : Venue.CashWire.Raw) (ix : Venue.Wire.Bytes) (z : Venue.OwnerContract.Result),
+  List.take 8 ix = [242, 30, 46, 76, 108, 235, 128, 181] →
+    List.length ix = 49 →
+      (Venue.Membership.dispatch r now ix [o, m] = some z ↔ Venue.OwnerContract.Delegated r now o m ix z)
+Venue.OwnerContract.dispatch_iff : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock)
+  (ix : Venue.Wire.Bytes) (xs : List Venue.CashWire.Raw) (z : Venue.OwnerContract.Result),
+  Venue.Membership.dispatch r now ix xs = some z ↔ Venue.OwnerContract.Contract r now ix xs z
+Venue.OwnerContract.flat_iff : ∀ (p : Venue.CashWire.Raw), Venue.Owner.flat p = true ↔ Venue.OwnerContract.Flat p
+Venue.OwnerContract.guarded : ∀ (p : Prop) [inst : Decidable p] (u : Unit), guard p = some u ↔ p
+Venue.OwnerContract.move_iff : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock)
+  (o m p : Venue.CashWire.Raw) (ix : Venue.Wire.Bytes) (z : Venue.OwnerContract.Result),
+  List.take 8 ix = [32, 128, 119, 131, 82, 186, 232, 187] →
+    List.length ix = 17 →
+      (Venue.Membership.dispatch r now ix [o, m, p] = some z ↔
+        Venue.Wire.read ix 16 1 ≤ 1 ∧
+          Venue.OwnerContract.Moved r now o m p (UInt64.ofNat (Venue.Wire.read ix 8 8)) (Venue.Wire.read ix 16 1 == 1)
+            z)
+Venue.OwnerContract.pair : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes)
+  (o m : Venue.CashWire.Raw) (z : Venue.OwnerContract.Result),
+  Venue.Membership.dispatch r now ix [o, m] = some z ↔ Venue.OwnerContract.Contract r now ix [o, m] z
+Venue.OwnerContract.refused : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes)
+  (xs : List Venue.CashWire.Raw),
+  Venue.OwnerContract.receipt r now ix xs = (false, xs, []) ↔ ¬∃ z, Venue.OwnerContract.Contract r now ix xs z
+Venue.OwnerContract.retire_iff : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock)
+  (o m : Venue.CashWire.Raw) (z : Venue.OwnerContract.Result),
+  Venue.Membership.dispatch r now [235, 101, 189, 179, 81, 132, 201, 101] [o, m] = some z ↔
+    Venue.OwnerContract.Retired r o m z
+Venue.OwnerContract.sameOwner : ∀ (r : Venue.CashAccounts.Runtime) (o m d : Venue.CashWire.Raw),
+  Venue.Owner.shares r o m d = true ↔
+    Venue.OwnerContract.Active r o m ∧
+      Venue.OwnerContract.Active r o d ∧
+        m.account.key ≠ d.account.key ∧ Venue.CashWire.key m 10 = Venue.CashWire.key d 10 ∧ Venue.OwnerContract.Clear m
+Venue.OwnerContract.transfer_iff : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock)
+  (o m d : Venue.CashWire.Raw) (ix : Venue.Wire.Bytes) (z : Venue.OwnerContract.Result),
+  List.take 8 ix = [165, 37, 22, 127, 153, 115, 111, 40] →
+    List.length ix = 16 →
+      (Venue.Membership.dispatch r now ix [o, m, d] = some z ↔
+        Venue.OwnerContract.Sent r now o m d (UInt64.ofNat (Venue.Wire.read ix 8 8)) z)
+Venue.OwnerContract.triple : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes)
+  (o m d : Venue.CashWire.Raw) (z : Venue.OwnerContract.Result),
+  Venue.Membership.dispatch r now ix [o, m, d] = some z ↔ Venue.OwnerContract.Contract r now ix [o, m, d] z
+@Venue.OwnerFrame.closedChild : ∀ {m p parent child : Venue.CashWire.Raw},
+  List.length m.data = 1698 →
+    List.length p.data = 157 →
+      Venue.Owner.closeIsolated m p = some (parent, child) →
+        Venue.CashWire.byte child 44 = 1 ∧
+          child.account = p.account ∧
+            List.length child.data = 157 ∧
+              (Venue.CashWire.word child 129).toNat = (Venue.CashWire.word p 129).toNat + 1 ∧
+                Venue.CashWire.word child 45 = 0 ∧
+                  Venue.CashWire.word child 149 = Venue.CashWire.word p 149 ∧
+                    (∀ (r : Venue.CashAccounts.Runtime) (o a : Venue.CashWire.Raw),
+                        Venue.Owner.isolated r o a child = false) ∧
+                      (Venue.CashWire.word parent 101).toNat = (Venue.CashWire.word m 101).toNat + 1 ∧
+                        Venue.Wire.read parent.data 99 2 + 1 = Venue.Wire.read m.data 99 2 ∧
+                          Venue.CashWire.word parent 83 = Venue.CashWire.word m 83 ∧
+                            (∀ (j n : Nat),
+                                j + n ≤ 44 ∨ 45 ≤ j →
+                                  j + n ≤ 129 ∨ 137 ≤ j → Venue.Wire.read child.data j n = Venue.Wire.read p.data j n) ∧
+                              ∀ (j n : Nat),
+                                j + n ≤ 99 ∨ 109 ≤ j → Venue.Wire.read parent.data j n = Venue.Wire.read m.data j n
+@Venue.OwnerFrame.closedMargin : ∀ {m post : Venue.CashWire.Raw},
+  List.length m.data = 1698 →
+    Venue.Owner.closeMargin m = some post →
+      Venue.CashWire.byte post 82 = 1 ∧
+        post.account = m.account ∧
+          List.length post.data = 1698 ∧
+            (Venue.CashWire.word post 101).toNat = (Venue.CashWire.word m 101).toNat + 1 ∧
+              Venue.CashWire.word post 83 = 0 ∧
+                (∀ (r : Venue.CashAccounts.Runtime) (o : Venue.CashWire.Raw), Venue.Owner.margin r o post = false) ∧
+                  ∀ (j n : Nat),
+                    j + n ≤ 82 ∨ 83 ≤ j →
+                      j + n ≤ 101 ∨ 109 ≤ j → Venue.Wire.read post.data j n = Venue.Wire.read m.data j n
+Venue.OwnerFrame.everySlot : ∀ (m : Venue.CashWire.Raw),
+  Venue.OwnerContract.Clear m ↔
+    Venue.CashWire.word m 91 = 0 ∧
+      Venue.CashWire.word m (154 + 96 * Venue.Wire.read m.data 150 4) = 0 ∧
+        ∀ (i : Nat), i < Venue.Wire.read m.data 150 4 → Venue.OwnerFrame.Unencumbered m.data (154 + 96 * i)
+Venue.OwnerFrame.inactive : ∀ (xs : Venue.Wire.Bytes) (flag off : Nat) (s : UInt64),
+  off + 8 ≤ List.length xs →
+    flag + 1 ≤ off →
+      have out := Venue.Wire.put (Venue.Wire.write64 xs off s) flag [1];
+      List.length out = List.length xs ∧
+        Venue.Wire.read out flag 1 = 1 ∧
+          Venue.Wire.read out off 8 = s.toNat ∧
+            ∀ (j n : Nat),
+              j + n ≤ flag ∨ flag + 1 ≤ j → j + n ≤ off ∨ off + 8 ≤ j → Venue.Wire.read out j n = Venue.Wire.read xs j n
+Venue.OwnerFrame.position : ∀ (p : Venue.CashWire.Raw),
+  Venue.OwnerContract.Flat p ↔ Venue.OwnerFrame.Unencumbered p.data 53
+Venue.OwnerFrame.unencumbered_iff : ∀ (xs : Venue.Wire.Bytes) (i : Nat),
+  Venue.Wire.read xs (i + 4) 72 = 0 ∧ Venue.Wire.read xs (i + 84) 12 = 0 ↔ Venue.OwnerFrame.Unencumbered xs i
+Venue.OwnerFrame.zeroAppend : ∀ (a b : Venue.Wire.Bytes),
+  Venue.Wire.decode (a ++ b) = 0 ↔ Venue.Wire.decode a = 0 ∧ Venue.Wire.decode b = 0
+Venue.OwnerFrame.zeroRange : ∀ (xs : Venue.Wire.Bytes) (i a b : Nat),
+  Venue.Wire.read xs i (a + b) = 0 ↔ Venue.Wire.read xs i a = 0 ∧ Venue.Wire.read xs (i + a) b = 0
 @Venue.Portfolio.admission : ∀ {cash held amount available : Int} {xs : List Venue.Portfolio.Row}
   {rows : List Venue.Portfolio.Collection},
   Venue.Portfolio.plan cash held amount xs = some (available, rows) ↔
@@ -1112,6 +1224,33 @@ Venue.RiskWire.live_iff : ∀ (now : Venue.RiskWire.Clock) (slot : Nat) (time ne
                                   x.index = Venue.RiskWire.signed risk.data 181 16
 @Venue.RiskWire.lookup_bound : ∀ {xs : List Venue.CashWire.Raw} {k : Venue.CashAccounts.Key} {a : Venue.CashWire.Raw},
   Venue.RiskWire.lookup xs k = some a → a ∈ xs ∧ a.account.key = k
+Venue.SlotWire.blockAt : ∀ (ys : List Venue.Membership.Slot) (tail : Venue.Wire.Bytes),
+  (∀ (x : Venue.Membership.Slot), x ∈ ys → Venue.SlotWire.consistent x) →
+    ∀ (i : Nat) (hi : i < ys.length),
+      List.take 96 (List.drop (96 * i) ((List.map Prod.snd ys).flatten ++ tail)) = ys[i].snd
+Venue.SlotWire.bodySize : ∀ (ys : List Venue.Membership.Slot),
+  (∀ (x : Venue.Membership.Slot), x ∈ ys → Venue.SlotWire.consistent x) →
+    (List.map Prod.snd ys).flatten.length = 96 * ys.length
+Venue.SlotWire.freshBlock : ∀ (id : UInt32), Venue.SlotWire.consistent (Venue.Membership.fresh id)
+Venue.SlotWire.oldBlock : ∀ (m : Venue.CashWire.Raw),
+  List.length m.data = 1698 →
+    Venue.Wire.read m.data 150 4 ≤ 16 →
+      ∀ (x : Venue.Membership.Slot), x ∈ Venue.Membership.slots m → Venue.SlotWire.consistent x
+@Venue.SlotWire.readback : ∀ {m out : Venue.CashWire.Raw} {id : UInt32},
+  List.length m.data = 1698 →
+    List.Pairwise Venue.Membership.before (Venue.Membership.slots m) →
+      Venue.Membership.update m id = some out →
+        (Venue.Membership.slots out).Perm (Venue.Membership.fresh id :: Venue.Membership.slots m) ∧
+          List.Pairwise Venue.Membership.before (Venue.Membership.slots out) ∧
+            (List.map Prod.fst (Venue.Membership.slots out)).Nodup ∧
+              Venue.Wire.read out.data 150 4 ≤ 16 ∧
+                Venue.CashWire.word out (154 + 96 * Venue.Wire.read out.data 150 4) = 0
+@Venue.SlotWire.unpack : ∀ {post : Venue.CashWire.Raw} {ys : List Venue.Membership.Slot},
+  ys.length ≤ 16 →
+    (∀ (x : Venue.Membership.Slot), x ∈ ys → Venue.SlotWire.consistent x) →
+      List.take (12 + 96 * ys.length) (List.drop 150 post.data) = Venue.Membership.pack ys →
+        Venue.Wire.read post.data 150 4 = ys.length ∧
+          Venue.Membership.slots post = ys ∧ Venue.CashWire.word post (154 + 96 * ys.length) = 0
 @Venue.Tick.differentCells : ∀ {c left d right : Venue.Tick.Cell} {x y : Venue.Tick.Member} {cap g : Nat},
   Venue.Tick.remove c x g = some left →
     Venue.Tick.insert d y cap false = some right →

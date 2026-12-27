@@ -22,4 +22,7 @@ import Venue.Epoch
 import Venue.FundingWire
 import Venue.Tick
 import Venue.Release
+import Venue.SlotWire
+import Venue.OwnerContract
+import Venue.OwnerFrame
 import Venue.Witnesses

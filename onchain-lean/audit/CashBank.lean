@@ -1,6 +1,6 @@
 import Lean.Data.Json
 import Venue.Cross
-import Venue.Membership
+import Venue.OwnerContract
 
 /-! Host adapter. Keys and PDA witnesses come from the signed fixture builder.
 A bank contains only initialized, unfrozen, ordinary classic token accounts. -/
@@ -62,9 +62,8 @@ def fixture (b : Bank) : Except String Json := do
     (table.find? (fun e => decide (e.1 = seed) && e.2.1 == bump)).map (fun e => asKey e.2.2)⟩
   let accounts := b.accounts.map ofImage
   if accounts.length ≤ 3 then
-    let result := Membership.dispatch r ⟨b.slot.toNat, b.slot.toNat⟩ b.ix accounts
-    let (post, events) := result.getD (accounts, [])
-    return Json.mkObj [("accepted", toJson result.isSome), ("post", toJson (post.map (·.data))),
+    let (ok,post,events) := OwnerContract.receipt r ⟨b.slot.toNat, b.slot.toNat⟩ b.ix accounts
+    return Json.mkObj [("accepted", toJson ok), ("post", toJson (post.map (·.data))),
       ("calls", .arr #[]), ("events", toJson events)]
   let [_,_,_,_,_,_,v,w,_] := accounts.take 9 | throw "bad fixture layout"
   unless [v,w].all (fun a => byte a 108 == 1 && read a.data 109 4 == 0) do
