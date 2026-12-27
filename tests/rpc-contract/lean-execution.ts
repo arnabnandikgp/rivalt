@@ -12,6 +12,7 @@ import { FailedTransactionMetadata, LiteSVM } from "litesvm";
 import { signCanonicalInstructions } from "@rivalt/sdk";
 import { getV03IsolatedDecoder } from "@rivalt/sdk/v03-preparation";
 import * as v from "@rivalt/sdk/unified";
+import { payerKey } from "./harness.js";
 import { svmInstructionError } from "./instruction-errors.js";
 
 type Order = Omit<Instruction, "data"> & { data: string };
@@ -31,9 +32,9 @@ const producers = [
   address("HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU"),
   address("HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe"),
 ];
-const payer = await Keypair.fromSeed(createHash("sha256").update("rivalt/p01/local-only/payer").digest());
+const payer = await payerKey();
 const owner = await Keypair.fromSeed(createHash("sha256").update("rivalt/v0.3/local-only/custody-owner").digest());
-assert.equal(bank.payer, payer.address);
+assert.equal(bank.payer, payer.address, "Prepare and replay the bank with the same .local/keys/payer.json");
 assert.equal(bank.owner, owner.address);
 const slots = bank.orders.best.accounts!.map(({address}) => address);
 assert.equal(slots.length, 38);

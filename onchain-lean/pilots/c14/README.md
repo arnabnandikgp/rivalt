@@ -50,7 +50,7 @@ The checks compare all 44 captured accounts including the unused nominee, unused
 
 ## Reproduce
 
-Use the [pinned local tools](../../../docs/operations/local-development.md), the exact schema-7 local-unified programs and a separate clean [compiler checkout](https://github.com/arnabnandikgp/lean-svm/tree/0f55135e7beb120ce36c2745a7c93186315c5569) with Lean 4.36.0. Run from the Rivalt root. Use the snapshot path printed by the first command.
+Use the [pinned local tools](../../../docs/operations/local-development.md), the exact schema-7 local-unified programs and a separate clean [compiler checkout](https://github.com/arnabnandikgp/lean-svm/tree/0f55135e7beb120ce36c2745a7c93186315c5569) with Lean 4.36.0. Run from the Rivalt root. Use the snapshot path printed by the first command. Both steps use the local test payer in `.local/keys/payer.json`. If you change the payer, prepare a new bank before replaying it.
 
 ```sh
 source ops/env.sh
