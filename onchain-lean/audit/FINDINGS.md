@@ -23,7 +23,7 @@ A failed proof remains unresolved until we understand why it failed. A counterex
 
 [Upstream audit](https://github.com/aeyakovenko/lean-svm/blob/dca7379d/AUDIT.md#not-covered) excludes cross-program calls from automatic kernel certification. The [compiler check](compiler.sh) exercises a supported example, alternate bytes and the upstream unsupported call. This is a compiler limitation. No Rivalt execution is tested by these fixtures.
 
-Keep the pin for source development. The [fork review](../pilots/COMPILER.md) covers the two transfer fixtures at C08 and C09 and the original Quotes artifact at C10. Each proof has its own compiler revision and host premises. Require exact artifact proofs and discharged assumptions for the full handlers and final binaries before extending any public guarantee to compiled code.
+Keep the pin for source development. The [fork review](../pilots/COMPILER.md) covers the transfer fixtures at C08 and C09, the original Quotes artifact at C10 and the isolated event sender at C11. Each proof has its own compiler revision and host premises. Require exact artifact proofs and discharged assumptions for the full handlers and final binaries before extending any public guarantee to compiled code.
 
 ## F002 · Feasibility does not imply execution
 
@@ -49,7 +49,7 @@ The [compiler assumptions](https://github.com/aeyakovenko/lean-svm/blob/dca7379d
 
 At the [pilot revision](../pilots/README.md), a deposit of 20 on an empty portfolio with 200 trader cash, 250 active and 260 in the vault gives the same resulting accounts and SPL transfer on both banks. Rust logs one Anchor event. Lean logs zero. The 16-collection withdrawal misses all 17 events. This affects the application and replay contract even if balances match. The pin models some costs for `sol_log_data` but we found no corresponding Lean source intrinsic and lowering. Require byte-identical ordered events and replay on the successful instruction. Failed transactions can log before rollback. Do not derive commits from those logs.
 
-See the [fork comparison](../pilots/COMPILER.md) for the isolated binary event adapter and its remaining proof requirements. Keep the original program and seven failures as controls.
+The [C11 sender](../pilots/COMPILER.md#c11-ordered-binary-events) proves the exact input slices and order of two emitted records under the modeled host. The complete event adapter passes strict lowering at C11. Its frame and host memory checks still fail. Keep the original program and seven failures as controls.
 
 ## F006 · Sequential calls
 

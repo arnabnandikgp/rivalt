@@ -14,7 +14,7 @@ The [original pilots](README.md) remain the control. The fork started at [dbe7e3
 
 The selector result links the Lean entry to the machine model. It does not establish that the projected plan is optimal or that its inputs are authenticated. The compiler reported no automatic read-bounds certificate for any pilot. Quotes and Custody also fail independent spill and host checks. Adding syscall names to an acceptance list would leave those obligations open.
 
-**Next check ordered event logs and memory copies.** The [C08 transfer](#c08-checked-transfer) and [C09 signer](#c09-four-seed-signer) cover separate fixtures. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
+**Next replay all three original programs and the [C11 event variant](#c11-ordered-binary-events) on one compiler revision.** The [C08 transfer](#c08-checked-transfer) and [C09 signer](#c09-four-seed-signer) cover separate fixtures. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
 
 ## C08 checked transfer
 
@@ -73,6 +73,26 @@ LEAN_NUM_THREADS=2 QUOTE_JOBS=2 bash onchain-lean/pilots/fork/check-quotes.sh "$
 node --import tsx tests/rpc-contract/lean-pilots.ts target/unified-deploy "$pilots" --observe
 ```
 
+## C11 ordered binary events
+
+The [C11 compiler](https://github.com/arnabnandikgp/lean-svm/tree/fbc80cb16720ad6a95ea061ddf38a9dd25d2f127) can certify a fixed-size copy and a binary log. The proof checks the destination, all source bytes, the address and length words of each descriptor and the memory those words name. The new tests include an exact fit, a one-byte shortfall, a clobbered descriptor and an unknown source.
+
+The [sender](fork/EventOrder.lean) copies two pre-encoded slices from the start of the modeled input. It uses the same [send function](fork/Events.lean), allocation sizes and payload lengths as the collection and movement records. The [proof](fork/EventProof.lean) establishes that on success the modeled host appends exactly two lines to its old log. The first is the encoded original 245 bytes. The second is the encoded next 178 bytes. It proves the first operation preserves the input used by the second.
+
+The [replay](fork/check-event-order.sh) checked both kernel statements for all 704 bytes at SHA-256 `db1dd517caec7f4558f0cf965cf16f560c716d62d99f9e45198f9b7eec5e2191`. A fresh Lean module applied both to the same successful machine run. The source and application audits passed. The theorem assumes the compiler's host and input contract. The two ranges need not represent valid events. The statement does not establish financial authorization, an automatic read-bounds certificate, validator log retention or reverted execution.
+
+For the **complete event pilot**, the original 13,208 bytes now pass strict lowering, including all 14 copies and both binary logs. The frame checks and host memory checks fail before a kernel certificate is produced. The signed [event comparison](#signed-event-comparison) remains separate evidence. Keep the C07 refusal as a historical control.
+
+Run from the Rivalt root after preparing the [control artifacts](README.md#reproduce). Use a clean C11 compiler checkout and Lean 4.36.0. The shorter command checks the sender only. The extended observation also requires the pinned event artifact, its precise refusal and signed comparison. A successful observation still leaves custody open.
+
+```sh
+source ops/env.sh
+compiler=../lean-svm
+pilots=onchain-lean/.lake/build/rivalt-pilots
+bash onchain-lean/pilots/fork/check-event-order.sh "$compiler"
+bash onchain-lean/pilots/fork/check-event-order.sh "$compiler" --observe-custody "$pilots" target/unified-deploy
+```
+
 ## What changed
 
 | Review | Evidence | Limit |
@@ -109,7 +129,7 @@ The final [13,208-byte file](fork/event.sha256) was compared with the [Rust cont
 
 The one-atom overshoot, reserve, active session, stale last market and token refusal produced no binary logs. The missing final shard logged 15 collections. Late sequence overflow logged 16 and rolled back the token transfer. The pilot assumes canonical accounts in a fixed order, the specified sizes and a restricted slot shape. It is smaller than the Rust handler and performs less validation. These measurements give no production speedup estimate. The 4,032 selector and 14 maker cases also passed their original projections. Neither projection implements a full trade.
 
-A second compiler invocation reproduced all 13,208 bytes. Strict replay rejected the 14 memory-copy and two binary-log nodes at the ABI check. The kernel witness scan additionally rejects both invocation sites. Binary logs require a host model for the two levels of reads, operational bounds and an ordered trace proof. The experiment does not cover actual indexer replay, Surfpool, Agave, production features or other instructions.
+At C07 a second compiler invocation reproduced all 13,208 bytes. Strict replay rejected the 14 memory-copy and two binary-log nodes at the ABI check. The kernel witness scan also rejected both invocation sites. The [C11 comparison](#c11-ordered-binary-events) revisits this file and certifies a separate two-event sender. The experiment does not cover actual indexer replay, Surfpool, Agave, production features or other instructions.
 
 ## Reproduce the review
 

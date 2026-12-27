@@ -1,6 +1,6 @@
 # Rivalt Lean
 
-**Decision after the [executable pilots](pilots/README.md)** — Continue source proofs and keep Rust as the implementation. The signed tests exercised four-seed token transfers and two sequential maker responses. The [compiler fork](pilots/COMPILER.md#c10-two-maker-confirmation) has separate exact proofs for Select and Quotes. The original Custody and its event variant remain open. A green observation job records these limits.
+**Decision after the [executable pilots](pilots/README.md)** — Continue source proofs and keep Rust as the implementation. The signed tests exercised four-seed token transfers and two sequential maker responses. The [compiler fork](pilots/COMPILER.md#c10-two-maker-confirmation) has separate exact proofs for Select and Quotes. The [C11 sender](pilots/COMPILER.md#c11-ordered-binary-events) proves the order and content of two pre-encoded events. The original Custody and its event variant remain open. A green observation job records these limits.
 
 ### Pilot input sizes
 
