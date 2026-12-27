@@ -99,6 +99,8 @@ type Case = {
   destClosed?: boolean;
   foreignDomain?: boolean;
   maker?: boolean;
+  mode?: 0 | 1;
+  targetMode?: 0 | 1;
   children?: number;
   target?: number;
   ineligible?: boolean;
@@ -487,17 +489,133 @@ const cases: Case[] = [
     expiry: 1n,
     error: 6001,
   },
-  ...[true, false].flatMap((maker) =>
-    [
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 32, 64, 128, 255,
-    ].map((flags) => ({
-      name: `permission-${maker ? "maker" : "trader"}-${flags}`,
-      operation: "delegate" as const,
-      amount: 0n,
-      flags,
-      maker,
-      error: (flags & ~(maker ? 15 : 7)) === 0 ? undefined : 6001,
-    })),
+  ...([0, 1] as const).flatMap((mode) =>
+    ([0, 1] as const).flatMap((targetMode) => [
+      {
+        name: `transfer-modes-${mode}-${targetMode}`,
+        operation: "transfer" as const,
+        mode,
+        targetMode,
+        amount: 7n,
+      },
+      {
+        name: `transfer-order-${mode}-${targetMode}`,
+        operation: "transfer" as const,
+        mode,
+        targetMode,
+        amount: 201n,
+        held: 1n,
+        marginSeq: high,
+        error: 6012,
+      },
+    ]),
+  ),
+  {
+    name: "transfer-closed-first",
+    operation: "transfer",
+    amount: 201n,
+    closed: true,
+    destClosed: true,
+    held: 1n,
+    error: 6005,
+  },
+  {
+    name: "transfer-dest-first",
+    operation: "transfer",
+    amount: 201n,
+    destClosed: true,
+    held: 1n,
+    error: 6008,
+  },
+  {
+    name: "transfer-amount-first",
+    operation: "transfer",
+    amount: 201n,
+    marginSeq: high,
+    error: 6009,
+  },
+  {
+    name: "allocate-claim-first",
+    operation: "allocate",
+    amount: 201n,
+    positionClaim: -1n,
+    marginSeq: high,
+    error: 6012,
+  },
+  {
+    name: "close-claim-first",
+    operation: "closePosition",
+    amount: 0n,
+    positionClaim: 1n,
+    children: 0,
+    marginSeq: high,
+    error: 6012,
+  },
+  {
+    name: "close-cash-first",
+    operation: "closeMargin",
+    mode: 0,
+    amount: 0n,
+    cash: 1n,
+    marginSeq: high,
+    error: 6012,
+  },
+  {
+    name: "close-parent-isolated",
+    operation: "closeMargin",
+    mode: 0,
+    amount: 0n,
+    cash: 0n,
+  },
+  {
+    name: "attach-session-first",
+    operation: "attach",
+    amount: 0n,
+    count: 16,
+    target: 1,
+    session: true,
+    marginSeq: high,
+    error: 6042,
+  },
+  {
+    name: "attach-capacity-first",
+    operation: "attach",
+    amount: 0n,
+    count: 16,
+    target: 1,
+    marginSeq: high,
+    error: 6011,
+  },
+  {
+    name: "attach-duplicate-first",
+    operation: "attach",
+    amount: 0n,
+    count: 2,
+    target: 1,
+    marginSeq: high,
+    error: 6007,
+  },
+  {
+    name: "delegate-expiry-first",
+    operation: "delegate",
+    amount: 0n,
+    flags: 1,
+    expiry: BigInt(now),
+    marginSeq: high,
+    error: 6001,
+  },
+  ...([0, 1] as const).flatMap((mode) =>
+    [true, false].flatMap((maker) =>
+      Array.from({ length: 256 }, (_, flags) => ({
+        name: `permission-${mode}-${maker ? "maker" : "trader"}-${flags}`,
+        mode,
+        operation: "delegate" as const,
+        amount: 0n,
+        flags,
+        maker,
+        error: (flags & ~(maker ? 15 : 7)) === 0 ? undefined : 6001,
+      })),
+    ),
   ),
   { name: "deposit", amount: 20n },
   { name: "occupied", amount: 1n, occupied: true, id: 719 },
@@ -737,7 +855,7 @@ async function compare(t: Case) {
       domain,
       owner: owner.address,
       id,
-      mode: isolated ? 0 : 1,
+      mode: t.mode ?? (isolated ? 0 : 1),
       kind: Number(!!t.maker),
       homeShard: 0,
       closed: Number(!!t.closed),
@@ -759,6 +877,7 @@ async function compare(t: Case) {
       c.getMarginEncoder().encode({
         ...c.getMarginDecoder().decode(marginBytes),
         bump: destBump,
+        mode: t.targetMode ?? t.mode ?? 1,
         closed: Number(!!t.destClosed),
         domain: t.foreignDomain ? key(21) : domain,
         id: id + 1,
@@ -1240,7 +1359,7 @@ const lean = execFileSync(
     cwd: "onchain-lean",
     input: results.map((x) => JSON.stringify(x.bank) + "\n").join(""),
     encoding: "utf8",
-    maxBuffer: 8 * 1024 * 1024,
+    maxBuffer: 24 * 1024 * 1024,
   },
 );
 const reports = lean
@@ -1249,6 +1368,8 @@ const reports = lean
   .map((x) => JSON.parse(x));
 assert.equal(reports.length, results.length);
 for (const [i, r] of results.entries()) {
+  if (r.bank.accounts.length <= 3)
+    assert.deepEqual(reports[i].error, r.error ?? null, r.name + " reason");
   for (const k of ["accepted", "events", "calls", "post"] as const)
     assert.deepEqual(reports[i][k], r.report[k], r.name + " " + k);
   console.log(
@@ -1259,6 +1380,6 @@ for (const [i, r] of results.entries()) {
     r.size,
     r.keys,
     r.leanCu,
-    Buffer.from(r.bank.ix.slice(0,8)).toString("hex"),
+    Buffer.from(r.bank.ix.slice(0, 8)).toString("hex"),
   );
 }

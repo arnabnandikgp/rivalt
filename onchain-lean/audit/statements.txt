@@ -1028,6 +1028,51 @@ Venue.OwnerContract.transfer_iff : ∀ (r : Venue.CashAccounts.Runtime) (now : V
 Venue.OwnerContract.triple : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes)
   (o m d : Venue.CashWire.Raw) (z : Venue.OwnerContract.Result),
   Venue.Membership.dispatch r now ix [o, m, d] = some z ↔ Venue.OwnerContract.Contract r now ix [o, m, d] z
+Venue.OwnerFault.allowed : ∀ (src dst n : UInt64),
+  (∃ x, Venue.Transfer.move Venue.Custody.limit src dst n = some x) ↔
+    Venue.Transfer.allowed Venue.Custody.limit src dst n = true
+Venue.OwnerFault.attachValid : ∀ (r : Venue.CashAccounts.Runtime) (o m a : Venue.CashWire.Raw),
+  Venue.OwnerFault.first (Venue.OwnerFault.attach r o m a) = none ↔ (Venue.Membership.run r o m a).isSome = true
+Venue.OwnerFault.closeValid : ∀ (r : Venue.CashAccounts.Runtime) (o m p : Venue.CashWire.Raw),
+  Venue.OwnerFault.first (Venue.OwnerFault.close r o m p) = none ↔
+    Venue.Owner.isolated r o m p = true ∧ (Venue.Owner.closeIsolated m p).isSome = true
+Venue.OwnerFault.delegateValid : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock)
+  (o m : Venue.CashWire.Raw) (ix : Venue.Wire.Bytes),
+  Venue.OwnerFault.first (Venue.OwnerFault.grant r now o m ix) = none ↔
+    Venue.Owner.margin r o m = true ∧ (Venue.Owner.delegate m ix now.time).isSome = true
+Venue.OwnerFault.end_pass : Venue.OwnerFault.first [] = none
+Venue.OwnerFault.first_pass : ∀ (b : Bool) (f : Venue.OwnerFault.Fault) (xs : List Venue.OwnerFault.Rule),
+  Venue.OwnerFault.first ((b, f) :: xs) = none ↔ b = true ∧ Venue.OwnerFault.first xs = none
+Venue.OwnerFault.moveValid : ∀ (r : Venue.CashAccounts.Runtime) (o m p : Venue.CashWire.Raw) (n slot : UInt64)
+  (into : Bool),
+  Venue.OwnerFault.first (Venue.OwnerFault.move r o m p n into) = none ↔
+    Venue.Owner.isolated r o m p = true ∧ (Venue.Owner.movePosition o m p slot n into).isSome = true
+Venue.OwnerFault.pairValid : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes)
+  (o m : Venue.CashWire.Raw),
+  Venue.OwnerFault.first (Venue.OwnerFault.checks r now ix [o, m]) = none ↔
+    (Venue.Membership.dispatch r now ix [o, m]).isSome = true
+Venue.OwnerFault.priority : ∀ (xs : List Venue.OwnerFault.Rule) (f : Venue.OwnerFault.Fault),
+  Venue.OwnerFault.first xs = some f ↔
+    ∃ before after,
+      xs = before ++ (false, f) :: after ∧ ∀ (rule : Venue.OwnerFault.Rule), rule ∈ before → rule.fst = true
+Venue.OwnerFault.retireValid : ∀ (r : Venue.CashAccounts.Runtime) (o m : Venue.CashWire.Raw),
+  Venue.OwnerFault.first (Venue.OwnerFault.retire r o m) = none ↔
+    Venue.Owner.margin r o m = true ∧ (Venue.Owner.closeMargin m).isSome = true
+Venue.OwnerFault.rollback : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes)
+  (xs : List Venue.CashWire.Raw) (f : Venue.OwnerFault.Fault),
+  Venue.OwnerFault.first (Venue.OwnerFault.checks r now ix xs) = some f →
+    Venue.OwnerContract.receipt r now ix xs = (false, xs, [])
+Venue.OwnerFault.sendValid : ∀ (r : Venue.CashAccounts.Runtime) (o m d : Venue.CashWire.Raw) (n slot : UInt64),
+  Venue.OwnerFault.first (Venue.OwnerFault.send r o m d n) = none ↔
+    Venue.Owner.shares r o m d = true ∧ (Venue.Owner.internal o m d slot n).isSome = true
+Venue.OwnerFault.tripleValid : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes)
+  (o m p : Venue.CashWire.Raw),
+  Venue.OwnerFault.first (Venue.OwnerFault.checks r now ix [o, m, p]) = none ↔
+    (Venue.Membership.dispatch r now ix [o, m, p]).isSome = true
+Venue.OwnerFault.valid : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes)
+  (xs : List Venue.CashWire.Raw),
+  Venue.OwnerFault.first (Venue.OwnerFault.checks r now ix xs) = none ↔
+    (Venue.Membership.dispatch r now ix xs).isSome = true
 @Venue.OwnerFrame.closedChild : ∀ {m p parent child : Venue.CashWire.Raw},
   List.length m.data = 1698 →
     List.length p.data = 157 →
