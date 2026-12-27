@@ -1,0 +1,142 @@
+C14 selected local output, Lean 4.36.0, compiler 0f55135e7beb120ce36c2745a7c93186315c5569
+Pilot proofs and binary
+[Hygiene & Axiom Audit PASSED] 67 theorems under `Pilot.FillProof.`: 0 unconstrained existentials, strictly [propext, Classical.choice, Quot.sound].
+[Hygiene & Axiom Audit PASSED] 54 theorems under `Pilot.FillPolicy.`: 0 unconstrained existentials, strictly [propext, Classical.choice, Quot.sound].
+[lean-svm] Compiled Pilot.Fill.entry (sBPF v3)
+  instructions : 2458 (helpers: 17)
+  .text size   : 19664 bytes
+  .rodata size : 0 bytes
+  stack frame  : 376 bytes (spills: 119)
+  heap alloc   : 0 bytes (zero-allocation)
+  ELF .so size : 20000 bytes
+  ELF verify   : PASSED (sBPF v3 headers, load segments, and .text roundtrip)
+  translation  : CERTIFIED (lowering certificate accepted)
+  lower cert   : CERTIFIED (certifyLoweredProg = true)
+  opt cert     : CERTIFIED (validateOptProgram = true, 49 verified pass steps)
+  refinement   : CERTIFIED (validateProgramRefinement = true, shipped ELF = certified pre-peephole ELF = 20000 B, 0 unverified peephole rewrites)
+  read-bounds  : NOT CERTIFIED (checkDataLenBounds found no certificate)
+Pilot.Fill.entry bytes=20000 sha256=0a049a0b27bbf0fbad4d1552b16e12894bbbc78c31aae459d14c594d5bc1f781
+ok supplied ELF
+ok strict
+ok kernel.extern
+ok cell.normalize
+ok cell.layout
+ok cell.frames
+ok cell.arity
+ok cell.allocation
+ok cell.spill
+ok cell.hostCalls
+ok cell.host
+ok emitted.spill
+ok emitted.host
+Diagnostics only. Run certify --kernel-proof separately.
+
+First run with automatic generation
+kernel-proof FAIL (Pilot.Fill.entry): Lean rejected .lake/build/cert-cache/0a049a0b27bbf0fbad4d1552b16e12894bbbc78c31aae459d14c594d5bc1f781/Pilot.Fill.entry_53010/LsvmKernelCert_a62c5ba05bca89a0.lean (log: .lake/build/cert-cache/0a049a0b27bbf0fbad4d1552b16e12894bbbc78c31aae459d14c594d5bc1f781/Pilot.Fill.entry_53010/lean.log)
+              and 170 modules beside it, up to 2 at a time
+LsvmKernelCert_a62c5ba05bca89a0.lean:7898:2: error: Tactic `svm_same` failed: values differ
+LsvmKernelCert_a62c5ba05bca89a0.lean:14906:2: error: Tactic `svm_same` failed: values differ
+LsvmKernelCert_a62c5ba05bca89a0.lean:17999:16: error: maximum recursion depth has been reached
+LsvmKernelCert_a62c5ba05bca89a0.lean:18008:16: error: maximum recursion depth has been reached
+LsvmKernelCert_a62c5ba05bca89a0.lean:18037:23: error: maximum recursion depth has been reached
+
+Separate final module with proof steps in complete.py, then a fresh import
+certifiedElf_so : LeanSVM.Svm.CertifiedElf suppliedElf Pilot.Fill.entry
+so_sha256 : LeanSVM.Compiler.CertificateSHA256Chunks.sha256Hex suppliedElf =
+  "0a049a0b27bbf0fbad4d1552b16e12894bbbc78c31aae459d14c594d5bc1f781"
+LsvmKernelCert_a62c5ba05bca89a0.certifiedElf_so checked against supplied file, axioms [Quot.sound,
+ Classical.choice,
+ propext]
+LsvmKernelCert_a62c5ba05bca89a0.certifiedElf_so file comparison refused a one-bit change to the last byte
+LsvmKernelCert_a62c5ba05bca89a0.certifiedOutputs_so checked against supplied file, axioms [Quot.sound,
+ Classical.choice,
+ propext]
+LsvmKernelCert_a62c5ba05bca89a0.certifiedOutputs_so file comparison refused a one-bit change to the last byte
+[Hygiene & Axiom Audit PASSED] 2 theorems under `CheckedFill.`: 0 unconstrained existentials, strictly [propext, Classical.choice, Quot.sound].
+exact rebuild OK
+
+Signed LiteSVM 1.6.1, schema 7 local-unified
+scenario bytes keys outcome Rust-CU Lean-CU calls events
+second-CPI budget used error (separate budgets, Rust then Lean)
+best 1768 40 ok 301399 21296 2 8
+second-CPI 282998 282998 39
+second-CPI 13521 13521 39
+explicit 1768 40 ok 243002 21295 2 8
+second-CPI 224601 224601 39
+second-CPI 13520 13520 39
+reprice-AC 1768 40 ok 313817 21292 2 8
+explicit-AB 1768 40 ok 243002 21295 2 8
+reprice-BC 1768 40 ok 301049 21292 2 8
+explicit-AC 1768 40 ok 243000 21295 2 8
+explicit-BC 1768 40 ok 242653 21294 2 8
+tie 1768 40 ok 301535 21296 2 8
+base-1 1768 40 ok 301399 21296 2 8
+base-2 1768 40 6026 202595 2232 0 0
+trader-held 1768 40 6012 245042 2303 0 0
+trader-over 1768 40 6026 199703 2292 0 0
+maker-held 1768 40 6012 249074 2306 0 0
+maker-over 1768 40 6026 205460 2249 0 0
+explicit-over 1768 40 6026 175383 2239 0 0
+net-201 1768 40 ok 301398 21296 2 8
+net-202 1768 40 6026 193155 2256 0 0
+fee 1768 40 6026 193166 2249 0 0
+price 1768 40 6026 193155 2251 0 0
+page 1735 39 6022 252716 61 0 0
+expired 1768 40 6025 14750 959 0 0
+foreign 1768 40 6025 14699 904 0 0
+explicit-late 2066 40 6025 263801 22241 2 8
+late 2066 40 6025 322215 22244 2 8
+
+grid route ask-A accepted refused Rust-min-CU Rust-max-CU Lean-min-CU Lean-max-CU
+grid best 97 63 1 193155 313819 2256 21296
+grid explicit 97 56 8 153898 243002 2255 21295
+grid explicitAC 97 56 8 153896 243000 2255 21295
+grid explicitBC 97 28 36 153897 242656 2250 21294
+grid best 98 60 4 193155 313884 2251 21296
+grid explicit 98 48 16 153898 243005 2250 21295
+grid explicitAC 98 48 16 153896 243003 2250 21295
+grid explicitBC 98 28 36 153897 242656 2250 21294
+grid best 99 55 9 193155 320222 2250 21297
+grid explicit 99 40 24 153898 243002 2250 21295
+grid explicitAC 99 40 24 153896 243000 2250 21295
+grid explicitBC 99 28 36 153897 242656 2250 21294
+grid best 100 48 16 193155 320220 2250 21297
+grid explicit 100 32 32 153898 243002 2250 21295
+grid explicitAC 100 32 32 153896 243000 2250 21295
+grid explicitBC 100 28 36 153897 242656 2250 21294
+grid best 101 40 24 193155 320220 2250 21297
+grid explicit 101 24 40 153898 243002 2250 21295
+grid explicitAC 101 24 40 153896 243000 2250 21295
+grid explicitBC 101 28 36 153897 242656 2250 21294
+grid best 102 34 30 193155 320219 2250 21297
+grid explicit 102 16 48 153898 243002 2250 21295
+grid explicitAC 102 16 48 153896 243000 2250 21295
+grid explicitBC 102 28 36 153897 242656 2250 21294
+grid best 103 30 34 193155 313526 2250 21297
+grid explicit 103 8 56 153898 242999 2250 21295
+grid explicitAC 103 8 56 153896 242997 2250 21295
+grid explicitBC 103 28 36 153897 242656 2250 21294
+grid best 104 28 36 193155 301056 2250 21295
+grid explicit 104 0 64 153898 153898 2250 2255
+grid explicitAC 104 0 64 153896 153896 2250 2255
+grid explicitBC 104 28 36 153897 242656 2250 21294
+
+Other local gates
+Build completed successfully (42 jobs).
+9 model promises have exact proofs. Checked dependencies of 426 declarations.
+87 inherited and 15 new named results. No on-chain handler proof is claimed.
+Ran 84 tests in 27.309s
+OK
+24 seeds, 2880 actions, 13540 Rust comparisons, 347 explicit refusals
+  "bundles": 19200,
+Canonical Rust parity: 3172 vectors, 1547 exact quotes, 1625 expected rejections
+Canonical SDK parity: 3172 vectors, 1547 exact quotes, 1625 expected rejections
+ ✓ packages/sdk/src/lean-pilot-wire.test.ts (2 tests) 214ms
+
+Source portability on aeyakovenko/lean-svm at 0c4cb8e9b719f86d23055e8948f108a41560ebf9
+lake build Tests.ReplyCheck
+Build completed successfully (37 jobs).
+lake build LeanSVM.Verify.CheckedTransfer
+Build completed successfully (131 jobs).
+lake build Tests.FourSeedTable
+Build completed successfully (249 jobs).
