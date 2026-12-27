@@ -1,6 +1,5 @@
 import Lean.Data.Json
-import Venue.Cross
-import Venue.OwnerFault
+import Venue.Engine
 
 /-! Host adapter. Keys and PDA witnesses come from the signed fixture builder.
 A bank contains only initialized, unfrozen, ordinary classic token accounts. -/
@@ -61,18 +60,20 @@ def fixture (b : Bank) : Except String Json := do
   let r : Runtime := ⟨asKey b.clearing, asKey b.spl, fun seed bump =>
     (table.find? (fun e => decide (e.1 = seed) && e.2.1 == bump)).map (fun e => asKey e.2.2)⟩
   let accounts := b.accounts.map ofImage
-  if accounts.length ≤ 3 then
-    let now : RiskWire.Clock := ⟨b.slot.toNat,b.slot.toNat⟩
-    let (ok,post,events) := OwnerContract.receipt r now b.ix accounts
-    let reason := match OwnerFault.first (OwnerFault.checks r now b.ix accounts) with
+  let some op := Engine.lookup b.ix | throw "unknown engine selector"
+  let now : RiskWire.Clock := ⟨b.slot.toNat,b.slot.toNat⟩
+  let mut reason := Json.null
+  match op.family with
+  | .owner =>
+    reason := match OwnerFault.first (OwnerFault.checks r now b.ix accounts) with
       | none => Json.null
       | some .framework => toJson "framework"
       | some (.custom n) => toJson n
-    return Json.mkObj [("error",reason), ("accepted", toJson ok), ("post", toJson (post.map (·.data))),
-      ("calls", .arr #[]), ("events", toJson events)]
-  let [_,_,_,_,_,_,v,w,_] := accounts.take 9 | throw "bad fixture layout"
-  unless [v,w].all (fun a => byte a 108 == 1 && read a.data 109 4 == 0) do
-    throw "requires ordinary initialized token accounts"
+  | .cash =>
+    let [_,_,_,_,_,_,v,w,_] := accounts.take 9 | throw "bad fixture layout"
+    unless [v,w].all (fun a => byte a 108 == 1 && read a.data 109 4 == 0) do
+      throw "requires ordinary initialized token accounts"
+  | _ => throw "unexpected family for cash fixture"
   let host := fun (s : Balances) (call : Call) =>
     (⟨token s call.amount call.signer.isSome, some b.slot⟩ : Response)
   let directory : RiskWire.Directory := fun domain market => do
@@ -80,12 +81,13 @@ def fixture (b : Bank) : Except String Json := do
     let some (_, [a,d,e,f]) := b.markets.find? (·.1 == market) | none
     guard ([a,d,e,f].all (·.length == 32))
     return ⟨asKey a, asKey d, asKey e, asKey f⟩
-  let report := Cross.dispatch r directory ⟨b.slot.toNat, b.slot.toNat⟩ b.ix accounts host
-  let calls := report.call.toList.map fun c =>
+  let input : Engine.Inputs := ⟨⟨r,fun _ => none,now⟩,directory,host,0,fun _ => none,fun _ => none⟩
+  let report := Engine.dispatch input b.ix accounts
+  let calls := report.transfer.toList.map fun c =>
     Json.mkObj [("program", toJson (asBytes c.program)),
       ("accounts", toJson ([c.source,c.mint,c.destination,c.authority].map asBytes)),
       ("data", toJson (transferData c))]
-  return Json.mkObj [("accepted",toJson (!report.events.isEmpty)),
+  return Json.mkObj [("error",reason), ("accepted",toJson report.accepted),
     ("post", toJson (report.post.map (·.data))),
     ("calls", toJson calls), ("events", toJson report.events)]
 

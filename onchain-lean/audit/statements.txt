@@ -626,6 +626,45 @@ Venue.Custody.plan_refines : ∀ (s : Venue.Custody.State) (n : UInt64) (w : Boo
   Venue.Custody.plan s n w = some t → Venue.Custody.backed t = true ∧ (Venue.Custody.plan t n !w) = some s
 @Venue.Custody.unchanged : ∀ {s t : Venue.Custody.State} {n : UInt64} {w : Bool},
   Venue.Custody.plan s n w = some t → t.fees = s.fees ∧ t.settlement = s.settlement
+Venue.Engine.exclusive : ∀ (i : Venue.Engine.Inputs) (ix : Venue.Wire.Bytes) (xs : List Venue.CashWire.Raw)
+  {op : Venue.Engine.Entry},
+  op ∈ Venue.Engine.table → op.tag = List.take 8 ix → Venue.Engine.dispatch i ix xs = Venue.Engine.run op.family i ix xs
+Venue.Engine.find : ∀ (rows : List Venue.Engine.Entry) (ix : Venue.Wire.Bytes) (x : Venue.Engine.Entry),
+  (List.map Venue.Engine.Entry.tag rows).Nodup →
+    x ∈ rows → x.tag = List.take 8 ix → List.find? (fun e => e.tag == List.take 8 ix) rows = some x
+Venue.Engine.inventory : Venue.Engine.table.length = 34 ∧
+  (List.map Venue.Engine.Entry.tag Venue.Engine.table).Nodup ∧
+    (List.map Venue.Engine.Entry.name Venue.Engine.table).Nodup ∧
+      (Venue.Engine.table.all fun e => List.length e.tag == 8) = true
+Venue.Engine.noneCommitted : ∀ (xs : List Venue.CashWire.Raw)
+  (out : Option (List Venue.CashWire.Raw × List Venue.Wire.Bytes)),
+  (Venue.Engine.finish xs out).accepted = false → Venue.Engine.finish xs out = Venue.Engine.stop xs
+@Venue.Engine.ownerCommit : ∀ {i : Venue.Engine.Inputs} {ix : Venue.Wire.Bytes} {xs : List Venue.CashWire.Raw}
+  {op : Venue.Engine.Entry},
+  Venue.Engine.lookup ix = some op →
+    op.family = Venue.Engine.Family.owner →
+      (∀ (o m a : Venue.CashWire.Raw),
+          xs = [o, m, a] → List.Pairwise Venue.Membership.before (Venue.Membership.slots m)) →
+        (Venue.Engine.dispatch i ix xs).accepted = true →
+          have z := Venue.Engine.dispatch i ix xs;
+          Venue.OwnerContract.Contract i.env.runtime i.env.clock ix xs (z.post, z.events) ∧
+            Venue.OwnerBook.Preserved xs z.post ∧ z.transfer = none
+Venue.Engine.refusal : ∀ (i : Venue.Engine.Inputs) (ix : Venue.Wire.Bytes) (xs : List Venue.CashWire.Raw)
+  (f : Venue.Engine.Family),
+  (Venue.Engine.run f i ix xs).accepted = false →
+    (Venue.Engine.run f i ix xs).post = xs ∧ (Venue.Engine.run f i ix xs).events = []
+Venue.Engine.rollback : ∀ (i : Venue.Engine.Inputs) (ix : Venue.Wire.Bytes) (xs : List Venue.CashWire.Raw),
+  (Venue.Engine.dispatch i ix xs).accepted = false →
+    (Venue.Engine.dispatch i ix xs).post = xs ∧ (Venue.Engine.dispatch i ix xs).events = []
+Venue.Engine.selected : ∀ (ix : Venue.Wire.Bytes) (x : Venue.Engine.Entry),
+  Venue.Engine.lookup ix = some x ↔ x ∈ Venue.Engine.table ∧ x.tag = List.take 8 ix
+@Venue.Engine.short : ∀ {ix : Venue.Wire.Bytes}, List.length ix < 8 → Venue.Engine.lookup ix = none
+@Venue.Engine.transferScope : ∀ {i : Venue.Engine.Inputs} {ix : Venue.Wire.Bytes} {xs : List Venue.CashWire.Raw},
+  (Venue.Engine.dispatch i ix xs).transfer ≠ none →
+    ∃ op, op ∈ Venue.Engine.table ∧ op.tag = List.take 8 ix ∧ op.family = Venue.Engine.Family.cash
+Venue.Engine.unknown : ∀ (i : Venue.Engine.Inputs) (ix : Venue.Wire.Bytes) (xs : List Venue.CashWire.Raw),
+  (∀ (x : Venue.Engine.Entry), x ∈ Venue.Engine.table → x.tag ≠ List.take 8 ix) →
+    Venue.Engine.dispatch i ix xs = Venue.Engine.stop xs
 @Venue.Epoch.advances : ∀ {s : Rivalt.Funding.Index} {cfg : Venue.Epoch.Schedule} {epoch now stop price covered : Nat}
   {integral : Int} {fresh : Bool} {o : Venue.Epoch.Decision},
   Venue.Epoch.settle s cfg epoch now stop price integral covered fresh = some o →

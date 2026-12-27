@@ -18,6 +18,16 @@ def replay(rust_dir: Path, owner: Path) -> str:
     names = {row["selector"]: row["instruction"] for row in group}
     if len(group) != 34 or len(names) != len(group):
         raise ValueError("expected 34 distinct engine selectors")
+    route = subprocess.run(
+        ["lake", "env", "lean", "-DwarningAsError=true", "--run", "audit/EngineTable.lean"],
+        cwd=HERE.parent, check=True, text=True, stdout=subprocess.PIPE,
+    )
+    entries = {}
+    for line in route.stdout.splitlines():
+        name, *tag = line.split()
+        entries[bytes(map(int, tag)).hex()] = name
+    if len(route.stdout.splitlines()) != len(names) or names != entries:
+        raise ValueError("the Lean dispatcher differs from the registered selectors")
     cases = defaultdict(list)
     seen = set()
     clearing = rust_dir / "rivalt_v03_clearing.so"

@@ -1,7 +1,5 @@
 import Lean.Data.Json
-import Venue.Activation
-import Venue.Release
-import Venue.FundingWire
+import Venue.Engine
 
 /-! Signed fixture adapter. Reconstruct the PDA lookup by seed list. Executable
 accounts supply identity and privileges only. The writer never sees Rust output. -/
@@ -58,15 +56,13 @@ def fixture (b : Bank) : Except String Json := do
     if s == b.hashInput && b.digest.length == 2 then some (UInt16.ofNat (decode b.digest)) else none
   let feed : Derive := fun seeds =>
     if b.mark.seeds == seeds then some (asKey b.mark.address,b.mark.bump) else none
-  let out := Release.dispatch e b.ix xs <|>
-    FundingWire.dispatch e b.ix xs <|>
-    Activation.dispatch e b.ix xs <|>
-    Observation.dispatch e (asKey b.oracle) feed b.ix xs <|>
-    Registry.dispatch e hash b.ix xs <|> (Creation.dispatch e b.ix xs).map (fun post => (post,[])) <|>
-    Governance.dispatch e b.ix xs
-  let (post,events) := out.getD (xs,[])
-  return Json.mkObj [("accepted",toJson out.isSome), ("post", toJson (post.map (·.data))),
-    ("owners",toJson (post.map (fun a => asBytes a.account.program))), ("events",toJson events)]
+  let some op := Engine.lookup b.ix | throw "unknown engine selector"
+  if op.family = .owner ∨ op.family = .cash then throw "unexpected family for admin fixture"
+  let input : Engine.Inputs := ⟨e,fun _ _ => none,fun _ _ => ⟨none,none⟩,asKey b.oracle,feed,hash⟩
+  let out := Engine.dispatch input b.ix xs
+  let post := out.post
+  return Json.mkObj [("accepted",toJson out.accepted), ("post", toJson (post.map (·.data))),
+    ("owners",toJson (post.map (fun a => asBytes a.account.program))), ("events",toJson out.events)]
 
 def main : IO Unit := do
   let input ← IO.getStdin
