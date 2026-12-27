@@ -1,0 +1,32 @@
+0f55135e7beb120ce36c2745a7c93186315c5569
+
+Pilot.Custody.entry bytes=12888 sha256=1ea01fe46a32456621b85035fbcdd5271c0c8f2a67fb9523b11d223c3b8edd23
+ok supplied ELF
+ok strict
+ok kernel.extern
+ok cell.spill
+ok cell.host
+ok emitted.spill
+ok emitted.host
+  read-bounds  : NOT CERTIFIED (checkDataLenBounds found no certificate)
+.so SHA-256 : 1ea01fe46a32456621b85035fbcdd5271c0c8f2a67fb9523b11d223c3b8edd23 (12888 bytes)
+axioms: [Quot.sound, Classical.choice, propext]
+kernel-outputs PASS: LsvmKernelCert_7020ea63ec3d9270.certifiedOutputs_so for .so SHA-256 1ea01fe46a32456621b85035fbcdd5271c0c8f2a67fb9523b11d223c3b8edd23
+kernel-proof PASS: LsvmKernelCert_7020ea63ec3d9270.certifiedElf_so for .so SHA-256 1ea01fe46a32456621b85035fbcdd5271c0c8f2a67fb9523b11d223c3b8edd23
+
+Pilot.EventCustody.entry bytes=14864 sha256=8051b417d430f5600ae46fa3bbf2454f7ab14f31f17751bf38e1c0af8ced2b8c
+ok supplied ELF
+ok strict
+ok kernel.extern
+ok cell.spill
+ok cell.host
+ok emitted.spill
+ok emitted.host
+  read-bounds  : NOT CERTIFIED (checkDataLenBounds found no certificate)
+.so SHA-256 : 8051b417d430f5600ae46fa3bbf2454f7ab14f31f17751bf38e1c0af8ced2b8c (14864 bytes)
+axioms: [Quot.sound, Classical.choice, propext]
+kernel-outputs PASS: LsvmKernelCert_63047e309f421849.certifiedOutputs_so for .so SHA-256 8051b417d430f5600ae46fa3bbf2454f7ab14f31f17751bf38e1c0af8ced2b8c
+kernel-proof PASS: LsvmKernelCert_63047e309f421849.certifiedElf_so for .so SHA-256 8051b417d430f5600ae46fa3bbf2454f7ab14f31f17751bf38e1c0af8ced2b8c
+
+[Hygiene & Axiom Audit PASSED] 1 theorems under `CheckedAdmission.`: 0 unconstrained existentials, strictly [propext, Classical.choice, Quot.sound].
+[Hygiene & Axiom Audit PASSED] 7 theorems under `Pilot.Admission.`: 0 unconstrained existentials, strictly [propext, Classical.choice, Quot.sound].

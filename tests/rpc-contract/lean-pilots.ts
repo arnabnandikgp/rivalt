@@ -36,12 +36,13 @@ import { svmInstructionError } from "./instruction-errors.js";
 
 const [rust, lean, mode, ...rest] = process.argv.slice(2);
 assert(
-  rest.length === 0 &&
+  (rest.length === 0 || (rest.length === 1 && rest[0] === "--c13")) &&
     (mode === "--observe" ||
       mode === "--require-custody-parity" ||
       mode === "--require-event-parity"),
-  "Choose --observe, --require-custody-parity or --require-event-parity",
+  "Choose --observe, --require-custody-parity or --require-event-parity, optionally followed by --c13",
 );
+const c13 = rest[0] === "--c13";
 const gaps: string[] = [];
 let committedEvents = 0;
 let revertedEvents = 0;
@@ -55,9 +56,11 @@ function artifact(dir: string, name: string) {
   const manifest =
     dir === rust
       ? "rust.sha256"
-      : name === "EventCustody"
-        ? "fork/event.sha256"
-        : "elf.sha256";
+      : c13 && (name === "Custody" || name === "EventCustody")
+        ? "c13/elf.sha256"
+        : name === "EventCustody"
+          ? "fork/event.sha256"
+          : "elf.sha256";
   const lines = readFileSync(
     join("onchain-lean/pilots", manifest),
     "utf8",
@@ -765,6 +768,15 @@ for (const label of Object.keys(replies) as (keyof typeof replies)[])
 await selection();
 
 if (gaps.length) console.log("Custody parity BLOCKED", gaps);
+if (c13 && mode === "--observe") {
+  assert.deepEqual(
+    gaps,
+    Object.entries(labels)
+      .filter(([, error]) => error === null)
+      .map(([name]) => name + " event data"),
+    "The event-free C13 control must reproduce each missing success log",
+  );
+}
 console.log(
   "Execution parity BLOCKED: projected selector and quote calls only",
 );
