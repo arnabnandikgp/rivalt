@@ -3,4 +3,10 @@ import Venue.Headline
 import Venue.Never
 import Venue.Exit
 import Venue.Proofs
+import Venue.Transfer
+import Venue.CashAccounts
+import Venue.CashEntry
+import Venue.Wire
+import Venue.CashWire
+import Venue.Portfolio
 import Venue.Witnesses

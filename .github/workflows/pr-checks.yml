@@ -100,6 +100,7 @@ jobs:
         working-directory: onchain-lean
       - run: rustup toolchain install 1.97.1 --profile minimal
       - run: python3 -B onchain-lean/audit/cash.py
+      - run: python3 -B onchain-lean/audit/portfolio.py
 
   venue-compiler:
     runs-on: ubuntu-24.04

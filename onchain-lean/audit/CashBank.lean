@@ -1,0 +1,80 @@
+import Lean.Data.Json
+import Venue.CashWire
+
+/-! Host adapter. Keys and PDA witnesses come from the signed fixture builder.
+A bank contains only initialized, unfrozen, ordinary classic token accounts. -/
+open Lean Venue Venue.CashAccounts Venue.CashEntry Venue.CashWire Venue.Wire
+
+def bounded (width : Nat) (j : Json) : Except String Nat := do
+  let n ← j.getNat?
+  unless n < 2^width do throw "out of range"
+  return n
+
+local instance : FromJson UInt8 := ⟨fun j => UInt8.ofNat <$> bounded 8 j⟩
+local instance : FromJson UInt16 := ⟨fun j => UInt16.ofNat <$> bounded 16 j⟩
+local instance : FromJson UInt32 := ⟨fun j => UInt32.ofNat <$> bounded 32 j⟩
+local instance : ToJson UInt8 := ⟨fun n => toJson n.toNat⟩
+
+structure Image where
+  address : List UInt8
+  program : List UInt8
+  writable : Bool
+  signer : Bool
+  executable : Bool
+  data : List UInt8
+  deriving FromJson
+
+structure Bank where
+  ix : List UInt8
+  clearing : List UInt8
+  spl : List UInt8
+  accounts : List Image
+  domainId : UInt16
+  marginId : UInt32
+  owner : List UInt8
+  mint : List UInt8
+  pdas : List (UInt8 × List UInt8)
+  slot : UInt64
+  deriving FromJson
+
+def asKey (bytes : Bytes) : Key := BitVec.ofNat 256 (decode bytes)
+def asBytes (k : Key) : Bytes := encode 32 k.toNat
+
+def ofImage (a : Image) : Raw :=
+  ⟨⟨asKey a.address, asKey a.program, a.writable⟩, a.signer, a.executable, a.data⟩
+
+def fixture (b : Bank) : Except String Json := do
+  let seeds : List Seed :=
+    [.domain b.domainId, .margin (asKey b.owner) b.marginId, .cash b.domainId 0,
+     .vaultAuth b.domainId 0, .vault b.domainId 0 (asKey b.mint)]
+  unless b.pdas.length == seeds.length && b.accounts.length == 9 &&
+      b.accounts.all (fun a => a.address.length == 32 && a.program.length == 32) &&
+      b.pdas.all (fun p => p.2.length == 32) &&
+      [b.clearing,b.spl,b.owner,b.mint].all (fun a => a.length == 32) do
+    throw "bad fixture metadata"
+  let table := seeds.zip b.pdas
+  let r : Runtime := ⟨asKey b.clearing, asKey b.spl, fun seed bump =>
+    (table.find? (fun e => decide (e.1 = seed) && e.2.1 == bump)).map (fun e => asKey e.2.2)⟩
+  let accounts := b.accounts.map ofImage
+  let [_,_,_,_,_,_,v,w,_] := accounts | throw "bad fixture layout"
+  unless [v,w].all (fun a => byte a 108 == 1 && read a.data 109 4 == 0) do
+    throw "requires ordinary initialized token accounts"
+  let host := fun (_ : Call) => match CashWire.parse b.ix accounts with
+    | none => (⟨none, none⟩ : Response)
+    | some i => ⟨token i.balances i.amount i.withdraw, some b.slot⟩
+  let report := CashWire.run r b.ix accounts host
+  let calls := report.call.toList.map fun c =>
+    Json.mkObj [("program", toJson (asBytes c.program)),
+      ("accounts", toJson ([c.source,c.mint,c.destination,c.authority].map asBytes)),
+      ("data", toJson (transferData c))]
+  return Json.mkObj [("post", toJson (report.post.map (·.data))),
+    ("calls", toJson calls), ("events", toJson report.log.toList)]
+
+def main : IO Unit := do
+  let input ← IO.getStdin
+  repeat
+    let line ← input.getLine
+    if line.isEmpty then break
+    match Json.parse line >>= fromJson? >>= fixture with
+    | .ok out => IO.println out.compress
+    | .error e => throw (IO.userError e)

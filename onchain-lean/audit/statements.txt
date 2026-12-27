@@ -365,6 +365,69 @@ Rivalt.feeConservation : ∀ (xs : List Nat) (r : Nat),
   a.ok → Rivalt.Commit a b → b.ok ∧ b.surplus = a.surplus ∧ b.funds.earmarked = a.funds.earmarked
 @Rivalt.journalTrace : ∀ {a b : Rivalt.Book},
   a.ok → Rivalt.Trace Rivalt.Commit a b → b.ok ∧ b.surplus = a.surplus ∧ b.funds.earmarked = a.funds.earmarked
+Venue.CashAccounts.check_iff : ∀ (r : Venue.CashAccounts.Runtime) (c : Venue.CashAccounts.Context),
+  Venue.CashAccounts.check r c = true ↔ Venue.CashAccounts.authorized r c
+@Venue.CashEntry.conserved : ∀ {s t : Venue.CashEntry.Balances} {n : UInt64} {w : Bool},
+  Venue.CashEntry.effects s t n w →
+    s.wallet.toNat + s.funds.vault.toNat = t.wallet.toNat + t.funds.vault.toNat ∧
+      s.wallet.toNat + s.funds.cash.toNat = t.wallet.toNat + t.funds.cash.toNat ∧
+        s.funds.active.toNat - s.funds.cash.toNat = t.funds.active.toNat - t.funds.cash.toNat ∧
+          s.funds.vault.toNat - s.funds.active.toNat = t.funds.vault.toNat - t.funds.active.toNat ∧
+            Venue.Custody.backed t.funds = true
+@Venue.CashEntry.execute_iff : ∀ {r : Venue.CashAccounts.Runtime} {c : Venue.CashAccounts.Context}
+  {s t : Venue.CashEntry.Balances} {n slot : UInt64} {w : Bool}
+  {host : Venue.CashEntry.Call → Venue.CashEntry.Response},
+  (host (Venue.CashEntry.request c n w)).reloaded = Venue.CashEntry.token s n w →
+    (Venue.CashEntry.execute r c s n w host = some (t, slot) ↔
+      Venue.CashAccounts.authorized r c ∧
+        Venue.CashEntry.effects s t n w ∧ (host (Venue.CashEntry.request c n w)).clock = some slot)
+@Venue.CashEntry.finish_iff : ∀ {s t : Venue.CashEntry.Balances} {n slot : UInt64} {w : Bool}
+  {fetch : Unit → Venue.CashEntry.Response},
+  Venue.CashEntry.finish s n w fetch = some (t, slot) ↔
+    Rivalt.Cash.move (Venue.Custody.project s.funds) (Venue.Custody.delta n w) = some (Venue.Custody.project t.funds) ∧
+      t.funds.fees = s.funds.fees ∧
+        t.funds.settlement = s.funds.settlement ∧
+          (fetch ()).reloaded = some (t.wallet, t.funds.vault) ∧
+            t.ledgerSeq.toNat = s.ledgerSeq.toNat + 1 ∧
+              t.marginSeq.toNat = s.marginSeq.toNat + 1 ∧ (fetch ()).clock = some slot
+@Venue.CashEntry.rollback : ∀ {α : Type} (before : Venue.CashEntry.Ledger α) (r : Venue.CashAccounts.Runtime)
+  (c : Venue.CashAccounts.Context) (s : Venue.CashEntry.Balances) (n : UInt64) (w : Bool)
+  (host : Venue.CashEntry.Call → Venue.CashEntry.Response),
+  ¬Venue.CashAccounts.authorized r c ∨
+      Venue.Custody.plan s.funds n w = none ∨
+        (host (Venue.CashEntry.request c n w)).reloaded = none ∨
+          s.marginSeq = Venue.Custody.largest ∨
+            s.ledgerSeq = Venue.Custody.largest ∨ (host (Venue.CashEntry.request c n w)).clock = none →
+    Venue.CashEntry.publish before c n w (Venue.CashEntry.execute r c s n w host) = before
+@Venue.CashEntry.token_iff : ∀ {s : Venue.CashEntry.Balances} {n wallet vault : UInt64} {w : Bool},
+  Venue.CashEntry.token s n w = some (wallet, vault) ↔
+    0 < n.toNat ∧
+      ↑wallet.toNat = ↑s.wallet.toNat - Venue.Custody.delta n w ∧
+        ↑vault.toNat = ↑s.funds.vault.toNat + Venue.Custody.delta n w
+@Venue.CashWire.committed : ∀ {r : Venue.CashAccounts.Runtime} {ix : Venue.Wire.Bytes}
+  {accounts : List Venue.CashWire.Raw} {host : Venue.CashEntry.Call → Venue.CashEntry.Response}
+  {i : Venue.CashWire.Input},
+  Venue.CashWire.parse ix accounts = some i →
+    (host (Venue.CashEntry.request i.context i.amount i.withdraw)).reloaded =
+        Venue.CashEntry.token i.balances i.amount i.withdraw →
+      ((Venue.CashWire.run r ix accounts host).log.isSome = true ↔
+        Venue.CashAccounts.authorized r i.context ∧
+          ∃ t slot,
+            Venue.CashEntry.effects i.balances t i.amount i.withdraw ∧
+              (host (Venue.CashEntry.request i.context i.amount i.withdraw)).clock = some slot)
+Venue.CashWire.exactSizes : ∀ (e : Venue.CashEntry.Movement) (c : Venue.CashEntry.Call),
+  List.length (Venue.CashWire.movement e) = 178 ∧ List.length (Venue.CashWire.transferData c) = 10
+@Venue.CashWire.outputs : ∀ {r : Venue.CashAccounts.Runtime} {ix : Venue.Wire.Bytes}
+  {accounts : List Venue.CashWire.Raw} {host : Venue.CashEntry.Call → Venue.CashEntry.Response}
+  {i : Venue.CashWire.Input} {t : Venue.CashEntry.Balances} {slot : UInt64},
+  Venue.CashWire.parse ix accounts = some i →
+    Venue.CashEntry.execute r i.context i.balances i.amount i.withdraw host = some (t, slot) →
+      Venue.CashWire.run r ix accounts host =
+        { post := Venue.CashWire.apply accounts t, call := some (Venue.CashEntry.request i.context i.amount i.withdraw),
+          log := some (Venue.CashWire.movement (Venue.CashEntry.event i.context slot i.amount i.withdraw t)) }
+Venue.CashWire.refused : ∀ (r : Venue.CashAccounts.Runtime) (ix : Venue.Wire.Bytes) (accounts : List Venue.CashWire.Raw)
+  (host : Venue.CashEntry.Call → Venue.CashEntry.Response),
+  (Venue.CashWire.run r ix accounts host).log = none → (Venue.CashWire.run r ix accounts host).post = accounts
 Venue.Custody.backed_iff : ∀ (s : Venue.Custody.State),
   Venue.Custody.backed s = true ↔ Rivalt.Cash.ready (Venue.Custody.project s)
 Venue.Custody.exactTotal : ∀ (s : Venue.Custody.State),
@@ -392,6 +455,55 @@ Venue.Custody.plan_refines : ∀ (s : Venue.Custody.State) (n : UInt64) (w : Boo
   Venue.Custody.plan s n w = some t → Venue.Custody.backed t = true ∧ (Venue.Custody.plan t n !w) = some s
 @Venue.Custody.unchanged : ∀ {s t : Venue.Custody.State} {n : UInt64} {w : Bool},
   Venue.Custody.plan s n w = some t → t.fees = s.fees ∧ t.settlement = s.settlement
+@Venue.Portfolio.admission : ∀ {cash held amount available : Int} {xs : List Venue.Portfolio.Row}
+  {rows : List Venue.Portfolio.Collection},
+  Venue.Portfolio.plan cash held amount xs = some (available, rows) ↔
+    cash ≤ Rivalt.Cash.cap ∧
+      0 ≤ held ∧
+        0 < amount ∧
+          xs.length ≤ 16 ∧
+            List.Pairwise (fun x y => x.market < y.market) xs ∧
+              (∀ (x : Venue.Portfolio.Row), x ∈ xs → Venue.Portfolio.valid x = true) ∧
+                amount ≤ Venue.Portfolio.capacity cash held xs ∧
+                  available = cash - Rivalt.Cash.atoms (Venue.Portfolio.debt xs) ∧ rows = Venue.Portfolio.collections xs
+Venue.Portfolio.exactAllocation : ∀ (xs : List Venue.Portfolio.Row) (spent : Int),
+  have total := spent + Venue.Portfolio.debt xs;
+  have rows := Venue.Portfolio.distribute total spent xs;
+  List.map Venue.Portfolio.Collection.market rows = List.map Venue.Portfolio.Row.market xs ∧
+    List.map Venue.Portfolio.Collection.position rows = List.map Venue.Portfolio.settled xs ∧
+      List.map Venue.Portfolio.Collection.pool rows = List.map Venue.Portfolio.due xs ∧
+        (List.map Venue.Portfolio.Collection.atoms rows).sum = Rivalt.Cash.atoms total - Rivalt.Cash.atoms spent ∧
+          (List.map Venue.Portfolio.Collection.dust rows).sum =
+            if 0 < Venue.Portfolio.debt xs then Rivalt.Cash.atoms total * Venue.Portfolio.unit - total else 0
+@Venue.Portfolio.funded : ∀ {cash held amount available : Int} {xs : List Venue.Portfolio.Row}
+  {rows : List Venue.Portfolio.Collection},
+  Venue.Portfolio.plan cash held amount xs = some (available, rows) →
+    held + amount ≤ available ∧
+      Venue.Portfolio.initial xs * Venue.Portfolio.unit ≤
+          (available - amount) * Venue.Portfolio.unit + (Venue.Portfolio.claims xs).sum ∧
+        available + (List.map Venue.Portfolio.Collection.atoms rows).sum = cash
+@Venue.Portfolio.marginNonnegative : ∀ {xs : List Venue.Portfolio.Row},
+  (∀ (x : Venue.Portfolio.Row), x ∈ xs → Venue.Portfolio.valid x = true) → 0 ≤ Venue.Portfolio.initial xs
+Venue.Portfolio.nonnegative : ∀ (xs : List Venue.Portfolio.Row), 0 ≤ Venue.Portfolio.debt xs
+Venue.Portfolio.reconciled : ∀ (xs : List Venue.Portfolio.Row),
+  have rows := Venue.Portfolio.collections xs;
+  have charged := (List.map Venue.Portfolio.Collection.atoms rows).sum;
+  have dust := (List.map Venue.Portfolio.Collection.dust rows).sum;
+  charged = Rivalt.Cash.atoms (Venue.Portfolio.debt xs) ∧
+    0 ≤ dust ∧
+      dust < Venue.Portfolio.unit ∧
+        charged * Venue.Portfolio.unit = (List.map Venue.Portfolio.Collection.pool rows).sum + dust
+Venue.Portfolio.settlement : ∀ (x : Venue.Portfolio.Row),
+  have y := Venue.Portfolio.settled x;
+  y.q = x.leg.q ∧
+    y.basis = x.leg.basis ∧
+      y.checkpoint = y.q * x.index ∧
+        0 ≤ y.trading ∧
+          0 ≤ y.funding ∧
+            0 ≤ Venue.Portfolio.due x ∧
+              Rivalt.Risk.claim y x.price x.index = Rivalt.Risk.claim x.leg x.price x.index + Venue.Portfolio.due x
+Venue.Portfolio.sorted_iff : ∀ (xs : List Venue.Portfolio.Row),
+  Venue.Portfolio.sorted xs = true ↔ List.Pairwise (fun x y => x.market < y.market) xs
 Venue.Proofs.conservation : Venue.Headline.Conservation
 Venue.Proofs.fundEveryone : Venue.Exit.FundEveryone
 Venue.Proofs.fundSuffix : ∀ (g : Rivalt.Payout.Gate),
@@ -410,6 +522,24 @@ Venue.Proofs.noUnfundedExit : Venue.Exit.NoUnfundedExit
 Venue.Proofs.oneBudget : Venue.Headline.OneBudget
 Venue.Proofs.scopedHolds : Venue.Never.ScopedHolds
 Venue.Proofs.signedFill : Venue.Never.SignedFill
+@Venue.Transfer.conserves : ∀ {b s d n l r : UInt64},
+  Venue.Transfer.move b s d n = some (l, r) →
+    l.toNat + r.toNat = s.toNat + d.toNat ∧ Venue.Transfer.move b r l n = some (d, s)
+@Venue.Transfer.move_iff : ∀ {b s d n l r : UInt64},
+  Venue.Transfer.move b s d n = some (l, r) ↔
+    0 < n.toNat ∧ s.toNat ≤ b.toNat ∧ l.toNat + n.toNat = s.toNat ∧ r.toNat = d.toNat + n.toNat ∧ r.toNat ≤ b.toNat
+@Venue.Transfer.next_iff : ∀ {x y : UInt64}, Venue.Transfer.next x = some y ↔ y.toNat = x.toNat + 1
+Venue.Wire.overwrite : ∀ (data value : Venue.Wire.Bytes) (i : Nat),
+  i + List.length value ≤ List.length data →
+    have out := Venue.Wire.put data i value;
+    List.length out = List.length data ∧
+      List.take i out = List.take i data ∧
+        List.take (List.length value) (List.drop i out) = value ∧
+          List.drop (i + List.length value) out = List.drop (i + List.length value) data
+Venue.Wire.read_write64 : ∀ (data : Venue.Wire.Bytes) (i : Nat) (x : UInt64),
+  i + 8 ≤ List.length data → Venue.Wire.read (Venue.Wire.write64 data i x) i 8 = x.toNat
+Venue.Wire.roundTrip : ∀ (k x : Nat), x < 256 ^ k → Venue.Wire.decode (Venue.Wire.encode k x) = x
+Venue.Wire.width : ∀ (k x : Nat), List.length (Venue.Wire.encode k x) = k
 Venue.Witnesses.bothOrders : have a := { slots := [{ owed := 0, cash := 50 }, { owed := 50, cash := 0 }], pool := 50 };
 have b := { slots := [{ owed := 50, cash := 0 }, { owed := 0, cash := 50 }], pool := 50 };
 have paid := { slots := [{ owed := 0, cash := 50 }, { owed := 0, cash := 50 }], pool := 0 };
