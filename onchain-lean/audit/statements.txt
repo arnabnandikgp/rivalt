@@ -970,6 +970,84 @@ Venue.Owner.permissions : ∀ (maker : Bool) (k : Venue.CashAccounts.Key) (expir
         Venue.CashWire.key m 10 = Venue.CashWire.key d 10 ∧
           Venue.CashWire.key m 42 = owner.account.key ∧
             Venue.CashWire.key d 42 = owner.account.key ∧ Venue.Owner.clear m = true
+@Venue.OwnerBook.attachPreserved : ∀ {m post : Venue.CashWire.Raw} {id : UInt32},
+  List.length m.data = 1698 →
+    List.Pairwise Venue.Membership.before (Venue.Membership.slots m) →
+      Venue.Membership.update m id = some post →
+        Venue.OwnerBook.exposure post = Venue.OwnerBook.exposure m ∧
+          Venue.CashWire.word post 83 = Venue.CashWire.word m 83
+@Venue.OwnerBook.childPreserved : ∀ {m p a b : Venue.CashWire.Raw},
+  List.length m.data = 1698 →
+    List.length p.data = 157 →
+      Venue.Owner.closeIsolated m p = some (a, b) →
+        Venue.OwnerBook.exposure a = Venue.OwnerBook.exposure m ∧
+          Venue.CashWire.word a 83 = Venue.CashWire.word m 83 ∧
+            Venue.OwnerBook.child b = Venue.OwnerBook.child p ∧ Venue.CashWire.word b 45 = Venue.CashWire.word p 45
+@Venue.OwnerBook.conserved : ∀ {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock} {ix : Venue.Wire.Bytes}
+  {xs ys : List Venue.CashWire.Raw} {es : List Venue.Wire.Bytes},
+  (∀ (o m a : Venue.CashWire.Raw), xs = [o, m, a] → List.Pairwise Venue.Membership.before (Venue.Membership.slots m)) →
+    Venue.Membership.dispatch r now ix xs = some (ys, es) → Venue.OwnerBook.Preserved xs ys
+@Venue.OwnerBook.delegatePreserved : ∀ {m post : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {now : Int},
+  List.length m.data = 1698 →
+    List.length ix = 49 →
+      Venue.Owner.delegate m ix now = some post →
+        Venue.OwnerBook.exposure post = Venue.OwnerBook.exposure m ∧
+          Venue.CashWire.word post 83 = Venue.CashWire.word m 83
+Venue.OwnerBook.empty : ∀ (id : UInt32), Venue.OwnerBook.material (Venue.Membership.fresh id) = false
+@Venue.OwnerBook.headerOnly : ∀ {m post : Venue.CashWire.Raw},
+  post.account = m.account →
+    List.take 99 post.data = List.take 99 m.data →
+      List.drop 150 post.data = List.drop 150 m.data →
+        Venue.OwnerBook.exposure post = Venue.OwnerBook.exposure m ∧
+          Venue.CashWire.word post 83 = Venue.CashWire.word m 83
+@Venue.OwnerBook.marginSize : ∀ {r : Venue.CashAccounts.Runtime} {o m : Venue.CashWire.Raw},
+  Venue.Owner.margin r o m = true → List.length m.data = 1698
+@Venue.OwnerBook.moved : ∀ {o m p : Venue.CashWire.Raw} {s n : UInt64} {into : Bool} {out : Venue.Owner.Change},
+  List.length m.data = 1698 →
+    List.length p.data = 157 →
+      Venue.Owner.movePosition o m p s n into = some out →
+        Venue.OwnerBook.exposure out.first = Venue.OwnerBook.exposure m ∧
+          Venue.OwnerBook.child out.second = Venue.OwnerBook.child p ∧
+            Venue.OwnerBook.balance out.first 83 + Venue.OwnerBook.balance out.second 45 =
+              Venue.OwnerBook.balance m 83 + Venue.OwnerBook.balance p 45
+Venue.OwnerBook.movedMargin : ∀ (m : Venue.CashWire.Raw) (n s : UInt64),
+  List.length m.data = 1698 →
+    have post := Venue.Owner.withWord (Venue.Owner.withWord m 83 n) 101 s;
+    Venue.OwnerBook.exposure post = Venue.OwnerBook.exposure m ∧ Venue.CashWire.word post 83 = n
+Venue.OwnerBook.noNewObligation : ∀ (id : UInt32) (xs : List Venue.Membership.Slot),
+  List.filter Venue.OwnerBook.material (Venue.Membership.insert (Venue.Membership.fresh id) xs) =
+    List.filter Venue.OwnerBook.material xs
+@Venue.OwnerBook.pair : ∀ {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock} {ix : Venue.Wire.Bytes}
+  {o m : Venue.CashWire.Raw} {ys : List Venue.CashWire.Raw} {es : List Venue.Wire.Bytes},
+  Venue.Owner.dispatch r now ix [o, m] = some (ys, es) → Venue.OwnerBook.Preserved [o, m] ys
+@Venue.OwnerBook.retirePreserved : ∀ {m post : Venue.CashWire.Raw},
+  List.length m.data = 1698 →
+    Venue.Owner.closeMargin m = some post →
+      Venue.OwnerBook.exposure post = Venue.OwnerBook.exposure m ∧
+        Venue.CashWire.word post 83 = Venue.CashWire.word m 83
+Venue.OwnerBook.sameExposure : ∀ (m post : Venue.CashWire.Raw),
+  post.account = m.account →
+    List.take 74 post.data = List.take 74 m.data →
+      Venue.CashWire.word post 91 = Venue.CashWire.word m 91 →
+        List.drop 150 post.data = List.drop 150 m.data → Venue.OwnerBook.exposure post = Venue.OwnerBook.exposure m
+Venue.OwnerBook.sameSlots : ∀ (x y : Venue.CashWire.Raw),
+  List.drop 150 x.data = List.drop 150 y.data → Venue.Membership.slots x = Venue.Membership.slots y
+@Venue.OwnerBook.three : ∀ {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock} {ix : Venue.Wire.Bytes}
+  {o m p : Venue.CashWire.Raw} {ys : List Venue.CashWire.Raw} {es : List Venue.Wire.Bytes},
+  Venue.Owner.dispatch r now ix [o, m, p] = some (ys, es) → Venue.OwnerBook.Preserved [o, m, p] ys
+@Venue.OwnerBook.transferred : ∀ {o m d : Venue.CashWire.Raw} {s n : UInt64} {out : Venue.Owner.Change},
+  List.length m.data = 1698 →
+    List.length d.data = 1698 →
+      Venue.Owner.internal o m d s n = some out →
+        Venue.OwnerBook.exposure out.first = Venue.OwnerBook.exposure m ∧
+          Venue.OwnerBook.exposure out.second = Venue.OwnerBook.exposure d ∧
+            Venue.OwnerBook.balance out.first 83 + Venue.OwnerBook.balance out.second 83 =
+              Venue.OwnerBook.balance m 83 + Venue.OwnerBook.balance d 83
+Venue.OwnerBook.unchangedHead : ∀ (data v : Venue.Wire.Bytes) (i j : Nat),
+  j ≤ i → i + List.length v ≤ List.length data → List.take j (Venue.Wire.put data i v) = List.take j data
+Venue.OwnerBook.untouchedSuffix : ∀ (data v : Venue.Wire.Bytes) (i j : Nat),
+  i + List.length v ≤ j → j ≤ List.length data → List.drop j (Venue.Wire.put data i v) = List.drop j data
+Venue.OwnerBook.zeros : ∀ (n : Nat), Venue.Wire.decode (List.replicate n 0) = 0
 Venue.OwnerContract.active_iff : ∀ (r : Venue.CashAccounts.Runtime) (o m : Venue.CashWire.Raw),
   Venue.Owner.margin r o m = true ↔ Venue.OwnerContract.Active r o m
 Venue.OwnerContract.attach_iff : ∀ (r : Venue.CashAccounts.Runtime) (now : Venue.RiskWire.Clock)

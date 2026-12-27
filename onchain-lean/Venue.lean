@@ -26,4 +26,5 @@ import Venue.SlotWire
 import Venue.OwnerContract
 import Venue.OwnerFrame
 import Venue.OwnerFault
+import Venue.OwnerBook
 import Venue.Witnesses

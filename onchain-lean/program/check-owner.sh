@@ -26,6 +26,9 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
 (
   export LEAN_PATH="$build_path"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/Owner.olean" "$here/Owner.lean"
+  lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/OwnerProof.olean" "$here/OwnerProof.lean"
+  lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
+  leanchecker --fresh OwnerProof
   "$bin/lean-svm" build Owner Program.Owner.entry --certify -o "$out/owner.so"
   (cd "$out" && shasum -a 256 -c "$here/owner.sha256")
 )
