@@ -52,6 +52,12 @@ Run `bash onchain-lean/audit/compiler.sh` on a builder with room for the native 
 
 The reviewed compiler models a specific Agave 4.3.2 feature set. Rivalt's [scheduling evidence](../docs/operations/validation.md) uses instrumented 4.2.2. Reconcile feature and syscall behavior before using a shared runtime for the pilots. Account serialization, bounds, loader, rollback, external program rules, pricing, scheduling and deployment identity all need explicit treatment. Native checks, reproducible hashes and measurements stay separate from theorems about bytes.
 
+## Parallel checks
+
+The required `venue-proofs` status checks that both jobs finish successfully. `venue-source` runs the inventory, statement checks and fresh Venue replay. In parallel, `venue-compiler` builds the pinned compiler with four Lean threads. Afterward the upstream fixtures run alongside the pilot checks. Each pilot gets a separate one-thread worker, freshly emitted bytes and its own proof log. The aggregate checks all three hashes and verdicts. Reproducing the documented refusals only passes observation mode.
+
+Only a push to main touching the compiler inputs or workflow can populate the shared dependency cache. Its key binds the runner, Lean toolchain, locked dependency, Lake configuration and preparation script. Every run still checks the pin and runs Lake. The cache excludes Venue, generated certificates, test artifacts and verdicts. A cold run works without a cache. For local reproduction the existing two scripts still run serially with parallel pilot workers.
+
 ## Delivery sequence
 
 | Phase | PR | Review condition |

@@ -22,3 +22,10 @@ name = "Venue"
 # Isolated, never a release or default build target.
 [[lean_lib]]
 name = "Pilot"
+
+# Native version of the isolated ELF emitter used by the pilot gate.
+[[lean_exe]]
+name = "pilot-emit"
+srcDir = "pilots"
+root = "Build"
+supportInterpreter = true
