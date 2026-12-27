@@ -1,0 +1,42 @@
+Lean 4.36.0, macOS, one proof worker
+Compiler revision fc45e971facfa365a2c2be5929f74a7597952189
+Checked 8 pilot results and their dependencies.
+[Hygiene & Axiom Audit PASSED] 29 theorems under `Pilot.Boundaries.`: 0 unconstrained existentials, strictly [propext, Classical.choice, Quot.sound].
+
+Pilot.Quotes.entry bytes=7664 sha256=88151614eb39fc7e5b178dd405fa97467cd5f977beb90dd8e602f194113abf62
+ok supplied ELF
+ok strict
+unsupported sol_invoke_signed_c node=908 fn=fn_4_ block=8 stmt=44
+unsupported sol_get_return_data node=916 fn=fn_4_ block=10 stmt=1
+unsupported sol_memcmp_ node=931 fn=fn_4_ block=14 stmt=1
+rejected emitted.spill
+rejected emitted.host
+kernel-proof FAIL (Pilot.Quotes.entry): unsupported syscall: the certificate covers set_return_data, sha256, the program-address calls, log_64, clock and rent only
+  read-bounds  : NOT CERTIFIED (checkDataLenBounds found no certificate)
+
+Pilot.Custody.entry bytes=11392 sha256=8c62bc888103fe649b296f8494f1e08121f2f1cf21bd0e171a8274722a20dbe7
+ok supplied ELF
+ok strict
+unsupported sol_invoke_signed_c node=774 fn=fn_4_ block=1 stmt=0
+unsupported sol_invoke_signed_c node=1757 fn=fn_9_ block=0 stmt=115
+rejected emitted.spill
+rejected emitted.host
+kernel-proof FAIL (Pilot.Custody.entry): unsupported syscall: the certificate covers set_return_data, sha256, the program-address calls, log_64, clock and rent only
+  read-bounds  : NOT CERTIFIED (checkDataLenBounds found no certificate)
+
+Pilot.Select.entry bytes=4040 sha256=2dfc6c990918dab10b4dfe8a19c842481004b3e79ce117933a6403671bdbc2fa
+ok supplied ELF
+ok strict
+ok emitted.spill
+ok emitted.host
+  read-bounds  : NOT CERTIFIED (checkDataLenBounds found no certificate)
+kernel-outputs PASS: LsvmKernelCert_5b59fa83595e5c23.certifiedOutputs_so for .so SHA-256 2dfc6c990918dab10b4dfe8a19c842481004b3e79ce117933a6403671bdbc2fa
+kernel-proof PASS: LsvmKernelCert_5b59fa83595e5c23.certifiedElf_so for .so SHA-256 2dfc6c990918dab10b4dfe8a19c842481004b3e79ce117933a6403671bdbc2fa
+
+1/3 pilot certificates checked
+
+LsvmKernelCert_5b59fa83595e5c23.certifiedElf_so : LeanSVM.Svm.CertifiedElf suppliedElf Pilot.Select.entry
+LsvmKernelCert_5b59fa83595e5c23.certifiedOutputs_so : LeanSVM.Svm.CertifiedOutputs suppliedElf Pilot.Select.entry
+'LsvmKernelCert_5b59fa83595e5c23.certifiedElf_so' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LsvmKernelCert_5b59fa83595e5c23.certifiedOutputs_so' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LsvmKernelCert_5b59fa83595e5c23.so_sha256' depends on axioms: [propext, Classical.choice, Quot.sound]

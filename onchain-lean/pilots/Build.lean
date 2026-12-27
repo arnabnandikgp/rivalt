@@ -8,7 +8,7 @@ open Lean LeanSVM.Compiler
 def main (args : List String) : IO Unit := do
   initSearchPath (← findSysroot)
   let [pilot, out] := args | throw <| IO.userError "expected pilot name and ELF path"
-  unless ["Custody", "Select", "Quotes"].contains pilot do
+  unless ["Custody", "Select", "Quotes", "EventCustody"].contains pilot do
     throw <| IO.userError "unknown pilot"
   let mod := (`Pilot).str pilot
   let entry := mod.str "entry"
