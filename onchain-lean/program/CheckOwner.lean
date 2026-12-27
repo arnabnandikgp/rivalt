@@ -1,5 +1,5 @@
 import Lean
-import OwnerProof
+import OwnerDelegate
 
 open Lean
 run_cmd do
@@ -8,7 +8,7 @@ run_cmd do
   for (name, info) in env.constants do
     let some idx := env.getModuleIdxFor? name | continue
     let mod := env.header.moduleNames[idx.toNat]!
-    unless mod == `OwnerProof || mod == `Owner do continue
+    unless mod == `OwnerDelegate || mod == `OwnerProof || mod == `Owner do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -17,6 +17,7 @@ run_cmd do
   for n in [``Program.OwnerProof.moveStep,``Program.OwnerProof.moveReadback,
       ``Program.OwnerProof.bumpStep,``Program.OwnerProof.nextReadback,
       ``Program.OwnerProof.checkLeg,``Program.OwnerProof.correctLeg,
-      ``Program.OwnerProof.clearLegOutcome,``Program.OwnerProof.clearMarginOutcome] do
+      ``Program.OwnerProof.clearLegOutcome,``Program.OwnerProof.clearMarginOutcome,
+      ``Program.OwnerDelegate.revoke,``Program.OwnerDelegate.issue,``Program.OwnerDelegate.saveStep] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing owner result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
