@@ -98,6 +98,8 @@ jobs:
       - run: python3 -B onchain-lean/audit/proofs.py
       - run: lake env leanchecker --fresh Venue
         working-directory: onchain-lean
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - run: python3 -B onchain-lean/audit/cash.py
 
   venue-compiler:
     runs-on: ubuntu-24.04

@@ -10,6 +10,8 @@ These are wire measurements only. Account validity, actual calls, execution cost
 
 The first milestone gives the venue a checked specification and a register of open program obligations. **All full venue handlers and release binaries remain unverified.** The Rust programs remain the implementation. The comparison target is the fresh schema-7 `local-unified` build at `d6f21d3d`, including both maker identities. The schema-6 control, private recovery profiles and the local test oracle have separate evidence. The default financial write gate remains in place.
 
+[Phase 2](PHASE2.md) starts with executable deposit and withdrawal cash arithmetic. The 64-bit planner agrees with the integer model for every input. Authentication, transfers and complete instruction proofs remain open.
+
 ## What has a proof
 
 Read the statements before the [proofs](Venue/Proofs.lean). Each row describes a mathematical projection. The last column names what we must still connect to the real implementation.
@@ -30,7 +32,7 @@ Read the statements before the [proofs](Venue/Proofs.lean). Each row describes a
 
 ## Audit and reproduce
 
-Use Python 3.11+ and Lean 4.36.0 via elan or PATH. The [original models](../formal) keep their Lean 4.19.0 build. Both Lake projects use the same model files with separate build caches. The first new build checks out [lean-svm](https://github.com/aeyakovenko/lean-svm/tree/dca7379d8963c66e87bcaa6d6936816febbfad71) at a fixed revision. Run from the repository root.
+Use Python 3.11+, Rust 1.97.1 and Lean 4.36.0 via elan or PATH. The [original models](../formal) keep their Lean 4.19.0 build. Both Lake projects use the same model files with separate build caches. The first new build checks out [lean-svm](https://github.com/aeyakovenko/lean-svm/tree/dca7379d8963c66e87bcaa6d6936816febbfad71) at a fixed revision. Run from the repository root.
 
 ```sh
 source ops/env.sh
@@ -38,6 +40,7 @@ python3 -B onchain-lean/audit/inventory.py
 python3 -B onchain-lean/audit/test_inventory.py
 python3 -B onchain-lean/audit/proofs.py
 (cd onchain-lean && lake env leanchecker --fresh Venue)
+python3 -B onchain-lean/audit/cash.py
 ```
 
 [Check.lean](audit/Check.lean) examines the elaborated program of proofs. Each public closed proposition in Headline, Never and Exit must have a theorem of exactly that type in Proofs. The transitive axiom check allows only `propext`, `Classical.choice` and `Quot.sound`. The fresh checker replays the imports. The [statement snapshot](audit/statements.txt) exposes edits to public propositions and the signatures of named results. Regenerate from the repository root with `python3 -B onchain-lean/audit/proofs.py --write-statements` and review the diff alongside any changed definitions. Matching pretty-printed types cannot validate the economic meaning or completeness of the specification.
@@ -54,7 +57,7 @@ The reviewed compiler models a specific Agave 4.3.2 feature set. Rivalt's [sched
 
 ## Parallel checks
 
-The required `venue-proofs` status checks that both jobs finish successfully. `venue-source` runs the inventory, statement checks and fresh Venue replay. In parallel, `venue-compiler` builds the pinned compiler with four Lean threads. Afterward the upstream fixtures run alongside the pilot checks. Each pilot gets a separate one-thread worker, freshly emitted bytes and its own proof log. The aggregate checks all three hashes and verdicts. Reproducing the documented refusals only passes observation mode.
+The required `venue-proofs` status checks that both jobs finish successfully. `venue-source` runs the inventory, statement checks, fresh Venue replay and custody comparison with Rust 1.97.1. In parallel, `venue-compiler` builds the pinned compiler with four Lean threads. Afterward the upstream fixtures run alongside the pilot checks. Each pilot gets a separate one-thread worker, freshly emitted bytes and its own proof log. The aggregate checks all three hashes and verdicts. Reproducing the documented refusals only passes observation mode.
 
 Only a push to main touching the compiler inputs or workflow can populate the shared dependency cache. Its key binds the runner, Lean toolchain, locked dependency, Lake configuration and preparation script. Every run still checks the pin and runs Lake. The cache excludes Venue, generated certificates, test artifacts and verdicts. A cold run works without a cache. For local reproduction the existing two scripts still run serially with parallel pilot workers.
 

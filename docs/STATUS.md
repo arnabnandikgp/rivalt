@@ -26,7 +26,9 @@ The [C13 revision](../onchain-lean/pilots/c13/README.md) passed the exact binary
 
 [C14](../onchain-lean/pilots/c14/README.md) exercised a two-lot isolated opening from a flat schema-7 bank with three nominated makers. All 2,072 signed Strict Best and Explicit comparisons agreed with Rust in LiteSVM. Four additional second-call failures rolled back under separately calibrated compute budgets. The [automatic certificate run](../onchain-lean/audit/FINDINGS.md#f010--source-comparison-for-generated-trade-blocks) stopped in the last module. With two explicit proof steps and local control of unfolding, the same 20,000-byte file passed both kernel statement checks. The resulting successful-execution theorem covers admission, selection and agreement with the Lean program’s outputs under the runtime model.
 
-**The full port remains blocked.** Keep Rust, the existing compiler pin and the financial write gate. Reproduce the proof automation issues on current upstream, cover general account validation and financial effects, and compare on a matched native runtime before reconsidering a port. The [upstream review](../onchain-lean/pilots/c14/UPSTREAM.md) identifies three reusable source proofs. Qualification, cutover and release remain separate.
+[Phase 2](../onchain-lean/PHASE2.md) has started with the cash calculation shared by deposits and withdrawals. The executable 64-bit Lean planner agrees with the unbounded model on acceptance, refusal and projected balances for all inputs. It preserves posted fees and settlement separately. All 3,013 host cases matched Rust and the reference results. Next connect deposit account validation, transfer and postconditions to the planner. Both complete handlers remain open.
+
+**The full port remains blocked.** Keep Rust, the existing compiler pin and the financial write gate. Full financial effects, compiler automation, read bounds and matched native runtime evidence remain open. The [upstream review](../onchain-lean/pilots/c14/UPSTREAM.md) is independent of Phase 2. Qualification, cutover and release remain separate.
 
 ## Open Liquidity maker implementation
 

@@ -365,6 +365,33 @@ Rivalt.feeConservation : ∀ (xs : List Nat) (r : Nat),
   a.ok → Rivalt.Commit a b → b.ok ∧ b.surplus = a.surplus ∧ b.funds.earmarked = a.funds.earmarked
 @Rivalt.journalTrace : ∀ {a b : Rivalt.Book},
   a.ok → Rivalt.Trace Rivalt.Commit a b → b.ok ∧ b.surplus = a.surplus ∧ b.funds.earmarked = a.funds.earmarked
+Venue.Custody.backed_iff : ∀ (s : Venue.Custody.State),
+  Venue.Custody.backed s = true ↔ Rivalt.Cash.ready (Venue.Custody.project s)
+Venue.Custody.exactTotal : ∀ (s : Venue.Custody.State),
+  s.active.toNat + s.fees.toNat + s.settlement.toNat ≤ Venue.Custody.limit.toNat →
+    (Venue.Custody.total s).toNat = s.active.toNat + s.fees.toNat + s.settlement.toNat
+@Venue.Custody.journal : ∀ {s t : Venue.Custody.State} {n : UInt64} {w : Bool},
+  Venue.Custody.plan s n w = some t →
+    ∀ (b : Rivalt.Book),
+      b.funds.active = ↑s.active.toNat →
+        b.funds.vault = ↑s.vault.toNat →
+          Rivalt.Commit b
+            { market := b.market,
+              funds :=
+                have __src := b.funds;
+                { vault := ↑t.vault.toNat, active := ↑t.active.toNat, posted := __src.posted,
+                  earmarked := __src.earmarked } }
+@Venue.Custody.plan_iff : ∀ {s t : Venue.Custody.State} {n : UInt64} {w : Bool},
+  Venue.Custody.plan s n w = some t ↔
+    Rivalt.Cash.move (Venue.Custody.project s) (Venue.Custody.delta n w) = some (Venue.Custody.project t) ∧
+      t.fees = s.fees ∧ t.settlement = s.settlement
+Venue.Custody.plan_refines : ∀ (s : Venue.Custody.State) (n : UInt64) (w : Bool),
+  Option.map Venue.Custody.project (Venue.Custody.plan s n w) =
+    Rivalt.Cash.move (Venue.Custody.project s) (Venue.Custody.delta n w)
+@Venue.Custody.roundTrip : ∀ {s t : Venue.Custody.State} {n : UInt64} {w : Bool},
+  Venue.Custody.plan s n w = some t → Venue.Custody.backed t = true ∧ (Venue.Custody.plan t n !w) = some s
+@Venue.Custody.unchanged : ∀ {s t : Venue.Custody.State} {n : UInt64} {w : Bool},
+  Venue.Custody.plan s n w = some t → t.fees = s.fees ∧ t.settlement = s.settlement
 Venue.Proofs.conservation : Venue.Headline.Conservation
 Venue.Proofs.fundEveryone : Venue.Exit.FundEveryone
 Venue.Proofs.fundSuffix : ∀ (g : Rivalt.Payout.Gate),
