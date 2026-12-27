@@ -31,15 +31,15 @@ def replay(rust_dir: Path, owner: Path) -> str:
     cases = defaultdict(list)
     seen = set()
     clearing = rust_dir / "rivalt_v03_clearing.so"
-    for driver, args in (("cash", [owner]), ("admin", [])):
-        cmd = ["node", "--import", "tsx", f"tests/rpc-contract/lean-{driver}.ts", clearing, *args]
+    for driver, program in (("cash", owner), ("admin", owner.with_name("govern.so"))):
+        cmd = ["node", "--import", "tsx", f"tests/rpc-contract/lean-{driver}.ts", clearing, program]
         trace = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
         for line in trace.stdout.splitlines():
-            name, result, calls, rust, size, keys, *extra, selector = line.split()
-            if name in seen or selector not in names or len(extra) != len(args):
+            name, result, calls, rust, size, keys, second, selector = line.split()
+            if name in seen or selector not in names:
                 raise ValueError(line)
             seen.add(name)
-            lean = int(extra[0]) if extra else 0
+            lean = int(second)
             if min(int(rust), int(size), int(keys)) <= 0 or min(int(calls), lean) < 0:
                 raise ValueError(line)
             if result != "commit" and not result.isdecimal():

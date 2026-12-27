@@ -37,6 +37,19 @@ assert(
     .split("\n")
     .includes(hash + "  rivalt_v03_clearing.so"),
 );
+const governElf = process.argv[3] ? readFileSync(process.argv[3]) : undefined;
+if (governElf) {
+  assert.equal(
+    readFileSync("onchain-lean/program/govern.sha256", "utf8").trim(),
+    createHash("sha256").update(governElf).digest("hex") + "  govern.so",
+  );
+}
+const governanceSelectors = new Set([
+  "24dfa262a8d14b97",
+  "65af536bc88d9bb6",
+  "ebfcbdc876c905fc",
+  "52fb1f7b0b95c69f",
+]);
 const bytes = (k: Address) => Array.from(getAddressEncoder().encode(k));
 const key = (n: number) =>
   getAddressDecoder().decode(new Uint8Array(32).fill(n));
@@ -459,6 +472,23 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     slot: now,
   };
   const initial = indices.map((i) => svm.getAccount(keys[i]));
+  const selector = Buffer.from(instructionData.slice(0, 8)).toString("hex");
+  const compiled =
+    governElf && governanceSelectors.has(selector)
+      ? new LiteSVM().withSigverify(true).withBlockhashCheck(true)
+      : undefined;
+  if (compiled && governElf) {
+    compiled.addProgram(program, governElf);
+    compiled.setClock(clock);
+    assert.equal(compiled.latestBlockhash(), svm.latestBlockhash());
+    for (const address of keys) {
+      if (address === program) continue;
+      const a = svm.getAccount(address);
+      assert(a.exists);
+      compiled.setAccount(a);
+      assert.deepEqual(compiled.getAccount(address), a, name);
+    }
+  }
   const out = svm.sendTransaction(tx);
   const failed = out instanceof FailedTransactionMetadata;
   const meta = failed ? out.meta() : out;
@@ -482,6 +512,35 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
         data: Buffer.from(ix.data()),
       };
     });
+  let leanCu = 0;
+  if (compiled) {
+    const result = compiled.sendTransaction(
+      getTransactionDecoder().decode(wire),
+    );
+    const reverted = result instanceof FailedTransactionMetadata;
+    const leanMeta = reverted ? result.meta() : result;
+    assert.deepEqual(
+      reverted ? svmInstructionError(result) : null,
+      failed ? svmInstructionError(out) : null,
+      name + " " + leanMeta.logs().join(" "),
+    );
+    assert.equal(leanMeta.innerInstructions().flat().length, 0);
+    assert.equal(calls.length, 0);
+    assert.deepEqual(
+      leanMeta.logs().filter((x) => x.startsWith("Program data: ")),
+      meta.logs().filter((x) => x.startsWith("Program data: ")),
+      name,
+    );
+    for (const address of keys)
+      if (address !== program)
+        assert.deepEqual(
+          compiled.getAccount(address),
+          svm.getAccount(address),
+          name + " " + address,
+        );
+    leanCu = Number(leanMeta.computeUnitsConsumed());
+    assert(leanCu > 0 && leanCu <= 1_400_000);
+  }
   const post = indices.map(image);
   if (failed)
     assert.deepEqual(
@@ -550,7 +609,8 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     cu,
     wire.length,
     keys.length,
-    Buffer.from(instructionData.slice(0, 8)).toString("hex"),
+    leanCu,
+    selector,
   );
 }
 

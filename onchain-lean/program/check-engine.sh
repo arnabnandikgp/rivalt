@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild the schema-7 owner subset. A refusal from --kernel is a failure.
+# Rebuild both schema-7 programs. Keep each --kernel failure visible.
 set -euo pipefail
 if [[ $# -lt 2 || $# -gt 3 || (${3:-} != "" && ${3:-} != --kernel) ]]; then
   echo "usage: $0 COMPILER_DIR RUST_ELF_DIR [--kernel]" >&2
@@ -19,8 +19,8 @@ lake build lean-svm cert-diagnostics LeanSVM.CPI LeanSVM.LogData
 cd "$root"
 (cd onchain-lean && lake build --wfail Venue)
 mkdir -p .local
-out=$(mktemp -d "$root/.local/phase2-owner.XXXXXX")
-echo "Owner replay at $out"
+out=$(mktemp -d "$root/.local/phase2-engine.XXXXXX")
+echo "Engine replay at $out"
 bin="$compiler/.lake/build/bin"
 build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/lib/lean"
 (
@@ -30,15 +30,23 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/OwnerDelegate.olean" "$here/OwnerDelegate.lean"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
   leanchecker --fresh OwnerDelegate
+  lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/Govern.olean" "$here/Govern.lean"
   "$bin/lean-svm" build Owner Program.Owner.entry --certify -o "$out/owner.so"
-  (cd "$out" && shasum -a 256 -c "$here/owner.sha256")
+  "$bin/lean-svm" build Govern Program.Govern.entry --certify -o "$out/govern.so"
+  (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256")
 )
-node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" | tee "$out/signed.log"
+python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
 if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
-  "$bin/cert-diagnostics" Owner Program.Owner.entry "$out/owner.so" >"$out/owner.diag" 2>&1
-  "$bin/lean-svm" certify Owner Program.Owner.entry --so "$out/owner.so" --kernel-proof \
-    --jobs "${LEAN_NUM_THREADS:-1}" >"$out/owner.kernel" 2>&1 || { tail -4 "$out/owner.kernel"; exit 1; }
-  tail -6 "$out/owner.kernel"
+  failed=0
+  for mod in Owner Govern; do
+    name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
+    "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
+      >"$out/$name.diag" 2>&1 || failed=1
+    "$bin/lean-svm" certify "$mod" "Program.$mod.entry" --so "$out/$name.so" --kernel-proof \
+      --jobs "${LEAN_NUM_THREADS:-1}" >"$out/$name.kernel" 2>&1 || failed=1
+    tail -6 "$out/$name.kernel"
+  done
+  exit "$failed"
 fi

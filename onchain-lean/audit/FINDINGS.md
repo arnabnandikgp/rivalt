@@ -105,7 +105,7 @@ Write the whole planned settlement balance once. [ledgerReadback](../Venue/CashW
 
 ## F012 · Owner program bounds
 
-**Claim tested.** The [owner comparison](../program/check-owner.sh) could produce an exact binary certificate on the C12 merge at `bfc8ff5a`. The five-instruction build at SHA-256 prefix `200e86665c9c` passed 86 signed cases. The kernel generator could not establish separation of a buffer from a stack cell. Adding sorted membership insertion with a memory-set call hit an unsupported syscall instead. Explicit stores for the new slot remove that dependency.
+**Claim tested.** The [owner comparison](../program/check-engine.sh) could produce an exact binary certificate on the C12 merge at `bfc8ff5a`. The five-instruction build at SHA-256 prefix `200e86665c9c` passed 86 signed cases. The kernel generator could not establish separation of a buffer from a stack cell. Adding sorted membership insertion with a memory-set call hit an unsupported syscall instead. Explicit stores for the new slot remove that dependency.
 
 **Still open.** Rebuild the [current six-instruction version](../program/owner.sha256) with `--kernel`. The supplied ELF and strict diagnostics pass. The first spill rejection is the eight-byte store at block 59 step 1 of the entry function. The checker tracks the account cursor but cannot discharge the frame condition. The host and emitted checks also fail. Automatic read bounds are absent. The separate signed replay includes the single transfer of 37 from 200 to 4. Successful execution does not establish the universal memory property. Preserve the failure and require a checked derivation before claiming the executable is verified. No production change or compiler relaxation.
 
@@ -114,6 +114,12 @@ Write the whole planned settlement balance once. [ledgerReadback](../Venue/CashW
 The first isolated release model on top of `6a9a0af2` expected no membership event when both page endpoints were absent. In the signed [release-flat fixture](../../tests/rpc-contract/lean-admin.ts), the child has 50 funded atoms and no exposure. A release of five leaves 45, takes the parent from seven to 12 and increments its sequence from one to two. Rust also emits a membership event with both endpoints empty before the cash event. Skipping this event broke the ordered event comparison even though the balances agreed.
 
 [changeLog](../Venue/Release.lean) now emits both endpoints. `noPageEvent` checks the empty fields. A separate one-tick debt case with the ledger sequence exhausted reaches the collection and membership logs before failing with 6010. The fixture checks their attempted discriminators, the restored account images and the absence of committed effects. Treating all failed transactions as log-free would lose this distinction. Full attempted event encoding and error order remain open. No changes to Rust or payment priority.
+
+## F014 · Governance program bounds
+
+The [governance build](../program/Govern.lean) on top of `51a95ae1` with compiler `bfc8ff5a` tests whether the second program can produce a kernel certificate. [The 9,720-byte file](../program/govern.sha256) passes supplied-file, translation and strict diagnostics. The signed comparison includes the change from 500 to 501 maintenance basis points at revision five. The source writes two bytes at market offset 81. The compiler cannot discharge frame separation for this store at function 7, block 21, step 0. The emitted buffer check also flags a 36-byte copy. The separate kernel run fails at the stack-cell check. No read-bound certificate was obtained.
+
+[Rebuild](../program/check-engine.sh) with `--kernel` to retain both diagnostics and both kernel attempts even when one fails. Preserve the exact file and the failure. A successful signed replay or a lowering certificate does not establish the memory property. No compiler or clearing changes.
 
 ## Review rule
 

@@ -718,6 +718,37 @@ Venue.Epoch.exactFraction : ∀ (x : Int) (d : Nat),
               List.drop 238 out.risk.data = List.drop 238 a.data ∧
                 List.drop 102 out.accumulator.data = List.drop 102 x.data ∧
                   Venue.Wire.read out.accumulator.data 42 8 = epoch + 1 ∧ Venue.Wire.read out.accumulator.data 50 52 = 0
+Venue.GovernContract.all : ∀ (e : Venue.Governance.Env) (ix : Venue.Wire.Bytes) (xs : List Venue.CashWire.Raw)
+  (z : Venue.GovernContract.Result),
+  Venue.Governance.dispatch e ix xs = some z ↔ Venue.GovernContract.Contract e ix xs z
+Venue.GovernContract.changeMaintenance : ∀ (e : Venue.Governance.Env) (ix : Venue.Wire.Bytes)
+  (g p d m st a : Venue.CashWire.Raw) (z : Venue.GovernContract.Result),
+  Venue.Governance.dispatch e ix [g, p, d, m, st, a] = some z ↔ Venue.GovernContract.Contract e ix [g, p, d, m, st, a] z
+Venue.GovernContract.changeRole : ∀ (e : Venue.Governance.Env) (ix : Venue.Wire.Bytes) (g p d r : Venue.CashWire.Raw)
+  (z : Venue.GovernContract.Result),
+  Venue.Governance.dispatch e ix [g, p, d, r] = some z ↔ Venue.GovernContract.Contract e ix [g, p, d, r] z
+Venue.GovernContract.changeTerms : ∀ (e : Venue.Governance.Env) (ix : Venue.Wire.Bytes)
+  (g p d m st : Venue.CashWire.Raw) (z : Venue.GovernContract.Result),
+  Venue.Governance.dispatch e ix [g, p, d, m, st] = some z ↔ Venue.GovernContract.Contract e ix [g, p, d, m, st] z
+Venue.GovernContract.committed : ∀ (i : Venue.Engine.Inputs) (ix : Venue.Wire.Bytes) (xs : List Venue.CashWire.Raw)
+  (z : Venue.GovernContract.Result) (op : Venue.Engine.Entry),
+  Venue.Engine.lookup ix = some op →
+    op.family = Venue.Engine.Family.governance →
+      (Venue.Engine.dispatch i ix xs = { accepted := true, post := z.fst, events := z.snd, transfer := none } ↔
+        Venue.GovernContract.Contract i.env ix xs z)
+Venue.GovernContract.pair_iff : ∀ (e : Venue.Governance.Env) (d m st : Venue.CashWire.Raw),
+  (Venue.Governance.market e d m && Venue.Governance.state e m st && m.account.writable && st.account.writable) = true ↔
+    Venue.GovernContract.Pair e d m st
+Venue.GovernContract.record_iff : ∀ (e : Venue.Governance.Env) (a : Venue.CashWire.Raw) (seeds : List Venue.Wire.Bytes)
+  (n : Nat) (tag : Venue.Wire.Bytes),
+  Venue.Governance.record e a seeds n tag = true ↔ Venue.GovernContract.Record e a seeds n tag
+Venue.GovernContract.refused : ∀ (i : Venue.Engine.Inputs) (ix : Venue.Wire.Bytes) (xs : List Venue.CashWire.Raw)
+  (op : Venue.Engine.Entry),
+  Venue.Engine.lookup ix = some op →
+    op.family = Venue.Engine.Family.governance →
+      (Venue.Engine.dispatch i ix xs = Venue.Engine.stop xs ↔ ¬∃ z, Venue.GovernContract.Contract i.env ix xs z)
+Venue.GovernContract.root_iff : ∀ (e : Venue.Governance.Env) (g p d : Venue.CashWire.Raw),
+  (Venue.Governance.authority e g p && Venue.Governance.domain e d) = true ↔ Venue.GovernContract.Root e g p d
 Venue.Governance.authority_iff : ∀ (e : Venue.Governance.Env) (g p : Venue.CashWire.Raw),
   Venue.Governance.authority e g p = true ↔
     g.signer = true ∧
