@@ -35,11 +35,13 @@ theorem externalCash {s t : Shard} {d : Int} (h : move s d = some t) :
   unfold move at h
   split at h
   · cases h
-    simp only [ready, move] at *
+    simp only [ready] at *
+    refine ⟨by omega, by omega, trivial, by omega, ?_⟩
+    unfold move
     split
-    · refine ⟨by omega, by omega, trivial, by omega, ?_⟩
-      simp [← Int.sub_eq_add_neg]
-    · omega
+    · simp [← Int.sub_eq_add_neg]
+    · simp only [ready] at *
+      omega
   · contradiction
 
 theorem projected {s t : Shard} {d : Int} (h : move s d = some t)
@@ -78,9 +80,11 @@ def withdrawal (c r x a b : Int) : Option (List Int) :=
 
 theorem freeCash {c r x a b : Int} {out : List Int} (h : withdrawal c r x a b = some out) :
     r ≤ c - atoms (a+b) - x ∧ (a+b) ≤ (c-r-x)*scale := by
-  unfold withdrawal at h
-  simp only [atoms, scale] at *
-  split at h <;> first | contradiction | omega
+  simp only [withdrawal] at h
+  split at h
+  · simp only [atoms, scale] at *
+    omega
+  · contradiction
 
 def inject (source vault pool n : Int) : Option (List Int) :=
   if 0 < n ∧ n ≤ source ∧ source ≤ cap ∧ 0 ≤ pool ∧ pool ≤ vault ∧ vault + n ≤ cap then

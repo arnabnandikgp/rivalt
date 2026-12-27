@@ -62,3 +62,28 @@ jobs:
       - run: python3 -B formal/compare.py
       - run: python3 -B formal/payments.py
       - run: python3 -B formal/finance.py
+  venue-proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: '3'
+      LEAN_ABORT_ON_PANIC: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - run: python3 -B onchain-lean/audit/inventory.py
+      - run: python3 -B onchain-lean/audit/test_inventory.py
+      - name: Install Lean for the on-chain package
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst \
+            --output lean.tar.zst
+          echo '2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  lean.tar.zst' | sha256sum -c -
+          tar --zstd -xf lean.tar.zst
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+      - run: python3 -B onchain-lean/audit/proofs.py
+      - run: lake env leanchecker --fresh Venue
+        working-directory: onchain-lean
+      - name: Check compiler certificate scope on upstream fixtures
+        run: bash onchain-lean/audit/compiler.sh

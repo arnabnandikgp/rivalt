@@ -31,7 +31,7 @@ theorem keyExact (l : Leg) (cash price index mm : Int) :
     split <;> simp <;> omega
   unfold coordinate health claim key
   rw [mag]
-  simp only [Int.mul_sub, Int.sub_mul, Int.add_mul, Int.mul_add,
+  simp only [Int.mul_sub, Int.sub_mul, Int.add_mul,
     Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
   omega
 
@@ -45,11 +45,7 @@ theorem signedFloor (w denominator : Int) (pos : 0 < denominator) :
     let t := w / denominator
     t * denominator ≤ w ∧ w < (t+1) * denominator ∧
     (t / 64) * 64 + t % 64 = t ∧ 0 ≤ t % 64 ∧ t % 64 < 64 := by
-  have h := Int.ediv_add_emod w denominator
-  have lo := Int.emod_nonneg w (by omega : denominator ≠ 0)
-  have hi := Int.emod_lt_of_pos w pos
-  simp only [Int.add_mul, Int.one_mul, Int.mul_comm denominator] at *
-  omega
+  refine ⟨Int.ediv_mul_le w (by omega), (Int.ediv_lt_iff_lt_mul pos).mp ?_, ?_⟩ <;> omega
 
 /-- Integer endpoint tests in classify_interval. Boundary requires a direct check. -/
 theorem endpoints (x lower upper : Int) :

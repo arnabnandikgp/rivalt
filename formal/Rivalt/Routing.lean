@@ -112,7 +112,7 @@ theorem search (o : Order) (xs : List Route) : result o xs (best o xs) := by
   | cons a xs ih =>
     rw [best]
     by_cases ha : eligible o a
-    · rw [if_pos ha]
+    · simp only [ha, ite_true]
       cases h : best o xs with
       | none =>
         rw [h] at ih
@@ -135,7 +135,7 @@ theorem search (o : Order) (xs : List Route) : result o xs (best o xs) := by
           · rw [eq]
             exact first
           · exact Int.le_trans tail (low r rest ok)
-    · rw [if_neg ha]
+    · simp only [ha, ite_false]
       cases h : best o xs with
       | none =>
         rw [h] at ih
