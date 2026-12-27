@@ -109,6 +109,12 @@ Write the whole planned settlement balance once. [ledgerReadback](../Venue/CashW
 
 **Still open.** Rebuild the [current six-instruction version](../program/owner.sha256) with `--kernel`. The supplied ELF and strict diagnostics pass. The first spill rejection is the eight-byte store at block 59 step 1 of the entry function. The checker tracks the account cursor but cannot discharge the frame condition. The host and emitted checks also fail. Automatic read bounds are absent. The separate signed replay includes the single transfer of 37 from 200 to 4. Successful execution does not establish the universal memory property. Preserve the failure and require a checked derivation before claiming the executable is verified. No production change or compiler relaxation.
 
+## F013 · Membership event on a flat release
+
+The first isolated release model on top of `6a9a0af2` expected no membership event when both page endpoints were absent. In the signed [release-flat fixture](../../tests/rpc-contract/lean-admin.ts), the child has 50 funded atoms and no exposure. A release of five leaves 45, takes the parent from seven to 12 and increments its sequence from one to two. Rust also emits a membership event with both endpoints empty before the cash event. Skipping this event broke the ordered event comparison even though the balances agreed.
+
+[changeLog](../Venue/Release.lean) now emits both endpoints. `noPageEvent` checks the empty fields. A separate one-tick debt case with the ledger sequence exhausted reaches the collection and membership logs before failing with 6010. The fixture checks their attempted discriminators, the restored account images and the absence of committed effects. Treating all failed transactions as log-free would lose this distinction. Full attempted event encoding and error order remain open. No changes to Rust or payment priority.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

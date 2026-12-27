@@ -60,7 +60,7 @@ source ops/env.sh
 bash onchain-lean/program/check-owner.sh "$C12_MERGE_DIR" "$RUST_DIR"
 ```
 
-Use a clean checkout of the [compiler fork](https://github.com/arnabnandikgp/lean-svm/commit/bfc8ff5a86e70d213cff3ab14616caa3e2f3a825) and the same reviewed clearing build. The driver prints the case name, Rust outcome, call count, Rust CU, message bytes, keys and Lean CU. A zero Lean CU entry means host comparison only.
+Use a clean checkout of the [compiler fork](https://github.com/arnabnandikgp/lean-svm/commit/bfc8ff5a86e70d213cff3ab14616caa3e2f3a825) and the same reviewed clearing build. The driver prints the case name, Rust outcome, call count, Rust CU, message bytes, keys Lean CU and selector. A zero Lean CU entry means host comparison only.
 
 * 273 signed messages matched the Lean host projection, including the previous 44 cash cases. For the other 229 (170 commits and 59 refusals), LiteSVM also ran the identical signed transaction on a second bank with the [owner program](program/Owner.lean). The comparison covered full non-program accounts including payer and balances, exact custom errors, no inner calls, event data in order and rollback. The 136 successful attachment cases cover every insertion index for each initial width from zero to 15.
 * On those 229 fixtures the Rust CU minimum, median, nearest-rank p95 and maximum were 1,386 / 3,044 / 3,578 / 6,159. Lean used 1,764 / 3,726 / 3,922 / 4,793. The largest owner message used 374 bytes and five keys. The compiler reported a 112-byte entry frame and zero heap allocation. These measurements apply to this synthetic mix only.
@@ -83,6 +83,18 @@ The following 25 additional instructions have an executable host projection. The
 node --import tsx tests/rpc-contract/lean-admin.ts "$RUST_DIR/rivalt_v03_clearing.so"
 ```
 
-The [driver](../tests/rpc-contract/lean-admin.ts) compared 345 signed cases (130 commits and 215 refusals) against the [Lean reader](audit/AdminBank.lean). Maxima were 26,421 Rust CU, 769 bytes and 17 keys. Each row prints name, Rust outcome, calls, CU, bytes and keys. The host comparison covers acceptance, owners, non-executable data and committed event bytes. The driver separately checks the expected Rust error, exact rollback of instruction accounts, successful account creation payloads, rent, signer debit and vault initialization. Multiple calls can precede a refusal. For example, the five-decimal mint fixture attempts four calls and commits none.
+The [driver](../tests/rpc-contract/lean-admin.ts) compared 346 signed cases (130 commits and 216 refusals) against the [Lean reader](audit/AdminBank.lean). Maxima were 26,421 Rust CU, 769 bytes and 17 keys. Each row prints name, Rust outcome, calls, CU, bytes, keys and selector. The host comparison covers acceptance, owners, non-executable data and committed event bytes. The driver separately checks the expected Rust error, exact rollback of instruction accounts, successful account creation payloads, rent, signer debit and vault initialization. Multiple calls can precede a refusal. For example, the five-decimal mint fixture attempts four calls and commits none.
 
 Assume valid serialized input shapes, fresh zero-lamport destinations, a successful rent-funded System create and an ordinary mint. The host trusts canonical PDA and shard-hash results, test-oracle identity, the clock and the reporter’s depth attestation. The projection does not model arbitrary prefunded addresses, all Anchor variants, complete attempted calls, reason precedence or every fixed-width intermediate. These comparisons neither prove Rust correspondence nor execute a second Lean binary. Whole-program invariants, all branch proofs and native resource qualification remain open.
+
+## Isolated release and engine replay
+
+[Release](Venue/Release.lean) prices the position, collects debt, tests available cash after reservations and moves the released amount into its parent. [Tick](Venue/Tick.lean) tracks whole cash and exact quantities, generation changes and the page bitmap. Source results cover the funded payment, reclassification, cell contributions and same-cell generation. The 44 signed Rust releases included 28 commits and 16 refusals, up to 44,032 CU, 670 bytes and 14 keys. Cases include negative pages, crossing zero, fractional balances and a late ledger overflow. [F013](audit/FINDINGS.md#f013--membership-event-on-a-flat-release) records the missing event found during replay. General agreement of page writes, read completeness, ordered events and all refusal paths remains open.
+
+After building the owner program above, pass its printed output directory as `OWNER_DIR`.
+
+```sh
+python3 -B onchain-lean/audit/engine.py "$RUST_DIR" "$OWNER_DIR/owner.so"
+```
+
+This reruns both drivers and compares [the reviewed table](audit/engine.tsv) by signed instruction selector with [the register](audit/handlers.tsv). Every one of the 34 engine selectors requires both a commit and a refusal. Review changes with `--write` and inspect the diff. Of 663 Rust executions (354 commits, 309 refusals), 229 also ran as signed Lean transactions. The rest use the Lean host comparison. A zero in the second bank column means there was no such signed Lean comparison. This table measures fixture coverage only.

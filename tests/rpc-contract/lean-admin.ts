@@ -62,6 +62,7 @@ const payer = await Keypair.fromSeed(new Uint8Array(32).fill(105));
 const gov = await Keypair.fromSeed(
   createHash("sha256").update("rivalt/v0.3/local-only/governance").digest(),
 );
+const other = await Keypair.fromSeed(new Uint8Array(32).fill(106));
 const governance = createNoopSigner(gov.address);
 assert.equal(
   governance.address,
@@ -81,7 +82,7 @@ const [funding, fb] = await pda("fund", u32(3));
 const [accumulator, ab] = await pda("fund_acc", u32(3));
 const [protocol, pb] = await pda("cfg");
 const [domain, db] = await pda("domain", u16(0));
-const [ledger] = await pda("cash", u16(0), u16(0));
+const [ledger, ledgerBump] = await pda("cash", u16(0), u16(0));
 const [vaultAuthority, sb] = await pda("vault_auth", u16(0), u16(0));
 const [vault, vb] = await pda(
   "vault",
@@ -89,6 +90,7 @@ const [vault, vb] = await pda(
   u16(0),
   Uint8Array.from(bytes(mint)),
 );
+const [settlement, settleBump] = await pda("settle", u32(3), u16(0));
 const [market, mb] = await pda("market", u32(3));
 const [marketState, stb] = await pda("mstate", u32(3));
 const [risk, rb] = await pda("risk_snap", u16(0), u32(3));
@@ -253,6 +255,7 @@ const slotData = {
 };
 const results: { name: string; bank: unknown; expected: unknown }[] = [];
 type Options = {
+  rolledBack?: number[][];
   create?: Address[];
   error?: number;
   status?: number;
@@ -273,7 +276,7 @@ type Options = {
 async function compare(name: string, ix: Instruction, o: Options = {}) {
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
   svm.addProgram(program, elf);
-  for (const signer of [payer, gov])
+  for (const signer of [payer, gov, other])
     fundLocalWallet(svm, signer.address, lamports(1_000_000_000n));
   const clock = svm.getClock();
   clock.slot = clock.unixTimestamp = BigInt(now);
@@ -396,7 +399,9 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       heapSize: 256 * 1024,
       loadedAccountsDataSizeLimit: 32 * 1024 * 1024,
     },
-    ix.accounts?.some((x) => x.address === gov.address) ? [gov] : [],
+    [gov, other].filter((k) =>
+      ix.accounts?.some((x) => x.address === k.address),
+    ),
   );
   const wire = signed.transaction.serialize();
   const tx = getTransactionDecoder().decode(wire);
@@ -442,10 +447,14 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     },
     hashInput,
     digest,
-    pdas: pdas.filter((p) =>
-      accounts.some((a) =>
-        Buffer.from(a.address).equals(Buffer.from(p.address)),
-      ),
+    pdas: pdas.filter(
+      (p) =>
+        [market, settlement].some((k) =>
+          Buffer.from(bytes(k)).equals(Buffer.from(p.address)),
+        ) ||
+        accounts.some((a) =>
+          Buffer.from(a.address).equals(Buffer.from(p.address)),
+        ),
     ),
     slot: now,
   };
@@ -474,6 +483,12 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       };
     });
   const post = indices.map(image);
+  if (failed)
+    assert.deepEqual(
+      events.map((data) => data.slice(0, 8)),
+      o.rolledBack ?? [],
+      name,
+    );
   const cu = Number(meta.computeUnitsConsumed());
   assert(cu > 0 && cu <= 1_400_000);
   if (failed) {
@@ -535,6 +550,7 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     cu,
     wire.length,
     keys.length,
+    Buffer.from(instructionData.slice(0, 8)).toString("hex"),
   );
 }
 
@@ -542,6 +558,14 @@ await compare(
   "protocol",
   c.getInitializeProtocolInstruction({ governance, protocol }),
   { create: [protocol] },
+);
+await compare(
+  "protocol-foreign",
+  c.getInitializeProtocolInstruction({
+    governance: createNoopSigner(other.address),
+    protocol,
+  }),
+  { create: [protocol], error: 6001 },
 );
 for (const decimals of [6, 5]) {
   await compare(
@@ -775,7 +799,7 @@ for (const n of [0, 1, 16])
       { mode: 1, slots, create: [crossRecord], error: live ? 6023 : undefined },
     );
   }
-const [ipRecord] = await pda("exec", arr(position));
+const [ipRecord, recordBump] = await pda("exec", arr(position));
 for (const shards of [1, 2, 4, 8, 16, 32])
   for (const q of [0n, 1n, -1n]) {
     await compare(
@@ -1204,15 +1228,13 @@ for (const [elapsed, expiry, expected] of [
       records: [
         [
           accumulator,
-          c
-            .getFundingAccumulatorEncoder()
-            .encode({
-              ...previous,
-              acceptedAt: BigInt(now - elapsed),
-              sequence: 1n,
-              lastRate: -123456789012345n,
-              lastDigest: new Uint8Array(32).fill(1),
-            }),
+          c.getFundingAccumulatorEncoder().encode({
+            ...previous,
+            acceptedAt: BigInt(now - elapsed),
+            sequence: 1n,
+            lastRate: -123456789012345n,
+            lastDigest: new Uint8Array(32).fill(1),
+          }),
         ],
         [reporterRole, c.getRoleEncoder().encode({ ...reporterData, expiry })],
       ],
@@ -1250,16 +1272,14 @@ for (const compressed of [true, false]) {
           ],
           [
             accumulator,
-            c
-              .getFundingAccumulatorEncoder()
-              .encode({
-                ...previous,
-                sequence: 1n,
-                acceptedAt: end - 1n,
-                lastRate: previousRate,
-                integral: BigInt(coverage - 1) * previousRate,
-                coverage: coverage - 1,
-              }),
+            c.getFundingAccumulatorEncoder().encode({
+              ...previous,
+              sequence: 1n,
+              acceptedAt: end - 1n,
+              lastRate: previousRate,
+              integral: BigInt(coverage - 1) * previousRate,
+              coverage: coverage - 1,
+            }),
           ],
         ];
         const reject =
@@ -1298,16 +1318,14 @@ for (const lastRate of [
         ],
         [
           accumulator,
-          c
-            .getFundingAccumulatorEncoder()
-            .encode({
-              ...previous,
-              sequence: 1n,
-              acceptedAt: 9939n,
-              lastRate,
-              integral: lastRate * 3000n,
-              coverage: 3000,
-            }),
+          c.getFundingAccumulatorEncoder().encode({
+            ...previous,
+            sequence: 1n,
+            acceptedAt: 9939n,
+            lastRate,
+            integral: lastRate * 3000n,
+            coverage: 3000,
+          }),
         ],
       ],
     });
@@ -1324,6 +1342,263 @@ for (const [snapshot, error] of [
     records: [[accumulator, c.getFundingAccumulatorEncoder().encode(previous)]],
   });
 }
+// Independent account builder for whole-cash releases. The risk contribution
+// uses exact tick units. Construct complete source and destination page images.
+const unit = 10n ** 12n;
+type ReleaseCase = {
+  q?: bigint;
+  cash?: bigint;
+  n?: bigint;
+  claim?: bigint;
+  fraction?: bigint;
+  held?: bigint;
+  orders?: number;
+  tick?: bigint;
+  missing?: boolean;
+  recordSeq?: bigint;
+  stale?: boolean;
+  cap?: bigint;
+  ledgerSeq?: bigint;
+  active?: bigint;
+  error?: number;
+  noSettlement?: boolean;
+  wrongGeneration?: boolean;
+  neighbor?: boolean;
+};
+async function release(title: string, t: ReleaseCase) {
+  const q = t.q ?? 0n,
+    amount = t.n ?? 5n,
+    cash = t.cash ?? 50n,
+    claim = t.claim ?? 0n,
+    fraction = t.fraction ?? 0n,
+    orders = t.orders ?? 0,
+    held = t.held ?? 0n,
+    tickWidth = t.tick ?? 1000000n;
+  const debit = claim < 0n ? (-claim + unit - 1n) / unit : 0n;
+  const shard = digest[0] & 7;
+  const core = {
+    ...slotData,
+    q,
+    basis: q * 100n * unit,
+    trading: claim,
+    reservations: held,
+    openOrders: orders,
+  };
+  const records: [Address, ReadonlyUint8Array][] = [
+    [
+      layout,
+      c
+        .getRiskLayoutEncoder()
+        .encode({ ...layoutData, tickWidth, cohortBaseCap: t.cap ?? 500n }),
+    ],
+    [
+      ledger,
+      c.getCashLedgerEncoder().encode({
+        version: 7,
+        bump: ledgerBump,
+        domain,
+        shard: 0,
+        activeAtoms: t.active ?? 500n,
+        feeAtoms: 7n,
+        settlementAtoms: 200n,
+        sequence: t.ledgerSeq ?? 1n,
+      }),
+    ],
+    [
+      position,
+      c.getIsolatedEncoder().encode({
+        version: 7,
+        bump: ipb,
+        margin,
+        subId: 2,
+        closed: 0,
+        cash,
+        core,
+        fundedRemainder: fraction,
+      }),
+    ],
+    [
+      settlement,
+      c.getSettlementShardEncoder().encode({
+        version: 7,
+        bump: settleBump,
+        domain,
+        market: 3,
+        shard: 0,
+        poolSubatoms: 0n,
+        dustSubatoms: 0n,
+        sequence: 5n,
+      }),
+    ],
+  ];
+  const pages = new Map<Address, Buffer>();
+  let location = {
+    indexed: orders ? 2 : 0,
+    side: 0,
+    pageId: 0n,
+    offset: 0,
+    incarnation: 0n,
+    cohortGeneration: 0n,
+  };
+  if (q !== 0n && !orders) {
+    const side = Number(q < 0n);
+    const weight = core.basis - cash * unit - fraction - claim;
+    const coord = (w: bigint) => {
+      const floorDiv = (a: bigint, b: bigint) => a / b - (a % b < 0n ? 1n : 0n);
+      const i = floorDiv(
+        w * (q > 0n ? 1n : -1n),
+        tickWidth * 1000000n * (q > 0n ? q : -q),
+      );
+      const pageId = floorDiv(i, 64n);
+      return { pageId, offset: Number(i - pageId * 64n) };
+    };
+    const old = coord(weight);
+    const next = coord(
+      core.basis -
+        (cash - debit - amount) * unit -
+        fraction -
+        (claim > 0n ? claim : 0n),
+    );
+    location = {
+      indexed: 1,
+      side,
+      ...old,
+      incarnation: 1n,
+      cohortGeneration: t.wrongGeneration ? 3n : 2n,
+    };
+    for (const loc of [old, next]) {
+      const [address, bump] = await pda(
+        "tick",
+        u32(3),
+        Uint8Array.of(side),
+        u16(shard),
+        u64(loc.pageId),
+      );
+      if (pages.has(address)) continue;
+      if (t.missing && loc !== old) continue;
+      const present = loc.pageId === old.pageId;
+      const page = Buffer.alloc(4393);
+      page.set(
+        c.getRiskTickPageEncoder().encode({
+          version: 7,
+          bump,
+          market: 3,
+          side,
+          shard,
+          pageId: loc.pageId,
+          incarnation: 1n,
+          occupied: present ? 1n << BigInt(old.offset) : 0n,
+        }),
+      );
+      if (present) {
+        const at = 41 + 60 * old.offset;
+        const count = t.neighbor ? 2n : 1n;
+        page.writeUInt32LE(Number(count), at);
+        page.writeBigUInt64LE(2n, at + 4);
+        for (const [start, x] of [
+          [12, q],
+          [28, weight],
+          [44, cash * unit + fraction],
+        ] as const) {
+          const val = BigInt.asUintN(128, x * count);
+          page.writeBigUInt64LE(val & high, at + start);
+          page.writeBigUInt64LE(val >> 64n, at + start + 8);
+        }
+        page.writeBigUInt64LE(cash * count, 3881 + 8 * old.offset);
+      }
+      pages.set(address, page);
+    }
+  }
+  records.push(...pages.entries());
+  records.push([
+    ipRecord,
+    c.getExecutionRecordEncoder().encode({
+      version: 7,
+      bump: recordBump,
+      financial: position,
+      domain,
+      cross: 0,
+      market: 3,
+      shard,
+      ...location,
+      sequence: t.recordSeq ?? 1n,
+      orderNonce: 4n,
+    }),
+  ]);
+  const writableWitnesses = [...pages.keys()];
+  if (debit && !t.noSettlement) writableWitnesses.push(settlement);
+  const ix = c.getReleasePositionCashInstruction({
+    owner: governance,
+    domain,
+    margin,
+    position,
+    layout,
+    record: ipRecord,
+    ledger,
+    amount,
+    readonlyWitnesses: [marketState, risk],
+    writableWitnesses,
+  });
+  await compare("release-" + title, ix, {
+    records,
+    error: t.error,
+    rolledBack:
+      t.ledgerSeq === high
+        ? [
+            [176, 77, 24, 187, 13, 42, 218, 229],
+            [34, 32, 7, 3, 69, 125, 186, 105],
+          ]
+        : [],
+    children: 1,
+    snapshot: { fundingIndex: 0n, configRevision: t.stale ? 4n : 5n },
+  });
+}
+const releaseCases: Record<string, ReleaseCase> = {
+  flat: {},
+  negativePage: { q: 1n, cash: 201n, n: 70n },
+  crossesZero: { q: 1n, cash: 101n, n: 2n },
+  singleTickFraction: { q: 1n, cash: 100n, n: 2n, fraction: 1n },
+  all: { n: 50n },
+  over: { n: 51n, error: 6012 },
+  empty: { n: 0n, error: 6012 },
+  positive: { claim: 2n * unit },
+  loss: { claim: -2n * unit },
+  dust: { claim: -1n },
+  last: { claim: -unit / 2n, n: 49n },
+  debtExceeded: { claim: -1n, n: 50n, error: 6012 },
+  missingCollection: { claim: -1n, noSettlement: true, error: 6027 },
+  stale: { stale: true, error: 6018 },
+  backing: { active: 0n, claim: -1n, error: 6013 },
+  ledgerOverflow: { ledgerSeq: high, claim: -1n, error: 6010 },
+  sequence: { recordSeq: high, error: 6010 },
+  orders: { q: 1n, orders: 1, held: 3n, n: 37n },
+  tooMuch: { q: 1n, orders: 1, held: 3n, n: 38n, error: 6012 },
+  unrepresented: { held: 1n, error: 6012 },
+  staleGeneration: { q: 1n, wrongGeneration: true, error: 6023 },
+  missingPage: { q: 1n, n: 20n, missing: true, error: 6022 },
+};
+for (const [title, t] of Object.entries(releaseCases)) await release(title, t);
+for (const q of [-1n, 1n])
+  for (const n of [1n, 20n, 40n, 41n])
+    for (const neighbor of [false, true]) {
+      await release(`page-${q}-${n}-${neighbor}`, {
+        q,
+        n,
+        neighbor,
+        error: n > 40n ? 6012 : undefined,
+      });
+    }
+for (const q of [-1n, 1n]) {
+  await release("same-" + q, { q, n: 1n, tick: 20000000n });
+  await release("fraction-" + q, {
+    q,
+    n: 17n,
+    fraction: unit - 1n,
+    neighbor: true,
+  });
+  await release("claim-" + q, { q, n: 17n, claim: -unit / 3n });
+}
+assert.equal(new Set(results.map((r) => r.name)).size, results.length);
 const output = execFileSync(
   "lake",
   ["env", "lean", "-DwarningAsError=true", "--run", "audit/AdminBank.lean"],

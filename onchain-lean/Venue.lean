@@ -20,4 +20,6 @@ import Venue.Observation
 import Venue.Activation
 import Venue.Epoch
 import Venue.FundingWire
+import Venue.Tick
+import Venue.Release
 import Venue.Witnesses

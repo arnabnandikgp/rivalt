@@ -553,7 +553,7 @@ Venue.Creation.layoutSizing : ∀ (shards : Nat),
 @Venue.Cross.enumeration : ∀ {α : Type} {f : Nat → Option α} {indices : List Nat} {out : List α},
   List.mapM f indices = some out → out.length = indices.length ∧ ∀ (i : Nat), out[i]? = indices[i]?.bind f
 Venue.Cross.exactLogSize : ∀ (c : Venue.CashAccounts.Context) (x : Venue.Portfolio.Row) (y : Venue.Portfolio.Collection)
-  (seq : UInt64) (pool dust : Nat), (Venue.Cross.collectionLog c x y seq pool dust).length = 245
+  (seq : UInt64) (pool dust : Nat), (Venue.Cross.collectionLog c.domain.key c.margin.key x y seq pool dust).length = 245
 Venue.Cross.exactSet : ∀ (xs : List Venue.CashWire.Raw) (used : List Venue.CashAccounts.Key),
   Venue.Cross.accountSet xs used = true ↔
     (List.map (fun x => x.account.key) xs).Nodup ∧
@@ -1056,6 +1056,35 @@ Venue.Registry.marked : ∀ (a : Venue.CashWire.Raw) (path : Nat),
   Venue.Registry.biased x / 64 = Venue.Registry.biased y / 64 →
     Venue.Registry.biased x % 64 = Venue.Registry.biased y % 64 → x = y
 Venue.Registry.shardRange : ∀ (h n : Nat), [1, 2, 4, 8, 16, 32].contains n = true → h &&& n - 1 < n
+Venue.Release.noPageEvent : ∀ (d l r : Venue.CashWire.Raw) (s : UInt64) (x y : Venue.Tick.Member)
+  (dest : Venue.Wire.Bytes),
+  (Venue.Governance.field r 81 27).head? ≠ some 1 →
+    List.head? dest ≠ some 1 →
+      Venue.Release.changeLog d l r s x y dest =
+        [34, 32, 7, 3, 69, 125, 186, 105, 7] ++ Venue.Governance.asBytes d.account.key ++
+                  Venue.Governance.field l 42 4 ++
+                Venue.Governance.field r 79 2 ++
+              Venue.Governance.field r 10 32 ++
+            Venue.Wire.encode 8 s.toNat ++
+          [0, 0]
+@Venue.Release.reclassifies : ∀ {l post : Venue.CashWire.Raw} {n : Nat},
+  Venue.Release.credit l n = some post →
+    List.length l.data = 76 →
+      Venue.Wire.read post.data 44 8 + n = Venue.Wire.read l.data 44 8 ∧
+        Venue.Wire.read post.data 60 8 = Venue.Wire.read l.data 60 8 + n ∧
+          Venue.Wire.read post.data 52 8 = Venue.Wire.read l.data 52 8 ∧
+            (Venue.CashWire.word post 68).toNat = (Venue.CashWire.word l 68).toNat + if n = 0 then 0 else 1
+@Venue.Release.releaseFunded : ∀ {cash destination held n : UInt64} {x : Venue.Portfolio.Row}
+  {p : Venue.Release.Payment},
+  Venue.Release.payment cash destination held n x = some p →
+    0 < n.toNat ∧
+      held.toNat ≤ p.left.toNat ∧
+        p.right.toNat = destination.toNat + n.toNat ∧
+          ↑p.left.toNat + ↑p.right.toNat + p.collection.atoms = ↑cash.toNat + ↑destination.toNat ∧
+            p.collection.atoms * Venue.Portfolio.unit = p.collection.pool + p.collection.dust ∧
+              0 ≤ p.collection.dust ∧
+                p.collection.dust < Venue.Portfolio.unit ∧
+                  ↑n.toNat ≤ Venue.Portfolio.capacity ↑cash.toNat ↑held.toNat [x]
 Venue.RiskWire.live_iff : ∀ (now : Venue.RiskWire.Clock) (slot : Nat) (time next : Int),
   Venue.RiskWire.live now slot time next = true ↔
     slot ≤ now.slot ∧ now.slot ≤ slot + 4000 ∧ 0 ≤ time ∧ time ≤ now.time ∧ now.time ≤ time + 600 ∧ now.time < next
@@ -1083,6 +1112,48 @@ Venue.RiskWire.live_iff : ∀ (now : Venue.RiskWire.Clock) (slot : Nat) (time ne
                                   x.index = Venue.RiskWire.signed risk.data 181 16
 @Venue.RiskWire.lookup_bound : ∀ {xs : List Venue.CashWire.Raw} {k : Venue.CashAccounts.Key} {a : Venue.CashWire.Raw},
   Venue.RiskWire.lookup xs k = some a → a ∈ xs ∧ a.account.key = k
+@Venue.Tick.differentCells : ∀ {c left d right : Venue.Tick.Cell} {x y : Venue.Tick.Member} {cap g : Nat},
+  Venue.Tick.remove c x g = some left →
+    Venue.Tick.insert d y cap false = some right →
+      left.count + right.count = c.count + d.count ∧
+        left.q + right.q + x.q = c.q + d.q + y.q ∧
+          left.cash + right.cash + x.cash = c.cash + d.cash + y.cash ∧
+            left.whole + right.whole + x.cash / Venue.Portfolio.unit =
+                c.whole + d.whole + y.cash / Venue.Portfolio.unit ∧
+              (d.count = 0 → right.generation = d.generation + 1)
+@Venue.Tick.insertion : ∀ {c post : Venue.Tick.Cell} {x : Venue.Tick.Member} {cap : Nat} {stay : Bool},
+  Venue.Tick.insert c x cap stay = some post →
+    (post.generation = c.generation + if c.count = 0 ∧ stay = false then 1 else 0) ∧
+      post.count = c.count + 1 ∧
+        post.q = c.q + x.q ∧
+          post.weight = c.weight + x.weight ∧
+            post.cash = c.cash + x.cash ∧
+              post.whole = c.whole + x.cash / Venue.Portfolio.unit ∧
+                post.q.natAbs ≤ cap ∧ post.count < 2 ^ 32 ∧ post.generation < 2 ^ 64 ∧ Venue.Tick.backed post = true
+@Venue.Tick.outside : ∀ {xs : List Venue.CashWire.Raw} {a b : Venue.CashWire.Raw},
+  b ∈ xs → b.account.key ≠ a.account.key → b ∈ Venue.Tick.replace xs a
+Venue.Tick.pageIdentity : ∀ (a : Venue.CashWire.Raw) (loc : Venue.Tick.Location) (c : Venue.Tick.Cell),
+  (Venue.Tick.writeCell a loc c).account = a.account
+@Venue.Tick.removal : ∀ {c left : Venue.Tick.Cell} {x : Venue.Tick.Member} {g : Nat},
+  Venue.Tick.remove c x g = some left →
+    c.generation = g ∧
+      left.generation = g ∧
+        left.count + 1 = c.count ∧
+          left.q + x.q = c.q ∧
+            left.weight + x.weight = c.weight ∧
+              left.cash + x.cash = c.cash ∧ left.whole + x.cash / Venue.Portfolio.unit = c.whole
+@Venue.Tick.retained : ∀ {c left post : Venue.Tick.Cell} {x y : Venue.Tick.Member} {cap g : Nat},
+  Venue.Tick.remove c x g = some left →
+    Venue.Tick.insert left y cap true = some post →
+      post.generation = g ∧
+        post.count = c.count ∧
+          post.q + x.q = c.q + y.q ∧
+            post.weight + x.weight = c.weight + y.weight ∧
+              post.cash + x.cash = c.cash + y.cash ∧
+                post.whole + x.cash / Venue.Portfolio.unit = c.whole + y.cash / Venue.Portfolio.unit
+Venue.Tick.splitTick : ∀ (x : Venue.Tick.Member) (width : Nat),
+  have l := Venue.Tick.atTick x width;
+  l.offset < 64 ∧ l.page * 64 + ↑l.offset = x.weight * x.q.sign / (↑x.q.natAbs * ↑width * Venue.Portfolio.quantum)
 Venue.Transfer.allowed_iff : ∀ (b s d n : UInt64),
   Venue.Transfer.allowed b s d n = true ↔
     0 < n.toNat ∧ n.toNat ≤ s.toNat ∧ s.toNat ≤ b.toNat ∧ d.toNat + n.toNat ≤ b.toNat

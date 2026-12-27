@@ -1259,5 +1259,6 @@ for (const [i, r] of results.entries()) {
     r.size,
     r.keys,
     r.leanCu,
+    Buffer.from(r.bank.ix.slice(0,8)).toString("hex"),
   );
 }

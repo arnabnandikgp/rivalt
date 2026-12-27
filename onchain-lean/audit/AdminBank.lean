@@ -1,5 +1,6 @@
 import Lean.Data.Json
 import Venue.Activation
+import Venue.Release
 import Venue.FundingWire
 
 /-! Signed fixture adapter. Reconstruct the PDA lookup by seed list. Executable
@@ -57,7 +58,8 @@ def fixture (b : Bank) : Except String Json := do
     if s == b.hashInput && b.digest.length == 2 then some (UInt16.ofNat (decode b.digest)) else none
   let feed : Derive := fun seeds =>
     if b.mark.seeds == seeds then some (asKey b.mark.address,b.mark.bump) else none
-  let out := FundingWire.dispatch e b.ix xs <|>
+  let out := Release.dispatch e b.ix xs <|>
+    FundingWire.dispatch e b.ix xs <|>
     Activation.dispatch e b.ix xs <|>
     Observation.dispatch e (asKey b.oracle) feed b.ix xs <|>
     Registry.dispatch e hash b.ix xs <|> (Creation.dispatch e b.ix xs).map (fun post => (post,[])) <|>

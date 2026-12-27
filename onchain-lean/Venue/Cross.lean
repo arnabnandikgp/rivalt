@@ -10,9 +10,9 @@ def enc (width : Nat) (n : Int) := encode width (n % (256^width)).toNat
 def updateSlot (m : Raw) (i : Nat) (l : Rivalt.Risk.Leg) : Raw :=
   {m with data := put m.data (154 + 96*i + 28) (enc 16 l.checkpoint ++ enc 16 l.trading ++ enc 16 l.funding)}
 
-def collectionLog (c : Context) (x : Row) (y : Collection) (seq : UInt64) (pool dust : Nat) :=
-  [176,77,24,187,13,42,218,229,7] ++ encode 32 c.domain.key.toNat ++ encode 4 x.market.toNat ++
-  encode 32 c.margin.key.toNat ++ encode 8 seq.toNat ++ enc 8 y.atoms ++ enc 8 x.leg.q ++
+def collectionLog (domain account : Key) (x : Row) (y : Collection) (seq : UInt64) (pool dust : Nat) :=
+  [176,77,24,187,13,42,218,229,7] ++ encode 32 domain.toNat ++ encode 4 x.market.toNat ++
+  encode 32 account.toNat ++ encode 8 seq.toNat ++ enc 8 y.atoms ++ enc 8 x.leg.q ++
   enc 16 x.leg.basis ++ enc 16 x.leg.trading ++ enc 16 x.leg.funding ++ enc 16 x.leg.checkpoint ++
   enc 16 y.position.checkpoint ++ enc 16 y.pool ++ enc 16 y.dust ++ encode 16 pool ++ encode 16 dust
 
@@ -22,13 +22,13 @@ structure Stage where
   used : List Key
   logs : List Bytes
 
-def credit (r : Runtime) (c : Context) (st : Stage) (keys : Keys) (x : Row)
+def credit (r : Runtime) (domain account : Key) (st : Stage) (keys : Keys) (x : Row)
     (y : Collection) : Option Stage := do
   let used := keys.state :: keys.risk :: st.used
   if y.pool == 0 then return { st with used }
   let shard ← lookup st.remaining keys.settlement
   guard (shard.account.writable && schema r shard 88 [26,72,44,58,203,99,183,81])
-  guard (key shard 10 == c.domain.key && read shard.data 42 4 == x.market.toNat &&
+  guard (key shard 10 == domain && read shard.data 42 4 == x.market.toNat &&
     read shard.data 46 2 == 0)
   let pool := read shard.data 48 16 + y.pool.toNat
   let dust := read shard.data 64 16 + y.dust.toNat
@@ -40,7 +40,7 @@ def credit (r : Runtime) (c : Context) (st : Stage) (keys : Keys) (x : Row)
   return {st with
     remaining
     used := keys.settlement :: used
-    logs := st.logs ++ [collectionLog c x y seq pool dust]}
+    logs := st.logs ++ [collectionLog domain account x y seq pool dust]}
 
 def accountSet (xs : List Raw) (used : List Key) : Bool :=
   decide (xs.map (·.account.key)).Nodup &&
@@ -84,7 +84,7 @@ def prepare (r : Runtime) (dir : Directory) (now : Clock) (i : Input)
   let mut st : Stage := ⟨m, xs, [], []⟩
   for (idx, x, y) in (rows.zip cs).zipIdx.map (fun e => (e.2, e.1.1, e.1.2)) do
     let keys ← dir c.domainId x.market
-    st ← credit r c st keys x y
+    st ← credit r c.domain.key c.margin.key st keys x y
     st := {st with margin := updateSlot st.margin idx y.position}
   guard (accountSet xs st.used)
   return (balances, st)
@@ -143,7 +143,7 @@ theorem rollback (r : Runtime) (dir : Directory) (now : Clock) (ix : Bytes)
   split <;> simp_all
 
 theorem exactLogSize (c : Context) (x : Row) (y : Collection) (seq : UInt64) (pool dust : Nat) :
-    (collectionLog c x y seq pool dust).length = 245 := by
+    (collectionLog c.domain.key c.margin.key x y seq pool dust).length = 245 := by
   simp [collectionLog, enc, width]
 
 theorem prepared {r : Runtime} {dir : Directory} {now : Clock} {i : Input} {m : Raw}
