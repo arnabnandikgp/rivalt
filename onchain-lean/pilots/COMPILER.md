@@ -14,7 +14,26 @@ The [original pilots](README.md) remain the control. The fork started at [dbe7e3
 
 The selector result links the Lean entry to the machine model. It does not establish that the projected plan is optimal or that its inputs are authenticated. The compiler reported no automatic read-bounds certificate for any pilot. Quotes and Custody also fail independent spill and host checks. Adding syscall names to an acceptance list would leave those obligations open.
 
-**Next prove one complete call.** Start with the smaller unsigned checked transfer, derive its descriptor, account and memory conditions from a reachable caller and carry the runtime effect through the machine replay. Require the exact file, both checked statements and a signed comparison. Then cover the four-slice signer, both maker replies and event logs. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
+**Next prove the four-slice signer.** The [C08 transfer](#c08-checked-transfer) discharged the smaller call on a separate fixture. Both maker replies and event logs follow. Full trade execution, general financial states, input validation, application replay and matched native qualification remain prerequisites to reconsidering a port.
+
+## C08 checked transfer
+
+The [C08 fork](https://github.com/arnabnandikgp/lean-svm/tree/4fa33dc8166c9d3514970bed02fa04f645f1c76e) integrates upstream `e25460d` and preserves the exact return and output checks. The [transfer theorem](https://github.com/arnabnandikgp/lean-svm/blob/4fa33dc8166c9d3514970bed02fa04f645f1c76e/Examples/CheckedDepositEffect.lean) applies to a new five-account fixture. It uses a transaction signer with no PDA seeds. It does not change the three original pilot results.
+
+The checker lost the account address when the shared transfer helper loaded it back from a temporary table. The new caller keeps the four pointers directly. Lean proved its complete state and result equal to the shared helper's with sufficient stack space. The call-visibility proof derives all five slots from the serialized input. Both kernel statements passed on the 2,280-byte artifact. A separate Lean module applies the payment theorem to those exact bytes. Under modeled platform rules, SPL policy, stack room and distinct canonical transfer accounts, every successful execution moves exactly the positive amount decoded from the eight instruction bytes. A source refusal precludes machine success. Automatic read bounds remain uncertified.
+
+The [signed comparison](../../tests/rpc-contract/lean-transfer.ts) uses a fresh LiteSVM 1.6.1 bank per case. From 20 and 260 atoms, transfers of 1, 13 and 20 produced the expected balances and one classic SPL TransferChecked each. All three used 431 wire bytes and 1,442 CU. The twelve failures cover insufficient funds, maximum amount, zero, wrong precision, another authority, missing signature, duplicate slot, short and long data, an extra account, wrong program and a read-only destination. The harness checks typed errors, exact inner calls and complete account snapshots, excluding the fee payer. These checks give no venue credit, vault authority or scheduling guarantee.
+
+Use a separate compiler checkout at `4fa33dc8166c9d3514970bed02fa04f645f1c76e` with Lean 4.36.0. Supply the path printed in the transfer evidence line.
+
+```sh
+source ops/env.sh
+compiler=../lean-svm
+(cd "$compiler" && bash scripts/check-checked-deposit.sh)
+# Set evidence to the path printed relative to the compiler root.
+node --import tsx tests/rpc-contract/lean-transfer.ts "$compiler/$evidence/deposit.so" \
+  d73097b1b5a31240f75b9c4912ccdf8eeb3bac91ed0717bf90b3e80ed091d86d
+```
 
 ## What changed
 
