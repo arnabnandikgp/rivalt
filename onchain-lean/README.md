@@ -41,6 +41,7 @@ python3 -B onchain-lean/audit/test_inventory.py
 python3 -B onchain-lean/audit/proofs.py
 (cd onchain-lean && lake env leanchecker --fresh Venue)
 python3 -B onchain-lean/audit/cash.py
+python3 -B onchain-lean/audit/portfolio.py
 ```
 
 [Check.lean](audit/Check.lean) examines the elaborated program of proofs. Each public closed proposition in Headline, Never and Exit must have a theorem of exactly that type in Proofs. The transitive axiom check allows only `propext`, `Classical.choice` and `Quot.sound`. The fresh checker replays the imports. The [statement snapshot](audit/statements.txt) exposes edits to public propositions and the signatures of named results. Regenerate from the repository root with `python3 -B onchain-lean/audit/proofs.py --write-statements` and review the diff alongside any changed definitions. Matching pretty-printed types cannot validate the economic meaning or completeness of the specification.

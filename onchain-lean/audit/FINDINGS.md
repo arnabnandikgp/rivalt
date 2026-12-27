@@ -19,6 +19,7 @@ A failed proof remains unresolved until we understand why it failed. A counterex
 | F008 | Open on originals | Compiler | Both C13 revisions reached binary verification. |
 | F009 | Resolved on pilot | Execution | First risk-page projection omitted funded cash. Admission also missed the reservation witness rule. |
 | F010 | Open in automation | Compiler | Two generated source comparisons and the recursion limit require explicit proof support. |
+| F011 | Resolved in Lean writer | Custody | The first cross adapter omitted the settlement write. |
 
 ## F001 · Calls to other programs
 
@@ -95,6 +96,12 @@ The first reservation comparison also surfaced a discrepancy. A flat trader with
 **Observation.** On C12 the exact 20,000-byte C14 file passed strict diagnostics. The automatic kernel run built 170 support modules. The final module failed while comparing the selector and the risk-page insert with their generated blocks. Three deeply nested applications also hit the default recursion limit. Neither successful execution nor a failed comparison establishes that the generated programs agree or disagree.
 
 **Disposition.** [Two proof steps](../pilots/c14/complete.py) supply subtraction by zero and split long from short before comparing page addresses. Two applications still exceeded the recursion limit at 65,536. Marking `liftStep` locally irreducible for the event proofs let Lean compare its arguments without expanding the full action. The separate final module passed with the same declarations, definitions and program bytes. The [check](../pilots/c14/check-c14.sh) retains the original refusal. Automatic generation remains open until the same file passes without pilot-specific proof edits. Reproduce both comparisons against upstream's changed join tactic before proposing a compiler change.
+
+## F011 · Settlement balance on withdrawal
+
+The first cross withdrawal on top of `a5db1d77` reused the nine-account writer. The arithmetic plan included the collection but the writer left the settlement field unchanged. In the signed `cross-1` case a 200-atom margin pays a one-atom debt and withdraws 199. Active moves from 250 to 50, fees stay at 3, settlement must go from 2 to 3 and the vault from 260 to 61. Rust wrote 3. The original Lean writer would leave 2 at offset 60 and overstate unallocated backing by one.
+
+Write the whole planned settlement balance once. [ledgerReadback](../Venue/CashWire.lean) proves that all three written words read back correctly and that the header, length and fees are preserved for every 76-byte ledger. The [signed replay](../../tests/rpc-contract/lean-cash.ts) retains the case. Rust and the economic contract were unchanged. The writer proof assumes the correct input projection and planned balances.
 
 ## Review rule
 

@@ -417,6 +417,14 @@ Venue.CashAccounts.check_iff : ∀ (r : Venue.CashAccounts.Runtime) (c : Venue.C
               (host (Venue.CashEntry.request i.context i.amount i.withdraw)).clock = some slot)
 Venue.CashWire.exactSizes : ∀ (e : Venue.CashEntry.Movement) (c : Venue.CashEntry.Call),
   List.length (Venue.CashWire.movement e) = 178 ∧ List.length (Venue.CashWire.transferData c) = 10
+Venue.CashWire.ledgerReadback : ∀ (bytes : Venue.Wire.Bytes) (t : Venue.CashEntry.Balances),
+  List.length bytes = 76 →
+    have out := Venue.CashWire.writeLedger bytes t;
+    List.length out = 76 ∧
+      List.take 44 out = List.take 44 bytes ∧
+        Venue.Wire.read out 44 8 = t.funds.active.toNat ∧
+          Venue.Wire.read out 52 8 = Venue.Wire.read bytes 52 8 ∧
+            Venue.Wire.read out 60 8 = t.funds.settlement.toNat ∧ Venue.Wire.read out 68 8 = t.ledgerSeq.toNat
 @Venue.CashWire.outputs : ∀ {r : Venue.CashAccounts.Runtime} {ix : Venue.Wire.Bytes}
   {accounts : List Venue.CashWire.Raw} {host : Venue.CashEntry.Call → Venue.CashEntry.Response}
   {i : Venue.CashWire.Input} {t : Venue.CashEntry.Balances} {slot : UInt64},
@@ -428,6 +436,79 @@ Venue.CashWire.exactSizes : ∀ (e : Venue.CashEntry.Movement) (c : Venue.CashEn
 Venue.CashWire.refused : ∀ (r : Venue.CashAccounts.Runtime) (ix : Venue.Wire.Bytes) (accounts : List Venue.CashWire.Raw)
   (host : Venue.CashEntry.Call → Venue.CashEntry.Response),
   (Venue.CashWire.run r ix accounts host).log = none → (Venue.CashWire.run r ix accounts host).post = accounts
+@Venue.Cross.collection_exact : ∀ {s t : Venue.CashEntry.Balances} {available : Int},
+  Venue.Cross.collect s available = some t →
+    ↑t.funds.cash.toNat = available ∧
+      t.funds.fees = s.funds.fees ∧
+        t.wallet = s.wallet ∧
+          t.funds.vault = s.funds.vault ∧
+            t.funds.active.toNat + t.funds.settlement.toNat = s.funds.active.toNat + s.funds.settlement.toNat ∧
+              t.funds.active.toNat - t.funds.cash.toNat = s.funds.active.toNat - s.funds.cash.toNat ∧
+                Venue.Custody.backed t.funds = true
+@Venue.Cross.complete : ∀ {r : Venue.CashAccounts.Runtime} {dir : Venue.RiskWire.Directory} {now : Venue.RiskWire.Clock}
+  {c : Venue.CashAccounts.Context} {m : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+  {rows : List Venue.Portfolio.Row},
+  List.mapM (Venue.Cross.inputs r dir now c m xs) (List.range (Venue.Wire.read m.data 150 4)) = some rows →
+    rows.length = Venue.Wire.read m.data 150 4 ∧
+      ∀ (idx : Nat),
+        idx < Venue.Wire.read m.data 150 4 →
+          ∃ x keys,
+            rows[idx]? = some x ∧
+              dir c.domainId (Venue.RiskWire.marketAt m idx) = some keys ∧
+                x.market = Venue.RiskWire.marketAt m idx ∧
+                  x.leg = Venue.RiskWire.readLeg m idx ∧
+                    Venue.RiskWire.load r now c.domain.key xs keys (Venue.RiskWire.marketAt m idx)
+                        (Venue.RiskWire.readLeg m idx) =
+                      some x
+@Venue.Cross.enumeration : ∀ {α : Type} {f : Nat → Option α} {indices : List Nat} {out : List α},
+  List.mapM f indices = some out → out.length = indices.length ∧ ∀ (i : Nat), out[i]? = indices[i]?.bind f
+Venue.Cross.exactLogSize : ∀ (c : Venue.CashAccounts.Context) (x : Venue.Portfolio.Row) (y : Venue.Portfolio.Collection)
+  (seq : UInt64) (pool dust : Nat), (Venue.Cross.collectionLog c x y seq pool dust).length = 245
+Venue.Cross.exactSet : ∀ (xs : List Venue.CashWire.Raw) (used : List Venue.CashAccounts.Key),
+  Venue.Cross.accountSet xs used = true ↔
+    (List.map (fun x => x.account.key) xs).Nodup ∧
+      ∀ (k : Venue.CashAccounts.Key), k ∈ used ↔ ∃ a, a ∈ xs ∧ a.account.key = k
+Venue.Cross.noPartialCommit : ∀ (r : Venue.CashAccounts.Runtime) (dir : Venue.RiskWire.Directory)
+  (now : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes) (accounts : List Venue.CashWire.Raw)
+  (host : Venue.CashEntry.Balances → Venue.CashEntry.Call → Venue.CashEntry.Response),
+  (Venue.Cross.dispatch r dir now ix accounts host).events = [] →
+    (Venue.Cross.dispatch r dir now ix accounts host).post = accounts
+@Venue.Cross.prepared : ∀ {r : Venue.CashAccounts.Runtime} {dir : Venue.RiskWire.Directory} {now : Venue.RiskWire.Clock}
+  {i : Venue.CashWire.Input} {m : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {s : Venue.CashEntry.Balances}
+  {st : Venue.Cross.Stage},
+  Venue.Cross.prepare r dir now i m xs = some (s, st) →
+    Venue.CashAccounts.authorized r i.context ∧
+      i.withdraw = true ∧
+        Venue.Cross.accountSet xs st.used = true ∧
+          ∃ rows,
+            List.mapM (Venue.Cross.inputs r dir now i.context m xs) (List.range (Venue.Wire.read m.data 150 4)) =
+                some rows ∧
+              List.Pairwise (fun a b => a.market < b.market) rows ∧
+                rows.length ≤ 16 ∧
+                  (Venue.CashWire.word m 91).toNat + i.amount.toNat ≤ s.funds.cash.toNat ∧
+                    Venue.Portfolio.initial rows * Venue.Portfolio.unit ≤
+                        (↑s.funds.cash.toNat - ↑i.amount.toNat) * Venue.Portfolio.unit +
+                          (Venue.Portfolio.claims rows).sum ∧
+                      ↑s.funds.cash.toNat + Rivalt.Cash.atoms (Venue.Portfolio.debt rows) = ↑i.balances.funds.cash.toNat
+Venue.Cross.rollback : ∀ (r : Venue.CashAccounts.Runtime) (dir : Venue.RiskWire.Directory) (now : Venue.RiskWire.Clock)
+  (ix : Venue.Wire.Bytes) (accounts : List Venue.CashWire.Raw)
+  (host : Venue.CashEntry.Balances → Venue.CashEntry.Call → Venue.CashEntry.Response),
+  (Venue.Cross.run r dir now ix accounts host).events = [] →
+    (Venue.Cross.run r dir now ix accounts host).post = accounts
+@Venue.Cross.successful : ∀ {r : Venue.CashAccounts.Runtime} {dir : Venue.RiskWire.Directory}
+  {now : Venue.RiskWire.Clock} {ix : Venue.Wire.Bytes} {accounts : List Venue.CashWire.Raw}
+  {host : Venue.CashEntry.Balances → Venue.CashEntry.Call → Venue.CashEntry.Response},
+  (Venue.Cross.run r dir now ix accounts host).events ≠ [] →
+    have base := List.take 9 accounts;
+    ∃ i m s st t slot,
+      Venue.CashWire.parseBase ix base false = some i ∧
+        base[2]? = some m ∧
+          Venue.Cross.prepare r dir now i m (List.drop 9 accounts) = some (s, st) ∧
+            Venue.CashEntry.execute r i.context s i.amount true (host s) = some (t, slot) ∧
+              (Venue.Cross.run r dir now ix accounts host).post =
+                  Venue.CashWire.apply (base.set 2 st.margin) t ++ st.remaining ∧
+                (Venue.Cross.run r dir now ix accounts host).events =
+                  st.logs ++ [Venue.CashWire.movement (Venue.CashEntry.event i.context slot i.amount true t)]
 Venue.Custody.backed_iff : ∀ (s : Venue.Custody.State),
   Venue.Custody.backed s = true ↔ Rivalt.Cash.ready (Venue.Custody.project s)
 Venue.Custody.exactTotal : ∀ (s : Venue.Custody.State),
@@ -522,6 +603,33 @@ Venue.Proofs.noUnfundedExit : Venue.Exit.NoUnfundedExit
 Venue.Proofs.oneBudget : Venue.Headline.OneBudget
 Venue.Proofs.scopedHolds : Venue.Never.ScopedHolds
 Venue.Proofs.signedFill : Venue.Never.SignedFill
+Venue.RiskWire.live_iff : ∀ (now : Venue.RiskWire.Clock) (slot : Nat) (time next : Int),
+  Venue.RiskWire.live now slot time next = true ↔
+    slot ≤ now.slot ∧ now.slot ≤ slot + 4000 ∧ 0 ≤ time ∧ time ≤ now.time ∧ now.time ≤ time + 600 ∧ now.time < next
+@Venue.RiskWire.loaded : ∀ {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock}
+  {domain : Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {mid : UInt32}
+  {leg : Rivalt.Risk.Leg} {x : Venue.Portfolio.Row},
+  Venue.RiskWire.load r now domain xs keys mid leg = some x →
+    x.market = mid ∧
+      x.leg = leg ∧
+        ∃ state,
+          state ∈ xs ∧
+            ∃ risk,
+              risk ∈ xs ∧
+                state.account.key = keys.state ∧
+                  risk.account.key = keys.risk ∧
+                    Venue.CashWire.key state 10 = keys.market ∧
+                      Venue.CashWire.key risk 11 = domain ∧
+                        Venue.CashWire.key risk 43 = keys.market ∧
+                          Venue.Wire.read risk.data 75 4 = mid.toNat ∧
+                            Venue.CashWire.word risk 169 = Venue.CashWire.word state 42 ∧
+                              Venue.RiskWire.live now (Venue.Wire.read risk.data 119 8)
+                                    (Venue.RiskWire.signed risk.data 127 8) (Venue.RiskWire.signed risk.data 205 8) =
+                                  true ∧
+                                x.price = Venue.RiskWire.signed risk.data 135 16 * Venue.Portfolio.quantum ∧
+                                  x.index = Venue.RiskWire.signed risk.data 181 16
+@Venue.RiskWire.lookup_bound : ∀ {xs : List Venue.CashWire.Raw} {k : Venue.CashAccounts.Key} {a : Venue.CashWire.Raw},
+  Venue.RiskWire.lookup xs k = some a → a ∈ xs ∧ a.account.key = k
 @Venue.Transfer.conserves : ∀ {b s d n l r : UInt64},
   Venue.Transfer.move b s d n = some (l, r) →
     l.toNat + r.toNat = s.toNat + d.toNat ∧ Venue.Transfer.move b r l n = some (d, s)
@@ -529,6 +637,11 @@ Venue.Proofs.signedFill : Venue.Never.SignedFill
   Venue.Transfer.move b s d n = some (l, r) ↔
     0 < n.toNat ∧ s.toNat ≤ b.toNat ∧ l.toNat + n.toNat = s.toNat ∧ r.toNat = d.toNat + n.toNat ∧ r.toNat ≤ b.toNat
 @Venue.Transfer.next_iff : ∀ {x y : UInt64}, Venue.Transfer.next x = some y ↔ y.toNat = x.toNat + 1
+Venue.Wire.disjoint64 : ∀ (data : Venue.Wire.Bytes) (i : Nat) (x : UInt64),
+  i + 8 ≤ List.length data →
+    ∀ (j n : Nat), j + n ≤ i ∨ i + 8 ≤ j → Venue.Wire.read (Venue.Wire.write64 data i x) j n = Venue.Wire.read data j n
+Venue.Wire.length64 : ∀ (data : Venue.Wire.Bytes) (i : Nat) (x : UInt64),
+  i + 8 ≤ List.length data → List.length (Venue.Wire.write64 data i x) = List.length data
 Venue.Wire.overwrite : ∀ (data value : Venue.Wire.Bytes) (i : Nat),
   i + List.length value ≤ List.length data →
     have out := Venue.Wire.put data i value;

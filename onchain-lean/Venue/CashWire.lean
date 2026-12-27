@@ -26,7 +26,7 @@ def slotClear (m : Raw) (i : Nat) : Bool :=
   let off := 154 + 96 * i
   read m.data (off + 4) 72 == 0 && read m.data (off + 84) 12 == 0
 
-def parse (ix : Bytes) (accounts : List Raw) : Option Input := do
+def parseBase (ix : Bytes) (accounts : List Raw) (requireClear : Bool) : Option Input := do
   let [owner, d, m, l, mint, va, v, w, p] := accounts | none
   guard (ix.length == 16)
   let withdrawal := ix.take 8 == [183, 18, 70, 156, 148, 109, 161, 34]
@@ -38,7 +38,7 @@ def parse (ix : Bytes) (accounts : List Raw) : Option Input := do
   guard (v.data.length == 165 && w.data.length == 165)
   let count := read m.data 150 4
   guard (count ≤ 16)
-  if withdrawal then
+  if withdrawal && requireClear then
     guard (word m 91 == 0 && word m (154 + count * 96) == 0 &&
       (List.range count).all (slotClear m))
   let ctx : Context := {
@@ -55,6 +55,8 @@ def parse (ix : Bytes) (accounts : List Raw) : Option Input := do
   let funds : Custody.State := ⟨word m 83, word l 44, word l 52, word l 60, word v 64⟩
   return ⟨ctx, ⟨funds, word w 64, word l 68, word m 101⟩, UInt64.ofNat (read ix 8 8), withdrawal⟩
 
+def parse (ix : Bytes) (accounts : List Raw) := parseBase ix accounts true
+
 def movement (e : Movement) : Bytes :=
   [116, 161, 100, 235, 107, 225, 22, 116, e.schema] ++ encode 32 e.domain.toNat ++
   encode 8 e.slot.toNat ++ encode 8 e.sequence.toNat ++ [e.kind] ++
@@ -63,11 +65,39 @@ def movement (e : Movement) : Bytes :=
 
 def transferData (call : Call) : Bytes := [12] ++ encode 8 call.amount.toNat ++ [call.decimals]
 
+def writeLedger (bytes : Bytes) (t : Balances) :=
+  write64 (write64 (write64 bytes 44 t.funds.active) 60 t.funds.settlement) 68 t.ledgerSeq
+
+theorem ledgerReadback (bytes : Bytes) (t : Balances) (h : bytes.length = 76) :
+    let out := writeLedger bytes t
+    out.length = 76 ∧ out.take 44 = bytes.take 44 ∧ read out 44 8 = t.funds.active.toNat ∧
+    read out 52 8 = read bytes 52 8 ∧ read out 60 8 = t.funds.settlement.toNat ∧
+    read out 68 8 = t.ledgerSeq.toNat := by
+  let a := write64 bytes 44 t.funds.active
+  let b := write64 a 60 t.funds.settlement
+  have ha : a.length = 76 := (length64 _ _ _ (by omega)).trans h
+  have hb : b.length = 76 := (length64 _ _ _ (by omega)).trans ha
+  have keep (x : Bytes) (off : Nat) (amount : UInt64) (ok : off+8 ≤ x.length)
+      (start : 44 ≤ off) : (write64 x off amount).take 44 = x.take 44 := by
+    have hp : (write64 x off amount).take off = x.take off :=
+      (overwrite x (encode 8 amount.toNat) off (by rw [width]; exact ok)).2.1
+    simpa only [List.take_take, Nat.min_eq_left start] using congrArg (List.take 44) hp
+  unfold writeLedger
+  refine ⟨(length64 b 68 t.ledgerSeq (by omega)).trans hb, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [keep b 68 _ (by omega) (by decide), keep a 60 _ (by omega) (by decide),
+      keep bytes 44 _ (by omega) (by decide)]
+  · rw [disjoint64 b 68 _ (by omega) 44 8 (by decide),
+      disjoint64 a 60 _ (by omega) 44 8 (by decide), read_write64 bytes 44 _ (by omega)]
+  · rw [disjoint64 b 68 _ (by omega) 52 8 (by decide),
+      disjoint64 a 60 _ (by omega) 52 8 (by decide), disjoint64 bytes 44 _ (by omega) 52 8 (by decide)]
+  · rw [disjoint64 b 68 _ (by omega) 60 8 (by decide), read_write64 a 60 _ (by omega)]
+  · exact read_write64 b 68 t.ledgerSeq (by omega)
+
 def apply (accounts : List Raw) (t : Balances) : List Raw :=
   match accounts with
   | [o,d,m,l,a,b,v,w,p] =>
     [o,d,{m with data := write64 (write64 m.data 83 t.funds.cash) 101 t.marginSeq},
-     {l with data := write64 (write64 l.data 44 t.funds.active) 68 t.ledgerSeq},a,b,
+     {l with data := writeLedger l.data t},a,b,
      {v with data := write64 v.data 64 t.funds.vault},
      {w with data := write64 w.data 64 t.wallet},p]
   | _ => accounts

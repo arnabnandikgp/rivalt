@@ -24,6 +24,7 @@ import {
 } from "@solana-program/token";
 import { FailedTransactionMetadata, LiteSVM } from "litesvm";
 import * as c from "@rivalt/sdk/unified";
+import { withWithdrawalAccounts } from "@rivalt/sdk/v03-execution";
 import { signCanonicalInstructions } from "@rivalt/sdk";
 import { fundLocalWallet } from "./local-sol.js";
 import { svmInstructionError } from "./instruction-errors.js";
@@ -59,6 +60,17 @@ const [vault, vb] = await pda(
 const cap = 10n ** 15n,
   high = 2n ** 64n - 1n;
 const now = 10000;
+const unit = 10n ** 12n;
+const directory = await Promise.all(
+  Array.from({ length: 16 }, async (_, id) => {
+    const word = getU32Encoder().encode(id);
+    const [market] = await pda("market", word);
+    const [state, stateBump] = await pda("mstate", word);
+    const [risk, riskBump] = await pda("risk_snap", zero, word);
+    const [settlement, bump] = await pda("settle", word, zero);
+    return { market, state, stateBump, risk, riskBump, settlement, bump, id };
+  }),
+);
 
 type Case = {
   name: string;
@@ -66,6 +78,12 @@ type Case = {
   withdraw?: boolean;
   id?: number;
   occupied?: boolean;
+  count?: number;
+  held?: bigint;
+  rolledBack?: number;
+  fault?: "missing" | "stale" | "funding" | "seq" | "extra";
+  fractional?: boolean;
+  mixed?: boolean;
   cash?: bigint;
   active?: bigint;
   vault?: bigint;
@@ -128,6 +146,88 @@ const cases: Case[] = [
     marginSeq: high,
     error: 6010,
   },
+  ...Array.from({ length: 16 }, (_, i) => ({
+    name: "cross-" + (i + 1),
+    count: i + 1,
+    amount: 200n - BigInt(i + 1),
+    withdraw: true,
+  })),
+  {
+    name: "cross-fractional",
+    count: 2,
+    amount: 199n,
+    withdraw: true,
+    fractional: true,
+  },
+  {
+    name: "cross-mixed",
+    count: 16,
+    amount: 1n,
+    withdraw: true,
+    mixed: true,
+    held: 3n,
+  },
+  { name: "cross-above", count: 16, amount: 185n, withdraw: true, error: 6012 },
+  {
+    name: "cross-reserved",
+    count: 16,
+    amount: 184n,
+    held: 1n,
+    withdraw: true,
+    error: 6012,
+  },
+  {
+    name: "cross-missing",
+    count: 16,
+    amount: 1n,
+    withdraw: true,
+    error: 6027,
+    fault: "missing",
+    rolledBack: 15,
+  },
+  {
+    name: "cross-stale",
+    count: 16,
+    amount: 1n,
+    withdraw: true,
+    error: 6018,
+    fault: "stale",
+  },
+  {
+    name: "cross-funding-due",
+    count: 16,
+    amount: 1n,
+    withdraw: true,
+    error: 6019,
+    fault: "funding",
+  },
+  {
+    name: "cross-shard-overflow",
+    count: 16,
+    amount: 1n,
+    withdraw: true,
+    error: 6010,
+    fault: "seq",
+    rolledBack: 15,
+  },
+  {
+    name: "cross-extra",
+    count: 2,
+    amount: 1n,
+    withdraw: true,
+    error: 6028,
+    fault: "extra",
+    rolledBack: 2,
+  },
+  {
+    name: "cross-late",
+    count: 16,
+    amount: 1n,
+    withdraw: true,
+    marginSeq: high,
+    error: 6010,
+    rolledBack: 16,
+  },
 ];
 
 async function compare(t: Case) {
@@ -170,71 +270,82 @@ async function compare(t: Case) {
   const signedOwner = createNoopSigner(owner.address);
   put(
     domain,
-    c
-      .getDomainEncoder()
-      .encode({
-        version: 7,
-        bump: db,
-        id: 0,
-        mint,
-        vault,
-        vaultBump: vb,
-        signerBump: sb,
-        nextMarket: 16,
-      }),
+    c.getDomainEncoder().encode({
+      version: 7,
+      bump: db,
+      id: 0,
+      mint,
+      vault,
+      vaultBump: vb,
+      signerBump: sb,
+      nextMarket: 16,
+    }),
   );
+  const rows = directory.slice(0, t.count ?? 0);
+  const slots = Array.from(
+    { length: t.occupied ? 16 : rows.length },
+    (_, market) => {
+      const q = t.mixed ? BigInt((market % 3) - 1) : 0n;
+      return {
+        market,
+        q,
+        basis: q * 100n * unit,
+        checkpoint: 0n,
+        trading: t.fractional
+          ? (-(market === 0 ? 4n : 5n) * unit) / 10n
+          : t.mixed && market % 4 === 0
+            ? unit
+            : -unit,
+        funding: t.mixed ? unit / 8n : 0n,
+        generation: 1n,
+        reservations: 0n,
+        openOrders: 0,
+      };
+    },
+  );
+  const debts = slots.map((x) => {
+    const realized = x.trading + x.funding - x.q * (t.mixed ? unit / 4n : 0n);
+    return realized < 0n ? -realized : 0n;
+  });
+  const debit = t.withdraw
+    ? (debts.reduce((a, b) => a + b, 0n) + unit - 1n) / unit
+    : 0n;
   const marginBytes = Buffer.alloc(1698);
   marginBytes.set(
-    c
-      .getMarginEncoder()
-      .encode({
-        version: 7,
-        bump: mb,
-        domain,
-        owner: owner.address,
-        id,
-        mode: 1,
-        kind: 0,
-        homeShard: 0,
-        closed: Number(!!t.closed),
-        reserved: 0n,
-        children: 0,
-        cash,
-        sequence: marginSeq,
-        delegate: key(0),
-        delegateExpiry: 0n,
-        delegateFlags: 0,
-        slots: t.occupied
-          ? Array.from({ length: 16 }, (_, market) => ({
-              market,
-              q: 0n,
-              basis: 0n,
-              checkpoint: 0n,
-              trading: -1000000000000n,
-              funding: 0n,
-              generation: 1n,
-              reservations: 0n,
-              openOrders: 0,
-            }))
-          : [],
-        liquidationSession: t.session ? 1n : 0n,
-      }),
+    c.getMarginEncoder().encode({
+      version: 7,
+      bump: mb,
+      domain,
+      owner: owner.address,
+      id,
+      mode: 1,
+      kind: 0,
+      homeShard: 0,
+      closed: Number(!!t.closed),
+      reserved: t.held ?? 0n,
+      children: 0,
+      cash,
+      sequence: marginSeq,
+      delegate: key(0),
+      delegateExpiry: 0n,
+      delegateFlags: 0,
+      slots,
+      liquidationSession: t.session ? 1n : 0n,
+    }),
   );
   put(margin, marginBytes);
   put(
     ledger,
-    c
-      .getCashLedgerEncoder()
-      .encode({
-        version: 7,
-        bump: lb,
-        domain,
-        shard: 0,
-        activeAtoms: active,
-        feeAtoms: fees,
-        settlementAtoms: pool,
-        sequence: ledgerSeq,
-      }),
+    c.getCashLedgerEncoder().encode({
+      version: 7,
+      bump: lb,
+      domain,
+      shard: 0,
+      activeAtoms: active,
+      feeAtoms: fees,
+      settlementAtoms: pool,
+      sequence: ledgerSeq,
+    }),
   );
   put(
     mint,
@@ -266,6 +377,68 @@ async function compare(t: Case) {
       token,
     );
   }
+  for (const r of rows) {
+    const fault = r.id === rows.length - 1 ? t.fault : undefined;
+    put(
+      r.state,
+      c
+        .getMarketStateEncoder()
+        .encode({
+          version: 7,
+          bump: r.stateBump,
+          market: r.market,
+          revision: 1n,
+          status: 2,
+        }),
+    );
+    put(
+      r.risk,
+      c
+        .getMarketRiskEntryEncoder()
+        .encode({
+          version: 7,
+          bump: r.riskBump,
+          profile: 1,
+          domain,
+          market: r.market,
+          marketId: r.id,
+          source: key(17),
+          sourceSequence: 1n,
+          publishSlot: fault === "stale" ? 1n : BigInt(now),
+          publishTime: BigInt(now),
+          price: 100000000n,
+          confidence: 0n,
+          confidenceBps: 1,
+          configRevision: 1n,
+          initialBps: 1000,
+          maintenanceBps: 500,
+          fundingIndex: t.mixed ? unit / 4n : 0n,
+          fundingEpoch: 1n,
+          nextFundingTime: BigInt(now + (fault === "funding" ? 0 : 3600)),
+          settlementStatus: 0,
+          riskPolicyVersion: 1n,
+          defaultEpoch: 0n,
+          sequence: 1n,
+          crossHolds: 0,
+          isolatedDefault: false,
+        }),
+    );
+    put(
+      r.settlement,
+      c
+        .getSettlementShardEncoder()
+        .encode({
+          version: 7,
+          bump: r.bump,
+          domain,
+          market: r.id,
+          shard: 0,
+          poolSubatoms: 0n,
+          dustSubatoms: 0n,
+          sequence: fault === "seq" ? high : 5n,
+        }),
+    );
+  }
   const input = {
     owner: signedOwner,
     domain,
@@ -278,7 +451,16 @@ async function compare(t: Case) {
     amount: t.amount,
   };
   const ix = t.withdraw
-    ? c.getWithdrawInstruction(input)
+    ? withWithdrawalAccounts(
+        c.getWithdrawInstruction(input),
+        rows.map((r) =>
+          debts[r.id] === 0n ||
+          (t.fault === "missing" && r.id === rows.length - 1)
+            ? { ...r, settlement: undefined }
+            : r,
+        ),
+        t.fault === "extra" ? [key(68)] : [],
+      )
     : c.getDepositInstruction(input);
   const signed = await signCanonicalInstructions(
     {
@@ -338,6 +520,10 @@ async function compare(t: Case) {
     slot: String(now),
     domainId: 0,
     marginId: id,
+    markets: rows.map((r) => [
+      r.id,
+      [r.market, r.state, r.risk, r.settlement].map(bytes),
+    ]),
     owner: bytes(owner.address),
     mint: bytes(mint),
     pdas: [
@@ -384,7 +570,7 @@ async function compare(t: Case) {
       accounts.map((a) => a.data),
       t.name,
     );
-    assert.equal(events.length, 0);
+    assert.equal(events.length, t.rolledBack ?? 0, t.name);
   } else {
     const delta = t.withdraw ? -t.amount : t.amount;
     const l = c.getCashLedgerDecoder().decode(Buffer.from(post[3]));
@@ -401,10 +587,10 @@ async function compare(t: Case) {
         Buffer.from(post[7]).readBigUInt64LE(64),
       ],
       [
-        cash + delta,
-        active + delta,
+        cash + delta - debit,
+        active + delta - debit,
         fees,
-        pool,
+        pool + debit,
         ledgerSeq + 1n,
         marginSeq + 1n,
         physical + delta,
@@ -412,12 +598,15 @@ async function compare(t: Case) {
       ],
       t.name,
     );
-    assert.equal(events.length, 1);
+    assert.equal(
+      events.length,
+      1 + (t.withdraw ? debts.filter((x) => x > 0n).length : 0),
+    );
   }
   return {
     name: t.name,
     bank,
-    report: { post, calls, events },
+    report: { post, calls, events: error ? [] : events },
     cu,
     size: wire.length,
     keys: keys.length,

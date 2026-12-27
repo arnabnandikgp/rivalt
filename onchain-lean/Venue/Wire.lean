@@ -53,4 +53,22 @@ theorem read_write64 (data : Bytes) (i : Nat) (x : UInt64) (h : i + 8 ≤ data.l
   unfold read write64
   rw [hw, roundTrip _ _ x.toNat_lt]
 
+theorem length64 (data : Bytes) (i : Nat) (x : UInt64) (h : i + 8 ≤ data.length) :
+    (write64 data i x).length = data.length :=
+  (overwrite data (encode 8 x.toNat) i (by rw [width]; exact h)).1
+
+theorem disjoint64 (data : Bytes) (i : Nat) (x : UInt64) (h : i + 8 ≤ data.length)
+    (j n : Nat) (sep : j + n ≤ i ∨ i + 8 ≤ j) :
+    read (write64 data i x) j n = read data j n := by
+  have ho := overwrite data (encode 8 x.toNat) i (by rw [width]; exact h)
+  have hp : (write64 data i x).take i = data.take i := ho.2.1
+  have hs : (write64 data i x).drop (i+8) = data.drop (i+8) := by
+    simpa only [width, write64] using ho.2.2.2
+  rcases sep with hbefore | hafter
+  · have part (xs : Bytes) : read xs j n = read (xs.take i) j n := by
+      simp only [read, List.drop_take, List.take_take, Nat.min_eq_left (by omega : n ≤ i - j)]
+    rw [part, hp, ← part]
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hafter
+    simp only [read, ← List.drop_drop, hs]
+
 end Venue.Wire

@@ -9,4 +9,6 @@ import Venue.CashEntry
 import Venue.Wire
 import Venue.CashWire
 import Venue.Portfolio
+import Venue.RiskWire
+import Venue.Cross
 import Venue.Witnesses

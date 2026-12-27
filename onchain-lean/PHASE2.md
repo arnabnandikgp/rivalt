@@ -31,4 +31,20 @@ Phase 3 requires an explicit account of all remaining premises. Compose the sour
 
 [Replay](audit/cash.py) compares the common cash, active and expected vault outputs or refusal. It uses 3,000 [FV07B inputs](../formal/cases/custody.py) and 13 explicit boundary cases. The [Rust adapter](../crates/financial-core/examples/support/fv07/custody.rs) calls [external_cash](../crates/financial-core/src/settlement.rs) and mirrors the surrounding allocation checks in wider arithmetic. This is sampled correspondence with Rust. The universal result concerns the Lean function and the integer model.
 
-**Next** connect this stage to [cash_transfer](../programs/clearing/src/lib.rs) starting with the deposit path. Authenticate [Cash accounts](../programs/clearing/src/contexts.rs), bind the shard and wallet to the correct owner and mint, verify the transfer and reloaded balances, then prove sequence updates, movement records and rollback. For withdrawal also derive the [collection and margin checks](../programs/clearing/src/execution/withdrawal.rs) across the entire portfolio and the vault signer. Both handlers remain open.
+## Cash entry and cross withdrawals
+
+The [entry](Venue/CashEntry.lean) checks [decoded relationships](Venue/CashAccounts.lean) and separates attempted calls from committed results. The runtime supplies PDA derivation, transaction privileges, a revalidated classic SPL response and clock. `finish_iff` specifies the exact vault readback and both sequence increments. `execute_iff` uses a successful classic token model to derive the wallet and vault changes. [Wire](Venue/Wire.lean) checks little-endian round trips and disjoint writes. The [ledger writer](Venue/CashWire.lean) includes a direct [regression proof](audit/FINDINGS.md#f011--settlement-balance-on-withdrawal).
+
+[Portfolio](Venue/Portfolio.lean) computes the maximum withdrawal after collecting realized debt, funding and same-market offsets. The aggregate payment covers exact credits plus less than one atom of dust. The initial requirement rounds once across all rows. Positive claims cannot increase eligibility. [RiskWire](Venue/RiskWire.lean) checks snapshot identity, revision, publication times and funding boundary. [Cross](Venue/Cross.lean) ties the successful walk to every occupied slot in order, the funded capacity, the settlement allocation and the final movement. A failed dispatch preserves the input images and publishes no committed events.
+
+Run after the [source checks](README.md#audit-and-reproduce), using the [reviewed local-unified Rust artifact](pilots/rust.sha256) for the signed comparison.
+
+```sh
+python3 -B onchain-lean/audit/portfolio.py
+node --import tsx tests/rpc-contract/lean-cash.ts "$RUST_DIR/rivalt_v03_clearing.so"
+```
+
+* The host comparison matched 692 cases. Of these, 680 use the independent Python ledger for widths zero through 16 and 12 use explicit expectations for fine ticks, malformed rows or bounds. There were 341 accepts and 351 refusals.
+* The signed run checked 44 synthetic v1 transactions, 26 commits and 18 refusals. LiteSVM executed Rust. The Lean host adapter consumed the decoded instruction bytes, meta flags and original account data. Compare all input account data after execution, attempted token payloads and keys, and committed event bytes in order. The Rust run also asserts expected error codes and reverted log counts separately. Maxima were 2,155 bytes, 59 keys and 264,536 Rust CU.
+
+Both handlers stay open. The adapter assumes ordinary initialized non-native SPL accounts and canonical PDA results. It does not implement every Anchor/SPL failure, distinguish Lean refusal codes or model attempted log prefixes on rollback. The portfolio uses mathematical integers with validity guards. General bounds on intermediate arithmetic, all account and event encodings, platform behavior and execution of this source as a signed program remain to verify. C13 certified a different, restricted program.
