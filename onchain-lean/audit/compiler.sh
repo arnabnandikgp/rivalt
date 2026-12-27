@@ -5,12 +5,19 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 -B audit/inventory.py
 pin=$(python3 -c 'import json; print(json.load(open("audit/scope.json"))["compiler"]["rev"])')
-lake build Venue
+case "${1:-all}" in
+  --prepare|--fixtures|all) ;;
+  *) echo "usage: $0 [--prepare|--fixtures]" >&2; exit 2 ;;
+esac
+lake env true
 cd .lake/packages/lean-svm
 test "$(git rev-parse HEAD)" = "$pin"
 git diff --exit-code HEAD -- LeanSVM LeanSVM.lean Main.lean lakefile.toml
-lake build lean-svm LeanSVM.Compiler.MeaningTcb LeanSVM.Svm.ElfStepBridge \
-  LeanSVM.Svm.RealBytesChainProg LeanSVM.Svm.CertSyscallProg
+if [[ "${1:-all}" != --fixtures ]]; then
+  lake build lean-svm LeanSVM.Compiler.MeaningTcb LeanSVM.Svm.ElfStepBridge \
+    LeanSVM.Svm.RealBytesChainProg LeanSVM.Svm.CertSyscallProg LeanSVM.CPI
+fi
+if [[ "${1:-all}" == --prepare ]]; then exit 0; fi
 cli=.lake/build/bin/lean-svm
 work=$(mktemp -d .lake/build/rivalt-check.XXXXXX)
 echo "Compiler fixtures in $work"
