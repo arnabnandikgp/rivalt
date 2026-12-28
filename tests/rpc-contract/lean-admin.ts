@@ -332,12 +332,14 @@ const observationRows: ReferenceRow[] = [];
 const activationRows: ReferenceRow[] = [];
 const fundingRows: ReferenceRow[] = [];
 const releaseRows: ReferenceRow[] = [];
+const creationRows: ReferenceRow[] = [];
 const referenceRows: Partial<Record<BankName, ReferenceRow[]>> = {
   register: registryRows,
   observe: observationRows,
   activate: activationRows,
   fund: fundingRows,
   release: releaseRows,
+  create: creationRows,
 };
 type Options = {
   budget?: bigint;
@@ -725,13 +727,15 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       },
     });
   }
-  const model = route && referenceRows[route];
+  assert(route, name + " unregistered financial instruction");
+  const model = referenceRows[route];
+  assert(route === "govern" || model, name + " missing independent ledger");
   if (model) {
     model.push({
       name,
       bank,
       expected: {
-        error: o.error ?? null,
+        error: o.rentFailure ? "rent" : (o.error ?? null),
         post: post.map((a) => a.data),
         events,
         funds: balances(),
@@ -2227,6 +2231,7 @@ for (const [model, rows] of [
   ["activation", activationRows],
   ["funding_receipts", fundingRows],
   ["release_receipts", releaseRows],
+  ["create_receipts", creationRows],
 ] as const) {
   const reference = execFileSync(
     "python3",

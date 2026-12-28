@@ -4,7 +4,7 @@ The goal is to show which instructions can commit, which must refuse and exactly
 
 ## Progress
 
-The [signed replay](audit/engine.tsv) covers all 34 financial instructions on the Lean host and two LiteSVM banks. The host receives the original inputs to each signed Rust transaction. The second bank runs the identical signed message using one of nine compiled Lean programs. Each instruction has both commits and refusals.
+The [signed replay](audit/engine.tsv) covers all 34 financial instructions on the Lean host and two LiteSVM banks. The host receives the original inputs to each signed Rust transaction. The second bank runs the identical signed message using one of nine compiled Lean programs. Each instruction has both commits and refusals. Independent Python models compare receipts for all 1,860 messages using the supplied bank inputs. These models share fixture assumptions about addresses, clock and external programs as detailed below.
 
 | Financial engine group | Instructions | Commits | Refusals |
 |---|---:|---:|---:|
@@ -222,6 +222,8 @@ The [16,272-byte program](program/register.sha256) passed lowering and refinemen
 ### Account creation program
 
 [Create](program/Create.lean) runs eight instructions on a second signed bank. The 66 comparisons include 25 commits and 41 refusals. They cover protocol, signing domain, collateral domain, role, market, risk layout, margin and isolated position creation. The nine collateral domain cases include creation of the token vault, its initialization and the two other System creates. The driver checks attempted calls in order, including program, account addresses and data, as well as the final non-program accounts including missing destinations, exact errors and rollback. A one-lamport payer remainder can fail after four successful calls. See [F015](audit/FINDINGS.md#f015--rent-remaining-after-a-successful-call-sequence). The largest observations were 565 bytes, 11 keys, 10,811 Rust CU and 23,015 Lean CU.
+
+The [creation ledger](../tests/reference/create_receipts.py) reconstructs initialized bytes, owners, lamport movements, System account creation, SPL vault initialization and exact fixture errors. It preserves the prefix of attempted calls on rollback, including all four calls when the payer is left with one lamport. It assumes distinct keys, fresh destinations, canonical address witnesses, initialized system accounts and a fee payer separate from the creation payer. The comparison covers these inputs only.
 
 [CreateRent.payment](program/CreateRent.lean) derives the debit from the rent sysvar in the source interpreter. With aligned scratch space below account memory it proves the scratch frame and either an unsupported-input error or agreement with the LeanSVM bank and the host rent schedule. The supported threshold is 1.0, the rate is positive and at most ⌊(2⁵³ − 1) / 10,368⌋ and the size is at most 10,240 bytes. This keeps the product exact. See [F017](audit/FINDINGS.md#f017--creation-rent-schedule).
 
