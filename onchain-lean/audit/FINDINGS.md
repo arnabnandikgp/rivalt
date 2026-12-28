@@ -205,7 +205,7 @@ Keep the stronger reference check. To discharge this condition, prove canonical 
 
 ## F028 · Cancellation mandate
 
-**Open contract difference at `9dcb58b7`, local-unified.** The [instruction contract](../../docs/design/03-instructions-and-transactions.md) assigns separate trade and cancellation permissions, masks 1 and 2. The claim that a successful grant enforces that separation at cancellation does not follow from the stored bytes. Both [cancellation entries](../../programs/clearing/src/lib.rs) call [the same routine](../../programs/clearing/src/execution/resting.rs). Its direct authority check uses the same trade mask as order initialization. Expiry and proven breach have separate rules.
+**Rule decided, implementation difference open at `9dcb58b7`, local-unified.** The [instruction contract](../../docs/design/03-instructions-and-transactions.md) assigns separate trade and cancellation permissions, masks 1 and 2. The claim that a successful grant enforces that separation at cancellation does not follow from the stored bytes. Both [cancellation entries](../../programs/clearing/src/lib.rs) call [the same routine](../../programs/clearing/src/execution/resting.rs). Its direct authority check uses the same trade mask as order initialization. Expiry and proven breach have separate rules.
 
 Consider a healthy, live order with one funded atom reserved. Take a current delegate distinct from the owner and hold the rest of the order checks fixed. At the direct authority check the two policies disagree for single-purpose grants.
 
@@ -215,9 +215,9 @@ Consider a healthy, live order with one funded atom reserved. Take a current del
 | 2 | Yes | No |
 | 3 | Yes | Yes |
 
-The [independent accounting test](../../tests/reference/test_durable_intents.py) creates a healthy one-lot position and a live reduce-only order. The owner’s cancellation releases exactly one atom once. Cash remains 39, the position remains one lot and eligible collateral rises from 38 to 39. The ledger models owner cancellation. It does not decide the delegate rule. The table is a source comparison. Signed grant fixtures check what gets stored and do not exercise later cancellation.
+The [independent accounting test](../../tests/reference/test_durable_intents.py) creates a healthy one-lot position and a live reduce-only order. The owner’s cancellation releases exactly one atom once. Cash remains 39, the position remains one lot and eligible collateral rises from 38 to 39. The independent ledger also reads grants from trader margin bytes for all eight trader masks and checks cancellation, expiry, replacement, revocation and rollback. This is model evidence. The table compares source rules. Signed grant fixtures check what gets stored and do not exercise later cancellation.
 
-Keep this claim open. Choosing separate flags or retaining the shared trade flag changes who can release a reservation. Obtain an explicit decision before changing either contract. Require matching reference and signed checks for both order representations, including expiry, replacement and the independent keeper path. The [reader proofs](../program/BankCurrent.lean) cover other permissions only.
+The [owner chose separate flags](../../docs/DECISIONS.md#29-december-2026--separate-direct-cancellation-from-trade-delegation). The [Lean cancellation predicate](../program/BankCancellation.lean) uses the actual grant readback for the direct path. The [other readers](../program/BankCurrent.lean) still check their own scopes. This proof does not change Rust. Keep parity open until the production rule is addressed separately and both order representations pass signed comparison, including expiry, replacement and the independent keeper path.
 
 ## Review rule
 

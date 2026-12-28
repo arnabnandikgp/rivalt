@@ -209,7 +209,8 @@ run_cmd do
             `BankRevision, `BankMarketFields, `BankMarketRead,
             `BankUse, `BankGrantUse, `BankCurrent,
             `BankOwnerUse, `BankNoUse, `BankFlat,
-            `BankExit].contains mod do continue
+            `BankExit,
+            `BankCancellation].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1337,6 +1338,10 @@ run_cmd do
       ``Program.BankFlat.leg,``Program.BankFlat.sum,
       ``Program.BankFlat.markets,``Program.BankFlat.flat,
       ``Program.BankExit.stillEmpty,``Program.BankExit.retired,
-      ``Program.BankExit.inactive,``Program.BankExit.balanced] do
+      ``Program.BankExit.inactive,``Program.BankExit.balanced,
+      ``Program.BankCancellation.closed,``Program.BankCancellation.current,
+      ``Program.BankCancellation.delegated,``Program.BankCancellation.inactive,
+      ``Program.BankCancellation.independent,``Program.BankCancellation.separate,
+      ``Program.BankCancellation.tradeOnly] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

@@ -32943,3 +32943,48 @@ fun m book =>
 @Program.BankExit.balanced : ∀ {m out : Venue.CashWire.Raw},
   Program.BankExit.Retired m out →
     ∀ (book : Venue.AttachmentRisk.Book), Program.BankExit.Neutral m book ∧ Program.BankExit.Neutral out book
+def Program.BankCancellation.direct : Venue.CashWire.Raw → Venue.CashAccounts.Key → Int → Bool :=
+fun m who time => Venue.CashWire.byte m 79 == 0 && Program.BankUse.permitted m who time 2
+@Program.BankCancellation.closed : ∀ {m : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int},
+  Venue.CashWire.byte m 82 = 1 → Program.BankCancellation.direct m who time = false
+@Program.BankCancellation.current : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    (Program.BankCancellation.direct out who time = true ↔
+      Venue.CashWire.byte m 79 = 0 ∧ (who = Venue.CashWire.key m 42 ∨ Program.BankMandate.active v who time 2))
+@Program.BankCancellation.delegated : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    Venue.CashWire.byte m 79 = 0 →
+      who ≠ Venue.CashWire.key m 42 →
+        (Program.BankCancellation.direct out who time = true ↔ who = v.address ∧ time < v.expiry ∧ v.flags &&& 2 ≠ 0)
+@Program.BankCancellation.inactive : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    who ≠ Venue.CashWire.key m 42 →
+      Program.BankCurrent.Lapsed v who time → Program.BankCancellation.direct out who time = false
+@Program.BankCancellation.independent : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    Venue.CashWire.byte m 79 = 0 →
+      who ≠ Venue.CashWire.key m 42 →
+        who = v.address →
+          time < v.expiry →
+            (Program.BankCancellation.direct out who time = true ↔ v.flags &&& 2 ≠ 0) ∧
+              (Program.BankUse.openOrder out who time = true ↔ v.flags &&& 1 ≠ 0) ∧
+                (Program.BankUse.requestProfit out who time 1 = true ↔ v.flags &&& 4 ≠ 0)
+@Program.BankCancellation.separate : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {seq : UInt64} {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    Venue.CashWire.byte m 79 = 0 →
+      who ≠ Venue.CashWire.key m 42 →
+        who = v.address →
+          time < v.expiry →
+            v.flags = 2 →
+              Program.BankCancellation.direct out who time = true ∧
+                Program.BankUse.openOrder out who time = false ∧
+                  Program.BankUse.requestProfit out who time 1 = false ∧ Program.BankUse.route out who time seq = false
+@Program.BankCancellation.tradeOnly : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    who ≠ Venue.CashWire.key m 42 → v.flags = 1 → Program.BankCancellation.direct out who time = false

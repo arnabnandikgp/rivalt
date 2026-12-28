@@ -3961,3 +3961,11 @@ import ProgramProofs
 #check @Program.BankExit.inactive
 #print Program.BankExit.Neutral
 #check @Program.BankExit.balanced
+#print Program.BankCancellation.direct
+#check @Program.BankCancellation.closed
+#check @Program.BankCancellation.current
+#check @Program.BankCancellation.delegated
+#check @Program.BankCancellation.inactive
+#check @Program.BankCancellation.independent
+#check @Program.BankCancellation.separate
+#check @Program.BankCancellation.tradeOnly
