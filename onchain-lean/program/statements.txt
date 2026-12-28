@@ -32703,3 +32703,243 @@ fun ix m u x y =>
                 [r, Program.BankAuthority.row t p xs 2, Program.BankAuthority.row t p xs 3,
                   Program.BankAuthority.row t p xs 4, b, a, f, x] =
               none
+def Program.BankUse.permitted : Venue.CashWire.Raw → Venue.CashAccounts.Key → Int → UInt8 → Bool :=
+fun m who time bit =>
+  Venue.CashWire.byte m 82 == 0 &&
+    (who == Venue.CashWire.key m 42 ||
+      who == Venue.CashWire.key m 109 && Venue.CashWire.byte m 149 &&& bit != 0 &&
+        decide (time < Venue.RiskWire.signed m.data 141 8))
+def Program.BankUse.route : Venue.CashWire.Raw → Venue.CashAccounts.Key → Int → UInt64 → Bool :=
+fun m who time seq =>
+  seq == Venue.CashWire.word m 101 &&
+    Program.BankUse.permitted m who time (if (Venue.CashWire.byte m 79 == 1) = true then 8 else 1)
+def Program.BankUse.openOrder : Venue.CashWire.Raw → Venue.CashAccounts.Key → Int → Bool :=
+fun m who time => Venue.CashWire.byte m 79 == 0 && Program.BankUse.permitted m who time 1
+def Program.BankUse.requestProfit : Venue.CashWire.Raw → Venue.CashAccounts.Key → Int → Nat → Bool :=
+fun m who time height => height == 1 && Program.BankUse.permitted m who time 4
+@Program.BankUse.authorized : ∀ {m : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int} {bit : UInt8},
+  Program.BankUse.permitted m who time bit = true ↔
+    Venue.CashWire.byte m 82 = 0 ∧
+      (who = Venue.CashWire.key m 42 ∨
+        Program.BankMandate.active (Program.BankMandate.decodeAt m.data 109) who time bit)
+@Program.BankUse.closed : ∀ {m : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int} {seq : UInt64},
+  Venue.CashWire.byte m 82 = 1 →
+    ∀ (height : Nat),
+      Program.BankUse.route m who time seq = false ∧
+        Program.BankUse.openOrder m who time = false ∧ Program.BankUse.requestProfit m who time height = false
+@Program.BankUse.owner : ∀ {r : Venue.CashAccounts.Runtime} {m o : Venue.CashWire.Raw},
+  Venue.OwnerContract.Active r o m →
+    o.signer = true ∧ Venue.CashWire.byte m 82 = 0 ∧ Venue.CashWire.key m 42 = o.account.key
+@Program.BankUse.prefixRead : ∀ {i n : Nat} {m out : Venue.CashWire.Raw},
+  List.take 101 out.data = List.take 101 m.data →
+    i + n ≤ 101 → Venue.Wire.read out.data i n = Venue.Wire.read m.data i n
+structure Program.BankGrantUse.Applied (m out : Venue.CashWire.Raw) (v : Program.BankMandate.Mandate) : Prop
+number of parameters: 3
+fields:
+  Program.BankGrantUse.Applied.openM : Venue.CashWire.byte out 82 = 0
+  Program.BankGrantUse.Applied.owner : Venue.CashWire.key out 42 = Venue.CashWire.key m 42
+  Program.BankGrantUse.Applied.kind : Venue.CashWire.byte out 79 = Venue.CashWire.byte m 79
+  Program.BankGrantUse.Applied.revision : (Venue.CashWire.word out 101).toNat = (Venue.CashWire.word m 101).toNat + 1
+  Program.BankGrantUse.Applied.copied : Program.BankMandate.decodeAt out.data 109 = v
+constructor:
+  Program.BankGrantUse.Applied.mk {m out : Venue.CashWire.Raw} {v : Program.BankMandate.Mandate}
+    (openM : Venue.CashWire.byte out 82 = 0) (owner : Venue.CashWire.key out 42 = Venue.CashWire.key m 42)
+    (kind : Venue.CashWire.byte out 79 = Venue.CashWire.byte m 79)
+    (revision : (Venue.CashWire.word out 101).toNat = (Venue.CashWire.word m 101).toNat + 1)
+    (copied : Program.BankMandate.decodeAt out.data 109 = v) : Program.BankGrantUse.Applied m out v
+@Program.BankGrantUse.applied : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d 49 r →
+    List.take 8 (Program.BankWire.message s p [a, d] 49) = Program.OwnerGrant.tag →
+      Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+        Program.BankGrantUse.Applied (Program.BankPair.second s p a d) (Program.BankPair.second t p a d)
+          (Program.BankMandate.decodeAt (Program.BankWire.message s p [a, d] 49) 8)
+@Program.BankGrantUse.authority : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {bit : UInt8} {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    (Program.BankUse.permitted out who time bit = true ↔
+      who = Venue.CashWire.key m 42 ∨ Program.BankMandate.active v who time bit)
+@Program.BankGrantUse.signed : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int} {seq : UInt64}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    (Program.BankUse.route out who time seq = true ↔
+      seq.toNat = (Venue.CashWire.word m 101).toNat + 1 ∧
+        (who = Venue.CashWire.key m 42 ∨
+          Program.BankMandate.active v who time (if (Venue.CashWire.byte m 79 == 1) = true then 8 else 1)))
+@Program.BankGrantUse.standing : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    (Program.BankUse.openOrder out who time = true ↔
+      Venue.CashWire.byte m 79 = 0 ∧ (who = Venue.CashWire.key m 42 ∨ Program.BankMandate.active v who time 1))
+@Program.BankGrantUse.payout : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    ∀ (height : Nat),
+      Program.BankUse.requestProfit out who time height = true ↔
+        height = 1 ∧ (who = Venue.CashWire.key m 42 ∨ Program.BankMandate.active v who time 4)
+@Program.BankGrantUse.oldSequence : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v → Program.BankUse.route out who time (Venue.CashWire.word m 101) = false
+def Program.BankCurrent.Lapsed : Program.BankMandate.Mandate → Venue.CashAccounts.Key → Int → Prop :=
+fun v who time => v.flags = 0 ∨ v.expiry ≤ time ∨ who ≠ v.address
+@Program.BankCurrent.inactive : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {seq : UInt64} {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    who ≠ Venue.CashWire.key m 42 →
+      Program.BankCurrent.Lapsed v who time →
+        ∀ (height : Nat),
+          Program.BankUse.route out who time seq = false ∧
+            Program.BankUse.openOrder out who time = false ∧ Program.BankUse.requestProfit out who time height = false
+@Program.BankCurrent.separate : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {seq : UInt64} {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    who ≠ Venue.CashWire.key m 42 →
+      ∀ (height : Nat),
+        (Program.BankUse.requestProfit out who time height = true ↔
+            height = 1 ∧ Program.BankMandate.active v who time 4) ∧
+          (Program.BankUse.openOrder out who time = true ↔
+              Venue.CashWire.byte m 79 = 0 ∧ Program.BankMandate.active v who time 1) ∧
+            (Program.BankUse.route out who time seq = true ↔
+              seq.toNat = (Venue.CashWire.word m 101).toNat + 1 ∧
+                Program.BankMandate.active v who time (if (Venue.CashWire.byte m 79 == 1) = true then 8 else 1))
+@Program.BankCurrent.noPayment : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    who ≠ Venue.CashWire.key m 42 →
+      ∀ (height : Nat), v.flags &&& 4 = 0 → Program.BankUse.requestProfit out who time height = false
+@Program.BankCurrent.noNested : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    ∀ {height : Nat}, height ≠ 1 → Program.BankUse.requestProfit out who time height = false
+@Program.BankCurrent.trader : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int} {seq : UInt64}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    who ≠ Venue.CashWire.key m 42 →
+      Venue.CashWire.byte m 79 ≠ 1 →
+        Program.BankUse.route out who time seq = true → Program.BankMandate.active v who time 1
+@Program.BankCurrent.maker : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int} {seq : UInt64}
+  {v : Program.BankMandate.Mandate},
+  Program.BankGrantUse.Applied m out v →
+    who ≠ Venue.CashWire.key m 42 →
+      Venue.CashWire.byte m 79 = 1 →
+        Program.BankUse.route out who time seq = true → Program.BankMandate.active v who time 8
+def Program.BankOwnerUse.Required : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun o m => o.signer = true ∧ Venue.CashWire.byte m 82 = 0 ∧ Venue.CashWire.key m 42 = o.account.key
+@Program.BankOwnerUse.pair : ∀ {r : Venue.CashAccounts.Runtime} {m o : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes}
+  {now : Venue.RiskWire.Clock} {z : Venue.OwnerContract.Result},
+  Venue.OwnerContract.Contract r now ix [o, m] z → Program.BankOwnerUse.Required o m
+@Program.BankOwnerUse.triple : ∀ {r : Venue.CashAccounts.Runtime} {m o : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes}
+  {now : Venue.RiskWire.Clock} {z : Venue.OwnerContract.Result} {x : Venue.CashWire.Raw},
+  Venue.OwnerContract.Contract r now ix [o, m, x] z → Program.BankOwnerUse.Required o m
+@Program.BankOwnerUse.destination : ∀ {r : Venue.CashAccounts.Runtime} {m o out : Venue.CashWire.Raw}
+  {now : Venue.RiskWire.Clock} {z : Venue.OwnerContract.Result} {amount : UInt64},
+  Venue.OwnerContract.Sent r now o m out amount z → Program.BankOwnerUse.Required o out
+@Program.BankOwnerUse.release : ∀ {m o : Venue.CashWire.Raw} {e : Venue.Governance.Env}
+  {domain child layout record ledger : Venue.CashWire.Raw},
+  Venue.Release.authorized e o domain m child layout record ledger = true → Program.BankOwnerUse.Required o m
+@Program.BankOwnerUse.cash : ∀ {r : Venue.CashAccounts.Runtime} {y : Program.CashAccountsRead.Rows},
+  Program.CashAccountsRead.Allowed r y → Program.BankOwnerUse.Required y.o y.m
+@Program.BankOwnerUse.direct : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {slots : Program.CashAccountsRead.Slots} {y : Program.CashAccountsRead.Rows}
+  {ix : Venue.Wire.Bytes} {w : Bool},
+  Program.CashDirect.Linked s p xs slots r y ix w →
+    Program.Cash.entry p s = LeanSVM.SvmStep.ok () t → Program.BankOwnerUse.Required y.o y.m
+@Program.BankOwnerUse.occupied : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {slots : Program.CashAccountsRead.Slots}
+  {y : Program.CashAccountsRead.Rows} {ix : Venue.Wire.Bytes} {layout : Program.CollectPoolLocator.Layout}
+  {b : Program.CollectRows.Book},
+  Program.WithdrawEntry.Linked layout s p xs slots b y ix →
+    Program.Cash.entry p s = LeanSVM.SvmStep.ok () t → Program.BankOwnerUse.Required y.o y.m
+@Program.BankNoUse.denied : ∀ {m o : Venue.CashWire.Raw},
+  Venue.CashWire.byte m 82 = 1 → ¬Program.BankOwnerUse.Required o m
+@Program.BankNoUse.owner : ∀ {r : Venue.CashAccounts.Runtime} {m o : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes}
+  {now : Venue.RiskWire.Clock} {x : Venue.CashWire.Raw},
+  Venue.CashWire.byte m 82 = 1 →
+    Venue.Membership.dispatch r now ix [o, m] = none ∧ Venue.Membership.dispatch r now ix [o, m, x] = none
+@Program.BankNoUse.incoming : ∀ {r : Venue.CashAccounts.Runtime} {m o : Venue.CashWire.Raw} {now : Venue.RiskWire.Clock}
+  {x : Venue.CashWire.Raw},
+  Venue.CashWire.byte m 82 = 1 →
+    ∀ {n : UInt64} {z : Venue.OwnerContract.Result}, ¬Venue.OwnerContract.Sent r now o x m n z
+@Program.BankNoUse.newChild : ∀ {m o : Venue.CashWire.Raw} {e : Venue.Governance.Env},
+  Venue.CashWire.byte m 82 = 1 →
+    ∀ (market child : Venue.CashWire.Raw) (sub : UInt16), Venue.Creation.isolated e o m market child sub = none
+@Program.BankNoUse.registry : ∀ {m : Venue.CashWire.Raw} {e : Venue.Governance.Env},
+  Venue.CashWire.byte m 82 = 1 →
+    ∀ (dom layout child account : Venue.CashWire.Raw) (hash : Venue.Registry.Digest),
+      Venue.Registry.residual e dom m account = none ∧
+        Venue.Registry.crossRecord e m account = none ∧
+          Venue.Registry.positionRecord e hash layout m child account = none
+@Program.BankNoUse.isolated : ∀ {m o : Venue.CashWire.Raw} {e : Venue.Governance.Env},
+  Venue.CashWire.byte m 82 = 1 →
+    ∀ (dom child layout record ledger : Venue.CashWire.Raw),
+      Venue.Release.authorized e o dom m child layout record ledger = false
+@Program.BankNoUse.direct : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {m : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Venue.CashWire.byte m 82 = 1 →
+    ∀ {slots : Program.CashAccountsRead.Slots} {y : Program.CashAccountsRead.Rows} {w : Bool},
+      Program.CashDirect.Linked s p xs slots r y ix w →
+        y.m = m → ¬∃ post, Program.Cash.entry p s = LeanSVM.SvmStep.ok () post
+@Program.BankNoUse.occupied : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {m : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Venue.CashWire.byte m 82 = 1 →
+    ∀ {slots : Program.CashAccountsRead.Slots} {y : Program.CashAccountsRead.Rows}
+      {layout : Program.CollectPoolLocator.Layout} {b : Program.CollectRows.Book},
+      Program.WithdrawEntry.Linked layout s p xs slots b y ix →
+        y.m = m → ¬∃ post, Program.Cash.entry p s = LeanSVM.SvmStep.ok () post
+@Program.BankFlat.zero : ∀ {i n : Nat} {data : Venue.Wire.Bytes},
+  Venue.Wire.read data i n = 0 → Venue.RiskWire.signed data i n = 0
+@Program.BankFlat.leg : ∀ {m : Venue.CashWire.Raw} {book : Venue.AttachmentRisk.Book},
+  Program.BankPolicy.empty m →
+    ∀ (x : Venue.Portfolio.Row),
+      x ∈ Venue.AttachmentRisk.rows book m → x.leg = { q := 0, basis := 0, trading := 0, funding := 0, checkpoint := 0 }
+@Program.BankFlat.sum : ∀ {rows : List Venue.Portfolio.Row} (f : Venue.Portfolio.Row → Int),
+  (∀ (x : Venue.Portfolio.Row), x.leg = { q := 0, basis := 0, trading := 0, funding := 0, checkpoint := 0 } → f x = 0) →
+    (∀ (x : Venue.Portfolio.Row),
+        x ∈ rows → x.leg = { q := 0, basis := 0, trading := 0, funding := 0, checkpoint := 0 }) →
+      (List.map f rows).sum = 0
+@Program.BankFlat.markets : ∀ {m : Venue.CashWire.Raw},
+  Program.BankPolicy.empty m →
+    ∀ (book : Venue.AttachmentRisk.Book) (mid : UInt32),
+      Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.lots = 0 ∧
+        Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.marked = 0 ∧
+          Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.contribution = 0
+@Program.BankFlat.flat : ∀ {m : Venue.CashWire.Raw},
+  Program.BankPolicy.empty m →
+    ∀ (book : Venue.AttachmentRisk.Book),
+      Venue.Portfolio.capacity (↑(Venue.CashWire.word m 83).toNat) (↑(Venue.CashWire.word m 91).toNat)
+          (Venue.AttachmentRisk.rows book m) =
+        0
+def Program.BankExit.Retired : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun m out =>
+  Venue.CashWire.byte out 82 = 1 ∧
+    (Venue.CashWire.word out 101).toNat = (Venue.CashWire.word m 101).toNat + 1 ∧
+      Program.BankPolicy.empty m ∧ Program.BankPolicy.empty out
+@Program.BankExit.stillEmpty : ∀ {m out : Venue.CashWire.Raw},
+  Program.BankPolicy.empty m →
+    (∀ (j n : Nat),
+        j + n ≤ 82 ∨ 83 ≤ j → j + n ≤ 101 ∨ 109 ≤ j → Venue.Wire.read out.data j n = Venue.Wire.read m.data j n) →
+      Program.BankPolicy.empty out
+@Program.BankExit.retired : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d 8 r →
+    Program.BankWire.message s p [a, d] 8 = Program.OwnerRetire.closeTag →
+      Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+        Program.BankExit.Retired (Program.BankPair.second s p a d) (Program.BankPair.second t p a d)
+@Program.BankExit.inactive : ∀ {m out : Venue.CashWire.Raw} {who : Venue.CashAccounts.Key} {time : Int} {seq : UInt64},
+  Program.BankExit.Retired m out →
+    ∀ (height : Nat),
+      (∀ (signer : Venue.CashWire.Raw), ¬Program.BankOwnerUse.Required signer out) ∧
+        Program.BankUse.route out who time seq = false ∧
+          Program.BankUse.openOrder out who time = false ∧ Program.BankUse.requestProfit out who time height = false
+def Program.BankExit.Neutral : Venue.CashWire.Raw → Venue.AttachmentRisk.Book → Prop :=
+fun m book =>
+  Venue.Portfolio.capacity (↑(Venue.CashWire.word m 83).toNat) (↑(Venue.CashWire.word m 91).toNat)
+        (Venue.AttachmentRisk.rows book m) =
+      0 ∧
+    ∀ (mid : UInt32),
+      Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.lots = 0 ∧
+        Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.marked = 0 ∧
+          Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.contribution = 0
+@Program.BankExit.balanced : ∀ {m out : Venue.CashWire.Raw},
+  Program.BankExit.Retired m out →
+    ∀ (book : Venue.AttachmentRisk.Book), Program.BankExit.Neutral m book ∧ Program.BankExit.Neutral out book

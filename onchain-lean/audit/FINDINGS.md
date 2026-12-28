@@ -203,6 +203,22 @@ For a single selected risk image, the two valid encodings are 0 and 1. A value o
 
 Keep the stronger reference check. To discharge this condition, prove canonical initialization and preservation across all allowed writers, or add a matching decode check to the experimental reader and requalify the changed executable against Rust and the independent reference. No change to the financial rule or executable is part of this checkpoint.
 
+## F028 · Cancellation mandate
+
+**Open contract difference at `9dcb58b7`, local-unified.** The [instruction contract](../../docs/design/03-instructions-and-transactions.md) assigns separate trade and cancellation permissions, masks 1 and 2. The claim that a successful grant enforces that separation at cancellation does not follow from the stored bytes. Both [cancellation entries](../../programs/clearing/src/lib.rs) call [the same routine](../../programs/clearing/src/execution/resting.rs). Its direct authority check uses the same trade mask as order initialization. Expiry and proven breach have separate rules.
+
+Consider a healthy, live order with one funded atom reserved. Take a current delegate distinct from the owner and hold the rest of the order checks fixed. At the direct authority check the two policies disagree for single-purpose grants.
+
+| Granted mask | Written cancellation rule | Current shared Rust check |
+|---|---|---|
+| 1 | No | Yes |
+| 2 | Yes | No |
+| 3 | Yes | Yes |
+
+The [independent accounting test](../../tests/reference/test_durable_intents.py) creates a healthy one-lot position and a live reduce-only order. The owner’s cancellation releases exactly one atom once. Cash remains 39, the position remains one lot and eligible collateral rises from 38 to 39. The ledger models owner cancellation. It does not decide the delegate rule. The table is a source comparison. Signed grant fixtures check what gets stored and do not exercise later cancellation.
+
+Keep this claim open. Choosing separate flags or retaining the shared trade flag changes who can release a reservation. Obtain an explicit decision before changing either contract. Require matching reference and signed checks for both order representations, including expiry, replacement and the independent keeper path. The [reader proofs](../program/BankCurrent.lean) cover other permissions only.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

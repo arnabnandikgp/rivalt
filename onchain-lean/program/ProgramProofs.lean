@@ -72,3 +72,4 @@ import BankOwner
 import BankOutcome
 import BankAttachReceipt
 import BankMarketRead
+import BankExit

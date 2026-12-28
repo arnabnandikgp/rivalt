@@ -206,7 +206,10 @@ run_cmd do
             `BankRetain, `BankGovWidth, `BankWindows,
             `BankGovern, `BankGovernRole, `BankGovernMarket,
             `BankGovernRisk, `BankGovernPost, `BankRevisionRule,
-            `BankRevision, `BankMarketFields, `BankMarketRead].contains mod do continue
+            `BankRevision, `BankMarketFields, `BankMarketRead,
+            `BankUse, `BankGrantUse, `BankCurrent,
+            `BankOwnerUse, `BankNoUse, `BankFlat,
+            `BankExit].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1314,6 +1317,26 @@ run_cmd do
       ``Program.BankRevision.counters,``Program.BankRevision.staleReport,
       ``Program.BankRevision.staleRead,``Program.BankMarketFields.statusBytes,
       ``Program.BankMarketFields.configBytes,``Program.BankMarketRead.changed,
-      ``Program.BankMarketRead.readback,``Program.BankMarketRead.staleReport] do
+      ``Program.BankMarketRead.readback,``Program.BankMarketRead.staleReport,
+      ``Program.BankUse.authorized,``Program.BankUse.closed,
+      ``Program.BankUse.owner,``Program.BankUse.prefixRead,
+      ``Program.BankGrantUse.applied,``Program.BankGrantUse.authority,
+      ``Program.BankGrantUse.signed,``Program.BankGrantUse.standing,
+      ``Program.BankGrantUse.payout,``Program.BankGrantUse.oldSequence,
+      ``Program.BankCurrent.inactive,``Program.BankCurrent.separate,
+      ``Program.BankCurrent.noPayment,``Program.BankCurrent.noNested,
+      ``Program.BankCurrent.trader,``Program.BankCurrent.maker,
+      ``Program.BankOwnerUse.pair,``Program.BankOwnerUse.triple,
+      ``Program.BankOwnerUse.destination,``Program.BankOwnerUse.release,
+      ``Program.BankOwnerUse.cash,``Program.BankOwnerUse.direct,
+      ``Program.BankOwnerUse.occupied,``Program.BankNoUse.denied,
+      ``Program.BankNoUse.owner,``Program.BankNoUse.incoming,
+      ``Program.BankNoUse.newChild,``Program.BankNoUse.registry,
+      ``Program.BankNoUse.isolated,``Program.BankNoUse.direct,
+      ``Program.BankNoUse.occupied,``Program.BankFlat.zero,
+      ``Program.BankFlat.leg,``Program.BankFlat.sum,
+      ``Program.BankFlat.markets,``Program.BankFlat.flat,
+      ``Program.BankExit.stillEmpty,``Program.BankExit.retired,
+      ``Program.BankExit.inactive,``Program.BankExit.balanced] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

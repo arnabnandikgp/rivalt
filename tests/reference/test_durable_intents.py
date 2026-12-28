@@ -140,6 +140,26 @@ class DurableOrders(unittest.TestCase):
             self.assertEqual(sum(key[0] == owner and order["open"] for key, order in w.orders.items()),
                              16 if owner == "isolated" else 17)
 
+    def test_live_cancel_releases_one_atom_without_moving_cash(self):
+        # Isolate the accounting consequence of the authority question in F028.
+        # IntentLedger has an owner path only. It does not model a delegate.
+        w = self.book()
+        w.apply("fill", "trader", "maker", 1, 1, 100*SCALE, 2)
+        w.apply("place_order", "trader", "trader", 1,
+                1, -1, 100*SCALE, 1, 1, 1000, True, None, False, 99)
+
+        def balances():
+            a = w.accounts["trader"]
+            return a.cash, a.reserved, a.legs[1].lots, w.health("trader")[2]
+
+        self.assertEqual(balances(), (39, 1, 1, 38*SCALE))
+        self.assertGreater(w.health("trader")[1], 0)
+        self.refuses(w, "live order", "expire_order", "keeper", "trader", 1, 1)
+        w.apply("cancel_order", "trader", "trader", 1, 1)
+        self.assertEqual(balances(), (39, 0, 1, 39*SCALE))
+        self.refuses(w, "stale order", "cancel_order", "trader", "trader", 1, 1)
+        w.audit()
+
     def test_every_chunk_protects_the_signed_rate(self):
         for qty, signed_total, acceptable in ((2,201,99),(-2,199,101)):
             with self.subTest(qty=qty):
