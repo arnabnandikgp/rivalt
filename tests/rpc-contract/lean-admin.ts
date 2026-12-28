@@ -335,6 +335,7 @@ const slotData = {
 const results: { name: string; bank: unknown; expected: unknown }[] = [];
 type ReferenceRow = { name: string; bank: unknown; expected: unknown };
 const governanceRows: ReferenceRow[] = [];
+const governanceOutputs = new Map<string, [Address, ReadonlyUint8Array][]>();
 const registryRows: ReferenceRow[] = [];
 const observationRows: ReferenceRow[] = [];
 const activationRows: ReferenceRow[] = [];
@@ -742,6 +743,17 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       accounts.map((x) => x.program),
       name,
     );
+    if (governanceOnly && !failed) {
+      governanceOutputs.set(
+        name,
+        indices
+          .map((index, i): [Address, Uint8Array] => [
+            keys[index],
+            Uint8Array.from(post[i].data),
+          ])
+          .filter(([address]) => address !== gov.address),
+      );
+    }
     governanceRows.push({
       name,
       bank,
@@ -1538,6 +1550,44 @@ if (governanceOnly) {
     snapshot: { marketId: 4 },
     error: 6007,
   });
+  // Compare two independently signed requests against the same returned
+  // data. Rebuild both banks each time so signature caching is immaterial.
+  const statusChange = (status: number) => (revision: bigint) =>
+    c.getSetMarketStatusInstruction({ ...terms, revision, status });
+  const configure = (revision: bigint) =>
+    c.getConfigureMarketInstruction({
+      ...terms,
+      revision,
+      riskFeed: feed,
+      initialBps: 900,
+      maintenanceBps: 400,
+    });
+  const maintenance = (expectedRevision: bigint) =>
+    c.getReviseMarketMaintenanceInstruction({
+      ...terms,
+      risk,
+      expectedRevision,
+      maintenanceBps: 600,
+    });
+  const edits: [string, string, (revision: bigint) => Instruction, bigint, number?][] = [
+    ["resume", "status-0-1", statusChange(0), 5n],
+    ["configure", "status-1-0", configure, 5n],
+    ["enable", "config-feed-31", statusChange(1), 5n],
+    ["revise", "maintenance-999", maintenance, 5n],
+    ["restrict", "maintenance-999", statusChange(3), 5n],
+    ["terminal", "status-2-3", statusChange(0), 5n, 6007],
+    ["last-config", `config-boundary-${high - 1n}-false`, configure, high - 1n, 6010],
+    ["last-risk", `risk-boundary-${high - 1n}-false`, maintenance, high - 1n, 6010],
+  ];
+  for (const [label, origin, edit, old, nextError] of edits) {
+    const records = governanceOutputs.get(origin);
+    assert(records, origin);
+    await compare(`competing-${label}-old`, edit(old), { records, error: 6007 });
+    await compare(`competing-${label}-next`, edit(old + 1n), {
+      records,
+      error: nextError,
+    });
+  }
 }
 const [residual] = await pda(
   "trader_residual",
@@ -3425,7 +3475,7 @@ for (const side of [-1n, 1n]) {
   });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
-if (governanceOnly) assert.equal(governanceRows.length, 89 + 6);
+if (governanceOnly) assert.equal(governanceRows.length, 89 + 6 + 16);
 for (const [model, rows] of [
   ["governance", governanceRows],
   ["registry", registryRows],

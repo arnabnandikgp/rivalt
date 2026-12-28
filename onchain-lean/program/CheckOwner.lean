@@ -216,7 +216,12 @@ run_cmd do
             `BankAdminResult,
             `BankSchema, `BankSchemaBase, `BankSchemaPair,
             `BankSchemaGate, `BankSchemaMarket, `BankSchemaRole,
-            `BankSchemaRisk, `BankSchemaRevision, `BankAdminCodes].contains mod do continue
+            `BankSchemaRisk, `BankSchemaRevision, `BankAdminCodes,
+            `BankObserved, `BankDescriptor, `BankScratch,
+            `BankLookup, `BankParents, `BankBody,
+            `BankAdminBody, `BankOriginal, `BankContractBody,
+            `BankServices, `BankAdminInput, `BankAdminBank,
+            `BankAlias, `BankSequence, `BankObsolete].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1379,6 +1384,30 @@ run_cmd do
       ``Program.BankSchemaRevision.propagate,``Program.BankSchemaRevision.wrong,
       ``Program.BankSchemaRevision.report,``Program.BankAdminCodes.role,
       ``Program.BankAdminCodes.status,``Program.BankAdminCodes.configure,
-      ``Program.BankAdminCodes.maintenance] do
+      ``Program.BankAdminCodes.maintenance,
+      ``Program.BankObserved.header,``Program.BankObserved.owned,
+      ``Program.BankObserved.initial,``Program.BankDescriptor.valid,
+      ``Program.BankDescriptor.original,``Program.BankDescriptor.passed,
+      ``Program.BankScratch.finish,``Program.BankScratch.protocol,
+      ``Program.BankScratch.three,``Program.BankLookup.domain,
+      ``Program.BankLookup.market,``Program.BankLookup.state,
+      ``Program.BankParents.signer,``Program.BankParents.authority,
+      ``Program.BankBody.market,``Program.BankBody.five,
+      ``Program.BankAdminBody.risk,``Program.BankAdminBody.role,
+      ``Program.BankAdminBody.maintenance,``Program.BankAdminBody.required,
+      ``Program.BankOriginal.original,``Program.BankOriginal.table,
+      ``Program.BankOriginal.refused,``Program.BankOriginal.duplicate,
+      ``Program.BankContractBody.field,``Program.BankContractBody.parents,
+      ``Program.BankContractBody.pair,``Program.BankContractBody.body,
+      ``Program.BankAdminInput.data,``Program.BankAdminInput.core,
+      ``Program.BankAdminInput.market,``Program.BankAdminInput.input,
+      ``Program.BankAdminBank.decision,``Program.BankAdminBank.committed,
+      ``Program.BankAdminBank.refused,``Program.BankAdminBank.complete,
+      ``Program.BankAlias.distinct,``Program.BankAlias.alias,
+      ``Program.BankAlias.named,``Program.BankAlias.decision,
+      ``Program.BankSequence.expected,``Program.BankSequence.advances,
+      ``Program.BankSequence.invalidates,``Program.BankObsolete.mismatched,
+      ``Program.BankObsolete.competing,``Program.BankObsolete.funding,
+      ``Program.BankObsolete.portfolio] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
