@@ -24,6 +24,7 @@ import ObserveFundEntry
 import ObserveFundedEntry
 import ObserveRiskEntry
 import ActivateProof
+import ActivateEntry
 import WideProof
 import Fund
 import CollectProof

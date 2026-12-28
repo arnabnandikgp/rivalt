@@ -2318,6 +2318,39 @@ for (const [status, revision, funded, assigned, missing, error] of [
       error: price && price <= 10n ** 15n ? undefined : 6007,
     });
   }
+  // The snapshot is live through the inclusive publication bounds. The
+  // next funding deadline must still be strictly in the future.
+  const activationEdges: Options[] = [
+    { snapshot: { publishSlot: 6000n, publishTime: 9400n } },
+    { snapshot: { publishSlot: 5999n }, error: 6018 },
+    { snapshot: { publishSlot: 10001n }, error: 6018 },
+    { snapshot: { publishTime: 9399n }, error: 6018 },
+    { snapshot: { publishTime: 10001n }, error: 6018 },
+    { snapshot: { publishTime: -1n }, error: 6018 },
+    { snapshot: { nextFundingTime: -1n }, error: 6019 },
+    { snapshot: { nextFundingTime: (1n << 63n) - 1n } },
+    { snapshot: { profile: 0 }, error: 6018 },
+    { snapshot: { profile: 3 }, error: 6018 },
+    { snapshot: { sequence: 0n }, error: 6018 },
+    { snapshot: { riskPolicyVersion: 0n }, error: 6020 },
+    { snapshot: { maintenanceBps: 9999, initialBps: 10000 } },
+    { snapshot: { maintenanceBps: 10000, initialBps: 10000 }, error: 6007 },
+    { snapshot: { maintenanceBps: 1001, initialBps: 1000 }, error: 6007 },
+    { snapshot: { initialBps: 10001 }, error: 6007 },
+  ];
+  for (const [i, edge] of activationEdges.entries()) {
+    await compare("activate-edge-" + i, activate(counters), {
+      status,
+      records,
+      ...edge,
+    });
+  }
+  await compare("activate-last-increments", activate(counters, high - 1n), {
+    status,
+    records,
+    revision: high - 1n,
+    snapshot: { configRevision: high - 1n, sequence: high - 1n },
+  });
   await compare("activate-revision-exhausted", activate(counters, high), {
     status,
     records,

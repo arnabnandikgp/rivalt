@@ -69,7 +69,14 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     ObserveRefresh ObserveMarkRoute ObserveMarkEntry \
     ObserveFundRead ObserveBoundary ObserveSaveMark \
     ObserveMarkFinish ObserveFundedEntry \
-    Activate ActivateProof Wide WideProof Fund Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
+    Activate ActivateProof \
+    ActivateBounds ActivateWindow ActivateOrdinary \
+    ActivateWrite ActivateTransition ActivateShards \
+    ActivateCounterKey ActivateCounter ActivateCounters \
+    ActivateInsurance ActivateLaneKey ActivateLane \
+    ActivateReserves ActivateAdmission ActivateRoute \
+    ActivateInput ActivateEntry \
+    Wide WideProof Fund Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
