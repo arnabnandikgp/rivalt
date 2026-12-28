@@ -973,6 +973,50 @@ for (const o of [
     { create: [position], ...o },
   );
 }
+// Cross the mode and both counters to distinguish their error order.
+// The sequence failure happens after a provisional child-count write.
+const createPosition = (target: Address, subId: number) =>
+  c.getCreateIsolatedPositionInstruction({
+    owner: governance,
+    margin,
+    market,
+    position: target,
+    subId,
+  });
+for (const subId of [0, 32767, 32768, 65535]) {
+  const [target] = await pda(
+    "iso",
+    Uint8Array.from(bytes(margin)),
+    u32(3),
+    u16(subId),
+  );
+  for (const mode of [0, 1, 255]) {
+    for (const children of [0, 65534, 65535]) {
+      for (const sequence of [1n, high - 1n, high]) {
+        const error =
+          mode !== 0
+            ? 6006
+            : children === 65535
+              ? 6011
+              : sequence === high
+                ? 6010
+                : undefined;
+        await compare(
+          `isolated-${subId}-${mode}-${children}-${sequence}`,
+          createPosition(target, subId),
+          { create: [target], mode, children, sequence, error },
+        );
+      }
+    }
+  }
+}
+for (const options of creationBudgets(157n)) {
+  await compare(
+    "isolated-budget-" + options.budget,
+    createPosition(position, 2),
+    { create: [position], ...options },
+  );
+}
 for (const expiry of [0n, -1n, 10000n, 10001n, (1n << 63n) - 1n]) {
   await compare(
     "grant-" + expiry,

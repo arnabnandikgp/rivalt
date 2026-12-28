@@ -3247,6 +3247,386 @@ fun s i xs e a c d m p y role holder exp step =>
   {role : UInt8} {holder : Venue.CashAccounts.Key} {exp : UInt64},
   Program.CreateGrantEntry.Linked s i xs e a c d m p y role holder exp →
     Program.CreateGrantEntry.Receipt s i xs e a c d m p y role holder exp (Program.Create.entry i s)
+def Program.CreateIsoParent.parent : Venue.CashWire.Raw → UInt64 → Venue.CashWire.Raw :=
+fun a rev =>
+  { account := a.account, signer := a.signer, executable := a.executable,
+    data :=
+      Venue.Wire.put (Venue.Wire.write64 a.data 101 rev) 99 (Venue.Wire.encode 2 (Venue.Wire.read a.data 99 2 + 1)) }
+def Program.CreateIsoParent.advance : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let children ← LeanSVM.loadU16 p 99
+  LeanSVM.SolanaM.require (children != 65535) 6011
+  LeanSVM.storeU16 p 99 (children + 1)
+  Program.Owner.bump p 101
+def Program.CreateIsoParent.counted : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p => s.writeU16 (p + 99) (s.readU16 (p + 99) + 1)
+@Program.CreateIsoParent.count : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p a.data →
+    List.length a.data = 1698 →
+      Venue.Wire.read a.data 99 2 + 1 < 65536 →
+        have xs := Venue.Wire.put a.data 99 (Venue.Wire.encode 2 (Venue.Wire.read a.data 99 2 + 1));
+        Program.StoreImage.Updated s (Program.CreateIsoParent.counted s p) p xs ∧
+          List.length xs = 1698 ∧ (Program.CreateIsoParent.counted s p).readU64 (p + 101) = Venue.CashWire.word a 101
+@Program.CreateIsoParent.result : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p a.data →
+    List.length a.data = 1698 →
+      Program.CreateIsoParent.advance p s =
+        if Venue.Wire.read a.data 99 2 + 1 < 65536 then
+          match Venue.Transfer.next (Venue.CashWire.word a 101) with
+          | none => LeanSVM.SvmStep.err 6010 (Program.CreateIsoParent.counted s p)
+          | some n => LeanSVM.SvmStep.ok () ((Program.CreateIsoParent.counted s p).writeU64 (p + 101) n)
+        else LeanSVM.SvmStep.err 6011 s
+@Program.CreateIsoParent.written : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p a.data →
+    List.length a.data = 1698 →
+      Venue.Wire.read a.data 99 2 + 1 < 65536 →
+        ∀ (n : UInt64),
+          Program.StoreImage.Updated s ((Program.CreateIsoParent.counted s p).writeU64 (p + 101) n) p
+              (Program.CreateIsoParent.parent a n).data ∧
+            List.length (Program.CreateIsoParent.parent a n).data = 1698
+def Program.CreateIsoStore.record : Venue.CashAccounts.Key → Venue.Wire.Bytes → UInt16 → UInt8 → List UInt8 :=
+fun ma id sub b =>
+  [103, 169, 71, 192, 114, 182, 83, 62, 7, b] ++
+    (Venue.Governance.asBytes ma ++ Venue.Wire.encode 2 sub.toNat ++ Venue.Creation.zeros 9 ++ id ++
+          Venue.Creation.zeros 72 ++
+        Venue.Wire.encode 8 1 ++
+      Venue.Creation.zeros 20)
+@Program.CreateIsoStore.pad : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {n : Nat} {pre : Venue.Wire.Bytes},
+  Program.CreateMarginStore.Filled s t p (Venue.Creation.zeros n) pre →
+    ∀ (k : Nat),
+      List.length pre + k ≤ n →
+        Program.CreateMarginStore.Filled s t p (Venue.Creation.zeros n) (pre ++ Venue.Creation.zeros k)
+@Program.CreateIsoStore.written : ∀ {s : LeanSVM.SvmState} {d ma msg mid : LeanSVM.Ptr} {x : Venue.CashAccounts.Key}
+  {id : Venue.Wire.Bytes} {sub : UInt16},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 157) →
+    Program.OwnerImage.BytesAt s ma (Venue.Governance.asBytes x) →
+      Program.OwnerImage.BytesAt s (msg + 8) (Venue.Wire.encode 2 sub.toNat) →
+        Program.OwnerImage.BytesAt s mid id →
+          List.length id = 4 →
+            Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) ma 157 32 →
+              Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 8) 157 2 →
+                Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) mid 157 4 →
+                  ∀ (b : UInt8),
+                    ∃ post,
+                      Program.CreateIsoStore.save d ma msg mid b s = LeanSVM.SvmStep.ok () post ∧
+                        Program.StoreImage.Updated s post (LeanSVM.AccountView.dataPtr d)
+                          (Program.CreateIsoStore.record x id sub b)
+def Program.CreateIsoGuard.seeds : Venue.CashWire.Raw → Venue.CashWire.Raw → List (List UInt8) :=
+fun o a => [Venue.Creation.seed "margin", Venue.Governance.asBytes o.account.key, Venue.Governance.field a 74 4]
+def Program.CreateIsoGuard.Active : Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e o a =>
+  Venue.Governance.record e a (Program.CreateIsoGuard.seeds o a) 1698 [152, 17, 142, 195, 80, 196, 161, 48] = true ∧
+    Venue.CashWire.key a 42 = o.account.key ∧
+      a.account.writable = true ∧ Venue.CashWire.byte a 82 = 0 ∧ Venue.Wire.read a.data 150 4 ≤ 16
+structure Program.CreateIsoGuard.Margin (w : LeanSVM.SvmState) (g ma pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (o a : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.CreateIsoGuard.Margin.view : Program.OwnerMargin.View w g ma pid e.runtime o a
+  Program.CreateIsoGuard.Margin.dataAccount : a.executable = false
+  Program.CreateIsoGuard.Margin.agrees : Program.GovernCheck.Derives e a (Program.CreateIsoGuard.seeds o a)
+      (Program.Address.margin w g ma pid)
+constructor:
+  Program.CreateIsoGuard.Margin.mk {w : LeanSVM.SvmState} {g ma pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {o a : Venue.CashWire.Raw} (view : Program.OwnerMargin.View w g ma pid e.runtime o a)
+    (dataAccount : a.executable = false)
+    (agrees : Program.GovernCheck.Derives e a (Program.CreateIsoGuard.seeds o a) (Program.Address.margin w g ma pid)) :
+    Program.CreateIsoGuard.Margin w g ma pid e o a
+def Program.CreateIsoGuard.enabled : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun a m =>
+  Venue.CashWire.key a 10 = Venue.CashWire.key m 10 ∧ Venue.CashWire.byte a 78 = 0 ∧ Venue.CashWire.byte a 79 = 0
+def Program.CreateIsoGuard.Valid : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e o a r =>
+  Program.CreateIsoGuard.Active e o a ∧ Program.CreateLayoutGuard.Listed e r ∧ Program.CreateIsoGuard.enabled a r
+structure Program.CreateIsoGuard.View (w : LeanSVM.SvmState) (g ma m pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (o a r : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.CreateIsoGuard.View.parent : Program.CreateIsoGuard.Margin w g ma pid e o a
+  Program.CreateIsoGuard.View.market : ∀ (t : LeanSVM.SvmState),
+      Program.Owner.requireMargin g ma pid 6006 w = LeanSVM.SvmStep.ok () t →
+        Program.CreateLayoutGuard.Market t m pid e r
+constructor:
+  Program.CreateIsoGuard.View.mk {w : LeanSVM.SvmState} {g ma m pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {o a r : Venue.CashWire.Raw} (parent : Program.CreateIsoGuard.Margin w g ma pid e o a)
+    (market :
+      ∀ (t : LeanSVM.SvmState),
+        Program.Owner.requireMargin g ma pid 6006 w = LeanSVM.SvmStep.ok () t →
+          Program.CreateLayoutGuard.Market t m pid e r) :
+    Program.CreateIsoGuard.View w g ma m pid e o a r
+@Program.CreateIsoGuard.active : ∀ {w : LeanSVM.SvmState} {g ma pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {o a : Venue.CashWire.Raw},
+  Program.CreateIsoGuard.Margin w g ma pid e o a →
+    o.signer = true → (Venue.Owner.margin e.runtime o a = true ↔ Program.CreateIsoGuard.Active e o a)
+@Program.CreateIsoGuard.margin : ∀ {w : LeanSVM.SvmState} {g ma pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {o a : Venue.CashWire.Raw},
+  Program.CreateIsoGuard.Margin w g ma pid e o a →
+    o.signer = true →
+      Program.GovernCheck.Spec w (Program.Owner.requireMargin g ma pid 6006 w) 104 (Program.CreateIsoGuard.Active e o a)
+@Program.CreateIsoGuard.enabled_iff : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {a m : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p a.data →
+    Program.OwnerImage.BytesAt s q m.data →
+      List.length a.data = 1698 →
+        List.length m.data = 83 →
+          (Program.CreateIsoGuard.crossCheck p q s = LeanSVM.SvmStep.ok () t ↔
+            Program.CreateIsoGuard.enabled a m ∧ t = s)
+@Program.CreateIsoGuard.checked : ∀ {w : LeanSVM.SvmState} {g ma m pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {o a r : Venue.CashWire.Raw},
+  Program.CreateIsoGuard.View w g ma m pid e o a r →
+    o.signer = true →
+      Program.GovernCheck.Spec w (Program.CreateIsoGuard.authorize g ma m pid w) 192
+        (Program.CreateIsoGuard.Valid e o a r)
+def Program.CreateIso.ix : UInt16 → Venue.Wire.Bytes :=
+fun sub => Program.CreateIso.tag ++ Venue.Wire.encode 2 sub.toNat
+def Program.CreateIso.seeds : Venue.CashWire.Raw → Venue.CashWire.Raw → UInt16 → List (List UInt8) :=
+fun a m sub =>
+  [Venue.Creation.seed "iso", Venue.Governance.asBytes a.account.key, Venue.Governance.field m 42 4,
+    Venue.Wire.encode 2 sub.toNat]
+def Program.CreateIso.initialized : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt16 → UInt8 → Venue.CashWire.Raw :=
+fun e a m p sub b =>
+  {
+    account :=
+      have __src := p.account;
+      { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+    signer := p.signer, executable := p.executable,
+    data := Program.CreateIsoStore.record a.account.key (Venue.Governance.field m 42 4) sub b }
+def Program.CreateIso.Conditions : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → Prop :=
+fun e o a m rev =>
+  Program.CreateIsoGuard.Valid e o a m ∧
+    Venue.Wire.read a.data 99 2 + 1 < 65536 ∧ Venue.Transfer.next (Venue.CashWire.word a 101) = some rev
+Program.CreateIso.host : ∀ (e : Venue.Governance.Env) (o a m p y par out : Venue.CashWire.Raw) (sub : UInt16),
+  Venue.Creation.dispatch e (Program.CreateIso.ix sub) [o, a, m, p, y] = some [o, par, m, out, y] ↔
+    Program.CreateFresh.Ready o p y 0 ∧
+      ∃ b rev,
+        e.derive (Program.CreateIso.seeds a m sub) = some (p.account.key, b) ∧
+          Program.CreateIso.Conditions e o a m rev ∧
+            par = Program.CreateIsoParent.parent a rev ∧ out = Program.CreateIso.initialized e a m p sub b
+Program.CreateIso.parts : ∀ (g ma m d sys pid msg : LeanSVM.Ptr),
+  Program.Create.isolated g ma m d sys pid msg = do
+    Program.Create.fresh g d sys
+    let bs ← Program.CreateIso.setup ma m d pid msg
+    Program.Create.invoke g d sys pid 157 bs.fst
+    Program.CreateIso.complete g ma m d pid msg bs.snd
+@Program.CreateIso.route : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s i xs 10 →
+    xs.length = 5 →
+      s.readU64 (Program.CreateIso.message i xs) = 10695707209424929736 →
+        Program.Create.entry i s = Program.CreateIso.issue i xs s
+@Program.CreateIso.run : ∀ {s : LeanSVM.SvmState} {g d sys pid : LeanSVM.Ptr} {a p y : Venue.CashWire.Raw},
+  Program.CreateFresh.Linked s g d sys a p y 0 →
+    ∀ (ma m msg : LeanSVM.Ptr) (post : LeanSVM.SvmState),
+      Program.Create.isolated g ma m d sys pid msg s = LeanSVM.SvmStep.ok () post ↔
+        ∃ b w,
+          Program.CreateSingle.Opened s (Program.CreateIso.args s ma m msg) w g d sys pid (Program.CreateIso.buf s) 4
+              157 b ∧
+            Program.CreateIso.complete g ma m d pid msg b w = LeanSVM.SvmStep.ok () post
+structure Program.CreateIsoWrite.Readback (w : LeanSVM.SvmState) (g ma m d pid msg : LeanSVM.Ptr)
+  (e : Venue.Governance.Env) (o a r : Venue.CashWire.Raw) (sub : UInt16) : Prop
+number of parameters: 12
+fields:
+  Program.CreateIsoWrite.Readback.view : Program.CreateIsoGuard.View w g ma m pid e o a r
+  Program.CreateIsoWrite.Readback.mid : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr m + 42)
+      (Venue.Governance.field r 42 4)
+  Program.CreateIsoWrite.Readback.idLength : (Venue.Governance.field r 42 4).length = 4
+  Program.CreateIsoWrite.Readback.ix : Program.OwnerImage.BytesAt w (msg + 8) (Venue.Wire.encode 2 sub.toNat)
+  Program.CreateIsoWrite.Readback.aboveId : w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr m + 42)
+  Program.CreateIsoWrite.Readback.aboveIx : w.stackSp.toNat ≤ UInt64.toNat (msg + 8)
+  Program.CreateIsoWrite.Readback.aboveG : w.stackSp.toNat ≤ UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset)
+  Program.CreateIsoWrite.Readback.aboveD : w.stackSp.toNat ≤ UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset)
+  Program.CreateIsoWrite.Readback.left : UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr ma)
+  Program.CreateIsoWrite.Readback.header : UInt64.toNat (LeanSVM.AccountView.keyPtr ma) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr ma)
+  Program.CreateIsoWrite.Readback.right : UInt64.toNat (LeanSVM.AccountView.dataPtr ma) + 1698 ≤
+      UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset)
+  Program.CreateIsoWrite.Readback.beforeData : UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr d)
+  Program.CreateIsoWrite.Readback.idLeft : UInt64.toNat (LeanSVM.AccountView.dataPtr ma) + 1698 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr m + 42)
+  Program.CreateIsoWrite.Readback.idRight : UInt64.toNat (LeanSVM.AccountView.dataPtr m + 42) + 4 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr d)
+  Program.CreateIsoWrite.Readback.tail : UInt64.toNat (LeanSVM.AccountView.dataPtr d) + 157 ≤ UInt64.toNat (msg + 8)
+constructor:
+  Program.CreateIsoWrite.Readback.mk {w : LeanSVM.SvmState} {g ma m d pid msg : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {o a r : Venue.CashWire.Raw} {sub : UInt16} (view : Program.CreateIsoGuard.View w g ma m pid e o a r)
+    (mid : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr m + 42) (Venue.Governance.field r 42 4))
+    (idLength : (Venue.Governance.field r 42 4).length = 4)
+    (ix : Program.OwnerImage.BytesAt w (msg + 8) (Venue.Wire.encode 2 sub.toNat))
+    (aboveId : w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr m + 42))
+    (aboveIx : w.stackSp.toNat ≤ UInt64.toNat (msg + 8))
+    (aboveG : w.stackSp.toNat ≤ UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset))
+    (aboveD : w.stackSp.toNat ≤ UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset))
+    (left : UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr ma))
+    (header : UInt64.toNat (LeanSVM.AccountView.keyPtr ma) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr ma))
+    (right : UInt64.toNat (LeanSVM.AccountView.dataPtr ma) + 1698 ≤ UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset))
+    (beforeData : UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d))
+    (idLeft : UInt64.toNat (LeanSVM.AccountView.dataPtr ma) + 1698 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr m + 42))
+    (idRight : UInt64.toNat (LeanSVM.AccountView.dataPtr m + 42) + 4 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d))
+    (tail : UInt64.toNat (LeanSVM.AccountView.dataPtr d) + 157 ≤ UInt64.toNat (msg + 8)) :
+    Program.CreateIsoWrite.Readback w g ma m d pid msg e o a r sub
+def Program.CreateIsoWrite.Saved : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun w post g ma d par out =>
+  Program.CreateBank.funds post g = Program.CreateBank.funds w g ∧
+    Program.CreateBank.funds post d = Program.CreateBank.funds w d ∧
+      ∃ t,
+        Program.GovernInput.Frame w t 192 ∧
+          Program.OwnerDual.Both t post (LeanSVM.AccountView.dataPtr ma) (LeanSVM.AccountView.dataPtr d) par.data
+            out.data
+@Program.CreateIsoWrite.kept : ∀ {s t : LeanSVM.SvmState} {ma d q : LeanSVM.Ptr} {xs ys : Venue.Wire.Bytes},
+  Program.OwnerDual.Both s t ma d xs ys →
+    UInt64.toNat (q + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat d →
+      Program.CreateMarginStore.Apart ma (q + LeanSVM.ABI.accLamportsOffset) (List.length xs) 8 →
+        Program.CreateBank.funds t q = Program.CreateBank.funds s q
+@Program.CreateIsoWrite.write : ∀ {w t : LeanSVM.SvmState} {g ma m d pid msg : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {o a r : Venue.CashWire.Raw} {sub : UInt16},
+  Program.CreateIsoWrite.Readback w g ma m d pid msg e o a r sub →
+    Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 157) →
+      Program.GovernInput.Frame w t 192 →
+        Venue.Wire.read a.data 99 2 + 1 < 65536 →
+          ∀ (rev : UInt64) (b : UInt8) (p : Venue.CashWire.Raw),
+            have v :=
+              (Program.CreateIsoParent.counted t (LeanSVM.AccountView.dataPtr ma)).writeU64
+                (LeanSVM.AccountView.dataPtr ma + 101) rev;
+            ∃ post,
+              Program.CreateIsoStore.save d (LeanSVM.AccountView.keyPtr ma) msg (LeanSVM.AccountView.dataPtr m + 42) b
+                    v =
+                  LeanSVM.SvmStep.ok () post ∧
+                Program.CreateIsoWrite.Saved w post g ma d (Program.CreateIsoParent.parent a rev)
+                  (Program.CreateIso.initialized e a r p sub b)
+@Program.CreateIsoWrite.committed : ∀ {w : LeanSVM.SvmState} {g ma m d pid msg : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {o a r : Venue.CashWire.Raw} {sub : UInt16},
+  Program.CreateIsoWrite.Readback w g ma m d pid msg e o a r sub →
+    o.signer = true →
+      Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 157) →
+        ∀ (p : Venue.CashWire.Raw) {post : LeanSVM.SvmState} {b : UInt8},
+          Program.CreateIso.complete g ma m d pid msg b w = LeanSVM.SvmStep.ok () post →
+            ∃ rev,
+              Program.CreateIso.Conditions e o a r rev ∧
+                Program.CreateIsoWrite.Saved w post g ma d (Program.CreateIsoParent.parent a rev)
+                  (Program.CreateIso.initialized e a r p sub b)
+@Program.CreateIsoWrite.accepted : ∀ {w : LeanSVM.SvmState} {g ma m d pid msg : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {o a r : Venue.CashWire.Raw} {sub : UInt16},
+  Program.CreateIsoWrite.Readback w g ma m d pid msg e o a r sub →
+    o.signer = true →
+      Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 157) →
+        ∀ (p : Venue.CashWire.Raw) (b : UInt8) {rev : UInt64},
+          Program.CreateIso.Conditions e o a r rev →
+            ∃ post, Program.CreateIso.complete g ma m d pid msg b w = LeanSVM.SvmStep.ok () post
+structure Program.CreateIsoEntry.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (o a m p y : Venue.CashWire.Raw)
+  (sub : UInt16) : Prop
+number of parameters: 10
+fields:
+  Program.CreateIsoEntry.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 10
+  Program.CreateIsoEntry.Linked.count : xs.length = 5
+  Program.CreateIsoEntry.Linked.bytes : Program.OwnerImage.BytesAt s (Program.CreateIso.message i xs)
+      (Program.CreateIso.ix sub)
+  Program.CreateIsoEntry.Linked.mapping : Program.CreateSingle.Mapping s
+      (Program.CreateIso.args s (Program.CreateIso.marginPtr i xs) (Program.CreateIso.marketPtr i xs)
+        (Program.CreateIso.message i xs))
+      (Program.CreateIso.payer i xs) (Program.CreateIso.dst i xs) (Program.CreateIso.system i xs)
+      (Program.CreateIso.program i xs) (Program.CreateIso.buf s) 4 157 e o p y (Program.CreateIso.seeds a m sub)
+  Program.CreateIsoEntry.Linked.kept : ∀ (w : LeanSVM.SvmState) (b : UInt8),
+      Program.CreateIsoEntry.Open s w i xs b →
+        Program.CreateIsoWrite.Readback w (Program.CreateIso.payer i xs) (Program.CreateIso.marginPtr i xs)
+          (Program.CreateIso.marketPtr i xs) (Program.CreateIso.dst i xs) (Program.CreateIso.program i xs)
+          (Program.CreateIso.message i xs) e o a m sub
+constructor:
+  Program.CreateIsoEntry.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {e : Venue.Governance.Env} {o a m p y : Venue.CashWire.Raw} {sub : UInt16}
+    (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 10) (count : xs.length = 5)
+    (bytes : Program.OwnerImage.BytesAt s (Program.CreateIso.message i xs) (Program.CreateIso.ix sub))
+    (mapping :
+      Program.CreateSingle.Mapping s
+        (Program.CreateIso.args s (Program.CreateIso.marginPtr i xs) (Program.CreateIso.marketPtr i xs)
+          (Program.CreateIso.message i xs))
+        (Program.CreateIso.payer i xs) (Program.CreateIso.dst i xs) (Program.CreateIso.system i xs)
+        (Program.CreateIso.program i xs) (Program.CreateIso.buf s) 4 157 e o p y (Program.CreateIso.seeds a m sub))
+    (kept :
+      ∀ (w : LeanSVM.SvmState) (b : UInt8),
+        Program.CreateIsoEntry.Open s w i xs b →
+          Program.CreateIsoWrite.Readback w (Program.CreateIso.payer i xs) (Program.CreateIso.marginPtr i xs)
+            (Program.CreateIso.marketPtr i xs) (Program.CreateIso.dst i xs) (Program.CreateIso.program i xs)
+            (Program.CreateIso.message i xs) e o a m sub) :
+    Program.CreateIsoEntry.Linked s i xs e o a m p y sub
+def Program.CreateIsoEntry.Effects : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Venue.Governance.Env →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt16 → Prop :=
+fun s post i xs e o a m p y sub =>
+  Program.CreateBank.cost s 157 ≤ Program.CreateBank.funds s (Program.CreateIso.payer i xs) ∧
+    Program.CreateBank.funds post (Program.CreateIso.payer i xs) =
+        Program.CreateBank.funds s (Program.CreateIso.payer i xs) - Program.CreateBank.cost s 157 ∧
+      Program.CreateBank.funds post (Program.CreateIso.dst i xs) = Program.CreateBank.cost s 157 ∧
+        Program.CreateBank.funds post (Program.CreateIso.payer i xs) +
+              Program.CreateBank.funds post (Program.CreateIso.dst i xs) =
+            Program.CreateBank.funds s (Program.CreateIso.payer i xs) ∧
+          ∃ w par out rev,
+            Venue.Creation.dispatch e (Program.CreateIso.ix sub) [o, a, m, p, y] = some [o, par, m, out, y] ∧
+              Venue.Wire.read a.data 99 2 + 1 < 65536 ∧
+                rev.toNat = (Venue.CashWire.word a 101).toNat + 1 ∧
+                  par = Program.CreateIsoParent.parent a rev ∧
+                    Program.CreateBank.Allocated w (Program.CreateIso.payer i xs) (Program.CreateIso.dst i xs)
+                        (Program.CreateIso.program i xs) 157 o.account.key e.runtime.clearing
+                        (Program.CreateBank.funds s (Program.CreateIso.payer i xs)) (Program.CreateBank.cost s 157) ∧
+                      Program.CreateIsoWrite.Saved w post (Program.CreateIso.payer i xs)
+                        (Program.CreateIso.marginPtr i xs) (Program.CreateIso.dst i xs) par out
+def Program.CreateIsoEntry.Allowed : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt16 → Prop :=
+fun s i xs e o a m p y sub =>
+  Program.CreateBank.cost s 157 ≤ Program.CreateBank.funds s (Program.CreateIso.payer i xs) ∧
+    ∃ par out, Venue.Creation.dispatch e (Program.CreateIso.ix sub) [o, a, m, p, y] = some [o, par, m, out, y]
+def Program.CreateIsoEntry.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt16 → LeanSVM.SvmStep Unit → Prop :=
+fun s i xs e o a m p y sub step =>
+  match step with
+  | LeanSVM.SvmStep.err code st =>
+    ¬Program.CreateIsoEntry.Allowed s i xs e o a m p y sub ∧ Program.OwnerReceipt.visible s step = s
+  | LeanSVM.SvmStep.ok val post => Program.CreateIsoEntry.Effects s post i xs e o a m p y sub
+@Program.CreateIsoEntry.parsed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {o a m p y : Venue.CashWire.Raw} {sub : UInt16},
+  Program.CreateIsoEntry.Linked s i xs e o a m p y sub →
+    ∀ (post : LeanSVM.SvmState),
+      Program.Create.entry i s = LeanSVM.SvmStep.ok () post ↔
+        ∃ b w,
+          Program.CreateIsoEntry.Open s w i xs b ∧
+            Program.CreateIso.complete (Program.CreateIso.payer i xs) (Program.CreateIso.marginPtr i xs)
+                (Program.CreateIso.marketPtr i xs) (Program.CreateIso.dst i xs) (Program.CreateIso.program i xs)
+                (Program.CreateIso.message i xs) b w =
+              LeanSVM.SvmStep.ok () post
+@Program.CreateIsoEntry.committed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {o a m p y : Venue.CashWire.Raw}
+  {sub : UInt16},
+  Program.CreateIsoEntry.Linked s i xs e o a m p y sub →
+    ∀ {post : LeanSVM.SvmState},
+      Program.Create.entry i s = LeanSVM.SvmStep.ok () post → Program.CreateIsoEntry.Effects s post i xs e o a m p y sub
+@Program.CreateIsoEntry.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {o a m p y : Venue.CashWire.Raw}
+  {sub : UInt16},
+  Program.CreateIsoEntry.Linked s i xs e o a m p y sub →
+    ((∃ post, Program.Create.entry i s = LeanSVM.SvmStep.ok () post) ↔
+      Program.CreateIsoEntry.Allowed s i xs e o a m p y sub)
+@Program.CreateIsoEntry.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {o a m p y : Venue.CashWire.Raw}
+  {sub : UInt16},
+  Program.CreateIsoEntry.Linked s i xs e o a m p y sub →
+    Program.CreateIsoEntry.Receipt s i xs e o a m p y sub (Program.Create.entry i s)
 @Program.RegisterProof.mark : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
   Program.OwnerImage.BytesAt s p a.data →
     List.length a.data = 34 →
