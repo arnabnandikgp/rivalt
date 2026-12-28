@@ -105,3 +105,9 @@ import ProgramProofs
 #check @Program.RegisterProof.shardCapacity
 #check @Program.RegisterProof.shardRange
 #check @Program.RegisterFlat.flat
+#check @Program.ObserveProof.limit
+#check @Program.ObserveProof.confidence
+#check @Program.ObserveProof.boundary
+#check @Program.ObserveProof.publication
+#check @Program.ObserveProof.fundingOffsets
+#check @Program.ObserveRetain.late

@@ -65,6 +65,18 @@ const registerSelectors = new Set([
   "e701e4e0e5d4ac02",
   "4f03e6fc9db49dbd",
 ]);
+const observeElf = process.argv[6] ? readFileSync(process.argv[6]) : undefined;
+if (observeElf)
+  assert.equal(
+    readFileSync("onchain-lean/program/observe.sha256", "utf8").trim(),
+    createHash("sha256").update(observeElf).digest("hex") + "  observe.so",
+  );
+const observeSelectors = new Set([
+  "3904a8751c647bec",
+  "f211ec4865fe2de8",
+  "60ffdabee3fd6908",
+  "1699f1d81ee293cc",
+]);
 const createSelectors = new Set([
   "bce9fc6a8692ca5b",
   "3e53a233424b7ed5",
@@ -301,6 +313,7 @@ const results: { name: string; bank: unknown; expected: unknown }[] = [];
 type ReferenceRow = { name: string; bank: unknown; expected: unknown };
 const governanceRows: ReferenceRow[] = [];
 const registryRows: ReferenceRow[] = [];
+const observationRows: ReferenceRow[] = [];
 type Options = {
   budget?: bigint;
   rentFailure?: boolean;
@@ -528,7 +541,9 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       ? createElf
       : registerSelectors.has(selector)
         ? registerElf
-        : undefined;
+        : observeSelectors.has(selector)
+          ? observeElf
+          : undefined;
   const compiled = candidate
     ? new LiteSVM().withSigverify(true).withBlockhashCheck(true)
     : undefined;
@@ -692,8 +707,13 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       },
     });
   }
-  if (registerSelectors.has(selector)) {
-    registryRows.push({
+  const model = registerSelectors.has(selector)
+    ? registryRows
+    : observeSelectors.has(selector)
+      ? observationRows
+      : undefined;
+  if (model) {
+    model.push({
       name,
       bank,
       expected: {
@@ -1328,7 +1348,63 @@ for (const compressed of [false, true])
       },
     );
   }
+// Exercise every transition between four-maker scan blocks and the last pair.
+for (const index of [4, 8, 12, 16, 20, 24, 28, 31]) {
+  const makers = Array.from({ length: 32 }, (_, i) => i + 1);
+  makers[index] = makers[index - 1];
+  await compare(
+    "funding-duplicate-" + index,
+    c.getInitializeFundingInstruction({
+      ...terms,
+      risk,
+      funding,
+      accumulator,
+      ...params,
+      makers,
+    }),
+    {
+      create: [funding, accumulator],
+      status: 0,
+      snapshot: emptyRisk,
+      error: 6029,
+    },
+  );
+}
 const observations: Options[] = [
+  // For the last cap the unscaled product exceeds u64. The stored cap
+  // can encode that value even though initialization limits it to 9999.
+  ...[0, 1, 9999, 65535].flatMap((confidenceBps) =>
+    [9999n, 10001n, 999999999999999n, 10n ** 15n].flatMap((price) =>
+      [0n, 1n].map((excess) => ({
+        mark: {
+          price,
+          confidence: (price * BigInt(confidenceBps)) / 10000n + excess,
+        },
+        snapshot: { confidenceBps },
+        error: excess ? 6017 : undefined,
+      })),
+    ),
+  ),
+  { mark: { price: 1n << 64n }, error: 6016 },
+  { mark: { confidence: 1n << 64n }, error: 6017 },
+  { mark: { time: -1n }, error: 6018 },
+  { snapshot: { publishTime: -1n } },
+  { snapshot: { sourceSequence: 0n, source: key(83) } },
+  { snapshot: { nextFundingTime: -1n } },
+  ...[1, 32].flatMap((n) =>
+    [9999n, 10000n].map((nextFundingTime) => ({
+      records: [
+        [
+          funding,
+          paddedFunding({
+            ...fundingData,
+            makers: Array.from({ length: n }, (_, i) => i + 1),
+          }),
+        ] as [Address, ReadonlyUint8Array],
+      ],
+      snapshot: { nextFundingTime },
+    })),
+  ),
   {},
   { mark: { confidence: 10001n }, error: 6017 },
   { mark: { confidence: (1n << 128n) - 1n }, error: 6017 },
@@ -1354,6 +1430,7 @@ const observations: Options[] = [
 ];
 for (const profile of [1, 2])
   for (const o of observations) {
+    if (profile === 1 && o.records) continue; // Funding record only appears in profile 2.
     const accounts = { domain, market, marketState, risk, feed };
     const ix =
       profile === 1
@@ -1971,6 +2048,7 @@ assert.equal(new Set(results.map((r) => r.name)).size, results.length);
 for (const [model, rows] of [
   ["governance", governanceRows],
   ["registry", registryRows],
+  ["observation", observationRows],
 ] as const) {
   const reference = execFileSync(
     "python3",

@@ -153,6 +153,12 @@ Reproduce with [the engine check](../program/check-engine.sh) and `--kernel`. Pr
 
 The [source scan](../program/RegisterFlat.lean) and [directory update](../program/RegisterProof.lean) require specified input images. Neither establishes the emitted program's buffer bounds. Keep the binary claim open pending evidence for the same file. No change to the compiler pin or clearing.
 
+## F020 · Funding buffer checks
+
+In the first observation build on `4653eba7`, compiler `bfc8ff5a` could not establish a known destination for a 16-byte copy to the boundary price at offset 67 + 4 × maker count. The [local program](../program/Observe.lean) checks the 32-maker ceiling at the point of use and stores the fixed fields by word. [The offset proof](../program/ObserveProof.lean) bounds the 88-byte suffix by the 283-byte record. Replaying funded marks with one, two and 32 makers covers deadlines before and at acceptance. No change to the compiler or the Rust layout.
+
+The [rebuilt program](../program/observe.sha256) passes lowering and refinement. The separate [kernel check](../program/check-engine.sh) still stops at buffer or stack cell separation. Diagnostics reject `cell.spill`, `emitted.spill`, `emitted.host` and `emitted.buffers`. One reported copy length ranges from 25 to 17,179,869,205 even though the source parameter check limits the count to 32 and the maximum length to 153. There is no read-bounds certificate. The arithmetic result alone cannot establish that the emitted code respects the same bound.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

@@ -36,6 +36,7 @@ def replay(rust_dir: Path, owner: Path) -> str:
         if driver == "admin":
             cmd.append(owner.with_name("create.so"))
             cmd.append(owner.with_name("register.so"))
+            cmd.append(owner.with_name("observe.so"))
         trace = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
         for line in trace.stdout.splitlines():
             name, result, calls, rust, size, keys, second, selector = line.split()

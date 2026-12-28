@@ -1533,3 +1533,49 @@ Program.RegisterProof.shardRange : ∀ (n h : UInt16),
       Venue.Wire.read a.data 150 4 ≤ 16 →
         Program.Register.flat m s =
           if Venue.Registry.flat a = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6023 s
+Program.ObserveProof.limit : ∀ (p : UInt64) (bps : UInt16),
+  p.toNat ≤ 10 ^ 15 → (Program.Observe.confidenceLimit p bps).toNat = p.toNat * bps.toNat / 10000
+Program.ObserveProof.confidence : ∀ (p low high : UInt64) (bps : UInt16),
+  p.toNat ≤ 10 ^ 15 →
+    ((high == 0 && decide (low ≤ Program.Observe.confidenceLimit p bps)) = true ↔
+      (low.toNat + 2 ^ 64 * high.toNat) * 10000 ≤ p.toNat * bps.toNat)
+Program.ObserveProof.boundary : ∀ (s : LeanSVM.SvmState) (now period : UInt64),
+  now.toNat < 2 ^ 63 →
+    period = 60 ∨ period = 3600 →
+      have t := Venue.Observation.nextTime now.toNat period.toNat;
+      Program.Observe.boundary now period s =
+        if t < 2 ^ 63 then LeanSVM.SvmStep.ok (UInt64.ofNat t) s else LeanSVM.SvmStep.err 6010 s
+Program.ObserveProof.publication : ∀ (slot now published time previousSlot previousTime : UInt64),
+  (decide (slot ≥ published) && decide (slot - published ≤ 4000) && decide (now < 9223372036854775808) &&
+              decide (now ≥ time) &&
+            decide (now - time ≤ 600) &&
+          decide (published ≥ previousSlot) &&
+        (decide (previousTime ≥ 9223372036854775808) || decide (time ≥ previousTime))) =
+      true ↔
+    published.toNat ≤ slot.toNat ∧
+      slot.toNat ≤ published.toNat + 4000 ∧
+        0 ≤ time.toBitVec.toInt ∧
+          time.toBitVec.toInt ≤ now.toBitVec.toInt ∧
+            now.toBitVec.toInt ≤ time.toBitVec.toInt + 600 ∧
+              previousSlot.toNat ≤ published.toNat ∧ previousTime.toBitVec.toInt ≤ time.toBitVec.toInt
+Program.ObserveProof.fundingOffsets : ∀ (n : UInt32),
+  n.toNat ≤ 32 →
+    have off := 67 + 4 * n.toUInt64;
+    off.toNat = 67 + 4 * n.toNat ∧
+      off.toNat + 88 ≤ 283 ∧
+        (25 + 4 * n.toUInt64).toNat = 25 + 4 * n.toNat ∧ 42 + (25 + 4 * n.toUInt64).toNat = off.toNat
+Program.ObserveRetain.late : ∀ (s : LeanSVM.SvmState) (a f clock : LeanSVM.Ptr),
+  (s.readU32 (f + 63)).toNat ≤ 32 →
+    UInt64.toNat f + 283 ≤ 2 ^ 64 →
+      UInt64.toNat clock + 8 ≤ UInt64.toNat f →
+        0 ≤ (s.readU64 (clock + 32)).toBitVec.toInt →
+          (s.readU64 (a + 205)).toBitVec.toInt < (s.readU64 (clock + 32)).toBitVec.toInt →
+            have n := s.readU32 (f + 63);
+            have out := f + 67 + 4 * n.toUInt64;
+            have k := UInt64.toNat f + 67 + 4 * n.toNat + 72;
+            ∃ t,
+              Program.Observe.retain a f clock s = LeanSVM.SvmStep.ok () t ∧
+                t.readU64 (out + 72) = s.readU64 (clock + 32) ∧
+                  t.readU64 (out + 80) = s.readU64 clock ∧
+                    (∀ (x : LeanSVM.Ptr), UInt64.toNat x < k ∨ k + 16 ≤ UInt64.toNat x → t.mem x = s.mem x) ∧
+                      Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
