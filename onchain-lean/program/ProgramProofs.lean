@@ -59,3 +59,4 @@ import TickLocationImage
 import ReleaseBalance
 import TickAfter
 import TickPriorPage
+import TickPriorReceipt

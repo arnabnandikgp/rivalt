@@ -153,7 +153,11 @@ run_cmd do
             `TickMemberActive, `TickMemberLive, `TickMemberClear,
             `TickMemberRoute, `TickMemberImage, `TickMemberRead,
             `TickMemberTag, `TickAfter,
-            `TickBefore, `TickPriorPage].contains mod do continue
+            `TickBefore, `TickPriorPage,
+            `TickSelect, `TickHeader, `TickAddress,
+            `TickVisit, `TickCell, `TickCellGuard,
+            `TickBacking, `TickEnvelope, `TickInspect,
+            `TickOldCell, `TickPriorReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1016,6 +1020,26 @@ run_cmd do
       ``Program.TickBefore.validate,``Program.TickBefore.classified,
       ``Program.TickBefore.decision,``Program.TickPriorPage.read,
       ``Program.TickPriorPage.splitOp,``Program.TickPriorPage.guard,
-      ``Program.TickPriorPage.prior,``Program.TickPriorPage.cell] do
+      ``Program.TickPriorPage.prior,``Program.TickPriorPage.cell,
+      ``Program.TickSelect.splitOp,``Program.TickSelect.selected,
+      ``Program.TickSelect.page,``Program.TickHeader.market,
+      ``Program.TickHeader.signed,``Program.TickHeader.checked,
+      ``Program.TickAddress.depth,``Program.TickAddress.stores,
+      ``Program.TickAddress.ran,``Program.TickAddress.returned,
+      ``Program.TickVisit.missing,``Program.TickVisit.found,
+      ``Program.TickVisit.generation,``Program.TickCell.host,
+      ``Program.TickCell.offset,``Program.TickCell.decoded,
+      ``Program.TickCell.room,``Program.TickCellGuard.masked,
+      ``Program.TickCellGuard.bitmap,``Program.TickCellGuard.zero,
+      ``Program.TickCellGuard.neg,``Program.TickCellGuard.consistent,
+      ``Program.TickBacking.rule,``Program.TickBacking.stack,
+      ``Program.TickBacking.check,``Program.TickEnvelope.limbs,
+      ``Program.TickEnvelope.check,``Program.TickInspect.reads,
+      ``Program.TickInspect.stable,``Program.TickInspect.checked,
+      ``Program.TickInspect.index,``Program.TickInspect.selected,
+      ``Program.TickOldCell.key,``Program.TickOldCell.host,
+      ``Program.TickOldCell.missing,``Program.TickOldCell.found,
+      ``Program.TickPriorReceipt.quantity,``Program.TickPriorReceipt.absent,
+      ``Program.TickPriorReceipt.indexed] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
