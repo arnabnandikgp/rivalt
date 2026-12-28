@@ -187,6 +187,14 @@ On the local tree over `b37b6fc4`, the C12 compiler at `bfc8ff5a` could not boun
 
 The [35,600-byte program](../program/release.sha256) passed lowering, optimization and refinement with a 136-byte entry frame and zero heap allocation. All 52 signed cases matched. The separate `--kernel` check failed buffer and stack-cell separation. Diagnostics rejected spill, host, log fields and buffers at both stages. No read-bounds certificate was available. The signed matches and arithmetic lemmas leave those obligations open.
 
+## F026 · Extra accounts on cash instructions
+
+At `7f849931` the signed suite covered canonical deposits and clear withdrawals. Rust applies `local_only!` to both and requires exactly nine accounts. The Lean host also refused unused accounts. The compiled Lean adapter admitted a one-atom deposit with a tenth unused account and invoked Token. Rust refused with 6000 before the call. A one-atom withdrawal from an empty portfolio with the same extra account reached the Lean portfolio path and returned 6028. Rust returned 6000.
+
+The [cash entry](../program/Cash.lean) now selects the withdrawal path from the session, reservation and up to 16 slots. Deposits and clear withdrawals require nine accounts. [CashWitness.extra](../program/CashWitness.lean) proves the exact 6000 result after common admission for matching selectors and 10 to 73 serialized accounts. [Signed cases](../../tests/rpc-contract/lean-cash.ts) also include a full 16-slot clear withdrawal with and without the extra account. The former refuses before Token and the latter commits. Rust and its policy are unchanged.
+
+On C12 at `bfc8ff5a` an intermediate boolean result failed the strict lowering replay at a fallible return. The [word flag](../program/CashFlat.lean) agrees with the owner emptiness predicate after the session check. The revised 28,968-byte file passed strict lowering, optimization and refinement. Its entry frame is 184 bytes and heap allocation is zero. The separate kernel run on digest `33f37443` still failed at stack-cell separation or CPI buffer placement. Both sets of diagnostics rejected spill, host, log fields and buffers. Read bounds remain open.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

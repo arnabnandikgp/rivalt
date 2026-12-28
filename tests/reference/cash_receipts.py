@@ -38,6 +38,7 @@ def portfolio(bank, data, amount, attempted):
     held = word(margin, 91)
     rows = [margin[154 + i*96:250 + i*96] for i in range(count)]
     if not held and all(not any(r[4:76] + r[84:]) for r in rows):
+        require(len(data) == 9, 6000)
         return
     require(margin[78:80] == bytes([1, 0]), 6006)
     directory = dict(bank["markets"])
@@ -130,6 +131,8 @@ def receipt(bank):
         require(not margin[82], 6005)
         if withdrawal:
             portfolio(bank, data, amount, attempted)
+        else:
+            require(len(data) == 9, 6000)
         require(0 < amount <= LIMIT, 6009)
         cash, physical, funds = word(margin, 83), word(vault, 64), word(wallet, 64)
         active, fees, pool = struct.unpack_from("<QQQ", ledger, 44)

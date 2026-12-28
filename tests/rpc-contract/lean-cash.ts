@@ -659,6 +659,17 @@ const cases: Case[] = [
     marginSeq: high - 1n,
     ledgerSeq: high - 1n,
   },
+  // The local profile accepts no witnesses for a clear portfolio or a deposit.
+  { name: "clear-extra", amount: 1n, withdraw: true, fault: "extra", error: 6000 },
+  { name: "deposit-extra", amount: 1n, fault: "extra", error: 6000 },
+  ...[false, true].map((extra) => ({
+    name: extra ? "clear-full-extra" : "clear-full",
+    amount: 1n,
+    occupied: true,
+    clearSlots: true,
+    withdraw: true,
+    ...(extra ? { fault: "extra" as const, error: 6000 } : {}),
+  })),
   // Keep the sum of token balances within the mint's u64 supply.
   // With an empty wallet, one atom of vault headroom distinguishes
   // an attempted Token transfer from a refusal before the call.
@@ -1129,7 +1140,9 @@ async function compare(t: Case) {
         ),
         t.fault === "extra" ? [key(68)] : [],
       )
-    : c.getDepositInstruction(input);
+    : t.fault === "extra"
+      ? withWithdrawalAccounts(c.getDepositInstruction(input), [], [key(68)])
+      : c.getDepositInstruction(input);
   const target = t.target ?? 0;
   const [market, marketBump] = await pda(
     "market",

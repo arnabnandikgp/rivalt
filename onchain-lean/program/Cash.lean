@@ -136,6 +136,31 @@ abbrev cap : UInt64 := 1000000000000000
   bump l 68
   bump m 101
 
+/-! The profile checks whether the margin is clear before considering
+remaining accounts. A supplied witness cannot select the portfolio path. -/
+@[noinline] def flatLeg (p : Ptr) : SolanaM UInt64 := do
+  return if (← loadU64 p 4) == 0 && (← loadU64 p 12) == 0 &&
+    (← loadU64 p 20) == 0 && (← loadU64 p 28) == 0 && (← loadU64 p 36) == 0 &&
+    (← loadU64 p 44) == 0 && (← loadU64 p 52) == 0 && (← loadU64 p 60) == 0 &&
+    (← loadU64 p 68) == 0 && (← loadU64 p 84) == 0 && (← loadU32 p 92) == 0 then 1 else 0
+
+@[noinline] def flatBlock (p n i : Ptr) : SolanaM UInt64 := do
+  if n <= i then return 1
+  if (← flatLeg p) == 0 then return 0
+  if n <= i+1 then return 1
+  if (← flatLeg (p+96)) == 0 then return 0
+  if n <= i+2 then return 1
+  if (← flatLeg (p+192)) == 0 then return 0
+  if n <= i+3 then return 1
+  flatLeg (p+288)
+
+@[noinline] def flat (m n : Ptr) : SolanaM UInt64 := do
+  if (← loadU64 m 91) != 0 then return 0
+  if (← flatBlock (m+154) n 0) == 0 then return 0
+  if (← flatBlock (m+538) n 4) == 0 then return 0
+  if (← flatBlock (m+922) n 8) == 0 then return 0
+  flatBlock (m+1306) n 12
+
 def entry (input : Ptr) : SolanaM Unit := do
   let count ← Input.numAccounts input
   check (count >= 9 && count <= 73)
@@ -162,8 +187,8 @@ def entry (input : Ptr) : SolanaM Unit := do
   if withdraw then
     let slots := (← loadU32 m 150).toUInt64
     SolanaM.require ((← loadU64 m (154 + slots * 96)) == 0) 6042
-    if count == 9 && (← loadU64 m 91) == 0 then
-      Owner.clear m
+    if (← flat m slots) == 1 then
+      SolanaM.require (count == 9) 6000
     else
       let ctx ← stackAlloc 1440
       storeU64 ctx 0 pid
@@ -171,6 +196,8 @@ def entry (input : Ptr) : SolanaM Unit := do
       storeU64 ctx 16 (AccountView.keyPtr margin)
       Collect.start ctx (← AccountView.nextCursor token) (count-9)
       Collect.cross ctx m l n slots
+  else
+    SolanaM.require (count == 9) 6000
   admit m l v n withdraw
   let old ← loadU64 v 64
   if withdraw then
