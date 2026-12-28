@@ -14489,6 +14489,531 @@ fun s p e y ix op =>
   {xs : List LeanSVM.Verify.SerializedAccSpec} {p : Program.FundSampleAdmission.Slots} {e : Venue.Governance.Env}
   {y : Program.FundSampleAdmission.Rows} {ix : Venue.Wire.Bytes},
   Program.FundSampleInput.Linked s i xs p e y ix → Program.FundSampleEntry.Receipt s p e y ix (Program.Fund.entry i s)
+def Program.FundReason.reason : Nat → Nat → Bool → UInt64 :=
+fun period covered fresh => if 5 * covered < 4 * period then 1 else if fresh = true then 0 else 2
+def Program.FundReason.bad : Nat → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun v pub taken stop =>
+  decide (v = 0) || decide (2 ^ 127 ≤ v) || decide (pub > taken) || decide (taken > stop) || decide (stop - pub > 600)
+Program.FundReason.timely : ∀ (v : Nat),
+  v < 2 ^ 128 →
+    ∀ (pub taken stop : LeanSVM.Ptr),
+      UInt64.toNat stop < 2 ^ 63 →
+        (Program.FundReason.bad v pub taken stop = false ↔
+          0 < Program.FundSigned.signed v ∧
+            0 ≤ pub.toBitVec.toInt ∧
+              pub.toBitVec.toInt ≤ taken.toBitVec.toInt ∧
+                taken.toBitVec.toInt ≤ ↑(UInt64.toNat stop) ∧ ↑(UInt64.toNat stop) - pub.toBitVec.toInt ≤ 600)
+Program.FundReason.short : ∀ (period covered : UInt64),
+  period.toNat ≤ 3600 → covered.toNat ≤ 3600 → (5 * covered < 4 * period ↔ 5 * covered.toNat < 4 * period.toNat)
+Program.FundReason.source : ∀ (s : LeanSVM.SvmState) (k stop period covered : LeanSVM.Ptr),
+  Program.Fund.reason k stop period covered s =
+    LeanSVM.SvmStep.ok
+      (if 5 * covered < 4 * period then 1
+      else
+        if
+            Program.FundReason.bad (Program.WideMemory.value s k) (s.readU64 (k + 16)) (s.readU64 (k + 24)) stop =
+              true then
+          2
+        else 0)
+      s
+@Program.FundReason.checked : ∀ {s : LeanSVM.SvmState} {fp : LeanSVM.Ptr} {f : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s fp f.data →
+    List.length f.data = 283 →
+      Venue.Wire.read f.data 63 4 ≤ 32 →
+        ∀ (stop period covered : LeanSVM.Ptr),
+          UInt64.toNat stop < 2 ^ 63 →
+            UInt64.toNat period ≤ 3600 →
+              UInt64.toNat covered ≤ 3600 →
+                Program.Fund.reason (fp + UInt64.ofNat (Venue.FundingWire.offset f)) stop period covered s =
+                  LeanSVM.SvmStep.ok
+                    (Program.FundReason.reason (UInt64.toNat period) (UInt64.toNat covered)
+                      (Venue.FundingWire.validMark f ↑(UInt64.toNat stop)))
+                    s
+structure Program.FundClip.Terms : Type
+number of parameters: 0
+fields:
+  Program.FundClip.Terms.cfg : Venue.Epoch.Schedule
+  Program.FundClip.Terms.covered : Nat
+  Program.FundClip.Terms.price : Nat
+  Program.FundClip.Terms.integral : Int
+constructor:
+  Program.FundClip.Terms.mk (cfg : Venue.Epoch.Schedule) (covered price : Nat) (integral : Int) : Program.FundClip.Terms
+def Program.FundClip.hourly : Program.FundClip.Terms → Nat :=
+fun z => 10 ^ 21 * (8 * z.covered)
+def Program.FundClip.bound : Program.FundClip.Terms → Nat :=
+fun z => Program.FundClip.hourly z * z.cfg.cap
+def Program.FundClip.scaled : Program.FundClip.Terms → Nat :=
+fun z => z.integral.natAbs * 10000
+def Program.FundClip.clipped : Program.FundClip.Terms → Bool :=
+fun z => decide (Program.FundClip.bound z < Program.FundClip.scaled z)
+def Program.FundClip.numerator : Program.FundClip.Terms → Nat :=
+fun z => if Program.FundClip.clipped z = true then z.cfg.cap else z.integral.natAbs
+def Program.FundClip.rateDen : Program.FundClip.Terms → Nat :=
+fun z => if Program.FundClip.clipped z = true then 10000 else Program.FundClip.hourly z
+def Program.FundClip.factor : Program.FundClip.Terms → Nat :=
+fun z => Program.FundClip.numerator z * z.cfg.seconds
+def Program.FundClip.denominator : Program.FundClip.Terms → Nat :=
+fun z => Program.FundClip.rateDen z * 3600
+def Program.FundClip.priceTicks : Program.FundClip.Terms → Nat :=
+fun z => z.price * 1000000
+def Program.FundClip.negative : Program.FundClip.Terms → Bool :=
+fun z => decide (z.integral < 0)
+def Program.FundClip.result : Program.FundClip.Terms → Venue.Epoch.Quotient :=
+fun z =>
+  Venue.Epoch.divide
+    (if Program.FundClip.negative z = true then -↑(Program.FundClip.priceTicks z * Program.FundClip.factor z)
+    else ↑(Program.FundClip.priceTicks z * Program.FundClip.factor z))
+    (Program.FundClip.denominator z)
+structure Program.FundClip.Valid (z : Program.FundClip.Terms) : Prop
+number of parameters: 1
+fields:
+  Program.FundClip.Valid.period : z.cfg.seconds ≤ 3600
+  Program.FundClip.Valid.positive : 0 < z.covered
+  Program.FundClip.Valid.duration : z.covered ≤ z.cfg.seconds
+  Program.FundClip.Valid.cap : z.cfg.cap ≤ 10000
+  Program.FundClip.Valid.price : 0 < z.price
+  Program.FundClip.Valid.maxPrice : z.price ≤ 10 ^ 15
+  Program.FundClip.Valid.magnitude : z.integral.natAbs ≤ 10 ^ 21 * z.covered
+constructor:
+  Program.FundClip.Valid.mk {z : Program.FundClip.Terms} (period : z.cfg.seconds ≤ 3600) (positive : 0 < z.covered)
+    (duration : z.covered ≤ z.cfg.seconds) (cap : z.cfg.cap ≤ 10000) (price : 0 < z.price)
+    (maxPrice : z.price ≤ 10 ^ 15) (magnitude : z.integral.natAbs ≤ 10 ^ 21 * z.covered) : Program.FundClip.Valid z
+@Program.FundClip.valid : ∀ {f : Venue.CashWire.Raw} {price : Nat} {y : Int × Nat} {start now : Int}
+  {a : Venue.Epoch.Acc},
+  Program.FundConfig.Valid f →
+    Venue.Epoch.through (Venue.FundingWire.config f) start now a = some y →
+      4 * (Venue.FundingWire.config f).seconds ≤ 5 * y.snd →
+        0 < price →
+          price ≤ 10 ^ 15 →
+            Program.FundClip.Valid
+              { cfg := Venue.FundingWire.config f, covered := y.snd, price := price, integral := y.fst }
+Program.FundClip.test : ∀ (z : Program.FundClip.Terms),
+  Program.FundClip.clipped z = true ↔ z.integral.natAbs * 10000 > z.cfg.cap * (8 * z.covered * 10 ^ 21)
+Program.FundClip.sign : ∀ (z : Program.FundClip.Terms),
+  (if Program.FundClip.negative z = true then -↑(Program.FundClip.numerator z) else ↑(Program.FundClip.numerator z)) =
+    if Program.FundClip.clipped z = true then z.integral.sign * ↑z.cfg.cap else z.integral
+Program.FundClip.host : ∀ (z : Program.FundClip.Terms),
+  Program.FundClip.result z = Venue.Epoch.increment z.cfg z.price z.integral z.covered
+@Program.FundClip.limits : ∀ {z : Program.FundClip.Terms},
+  Program.FundClip.Valid z →
+    0 < Program.FundClip.hourly z ∧
+      Program.FundClip.hourly z < 2 ^ 128 ∧ Program.FundClip.bound z < 2 ^ 128 ∧ Program.FundClip.scaled z < 2 ^ 128
+@Program.FundClip.fits : ∀ {z : Program.FundClip.Terms},
+  Program.FundClip.Valid z →
+    0 < Program.FundClip.denominator z ∧
+      Program.FundClip.factor z ≤ Program.FundClip.denominator z ∧
+        Program.FundClip.denominator z < 2 ^ 126 ∧ Program.FundClip.priceTicks z ≤ 10 ^ 21
+@Program.FundClip.bounded : ∀ {z : Program.FundClip.Terms},
+  Program.FundClip.Valid z →
+    (Program.FundClip.result z).ticks.natAbs ≤ 10 ^ 21 ∧
+      (Program.FundClip.result z).remainder.natAbs < (Program.FundClip.result z).denominator
+def Program.FundScale.scale : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p src covered cap => do
+  Program.Wide.abs p src
+  Program.Wide.scale (p + 16)
+  Program.Wide.times (p + 16) (p + 16) (8 * covered)
+  Program.Wide.times (p + 32) (p + 16) cap
+  Program.Wide.times (p + 48) p 10000
+structure Program.FundScale.Scaled (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr) (z : Program.FundClip.Terms) : Prop
+number of parameters: 4
+fields:
+  Program.FundScale.Scaled.mag : Program.WideMemory.value t p = z.integral.natAbs
+  Program.FundScale.Scaled.hour : Program.WideMemory.value t (p + 16) = Program.FundClip.hourly z
+  Program.FundScale.Scaled.cap : Program.WideMemory.value t (p + 32) = Program.FundClip.bound z
+  Program.FundScale.Scaled.cmp : Program.WideMemory.value t (p + 48) = Program.FundClip.scaled z
+  Program.FundScale.Scaled.tail : Program.FundScratch.Tail s t (UInt64.toNat p + 80)
+constructor:
+  Program.FundScale.Scaled.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {z : Program.FundClip.Terms}
+    (mag : Program.WideMemory.value t p = z.integral.natAbs)
+    (hour : Program.WideMemory.value t (p + 16) = Program.FundClip.hourly z)
+    (cap : Program.WideMemory.value t (p + 32) = Program.FundClip.bound z)
+    (cmp : Program.WideMemory.value t (p + 48) = Program.FundClip.scaled z)
+    (tail : Program.FundScratch.Tail s t (UInt64.toNat p + 80)) : Program.FundScale.Scaled s t p z
+Program.FundScale.times : ∀ (s : LeanSVM.SvmState) {op x factor : LeanSVM.Ptr} {a b : Nat},
+  Program.WideMemory.Fits op →
+    Program.WideMemory.value s x = a →
+      UInt64.toNat factor = b →
+        a * b < 2 ^ 128 → Program.WideOperation.Writes s (Program.Wide.times op x factor) op (a * b)
+@Program.FundScale.run : ∀ {s : LeanSVM.SvmState} {p q src covered cap : LeanSVM.Ptr} {z : Program.FundClip.Terms},
+  Program.FundScratch.Layout p q →
+    Program.FundClip.Valid z →
+      Program.FundSigned.signed (Program.WideMemory.value s src) = z.integral →
+        UInt64.toNat covered = z.covered →
+          UInt64.toNat cap = z.cfg.cap →
+            ∃ t,
+              Program.FundScale.scale p src covered cap s = LeanSVM.SvmStep.ok () t ∧ Program.FundScale.Scaled s t p z
+def Program.FundClipChoice.choose : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p cap => do
+  let __do_lift ← Program.Wide.less (p + 32) (p + 48)
+  if __do_lift = true then do
+      Program.Wide.set p cap 0
+      Program.Wide.set (p + 16) 10000 0
+    else pure ()
+structure Program.FundClipChoice.Selected (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr) (z : Program.FundClip.Terms) : Prop
+number of parameters: 4
+fields:
+  Program.FundClipChoice.Selected.num : Program.WideMemory.value t p = Program.FundClip.numerator z
+  Program.FundClipChoice.Selected.den : Program.WideMemory.value t (p + 16) = Program.FundClip.rateDen z
+  Program.FundClipChoice.Selected.tail : Program.FundScratch.Tail s t (UInt64.toNat p + 80)
+constructor:
+  Program.FundClipChoice.Selected.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {z : Program.FundClip.Terms}
+    (num : Program.WideMemory.value t p = Program.FundClip.numerator z)
+    (den : Program.WideMemory.value t (p + 16) = Program.FundClip.rateDen z)
+    (tail : Program.FundScratch.Tail s t (UInt64.toNat p + 80)) : Program.FundClipChoice.Selected s t p z
+@Program.FundClipChoice.run : ∀ {s t : LeanSVM.SvmState} {p q cap : LeanSVM.Ptr} {z : Program.FundClip.Terms},
+  Program.FundScratch.Layout p q →
+    Program.FundScale.Scaled s t p z →
+      UInt64.toNat cap = z.cfg.cap →
+        ∃ u, Program.FundClipChoice.choose p cap t = LeanSVM.SvmStep.ok () u ∧ Program.FundClipChoice.Selected s u p z
+def Program.FundFactors.multiply : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p q period price => do
+  Program.Wide.times p p period
+  Program.Wide.times (q + 32) (p + 16) 3600
+  Program.Wide.product (p + 64) price 1000000
+structure Program.FundFactors.Args (s t : LeanSVM.SvmState) (p q : LeanSVM.Ptr) (z : Program.FundClip.Terms) : Prop
+number of parameters: 5
+fields:
+  Program.FundFactors.Args.num : Program.WideMemory.value t p = Program.FundClip.factor z
+  Program.FundFactors.Args.price : Program.WideMemory.value t (p + 64) = Program.FundClip.priceTicks z
+  Program.FundFactors.Args.den : Program.WideMemory.value t (q + 32) = Program.FundClip.denominator z
+  Program.FundFactors.Args.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat p + 80 ≤ UInt64.toNat j → Program.WideMemory.Outside (q + 32) j → t.mem j = s.mem j
+  Program.FundFactors.Args.level : t.stackSp = s.stackSp
+  Program.FundFactors.Args.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.FundFactors.Args.mk {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {z : Program.FundClip.Terms}
+    (num : Program.WideMemory.value t p = Program.FundClip.factor z)
+    (price : Program.WideMemory.value t (p + 64) = Program.FundClip.priceTicks z)
+    (den : Program.WideMemory.value t (q + 32) = Program.FundClip.denominator z)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat p + 80 ≤ UInt64.toNat j → Program.WideMemory.Outside (q + 32) j → t.mem j = s.mem j)
+    (level : t.stackSp = s.stackSp) (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.FundFactors.Args s t p q z
+@Program.FundFactors.run : ∀ {s t : LeanSVM.SvmState} {p q period price : LeanSVM.Ptr} {z : Program.FundClip.Terms},
+  Program.FundScratch.Layout p q →
+    Program.FundClip.Valid z →
+      Program.FundClipChoice.Selected s t p z →
+        UInt64.toNat price = z.price →
+          UInt64.toNat period = z.cfg.seconds →
+            ∃ u,
+              Program.FundFactors.multiply p q period price t = LeanSVM.SvmStep.ok () u ∧
+                Program.FundFactors.Args s u p q z
+@Program.FundFactors.Args.admitted : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {z : Program.FundClip.Terms},
+  Program.FundClip.Valid z → Program.FundFactors.Args s t p q z → Program.WideDivide.Allowed t p (p + 64) (q + 32)
+@Program.FundFactors.Args.input : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {z : Program.FundClip.Terms},
+  Program.FundFactors.Args s t p q z →
+    Program.WideDivide.Input t p (p + 64) (q + 32) (Program.FundClip.negative z) =
+      Venue.Epoch.increment z.cfg z.price z.integral z.covered
+@Program.FundFactors.Args.sign : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {z : Program.FundClip.Terms}
+  {src : LeanSVM.Ptr},
+  Program.FundFactors.Args s t p q z →
+    Program.FundScratch.Layout p q →
+      Program.FundSigned.signed (Program.WideMemory.value s src) = z.integral →
+        UInt64.toNat p + 80 ≤ UInt64.toNat src →
+          UInt64.toNat src + 16 ≤ UInt64.toNat q →
+            Program.Wide.sign src t = LeanSVM.SvmStep.ok (Program.FundClip.negative z) t
+def Program.FundIncrementCore.compute : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p q src covered cap period price => do
+  Program.FundScale.scale p src covered cap
+  Program.FundClipChoice.choose p cap
+  Program.FundFactors.multiply p q period price
+  let __do_lift ← Program.Wide.sign src
+  Program.Wide.divide q (q + 16) p (p + 64) (q + 32) __do_lift
+structure Program.FundIncrementCore.Output (s t : LeanSVM.SvmState) (p q : LeanSVM.Ptr) (r : Venue.Epoch.Quotient) :
+  Prop
+number of parameters: 5
+fields:
+  Program.FundIncrementCore.Output.quo : Program.WideMemory.value t q = Program.WideDivide.pack r.ticks
+  Program.FundIncrementCore.Output.rem : Program.WideMemory.value t (q + 16) = Program.WideDivide.pack r.remainder
+  Program.FundIncrementCore.Output.den : Program.WideMemory.value t (q + 32) = r.denominator
+  Program.FundIncrementCore.Output.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat p + 80 ≤ UInt64.toNat j → ¬LeanSVM.Verify.inSpanNat q 48 j → t.mem j = s.mem j
+  Program.FundIncrementCore.Output.level : t.stackSp = s.stackSp
+  Program.FundIncrementCore.Output.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.FundIncrementCore.Output.mk {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {r : Venue.Epoch.Quotient}
+    (quo : Program.WideMemory.value t q = Program.WideDivide.pack r.ticks)
+    (rem : Program.WideMemory.value t (q + 16) = Program.WideDivide.pack r.remainder)
+    (den : Program.WideMemory.value t (q + 32) = r.denominator)
+    (keep :
+      ∀ (j : LeanSVM.Ptr), UInt64.toNat p + 80 ≤ UInt64.toNat j → ¬LeanSVM.Verify.inSpanNat q 48 j → t.mem j = s.mem j)
+    (level : t.stackSp = s.stackSp) (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.FundIncrementCore.Output s t p q r
+@Program.FundIncrementCore.divide : ∀ {p q : LeanSVM.Ptr},
+  Program.FundScratch.Layout p q → Program.WideScan.Layout q (q + 16) p (p + 64) (q + 32)
+@Program.FundIncrementCore.run : ∀ {s : LeanSVM.SvmState} {p q src covered cap period price : LeanSVM.Ptr}
+  {z : Program.FundClip.Terms},
+  Program.FundScratch.Layout p q →
+    Program.FundClip.Valid z →
+      Program.FundSigned.signed (Program.WideMemory.value s src) = z.integral →
+        UInt64.toNat p + 80 ≤ UInt64.toNat src →
+          UInt64.toNat src + 16 ≤ UInt64.toNat q →
+            UInt64.toNat covered = z.covered →
+              UInt64.toNat cap = z.cfg.cap →
+                UInt64.toNat period = z.cfg.seconds →
+                  UInt64.toNat price = z.price →
+                    ∃ t,
+                      Program.FundIncrementCore.compute p q src covered cap period price s = LeanSVM.SvmStep.ok () t ∧
+                        Program.FundIncrementCore.Output s t p q
+                          (Venue.Epoch.increment z.cfg z.price z.integral z.covered)
+def Program.FundIncrement.scratch : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 80
+def Program.FundIncrement.alloc : LeanSVM.SvmState → LeanSVM.SvmState :=
+fun s =>
+  { mem := s.mem, logs := s.logs, stackSp := Program.FundIncrement.scratch s, slot := s.slot,
+    epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch,
+    unixTimestamp := s.unixTimestamp, rent := s.rent, returnData := s.returnData,
+    returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+    txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+    cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+    cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+    secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+    callerSlots := s.callerSlots }
+def Program.FundIncrement.staged : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun k e period cap => do
+  let p ← LeanSVM.stackAlloc 80
+  let __do_lift ← LeanSVM.loadU32 e 124
+  have covered : UInt64 := __do_lift.toUInt64
+  let price ← LeanSVM.loadU64 k
+  let __do_lift ← LeanSVM.loadU64 k 8
+  LeanSVM.SolanaM.require
+      (decide (cap ≤ 10000) && __do_lift == 0 && decide (0 < price) && decide (price ≤ 1000000000000000)) 6032
+  Program.FundIncrementCore.compute p (e + 160) (e + 128) covered cap period price
+def Program.FundIncrement.direct : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun num q r d src coverage cap period value => do
+  Program.Wide.abs num src
+  Program.Wide.scale (num + 16)
+  Program.Wide.times (num + 16) (num + 16) (8 * coverage)
+  Program.Wide.times (num + 32) (num + 16) cap
+  Program.Wide.times (num + 48) num 10000
+  let __do_lift ← Program.Wide.less (num + 32) (num + 48)
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+    Program.Wide.times num num period
+    Program.Wide.times d (num + 16) 3600
+    Program.Wide.product (num + 64) value 1000000
+    let __do_lift ← Program.Wide.sign src
+    Program.Wide.divide q r num (num + 64) d __do_lift
+  if __do_lift = true then do
+      Program.Wide.set num cap 0
+      let __r ← Program.Wide.set (num + 16) 10000 0
+      __do_jp __r
+    else __do_jp ()
+Program.FundIncrement.regroup : ∀ (a b c d e f g x y z last : LeanSVM.SolanaM Unit) (clip : LeanSVM.SolanaM Bool),
+  (do
+      do
+        a
+        b
+        c
+        d
+        e
+      do
+        let __do_lift ← clip
+        if __do_lift = true then do
+            f
+            g
+          else pure ()
+      do
+        x
+        y
+        z
+      last) =
+    do
+    a
+    b
+    c
+    d
+    e
+    let __do_lift ← clip
+    have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+      x
+      y
+      z
+      last
+    if __do_lift = true then do
+        f
+        let __r ← g
+        __do_jp __r
+      else __do_jp ()
+Program.FundIncrement.directEq : ∀ (p q src covered cap period price : LeanSVM.Ptr),
+  Program.FundIncrementCore.compute p q src covered cap period price =
+    Program.FundIncrement.direct p q (q + 16) (q + 32) src covered cap period price
+Program.FundIncrement.parts : ∀ (k e period cap : LeanSVM.Ptr),
+  Program.Fund.increment k e period cap = Program.FundIncrement.staged k e period cap
+structure Program.FundIncrement.Input (s : LeanSVM.SvmState) (k e period cap : LeanSVM.Ptr)
+  (z : Program.FundClip.Terms) : Prop
+number of parameters: 6
+fields:
+  Program.FundIncrement.Input.room : 80 ≤ s.stackSp.toNat
+  Program.FundIncrement.Input.below : s.stackSp.toNat ≤ UInt64.toNat e
+  Program.FundIncrement.Input.size : UInt64.toNat e + 208 ≤ 2 ^ 64
+  Program.FundIncrement.Input.time : UInt64.toNat period = z.cfg.seconds
+  Program.FundIncrement.Input.capWord : UInt64.toNat cap = z.cfg.cap
+  Program.FundIncrement.Input.coverage : (s.readU32 (e + 124)).toNat = z.covered
+  Program.FundIncrement.Input.price : (Program.FundSigned.signed (Program.WideMemory.value s k)).toNat = z.price
+  Program.FundIncrement.Input.mag : Program.FundSigned.signed (Program.WideMemory.value s (e + 128)) = z.integral
+  Program.FundIncrement.Input.seconds : z.cfg.seconds ≤ 3600
+  Program.FundIncrement.Input.positive : 0 < z.covered
+  Program.FundIncrement.Input.span : z.covered ≤ z.cfg.seconds
+  Program.FundIncrement.Input.integral : z.integral.natAbs ≤ 10 ^ 21 * z.covered
+constructor:
+  Program.FundIncrement.Input.mk {s : LeanSVM.SvmState} {k e period cap : LeanSVM.Ptr} {z : Program.FundClip.Terms}
+    (room : 80 ≤ s.stackSp.toNat) (below : s.stackSp.toNat ≤ UInt64.toNat e) (size : UInt64.toNat e + 208 ≤ 2 ^ 64)
+    (time : UInt64.toNat period = z.cfg.seconds) (capWord : UInt64.toNat cap = z.cfg.cap)
+    (coverage : (s.readU32 (e + 124)).toNat = z.covered)
+    (price : (Program.FundSigned.signed (Program.WideMemory.value s k)).toNat = z.price)
+    (mag : Program.FundSigned.signed (Program.WideMemory.value s (e + 128)) = z.integral)
+    (seconds : z.cfg.seconds ≤ 3600) (positive : 0 < z.covered) (span : z.covered ≤ z.cfg.seconds)
+    (integral : z.integral.natAbs ≤ 10 ^ 21 * z.covered) : Program.FundIncrement.Input s k e period cap z
+def Program.FundIncrement.Allowed : Program.FundClip.Terms → Prop :=
+fun z => 0 < z.price ∧ z.price ≤ 10 ^ 15 ∧ z.cfg.cap ≤ 10000
+@Program.FundIncrement.guard : ∀ {s : LeanSVM.SvmState} {k e period cap : LeanSVM.Ptr} {z : Program.FundClip.Terms},
+  Program.FundIncrement.Input s k e period cap z →
+    ((decide (cap ≤ 10000) && s.readU64 (k + 8) == 0 && decide (0 < s.readU64 (k + 0)) &&
+          decide (s.readU64 (k + 0) ≤ 1000000000000000)) =
+        true ↔
+      Program.FundIncrement.Allowed z)
+@Program.FundIncrement.low : ∀ {s : LeanSVM.SvmState} {k e period cap : LeanSVM.Ptr} {z : Program.FundClip.Terms},
+  Program.FundIncrement.Input s k e period cap z → Program.FundIncrement.Allowed z → (s.readU64 (k + 0)).toNat = z.price
+@Program.FundIncrement.run : ∀ {s : LeanSVM.SvmState} {k e period cap : LeanSVM.Ptr} {z : Program.FundClip.Terms},
+  Program.FundIncrement.Input s k e period cap z →
+    Program.FundSpec.Spec s (Program.Fund.increment k e period cap) (Program.FundIncrement.Allowed z) fun t =>
+      Program.FundIncrementCore.Output (Program.FundIncrement.alloc s) t (Program.FundIncrement.scratch s) (e + 160)
+        (Venue.Epoch.increment z.cfg z.price z.integral z.covered)
+def Program.FundSettlement.why : Venue.Epoch.Schedule → Nat → Bool → UInt64 :=
+fun cfg covered fresh => Program.FundReason.reason cfg.seconds covered fresh
+def Program.FundSettlement.amount : Venue.Epoch.Schedule → Nat → Int → Nat → Bool → Venue.Epoch.Quotient :=
+fun cfg price integral covered fresh =>
+  if Program.FundSettlement.why cfg covered fresh = 0 then Venue.Epoch.increment cfg price integral covered
+  else { ticks := 0, remainder := 0, denominator := 1 }
+def Program.FundSettlement.permitted : Venue.Epoch.Schedule → Nat → Nat → Nat → Bool → Prop :=
+fun cfg now stop covered fresh => Program.FundSettlement.why cfg covered fresh = 0 ∨ stop + cfg.grace ≤ now
+def Program.FundSettlement.decision : Rivalt.Funding.Index →
+  Venue.Epoch.Schedule → Nat → Int → Nat → Bool → Venue.Epoch.Decision :=
+fun s cfg price integral covered fresh =>
+  have q := Program.FundSettlement.amount cfg price integral covered fresh;
+  { index := { epoch := s.epoch + 1, ticks := s.ticks + q.ticks },
+    reason := (Program.FundSettlement.why cfg covered fresh).toUInt8, increment := q }
+Program.FundSettlement.covered : ∀ (cfg : Venue.Epoch.Schedule) (n : Nat) (fresh : Bool),
+  Program.FundSettlement.why cfg n fresh = 0 ↔ 4 * cfg.seconds ≤ 5 * n ∧ fresh = true
+Program.FundSettlement.settle : ∀ (s : Rivalt.Funding.Index) (cfg : Venue.Epoch.Schedule) (epoch now stop price : Nat)
+  (integral : Int) (n : Nat) (fresh : Bool) (out : Venue.Epoch.Decision),
+  Venue.Epoch.settle s cfg epoch now stop price integral n fresh = some out ↔
+    epoch = s.epoch ∧
+      stop ≤ now ∧
+        Program.FundSettlement.permitted cfg now stop n fresh ∧
+          out = Program.FundSettlement.decision s cfg price integral n fresh
+structure Program.FundGrace.Output (s t : LeanSVM.SvmState) (q : LeanSVM.Ptr) (r : Venue.Epoch.Quotient) : Prop
+number of parameters: 4
+fields:
+  Program.FundGrace.Output.quo : Program.WideMemory.value t q = Program.WideDivide.pack r.ticks
+  Program.FundGrace.Output.rem : Program.WideMemory.value t (q + 16) = Program.WideDivide.pack r.remainder
+  Program.FundGrace.Output.den : Program.WideMemory.value t (q + 32) = r.denominator
+  Program.FundGrace.Output.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → ¬LeanSVM.Verify.inSpanNat q 48 j → t.mem j = s.mem j
+  Program.FundGrace.Output.level : t.stackSp.toNat ≤ s.stackSp.toNat
+  Program.FundGrace.Output.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.FundGrace.Output.mk {s t : LeanSVM.SvmState} {q : LeanSVM.Ptr} {r : Venue.Epoch.Quotient}
+    (quo : Program.WideMemory.value t q = Program.WideDivide.pack r.ticks)
+    (rem : Program.WideMemory.value t (q + 16) = Program.WideDivide.pack r.remainder)
+    (den : Program.WideMemory.value t (q + 32) = r.denominator)
+    (keep :
+      ∀ (j : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat j → ¬LeanSVM.Verify.inSpanNat q 48 j → t.mem j = s.mem j)
+    (level : t.stackSp.toNat ≤ s.stackSp.toNat)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.FundGrace.Output s t q r
+def Program.FundGrace.empty : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q => do
+  Program.Wide.set q 0 0
+  Program.Wide.set (q + 16) 0 0
+  Program.Wide.set (q + 32) 1 0
+def Program.FundGrace.delay : LeanSVM.Ptr → LeanSVM.Ptr :=
+fun period => if (period == 60) = true then 10 else 120
+def Program.FundGrace.wait : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q stop now period => do
+  LeanSVM.SolanaM.require (decide (stop + Program.FundGrace.delay period < 9223372036854775808)) 6010
+  LeanSVM.SolanaM.require (decide (now ≥ stop + Program.FundGrace.delay period)) 6032
+  Program.FundGrace.empty q
+Program.FundGrace.grace : ∀ (f : Venue.CashWire.Raw),
+  UInt64.toNat (Program.FundGrace.delay (Program.FundContext.period f)) = (Venue.FundingWire.config f).grace ∧
+    (Venue.FundingWire.config f).grace ≤ 120
+Program.FundGrace.zero : ∀ (s : LeanSVM.SvmState) (q : LeanSVM.Ptr),
+  UInt64.toNat q + 48 ≤ 2 ^ 64 →
+    Program.FundSpec.Spec s (Program.FundGrace.empty q) True fun t =>
+      Program.FundGrace.Output s t q { ticks := 0, remainder := 0, denominator := 1 }
+Program.FundGrace.run : ∀ (s : LeanSVM.SvmState) (f : Venue.CashWire.Raw) (q stop now : LeanSVM.Ptr),
+  UInt64.toNat q + 48 ≤ 2 ^ 64 →
+    UInt64.toNat stop < 2 ^ 63 →
+      UInt64.toNat now < 2 ^ 63 →
+        Program.FundSpec.Spec s (Program.FundGrace.wait q stop now (Program.FundContext.period f))
+          (UInt64.toNat stop + (Venue.FundingWire.config f).grace ≤ UInt64.toNat now) fun t =>
+          Program.FundGrace.Output s t q { ticks := 0, remainder := 0, denominator := 1 }
+def Program.FundDecision.price : Venue.CashWire.Raw → Nat :=
+fun f => (Venue.FundingWire.int f (Venue.FundingWire.offset f) 16).toNat
+def Program.FundDecision.branch : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun k e period cap stop now reason =>
+  if (reason == 0) = true then Program.Fund.increment k e period cap
+  else Program.FundGrace.wait (e + 160) stop now period
+structure Program.FundDecision.Input (s : LeanSVM.SvmState) (k e cap stop now : LeanSVM.Ptr) (f : Venue.CashWire.Raw)
+  (y : Int × Nat) : Prop
+number of parameters: 8
+fields:
+  Program.FundDecision.Input.room : 80 ≤ s.stackSp.toNat
+  Program.FundDecision.Input.below : s.stackSp.toNat ≤ UInt64.toNat e
+  Program.FundDecision.Input.size : UInt64.toNat e + 208 ≤ 2 ^ 64
+  Program.FundDecision.Input.capWord : UInt64.toNat cap = (Venue.FundingWire.config f).cap
+  Program.FundDecision.Input.valid : Program.FundConfig.Valid f
+  Program.FundDecision.Input.coverage : (s.readU32 (e + 124)).toNat = y.snd
+  Program.FundDecision.Input.mark : Program.FundSigned.signed (Program.WideMemory.value s k) =
+      Venue.FundingWire.int f (Venue.FundingWire.offset f) 16
+  Program.FundDecision.Input.mag : Program.FundSigned.signed (Program.WideMemory.value s (e + 128)) = y.fst
+  Program.FundDecision.Input.span : y.snd ≤ (Venue.FundingWire.config f).seconds
+  Program.FundDecision.Input.integral : y.fst.natAbs ≤ 10 ^ 21 * y.snd
+  Program.FundDecision.Input.close : UInt64.toNat stop < 2 ^ 63
+  Program.FundDecision.Input.time : UInt64.toNat now < 2 ^ 63
+constructor:
+  Program.FundDecision.Input.mk {s : LeanSVM.SvmState} {k e cap stop now : LeanSVM.Ptr} {f : Venue.CashWire.Raw}
+    {y : Int × Nat} (room : 80 ≤ s.stackSp.toNat) (below : s.stackSp.toNat ≤ UInt64.toNat e)
+    (size : UInt64.toNat e + 208 ≤ 2 ^ 64) (capWord : UInt64.toNat cap = (Venue.FundingWire.config f).cap)
+    (valid : Program.FundConfig.Valid f) (coverage : (s.readU32 (e + 124)).toNat = y.snd)
+    (mark :
+      Program.FundSigned.signed (Program.WideMemory.value s k) =
+        Venue.FundingWire.int f (Venue.FundingWire.offset f) 16)
+    (mag : Program.FundSigned.signed (Program.WideMemory.value s (e + 128)) = y.fst)
+    (span : y.snd ≤ (Venue.FundingWire.config f).seconds) (integral : y.fst.natAbs ≤ 10 ^ 21 * y.snd)
+    (close : UInt64.toNat stop < 2 ^ 63) (time : UInt64.toNat now < 2 ^ 63) :
+    Program.FundDecision.Input s k e cap stop now f y
+def Program.FundDecision.Allowed : Venue.CashWire.Raw → Nat → Nat → Nat → Prop :=
+fun f stop now n =>
+  Program.FundSettlement.permitted (Venue.FundingWire.config f) now stop n (Venue.FundingWire.validMark f ↑stop) ∧
+    (Program.FundSettlement.why (Venue.FundingWire.config f) n (Venue.FundingWire.validMark f ↑stop) ≠ 0 ∨
+      Program.FundDecision.price f ≤ Venue.Epoch.limit)
+def Program.FundDecision.due : Venue.CashWire.Raw → Nat → Int × Nat → Venue.Epoch.Quotient :=
+fun f stop y =>
+  Program.FundSettlement.amount (Venue.FundingWire.config f) (Program.FundDecision.price f) y.fst y.snd
+    (Venue.FundingWire.validMark f ↑stop)
+@Program.FundDecision.paid : ∀ {s : LeanSVM.SvmState} {k e cap stop now : LeanSVM.Ptr} {f : Venue.CashWire.Raw}
+  {y : Int × Nat},
+  Program.FundDecision.Input s k e cap stop now f y →
+    Program.FundSettlement.why (Venue.FundingWire.config f) y.snd (Venue.FundingWire.validMark f ↑(UInt64.toNat stop)) =
+        0 →
+      Program.FundSpec.Spec s (Program.Fund.increment k e (Program.FundContext.period f) cap)
+        (Program.FundDecision.price f ≤ Venue.Epoch.limit) fun t =>
+        Program.FundGrace.Output s t (e + 160) (Program.FundDecision.due f (UInt64.toNat stop) y)
+@Program.FundDecision.run : ∀ {s : LeanSVM.SvmState} {k e cap stop now : LeanSVM.Ptr} {f : Venue.CashWire.Raw}
+  {y : Int × Nat},
+  Program.FundDecision.Input s k e cap stop now f y →
+    Program.FundSpec.Spec s
+      (Program.FundDecision.branch k e (Program.FundContext.period f) cap stop now
+        (Program.FundSettlement.why (Venue.FundingWire.config f) y.snd
+          (Venue.FundingWire.validMark f ↑(UInt64.toNat stop))))
+      (Program.FundDecision.Allowed f (UInt64.toNat stop) (UInt64.toNat now) y.snd) fun t =>
+      Program.FundGrace.Output s t (e + 160) (Program.FundDecision.due f (UInt64.toNat stop) y)
 def Program.CashProof.allowed : Venue.Custody.State → UInt64 → Bool → Prop :=
 fun a n w =>
   0 < n ∧

@@ -2824,6 +2824,102 @@ for (const compressed of [true, false]) {
         );
       }
 }
+// Check the closing mark exactly at both time bounds. At the grace
+// deadline an unusable mark produces a distinct zero-increment event.
+for (const compressed of [true, false]) {
+  const seconds = compressed ? 60 : 3600;
+  const grace = compressed ? 10 : 120;
+  const coverage = (seconds * 4) / 5;
+  const maximum = 10n ** 15n;
+  for (const late of [grace - 1, grace]) {
+    const end = BigInt(now - late);
+    for (const [name, price, published, accepted, usable] of [
+      ["first", 1n, end - 600n, end, true],
+      ["last", maximum, end, end, true],
+      ["age", 1n, end - 601n, end, false],
+      ["inverted", 1n, end, end - 1n, false],
+      ["after", 1n, end, end + 1n, false],
+      ["negative-time", 1n, -1n, end, false],
+      ["negative-acceptance", 1n, end, -1n, false],
+      ["negative-price", -1n, end, end, false],
+      ["high-word", 1n << 64n, end, end, true],
+      ["price-limit", maximum + 1n, end, end, true],
+      ["old-large", maximum + 1n, end - 601n, end, false],
+    ] as const) {
+      const reject = usable ? price > maximum : late < grace;
+      await compare(`boundary-${seconds}-${late}-${name}`, finalize, {
+        error: reject ? 6032 : undefined,
+        snapshot: { profile: 2, nextFundingTime: end },
+        records: [
+          [
+            funding,
+            paddedFunding({
+              ...fundingData,
+              compressed,
+              boundaryPrice: price,
+              boundaryPublished: published,
+              boundaryAccepted: accepted,
+            }),
+          ],
+          [
+            accumulator,
+            c.getFundingAccumulatorEncoder().encode({
+              ...previous,
+              sequence: 1n,
+              acceptedAt: end,
+              integral: BigInt(coverage) * (rateScale / 4n),
+              coverage,
+            }),
+          ],
+        ],
+      });
+    }
+  }
+}
+// Keep the fraction unreduced at equality. A single rate atom
+// changes the selected denominator even when the rounded ticks agree.
+for (const compressed of [true, false]) {
+  const coverage = compressed ? 48 : 2880;
+  for (const hourlyCapBps of [0, 100, 1250]) {
+    const threshold =
+      (BigInt(hourlyCapBps * 8 * coverage) * rateScale) / 10000n;
+    const values = new Set<bigint>();
+    for (const sign of [-1n, 1n])
+      for (const step of [-1n, 0n, 1n]) {
+        const magnitude = threshold + step;
+        if (magnitude >= 0n && magnitude <= rateScale * BigInt(coverage))
+          values.add(sign * magnitude);
+      }
+    for (const integral of values) {
+      await compare(`clip-${compressed}-${hourlyCapBps}-${integral}`, finalize, {
+        snapshot: { profile: 2, nextFundingTime: 10000n },
+        records: [
+          [
+            funding,
+            paddedFunding({
+              ...fundingData,
+              compressed,
+              hourlyCapBps,
+              boundaryPrice: 999999999999999n,
+              boundaryPublished: 9400n,
+              boundaryAccepted: 10000n,
+            }),
+          ],
+          [
+            accumulator,
+            c.getFundingAccumulatorEncoder().encode({
+              ...previous,
+              sequence: 1n,
+              acceptedAt: 10000n,
+              integral,
+              coverage,
+            }),
+          ],
+        ],
+      });
+    }
+  }
+}
 for (const lastRate of [
   -rateScale,
   -123456789123456789n,
