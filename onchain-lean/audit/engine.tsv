@@ -13,7 +13,7 @@ grant_role	daea800f5221ecfd	2	3	5	11275	5172	505	8
 initialize_domain	7cb765f73feadba5	3	6	9	23015	10811	565	11
 initialize_funding	f211ec4865fe2de8	4	24	28	17998	9776	720	11
 initialize_local_risk	3904a8751c647bec	2	7	9	9904	5139	499	9
-initialize_protocol	bce9fc6a8692ca5b	1	1	2	3192	1956	365	5
+initialize_protocol	bce9fc6a8692ca5b	3	4	7	3192	1956	365	5
 initialize_signing_domain	3e53a233424b7ed5	1	1	2	7954	3900	463	7
 list_market	a15d0335be714320	2	2	4	11019	5879	469	8
 move_isolated_cash	2080778352bae8bb	3	7	10	4210	3250	374	5

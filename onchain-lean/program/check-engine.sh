@@ -35,7 +35,9 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     GovernRoute GovernInput GovernCheck GovernLookup GovernRoot GovernMarket GovernGate \
     GovernEdit GovernFive GovernAccess GovernRenew \
     GovernRisk GovernWords GovernWrites GovernReport GovernEmit GovernCommit \
-    Create CreateRent Register RegisterProof RegisterFlat Observe ObserveProof ObserveRetain \
+    Create CreateRent CreateFresh CreateStore CreateFind CreateInvoke CreateBank \
+    CreateProtocol CreateReceipt CreateSettle \
+    Register RegisterProof RegisterFlat Observe ObserveProof ObserveRetain \
     Activate ActivateProof Wide WideProof Fund Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done

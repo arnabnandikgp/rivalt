@@ -800,9 +800,30 @@ for (const decimals of [6, 5]) {
     },
   );
 }
-// Stop at each creation, including after SPL has initialized the vault.
 const rentBank = new LiteSVM();
 const rent = (n: bigint) => rentBank.minimumBalanceForRentExemption(n);
+// Separate the first unaffordable create from a successful instruction
+// whose remaining payer balance fails the bank's rent check.
+const protocolRent = rent(42n);
+for (const budget of [
+  protocolRent - 1n,
+  protocolRent,
+  protocolRent + 1n,
+  protocolRent + rent(0n) - 1n,
+  protocolRent + rent(0n),
+]) {
+  await compare(
+    "protocol-budget-" + budget,
+    c.getInitializeProtocolInstruction({ governance, protocol }),
+    {
+      create: [protocol],
+      budget,
+      rentFailure: budget > protocolRent && budget < protocolRent + rent(0n),
+      error: budget < protocolRent ? 1 : undefined,
+    },
+  );
+}
+// Stop at each domain creation, including after SPL has initialized the vault.
 const domainRent = rent(82n);
 const throughVault = domainRent + rent(165n);
 const throughLedger = throughVault + rent(76n);

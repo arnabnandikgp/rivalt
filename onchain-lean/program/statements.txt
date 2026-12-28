@@ -1497,6 +1497,484 @@ fun s space step =>
           debit.toNat = Venue.Rent.minimum (Program.CreateRent.schedule s.rent) space.toNat ∧ debit.toNat < 2 ^ 53
 @Program.CreateRent.payment : ∀ {s : LeanSVM.SvmState},
   Program.CreateRent.Layout s → ∀ (space : UInt64), Program.CreateRent.Outcome s space (Program.Create.rent space s)
+structure Program.CreateFresh.Linked (s : LeanSVM.SvmState) (g d p : LeanSVM.Ptr) (gov dst sys : Venue.CashWire.Raw)
+  (balance : UInt64) : Prop
+number of parameters: 8
+fields:
+  Program.CreateFresh.Linked.payer : Program.OwnerAdmission.Meta s g gov
+  Program.CreateFresh.Linked.dest : Program.OwnerAdmission.Meta s d dst
+  Program.CreateFresh.Linked.program : Program.OwnerAdmission.Meta s p sys
+  Program.CreateFresh.Linked.signed : s.readU8 (g + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ gov.signer = true
+  Program.CreateFresh.Linked.debit : s.readU8 (g + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ gov.account.writable = true
+  Program.CreateFresh.Linked.credit : s.readU8 (d + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ dst.account.writable = true
+  Program.CreateFresh.Linked.executable : s.readU8 (p + LeanSVM.ABI.accIsExecutableOffset) ≠ 0 ↔ sys.executable = true
+  Program.CreateFresh.Linked.target : s.readU8 (d + LeanSVM.ABI.accIsExecutableOffset) ≠ 0 ↔ dst.executable = true
+  Program.CreateFresh.Linked.funds : s.readU64 (d + LeanSVM.ABI.accLamportsOffset) = balance
+  Program.CreateFresh.Linked.size : List.length dst.data < 2 ^ 64
+constructor:
+  Program.CreateFresh.Linked.mk {s : LeanSVM.SvmState} {g d p : LeanSVM.Ptr} {gov dst sys : Venue.CashWire.Raw}
+    {balance : UInt64} (payer : Program.OwnerAdmission.Meta s g gov) (dest : Program.OwnerAdmission.Meta s d dst)
+    (program : Program.OwnerAdmission.Meta s p sys)
+    (signed : s.readU8 (g + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ gov.signer = true)
+    (debit : s.readU8 (g + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ gov.account.writable = true)
+    (credit : s.readU8 (d + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ dst.account.writable = true)
+    (executable : s.readU8 (p + LeanSVM.ABI.accIsExecutableOffset) ≠ 0 ↔ sys.executable = true)
+    (target : s.readU8 (d + LeanSVM.ABI.accIsExecutableOffset) ≠ 0 ↔ dst.executable = true)
+    (funds : s.readU64 (d + LeanSVM.ABI.accLamportsOffset) = balance) (size : List.length dst.data < 2 ^ 64) :
+    Program.CreateFresh.Linked s g d p gov dst sys balance
+def Program.CreateFresh.Ready : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → Prop :=
+fun gov dst sys balance =>
+  Venue.Creation.payer gov sys = true ∧
+    dst.account.writable = true ∧ dst.account.program = 0 ∧ balance = 0 ∧ dst.data = [] ∧ dst.executable = false
+@Program.CreateFresh.system : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.AccountImage.KeyAt s (LeanSVM.AccountView.keyPtr p) k →
+    (LeanSVM.CPI.checkSystemProg p s = LeanSVM.SvmStep.ok () t ↔ k = 0 ∧ t = s)
+@Program.CreateFresh.governance : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.AccountImage.KeyAt s p k →
+    (Program.Create.localKey p s = LeanSVM.SvmStep.ok () t ↔ k = Venue.Creation.localGov ∧ t = s)
+@Program.CreateFresh.fresh : ∀ {s t : LeanSVM.SvmState} {g d p : LeanSVM.Ptr} {gov dst sys : Venue.CashWire.Raw}
+  {balance : UInt64},
+  Program.CreateFresh.Linked s g d p gov dst sys balance →
+    (Program.Create.fresh g d p s = LeanSVM.SvmStep.ok () t ↔ Program.CreateFresh.Ready gov dst sys balance ∧ t = s)
+def Program.CreateStore.protocolBytes : UInt8 → Venue.CashAccounts.Key → Venue.Wire.Bytes :=
+fun b k => [45, 39, 101, 43, 115, 72, 131, 40, 7, b] ++ Venue.Governance.asBytes k
+@Program.CreateStore.init : ∀ {s : LeanSVM.SvmState} {d : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) xs →
+    10 ≤ List.length xs →
+      ∀ (tag : LeanSVM.Ptr) (b : UInt8),
+        Program.Create.init d tag b s =
+            LeanSVM.SvmStep.ok () (Program.CreateStore.header s (LeanSVM.AccountView.dataPtr d) tag b) ∧
+          Program.StoreImage.Updated s (Program.CreateStore.header s (LeanSVM.AccountView.dataPtr d) tag b)
+            (LeanSVM.AccountView.dataPtr d) (Venue.Wire.encode 8 (UInt64.toNat tag) ++ [7, b] ++ List.drop 10 xs)
+@Program.CreateStore.saved : ∀ {s : LeanSVM.SvmState} {d src : LeanSVM.Ptr} {xs : Venue.Wire.Bytes}
+  {k : Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) xs →
+    List.length xs = 42 →
+      Program.Address.Stored s src k →
+        UInt64.toNat src + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d) →
+          ∀ (b : UInt8),
+            ∃ t,
+              Program.CreateStore.save d src b s = LeanSVM.SvmStep.ok () t ∧
+                Program.StoreImage.Updated s t (LeanSVM.AccountView.dataPtr d) (Program.CreateStore.protocolBytes b k)
+def Program.CreateFind.lookup : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep UInt64 :=
+fun s buf count pid => LeanSVM.tryFindProgramAddress buf count pid (buf + 112) (buf + 144) s
+def Program.CreateFind.result : LeanSVM.Ptr → LeanSVM.SvmStep UInt64 → Option (Venue.CashAccounts.Key × UInt8) :=
+fun buf step =>
+  match step with
+  | LeanSVM.SvmStep.err code st => none
+  | LeanSVM.SvmStep.ok rc u =>
+    if rc = 0 then
+      some
+        (BitVec.ofNat 256 (Venue.Wire.decode (Program.AccountImage.pub (LeanSVM.Verify.readPubkey u (buf + 112)))),
+          u.readU8 (buf + 144))
+    else none
+def Program.CreateFind.finish : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun u buf count =>
+  Program.OwnerScratch.pair (Program.OwnerScratch.pair u buf (count * 16) (buf + 144) 1) buf 96 buf (count + 1)
+@Program.CreateFind.returned : ∀ {s : LeanSVM.SvmState} {d pid buf count : LeanSVM.Ptr} {key : Venue.CashAccounts.Key},
+  UInt64.toNat buf + 160 ≤ 2 ^ 64 →
+    count ≤ 5 →
+      (∀ (u : LeanSVM.SvmState),
+          Program.CreateFind.lookup s buf count pid = LeanSVM.SvmStep.ok 0 u →
+            Program.AccountImage.KeyAt u (LeanSVM.AccountView.keyPtr d) key) →
+        ∀ (b : UInt8) (post : LeanSVM.SvmState),
+          Program.Create.find d pid buf count s = LeanSVM.SvmStep.ok b post ↔
+            Program.CreateFind.result buf (Program.CreateFind.lookup s buf count pid) = some (key, b) ∧
+              ∃ u,
+                Program.CreateFind.lookup s buf count pid = LeanSVM.SvmStep.ok 0 u ∧
+                  post = Program.CreateFind.finish u buf count
+def Program.CreateInvoke.build : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun payer dst sys pid space amount => do
+  let buf ← LeanSVM.stackAlloc 240
+  have metas : LeanSVM.Ptr := buf + 40
+  have infos : LeanSVM.Ptr := buf + 72
+  have payload : LeanSVM.Ptr := buf + 184
+  LeanSVM.storeU32 payload 0 0
+  LeanSVM.storeU64 payload 4 amount
+  LeanSVM.storeU64 payload 12 space
+  LeanSVM.memcpy (payload + 20) pid 32
+  LeanSVM.CPI.writeMeta metas payer 1 1
+  LeanSVM.CPI.writeMeta (metas + 16) dst 1 1
+  LeanSVM.CPI.writeAccountInfo infos payer
+  LeanSVM.CPI.writeAccountInfo (infos + 56) dst
+  LeanSVM.CPI.writeInstruction buf (LeanSVM.AccountView.keyPtr sys) metas 2 payload 52
+  pure buf
+def Program.CreateInvoke.returned : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun u dst pid space =>
+  u.readU64 (dst + LeanSVM.ABI.accDataLenOffset) = space ∧
+    LeanSVM.Verify.readPubkey u (LeanSVM.AccountView.ownerPtr dst) = LeanSVM.Verify.readPubkey u pid
+def Program.CreateInvoke.Prepared : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s w g d sys pid space buf amount =>
+  ∃ t,
+    Program.Create.rent space s = LeanSVM.SvmStep.ok amount t ∧
+      Program.CreateInvoke.build g d sys pid space amount t = LeanSVM.SvmStep.ok buf w
+def Program.CreateInvoke.Called : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s post g d sys pid space seeds amount =>
+  ∃ w buf,
+    Program.CreateInvoke.Prepared s w g d sys pid space buf amount ∧
+      LeanSVM.sysInvokeSignedC buf (buf + 72) 2 (seeds + 96) 1 w = LeanSVM.SvmStep.ok 0 post
+@Program.CreateInvoke.issued : ∀ {s t : LeanSVM.SvmState} (g d sys pid space seeds : LeanSVM.Ptr),
+  Program.Create.invoke g d sys pid space seeds s = LeanSVM.SvmStep.ok () t ↔
+    (∃ amount, Program.CreateInvoke.Called s t g d sys pid space seeds amount) ∧
+      Program.CreateInvoke.returned t d pid space
+@Program.CreateInvoke.debit : ∀ {s t : LeanSVM.SvmState} {g d sys pid space seeds amount : LeanSVM.Ptr},
+  Program.CreateRent.Layout s →
+    Program.CreateInvoke.Called s t g d sys pid space seeds amount →
+      Program.CreateRent.Supported s.rent space ∧
+        UInt64.toNat amount = LeanSVM.rentExemptMinBalance s.rent (UInt64.toNat space) ∧
+          UInt64.toNat amount = Venue.Rent.minimum (Program.CreateRent.schedule s.rent) (UInt64.toNat space) ∧
+            UInt64.toNat amount < 2 ^ 53
+@Program.CreateInvoke.prepare : ∀ {s : LeanSVM.SvmState} {pid space : LeanSVM.Ptr},
+  Program.CreateRent.Layout s →
+    Program.CreateRent.Supported s.rent space →
+      264 ≤ s.stackSp.toNat →
+        s.stackSp.toNat ≤ UInt64.toNat pid →
+          UInt64.toNat pid + 32 ≤ 2 ^ 64 →
+            ∀ (g d sys : LeanSVM.Ptr),
+              ∃ w buf amount,
+                Program.CreateInvoke.Prepared s w g d sys pid space buf amount ∧
+                  UInt64.toNat buf + 264 = s.stackSp.toNat ∧
+                    UInt64.toNat amount = Venue.Rent.minimum (Program.CreateRent.schedule s.rent) (UInt64.toNat space)
+structure Program.CreateBank.Allocated (t : LeanSVM.SvmState) (g d pid space : LeanSVM.Ptr)
+  (payer program : Venue.CashAccounts.Key) (cash fee : Nat) : Prop
+number of parameters: 9
+fields:
+  Program.CreateBank.Allocated.signer : Program.Address.Stored t (LeanSVM.AccountView.keyPtr g) payer
+  Program.CreateBank.Allocated.owner : Program.Address.Stored t (LeanSVM.AccountView.ownerPtr d) program
+  Program.CreateBank.Allocated.id : Program.Address.Stored t pid program
+  Program.CreateBank.Allocated.length : t.readU64 (d + LeanSVM.ABI.accDataLenOffset) = space
+  Program.CreateBank.Allocated.zero : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr d)
+      (Venue.Creation.zeros (UInt64.toNat space))
+  Program.CreateBank.Allocated.debit : Program.CreateBank.funds t g = cash - fee
+  Program.CreateBank.Allocated.credit : Program.CreateBank.funds t d = fee
+constructor:
+  Program.CreateBank.Allocated.mk {t : LeanSVM.SvmState} {g d pid space : LeanSVM.Ptr}
+    {payer program : Venue.CashAccounts.Key} {cash fee : Nat}
+    (signer : Program.Address.Stored t (LeanSVM.AccountView.keyPtr g) payer)
+    (owner : Program.Address.Stored t (LeanSVM.AccountView.ownerPtr d) program)
+    (id : Program.Address.Stored t pid program) (length : t.readU64 (d + LeanSVM.ABI.accDataLenOffset) = space)
+    (zero : Program.OwnerImage.BytesAt t (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros (UInt64.toNat space)))
+    (debit : Program.CreateBank.funds t g = cash - fee) (credit : Program.CreateBank.funds t d = fee) :
+    Program.CreateBank.Allocated t g d pid space payer program cash fee
+structure Program.CreateBank.Bank (s : LeanSVM.SvmState) (g d sys pid space seeds : LeanSVM.Ptr)
+  (payer program : Venue.CashAccounts.Key) (cash : Nat) : Prop
+number of parameters: 10
+fields:
+  Program.CreateBank.Bank.layout : Program.CreateRent.Layout s
+  Program.CreateBank.Bank.supported : Program.CreateRent.Supported s.rent space
+  Program.CreateBank.Bank.room : 264 ≤ s.stackSp.toNat
+  Program.CreateBank.Bank.address : Program.Address.Stored s pid program
+  Program.CreateBank.Bank.payable : ∀ (w : LeanSVM.SvmState) (buf amount : LeanSVM.Ptr),
+      Program.CreateInvoke.Prepared s w g d sys pid space buf amount →
+        ((∃ t, LeanSVM.sysInvokeSignedC buf (buf + 72) 2 (seeds + 96) 1 w = LeanSVM.SvmStep.ok 0 t) ↔
+          UInt64.toNat amount ≤ cash)
+  Program.CreateBank.Bank.effects : ∀ (w : LeanSVM.SvmState) (buf amount : LeanSVM.Ptr) (t : LeanSVM.SvmState),
+      Program.CreateInvoke.Prepared s w g d sys pid space buf amount →
+        LeanSVM.sysInvokeSignedC buf (buf + 72) 2 (seeds + 96) 1 w = LeanSVM.SvmStep.ok 0 t →
+          Program.CreateBank.Allocated t g d pid space payer program cash (UInt64.toNat amount)
+constructor:
+  Program.CreateBank.Bank.mk {s : LeanSVM.SvmState} {g d sys pid space seeds : LeanSVM.Ptr}
+    {payer program : Venue.CashAccounts.Key} {cash : Nat} (layout : Program.CreateRent.Layout s)
+    (supported : Program.CreateRent.Supported s.rent space) (room : 264 ≤ s.stackSp.toNat)
+    (address : Program.Address.Stored s pid program)
+    (payable :
+      ∀ (w : LeanSVM.SvmState) (buf amount : LeanSVM.Ptr),
+        Program.CreateInvoke.Prepared s w g d sys pid space buf amount →
+          ((∃ t, LeanSVM.sysInvokeSignedC buf (buf + 72) 2 (seeds + 96) 1 w = LeanSVM.SvmStep.ok 0 t) ↔
+            UInt64.toNat amount ≤ cash))
+    (effects :
+      ∀ (w : LeanSVM.SvmState) (buf amount : LeanSVM.Ptr) (t : LeanSVM.SvmState),
+        Program.CreateInvoke.Prepared s w g d sys pid space buf amount →
+          LeanSVM.sysInvokeSignedC buf (buf + 72) 2 (seeds + 96) 1 w = LeanSVM.SvmStep.ok 0 t →
+            Program.CreateBank.Allocated t g d pid space payer program cash (UInt64.toNat amount)) :
+    Program.CreateBank.Bank s g d sys pid space seeds payer program cash
+@Program.CreateBank.created : ∀ {s t : LeanSVM.SvmState} {g d sys pid space seeds : LeanSVM.Ptr}
+  {payer program : Venue.CashAccounts.Key} {cash : Nat},
+  Program.CreateBank.Bank s g d sys pid space seeds payer program cash →
+    Program.Create.invoke g d sys pid space seeds s = LeanSVM.SvmStep.ok () t →
+      Program.CreateBank.cost s space ≤ cash ∧
+        Program.CreateBank.Allocated t g d pid space payer program cash (Program.CreateBank.cost s space)
+@Program.CreateBank.funded : ∀ {s : LeanSVM.SvmState} {g d sys pid space seeds : LeanSVM.Ptr}
+  {payer program : Venue.CashAccounts.Key} {cash : Nat},
+  Program.CreateBank.Bank s g d sys pid space seeds payer program cash →
+    ((∃ t, Program.Create.invoke g d sys pid space seeds s = LeanSVM.SvmStep.ok () t) ↔
+      Program.CreateBank.cost s space ≤ cash)
+@[reducible] def Program.CreateProtocol.ix : Venue.Wire.Bytes :=
+[188, 233, 252, 106, 134, 146, 202, 91]
+def Program.CreateProtocol.args : LeanSVM.SvmState → LeanSVM.SvmState :=
+fun s =>
+  have p := Program.CreateProtocol.buf s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := p, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  Program.OwnerScratch.pair (t.writeU32 (p + 145) 6776419) p 0 (p + 145) 3
+def Program.CreateProtocol.initialized : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → Venue.CashWire.Raw :=
+fun e g p b =>
+  {
+    account :=
+      have __src := p.account;
+      { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+    signer := p.signer, executable := p.executable, data := Program.CreateStore.protocolBytes b g.account.key }
+Program.CreateProtocol.host : ∀ (e : Venue.Governance.Env) (g p sys out : Venue.CashWire.Raw),
+  Venue.Creation.dispatch e Program.CreateProtocol.ix [g, p, sys] = some [g, out, sys] ↔
+    Program.CreateFresh.Ready g p sys 0 ∧
+      g.account.key = Venue.Creation.localGov ∧
+        ∃ b,
+          e.derive [Venue.Creation.seed "cfg"] = some (p.account.key, b) ∧
+            out = Program.CreateProtocol.initialized e g p b
+@Program.CreateProtocol.route : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s i xs 8 →
+    xs.length = 3 →
+      s.readU64 (Program.OwnerPair.message i xs) = 6614260108765227452 →
+        Program.Create.entry i s =
+          Program.Create.protocol (LeanSVM.Verify.accPtr i xs 0) (LeanSVM.Verify.accPtr i xs 1)
+            (LeanSVM.Verify.accPtr i xs 2) (Program.OwnerPair.program i xs 8) s
+@Program.CreateProtocol.run : ∀ {s : LeanSVM.SvmState} {g d sys pid : LeanSVM.Ptr} {a p y : Venue.CashWire.Raw},
+  Program.CreateFresh.Linked s g d sys a p y 0 →
+    ∀ (post : LeanSVM.SvmState),
+      Program.Create.protocol g d sys pid s = LeanSVM.SvmStep.ok () post ↔
+        Program.CreateFresh.Ready a p y 0 ∧
+          ∃ b t,
+            Program.Create.find d pid (Program.CreateProtocol.buf s) 1 (Program.CreateProtocol.args s) =
+                LeanSVM.SvmStep.ok b t ∧
+              Program.CreateProtocol.tail g d sys pid (Program.CreateProtocol.buf s) b t = LeanSVM.SvmStep.ok () post
+structure Program.CreateReceipt.Mapping (s : LeanSVM.SvmState) (g d sys pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (a p y : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.CreateReceipt.Mapping.input : Program.CreateFresh.Linked s g d sys a p y 0
+  Program.CreateReceipt.Mapping.space : 160 ≤ s.stackSp.toNat
+  Program.CreateReceipt.Mapping.separate : UInt64.toNat (LeanSVM.AccountView.keyPtr g) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr d)
+  Program.CreateReceipt.Mapping.derives : e.derive [Venue.Creation.seed "cfg"] =
+      Program.CreateFind.result (Program.CreateProtocol.buf s) (Program.CreateProtocol.search s pid)
+  Program.CreateReceipt.Mapping.image : ∀ (u : LeanSVM.SvmState),
+      Program.CreateProtocol.search s pid = LeanSVM.SvmStep.ok 0 u →
+        Program.AccountImage.KeyAt u (LeanSVM.AccountView.keyPtr d) p.account.key
+  Program.CreateReceipt.Mapping.schedule : ∀ (u : LeanSVM.SvmState),
+      Program.CreateProtocol.search s pid = LeanSVM.SvmStep.ok 0 u → (Program.CreateProtocol.after s u).rent = s.rent
+  Program.CreateReceipt.Mapping.system : Program.CreateFresh.Ready a p y 0 →
+      ∀ (b : UInt8),
+        e.derive [Venue.Creation.seed "cfg"] = some (p.account.key, b) →
+          ∀ (u : LeanSVM.SvmState),
+            Program.CreateProtocol.search s pid = LeanSVM.SvmStep.ok 0 u →
+              Program.CreateBank.Bank (Program.CreateProtocol.after s u) g d sys pid 42 (Program.CreateProtocol.buf s)
+                a.account.key e.runtime.clearing (Program.CreateBank.funds s g)
+constructor:
+  Program.CreateReceipt.Mapping.mk {s : LeanSVM.SvmState} {g d sys pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {a p y : Venue.CashWire.Raw} (input : Program.CreateFresh.Linked s g d sys a p y 0) (space : 160 ≤ s.stackSp.toNat)
+    (separate : UInt64.toNat (LeanSVM.AccountView.keyPtr g) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d))
+    (derives :
+      e.derive [Venue.Creation.seed "cfg"] =
+        Program.CreateFind.result (Program.CreateProtocol.buf s) (Program.CreateProtocol.search s pid))
+    (image :
+      ∀ (u : LeanSVM.SvmState),
+        Program.CreateProtocol.search s pid = LeanSVM.SvmStep.ok 0 u →
+          Program.AccountImage.KeyAt u (LeanSVM.AccountView.keyPtr d) p.account.key)
+    (schedule :
+      ∀ (u : LeanSVM.SvmState),
+        Program.CreateProtocol.search s pid = LeanSVM.SvmStep.ok 0 u → (Program.CreateProtocol.after s u).rent = s.rent)
+    (system :
+      Program.CreateFresh.Ready a p y 0 →
+        ∀ (b : UInt8),
+          e.derive [Venue.Creation.seed "cfg"] = some (p.account.key, b) →
+            ∀ (u : LeanSVM.SvmState),
+              Program.CreateProtocol.search s pid = LeanSVM.SvmStep.ok 0 u →
+                Program.CreateBank.Bank (Program.CreateProtocol.after s u) g d sys pid 42 (Program.CreateProtocol.buf s)
+                  a.account.key e.runtime.clearing (Program.CreateBank.funds s g)) :
+    Program.CreateReceipt.Mapping s g d sys pid e a p y
+def Program.CreateReceipt.Writes : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun s post g d pid e a out =>
+  ∃ t,
+    Program.CreateBank.Allocated t g d pid 42 a.account.key e.runtime.clearing (Program.CreateBank.funds s g)
+        (Program.CreateBank.cost s 42) ∧
+      Program.StoreImage.Updated t post (LeanSVM.AccountView.dataPtr d) out.data
+def Program.CreateReceipt.Allowed : LeanSVM.SvmState →
+  LeanSVM.Ptr → Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun s g e a p y =>
+  Program.CreateBank.cost s 42 ≤ Program.CreateBank.funds s g ∧
+    ∃ out, Venue.Creation.dispatch e Program.CreateProtocol.ix [a, p, y] = some [a, out, y]
+structure Program.CreateReceipt.Input (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (a p y : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.CreateReceipt.Input.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 8
+  Program.CreateReceipt.Input.count : xs.length = 3
+  Program.CreateReceipt.Input.selector : s.readU64 (Program.OwnerPair.message i xs) = 6614260108765227452
+  Program.CreateReceipt.Input.mapping : Program.CreateReceipt.Mapping s (Program.CreateReceipt.payer i xs)
+      (Program.CreateReceipt.dst i xs) (Program.CreateReceipt.system i xs) (Program.CreateReceipt.program i xs) e a p y
+constructor:
+  Program.CreateReceipt.Input.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {e : Venue.Governance.Env} {a p y : Venue.CashWire.Raw} (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 8)
+    (count : xs.length = 3) (selector : s.readU64 (Program.OwnerPair.message i xs) = 6614260108765227452)
+    (mapping :
+      Program.CreateReceipt.Mapping s (Program.CreateReceipt.payer i xs) (Program.CreateReceipt.dst i xs)
+        (Program.CreateReceipt.system i xs) (Program.CreateReceipt.program i xs) e a p y) :
+    Program.CreateReceipt.Input s i xs e a p y
+def Program.CreateReceipt.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.SvmStep Unit → Prop :=
+fun s i xs e a p y step =>
+  match step with
+  | LeanSVM.SvmStep.err code st =>
+    ¬Program.CreateReceipt.Allowed s (Program.CreateReceipt.payer i xs) e a p y ∧
+      Program.OwnerReceipt.visible s step = s
+  | LeanSVM.SvmStep.ok val t =>
+    Program.CreateBank.cost s 42 ≤ Program.CreateBank.funds s (Program.CreateReceipt.payer i xs) ∧
+      ∃ out,
+        Venue.Creation.dispatch e Program.CreateProtocol.ix [a, p, y] = some [a, out, y] ∧
+          Program.CreateReceipt.Writes s t (Program.CreateReceipt.payer i xs) (Program.CreateReceipt.dst i xs)
+            (Program.CreateReceipt.program i xs) e a out
+@Program.CreateReceipt.found : ∀ {s : LeanSVM.SvmState} {g d sys pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a p y : Venue.CashWire.Raw},
+  Program.CreateReceipt.Mapping s g d sys pid e a p y →
+    ∀ (b : UInt8) (t : LeanSVM.SvmState),
+      Program.Create.find d pid (Program.CreateProtocol.buf s) 1 (Program.CreateProtocol.args s) =
+          LeanSVM.SvmStep.ok b t ↔
+        e.derive [Venue.Creation.seed "cfg"] = some (p.account.key, b) ∧
+          ∃ u, Program.CreateProtocol.search s pid = LeanSVM.SvmStep.ok 0 u ∧ t = Program.CreateProtocol.after s u
+@Program.CreateReceipt.accepted : ∀ {s : LeanSVM.SvmState} {g d sys pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a p y : Venue.CashWire.Raw},
+  Program.CreateReceipt.Mapping s g d sys pid e a p y →
+    ((∃ post, Program.Create.protocol g d sys pid s = LeanSVM.SvmStep.ok () post) ↔
+      Program.CreateReceipt.Allowed s g e a p y)
+@Program.CreateReceipt.commit : ∀ {s post : LeanSVM.SvmState} {g d sys pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a p y : Venue.CashWire.Raw},
+  Program.CreateReceipt.Mapping s g d sys pid e a p y →
+    Program.Create.protocol g d sys pid s = LeanSVM.SvmStep.ok () post →
+      Program.CreateBank.cost s 42 ≤ Program.CreateBank.funds s g ∧
+        ∃ out,
+          Venue.Creation.dispatch e Program.CreateProtocol.ix [a, p, y] = some [a, out, y] ∧
+            Program.CreateReceipt.Writes s post g d pid e a out
+@Program.CreateReceipt.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {a p y : Venue.CashWire.Raw},
+  Program.CreateReceipt.Input s i xs e a p y → Program.CreateReceipt.Receipt s i xs e a p y (Program.Create.entry i s)
+structure Program.CreateSettle.Profile (r : Venue.Rent.Schedule) (e : Venue.Governance.Env) (a p y : Venue.CashWire.Raw)
+  (cash system : Nat) : Prop
+number of parameters: 7
+fields:
+  Program.CreateSettle.Profile.payer : a.account.program = 0
+  Program.CreateSettle.Profile.ordinary : a.executable = false
+  Program.CreateSettle.Profile.empty : a.data = []
+  Program.CreateSettle.Profile.distinct : p.account.key ≠ a.account.key
+  Program.CreateSettle.Profile.clearing : e.runtime.clearing ≠ 0
+  Program.CreateSettle.Profile.spl : e.runtime.clearing ≠ e.runtime.token
+  Program.CreateSettle.Profile.bounded : cash < 2 ^ 64
+  Program.CreateSettle.Profile.systemFunds : system < 2 ^ 64
+  Program.CreateSettle.Profile.initial : r.base ≤ cash
+  Program.CreateSettle.Profile.price : 0 < Venue.Rent.minimum r 42
+  Program.CreateSettle.Profile.fits : Venue.Rent.minimum r 42 < 2 ^ 64
+constructor:
+  Program.CreateSettle.Profile.mk {r : Venue.Rent.Schedule} {e : Venue.Governance.Env} {a p y : Venue.CashWire.Raw}
+    {cash system : Nat} (payer : a.account.program = 0) (ordinary : a.executable = false) (empty : a.data = [])
+    (distinct : p.account.key ≠ a.account.key) (clearing : e.runtime.clearing ≠ 0)
+    (spl : e.runtime.clearing ≠ e.runtime.token) (bounded : cash < 2 ^ 64) (systemFunds : system < 2 ^ 64)
+    (initial : r.base ≤ cash) (price : 0 < Venue.Rent.minimum r 42) (fits : Venue.Rent.minimum r 42 < 2 ^ 64) :
+    Program.CreateSettle.Profile r e a p y cash system
+def Program.CreateSettle.request : Venue.Rent.Schedule →
+  Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Rent.Step :=
+fun r e a p =>
+  { cost := Venue.Rent.minimum r 42,
+    call :=
+      { program := 0, accounts := [a.account.key, p.account.key],
+        data :=
+          Venue.Wire.encode 4 0 ++ Venue.Wire.encode 8 (Venue.Rent.minimum r 42) ++ Venue.Wire.encode 8 42 ++
+            Venue.Governance.asBytes e.runtime.clearing } }
+def Program.CreateSettle.refused : Venue.Rent.Schedule →
+  Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Nat → Venue.Rent.Result :=
+fun r e a p y cash system =>
+  { report := Venue.Engine.stop [a, p, y], balances := [cash, 0, system], committed := [],
+    attempted := [(Program.CreateSettle.request r e a p).call] }
+def Program.CreateSettle.confirmed : Venue.Rent.Schedule →
+  Venue.Governance.Env →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Nat → Venue.Rent.Result :=
+fun r e a p y out cash system =>
+  have call := (Program.CreateSettle.request r e a p).call;
+  { report := Program.CreateSettle.report a out y,
+    balances := [cash - Venue.Rent.minimum r 42, Venue.Rent.minimum r 42, system], committed := [call],
+    attempted := [call] }
+@Program.CreateSettle.balances : ∀ {s t : LeanSVM.SvmState} {g d pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a out : Venue.CashWire.Raw},
+  Program.CreateReceipt.Writes s t g d pid e a out →
+    UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d) →
+      UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d) →
+        Program.CreateBank.cost s 42 ≤ Program.CreateBank.funds s g →
+          Program.CreateBank.funds t g = Program.CreateBank.funds s g - Program.CreateBank.cost s 42 ∧
+            Program.CreateBank.funds t d = Program.CreateBank.cost s 42 ∧
+              Program.CreateBank.funds t g + Program.CreateBank.funds t d = Program.CreateBank.funds s g
+@Program.CreateSettle.plan : ∀ {r : Venue.Rent.Schedule} {e : Venue.Governance.Env} {a p y : Venue.CashWire.Raw}
+  {cash system : Nat},
+  Program.CreateSettle.Profile r e a p y cash system →
+    Program.CreateFresh.Ready a p y 0 →
+      Venue.Rent.steps r e.runtime Program.CreateSettle.op [a, p, y] [cash, 0, system] =
+        some [Program.CreateSettle.request r e a p]
+@Program.CreateSettle.result : ∀ {r : Venue.Rent.Schedule} {e : Venue.Governance.Env} {a p y out : Venue.CashWire.Raw}
+  {cash system : Nat},
+  Program.CreateSettle.Profile r e a p y cash system →
+    Venue.Creation.dispatch e Program.CreateProtocol.ix [a, p, y] = some [a, out, y] →
+      Venue.Rent.finalize r e.runtime [a, p, y] [cash, 0, system] [Program.CreateSettle.request r e a p]
+          (Program.CreateSettle.report a out y) =
+        some
+          (if cash = Venue.Rent.minimum r 42 ∨ Venue.Rent.minimum r 42 + r.base ≤ cash then
+            Program.CreateSettle.confirmed r e a p y out cash system
+          else Program.CreateSettle.refused r e a p y cash system)
+@Program.CreateSettle.final : ∀ {s post : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a p y : Venue.CashWire.Raw}
+  {systemFunds : Nat},
+  Program.CreateReceipt.Input s i xs e a p y →
+    Program.CreateSettle.Profile (Program.CreateRent.schedule s.rent) e a p y
+        (Program.CreateBank.funds s (Program.CreateReceipt.payer i xs)) systemFunds →
+      UInt64.toNat (Program.CreateReceipt.payer i xs + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+          UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CreateReceipt.dst i xs)) →
+        UInt64.toNat (Program.CreateReceipt.dst i xs + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+            UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CreateReceipt.dst i xs)) →
+          Program.Create.entry i s = LeanSVM.SvmStep.ok () post →
+            have r := Program.CreateRent.schedule s.rent;
+            have cash := Program.CreateBank.funds s (Program.CreateReceipt.payer i xs);
+            have fundsIn := [cash, 0, systemFunds];
+            have step := Program.CreateSettle.request r e a p;
+            Program.CreateBank.funds post (Program.CreateReceipt.payer i xs) +
+                  Program.CreateBank.funds post (Program.CreateReceipt.dst i xs) =
+                cash ∧
+              Program.CreateBank.funds post (Program.CreateReceipt.dst i xs) = Venue.Rent.minimum r 42 ∧
+                Venue.Rent.steps r e.runtime Program.CreateSettle.op [a, p, y] fundsIn = some [step] ∧
+                  ∃ out,
+                    Venue.Creation.dispatch e Program.CreateProtocol.ix [a, p, y] = some [a, out, y] ∧
+                      Venue.Rent.finalize r e.runtime [a, p, y] fundsIn [step] (Program.CreateSettle.report a out y) =
+                        some
+                          (if
+                              Program.CreateBank.funds post (Program.CreateReceipt.payer i xs) = 0 ∨
+                                r.base ≤ Program.CreateBank.funds post (Program.CreateReceipt.payer i xs) then
+                            Program.CreateSettle.confirmed r e a p y out cash systemFunds
+                          else Program.CreateSettle.refused r e a p y cash systemFunds)
+@Program.CreateSettle.late : ∀ {s : LeanSVM.SvmState} {g d sys pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a p y : Venue.CashWire.Raw} {b : UInt8},
+  Program.CreateReceipt.Mapping s g d sys pid e a p y →
+    Program.CreateFresh.Ready a p y 0 →
+      e.derive [Venue.Creation.seed "cfg"] = some (p.account.key, b) →
+        Program.CreateBank.cost s 42 ≤ Program.CreateBank.funds s g →
+          a.account.key ≠ Venue.Creation.localGov →
+            ∃ w,
+              Program.Create.protocol g d sys pid s = LeanSVM.SvmStep.err 6001 w ∧
+                Program.CreateBank.Allocated w g d pid 42 a.account.key e.runtime.clearing
+                    (Program.CreateBank.funds s g) (Program.CreateBank.cost s 42) ∧
+                  Program.OwnerReceipt.visible s (Program.Create.protocol g d sys pid s) = s
 @Program.RegisterProof.mark : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
   Program.OwnerImage.BytesAt s p a.data →
     List.length a.data = 34 →
