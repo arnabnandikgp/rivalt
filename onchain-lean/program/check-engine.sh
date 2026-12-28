@@ -178,7 +178,13 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     TickStore TickPost TickBody \
     TickExit TickDebited TickDeparture \
     TickGeneration TickStamp TickEnter \
-    TickCredited TickArrival ProgramProofs; do
+    TickCredited TickArrival \
+    TickRevisit TickReadback TickRewrite \
+    TickPath TickHandoff TickTransit \
+    TickDispatch TickRecord TickMigrate \
+    TickDirectory TickAdmission TickRule \
+    TickAgreement TickProjection TickAccounting \
+    TickReceipt ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"

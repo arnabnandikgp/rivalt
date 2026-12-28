@@ -61,3 +61,4 @@ import TickAfter
 import TickPriorPage
 import TickPriorReceipt
 import TickArrival
+import TickReceipt

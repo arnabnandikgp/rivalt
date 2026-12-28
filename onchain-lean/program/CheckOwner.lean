@@ -163,7 +163,13 @@ run_cmd do
             `TickStore, `TickPost, `TickBody,
             `TickExit, `TickDebited, `TickDeparture,
             `TickGeneration, `TickStamp, `TickEnter,
-            `TickCredited, `TickArrival].contains mod do continue
+            `TickCredited, `TickArrival,
+            `TickRevisit, `TickReadback, `TickRewrite,
+            `TickPath, `TickHandoff, `TickTransit,
+            `TickDispatch, `TickRecord, `TickMigrate,
+            `TickDirectory, `TickAdmission, `TickRule,
+            `TickAgreement, `TickProjection, `TickAccounting,
+            `TickReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1072,6 +1078,37 @@ run_cmd do
       ``Program.TickEnter.step,``Program.TickEnter.parts,
       ``Program.TickEnter.started,``Program.TickEnter.placed,
       ``Program.TickCredited.changed,``Program.TickArrival.output,
-      ``Program.TickArrival.decision,``Program.TickArrival.receipt] do
+      ``Program.TickArrival.decision,``Program.TickArrival.receipt,
+      ``Program.TickRevisit.bound,``Program.TickRevisit.bits,
+      ``Program.TickRevisit.sizes,``Program.TickRevisit.mask,
+      ``Program.TickRevisit.neighbor,``Program.TickReadback.fits,
+      ``Program.TickReadback.field,``Program.TickReadback.signed,
+      ``Program.TickReadback.cell,``Program.TickRewrite.twice,
+      ``Program.TickRewrite.replace,``Program.TickRewrite.repeatWrites,
+      ``Program.TickRewrite.same,``Program.TickPath.equal,
+      ``Program.TickPath.pages,``Program.TickPath.test,
+      ``Program.TickPath.stayed,``Program.TickPath.moved,
+      ``Program.TickHandoff.outsidePage,``Program.TickHandoff.member,
+      ``Program.TickHandoff.target,``Program.TickHandoff.positive,
+      ``Program.TickTransit.joined,``Program.TickTransit.receipt,
+      ``Program.TickTransit.decision,``Program.TickDispatch.skip,
+      ``Program.TickDispatch.limit,``Program.TickDispatch.route,
+      ``Program.TickDispatch.indexed,``Program.TickRecord.size,
+      ``Program.TickRecord.widthLocation,``Program.TickRecord.copy,
+      ``Program.TickRecord.inactive,``Program.TickRecord.ready,
+      ``Program.TickMigrate.written,``Program.TickMigrate.decision,
+      ``Program.TickMigrate.receipt,``Program.TickDirectory.header,
+      ``Program.TickDirectory.preserved,``Program.TickDirectory.lookup,
+      ``Program.TickDirectory.updated,``Program.TickDirectory.found,
+      ``Program.TickAdmission.acceptsInsert,``Program.TickAdmission.acceptsRemoval,
+      ``Program.TickAdmission.same,``Program.TickAdmission.different,
+      ``Program.TickRule.inactive,``Program.TickRule.rule,
+      ``Program.TickAgreement.absent,``Program.TickAgreement.same,
+      ``Program.TickAgreement.different,``Program.TickAgreement.host,
+      ``Program.TickProjection.key,``Program.TickProjection.destination,
+      ``Program.TickProjection.keep,``Program.TickProjection.origin,
+      ``Program.TickProjection.other,``Program.TickAccounting.balance,
+      ``Program.TickReceipt.decision,``Program.TickReceipt.indexed,
+      ``Program.TickReceipt.inactive] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

@@ -27509,3 +27509,776 @@ constructor:
     (stay = true → 0 < (Program.TickCell.entry raw loc.offset).generation) →
       Program.Tick.arrive a m cap stay s = LeanSVM.SvmStep.ok () t →
         ∃ d, Program.TickArrival.accepts raw loc.offset x cap stay d ∧ Program.TickArrival.Post s t a m loc raw d
+Program.TickRevisit.bound : ∀ (xs : Venue.Wire.Bytes) (i k : Nat), Venue.Wire.read xs i k < 256 ^ k
+@Program.TickRevisit.bits : ∀ {i : Nat} (r : Venue.CashWire.Raw) (c : Venue.Tick.Cell),
+  i < 64 →
+    Program.TickPatch.bitmap r i c < 2 ^ 64 ∧
+      ∀ (j : Nat),
+        j < 64 →
+          (Program.TickPatch.bitmap r i c).testBit j =
+            if i = j then decide (0 < c.count) else (Venue.Wire.read r.data 33 8).testBit j
+def Program.TickRevisit.first : Venue.CashWire.Raw → Venue.Tick.Location → Venue.Tick.Cell → Venue.Wire.Bytes :=
+fun r loc c => Venue.Wire.put r.data 33 (Venue.Wire.encode 8 (Program.TickPatch.bitmap r loc.offset c))
+def Program.TickRevisit.second : Venue.CashWire.Raw → Venue.Tick.Location → Venue.Tick.Cell → Venue.Wire.Bytes :=
+fun r loc c => Venue.Wire.put (Program.TickRevisit.first r loc c) (41 + 60 * loc.offset) (Program.TickPatch.data c)
+@Program.TickRevisit.sizes : ∀ {r : Venue.CashWire.Raw} {loc : Venue.Tick.Location},
+  List.length r.data = 4393 →
+    loc.offset < 64 →
+      ∀ (c : Venue.Tick.Cell),
+        List.length (Program.TickRevisit.first r loc c) = 4393 ∧
+          List.length (Program.TickRevisit.second r loc c) = 4393 ∧
+            List.length (Venue.Tick.writeCell r loc c).data = 4393
+@Program.TickRevisit.mask : ∀ {r : Venue.CashWire.Raw} {loc : Venue.Tick.Location},
+  List.length r.data = 4393 →
+    loc.offset < 64 →
+      ∀ (c : Venue.Tick.Cell),
+        Venue.Wire.read (Venue.Tick.writeCell r loc c).data 33 8 = Program.TickPatch.bitmap r loc.offset c
+@Program.TickRevisit.neighbor : ∀ {r : Venue.CashWire.Raw} {loc : Venue.Tick.Location} {j : Nat},
+  List.length r.data = 4393 →
+    loc.offset < 64 →
+      j < 64 →
+        loc.offset ≠ j →
+          ∀ (c : Venue.Tick.Cell),
+            Program.TickCell.entry (Venue.Tick.writeCell r loc c) j = Program.TickCell.entry r j ∧
+              (Program.TickCell.occupied (Venue.Tick.writeCell r loc c) j ↔ Program.TickCell.occupied r j)
+structure Program.TickReadback.Fits (c : Venue.Tick.Cell) : Prop
+number of parameters: 1
+fields:
+  Program.TickReadback.Fits.count : c.count < 2 ^ 32
+  Program.TickReadback.Fits.generation : c.generation < 2 ^ 64
+  Program.TickReadback.Fits.qty : c.q.natAbs < 2 ^ 127
+  Program.TickReadback.Fits.weight : c.weight.natAbs < 2 ^ 127
+  Program.TickReadback.Fits.cash : 0 ≤ c.cash ∧ c.cash < 2 ^ 128
+  Program.TickReadback.Fits.whole : 0 ≤ c.whole ∧ c.whole < 2 ^ 64
+constructor:
+  Program.TickReadback.Fits.mk {c : Venue.Tick.Cell} (count : c.count < 2 ^ 32) (generation : c.generation < 2 ^ 64)
+    (qty : c.q.natAbs < 2 ^ 127) (weight : c.weight.natAbs < 2 ^ 127) (cash : 0 ≤ c.cash ∧ c.cash < 2 ^ 128)
+    (whole : 0 ≤ c.whole ∧ c.whole < 2 ^ 64) : Program.TickReadback.Fits c
+@Program.TickReadback.fits : ∀ {r : Venue.CashWire.Raw} {i : Nat} {c : Venue.Tick.Cell} {x : Venue.Tick.Member}
+  {g : Nat}, Program.TickDeparture.accepts r i x g c → Program.TickReadback.Fits c ∧ 0 < c.generation
+Program.TickReadback.field : ∀ (xs pre post : Venue.Wire.Bytes) (i k n x : Nat),
+  List.length pre = k →
+    i ≤ List.length xs →
+      x < 256 ^ n → Venue.Wire.read (Venue.Wire.put xs i (pre ++ Venue.Wire.encode n x ++ post)) (i + k) n = x
+Program.TickReadback.signed : ∀ (bytes : Venue.Wire.Bytes) (k : Nat) (x : Int),
+  x.natAbs < 2 ^ 127 → Venue.Wire.read bytes k 16 = (x % 256 ^ 16).toNat → Venue.RiskWire.signed bytes k 16 = x
+@Program.TickReadback.cell : ∀ {r : Venue.CashWire.Raw} {loc : Venue.Tick.Location} {c : Venue.Tick.Cell},
+  List.length r.data = 4393 →
+    loc.offset < 64 →
+      Program.TickReadback.Fits c →
+        Program.TickCell.entry (Venue.Tick.writeCell r loc c) loc.offset = c ∧
+          Program.TickCell.occupied (Venue.Tick.writeCell r loc c) loc.offset
+Program.TickRewrite.twice : ∀ (xs a b : Venue.Wire.Bytes) (i : Nat),
+  List.length a = List.length b →
+    i + List.length a ≤ List.length xs → Venue.Wire.put (Venue.Wire.put xs i a) i b = Venue.Wire.put xs i b
+@Program.TickRewrite.replace : ∀ {r : Venue.CashWire.Raw} {loc : Venue.Tick.Location},
+  List.length r.data = 4393 →
+    loc.offset < 64 →
+      ∀ (c d : Venue.Tick.Cell),
+        Program.TickPatch.bitmap (Venue.Tick.writeCell r loc c) loc.offset d = Program.TickPatch.bitmap r loc.offset d
+Program.TickRewrite.repeatWrites : ∀ (xs a b c d e f : Venue.Wire.Bytes) (i j k : Nat),
+  i + List.length a ≤ j →
+    j + List.length b ≤ k →
+      k + List.length c ≤ List.length xs →
+        List.length a = List.length d →
+          List.length b = List.length e →
+            List.length c = List.length f →
+              Venue.Wire.put
+                  (Venue.Wire.put (Venue.Wire.put (Venue.Wire.put (Venue.Wire.put (Venue.Wire.put xs i a) j b) k c) i d)
+                    j e)
+                  k f =
+                Venue.Wire.put (Venue.Wire.put (Venue.Wire.put xs i d) j e) k f
+@Program.TickRewrite.same : ∀ {r : Venue.CashWire.Raw} {loc : Venue.Tick.Location},
+  List.length r.data = 4393 →
+    loc.offset < 64 →
+      ∀ (c d : Venue.Tick.Cell),
+        Venue.Tick.writeCell (Venue.Tick.writeCell r loc c) loc d = Venue.Tick.writeCell r loc d
+structure Program.TickPath.Site : Type
+number of parameters: 0
+fields:
+  Program.TickPath.Site.p : LeanSVM.Ptr
+  Program.TickPath.Site.raw : Venue.CashWire.Raw
+  Program.TickPath.Site.loc : Venue.Tick.Location
+  Program.TickPath.Site.x : Venue.Tick.Member
+constructor:
+  Program.TickPath.Site.mk (p : LeanSVM.Ptr) (raw : Venue.CashWire.Raw) (loc : Venue.Tick.Location)
+    (x : Venue.Tick.Member) : Program.TickPath.Site
+def Program.TickPath.apart : LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun a b => UInt64.toNat a + 4393 ≤ UInt64.toNat b ∨ UInt64.toNat b + 4393 ≤ UInt64.toNat a
+structure Program.TickPath.Pages (a b : Program.TickPath.Site) : Prop
+number of parameters: 2
+fields:
+  Program.TickPath.Pages.same : a.p = b.p → a.raw = b.raw
+  Program.TickPath.Pages.separated : a.p ≠ b.p → Program.TickPath.apart a.p b.p
+  Program.TickPath.Pages.staying : a.loc = b.loc ↔ a.p = b.p ∧ a.loc.offset = b.loc.offset
+constructor:
+  Program.TickPath.Pages.mk {a b : Program.TickPath.Site} (same : a.p = b.p → a.raw = b.raw)
+    (separated : a.p ≠ b.p → Program.TickPath.apart a.p b.p)
+    (staying : a.loc = b.loc ↔ a.p = b.p ∧ a.loc.offset = b.loc.offset) : Program.TickPath.Pages a b
+def Program.TickPath.stay : Program.TickPath.Site → Program.TickPath.Site → Bool :=
+fun a b => decide (a.loc = b.loc)
+def Program.TickPath.middle : Program.TickPath.Site → Program.TickPath.Site → Venue.Tick.Cell → Venue.CashWire.Raw :=
+fun a b c => if a.p = b.p then Venue.Tick.writeCell a.raw a.loc c else b.raw
+def Program.TickPath.final : Program.TickPath.Site →
+  Program.TickPath.Site → Venue.Tick.Cell → Venue.Tick.Cell → Venue.CashWire.Raw :=
+fun a b c d => Venue.Tick.writeCell (Program.TickPath.middle a b c) b.loc d
+def Program.TickPath.source : Program.TickPath.Site →
+  Program.TickPath.Site → Venue.Tick.Cell → Venue.Tick.Cell → Venue.CashWire.Raw :=
+fun a b c d => if a.p = b.p then Program.TickPath.final a b c d else Venue.Tick.writeCell a.raw a.loc c
+Program.TickPath.equal : ∀ (u v : Venue.Tick.Location), (u == v) = decide (u = v)
+@Program.TickPath.pages : ∀ {a b : Program.TickPath.Site} {e : Venue.Governance.Env} {l : Venue.CashWire.Raw}
+  {shard : Nat},
+  Program.TickHeader.accepts e a.raw l shard a.loc →
+    Program.TickHeader.accepts e b.raw l shard b.loc →
+      Venue.Tick.pageKey e l shard a.loc = some a.raw.account.key →
+        Venue.Tick.pageKey e l shard b.loc = some b.raw.account.key →
+          (a.raw.account.key = b.raw.account.key → a.p = b.p) →
+            (a.p = b.p → a.raw = b.raw) → (a.p ≠ b.p → Program.TickPath.apart a.p b.p) → Program.TickPath.Pages a b
+@Program.TickPath.test : ∀ {a b : Program.TickPath.Site},
+  Program.TickPath.Pages a b →
+    a.loc.offset < 64 →
+      b.loc.offset < 64 →
+        (a.p == b.p && UInt8.ofNat a.loc.offset == UInt8.ofNat b.loc.offset) = Program.TickPath.stay a b
+@Program.TickPath.stayed : ∀ {a b : Program.TickPath.Site} {c : Venue.Tick.Cell} {g : Nat},
+  Program.TickPath.Pages a b →
+    List.length a.raw.data = 4393 →
+      a.loc.offset < 64 →
+        a.loc = b.loc →
+          Program.TickDeparture.accepts a.raw a.loc.offset a.x g c →
+            Program.TickCell.entry (Program.TickPath.middle a b c) b.loc.offset = c ∧
+              Program.TickCell.occupied (Program.TickPath.middle a b c) b.loc.offset ∧
+                0 < c.generation ∧
+                  ∀ (d : Venue.Tick.Cell), Program.TickPath.final a b c d = Venue.Tick.writeCell a.raw a.loc d
+@Program.TickPath.moved : ∀ {a b : Program.TickPath.Site},
+  Program.TickPath.Pages a b →
+    List.length a.raw.data = 4393 →
+      a.loc.offset < 64 →
+        b.loc.offset < 64 →
+          a.loc ≠ b.loc →
+            ∀ (c : Venue.Tick.Cell),
+              Program.TickCell.entry (Program.TickPath.middle a b c) b.loc.offset =
+                  Program.TickCell.entry b.raw b.loc.offset ∧
+                (Program.TickCell.occupied (Program.TickPath.middle a b c) b.loc.offset ↔
+                  Program.TickCell.occupied b.raw b.loc.offset)
+structure Program.TickHandoff.Pair (s : LeanSVM.SvmState) (a b : Program.TickPath.Site) (m n : LeanSVM.Ptr) : Prop
+number of parameters: 5
+fields:
+  Program.TickHandoff.Pair.pages : Program.TickPath.Pages a b
+  Program.TickHandoff.Pair.old : Program.TickBody.Input s a.p m a.loc.offset a.raw a.x
+  Program.TickHandoff.Pair.dest : Program.TickBody.Input s b.p n b.loc.offset b.raw b.x
+  Program.TickHandoff.Pair.stack : 448 ≤ s.stackSp.toNat
+  Program.TickHandoff.Pair.sep : UInt64.toNat n + 83 ≤ UInt64.toNat a.p
+constructor:
+  Program.TickHandoff.Pair.mk {s : LeanSVM.SvmState} {a b : Program.TickPath.Site} {m n : LeanSVM.Ptr}
+    (pages : Program.TickPath.Pages a b) (old : Program.TickBody.Input s a.p m a.loc.offset a.raw a.x)
+    (dest : Program.TickBody.Input s b.p n b.loc.offset b.raw b.x) (stack : 448 ≤ s.stackSp.toNat)
+    (sep : UInt64.toNat n + 83 ≤ UInt64.toNat a.p) : Program.TickHandoff.Pair s a b m n
+@Program.TickHandoff.outsidePage : ∀ {p j : LeanSVM.Ptr} {i : Nat},
+  Program.TickCounter.Layout p i → ¬LeanSVM.Verify.inSpanNat p 4393 j → Program.TickPatch.outside p i j
+@Program.TickHandoff.member : ∀ {s t : LeanSVM.SvmState} {a b : Program.TickPath.Site} {m n : LeanSVM.Ptr}
+  {c : Venue.Tick.Cell},
+  Program.TickHandoff.Pair s a b m n →
+    Program.TickDeparture.Post s t a.p a.loc a.raw c →
+      t.readU8 (n + 10) = s.readU8 (n + 10) ∧
+        Program.TickMemberActive.Fields t n b.x ∧ t.readU64 (n + 75) = s.readU64 (n + 75)
+@Program.TickHandoff.target : ∀ {s t : LeanSVM.SvmState} {a b : Program.TickPath.Site} {m n : LeanSVM.Ptr}
+  {c : Venue.Tick.Cell},
+  Program.TickHandoff.Pair s a b m n →
+    Program.TickDeparture.Post s t a.p a.loc a.raw c →
+      Program.TickBody.Input t b.p n b.loc.offset (Program.TickPath.middle a b c) b.x
+@Program.TickHandoff.positive : ∀ {s : LeanSVM.SvmState} {a b : Program.TickPath.Site} {m n : LeanSVM.Ptr}
+  {c : Venue.Tick.Cell},
+  Program.TickHandoff.Pair s a b m n →
+    ∀ {g : Nat},
+      Program.TickDeparture.accepts a.raw a.loc.offset a.x g c →
+        Program.TickPath.stay a b = true →
+          0 < (Program.TickCell.entry (Program.TickPath.middle a b c) b.loc.offset).generation
+def Program.TickTransit.accepts : Program.TickPath.Site →
+  Program.TickPath.Site → Nat → LeanSVM.Ptr → Venue.Tick.Cell → Venue.Tick.Cell → Prop :=
+fun a b g cap c d =>
+  Program.TickDeparture.accepts a.raw a.loc.offset a.x g c ∧
+    Program.TickArrival.accepts (Program.TickPath.middle a b c) b.loc.offset b.x cap (Program.TickPath.stay a b) d
+structure Program.TickTransit.Post (s t : LeanSVM.SvmState) (a b : Program.TickPath.Site) (n : LeanSVM.Ptr)
+  (c d : Venue.Tick.Cell) : Prop
+number of parameters: 7
+fields:
+  Program.TickTransit.Post.left : Program.OwnerImage.BytesAt t a.p (Program.TickPath.source a b c d).data
+  Program.TickTransit.Post.right : Program.OwnerImage.BytesAt t b.p (Program.TickPath.final a b c d).data
+  Program.TickTransit.Post.generation : (t.readU64 (n + 19)).toNat = d.generation
+  Program.TickTransit.Post.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        Program.TickPatch.outside a.p a.loc.offset j →
+          Program.TickPatch.outside b.p b.loc.offset j → ¬LeanSVM.Verify.inSpanNat (n + 19) 8 j → t.mem j = s.mem j
+  Program.TickTransit.Post.level : t.stackSp.toNat + 448 = s.stackSp.toNat
+  Program.TickTransit.Post.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.TickTransit.Post.mk {s t : LeanSVM.SvmState} {a b : Program.TickPath.Site} {n : LeanSVM.Ptr}
+    {c d : Venue.Tick.Cell} (left : Program.OwnerImage.BytesAt t a.p (Program.TickPath.source a b c d).data)
+    (right : Program.OwnerImage.BytesAt t b.p (Program.TickPath.final a b c d).data)
+    (generation : (t.readU64 (n + 19)).toNat = d.generation)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          Program.TickPatch.outside a.p a.loc.offset j →
+            Program.TickPatch.outside b.p b.loc.offset j → ¬LeanSVM.Verify.inSpanNat (n + 19) 8 j → t.mem j = s.mem j)
+    (level : t.stackSp.toNat + 448 = s.stackSp.toNat)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.TickTransit.Post s t a b n c d
+def Program.TickTransit.run : Program.TickPath.Site →
+  Program.TickPath.Site → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a b m n cap => do
+  Program.Tick.depart a.p m
+  Program.Tick.arrive b.p n cap (Program.TickPath.stay a b)
+@Program.TickTransit.joined : ∀ {s t u : LeanSVM.SvmState} {a b : Program.TickPath.Site} {m n : LeanSVM.Ptr}
+  {c d : Venue.Tick.Cell},
+  Program.TickHandoff.Pair s a b m n →
+    Program.TickDeparture.Post s t a.p a.loc a.raw c →
+      Program.TickArrival.Post t u b.p n b.loc (Program.TickPath.middle a b c) d →
+        Program.TickTransit.Post s u a b n c d
+@Program.TickTransit.receipt : ∀ {s u : LeanSVM.SvmState} {a b : Program.TickPath.Site} {m n cap : LeanSVM.Ptr},
+  Program.TickHandoff.Pair s a b m n →
+    Program.TickTransit.run a b m n cap s = LeanSVM.SvmStep.ok () u →
+      ∃ c d, Program.TickTransit.accepts a b (s.readU64 (m + 19)).toNat cap c d ∧ Program.TickTransit.Post s u a b n c d
+@Program.TickTransit.decision : ∀ {s : LeanSVM.SvmState} {a b : Program.TickPath.Site} {m n cap : LeanSVM.Ptr},
+  Program.TickHandoff.Pair s a b m n →
+    ((∃ u, Program.TickTransit.run a b m n cap s = LeanSVM.SvmStep.ok () u) ↔
+      ∃ c d, Program.TickTransit.accepts a b (s.readU64 (m + 19)).toNat cap c d)
+def Program.TickDispatch.copy : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx r => LeanSVM.memcpy (r + 81) (ctx + 328) 27
+structure Program.TickDispatch.Input (s : LeanSVM.SvmState) (ctx layout cap : LeanSVM.Ptr)
+  (a b : Program.TickPath.Site) : Prop
+number of parameters: 6
+fields:
+  Program.TickDispatch.Input.pair : Program.TickHandoff.Pair s a b (ctx + 240) (ctx + 328)
+  Program.TickDispatch.Input.tag : s.readU8 (ctx + 328) = 1
+  Program.TickDispatch.Input.fromPtr : s.readU64 (ctx + 416) = a.p
+  Program.TickDispatch.Input.toPtr : s.readU64 (ctx + 424) = b.p
+  Program.TickDispatch.Input.fromRoom : 17179869184 ≤ UInt64.toNat a.p ∧ UInt64.toNat a.p + 4393 < 2 ^ 64
+  Program.TickDispatch.Input.toRoom : 17179869184 ≤ UInt64.toNat b.p ∧ UInt64.toNat b.p + 4393 < 2 ^ 64
+  Program.TickDispatch.Input.value : s.readU64 (layout + 56) = cap
+  Program.TickDispatch.Input.low : s.stackSp.toNat ≤ UInt64.toNat (layout + 56)
+  Program.TickDispatch.Input.high : UInt64.toNat (layout + 56) + 8 ≤ UInt64.toNat a.p
+constructor:
+  Program.TickDispatch.Input.mk {s : LeanSVM.SvmState} {ctx layout cap : LeanSVM.Ptr} {a b : Program.TickPath.Site}
+    (pair : Program.TickHandoff.Pair s a b (ctx + 240) (ctx + 328)) (tag : s.readU8 (ctx + 328) = 1)
+    (fromPtr : s.readU64 (ctx + 416) = a.p) (toPtr : s.readU64 (ctx + 424) = b.p)
+    (fromRoom : 17179869184 ≤ UInt64.toNat a.p ∧ UInt64.toNat a.p + 4393 < 2 ^ 64)
+    (toRoom : 17179869184 ≤ UInt64.toNat b.p ∧ UInt64.toNat b.p + 4393 < 2 ^ 64) (value : s.readU64 (layout + 56) = cap)
+    (low : s.stackSp.toNat ≤ UInt64.toNat (layout + 56)) (high : UInt64.toNat (layout + 56) + 8 ≤ UInt64.toNat a.p) :
+    Program.TickDispatch.Input s ctx layout cap a b
+@Program.TickDispatch.skip : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr},
+  s.readU8 (ctx + 328) ≠ 1 →
+    ∀ (layout r : LeanSVM.Ptr), Program.Tick.migrate ctx layout r s = Program.TickDispatch.copy ctx r s
+@Program.TickDispatch.limit : ∀ {s t : LeanSVM.SvmState} {ctx layout cap : LeanSVM.Ptr} {a b : Program.TickPath.Site},
+  Program.TickDispatch.Input s ctx layout cap a b →
+    Program.Tick.depart a.p (ctx + 240) s = LeanSVM.SvmStep.ok () t →
+      LeanSVM.loadU64 layout 56 t = LeanSVM.SvmStep.ok cap t
+@Program.TickDispatch.route : ∀ {s : LeanSVM.SvmState} {ctx layout cap : LeanSVM.Ptr} {a b : Program.TickPath.Site},
+  Program.TickDispatch.Input s ctx layout cap a b →
+    ∀ (r : LeanSVM.Ptr),
+      Program.Tick.migrate ctx layout r s =
+        (Program.Tick.depart a.p (ctx + 240) >>= fun x => do
+            let k ← LeanSVM.loadU64 layout 56
+            Program.Tick.arrive b.p (ctx + 328) k (Program.TickPath.stay a b)
+            Program.TickDispatch.copy ctx r)
+          s
+@Program.TickDispatch.indexed : ∀ {s u : LeanSVM.SvmState} {ctx r layout cap : LeanSVM.Ptr}
+  {a b : Program.TickPath.Site},
+  Program.TickDispatch.Input s ctx layout cap a b →
+    (Program.Tick.migrate ctx layout r s = LeanSVM.SvmStep.ok () u ↔
+      ∃ t,
+        Program.TickTransit.run a b (ctx + 240) (ctx + 328) cap s = LeanSVM.SvmStep.ok () t ∧
+          Program.TickDispatch.copy ctx r t = LeanSVM.SvmStep.ok () u)
+structure Program.TickRecord.Record (s : LeanSVM.SvmState) (ctx r : LeanSVM.Ptr) (rec : Venue.CashWire.Raw) : Prop
+number of parameters: 4
+fields:
+  Program.TickRecord.Record.image : Program.OwnerImage.BytesAt s r rec.data
+  Program.TickRecord.Record.size : List.length rec.data = 124
+  Program.TickRecord.Record.sep : UInt64.toNat (ctx + 328) + 83 ≤ UInt64.toNat r
+constructor:
+  Program.TickRecord.Record.mk {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+    (image : Program.OwnerImage.BytesAt s r rec.data) (size : List.length rec.data = 124)
+    (sep : UInt64.toNat (ctx + 328) + 83 ≤ UInt64.toNat r) : Program.TickRecord.Record s ctx r rec
+structure Program.TickRecord.Live (s : LeanSVM.SvmState) (ctx r : LeanSVM.Ptr) (rec : Venue.CashWire.Raw)
+  (a b : Program.TickPath.Site) : Prop
+number of parameters: 6
+fields:
+  Program.TickRecord.Live.recData : Program.TickRecord.Record s ctx r rec
+  Program.TickRecord.Live.beforeA : UInt64.toNat r + 124 ≤ UInt64.toNat a.p
+  Program.TickRecord.Live.beforeB : UInt64.toNat r + 124 ≤ UInt64.toNat b.p
+  Program.TickRecord.Live.prefixBytes : Program.OwnerImage.BytesAt s (ctx + 328)
+      (Program.TickLocationImage.locationBytes b.loc)
+constructor:
+  Program.TickRecord.Live.mk {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+    {a b : Program.TickPath.Site} (recData : Program.TickRecord.Record s ctx r rec)
+    (beforeA : UInt64.toNat r + 124 ≤ UInt64.toNat a.p) (beforeB : UInt64.toNat r + 124 ≤ UInt64.toNat b.p)
+    (prefixBytes : Program.OwnerImage.BytesAt s (ctx + 328) (Program.TickLocationImage.locationBytes b.loc)) :
+    Program.TickRecord.Live s ctx r rec a b
+def Program.TickRecord.update : Venue.CashWire.Raw → Venue.Wire.Bytes → Venue.CashWire.Raw :=
+fun rec xs =>
+  { account := rec.account, signer := rec.signer, executable := rec.executable, data := Venue.Wire.put rec.data 81 xs }
+@Program.TickRecord.size : ∀ {rec : Venue.CashWire.Raw} {xs : Venue.Wire.Bytes},
+  List.length rec.data = 124 → List.length xs = 27 → List.length (Program.TickRecord.update rec xs).data = 124
+Program.TickRecord.widthLocation : ∀ (loc : Venue.Tick.Location) (g : Nat), List.length (Venue.Tick.location loc g) = 27
+@Program.TickRecord.copy : ∀ {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+  {xs : Venue.Wire.Bytes},
+  Program.TickRecord.Record s ctx r rec →
+    Program.OwnerImage.BytesAt s (ctx + 328) xs →
+      List.length xs = 27 →
+        ∃ t,
+          Program.TickDispatch.copy ctx r s = LeanSVM.SvmStep.ok () t ∧
+            Program.StoreImage.Updated s t r (Program.TickRecord.update rec xs).data ∧ t.stackSp = s.stackSp
+@Program.TickRecord.inactive : ∀ {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw},
+  Program.TickRecord.Record s ctx r rec →
+    ∀ (orders : Bool),
+      Program.OwnerImage.BytesAt s (ctx + 328)
+          (if orders = true then 2 :: Venue.Creation.zeros 26 else Venue.Creation.zeros 27) →
+        ∀ (layout : LeanSVM.Ptr),
+          ∃ t,
+            Program.Tick.migrate ctx layout r s = LeanSVM.SvmStep.ok () t ∧
+              Program.StoreImage.Updated s t r
+                  (Program.TickRecord.update rec
+                      (if orders = true then 2 :: Venue.Creation.zeros 26 else Venue.Creation.zeros 27)).data ∧
+                t.stackSp = s.stackSp
+@Program.TickRecord.ready : ∀ {s t : LeanSVM.SvmState} {ctx r layout cap : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+  {a b : Program.TickPath.Site} {c d : Venue.Tick.Cell},
+  Program.TickDispatch.Input s ctx layout cap a b →
+    Program.TickRecord.Live s ctx r rec a b →
+      Program.TickTransit.Post s t a b (ctx + 328) c d →
+        Program.TickRecord.Record t ctx r rec ∧
+          Program.OwnerImage.BytesAt t (ctx + 328) (Venue.Tick.location b.loc d.generation)
+structure Program.TickMigrate.Post (s u : LeanSVM.SvmState) (ctx r : LeanSVM.Ptr) (rec : Venue.CashWire.Raw)
+  (a b : Program.TickPath.Site) (c d : Venue.Tick.Cell) : Prop
+number of parameters: 9
+fields:
+  Program.TickMigrate.Post.left : Program.OwnerImage.BytesAt u a.p (Program.TickPath.source a b c d).data
+  Program.TickMigrate.Post.right : Program.OwnerImage.BytesAt u b.p (Program.TickPath.final a b c d).data
+  Program.TickMigrate.Post.record : Program.OwnerImage.BytesAt u r
+      (Program.TickRecord.update rec (Venue.Tick.location b.loc d.generation)).data
+  Program.TickMigrate.Post.member : Program.OwnerImage.BytesAt u (ctx + 328) (Venue.Tick.location b.loc d.generation)
+  Program.TickMigrate.Post.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        Program.TickPatch.outside a.p a.loc.offset j →
+          Program.TickPatch.outside b.p b.loc.offset j →
+            ¬LeanSVM.Verify.inSpanNat (ctx + 328 + 19) 8 j → ¬LeanSVM.Verify.inSpanNat r 124 j → u.mem j = s.mem j
+  Program.TickMigrate.Post.level : u.stackSp.toNat + 448 = s.stackSp.toNat
+  Program.TickMigrate.Post.trace : Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s
+constructor:
+  Program.TickMigrate.Post.mk {s u : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+    {a b : Program.TickPath.Site} {c d : Venue.Tick.Cell}
+    (left : Program.OwnerImage.BytesAt u a.p (Program.TickPath.source a b c d).data)
+    (right : Program.OwnerImage.BytesAt u b.p (Program.TickPath.final a b c d).data)
+    (record :
+      Program.OwnerImage.BytesAt u r (Program.TickRecord.update rec (Venue.Tick.location b.loc d.generation)).data)
+    (member : Program.OwnerImage.BytesAt u (ctx + 328) (Venue.Tick.location b.loc d.generation))
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          Program.TickPatch.outside a.p a.loc.offset j →
+            Program.TickPatch.outside b.p b.loc.offset j →
+              ¬LeanSVM.Verify.inSpanNat (ctx + 328 + 19) 8 j → ¬LeanSVM.Verify.inSpanNat r 124 j → u.mem j = s.mem j)
+    (level : u.stackSp.toNat + 448 = s.stackSp.toNat)
+    (trace : Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s) :
+    Program.TickMigrate.Post s u ctx r rec a b c d
+@Program.TickMigrate.written : ∀ {s t : LeanSVM.SvmState} {ctx r layout cap : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+  {a b : Program.TickPath.Site} {c d : Venue.Tick.Cell},
+  Program.TickDispatch.Input s ctx layout cap a b →
+    Program.TickRecord.Live s ctx r rec a b →
+      Program.TickTransit.Post s t a b (ctx + 328) c d →
+        ∃ u,
+          Program.TickDispatch.copy ctx r t = LeanSVM.SvmStep.ok () u ∧ Program.TickMigrate.Post s u ctx r rec a b c d
+@Program.TickMigrate.decision : ∀ {s : LeanSVM.SvmState} {ctx r layout cap : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+  {a b : Program.TickPath.Site},
+  Program.TickDispatch.Input s ctx layout cap a b →
+    Program.TickRecord.Live s ctx r rec a b →
+      ((∃ u, Program.Tick.migrate ctx layout r s = LeanSVM.SvmStep.ok () u) ↔
+        ∃ c d, Program.TickTransit.accepts a b (s.readU64 (ctx + 240 + 19)).toNat cap c d)
+@Program.TickMigrate.receipt : ∀ {s u : LeanSVM.SvmState} {ctx r layout cap : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+  {a b : Program.TickPath.Site},
+  Program.TickDispatch.Input s ctx layout cap a b →
+    Program.TickRecord.Live s ctx r rec a b →
+      Program.Tick.migrate ctx layout r s = LeanSVM.SvmStep.ok () u →
+        ∃ c d,
+          Program.TickTransit.accepts a b (s.readU64 (ctx + 240 + 19)).toNat cap c d ∧
+            Program.TickMigrate.Post s u ctx r rec a b c d
+@Program.TickDirectory.header : ∀ {r : Venue.CashWire.Raw} {loc : Venue.Tick.Location},
+  List.length r.data = 4393 →
+    loc.offset < 64 → ∀ (c : Venue.Tick.Cell), List.take 33 (Venue.Tick.writeCell r loc c).data = List.take 33 r.data
+@Program.TickDirectory.preserved : ∀ {r l : Venue.CashWire.Raw} {loc other : Venue.Tick.Location} {shard : Nat}
+  {e : Venue.Governance.Env},
+  List.length r.data = 4393 →
+    loc.offset < 64 →
+      ∀ (c : Venue.Tick.Cell),
+        Program.TickHeader.accepts e r l shard other →
+          Program.TickHeader.accepts e (Venue.Tick.writeCell r loc c) l shard other
+Program.TickDirectory.lookup : ∀ (key : Venue.CashAccounts.Key) (r : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw),
+  Venue.RiskWire.lookup (Venue.Tick.replace xs r) key =
+    Option.map (fun y => if (y.account.key == r.account.key) = true then r else y) (Venue.RiskWire.lookup xs key)
+structure Program.TickDirectory.Resolved (e : Venue.Governance.Env) (l : Venue.CashWire.Raw) (shard : Nat)
+  (xs : List Venue.CashWire.Raw) (a : Program.TickPath.Site) : Prop
+number of parameters: 5
+fields:
+  Program.TickDirectory.Resolved.key : Venue.Tick.pageKey e l shard a.loc = some a.raw.account.key
+  Program.TickDirectory.Resolved.lookup : Venue.RiskWire.lookup xs a.raw.account.key = some a.raw
+  Program.TickDirectory.Resolved.header : Program.TickHeader.accepts e a.raw l shard a.loc
+  Program.TickDirectory.Resolved.signed : -2 ^ 63 ≤ a.loc.page ∧ a.loc.page < 2 ^ 63
+  Program.TickDirectory.Resolved.off : a.loc.offset < 64
+  Program.TickDirectory.Resolved.size : List.length a.raw.data = 4393
+constructor:
+  Program.TickDirectory.Resolved.mk {e : Venue.Governance.Env} {l : Venue.CashWire.Raw} {shard : Nat}
+    {xs : List Venue.CashWire.Raw} {a : Program.TickPath.Site}
+    (key : Venue.Tick.pageKey e l shard a.loc = some a.raw.account.key)
+    (lookup : Venue.RiskWire.lookup xs a.raw.account.key = some a.raw)
+    (header : Program.TickHeader.accepts e a.raw l shard a.loc) (signed : -2 ^ 63 ≤ a.loc.page ∧ a.loc.page < 2 ^ 63)
+    (off : a.loc.offset < 64) (size : List.length a.raw.data = 4393) : Program.TickDirectory.Resolved e l shard xs a
+@Program.TickDirectory.updated : ∀ {l : Venue.CashWire.Raw} {shard : Nat} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site},
+  Program.TickDirectory.Resolved e l shard xs a →
+    Program.TickDirectory.Resolved e l shard xs b →
+      Program.TickPath.Pages a b →
+        (a.raw.account.key = b.raw.account.key → a.p = b.p) →
+          ∀ (c : Venue.Tick.Cell),
+            Program.TickDirectory.Resolved e l shard (Venue.Tick.replace xs (Venue.Tick.writeCell a.raw a.loc c))
+              { p := b.p, raw := Program.TickPath.middle a b c, loc := b.loc, x := b.x }
+@Program.TickDirectory.found : ∀ {l : Venue.CashWire.Raw} {shard : Nat} {e : Venue.Governance.Env}
+  {xs : List Venue.CashWire.Raw} {a : Program.TickPath.Site},
+  Program.TickDirectory.Resolved e l shard xs a →
+    Program.TickCell.occupied a.raw a.loc.offset →
+      Venue.Tick.find e l shard a.loc xs = some (a.raw, Program.TickCell.entry a.raw a.loc.offset)
+@Program.TickAdmission.acceptsInsert : ∀ {cap : LeanSVM.Ptr} {d : Venue.Tick.Cell} {raw : Venue.CashWire.Raw} {i : Nat}
+  {x : Venue.Tick.Member} {keep : Bool},
+  Program.TickCell.occupied raw i →
+    Venue.Tick.backed (Program.TickCell.entry raw i) = true →
+      Venue.Tick.envelope (Program.TickCell.entry raw i) = true →
+        (Program.TickArrival.accepts raw i x cap keep d ↔
+          Venue.Tick.insert (Program.TickCell.entry raw i) x (UInt64.toNat cap) keep = some d)
+@Program.TickAdmission.acceptsRemoval : ∀ {a : Program.TickPath.Site} {g : Nat} {c : Venue.Tick.Cell},
+  Program.TickCell.occupied a.raw a.loc.offset →
+    Program.TickInspect.valid (Program.TickCell.entry a.raw a.loc.offset) a.x.q →
+      (∃ xs, Program.TickRemainder.Funds (Program.TickCell.entry a.raw a.loc.offset) (a.x :: xs)) →
+        (Program.TickDeparture.accepts a.raw a.loc.offset a.x g c ↔
+          Venue.Tick.remove (Program.TickCell.entry a.raw a.loc.offset) a.x g = some c)
+@Program.TickAdmission.same : ∀ {a b : Program.TickPath.Site} {g : Nat} {cap : LeanSVM.Ptr} {c d : Venue.Tick.Cell},
+  Program.TickPath.Pages a b →
+    List.length a.raw.data = 4393 →
+      a.loc.offset < 64 →
+        a.loc = b.loc →
+          Program.TickDeparture.accepts a.raw a.loc.offset a.x g c →
+            (Program.TickArrival.accepts (Program.TickPath.middle a b c) b.loc.offset b.x cap
+                (Program.TickPath.stay a b) d ↔
+              Venue.Tick.insert c b.x (UInt64.toNat cap) true = some d)
+@Program.TickAdmission.different : ∀ {a b : Program.TickPath.Site} {cap : LeanSVM.Ptr} {c d : Venue.Tick.Cell},
+  Program.TickPath.Pages a b →
+    List.length a.raw.data = 4393 →
+      a.loc.offset < 64 →
+        b.loc.offset < 64 →
+          a.loc ≠ b.loc →
+            Venue.Tick.envelope (Program.TickCell.entry b.raw b.loc.offset) = true →
+              (Program.TickArrival.accepts (Program.TickPath.middle a b c) b.loc.offset b.x cap
+                  (Program.TickPath.stay a b) d ↔
+                Program.TickCell.occupied b.raw b.loc.offset ∧
+                  Venue.Tick.backed (Program.TickCell.entry b.raw b.loc.offset) = true ∧
+                    Venue.Tick.insert (Program.TickCell.entry b.raw b.loc.offset) b.x (UInt64.toNat cap) false = some d)
+def Program.TickRule.shard : Venue.CashWire.Raw → Nat :=
+fun rec => Venue.Wire.read rec.data 79 2
+def Program.TickRule.generation : Venue.CashWire.Raw → Nat :=
+fun rec => Venue.Wire.read rec.data 100 8
+structure Program.TickRule.Metadata (l rec : Venue.CashWire.Raw) (x y : Venue.Tick.Member) (orders : Bool) : Prop
+number of parameters: 5
+fields:
+  Program.TickRule.Metadata.quantity : x.q = y.q
+  Program.TickRule.Metadata.active : Venue.CashWire.byte rec 74 = 0
+  Program.TickRule.Metadata.domain : Venue.CashWire.key rec 42 = Venue.CashWire.key l 10
+  Program.TickRule.Metadata.id : Venue.Governance.field rec 75 4 = Venue.Governance.field l 42 4
+  Program.TickRule.Metadata.shardOk : Program.TickRule.shard rec < Venue.Wire.read l.data 54 2
+  Program.TickRule.Metadata.pending : (Venue.CashWire.byte rec 81 == 2) = orders
+constructor:
+  Program.TickRule.Metadata.mk {l rec : Venue.CashWire.Raw} {x y : Venue.Tick.Member} {orders : Bool}
+    (quantity : x.q = y.q) (active : Venue.CashWire.byte rec 74 = 0)
+    (domain : Venue.CashWire.key rec 42 = Venue.CashWire.key l 10)
+    (id : Venue.Governance.field rec 75 4 = Venue.Governance.field l 42 4)
+    (shardOk : Program.TickRule.shard rec < Venue.Wire.read l.data 54 2)
+    (pending : (Venue.CashWire.byte rec 81 == 2) = orders) : Program.TickRule.Metadata l rec x y orders
+structure Program.TickRule.Indexed (l rec : Venue.CashWire.Raw) (a b : Program.TickPath.Site) (cap : LeanSVM.Ptr) : Prop
+number of parameters: 5
+fields:
+  Program.TickRule.Indexed.link : Program.TickRule.Metadata l rec a.x b.x false
+  Program.TickRule.Indexed.live : a.x.q ≠ 0
+  Program.TickRule.Indexed.width : 0 < Venue.Wire.read l.data 46 8 ∧ Venue.Wire.read l.data 46 8 ≤ 10 ^ 15
+  Program.TickRule.Indexed.old : Venue.Tick.atTick a.x (Venue.Wire.read l.data 46 8) = a.loc
+  Program.TickRule.Indexed.dest : Venue.Tick.atTick b.x (Venue.Wire.read l.data 46 8) = b.loc
+  Program.TickRule.Indexed.previous : 0 < Program.TickRule.generation rec
+  Program.TickRule.Indexed.location : Venue.Governance.field rec 81 27 =
+      Venue.Tick.location a.loc (Program.TickRule.generation rec)
+  Program.TickRule.Indexed.limit : Venue.Wire.read l.data 56 8 = UInt64.toNat cap
+constructor:
+  Program.TickRule.Indexed.mk {l rec : Venue.CashWire.Raw} {a b : Program.TickPath.Site} {cap : LeanSVM.Ptr}
+    (link : Program.TickRule.Metadata l rec a.x b.x false) (live : a.x.q ≠ 0)
+    (width : 0 < Venue.Wire.read l.data 46 8 ∧ Venue.Wire.read l.data 46 8 ≤ 10 ^ 15)
+    (old : Venue.Tick.atTick a.x (Venue.Wire.read l.data 46 8) = a.loc)
+    (dest : Venue.Tick.atTick b.x (Venue.Wire.read l.data 46 8) = b.loc)
+    (previous : 0 < Program.TickRule.generation rec)
+    (location : Venue.Governance.field rec 81 27 = Venue.Tick.location a.loc (Program.TickRule.generation rec))
+    (limit : Venue.Wire.read l.data 56 8 = UInt64.toNat cap) : Program.TickRule.Indexed l rec a b cap
+def Program.TickRule.change : Program.TickPath.Site →
+  Program.TickPath.Site → List Venue.CashWire.Raw → Venue.Tick.Cell → Venue.Tick.Cell → Venue.Tick.Change :=
+fun a b xs c d =>
+  have image := Program.TickPath.final a b c d;
+  have start := Venue.Tick.replace xs (Venue.Tick.writeCell a.raw a.loc c);
+  if a.loc = b.loc then
+    { pages := Venue.Tick.replace xs image, used := [a.raw.account.key],
+      location := Venue.Tick.location b.loc d.generation }
+  else
+    { pages := Venue.Tick.replace start image, used := [a.raw.account.key, b.raw.account.key],
+      location := Venue.Tick.location b.loc d.generation }
+def Program.TickRule.step : Venue.Governance.Env →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      List Venue.CashWire.Raw →
+        Program.TickPath.Site → Program.TickPath.Site → LeanSVM.Ptr → Venue.Tick.Cell → Option Venue.Tick.Change :=
+fun e l rec xs a b cap c =>
+  if a.loc = b.loc then do
+    let d ← Venue.Tick.insert c b.x (UInt64.toNat cap) true
+    pure
+        { pages := Venue.Tick.replace xs (Venue.Tick.writeCell a.raw a.loc d), used := [a.raw.account.key],
+          location := Venue.Tick.location b.loc d.generation }
+  else do
+    guard (Venue.Tick.backed c = true)
+    have pages : List Venue.CashWire.Raw := Venue.Tick.replace xs (Venue.Tick.writeCell a.raw a.loc c)
+    let __x ← Venue.Tick.find e l (Program.TickRule.shard rec) b.loc pages
+    match __x with
+      | (p, y) => do
+        guard (Venue.Tick.backed y = true)
+        let d ← Venue.Tick.insert y b.x (UInt64.toNat cap) false
+        pure
+            { pages := Venue.Tick.replace pages (Venue.Tick.writeCell p b.loc d),
+              used := [a.raw.account.key, p.account.key], location := Venue.Tick.location b.loc d.generation }
+@Program.TickRule.inactive : ∀ {l rec : Venue.CashWire.Raw} {x y : Venue.Tick.Member} {orders : Bool},
+  Program.TickRule.Metadata l rec x y orders →
+    (orders = true → Venue.Wire.read rec.data 92 16 = 0) →
+      (orders = false → x.q = 0 ∧ Venue.CashWire.byte rec 81 = 0) →
+        ∀ (e : Venue.Governance.Env) (xs : List Venue.CashWire.Raw),
+          Venue.Tick.migrate e l rec xs x y orders =
+            some
+              { pages := xs, used := [],
+                location := if orders = true then 2 :: Venue.Creation.zeros 26 else Venue.Creation.zeros 27 }
+@Program.TickRule.rule : ∀ {e : Venue.Governance.Env} {l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+  {a b : Program.TickPath.Site} {cap : LeanSVM.Ptr},
+  Program.TickRule.Indexed l rec a b cap →
+    Program.TickDirectory.Resolved e l (Program.TickRule.shard rec) xs a →
+      Program.TickCell.occupied a.raw a.loc.offset →
+        Venue.Tick.migrate e l rec xs a.x b.x false =
+          Venue.Tick.remove (Program.TickCell.entry a.raw a.loc.offset) a.x (Program.TickRule.generation rec) >>=
+            Program.TickRule.step e l rec xs a b cap
+structure Program.TickAgreement.Context (e : Venue.Governance.Env) (l rec : Venue.CashWire.Raw)
+  (xs : List Venue.CashWire.Raw) (a b : Program.TickPath.Site) (cap : LeanSVM.Ptr) : Prop
+number of parameters: 7
+fields:
+  Program.TickAgreement.Context.record : Program.TickRule.Indexed l rec a b cap
+  Program.TickAgreement.Context.old : Program.TickDirectory.Resolved e l (Program.TickRule.shard rec) xs a
+  Program.TickAgreement.Context.dest : Program.TickDirectory.Resolved e l (Program.TickRule.shard rec) xs b
+  Program.TickAgreement.Context.keys : a.raw.account.key = b.raw.account.key → a.p = b.p
+  Program.TickAgreement.Context.occupied : Program.TickCell.occupied a.raw a.loc.offset
+  Program.TickAgreement.Context.valid : Program.TickInspect.valid (Program.TickCell.entry a.raw a.loc.offset) a.x.q
+  Program.TickAgreement.Context.members : a.loc = b.loc →
+      ∃ ms, Program.TickRemainder.Funds (Program.TickCell.entry a.raw a.loc.offset) (a.x :: ms)
+  Program.TickAgreement.Context.bound : a.loc ≠ b.loc →
+      Venue.Tick.envelope (Program.TickCell.entry b.raw b.loc.offset) = true
+constructor:
+  Program.TickAgreement.Context.mk {e : Venue.Governance.Env} {l rec : Venue.CashWire.Raw}
+    {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site} {cap : LeanSVM.Ptr}
+    (record : Program.TickRule.Indexed l rec a b cap)
+    (old : Program.TickDirectory.Resolved e l (Program.TickRule.shard rec) xs a)
+    (dest : Program.TickDirectory.Resolved e l (Program.TickRule.shard rec) xs b)
+    (keys : a.raw.account.key = b.raw.account.key → a.p = b.p) (occupied : Program.TickCell.occupied a.raw a.loc.offset)
+    (valid : Program.TickInspect.valid (Program.TickCell.entry a.raw a.loc.offset) a.x.q)
+    (members :
+      a.loc = b.loc → ∃ ms, Program.TickRemainder.Funds (Program.TickCell.entry a.raw a.loc.offset) (a.x :: ms))
+    (bound : a.loc ≠ b.loc → Venue.Tick.envelope (Program.TickCell.entry b.raw b.loc.offset) = true) :
+    Program.TickAgreement.Context e l rec xs a b cap
+@Program.TickAgreement.absent : ∀ {e : Venue.Governance.Env} {l : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+  {a : Program.TickPath.Site} {n : Nat},
+  Program.TickDirectory.Resolved e l n xs a →
+    ¬Program.TickCell.occupied a.raw a.loc.offset → Venue.Tick.find e l n a.loc xs = none
+@Program.TickAgreement.same : ∀ {e : Venue.Governance.Env} {l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+  {a b : Program.TickPath.Site} {cap : LeanSVM.Ptr} {c : Venue.Tick.Cell} {out : Venue.Tick.Change},
+  Program.TickAgreement.Context e l rec xs a b cap →
+    Program.TickPath.Pages a b →
+      a.loc = b.loc →
+        Venue.Tick.remove (Program.TickCell.entry a.raw a.loc.offset) a.x (Program.TickRule.generation rec) = some c →
+          (Program.TickRule.step e l rec xs a b cap c = some out ↔
+            ∃ d,
+              Program.TickTransit.accepts a b (Program.TickRule.generation rec) cap c d ∧
+                Program.TickRule.change a b xs c d = out)
+@Program.TickAgreement.different : ∀ {e : Venue.Governance.Env} {l rec : Venue.CashWire.Raw}
+  {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site} {cap : LeanSVM.Ptr} {c : Venue.Tick.Cell}
+  {out : Venue.Tick.Change},
+  Program.TickAgreement.Context e l rec xs a b cap →
+    Program.TickPath.Pages a b →
+      a.loc ≠ b.loc →
+        Venue.Tick.remove (Program.TickCell.entry a.raw a.loc.offset) a.x (Program.TickRule.generation rec) = some c →
+          (Program.TickRule.step e l rec xs a b cap c = some out ↔
+            ∃ d,
+              Program.TickTransit.accepts a b (Program.TickRule.generation rec) cap c d ∧
+                Program.TickRule.change a b xs c d = out)
+@Program.TickAgreement.host : ∀ {e : Venue.Governance.Env} {l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+  {a b : Program.TickPath.Site} {cap : LeanSVM.Ptr} {out : Venue.Tick.Change},
+  Program.TickAgreement.Context e l rec xs a b cap →
+    Program.TickPath.Pages a b →
+      (Venue.Tick.migrate e l rec xs a.x b.x false = some out ↔
+        ∃ c d,
+          Program.TickTransit.accepts a b (Program.TickRule.generation rec) cap c d ∧
+            Program.TickRule.change a b xs c d = out)
+@Program.TickProjection.key : ∀ {a b : Program.TickPath.Site},
+  Program.TickPath.Pages a b →
+    ∀ (c d : Venue.Tick.Cell), (Program.TickPath.final a b c d).account.key = b.raw.account.key
+@Program.TickProjection.destination : ∀ {e : Venue.Governance.Env} {l rec : Venue.CashWire.Raw}
+  {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site} {cap : LeanSVM.Ptr},
+  Program.TickAgreement.Context e l rec xs a b cap →
+    Program.TickPath.Pages a b →
+      ∀ (c d : Venue.Tick.Cell),
+        Venue.RiskWire.lookup (Program.TickRule.change a b xs c d).pages b.raw.account.key =
+          some (Program.TickPath.final a b c d)
+Program.TickProjection.keep : ∀ (xs : List Venue.CashWire.Raw) (y : Venue.CashWire.Raw) (k : Venue.CashAccounts.Key),
+  k ≠ y.account.key → Venue.RiskWire.lookup (Venue.Tick.replace xs y) k = Venue.RiskWire.lookup xs k
+@Program.TickProjection.origin : ∀ {e : Venue.Governance.Env} {l rec : Venue.CashWire.Raw}
+  {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site} {cap : LeanSVM.Ptr},
+  Program.TickAgreement.Context e l rec xs a b cap →
+    Program.TickPath.Pages a b →
+      ∀ (c d : Venue.Tick.Cell),
+        Venue.RiskWire.lookup (Program.TickRule.change a b xs c d).pages a.raw.account.key =
+          some (Program.TickPath.source a b c d)
+@Program.TickProjection.other : ∀ {a b : Program.TickPath.Site},
+  Program.TickPath.Pages a b →
+    ∀ (xs : List Venue.CashWire.Raw) (c d : Venue.Tick.Cell) (k : Venue.CashAccounts.Key),
+      k ≠ a.raw.account.key →
+        k ≠ b.raw.account.key →
+          Venue.RiskWire.lookup (Program.TickRule.change a b xs c d).pages k = Venue.RiskWire.lookup xs k
+structure Program.TickAccounting.Totals : Type
+number of parameters: 0
+parents:
+  Program.TickAccounting.Totals.toMember : Venue.Tick.Member
+fields:
+  Venue.Tick.Member.q : Int
+  Venue.Tick.Member.weight : Int
+  Venue.Tick.Member.cash : Int
+  Program.TickAccounting.Totals.count : Nat
+  Program.TickAccounting.Totals.whole : Int
+constructor:
+  Program.TickAccounting.Totals.mk (toMember : Venue.Tick.Member) (count : Nat) (whole : Int) :
+    Program.TickAccounting.Totals
+field notation resolution order:
+  Program.TickAccounting.Totals, Venue.Tick.Member
+def Program.TickAccounting.totals : Venue.Tick.Cell → Program.TickAccounting.Totals :=
+fun p => { toMember := p.toMember, count := p.count, whole := p.whole }
+def Program.TickAccounting.sum : Venue.Tick.Cell → Venue.Tick.Cell → Program.TickAccounting.Totals :=
+fun p q =>
+  { q := p.q + q.q, weight := p.weight + q.weight, cash := p.cash + q.cash, count := p.count + q.count,
+    whole := p.whole + q.whole }
+def Program.TickAccounting.before : Program.TickPath.Site → Program.TickPath.Site → Program.TickAccounting.Totals :=
+fun a b =>
+  have x := Program.TickCell.entry a.raw a.loc.offset;
+  if a.loc = b.loc then Program.TickAccounting.totals x
+  else Program.TickAccounting.sum x (Program.TickCell.entry b.raw b.loc.offset)
+def Program.TickAccounting.after : Program.TickPath.Site →
+  Program.TickPath.Site → Venue.Tick.Cell → Venue.Tick.Cell → Program.TickAccounting.Totals :=
+fun a b c d => if a.loc = b.loc then Program.TickAccounting.totals d else Program.TickAccounting.sum c d
+structure Program.TickAccounting.Balance (a b : Program.TickPath.Site) (c d : Venue.Tick.Cell) (g : Nat)
+  (cap : LeanSVM.Ptr) : Prop
+number of parameters: 6
+fields:
+  Program.TickAccounting.Balance.count : (Program.TickAccounting.after a b c d).count =
+      (Program.TickAccounting.before a b).count
+  Program.TickAccounting.Balance.quantity : (Program.TickAccounting.after a b c d).q =
+      (Program.TickAccounting.before a b).q
+  Program.TickAccounting.Balance.weight : (Program.TickAccounting.after a b c d).weight + a.x.weight =
+      (Program.TickAccounting.before a b).weight + b.x.weight
+  Program.TickAccounting.Balance.exactCash : (Program.TickAccounting.after a b c d).cash + a.x.cash =
+      (Program.TickAccounting.before a b).cash + b.x.cash
+  Program.TickAccounting.Balance.whole : (Program.TickAccounting.after a b c d).whole +
+        a.x.cash / Venue.Portfolio.unit =
+      (Program.TickAccounting.before a b).whole + b.x.cash / Venue.Portfolio.unit
+  Program.TickAccounting.Balance.left : Venue.Tick.backed c = true
+  Program.TickAccounting.Balance.right : Venue.Tick.backed d = true
+  Program.TickAccounting.Balance.bound : d.q.natAbs ≤ UInt64.toNat cap
+  Program.TickAccounting.Balance.retained : a.loc = b.loc → d.generation = g
+  Program.TickAccounting.Balance.generation : a.loc ≠ b.loc →
+      d.generation =
+        (Program.TickCell.entry b.raw b.loc.offset).generation +
+          if (Program.TickCell.entry b.raw b.loc.offset).count = 0 then 1 else 0
+constructor:
+  Program.TickAccounting.Balance.mk {a b : Program.TickPath.Site} {c d : Venue.Tick.Cell} {g : Nat} {cap : LeanSVM.Ptr}
+    (count : (Program.TickAccounting.after a b c d).count = (Program.TickAccounting.before a b).count)
+    (quantity : (Program.TickAccounting.after a b c d).q = (Program.TickAccounting.before a b).q)
+    (weight :
+      (Program.TickAccounting.after a b c d).weight + a.x.weight =
+        (Program.TickAccounting.before a b).weight + b.x.weight)
+    (exactCash :
+      (Program.TickAccounting.after a b c d).cash + a.x.cash = (Program.TickAccounting.before a b).cash + b.x.cash)
+    (whole :
+      (Program.TickAccounting.after a b c d).whole + a.x.cash / Venue.Portfolio.unit =
+        (Program.TickAccounting.before a b).whole + b.x.cash / Venue.Portfolio.unit)
+    (left : Venue.Tick.backed c = true) (right : Venue.Tick.backed d = true) (bound : d.q.natAbs ≤ UInt64.toNat cap)
+    (retained : a.loc = b.loc → d.generation = g)
+    (generation :
+      a.loc ≠ b.loc →
+        d.generation =
+          (Program.TickCell.entry b.raw b.loc.offset).generation +
+            if (Program.TickCell.entry b.raw b.loc.offset).count = 0 then 1 else 0) :
+    Program.TickAccounting.Balance a b c d g cap
+@Program.TickAccounting.balance : ∀ {a b : Program.TickPath.Site} {c d : Venue.Tick.Cell} {g : Nat} {cap : LeanSVM.Ptr},
+  Program.TickPath.Pages a b →
+    List.length a.raw.data = 4393 →
+      a.loc.offset < 64 →
+        b.loc.offset < 64 →
+          a.x.q = b.x.q → Program.TickTransit.accepts a b g cap c d → Program.TickAccounting.Balance a b c d g cap
+structure Program.TickReceipt.Input (s : LeanSVM.SvmState) (ctx layout r cap : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (l rec : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw) (a b : Program.TickPath.Site) : Prop
+number of parameters: 11
+fields:
+  Program.TickReceipt.Input.context : Program.TickAgreement.Context e l rec xs a b cap
+  Program.TickReceipt.Input.program : Program.TickDispatch.Input s ctx layout cap a b
+  Program.TickReceipt.Input.live : Program.TickRecord.Live s ctx r rec a b
+  Program.TickReceipt.Input.generation : (s.readU64 (ctx + 240 + 19)).toNat = Program.TickRule.generation rec
+constructor:
+  Program.TickReceipt.Input.mk {s : LeanSVM.SvmState} {ctx layout r cap : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site}
+    (context : Program.TickAgreement.Context e l rec xs a b cap)
+    (program : Program.TickDispatch.Input s ctx layout cap a b) (live : Program.TickRecord.Live s ctx r rec a b)
+    (generation : (s.readU64 (ctx + 240 + 19)).toNat = Program.TickRule.generation rec) :
+    Program.TickReceipt.Input s ctx layout r cap e l rec xs a b
+@Program.TickReceipt.decision : ∀ {s : LeanSVM.SvmState} {ctx layout r cap : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site},
+  Program.TickReceipt.Input s ctx layout r cap e l rec xs a b →
+    ((∃ t, Program.Tick.migrate ctx layout r s = LeanSVM.SvmStep.ok () t) ↔
+      ∃ out, Venue.Tick.migrate e l rec xs a.x b.x false = some out)
+@Program.TickReceipt.indexed : ∀ {s t : LeanSVM.SvmState} {ctx layout r cap : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site},
+  Program.TickReceipt.Input s ctx layout r cap e l rec xs a b →
+    Program.Tick.migrate ctx layout r s = LeanSVM.SvmStep.ok () t →
+      ∃ out c d,
+        Venue.Tick.migrate e l rec xs a.x b.x false = some out ∧
+          Venue.RiskWire.lookup out.pages a.raw.account.key = some (Program.TickPath.source a b c d) ∧
+            Venue.RiskWire.lookup out.pages b.raw.account.key = some (Program.TickPath.final a b c d) ∧
+              (∀ (k : Venue.CashAccounts.Key),
+                  k ≠ a.raw.account.key →
+                    k ≠ b.raw.account.key → Venue.RiskWire.lookup out.pages k = Venue.RiskWire.lookup xs k) ∧
+                Program.OwnerImage.BytesAt t r (Venue.Wire.put rec.data 81 out.location) ∧
+                  Program.TickMigrate.Post s t ctx r rec a b c d ∧
+                    Program.TickTransit.accepts a b (Program.TickRule.generation rec) cap c d ∧
+                      Program.TickAccounting.Balance a b c d (Program.TickRule.generation rec) cap
+@Program.TickReceipt.inactive : ∀ {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {l rec : Venue.CashWire.Raw}
+  {x y : Venue.Tick.Member} {orders : Bool},
+  Program.TickRule.Metadata l rec x y orders →
+    (orders = true → Venue.Wire.read rec.data 92 16 = 0) →
+      (orders = false → x.q = 0 ∧ Venue.CashWire.byte rec 81 = 0) →
+        Program.TickRecord.Record s ctx r rec →
+          Program.OwnerImage.BytesAt s (ctx + 328)
+              (if orders = true then 2 :: Venue.Creation.zeros 26 else Venue.Creation.zeros 27) →
+            ∀ (layout : LeanSVM.Ptr) (e : Venue.Governance.Env) (xs : List Venue.CashWire.Raw),
+              ∃ out t,
+                Venue.Tick.migrate e l rec xs x y orders = some out ∧
+                  out.pages = xs ∧
+                    out.used = [] ∧
+                      Program.Tick.migrate ctx layout r s = LeanSVM.SvmStep.ok () t ∧
+                        Program.StoreImage.Updated s t r (Venue.Wire.put rec.data 81 out.location) ∧
+                          t.stackSp = s.stackSp
