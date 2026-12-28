@@ -1,21 +1,29 @@
 #!/usr/bin/env bash
 # Rebuild the schema-7 programs. Keep each --kernel failure visible.
 set -euo pipefail
-if [[ $# -lt 2 || $# -gt 3 || (${3:-} != "" && ${3:-} != --kernel) ]]; then
+proofs_only=false
+if [[ ${2:-} == --proofs-only && $# == 2 ]]; then
+  proofs_only=true
+elif [[ $# -lt 2 || $# -gt 3 || ${2:-} == --* || (${3:-} != "" && ${3:-} != --kernel) ]]; then
+  echo "usage: $0 COMPILER_DIR --proofs-only" >&2
   echo "usage: $0 COMPILER_DIR RUST_ELF_DIR [--kernel]" >&2
   exit 2
 fi
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 compiler=$(cd "$1" && pwd)
-rust=$(cd "$2" && pwd)
+if ! "$proofs_only"; then rust=$(cd "$2" && pwd); fi
 revision=bfc8ff5a86e70d213cff3ab14616caa3e2f3a825
 cd "$compiler"
 test "$(git rev-parse HEAD)" = "$revision"
 test -z "$(git status --porcelain --untracked-files=all)"
 test "$(cat lean-toolchain)" = "$(cat "$root/onchain-lean/lean-toolchain")"
 export LEAN_ABORT_ON_PANIC=1
-lake build lean-svm cert-diagnostics LeanSVM.CPI LeanSVM.LogData LeanSVM.Verify.MemBytes LeanSVM.Verify.Cpi LeanSVM.Verify.CpiInvokeAuto LeanSVM.Verify.FourSeedTable LeanSVM.Verify.ConstructiveCpiFwd LeanSVM.Verify.Specs
+targets=(LeanSVM.Verify.Layout LeanSVM.CPI LeanSVM.LogData LeanSVM.Verify.MemBytes
+         LeanSVM.Verify.Cpi LeanSVM.Verify.CpiInvokeAuto LeanSVM.Verify.FourSeedTable
+         LeanSVM.Verify.ConstructiveCpiFwd LeanSVM.Verify.Specs)
+if ! "$proofs_only"; then targets+=(lean-svm cert-diagnostics); fi
+lake build "${targets[@]}"
 cd "$root"
 (cd onchain-lean && lake build --wfail Venue)
 mkdir -p .local
@@ -25,190 +33,18 @@ bin="$compiler/.lake/build/bin"
 build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/lib/lean"
 (
   export LEAN_PATH="$build_path"
-  for mod in Owner OwnerProof OwnerDelegate Govern GovernProof GovernCopy GovernRevision \
-    GovernRole OwnerBytes OwnerScan OwnerFresh OwnerIndex OwnerContext \
-    OwnerEntry OwnerImage OwnerScratch Output OwnerOutput \
-    AccountImage Address OwnerAdmission OwnerErrors OwnerEvents OwnerReceipt OwnerProfile \
-    OwnerRead OwnerMargin OwnerPair StoreImage OwnerRetire OwnerClock OwnerGrant OwnerPairSpec \
-    OwnerRoutes OwnerPosition OwnerDual OwnerClose OwnerThree OwnerTriple OwnerCloseSpec \
-    EventBuffer OwnerEmit OwnerPay OwnerFlow OwnerMove OwnerSend \
-    GovernRoute GovernInput GovernCheck GovernLookup GovernRoot GovernMarket GovernGate \
-    GovernEdit GovernFive GovernAccess GovernRenew \
-    GovernRisk GovernWords GovernWrites GovernReport GovernEmit GovernCommit \
-    Create CreateRent CreateFresh CreateStore CreateFind CreateInvoke CreateBank \
-    CreateProtocol CreateReceipt CreateSettle \
-    CreateSingle CreateSignStore CreateSign CreateSigning \
-    CreateMarginStore CreateMargin CreateMarginRead CreateMarginEntry \
-    Register RegisterProof RegisterFlat \
-    CreateLayoutStore CreateLayoutGuard CreateLayout CreateLayoutEntry \
-    CreateGrantClock CreateGrantStore CreateGrant CreateGrantEntry \
-    CreateIsoParent CreateIsoStore CreateIsoGuard CreateIso CreateIsoWrite CreateIsoEntry \
-    CreateListGate CreateListStore CreateListHost CreateListBank CreateList CreateListWrite CreateListEntry \
-    CreateDomainGate CreateDomainStore CreateDomainHost CreateDomainToken \
-    CreateDomainLookup CreateDomainVault CreateDomainFlow \
-    CreateDomainRoute CreateDomainWrite CreateDomainEntry \
-    RegisterLookup RegisterGuard RegisterExec RegisterWrite \
-    RegisterCross RegisterFrame RegisterCrossEntry \
-    RegisterResidual RegisterResidualRoute RegisterResidualEntry \
-    RegisterSlices RegisterShard RegisterPositionGuard \
-    RegisterPositionWrite RegisterPosition \
-    RegisterPositionPlace RegisterPositionEntry \
-    RegisterNode RegisterRoot RegisterTree RegisterRootEntry \
-    RegisterChild RegisterChildWrite RegisterChildEntry \
-    RegisterPage RegisterPageWrite RegisterPageEmit \
-    RegisterPageFinish RegisterPageRoute RegisterPageEntry \
-    Observe ObserveProof ObserveRetain \
-    ObserveMarket ObserveAccess ObserveRisk \
-    ObserveRiskWrite ObserveRiskRoute ObserveRiskFinish ObserveRiskEntry \
-    ObserveMakers ObserveTerms ObserveFundRecord \
-    ObserveFundHost ObserveFundBank ObserveFundWrite \
-    ObserveFundFinish ObserveFundRoute ObserveFundEntry \
-    ObservePrice ObserveApprove ObserveFeed \
-    ObserveProject ObserveWrite ObserveFields \
-    ObserveEmit ObserveTime ObservePublish \
-    ObserveRefresh ObserveMarkRoute ObserveMarkEntry \
-    ObserveFundRead ObserveBoundary ObserveSaveMark \
-    ObserveMarkFinish ObserveFundedEntry \
-    Activate ActivateProof \
-    ActivateBounds ActivateWindow ActivateOrdinary \
-    ActivateWrite ActivateTransition ActivateShards \
-    ActivateCounterKey ActivateCounter ActivateCounters \
-    ActivateInsurance ActivateLaneKey ActivateLane \
-    ActivateReserves ActivateAdmission ActivateRoute \
-    ActivateInput ActivateEntry \
-    Wide WideProof \
-    WideValue WideMemory WideOperation WideRemainder \
-    WideStep WideOctet WideScan WideDivide \
-    Fund \
-    FundDepth FundSpec FundDeviation FundScratch FundRate \
-    FundLimits FundBook FundMinimum FundFields FundPremium \
-    FundSigned FundInterval FundIntegral \
-    FundWeight FundCoverage FundThrough \
-    FundFresh FundContext FundReportInput \
-    FundReportTime FundReportOrder FundReport \
-    FundBuffer FundSampleEmit FundWrite FundSampleWrite \
-    FundSampleData FundSampleHost FundSampleFrame FundSampleFinish \
-    FundSampleSpace FundSampleStage FundSampleGuard \
-    FundSampleCore FundSample FundSampleTransition \
-    FundSnapshot FundLookup FundAccounts FundReporter \
-    FundSampleAdmission FundSampleRoute FundConfig \
-    FundSampleWire FundSampleClock \
-    FundSampleInput FundSampleEntry \
-    FundReason FundClip FundScale FundClipChoice \
-    FundFactors FundIncrementCore FundIncrement \
-    FundSettlement FundGrace FundDecision \
-    FundFinalPlan FundFinalHost FundChunk \
-    FundMarkCopy FundObservation FundDecisionData \
-    FundDecisionWrite FundEpochContext FundEpoch \
-    FundCarryWrite FundCarry FundReset \
-    FundIndex FundRoll \
-    FundRiskWrite FundRisk FundHeaderData FundHeader \
-    FundEvent FundEventBody FundLedger \
-    FundFinalizeWrite FundClose FundCloseInput \
-    FundCloseStage FundFinish FundFinalAdmission \
-    FundFinalRoute FundFinalWire \
-    FundFinalInput FundFinalEntry \
-    Collect CollectProof \
-    CollectDigits CollectQuotient CollectCeiling \
-    CollectBudget CollectAdmission \
-    CollectMultiple CollectCoefficient \
-    CollectLeg CollectMagnitudes CollectBounds \
-    CollectPosition CollectAmounts CollectStores \
-    CollectCredits CollectPending CollectNet \
-    CollectSettle CollectRow CollectRates \
-    CollectSerialized CollectWalk CollectConnect \
-    CollectContribution CollectPortfolio CollectMark \
-    CollectLoss CollectMargin CollectScratch \
-    CollectLimits CollectAdvance CollectUpdate \
-    CollectRowTotals CollectFold \
-    CollectWindow CollectSelected CollectDirectory \
-    CollectSearch CollectLookup CollectMask \
-    CollectTracked Cash CashProof \
-    CashPlan CashStore CashBump \
-    CashCommit CashLedger CashEmit \
-    CashFields CashOutput CashTail \
-    CashToken CashPrincipal CashLedgerGate \
-    CashVaultBuffer CashVaultGate CashAccountsRead \
-    CashAdmission CashDecoded CashProjection CashRoute \
-    CashPacket CashCall CashFlat \
-    CashReload CashWitness \
-    CashReturn CashEffects CashStage CashSPL \
-    CashScalar CashHost CashSigner \
-    CashSlices CashVaultSigner CashPay \
-    CashPayout CashDirect \
-    CollectCall CollectTable CollectView \
-    CollectVisit CollectPath CollectMarket \
-    CollectArrange CollectSequence CollectState \
-    CollectRiskFind CollectSite CollectProgress \
-    CollectSlot CollectGroup CollectRows \
-    CollectOrder CollectPrefix CollectBlock \
-    CollectPass CollectBudgetPass CollectCross \
-    CollectReset CollectStamp CollectStart \
-    CollectAllocate CollectBoot CollectBefore \
-    CollectGate CollectHandoff \
-    CollectCharge CollectDebit CollectDust CollectCost \
-    CollectLedger CollectFunding CollectPool CollectPost \
-    CollectPayment CollectQuote CollectEffect CollectCredit \
-    CollectDistribution CollectBridge CollectCopy \
-    CollectLog CollectEmit CollectLogLevel CollectLogFields \
-    CollectPayload CollectLogSource CollectLogFrame CollectLogged \
-    CollectApply CollectPayGroup CollectPayLoop \
-    CollectShard CollectShardCheck CollectShardHost \
-    CollectCarry CollectRowReceipt CollectPostImage CollectRowFinal \
-    CollectSeries CollectPair CollectSweep \
-    CollectBits CollectWitness CollectRegister CollectFirstSet \
-    CollectPayEnd CollectPayPaid CollectPrepare CollectPortfolioEnd \
-    CollectLedgerFrame CollectFundsEnd CollectPoolLocator \
-    CollectPoolSweep WithdrawBuffers WithdrawHost \
-    WithdrawHandoff WithdrawOutput WithdrawEntry Tick TickProof Release \
-    TickRound TickDivide TickQuotient TickPage \
-    TickIndex TickScratch TickCompute TickLocate \
-    TickLocationImage ReleasePayment ReleaseSettle ReleaseRoute \
-    ReleaseBalance \
-    TickMemberFunds TickMemberWeight TickMemberFrame TickMemberActive \
-    TickMemberLive TickMemberClear TickMemberRoute TickMemberImage \
-    TickMemberRead TickMemberTag TickAfter \
-    TickBefore TickPriorPage \
-    TickSelect TickHeader TickAddress \
-    TickVisit TickCell TickCellGuard \
-    TickBacking TickEnvelope TickInspect \
-    TickOldCell TickPriorReceipt \
-    TickDelta TickRemainder TickPatch \
-    TickAdjust TickMaskWrite TickCounter \
-    TickStore TickPost TickBody \
-    TickExit TickDebited TickDeparture \
-    TickGeneration TickStamp TickEnter \
-    TickCredited TickArrival \
-    TickRevisit TickReadback TickRewrite \
-    TickPath TickHandoff TickTransit \
-    TickDispatch TickRecord TickMigrate \
-    TickDirectory TickAdmission TickRule \
-    TickAgreement TickProjection TickAccounting \
-    TickReceipt \
-    ReleaseBuffer ReleaseLogHeader ReleaseLogClose \
-    ReleaseChanged ReleaseRevision ReleaseMember \
-    ReleaseRecordEvent ReleaseLive ReleaseIndexed \
-    ReleaseInactive \
-    ReleasePayStore ReleaseLedger ReleaseMoney \
-    ReleaseFinish ReleaseContinuity ReleaseBranch \
-    ReleaseCarry ReleaseEnd ReleaseAttempt \
-    ReleaseSlot ReleaseQuote ReleasePool \
-    ReleaseCharged ReleaseChargeFrame ReleaseChargeImage \
-    ReleaseChargeLedger ReleaseCollectRow ReleaseCollectPaid \
-    ReleaseCollectCheck \
-    ReleaseReorder ReleaseFlow ReleaseFlowMember \
-    ReleaseFlowPages ReleaseFlowInputs ReleaseFlowTail \
-    ReleaseFlowBank ReleaseFlowWrite ReleaseFlowResult \
-    ReleaseFlowRefusal \
-    ReleaseRequest ReleaseHost ReleaseDispatch \
-    ReleaseNext ReleaseArrival ReleaseBridge \
-    ReleaseReceipt ReleaseReject ProgramProofs; do
-    lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
-  done
+  LEAN_NUM_THREADS=1 python3 -B "$here/build_proofs.py" --jobs "${PROGRAM_JOBS:-1}" "$out"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/Statements.lean" >"$out/statements.txt"
   diff -u "$here/statements.txt" "$out/statements.txt"
   leanchecker --fresh ProgramProofs
+)
+if "$proofs_only"; then
+  echo "Source audit and fresh replay passed. No binaries or signed transactions checked."
+  exit 0
+fi
+(
+  export LEAN_PATH="$build_path"
   "$bin/lean-svm" build Owner Program.Owner.entry --certify -o "$out/owner.so"
   "$bin/lean-svm" build Govern Program.Govern.entry --certify -o "$out/govern.so"
   "$bin/lean-svm" build Create Program.Create.entry --certify -o "$out/create.so"
