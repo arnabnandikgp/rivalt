@@ -28,6 +28,7 @@ import ActivateEntry
 import WideProof
 import WideDivide
 import Fund
+import FundPremium
 import CollectProof
 import CashProof
 import TickProof

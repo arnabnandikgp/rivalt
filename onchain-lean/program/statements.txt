@@ -11827,6 +11827,487 @@ Program.WideDivide.packed : ∀ (negative : Bool) (v : Nat),
   Program.WideScan.Layout q r a b d →
     ∀ (s : LeanSVM.SvmState) (negative : Bool),
       (∃ t, Program.Wide.divide q r a b d negative s = LeanSVM.SvmStep.ok () t) ↔ Program.WideDivide.Allowed s a b d
+def Program.FundDepth.mid : Venue.Epoch.Depth → Nat :=
+fun x => x.price * x.lots
+def Program.FundDepth.bid : Venue.Epoch.Depth → Nat :=
+fun x => x.sell * 1000000
+def Program.FundDepth.ask : Venue.Epoch.Depth → Nat :=
+fun x => x.buy * 1000000
+def Program.FundDepth.cap : Venue.Epoch.Depth → Nat :=
+fun x => x.deviation * Program.FundDepth.mid x
+def Program.FundDepth.gap : Nat → Nat → Nat :=
+fun a m => a - m + (m - a)
+def Program.FundDepth.negative : Venue.Epoch.Depth → Bool :=
+fun x => decide (Program.FundDepth.ask x < Program.FundDepth.mid x)
+def Program.FundDepth.distance : Venue.Epoch.Depth → Nat :=
+fun x =>
+  if Program.FundDepth.negative x = true then Program.FundDepth.mid x - Program.FundDepth.ask x
+  else Program.FundDepth.bid x - Program.FundDepth.mid x
+def Program.FundDepth.Fields : Venue.Epoch.Depth → Prop :=
+fun x =>
+  0 < x.price ∧
+    x.price ≤ Venue.Epoch.limit ∧
+      0 < x.target ∧
+        x.target ≤ Venue.Epoch.limit ∧
+          0 < x.lots ∧
+            x.lots ≤ 100000000 ∧
+              x.lots ≤ x.bids ∧ x.bids ≤ 200000000 ∧ x.lots ≤ x.asks ∧ x.asks ≤ 200000000 ∧ x.deviation ≤ 10000
+def Program.FundDepth.Minimal : Venue.Epoch.Depth → Prop :=
+fun x => x.target * 1000000 ≤ Program.FundDepth.mid x ∧ x.price * (x.lots - 1) < x.target * 1000000
+def Program.FundDepth.Ordered : Venue.Epoch.Depth → Prop :=
+fun x =>
+  x.lots ≤ Program.FundDepth.bid x ∧
+    Program.FundDepth.bid x ≤ Program.FundDepth.ask x ∧ Program.FundDepth.ask x ≤ Venue.Epoch.limit * x.lots
+def Program.FundDepth.Within : Venue.Epoch.Depth → Prop :=
+fun x =>
+  Program.FundDepth.gap (Program.FundDepth.bid x) (Program.FundDepth.mid x) * 10000 ≤ Program.FundDepth.cap x ∧
+    Program.FundDepth.gap (Program.FundDepth.ask x) (Program.FundDepth.mid x) * 10000 ≤ Program.FundDepth.cap x
+def Program.FundDepth.Valid : Venue.Epoch.Depth → Prop :=
+fun x =>
+  Program.FundDepth.Fields x ∧ Program.FundDepth.Minimal x ∧ Program.FundDepth.Ordered x ∧ Program.FundDepth.Within x
+def Program.FundDepth.result : Venue.Epoch.Depth → Venue.Epoch.Quotient :=
+fun x =>
+  Venue.Epoch.divide
+    (if Program.FundDepth.negative x = true then -↑(10 ^ 21 * Program.FundDepth.distance x)
+    else ↑(10 ^ 21 * Program.FundDepth.distance x))
+    (Program.FundDepth.mid x)
+@Program.FundDepth.minimal : ∀ {x : Venue.Epoch.Depth},
+  Program.FundDepth.Fields x → (Program.FundDepth.Minimal x ↔ x.lots = (x.target * 1000000 + x.price - 1) / x.price)
+Program.FundDepth.equivalence : ∀ (x : Venue.Epoch.Depth) (p : Venue.Epoch.Quotient),
+  Venue.Epoch.premium x = some p ↔ Program.FundDepth.Valid x ∧ Program.FundDepth.result x = p
+@Program.FundDepth.midBound : ∀ {x : Venue.Epoch.Depth},
+  Program.FundDepth.Fields x → 0 < Program.FundDepth.mid x ∧ Program.FundDepth.mid x ≤ 10 ^ 23
+@Program.FundDepth.quoteBounds : ∀ {x : Venue.Epoch.Depth},
+  Program.FundDepth.Fields x →
+    Program.FundDepth.Ordered x → Program.FundDepth.bid x ≤ 10 ^ 23 ∧ Program.FundDepth.ask x ≤ 10 ^ 23
+@Program.FundDepth.capBound : ∀ {x : Venue.Epoch.Depth},
+  Program.FundDepth.Fields x → Program.FundDepth.cap x ≤ Program.FundDepth.mid x * 10000
+@Program.FundDepth.fits : ∀ {x : Venue.Epoch.Depth},
+  Program.FundDepth.Valid x →
+    0 < Program.FundDepth.mid x ∧
+      Program.FundDepth.distance x ≤ Program.FundDepth.mid x ∧ Program.FundDepth.mid x < 2 ^ 126
+structure Program.FundSpec.Spec (s : LeanSVM.SvmState) (op : LeanSVM.SolanaM Unit) (ok : Prop)
+  (effect : LeanSVM.SvmState → Prop) : Prop
+number of parameters: 4
+fields:
+  Program.FundSpec.Spec.complete : ok → ∃ t, op s = LeanSVM.SvmStep.ok () t
+  Program.FundSpec.Spec.committed : ∀ {t : LeanSVM.SvmState}, op s = LeanSVM.SvmStep.ok () t → ok ∧ effect t
+constructor:
+  Program.FundSpec.Spec.mk {s : LeanSVM.SvmState} {op : LeanSVM.SolanaM Unit} {ok : Prop}
+    {effect : LeanSVM.SvmState → Prop} (complete : ok → ∃ t, op s = LeanSVM.SvmStep.ok () t)
+    (committed : ∀ {t : LeanSVM.SvmState}, op s = LeanSVM.SvmStep.ok () t → ok ∧ effect t) :
+    Program.FundSpec.Spec s op ok effect
+@Program.FundSpec.build : ∀ {s t : LeanSVM.SvmState} {op : LeanSVM.SolanaM Unit} {F : LeanSVM.SvmState → Prop},
+  op s = LeanSVM.SvmStep.ok () t → F t → Program.FundSpec.Spec s op True F
+@Program.FundSpec.check : ∀ {P : Prop} (s : LeanSVM.SvmState) (b : Bool) (err : UInt64),
+  (b = true ↔ P) → Program.FundSpec.Spec s (LeanSVM.SolanaM.require b err) P fun t => t = s
+@Program.FundSpec.Spec.seq : ∀ {s : LeanSVM.SvmState} {op next : LeanSVM.SolanaM Unit} {P Q : Prop}
+  {F G : LeanSVM.SvmState → Prop},
+  Program.FundSpec.Spec s op P F →
+    (∀ (t : LeanSVM.SvmState), P → F t → Program.FundSpec.Spec t next Q G) →
+      Program.FundSpec.Spec s
+        (do
+          op
+          next)
+        (P ∧ Q) G
+@Program.FundSpec.Spec.map : ∀ {s : LeanSVM.SvmState} {op : LeanSVM.SolanaM Unit} {P Q : Prop}
+  {F G : LeanSVM.SvmState → Prop},
+  Program.FundSpec.Spec s op P F → (Q ↔ P) → (∀ (t : LeanSVM.SvmState), P → F t → G t) → Program.FundSpec.Spec s op Q G
+@Program.FundSpec.skip : ∀ {s t : LeanSVM.SvmState} {op next : LeanSVM.SolanaM Unit} {P : Prop}
+  {G : LeanSVM.SvmState → Prop},
+  op s = LeanSVM.SvmStep.ok () t →
+    Program.FundSpec.Spec t next P G →
+      Program.FundSpec.Spec s
+        (do
+          op
+          next)
+        P G
+@Program.FundSpec.requireThen : ∀ {s : LeanSVM.SvmState} {next : LeanSVM.SolanaM Unit} {P Q : Prop}
+  {G : LeanSVM.SvmState → Prop} {b : Bool} {err : UInt64},
+  (b = true ↔ P) →
+    (P → Program.FundSpec.Spec s next Q G) →
+      Program.FundSpec.Spec s
+        (do
+          LeanSVM.SolanaM.require b err
+          next)
+        (P ∧ Q) G
+@Program.FundSpec.loadThen : ∀ {s t : LeanSVM.SvmState} {P : Prop} {G : LeanSVM.SvmState → Prop} {α : Type} {v : α}
+  {read : LeanSVM.SolanaM α} {k : α → LeanSVM.SolanaM Unit},
+  read s = LeanSVM.SvmStep.ok v t → Program.FundSpec.Spec t (k v) P G → Program.FundSpec.Spec s (read >>= k) P G
+@Program.FundSpec.wordThen : ∀ {s : LeanSVM.SvmState} {P : Prop} {G : LeanSVM.SvmState → Prop} {p i : LeanSVM.Ptr}
+  {k : UInt64 → LeanSVM.SolanaM Unit},
+  Program.FundSpec.Spec s (k (s.readU64 (p + i))) P G → Program.FundSpec.Spec s (LeanSVM.loadU64 p i >>= k) P G
+Program.FundDeviation.absolute : ∀ (a m : Nat),
+  a ≤ 10 ^ 23 →
+    m ≤ 10 ^ 23 →
+      have d := (2 ^ 128 + a - m) % 2 ^ 128;
+      (if 2 ^ 127 ≤ d then 2 ^ 128 - d else d) = Program.FundDepth.gap a m
+Program.FundDeviation.deviation : ∀ (s : LeanSVM.SvmState) {tmp c : LeanSVM.Ptr} (m a : LeanSVM.Ptr),
+  Program.WideMemory.Fits tmp →
+    Program.WideMemory.Fits c →
+      Program.WideMemory.Apart tmp c →
+        Program.WideMemory.value s a ≤ 10 ^ 23 →
+          Program.WideMemory.value s m ≤ 10 ^ 23 →
+            Program.FundSpec.Spec s (Program.Fund.deviation tmp m a c)
+              (Program.FundDepth.gap (Program.WideMemory.value s a) (Program.WideMemory.value s m) * 10000 ≤
+                Program.WideMemory.value s c)
+              fun t =>
+              Program.WideMemory.Stored s t tmp
+                (Program.FundDepth.gap (Program.WideMemory.value s a) (Program.WideMemory.value s m) * 10000)
+def Program.FundDeviation.choose : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun delta m b a neg =>
+  if neg = true then Program.Wide.sub delta m a
+  else do
+    let __do_lift ← Program.Wide.less m b
+    if __do_lift = true then Program.Wide.sub delta b m else Program.Wide.set delta 0 0
+Program.FundDeviation.chosen : ∀ (s : LeanSVM.SvmState) {delta m b a : LeanSVM.Ptr} {x : Venue.Epoch.Depth},
+  Program.WideMemory.Fits delta →
+    Program.WideMemory.value s m = Program.FundDepth.mid x →
+      Program.WideMemory.value s b = Program.FundDepth.bid x →
+        Program.WideMemory.value s a = Program.FundDepth.ask x →
+          Program.WideOperation.Writes s (Program.FundDeviation.choose delta m b a (Program.FundDepth.negative x)) delta
+            (Program.FundDepth.distance x)
+def Program.FundScratch.cell : LeanSVM.Ptr → LeanSVM.Ptr → Nat → LeanSVM.Ptr :=
+fun p q x =>
+  match x with
+  | 0 => p
+  | 1 => p + 16
+  | 2 => p + 32
+  | 3 => p + 48
+  | 4 => p + 64
+  | 5 => p + 80
+  | 6 => q
+  | 7 => q + 16
+  | x => q + 32
+structure Program.FundScratch.Layout (p q : LeanSVM.Ptr) : Prop
+number of parameters: 2
+fields:
+  Program.FundScratch.Layout.apart : UInt64.toNat p + 96 ≤ UInt64.toNat q
+  Program.FundScratch.Layout.room : UInt64.toNat q + 48 ≤ 2 ^ 64
+constructor:
+  Program.FundScratch.Layout.mk {p q : LeanSVM.Ptr} (apart : UInt64.toNat p + 96 ≤ UInt64.toNat q)
+    (room : UInt64.toNat q + 48 ≤ 2 ^ 64) : Program.FundScratch.Layout p q
+structure Program.FundScratch.Tail (s t : LeanSVM.SvmState) (n : Nat) : Prop
+number of parameters: 3
+fields:
+  Program.FundScratch.Tail.keep : ∀ (x : LeanSVM.Ptr), n ≤ UInt64.toNat x → t.mem x = s.mem x
+  Program.FundScratch.Tail.level : t.stackSp = s.stackSp
+  Program.FundScratch.Tail.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.FundScratch.Tail.mk {s t : LeanSVM.SvmState} {n : Nat}
+    (keep : ∀ (x : LeanSVM.Ptr), n ≤ UInt64.toNat x → t.mem x = s.mem x) (level : t.stackSp = s.stackSp)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.FundScratch.Tail s t n
+@Program.FundScratch.Layout.pos : ∀ {p q : LeanSVM.Ptr},
+  Program.FundScratch.Layout p q →
+    ∀ (i : Nat),
+      i < 9 →
+        UInt64.toNat (Program.FundScratch.cell p q i) =
+          if i < 6 then UInt64.toNat p + 16 * i else UInt64.toNat q + 16 * (i - 6)
+@Program.FundScratch.Layout.below : ∀ {p q : LeanSVM.Ptr},
+  Program.FundScratch.Layout p q →
+    ∀ (i : Nat),
+      autoParam (i < 9) Program.FundScratch.Layout.below._auto_1 →
+        UInt64.toNat (Program.FundScratch.cell p q i) + 16 ≤ UInt64.toNat q + 48
+@Program.FundScratch.Layout.fit : ∀ {p q : LeanSVM.Ptr},
+  Program.FundScratch.Layout p q →
+    ∀ (i : Nat),
+      autoParam (i < 9) Program.FundScratch.Layout.fit._auto_1 →
+        Program.WideMemory.Fits (Program.FundScratch.cell p q i)
+@Program.FundScratch.Layout.sep : ∀ {p q : LeanSVM.Ptr},
+  Program.FundScratch.Layout p q →
+    ∀ (i j : Nat),
+      autoParam (i < 9) Program.FundScratch.Layout.sep._auto_1 →
+        autoParam (j < 9) Program.FundScratch.Layout.sep._auto_3 →
+          autoParam (i ≠ j) Program.FundScratch.Layout.sep._auto_5 →
+            Program.WideMemory.Apart (Program.FundScratch.cell p q i) (Program.FundScratch.cell p q j)
+@Program.FundScratch.Layout.divide : ∀ {p q : LeanSVM.Ptr},
+  Program.FundScratch.Layout p q → Program.WideScan.Layout q (q + 16) (p + 64) (p + 80) (q + 32)
+@Program.FundScratch.Tail.thenTail : ∀ {s t u : LeanSVM.SvmState} {n : Nat},
+  Program.FundScratch.Tail s t n → Program.FundScratch.Tail t u n → Program.FundScratch.Tail s u n
+@Program.FundScratch.stored : ∀ {p : LeanSVM.Ptr} {s t : LeanSVM.SvmState} {n v : Nat},
+  Program.WideMemory.Stored s t p v → UInt64.toNat p + 16 ≤ n → Program.FundScratch.Tail s t n
+@Program.FundScratch.Tail.word : ∀ {p : LeanSVM.Ptr} {s t : LeanSVM.SvmState} {n : Nat},
+  Program.FundScratch.Tail s t n → n ≤ UInt64.toNat p → UInt64.toNat p + 8 ≤ 2 ^ 64 → t.readU64 p = s.readU64 p
+def Program.FundRate.compute : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p q => do
+  let negative ← Program.Wide.less (p + 32) (q + 32)
+  Program.FundDeviation.choose (p + 64) (q + 32) (p + 16) (p + 32) negative
+  Program.Wide.scale (p + 80)
+  Program.Wide.divide q (q + 16) (p + 64) (p + 80) (q + 32) negative
+structure Program.FundRate.Output (s t : LeanSVM.SvmState) (q : LeanSVM.Ptr) (r : Venue.Epoch.Quotient) : Prop
+number of parameters: 4
+fields:
+  Program.FundRate.Output.quo : Program.WideMemory.value t q = Program.WideDivide.pack r.ticks
+  Program.FundRate.Output.rem : Program.WideMemory.value t (q + 16) = Program.WideDivide.pack r.remainder
+  Program.FundRate.Output.den : Program.WideMemory.value t (q + 32) = r.denominator
+  Program.FundRate.Output.tail : Program.FundScratch.Tail s t (UInt64.toNat q + 48)
+constructor:
+  Program.FundRate.Output.mk {s t : LeanSVM.SvmState} {q : LeanSVM.Ptr} {r : Venue.Epoch.Quotient}
+    (quo : Program.WideMemory.value t q = Program.WideDivide.pack r.ticks)
+    (rem : Program.WideMemory.value t (q + 16) = Program.WideDivide.pack r.remainder)
+    (den : Program.WideMemory.value t (q + 32) = r.denominator)
+    (tail : Program.FundScratch.Tail s t (UInt64.toNat q + 48)) : Program.FundRate.Output s t q r
+@Program.FundRate.Output.start : ∀ {s t u : LeanSVM.SvmState} {q : LeanSVM.Ptr} {r : Venue.Epoch.Quotient},
+  Program.FundRate.Output t u q r → Program.FundScratch.Tail s t (UInt64.toNat q + 48) → Program.FundRate.Output s u q r
+@Program.FundRate.scale : ∀ {p : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.WideMemory.Fits p → Program.WideOperation.Writes s (Program.Wide.scale p) p (10 ^ 21)
+@Program.FundRate.run : ∀ {s : LeanSVM.SvmState} {q p : LeanSVM.Ptr} {x : Venue.Epoch.Depth},
+  Program.FundScratch.Layout p q →
+    Program.FundDepth.Valid x →
+      Program.WideMemory.value s (q + 32) = Program.FundDepth.mid x →
+        Program.WideMemory.value s (p + 16) = Program.FundDepth.bid x →
+          Program.WideMemory.value s (p + 32) = Program.FundDepth.ask x →
+            ∃ t,
+              Program.FundRate.compute p q s = LeanSVM.SvmStep.ok () t ∧
+                Program.FundRate.Output s t q (Program.FundDepth.result x)
+def Program.FundLimits.limits : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p q bps => do
+  Program.Wide.times (p + 48) (q + 32) bps
+  Program.Fund.deviation (p + 64) (q + 32) (p + 16) (p + 48)
+  Program.Fund.deviation (p + 64) (q + 32) (p + 32) (p + 48)
+  Program.FundRate.compute p q
+structure Program.FundLimits.Prices (s : LeanSVM.SvmState) (p q : LeanSVM.Ptr) (x : Venue.Epoch.Depth) : Prop
+number of parameters: 4
+fields:
+  Program.FundLimits.Prices.m : Program.WideMemory.value s (q + 32) = Program.FundDepth.mid x
+  Program.FundLimits.Prices.b : Program.WideMemory.value s (p + 16) = Program.FundDepth.bid x
+  Program.FundLimits.Prices.a : Program.WideMemory.value s (p + 32) = Program.FundDepth.ask x
+constructor:
+  Program.FundLimits.Prices.mk {s : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {x : Venue.Epoch.Depth}
+    (m : Program.WideMemory.value s (q + 32) = Program.FundDepth.mid x)
+    (b : Program.WideMemory.value s (p + 16) = Program.FundDepth.bid x)
+    (a : Program.WideMemory.value s (p + 32) = Program.FundDepth.ask x) : Program.FundLimits.Prices s p q x
+@Program.FundLimits.Prices.after : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {x : Venue.Epoch.Depth},
+  Program.FundLimits.Prices s p q x →
+    Program.FundScratch.Layout p q →
+      ∀ {v : Nat} (i : Nat),
+        Program.WideMemory.Stored s t (Program.FundScratch.cell p q i) v →
+          autoParam (i < 9) Program.FundLimits.Prices.after._auto_1 →
+            autoParam (i ≠ 8) Program.FundLimits.Prices.after._auto_3 →
+              autoParam (i ≠ 1) Program.FundLimits.Prices.after._auto_5 →
+                autoParam (i ≠ 2) Program.FundLimits.Prices.after._auto_7 → Program.FundLimits.Prices t p q x
+@Program.FundLimits.run : ∀ {s : LeanSVM.SvmState} {p q bps : LeanSVM.Ptr} {x : Venue.Epoch.Depth},
+  Program.FundScratch.Layout p q →
+    Program.FundLimits.Prices s p q x →
+      UInt64.toNat bps = x.deviation →
+        Program.FundDepth.Fields x →
+          Program.FundDepth.Minimal x →
+            Program.FundDepth.Ordered x →
+              Program.FundSpec.Spec s (Program.FundLimits.limits p q bps) (Program.FundDepth.Within x) fun t =>
+                Program.FundRate.Output s t q (Program.FundDepth.result x)
+def Program.FundBook.ordered : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let __do_lift ← Program.Wide.less (p + 16) p
+  let __do_lift_1 ← Program.Wide.less (p + 32) (p + 16)
+  let __do_lift_2 ← Program.Wide.less (p + 48) (p + 32)
+  LeanSVM.SolanaM.require (!__do_lift && !__do_lift_1 && !__do_lift_2) 6029
+def Program.FundBook.book : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p q ix lots bps => do
+  let __do_lift ← LeanSVM.loadU64 ix 120
+  Program.Wide.product (p + 16) __do_lift 1000000
+  let __do_lift ← LeanSVM.loadU64 ix 128
+  Program.Wide.product (p + 32) __do_lift 1000000
+  Program.Wide.set p lots 0
+  Program.Wide.product (p + 48) 1000000000000000 lots
+  Program.FundBook.ordered p
+  Program.FundLimits.limits p q bps
+@Program.FundBook.order : ∀ {s : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {x : Venue.Epoch.Depth},
+  Program.FundLimits.Prices s p q x →
+    Program.WideMemory.value s p = x.lots →
+      Program.WideMemory.value s (p + 48) = Venue.Epoch.limit * x.lots →
+        Program.FundSpec.Spec s (Program.FundBook.ordered p) (Program.FundDepth.Ordered x) fun t => t = s
+structure Program.FundBook.Quotes (s : LeanSVM.SvmState) (ix : LeanSVM.Ptr) (x : Venue.Epoch.Depth) : Prop
+number of parameters: 3
+fields:
+  Program.FundBook.Quotes.sell : (s.readU64 (ix + 120)).toNat = x.sell
+  Program.FundBook.Quotes.buy : (s.readU64 (ix + 128)).toNat = x.buy
+  Program.FundBook.Quotes.room : UInt64.toNat ix + 168 ≤ 2 ^ 64
+constructor:
+  Program.FundBook.Quotes.mk {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {x : Venue.Epoch.Depth}
+    (sell : (s.readU64 (ix + 120)).toNat = x.sell) (buy : (s.readU64 (ix + 128)).toNat = x.buy)
+    (room : UInt64.toNat ix + 168 ≤ 2 ^ 64) : Program.FundBook.Quotes s ix x
+@Program.FundBook.Quotes.after : ∀ {s t : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {x : Venue.Epoch.Depth} {n : Nat},
+  Program.FundBook.Quotes s ix x → Program.FundScratch.Tail s t n → n ≤ UInt64.toNat ix → Program.FundBook.Quotes t ix x
+@Program.FundBook.run : ∀ {s : LeanSVM.SvmState} {p q bps ix lots : LeanSVM.Ptr} {x : Venue.Epoch.Depth},
+  Program.FundScratch.Layout p q →
+    Program.FundBook.Quotes s ix x →
+      UInt64.toNat q + 48 ≤ UInt64.toNat ix →
+        Program.WideMemory.value s (q + 32) = Program.FundDepth.mid x →
+          UInt64.toNat lots = x.lots →
+            UInt64.toNat bps = x.deviation →
+              Program.FundDepth.Fields x →
+                Program.FundDepth.Minimal x →
+                  Program.FundSpec.Spec s (Program.FundBook.book p q ix lots bps)
+                    (Program.FundDepth.Ordered x ∧ Program.FundDepth.Within x) fun t =>
+                    Program.FundRate.Output s t q (Program.FundDepth.result x)
+def Program.FundMinimum.minimal : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p q => do
+  let __do_lift ← Program.Wide.less (q + 32) p
+  let __do_lift_1 ← Program.Wide.less (p + 64) p
+  LeanSVM.SolanaM.require (!__do_lift && __do_lift_1) 6029
+def Program.FundMinimum.depth : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p q ix target price lots bps => do
+  Program.Wide.product p target 1000000
+  Program.Wide.product (q + 32) price lots
+  Program.Wide.product (p + 64) price (lots - 1)
+  Program.FundMinimum.minimal p q
+  Program.FundBook.book p q ix lots bps
+@Program.FundMinimum.checked : ∀ {s : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {x : Venue.Epoch.Depth},
+  Program.WideMemory.value s p = x.target * 1000000 →
+    Program.WideMemory.value s (q + 32) = Program.FundDepth.mid x →
+      Program.WideMemory.value s (p + 64) = x.price * (x.lots - 1) →
+        Program.FundSpec.Spec s (Program.FundMinimum.minimal p q) (Program.FundDepth.Minimal x) fun t => t = s
+@Program.FundMinimum.run : ∀ {s : LeanSVM.SvmState} {p q ix target price lots bps : LeanSVM.Ptr}
+  {x : Venue.Epoch.Depth},
+  Program.FundScratch.Layout p q →
+    Program.FundBook.Quotes s ix x →
+      UInt64.toNat q + 48 ≤ UInt64.toNat ix →
+        Program.FundDepth.Fields x →
+          UInt64.toNat target = x.target →
+            UInt64.toNat price = x.price →
+              UInt64.toNat lots = x.lots →
+                UInt64.toNat bps = x.deviation →
+                  Program.FundSpec.Spec s (Program.FundMinimum.depth p q ix target price lots bps)
+                    (Program.FundDepth.Minimal x ∧ Program.FundDepth.Ordered x ∧ Program.FundDepth.Within x) fun t =>
+                    Program.FundRate.Output s t q (Program.FundDepth.result x)
+def Program.FundFields.decodeDepth : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Venue.Epoch.Depth :=
+fun a f ix =>
+  { target := Venue.Wire.read f.data 43 8, price := (Venue.FundingWire.int a 135 16).toNat,
+    deviation := Venue.Wire.read f.data 53 2, lots := Venue.Wire.read ix 96 8, bids := Venue.Wire.read ix 104 8,
+    asks := Venue.Wire.read ix 112 8, buy := Venue.Wire.read ix 128 8, sell := Venue.Wire.read ix 120 8 }
+def Program.FundFields.guardWords : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun hi price target lots bids asks bps =>
+  hi == 0 && decide (0 < price) && decide (price ≤ 1000000000000000) && decide (0 < target) &&
+                  decide (target ≤ 1000000000000000) &&
+                decide (0 < lots) &&
+              decide (lots ≤ 100000000) &&
+            decide (lots ≤ bids) &&
+          decide (bids ≤ 200000000) &&
+        decide (lots ≤ asks) &&
+      decide (asks ≤ 200000000) &&
+    decide (bps ≤ 10000)
+structure Program.FundFields.Read (s : LeanSVM.SvmState) (ap fp i : LeanSVM.Ptr) (a f : Venue.CashWire.Raw)
+  (ix : Venue.Wire.Bytes) : Prop
+number of parameters: 7
+fields:
+  Program.FundFields.Read.risk : Program.OwnerImage.BytesAt s ap a.data
+  Program.FundFields.Read.fund : Program.OwnerImage.BytesAt s fp f.data
+  Program.FundFields.Read.instruction : Program.OwnerImage.BytesAt s i ix
+  Program.FundFields.Read.riskSize : List.length a.data = 243
+  Program.FundFields.Read.fundSize : List.length f.data = 283
+  Program.FundFields.Read.size : List.length ix = 168
+constructor:
+  Program.FundFields.Read.mk {s : LeanSVM.SvmState} {ap fp i : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+    {ix : Venue.Wire.Bytes} (risk : Program.OwnerImage.BytesAt s ap a.data)
+    (fund : Program.OwnerImage.BytesAt s fp f.data) (instruction : Program.OwnerImage.BytesAt s i ix)
+    (riskSize : List.length a.data = 243) (fundSize : List.length f.data = 283) (size : List.length ix = 168) :
+    Program.FundFields.Read s ap fp i a f ix
+def Program.FundFields.Accepted : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s ap fp i =>
+  Program.FundFields.guardWords (s.readU64 (ap + 143)) (s.readU64 (ap + 135)) (s.readU64 (fp + 43)) (s.readU64 (i + 96))
+      (s.readU64 (i + 104)) (s.readU64 (i + 112)) (s.readU16 (fp + 53)).toUInt64 =
+    true
+@Program.FundFields.price : ∀ {s : LeanSVM.SvmState} {ap fp i : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  Program.FundFields.Read s ap fp i a f ix →
+    (s.readU64 (ap + 143) = 0 ∧ 0 < s.readU64 (ap + 135) ∧ s.readU64 (ap + 135) ≤ 1000000000000000 ↔
+      0 < (Program.FundFields.decodeDepth a f ix).price ∧
+        (Program.FundFields.decodeDepth a f ix).price ≤ Venue.Epoch.limit)
+@Program.FundFields.low : ∀ {s : LeanSVM.SvmState} {ap fp i : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  Program.FundFields.Read s ap fp i a f ix →
+    Program.FundDepth.Fields (Program.FundFields.decodeDepth a f ix) →
+      (s.readU64 (ap + 135)).toNat = (Program.FundFields.decodeDepth a f ix).price
+@Program.FundFields.target : ∀ {s : LeanSVM.SvmState} {ap fp i : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  Program.FundFields.Read s ap fp i a f ix →
+    (s.readU64 (fp + 43)).toNat = (Program.FundFields.decodeDepth a f ix).target
+@Program.FundFields.lots : ∀ {s : LeanSVM.SvmState} {ap fp i : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  Program.FundFields.Read s ap fp i a f ix → (s.readU64 (i + 96)).toNat = (Program.FundFields.decodeDepth a f ix).lots
+@Program.FundFields.deviation : ∀ {s : LeanSVM.SvmState} {ap fp i : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  Program.FundFields.Read s ap fp i a f ix →
+    (s.readU16 (fp + 53)).toUInt64.toNat = (Program.FundFields.decodeDepth a f ix).deviation
+@Program.FundFields.accepted : ∀ {s : LeanSVM.SvmState} {ap fp i : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  Program.FundFields.Read s ap fp i a f ix →
+    (Program.FundFields.Accepted s ap fp i ↔ Program.FundDepth.Fields (Program.FundFields.decodeDepth a f ix))
+def Program.FundPremium.scratch : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 96
+def Program.FundPremium.alloc : LeanSVM.SvmState → LeanSVM.SvmState :=
+fun s =>
+  { mem := s.mem, logs := s.logs, stackSp := Program.FundPremium.scratch s, slot := s.slot,
+    epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch,
+    unixTimestamp := s.unixTimestamp, rent := s.rent, returnData := s.returnData,
+    returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+    txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+    cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+    cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+    secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+    callerSlots := s.callerSlots }
+def Program.FundPremium.staged : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a f ix q => do
+  let price ← LeanSVM.loadU64 a 135
+  let target ← LeanSVM.loadU64 f 43
+  let lots ← LeanSVM.loadU64 ix 96
+  let bids ← LeanSVM.loadU64 ix 104
+  let asks ← LeanSVM.loadU64 ix 112
+  let __do_lift ← LeanSVM.loadU16 f 53
+  have bps : UInt64 := __do_lift.toUInt64
+  let __do_lift ← LeanSVM.loadU64 a 143
+  LeanSVM.SolanaM.require (Program.FundFields.guardWords __do_lift price target lots bids asks bps) 6029
+  let p ← LeanSVM.stackAlloc 96
+  Program.FundMinimum.depth p q ix target price lots bps
+Program.FundPremium.parts : ∀ (a f ix q : LeanSVM.Ptr),
+  Program.Fund.premium a f ix q = Program.FundPremium.staged a f ix q
+structure Program.FundPremium.Layout (s : LeanSVM.SvmState) (q i : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.FundPremium.Layout.room : 96 ≤ s.stackSp.toNat
+  Program.FundPremium.Layout.below : s.stackSp.toNat ≤ UInt64.toNat q
+  Program.FundPremium.Layout.above : UInt64.toNat q + 48 ≤ UInt64.toNat i
+constructor:
+  Program.FundPremium.Layout.mk {s : LeanSVM.SvmState} {q i : LeanSVM.Ptr} (room : 96 ≤ s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ UInt64.toNat q) (above : UInt64.toNat q + 48 ≤ UInt64.toNat i) :
+    Program.FundPremium.Layout s q i
+@Program.FundPremium.cells : ∀ {s : LeanSVM.SvmState} {i q : LeanSVM.Ptr},
+  Program.FundPremium.Layout s q i → Program.FundScratch.Layout (Program.FundPremium.scratch s) q
+@Program.FundPremium.quotes : ∀ {s : LeanSVM.SvmState} {ap fp i : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  Program.FundFields.Read s ap fp i a f ix →
+    Program.FundBook.Quotes (Program.FundPremium.alloc s) i (Program.FundFields.decodeDepth a f ix)
+@Program.FundPremium.run : ∀ {s : LeanSVM.SvmState} {ap fp i q : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  Program.FundFields.Read s ap fp i a f ix →
+    Program.FundPremium.Layout s q i →
+      Program.FundSpec.Spec s (Program.Fund.premium ap fp i q)
+        (Program.FundDepth.Valid (Program.FundFields.decodeDepth a f ix)) fun t =>
+        Program.FundRate.Output (Program.FundPremium.alloc s) t q
+          (Program.FundDepth.result (Program.FundFields.decodeDepth a f ix))
+@Program.FundPremium.committed : ∀ {s t : LeanSVM.SvmState} {ap fp i q : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  Program.FundFields.Read s ap fp i a f ix →
+    Program.FundPremium.Layout s q i →
+      Program.Fund.premium ap fp i q s = LeanSVM.SvmStep.ok () t →
+        ∃ r,
+          Venue.Epoch.premium (Program.FundFields.decodeDepth a f ix) = some r ∧
+            Program.FundRate.Output (Program.FundPremium.alloc s) t q r
+@Program.FundPremium.complete : ∀ {s : LeanSVM.SvmState} {ap fp i q : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  Program.FundFields.Read s ap fp i a f ix →
+    Program.FundPremium.Layout s q i →
+      ∀ {r : Venue.Epoch.Quotient},
+        Venue.Epoch.premium (Program.FundFields.decodeDepth a f ix) = some r →
+          ∃ t,
+            Program.Fund.premium ap fp i q s = LeanSVM.SvmStep.ok () t ∧
+              Program.FundRate.Output (Program.FundPremium.alloc s) t q r
+@Program.FundPremium.bounded : ∀ {x : Venue.Epoch.Depth} {r : Venue.Epoch.Quotient},
+  Venue.Epoch.premium x = some r → r.ticks.natAbs ≤ 10 ^ 21 ∧ r.remainder.natAbs < r.denominator
 def Program.CashProof.allowed : Venue.Custody.State → UInt64 → Bool → Prop :=
 fun a n w =>
   0 < n ∧

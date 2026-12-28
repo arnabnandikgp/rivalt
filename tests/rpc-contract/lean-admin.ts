@@ -2437,6 +2437,13 @@ const depthReports: [Partial<typeof prices>, number?][] = [
   [{ bidGross: 180n, askGross: 190n }],
   [{ bidGross: 210n, askGross: 209n }, 6029],
   [{ bidGross: 149n }, 6029],
+  [{ bidGross: 150n, askGross: 150n }],
+  [{ bidGross: 250n, askGross: 250n }],
+  [{ bidGross: 150n, askGross: 250n }],
+  [{ bidDepth: 200000000n, askDepth: 200000000n }],
+  [{ bidDepth: 200000001n }, 6029],
+  [{ askDepth: 200000001n }, 6029],
+  [{ bidGross: high, askGross: high }, 6029],
   [{ askGross: 251n }, 6029],
   [{ lots: 1n }, 6029],
   [{ bidDepth: 1n }, 6029],
@@ -2512,6 +2519,51 @@ for (const [elapsed, expiry, expected] of [
           }),
         ],
         [reporterRole, c.getRoleEncoder().encode({ ...reporterData, expiry })],
+      ],
+    },
+  );
+}
+// With the minimum price one subatom per lot, 100 atoms need all
+// 100 million lots. Vary the gross by a single atom at either edge.
+// The top endpoint exercises a quotient of exactly one rate unit.
+for (const [impactAtoms, maxDeviationBps, gross, error] of [
+  [100n, 0, 100n, undefined],
+  [100n, 0, 101n, 6029],
+  [100n, 10000, 99n, 6029],
+  [100n, 10000, 100n, undefined],
+  [100n, 10000, 199n, undefined],
+  [100n, 10000, 200n, undefined],
+  [100n, 10000, 201n, 6029],
+  [100n, 10001, 100n, 6029],
+  [101n, 10000, 101n, 6029],
+] as const) {
+  const lots = impactAtoms * 1000000n;
+  await compare(
+    `sample-limits-${impactAtoms}-${maxDeviationBps}-${gross}`,
+    c.getSamplePremiumInstruction({
+      reporter: governance,
+      domain,
+      market,
+      marketState,
+      role: reporterRole,
+      risk,
+      funding,
+      accumulator,
+      ...prices,
+      impactAtoms,
+      lots,
+      bidDepth: lots,
+      askDepth: lots,
+      bidGross: gross,
+      askGross: gross,
+    }),
+    {
+      error,
+      snapshot: { profile: 2, nextFundingTime: 10800n, price: 1n },
+      records: [
+        [funding, paddedFunding({ ...fundingData, impactAtoms, maxDeviationBps })],
+        [accumulator, c.getFundingAccumulatorEncoder().encode(previous)],
+        [reporterRole, c.getRoleEncoder().encode(reporterData)],
       ],
     },
   );
