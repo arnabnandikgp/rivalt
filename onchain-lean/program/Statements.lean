@@ -19,3 +19,7 @@ import ProgramProofs
 #check @Program.OwnerErrors.run
 #check @Program.OwnerEvents.silent
 #check @Program.OwnerReceipt.agrees
+#print Program.OwnerProfile.Initialized
+#check @Program.OwnerProfile.prepare
+#check @Program.OwnerProfile.receipt
+#check @Program.OwnerProfile.financial

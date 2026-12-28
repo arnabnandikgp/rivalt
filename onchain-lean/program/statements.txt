@@ -280,3 +280,58 @@ fun r o m a z =>
   Program.OwnerAdmission.Linked s p xs r o m a →
     Program.OwnerErrors.Canonical s t u p xs →
       ∀ (now : Venue.RiskWire.Clock), Program.OwnerReceipt.Matches s p xs r now o m a (Program.Owner.entry p s)
+structure Program.OwnerProfile.Initialized (r : Venue.CashAccounts.Runtime) (o m a : Venue.CashWire.Raw) : Prop
+number of parameters: 4
+fields:
+  Program.OwnerProfile.Initialized.signed : o.signer = true
+  Program.OwnerProfile.Initialized.writable : m.account.writable = true
+  Program.OwnerProfile.Initialized.marginProgram : m.account.program = r.clearing
+  Program.OwnerProfile.Initialized.marginTag : List.take 8 m.data = [152, 17, 142, 195, 80, 196, 161, 48]
+  Program.OwnerProfile.Initialized.owner : Venue.CashWire.key m 42 = o.account.key
+  Program.OwnerProfile.Initialized.margin : r.derive (Program.OwnerAdmission.parentSeed o m) (Venue.CashWire.byte m 9) =
+      some m.account.key
+  Program.OwnerProfile.Initialized.count : Venue.Wire.read m.data 150 4 ≤ 16
+  Program.OwnerProfile.Initialized.marketProgram : a.account.program = r.clearing
+  Program.OwnerProfile.Initialized.marketTag : List.take 8 a.data = [219, 190, 213, 55, 0, 227, 198, 154]
+  Program.OwnerProfile.Initialized.market : r.derive (Venue.CashAccounts.Seed.market (Program.OwnerAdmission.target a))
+        (Venue.CashWire.byte a 9) =
+      some a.account.key
+constructor:
+  Program.OwnerProfile.Initialized.mk {r : Venue.CashAccounts.Runtime} {o m a : Venue.CashWire.Raw}
+    (signed : o.signer = true) (writable : m.account.writable = true) (marginProgram : m.account.program = r.clearing)
+    (marginTag : List.take 8 m.data = [152, 17, 142, 195, 80, 196, 161, 48])
+    (owner : Venue.CashWire.key m 42 = o.account.key)
+    (margin : r.derive (Program.OwnerAdmission.parentSeed o m) (Venue.CashWire.byte m 9) = some m.account.key)
+    (count : Venue.Wire.read m.data 150 4 ≤ 16) (marketProgram : a.account.program = r.clearing)
+    (marketTag : List.take 8 a.data = [219, 190, 213, 55, 0, 227, 198, 154])
+    (market :
+      r.derive (Venue.CashAccounts.Seed.market (Program.OwnerAdmission.target a)) (Venue.CashWire.byte a 9) =
+        some a.account.key) :
+    Program.OwnerProfile.Initialized r o m a
+@Program.OwnerProfile.prepare : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {o m a : Venue.CashWire.Raw},
+  Program.OwnerAdmission.Linked s p xs r o m a →
+    Program.OwnerProfile.Initialized r o m a → ∃ t u, Program.OwnerErrors.Canonical s t u p xs
+@Program.OwnerProfile.receipt : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {o m a : Venue.CashWire.Raw},
+  Program.OwnerAdmission.Linked s p xs r o m a →
+    Program.OwnerProfile.Initialized r o m a →
+      ∀ (now : Venue.RiskWire.Clock), Program.OwnerReceipt.Matches s p xs r now o m a (Program.Owner.entry p s)
+@Program.OwnerProfile.financial : ∀ {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime} {o m a : Venue.CashWire.Raw},
+  Program.OwnerAdmission.Linked s p xs r o m a →
+    Program.Owner.entry p s = LeanSVM.SvmStep.ok () post →
+      ∃ out,
+        Program.OwnerOutput.Effects s post (Program.OwnerEntry.parent p xs) out ∧
+          ∀ (book : Venue.AttachmentRisk.Book),
+            Venue.Portfolio.capacity (↑(Venue.CashWire.word out 83).toNat) (↑(Venue.CashWire.word out 91).toNat)
+                  (Venue.AttachmentRisk.rows book out) =
+                Venue.Portfolio.capacity (↑(Venue.CashWire.word m 83).toNat) (↑(Venue.CashWire.word m 91).toNat)
+                  (Venue.AttachmentRisk.rows book m) ∧
+              ∀ (mid : UInt32),
+                Venue.AttachmentRisk.total book out mid Venue.AttachmentRisk.lots =
+                    Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.lots ∧
+                  Venue.AttachmentRisk.total book out mid Venue.AttachmentRisk.marked =
+                      Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.marked ∧
+                    Venue.AttachmentRisk.total book out mid Venue.AttachmentRisk.contribution =
+                      Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.contribution

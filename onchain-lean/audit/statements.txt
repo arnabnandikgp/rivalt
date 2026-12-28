@@ -385,6 +385,52 @@ Venue.Activation.counterSet : ∀ (e : Venue.Governance.Env) (m : Venue.CashWire
       xs.length = 4 ∧ ∀ (i : Nat), i < 4 → ∃ a, a ∈ xs ∧ Venue.Activation.counter e m a (UInt8.ofNat i) = true
 @Venue.Activation.distinct : ∀ {e : Venue.Governance.Env} {m a : Venue.CashWire.Raw} {i j : UInt8},
   Venue.Activation.counter e m a i = true → Venue.Activation.counter e m a j = true → i = j
+@Venue.AttachmentRisk.capacityEq : ∀ {book : Venue.AttachmentRisk.Book} {m post : Venue.CashWire.Raw} {id : UInt32},
+  Venue.AttachmentRisk.Changed book m post id →
+    ∀ (cash held : Int),
+      Venue.Portfolio.capacity cash held (Venue.AttachmentRisk.rows book post) =
+        Venue.Portfolio.capacity cash held (Venue.AttachmentRisk.rows book m)
+Venue.AttachmentRisk.emptyLeg : ∀ (book : Venue.AttachmentRisk.Book) (id : UInt32),
+  (Venue.AttachmentRisk.row book (Venue.Membership.fresh id)).leg =
+    { q := 0, basis := 0, trading := 0, funding := 0, checkpoint := 0 }
+Venue.AttachmentRisk.field : ∀ (data : Venue.Wire.Bytes) (base off n : Nat),
+  off + n ≤ 96 →
+    Venue.RiskWire.signed (List.take 96 (List.drop base data)) off n = Venue.RiskWire.signed data (base + off) n
+Venue.AttachmentRisk.lossesSum : ∀ (xs : List Int), Rivalt.Risk.losses xs = (List.map (fun x => min x 0) xs).sum
+@Venue.AttachmentRisk.marketEq : ∀ {book : Venue.AttachmentRisk.Book} {m post : Venue.CashWire.Raw} {id : UInt32},
+  Venue.AttachmentRisk.Changed book m post id →
+    ∀ (mid : UInt32),
+      Venue.AttachmentRisk.total book post mid Venue.AttachmentRisk.lots =
+          Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.lots ∧
+        Venue.AttachmentRisk.total book post mid Venue.AttachmentRisk.marked =
+            Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.marked ∧
+          Venue.AttachmentRisk.total book post mid Venue.AttachmentRisk.contribution =
+            Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.contribution
+@Venue.AttachmentRisk.neutral : ∀ {book : Venue.AttachmentRisk.Book} {m post : Venue.CashWire.Raw} {id : UInt32},
+  Venue.AttachmentRisk.Changed book m post id →
+    ∀ (f : Venue.Portfolio.Row → Int),
+      f (Venue.AttachmentRisk.row book (Venue.Membership.fresh id)) = 0 →
+        (List.map f (Venue.AttachmentRisk.rows book post)).sum = (List.map f (Venue.AttachmentRisk.rows book m)).sum
+Venue.AttachmentRisk.rowAt : ∀ (book : Venue.AttachmentRisk.Book) (m : Venue.CashWire.Raw) (i : Nat)
+  (hi : i < (Venue.AttachmentRisk.rows book m).length),
+  (Venue.AttachmentRisk.rows book m)[i].market = Venue.RiskWire.marketAt m i ∧
+    (Venue.AttachmentRisk.rows book m)[i].leg = Venue.RiskWire.readLeg m i
+@Venue.AttachmentRisk.sameSum : ∀ {xs ys : List Int}, xs.Perm ys → xs.sum = ys.sum
+@Venue.AttachmentRisk.unchanged : ∀ {r : Venue.CashAccounts.Runtime} {o m a post : Venue.CashWire.Raw}
+  (book : Venue.AttachmentRisk.Book),
+  List.Pairwise Venue.Membership.before (Venue.Membership.slots m) →
+    Venue.OwnerContract.Attached r o m a ([o, post, a], []) →
+      Venue.Portfolio.capacity (↑(Venue.CashWire.word post 83).toNat) (↑(Venue.CashWire.word post 91).toNat)
+            (Venue.AttachmentRisk.rows book post) =
+          Venue.Portfolio.capacity (↑(Venue.CashWire.word m 83).toNat) (↑(Venue.CashWire.word m 91).toNat)
+            (Venue.AttachmentRisk.rows book m) ∧
+        ∀ (mid : UInt32),
+          Venue.AttachmentRisk.total book post mid Venue.AttachmentRisk.lots =
+              Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.lots ∧
+            Venue.AttachmentRisk.total book post mid Venue.AttachmentRisk.marked =
+                Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.marked ∧
+              Venue.AttachmentRisk.total book post mid Venue.AttachmentRisk.contribution =
+                Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.contribution
 Venue.CashAccounts.check_iff : ∀ (r : Venue.CashAccounts.Runtime) (c : Venue.CashAccounts.Context),
   Venue.CashAccounts.check r c = true ↔ Venue.CashAccounts.authorized r c
 @Venue.CashEntry.conserved : ∀ {s t : Venue.CashEntry.Balances} {n : UInt64} {w : Bool},

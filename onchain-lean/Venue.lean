@@ -31,4 +31,5 @@ import Venue.Engine
 import Venue.GovernContract
 import Venue.Rent
 import Venue.Placement
+import Venue.AttachmentRisk
 import Venue.Witnesses
