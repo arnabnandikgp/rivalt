@@ -50,5 +50,6 @@ import CashDirect
 import CollectHandoff
 import CollectCopy
 import CollectPayLoop
+import CollectRowFinal
 import TickProof
 import Release
