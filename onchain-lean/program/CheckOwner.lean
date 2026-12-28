@@ -21,7 +21,8 @@ run_cmd do
             `GovernGate, `GovernEdit, `GovernFive, `GovernAccess, `GovernRenew,
             `GovernRisk, `GovernWords, `GovernWrites, `GovernReport, `GovernEmit, `GovernCommit,
             `Create, `CreateRent, `Register, `RegisterProof, `RegisterFlat,
-            `Observe, `ObserveProof, `ObserveRetain, `Activate, `ActivateProof].contains mod do continue
+            `Observe, `ObserveProof, `ObserveRetain, `Activate, `ActivateProof,
+            `Wide, `WideProof, `Fund].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -77,6 +78,8 @@ run_cmd do
       ``Program.ObserveProof.limit,``Program.ObserveProof.confidence,``Program.ObserveProof.boundary,
       ``Program.ObserveProof.publication,``Program.ObserveProof.fundingOffsets,``Program.ObserveRetain.late,
       ``Program.ActivateProof.index,``Program.ActivateProof.price,``Program.ActivateProof.consistent,
-      ``Program.ActivateProof.coverage,``Program.ActivateProof.transition] do
+      ``Program.ActivateProof.coverage,``Program.ActivateProof.transition,
+      ``Program.WideProof.product,``Program.WideProof.stepBounds,
+      ``Program.WideProof.scanExact,``Program.WideProof.signed] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

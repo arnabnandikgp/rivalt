@@ -118,3 +118,10 @@ import ProgramProofs
 #check @Program.ActivateProof.coverage
 #print Program.ActivateProof.started
 #check @Program.ActivateProof.transition
+#print Program.Wide.highProduct
+#check @Program.WideProof.product
+#print Program.WideProof.digit
+#check @Program.WideProof.stepBounds
+#print Program.WideProof.scan
+#check @Program.WideProof.scanExact
+#check @Program.WideProof.signed

@@ -36,7 +36,7 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     GovernEdit GovernFive GovernAccess GovernRenew \
     GovernRisk GovernWords GovernWrites GovernReport GovernEmit GovernCommit \
     Create CreateRent Register RegisterProof RegisterFlat Observe ObserveProof ObserveRetain \
-    Activate ActivateProof ProgramProofs; do
+    Activate ActivateProof Wide WideProof Fund ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
@@ -49,14 +49,15 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
   "$bin/lean-svm" build Register Program.Register.entry --certify -o "$out/register.so"
   "$bin/lean-svm" build Observe Program.Observe.entry --certify -o "$out/observe.so"
   "$bin/lean-svm" build Activate Program.Activate.entry --certify -o "$out/activate.so"
-  (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256")
+  "$bin/lean-svm" build Fund Program.Fund.entry --certify -o "$out/fund.so"
+  (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256")
 )
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
 if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
   failed=0
-  for mod in Owner Govern Create Register Observe Activate; do
+  for mod in Owner Govern Create Register Observe Activate Fund; do
     name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
       >"$out/$name.diag" 2>&1 || failed=1

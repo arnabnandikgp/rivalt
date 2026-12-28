@@ -8,3 +8,5 @@ import RegisterProof
 import RegisterFlat
 import ObserveRetain
 import ActivateProof
+import WideProof
+import Fund

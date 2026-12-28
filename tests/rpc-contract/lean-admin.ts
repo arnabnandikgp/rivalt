@@ -85,6 +85,11 @@ const programs = [
     ],
   },
   { name: "activate", path: process.argv[7], selectors: ["aac28c7b7be48218"] },
+  {
+    name: "fund",
+    path: process.argv[8],
+    selectors: ["c892b17019654b2d", "8151b8bf3ae0955a"],
+  },
 ] as const;
 type BankName = (typeof programs)[number]["name"];
 const routes = new Map<string, BankName>();
@@ -324,10 +329,12 @@ const governanceRows: ReferenceRow[] = [];
 const registryRows: ReferenceRow[] = [];
 const observationRows: ReferenceRow[] = [];
 const activationRows: ReferenceRow[] = [];
+const fundingRows: ReferenceRow[] = [];
 const referenceRows: Partial<Record<BankName, ReferenceRow[]>> = {
   register: registryRows,
   observe: observationRows,
   activate: activationRows,
+  fund: fundingRows,
 };
 type Options = {
   budget?: bigint;
@@ -1773,7 +1780,56 @@ for (const [elapsed, expiry, expected] of [
     },
   );
 }
+// Both signs exercise a non-integral premium whose scaled numerator
+// exceeds 128 bits. An additional lot must be refused even with depth.
 const rateScale = 10n ** 21n;
+for (const price of [800000000000001n, 999999999999999n, 1000000000000000n]) {
+  const impactAtoms = 10n ** 15n;
+  const required = (impactAtoms * 1000000n + price - 1n) / price;
+  for (const extra of [0n, 1n]) {
+    const lots = required + extra;
+    for (const direction of [1n, -1n]) {
+      const mid = price * lots;
+      const gross =
+        (mid * (10000n + direction * 1234n)) / (10000n * 1000000n) + 1n;
+      const distance = direction * (gross * 1000000n - mid);
+      assert(distance * rateScale >= 1n << 128n);
+      assert((distance * rateScale) % mid !== 0n || price === 10n ** 15n);
+      await compare(
+        `sample-wide-${price}-${direction}-${extra}`,
+        c.getSamplePremiumInstruction({
+          reporter: governance,
+          domain,
+          market,
+          marketState,
+          role: reporterRole,
+          risk,
+          funding,
+          accumulator,
+          ...prices,
+          impactAtoms,
+          lots,
+          bidDepth: lots,
+          askDepth: lots,
+          bidGross: gross,
+          askGross: gross,
+        }),
+        {
+          // Even a report inside the deviation cap cannot exceed the
+          // absolute price limit per lot.
+          error:
+            extra || gross * 1000000n > lots * 10n ** 15n ? 6029 : undefined,
+          snapshot: { profile: 2, nextFundingTime: 10800n, price },
+          records: [
+            [funding, paddedFunding({ ...fundingData, impactAtoms })],
+            [accumulator, c.getFundingAccumulatorEncoder().encode(previous)],
+            [reporterRole, c.getRoleEncoder().encode(reporterData)],
+          ],
+        },
+      );
+    }
+  }
+}
 const finalize = c.getFinalizeFundingInstruction({
   domain,
   market,
@@ -2136,6 +2192,7 @@ for (const [model, rows] of [
   ["registry", registryRows],
   ["observation", observationRows],
   ["activation", activationRows],
+  ["funding_receipts", fundingRows],
 ] as const) {
   const reference = execFileSync(
     "python3",

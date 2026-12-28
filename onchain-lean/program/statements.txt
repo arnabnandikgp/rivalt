@@ -1613,3 +1613,40 @@ Program.ActivateProof.transition : ∀ (s t : LeanSVM.SvmState) (st a rev : Lean
                     | none => LeanSVM.SvmStep.err 6010 u
                     | some next => LeanSVM.SvmStep.ok () (u.writeU64 (a + 230) next)
                 else LeanSVM.SvmStep.err 6007 s
+def Program.Wide.highProduct : UInt64 → UInt64 → UInt64 :=
+fun a b =>
+  have alo := a &&& 4294967295;
+  have blo := b &&& 4294967295;
+  have ahi := a >>> 32;
+  have bhi := b >>> 32;
+  have t := ahi * blo + (alo * blo) >>> 32;
+  have u := alo * bhi + (t &&& 4294967295);
+  ahi * bhi + t >>> 32 + u >>> 32
+Program.WideProof.product : ∀ (a b : UInt64),
+  (Program.Wide.highProduct a b).toNat * 2 ^ 64 + (a * b).toNat = a.toNat * b.toNat
+def Program.WideProof.digit : Nat → Nat → Nat :=
+fun extended d => if extended < d then 0 else if extended - d < d then 1 else 2
+Program.WideProof.stepBounds : ∀ (p q r a d bit : Nat),
+  q * d + r = p * a →
+    r < d →
+      a ≤ d →
+        bit ≤ 1 →
+          2 * p + bit < 2 ^ 72 →
+            d < 2 ^ 126 →
+              have extended := 2 * r + bit * a;
+              have k := Program.WideProof.digit extended d;
+              extended < 2 ^ 128 ∧
+                2 * q + k < 2 ^ 72 ∧ extended - k * d < d ∧ (2 * q + k) * d + (extended - k * d) = (2 * p + bit) * a
+def Program.WideProof.scan : Nat → Nat → Nat → Nat → Nat × Nat :=
+fun a d x x_1 => Nat.brecOn (motive := fun x => Nat → Nat × Nat) x (Program.WideProof.scan._f a d) x_1
+Program.WideProof.scanExact : ∀ (a d : Nat),
+  d > 0 → a ≤ d → ∀ (n b : Nat), b < 2 ^ n → Program.WideProof.scan a d n b = (b * a / d, b * a % d)
+Program.WideProof.signed : ∀ (a b d : Nat),
+  d > 0 →
+    a ≤ d →
+      b < 2 ^ 72 →
+        ∀ (negative : Bool),
+          have qr := Program.WideProof.scan a d 72 b;
+          Venue.Epoch.divide (if negative = true then -↑(b * a) else ↑(b * a)) d =
+            { ticks := if negative = true then -↑qr.fst else ↑qr.fst,
+              remainder := if negative = true then -↑qr.snd else ↑qr.snd, denominator := d }

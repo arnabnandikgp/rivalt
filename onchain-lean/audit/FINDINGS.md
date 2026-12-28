@@ -163,6 +163,18 @@ The [rebuilt program](../program/observe.sha256) passes lowering and refinement.
 
 The [activation program](../program/activate.sha256) on compiler `bfc8ff5a` passed lowering and refinement. The [kernel check](../program/check-engine.sh) stopped at separation of a buffer access from a stack cell. Diagnostics accepted `emitted.buffers`, rejected `cell.spill` and `emitted.host`, and reported eight-byte loads at offsets 0, 8, 16 and 24. There is no read-bounds certificate. The 57 signed matches and conditional transition proof leave the binary claim open. No change to clearing or the compiler pin.
 
+## F022 · Funding depth at the price limit
+
+The first wide [fixture](../../tests/rpc-contract/lean-admin.ts) on `0da236b9` expected a positive 12.34% premium near the maximum price to succeed under a 25% deviation cap. At a price of 999,999,999,999,999 and a target of 10¹⁵ atoms, the minimum 1,000,001 lots were quoted at 1,123,401,123,399,999 atoms. The average price exceeded 10¹⁵ subatoms per lot. Rust correctly returned 6029. Even one lot priced a unit above the absolute ceiling must fail independently of the deviation limit.
+
+Retain the refusal and use 800,000,000,000,001 for successful wide premiums of both signs. The 12 additional cases assert a scaled numerator of at least 2¹²⁸ and include one excess lot with adequate reported depth. The [fractional reference](../../tests/reference/funding_receipts.py), host and signed programs agree. This corrected a test expectation. No economic rule changed.
+
+## F023 · Funding program certification
+
+The first finalization build on `0da236b9` failed strict replay in `decideEpoch` when the compiler encountered `UInt8.decEq` on the returned outcome. [Fund](../program/Fund.lean) uses a 64-bit internal value for the three reasons and narrows only for the one-byte event field. Exact event comparisons cover all three. No compiler or wire change.
+
+The [result](../program/fund.sha256) passes lowering and refinement. The [kernel check](../program/check-engine.sh) on `bfc8ff5a` failed buffer and stack cell separation. Diagnostics rejected spill, host, log fields and buffers. No read-bounds certificate was available. Retain this limitation separately from the arithmetic proofs and signed evidence.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.
