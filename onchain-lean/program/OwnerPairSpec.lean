@@ -37,20 +37,7 @@ theorem initialized {s post : SvmState} {p len : Ptr} {xs : List SerializedAccSp
   split at ok
   · contradiction
   next _ t active =>
-    obtain ⟨auth,addr,live⟩ := (marginCheck ..).mp active
-    obtain ⟨_,writable,program,_,disc,ownerKey⟩ := auth
-    have size := link.size
-    have id : AccountImage.KeyAt s (OwnerPair.program p xs len) r.clearing := link.clearing.bytes.data
-    have prog : AccountImage.KeyAt s (AccountView.ownerPtr (accPtr p xs 1)) m.account.program :=
-      link.ma.program.bytes.data
-    have ma := OwnerScratch.keepInput link.margin link.aboveM
-      (OwnerScratch.marginFrame s t _ _ _ link.space addr)
-    refine ⟨link.signed.mp signer,link.writable.mp writable,(AccountImage.keyEq prog id).mp program,
-      (AccountImage.tagEq link.margin (by omega) 0x30a1c450c38e1198).mp disc,
-      (AccountImage.keyEq (AccountImage.asKey link.margin 42 (by omega)) link.key).mp ownerKey,?_,
-      ((OwnerAdmission.live ma link.size).mp live).2.2⟩
-    rw [link.address]
-    exact (Address.marginCheck _ _ _ _ _ link.ma.address link.space).mp ⟨t,addr⟩
+    exact OwnerMargin.initialized (view link) (link.signed.mp signer) active
 
 theorem host {r : Runtime} {o m : Raw} {data : Bytes} {now : RiskWire.Clock}
     (ok : (Membership.dispatch r now data [o,m]).isSome = true) : Initialized r o m := by

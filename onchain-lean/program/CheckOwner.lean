@@ -11,8 +11,9 @@ run_cmd do
     unless [`OwnerDelegate, `OwnerProof, `OwnerBytes, `OwnerScan, `OwnerFresh, `OwnerIndex, `OwnerContext,
             `OwnerEntry, `OwnerImage, `OwnerScratch, `Output, `OwnerOutput,
             `AccountImage, `Address, `OwnerAdmission, `OwnerErrors, `OwnerEvents, `OwnerReceipt, `OwnerProfile,
-            `OwnerRead, `OwnerPair, `StoreImage, `OwnerRetire, `OwnerClock, `OwnerGrant,
-            `OwnerPairSpec, `Owner, `Govern, `GovernProof, `GovernCopy,
+            `OwnerRead, `OwnerMargin, `OwnerPair, `StoreImage, `OwnerRetire, `OwnerClock, `OwnerGrant,
+            `OwnerPairSpec, `OwnerRoutes, `OwnerPosition, `OwnerDual, `OwnerClose,
+            `OwnerThree, `OwnerTriple, `OwnerCloseSpec, `Owner, `Govern, `GovernProof, `GovernCopy,
             `GovernRevision, `GovernRole].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
@@ -45,6 +46,10 @@ run_cmd do
       ``Program.StoreImage.put,``Program.OwnerPair.route,``Program.OwnerPair.prepared,
       ``Program.OwnerRetire.agrees,``Program.OwnerClock.timestamp,``Program.OwnerGrant.agrees,
       ``Program.OwnerPairSpec.retirement,``Program.OwnerPairSpec.delegation,
+      ``Program.OwnerMargin.prepared,``Program.OwnerMargin.initialized,``Program.OwnerRoutes.entry,
+      ``Program.OwnerDual.reversePut,``Program.OwnerClose.result,``Program.OwnerPosition.checked,
+      ``Program.OwnerThree.fromProgram,``Program.OwnerThree.execute,``Program.OwnerTriple.decisions,
+      ``Program.OwnerCloseSpec.receipt,``Program.OwnerCloseSpec.decisions,
       ``Program.GovernProof.statusStep,``Program.GovernProof.statusReadback,
       ``Program.GovernCopy.signedStatus,``Program.GovernCopy.signedConfig,
       ``Program.GovernCopy.copyReadback,``Program.GovernCopy.configStep,

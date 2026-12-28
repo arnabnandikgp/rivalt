@@ -24,6 +24,8 @@ import ProgramProofs
 #check @Program.OwnerProfile.receipt
 #check @Program.OwnerProfile.financial
 #print Program.OwnerPair.Linked
+#print Program.OwnerMargin.View
+#print Program.OwnerMargin.Initialized
 #print Program.OwnerPair.Initialized
 #print Program.OwnerClock.Aligned
 #print Program.OwnerRetire.Matches
@@ -32,3 +34,12 @@ import ProgramProofs
 #check @Program.OwnerGrant.agrees
 #check @Program.OwnerPairSpec.retirement
 #check @Program.OwnerPairSpec.delegation
+#print Program.OwnerThree.InputView
+#print Program.OwnerThree.Linked
+#print Program.OwnerThree.Initialized
+#print Program.OwnerTriple.logged
+#print Program.OwnerTriple.Effects
+#print Program.OwnerTriple.Matches
+#print Program.OwnerTriple.Agrees
+#check @Program.OwnerCloseSpec.receipt
+#check @Program.OwnerCloseSpec.decisions

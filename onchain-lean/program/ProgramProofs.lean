@@ -1,3 +1,3 @@
 import GovernRevision
 import GovernRole
-import OwnerPairSpec
+import OwnerCloseSpec

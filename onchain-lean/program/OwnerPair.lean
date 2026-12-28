@@ -1,4 +1,4 @@
-import OwnerRead
+import OwnerMargin
 
 /-! The two-account branch handles delegation and margin retirement.
 Keep the actual instruction length in the program address offset. -/
@@ -80,27 +80,12 @@ structure Linked (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec)
   address : r.derive (parentSeed o m) (byte m 9) =
     Address.margin s (signer p xs) (acc p xs) (program p xs len)
 
-structure Initialized (r : Runtime) (o m : Raw) : Prop where
-  signed : o.signer = true
-  writable : m.account.writable = true
-  program : m.account.program = r.clearing
-  tag : m.data.take 8 = [152,17,142,195,80,196,161,48]
-  owner : key m 42 = o.account.key
-  margin : r.derive (parentSeed o m) (byte m 9) = some m.account.key
-  count : read m.data 150 4 ≤ 16
+abbrev Initialized := OwnerMargin.Initialized
 
-theorem header {s : SvmState} {p len : Ptr} {xs : List SerializedAccSpec}
-    {r : Runtime} {o m : Raw} {data : Bytes}
-    (link : Linked s p xs r o m len data) (init : Initialized r o m) :
-    Authorized s (signer p xs) (acc p xs) (program p xs len) := by
-  have size := link.size
-  have prog : AccountImage.KeyAt s (AccountView.ownerPtr (acc p xs)) m.account.program :=
-    link.ma.program.bytes.data
-  have id : AccountImage.KeyAt s (program p xs len) r.clearing := link.clearing.bytes.data
-  exact ⟨link.ma.marker,link.writable.mpr init.writable,
-    (AccountImage.keyEq prog id).mpr init.program,readLength link.ma 1698 size,
-    (AccountImage.tagEq link.margin (by omega) 0x30a1c450c38e1198).mpr init.tag,
-    (AccountImage.keyEq (AccountImage.asKey link.margin 42 (by omega)) link.key).mpr init.owner⟩
+theorem view {s : SvmState} {p len : Ptr} {xs : List SerializedAccSpec}
+    {r : Runtime} {o m : Raw} {data : Bytes} (link : Linked s p xs r o m len data) :
+    OwnerMargin.View s (signer p xs) (acc p xs) (program p xs len) r o m :=
+  ⟨link.size,link.margin,link.space,link.aboveM,link.writable,link.clearing,link.key,link.ma,link.address⟩
 
 structure Ready (s t : SvmState) (p : Ptr) (xs : List SerializedAccSpec)
     (m : Raw) (data : Bytes) : Prop where
@@ -116,52 +101,10 @@ theorem prepared {s : SvmState} {p len : Ptr} {xs : List SerializedAccSpec}
     ∃ t, Ready s t p xs m data ∧
       Owner.entry p s = if Venue.Owner.margin r o m then select (parent p xs) (message p xs) len t
         else .err 6005 t := by
-  have addr := (Address.marginCheck s (signer p xs) (acc p xs) (program p xs len) _
-    link.ma.address link.space).mpr (link.address.symm.trans init.margin)
-  obtain ⟨t,margin⟩ := addr
-  have frame := OwnerScratch.marginFrame s t _ _ _ link.space margin
-  have ma := OwnerScratch.keepInput link.margin link.aboveM frame
-  have ins := OwnerScratch.keepInput link.ix link.aboveIx frame
-  have sp : t.stackSp.toNat + 104 = s.stackSp.toNat := by
-    rw [frame.sp,u64_sub_toNat_noWrap (by exact link.space),show (104:UInt64).toNat = 104 by rfl]
-    have := link.space
-    omega
-  have silent : OwnerEvents.traceOf t = OwnerEvents.traceOf s := by
-    have mKey : OwnerScratch.checkKey (s.stackSp-104) 4 (program p xs len) 72
-        (AccountView.keyPtr (acc p xs)) (OwnerScratch.marginArgs s (signer p xs) (acc p xs)) =
-        .ok () t := margin
-    rw [OwnerEvents.checkedAddress mKey]
-    simp only [OwnerScratch.marginArgs,OwnerEvents.pairTrace,OwnerEvents.wordTrace]
-    rfl
-  refine ⟨t,⟨ma,ins,frame,silent,sp⟩,?_⟩
-  have valid : Venue.Owner.margin r o m = true ↔ Live t (parent p xs) := by
-    rw [OwnerAdmission.live ma link.size,OwnerContract.active_iff]
-    simp only [OwnerContract.Active,init.signed,init.writable,init.program,link.size,init.tag,
-      init.owner,← show parentSeed o m = Seed.margin o.account.key (UInt32.ofNat (read m.data 74 4))
-        by rfl,init.margin,true_and,and_true]
-  rw [route link.serialized link.count link.owner (link.signed.mpr init.signed)]
-  split
-  · next code u err =>
-    have no : ¬Live t (parent p xs) := by
-      intro yes
-      rw [(marginCheck _ _ _ _ _ 6005).mpr ⟨header link init,margin,yes⟩] at err
-      contradiction
-    have known : Owner.requireMargin (signer p xs) (acc p xs) (program p xs len) 6005 s =
-        .err 6005 t := by
-      have start := (headerCheck _ _ _ _ _).mpr ⟨header link init,rfl⟩
-      have bad : ¬(t.readU8 (parent p xs+8) = 7 ∧ t.readU8 (parent p xs+82) = 0) :=
-        fun h => no ⟨h.1,h.2,UInt32.le_iff_toNat_le.mpr (by
-          rw [(OwnerRead.margin ma link.size init.count).count]; exact init.count)⟩
-      rw [marginParts]
-      simp only [Bind.bind,SolanaM.bind,start,margin,marginLive,loadU8,rawLoadU8,
-        SolanaM.require,Bool.and_eq_true,beq_iff_eq,bad,ite_false,SolanaM.fail]
-    rw [known] at err
-    cases err
-    rw [ite_eq_right (mt valid.mp no)]
-  · next _ u ok =>
-    obtain ⟨_,actual,yes⟩ := (marginCheck ..).mp ok
-    rw [margin] at actual
-    cases actual
-    rw [ite_eq_left (valid.mpr yes)]
+  obtain ⟨t,ready,_,step⟩ := OwnerMargin.prepared (view link) init 6005
+  have ix := OwnerScratch.keepInput link.ix link.aboveIx ready.above
+  refine ⟨t,⟨ready.margin,ix,ready.above,ready.trace,ready.level⟩,?_⟩
+  rw [route link.serialized link.count link.owner (link.signed.mpr init.signed),step]
+  cases Venue.Owner.margin r o m <;> rfl
 
 end Program.OwnerPair

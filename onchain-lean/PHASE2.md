@@ -12,7 +12,7 @@ The [signed replay](audit/engine.tsv) covers every financial engine selector. Ea
 | Rust and host only | 24 | 173 | 214 |
 | Total | 34 | 387 | 1,286 |
 
-Three of the ten second-bank selectors now have a conditional proof from the serialized Lean entry to a receipt. They cover [attachment](#signed-cross-attachment-entry), [margin retirement and delegation](#two-account-owner-instructions). These are theorems about source under a declared input and runtime mapping. The signed tests compare them with Rust on concrete banks.
+Four of the ten second-bank selectors now have a conditional proof from the serialized Lean entry to a receipt. They cover [attachment](#signed-cross-attachment-entry), [margin retirement and delegation](#two-account-owner-instructions), and [isolated position retirement](#isolated-position-retirement). These are theorems about source under a declared input and runtime mapping. The signed tests compare them with Rust on concrete banks.
 
 All 92 whole-handler obligations remain open. The remaining 58 selectors belong to makers, execution, insolvency and recovery. The numbers above measure fixture coverage. The sections below identify which parts also have source proofs and which assumptions still need evidence.
 
@@ -128,6 +128,14 @@ The [statement snapshot](program/statements.txt) records these assumptions and c
 [OwnerPairSpec](program/OwnerPairSpec.lean) checks both directions against the independent contract for the two canonical wire forms. Its decision theorems derive authority from success. They require valid serialized input, matching metadata and address results, two distinct records, the fixed margin size and stack separation. Delegation also needs the instruction after the margin, room for an aligned clock buffer and agreement on signed time. For the exact custom-error results, `Initialized` adds the framework constraints on signers, writable margin, identities, count and stored address. The caller still supplies runtime signatures, bank rollback and syscall semantics. Noncanonical framing and exact framework errors are outside these proofs.
 
 The signed cases include 3 successful and 7 refused retirements and 51 successful and 984 refused delegate requests. Both selectors matched the Python projection and both signed banks. Their largest messages used 332 and 373 bytes respectively, with four keys. The observed Rust maxima were 3,154 and 1,823 CU and the observed Lean maxima were 2,422 and 1,953 CU. These are fixture measurements only.
+
+### Isolated position retirement
+
+[OwnerCloseSpec](program/OwnerCloseSpec.lean) derives both directions of the decision from three nonduplicate serialized accounts, canonical instruction bytes, fixed record sizes, ordered data regions, 224 bytes of separated scratch space and the same address responses on the host and in the runtime model. Success implies the signer, ownership, writable accounts, discriminators and parent link. [OwnerMargin](program/OwnerMargin.lean) shares the margin checks with the two-account paths. [OwnerPosition](program/OwnerPosition.lean) follows the five child seeds through the modeled call. [OwnerThree](program/OwnerThree.lean) proves the two preparations preserve both images and the instruction.
+
+On initialized records, the first invalid parent, inactive child, nonempty position and invalid count or revision return 6006, 6005, 6012 and 6010 respectively. [OwnerClose](program/OwnerClose.lean) checks the child slot and cash, the decrement of a positive two-byte child count, the closed byte, child generation and parent revision. The program sets the flag and count before checking for overflow. [OwnerDual](program/OwnerDual.lean) proves the disjoint writes agree with the host's opposite order. A successful receipt covers both complete images, unchanged bytes above the scratch stack outside those records, the financial projection and no new logs or calls. On failure the program trace stays unchanged and the modeled bank restores the initial state, including after a late overflow. Runtime rollback is an assumption.
+
+All seven signed cases matched the Python projection and both banks, with one commit and six refusals. Maxima were 365 bytes, five keys, 2,585 Rust CU and 3,455 Lean CU. Aliasing, malformed inputs, general framework errors and binary certificates remain open.
 
 ## Governance, records and funding
 
