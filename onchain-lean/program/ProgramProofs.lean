@@ -48,5 +48,6 @@ import CashTail
 import CashWitness
 import CashDirect
 import CollectHandoff
+import CollectCopy
 import TickProof
 import Release
