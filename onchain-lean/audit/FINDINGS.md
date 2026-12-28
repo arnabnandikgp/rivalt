@@ -127,6 +127,14 @@ The first rent model on top of `a8aa538c` accepted domain creation when a funded
 
 [Rent.finalize](../Venue/Rent.lean) checks the empty System payer after calls and retains the attempted trace on rollback. The regression compares exact debit, zero, one, the last nonexempt and first exempt positive remainders, plus a one-lamport shortfall at each debit. Checking just the instruction result would miss this distinction. The rule assumes a previously exempt, distinct creation payer, fresh destinations and a separate fee payer. Other transaction contexts remain open. No Rust or economic rule changed.
 
+## F016 · Governance version errors
+
+At `04039faa`, the two signed programs agreed on primary governance cases. A new [fixture](../../tests/rpc-contract/lean-admin.ts) called `maintenance-version-protocol` changes only the protocol version byte from 7 to 6 before requesting maintenance of 600 bps at revision 5. Rust returned `Fault::Version` (6004). The Lean program returned `Fault::Domain` (6002). Both refused. The theorem for refusal before a valid context established absence of a commit and left the precise diagnostic open.
+
+The [Rust constraints](../../programs/clearing/src/inputs.rs) also group the maintenance state version with live status under `Fault::Market` (6007). The two other market mutations use 6004 on that same record. The [Lean program](../program/Govern.lean) now selects the code by instruction and uses 6004 for the snapshot market ID check. No Rust behavior, authority or economic rule changed. Comparing only the final account images would have hidden this difference.
+
+The [version result](../program/GovernInput.lean) covers a properly headed record with an incorrect version. The independent [receipt calculation](../../tests/reference/governance.py) and both signed banks agree on all 89 governance cases, including the nine new context checks. Multiple concurrent account faults and general framework error ordering remain open. The rebuilt 9,744-byte program has [a new digest](../program/govern.sha256). Repeating the binary proof on compiler `bfc8ff5a` still failed at frame separation, including the two-byte store at market offset 81 from [F014](#f014--governance-program-bounds). Read bounds remain open.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

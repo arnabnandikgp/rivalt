@@ -32,4 +32,5 @@ import Venue.GovernContract
 import Venue.Rent
 import Venue.Placement
 import Venue.AttachmentRisk
+import Venue.RoleUse
 import Venue.Witnesses

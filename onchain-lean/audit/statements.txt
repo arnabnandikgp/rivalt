@@ -1540,6 +1540,54 @@ Venue.RiskWire.live_iff : ∀ (now : Venue.RiskWire.Clock) (slot : Nat) (time ne
                                   x.index = Venue.RiskWire.signed risk.data 181 16
 @Venue.RiskWire.lookup_bound : ∀ {xs : List Venue.CashWire.Raw} {k : Venue.CashAccounts.Key} {a : Venue.CashWire.Raw},
   Venue.RiskWire.lookup xs k = some a → a ∈ xs ∧ a.account.key = k
+@Venue.RoleUse.atUse : ∀ {e current : Venue.Governance.Env} {g p d b post r m st a f x : Venue.CashWire.Raw}
+  {change report : Venue.Wire.Bytes} {out : Venue.CashWire.Raw × Venue.Wire.Bytes},
+  Venue.GovernContract.Contract e change [g, p, d, b] ([g, p, d, post], []) →
+    Venue.FundingWire.sample current r m st post a f x report = some out →
+      have expiry := Venue.RiskWire.signed change 8 8;
+      r.signer = true ∧
+        Venue.CashWire.key post 42 = r.account.key ∧
+          Venue.Governance.field post 74 4 = Venue.Governance.field m 42 4 ∧
+            Venue.CashWire.byte post 78 = 1 ∧
+              expiry ≠ 0 ∧ current.clock.time < expiry ∧ Venue.CashWire.word a 169 = Venue.CashWire.word st 42
+Venue.RoleUse.decodeBound : ∀ (bs : Venue.Wire.Bytes), Venue.Wire.decode bs < 256 ^ List.length bs
+@Venue.RoleUse.disabled : ∀ {e current : Venue.Governance.Env} {g p d b post : Venue.CashWire.Raw}
+  {change : Venue.Wire.Bytes},
+  Venue.GovernContract.Contract e change [g, p, d, b] ([g, p, d, post], []) →
+    Venue.RiskWire.signed change 8 8 = 0 ∨ Venue.RiskWire.signed change 8 8 ≤ current.clock.time →
+      ∀ (r m st a f x : Venue.CashWire.Raw) (report : Venue.Wire.Bytes),
+        Venue.FundingWire.sample current r m st post a f x report = none
+@Venue.RoleUse.refused : ∀ {e current : Venue.Governance.Env} {g p d b post : Venue.CashWire.Raw}
+  {change : Venue.Wire.Bytes},
+  Venue.GovernContract.Contract e change [g, p, d, b] ([g, p, d, post], []) →
+    Venue.RiskWire.signed change 8 8 = 0 ∨ Venue.RiskWire.signed change 8 8 ≤ current.clock.time →
+      ∀ (r m st a f x : Venue.CashWire.Raw) (report : Venue.Wire.Bytes),
+        Venue.FundingWire.dispatch current report [r, d, m, st, post, a, f, x] = none
+@Venue.RoleUse.sampleRequires : ∀ {e : Venue.Governance.Env} {r m st b a f x : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes} {out : Venue.CashWire.Raw × Venue.Wire.Bytes},
+  Venue.FundingWire.sample e r m st b a f x ix = some out →
+    r.signer = true ∧
+      Venue.CashWire.key b 42 = r.account.key ∧
+        Venue.Governance.field b 74 4 = Venue.Governance.field m 42 4 ∧
+          Venue.CashWire.byte b 78 = 1 ∧
+            Venue.CashWire.byte b 87 = 1 ∧
+              e.clock.time < Venue.FundingWire.int b 79 8 ∧ Venue.CashWire.word a 169 = Venue.CashWire.word st 42
+Venue.RoleUse.signedRange : ∀ (ix : Venue.Wire.Bytes),
+  List.length ix = 16 → -2 ^ 63 ≤ Venue.RiskWire.signed ix 8 8 ∧ Venue.RiskWire.signed ix 8 8 < 2 ^ 63
+@Venue.RoleUse.stale : ∀ {e : Venue.Governance.Env} {st a : Venue.CashWire.Raw},
+  Venue.CashWire.word a 169 ≠ Venue.CashWire.word st 42 →
+    ∀ (r d m b f x : Venue.CashWire.Raw) (report : Venue.Wire.Bytes),
+      Venue.FundingWire.dispatch e report [r, d, m, st, b, a, f, x] = none
+@Venue.RoleUse.written : ∀ {r post : Venue.CashWire.Raw} {expiry now : Int},
+  List.length r.data = 88 →
+    -2 ^ 63 ≤ expiry ∧ expiry < 2 ^ 63 →
+      Venue.Governance.renew r expiry now = some post →
+        post.account = r.account ∧
+          List.length post.data = 88 ∧
+            List.take 79 post.data = List.take 79 r.data ∧
+              Venue.FundingWire.int post 79 8 = expiry ∧
+                (Venue.CashWire.byte post 87 = if expiry = 0 then 0 else 1) ∧
+                  Venue.Governance.renew post expiry now = some post
 Venue.SlotWire.blockAt : ∀ (ys : List Venue.Membership.Slot) (tail : Venue.Wire.Bytes),
   (∀ (x : Venue.Membership.Slot), x ∈ ys → Venue.SlotWire.consistent x) →
     ∀ (i : Nat) (hi : i < ys.length),

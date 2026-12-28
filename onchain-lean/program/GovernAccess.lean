@@ -54,7 +54,7 @@ theorem checked {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     Spec t (check i xs t) 136 (Active e d a) := by
   have f := (GovernRoot.authority link.authority).frame _ ok
   have im := after link.account f
-  have h := GovernMarket.checked (e := e) (n := 88) (tag := 0x9afdf9e918c5db2e)
+  have h := GovernMarket.checked 6004 (e := e) (n := 88) (tag := 0x9afdf9e918c5db2e)
     im (keyAfter link.authority.id f) (keyAfter link.authority.domainImage.info.address f)
     link.size (by rw [link.size];decide)
   have room := link.room

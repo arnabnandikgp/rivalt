@@ -267,6 +267,7 @@ const slotData = {
   openOrders: 0,
 };
 const results: { name: string; bank: unknown; expected: unknown }[] = [];
+const governanceRows: { name: string; bank: unknown; expected: unknown }[] = [];
 type Options = {
   budget?: bigint;
   rentFailure?: boolean;
@@ -624,6 +625,24 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     accounts: c.accounts.map(bytes),
     data: Array.from(c.data),
   }));
+  if (governanceSelectors.has(selector)) {
+    assert.deepEqual(balances(), bank.funds, name);
+    assert.deepEqual(attempts, [], name);
+    assert.deepEqual(
+      post.map((x) => x.program),
+      accounts.map((x) => x.program),
+      name,
+    );
+    governanceRows.push({
+      name,
+      bank,
+      expected: {
+        error: o.error ?? null,
+        events,
+        post: post.map((a) => a.data),
+      },
+    });
+  }
   results.push({
     name,
     bank,
@@ -891,6 +910,165 @@ for (const o of [
     { error: 6007, ...o },
   );
 }
+// Cross the revision and price bounds with both applicable and stale requests.
+// These cases check that rejection happens before any partial update is committed.
+for (const revision of [0n, high - 1n, high]) {
+  for (const stale of [false, true]) {
+    const signedRevision = stale ? 7n : revision;
+    const error = stale ? 6007 : revision === high ? 6010 : undefined;
+    await compare(
+      `status-boundary-${revision}-${stale}`,
+      c.getSetMarketStatusInstruction({
+        ...terms,
+        revision: signedRevision,
+        status: 3,
+      }),
+      { status: 2, revision, error },
+    );
+    await compare(
+      `config-boundary-${revision}-${stale}`,
+      c.getConfigureMarketInstruction({
+        ...terms,
+        revision: signedRevision,
+        riskFeed: feed,
+        initialBps: 10000,
+        maintenanceBps: 9999,
+      }),
+      { status: 0, revision, error },
+    );
+    await compare(
+      `risk-boundary-${revision}-${stale}`,
+      c.getReviseMarketMaintenanceInstruction({
+        ...terms,
+        risk,
+        expectedRevision: signedRevision,
+        maintenanceBps: 999,
+      }),
+      {
+        revision,
+        snapshot: { configRevision: revision, sequence: high - 1n },
+        error,
+      },
+    );
+  }
+}
+for (const offset of [0, 8, 16, 24, 31]) {
+  const single = new Uint8Array(32);
+  single[offset] = 128;
+  await compare(
+    "config-feed-" + offset,
+    c.getConfigureMarketInstruction({
+      ...terms,
+      revision: 5n,
+      riskFeed: getAddressDecoder().decode(single),
+      initialBps: 1000,
+      maintenanceBps: 500,
+    }),
+    { status: 0 },
+  );
+}
+for (const expiry of [-(1n << 63n), 9999n, 20000n]) {
+  await compare(
+    "renew-boundary-" + expiry,
+    c.getUpdateRoleInstruction({ ...authority, role, expiry }),
+    { error: expiry <= now ? 6001 : undefined },
+  );
+}
+for (const [name, address, data] of [
+  [
+    "protocol",
+    protocol,
+    c
+      .getProtocolEncoder()
+      .encode({ version: 6, bump: pb, governance: gov.address }),
+  ],
+  [
+    "domain",
+    domain,
+    c.getDomainEncoder().encode({ ...domainData, version: 6 }),
+  ],
+  ["market", market, c.getMarketEncoder().encode({ ...termData, version: 6 })],
+  [
+    "risk",
+    risk,
+    c.getMarketRiskEntryEncoder().encode({ ...riskData, version: 6 }),
+  ],
+  [
+    "state",
+    marketState,
+    c.getMarketStateEncoder().encode({ ...stateData, version: 6 }),
+  ],
+] as const) {
+  await compare(
+    "maintenance-version-" + name,
+    c.getReviseMarketMaintenanceInstruction({
+      ...terms,
+      risk,
+      expectedRevision: 5n,
+      maintenanceBps: 600,
+    }),
+    { records: [[address, data]], error: name === "state" ? 6007 : 6004 },
+  );
+}
+for (const config of [false, true]) {
+  await compare(
+    "terms-version-" + config,
+    config
+      ? c.getConfigureMarketInstruction({
+          ...terms,
+          revision: 5n,
+          riskFeed: feed,
+          initialBps: 1000,
+          maintenanceBps: 500,
+        })
+      : c.getSetMarketStatusInstruction({ ...terms, revision: 5n, status: 3 }),
+    {
+      records: [
+        [
+          marketState,
+          c.getMarketStateEncoder().encode({
+            ...stateData,
+            version: 6,
+            status: config ? 0 : 2,
+          }),
+        ],
+      ],
+      error: 6004,
+    },
+  );
+}
+await compare(
+  "renew-role-version",
+  c.getUpdateRoleInstruction({ ...authority, role, expiry: 0n }),
+  {
+    records: [
+      [
+        role,
+        c.getRoleEncoder().encode({
+          version: 6,
+          bump: ob,
+          domain,
+          key: delegate,
+          market: 3,
+          tag: 1,
+          expiry: 20000n,
+          enabled: 1,
+        }),
+      ],
+    ],
+    error: 6004,
+  },
+);
+await compare(
+  "maintenance-market-id",
+  c.getReviseMarketMaintenanceInstruction({
+    ...terms,
+    risk,
+    expectedRevision: 5n,
+    maintenanceBps: 600,
+  }),
+  { snapshot: { marketId: 4 }, error: 6004 },
+);
 const [residual] = await pda(
   "trader_residual",
   arr(domain),
@@ -1727,6 +1905,25 @@ for (const q of [-1n, 1n]) {
   await release("claim-" + q, { q, n: 17n, claim: -unit / 3n });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
+const reference = execFileSync(
+  "python3",
+  ["-B", "tests/reference/governance.py"],
+  {
+    input: governanceRows.map((x) => JSON.stringify(x.bank) + "\n").join(""),
+    encoding: "utf8",
+    maxBuffer: 8 * 1024 * 1024,
+  },
+)
+  .trim()
+  .split("\n")
+  .map((x) => JSON.parse(x));
+assert.equal(reference.length, governanceRows.length);
+for (const [i, row] of governanceRows.entries())
+  assert.deepEqual(
+    reference[i],
+    row.expected,
+    row.name + " independent governance receipt",
+  );
 const output = execFileSync(
   "lake",
   ["env", "lean", "-DwarningAsError=true", "--run", "audit/AdminBank.lean"],

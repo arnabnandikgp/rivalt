@@ -64,7 +64,7 @@ run_cmd do
       ``Program.GovernRevision.signedRevision,``Program.GovernRevision.revisionStep,
       ``Program.GovernRevision.eventEmitted,``Program.GovernRole.signedRole,
       ``Program.GovernRole.badContext,``Program.GovernRole.renew,``Program.GovernRole.revoke,
-      ``Program.GovernRoot.authority,``Program.GovernMarket.pair,``Program.GovernFive.status,
+      ``Program.GovernInput.version,``Program.GovernRoot.authority,``Program.GovernMarket.pair,``Program.GovernFive.status,
       ``Program.GovernFive.configure,``Program.GovernFive.accepted,``Program.GovernAccess.decision,
       ``Program.GovernRenew.receipt,``Program.GovernRisk.decision,``Program.GovernWords.guard,
       ``Program.GovernWrites.writes,``Program.GovernReport.inputs,``Program.GovernEmit.emitted,

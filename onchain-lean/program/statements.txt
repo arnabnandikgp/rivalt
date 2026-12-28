@@ -973,6 +973,16 @@ constructor:
   Program.GovernInput.Frame.mk {s t : LeanSVM.SvmState} {used : Nat} (level : t.stackSp.toNat + used = s.stackSp.toNat)
     (keep : ∀ (x : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat x → t.mem x = s.mem x)
     (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.GovernInput.Frame s t used
+@Program.GovernInput.version : ∀ {s : LeanSVM.SvmState} {p pid : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+  {e : Venue.Governance.Env},
+  Program.GovernInput.Image s p a →
+    Program.Address.Stored s pid e.runtime.clearing →
+      ∀ (n tag code : LeanSVM.Ptr),
+        List.length a.data = UInt64.toNat n →
+          9 ≤ List.length a.data →
+            a.account.program = e.runtime.clearing →
+              List.take 8 a.data = Venue.Wire.encode 8 (UInt64.toNat tag) →
+                Venue.CashWire.byte a 8 ≠ 7 → Program.Govern.record p pid n tag code s = LeanSVM.SvmStep.err code s
 structure Program.GovernCheck.Spec (s : LeanSVM.SvmState) (step : LeanSVM.SvmStep Unit) (used : Nat) (P : Prop) : Prop
 number of parameters: 4
 fields:
@@ -1058,10 +1068,10 @@ constructor:
           Program.GovernCheck.Derives e state [[109, 115, 116, 97, 116, 101], Venue.Governance.field market 42 4]
             (Program.GovernMarket.stateResult t (s.stackSp - 88) st pid)) :
     Program.GovernMarket.Linked s d m st pid e dom market state
-@Program.GovernMarket.pair : ∀ {s : LeanSVM.SvmState} {d m st pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
-  {dom market state : Venue.CashWire.Raw},
+Program.GovernMarket.pair : ∀ (code : UInt64) {s : LeanSVM.SvmState} {d m st pid : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {dom market state : Venue.CashWire.Raw},
   Program.GovernMarket.Linked s d m st pid e dom market state →
-    Program.GovernCheck.Spec s (Program.Govern.marketState d m st pid s) 88
+    Program.GovernCheck.Spec s (Program.Govern.marketState d m st pid code s) 88
       (Venue.GovernContract.Pair e dom market state)
 structure Program.GovernGate.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
   (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)

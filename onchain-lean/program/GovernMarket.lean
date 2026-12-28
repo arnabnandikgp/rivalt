@@ -8,18 +8,18 @@ open GovernInput GovernCheck GovernLookup
 /-! The state address reuses the market's scratch buffer and market ID.
 Only the tag and bump descriptor change before the second lookup. -/
 
-def head (owner acc pid n tag : Ptr) : SolanaM Unit := do
-  Govern.record acc pid n tag
+def head (owner acc pid n tag : Ptr) (code : UInt64 := 6004) : SolanaM Unit := do
+  Govern.record acc pid n tag code
   requireWritable acc
   requireKeyEq (AccountView.dataPtr acc+10) (AccountView.keyPtr owner)
 
-theorem checked {s : SvmState} {owner acc pid n tag : Ptr} {e : Env} {a : Raw} {k : Key}
+theorem checked (code : UInt64) {s : SvmState} {owner acc pid n tag : Ptr} {e : Env} {a : Raw} {k : Key}
     (im : Image s acc a) (id : Address.Stored s pid e.runtime.clearing)
     (stored : Address.Stored s (AccountView.keyPtr owner) k)
     (size : a.data.length = n.toNat) (room : 42 ≤ a.data.length) (t : SvmState) :
-    head owner acc pid n tag s = .ok () t ↔
+    head owner acc pid n tag code s = .ok () t ↔
       (Header e a n tag ∧ a.account.writable = true ∧ key a 10 = k) ∧ t = s := by
-  have header := fun t => GovernInput.record (e := e) (t := t) im id n tag size (by omega)
+  have header := fun t => GovernInput.record (e := e) (t := t) im id n tag size (by omega) code
   have same : readPubkey s (AccountView.dataPtr acc+10) = readPubkey s (AccountView.keyPtr owner) ↔
       key a 10 = k := GovernInput.linked im stored 10 room
   simp only [head,bind_ok_iff,OwnerContext.one,requireWritable_ok_iff,requireKeyEq_ok_iff]
@@ -43,30 +43,30 @@ def stateResult (t : SvmState) (buf st pid : Ptr) :=
   target (stateArgs t buf st) buf 3 pid 56
 
 abbrev first (d m pid : Ptr) := head d m pid 83 0x9ac6e30037d5bedb
-abbrev second (m st pid : Ptr) := head m st pid 51 0xc2a4605fd77b7d00
+abbrev second (m st pid code : Ptr) := head m st pid 51 0xc2a4605fd77b7d00 code
 
-def rest (m st pid : Ptr) : SolanaM Unit := do
+def rest (m st pid code : Ptr) : SolanaM Unit := do
   let buf ← stackAlloc 88
   storeU64 buf 48 0x74656b72616d
   Owner.seed buf 0 (buf+48) 6
   Owner.seed buf 16 (AccountView.dataPtr m+42) 4
   Owner.seed buf 32 (AccountView.dataPtr m+9) 1
   Govern.checkAddress m pid buf 3 (buf+56)
-  second m st pid
+  second m st pid code
   stateKey buf st pid
 
-theorem parts (d m st pid : Ptr) :
-    Govern.marketState d m st pid =
-    (first d m pid >>= fun _ => rest m st pid) := by
+theorem parts (d m st pid code : Ptr) :
+    Govern.marketState d m st pid code =
+    (first d m pid >>= fun _ => rest m st pid code) := by
   simp only [first,head,GovernRole.assoc]
   unfold rest second head
   simp only [GovernRole.assoc]
   rfl
 
-theorem tailStep (s : SvmState) (m st pid : Ptr) :
-    rest m st pid s = (do
+theorem tailStep (s : SvmState) (m st pid code : Ptr) :
+    rest m st pid code s = (do
       marketKey m pid
-      second m st pid
+      second m st pid code
       stateKey (s.stackSp-88) st pid : SolanaM Unit) s := by
   have alloc (f : Ptr → SolanaM Unit) :
       (stackAlloc 88 >>= f) s = f (s.stackSp-88) {s with stackSp := s.stackSp-88} := rfl
@@ -105,14 +105,14 @@ theorem reused {s : SvmState} {d m st pid : Ptr} {e : Env} {dom market state : R
   exact address (count := 3) (pid := pid) (off := 56) link.status args
     (by change buf.toNat+56+32 ≤ _;omega) room silent (link.stateKeyMatch t ok)
 
-theorem pair {s : SvmState} {d m st pid : Ptr} {e : Env} {dom market state : Raw}
+theorem pair (code : UInt64) {s : SvmState} {d m st pid : Ptr} {e : Env} {dom market state : Raw}
     (link : Linked s d m st pid e dom market state) :
-    Spec s (Govern.marketState d m st pid s) 88 (GovernContract.Pair e dom market state) := by
-  have front := checked (e := e) (n := 83) (tag := 0x9ac6e30037d5bedb)
+    Spec s (Govern.marketState d m st pid code s) 88 (GovernContract.Pair e dom market state) := by
+  have front := checked 6004 (e := e) (n := 83) (tag := 0x9ac6e30037d5bedb)
     link.terms link.id link.domainKey link.ms (by rw [link.ms];decide)
   have main := GovernLookup.market link.terms link.room link.marketKeyMatch
   have back (t : SvmState) (f : Frame s t 88) :=
-    checked (e := e) (n := 51) (tag := 0xc2a4605fd77b7d00)
+    checked code (e := e) (n := 51) (tag := 0xc2a4605fd77b7d00)
       (after link.status f) (keyAfter link.id f) (keyAfter link.terms.info.address f)
       link.ss (by rw [link.ss];decide)
   rw [parts]

@@ -62,6 +62,7 @@ import ProgramProofs
 #check @Program.OwnerSend.decisions
 #print Program.GovernInput.Image
 #print Program.GovernInput.Frame
+#check @Program.GovernInput.version
 #print Program.GovernCheck.Spec
 #print Program.GovernCheck.Derives
 #print Program.GovernRoot.Linked

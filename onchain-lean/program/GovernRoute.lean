@@ -13,6 +13,7 @@ abbrev root (i : Ptr) (xs : List SerializedAccSpec) (len : Ptr) :=
   Govern.authority (accPtr i xs 0) (accPtr i xs 1) (accPtr i xs 2) (program i xs len)
 abbrev terms (i : Ptr) (xs : List SerializedAccSpec) (len : Ptr) :=
   marketState (accPtr i xs 2) (accPtr i xs 3) (accPtr i xs 4) (program i xs len)
+    (if xs.length = 6 then 6007 else 6004)
 abbrev data (i : Ptr) (xs : List SerializedAccSpec) (n : Nat) :=
   AccountView.dataPtr (accPtr i xs n)
 
@@ -35,7 +36,7 @@ theorem marketEntry {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec}
     simp only [Input.numAccounts,rawLoadU64,hv.numAccsEq,count]
     rfl
   have parse := hv.parse5_valid (by omega)
-  simp only [Govern.entry,five,Bind.bind,SolanaM.bind,num,parse,
+  simp only [Govern.entry,five,terms,count,show ¬(5:Nat) = 6 by decide,Bind.bind,SolanaM.bind,num,parse,
     show ((5:UInt64) == 4) = false by decide,Bool.false_eq_true,ite_false,beq_self_eq_true,ite_true]
 
 theorem roleEntry {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
@@ -77,7 +78,7 @@ theorem revisionEntry {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
   have parse := hv.parse6_valid (by omega)
   have ok : ∀ t, Owner.check true t = .ok () t := fun _ => rfl
   unfold message at tag
-  simp only [Govern.entry,six,Bind.bind,SolanaM.bind,num,parse,beq_self_eq_true,ok,
+  simp only [Govern.entry,six,terms,count,ite_true,Bind.bind,SolanaM.bind,num,parse,beq_self_eq_true,ok,
     show ((6:UInt64) == 4) = false by decide,show ((6:UInt64) == 5) = false by decide,
     Bool.false_eq_true,ite_false,loadU64,rawLoadU64,UInt64.add_zero,tag]
 

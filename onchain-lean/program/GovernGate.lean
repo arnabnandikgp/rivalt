@@ -39,7 +39,7 @@ theorem terms {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec} {e : En
   have frame := (GovernRoot.authority link.authority).frame _ ok
   have lev := frame.level
   have room := link.space
-  exact GovernMarket.pair ⟨by omega,keyAfter link.authority.id frame,
+  exact GovernMarket.pair (if xs.length = 6 then 6007 else 6004) ⟨by omega,keyAfter link.authority.id frame,
     keyAfter link.authority.domainImage.info.address frame,after link.market frame,
     after link.status frame,link.ms,link.ss,link.marketMatch t ok,fun u => link.stateMatch t u ok⟩
 

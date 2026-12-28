@@ -47,8 +47,8 @@ def Header (e : Env) (a : Raw) (n tag : Ptr) : Prop :=
 
 theorem record {s t : SvmState} {p pid : Ptr} {a : Raw} {e : Env}
     (im : Image s p a) (id : Address.Stored s pid e.runtime.clearing)
-    (n tag : Ptr) (size : a.data.length = n.toNat) (room : 9 ≤ a.data.length) :
-    Govern.record p pid n tag s = .ok () t ↔ Header e a n tag ∧ t = s := by
+    (n tag : Ptr) (size : a.data.length = n.toNat) (room : 9 ≤ a.data.length) (code : UInt64 := 6004) :
+    Govern.record p pid n tag code s = .ok () t ↔ Header e a n tag ∧ t = s := by
   have own : AccountImage.KeyAt s (AccountView.ownerPtr p) a.account.program :=
     im.info.program.bytes.data
   have prog : AccountImage.KeyAt s pid e.runtime.clearing := id.bytes.data
@@ -77,5 +77,23 @@ theorem kept {s t u : SvmState} {p pid buf n off : Ptr} (pre : Below s t buf)
     Below s u buf ∧ traceOf u = traceOf s := by
   have key : checkKey buf n pid off (AccountView.keyPtr p) t = .ok () u := ok
   exact ⟨checkKeyKeep pre n pid off _ room u key,(checkedAddress key).trans silent⟩
+
+theorem version {s : SvmState} {p pid : Ptr} {a : Raw} {e : Env}
+    (im : Image s p a) (id : Address.Stored s pid e.runtime.clearing)
+    (n tag code : Ptr) (size : a.data.length = n.toNat) (room : 9 ≤ a.data.length)
+    (program : a.account.program = e.runtime.clearing) (disc : a.data.take 8 = encode 8 tag.toNat)
+    (wrong : byte a 8 ≠ 7) : Govern.record p pid n tag code s = .err code s := by
+  have marker : requireNonDup p Err.invalidAccountData s = .ok () s :=
+    (requireNonDup_ok_iff ..).mpr ⟨im.info.marker,rfl⟩
+  have owner : requireKeyEq (AccountView.ownerPtr p) pid Err.invalidAccountData s = .ok () s :=
+    (requireKeyEq_ok_iff ..).mpr
+      ⟨(AccountImage.keyEq im.info.program.bytes.data id.bytes.data).mpr program,rfl⟩
+  have header := (AccountImage.tagEq im.bytes (by omega) tag).mpr disc
+  have b : s.readU8 (AccountView.dataPtr p+8) = byte a 8 := AccountImage.asByte im.bytes 8 room
+  simp only [Govern.record,Bind.bind,SolanaM.bind,marker,owner,AccountView.dataLen,loadU64,
+    rawLoadU64,OwnerAdmission.readLength im.info n size,Owner.check,SolanaM.require,beq_self_eq_true,
+    ite_true,SolanaM.pure,UInt64.add_zero,header,loadU8,rawLoadU8,b,beq_eq_false_iff_ne.mpr wrong,
+    Bool.false_eq_true,ite_false]
+  rfl
 
 end Program.GovernInput

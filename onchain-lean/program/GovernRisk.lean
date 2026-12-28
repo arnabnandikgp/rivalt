@@ -37,7 +37,7 @@ def inspect (d m a pid : Ptr) : SolanaM Unit := do
   let snap := AccountView.dataPtr a
   requireKeyEq (snap+11) (AccountView.keyPtr d)
   requireKeyEq (snap+43) (AccountView.keyPtr m)
-  SolanaM.require ((← loadU32 snap 75) == (← loadU32 (AccountView.dataPtr m) 42)) 6002
+  SolanaM.require ((← loadU32 snap 75) == (← loadU32 (AccountView.dataPtr m) 42)) 6004
   Owner.check ((← loadU8 snap 242) <= 1)
 
 theorem parts (d m a pid : Ptr) :

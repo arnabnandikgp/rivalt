@@ -4,13 +4,13 @@ import Owner
 namespace Program.Govern
 open LeanSVM Program.Owner
 
-@[inline] def record (acc pid size tag : Ptr) : SolanaM Unit := do
+@[inline] def record (acc pid size tag : Ptr) (versionCode : UInt64 := 6004) : SolanaM Unit := do
   requireNonDup acc
   requireKeyEq (AccountView.ownerPtr acc) pid
   check ((← AccountView.dataLen acc) == size)
   let a := AccountView.dataPtr acc
   check ((← loadU64 a 0) == tag)
-  SolanaM.require ((← loadU8 a 8) == 7) 6002
+  SolanaM.require ((← loadU8 a 8) == 7) versionCode
 
 @[inline] def checkAddress (acc pid buf count out : Ptr) : SolanaM Unit := do
   check ((← createProgramAddress buf count pid out) == 0)
@@ -36,7 +36,7 @@ open LeanSVM Program.Owner
   seed buf 32 (d+9) 1
   checkAddress domain pid buf 3 (buf+56)
 
-@[noinline] def marketState (domain market state pid : Ptr) : SolanaM Unit := do
+@[noinline] def marketState (domain market state pid stateCode : Ptr) : SolanaM Unit := do
   record market pid 83 0x9ac6e30037d5bedb
   requireWritable market
   let m := AccountView.dataPtr market
@@ -47,7 +47,8 @@ open LeanSVM Program.Owner
   seed buf 16 (m+42) 4
   seed buf 32 (m+9) 1
   checkAddress market pid buf 3 (buf+56)
-  record state pid 51 0xc2a4605fd77b7d00
+  -- ReviseMaintenance groups the state version and active status under Fault::Market.
+  record state pid 51 0xc2a4605fd77b7d00 stateCode
   requireWritable state
   let st := AccountView.dataPtr state
   requireKeyEq (st+10) (AccountView.keyPtr market)
@@ -88,7 +89,7 @@ open LeanSVM Program.Owner
   let m := AccountView.dataPtr market
   requireKeyEq (a+11) (AccountView.keyPtr domain)
   requireKeyEq (a+43) (AccountView.keyPtr market)
-  SolanaM.require ((← loadU32 a 75) == (← loadU32 m 42)) 6002
+  SolanaM.require ((← loadU32 a 75) == (← loadU32 m 42)) 6004
   check ((← loadU8 a 242) <= 1)
   let buf ← stackAlloc 112
   storeU64 buf 64 0x616e735f6b736972
@@ -162,7 +163,7 @@ def entry (input : Ptr) : SolanaM Unit := do
   if n == 5 then
     let (g,p,d,m,st,ix,pid) ← Input.parse5 input
     authority g p d pid
-    marketState d m st pid
+    marketState d m st pid 6004
     if ix.len == 17 then
       check ((← loadU64 ix.ptr 0) == 0xb69b8dc86b53af65)
       setStatus (AccountView.dataPtr st) ix.ptr
@@ -176,7 +177,7 @@ def entry (input : Ptr) : SolanaM Unit := do
   check (ix.len == 18)
   check ((← loadU64 ix.ptr 0) == 0x9fc6950b7b1ffb52)
   authority g p d pid
-  marketState d m st pid
+  marketState d m st pid 6007
   risk d m a pid
   revise (AccountView.dataPtr m) (AccountView.dataPtr st) (AccountView.dataPtr a) ix.ptr
 
