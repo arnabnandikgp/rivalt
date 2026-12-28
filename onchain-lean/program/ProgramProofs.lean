@@ -41,6 +41,7 @@ import CollectAdmission
 import CollectMultiple
 import CollectCoefficient
 import CollectConnect
+import CollectFold
 import CashProof
 import CashTail
 import CashWitness

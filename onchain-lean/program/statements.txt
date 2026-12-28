@@ -19556,6 +19556,490 @@ Program.CollectConnect.success : ∀ (ctx slot r : LeanSVM.Ptr) (s z : LeanSVM.S
                 Program.CollectSerialized.step slot a r t = LeanSVM.SvmStep.ok () u ∧
                   Program.CollectRow.Result t u r x ∧
                     Program.CollectConnect.scaled ctx slot r a t u = LeanSVM.SvmStep.ok () z
+def Program.CollectContribution.claim : Venue.Portfolio.Row → Int :=
+fun x => Rivalt.Risk.claim (Venue.Portfolio.settled x) x.price x.index
+def Program.CollectContribution.price : Venue.Portfolio.Row → Nat :=
+fun x => x.price.toNat / 1000000
+def Program.CollectContribution.gross : Venue.Portfolio.Row → Nat :=
+fun x => x.leg.q.natAbs * Program.CollectContribution.price x
+def Program.CollectContribution.weight : Venue.Portfolio.Row → Nat :=
+fun x => Program.CollectContribution.gross x * x.initial.toNat
+def Program.CollectContribution.loss : Venue.Portfolio.Row → Nat :=
+fun x => (-Program.CollectContribution.claim x).toNat
+@Program.CollectContribution.pieces : ∀ {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    Program.CollectAmounts.Admitted x ∧
+      Program.CollectRow.Rates x ∧
+        Venue.Portfolio.within (Venue.Portfolio.pending x) Venue.Portfolio.coefficientLimit = true
+@Program.CollectContribution.priceScale : ∀ {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    0 < Program.CollectContribution.price x ∧
+      Program.CollectContribution.price x ≤ 10 ^ 15 ∧
+        ↑(Program.CollectContribution.price x) * Venue.Portfolio.quantum = x.price
+@Program.CollectContribution.initial : ∀ {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true → 0 ≤ x.initial ∧ x.initial ≤ 10000
+@Program.CollectContribution.size : ∀ {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true → x.leg.q.natAbs ≤ 10 ^ 8
+@Program.CollectContribution.products : ∀ {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    Program.CollectContribution.gross x ≤ 10 ^ 23 ∧ Program.CollectContribution.weight x ≤ 10 ^ 27
+@Program.CollectContribution.scaled : ∀ {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    ↑(Program.CollectContribution.weight x) * Venue.Portfolio.quantum = Venue.Portfolio.requirement x
+@Program.CollectContribution.marked : ∀ {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    (if x.leg.q < 0 then -(↑(Program.CollectContribution.gross x) * Venue.Portfolio.quantum)
+      else ↑(Program.CollectContribution.gross x) * Venue.Portfolio.quantum) =
+      x.leg.q * x.price
+Program.CollectContribution.afterSettlement : ∀ (x : Venue.Portfolio.Row),
+  Program.CollectContribution.claim x = x.leg.q * x.price - x.leg.basis + max 0 (Program.CollectAmounts.net x)
+@Program.CollectContribution.bounds : ∀ {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    0 ≤ Venue.Portfolio.due x ∧
+      Venue.Portfolio.due x ≤ 2 * 10 ^ 32 ∧
+        (Program.CollectContribution.claim x).natAbs ≤ 4 * 10 ^ 32 ∧ Program.CollectContribution.loss x ≤ 4 * 10 ^ 32
+Program.CollectContribution.sign : ∀ (x : Venue.Portfolio.Row),
+  ↑(Program.CollectContribution.loss x) = -min (Program.CollectContribution.claim x) 0
+structure Program.CollectPortfolio.Sums : Type
+number of parameters: 0
+fields:
+  Program.CollectPortfolio.Sums.owed : Nat
+  Program.CollectPortfolio.Sums.risk : Nat
+  Program.CollectPortfolio.Sums.losses : Nat
+constructor:
+  Program.CollectPortfolio.Sums.mk (owed risk losses : Nat) : Program.CollectPortfolio.Sums
+def Program.CollectPortfolio.zero : Program.CollectPortfolio.Sums :=
+{ owed := 0, risk := 0, losses := 0 }
+def Program.CollectPortfolio.add : Program.CollectPortfolio.Sums →
+  Venue.Portfolio.Row → Program.CollectPortfolio.Sums :=
+fun a x =>
+  { owed := a.owed + (Venue.Portfolio.due x).toNat, risk := a.risk + Program.CollectContribution.weight x,
+    losses := a.losses + Program.CollectContribution.loss x }
+def Program.CollectPortfolio.total : List Venue.Portfolio.Row → Program.CollectPortfolio.Sums :=
+fun xs => List.foldl Program.CollectPortfolio.add Program.CollectPortfolio.zero xs
+structure Program.CollectPortfolio.Bounded (a : Program.CollectPortfolio.Sums) (n : Nat) : Prop
+number of parameters: 2
+fields:
+  Program.CollectPortfolio.Bounded.due : a.owed ≤ n * (2 * 10 ^ 32)
+  Program.CollectPortfolio.Bounded.risk : a.risk ≤ n * 10 ^ 27
+  Program.CollectPortfolio.Bounded.loss : a.losses ≤ n * (4 * 10 ^ 32)
+constructor:
+  Program.CollectPortfolio.Bounded.mk {a : Program.CollectPortfolio.Sums} {n : Nat} (due : a.owed ≤ n * (2 * 10 ^ 32))
+    (risk : a.risk ≤ n * 10 ^ 27) (loss : a.losses ≤ n * (4 * 10 ^ 32)) : Program.CollectPortfolio.Bounded a n
+@Program.CollectPortfolio.advance : ∀ {a : Program.CollectPortfolio.Sums} {n : Nat} {x : Venue.Portfolio.Row},
+  Program.CollectPortfolio.Bounded a n →
+    Venue.Portfolio.valid x = true → Program.CollectPortfolio.Bounded (Program.CollectPortfolio.add a x) (n + 1)
+@Program.CollectPortfolio.fits : ∀ {a : Program.CollectPortfolio.Sums} {n : Nat},
+  Program.CollectPortfolio.Bounded a n → n ≤ 16 → a.owed < 2 ^ 128 ∧ a.risk < 2 ^ 128 ∧ a.losses < 2 ^ 128
+Program.CollectPortfolio.bounded : ∀ (xs : List Venue.Portfolio.Row),
+  (∀ (x : Venue.Portfolio.Row), x ∈ xs → Venue.Portfolio.valid x = true) →
+    Program.CollectPortfolio.Bounded (Program.CollectPortfolio.total xs) xs.length
+Program.CollectPortfolio.exactSums : ∀ (xs : List Venue.Portfolio.Row),
+  (∀ (x : Venue.Portfolio.Row), x ∈ xs → Venue.Portfolio.valid x = true) →
+    ∀ (a : Program.CollectPortfolio.Sums),
+      have t := List.foldl Program.CollectPortfolio.add a xs;
+      ↑t.owed = ↑a.owed + Venue.Portfolio.debt xs ∧
+        ↑t.risk * Venue.Portfolio.quantum =
+            ↑a.risk * Venue.Portfolio.quantum + (List.map Venue.Portfolio.requirement xs).sum ∧
+          ↑t.losses = ↑a.losses - Rivalt.Risk.losses (Venue.Portfolio.claims xs)
+structure Program.CollectPortfolio.StoredSums (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr)
+  (a : Program.CollectPortfolio.Sums) : Prop
+number of parameters: 3
+fields:
+  Program.CollectPortfolio.StoredSums.owed : Program.WideMemory.value s (ctx + 80) = a.owed
+  Program.CollectPortfolio.StoredSums.risk : Program.WideMemory.value s (ctx + 96) = a.risk
+  Program.CollectPortfolio.StoredSums.losses : Program.WideMemory.value s (ctx + 112) = a.losses
+constructor:
+  Program.CollectPortfolio.StoredSums.mk {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {a : Program.CollectPortfolio.Sums}
+    (owed : Program.WideMemory.value s (ctx + 80) = a.owed) (risk : Program.WideMemory.value s (ctx + 96) = a.risk)
+    (losses : Program.WideMemory.value s (ctx + 112) = a.losses) : Program.CollectPortfolio.StoredSums s ctx a
+@Program.CollectPortfolio.admission : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.Portfolio.Row},
+  xs.length ≤ 16 →
+    List.Pairwise (fun x y => x.market < y.market) xs →
+      (∀ (x : Venue.Portfolio.Row), x ∈ xs → Venue.Portfolio.valid x = true) →
+        Program.CollectPortfolio.StoredSums s ctx (Program.CollectPortfolio.total xs) →
+          Program.CollectAdmission.Totals s ctx xs
+structure Program.CollectMark.Above (p a : LeanSVM.Ptr) : Prop
+number of parameters: 2
+fields:
+  Program.CollectMark.Above.fit : Program.WideMemory.Fits a
+  Program.CollectMark.Above.apart : UInt64.toNat p + 16 ≤ UInt64.toNat a
+constructor:
+  Program.CollectMark.Above.mk {p a : LeanSVM.Ptr} (fit : Program.WideMemory.Fits a)
+    (apart : UInt64.toNat p + 16 ≤ UInt64.toNat a) : Program.CollectMark.Above p a
+structure Program.CollectMark.Sources (s : LeanSVM.SvmState) (p slot r : LeanSVM.Ptr) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 5
+fields:
+  Program.CollectMark.Sources.basis : Program.WideMemory.value s (slot + 12) = Program.WideDivide.pack x.leg.basis
+  Program.CollectMark.Sources.trading : Program.WideMemory.value s (r + 16) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).trading
+  Program.CollectMark.Sources.funding : Program.WideMemory.value s (r + 32) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).funding
+  Program.CollectMark.Sources.base : Program.CollectMark.Above p (slot + 12)
+  Program.CollectMark.Sources.tr : Program.CollectMark.Above p (r + 16)
+  Program.CollectMark.Sources.fu : Program.CollectMark.Above p (r + 32)
+constructor:
+  Program.CollectMark.Sources.mk {s : LeanSVM.SvmState} {p slot r : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    (basis : Program.WideMemory.value s (slot + 12) = Program.WideDivide.pack x.leg.basis)
+    (trading : Program.WideMemory.value s (r + 16) = Program.WideDivide.pack (Venue.Portfolio.settled x).trading)
+    (funding : Program.WideMemory.value s (r + 32) = Program.WideDivide.pack (Venue.Portfolio.settled x).funding)
+    (base : Program.CollectMark.Above p (slot + 12)) (tr : Program.CollectMark.Above p (r + 16))
+    (fu : Program.CollectMark.Above p (r + 32)) : Program.CollectMark.Sources s p slot r x
+def Program.CollectMark.adjust : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p slot r => do
+  Program.Wide.sub p p (slot + 12)
+  Program.Wide.add p p (r + 16)
+  Program.Wide.add p p (r + 32)
+def Program.CollectMark.scaled : LeanSVM.Ptr → (neg : Prop) → [Decidable neg] → LeanSVM.SolanaM Unit :=
+fun p neg [Decidable neg] => do
+  Program.Wide.times p p 1000000
+  if neg then Program.Wide.negate p p else pure ()
+def Program.CollectMark.mark : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → (neg : Prop) → [Decidable neg] → LeanSVM.SolanaM Unit :=
+fun p slot r neg [Decidable neg] => do
+  Program.CollectMark.scaled p neg
+  Program.CollectMark.adjust p slot r
+@Program.CollectMark.signed : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Portfolio.Row} {neg : Prop}
+  [inst : Decidable neg],
+  Program.WideMemory.Fits p →
+    Venue.Portfolio.valid x = true →
+      Program.WideMemory.value s p = Program.CollectContribution.gross x →
+        (neg ↔ x.leg.q < 0) →
+          Program.WideOperation.Writes s (Program.CollectMark.scaled p neg) p
+            (Program.WideDivide.pack (x.leg.q * x.price))
+Program.CollectMark.amount : ∀ (x : Venue.Portfolio.Row),
+  x.leg.q * x.price - x.leg.basis + (Venue.Portfolio.settled x).trading + (Venue.Portfolio.settled x).funding =
+    Program.CollectContribution.claim x
+@Program.CollectMark.run : ∀ {s : LeanSVM.SvmState} {p slot r : LeanSVM.Ptr} {x : Venue.Portfolio.Row} {neg : Prop}
+  [inst : Decidable neg],
+  Program.WideMemory.Fits p →
+    Venue.Portfolio.valid x = true →
+      Program.WideMemory.value s p = Program.CollectContribution.gross x →
+        (neg ↔ x.leg.q < 0) →
+          Program.CollectMark.Sources s p slot r x →
+            Program.WideOperation.Writes s (Program.CollectMark.mark p slot r neg) p
+              (Program.WideDivide.pack (Program.CollectContribution.claim x))
+def Program.CollectLoss.take : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst p => do
+  let __do_lift ← Program.Wide.sign p
+  if __do_lift = true then Program.Wide.sub dst dst p else pure ()
+Program.CollectLoss.carry : ∀ (old : Nat) (z : Int),
+  z < 0 → old + (-z).toNat < 2 ^ 128 → (2 ^ 128 + old - Program.WideDivide.pack z) % 2 ^ 128 = old + (-z).toNat
+@Program.CollectLoss.run : ∀ {s : LeanSVM.SvmState} {dst p : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {a : Program.CollectPortfolio.Sums} {i : Nat},
+  Program.WideMemory.Fits dst →
+    Venue.Portfolio.valid x = true →
+      Program.CollectPortfolio.Bounded a i →
+        i < 16 →
+          Program.WideMemory.value s dst = a.losses →
+            Program.WideMemory.value s p = Program.WideDivide.pack (Program.CollectContribution.claim x) →
+              Program.WideOperation.Writes s (Program.CollectLoss.take dst p) dst
+                (Program.CollectPortfolio.add a x).losses
+def Program.CollectMargin.compute : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p a n => do
+  let __do_lift ← LeanSVM.loadU64 a 135
+  Program.Wide.product p n __do_lift
+  let __do_lift ← LeanSVM.loadU16 a 177
+  Program.Wide.times (p + 16) p __do_lift.toUInt64
+structure Program.CollectMargin.Prepared (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 4
+fields:
+  Program.CollectMargin.Prepared.valueAt : Program.WideMemory.value t p = Program.CollectContribution.gross x
+  Program.CollectMargin.Prepared.weighted : Program.WideMemory.value t (p + 16) = Program.CollectContribution.weight x
+  Program.CollectMargin.Prepared.frame : Program.FundScratch.Tail s t (UInt64.toNat p + 32)
+constructor:
+  Program.CollectMargin.Prepared.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    (valueAt : Program.WideMemory.value t p = Program.CollectContribution.gross x)
+    (weighted : Program.WideMemory.value t (p + 16) = Program.CollectContribution.weight x)
+    (frame : Program.FundScratch.Tail s t (UInt64.toNat p + 32)) : Program.CollectMargin.Prepared s t p x
+@Program.CollectMargin.half : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {m : Nat},
+  Program.FundScratch.Tail s t m → m ≤ UInt64.toNat p → UInt64.toNat p + 2 ≤ 2 ^ 64 → t.readU16 p = s.readU16 p
+@Program.CollectMargin.run : ∀ {s : LeanSVM.SvmState} {p a n : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    UInt64.toNat n = x.leg.q.natAbs →
+      (s.readU64 (a + 135)).toNat = Program.CollectContribution.price x →
+        (s.readU16 (a + 177)).toNat = x.initial.toNat →
+          UInt64.toNat p + 32 ≤ UInt64.toNat a →
+            UInt64.toNat a + 179 ≤ 2 ^ 64 →
+              ∃ t,
+                Program.CollectMargin.compute p a n s = LeanSVM.SvmStep.ok () t ∧ Program.CollectMargin.Prepared s t p x
+structure Program.CollectScratch.Area (ctx slot r a : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.CollectScratch.Area.row : UInt64.toNat ctx + 128 ≤ UInt64.toNat r
+  Program.CollectScratch.Area.slotAbove : UInt64.toNat r + 64 ≤ UInt64.toNat slot
+  Program.CollectScratch.Area.riskAbove : UInt64.toNat r + 64 ≤ UInt64.toNat a
+  Program.CollectScratch.Area.slotEnd : UInt64.toNat slot + 76 ≤ 2 ^ 64
+  Program.CollectScratch.Area.riskEnd : UInt64.toNat a + 243 ≤ 2 ^ 64
+constructor:
+  Program.CollectScratch.Area.mk {ctx slot r a : LeanSVM.Ptr} (row : UInt64.toNat ctx + 128 ≤ UInt64.toNat r)
+    (slotAbove : UInt64.toNat r + 64 ≤ UInt64.toNat slot) (riskAbove : UInt64.toNat r + 64 ≤ UInt64.toNat a)
+    (slotEnd : UInt64.toNat slot + 76 ≤ 2 ^ 64) (riskEnd : UInt64.toNat a + 243 ≤ 2 ^ 64) :
+    Program.CollectScratch.Area ctx slot r a
+structure Program.CollectScratch.Fields (s : LeanSVM.SvmState) (slot r a : LeanSVM.Ptr) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 5
+fields:
+  Program.CollectScratch.Fields.basis : Program.WideMemory.value s (slot + 12) = Program.WideDivide.pack x.leg.basis
+  Program.CollectScratch.Fields.trade : Program.WideMemory.value s (r + 16) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).trading
+  Program.CollectScratch.Fields.fund : Program.WideMemory.value s (r + 32) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).funding
+  Program.CollectScratch.Fields.debt : Program.WideMemory.value s (r + 48) =
+      Program.WideDivide.pack (Venue.Portfolio.due x)
+  Program.CollectScratch.Fields.px : (s.readU64 (a + 135)).toNat = Program.CollectContribution.price x
+  Program.CollectScratch.Fields.rate : (s.readU16 (a + 177)).toNat = x.initial.toNat
+constructor:
+  Program.CollectScratch.Fields.mk {s : LeanSVM.SvmState} {slot r a : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    (basis : Program.WideMemory.value s (slot + 12) = Program.WideDivide.pack x.leg.basis)
+    (trade : Program.WideMemory.value s (r + 16) = Program.WideDivide.pack (Venue.Portfolio.settled x).trading)
+    (fund : Program.WideMemory.value s (r + 32) = Program.WideDivide.pack (Venue.Portfolio.settled x).funding)
+    (debt : Program.WideMemory.value s (r + 48) = Program.WideDivide.pack (Venue.Portfolio.due x))
+    (px : (s.readU64 (a + 135)).toNat = Program.CollectContribution.price x)
+    (rate : (s.readU16 (a + 177)).toNat = x.initial.toNat) : Program.CollectScratch.Fields s slot r a x
+structure Program.CollectScratch.Offsets (ctx : LeanSVM.Ptr) : Prop
+number of parameters: 1
+fields:
+  Program.CollectScratch.Offsets.endPos : UInt64.toNat ctx + 128 ≤ 2 ^ 64
+  Program.CollectScratch.Offsets.d : UInt64.toNat (ctx + 80) = UInt64.toNat ctx + 80
+  Program.CollectScratch.Offsets.m : UInt64.toNat (ctx + 96) = UInt64.toNat ctx + 96
+  Program.CollectScratch.Offsets.l : UInt64.toNat (ctx + 112) = UInt64.toNat ctx + 112
+constructor:
+  Program.CollectScratch.Offsets.mk {ctx : LeanSVM.Ptr} (endPos : UInt64.toNat ctx + 128 ≤ 2 ^ 64)
+    (d : UInt64.toNat (ctx + 80) = UInt64.toNat ctx + 80) (m : UInt64.toNat (ctx + 96) = UInt64.toNat ctx + 96)
+    (l : UInt64.toNat (ctx + 112) = UInt64.toNat ctx + 112) : Program.CollectScratch.Offsets ctx
+@Program.CollectScratch.offsets : ∀ {ctx r slot a : LeanSVM.Ptr},
+  Program.CollectScratch.Area ctx slot r a → Program.CollectScratch.Offsets ctx
+@Program.CollectScratch.Offsets.fits : ∀ {ctx : LeanSVM.Ptr},
+  Program.CollectScratch.Offsets ctx →
+    Program.WideMemory.Fits (ctx + 80) ∧ Program.WideMemory.Fits (ctx + 96) ∧ Program.WideMemory.Fits (ctx + 112)
+@Program.CollectScratch.cells : ∀ {s t : LeanSVM.SvmState} {ctx r slot a p : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.CollectScratch.Area ctx slot r a →
+    Program.CollectScratch.Fields s slot r a x →
+      UInt64.toNat p + 16 ≤ UInt64.toNat ctx →
+        (∀ (j : LeanSVM.Ptr), UInt64.toNat ctx + 128 ≤ UInt64.toNat j → t.mem j = s.mem j) →
+          Program.CollectMark.Sources t p slot r x
+@Program.CollectScratch.prices : ∀ {s t : LeanSVM.SvmState} {ctx r slot a : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.CollectScratch.Area ctx slot r a →
+    Program.CollectScratch.Fields s slot r a x →
+      Program.FundScratch.Tail s t (UInt64.toNat ctx + 128) →
+        (t.readU64 (a + 135)).toNat = Program.CollectContribution.price x ∧
+          (t.readU16 (a + 177)).toNat = x.initial.toNat
+@Program.CollectLimits.debt : ∀ {s : LeanSVM.SvmState} {ctx slot r a : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {z : Program.CollectPortfolio.Sums} {i : Nat},
+  Program.CollectScratch.Area ctx slot r a →
+    Program.CollectScratch.Fields s slot r a x →
+      Venue.Portfolio.valid x = true →
+        i < 16 →
+          Program.CollectPortfolio.Bounded z i →
+            Program.CollectPortfolio.StoredSums s ctx z →
+              Program.WideOperation.Writes s (Program.Wide.add (ctx + 80) (ctx + 80) (r + 48)) (ctx + 80)
+                (Program.CollectPortfolio.add z x).owed
+@Program.CollectLimits.margin : ∀ {s : LeanSVM.SvmState} {p ctx : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {z : Program.CollectPortfolio.Sums} {i : Nat},
+  Program.CollectScratch.Offsets ctx →
+    Venue.Portfolio.valid x = true →
+      i < 16 →
+        Program.CollectPortfolio.Bounded z i →
+          Program.WideMemory.value s (ctx + 96) = z.risk →
+            Program.WideMemory.value s (p + 16) = Program.CollectContribution.weight x →
+              Program.WideOperation.Writes s (Program.Wide.add (ctx + 96) (ctx + 96) (p + 16)) (ctx + 96)
+                (Program.CollectPortfolio.add z x).risk
+@Program.CollectLimits.preserved : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {z : Program.CollectPortfolio.Sums}
+  {v : Nat},
+  Program.CollectScratch.Offsets ctx →
+    Program.WideMemory.Stored s t (ctx + 80) v →
+      Program.CollectPortfolio.StoredSums s ctx z →
+        Program.WideMemory.value t (ctx + 96) = z.risk ∧ Program.WideMemory.value t (ctx + 112) = z.losses
+@Program.CollectLimits.retained : ∀ {s t : LeanSVM.SvmState} {p ctx : LeanSVM.Ptr},
+  Program.CollectScratch.Offsets ctx →
+    UInt64.toNat p + 32 ≤ UInt64.toNat ctx →
+      Program.FundScratch.Tail s t (UInt64.toNat p + 32) →
+        Program.WideMemory.value t (ctx + 80) = Program.WideMemory.value s (ctx + 80) ∧
+          Program.WideMemory.value t (ctx + 96) = Program.WideMemory.value s (ctx + 96) ∧
+            Program.WideMemory.value t (ctx + 112) = Program.WideMemory.value s (ctx + 112)
+def Program.CollectAdvance.update : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → (neg : Prop) → [Decidable neg] → LeanSVM.SolanaM Unit :=
+fun p ctx slot r a n neg [Decidable neg] => do
+  Program.CollectMargin.compute p a n
+  Program.Wide.add (ctx + 96) (ctx + 96) (p + 16)
+  Program.CollectMark.mark p slot r neg
+  Program.CollectLoss.take (ctx + 112) p
+Program.CollectAdvance.split : ∀ (ctx slot r a n : LeanSVM.Ptr) (neg : Prop) [inst : Decidable neg],
+  Program.CollectWalk.accumulate ctx slot r a n neg = do
+    Program.Wide.add (ctx + 80) (ctx + 80) (r + 48)
+    let p ← LeanSVM.stackAlloc 32
+    Program.CollectAdvance.update p ctx slot r a n neg
+structure Program.CollectAdvance.Effect (s t : LeanSVM.SvmState) (ctx : LeanSVM.Ptr)
+  (z : Program.CollectPortfolio.Sums) : Prop
+number of parameters: 4
+fields:
+  Program.CollectAdvance.Effect.stored : Program.CollectPortfolio.StoredSums t ctx z
+  Program.CollectAdvance.Effect.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.CollectAdvance.Effect.level : t.stackSp.toNat + 32 = s.stackSp.toNat
+  Program.CollectAdvance.Effect.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.CollectAdvance.Effect.mk {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {z : Program.CollectPortfolio.Sums}
+    (stored : Program.CollectPortfolio.StoredSums t ctx z)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp.toNat + 32 = s.stackSp.toNat)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.CollectAdvance.Effect s t ctx z
+@Program.CollectAdvance.result : ∀ {s t u v w y : LeanSVM.SvmState} {p ctx : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {z : Program.CollectPortfolio.Sums},
+  Program.CollectScratch.Offsets ctx →
+    s.stackSp.toNat ≤ UInt64.toNat ctx →
+      UInt64.toNat p + 32 = s.stackSp.toNat →
+        Program.WideMemory.Stored s t (ctx + 80) z.owed →
+          Program.FundScratch.Tail
+              { mem := t.mem, logs := t.logs, stackSp := p, slot := t.slot,
+                epochStartTimestamp := t.epochStartTimestamp, epoch := t.epoch,
+                leaderScheduleEpoch := t.leaderScheduleEpoch, unixTimestamp := t.unixTimestamp, rent := t.rent,
+                returnData := t.returnData, returnDataProgramId := t.returnDataProgramId,
+                callerProgramId := t.callerProgramId, txDataAllocated := t.txDataAllocated, cpiHandler := t.cpiHandler,
+                linkedCalleeProgs := t.linkedCalleeProgs, cpiBaselineMem := t.cpiBaselineMem,
+                cpiBaselineSlots := t.cpiBaselineSlots, cpiReturnDataHandler := t.cpiReturnDataHandler,
+                cpiTrace := t.cpiTrace, cpiCalls := t.cpiCalls, secp256k1RecoverHandler := t.secp256k1RecoverHandler,
+                callerSlotPrivileges := t.callerSlotPrivileges, callerSlots := t.callerSlots }
+              u (UInt64.toNat p + 32) →
+            Program.WideMemory.Stored u v (ctx + 96) z.risk →
+              Program.WideMemory.Stored v w p (Program.WideDivide.pack (Program.CollectContribution.claim x)) →
+                Program.WideMemory.Stored w y (ctx + 112) z.losses → Program.CollectAdvance.Effect s y ctx z
+@Program.CollectUpdate.run : ∀ {s : LeanSVM.SvmState} {ctx slot r a n : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {z : Program.CollectPortfolio.Sums} {i : Nat} {neg : Prop} [inst : Decidable neg],
+  Program.CollectScratch.Area ctx slot r a →
+    Program.CollectScratch.Fields s slot r a x →
+      Venue.Portfolio.valid x = true →
+        UInt64.toNat n = x.leg.q.natAbs →
+          (neg ↔ x.leg.q < 0) →
+            32 ≤ s.stackSp.toNat →
+              s.stackSp.toNat ≤ UInt64.toNat ctx →
+                i < 16 →
+                  Program.CollectPortfolio.Bounded z i →
+                    Program.CollectPortfolio.StoredSums s ctx z →
+                      ∃ y,
+                        Program.CollectWalk.accumulate ctx slot r a n neg s = LeanSVM.SvmStep.ok () y ∧
+                          Program.CollectAdvance.Effect s y ctx (Program.CollectPortfolio.add z x)
+structure Program.CollectRowTotals.Start (s : LeanSVM.SvmState) (p a ctx r : LeanSVM.Ptr) (m risk : Venue.CashWire.Raw)
+  (z : Program.CollectPortfolio.Sums) : Prop
+number of parameters: 8
+fields:
+  Program.CollectRowTotals.Start.im : Program.CollectSerialized.Images s p a r m risk
+  Program.CollectRowTotals.Start.room : 112 ≤ s.stackSp.toNat
+  Program.CollectRowTotals.Start.sep : s.stackSp.toNat ≤ UInt64.toNat ctx
+  Program.CollectRowTotals.Start.high : UInt64.toNat ctx + 128 ≤ UInt64.toNat r
+  Program.CollectRowTotals.Start.old : Program.CollectPortfolio.StoredSums s ctx z
+constructor:
+  Program.CollectRowTotals.Start.mk {s : LeanSVM.SvmState} {p a ctx r : LeanSVM.Ptr} {m risk : Venue.CashWire.Raw}
+    {z : Program.CollectPortfolio.Sums} (im : Program.CollectSerialized.Images s p a r m risk)
+    (room : 112 ≤ s.stackSp.toNat) (sep : s.stackSp.toNat ≤ UInt64.toNat ctx)
+    (high : UInt64.toNat ctx + 128 ≤ UInt64.toNat r) (old : Program.CollectPortfolio.StoredSums s ctx z) :
+    Program.CollectRowTotals.Start s p a ctx r m risk z
+@Program.CollectRowTotals.area : ∀ {s : LeanSVM.SvmState} {p a ctx r : LeanSVM.Ptr} {i : Nat}
+  {m risk : Venue.CashWire.Raw} {z : Program.CollectPortfolio.Sums},
+  Program.CollectRowTotals.Start s p a ctx r m risk z →
+    i < 16 → Program.CollectScratch.Area ctx (Program.CollectSerialized.slot p i) r a
+@Program.CollectRowTotals.prior : ∀ {s t : LeanSVM.SvmState} {p a ctx r : LeanSVM.Ptr} {i : Nat}
+  {m risk : Venue.CashWire.Raw} {z : Program.CollectPortfolio.Sums},
+  Program.CollectRowTotals.Start s p a ctx r m risk z →
+    Program.CollectRow.Result s t r (Program.CollectRates.row m risk i) → Program.CollectPortfolio.StoredSums t ctx z
+@Program.CollectRowTotals.priceWord : ∀ {s : LeanSVM.SvmState} {a : LeanSVM.Ptr} {i : Nat}
+  {m risk : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s a risk.data →
+    List.length risk.data = 243 →
+      Venue.Portfolio.valid (Program.CollectRates.row m risk i) = true →
+        (s.readU64 (a + 135)).toNat = Program.CollectContribution.price (Program.CollectRates.row m risk i)
+@Program.CollectRowTotals.fields : ∀ {s t : LeanSVM.SvmState} {p a ctx r : LeanSVM.Ptr} {i : Nat}
+  {m risk : Venue.CashWire.Raw} {z : Program.CollectPortfolio.Sums},
+  Program.CollectRowTotals.Start s p a ctx r m risk z →
+    i < 16 →
+      Venue.Portfolio.valid (Program.CollectRates.row m risk i) = true →
+        Program.CollectRow.Result s t r (Program.CollectRates.row m risk i) →
+          Program.CollectScratch.Fields t (Program.CollectSerialized.slot p i) r a (Program.CollectRates.row m risk i)
+@Program.CollectFold.accumulate : ∀ {t u : LeanSVM.SvmState} {p a ctx r : LeanSVM.Ptr} {i k : Nat}
+  {m risk : Venue.CashWire.Raw} {z : Program.CollectPortfolio.Sums},
+  Program.CollectRowTotals.Start t p a ctx r m risk z →
+    i < 16 →
+      Program.CollectPortfolio.Bounded z k →
+        k < 16 →
+          Venue.Portfolio.valid (Program.CollectRates.row m risk i) = true →
+            Program.CollectRow.Result t u r (Program.CollectRates.row m risk i) →
+              ∃ y,
+                Program.CollectConnect.scaled ctx (Program.CollectSerialized.slot p i) r a t u =
+                    LeanSVM.SvmStep.ok () y ∧
+                  Program.CollectAdvance.Effect u y ctx
+                    (Program.CollectPortfolio.add z (Program.CollectRates.row m risk i))
+structure Program.CollectFold.Output (t y : LeanSVM.SvmState) (ctx r : LeanSVM.Ptr) (x : Venue.Portfolio.Row)
+  (z : Program.CollectPortfolio.Sums) : Prop
+number of parameters: 6
+fields:
+  Program.CollectFold.Output.sums : Program.CollectPortfolio.StoredSums y ctx z
+  Program.CollectFold.Output.checkpoint : Program.WideMemory.value y r =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).checkpoint
+  Program.CollectFold.Output.trade : Program.WideMemory.value y (r + 16) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).trading
+  Program.CollectFold.Output.funding : Program.WideMemory.value y (r + 32) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).funding
+  Program.CollectFold.Output.debt : Program.WideMemory.value y (r + 48) =
+      Program.WideDivide.pack (Venue.Portfolio.due x)
+  Program.CollectFold.Output.keep : ∀ (j : LeanSVM.Ptr),
+      t.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat r 64 j →
+          UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j → y.mem j = t.mem j
+  Program.CollectFold.Output.level : (y.stackSp.toNat + 64 + if x.leg.q = 0 then 0 else 48) = t.stackSp.toNat
+  Program.CollectFold.Output.trace : Program.OwnerEvents.traceOf y = Program.OwnerEvents.traceOf t
+constructor:
+  Program.CollectFold.Output.mk {t y : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    {z : Program.CollectPortfolio.Sums} (sums : Program.CollectPortfolio.StoredSums y ctx z)
+    (checkpoint : Program.WideMemory.value y r = Program.WideDivide.pack (Venue.Portfolio.settled x).checkpoint)
+    (trade : Program.WideMemory.value y (r + 16) = Program.WideDivide.pack (Venue.Portfolio.settled x).trading)
+    (funding : Program.WideMemory.value y (r + 32) = Program.WideDivide.pack (Venue.Portfolio.settled x).funding)
+    (debt : Program.WideMemory.value y (r + 48) = Program.WideDivide.pack (Venue.Portfolio.due x))
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        t.stackSp.toNat ≤ UInt64.toNat j →
+          ¬LeanSVM.Verify.inSpanNat r 64 j →
+            UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j → y.mem j = t.mem j)
+    (level : (y.stackSp.toNat + 64 + if x.leg.q = 0 then 0 else 48) = t.stackSp.toNat)
+    (trace : Program.OwnerEvents.traceOf y = Program.OwnerEvents.traceOf t) : Program.CollectFold.Output t y ctx r x z
+@Program.CollectFold.joined : ∀ {t u y : LeanSVM.SvmState} {p a ctx r : LeanSVM.Ptr} {m risk : Venue.CashWire.Raw}
+  {z : Program.CollectPortfolio.Sums} {x : Venue.Portfolio.Row},
+  Program.CollectRowTotals.Start t p a ctx r m risk z →
+    Program.CollectRow.Result t u r x →
+      Program.CollectAdvance.Effect u y ctx (Program.CollectPortfolio.add z x) →
+        Program.CollectFold.Output t y ctx r x (Program.CollectPortfolio.add z x)
+@Program.CollectFold.checked : ∀ {s t : LeanSVM.SvmState} {p a ctx r : LeanSVM.Ptr} {i k : Nat}
+  {m risk : Venue.CashWire.Raw} {z : Program.CollectPortfolio.Sums},
+  Program.CollectRowTotals.Start t p a ctx r m risk z →
+    i < 16 →
+      Program.CollectPortfolio.Bounded z k →
+        k < 16 →
+          Program.CollectWalk.resolve ctx (Program.CollectSerialized.slot p i) s = LeanSVM.SvmStep.ok a t →
+            have x := Program.CollectRates.row m risk i;
+            Program.FundSpec.Spec s (Program.Collect.prepare ctx (Program.CollectSerialized.slot p i) r)
+              (Venue.Portfolio.valid x = true) fun y =>
+              Program.CollectFold.Output t y ctx r x (Program.CollectPortfolio.add z x)
+@Program.CollectFold.decision : ∀ {s t y : LeanSVM.SvmState} {p a ctx r : LeanSVM.Ptr} {i : Nat}
+  {m risk : Venue.CashWire.Raw} {xs : List Venue.Portfolio.Row},
+  Program.CollectRowTotals.Start t p a ctx r m risk (Program.CollectPortfolio.total xs) →
+    i < 16 →
+      (∀ (x : Venue.Portfolio.Row), x ∈ xs → Venue.Portfolio.valid x = true) →
+        xs.length < 16 →
+          Program.CollectWalk.resolve ctx (Program.CollectSerialized.slot p i) s = LeanSVM.SvmStep.ok a t →
+            Program.Collect.prepare ctx (Program.CollectSerialized.slot p i) r s = LeanSVM.SvmStep.ok () y →
+              List.Pairwise (fun x y => x.market < y.market) (xs ++ [Program.CollectRates.row m risk i]) →
+                ∀ (cash held amount : LeanSVM.Ptr),
+                  have rows := xs ++ [Program.CollectRates.row m risk i];
+                  Program.Collect.admit ctx cash held amount y =
+                    match
+                      Venue.Portfolio.plan (↑(UInt64.toNat cash)) (↑(UInt64.toNat held)) (↑(UInt64.toNat amount))
+                        rows with
+                    | none => LeanSVM.SvmStep.err 6012 y
+                    | some (available, snd) => LeanSVM.SvmStep.ok (UInt64.ofNat available.toNat) y
 def Program.TickProof.floorTick : Nat → Nat → Bool → Int :=
 fun magnitude divisor negative =>
   have qr := Program.WideProof.scan 1 divisor 128 magnitude;
