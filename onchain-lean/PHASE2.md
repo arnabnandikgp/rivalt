@@ -6,7 +6,7 @@ The goal is to show which instructions can commit, which must refuse and exactly
 
 The [signed replay](audit/engine.tsv) covers all 34 financial instructions on the Lean host and two LiteSVM banks. The host receives the original inputs to each signed Rust transaction. The second bank runs the identical signed message using one of nine compiled Lean programs. Each instruction has both commits and refusals. Independent Python models compare receipts for all 4,118 messages using the supplied bank inputs. These models share fixture assumptions about addresses, clock and external programs as detailed below.
 
-**31 of 34 financial instructions have a conditional receipt proof.** A receipt proof connects the serialized Lean entry to the predicted decision and output under stated input and runtime assumptions. Deposit, withdrawal and isolated release have signed comparisons and component proofs. The latest receipt covers [funding finalization](#funding-program).
+**32 of 34 financial instructions have a conditional receipt proof.** A receipt proof connects the serialized Lean entry to the predicted decision and output under stated input and runtime assumptions. [Deposit and clear withdrawals](#external-cash-program) share a receipt. Only deposit counts in the table because the withdrawal proof still needs portfolio collection. Isolated release also has signed comparisons and component proofs.
 
 | Lean program | Instructions | Conditional receipts | Signed commits | Signed refusals |
 |---|---:|---:|---:|---:|
@@ -17,9 +17,9 @@ The [signed replay](audit/engine.tsv) covers all 34 financial instructions on th
 | Observations | 4 | 4 | 193 | 146 |
 | Activation | 1 | 1 | 36 | 38 |
 | Funding | 2 | 2 | 458 | 218 |
-| Deposit and withdrawal | 2 | 0 | 33 | 31 |
+| Deposit and withdrawal | 2 | 1 | 33 | 31 |
 | Isolated release | 1 | 0 | 34 | 18 |
-| Total | 34 | 31 | 1,437 | 2,681 |
+| Total | 34 | 32 | 1,437 | 2,681 |
 
 Owner proofs cover [attachment](#signed-cross-attachment-entry), [margin retirement and delegation](#two-account-owner-instructions), [isolated position retirement](#isolated-position-retirement) and [both cash movements](#cash-movement-receipts). The other proofs cover [governance](#governance-program), [protocol initialization](#protocol-initialization), [signing-domain initialization](#signing-domain-initialization), [margin creation](#margin-creation), [risk layout](#risk-layout-creation), [role grants](#role-grants), [isolated position creation](#isolated-position-creation), [market listing](#market-listing), [collateral domain initialization](#collateral-domain-initialization) and [registry receipts](#registry-receipts).
 
@@ -78,7 +78,11 @@ The [cash program](program/Cash.lean) signs withdrawals with the four vault seed
 
 [CashWitness.extra](program/CashWitness.lean) shows that after common admission, deposits and clear withdrawals reject any extra account in that range with error 6000. The [margin scan](program/CashFlat.lean) determines whether to collect from the slot data and the reservation after excluding an active session. [F026](audit/FINDINGS.md#f026--extra-accounts-on-cash-instructions) records the original discrepancies and the four additional signed cases.
 
-[CashPacket.prepare](program/CashPacket.lean) constructs the four account entries and the 10-byte TransferChecked payload before the syscall. [CashCall.decoded](program/CashCall.lean) identifies the resulting program, keys, privileges, amount and decimals under the supplied key mapping. [CashReload.recheck](program/CashReload.lean) checks both records again given ordinary token balance changes. The syscall result and a complete serialized receipt still require separate evidence.
+[CashPacket.prepare](program/CashPacket.lean) constructs the four account entries and the 10-byte TransferChecked payload before the syscall. [CashCall.decoded](program/CashCall.lean) identifies the resulting program, keys, privileges, amount and decimals under the supplied key mapping. [CashReload.recheck](program/CashReload.lean) checks both records again given ordinary token balance changes.
+
+[CashDirect.receipt](program/CashDirect.lean) connects the serialized nine-account entry to [host dispatch](program/CashHost.lean). Deposits impose no clear-portfolio condition. Withdrawals here require no reservation, no active session and clear slots. Under the account assumptions above, the proof needs ordered, separated buffers, a matching address table, live account views and an aligned stack with more than 1,008 available bytes for deposits or 1,104 for withdrawals. The [deposit](program/CashSPL.lean) and [withdrawal](program/CashPayout.lean) contracts assume the runtime answers the constructed call according to classic token arithmetic and updates the two token records on success. The withdrawal proof checks the [four vault signer slices](program/CashVaultSigner.lean) at invocation.
+
+Acceptance agrees in both directions. A commit gives the four [account images](program/CashEffects.lean), one matching call, the movement event and unchanged memory outside those records above the entry stack. `CashDirect.conserved` proves that wallet plus vault and wallet plus margin cash are each constant, other funded balances are preserved in aggregate and the new ledger is backed. Refusals use the transaction rollback projection. This result does not identify every error or every attempted call on refusal.
 
 Both directions exercise a transfer of 10¹⁵ atoms with each counter either at its maximum or one below. Only the pair with room in both counters commits. Four more cases test vault and wallet headroom while keeping supply within 64 bits. A full vault with an empty source wallet rejects a one-atom deposit before the call. One atom of vault headroom reaches the call, which rejects the empty wallet. With a funded source, the vault or wallet can reach the maximum exactly.
 
@@ -88,7 +92,7 @@ Both directions exercise a transfer of 10¹⁵ atoms with each counter either at
 
 In the wide two-market case the starting balance is 50,000,000 atoms. Debt of 20,000,000 atoms plus one tick costs 20,000,001. Initial margin costs another 20,000,001. The short loses one atom and the long gains one. The permitted withdrawal is 9,999,997. One more atom returns 6012. Both messages use the reversed account order.
 
-[CashProof](program/CashProof.lean) proves that the program's pre-transfer arithmetic succeeds exactly when the unbounded cash transition is defined for the input words. [CollectProof](program/CollectProof.lean) proves the four-digit quotient and remainder model, guarded subtractions and agreement with portfolio admission for valid ordered rows given the three correct rounded charges. It links those guards to the source under explicit division results. Computing those results from raw memory, the full account walk, CPI, collection events, entry rollback and all error priorities remain open. Arbitrary SPL extensions are outside this evidence. C13 certified a different restricted program. The [28,968-byte file](program/cash.sha256) passed lowering and refinement. The [new kernel check](audit/FINDINGS.md#f026--extra-accounts-on-cash-instructions) still fails at stack-cell separation or CPI buffer placement, as in [F024](audit/FINDINGS.md#f024--portfolio-cursor-and-cash-binary). Read bounds remain open.
+[CashProof](program/CashProof.lean) proves that the program's pre-transfer arithmetic succeeds exactly when the unbounded cash transition is defined for the input words. [CollectProof](program/CollectProof.lean) proves the four-digit quotient and remainder model, guarded subtractions and agreement with portfolio admission for valid ordered rows given the three correct rounded charges. It links those guards to the source under explicit division results. On the portfolio path the raw division results, account walk, transfer after collection, collection events, entry rollback and error priorities remain open. Arbitrary SPL extensions are outside this evidence. C13 certified a different restricted program. The [28,968-byte file](program/cash.sha256) passed lowering and refinement. The [new kernel check](audit/FINDINGS.md#f026--extra-accounts-on-cash-instructions) still fails at stack-cell separation or CPI buffer placement, as in [F024](audit/FINDINGS.md#f024--portfolio-cursor-and-cash-binary). Read bounds remain open.
 
 ## Owner changes and cross membership
 

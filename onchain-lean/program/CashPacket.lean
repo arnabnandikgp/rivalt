@@ -170,10 +170,17 @@ structure Packet (s u : SvmState) (a : Views) (n g k b : Ptr) : Prop where
   bytes : Output.Span u (b+328) (data n)
   frame : CpiScratchFrame b s.stackSp s u
 
+/-! Tie the external response to the unique state at the syscall.
+In particular the runtime contract need not hold with a different
+handler, baseline or initial caller slots. -/
+def Staged (s u : SvmState) (a : Views) (n g k b : Ptr) :=
+  b = s.stackSp-344 ∧ ∃ t, payload b n {s with stackSp := b} = .ok () t ∧
+    tables a b g k t = .ok () u
+
 theorem prepare {s : SvmState} {a : Views} (n g k : Ptr) (room : 344 < s.stackSp.toNat)
     (high : s.stackSp.toNat ≤ STACK_MEM_HI.toNat) (live : ∀ v ∈ views a, AccWindow v) :
     ∃ b u, Cash.issue a.token a.src a.mint a.dst a.signer n g k s = invoke b g k u ∧
-      Packet s u a n g k b := by
+      Packet s u a n g k b ∧ Staged s u a n g k b := by
   let b := s.stackSp-344
   have size : b.toNat+344 = s.stackSp.toNat := by
     unfold b
@@ -190,10 +197,10 @@ theorem prepare {s : SvmState} {a : Views} (n g k : Ptr) (room : 344 < s.stackSp
   have quiet : traceOf t = traceOf s := by
     simp only [payload,Bind.bind,SolanaM.bind,storeU8,rawStoreU8,storeU64,rawStoreU64] at init
     cases init;rfl
-  refine ⟨b,u,?_,size,(silent a b g k _ _ tab).trans quiet,valid,?_,done⟩
+  refine ⟨b,u,?_,⟨size,(silent a b g k _ _ tab).trans quiet,valid,?_,done⟩,rfl,_,init,tab⟩
   · have alloc : stackAlloc 344 s = .ok b {s with stackSp := b} := rfl
     change tables a b g k t = .ok () u at tab
-    simp only [split,Bind.bind,SolanaM.bind,alloc,init,tab]
+    simp only [CashPacket.split,Bind.bind,SolanaM.bind,alloc,init,tab]
   · intro i hi
     have len : (data n).length = 10 := by simp [data,width]
     have off : (b+328+UInt64.ofNat i).toNat = (b+328).toNat+i :=
