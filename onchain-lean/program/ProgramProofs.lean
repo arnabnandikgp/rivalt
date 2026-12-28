@@ -49,5 +49,6 @@ import CashWitness
 import CashDirect
 import CollectHandoff
 import CollectCopy
+import CollectPayLoop
 import TickProof
 import Release
