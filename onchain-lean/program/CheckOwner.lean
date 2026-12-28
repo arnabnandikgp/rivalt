@@ -213,7 +213,10 @@ run_cmd do
             `BankCancellation,
             `BankAdminCheck, `BankAdminQuiet, `BankAdminAttempt,
             `BankAdminCount, `BankAdminTrace, `BankAdminForm,
-            `BankAdminResult].contains mod do continue
+            `BankAdminResult,
+            `BankSchema, `BankSchemaBase, `BankSchemaPair,
+            `BankSchemaGate, `BankSchemaMarket, `BankSchemaRole,
+            `BankSchemaRisk, `BankSchemaRevision, `BankAdminCodes].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1359,6 +1362,22 @@ run_cmd do
       ``Program.BankAdminForm.contract,``Program.BankAdminForm.host,
       ``Program.BankAdminForm.five,``Program.BankAdminResult.selected,
       ``Program.BankAdminResult.complete,``Program.BankAdminResult.decision,
-      ``Program.BankAdminResult.refused] do
+      ``Program.BankAdminResult.refused,
+      ``Program.BankSchema.before,``Program.BankSchema.later,
+      ``Program.BankSchema.valid,``Program.BankSchema.record,
+      ``Program.BankSchema.bad,``Program.BankSchemaBase.protocol,
+      ``Program.BankSchemaBase.domain,``Program.BankSchemaBase.accepted,
+      ``Program.BankSchemaBase.denied,``Program.BankSchemaPair.market,
+      ``Program.BankSchemaPair.state,``Program.BankSchemaPair.accepted,
+      ``Program.BankSchemaPair.denied,``Program.BankSchemaGate.linked,
+      ``Program.BankSchemaGate.check,``Program.BankSchemaMarket.unique,
+      ``Program.BankSchemaMarket.first,``Program.BankSchemaMarket.report,
+      ``Program.BankSchemaRole.propagate,``Program.BankSchemaRole.role,
+      ``Program.BankSchemaRole.report,``Program.BankSchemaRisk.snapshot,
+      ``Program.BankSchemaRisk.inspect,``Program.BankSchemaRevision.split,
+      ``Program.BankSchemaRevision.propagate,``Program.BankSchemaRevision.wrong,
+      ``Program.BankSchemaRevision.report,``Program.BankAdminCodes.role,
+      ``Program.BankAdminCodes.status,``Program.BankAdminCodes.configure,
+      ``Program.BankAdminCodes.maintenance] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
