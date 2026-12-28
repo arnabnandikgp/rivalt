@@ -210,7 +210,10 @@ run_cmd do
             `BankUse, `BankGrantUse, `BankCurrent,
             `BankOwnerUse, `BankNoUse, `BankFlat,
             `BankExit,
-            `BankCancellation].contains mod do continue
+            `BankCancellation,
+            `BankAdminCheck, `BankAdminQuiet, `BankAdminAttempt,
+            `BankAdminCount, `BankAdminTrace, `BankAdminForm,
+            `BankAdminResult].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1342,6 +1345,20 @@ run_cmd do
       ``Program.BankCancellation.closed,``Program.BankCancellation.current,
       ``Program.BankCancellation.delegated,``Program.BankCancellation.inactive,
       ``Program.BankCancellation.independent,``Program.BankCancellation.separate,
-      ``Program.BankCancellation.tradeOnly] do
+      ``Program.BankCancellation.tradeOnly,
+      ``Program.BankAdminCheck.header,``Program.BankAdminCheck.address,
+      ``Program.BankAdminCheck.authority,``Program.BankAdminCheck.owned,
+      ``Program.BankAdminCheck.market,``Program.BankAdminQuiet.risk,
+      ``Program.BankAdminQuiet.role,``Program.BankAdminQuiet.status,
+      ``Program.BankAdminQuiet.configure,``Program.BankAdminAttempt.before,
+      ``Program.BankAdminAttempt.slot,``Program.BankAdminAttempt.event,
+      ``Program.BankAdminAttempt.revise,``Program.BankAdminAttempt.six,
+      ``Program.BankAdminCount.other,``Program.BankAdminCount.badRole,
+      ``Program.BankAdminCount.badRevision,``Program.BankAdminTrace.five,
+      ``Program.BankAdminTrace.four,``Program.BankAdminTrace.refused,
+      ``Program.BankAdminForm.contract,``Program.BankAdminForm.host,
+      ``Program.BankAdminForm.five,``Program.BankAdminResult.selected,
+      ``Program.BankAdminResult.complete,``Program.BankAdminResult.decision,
+      ``Program.BankAdminResult.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
