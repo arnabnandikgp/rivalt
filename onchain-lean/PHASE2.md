@@ -6,7 +6,7 @@ The goal is to show which instructions can commit, which must refuse and exactly
 
 The [signed replay](audit/engine.tsv) covers all 34 financial instructions on the Lean host and two LiteSVM banks. The host receives the original inputs to each signed Rust transaction. The second bank runs the identical signed message using one of nine compiled Lean programs. Each instruction has both commits and refusals. Independent Python models compare receipts for all 4,118 messages using the supplied bank inputs. These models share fixture assumptions about addresses, clock and external programs as detailed below.
 
-**32 of 34 financial instructions have a conditional receipt proof.** A receipt proof connects the serialized Lean entry to the predicted decision and output under stated input and runtime assumptions. [Deposit and clear withdrawals](#external-cash-program) share a receipt. Only deposit counts in the table because the withdrawal proof still needs portfolio collection. Isolated release also has signed comparisons and component proofs.
+**33 of 34 financial instructions have a conditional receipt proof.** A receipt proof connects the serialized Lean entry to the predicted decision and output under stated input and runtime assumptions. [Deposit and clear withdrawals](#external-cash-program) share a receipt. [Occupied withdrawals](#occupied-withdrawal-receipt) now have a separate receipt under the stated row and runtime assumptions. Isolated release has signed comparisons and component proofs.
 
 | Lean program | Instructions | Conditional receipts | Signed commits | Signed refusals |
 |---|---:|---:|---:|---:|
@@ -17,9 +17,9 @@ The [signed replay](audit/engine.tsv) covers all 34 financial instructions on th
 | Observations | 4 | 4 | 193 | 146 |
 | Activation | 1 | 1 | 36 | 38 |
 | Funding | 2 | 2 | 458 | 218 |
-| Deposit and withdrawal | 2 | 1 | 33 | 31 |
+| Deposit and withdrawal | 2 | 2 | 33 | 31 |
 | Isolated release | 1 | 0 | 34 | 18 |
-| Total | 34 | 32 | 1,437 | 2,681 |
+| Total | 34 | 33 | 1,437 | 2,681 |
 
 Owner proofs cover [attachment](#signed-cross-attachment-entry), [margin retirement and delegation](#two-account-owner-instructions), [isolated position retirement](#isolated-position-retirement) and [both cash movements](#cash-movement-receipts). The other proofs cover [governance](#governance-program), [protocol initialization](#protocol-initialization), [signing-domain initialization](#signing-domain-initialization), [margin creation](#margin-creation), [risk layout](#risk-layout-creation), [role grants](#role-grants), [isolated position creation](#isolated-position-creation), [market listing](#market-listing), [collateral domain initialization](#collateral-domain-initialization) and [registry receipts](#registry-receipts).
 
@@ -126,7 +126,19 @@ In the wide two-market case the starting balance is 50,000,000 atoms. Debt of 20
 
 [CollectPortfolioEnd](program/CollectPortfolioEnd.lean) proves that the occupied `CashRoute.portfolio` branch after ordinary admission succeeds exactly when `Cross.prepare` does. On success the final margin with the new cash word and the ordered log trace agree. This result assumes a backed incoming balance, matched ordinary admission and `RowsReady`. That last premise requires the correct prepared row, account images, layout and room at each reached position. Charged positions also require the running allocation, table, directory and pool conditions of the single-row theorem. The premise imposes no input conditions after a refusal. It does not establish that all those conditions follow from the initial bank.
 
-Remaining work includes deriving the intermediate inputs and the complete final ledger and pool images from the original accounts, post-collection transfer, entry rollback and error priorities. Arbitrary SPL extensions are outside this evidence. C13 certified a different restricted program. The [28,968-byte file](program/cash.sha256) passed lowering and refinement. The [new kernel check](audit/FINDINGS.md#f026--extra-accounts-on-cash-instructions) still fails at stack-cell separation or CPI buffer placement, as in [F024](audit/FINDINGS.md#f024--portfolio-cursor-and-cash-binary). Read bounds remain open.
+### Occupied withdrawal receipt
+
+[WithdrawEntry.receipt](program/WithdrawEntry.lean) compares the serialized `Cash.entry` with [Cross.dispatch](Venue/Cross.lean) when the ordinary nine-account prefix has an occupied margin. A nonempty committed event list is equivalent to source success. This covers refusals during common admission, collection, token transfer and the final counter checks. On refusal the host has its original accounts and no events, and the source uses the transaction rollback projection. The theorem leaves exact error priority, attempted calls and uncommitted logs on refusal open.
+
+On success, the [ledger proof](program/CollectFundsEnd.lean) reconstructs the two changed allocation words after the loop and preserves the reservation, posted fees and both sequence numbers until the transfer. The [cursor proof](program/CollectPoolLocator.lean) identifies a settlement record by its actual serialized position. The [loop proof](program/CollectPoolSweep.lean) follows the cursor, retains the layout and matches the data of every remaining account, including each updated pool.
+
+The [handoff](program/WithdrawHandoff.lean) recovers the original request and account identities with the post-collection balances. The transfer proof constructs the signed payout, reloads both classic token records and checks the vault and counters. The [result](program/WithdrawOutput.lean) matches the final margin, ledger, vault, wallet and remaining data, with one matching committed call and all collection events followed by one movement. It also preserves protected input bytes outside the permitted account ranges.
+
+For a request of `n` atoms with rounded aggregate debt `d`, [WithdrawEntry.conserved](program/WithdrawEntry.lean) proves cash and active custody each fall by `n + d`, settlement increases by `d`, and the wallet gains exactly what the vault loses, `n`. The resulting cash covers the original reservation, fees are unchanged, both counters advance exactly once and the ledger remains backed. The rows come from the ordered reference reader.
+
+The conditional profile requires a valid serialized request, a backed starting allocation, the ordinary token and address assumptions, [separated input regions](program/WithdrawBuffers.lean) and a key-to-buffer map consistent with the serialized tail. After successful common admission it assumes the occupied scan inputs, including a clear session, and `RowsReady`. At the reached transfer it assumes sufficient aligned stack space, live views and the [classic token response](program/CashPayout.lean) for the constructed call. Deriving these intermediate premises from initial bank and runtime conditions remains open. The proof does not establish that every signed fixture satisfies them.
+
+Arbitrary SPL extensions are outside this evidence. C13 certified a different restricted program. The [28,968-byte file](program/cash.sha256) passed lowering and refinement. The [new kernel check](audit/FINDINGS.md#f026--extra-accounts-on-cash-instructions) still fails at stack-cell separation or CPI buffer placement, as in [F024](audit/FINDINGS.md#f024--portfolio-cursor-and-cash-binary). Read bounds remain open.
 
 ## Owner changes and cross membership
 

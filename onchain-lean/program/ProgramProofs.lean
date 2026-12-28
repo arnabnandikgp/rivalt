@@ -52,5 +52,6 @@ import CollectCopy
 import CollectPayLoop
 import CollectRowFinal
 import CollectPortfolioEnd
+import WithdrawEntry
 import TickProof
 import Release

@@ -25,7 +25,7 @@ structure Bank (s : SvmState) (p : Slots) (y : Rows) (n : Ptr) : Prop where
 
 variable {s t u z : SvmState} {p : Slots} {y : Rows} {r : Runtime} {n b wallet vault : Ptr}
 
-theorem returned (space : Space s p) (fr : Frame s t 424)
+theorem returned {k : Nat} (space : CashPay.Space t p) (fr : Frame s t k)
     (sent : CashPay.Sent t u p y n b)
     (ok : invoke b (CashSigner.group t) 1 u = .ok () z) (paid : Paid s z p y wallet vault) :
     Return s z p y n true wallet vault := by
@@ -45,15 +45,19 @@ theorem returned (space : Space s p) (fr : Frame s t 424)
   refine ⟨paid,⟨?_,?_,?_⟩,?_,clock.trans same.2.1,logs.trans same.2.2.1,_,_,trace,calls,sent.matchCall z⟩
   all_goals rw [sp];omega
 
-theorem transferRule (im : Images s p r y) (space : Space s p)
-    (fr : Frame s t 424) (op : inspect p s = .ok () t) (bank : Bank s p y n) :
+def ResponseAt (s t : SvmState) (p : Slots) (y : Rows) (n : Ptr) :=
+  ∀ u b, Ready (balances y) n true → CashPay.Sent t u p y n b →
+    ((∃ z, sysInvokeSignedC b (b+104) 4 (CashSigner.group t) 1 u = .ok 0 z) ↔
+      (Moves y n).isSome = true) ∧
+    ∀ z, sysInvokeSignedC b (b+104) 4 (CashSigner.group t) 1 u = .ok 0 z →
+      ∃ wallet vault, Moves y n = some (wallet,vault) ∧ Paid s z p y wallet vault
+
+theorem transferAt {k : Nat} (im : Images s p r y) (sp : CashPay.Space t p)
+    (fr : Frame s t k) (bank : ResponseAt s t p y n) :
     Rule s t p y n true := by
   intro ready
-  have level := fr.level
-  have sp : CashPay.Space t p :=
-    ⟨by have := space.room;omega,by have := space.below;omega,by have := space.aligned;omega,space.live⟩
   obtain ⟨b,u,sent⟩ := CashPay.send sp (CashPay.keys im fr) n
-  obtain ⟨valid,accept⟩ := bank.answer t u b op ready sent
+  obtain ⟨valid,accept⟩ := bank u b ready sent
   constructor
   · intro pay
     obtain ⟨z,call⟩ := valid.mpr pay
@@ -65,6 +69,14 @@ theorem transferRule (im : Images s p r y) (space : Space s p)
     rw [sent.op] at ok
     have run := CashCall.syscall ok
     obtain ⟨w,v,moved,effect⟩ := accept _ run
-    exact ⟨valid.mp ⟨_,run⟩,w,v,moved,returned space fr sent ok effect⟩
+    exact ⟨valid.mp ⟨_,run⟩,w,v,moved,returned sp fr sent ok effect⟩
+
+theorem transferRule (im : Images s p r y) (space : Space s p)
+    (fr : Frame s t 424) (op : inspect p s = .ok () t) (bank : Bank s p y n) :
+    Rule s t p y n true := by
+  have level := fr.level
+  have sp : CashPay.Space t p :=
+    ⟨by have := space.room;omega,by have := space.below;omega,by have := space.aligned;omega,space.live⟩
+  exact transferAt im sp fr (fun u b => bank.answer t u b op)
 
 end Program.CashPayout

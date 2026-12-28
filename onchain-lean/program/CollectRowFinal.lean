@@ -30,7 +30,7 @@ theorem receipt (h : CollectRowReceipt.Inputs s ctx a r l e domain account st ke
     change 0 < due x
     omega
   obtain ⟨pool,seq,sel,valid,fit,eq⟩ := (paid pos out).mp ok
-  obtain ⟨acc,w,y,run,im,_,fr,applied⟩ := CollectRowReceipt.posted h sel valid fit
+  obtain ⟨acc,w,y,run,im,_,fr,_,applied⟩ := CollectRowReceipt.posted h sel valid fit
   rw [step] at run
   cases run
   have len := h.size pool sel

@@ -29,7 +29,7 @@ theorem next (before : Register s ctx entries st dir c (x :: xs))
     change 0 < due x
     omega
   obtain ⟨pool,seq,sel,valid,fit,eq⟩ := (CollectShardHost.paid pos out).mp ok
-  obtain ⟨acc,u,w,run,im,marked,fr,applied⟩ := CollectRowReceipt.posted row sel valid fit
+  obtain ⟨acc,u,w,run,im,marked,fr,_,applied⟩ := CollectRowReceipt.posted row sel valid fit
   unfold CollectPair.source at op
   rw [op] at run
   cases run

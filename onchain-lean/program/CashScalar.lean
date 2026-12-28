@@ -3,7 +3,7 @@ import CashSPL
 namespace Program.CashScalar
 open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerImage OwnerScratch OwnerEvents GovernInput GovernCheck CashAccountsRead CashEntry CashDecoded CashPlan CashReload CashRoute CashReturn CashEffects CashPacket CpiInvokeAuto CashStage CashSPL
 
-variable {s t z : SvmState} {p : Slots} {y : Rows} {r : Runtime} {n : Ptr} {b : Balances} {w : Bool}
+variable {k : Nat} {s t z : SvmState} {p : Slots} {y : Rows} {r : Runtime} {n : Ptr} {b : Balances} {w : Bool}
 
 theorem prerequisites (done : Finished y n w s.slot b) :
     Ready (balances y) n w ∧ (CashEntry.token (balances y) n w).isSome = true := by
@@ -12,7 +12,7 @@ theorem prerequisites (done : Finished y n w s.slot b) :
   change CashEntry.token (balances y) n w = some (b.wallet,b.funds.vault) at call
   simp only [Ready,ok,call,Option.isSome_some,and_self]
 
-theorem components (im : Images s p r y) (ord : Order p) (fr : Frame s t 424) (n : Ptr) :
+theorem components (im : Images s p r y) (ord : Order p) (fr : Frame s t k) (n : Ptr) :
     scalar p n w t = .ok () z ↔ Ready (balances y) n w ∧
       ∃ u, transfer p n w t = .ok () u ∧ endStep p y n w u = .ok () z := by
   have plan := CashProjection.readback im ord.ml fr
@@ -35,7 +35,7 @@ def Rule (s t : SvmState) (p : Slots) (y : Rows) (n : Ptr) (w : Bool) :=
       (fun z => ∃ wallet vault, CashEntry.token (balances y) n w = some (wallet,vault) ∧
         Return s z p y n w wallet vault)
 
-theorem applied (im : Images s p r y) (ord : Order p) (fr : Frame s t 424)
+theorem applied (im : Images s p r y) (ord : Order p) (fr : Frame s t k)
     (auth : CashAccounts.authorized r (context y)) (tok : Tokens y)
     (step : Rule s t p y n w) :
     FundSpec.Spec t (scalar p n w) (∃ out, Finished y n w s.slot out)

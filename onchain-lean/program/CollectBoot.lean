@@ -48,6 +48,7 @@ structure Started (s t : SvmState) (p : Slots) (b : Book) : Prop where
   empty : CollectReset.Empty t b.ctx
   pointers : Pointers t b.ctx p
   frame : Frame s t 1440
+  cursor : ∃ tok, Entry s p.tok tok ∧ t.readU64 (b.ctx+152) = following p.tok tok
 
 variable {b : Book} {s t y : SvmState} {i j k n : Nat} {rows : List Row}
     {x : Row} {used : List Key}
@@ -70,7 +71,9 @@ theorem next {tok : Raw} (entry : Entry s p.tok tok) (fr : Frame s t 1440)
   exact ⟨rfl,rfl⟩
 
 theorem started (h : Inputs s p b count)
-    (init : CollectStart.Initialized (prepare s p) t b.ctx b.e.clock b.xs) : Started s t p b := by
+    (init : CollectStart.Initialized (prepare s p) t b.ctx b.e.clock b.xs)
+    {tok : Raw} (entry : Entry s p.tok tok) (atStart : t.readU64 (b.ctx+152) = following p.tok tok) :
+    Started s t p b := by
   have room := h.space
   have bound := h.low
   have addr : b.ctx.toNat+1440 = s.stackSp.toNat := by rw [h.ctx];exact CollectAllocate.position (by omega)
@@ -92,7 +95,7 @@ theorem started (h : Inputs s p b count)
   have hi := h.above
   refine ⟨⟨init.view,?_,?_,init.time,FundEvent.move h.margin (fun j lo _ => stable j (by omega)),
     h.size,hi⟩,init.empty,⟨pid,dom,(word 16 (by decide)).trans ptr.margin⟩,
-    ⟨by rw [init.level];exact fr.level,keep,init.trace.trans fr.trace⟩⟩
+    ⟨by rw [init.level];exact fr.level,keep,init.trace.trans fr.trace⟩,tok,entry,atStart⟩
   · rw [pid];exact held stable h.id
   · rw [dom];exact held stable h.domain
 
@@ -113,9 +116,9 @@ theorem opened (h : Inputs s p b count) (amount n : Ptr) :
     rw [UInt64.toNat_sub_of_le count 9 (UInt64.le_iff_toNat_le.mpr (by omega)),nine]
     omega
   have level : (prepare s p).stackSp = b.ctx := h.ctx.symm
-  obtain ⟨t,op,init⟩ := CollectStart.start (ctx := b.ctx) (c := b.e.clock) (unchanged stable tab)
+  obtain ⟨t,op,init,cursor⟩ := CollectStart.start (ctx := b.ctx) (c := b.e.clock) (unchanged stable tab)
     number h.distinct h.max (by rw [level];omega) (by omega) (by omega) h.slot h.now
-  refine ⟨t,?_,started h init⟩
+  refine ⟨t,?_,started h init entry cursor⟩
   have alloc := allocated s p
   rw [← h.ctx] at alloc
   rw [active,CollectSequence.bind alloc,CollectSequence.bind step,CollectSequence.bind op,h.marginPtr]

@@ -56,7 +56,8 @@ theorem start (table : Table s cursor xs) (size : count.toNat = xs.length)
     (lo : s.stackSp.toNat ≤ ctx.toNat) (limit : ctx.toNat+160 ≤ 0x400000000)
     (align : ctx.toNat%8 = 0) (slot : s.slot.toNat = c.slot)
     (now : s.unixTimestamp.toBitVec.toInt = c.time) :
-    ∃ y, Collect.start ctx cursor count s = .ok () y ∧ Initialized s y ctx c xs := by
+    ∃ y, Collect.start ctx cursor count s = .ok () y ∧ Initialized s y ctx c xs ∧
+      y.readU64 (ctx+152) = cursor := by
   let t := CollectStamp.fields s ctx cursor count
   let u := stamp t (ctx+40)
   have place := CollectStamp.place limit align
@@ -75,8 +76,8 @@ theorem start (table : Table s cursor xs) (size : count.toNat = xs.length)
   have kept := header.later limit same
   have bound : count ≤ 64 := UInt64.le_iff_toNat_le.mpr (size.symm ▸ cap)
   have level : y.stackSp = s.stackSp := post.level
-  refine ⟨y,run bound clock op,⟨by rw [level];exact lo,limit,?_,?_,cap,unique,?_,by simp⟩,
-    ?_,post.cleared,level,post.trace,frame⟩
+  refine ⟨y,run bound clock op,⟨⟨by rw [level];exact lo,limit,?_,?_,cap,unique,?_,by simp⟩,
+    ?_,post.cleared,level,post.trace,frame⟩,kept.start⟩
   · rw [kept.start];exact unchanged (fun j ge => frame j (.inr (by omega))) table
   · rw [kept.size];exact size
   · rw [kept.unused];exact CollectTracked.empty xs

@@ -38,9 +38,9 @@ theorem funds {s : SvmState} {p : Slots} {y : Rows} {r : Runtime}
     CashStore.Images s (AccountView.dataPtr p.m) (AccountView.dataPtr p.l) y.m y.l (balances y) :=
   ⟨im.m.bytes,im.l.bytes,im.ms,im.ls,sep,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
-theorem readback {s t : SvmState} {p : Slots} {y : Rows} {r : Runtime}
+theorem readback {k : Nat} {s t : SvmState} {p : Slots} {y : Rows} {r : Runtime}
     (im : Images s p r y) (sep : (AccountView.dataPtr p.m).toNat+1698 ≤ (AccountView.dataPtr p.l).toNat)
-    (fr : Frame s t 424) :
+    (fr : Frame s t k) :
     CashProof.balances t (AccountView.dataPtr p.m) (AccountView.dataPtr p.l)
       (AccountView.dataPtr p.v) = (balances y).funds := by
   have h : CashStore.Images t (AccountView.dataPtr p.m) (AccountView.dataPtr p.l) y.m y.l (balances y) :=

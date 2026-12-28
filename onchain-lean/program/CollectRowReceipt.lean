@@ -38,6 +38,7 @@ theorem posted (h : Inputs s ctx a r l e domain account st keys used i x total p
     ∃ acc t y, Collect.applyRow ctx (slot a i) r l s = .ok () y ∧
       Image (input t) acc pool ∧ View t ctx st.remaining (keys.settlement :: used) ∧
       Effect s t ctx 104 ∧
+      Collect.shard ctx (slot a i) s = .ok (AccountView.dataPtr acc) t ∧
       Applied t y ctx a r l (AccountView.dataPtr acc) seq st.margin i domain account x total prior f := by
   have b := h.before
   have space := b.space
@@ -51,7 +52,7 @@ theorem posted (h : Inputs s ctx a r l e domain account st keys used i x total p
   have positive : 0 < value s (r+48) := by rw [b.quote.due];exact b.quote.pos
   obtain ⟨y,op,out⟩ := charged yes pos margin cell quote h.market h.leg positive
     ((compatible im size).mp fit)
-  exact ⟨acc,t,y,op,im,next,fr,out⟩
+  exact ⟨acc,t,y,op,im,next,fr,yes,out⟩
 
 theorem necessary (h : Inputs s ctx a r l e domain account st keys used i x total prior f)
     (op : Collect.applyRow ctx (slot a i) r l s = .ok () t) :
