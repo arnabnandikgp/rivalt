@@ -8,7 +8,8 @@ run_cmd do
   for (name, info) in env.constants do
     let some idx := env.getModuleIdxFor? name | continue
     let mod := env.header.moduleNames[idx.toNat]!
-    unless [`OwnerDelegate, `OwnerProof, `OwnerBytes, `OwnerScan, `OwnerFresh, `OwnerIndex, `OwnerContext, `Owner, `Govern, `GovernProof, `GovernCopy,
+    unless [`OwnerDelegate, `OwnerProof, `OwnerBytes, `OwnerScan, `OwnerFresh, `OwnerIndex, `OwnerContext,
+            `OwnerEntry, `OwnerImage, `OwnerScratch, `Owner, `Govern, `GovernProof, `GovernCopy,
             `GovernRevision, `GovernRole].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
@@ -27,6 +28,10 @@ run_cmd do
       ``Program.OwnerIndex.fromHeaders,``Program.OwnerIndex.committed,``Program.OwnerIndex.refused,
       ``Program.OwnerIndex.checked,``Program.OwnerIndex.agreement,
       ``Program.OwnerContext.contextCheck,``Program.OwnerContext.authorize,``Program.OwnerContext.refuseContext,
+      ``Program.OwnerEntry.ownerSigned,``Program.OwnerEntry.marginCheck,``Program.OwnerEntry.accepted,
+      ``Program.OwnerEntry.route,``Program.OwnerImage.read32,``Program.OwnerImage.read64,
+      ``Program.OwnerImage.readable,``Program.OwnerScratch.marginFrame,``Program.OwnerScratch.marketFrame,
+      ``Program.OwnerScratch.entry,
       ``Program.GovernProof.statusStep,``Program.GovernProof.statusReadback,
       ``Program.GovernCopy.signedStatus,``Program.GovernCopy.signedConfig,
       ``Program.GovernCopy.copyReadback,``Program.GovernCopy.configStep,

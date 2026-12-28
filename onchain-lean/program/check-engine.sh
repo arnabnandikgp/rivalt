@@ -26,7 +26,8 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
 (
   export LEAN_PATH="$build_path"
   for mod in Owner OwnerProof OwnerDelegate Govern GovernProof GovernCopy GovernRevision \
-    GovernRole OwnerBytes OwnerScan OwnerFresh OwnerIndex OwnerContext ProgramProofs; do
+    GovernRole OwnerBytes OwnerScan OwnerFresh OwnerIndex OwnerContext \
+    OwnerEntry OwnerImage OwnerScratch ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
