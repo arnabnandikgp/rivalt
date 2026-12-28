@@ -148,7 +148,11 @@ run_cmd do
             `TickPage, `TickIndex, `TickScratch,
             `TickCompute, `TickLocate, `TickLocationImage,
             `ReleasePayment, `ReleaseSettle, `ReleaseRoute,
-            `ReleaseBalance].contains mod do continue
+            `ReleaseBalance,
+            `TickMemberFunds, `TickMemberWeight, `TickMemberFrame,
+            `TickMemberActive, `TickMemberLive, `TickMemberClear,
+            `TickMemberRoute, `TickMemberImage, `TickMemberRead,
+            `TickMemberTag, `TickAfter].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -983,6 +987,29 @@ run_cmd do
       ``Program.ReleaseRoute.route,``Program.ReleaseBalance.prepared,
       ``Program.ReleaseBalance.agrees,``Program.ReleaseBalance.entry,
       ``Program.ReleaseBalance.insufficient,``Program.ReleaseBalance.capped,
-      ``Program.ReleaseBalance.funded] do
+      ``Program.ReleaseBalance.funded,
+      ``Program.TickMemberFunds.exact,``Program.TickMemberFunds.run,
+      ``Program.TickMemberWeight.bounds,``Program.TickMemberWeight.representable,
+      ``Program.TickMemberWeight.amount,``Program.TickMemberWeight.run,
+      ``Program.TickMemberFrame.compose,``Program.TickMemberFrame.wide,
+      ``Program.TickMemberFrame.source,``Program.TickMemberFrame.words,
+      ``Program.TickMemberFrame.advance,``Program.TickMemberFrame.low,
+      ``Program.TickMemberFrame.upper,``Program.TickMemberActive.quantity,
+      ``Program.TickMemberActive.run,``Program.TickMemberLive.linked,
+      ``Program.TickMemberLive.located,``Program.TickMemberLive.decision,
+      ``Program.TickMemberClear.zeros,``Program.TickMemberClear.run,
+      ``Program.TickMemberClear.orders,``Program.TickMemberRoute.clearing,
+      ``Program.TickMemberRoute.calculation,``Program.TickMemberRoute.parts,
+      ``Program.TickMemberRoute.invalid,``Program.TickMemberRoute.route,
+      ``Program.TickMemberImage.zero,``Program.TickMemberImage.clearStep,
+      ``Program.TickMemberImage.decideLocation,``Program.TickMemberImage.decision,
+      ``Program.TickMemberRead.reads,``Program.TickMemberRead.original,
+      ``Program.TickMemberRead.updated,``Program.TickMemberTag.head,
+      ``Program.TickMemberTag.classification,``Program.TickMemberTag.entry,
+      ``Program.TickMemberTag.same,``Program.TickMemberTag.indexed,
+      ``Program.TickAfter.route,``Program.TickAfter.reserved,
+      ``Program.TickAfter.finish,``Program.TickAfter.decision,
+      ``Program.TickAfter.revision,``Program.TickAfter.noPage,
+      ``Program.TickAfter.indexedPage] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

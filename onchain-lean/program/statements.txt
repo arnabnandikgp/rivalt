@@ -25437,3 +25437,547 @@ constructor:
                         ↑n.toNat ≤
                           Venue.Portfolio.capacity ↑(Venue.CashWire.word p 45).toNat ↑(Venue.CashWire.word p 137).toNat
                             [x]
+def Program.TickMemberFunds.funds : LeanSVM.Ptr → LeanSVM.Ptr → Nat :=
+fun cash fraction => UInt64.toNat cash * 1000000000000 + UInt64.toNat fraction
+def Program.TickMemberFunds.allowed : LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun cash fraction => UInt64.toNat fraction < 10 ^ 12 ∧ Program.TickMemberFunds.funds cash fraction ≤ 10 ^ 27
+def Program.TickMemberFunds.test : LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun cash fraction =>
+  decide (fraction < 1000000000000) && (decide (cash < 1000000000000000) || cash == 1000000000000000 && fraction == 0)
+Program.TickMemberFunds.exact : ∀ (cash fraction : LeanSVM.Ptr),
+  Program.TickMemberFunds.test cash fraction = true ↔ Program.TickMemberFunds.allowed cash fraction
+def Program.TickMemberFunds.calculate : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst cash fraction => do
+  let rem ← LeanSVM.stackAlloc 16
+  Program.Wide.set rem fraction 0
+  Program.Wide.product (dst + 59) cash 1000000000000
+  Program.Wide.add (dst + 59) (dst + 59) rem
+structure Program.TickMemberFunds.Room (s : LeanSVM.SvmState) (dst : LeanSVM.Ptr) : Prop
+number of parameters: 2
+fields:
+  Program.TickMemberFunds.Room.room : 96 ≤ s.stackSp.toNat
+  Program.TickMemberFunds.Room.above : s.stackSp.toNat ≤ UInt64.toNat dst
+  Program.TickMemberFunds.Room.endPos : UInt64.toNat dst + 83 ≤ 2 ^ 64
+constructor:
+  Program.TickMemberFunds.Room.mk {s : LeanSVM.SvmState} {dst : LeanSVM.Ptr} (room : 96 ≤ s.stackSp.toNat)
+    (above : s.stackSp.toNat ≤ UInt64.toNat dst) (endPos : UInt64.toNat dst + 83 ≤ 2 ^ 64) :
+    Program.TickMemberFunds.Room s dst
+structure Program.TickMemberFunds.Result (s t : LeanSVM.SvmState) (dst cash fraction : LeanSVM.Ptr) : Prop
+number of parameters: 5
+fields:
+  Program.TickMemberFunds.Result.val : Program.WideMemory.value t (dst + 59) =
+      Program.TickMemberFunds.funds cash fraction
+  Program.TickMemberFunds.Result.level : t.stackSp.toNat + 16 = s.stackSp.toNat
+  Program.TickMemberFunds.Result.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.TickMemberFunds.Result.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → Program.WideMemory.Outside (dst + 59) j → t.mem j = s.mem j
+constructor:
+  Program.TickMemberFunds.Result.mk {s t : LeanSVM.SvmState} {dst cash fraction : LeanSVM.Ptr}
+    (val : Program.WideMemory.value t (dst + 59) = Program.TickMemberFunds.funds cash fraction)
+    (level : t.stackSp.toNat + 16 = s.stackSp.toNat)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j → Program.WideMemory.Outside (dst + 59) j → t.mem j = s.mem j) :
+    Program.TickMemberFunds.Result s t dst cash fraction
+@Program.TickMemberFunds.run : ∀ {s : LeanSVM.SvmState} {dst cash fraction : LeanSVM.Ptr},
+  Program.TickMemberFunds.Room s dst →
+    Program.TickMemberFunds.allowed cash fraction →
+      ∃ t,
+        Program.TickMemberFunds.calculate dst cash fraction s = LeanSVM.SvmStep.ok () t ∧
+          Program.TickMemberFunds.Result s t dst cash fraction
+def Program.TickMemberWeight.member : Rivalt.Risk.Leg → LeanSVM.Ptr → LeanSVM.Ptr → Venue.Tick.Member :=
+fun l cash fraction => Venue.Tick.contribution l (UInt64.toNat cash) (UInt64.toNat fraction)
+def Program.TickMemberWeight.small : Rivalt.Risk.Leg → Prop :=
+fun l =>
+  l.basis.natAbs ≤ 10 ^ 32 ∧
+    l.trading.natAbs ≤ 2 * 10 ^ 32 ∧ l.funding.natAbs ≤ 2 * 10 ^ 32 ∧ l.checkpoint.natAbs ≤ 10 ^ 32
+@Program.TickMemberWeight.bounds : ∀ {x : Venue.Portfolio.Row},
+  Venue.Portfolio.valid x = true →
+    Program.TickMemberWeight.small x.leg ∧ Program.TickMemberWeight.small (Venue.Portfolio.settled x)
+def Program.TickMemberWeight.compute : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst p claims => do
+  Program.Wide.sub (dst + 43) (p + 65) (dst + 59)
+  Program.Wide.sub (dst + 43) (dst + 43) claims
+  Program.Wide.sub (dst + 43) (dst + 43) (claims + 16)
+  Program.Wide.sub (dst + 43) (dst + 43) (claims + 32)
+structure Program.TickMemberWeight.Source (s : LeanSVM.SvmState) (dst p : LeanSVM.Ptr) (v : Int) : Prop
+number of parameters: 4
+fields:
+  Program.TickMemberWeight.Source.fits : Program.WideMemory.Fits p
+  Program.TickMemberWeight.Source.outside : UInt64.toNat p + 16 ≤ UInt64.toNat dst ∨
+      UInt64.toNat dst + 83 ≤ UInt64.toNat p
+  Program.TickMemberWeight.Source.read : Program.WideMemory.value s p = Program.WideDivide.pack v
+constructor:
+  Program.TickMemberWeight.Source.mk {s : LeanSVM.SvmState} {dst p : LeanSVM.Ptr} {v : Int}
+    (fits : Program.WideMemory.Fits p)
+    (outside : UInt64.toNat p + 16 ≤ UInt64.toNat dst ∨ UInt64.toNat dst + 83 ≤ UInt64.toNat p)
+    (read : Program.WideMemory.value s p = Program.WideDivide.pack v) : Program.TickMemberWeight.Source s dst p v
+structure Program.TickMemberWeight.Words (s : LeanSVM.SvmState) (dst p r : LeanSVM.Ptr) (l : Rivalt.Risk.Leg) : Prop
+number of parameters: 5
+fields:
+  Program.TickMemberWeight.Words.basis : Program.TickMemberWeight.Source s dst (p + 65) l.basis
+  Program.TickMemberWeight.Words.checkpoint : Program.TickMemberWeight.Source s dst r l.checkpoint
+  Program.TickMemberWeight.Words.trading : Program.TickMemberWeight.Source s dst (r + 16) l.trading
+  Program.TickMemberWeight.Words.funding : Program.TickMemberWeight.Source s dst (r + 32) l.funding
+constructor:
+  Program.TickMemberWeight.Words.mk {s : LeanSVM.SvmState} {dst p r : LeanSVM.Ptr} {l : Rivalt.Risk.Leg}
+    (basis : Program.TickMemberWeight.Source s dst (p + 65) l.basis)
+    (checkpoint : Program.TickMemberWeight.Source s dst r l.checkpoint)
+    (trading : Program.TickMemberWeight.Source s dst (r + 16) l.trading)
+    (funding : Program.TickMemberWeight.Source s dst (r + 32) l.funding) : Program.TickMemberWeight.Words s dst p r l
+@Program.TickMemberWeight.representable : ∀ {cash fraction : LeanSVM.Ptr} {l : Rivalt.Risk.Leg},
+  Program.TickMemberFunds.allowed cash fraction →
+    Program.TickMemberWeight.small l → (Program.TickMemberWeight.member l cash fraction).weight.natAbs < 2 ^ 127
+@Program.TickMemberWeight.amount : ∀ {cash fraction : LeanSVM.Ptr} {l : Rivalt.Risk.Leg},
+  Program.TickMemberFunds.allowed cash fraction →
+    Program.TickMemberFunds.funds cash fraction =
+      Program.WideDivide.pack (Program.TickMemberWeight.member l cash fraction).cash
+@Program.TickMemberWeight.run : ∀ {s : LeanSVM.SvmState} {dst p r cash fraction : LeanSVM.Ptr} {l : Rivalt.Risk.Leg},
+  UInt64.toNat dst + 83 ≤ 2 ^ 64 →
+    Program.TickMemberWeight.Words s dst p r l →
+      Program.TickMemberFunds.allowed cash fraction →
+        Program.WideMemory.value s (dst + 59) = Program.TickMemberFunds.funds cash fraction →
+          Program.WideOperation.Writes s (Program.TickMemberWeight.compute dst p r) (dst + 43)
+            (Program.WideDivide.pack (Program.TickMemberWeight.member l cash fraction).weight)
+structure Program.TickMemberFrame.Frame (s t : LeanSVM.SvmState) (dst : LeanSVM.Ptr) (n : Nat) : Prop
+number of parameters: 4
+fields:
+  Program.TickMemberFrame.Frame.level : t.stackSp.toNat + n = s.stackSp.toNat
+  Program.TickMemberFrame.Frame.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.TickMemberFrame.Frame.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat dst ∨ UInt64.toNat dst + 83 ≤ UInt64.toNat j → t.mem j = s.mem j
+constructor:
+  Program.TickMemberFrame.Frame.mk {s t : LeanSVM.SvmState} {dst : LeanSVM.Ptr} {n : Nat}
+    (level : t.stackSp.toNat + n = s.stackSp.toNat)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat dst ∨ UInt64.toNat dst + 83 ≤ UInt64.toNat j → t.mem j = s.mem j) :
+    Program.TickMemberFrame.Frame s t dst n
+structure Program.TickMemberFrame.Separate (s : LeanSVM.SvmState) (p r : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.TickMemberFrame.Separate.basis : s.stackSp.toNat ≤ UInt64.toNat (p + 65)
+  Program.TickMemberFrame.Separate.checkpoint : s.stackSp.toNat ≤ UInt64.toNat r
+  Program.TickMemberFrame.Separate.trade : s.stackSp.toNat ≤ UInt64.toNat (r + 16)
+  Program.TickMemberFrame.Separate.funding : s.stackSp.toNat ≤ UInt64.toNat (r + 32)
+constructor:
+  Program.TickMemberFrame.Separate.mk {s : LeanSVM.SvmState} {p r : LeanSVM.Ptr}
+    (basis : s.stackSp.toNat ≤ UInt64.toNat (p + 65)) (checkpoint : s.stackSp.toNat ≤ UInt64.toNat r)
+    (trade : s.stackSp.toNat ≤ UInt64.toNat (r + 16)) (funding : s.stackSp.toNat ≤ UInt64.toNat (r + 32)) :
+    Program.TickMemberFrame.Separate s p r
+@Program.TickMemberFrame.compose : ∀ {s t u : LeanSVM.SvmState} {dst : LeanSVM.Ptr} {n k : Nat},
+  Program.TickMemberFrame.Frame s t dst n →
+    Program.TickMemberFrame.Frame t u dst k → Program.TickMemberFrame.Frame s u dst (n + k)
+@Program.TickMemberFrame.wide : ∀ {s t : LeanSVM.SvmState} {dst a : LeanSVM.Ptr} {value : Nat},
+  Program.WideMemory.Stored s t a value →
+    UInt64.toNat dst ≤ UInt64.toNat a →
+      UInt64.toNat a + 16 ≤ UInt64.toNat dst + 83 → Program.TickMemberFrame.Frame s t dst 0
+@Program.TickMemberFrame.source : ∀ {s t : LeanSVM.SvmState} {dst a : LeanSVM.Ptr} {n : Nat} {v : Int},
+  Program.TickMemberFrame.Frame s t dst n →
+    Program.TickMemberWeight.Source s dst a v →
+      s.stackSp.toNat ≤ UInt64.toNat a → Program.TickMemberWeight.Source t dst a v
+@Program.TickMemberFrame.words : ∀ {s t : LeanSVM.SvmState} {dst p r : LeanSVM.Ptr} {n : Nat} {l : Rivalt.Risk.Leg},
+  Program.TickMemberFrame.Frame s t dst n →
+    Program.TickMemberFrame.Separate s p r →
+      Program.TickMemberWeight.Words s dst p r l → Program.TickMemberWeight.Words t dst p r l
+@Program.TickMemberFrame.advance : ∀ {s t : LeanSVM.SvmState} {dst p r : LeanSVM.Ptr} {n : Nat},
+  Program.TickMemberFrame.Frame s t dst n →
+    Program.TickMemberFrame.Separate s p r → Program.TickMemberFrame.Separate t p r
+Program.TickMemberFrame.low : ∀ (s : LeanSVM.SvmState) (a : LeanSVM.Ptr),
+  (s.readU64 a).toNat = Program.WideMemory.value s a % 2 ^ 64
+Program.TickMemberFrame.upper : ∀ (a : LeanSVM.Ptr),
+  UInt64.toNat a + 83 ≤ 2 ^ 64 → ∀ (n : Nat), n ≤ 75 → UInt64.toNat (a + UInt64.ofNat n) = UInt64.toNat a + n
+def Program.TickMemberActive.active : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst p r q cash fraction => do
+  Program.Wide.set (dst + 27) q (if q ≥ 9223372036854775808 then 18446744073709551615 else 0)
+  Program.TickMemberFunds.calculate dst cash fraction
+  Program.TickMemberWeight.compute dst p r
+def Program.TickMemberActive.signedLot : LeanSVM.Ptr → Nat :=
+fun q => Program.WideValue.join q (if q ≥ 9223372036854775808 then 18446744073709551615 else 0)
+Program.TickMemberActive.quantity : ∀ (q : LeanSVM.Ptr),
+  Program.TickMemberActive.signedLot q = Program.WideDivide.pack (Program.TickIndex.lots q)
+structure Program.TickMemberActive.Fields (s : LeanSVM.SvmState) (dst : LeanSVM.Ptr) (x : Venue.Tick.Member) : Prop
+number of parameters: 3
+fields:
+  Program.TickMemberActive.Fields.qty : Program.WideMemory.value s (dst + 27) = Program.WideDivide.pack x.q
+  Program.TickMemberActive.Fields.weight : Program.WideMemory.value s (dst + 43) = Program.WideDivide.pack x.weight
+  Program.TickMemberActive.Fields.cash : Program.WideMemory.value s (dst + 59) = Program.WideDivide.pack x.cash
+constructor:
+  Program.TickMemberActive.Fields.mk {s : LeanSVM.SvmState} {dst : LeanSVM.Ptr} {x : Venue.Tick.Member}
+    (qty : Program.WideMemory.value s (dst + 27) = Program.WideDivide.pack x.q)
+    (weight : Program.WideMemory.value s (dst + 43) = Program.WideDivide.pack x.weight)
+    (cash : Program.WideMemory.value s (dst + 59) = Program.WideDivide.pack x.cash) :
+    Program.TickMemberActive.Fields s dst x
+@Program.TickMemberActive.run : ∀ {s : LeanSVM.SvmState} {dst p r q cash fraction : LeanSVM.Ptr} {l : Rivalt.Risk.Leg},
+  Program.TickMemberFunds.Room s dst →
+    Program.TickMemberFrame.Separate s p r →
+      Program.TickMemberWeight.Words s dst p r l →
+        Program.TickMemberFunds.allowed cash fraction →
+          Program.TickIndex.lots q = l.q →
+            ∃ t,
+              Program.TickMemberActive.active dst p r q cash fraction s = LeanSVM.SvmStep.ok () t ∧
+                Program.TickMemberFrame.Frame s t dst 16 ∧
+                  Program.TickMemberActive.Fields t dst (Program.TickMemberWeight.member l cash fraction) ∧
+                    t.readU64 (dst + 75) = s.readU64 (dst + 75)
+structure Program.TickMemberLive.Live (l : Rivalt.Risk.Leg) (width : LeanSVM.Ptr) : Prop
+number of parameters: 2
+fields:
+  Program.TickMemberLive.Live.size : 0 < l.q.natAbs ∧ l.q.natAbs ≤ 100000000
+  Program.TickMemberLive.Live.widthOk : 0 < UInt64.toNat width ∧ UInt64.toNat width ≤ 1000000000000000
+  Program.TickMemberLive.Live.bound : Program.TickMemberWeight.small l
+constructor:
+  Program.TickMemberLive.Live.mk {l : Rivalt.Risk.Leg} {width : LeanSVM.Ptr}
+    (size : 0 < l.q.natAbs ∧ l.q.natAbs ≤ 100000000)
+    (widthOk : 0 < UInt64.toNat width ∧ UInt64.toNat width ≤ 1000000000000000)
+    (bound : Program.TickMemberWeight.small l) : Program.TickMemberLive.Live l width
+def Program.TickMemberLive.live : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst p r q cash fraction width => do
+  Program.TickMemberActive.active dst p r q cash fraction
+  Program.Tick.locate dst width
+structure Program.TickMemberLive.Output (s t : LeanSVM.SvmState) (dst width : LeanSVM.Ptr) (x : Venue.Tick.Member) :
+  Prop
+number of parameters: 5
+fields:
+  Program.TickMemberLive.Output.frame : Program.TickMemberFrame.Frame s t dst 96
+  Program.TickMemberLive.Output.data : Program.TickMemberActive.Fields t dst x
+  Program.TickMemberLive.Output.loc : Program.OwnerImage.BytesAt t dst
+      (Program.TickLocationImage.locationBytes (Venue.Tick.atTick x (UInt64.toNat width)))
+  Program.TickMemberLive.Output.whole : t.readU64 (dst + 75) = s.readU64 (dst + 75)
+constructor:
+  Program.TickMemberLive.Output.mk {s t : LeanSVM.SvmState} {dst width : LeanSVM.Ptr} {x : Venue.Tick.Member}
+    (frame : Program.TickMemberFrame.Frame s t dst 96) (data : Program.TickMemberActive.Fields t dst x)
+    (loc :
+      Program.OwnerImage.BytesAt t dst
+        (Program.TickLocationImage.locationBytes (Venue.Tick.atTick x (UInt64.toNat width))))
+    (whole : t.readU64 (dst + 75) = s.readU64 (dst + 75)) : Program.TickMemberLive.Output s t dst width x
+@Program.TickMemberLive.linked : ∀ {s : LeanSVM.SvmState} {dst cash fraction width : LeanSVM.Ptr} {l : Rivalt.Risk.Leg},
+  Program.TickMemberFunds.allowed cash fraction →
+    Program.TickMemberLive.Live l width →
+      Program.TickMemberActive.Fields s dst (Program.TickMemberWeight.member l cash fraction) →
+        Program.TickIndex.Linked s dst width (Program.TickMemberWeight.member l cash fraction)
+@Program.TickMemberLive.located : ∀ {s t : LeanSVM.SvmState} {dst width : LeanSVM.Ptr} {x : Venue.Tick.Member},
+  Program.TickScratch.Space s dst →
+    UInt64.toNat dst + 83 ≤ 2 ^ 64 →
+      Program.TickIndex.Linked s dst width x →
+        Program.TickMemberActive.Fields s dst x →
+          Program.Tick.locate dst width s = LeanSVM.SvmStep.ok () t →
+            Program.TickMemberFrame.Frame s t dst 80 ∧
+              Program.TickMemberActive.Fields t dst x ∧ t.readU64 (dst + 75) = s.readU64 (dst + 75)
+@Program.TickMemberLive.decision : ∀ {s : LeanSVM.SvmState} {dst p r q cash fraction width : LeanSVM.Ptr}
+  {l : Rivalt.Risk.Leg},
+  Program.TickMemberFunds.Room s dst →
+    Program.TickMemberFrame.Separate s p r →
+      Program.TickMemberWeight.Words s dst p r l →
+        Program.TickMemberFunds.allowed cash fraction →
+          Program.TickIndex.lots q = l.q →
+            Program.TickMemberLive.Live l width →
+              have x := Program.TickMemberWeight.member l cash fraction;
+              have loc := Venue.Tick.atTick x (UInt64.toNat width);
+              (Program.TickLocate.valid loc →
+                  ∃ t,
+                    Program.TickMemberLive.live dst p r q cash fraction width s = LeanSVM.SvmStep.ok () t ∧
+                      Program.TickMemberLive.Output s t dst width x) ∧
+                (¬Program.TickLocate.valid loc →
+                  ∃ t, Program.TickMemberLive.live dst p r q cash fraction width s = LeanSVM.SvmStep.err 6021 t)
+def Program.TickMemberClear.clear : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst cash => do
+  Program.Wide.set dst 0 0
+  Program.Wide.set (dst + 11) 0 0
+  LeanSVM.storeU64 dst 75 cash
+structure Program.TickMemberClear.Cleared (s t : LeanSVM.SvmState) (dst cash : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.TickMemberClear.Cleared.frame : Program.TickMemberFrame.Frame s t dst 0
+  Program.TickMemberClear.Cleared.bytes : Program.OwnerImage.BytesAt t dst (Venue.Creation.zeros 27)
+  Program.TickMemberClear.Cleared.whole : t.readU64 (dst + 75) = cash
+constructor:
+  Program.TickMemberClear.Cleared.mk {s t : LeanSVM.SvmState} {dst cash : LeanSVM.Ptr}
+    (frame : Program.TickMemberFrame.Frame s t dst 0)
+    (bytes : Program.OwnerImage.BytesAt t dst (Venue.Creation.zeros 27)) (whole : t.readU64 (dst + 75) = cash) :
+    Program.TickMemberClear.Cleared s t dst cash
+@Program.TickMemberClear.zeros : ∀ {s : LeanSVM.SvmState} {a : LeanSVM.Ptr},
+  Program.WideMemory.Fits a → Program.WideMemory.value s a = 0 → ∀ (i : Nat), i < 16 → s.mem (a + UInt64.ofNat i) = 0
+@Program.TickMemberClear.run : ∀ {dst : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  UInt64.toNat dst + 83 ≤ 2 ^ 64 →
+    ∀ (cash : LeanSVM.Ptr),
+      ∃ t,
+        Program.TickMemberClear.clear dst cash s = LeanSVM.SvmStep.ok () t ∧
+          Program.TickMemberClear.Cleared s t dst cash
+@Program.TickMemberClear.orders : ∀ {s t : LeanSVM.SvmState} {dst cash : LeanSVM.Ptr},
+  Program.TickMemberClear.Cleared s t dst cash →
+    UInt64.toNat dst + 83 ≤ 2 ^ 64 →
+      have u := t.writeU8 dst 2;
+      Program.TickMemberFrame.Frame s u dst 0 ∧
+        Program.OwnerImage.BytesAt u dst (2 :: Venue.Creation.zeros 26) ∧ u.readU64 (dst + 75) = cash
+def Program.TickMemberRoute.branch : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt32 → LeanSVM.SolanaM Unit :=
+fun dst p r q cash fraction width orders =>
+  if (orders != 0) = true then do
+    LeanSVM.storeU8 dst 0 2
+    pure ()
+  else if (q == 0) = true then pure () else Program.TickMemberLive.live dst p r q cash fraction width
+Program.TickMemberRoute.clearing : ∀ (dst cash : LeanSVM.Ptr) (k : Unit → LeanSVM.SolanaM Unit),
+  Program.TickMemberClear.clear dst cash >>= k = do
+    Program.Wide.set dst 0 0
+    Program.Wide.set (dst + 11) 0 0
+    LeanSVM.storeU64 dst 75 cash
+    k ()
+Program.TickMemberRoute.calculation : ∀ (dst p r q cash fraction width : LeanSVM.Ptr),
+  Program.TickMemberLive.live dst p r q cash fraction width = do
+    Program.Wide.set (dst + 27) q (if q ≥ 9223372036854775808 then 18446744073709551615 else 0)
+    let rem ← LeanSVM.stackAlloc 16
+    Program.Wide.set rem fraction 0
+    Program.Wide.product (dst + 59) cash 1000000000000
+    Program.Wide.add (dst + 59) (dst + 59) rem
+    Program.Wide.sub (dst + 43) (p + 65) (dst + 59)
+    Program.Wide.sub (dst + 43) (dst + 43) r
+    Program.Wide.sub (dst + 43) (dst + 43) (r + 16)
+    Program.Wide.sub (dst + 43) (dst + 43) (r + 32)
+    Program.Tick.locate dst width
+Program.TickMemberRoute.parts : ∀ (dst p r cash width : LeanSVM.Ptr),
+  Program.Tick.memberImage dst p r cash width = do
+    let q ← LeanSVM.loadU64 p 57
+    let fraction ← LeanSVM.loadU64 p 149
+    LeanSVM.SolanaM.require (Program.TickMemberFunds.test cash fraction) 6009
+    Program.TickMemberClear.clear dst cash
+    let __do_lift ← LeanSVM.loadU32 p 145
+    Program.TickMemberRoute.branch dst p r q cash fraction width __do_lift
+Program.TickMemberRoute.invalid : ∀ (s : LeanSVM.SvmState) (dst p r cash width : LeanSVM.Ptr),
+  ¬Program.TickMemberFunds.allowed cash (s.readU64 (p + 149)) →
+    Program.Tick.memberImage dst p r cash width s = LeanSVM.SvmStep.err 6009 s
+@Program.TickMemberRoute.route : ∀ {s t : LeanSVM.SvmState} {dst p q cash fraction : LeanSVM.Ptr},
+  Program.TickMemberClear.clear dst cash s = LeanSVM.SvmStep.ok () t →
+    Program.TickMemberFunds.allowed cash fraction →
+      s.readU64 (p + 149) = fraction →
+        s.readU64 (p + 57) = q →
+          t.readU32 (p + 145) = s.readU32 (p + 145) →
+            ∀ (r width : LeanSVM.Ptr),
+              Program.Tick.memberImage dst p r cash width s =
+                Program.TickMemberRoute.branch dst p r q cash fraction width (s.readU32 (p + 145)) t
+structure Program.TickMemberImage.Inputs (s : LeanSVM.SvmState) (dst p r width fraction : LeanSVM.Ptr)
+  (l : Rivalt.Risk.Leg) (orders : Bool) : Prop
+number of parameters: 8
+fields:
+  Program.TickMemberImage.Inputs.space : Program.TickMemberFunds.Room s dst
+  Program.TickMemberImage.Inputs.above : UInt64.toNat dst + 83 ≤ UInt64.toNat p
+  Program.TickMemberImage.Inputs.endPos : UInt64.toNat p + 157 ≤ 2 ^ 64
+  Program.TickMemberImage.Inputs.fractionWord : s.readU64 (p + 149) = fraction
+  Program.TickMemberImage.Inputs.quantity : Program.TickIndex.lots (s.readU64 (p + 57)) = l.q
+  Program.TickMemberImage.Inputs.pending : (s.readU32 (p + 145) != 0) = orders
+  Program.TickMemberImage.Inputs.active : orders = false →
+      l.q ≠ 0 →
+        Program.TickMemberFrame.Separate s p r ∧
+          Program.TickMemberWeight.Words s dst p r l ∧ Program.TickMemberLive.Live l width
+constructor:
+  Program.TickMemberImage.Inputs.mk {s : LeanSVM.SvmState} {dst p r width fraction : LeanSVM.Ptr} {l : Rivalt.Risk.Leg}
+    {orders : Bool} (space : Program.TickMemberFunds.Room s dst) (above : UInt64.toNat dst + 83 ≤ UInt64.toNat p)
+    (endPos : UInt64.toNat p + 157 ≤ 2 ^ 64) (fractionWord : s.readU64 (p + 149) = fraction)
+    (quantity : Program.TickIndex.lots (s.readU64 (p + 57)) = l.q) (pending : (s.readU32 (p + 145) != 0) = orders)
+    (active :
+      orders = false →
+        l.q ≠ 0 →
+          Program.TickMemberFrame.Separate s p r ∧
+            Program.TickMemberWeight.Words s dst p r l ∧ Program.TickMemberLive.Live l width) :
+    Program.TickMemberImage.Inputs s dst p r width fraction l orders
+def Program.TickMemberImage.LocationOK : Rivalt.Risk.Leg → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Prop :=
+fun l cash fraction width orders =>
+  orders = true ∨
+    l.q = 0 ∨
+      Program.TickLocate.valid
+        (Venue.Tick.atTick (Program.TickMemberWeight.member l cash fraction) (UInt64.toNat width))
+def Program.TickMemberImage.Image : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Rivalt.Risk.Leg → Bool → Prop :=
+fun s t dst cash fraction width l orders =>
+  t.readU64 (dst + 75) = cash ∧
+    if orders = true then
+      Program.TickMemberFrame.Frame s t dst 0 ∧ Program.OwnerImage.BytesAt t dst (2 :: Venue.Creation.zeros 26)
+    else
+      if l.q = 0 then
+        Program.TickMemberFrame.Frame s t dst 0 ∧ Program.OwnerImage.BytesAt t dst (Venue.Creation.zeros 27)
+      else
+        have x := Program.TickMemberWeight.member l cash fraction;
+        Program.TickMemberFrame.Frame s t dst 96 ∧
+          Program.TickMemberActive.Fields t dst x ∧
+            Program.OwnerImage.BytesAt t dst
+              (Program.TickLocationImage.locationBytes (Venue.Tick.atTick x (UInt64.toNat width)))
+Program.TickMemberImage.zero : ∀ (q : LeanSVM.Ptr), (q == 0) = true ↔ Program.TickIndex.lots q = 0
+@Program.TickMemberImage.clearStep : ∀ {s : LeanSVM.SvmState} {dst p r cash fraction width : LeanSVM.Ptr}
+  {l : Rivalt.Risk.Leg} {orders : Bool},
+  Program.TickMemberImage.Inputs s dst p r width fraction l orders →
+    Program.TickMemberFunds.allowed cash fraction →
+      ∃ t,
+        Program.TickMemberClear.Cleared s t dst cash ∧
+          Program.Tick.memberImage dst p r cash width s =
+            Program.TickMemberRoute.branch dst p r (s.readU64 (p + 57)) cash fraction width (s.readU32 (p + 145)) t
+@Program.TickMemberImage.decideLocation : ∀ {s : LeanSVM.SvmState} {dst p r cash fraction width : LeanSVM.Ptr}
+  {l : Rivalt.Risk.Leg} {orders : Bool},
+  Program.TickMemberImage.Inputs s dst p r width fraction l orders →
+    Program.TickMemberFunds.allowed cash fraction →
+      (Program.TickMemberImage.LocationOK l cash fraction width orders →
+          ∃ t,
+            Program.Tick.memberImage dst p r cash width s = LeanSVM.SvmStep.ok () t ∧
+              Program.TickMemberImage.Image s t dst cash fraction width l orders) ∧
+        (¬Program.TickMemberImage.LocationOK l cash fraction width orders →
+          ∃ t, Program.Tick.memberImage dst p r cash width s = LeanSVM.SvmStep.err 6021 t)
+@Program.TickMemberImage.decision : ∀ {s : LeanSVM.SvmState} {dst p r fraction width : LeanSVM.Ptr}
+  {l : Rivalt.Risk.Leg} {orders : Bool},
+  Program.TickMemberImage.Inputs s dst p r width fraction l orders →
+    ∀ (cash : LeanSVM.Ptr),
+      have op := Program.Tick.memberImage dst p r cash width s;
+      (¬Program.TickMemberFunds.allowed cash fraction → op = LeanSVM.SvmStep.err 6009 s) ∧
+        (Program.TickMemberFunds.allowed cash fraction →
+            ¬Program.TickMemberImage.LocationOK l cash fraction width orders → ∃ t, op = LeanSVM.SvmStep.err 6021 t) ∧
+          (∀ (t : LeanSVM.SvmState),
+              op = LeanSVM.SvmStep.ok () t → Program.TickMemberImage.Image s t dst cash fraction width l orders) ∧
+            ((∃ t, op = LeanSVM.SvmStep.ok () t) ↔
+              Program.TickMemberFunds.allowed cash fraction ∧
+                Program.TickMemberImage.LocationOK l cash fraction width orders)
+structure Program.TickMemberRead.Position (s : LeanSVM.SvmState) (p ctx : LeanSVM.Ptr) (raw : Venue.CashWire.Raw)
+  (x : Venue.Portfolio.Row) : Prop
+number of parameters: 5
+fields:
+  Program.TickMemberRead.Position.bytes : Program.OwnerImage.BytesAt s p raw.data
+  Program.TickMemberRead.Position.size : List.length raw.data = 157
+  Program.TickMemberRead.Position.leg : x.leg = Venue.Release.leg raw
+  Program.TickMemberRead.Position.valid : Venue.Portfolio.valid x = true
+  Program.TickMemberRead.Position.stack : 96 ≤ s.stackSp.toNat
+  Program.TickMemberRead.Position.above : s.stackSp.toNat ≤ UInt64.toNat ctx
+  Program.TickMemberRead.Position.below : UInt64.toNat ctx + 432 ≤ UInt64.toNat p
+constructor:
+  Program.TickMemberRead.Position.mk {s : LeanSVM.SvmState} {p ctx : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+    {x : Venue.Portfolio.Row} (bytes : Program.OwnerImage.BytesAt s p raw.data) (size : List.length raw.data = 157)
+    (leg : x.leg = Venue.Release.leg raw) (valid : Venue.Portfolio.valid x = true) (stack : 96 ≤ s.stackSp.toNat)
+    (above : s.stackSp.toNat ≤ UInt64.toNat ctx) (below : UInt64.toNat ctx + 432 ≤ UInt64.toNat p) :
+    Program.TickMemberRead.Position s p ctx raw x
+def Program.TickMemberRead.orders : Venue.CashWire.Raw → Bool :=
+fun raw => Venue.Wire.read raw.data 145 4 != 0
+@Program.TickMemberRead.reads : ∀ {s : LeanSVM.SvmState} {p ctx : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row},
+  Program.TickMemberRead.Position s p ctx raw x →
+    Program.TickIndex.lots (s.readU64 (p + 57)) = x.leg.q ∧
+      (s.readU32 (p + 145) != 0) = Program.TickMemberRead.orders raw ∧
+        s.readU64 (p + 149) = Venue.CashWire.word raw 149 ∧
+          Program.WideMemory.value s (p + 65) = Program.WideDivide.pack x.leg.basis
+@Program.TickMemberRead.original : ∀ {s : LeanSVM.SvmState} {p ctx width : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row},
+  Program.TickMemberRead.Position s p ctx raw x →
+    0 < UInt64.toNat width ∧ UInt64.toNat width ≤ 1000000000000000 →
+      Program.TickMemberImage.Inputs s (ctx + 240) p (p + 81) width (Venue.CashWire.word raw 149) x.leg
+        (Program.TickMemberRead.orders raw)
+@Program.TickMemberRead.updated : ∀ {s : LeanSVM.SvmState} {p ctx width : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row},
+  Program.TickMemberRead.Position s p ctx raw x →
+    0 < UInt64.toNat width ∧ UInt64.toNat width ≤ 1000000000000000 →
+      Program.CollectProgress.SlotData s (ctx + 160) x →
+        Program.TickMemberImage.Inputs s (ctx + 328) p (ctx + 160) width (Venue.CashWire.word raw 149)
+          (Program.ReleasePayment.credit x).position (Program.TickMemberRead.orders raw)
+def Program.TickMemberTag.tag : Rivalt.Risk.Leg → Bool → UInt8 :=
+fun l orders => if orders = true then 2 else if l.q = 0 then 0 else 1
+@Program.TickMemberTag.head : ∀ {t : LeanSVM.SvmState} {dst : LeanSVM.Ptr} {b : UInt8} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt t dst (b :: xs) → t.readU8 dst = b
+@Program.TickMemberTag.classification : ∀ {s t : LeanSVM.SvmState} {dst cash fraction width : LeanSVM.Ptr}
+  {l : Rivalt.Risk.Leg} {pending : Bool},
+  Program.TickMemberImage.Image s t dst cash fraction width l pending →
+    t.readU8 dst = Program.TickMemberTag.tag l pending ∧ ∃ n, Program.TickMemberFrame.Frame s t dst n
+@Program.TickMemberTag.entry : ∀ {s t : LeanSVM.SvmState} {dst p r cash fraction width : LeanSVM.Ptr}
+  {l : Rivalt.Risk.Leg} {pending : Bool},
+  Program.TickMemberImage.Inputs s dst p r width fraction l pending →
+    Program.Tick.memberImage dst p r cash width s = LeanSVM.SvmStep.ok () t →
+      t.readU8 dst = Program.TickMemberTag.tag l pending ∧
+        t.readU64 (dst + 75) = cash ∧ ∀ (j : LeanSVM.Ptr), UInt64.toNat dst + 83 ≤ UInt64.toNat j → t.mem j = s.mem j
+Program.TickMemberTag.same : ∀ (x : Venue.Portfolio.Row) (a : Bool),
+  Program.TickMemberTag.tag (Program.ReleasePayment.credit x).position a = Program.TickMemberTag.tag x.leg a
+Program.TickMemberTag.indexed : ∀ (l : Rivalt.Risk.Leg) (a : Bool),
+  Program.TickMemberTag.tag l a = 1 ↔ a = false ∧ l.q ≠ 0
+def Program.TickAfter.held : Venue.CashWire.Raw → Bool :=
+fun raw => Venue.CashWire.word raw 137 == 0 || Program.TickMemberRead.orders raw
+def Program.TickAfter.last : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun rec => do
+  let __do_lift ← LeanSVM.loadU64 rec 108
+  LeanSVM.SolanaM.require (__do_lift != 18446744073709551615) 6010
+def Program.TickAfter.page : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun ctx rec indexed =>
+  have __do_jp := fun __r => Program.TickAfter.last rec;
+  if indexed = true then do
+    let __do_lift ← Program.Tick.page ctx rec (ctx + 328)
+    let __r ← LeanSVM.storeU64 ctx 424 __do_lift
+    __do_jp __r
+  else __do_jp ()
+def Program.TickAfter.make : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p cash width => Program.Tick.memberImage (ctx + 328) p (ctx + 160) cash width
+structure Program.TickAfter.Inputs (s : LeanSVM.SvmState) (ctx rec p layout width : LeanSVM.Ptr)
+  (raw : Venue.CashWire.Raw) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 8
+fields:
+  Program.TickAfter.Inputs.pos : Program.TickMemberRead.Position s p ctx raw x
+  Program.TickAfter.Inputs.prepared : Program.CollectProgress.SlotData s (ctx + 160) x
+  Program.TickAfter.Inputs.widthWord : s.readU64 (layout + 46) = width
+  Program.TickAfter.Inputs.widthOk : 0 < UInt64.toNat width ∧ UInt64.toNat width ≤ 1000000000000000
+  Program.TickAfter.Inputs.sep : UInt64.toNat ctx + 432 ≤ UInt64.toNat rec
+  Program.TickAfter.Inputs.endRec : UInt64.toNat rec + 124 ≤ 2 ^ 64
+constructor:
+  Program.TickAfter.Inputs.mk {s : LeanSVM.SvmState} {ctx rec p layout width : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+    {x : Venue.Portfolio.Row} (pos : Program.TickMemberRead.Position s p ctx raw x)
+    (prepared : Program.CollectProgress.SlotData s (ctx + 160) x) (widthWord : s.readU64 (layout + 46) = width)
+    (widthOk : 0 < UInt64.toNat width ∧ UInt64.toNat width ≤ 1000000000000000)
+    (sep : UInt64.toNat ctx + 432 ≤ UInt64.toNat rec) (endRec : UInt64.toNat rec + 124 ≤ 2 ^ 64) :
+    Program.TickAfter.Inputs s ctx rec p layout width raw x
+@Program.TickAfter.route : ∀ {s : LeanSVM.SvmState} {ctx rec p layout width : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row},
+  Program.TickAfter.Inputs s ctx rec p layout width raw x →
+    ∀ (cash : LeanSVM.Ptr),
+      Program.Tick.after ctx rec p layout cash s =
+        (LeanSVM.SolanaM.require (Program.TickAfter.held raw) 6012 >>= fun __r => do
+            Program.TickAfter.make ctx p cash width
+            let __do_lift ← LeanSVM.loadU8 (ctx + 328)
+            Program.TickAfter.page ctx rec (__do_lift == 1))
+          s
+@Program.TickAfter.reserved : ∀ {s : LeanSVM.SvmState} {ctx rec p layout width : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row},
+  Program.TickAfter.Inputs s ctx rec p layout width raw x →
+    Program.TickAfter.held raw = false →
+      ∀ (cash : LeanSVM.Ptr), Program.Tick.after ctx rec p layout cash s = LeanSVM.SvmStep.err 6012 s
+@Program.TickAfter.finish : ∀ {s t : LeanSVM.SvmState} {ctx rec p layout cash width : LeanSVM.Ptr}
+  {raw : Venue.CashWire.Raw} {x : Venue.Portfolio.Row},
+  Program.TickAfter.Inputs s ctx rec p layout width raw x →
+    Program.TickAfter.held raw = true →
+      Program.TickAfter.make ctx p cash width s = LeanSVM.SvmStep.ok () t →
+        Program.Tick.after ctx rec p layout cash s =
+          Program.TickAfter.page ctx rec (Program.TickMemberTag.tag x.leg (Program.TickMemberRead.orders raw) == 1) t
+@Program.TickAfter.decision : ∀ {s u : LeanSVM.SvmState} {ctx rec p layout cash width : LeanSVM.Ptr}
+  {raw : Venue.CashWire.Raw} {x : Venue.Portfolio.Row},
+  Program.TickAfter.Inputs s ctx rec p layout width raw x →
+    (Program.Tick.after ctx rec p layout cash s = LeanSVM.SvmStep.ok () u ↔
+      Program.TickAfter.held raw = true ∧
+        ∃ t,
+          Program.TickAfter.make ctx p cash width s = LeanSVM.SvmStep.ok () t ∧
+            Program.TickAfter.page ctx rec (Program.TickMemberTag.tag x.leg (Program.TickMemberRead.orders raw) == 1)
+                t =
+              LeanSVM.SvmStep.ok () u)
+Program.TickAfter.revision : ∀ (s : LeanSVM.SvmState) (rec : LeanSVM.Ptr),
+  Program.TickAfter.last rec s =
+    if s.readU64 (rec + 108) = 18446744073709551615 then LeanSVM.SvmStep.err 6010 s else LeanSVM.SvmStep.ok () s
+@Program.TickAfter.noPage : ∀ {s t : LeanSVM.SvmState} {ctx rec p layout cash width : LeanSVM.Ptr}
+  {raw : Venue.CashWire.Raw} {x : Venue.Portfolio.Row},
+  Program.TickAfter.Inputs s ctx rec p layout width raw x →
+    Program.TickAfter.held raw = true →
+      Program.TickAfter.make ctx p cash width s = LeanSVM.SvmStep.ok () t →
+        Program.TickMemberRead.orders raw = true ∨ x.leg.q = 0 →
+          Program.Tick.after ctx rec p layout cash s =
+            if s.readU64 (rec + 108) = 18446744073709551615 then LeanSVM.SvmStep.err 6010 t else LeanSVM.SvmStep.ok () t
+@Program.TickAfter.indexedPage : ∀ {s t u : LeanSVM.SvmState} {ctx rec p layout cash width : LeanSVM.Ptr}
+  {raw : Venue.CashWire.Raw} {x : Venue.Portfolio.Row},
+  Program.TickAfter.Inputs s ctx rec p layout width raw x →
+    Program.TickAfter.held raw = true →
+      Program.TickAfter.make ctx p cash width s = LeanSVM.SvmStep.ok () t →
+        Program.TickMemberRead.orders raw = false ∧ x.leg.q ≠ 0 →
+          (Program.Tick.after ctx rec p layout cash s = LeanSVM.SvmStep.ok () u ↔
+            ∃ ptr v,
+              Program.Tick.page ctx rec (ctx + 328) t = LeanSVM.SvmStep.ok ptr v ∧
+                u = v.writeU64 (ctx + 424) ptr ∧ u.readU64 (rec + 108) ≠ 18446744073709551615)
