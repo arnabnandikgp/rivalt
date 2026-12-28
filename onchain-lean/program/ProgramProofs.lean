@@ -13,6 +13,9 @@ import CreateIsoEntry
 import CreateListEntry
 import CreateDomainEntry
 import RegisterPositionEntry
+import RegisterPageEntry
+import RegisterRootEntry
+import RegisterChildEntry
 import RegisterProof
 import RegisterFlat
 import RegisterCrossEntry

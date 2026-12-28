@@ -53,6 +53,10 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     RegisterSlices RegisterShard RegisterPositionGuard \
     RegisterPositionWrite RegisterPosition \
     RegisterPositionPlace RegisterPositionEntry \
+    RegisterNode RegisterRoot RegisterTree RegisterRootEntry \
+    RegisterChild RegisterChildWrite RegisterChildEntry \
+    RegisterPage RegisterPageWrite RegisterPageEmit \
+    RegisterPageFinish RegisterPageRoute RegisterPageEntry \
     Observe ObserveProof ObserveRetain \
     Activate ActivateProof Wide WideProof Fund Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"

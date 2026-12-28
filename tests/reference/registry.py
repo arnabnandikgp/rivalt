@@ -136,7 +136,10 @@ def receipt(bank):
         apply()
         require(funds[0] == rent or funds[0] - rent >= bank["base"], "rent")
     except Rejected as exc:
-        return dict(error=exc.args[0], post=[a["data"] for a in accounts], events=[],
+        # A post-instruction rent rejection leaves the attempted event
+        # in the trace. Earlier failures occur before the page emission.
+        attempted = events if exc.args[0] == "rent" else []
+        return dict(error=exc.args[0], post=[a["data"] for a in accounts], events=attempted,
                     funds=bank["funds"], owners=owners, attempts=[create])
     owners[-2] = bank["clearing"]
     funds[0] -= rent

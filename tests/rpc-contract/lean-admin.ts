@@ -1710,7 +1710,46 @@ for (const side of [0, 1, 2])
       { create: [node], error: side > 1 || shard >= 8 ? 6021 : undefined },
     );
   }
-const dirData = (bump: number, level: number, prefix: bigint) =>
+// Each supported layout accepts the highest in-range shard. The next
+// index and a side other than bid/ask must fail after allocation.
+for (const shards of [1, 2, 4, 8, 16, 32]) {
+  for (const side of [0, 1, 255]) {
+    for (const shard of [shards - 1, shards, 65535]) {
+      if (shards === 8 && side < 2 && shard !== 65535) continue;
+      const [node] = await directory(side, shard, 10, 0n);
+      await compare(
+        `root-bound-${shards}-${side}-${shard}`,
+        c.getPrepareDirectoryRootInstruction({
+          payer: governance,
+          layout,
+          node,
+          side,
+          shard,
+        }),
+        {
+          shards,
+          create: [node],
+          error: side > 1 || shard >= shards ? 6021 : undefined,
+        },
+      );
+    }
+  }
+}
+const [budgetRoot] = await directory(0, 0, 10, 0n);
+for (const options of creationBudgets(34n)) {
+  await compare(
+    "root-budget-" + options.budget,
+    c.getPrepareDirectoryRootInstruction({
+      payer: governance,
+      layout,
+      node: budgetRoot,
+      side: 0,
+      shard: 0,
+    }),
+    { create: [budgetRoot], ...options },
+  );
+}
+const dirData = (bump: number, level: number, prefix: bigint, allocated = 2n) =>
   c.getRiskDirectoryEncoder().encode({
     version: 7,
     bump,
@@ -1719,7 +1758,7 @@ const dirData = (bump: number, level: number, prefix: bigint) =>
     shard: 1,
     level,
     prefix,
-    allocated: 2n,
+    allocated,
   });
 for (const level of [9, 8, 4, 0]) {
   const parentPath = level === 9 ? 0n : 15n;
@@ -1743,6 +1782,68 @@ for (const level of [9, 8, 4, 0]) {
       },
     );
   }
+}
+// Exercise every directory bit, once with a mixed prior mask, and
+// every remaining depth with a matching and a mismatching parent.
+const mixed = 0xaa55aa55aa55aa55n;
+async function childCase(
+  name: string,
+  level: number,
+  parentLevel: number,
+  parentPath: bigint,
+  prefix: bigint,
+  error?: number,
+  options: Options = {},
+) {
+  const [parent, bump] = await directory(0, 1, parentLevel, parentPath);
+  const [node] = await directory(0, 1, level, prefix);
+  await compare(
+    name,
+    c.getPrepareDirectoryChildInstruction({
+      payer: governance,
+      parent,
+      node,
+      level,
+      prefix,
+    }),
+    {
+      records: [[parent, dirData(bump, parentLevel, parentPath, mixed)]],
+      create: [node],
+      error,
+      ...options,
+    },
+  );
+}
+for (let j = 0; j < 64; j++)
+  await childCase("child-bit-" + j, 0, 1, 2n, 128n + BigInt(j));
+for (let level = 0; level <= 10; level++) {
+  await childCase(
+    "child-depth-" + level,
+    level,
+    level + 1,
+    0n,
+    1n,
+    level === 10 ? 6021 : undefined,
+  );
+  await childCase(
+    "child-other-parent-" + level,
+    level,
+    level + 2,
+    0n,
+    1n,
+    6021,
+  );
+}
+for (const options of creationBudgets(34n)) {
+  await childCase(
+    "child-budget-" + options.budget,
+    0,
+    1,
+    2n,
+    129n,
+    undefined,
+    options,
+  );
 }
 for (const pageId of [
   -(1n << 63n),
@@ -1780,6 +1881,37 @@ for (const pageId of [
       },
     );
   }
+// Page emission follows both writes. A post-instruction rent error
+// can keep the logged event while discarding every account change.
+const [pageLeaf, leafBump] = await directory(0, 1, 0, 1n << 57n);
+async function pageCase(pageId: bigint, options: Options = {}) {
+  const [page] = await pda(
+    "tick",
+    u32(3),
+    Uint8Array.of(0),
+    u16(1),
+    u64(pageId),
+  );
+  await compare(
+    `page-bit-${pageId}-${options.budget ?? "funded"}`,
+    c.getPrepareTickPageInstruction({
+      payer: governance,
+      leaf: pageLeaf,
+      page,
+      pageId,
+    }),
+    {
+      records: [[pageLeaf, dirData(leafBump, 0, 1n << 57n, mixed)]],
+      create: [page],
+      rolledBack: options.rentFailure
+        ? [[69, 204, 227, 145, 209, 167, 37, 156]]
+        : [],
+      ...options,
+    },
+  );
+}
+for (let bit = 0n; bit < 64n; bit++) await pageCase(bit);
+for (const options of creationBudgets(4393n)) await pageCase(5n, options);
 for (const status of [0, 1, 2])
   for (const confidenceBps of [0, 9999, 10000]) {
     await compare(

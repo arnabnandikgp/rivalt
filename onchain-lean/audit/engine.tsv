@@ -18,10 +18,10 @@ initialize_signing_domain	3e53a233424b7ed5	35	4	39	7954	3906	463	7
 list_market	a15d0335be714320	12	40	52	17019	7152	469	8
 move_isolated_cash	2080778352bae8bb	3	7	10	4210	3250	374	5
 prepare_cross_record	e701e4e0e5d4ac02	19	76	95	7952	4720	398	6
-prepare_directory_child	36b02d100e3584ff	14	6	20	10840	4421	407	6
-prepare_directory_root	f5b8784430c77741	4	5	9	6330	3382	401	6
+prepare_directory_child	36b02d100e3584ff	90	21	111	15374	5644	407	6
+prepare_directory_root	f5b8784430c77741	16	48	64	12314	4738	401	6
 prepare_position_record	4f03e6fc9db49dbd	56	43	99	9776	5347	464	8
-prepare_tick_page	14614aa15afa7ac6	9	9	18	9668	4453	406	6
+prepare_tick_page	14614aa15afa7ac6	75	12	87	15668	5841	406	6
 prepare_trader_residual	c217620465e82803	5	12	17	6475	4090	431	7
 refresh_funding_mark	1699f1d81ee293cc	29	33	62	12232	6354	400	8
 refresh_risk_snapshot	60ffdabee3fd6908	25	33	58	10550	4981	367	7

@@ -6487,6 +6487,1047 @@ fun s g d pid e hash o l m p a y step =>
         Program.RegisterPositionEntry.Receipt s (Program.RegisterPosition.payer i xs)
           (Program.RegisterPosition.dst i xs) (Program.RegisterPosition.program i xs) e hash o l m p a y
           (Program.Register.entry i s)
+@[reducible] def Program.RegisterNode.tag : LeanSVM.Ptr :=
+10127640362208624779
+def Program.RegisterNode.lookup : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep UInt64 :=
+fun s buf pid => LeanSVM.tryFindProgramAddress buf 6 pid (buf + 128) (buf + 160) s
+def Program.RegisterNode.result : LeanSVM.Ptr → LeanSVM.SvmStep UInt64 → Option (Venue.CashAccounts.Key × UInt8) :=
+fun buf step =>
+  match step with
+  | LeanSVM.SvmStep.err code st => none
+  | LeanSVM.SvmStep.ok rc u =>
+    if rc = 0 then
+      some
+        (BitVec.ofNat 256 (Venue.Wire.decode (Program.AccountImage.pub (LeanSVM.Verify.readPubkey u (buf + 128)))),
+          u.readU8 (buf + 160))
+    else none
+def Program.RegisterNode.signer : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun u buf => Program.OwnerScratch.pair (Program.OwnerScratch.pair u buf 96 (buf + 160) 1) buf 112 buf 7
+def Program.RegisterNode.prepare : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d pid buf => do
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 6 pid (buf + 128) (buf + 160)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.requireKeyEq (buf + 128) (LeanSVM.AccountView.keyPtr d)
+  Program.Owner.seed buf 96 (buf + 160) 1
+  Program.Owner.seed buf 112 buf 7
+def Program.RegisterNode.Open : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → Prop :=
+fun s w g d sys pid buf b =>
+  ∃ u,
+    Program.RegisterNode.lookup s buf pid = LeanSVM.SvmStep.ok 0 u ∧
+      u.readU8 (buf + 160) = b ∧
+        Program.RegisterNode.prepare d pid buf s = LeanSVM.SvmStep.ok () (Program.RegisterNode.signer u buf) ∧
+          Program.Create.invoke g d sys pid 34 (buf + 16) (Program.RegisterNode.signer u buf) = LeanSVM.SvmStep.ok () w
+@[reducible] def Program.RegisterNode.header : LeanSVM.SvmState → LeanSVM.Ptr → UInt8 → LeanSVM.SvmState :=
+fun w d b => Program.CreateStore.header w (LeanSVM.AccountView.dataPtr d) Program.RegisterNode.tag b
+@Program.RegisterNode.ready : ∀ {s : LeanSVM.SvmState} {d pid buf : LeanSVM.Ptr} {key : Venue.CashAccounts.Key},
+  (∀ (u : LeanSVM.SvmState),
+      Program.RegisterNode.lookup s buf pid = LeanSVM.SvmStep.ok 0 u →
+        Program.AccountImage.KeyAt u (LeanSVM.AccountView.keyPtr d) key) →
+    ∀ (post : LeanSVM.SvmState),
+      Program.RegisterNode.prepare d pid buf s = LeanSVM.SvmStep.ok () post ↔
+        ∃ u,
+          Program.RegisterNode.lookup s buf pid = LeanSVM.SvmStep.ok 0 u ∧
+            Program.RegisterNode.result buf (Program.RegisterNode.lookup s buf pid) = some (key, u.readU8 (buf + 160)) ∧
+              post = Program.RegisterNode.signer u buf
+structure Program.RegisterNode.Mapping (s args : LeanSVM.SvmState) (g d sys pid buf : LeanSVM.Ptr)
+  (e : Venue.Governance.Env) (o a y : Venue.CashWire.Raw) (seeds : List Venue.Wire.Bytes) : Prop
+number of parameters: 12
+fields:
+  Program.RegisterNode.Mapping.derives : e.derive seeds =
+      Program.RegisterNode.result buf (Program.RegisterNode.lookup args buf pid)
+  Program.RegisterNode.Mapping.image : ∀ (u : LeanSVM.SvmState),
+      Program.RegisterNode.lookup args buf pid = LeanSVM.SvmStep.ok 0 u →
+        Program.AccountImage.KeyAt u (LeanSVM.AccountView.keyPtr d) a.account.key
+  Program.RegisterNode.Mapping.schedule : ∀ (u : LeanSVM.SvmState),
+      Program.RegisterNode.lookup args buf pid = LeanSVM.SvmStep.ok 0 u →
+        (Program.RegisterNode.signer u buf).rent = s.rent
+  Program.RegisterNode.Mapping.bank : Program.CreateFresh.Ready o a y 0 →
+      ∀ (u : LeanSVM.SvmState),
+        Program.RegisterNode.lookup args buf pid = LeanSVM.SvmStep.ok 0 u →
+          Program.RegisterNode.prepare d pid buf args = LeanSVM.SvmStep.ok () (Program.RegisterNode.signer u buf) →
+            Program.CreateBank.Bank (Program.RegisterNode.signer u buf) g d sys pid 34 (buf + 16) o.account.key
+              e.runtime.clearing (Program.CreateBank.funds s g)
+  Program.RegisterNode.Mapping.bump : ∀ (b : UInt8) (w : LeanSVM.SvmState),
+      Program.RegisterNode.Open args w g d sys pid buf b → w.readU8 (buf + 160) = b
+constructor:
+  Program.RegisterNode.Mapping.mk {s args : LeanSVM.SvmState} {g d sys pid buf : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {o a y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes}
+    (derives : e.derive seeds = Program.RegisterNode.result buf (Program.RegisterNode.lookup args buf pid))
+    (image :
+      ∀ (u : LeanSVM.SvmState),
+        Program.RegisterNode.lookup args buf pid = LeanSVM.SvmStep.ok 0 u →
+          Program.AccountImage.KeyAt u (LeanSVM.AccountView.keyPtr d) a.account.key)
+    (schedule :
+      ∀ (u : LeanSVM.SvmState),
+        Program.RegisterNode.lookup args buf pid = LeanSVM.SvmStep.ok 0 u →
+          (Program.RegisterNode.signer u buf).rent = s.rent)
+    (bank :
+      Program.CreateFresh.Ready o a y 0 →
+        ∀ (u : LeanSVM.SvmState),
+          Program.RegisterNode.lookup args buf pid = LeanSVM.SvmStep.ok 0 u →
+            Program.RegisterNode.prepare d pid buf args = LeanSVM.SvmStep.ok () (Program.RegisterNode.signer u buf) →
+              Program.CreateBank.Bank (Program.RegisterNode.signer u buf) g d sys pid 34 (buf + 16) o.account.key
+                e.runtime.clearing (Program.CreateBank.funds s g))
+    (bump :
+      ∀ (b : UInt8) (w : LeanSVM.SvmState),
+        Program.RegisterNode.Open args w g d sys pid buf b → w.readU8 (buf + 160) = b) :
+    Program.RegisterNode.Mapping s args g d sys pid buf e o a y seeds
+@Program.RegisterNode.paid : ∀ {s args w : LeanSVM.SvmState} {g d sys pid buf : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {o a y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes} {b : UInt8},
+  Program.RegisterNode.Mapping s args g d sys pid buf e o a y seeds →
+    Program.CreateFresh.Ready o a y 0 →
+      Program.RegisterNode.Open args w g d sys pid buf b →
+        e.derive seeds = some (a.account.key, b) ∧
+          Program.CreateBank.cost s 34 ≤ Program.CreateBank.funds s g ∧
+            Program.CreateBank.Allocated w g d pid 34 o.account.key e.runtime.clearing (Program.CreateBank.funds s g)
+              (Program.CreateBank.cost s 34)
+@Program.RegisterNode.funded : ∀ {s args : LeanSVM.SvmState} {g d sys pid buf : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {o a y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes} {b : UInt8},
+  Program.RegisterNode.Mapping s args g d sys pid buf e o a y seeds →
+    Program.CreateFresh.Ready o a y 0 →
+      e.derive seeds = some (a.account.key, b) →
+        Program.CreateBank.cost s 34 ≤ Program.CreateBank.funds s g →
+          ∃ w, Program.RegisterNode.Open args w g d sys pid buf b
+@Program.RegisterNode.allocate : ∀ {s args : LeanSVM.SvmState} {g d sys pid buf : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {o a y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes},
+  Program.RegisterNode.Mapping s args g d sys pid buf e o a y seeds →
+    ∀ (post : LeanSVM.SvmState),
+      Program.Register.allocate g d sys pid buf args = LeanSVM.SvmStep.ok () post ↔
+        ∃ b w, Program.RegisterNode.Open args w g d sys pid buf b ∧ post = Program.RegisterNode.header w d b
+@[reducible] def Program.RegisterRoot.tag : Venue.Wire.Bytes :=
+[245, 184, 120, 68, 48, 199, 119, 65]
+def Program.RegisterRoot.payload : UInt8 → UInt16 → List UInt8 :=
+fun side shard => [side] ++ Venue.Wire.encode 2 shard.toNat
+def Program.RegisterRoot.ix : UInt8 → UInt16 → Venue.Wire.Bytes :=
+fun side shard => Program.RegisterRoot.tag ++ Program.RegisterRoot.payload side shard
+def Program.RegisterRoot.seeds : Venue.CashWire.Raw → UInt8 → UInt16 → List (List UInt8) :=
+fun a side shard =>
+  [Venue.Creation.seed "rdir", Venue.Governance.field a 42 4, [side], Venue.Wire.encode 2 shard.toNat, [10],
+    Venue.Creation.zeros 8]
+def Program.RegisterRoot.record : Venue.Wire.Bytes → UInt8 → UInt16 → UInt8 → List UInt8 :=
+fun mid side shard b =>
+  [139, 128, 90, 58, 64, 155, 140, 140, 7, b] ++
+    (mid ++ Program.RegisterRoot.payload side shard ++ [10] ++ Venue.Creation.zeros 16)
+def Program.RegisterRoot.initialized : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → UInt16 → UInt8 → Venue.CashWire.Raw :=
+fun e a d side shard b =>
+  {
+    account :=
+      have __src := d.account;
+      { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+    signer := d.signer, executable := d.executable,
+    data := Program.RegisterRoot.record (Venue.Governance.field a 42 4) side shard b }
+@[reducible] def Program.RegisterRoot.valid : Venue.CashWire.Raw → UInt8 → UInt16 → Prop :=
+fun a side shard => side ≤ 1 ∧ shard.toNat < Venue.Wire.read a.data 54 2
+Program.RegisterRoot.host : ∀ (e : Venue.Governance.Env) (hash : Venue.Registry.Digest)
+  (o a d y out : Venue.CashWire.Raw) (side : UInt8) (shard : UInt16),
+  Venue.Registry.dispatch e hash (Program.RegisterRoot.ix side shard) [o, a, d, y] = some ([o, a, out, y], []) ↔
+    Program.CreateFresh.Ready o d y 0 ∧
+      Venue.Registry.layoutOK e a = true ∧
+        Program.RegisterRoot.valid a side shard ∧
+          ∃ b,
+            e.derive (Program.RegisterRoot.seeds a side shard) = some (d.account.key, b) ∧
+              out = Program.RegisterRoot.initialized e a d side shard b
+def Program.RegisterRoot.gate : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun l msg => do
+  let __do_lift ← LeanSVM.loadU8 msg 8
+  let __do_lift_1 ← LeanSVM.loadU16 msg 9
+  let __do_lift_2 ← LeanSVM.loadU16 l 54
+  LeanSVM.SolanaM.require (decide (__do_lift ≤ 1) && decide (__do_lift_1 < __do_lift_2)) 6021
+@Program.RegisterRoot.step : ∀ {s : LeanSVM.SvmState} {l msg : LeanSVM.Ptr} {a : Venue.CashWire.Raw} {side : UInt8}
+  {shard : UInt16},
+  Program.OwnerImage.BytesAt s l a.data →
+    List.length a.data = 64 →
+      Program.OwnerImage.BytesAt s (msg + 8) (Program.RegisterRoot.payload side shard) →
+        Program.RegisterRoot.gate l msg s =
+          if Program.RegisterRoot.valid a side shard then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6021 s
+def Program.RegisterRoot.save : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun l d msg =>
+  have out := LeanSVM.AccountView.dataPtr d;
+  do
+  let __do_lift ← LeanSVM.loadU32 l 42
+  LeanSVM.storeU32 out 10 __do_lift
+  LeanSVM.memcpy (out + 14) (msg + 8) 3
+  LeanSVM.storeU8 out 17 10
+@Program.RegisterRoot.written : ∀ {w : LeanSVM.SvmState} {l d msg : LeanSVM.Ptr} {mid : Venue.Wire.Bytes} {side : UInt8}
+  {shard : UInt16},
+  Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 34) →
+    Program.OwnerImage.BytesAt w (l + 42) mid →
+      List.length mid = 4 →
+        Program.OwnerImage.BytesAt w (msg + 8) (Program.RegisterRoot.payload side shard) →
+          Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (l + 42) 34 4 →
+            Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 8) 34 3 →
+              ∀ (b : UInt8),
+                ∃ post,
+                  Program.RegisterRoot.save l d msg (Program.RegisterNode.header w d b) = LeanSVM.SvmStep.ok () post ∧
+                    Program.StoreImage.Updated w post (LeanSVM.AccountView.dataPtr d)
+                      (Program.RegisterRoot.record mid side shard b)
+structure Program.RegisterTree.Slots : Type
+number of parameters: 0
+fields:
+  Program.RegisterTree.Slots.g : LeanSVM.Ptr
+  Program.RegisterTree.Slots.src : LeanSVM.Ptr
+  Program.RegisterTree.Slots.dst : LeanSVM.Ptr
+  Program.RegisterTree.Slots.sys : LeanSVM.Ptr
+  Program.RegisterTree.Slots.pid : LeanSVM.Ptr
+  Program.RegisterTree.Slots.msg : LeanSVM.Ptr
+constructor:
+  Program.RegisterTree.Slots.mk (g src dst sys pid msg : LeanSVM.Ptr) : Program.RegisterTree.Slots
+def Program.RegisterTree.slots : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.RegisterTree.Slots :=
+fun i xs n =>
+  { g := LeanSVM.Verify.accPtr i xs 0, src := LeanSVM.Verify.accPtr i xs 1, dst := LeanSVM.Verify.accPtr i xs 2,
+    sys := LeanSVM.Verify.accPtr i xs 3, pid := Program.OwnerPair.program i xs n,
+    msg := Program.OwnerPair.message i xs }
+def Program.RegisterTree.setup : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s buf mid side shard level path =>
+  have u := Program.OwnerScratch.pair (s.writeU32 (buf + 164) 1919509618) buf 0 (buf + 164) 4;
+  have u := Program.OwnerScratch.pair u buf 16 mid 4;
+  have u := Program.OwnerScratch.pair u buf 32 side 1;
+  have u := Program.OwnerScratch.pair u buf 48 shard 2;
+  have u := Program.OwnerScratch.pair u buf 64 level 1;
+  Program.OwnerScratch.pair u buf 80 path 8
+structure Program.RegisterTree.Plan : Type
+number of parameters: 0
+fields:
+  Program.RegisterTree.Plan.check : LeanSVM.SolanaM Unit
+  Program.RegisterTree.Plan.buf : LeanSVM.SvmState → LeanSVM.Ptr
+  Program.RegisterTree.Plan.args : LeanSVM.SvmState → LeanSVM.SvmState
+  Program.RegisterTree.Plan.finish : LeanSVM.SolanaM Unit
+constructor:
+  Program.RegisterTree.Plan.mk (check : LeanSVM.SolanaM Unit) (buf : LeanSVM.SvmState → LeanSVM.Ptr)
+    (args : LeanSVM.SvmState → LeanSVM.SvmState) (finish : LeanSVM.SolanaM Unit) : Program.RegisterTree.Plan
+def Program.RegisterTree.issue : Program.RegisterTree.Slots → Program.RegisterTree.Plan → LeanSVM.SolanaM Unit :=
+fun x p => do
+  Program.Create.fresh x.g x.dst x.sys
+  p.check
+  fun t => (Program.Register.allocate x.g x.dst x.sys x.pid (p.buf t) >>= fun x => p.finish) (p.args t)
+@[reducible] def Program.RegisterTree.Open : LeanSVM.SvmState →
+  LeanSVM.SvmState → Program.RegisterTree.Slots → Program.RegisterTree.Plan → UInt8 → Prop :=
+fun t w x p b => Program.RegisterNode.Open (p.args t) w x.g x.dst x.sys x.pid (p.buf t) b
+structure Program.RegisterTree.View (s : LeanSVM.SvmState) (x : Program.RegisterTree.Slots)
+  (p : Program.RegisterTree.Plan) (e : Venue.Governance.Env) (o d y : Venue.CashWire.Raw)
+  (seeds : List Venue.Wire.Bytes) : Prop
+number of parameters: 8
+fields:
+  Program.RegisterTree.View.fresh : Program.CreateFresh.Linked s x.g x.dst x.sys o d y 0
+  Program.RegisterTree.View.mapping : ∀ (t : LeanSVM.SvmState),
+      p.check s = LeanSVM.SvmStep.ok () t →
+        Program.RegisterNode.Mapping s (p.args t) x.g x.dst x.sys x.pid (p.buf t) e o d y seeds
+constructor:
+  Program.RegisterTree.View.mk {s : LeanSVM.SvmState} {x : Program.RegisterTree.Slots} {p : Program.RegisterTree.Plan}
+    {e : Venue.Governance.Env} {o d y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes}
+    (fresh : Program.CreateFresh.Linked s x.g x.dst x.sys o d y 0)
+    (mapping :
+      ∀ (t : LeanSVM.SvmState),
+        p.check s = LeanSVM.SvmStep.ok () t →
+          Program.RegisterNode.Mapping s (p.args t) x.g x.dst x.sys x.pid (p.buf t) e o d y seeds) :
+    Program.RegisterTree.View s x p e o d y seeds
+@Program.RegisterTree.run : ∀ {s : LeanSVM.SvmState} {x : Program.RegisterTree.Slots} {p : Program.RegisterTree.Plan}
+  {e : Venue.Governance.Env} {o d y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes},
+  Program.RegisterTree.View s x p e o d y seeds →
+    ∀ (post : LeanSVM.SvmState),
+      Program.RegisterTree.issue x p s = LeanSVM.SvmStep.ok () post ↔
+        Program.CreateFresh.Ready o d y 0 ∧
+          ∃ t b w,
+            p.check s = LeanSVM.SvmStep.ok () t ∧
+              Program.RegisterTree.Open t w x p b ∧
+                p.finish (Program.RegisterNode.header w x.dst b) = LeanSVM.SvmStep.ok () post
+def Program.RegisterTree.rootArgs : Program.RegisterTree.Slots → LeanSVM.SvmState → LeanSVM.SvmState :=
+fun x s =>
+  have a := LeanSVM.AccountView.dataPtr x.src;
+  have b := s.stackSp - 184;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := b, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := (t.writeU8 (b + 168) 10).writeU64 (b + 176) 0;
+  Program.RegisterTree.setup t b (a + 42) (x.msg + 8) (x.msg + 9) (b + 168) (b + 176)
+def Program.RegisterTree.root : Program.RegisterTree.Slots → Program.RegisterTree.Plan :=
+fun x =>
+  { check := Program.Register.layout x.src x.pid, buf := fun s => s.stackSp - 184,
+    args := Program.RegisterTree.rootArgs x,
+    finish := do
+      Program.RegisterRoot.gate (LeanSVM.AccountView.dataPtr x.src) x.msg
+      Program.RegisterRoot.save (LeanSVM.AccountView.dataPtr x.src) x.dst x.msg }
+Program.RegisterTree.parts : ∀ (x : Program.RegisterTree.Slots),
+  Program.Register.root x.g x.src x.dst x.sys x.pid x.msg = Program.RegisterTree.issue x (Program.RegisterTree.root x)
+@Program.RegisterTree.rootRoute : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s i xs 11 →
+    xs.length = 4 →
+      ∀ (side : UInt8) (shard : UInt16),
+        Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) (Program.RegisterRoot.ix side shard) →
+          Program.Register.entry i s =
+            Program.RegisterTree.issue (Program.RegisterTree.slots i xs 11)
+              (Program.RegisterTree.root (Program.RegisterTree.slots i xs 11)) s
+structure Program.RegisterRootEntry.Readback (w : LeanSVM.SvmState) (x : Program.RegisterTree.Slots)
+  (a : Venue.CashWire.Raw) (side : UInt8) (shard : UInt16) : Prop
+number of parameters: 5
+fields:
+  Program.RegisterRootEntry.Readback.layout : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr x.src) a.data
+  Program.RegisterRootEntry.Readback.terms : Program.OwnerImage.BytesAt w (x.msg + 8)
+      (Program.RegisterRoot.payload side shard)
+  Program.RegisterRootEntry.Readback.left : UInt64.toNat (LeanSVM.AccountView.dataPtr x.src) + 64 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst)
+  Program.RegisterRootEntry.Readback.right : UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst) + 34 ≤
+      UInt64.toNat (x.msg + 8)
+constructor:
+  Program.RegisterRootEntry.Readback.mk {w : LeanSVM.SvmState} {x : Program.RegisterTree.Slots} {a : Venue.CashWire.Raw}
+    {side : UInt8} {shard : UInt16} (layout : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr x.src) a.data)
+    (terms : Program.OwnerImage.BytesAt w (x.msg + 8) (Program.RegisterRoot.payload side shard))
+    (left : UInt64.toNat (LeanSVM.AccountView.dataPtr x.src) + 64 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst))
+    (right : UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst) + 34 ≤ UInt64.toNat (x.msg + 8)) :
+    Program.RegisterRootEntry.Readback w x a side shard
+@Program.RegisterRootEntry.finish : ∀ {w : LeanSVM.SvmState} {x : Program.RegisterTree.Slots} {a : Venue.CashWire.Raw}
+  {side : UInt8} {shard : UInt16},
+  Program.RegisterRootEntry.Readback w x a side shard →
+    List.length a.data = 64 →
+      Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr x.dst) (Venue.Creation.zeros 34) →
+        ∀ (b : UInt8),
+          have action := (Program.RegisterTree.root x).finish (Program.RegisterNode.header w x.dst b);
+          (¬Program.RegisterRoot.valid a side shard →
+              action = LeanSVM.SvmStep.err 6021 (Program.RegisterNode.header w x.dst b)) ∧
+            (Program.RegisterRoot.valid a side shard →
+              ∃ post,
+                action = LeanSVM.SvmStep.ok () post ∧
+                  Program.StoreImage.Updated w post (LeanSVM.AccountView.dataPtr x.dst)
+                    (Program.RegisterRoot.record (Venue.Governance.field a 42 4) side shard b))
+structure Program.RegisterRootEntry.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (x : Program.RegisterTree.Slots) (e : Venue.Governance.Env)
+  (o a d y : Venue.CashWire.Raw) (side : UInt8) (shard : UInt16) : Prop
+number of parameters: 11
+fields:
+  Program.RegisterRootEntry.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 11
+  Program.RegisterRootEntry.Linked.count : xs.length = 4
+  Program.RegisterRootEntry.Linked.slotsEq : Program.RegisterTree.slots i xs 11 = x
+  Program.RegisterRootEntry.Linked.bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs)
+      (Program.RegisterRoot.ix side shard)
+  Program.RegisterRootEntry.Linked.view : Program.RegisterTree.View s x (Program.RegisterTree.root x) e o d y
+      (Program.RegisterRoot.seeds a side shard)
+  Program.RegisterRootEntry.Linked.layout : Program.RegisterGuard.Layout s x.src x.pid e a
+  Program.RegisterRootEntry.Linked.payer : UInt64.toNat (x.g + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst)
+  Program.RegisterRootEntry.Linked.header : UInt64.toNat (x.dst + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst)
+  Program.RegisterRootEntry.Linked.inputs : ∀ (t : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+      (Program.RegisterTree.root x).check s = LeanSVM.SvmStep.ok () t →
+        Program.RegisterTree.Open t w x (Program.RegisterTree.root x) b →
+          Program.RegisterRootEntry.Readback w x a side shard
+constructor:
+  Program.RegisterRootEntry.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+    {o a d y : Venue.CashWire.Raw} {side : UInt8} {shard : UInt16}
+    (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 11) (count : xs.length = 4)
+    (slotsEq : Program.RegisterTree.slots i xs 11 = x)
+    (bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) (Program.RegisterRoot.ix side shard))
+    (view :
+      Program.RegisterTree.View s x (Program.RegisterTree.root x) e o d y (Program.RegisterRoot.seeds a side shard))
+    (layout : Program.RegisterGuard.Layout s x.src x.pid e a)
+    (payer : UInt64.toNat (x.g + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst))
+    (header :
+      UInt64.toNat (x.dst + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst))
+    (inputs :
+      ∀ (t : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+        (Program.RegisterTree.root x).check s = LeanSVM.SvmStep.ok () t →
+          Program.RegisterTree.Open t w x (Program.RegisterTree.root x) b →
+            Program.RegisterRootEntry.Readback w x a side shard) :
+    Program.RegisterRootEntry.Linked s i xs x e o a d y side shard
+def Program.RegisterRootEntry.Allowed : LeanSVM.SvmState →
+  Program.RegisterTree.Slots →
+    Venue.Governance.Env →
+      Venue.Registry.Digest →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → UInt16 → Prop :=
+fun s x e hash o a d y side shard =>
+  Program.CreateBank.cost s 34 ≤ Program.CreateBank.funds s x.g ∧
+    ∃ out, Venue.Registry.dispatch e hash (Program.RegisterRoot.ix side shard) [o, a, d, y] = some ([o, a, out, y], [])
+def Program.RegisterRootEntry.Empty : Venue.Wire.Bytes → Prop :=
+fun bs => Venue.Wire.read bs 17 1 = 10 ∧ Venue.Wire.read bs 18 8 = 0 ∧ Venue.Wire.read bs 26 8 = 0
+Program.RegisterRootEntry.initial : ∀ (mid : Venue.Wire.Bytes) (side : UInt8) (shard : UInt16) (b : UInt8),
+  List.length mid = 4 → Program.RegisterRootEntry.Empty (Program.RegisterRoot.record mid side shard b)
+def Program.RegisterRootEntry.Effects : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.RegisterTree.Slots →
+      Venue.Governance.Env →
+        Venue.Registry.Digest →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → UInt16 → Prop :=
+fun s post x e hash o a d y side shard =>
+  Program.CreateBank.cost s 34 ≤ Program.CreateBank.funds s x.g ∧
+    Program.CreateBank.funds post x.g = Program.CreateBank.funds s x.g - Program.CreateBank.cost s 34 ∧
+      Program.CreateBank.funds post x.dst = Program.CreateBank.cost s 34 ∧
+        Program.CreateBank.funds post x.g + Program.CreateBank.funds post x.dst = Program.CreateBank.funds s x.g ∧
+          Program.RegisterRoot.valid a side shard ∧
+            ∃ w out,
+              Venue.Registry.dispatch e hash (Program.RegisterRoot.ix side shard) [o, a, d, y] =
+                  some ([o, a, out, y], []) ∧
+                Program.CreateBank.Allocated w x.g x.dst x.pid 34 o.account.key e.runtime.clearing
+                    (Program.CreateBank.funds s x.g) (Program.CreateBank.cost s 34) ∧
+                  Program.StoreImage.Updated w post (LeanSVM.AccountView.dataPtr x.dst) out.data ∧
+                    Program.RegisterRootEntry.Empty out.data
+@Program.RegisterRootEntry.committed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+  {o a d y : Venue.CashWire.Raw} {side : UInt8} {shard : UInt16},
+  Program.RegisterRootEntry.Linked s i xs x e o a d y side shard →
+    ∀ (hash : Venue.Registry.Digest) {post : LeanSVM.SvmState},
+      Program.Register.entry i s = LeanSVM.SvmStep.ok () post →
+        Program.RegisterRootEntry.Effects s post x e hash o a d y side shard
+@Program.RegisterRootEntry.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+  {o a d y : Venue.CashWire.Raw} {side : UInt8} {shard : UInt16},
+  Program.RegisterRootEntry.Linked s i xs x e o a d y side shard →
+    ∀ (hash : Venue.Registry.Digest),
+      (∃ post, Program.Register.entry i s = LeanSVM.SvmStep.ok () post) ↔
+        Program.RegisterRootEntry.Allowed s x e hash o a d y side shard
+def Program.RegisterRootEntry.Receipt : LeanSVM.SvmState →
+  Program.RegisterTree.Slots →
+    Venue.Governance.Env →
+      Venue.Registry.Digest →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → UInt16 → LeanSVM.SvmStep Unit → Prop :=
+fun s x e hash o a d y side shard step =>
+  match step with
+  | LeanSVM.SvmStep.err code st =>
+    ¬Program.RegisterRootEntry.Allowed s x e hash o a d y side shard ∧ Program.OwnerReceipt.visible s step = s
+  | LeanSVM.SvmStep.ok val post => Program.RegisterRootEntry.Effects s post x e hash o a d y side shard
+@Program.RegisterRootEntry.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+  {o a d y : Venue.CashWire.Raw} {side : UInt8} {shard : UInt16},
+  Program.RegisterRootEntry.Linked s i xs x e o a d y side shard →
+    ∀ (hash : Venue.Registry.Digest),
+      Program.RegisterRootEntry.Receipt s x e hash o a d y side shard (Program.Register.entry i s)
+@[reducible] def Program.RegisterChild.tag : Venue.Wire.Bytes :=
+[54, 176, 45, 16, 14, 53, 132, 255]
+def Program.RegisterChild.payload : UInt8 → UInt64 → List UInt8 :=
+fun level path => [level] ++ Venue.Wire.encode 8 path.toNat
+def Program.RegisterChild.ix : UInt8 → UInt64 → Venue.Wire.Bytes :=
+fun level path => Program.RegisterChild.tag ++ Program.RegisterChild.payload level path
+def Program.RegisterChild.seeds : Venue.CashWire.Raw → UInt8 → UInt64 → List (List UInt8) :=
+fun a level path =>
+  [Venue.Creation.seed "rdir", Venue.Governance.field a 10 4, [Venue.CashWire.byte a 14], Venue.Governance.field a 15 2,
+    [level], Venue.Wire.encode 8 path.toNat]
+def Program.RegisterChild.record : Venue.CashWire.Raw → UInt8 → UInt64 → UInt8 → List UInt8 :=
+fun a level path b =>
+  [139, 128, 90, 58, 64, 155, 140, 140, 7, b] ++
+    (Venue.Governance.field a 10 7 ++ Program.RegisterChild.payload level path ++ Venue.Creation.zeros 8)
+def Program.RegisterChild.initialized : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → UInt64 → UInt8 → Venue.CashWire.Raw :=
+fun e a d level path b =>
+  {
+    account :=
+      have __src := d.account;
+      { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+    signer := d.signer, executable := d.executable, data := Program.RegisterChild.record a level path b }
+@[reducible] def Program.RegisterChild.valid : Venue.CashWire.Raw → UInt8 → UInt64 → Bool :=
+fun a level path =>
+  Venue.Registry.branch (Venue.CashWire.byte a 17).toNat (Venue.Wire.read a.data 18 8) level.toNat path.toNat
+Program.RegisterChild.identity : ∀ (a : Venue.CashWire.Raw),
+  List.length a.data = 34 →
+    Venue.Governance.field a 10 7 =
+      Venue.Governance.field a 10 4 ++ [Venue.CashWire.byte a 14] ++ Venue.Governance.field a 15 2
+Program.RegisterChild.host : ∀ (e : Venue.Governance.Env) (hash : Venue.Registry.Digest)
+  (o a d y par out : Venue.CashWire.Raw) (level : UInt8) (path : UInt64),
+  List.length a.data = 34 →
+    (Venue.Registry.dispatch e hash (Program.RegisterChild.ix level path) [o, a, d, y] = some ([o, par, out, y], []) ↔
+      Program.CreateFresh.Ready o d y 0 ∧
+        Venue.Registry.directory e a = true ∧
+          Program.RegisterChild.valid a level path = true ∧
+            par = Venue.Registry.mark a path.toNat ∧
+              ∃ b,
+                e.derive (Program.RegisterChild.seeds a level path) = some (d.account.key, b) ∧
+                  out = Program.RegisterChild.initialized e a d level path b)
+def Program.RegisterChild.gate : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt64 :=
+fun parent msg => do
+  let level ← LeanSVM.loadU8 msg 8
+  let path ← LeanSVM.loadU64 msg 9
+  let up ← LeanSVM.loadU8 parent 17
+  let __do_lift ← LeanSVM.loadU64 parent 18
+  LeanSVM.SolanaM.require
+      (decide (level < 10) && level + 1 == up && path >>> 6 == __do_lift && (up != 10 || decide (path < 16))) 6021
+  pure path
+@Program.RegisterChild.step : ∀ {s : LeanSVM.SvmState} {parent msg : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+  {level : UInt8} {path : UInt64},
+  Program.OwnerImage.BytesAt s parent a.data →
+    List.length a.data = 34 →
+      Program.OwnerImage.BytesAt s (msg + 8) (Program.RegisterChild.payload level path) →
+        Program.RegisterChild.gate parent msg s =
+          if Program.RegisterChild.valid a level path = true then LeanSVM.SvmStep.ok path s
+          else LeanSVM.SvmStep.err 6021 s
+def Program.RegisterChild.save : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p d msg =>
+  have out := LeanSVM.AccountView.dataPtr d;
+  do
+  LeanSVM.memcpy (out + 10) (p + 10) 7
+  LeanSVM.memcpy (out + 17) (msg + 8) 9
+def Program.RegisterChild.finish : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p d msg => do
+  let path ← Program.RegisterChild.gate p msg
+  Program.Register.mark p path
+  Program.RegisterChild.save p d msg
+def Program.RegisterChild.args : Program.RegisterTree.Slots → LeanSVM.SvmState → LeanSVM.SvmState :=
+fun x s =>
+  have a := LeanSVM.AccountView.dataPtr x.src;
+  have b := s.stackSp - 168;
+  Program.RegisterTree.setup
+    { mem := s.mem, logs := s.logs, stackSp := b, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots }
+    b (a + 10) (a + 14) (a + 15) (x.msg + 8) (x.msg + 9)
+def Program.RegisterChild.child : Program.RegisterTree.Slots → Program.RegisterTree.Plan :=
+fun x =>
+  { check := Program.Register.directory x.src x.pid, buf := fun s => s.stackSp - 168,
+    args := Program.RegisterChild.args x,
+    finish := Program.RegisterChild.finish (LeanSVM.AccountView.dataPtr x.src) x.dst x.msg }
+Program.RegisterChild.parts : ∀ (x : Program.RegisterTree.Slots),
+  Program.Register.child x.g x.src x.dst x.sys x.pid x.msg =
+    Program.RegisterTree.issue x (Program.RegisterChild.child x)
+@Program.RegisterChild.childRoute : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s i xs 17 →
+    xs.length = 4 →
+      ∀ (level : UInt8) (path : UInt64),
+        Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) (Program.RegisterChild.ix level path) →
+          Program.Register.entry i s =
+            Program.RegisterTree.issue (Program.RegisterTree.slots i xs 17)
+              (Program.RegisterChild.child (Program.RegisterTree.slots i xs 17)) s
+def Program.RegisterChildWrite.Marked : Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Prop :=
+fun a out path =>
+  List.take 26 out.data = List.take 26 a.data ∧
+    List.length out.data = 34 ∧
+      ∀ (i : Nat),
+        (Venue.CashWire.word out 26).toNat.testBit i = true ↔
+          (Venue.CashWire.word a 26).toNat.testBit i = true ∨ i = path % 64
+@Program.RegisterChildWrite.identity : ∀ {a : Venue.CashWire.Raw},
+  List.length a.data = 34 →
+    ∀ (path : Nat), Venue.Governance.field (Venue.Registry.mark a path) 10 7 = Venue.Governance.field a 10 7
+structure Program.RegisterChildWrite.Space (x : Program.RegisterTree.Slots) (n : Nat) : Prop
+number of parameters: 2
+fields:
+  Program.RegisterChildWrite.Space.payer : UInt64.toNat (x.g + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr x.src)
+  Program.RegisterChildWrite.Space.owner : UInt64.toNat (x.src + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr x.src)
+  Program.RegisterChildWrite.Space.parent : UInt64.toNat (LeanSVM.AccountView.dataPtr x.src) + 34 ≤
+      UInt64.toNat (x.dst + LeanSVM.ABI.accLamportsOffset)
+  Program.RegisterChildWrite.Space.dest : UInt64.toNat (x.dst + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst)
+  Program.RegisterChildWrite.Space.tail : UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst) + n ≤
+      UInt64.toNat (x.msg + 8)
+constructor:
+  Program.RegisterChildWrite.Space.mk {x : Program.RegisterTree.Slots} {n : Nat}
+    (payer : UInt64.toNat (x.g + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.src))
+    (owner :
+      UInt64.toNat (x.src + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.src))
+    (parent :
+      UInt64.toNat (LeanSVM.AccountView.dataPtr x.src) + 34 ≤ UInt64.toNat (x.dst + LeanSVM.ABI.accLamportsOffset))
+    (dest : UInt64.toNat (x.dst + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst))
+    (tail : UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst) + n ≤ UInt64.toNat (x.msg + 8)) :
+    Program.RegisterChildWrite.Space x n
+structure Program.RegisterChildWrite.Saved (w post : LeanSVM.SvmState) (x : Program.RegisterTree.Slots)
+  (a : Venue.CashWire.Raw) (data : Venue.Wire.Bytes) : Prop
+number of parameters: 5
+fields:
+  Program.RegisterChildWrite.Saved.writes : Program.OwnerDual.Both w post (LeanSVM.AccountView.dataPtr x.src)
+      (LeanSVM.AccountView.dataPtr x.dst) a.data data
+  Program.RegisterChildWrite.Saved.payer : Program.CreateBank.funds post x.g = Program.CreateBank.funds w x.g
+  Program.RegisterChildWrite.Saved.parent : Program.CreateBank.funds post x.src = Program.CreateBank.funds w x.src
+  Program.RegisterChildWrite.Saved.dest : Program.CreateBank.funds post x.dst = Program.CreateBank.funds w x.dst
+constructor:
+  Program.RegisterChildWrite.Saved.mk {w post : LeanSVM.SvmState} {x : Program.RegisterTree.Slots}
+    {a : Venue.CashWire.Raw} {data : Venue.Wire.Bytes}
+    (writes :
+      Program.OwnerDual.Both w post (LeanSVM.AccountView.dataPtr x.src) (LeanSVM.AccountView.dataPtr x.dst) a.data data)
+    (payer : Program.CreateBank.funds post x.g = Program.CreateBank.funds w x.g)
+    (parent : Program.CreateBank.funds post x.src = Program.CreateBank.funds w x.src)
+    (dest : Program.CreateBank.funds post x.dst = Program.CreateBank.funds w x.dst) :
+    Program.RegisterChildWrite.Saved w post x a data
+@Program.RegisterChildWrite.saved : ∀ {w post : LeanSVM.SvmState} {x : Program.RegisterTree.Slots}
+  {a : Venue.CashWire.Raw} {data : Venue.Wire.Bytes} {n : Nat},
+  Program.RegisterChildWrite.Space x n →
+    List.length a.data = 34 →
+      Program.OwnerDual.Both w post (LeanSVM.AccountView.dataPtr x.src) (LeanSVM.AccountView.dataPtr x.dst) a.data
+          data →
+        Program.RegisterChildWrite.Saved w post x a data
+def Program.RegisterChildWrite.startBytes : UInt8 → Venue.Wire.Bytes :=
+fun b => Venue.Wire.encode 8 (UInt64.toNat Program.RegisterNode.tag) ++ [7, b] ++ Venue.Creation.zeros 24
+@Program.RegisterChildWrite.written : ∀ {s : LeanSVM.SvmState} {p d msg : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+  {b level : UInt8} {path : UInt64},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) (Program.RegisterChildWrite.startBytes b) →
+    Program.OwnerImage.BytesAt s (p + 10) (Venue.Governance.field a 10 7) →
+      (Venue.Governance.field a 10 7).length = 7 →
+        Program.OwnerImage.BytesAt s (msg + 8) (Program.RegisterChild.payload level path) →
+          UInt64.toNat (p + 10) + 7 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d) →
+            UInt64.toNat (LeanSVM.AccountView.dataPtr d) + 34 ≤ UInt64.toNat (msg + 8) →
+              ∃ post,
+                Program.RegisterChild.save p d msg s = LeanSVM.SvmStep.ok () post ∧
+                  Program.StoreImage.Updated s post (LeanSVM.AccountView.dataPtr d)
+                    (Program.RegisterChild.record a level path b)
+structure Program.RegisterChildWrite.Readback (w : LeanSVM.SvmState) (x : Program.RegisterTree.Slots)
+  (a : Venue.CashWire.Raw) (level : UInt8) (path : UInt64) : Prop
+number of parameters: 5
+fields:
+  Program.RegisterChildWrite.Readback.space : Program.RegisterChildWrite.Space x 34
+  Program.RegisterChildWrite.Readback.parent : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr x.src) a.data
+  Program.RegisterChildWrite.Readback.terms : Program.OwnerImage.BytesAt w (x.msg + 8)
+      (Program.RegisterChild.payload level path)
+constructor:
+  Program.RegisterChildWrite.Readback.mk {w : LeanSVM.SvmState} {x : Program.RegisterTree.Slots}
+    {a : Venue.CashWire.Raw} {level : UInt8} {path : UInt64} (space : Program.RegisterChildWrite.Space x 34)
+    (parent : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr x.src) a.data)
+    (terms : Program.OwnerImage.BytesAt w (x.msg + 8) (Program.RegisterChild.payload level path)) :
+    Program.RegisterChildWrite.Readback w x a level path
+@Program.RegisterChildWrite.finish : ∀ {w : LeanSVM.SvmState} {x : Program.RegisterTree.Slots} {a : Venue.CashWire.Raw}
+  {level : UInt8} {path : UInt64},
+  Program.RegisterChildWrite.Readback w x a level path →
+    List.length a.data = 34 →
+      Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr x.dst) (Venue.Creation.zeros 34) →
+        ∀ (b : UInt8),
+          have action := (Program.RegisterChild.child x).finish (Program.RegisterNode.header w x.dst b);
+          (¬Program.RegisterChild.valid a level path = true →
+              action = LeanSVM.SvmStep.err 6021 (Program.RegisterNode.header w x.dst b)) ∧
+            (Program.RegisterChild.valid a level path = true →
+              ∃ post,
+                action = LeanSVM.SvmStep.ok () post ∧
+                  Program.RegisterChildWrite.Saved w post x (Venue.Registry.mark a path.toNat)
+                    (Program.RegisterChild.record a level path b))
+structure Program.RegisterChildEntry.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (x : Program.RegisterTree.Slots) (e : Venue.Governance.Env)
+  (o a d y : Venue.CashWire.Raw) (level : UInt8) (path : UInt64) : Prop
+number of parameters: 11
+fields:
+  Program.RegisterChildEntry.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 17
+  Program.RegisterChildEntry.Linked.count : xs.length = 4
+  Program.RegisterChildEntry.Linked.slotsEq : Program.RegisterTree.slots i xs 17 = x
+  Program.RegisterChildEntry.Linked.bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs)
+      (Program.RegisterChild.ix level path)
+  Program.RegisterChildEntry.Linked.view : Program.RegisterTree.View s x (Program.RegisterChild.child x) e o d y
+      (Program.RegisterChild.seeds a level path)
+  Program.RegisterChildEntry.Linked.directory : Program.RegisterGuard.Directory s x.src x.pid e a
+  Program.RegisterChildEntry.Linked.inputs : ∀ (t : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+      (Program.RegisterChild.child x).check s = LeanSVM.SvmStep.ok () t →
+        Program.RegisterTree.Open t w x (Program.RegisterChild.child x) b →
+          Program.RegisterChildWrite.Readback w x a level path
+constructor:
+  Program.RegisterChildEntry.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+    {o a d y : Venue.CashWire.Raw} {level : UInt8} {path : UInt64}
+    (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 17) (count : xs.length = 4)
+    (slotsEq : Program.RegisterTree.slots i xs 17 = x)
+    (bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) (Program.RegisterChild.ix level path))
+    (view :
+      Program.RegisterTree.View s x (Program.RegisterChild.child x) e o d y (Program.RegisterChild.seeds a level path))
+    (directory : Program.RegisterGuard.Directory s x.src x.pid e a)
+    (inputs :
+      ∀ (t : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+        (Program.RegisterChild.child x).check s = LeanSVM.SvmStep.ok () t →
+          Program.RegisterTree.Open t w x (Program.RegisterChild.child x) b →
+            Program.RegisterChildWrite.Readback w x a level path) :
+    Program.RegisterChildEntry.Linked s i xs x e o a d y level path
+def Program.RegisterChildEntry.Allowed : LeanSVM.SvmState →
+  Program.RegisterTree.Slots →
+    Venue.Governance.Env →
+      Venue.Registry.Digest →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → UInt64 → Prop :=
+fun s x e hash o a d y level path =>
+  Program.CreateBank.cost s 34 ≤ Program.CreateBank.funds s x.g ∧
+    ∃ par out,
+      Venue.Registry.dispatch e hash (Program.RegisterChild.ix level path) [o, a, d, y] = some ([o, par, out, y], [])
+Program.RegisterChildEntry.empty : ∀ (a : Venue.CashWire.Raw) (level b : UInt8) (path : UInt64),
+  List.length a.data = 34 → Venue.Wire.read (Program.RegisterChild.record a level path b) 26 8 = 0
+def Program.RegisterChildEntry.Effects : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.RegisterTree.Slots →
+      Venue.Governance.Env →
+        Venue.Registry.Digest →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → UInt64 → Prop :=
+fun s post x e hash o a d y level path =>
+  Program.CreateBank.cost s 34 ≤ Program.CreateBank.funds s x.g ∧
+    Program.CreateBank.funds post x.g = Program.CreateBank.funds s x.g - Program.CreateBank.cost s 34 ∧
+      Program.CreateBank.funds post x.dst = Program.CreateBank.cost s 34 ∧
+        Program.CreateBank.funds post x.g + Program.CreateBank.funds post x.dst = Program.CreateBank.funds s x.g ∧
+          Program.RegisterChild.valid a level path = true ∧
+            ∃ w par out,
+              Venue.Registry.dispatch e hash (Program.RegisterChild.ix level path) [o, a, d, y] =
+                  some ([o, par, out, y], []) ∧
+                Program.CreateBank.Allocated w x.g x.dst x.pid 34 o.account.key e.runtime.clearing
+                    (Program.CreateBank.funds s x.g) (Program.CreateBank.cost s 34) ∧
+                  Program.RegisterChildWrite.Saved w post x par out.data ∧
+                    Program.RegisterChildWrite.Marked a par path.toNat ∧ Venue.Wire.read out.data 26 8 = 0
+@Program.RegisterChildEntry.committed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+  {o a d y : Venue.CashWire.Raw} {level : UInt8} {path : UInt64},
+  Program.RegisterChildEntry.Linked s i xs x e o a d y level path →
+    ∀ (hash : Venue.Registry.Digest) {post : LeanSVM.SvmState},
+      Program.Register.entry i s = LeanSVM.SvmStep.ok () post →
+        Program.RegisterChildEntry.Effects s post x e hash o a d y level path
+@Program.RegisterChildEntry.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+  {o a d y : Venue.CashWire.Raw} {level : UInt8} {path : UInt64},
+  Program.RegisterChildEntry.Linked s i xs x e o a d y level path →
+    ∀ (hash : Venue.Registry.Digest),
+      (∃ post, Program.Register.entry i s = LeanSVM.SvmStep.ok () post) ↔
+        Program.RegisterChildEntry.Allowed s x e hash o a d y level path
+def Program.RegisterChildEntry.Receipt : LeanSVM.SvmState →
+  Program.RegisterTree.Slots →
+    Venue.Governance.Env →
+      Venue.Registry.Digest →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → UInt64 → LeanSVM.SvmStep Unit → Prop :=
+fun s x e hash o a d y level path step =>
+  match step with
+  | LeanSVM.SvmStep.err code st =>
+    ¬Program.RegisterChildEntry.Allowed s x e hash o a d y level path ∧ Program.OwnerReceipt.visible s step = s
+  | LeanSVM.SvmStep.ok val post => Program.RegisterChildEntry.Effects s post x e hash o a d y level path
+@Program.RegisterChildEntry.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+  {o a d y : Venue.CashWire.Raw} {level : UInt8} {path : UInt64},
+  Program.RegisterChildEntry.Linked s i xs x e o a d y level path →
+    ∀ (hash : Venue.Registry.Digest),
+      Program.RegisterChildEntry.Receipt s x e hash o a d y level path (Program.Register.entry i s)
+@[reducible] def Program.RegisterPage.tag : Venue.Wire.Bytes :=
+[20, 97, 74, 161, 90, 250, 122, 198]
+def Program.RegisterPage.ix : UInt64 → Venue.Wire.Bytes :=
+fun id => Program.RegisterPage.tag ++ Venue.Wire.encode 8 id.toNat
+def Program.RegisterPage.seeds : Venue.CashWire.Raw → UInt64 → List (List UInt8) :=
+fun a id =>
+  [Venue.Creation.seed "tick", Venue.Governance.field a 10 4, [Venue.CashWire.byte a 14], Venue.Governance.field a 15 2,
+    Venue.Wire.encode 8 id.toNat]
+def Program.RegisterPage.header : Venue.CashWire.Raw → UInt64 → List UInt8 :=
+fun a id => Venue.Governance.field a 10 7 ++ Venue.Wire.encode 8 id.toNat ++ Venue.Wire.encode 8 1
+def Program.RegisterPage.record : Venue.CashWire.Raw → UInt64 → UInt8 → List UInt8 :=
+fun a id b =>
+  [238, 177, 195, 156, 207, 197, 64, 131, 7, b] ++ (Program.RegisterPage.header a id ++ Venue.Creation.zeros 4360)
+def Program.RegisterPage.event : Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → List UInt8 :=
+fun a d id =>
+  [69, 204, 227, 145, 209, 167, 37, 156, 7] ++ Program.RegisterPage.header a id ++
+    Venue.Governance.asBytes d.account.key
+def Program.RegisterPage.initialized : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → UInt8 → Venue.CashWire.Raw :=
+fun e a d id b =>
+  {
+    account :=
+      have __src := d.account;
+      { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+    signer := d.signer, executable := d.executable, data := Program.RegisterPage.record a id b }
+@[reducible] def Program.RegisterPage.valid : Venue.CashWire.Raw → UInt64 → Bool :=
+fun a id => Venue.CashWire.byte a 17 == 0 && Venue.Wire.read a.data 18 8 == Venue.Registry.biased id.toNat / 64
+Program.RegisterPage.host : ∀ (e : Venue.Governance.Env) (hash : Venue.Registry.Digest)
+  (o a d y par out : Venue.CashWire.Raw) (id : UInt64) (ev : Venue.Wire.Bytes),
+  Venue.Registry.dispatch e hash (Program.RegisterPage.ix id) [o, a, d, y] = some ([o, par, out, y], [ev]) ↔
+    Program.CreateFresh.Ready o d y 0 ∧
+      Venue.Registry.directory e a = true ∧
+        Program.RegisterPage.valid a id = true ∧
+          par = Venue.Registry.mark a (Venue.Registry.biased id.toNat) ∧
+            ev = Program.RegisterPage.event a d id ∧
+              ∃ b,
+                e.derive (Program.RegisterPage.seeds a id) = some (d.account.key, b) ∧
+                  out = Program.RegisterPage.initialized e a d id b
+def Program.RegisterPage.gate : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt64 :=
+fun p msg => do
+  let id ← LeanSVM.loadU64 msg 8
+  have path : UInt64 := id ^^^ 9223372036854775808
+  let __do_lift ← LeanSVM.loadU8 p 17
+  let __do_lift_1 ← LeanSVM.loadU64 p 18
+  LeanSVM.SolanaM.require (__do_lift == 0 && path >>> 6 == __do_lift_1) 6021
+  pure id
+@Program.RegisterPage.step : ∀ {s : LeanSVM.SvmState} {p msg : LeanSVM.Ptr} {a : Venue.CashWire.Raw} {id : UInt64},
+  Program.OwnerImage.BytesAt s p a.data →
+    List.length a.data = 34 →
+      Program.OwnerImage.BytesAt s (msg + 8) (Venue.Wire.encode 8 id.toNat) →
+        Program.RegisterPage.gate p msg s =
+          if Program.RegisterPage.valid a id = true then LeanSVM.SvmStep.ok id s else LeanSVM.SvmStep.err 6021 s
+@[reducible] def Program.RegisterPage.pageTag : LeanSVM.Ptr :=
+9457776712957014510
+def Program.RegisterPage.save : LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt64 → LeanSVM.SolanaM Unit :=
+fun p d b id => do
+  Program.Create.init d Program.RegisterPage.pageTag b
+  have out : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr d
+  LeanSVM.memcpy (out + 10) (p + 10) 7
+  LeanSVM.storeU64 out 17 id
+  LeanSVM.storeU64 out 25 1
+def Program.RegisterPage.finish : Program.RegisterTree.Slots → UInt8 → LeanSVM.SolanaM Unit :=
+fun x b =>
+  have p := LeanSVM.AccountView.dataPtr x.src;
+  do
+  let id ← Program.RegisterPage.gate p x.msg
+  Program.Register.mark p (id ^^^ 9223372036854775808)
+  Program.RegisterPage.save p x.dst b id
+  Program.Register.emitPage x.dst
+@Program.RegisterPage.headerSize : ∀ {a : Venue.CashWire.Raw},
+  List.length a.data = 34 → ∀ (id : UInt64), (Program.RegisterPage.header a id).length = 23
+@Program.RegisterPage.size : ∀ {a : Venue.CashWire.Raw},
+  List.length a.data = 34 → ∀ (id : UInt64) (b : UInt8), (Program.RegisterPage.record a id b).length = 4393
+@Program.RegisterPage.empty : ∀ {a : Venue.CashWire.Raw},
+  List.length a.data = 34 →
+    ∀ (id : UInt64) (b : UInt8), List.drop 33 (Program.RegisterPage.record a id b) = Venue.Creation.zeros 4360
+@Program.RegisterPage.copied : ∀ {a : Venue.CashWire.Raw},
+  List.length a.data = 34 →
+    ∀ (id : UInt64) (b : UInt8),
+      List.take 23 (List.drop 10 (Program.RegisterPage.record a id b)) = Program.RegisterPage.header a id
+@Program.RegisterPageWrite.written : ∀ {s : LeanSVM.SvmState} {p d : LeanSVM.Ptr} {a : Venue.CashWire.Raw} (id : UInt64)
+  (b : UInt8),
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 4393) →
+    Program.OwnerImage.BytesAt s (p + 10) (Venue.Governance.field a 10 7) →
+      (Venue.Governance.field a 10 7).length = 7 →
+        UInt64.toNat (p + 10) + 7 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d) →
+          ∃ post,
+            Program.RegisterPage.save p d b id s = LeanSVM.SvmStep.ok () post ∧
+              Program.StoreImage.Updated s post (LeanSVM.AccountView.dataPtr d) (Program.RegisterPage.record a id b) ∧
+                post.stackSp = s.stackSp
+@Program.RegisterPageEmit.emit : ∀ {s : LeanSVM.SvmState} {dst : LeanSVM.Ptr} {a d : Venue.CashWire.Raw} {id : UInt64}
+  {b : UInt8},
+  List.length a.data = 34 →
+    80 ≤ s.stackSp.toNat →
+      s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr dst) →
+        Program.Address.Stored s (LeanSVM.AccountView.keyPtr dst) d.account.key →
+          Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr dst) (Program.RegisterPage.record a id b) →
+            ∃ post,
+              Program.Register.emitPage dst s = LeanSVM.SvmStep.ok () post ∧
+                Program.GovernEmit.Emits s post (Program.RegisterPage.event a d id)
+@Program.RegisterPageEmit.funds : ∀ {s t : LeanSVM.SvmState} {q p : LeanSVM.Ptr} {ev : Venue.Wire.Bytes},
+  Program.GovernEmit.Emits s t ev →
+    s.stackSp.toNat ≤ UInt64.toNat (q + LeanSVM.ABI.accLamportsOffset) →
+      UInt64.toNat (q + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat p →
+        Program.CreateBank.funds t q = Program.CreateBank.funds s q
+structure Program.RegisterPageFinish.Readback (w : LeanSVM.SvmState) (x : Program.RegisterTree.Slots)
+  (a d : Venue.CashWire.Raw) (id : UInt64) : Prop
+number of parameters: 5
+fields:
+  Program.RegisterPageFinish.Readback.space : Program.RegisterChildWrite.Space x 4393
+  Program.RegisterPageFinish.Readback.parent : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr x.src) a.data
+  Program.RegisterPageFinish.Readback.terms : Program.OwnerImage.BytesAt w (x.msg + 8) (Venue.Wire.encode 8 id.toNat)
+  Program.RegisterPageFinish.Readback.key : Program.Address.Stored w (LeanSVM.AccountView.keyPtr x.dst) d.account.key
+  Program.RegisterPageFinish.Readback.left : UInt64.toNat (LeanSVM.AccountView.dataPtr x.src) + 34 ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr x.dst)
+  Program.RegisterPageFinish.Readback.right : UInt64.toNat (LeanSVM.AccountView.keyPtr x.dst) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst)
+  Program.RegisterPageFinish.Readback.room : 80 ≤ w.stackSp.toNat
+  Program.RegisterPageFinish.Readback.ownerAbove : w.stackSp.toNat ≤
+      UInt64.toNat (x.src + LeanSVM.ABI.accLamportsOffset)
+  Program.RegisterPageFinish.Readback.above : w.stackSp.toNat ≤ UInt64.toNat (x.g + LeanSVM.ABI.accLamportsOffset)
+constructor:
+  Program.RegisterPageFinish.Readback.mk {w : LeanSVM.SvmState} {x : Program.RegisterTree.Slots}
+    {a d : Venue.CashWire.Raw} {id : UInt64} (space : Program.RegisterChildWrite.Space x 4393)
+    (parent : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr x.src) a.data)
+    (terms : Program.OwnerImage.BytesAt w (x.msg + 8) (Venue.Wire.encode 8 id.toNat))
+    (key : Program.Address.Stored w (LeanSVM.AccountView.keyPtr x.dst) d.account.key)
+    (left : UInt64.toNat (LeanSVM.AccountView.dataPtr x.src) + 34 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr x.dst))
+    (right : UInt64.toNat (LeanSVM.AccountView.keyPtr x.dst) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.dst))
+    (room : 80 ≤ w.stackSp.toNat) (ownerAbove : w.stackSp.toNat ≤ UInt64.toNat (x.src + LeanSVM.ABI.accLamportsOffset))
+    (above : w.stackSp.toNat ≤ UInt64.toNat (x.g + LeanSVM.ABI.accLamportsOffset)) :
+    Program.RegisterPageFinish.Readback w x a d id
+structure Program.RegisterPageFinish.Posted (w post : LeanSVM.SvmState) (x : Program.RegisterTree.Slots)
+  (par : Venue.CashWire.Raw) (data ev : Venue.Wire.Bytes) : Prop
+number of parameters: 6
+fields:
+  Program.RegisterPageFinish.Posted.payer : Program.CreateBank.funds post x.g = Program.CreateBank.funds w x.g
+  Program.RegisterPageFinish.Posted.parent : Program.CreateBank.funds post x.src = Program.CreateBank.funds w x.src
+  Program.RegisterPageFinish.Posted.dest : Program.CreateBank.funds post x.dst = Program.CreateBank.funds w x.dst
+  Program.RegisterPageFinish.Posted.writes : ∃ u,
+      Program.RegisterChildWrite.Saved w u x par data ∧
+        u.stackSp = w.stackSp ∧
+          w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.src) ∧ Program.GovernEmit.Emits u post ev
+constructor:
+  Program.RegisterPageFinish.Posted.mk {w post : LeanSVM.SvmState} {x : Program.RegisterTree.Slots}
+    {par : Venue.CashWire.Raw} {data ev : Venue.Wire.Bytes}
+    (payer : Program.CreateBank.funds post x.g = Program.CreateBank.funds w x.g)
+    (parent : Program.CreateBank.funds post x.src = Program.CreateBank.funds w x.src)
+    (dest : Program.CreateBank.funds post x.dst = Program.CreateBank.funds w x.dst)
+    (writes :
+      ∃ u,
+        Program.RegisterChildWrite.Saved w u x par data ∧
+          u.stackSp = w.stackSp ∧
+            w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.src) ∧ Program.GovernEmit.Emits u post ev) :
+    Program.RegisterPageFinish.Posted w post x par data ev
+@Program.RegisterPageFinish.level : ∀ {s t : LeanSVM.SvmState} {p path : LeanSVM.Ptr},
+  Program.Register.mark p path s = LeanSVM.SvmStep.ok () t → t.stackSp = s.stackSp
+@Program.RegisterPageFinish.finish : ∀ {w : LeanSVM.SvmState} {x : Program.RegisterTree.Slots}
+  {a d : Venue.CashWire.Raw} {id : UInt64},
+  Program.RegisterPageFinish.Readback w x a d id →
+    List.length a.data = 34 →
+      Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr x.dst) (Venue.Creation.zeros 4393) →
+        ∀ (b : UInt8),
+          (¬Program.RegisterPage.valid a id = true → Program.RegisterPage.finish x b w = LeanSVM.SvmStep.err 6021 w) ∧
+            (Program.RegisterPage.valid a id = true →
+              ∃ post,
+                Program.RegisterPage.finish x b w = LeanSVM.SvmStep.ok () post ∧
+                  Program.RegisterPageFinish.Posted w post x (Venue.Registry.mark a (Venue.Registry.biased id.toNat))
+                    (Program.RegisterPage.record a id b) (Program.RegisterPage.event a d id))
+@[reducible] def Program.RegisterPageRoute.buf : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 160
+def Program.RegisterPageRoute.args : Program.RegisterTree.Slots → LeanSVM.SvmState → LeanSVM.SvmState :=
+fun x s =>
+  have a := LeanSVM.AccountView.dataPtr x.src;
+  have p := Program.RegisterPageRoute.buf s;
+  have u :=
+    { mem := s.mem, logs := s.logs, stackSp := p, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := Program.OwnerScratch.pair (u.writeU32 (p + 145) 1801677172) p 0 (p + 145) 4;
+  have u := Program.OwnerScratch.pair u p 16 (a + 10) 4;
+  have u := Program.OwnerScratch.pair u p 32 (a + 14) 1;
+  have u := Program.OwnerScratch.pair u p 48 (a + 15) 2;
+  Program.OwnerScratch.pair u p 64 (x.msg + 8) 8
+def Program.RegisterPageRoute.setup : Program.RegisterTree.Slots → LeanSVM.SolanaM (LeanSVM.Ptr × UInt8) :=
+fun x =>
+  have a := LeanSVM.AccountView.dataPtr x.src;
+  do
+  let p ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU32 p 145 1801677172
+  Program.Owner.seed p 0 (p + 145) 4
+  Program.Owner.seed p 16 (a + 10) 4
+  Program.Owner.seed p 32 (a + 14) 1
+  Program.Owner.seed p 48 (a + 15) 2
+  Program.Owner.seed p 64 (x.msg + 8) 8
+  let b ← Program.Create.find x.dst x.pid p 5
+  pure (p, b)
+Program.RegisterPageRoute.setupStep : ∀ (x : Program.RegisterTree.Slots) (s : LeanSVM.SvmState),
+  Program.RegisterPageRoute.setup x s =
+    (Program.Create.find x.dst x.pid (Program.RegisterPageRoute.buf s) 5 >>= fun b =>
+        pure (Program.RegisterPageRoute.buf s, b))
+      (Program.RegisterPageRoute.args x s)
+@[reducible] def Program.RegisterPageRoute.issue : Program.RegisterTree.Slots → LeanSVM.SolanaM Unit :=
+fun x => Program.Register.page x.g x.src x.dst x.sys x.pid x.msg
+@[reducible] def Program.RegisterPageRoute.auth : Program.RegisterTree.Slots → LeanSVM.SolanaM Unit :=
+fun x => Program.Register.directory x.src x.pid
+@[reducible] def Program.RegisterPageRoute.opened : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.SvmState → Program.RegisterTree.Slots → UInt8 → Prop :=
+fun s t w x b =>
+  Program.CreateSingle.Opened s (Program.RegisterPageRoute.args x t) w x.g x.dst x.sys x.pid
+    (Program.RegisterPageRoute.buf t) 5 4393 b
+Program.RegisterPageRoute.parts : ∀ (x : Program.RegisterTree.Slots),
+  Program.RegisterPageRoute.issue x = do
+    Program.Create.fresh x.g x.dst x.sys
+    Program.RegisterPageRoute.auth x
+    let bs ← Program.RegisterPageRoute.setup x
+    Program.Create.invoke x.g x.dst x.sys x.pid 4393 bs.fst
+    Program.RegisterPage.finish x bs.snd
+@Program.RegisterPageRoute.run : ∀ {s : LeanSVM.SvmState} {x : Program.RegisterTree.Slots} {o d y : Venue.CashWire.Raw},
+  Program.CreateFresh.Linked s x.g x.dst x.sys o d y 0 →
+    ∀ (post : LeanSVM.SvmState),
+      Program.RegisterPageRoute.issue x s = LeanSVM.SvmStep.ok () post ↔
+        ∃ t b w,
+          Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t ∧
+            Program.RegisterPageRoute.opened s t w x b ∧ Program.RegisterPage.finish x b w = LeanSVM.SvmStep.ok () post
+@Program.RegisterPageRoute.pageRoute : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s i xs 16 →
+    xs.length = 4 →
+      ∀ (id : UInt64),
+        Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) (Program.RegisterPage.ix id) →
+          Program.Register.entry i s = Program.RegisterPageRoute.issue (Program.RegisterTree.slots i xs 16) s
+structure Program.RegisterPageEntry.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (x : Program.RegisterTree.Slots) (e : Venue.Governance.Env)
+  (o a d y : Venue.CashWire.Raw) (id : UInt64) : Prop
+number of parameters: 10
+fields:
+  Program.RegisterPageEntry.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 16
+  Program.RegisterPageEntry.Linked.count : xs.length = 4
+  Program.RegisterPageEntry.Linked.slotsEq : Program.RegisterTree.slots i xs 16 = x
+  Program.RegisterPageEntry.Linked.bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs)
+      (Program.RegisterPage.ix id)
+  Program.RegisterPageEntry.Linked.fresh : Program.CreateFresh.Linked s x.g x.dst x.sys o d y 0
+  Program.RegisterPageEntry.Linked.mapping : ∀ (t : LeanSVM.SvmState),
+      Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+        Program.CreateSingle.Mapping s (Program.RegisterPageRoute.args x t) x.g x.dst x.sys x.pid
+          (Program.RegisterPageRoute.buf t) 5 4393 e o d y (Program.RegisterPage.seeds a id)
+  Program.RegisterPageEntry.Linked.directory : Program.RegisterGuard.Directory s x.src x.pid e a
+  Program.RegisterPageEntry.Linked.inputs : ∀ (t : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+      Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+        Program.RegisterPageRoute.opened s t w x b → Program.RegisterPageFinish.Readback w x a d id
+constructor:
+  Program.RegisterPageEntry.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+    {o a d y : Venue.CashWire.Raw} {id : UInt64} (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 16)
+    (count : xs.length = 4) (slotsEq : Program.RegisterTree.slots i xs 16 = x)
+    (bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) (Program.RegisterPage.ix id))
+    (fresh : Program.CreateFresh.Linked s x.g x.dst x.sys o d y 0)
+    (mapping :
+      ∀ (t : LeanSVM.SvmState),
+        Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+          Program.CreateSingle.Mapping s (Program.RegisterPageRoute.args x t) x.g x.dst x.sys x.pid
+            (Program.RegisterPageRoute.buf t) 5 4393 e o d y (Program.RegisterPage.seeds a id))
+    (directory : Program.RegisterGuard.Directory s x.src x.pid e a)
+    (inputs :
+      ∀ (t : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+        Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+          Program.RegisterPageRoute.opened s t w x b → Program.RegisterPageFinish.Readback w x a d id) :
+    Program.RegisterPageEntry.Linked s i xs x e o a d y id
+def Program.RegisterPageEntry.Allowed : LeanSVM.SvmState →
+  Program.RegisterTree.Slots →
+    Venue.Governance.Env →
+      Venue.Registry.Digest →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → Prop :=
+fun s x e hash o a d y id =>
+  Program.CreateBank.cost s 4393 ≤ Program.CreateBank.funds s x.g ∧
+    ∃ par out ev,
+      Venue.Registry.dispatch e hash (Program.RegisterPage.ix id) [o, a, d, y] = some ([o, par, out, y], [ev])
+def Program.RegisterPageEntry.Effects : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.RegisterTree.Slots →
+      Venue.Governance.Env →
+        Venue.Registry.Digest →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → Prop :=
+fun s post x e hash o a d y id =>
+  Program.CreateBank.cost s 4393 ≤ Program.CreateBank.funds s x.g ∧
+    Program.CreateBank.funds post x.g = Program.CreateBank.funds s x.g - Program.CreateBank.cost s 4393 ∧
+      Program.CreateBank.funds post x.dst = Program.CreateBank.cost s 4393 ∧
+        Program.CreateBank.funds post x.g + Program.CreateBank.funds post x.dst = Program.CreateBank.funds s x.g ∧
+          Program.RegisterPage.valid a id = true ∧
+            ∃ w par out ev,
+              Venue.Registry.dispatch e hash (Program.RegisterPage.ix id) [o, a, d, y] = some ([o, par, out, y], [ev]) ∧
+                Program.CreateBank.Allocated w x.g x.dst x.pid 4393 o.account.key e.runtime.clearing
+                    (Program.CreateBank.funds s x.g) (Program.CreateBank.cost s 4393) ∧
+                  Program.RegisterPageFinish.Posted w post x par out.data ev ∧
+                    Program.RegisterChildWrite.Marked a par (Venue.Registry.biased id.toNat) ∧
+                      List.drop 33 out.data = Venue.Creation.zeros 4360 ∧ ev = Program.RegisterPage.event a d id
+@Program.RegisterPageEntry.committed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+  {o a d y : Venue.CashWire.Raw} {id : UInt64},
+  Program.RegisterPageEntry.Linked s i xs x e o a d y id →
+    ∀ (hash : Venue.Registry.Digest) {post : LeanSVM.SvmState},
+      Program.Register.entry i s = LeanSVM.SvmStep.ok () post →
+        Program.RegisterPageEntry.Effects s post x e hash o a d y id
+@Program.RegisterPageEntry.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+  {o a d y : Venue.CashWire.Raw} {id : UInt64},
+  Program.RegisterPageEntry.Linked s i xs x e o a d y id →
+    ∀ (hash : Venue.Registry.Digest),
+      (∃ post, Program.Register.entry i s = LeanSVM.SvmStep.ok () post) ↔
+        Program.RegisterPageEntry.Allowed s x e hash o a d y id
+def Program.RegisterPageEntry.Receipt : LeanSVM.SvmState →
+  Program.RegisterTree.Slots →
+    Venue.Governance.Env →
+      Venue.Registry.Digest →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → LeanSVM.SvmStep Unit → Prop :=
+fun s x e hash o a d y id step =>
+  match step with
+  | LeanSVM.SvmStep.err code st =>
+    ¬Program.RegisterPageEntry.Allowed s x e hash o a d y id ∧ Program.OwnerReceipt.visible s step = s
+  | LeanSVM.SvmStep.ok val post => Program.RegisterPageEntry.Effects s post x e hash o a d y id
+@Program.RegisterPageEntry.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+  {o a d y : Venue.CashWire.Raw} {id : UInt64},
+  Program.RegisterPageEntry.Linked s i xs x e o a d y id →
+    ∀ (hash : Venue.Registry.Digest),
+      Program.RegisterPageEntry.Receipt s x e hash o a d y id (Program.Register.entry i s)
 Program.ObserveProof.limit : ∀ (p : UInt64) (bps : UInt16),
   p.toNat ≤ 10 ^ 15 → (Program.Observe.confidenceLimit p bps).toNat = p.toNat * bps.toNat / 10000
 Program.ObserveProof.confidence : ∀ (p low high : UInt64) (bps : UInt16),
