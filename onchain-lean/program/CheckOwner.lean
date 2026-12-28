@@ -184,7 +184,10 @@ run_cmd do
             `ReleaseReorder, `ReleaseFlow, `ReleaseFlowMember,
             `ReleaseFlowPages, `ReleaseFlowInputs, `ReleaseFlowTail,
             `ReleaseFlowBank, `ReleaseFlowWrite, `ReleaseFlowResult,
-            `ReleaseFlowRefusal].contains mod do continue
+            `ReleaseFlowRefusal,
+            `ReleaseRequest, `ReleaseHost, `ReleaseDispatch,
+            `ReleaseNext, `ReleaseArrival, `ReleaseBridge,
+            `ReleaseReceipt, `ReleaseReject].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1184,6 +1187,18 @@ run_cmd do
       ``Program.ReleaseFlowWrite.keep,``Program.ReleaseFlowWrite.fixed,
       ``Program.ReleaseFlowWrite.poolImage,``Program.ReleaseFlowResult.append,
       ``Program.ReleaseFlowResult.result,``Program.ReleaseFlowRefusal.unused,
-      ``Program.ReleaseFlowRefusal.late] do
+      ``Program.ReleaseFlowRefusal.late,
+      ``Program.ReleaseHost.payout,``Program.ReleaseHost.exactResult,
+      ``Program.ReleaseDispatch.domain,``Program.ReleaseDispatch.run,
+      ``Program.ReleaseDispatch.spec,``Program.ReleaseNext.fraction,
+      ``Program.ReleaseNext.cash,``Program.ReleaseNext.created,
+      ``Program.ReleaseNext.constructed,``Program.ReleaseArrival.arrival,
+      ``Program.ReleaseArrival.next,``Program.ReleaseBridge.forward,
+      ``Program.ReleaseBridge.backward,``Program.ReleaseBridge.admitted,
+      ``Program.ReleaseReceipt.accounted,``Program.ReleaseReceipt.entry,
+      ``Program.ReleaseReceipt.decision,``Program.ReleaseReceipt.refused,
+      ``Program.ReleaseReject.afterFailure,``Program.ReleaseReject.reserved,
+      ``Program.ReleaseReject.exhausted,``Program.ReleaseReject.remainder,
+      ``Program.ReleaseReject.late,``Program.ReleaseReject.unused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
