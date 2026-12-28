@@ -10,7 +10,7 @@ create_margin	139b4868a4c00344	2	1	0	0	4579	403	6
 deposit	f223c68952e1f2b6	6	7	0	0	13647	571	11
 finalize_funding	8151b8bf3ae0955a	28	22	0	0	26421	375	7
 grant_role	daea800f5221ecfd	2	3	0	0	5172	505	8
-initialize_domain	7cb765f73feadba5	1	1	0	0	10811	565	11
+initialize_domain	7cb765f73feadba5	3	6	0	0	10811	565	11
 initialize_funding	f211ec4865fe2de8	4	16	0	0	9776	720	11
 initialize_local_risk	3904a8751c647bec	2	7	0	0	5139	499	9
 initialize_protocol	bce9fc6a8692ca5b	1	1	0	0	1956	365	5

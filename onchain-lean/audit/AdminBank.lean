@@ -1,5 +1,5 @@
 import Lean.Data.Json
-import Venue.Engine
+import Venue.Rent
 
 /-! Signed fixture adapter. Reconstruct the PDA lookup by seed list. Executable
 accounts supply identity and privileges only. The writer never sees Rust output. -/
@@ -37,6 +37,9 @@ structure Bank where
   hashInput : Bytes
   digest : Bytes
   slot : Nat
+  funds : List UInt64
+  base : Nat
+  rate : Nat
   deriving FromJson
 
 def asKey (b : Bytes) := BitVec.ofNat 256 (decode b)
@@ -59,9 +62,19 @@ def fixture (b : Bank) : Except String Json := do
   let some op := Engine.lookup b.ix | throw "unknown engine selector"
   if op.family = .owner ∨ op.family = .cash then throw "unexpected family for admin fixture"
   let input : Engine.Inputs := ⟨e,fun _ _ => none,fun _ _ => ⟨none,none⟩,asKey b.oracle,feed,hash⟩
-  let out := Engine.dispatch input b.ix xs
+  let rent : Rent.Schedule := ⟨b.base,b.rate⟩
+  let funds := b.funds.map (·.toNat)
+  let some plan := Rent.steps rent r op xs funds | throw "unsupported account context"
+  let some receipt := Rent.finalize rent r xs funds plan (Engine.dispatch input b.ix xs)
+    | throw "rent projection failed"
+  let out := receipt.report
   let post := out.post
-  return Json.mkObj [("accepted",toJson out.accepted), ("post", toJson (post.map (·.data))),
+  let effects (calls : List Rent.Invocation) := calls.map fun c =>
+    Json.mkObj [("program",toJson (asBytes c.program)),("accounts",toJson (c.accounts.map asBytes)),
+      ("data",toJson c.data)]
+  return Json.mkObj [("funds",toJson (receipt.balances.map toString)),
+    ("calls",toJson (effects receipt.committed)), ("attempts",toJson (effects receipt.attempted)),
+    ("accepted",toJson out.accepted), ("post", toJson (post.map (·.data))),
     ("owners",toJson (post.map (fun a => asBytes a.account.program))), ("events",toJson out.events)]
 
 def main : IO Unit := do

@@ -1390,6 +1390,63 @@ Venue.Release.noPageEvent : ∀ (d l r : Venue.CashWire.Raw) (s : UInt64) (x y :
               0 ≤ p.collection.dust ∧
                 p.collection.dust < Venue.Portfolio.unit ∧
                   ↑n.toNat ≤ Venue.Portfolio.capacity ↑cash.toNat ↑held.toNat [x]
+@Venue.Rent.accepted : ∀ {r : Venue.Rent.Schedule} {rt : Venue.CashAccounts.Runtime} {xs : List Venue.CashWire.Raw}
+  {cash : Nat} {tail : List Nat} {ss : List Venue.Rent.Step} {report : Venue.Engine.Report}
+  {result : Venue.Rent.Result},
+  Venue.Rent.finalize r rt xs (cash :: tail) ss report = some result →
+    result.report.accepted = true →
+      result.report = report ∧
+        (List.map Venue.Rent.Step.cost ss).sum ≤ cash ∧
+          result.balances.head? = some (cash - (List.map Venue.Rent.Step.cost ss).sum) ∧
+            ((List.map Venue.Rent.Step.cost ss).sum = 0 ∨
+                cash = (List.map Venue.Rent.Step.cost ss).sum ∨
+                  (List.map Venue.Rent.Step.cost ss).sum + r.base ≤ cash) ∧
+              result.attempted = List.map Venue.Rent.Step.call ss ∧
+                result.committed = result.attempted ∧
+                  result.balances.sum = (cash :: tail).sum ∧ ∀ (x : Nat), x ∈ result.balances → x < 2 ^ 64
+@Venue.Rent.allCalls : ∀ {funds : Nat} {ss : List Venue.Rent.Step},
+  (Venue.Rent.attempt funds ss).fst = true → (Venue.Rent.attempt funds ss).snd = List.map Venue.Rent.Step.call ss
+@Venue.Rent.chargeBound : ∀ {r : Venue.Rent.Schedule} {rt : Venue.CashAccounts.Runtime} {payer : Venue.CashAccounts.Key}
+  {a b : Venue.CashWire.Raw} {x cost : Nat} {calls : List Venue.Rent.Invocation},
+  Venue.Rent.charge r rt payer a b x = some (cost, calls) →
+    a.account.key = b.account.key ∧
+      x + cost < 2 ^ 64 ∧
+        (a.account.program = b.account.program ∧ cost = 0 ∧ calls = [] ∨
+          a.account.program = 0 ∧
+            a.account.writable = true ∧
+              a.account.key ≠ payer ∧
+                x = 0 ∧
+                  0 < cost ∧
+                    cost = Venue.Rent.minimum r (List.length b.data) ∧
+                      calls =
+                        [Venue.Rent.create payer b cost] ++
+                          if (b.account.program == rt.token) = true then [Venue.Rent.initToken rt.token b] else [])
+@Venue.Rent.collected : ∀ {r : Venue.Rent.Schedule} {rt : Venue.CashAccounts.Runtime} {payer : Venue.CashAccounts.Key}
+  {pre post : List Venue.CashWire.Raw} {funds : List Nat} {plan : Venue.Rent.Plan},
+  Venue.Rent.collect r rt payer pre post funds = some plan →
+    plan.balances.sum = funds.sum + plan.debit ∧
+      plan.balances.length = pre.length ∧
+        pre.length = post.length ∧ post.length = funds.length ∧ ∀ (x : Nat), x ∈ plan.balances → x < 2 ^ 64
+@Venue.Rent.conserved : ∀ {r : Venue.Rent.Schedule} {rt : Venue.CashAccounts.Runtime}
+  {pre post : List Venue.CashWire.Raw} {funds out : List Nat} {ix : List Venue.Rent.Invocation},
+  Venue.Rent.settle r rt pre post funds = some (out, ix) →
+    out.sum = funds.sum ∧
+      out.length = funds.length ∧ out.length = pre.length ∧ pre.length = post.length ∧ ∀ (x : Nat), x ∈ out → x < 2 ^ 64
+Venue.Rent.enough : ∀ (funds : Nat) (ss : List Venue.Rent.Step),
+  (Venue.Rent.attempt funds ss).fst = true ↔ (List.map Venue.Rent.Step.cost ss).sum ≤ funds
+Venue.Rent.firstFailure : ∀ (funds : Nat) (ss : List Venue.Rent.Step),
+  (Venue.Rent.attempt funds ss).fst = false →
+    ∃ done s rest,
+      ss = done ++ s :: rest ∧
+        (Venue.Rent.attempt funds ss).snd = List.map Venue.Rent.Step.call done ++ [s.call] ∧
+          (List.map Venue.Rent.Step.cost done).sum ≤ funds ∧ funds < (List.map Venue.Rent.Step.cost done).sum + s.cost
+Venue.Rent.rollback : ∀ (r : Venue.Rent.Schedule) (rt : Venue.CashAccounts.Runtime) (xs : List Venue.CashWire.Raw)
+  (cash : Nat) (tail : List Nat) (ss : List Venue.Rent.Step) (report : Venue.Engine.Report),
+  cash < (List.map Venue.Rent.Step.cost ss).sum ∨ report.accepted = false ∨ Venue.Rent.leavesDust r cash ss = true →
+    Venue.Rent.finalize r rt xs (cash :: tail) ss report =
+      some
+        { report := Venue.Engine.stop xs, balances := cash :: tail, committed := [],
+          attempted := (Venue.Rent.attempt cash ss).snd }
 Venue.RiskWire.live_iff : ∀ (now : Venue.RiskWire.Clock) (slot : Nat) (time next : Int),
   Venue.RiskWire.live now slot time next = true ↔
     slot ≤ now.slot ∧ now.slot ≤ slot + 4000 ∧ 0 ≤ time ∧ time ≤ now.time ∧ now.time ≤ time + 600 ∧ now.time < next

@@ -42,7 +42,7 @@ def replay(rust_dir: Path, owner: Path) -> str:
             lean = int(second)
             if min(int(rust), int(size), int(keys)) <= 0 or min(int(calls), lean) < 0:
                 raise ValueError(line)
-            if result != "commit" and not result.isdecimal():
+            if result not in ("commit", "rent") and not result.isdecimal():
                 raise ValueError(line)
             cases[selector].append((result == "commit", lean, int(rust), int(size), int(keys)))
     table = ["instruction\tselector\tcommits\trefusals\tsecond_bank\tmax_lean_cu\tmax_rust_cu\tmax_bytes\tmax_keys"]

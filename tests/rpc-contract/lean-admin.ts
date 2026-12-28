@@ -268,6 +268,8 @@ const slotData = {
 };
 const results: { name: string; bank: unknown; expected: unknown }[] = [];
 type Options = {
+  budget?: bigint;
+  rentFailure?: boolean;
   rolledBack?: number[][];
   create?: Address[];
   error?: number;
@@ -290,7 +292,11 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
   svm.addProgram(program, elf);
   for (const signer of [payer, gov, other])
-    fundLocalWallet(svm, signer.address, lamports(1_000_000_000n));
+    fundLocalWallet(
+      svm,
+      signer.address,
+      lamports(signer === gov ? (o.budget ?? 1_000_000_000n) : 1_000_000_000n),
+    );
   const clock = svm.getClock();
   clock.slot = clock.unixTimestamp = BigInt(now);
   svm.setClock(clock);
@@ -447,7 +453,16 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     };
   }
   const accounts = indices.map(image);
+  const balances = () =>
+    indices.map((i) => {
+      const account = svm.getAccount(keys[i]);
+      return String(account.exists ? account.lamports : 0n);
+    });
+  const minimum = (size: bigint) => svm.minimumBalanceForRentExemption(size);
   const bank = {
+    funds: balances(),
+    base: Number(minimum(0n)),
+    rate: Number(minimum(1n) - minimum(0n)),
     ix: Array.from(instructionData),
     clearing: bytes(program),
     token: bytes(token),
@@ -492,11 +507,21 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
   const out = svm.sendTransaction(tx);
   const failed = out instanceof FailedTransactionMetadata;
   const meta = failed ? out.meta() : out;
-  assert.deepEqual(
-    failed ? svmInstructionError(out) : null,
-    o.error === undefined ? null : { Custom: o.error },
-    name + " " + meta.logs().join(" "),
-  );
+  if (o.rentFailure) {
+    assert(failed, name);
+    const err = out.err();
+    assert(typeof err === "object" && "accountIndex" in err);
+    assert.equal(
+      err.constructor.name,
+      "TransactionErrorInsufficientFundsForRent",
+    );
+    assert.equal(keys[err.accountIndex], gov.address);
+  } else
+    assert.deepEqual(
+      failed ? svmInstructionError(out) : null,
+      o.error === undefined ? null : { Custom: o.error },
+      name + " " + meta.logs().join(" "),
+    );
   const events = meta
     .logs()
     .filter((s) => s.startsWith("Program data: "))
@@ -578,8 +603,10 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       total += rent;
     }
     const govAfter = svm.getAccount(gov.address);
-    assert(govAfter.exists);
-    assert.equal(govAfter.lamports + total, 1_000_000_000n);
+    assert.equal(
+      (govAfter.exists ? govAfter.lamports : 0n) + total,
+      o.budget ?? 1_000_000_000n,
+    );
     assert.equal(
       calls.length,
       created.length + Number(created.includes(vault)),
@@ -592,11 +619,19 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       assert.deepEqual(Array.from(init.data), [18, ...bytes(vaultAuthority)]);
     }
   }
+  const attempts = calls.map((c) => ({
+    program: bytes(c.program),
+    accounts: c.accounts.map(bytes),
+    data: Array.from(c.data),
+  }));
   results.push({
     name,
     bank,
     expected: {
       accepted: !failed,
+      funds: balances(),
+      calls: failed ? [] : attempts,
+      attempts,
       post: post.map((a) => a.data),
       owners: post.map((a) => a.program),
       events: failed ? [] : events,
@@ -604,7 +639,7 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
   });
   console.log(
     name,
-    o.error ?? "commit",
+    o.rentFailure ? "rent" : (o.error ?? "commit"),
     calls.length,
     cu,
     wire.length,
@@ -642,6 +677,39 @@ for (const decimals of [6, 5]) {
       create: [domain, vault, ledger],
       decimals,
       error: decimals === 6 ? undefined : 6003,
+    },
+  );
+}
+// Stop at each creation, including after SPL has initialized the vault.
+const rentBank = new LiteSVM();
+const rent = (n: bigint) => rentBank.minimumBalanceForRentExemption(n);
+const domainRent = rent(82n);
+const throughVault = domainRent + rent(165n);
+const throughLedger = throughVault + rent(76n);
+for (const budget of [
+  domainRent - 1n,
+  throughVault - 1n,
+  throughLedger - 1n,
+  throughLedger,
+  throughLedger + 1n,
+  throughLedger + rent(0n) - 1n,
+  throughLedger + rent(0n),
+]) {
+  await compare(
+    "domain-budget-" + budget,
+    c.getInitializeDomainInstruction({
+      ...authority,
+      mint,
+      vaultAuthority,
+      vault,
+      ledger,
+      id: 0,
+    }),
+    {
+      create: [domain, vault, ledger],
+      budget,
+      rentFailure: budget > throughLedger && budget < throughLedger + rent(0n),
+      error: budget < throughLedger ? 1 : undefined,
     },
   );
 }

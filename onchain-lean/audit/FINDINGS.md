@@ -121,6 +121,12 @@ The [governance build](../program/Govern.lean) on top of `51a95ae1` with compile
 
 [Rebuild](../program/check-engine.sh) with `--kernel` to retain both diagnostics and both kernel attempts even when one fails. Preserve the exact file and the failure. A successful signed replay or a lowering certificate does not establish the memory property. No compiler or clearing changes.
 
+## F015 · Rent remaining after a successful call sequence
+
+The first rent model on top of `a8aa538c` accepted domain creation when a funded System payer could cover all three creates and the handler accepted. The smallest positive remainder exposed a missing runtime condition. With the local rent schedule the domain costs 1,066,800 lamports, the token vault 1,488,440 and the ledger 1,036,320. The [signed comparison](../../tests/rpc-contract/lean-admin.ts) commits at 3,591,560 lamports, leaving zero. With one more lamport, all four calls execute and the instruction succeeds, but the bank reports `TransactionErrorInsufficientFundsForRent` on the governance payer. No created account survives. The first exempt positive remainder is 650,240 lamports.
+
+[Rent.finalize](../Venue/Rent.lean) checks the empty System payer after calls and retains the attempted trace on rollback. The regression compares exact debit, zero, one, the last nonexempt and first exempt positive remainders, plus a one-lamport shortfall at each debit. Checking just the instruction result would miss this distinction. The rule assumes a previously exempt, distinct creation payer, fresh destinations and a separate fee payer. Other transaction contexts remain open. No Rust or economic rule changed.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.
