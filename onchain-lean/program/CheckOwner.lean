@@ -200,7 +200,13 @@ run_cmd do
             `BankSpan, `BankTriple, `BankLinked,
             `BankRegions, `BankStable, `BankWidth,
             `BankTripleReceipt, `BankOutcome,
-            `BankAttach, `BankListing, `BankAttachReceipt].contains mod do continue
+            `BankAttach, `BankListing, `BankAttachReceipt,
+            `BankTable, `BankAuthority, `BankGate,
+            `BankAccess, `BankRisk, `BankRegion,
+            `BankRetain, `BankGovWidth, `BankWindows,
+            `BankGovern, `BankGovernRole, `BankGovernMarket,
+            `BankGovernRisk, `BankGovernPost, `BankRevisionRule,
+            `BankRevision, `BankMarketFields, `BankMarketRead].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1281,6 +1287,33 @@ run_cmd do
       ``Program.BankAttach.link,``Program.BankAttach.accepted,
       ``Program.BankListing.initialized,``Program.BankListing.unchanged,
       ``Program.BankListing.images,``Program.BankAttachReceipt.committed,
-      ``Program.BankAttachReceipt.refused,``Program.BankAttachReceipt.diagnostic] do
+      ``Program.BankAttachReceipt.refused,``Program.BankAttachReceipt.diagnostic,
+      ``Program.BankTable.member,``Program.BankTable.count,
+      ``Program.BankTable.readAt,``Program.BankTable.size,
+      ``Program.BankTable.slot,``Program.BankTable.image,
+      ``Program.BankTable.bound,``Program.BankTable.tail,
+      ``Program.BankTable.next,``Program.BankAuthority.linked,
+      ``Program.BankGate.gate,``Program.BankAccess.link,
+      ``Program.BankRisk.link,``Program.BankRegion.order,
+      ``Program.BankRegion.ends,``Program.BankRegion.offset,
+      ``Program.BankRegion.starts,``Program.BankRegion.noHeader,
+      ``Program.BankRegion.noData,``Program.BankRetain.kept,
+      ``Program.BankRetain.headerAt,``Program.BankRetain.preserve,
+      ``Program.BankGovWidth.four,``Program.BankGovWidth.five,
+      ``Program.BankGovWidth.six,``Program.BankWindows.avoid,
+      ``Program.BankWindows.one,``Program.BankWindows.two,
+      ``Program.BankWindows.three,``Program.BankGovern.accepted,
+      ``Program.BankGovern.refused,``Program.BankGovern.inputs,
+      ``Program.BankGovern.four,``Program.BankGovern.five,
+      ``Program.BankGovern.six,``Program.BankGovernRole.role,
+      ``Program.BankGovernMarket.fromPair,``Program.BankGovernMarket.status,
+      ``Program.BankGovernMarket.configure,``Program.BankGovernRisk.maintenance,
+      ``Program.BankGovernPost.post,``Program.BankGovernPost.updated,
+      ``Program.BankGovernPost.revoked,``Program.BankGovernPost.reporter,
+      ``Program.BankRevisionRule.change,``Program.BankRevision.revised,
+      ``Program.BankRevision.counters,``Program.BankRevision.staleReport,
+      ``Program.BankRevision.staleRead,``Program.BankMarketFields.statusBytes,
+      ``Program.BankMarketFields.configBytes,``Program.BankMarketRead.changed,
+      ``Program.BankMarketRead.readback,``Program.BankMarketRead.staleReport] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
