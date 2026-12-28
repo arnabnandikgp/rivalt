@@ -99,3 +99,9 @@ import ProgramProofs
 #print Program.CreateRent.Layout
 #print Program.CreateRent.Outcome
 #check @Program.CreateRent.payment
+#check @Program.RegisterProof.mark
+#check @Program.RegisterProof.branch
+#check @Program.RegisterProof.page
+#check @Program.RegisterProof.shardCapacity
+#check @Program.RegisterProof.shardRange
+#check @Program.RegisterFlat.flat

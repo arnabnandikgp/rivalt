@@ -51,6 +51,20 @@ if (createElf) {
     createHash("sha256").update(createElf).digest("hex") + "  create.so",
   );
 }
+const registerElf = process.argv[5] ? readFileSync(process.argv[5]) : undefined;
+if (registerElf)
+  assert.equal(
+    readFileSync("onchain-lean/program/register.sha256", "utf8").trim(),
+    createHash("sha256").update(registerElf).digest("hex") + "  register.so",
+  );
+const registerSelectors = new Set([
+  "f5b8784430c77741",
+  "36b02d100e3584ff",
+  "14614aa15afa7ac6",
+  "c217620465e82803",
+  "e701e4e0e5d4ac02",
+  "4f03e6fc9db49dbd",
+]);
 const createSelectors = new Set([
   "bce9fc6a8692ca5b",
   "3e53a233424b7ed5",
@@ -284,7 +298,9 @@ const slotData = {
   openOrders: 0,
 };
 const results: { name: string; bank: unknown; expected: unknown }[] = [];
-const governanceRows: { name: string; bank: unknown; expected: unknown }[] = [];
+type ReferenceRow = { name: string; bank: unknown; expected: unknown };
+const governanceRows: ReferenceRow[] = [];
+const registryRows: ReferenceRow[] = [];
 type Options = {
   budget?: bigint;
   rentFailure?: boolean;
@@ -510,7 +526,9 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     ? governElf
     : createSelectors.has(selector)
       ? createElf
-      : undefined;
+      : registerSelectors.has(selector)
+        ? registerElf
+        : undefined;
   const compiled = candidate
     ? new LiteSVM().withSigverify(true).withBlockhashCheck(true)
     : undefined;
@@ -671,6 +689,20 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
         error: o.error ?? null,
         events,
         post: post.map((a) => a.data),
+      },
+    });
+  }
+  if (registerSelectors.has(selector)) {
+    registryRows.push({
+      name,
+      bank,
+      expected: {
+        error: o.error ?? null,
+        post: post.map((a) => a.data),
+        events,
+        funds: balances(),
+        owners: post.map((a) => a.program),
+        attempts,
       },
     });
   }
@@ -1936,25 +1968,30 @@ for (const q of [-1n, 1n]) {
   await release("claim-" + q, { q, n: 17n, claim: -unit / 3n });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
-const reference = execFileSync(
-  "python3",
-  ["-B", "tests/reference/governance.py"],
-  {
-    input: governanceRows.map((x) => JSON.stringify(x.bank) + "\n").join(""),
-    encoding: "utf8",
-    maxBuffer: 8 * 1024 * 1024,
-  },
-)
-  .trim()
-  .split("\n")
-  .map((x) => JSON.parse(x));
-assert.equal(reference.length, governanceRows.length);
-for (const [i, row] of governanceRows.entries())
-  assert.deepEqual(
-    reference[i],
-    row.expected,
-    row.name + " independent governance receipt",
-  );
+for (const [model, rows] of [
+  ["governance", governanceRows],
+  ["registry", registryRows],
+] as const) {
+  const reference = execFileSync(
+    "python3",
+    ["-B", `tests/reference/${model}.py`],
+    {
+      input: rows.map((x) => JSON.stringify(x.bank) + "\n").join(""),
+      encoding: "utf8",
+      maxBuffer: 8 * 1024 * 1024,
+    },
+  )
+    .trim()
+    .split("\n")
+    .map((x) => JSON.parse(x));
+  assert.equal(reference.length, rows.length);
+  for (const [i, row] of rows.entries())
+    assert.deepEqual(
+      reference[i],
+      row.expected,
+      row.name + " independent " + model + " receipt",
+    );
+}
 const output = execFileSync(
   "lake",
   ["env", "lean", "-DwarningAsError=true", "--run", "audit/AdminBank.lean"],

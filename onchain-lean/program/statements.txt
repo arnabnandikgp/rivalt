@@ -1497,3 +1497,39 @@ fun s space step =>
           debit.toNat = Venue.Rent.minimum (Program.CreateRent.schedule s.rent) space.toNat ∧ debit.toNat < 2 ^ 53
 @Program.CreateRent.payment : ∀ {s : LeanSVM.SvmState},
   Program.CreateRent.Layout s → ∀ (space : UInt64), Program.CreateRent.Outcome s space (Program.Create.rent space s)
+@Program.RegisterProof.mark : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p a.data →
+    List.length a.data = 34 →
+      ∀ (path : UInt64),
+        ∃ t,
+          Program.Register.mark p path s = LeanSVM.SvmStep.ok () t ∧
+            Program.StoreImage.Updated s t p (Venue.Registry.mark a path.toNat).data ∧
+              ∀ (i : Nat),
+                (t.readU64 (p + 26)).toNat.testBit i = true ↔
+                  (s.readU64 (p + 26)).toNat.testBit i = true ∨ i = path.toNat % 64
+Program.RegisterProof.branch : ∀ (p l : UInt8) (k x : UInt64),
+  (decide (l < 10) && l + 1 == p && x >>> 6 == k && (p != 10 || decide (x < 16))) = true ↔
+    l.toNat < 10 ∧ p.toNat = l.toNat + 1 ∧ (∃ i, i < 64 ∧ x.toNat = k.toNat * 64 + i) ∧ (p.toNat = 10 → x.toNat < 16)
+@Program.RegisterProof.page : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p a.data →
+    List.length a.data = 34 →
+      ∀ (id : UInt64),
+        have path := id ^^^ 9223372036854775808;
+        (path >>> 6).toNat = Venue.Registry.biased id.toNat / 64 ∧
+          ∃ t,
+            Program.Register.mark p path s = LeanSVM.SvmStep.ok () t ∧
+              Program.StoreImage.Updated s t p (Venue.Registry.mark a (Venue.Registry.biased id.toNat)).data ∧
+                ∀ (i : Nat),
+                  (t.readU64 (p + 26)).toNat.testBit i = true ↔
+                    (s.readU64 (p + 26)).toNat.testBit i = true ∨ i = Venue.Registry.biased id.toNat % 64
+Program.RegisterProof.shardCapacity : ∀ (n : UInt16),
+  (decide (0 < n) && decide (n ≤ 32) && n &&& n - 1 == 0) = true ↔ [1, 2, 4, 8, 16, 32].contains n.toNat = true
+Program.RegisterProof.shardRange : ∀ (n h : UInt16),
+  (decide (0 < n) && decide (n ≤ 32) && n &&& n - 1 == 0) = true →
+    (h &&& n - 1).toNat = h.toNat &&& n.toNat - 1 ∧ (h &&& n - 1).toNat < n.toNat
+@Program.RegisterFlat.flat : ∀ {s : LeanSVM.SvmState} {m : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s m a.data →
+    List.length a.data = 1698 →
+      Venue.Wire.read a.data 150 4 ≤ 16 →
+        Program.Register.flat m s =
+          if Venue.Registry.flat a = true then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6023 s

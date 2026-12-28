@@ -147,6 +147,12 @@ The [creation program](../program/create.sha256) on compiler `bfc8ff5a` passed l
 
 Reproduce with [the engine check](../program/check-engine.sh) and `--kernel`. Preserve the failed attempt alongside the signed comparisons. The debit theorem establishes neither binary memory bounds nor the effect of the invoked programs. No change to the compiler pin.
 
+## F019 · Registry binary bounds
+
+[Register](../program/register.sha256) on compiler `bfc8ff5a` passed lowering and refinement. The [kernel run](../program/check-engine.sh) with `--kernel` stopped at the buffer and stack cell check. Diagnostics rejected `cell.spill`, `emitted.spill`, `emitted.host` and `emitted.buffers`. The first reported spill was a byte store in function 10, block 15, step 7. The diagnostics also report 32-byte copies. No read-bounds certificate was available.
+
+The [source scan](../program/RegisterFlat.lean) and [directory update](../program/RegisterProof.lean) require specified input images. Neither establishes the emitted program's buffer bounds. Keep the binary claim open pending evidence for the same file. No change to the compiler pin or clearing.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

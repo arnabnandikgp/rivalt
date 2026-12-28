@@ -35,7 +35,7 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     GovernRoute GovernInput GovernCheck GovernLookup GovernRoot GovernMarket GovernGate \
     GovernEdit GovernFive GovernAccess GovernRenew \
     GovernRisk GovernWords GovernWrites GovernReport GovernEmit GovernCommit \
-    Create CreateRent ProgramProofs; do
+    Create CreateRent Register RegisterProof RegisterFlat ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
@@ -45,14 +45,15 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
   "$bin/lean-svm" build Owner Program.Owner.entry --certify -o "$out/owner.so"
   "$bin/lean-svm" build Govern Program.Govern.entry --certify -o "$out/govern.so"
   "$bin/lean-svm" build Create Program.Create.entry --certify -o "$out/create.so"
-  (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256")
+  "$bin/lean-svm" build Register Program.Register.entry --certify -o "$out/register.so"
+  (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256")
 )
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
 if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
   failed=0
-  for mod in Owner Govern Create; do
+  for mod in Owner Govern Create Register; do
     name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
       >"$out/$name.diag" 2>&1 || failed=1
