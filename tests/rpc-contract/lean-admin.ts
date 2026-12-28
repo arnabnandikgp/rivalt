@@ -2618,6 +2618,64 @@ for (const price of [800000000000001n, 999999999999999n, 1000000000000000n]) {
     }
   }
 }
+// The hold caps elapsed time. Check the exact signed accumulator and
+// coverage limits under both schedules, including zero sequence.
+for (const compressed of [false, true]) {
+  const seconds = compressed ? 60 : 3600;
+  const hold = compressed ? 10 : 60;
+  const covered = seconds - hold;
+  const acceptedAt = BigInt(now - hold);
+  const full = BigInt(covered) * rateScale;
+  const segments: [Partial<typeof previous>, number?][] = [
+    [{ sequence: 0n, integral: 1n }, 6031],
+    [{ sequence: 0n, coverage: 1 }, 6031],
+    [{ sequence: 0n, lastRate: rateScale + 1n }],
+    [{ sequence: high }, 6031],
+    [{ acceptedAt: BigInt(now - seconds + 1) }],
+    [{ acceptedAt: BigInt(now - seconds) }, 6031],
+    [{ coverage: seconds + 1 }, 6031],
+    [{ coverage: covered + 1 }, 6031],
+  ];
+  for (const sign of [-1n, 1n]) {
+    const lastRate = sign * rateScale;
+    const integral = sign * full;
+    segments.push(
+      [{ lastRate, integral, coverage: covered }],
+      [{ lastRate, integral: -integral, coverage: covered }],
+      [{ lastRate, integral, coverage: covered, acceptedAt: acceptedAt + 1n }],
+      [{ lastRate, integral, coverage: covered, acceptedAt: acceptedAt - 1n }],
+      [{ lastRate: lastRate + sign }, 6031],
+      [{ lastRate, integral: integral + sign, coverage: covered }, 6031],
+    );
+  }
+  for (const [index, [overrides, error]] of segments.entries()) {
+    const prior = { ...previous, sequence: 1n, acceptedAt, ...overrides };
+    await compare(
+      `sample-interval-${seconds}-${index}`,
+      c.getSamplePremiumInstruction({
+        reporter: governance,
+        domain,
+        market,
+        marketState,
+        role: reporterRole,
+        risk,
+        funding,
+        accumulator,
+        ...prices,
+        sequence: prior.sequence,
+      }),
+      {
+        error,
+        snapshot: { profile: 2, nextFundingTime: BigInt(now + 1) },
+        records: [
+          [funding, paddedFunding({ ...fundingData, compressed })],
+          [accumulator, c.getFundingAccumulatorEncoder().encode(prior)],
+          [reporterRole, c.getRoleEncoder().encode(reporterData)],
+        ],
+      },
+    );
+  }
+}
 const finalize = c.getFinalizeFundingInstruction({
   domain,
   market,

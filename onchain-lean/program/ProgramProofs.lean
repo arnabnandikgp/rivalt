@@ -29,6 +29,7 @@ import WideProof
 import WideDivide
 import Fund
 import FundPremium
+import FundThrough
 import CollectProof
 import CashProof
 import TickProof

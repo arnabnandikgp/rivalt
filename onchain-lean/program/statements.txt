@@ -12308,6 +12308,308 @@ constructor:
               Program.FundRate.Output (Program.FundPremium.alloc s) t q r
 @Program.FundPremium.bounded : ∀ {x : Venue.Epoch.Depth} {r : Venue.Epoch.Quotient},
   Venue.Epoch.premium x = some r → r.ticks.natAbs ≤ 10 ^ 21 ∧ r.remainder.natAbs < r.denominator
+def Program.FundSigned.signed : Nat → Int :=
+fun v => if v < 2 ^ 127 then ↑v else ↑v - 2 ^ 128
+Program.FundSigned.pair : ∀ (lo hi : UInt64),
+  Program.FundSigned.signed (Program.WideValue.join lo hi) = Program.ActivateProof.pair lo hi
+@Program.FundSigned.decode : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    ∀ (i : Nat),
+      i + 16 ≤ List.length xs →
+        Program.FundSigned.signed (Program.WideMemory.value s (p + UInt64.ofNat i)) = Venue.RiskWire.signed xs i 16
+Program.FundSigned.bounded : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr),
+  Program.Fund.bounded p s =
+    LeanSVM.SvmStep.ok (decide ((Program.FundSigned.signed (Program.WideMemory.value s p)).natAbs ≤ 10 ^ 21)) s
+Program.FundSigned.absolute : ∀ (s : LeanSVM.SvmState) {p : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    ∀ (a : LeanSVM.Ptr),
+      Program.WideOperation.Writes s (Program.Wide.abs p a) p
+        (Program.FundSigned.signed (Program.WideMemory.value s a)).natAbs
+Program.FundSigned.valid : ∀ (v : Nat), v < 2 ^ 128 → Program.WideDivide.pack (Program.FundSigned.signed v) = v
+Program.FundSigned.representable : ∀ (x : Int),
+  x.natAbs < 2 ^ 127 → Program.FundSigned.signed (Program.WideDivide.pack x) = x
+Program.FundSigned.cast : ∀ (x : Int), ↑(Program.WideDivide.pack x) = x % 2 ^ 128
+Program.FundSigned.product : ∀ (x : Int) (k : Nat),
+  Program.WideDivide.pack x * k % 2 ^ 128 = Program.WideDivide.pack (x * ↑k)
+Program.FundSigned.sum : ∀ (x y : Int),
+  (Program.WideDivide.pack x + Program.WideDivide.pack y) % 2 ^ 128 = Program.WideDivide.pack (x + y)
+def Program.FundInterval.dt : Venue.Epoch.Schedule → Int → Venue.Epoch.Acc → Nat :=
+fun c now a => min (now - a.accepted).toNat c.hold
+def Program.FundInterval.Initial : Venue.Epoch.Acc → Prop :=
+fun a => a.covered = 0 ∧ a.integral = 0
+def Program.FundInterval.Window : Venue.Epoch.Schedule → Int → Int → Venue.Epoch.Acc → Prop :=
+fun c start now a =>
+  start ≤ a.accepted ∧
+    a.accepted ≤ now ∧ (now - a.accepted).toNat < 2 ^ 32 ∧ a.rate.natAbs ≤ 10 ^ 21 ∧ a.covered ≤ c.seconds
+def Program.FundInterval.Room : Venue.Epoch.Schedule → Int → Venue.Epoch.Acc → Prop :=
+fun c now a => a.integral.natAbs ≤ 10 ^ 21 * a.covered ∧ a.covered + Program.FundInterval.dt c now a ≤ c.seconds
+def Program.FundInterval.Admitted : Venue.Epoch.Schedule → Int → Int → Venue.Epoch.Acc → Prop :=
+fun c start now a =>
+  if a.seq = 0 then Program.FundInterval.Initial a
+  else Program.FundInterval.Window c start now a ∧ Program.FundInterval.Room c now a
+def Program.FundInterval.total : Venue.Epoch.Schedule → Int → Venue.Epoch.Acc → Int × Nat :=
+fun c now a =>
+  if a.seq = 0 then (0, 0)
+  else (a.integral + a.rate * ↑(Program.FundInterval.dt c now a), a.covered + Program.FundInterval.dt c now a)
+Program.FundInterval.host : ∀ (c : Venue.Epoch.Schedule) (start now : Int) (a : Venue.Epoch.Acc) (y : Int × Nat),
+  Venue.Epoch.through c start now a = some y ↔
+    Program.FundInterval.Admitted c start now a ∧ Program.FundInterval.total c now a = y
+@Program.FundInterval.bound : ∀ {c : Venue.Epoch.Schedule} {start now : Int} {a : Venue.Epoch.Acc} {y : Int × Nat},
+  Venue.Epoch.through c start now a = some y → y.fst.natAbs ≤ 10 ^ 21 * y.snd ∧ y.snd ≤ c.seconds
+structure Program.FundInterval.Timing (period lo hi : UInt64) (c : Venue.Epoch.Schedule) (start now : Int) : Prop
+number of parameters: 6
+fields:
+  Program.FundInterval.Timing.seconds : period.toNat = c.seconds
+  Program.FundInterval.Timing.profile : c.seconds = 60 ∧ c.hold = 10 ∨ c.seconds = 3600 ∧ c.hold = 60
+  Program.FundInterval.Timing.lower : ↑lo.toNat = start
+  Program.FundInterval.Timing.upper : ↑hi.toNat = now
+  Program.FundInterval.Timing.range : hi.toNat < 2 ^ 63
+constructor:
+  Program.FundInterval.Timing.mk {period lo hi : UInt64} {c : Venue.Epoch.Schedule} {start now : Int}
+    (seconds : period.toNat = c.seconds) (profile : c.seconds = 60 ∧ c.hold = 10 ∨ c.seconds = 3600 ∧ c.hold = 60)
+    (lower : ↑lo.toNat = start) (upper : ↑hi.toNat = now) (range : hi.toNat < 2 ^ 63) :
+    Program.FundInterval.Timing period lo hi c start now
+def Program.FundInterval.elapsed : UInt64 → UInt64 → UInt64 → UInt64 :=
+fun period last hi =>
+  have hold := if (period == 60) = true then 10 else 60;
+  if hi - last < hold then hi - last else hold
+@Program.FundInterval.window : ∀ {period lo hi last : UInt64} {c : Venue.Epoch.Schedule} {start now : Int}
+  {a : Venue.Epoch.Acc},
+  Program.FundInterval.Timing period lo hi c start now →
+    last.toBitVec.toInt = a.accepted →
+      (lo ≤ last ∧ last ≤ hi ∧ hi - last ≤ 4294967295 ∧ a.rate.natAbs ≤ 10 ^ 21 ∧ a.covered ≤ period.toNat ↔
+        Program.FundInterval.Window c start now a)
+@Program.FundInterval.held : ∀ {period lo hi last : UInt64} {c : Venue.Epoch.Schedule} {start now : Int}
+  {a : Venue.Epoch.Acc},
+  Program.FundInterval.Timing period lo hi c start now →
+    last.toBitVec.toInt = a.accepted →
+      Program.FundInterval.Window c start now a →
+        (Program.FundInterval.elapsed period last hi).toNat = Program.FundInterval.dt c now a
+structure Program.FundIntegral.Previous (s : LeanSVM.SvmState) (x : LeanSVM.Ptr) (a : Venue.Epoch.Acc) : Prop
+number of parameters: 3
+fields:
+  Program.FundIntegral.Previous.seq : s.readU64 (x + 50) = a.seq
+  Program.FundIntegral.Previous.accepted : (s.readU64 (x + 58)).toBitVec.toInt = a.accepted
+  Program.FundIntegral.Previous.rate : Program.FundSigned.signed (Program.WideMemory.value s (x + 66)) = a.rate
+  Program.FundIntegral.Previous.integral : Program.FundSigned.signed (Program.WideMemory.value s (x + 82)) = a.integral
+  Program.FundIntegral.Previous.covered : (s.readU32 (x + 98)).toNat = a.covered
+  Program.FundIntegral.Previous.room : UInt64.toNat x + 150 ≤ 2 ^ 64
+constructor:
+  Program.FundIntegral.Previous.mk {s : LeanSVM.SvmState} {x : LeanSVM.Ptr} {a : Venue.Epoch.Acc}
+    (seq : s.readU64 (x + 50) = a.seq) (accepted : (s.readU64 (x + 58)).toBitVec.toInt = a.accepted)
+    (rate : Program.FundSigned.signed (Program.WideMemory.value s (x + 66)) = a.rate)
+    (integral : Program.FundSigned.signed (Program.WideMemory.value s (x + 82)) = a.integral)
+    (covered : (s.readU32 (x + 98)).toNat = a.covered) (room : UInt64.toNat x + 150 ≤ 2 ^ 64) :
+    Program.FundIntegral.Previous s x a
+structure Program.FundIntegral.Result (s t : LeanSVM.SvmState) (out : LeanSVM.Ptr) (y : Int × Nat) : Prop
+number of parameters: 4
+fields:
+  Program.FundIntegral.Result.integral : Program.WideMemory.value t out = Program.WideDivide.pack y.fst
+  Program.FundIntegral.Result.covered : (t.readU32 (out + 16)).toNat = y.snd
+  Program.FundIntegral.Result.keep : ∀ (p : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat p → ¬LeanSVM.Verify.inSpanNat out 20 p → t.mem p = s.mem p
+  Program.FundIntegral.Result.level : t.stackSp = s.stackSp ∨ t.stackSp = s.stackSp - 32
+  Program.FundIntegral.Result.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.FundIntegral.Result.mk {s t : LeanSVM.SvmState} {out : LeanSVM.Ptr} {y : Int × Nat}
+    (integral : Program.WideMemory.value t out = Program.WideDivide.pack y.fst)
+    (covered : (t.readU32 (out + 16)).toNat = y.snd)
+    (keep :
+      ∀ (p : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat p → ¬LeanSVM.Verify.inSpanNat out 20 p → t.mem p = s.mem p)
+    (level : t.stackSp = s.stackSp ∨ t.stackSp = s.stackSp - 32)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.FundIntegral.Result s t out y
+@Program.FundIntegral.previous : ∀ {s : LeanSVM.SvmState} {x : LeanSVM.Ptr} {r : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s x r.data →
+    List.length r.data = 150 → Program.FundIntegral.Previous s x (Venue.FundingWire.acc r)
+@Program.FundIntegral.Previous.integralWord : ∀ {s : LeanSVM.SvmState} {x : LeanSVM.Ptr} {a : Venue.Epoch.Acc},
+  Program.FundIntegral.Previous s x a → Program.WideMemory.value s (x + 82) = Program.WideDivide.pack a.integral
+@Program.FundIntegral.Previous.rateWord : ∀ {s : LeanSVM.SvmState} {x : LeanSVM.Ptr} {a : Venue.Epoch.Acc},
+  Program.FundIntegral.Previous s x a → Program.WideMemory.value s (x + 66) = Program.WideDivide.pack a.rate
+@Program.FundIntegral.Previous.zero : ∀ {s : LeanSVM.SvmState} {x : LeanSVM.Ptr} {a : Venue.Epoch.Acc},
+  Program.FundIntegral.Previous s x a → (Program.WideMemory.value s (x + 82) = 0 ↔ a.integral = 0)
+@Program.FundIntegral.finish : ∀ {out : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  UInt64.toNat out + 20 ≤ 2 ^ 64 →
+    ∀ {y : Int × Nat},
+      Program.WideMemory.value s out = Program.WideDivide.pack y.fst →
+        ∀ {w : UInt32},
+          w.toNat = y.snd →
+            ∃ t, LeanSVM.storeU32 out 16 w s = LeanSVM.SvmStep.ok () t ∧ Program.FundIntegral.Result s t out y
+@Program.FundIntegral.write : ∀ {s t : LeanSVM.SvmState} {out : LeanSVM.Ptr} {y : Int × Nat},
+  Program.WideMemory.Stored s t out (Program.WideDivide.pack y.fst) →
+    UInt64.toNat out + 20 ≤ 2 ^ 64 →
+      ∀ (k : UInt32),
+        k.toNat = y.snd →
+          ∃ u, LeanSVM.storeU32 out 16 k t = LeanSVM.SvmStep.ok () u ∧ Program.FundIntegral.Result s u out y
+def Program.FundWeight.scratch : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 32
+def Program.FundWeight.alloc : LeanSVM.SvmState → LeanSVM.SvmState :=
+fun s =>
+  { mem := s.mem, logs := s.logs, stackSp := Program.FundWeight.scratch s, slot := s.slot,
+    epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch,
+    unixTimestamp := s.unixTimestamp, rent := s.rent, returnData := s.returnData,
+    returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+    txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+    cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+    cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+    secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+    callerSlots := s.callerSlots }
+structure Program.FundWeight.Place (s : LeanSVM.SvmState) (x out : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.FundWeight.Place.room : 32 ≤ s.stackSp.toNat
+  Program.FundWeight.Place.below : s.stackSp.toNat ≤ UInt64.toNat out
+  Program.FundWeight.Place.above : UInt64.toNat out + 20 ≤ UInt64.toNat x
+constructor:
+  Program.FundWeight.Place.mk {s : LeanSVM.SvmState} {x out : LeanSVM.Ptr} (room : 32 ≤ s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ UInt64.toNat out) (above : UInt64.toNat out + 20 ≤ UInt64.toNat x) :
+    Program.FundWeight.Place s x out
+structure Program.FundWeight.Live (s t : LeanSVM.SvmState) : Prop
+number of parameters: 2
+fields:
+  Program.FundWeight.Live.keep : ∀ (p : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat p → t.mem p = s.mem p
+  Program.FundWeight.Live.level : t.stackSp = Program.FundWeight.scratch s
+  Program.FundWeight.Live.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.FundWeight.Live.mk {s t : LeanSVM.SvmState}
+    (keep : ∀ (p : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat p → t.mem p = s.mem p)
+    (level : t.stackSp = Program.FundWeight.scratch s)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.FundWeight.Live s t
+@Program.FundWeight.Place.pos : ∀ {s : LeanSVM.SvmState} {x out : LeanSVM.Ptr},
+  Program.FundWeight.Place s x out → (Program.FundWeight.scratch s).toNat + 32 = s.stackSp.toNat
+@Program.FundWeight.Place.fit : ∀ {s : LeanSVM.SvmState} {x out : LeanSVM.Ptr},
+  Program.FundWeight.Place s x out → Program.WideMemory.Fits (Program.FundWeight.scratch s)
+@Program.FundWeight.Place.endPos : ∀ {s : LeanSVM.SvmState} {x out : LeanSVM.Ptr},
+  Program.FundWeight.Place s x out →
+    (Program.FundWeight.scratch s + 16).toNat = (Program.FundWeight.scratch s).toNat + 16
+@Program.FundWeight.Place.other : ∀ {s : LeanSVM.SvmState} {x out : LeanSVM.Ptr},
+  Program.FundWeight.Place s x out → Program.WideMemory.Fits (Program.FundWeight.scratch s + 16)
+@Program.FundWeight.Place.result : ∀ {s : LeanSVM.SvmState} {x out : LeanSVM.Ptr},
+  Program.FundWeight.Place s x out → UInt64.toNat out + 20 ≤ 2 ^ 64
+@Program.FundWeight.Live.thenTail : ∀ {s t u : LeanSVM.SvmState},
+  Program.FundWeight.Live s t → Program.FundScratch.Tail t u s.stackSp.toNat → Program.FundWeight.Live s u
+@Program.FundWeight.Live.previous : ∀ {s t : LeanSVM.SvmState} {x out : LeanSVM.Ptr} {a : Venue.Epoch.Acc},
+  Program.FundWeight.Live s t →
+    Program.FundWeight.Place s x out →
+      Program.FundIntegral.Previous s x a →
+        Program.WideMemory.value t (x + 66) = Program.WideDivide.pack a.rate ∧
+          Program.WideMemory.value t (x + 82) = Program.WideDivide.pack a.integral
+def Program.FundWeight.applyRate : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p x out covered duration => do
+  Program.Wide.times p (x + 66) duration
+  Program.Wide.add out p (x + 82)
+  LeanSVM.storeU32 out 16 (UInt64.toUInt32 (covered + duration))
+@Program.FundWeight.run : ∀ {s t : LeanSVM.SvmState} {x out : LeanSVM.Ptr} {a : Venue.Epoch.Acc}
+  {c : Venue.Epoch.Schedule} {now : Int},
+  Program.FundWeight.Place s x out →
+    Program.FundIntegral.Previous s x a →
+      Program.FundWeight.Live s t →
+        ∀ (covered duration : LeanSVM.Ptr),
+          UInt64.toNat duration = Program.FundInterval.dt c now a →
+            (UInt64.toUInt32 (covered + duration)).toNat = a.covered + Program.FundInterval.dt c now a →
+              ∃ u,
+                Program.FundWeight.applyRate (Program.FundWeight.scratch s) x out covered duration t =
+                    LeanSVM.SvmStep.ok () u ∧
+                  Program.FundIntegral.Result s u out
+                    (a.integral + a.rate * ↑(Program.FundInterval.dt c now a),
+                      a.covered + Program.FundInterval.dt c now a)
+def Program.FundCoverage.weighted : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun x out covered duration period fault => do
+  let p ← LeanSVM.stackAlloc 32
+  Program.Wide.scale p
+  Program.Wide.times p p covered
+  Program.Wide.abs (p + 16) (x + 82)
+  let __do_lift ← Program.Wide.less p (p + 16)
+  LeanSVM.SolanaM.require (!__do_lift && decide (covered + duration ≤ period)) fault
+  Program.FundWeight.applyRate p x out covered duration
+@Program.FundCoverage.durationBound : ∀ {lo hi period : LeanSVM.Ptr} {a : Venue.Epoch.Acc} {c : Venue.Epoch.Schedule}
+  {start now : Int},
+  Program.FundInterval.Timing period lo hi c start now →
+    Program.FundInterval.Window c start now a → a.covered + Program.FundInterval.dt c now a ≤ 3660
+@Program.FundCoverage.run : ∀ {s : LeanSVM.SvmState} {x out lo hi period covered duration : LeanSVM.Ptr}
+  {a : Venue.Epoch.Acc} {c : Venue.Epoch.Schedule} {start now : Int},
+  Program.FundWeight.Place s x out →
+    Program.FundIntegral.Previous s x a →
+      Program.FundInterval.Timing period lo hi c start now →
+        Program.FundInterval.Window c start now a →
+          UInt64.toNat covered = a.covered →
+            UInt64.toNat duration = Program.FundInterval.dt c now a →
+              ∀ (fault : LeanSVM.Ptr),
+                Program.FundSpec.Spec s (Program.FundCoverage.weighted x out covered duration period fault)
+                  (Program.FundInterval.Room c now a) fun t =>
+                  Program.FundIntegral.Result s t out
+                    (a.integral + a.rate * ↑(Program.FundInterval.dt c now a),
+                      a.covered + Program.FundInterval.dt c now a)
+def Program.FundThrough.empty : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun x out covered fault => do
+  let __do_lift ← Program.Wide.zero (x + 82)
+  LeanSVM.SolanaM.require (covered == 0 && __do_lift) fault
+  Program.Wide.set out 0 0
+  LeanSVM.storeU32 out 16 0
+  pure ()
+def Program.FundThrough.segment : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun x lo hi period out fault covered => do
+  let last ← LeanSVM.loadU64 x 58
+  let __do_lift ← Program.Fund.bounded (x + 66)
+  LeanSVM.SolanaM.require
+      (decide (lo ≤ last) && decide (last ≤ hi) && decide (hi - last ≤ 4294967295) && __do_lift &&
+        decide (covered ≤ period))
+      fault
+  Program.FundCoverage.weighted x out covered (Program.FundInterval.elapsed period last hi) period fault
+Program.FundThrough.parts : ∀ (x lo hi period out fault : LeanSVM.Ptr),
+  Program.Fund.throughTime x lo hi period out fault = do
+    let __do_lift ← LeanSVM.loadU32 x 98
+    have n : UInt64 := __do_lift.toUInt64
+    let __do_lift ← LeanSVM.loadU64 x 50
+    if (__do_lift == 0) = true then Program.FundThrough.empty x out n fault
+      else Program.FundThrough.segment x lo hi period out fault n
+@Program.FundThrough.reset : ∀ {s : LeanSVM.SvmState} {x out covered : LeanSVM.Ptr} {a : Venue.Epoch.Acc},
+  Program.FundWeight.Place s x out →
+    Program.FundIntegral.Previous s x a →
+      UInt64.toNat covered = a.covered →
+        ∀ (fault : LeanSVM.Ptr),
+          Program.FundSpec.Spec s (Program.FundThrough.empty x out covered fault) (Program.FundInterval.Initial a)
+            fun t => Program.FundIntegral.Result s t out (0, 0)
+@Program.FundThrough.advance : ∀ {s : LeanSVM.SvmState} {x out lo hi period covered : LeanSVM.Ptr} {a : Venue.Epoch.Acc}
+  {c : Venue.Epoch.Schedule} {start now : Int},
+  Program.FundWeight.Place s x out →
+    Program.FundIntegral.Previous s x a →
+      Program.FundInterval.Timing period lo hi c start now →
+        UInt64.toNat covered = a.covered →
+          ∀ (fault : LeanSVM.Ptr),
+            Program.FundSpec.Spec s (Program.FundThrough.segment x lo hi period out fault covered)
+              (Program.FundInterval.Window c start now a ∧ Program.FundInterval.Room c now a) fun t =>
+              Program.FundIntegral.Result s t out
+                (a.integral + a.rate * ↑(Program.FundInterval.dt c now a), a.covered + Program.FundInterval.dt c now a)
+@Program.FundThrough.run : ∀ {s : LeanSVM.SvmState} {x out lo hi period : LeanSVM.Ptr} {a : Venue.Epoch.Acc}
+  {c : Venue.Epoch.Schedule} {start now : Int},
+  Program.FundWeight.Place s x out →
+    Program.FundIntegral.Previous s x a →
+      Program.FundInterval.Timing period lo hi c start now →
+        ∀ (fault : LeanSVM.Ptr),
+          Program.FundSpec.Spec s (Program.Fund.throughTime x lo hi period out fault)
+            (Program.FundInterval.Admitted c start now a) fun t =>
+            Program.FundIntegral.Result s t out (Program.FundInterval.total c now a)
+@Program.FundThrough.committed : ∀ {s t : LeanSVM.SvmState} {x out lo hi period : LeanSVM.Ptr} {a : Venue.Epoch.Acc}
+  {c : Venue.Epoch.Schedule} {start now : Int},
+  Program.FundWeight.Place s x out →
+    Program.FundIntegral.Previous s x a →
+      Program.FundInterval.Timing period lo hi c start now →
+        ∀ {fault : LeanSVM.Ptr},
+          Program.Fund.throughTime x lo hi period out fault s = LeanSVM.SvmStep.ok () t →
+            ∃ y, Venue.Epoch.through c start now a = some y ∧ Program.FundIntegral.Result s t out y
+@Program.FundThrough.complete : ∀ {s : LeanSVM.SvmState} {x out lo hi period : LeanSVM.Ptr} {a : Venue.Epoch.Acc}
+  {c : Venue.Epoch.Schedule} {start now : Int},
+  Program.FundWeight.Place s x out →
+    Program.FundIntegral.Previous s x a →
+      Program.FundInterval.Timing period lo hi c start now →
+        ∀ (fault : LeanSVM.Ptr) {y : Int × Nat},
+          Venue.Epoch.through c start now a = some y →
+            ∃ t,
+              Program.Fund.throughTime x lo hi period out fault s = LeanSVM.SvmStep.ok () t ∧
+                Program.FundIntegral.Result s t out y
 def Program.CashProof.allowed : Venue.Custody.State → UInt64 → Bool → Prop :=
 fun a n w =>
   0 < n ∧
