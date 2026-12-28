@@ -176,7 +176,11 @@ run_cmd do
             `ReleaseInactive,
             `ReleasePayStore, `ReleaseLedger, `ReleaseMoney,
             `ReleaseFinish, `ReleaseContinuity, `ReleaseBranch,
-            `ReleaseCarry, `ReleaseEnd, `ReleaseAttempt].contains mod do continue
+            `ReleaseCarry, `ReleaseEnd, `ReleaseAttempt,
+            `ReleaseSlot, `ReleaseQuote, `ReleasePool,
+            `ReleaseCharged, `ReleaseChargeFrame, `ReleaseChargeImage,
+            `ReleaseChargeLedger, `ReleaseCollectRow, `ReleaseCollectPaid,
+            `ReleaseCollectCheck].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1147,6 +1151,21 @@ run_cmd do
       ``Program.ReleaseEnd.optional,``Program.ReleaseEnd.parts,
       ``Program.ReleaseEnd.receipt,``Program.ReleaseEnd.decision,
       ``Program.ReleaseAttempt.late,``Program.ReleaseAttempt.rollback,
-      ``Program.ReleaseAttempt.tail] do
+      ``Program.ReleaseAttempt.tail,
+      ``Program.ReleaseSlot.tail,``Program.ReleaseSlot.field,
+      ``Program.ReleaseSlot.leg,``Program.ReleaseSlot.source,
+      ``Program.ReleaseSlot.copied,``Program.ReleaseSlot.size,
+      ``Program.ReleaseSlot.host,``Program.ReleaseQuote.move,
+      ``Program.ReleasePool.position,``Program.ReleasePool.resolve,
+      ``Program.ReleasePool.necessary,``Program.ReleaseCharged.posted,
+      ``Program.ReleaseCharged.agrees,``Program.ReleaseChargeFrame.keep,
+      ``Program.ReleaseChargeFrame.fixed,``Program.ReleaseChargeFrame.finish,
+      ``Program.ReleaseChargeImage.images,``Program.ReleaseChargeLedger.amount,
+      ``Program.ReleaseChargeLedger.ledger,``Program.ReleaseCollectRow.free,
+      ``Program.ReleaseCollectPaid.accepted,``Program.ReleaseCollectPaid.result,
+      ``Program.ReleaseCollectCheck.applies,``Program.ReleaseCollectCheck.applied,
+      ``Program.ReleaseCollectCheck.receipt,``Program.ReleaseCollectCheck.decision,
+      ``Program.ReleaseCollectCheck.finish,``Program.ReleaseCollectCheck.unused,
+      ``Program.ReleaseCollectCheck.entry] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

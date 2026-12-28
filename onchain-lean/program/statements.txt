@@ -29375,3 +29375,483 @@ Program.ReleaseEnd.parts : ∀ (b : Program.ReleaseRoute.Slots) (ctx n left righ
       ∀ (n left right : LeanSVM.Ptr),
         (∃ u, Program.ReleaseRoute.tail b ctx n left right t = LeanSVM.SvmStep.ok () u) ↔
           Program.ReleaseEnd.allowed z m l amount
+def Program.ReleaseSlot.view : Venue.CashWire.Raw → Venue.CashWire.Raw :=
+fun p =>
+  { account := p.account, signer := p.signer, executable := p.executable,
+    data := Venue.Creation.zeros 154 ++ List.drop 53 p.data }
+def Program.ReleaseSlot.settledPosition : Venue.CashWire.Raw → Venue.Portfolio.Row → Venue.CashWire.Raw :=
+fun p x =>
+  { account := p.account, signer := p.signer, executable := p.executable,
+    data := Venue.Wire.put p.data 81 (Program.CollectCopy.body x) }
+Program.ReleaseSlot.tail : ∀ (p : Venue.CashWire.Raw),
+  List.drop 154 (Program.ReleaseSlot.view p).data = List.drop 53 p.data
+Program.ReleaseSlot.field : ∀ (p : Venue.CashWire.Raw) (i n : Nat),
+  Venue.Wire.read (Program.ReleaseSlot.view p).data (154 + i) n = Venue.Wire.read p.data (53 + i) n
+Program.ReleaseSlot.leg : ∀ (p : Venue.CashWire.Raw),
+  Venue.RiskWire.marketAt (Program.ReleaseSlot.view p) 0 = UInt32.ofNat (Venue.Wire.read p.data 53 4) ∧
+    Venue.RiskWire.readLeg (Program.ReleaseSlot.view p) 0 = Venue.Release.leg p
+@Program.ReleaseSlot.source : ∀ {p : Venue.CashWire.Raw} {s : LeanSVM.SvmState} {pp : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s pp p.data →
+    s.stackSp.toNat ≤ UInt64.toNat pp →
+      List.length p.data = 157 →
+        Program.FundBuffer.Source s (pp + 53) (List.drop (154 + 96 * 0) (Program.ReleaseSlot.view p).data) ∧
+          154 + 96 * 0 + 76 ≤ List.length (Program.ReleaseSlot.view p).data
+@Program.ReleaseSlot.copied : ∀ {p : Venue.CashWire.Raw} {s : LeanSVM.SvmState} {pp r : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row},
+  Program.OwnerImage.BytesAt s pp p.data →
+    List.length p.data = 157 →
+      Program.OwnerImage.BytesAt s r (Program.CollectCopy.body x) →
+        UInt64.toNat r + 48 ≤ UInt64.toNat pp →
+          ∃ t,
+            LeanSVM.memcpy (pp + 53 + 28) r 48 s = LeanSVM.SvmStep.ok () t ∧
+              Program.StoreImage.Updated s t pp (Program.ReleaseSlot.settledPosition p x).data ∧ t.stackSp = s.stackSp
+@Program.ReleaseSlot.size : ∀ {p : Venue.CashWire.Raw},
+  List.length p.data = 157 →
+    ∀ (x : Venue.Portfolio.Row), List.length (Program.ReleaseSlot.settledPosition p x).data = 157
+@Program.ReleaseSlot.host : ∀ {p : Venue.CashWire.Raw},
+  List.length p.data = 157 →
+    ∀ (x : Venue.Portfolio.Row) (left : LeanSVM.Ptr),
+      (Program.ReleasePayStore.position (Program.ReleaseSlot.settledPosition p x) left).data =
+        Venue.Wire.put (Venue.Wire.write64 p.data 45 left) 81 (Program.CollectCopy.body x)
+def Program.ReleaseQuote.total : Venue.Portfolio.Row → Nat :=
+fun x => (Venue.Portfolio.debt [x]).toNat
+structure Program.ReleaseQuote.Before (s : LeanSVM.SvmState) (ctx pp row lp : LeanSVM.Ptr) (p : Venue.CashWire.Raw)
+  (x : Venue.Portfolio.Row) (f : Venue.Custody.State) (n : Nat) : Prop
+number of parameters: 9
+fields:
+  Program.ReleaseQuote.Before.below : s.stackSp.toNat ≤ UInt64.toNat ctx
+  Program.ReleaseQuote.Before.gap : UInt64.toNat ctx + 160 ≤ UInt64.toNat row
+  Program.ReleaseQuote.Before.image : Program.OwnerImage.BytesAt s pp p.data
+  Program.ReleaseQuote.Before.size : List.length p.data = 157
+  Program.ReleaseQuote.Before.owner : Program.FundBuffer.Source s (s.readU64 (ctx + 16))
+      (Venue.Governance.asBytes p.account.key)
+  Program.ReleaseQuote.Before.keyLo : UInt64.toNat row + 80 ≤ (s.readU64 (ctx + 16)).toNat
+  Program.ReleaseQuote.Before.keyHi : (s.readU64 (ctx + 16)).toNat + 32 ≤ UInt64.toNat pp
+  Program.ReleaseQuote.Before.high : UInt64.toNat pp + 157 ≤ UInt64.toNat lp
+  Program.ReleaseQuote.Before.cell : Program.CollectProgress.SlotData s row x
+  Program.ReleaseQuote.Before.quote : Program.CollectQuote.Inputs s ctx row lp (Program.ReleaseQuote.total x) 0
+      (Venue.Portfolio.due x).toNat f
+  Program.ReleaseQuote.Before.market : x.market = UInt32.ofNat (Venue.Wire.read p.data 53 4)
+  Program.ReleaseQuote.Before.leg : x.leg = Venue.Release.leg p
+  Program.ReleaseQuote.Before.space : n ≤ s.stackSp.toNat
+constructor:
+  Program.ReleaseQuote.Before.mk {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+    {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {n : Nat} (below : s.stackSp.toNat ≤ UInt64.toNat ctx)
+    (gap : UInt64.toNat ctx + 160 ≤ UInt64.toNat row) (image : Program.OwnerImage.BytesAt s pp p.data)
+    (size : List.length p.data = 157)
+    (owner : Program.FundBuffer.Source s (s.readU64 (ctx + 16)) (Venue.Governance.asBytes p.account.key))
+    (keyLo : UInt64.toNat row + 80 ≤ (s.readU64 (ctx + 16)).toNat)
+    (keyHi : (s.readU64 (ctx + 16)).toNat + 32 ≤ UInt64.toNat pp) (high : UInt64.toNat pp + 157 ≤ UInt64.toNat lp)
+    (cell : Program.CollectProgress.SlotData s row x)
+    (quote : Program.CollectQuote.Inputs s ctx row lp (Program.ReleaseQuote.total x) 0 (Venue.Portfolio.due x).toNat f)
+    (market : x.market = UInt32.ofNat (Venue.Wire.read p.data 53 4)) (leg : x.leg = Venue.Release.leg p)
+    (space : n ≤ s.stackSp.toNat) : Program.ReleaseQuote.Before s ctx pp row lp p x f n
+@Program.ReleaseQuote.move : ∀ {s t : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {f : Venue.Custody.State},
+  Program.ReleaseQuote.Before s ctx pp row lp p x f 368 →
+    Program.CollectView.Effect s t ctx 104 →
+      UInt64.toNat lp + 68 ≤ 2 ^ 64 → Program.ReleaseQuote.Before t ctx pp row lp p x f 264
+structure Program.ReleasePool.Input (s : LeanSVM.SvmState) (ctx pp row lp : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (domain : Venue.CashAccounts.Key) (p : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw) (keys : Venue.RiskWire.Keys)
+  (used : List Venue.CashAccounts.Key) (x : Venue.Portfolio.Row) (f : Venue.Custody.State) : Prop
+number of parameters: 13
+fields:
+  Program.ReleasePool.Input.before : Program.ReleaseQuote.Before s ctx pp row lp p x f 368
+  Program.ReleasePool.Input.table : Program.CollectView.View s ctx xs used
+  Program.ReleasePool.Input.links : Program.CollectShardCheck.Links s ctx (pp + 53) e domain x.market
+  Program.ReleasePool.Input.address : Program.CollectShard.Derived s ctx (pp + 53) keys.settlement
+  Program.ReleasePool.Input.size : ∀ (pool : Venue.CashWire.Raw),
+      Venue.RiskWire.lookup xs keys.settlement = some pool → List.length pool.data = 88
+  Program.ReleasePool.Input.order : ∀ (acc : LeanSVM.Ptr) (pool : Venue.CashWire.Raw),
+      Program.GovernInput.Image (Program.CollectTable.input s) acc pool →
+        pool ∈ xs → UInt64.toNat lp + 76 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr acc)
+constructor:
+  Program.ReleasePool.Input.mk {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {domain : Venue.CashAccounts.Key} {p : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+    {keys : Venue.RiskWire.Keys} {used : List Venue.CashAccounts.Key} {x : Venue.Portfolio.Row}
+    {f : Venue.Custody.State} (before : Program.ReleaseQuote.Before s ctx pp row lp p x f 368)
+    (table : Program.CollectView.View s ctx xs used)
+    (links : Program.CollectShardCheck.Links s ctx (pp + 53) e domain x.market)
+    (address : Program.CollectShard.Derived s ctx (pp + 53) keys.settlement)
+    (size :
+      ∀ (pool : Venue.CashWire.Raw), Venue.RiskWire.lookup xs keys.settlement = some pool → List.length pool.data = 88)
+    (order :
+      ∀ (acc : LeanSVM.Ptr) (pool : Venue.CashWire.Raw),
+        Program.GovernInput.Image (Program.CollectTable.input s) acc pool →
+          pool ∈ xs → UInt64.toNat lp + 76 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr acc)) :
+    Program.ReleasePool.Input s ctx pp row lp e domain p xs keys used x f
+@Program.ReleasePool.position : ∀ {t : LeanSVM.SvmState} {ctx pp row lp acc : LeanSVM.Ptr} {p pool : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key},
+  Program.ReleaseQuote.Before t ctx pp row lp p x f 264 →
+    Program.GovernInput.Image (Program.CollectTable.input t) acc pool →
+      List.length pool.data = 88 →
+        Program.CollectShardCheck.Valid e pool domain x.market →
+          UInt64.toNat lp + 76 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr acc) →
+            Program.CollectLogFrame.Position t ctx (pp + 53) row lp (LeanSVM.AccountView.dataPtr acc)
+              (Program.ReleaseSlot.view p) 0 domain p.account.key
+structure Program.ReleasePool.Selected (s t : LeanSVM.SvmState) (ctx pp row lp acc : LeanSVM.Ptr)
+  (domain : Venue.CashAccounts.Key) (p pool : Venue.CashWire.Raw) (x : Venue.Portfolio.Row) (f : Venue.Custody.State)
+  (xs : List Venue.CashWire.Raw) (used : List Venue.CashAccounts.Key) : Prop
+number of parameters: 14
+fields:
+  Program.ReleasePool.Selected.image : Program.GovernInput.Image (Program.CollectTable.input t) acc pool
+  Program.ReleasePool.Selected.view : Program.CollectView.View t ctx xs (pool.account.key :: used)
+  Program.ReleasePool.Selected.effect : Program.CollectView.Effect s t ctx 104
+  Program.ReleasePool.Selected.hit : Program.Collect.shard ctx (pp + 53) s =
+      LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr acc) t
+  Program.ReleasePool.Selected.data : Program.ReleaseQuote.Before t ctx pp row lp p x f 264
+  Program.ReleasePool.Selected.pos : Program.CollectLogFrame.Position t ctx (pp + 53) row lp
+      (LeanSVM.AccountView.dataPtr acc) (Program.ReleaseSlot.view p) 0 domain p.account.key
+  Program.ReleasePool.Selected.size : List.length pool.data = 88
+  Program.ReleasePool.Selected.order : UInt64.toNat lp + 76 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr acc)
+constructor:
+  Program.ReleasePool.Selected.mk {s t : LeanSVM.SvmState} {ctx pp row lp acc : LeanSVM.Ptr}
+    {domain : Venue.CashAccounts.Key} {p pool : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {f : Venue.Custody.State}
+    {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key}
+    (image : Program.GovernInput.Image (Program.CollectTable.input t) acc pool)
+    (view : Program.CollectView.View t ctx xs (pool.account.key :: used))
+    (effect : Program.CollectView.Effect s t ctx 104)
+    (hit : Program.Collect.shard ctx (pp + 53) s = LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr acc) t)
+    (data : Program.ReleaseQuote.Before t ctx pp row lp p x f 264)
+    (pos :
+      Program.CollectLogFrame.Position t ctx (pp + 53) row lp (LeanSVM.AccountView.dataPtr acc)
+        (Program.ReleaseSlot.view p) 0 domain p.account.key)
+    (size : List.length pool.data = 88)
+    (order : UInt64.toNat lp + 76 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr acc)) :
+    Program.ReleasePool.Selected s t ctx pp row lp acc domain p pool x f xs used
+@Program.ReleasePool.resolve : ∀ {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p pool : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key}
+  {xs : List Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {used : List Venue.CashAccounts.Key},
+  Program.ReleasePool.Input s ctx pp row lp e domain p xs keys used x f →
+    Venue.RiskWire.lookup xs keys.settlement = some pool →
+      Program.CollectShardCheck.Valid e pool domain x.market →
+        ∃ acc t, Program.ReleasePool.Selected s t ctx pp row lp acc domain p pool x f xs used
+@Program.ReleasePool.necessary : ∀ {s t : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key}
+  {xs : List Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {used : List Venue.CashAccounts.Key},
+  Program.ReleasePool.Input s ctx pp row lp e domain p xs keys used x f →
+    Program.Collect.applyRow ctx (pp + 53) row lp s = LeanSVM.SvmStep.ok () t →
+      ∃ pool seq,
+        Venue.RiskWire.lookup xs keys.settlement = some pool ∧
+          Program.CollectShardCheck.Valid e pool domain x.market ∧
+            Program.CollectShardHost.Fits pool (Program.ReleasePayment.credit x) seq
+structure Program.ReleaseCharged.Applied (t y : LeanSVM.SvmState) (ctx pp row lp acc seq : LeanSVM.Ptr)
+  (domain : Venue.CashAccounts.Key) (p : Venue.CashWire.Raw) (x : Venue.Portfolio.Row) (f : Venue.Custody.State) : Prop
+number of parameters: 12
+fields:
+  Program.ReleaseCharged.Applied.effects : ∃ u,
+      Program.CollectLogged.Receipt t u ctx row lp (LeanSVM.AccountView.dataPtr acc) seq domain p.account.key x
+          (Program.ReleaseQuote.total x) 0 f ∧
+        Program.StoreImage.Updated u y pp (Program.ReleaseSlot.settledPosition p x).data
+  Program.ReleaseCharged.Applied.trace : Program.OwnerEvents.traceOf y =
+      Program.OwnerEvents.traceOf
+        (Program.OwnerTriple.logged t
+          [Program.CollectLogged.event t (LeanSVM.AccountView.dataPtr acc) seq domain p.account.key x
+              (Program.ReleaseQuote.total x) 0])
+  Program.ReleaseCharged.Applied.level : y.stackSp.toNat + 264 = t.stackSp.toNat
+constructor:
+  Program.ReleaseCharged.Applied.mk {t y : LeanSVM.SvmState} {ctx pp row lp acc seq : LeanSVM.Ptr}
+    {domain : Venue.CashAccounts.Key} {p : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {f : Venue.Custody.State}
+    (effects :
+      ∃ u,
+        Program.CollectLogged.Receipt t u ctx row lp (LeanSVM.AccountView.dataPtr acc) seq domain p.account.key x
+            (Program.ReleaseQuote.total x) 0 f ∧
+          Program.StoreImage.Updated u y pp (Program.ReleaseSlot.settledPosition p x).data)
+    (trace :
+      Program.OwnerEvents.traceOf y =
+        Program.OwnerEvents.traceOf
+          (Program.OwnerTriple.logged t
+            [Program.CollectLogged.event t (LeanSVM.AccountView.dataPtr acc) seq domain p.account.key x
+                (Program.ReleaseQuote.total x) 0]))
+    (level : y.stackSp.toNat + 264 = t.stackSp.toNat) :
+    Program.ReleaseCharged.Applied t y ctx pp row lp acc seq domain p x f
+@Program.ReleaseCharged.posted : ∀ {s : LeanSVM.SvmState} {ctx pp row lp seq : LeanSVM.Ptr}
+  {p pool : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {e : Venue.Governance.Env}
+  {domain : Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys}
+  {used : List Venue.CashAccounts.Key},
+  Program.ReleasePool.Input s ctx pp row lp e domain p xs keys used x f →
+    Venue.RiskWire.lookup xs keys.settlement = some pool →
+      Program.CollectShardCheck.Valid e pool domain x.market →
+        Program.CollectShardHost.Fits pool (Program.ReleasePayment.credit x) seq →
+          ∃ acc t y,
+            Program.ReleasePool.Selected s t ctx pp row lp acc domain p pool x f xs used ∧
+              Program.Collect.applyRow ctx (pp + 53) row lp s = LeanSVM.SvmStep.ok () y ∧
+                Program.ReleaseCharged.Applied t y ctx pp row lp acc seq domain p x f
+@Program.ReleaseCharged.agrees : ∀ {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key}
+  {keys : Venue.RiskWire.Keys} {used : List Venue.CashAccounts.Key} {st : Venue.Cross.Stage},
+  Program.ReleasePool.Input s ctx pp row lp e domain p st.remaining keys used x f →
+    ((∃ y, Program.Collect.applyRow ctx (pp + 53) row lp s = LeanSVM.SvmStep.ok () y) ↔
+      ∃ result,
+        Venue.Cross.credit e.runtime domain p.account.key st keys x (Program.ReleasePayment.credit x) = some result)
+@Program.ReleaseChargeFrame.keep : ∀ {s t y : LeanSVM.SvmState} {ctx pp row lp acc seq : LeanSVM.Ptr}
+  {p pool : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {domain : Venue.CashAccounts.Key}
+  {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key},
+  Program.ReleasePool.Selected s t ctx pp row lp acc domain p pool x f xs used →
+    Program.ReleaseCharged.Applied t y ctx pp row lp acc seq domain p x f →
+      ∀ (j : LeanSVM.Ptr),
+        t.stackSp.toNat ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 128 ∨ UInt64.toNat ctx + 152 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat row + 64 ∨ UInt64.toNat row + 80 ≤ UInt64.toNat j →
+              ¬LeanSVM.Verify.inSpanNat pp 157 j →
+                Program.CollectLedgerFrame.Outside lp j →
+                  UInt64.toNat j < UInt64.toNat (LeanSVM.AccountView.dataPtr acc) + 48 ∨
+                      UInt64.toNat (LeanSVM.AccountView.dataPtr acc) + 88 ≤ UInt64.toNat j →
+                    y.mem j = t.mem j
+@Program.ReleaseChargeFrame.fixed : ∀ {s t y : LeanSVM.SvmState} {ctx pp row lp acc seq : LeanSVM.Ptr}
+  {p pool : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {domain : Venue.CashAccounts.Key}
+  {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key},
+  Program.ReleasePool.Selected s t ctx pp row lp acc domain p pool x f xs used →
+    Program.ReleaseCharged.Applied t y ctx pp row lp acc seq domain p x f →
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat row + 80 ≤ UInt64.toNat j →
+          ¬LeanSVM.Verify.inSpanNat pp 157 j →
+            Program.CollectLedgerFrame.Outside lp j →
+              UInt64.toNat j < UInt64.toNat (LeanSVM.AccountView.dataPtr acc) + 48 ∨
+                  UInt64.toNat (LeanSVM.AccountView.dataPtr acc) + 88 ≤ UInt64.toNat j →
+                y.mem j = s.mem j
+@Program.ReleaseChargeFrame.finish : ∀ {s t y : LeanSVM.SvmState} {ctx pp row lp acc seq : LeanSVM.Ptr}
+  {p pool : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {domain : Venue.CashAccounts.Key}
+  {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key},
+  Program.ReleasePool.Selected s t ctx pp row lp acc domain p pool x f xs used →
+    Program.ReleaseCharged.Applied t y ctx pp row lp acc seq domain p x f →
+      ∀ (z : LeanSVM.SvmState),
+        Program.Collect.finish ctx y = LeanSVM.SvmStep.ok () z ↔
+          Venue.Cross.accountSet xs (pool.account.key :: used) = true ∧ z = y
+def Program.ReleaseChargeImage.event : Venue.CashAccounts.Key →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Portfolio.Row → LeanSVM.Ptr → List UInt8 :=
+fun domain p pool x seq =>
+  have c := Program.ReleasePayment.credit x;
+  Venue.Cross.collectionLog domain p.account.key x c seq (Program.CollectShardHost.funds pool c)
+    (Program.CollectShardHost.residue pool c)
+@Program.ReleaseChargeImage.images : ∀ {s t y : LeanSVM.SvmState} {ctx pp row lp acc seq : LeanSVM.Ptr}
+  {p pool : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {domain : Venue.CashAccounts.Key}
+  {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key},
+  Program.ReleasePool.Selected s t ctx pp row lp acc domain p pool x f xs used →
+    Program.ReleaseCharged.Applied t y ctx pp row lp acc seq domain p x f →
+      Program.OwnerImage.BytesAt y (LeanSVM.AccountView.dataPtr acc)
+          (Program.CollectShardHost.updated pool (Program.ReleasePayment.credit x) seq) ∧
+        Program.OwnerImage.BytesAt y pp (Program.ReleaseSlot.settledPosition p x).data ∧
+          Program.CollectFunding.Allocation y lp f (Venue.Portfolio.due x).toNat ∧
+            Program.CollectDebit.Paid y ctx (Venue.Portfolio.due x).toNat ∧
+              Program.OwnerEvents.traceOf y =
+                  Program.OwnerEvents.traceOf
+                    (Program.OwnerTriple.logged s [Program.ReleaseChargeImage.event domain p pool x seq]) ∧
+                y.stackSp.toNat + 368 = s.stackSp.toNat
+Program.ReleaseChargeLedger.amount : ∀ (x : Venue.Portfolio.Row),
+  (Program.ReleasePayment.credit x).atoms.toNat = Program.CollectCharge.billed (Venue.Portfolio.due x).toNat
+@Program.ReleaseChargeLedger.ledger : ∀ {s t y : LeanSVM.SvmState} {ctx pp row lp acc seq : LeanSVM.Ptr}
+  {p pool : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {e : Venue.Governance.Env}
+  {domain : Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys}
+  {used : List Venue.CashAccounts.Key} {l : Venue.CashWire.Raw},
+  Program.ReleasePool.Input s ctx pp row lp e domain p xs keys used x f →
+    Program.ReleasePool.Selected s t ctx pp row lp acc domain p pool x f xs used →
+      Program.ReleaseCharged.Applied t y ctx pp row lp acc seq domain p x f →
+        Program.OwnerImage.BytesAt s lp l.data →
+          List.length l.data = 76 → Program.ReleaseLedger.Input y ctx lp l (Program.ReleasePayment.credit x).atoms.toNat
+def Program.ReleaseCollectRow.riskKeys : Venue.RiskWire.Keys →
+  List Venue.CashAccounts.Key → List Venue.CashAccounts.Key :=
+fun k used => k.state :: k.risk :: used
+structure Program.ReleaseCollectRow.Free (s : LeanSVM.SvmState) (ctx pp row lp : LeanSVM.Ptr) (p : Venue.CashWire.Raw)
+  (xs : List Venue.CashWire.Raw) (used : List Venue.CashAccounts.Key) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 9
+fields:
+  Program.ReleaseCollectRow.Free.empty : Venue.Portfolio.due x = 0
+  Program.ReleaseCollectRow.Free.cell : Program.CollectProgress.SlotData s row x
+  Program.ReleaseCollectRow.Free.data : Program.OwnerImage.BytesAt s pp p.data
+  Program.ReleaseCollectRow.Free.size : List.length p.data = 157
+  Program.ReleaseCollectRow.Free.gap : UInt64.toNat ctx + 160 ≤ UInt64.toNat row
+  Program.ReleaseCollectRow.Free.low : UInt64.toNat row + 80 ≤ UInt64.toNat pp
+  Program.ReleaseCollectRow.Free.high : UInt64.toNat pp + 157 ≤ UInt64.toNat lp
+  Program.ReleaseCollectRow.Free.noCharge : s.readU64 (ctx + 144) = 0
+  Program.ReleaseCollectRow.Free.table : Program.CollectView.View s ctx xs used
+constructor:
+  Program.ReleaseCollectRow.Free.mk {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+    {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key} {x : Venue.Portfolio.Row}
+    (empty : Venue.Portfolio.due x = 0) (cell : Program.CollectProgress.SlotData s row x)
+    (data : Program.OwnerImage.BytesAt s pp p.data) (size : List.length p.data = 157)
+    (gap : UInt64.toNat ctx + 160 ≤ UInt64.toNat row) (low : UInt64.toNat row + 80 ≤ UInt64.toNat pp)
+    (high : UInt64.toNat pp + 157 ≤ UInt64.toNat lp) (noCharge : s.readU64 (ctx + 144) = 0)
+    (table : Program.CollectView.View s ctx xs used) : Program.ReleaseCollectRow.Free s ctx pp row lp p xs used x
+structure Program.ReleaseCollectRow.Ready (s : LeanSVM.SvmState) (ctx pp row lp : LeanSVM.Ptr)
+  (e : Venue.Governance.Env) (domain : Venue.CashAccounts.Key) (p l : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw)
+  (keys : Venue.RiskWire.Keys) (used : List Venue.CashAccounts.Key) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 13
+fields:
+  Program.ReleaseCollectRow.Ready.ledger : Program.OwnerImage.BytesAt s lp l.data
+  Program.ReleaseCollectRow.Ready.size : List.length l.data = 76
+  Program.ReleaseCollectRow.Ready.branch : Program.ReleaseCollectRow.Free s ctx pp row lp p xs
+        (Program.ReleaseCollectRow.riskKeys keys used) x ∨
+      ∃ f,
+        Program.ReleasePool.Input s ctx pp row lp e domain p xs keys (Program.ReleaseCollectRow.riskKeys keys used) x f
+constructor:
+  Program.ReleaseCollectRow.Ready.mk {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {domain : Venue.CashAccounts.Key} {p l : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+    {keys : Venue.RiskWire.Keys} {used : List Venue.CashAccounts.Key} {x : Venue.Portfolio.Row}
+    (ledger : Program.OwnerImage.BytesAt s lp l.data) (size : List.length l.data = 76)
+    (branch :
+      Program.ReleaseCollectRow.Free s ctx pp row lp p xs (Program.ReleaseCollectRow.riskKeys keys used) x ∨
+        ∃ f,
+          Program.ReleasePool.Input s ctx pp row lp e domain p xs keys (Program.ReleaseCollectRow.riskKeys keys used) x
+            f) :
+    Program.ReleaseCollectRow.Ready s ctx pp row lp e domain p l xs keys used x
+def Program.ReleaseCollectRow.untouched : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s y pp row lp q =>
+  ∀ (j : LeanSVM.Ptr),
+    UInt64.toNat row + 80 ≤ UInt64.toNat j →
+      ¬LeanSVM.Verify.inSpanNat pp 157 j →
+        Program.CollectLedgerFrame.Outside lp j →
+          UInt64.toNat j < UInt64.toNat q + 48 ∨ UInt64.toNat q + 88 ≤ UInt64.toNat j → y.mem j = s.mem j
+def Program.ReleaseCollectRow.changes : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          Venue.CashAccounts.Key →
+            Venue.CashWire.Raw →
+              List Venue.CashWire.Raw →
+                Venue.RiskWire.Keys → Venue.Portfolio.Row → Venue.Cross.Stage → Venue.Cross.Stage → Prop :=
+fun s y pp row lp domain p xs keys x st out =>
+  (Venue.Portfolio.due x = 0 ∧
+      out =
+          { margin := st.margin, remaining := st.remaining, used := Program.ReleaseCollectRow.riskKeys keys st.used,
+            logs := st.logs } ∧
+        ∀ (j : LeanSVM.Ptr), ¬LeanSVM.Verify.inSpanNat pp 157 j → y.mem j = s.mem j) ∨
+    0 < Venue.Portfolio.due x ∧
+      ∃ pool seq acc,
+        Venue.RiskWire.lookup xs keys.settlement = some pool ∧
+          Program.GovernInput.Image (Program.CollectTable.input s) acc pool ∧
+            UInt64.toNat lp + 76 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr acc) ∧
+              out =
+                  Program.CollectShardHost.stage domain p.account.key st keys x (Program.ReleasePayment.credit x) pool
+                    seq ∧
+                Program.OwnerImage.BytesAt y (LeanSVM.AccountView.dataPtr acc)
+                    (Program.CollectShardHost.updated pool (Program.ReleasePayment.credit x) seq) ∧
+                  Program.ReleaseCollectRow.untouched s y pp row lp (LeanSVM.AccountView.dataPtr acc)
+structure Program.ReleaseCollectRow.Post (s y : LeanSVM.SvmState) (ctx pp row lp : LeanSVM.Ptr)
+  (domain : Venue.CashAccounts.Key) (p l : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw)
+  (keys : Venue.RiskWire.Keys) (x : Venue.Portfolio.Row) (st out : Venue.Cross.Stage) : Prop
+number of parameters: 14
+fields:
+  Program.ReleaseCollectRow.Post.position : Program.OwnerImage.BytesAt y pp
+      (Program.ReleaseSlot.settledPosition p x).data
+  Program.ReleaseCollectRow.Post.ledger : Program.ReleaseLedger.Input y ctx lp l
+      (Program.ReleasePayment.credit x).atoms.toNat
+  Program.ReleaseCollectRow.Post.effects : Program.ReleaseCollectRow.changes s y pp row lp domain p xs keys x st out
+  Program.ReleaseCollectRow.Post.trace : Program.OwnerEvents.traceOf y =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s out.logs)
+  Program.ReleaseCollectRow.Post.level : y.stackSp.toNat + 368 * out.logs.length = s.stackSp.toNat
+  Program.ReleaseCollectRow.Post.mask : ∀ (z : LeanSVM.SvmState),
+      Program.Collect.finish ctx y = LeanSVM.SvmStep.ok () z ↔ Venue.Cross.accountSet xs out.used = true ∧ z = y
+constructor:
+  Program.ReleaseCollectRow.Post.mk {s y : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr}
+    {domain : Venue.CashAccounts.Key} {p l : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+    {keys : Venue.RiskWire.Keys} {x : Venue.Portfolio.Row} {st out : Venue.Cross.Stage}
+    (position : Program.OwnerImage.BytesAt y pp (Program.ReleaseSlot.settledPosition p x).data)
+    (ledger : Program.ReleaseLedger.Input y ctx lp l (Program.ReleasePayment.credit x).atoms.toNat)
+    (effects : Program.ReleaseCollectRow.changes s y pp row lp domain p xs keys x st out)
+    (trace : Program.OwnerEvents.traceOf y = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s out.logs))
+    (level : y.stackSp.toNat + 368 * out.logs.length = s.stackSp.toNat)
+    (mask :
+      ∀ (z : LeanSVM.SvmState),
+        Program.Collect.finish ctx y = LeanSVM.SvmStep.ok () z ↔ Venue.Cross.accountSet xs out.used = true ∧ z = y) :
+    Program.ReleaseCollectRow.Post s y ctx pp row lp domain p l xs keys x st out
+def Program.ReleaseCollectRow.host : Venue.Governance.Env →
+  Venue.CashAccounts.Key →
+    Venue.CashWire.Raw → Venue.Cross.Stage → Venue.RiskWire.Keys → Venue.Portfolio.Row → Option Venue.Cross.Stage :=
+fun e domain p st keys x =>
+  Venue.Cross.credit e.runtime domain p.account.key st keys x (Program.ReleasePayment.credit x)
+@Program.ReleaseCollectRow.free : ∀ {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {xs : List Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {st : Venue.Cross.Stage}
+  {l : Venue.CashWire.Raw},
+  Program.ReleaseCollectRow.Free s ctx pp row lp p xs (Program.ReleaseCollectRow.riskKeys keys st.used) x →
+    Program.OwnerImage.BytesAt s lp l.data →
+      List.length l.data = 76 →
+        st.logs = [] →
+          ∀ (e : Venue.Governance.Env) (domain : Venue.CashAccounts.Key),
+            ∃ y result,
+              Program.Collect.applyRow ctx (pp + 53) row lp s = LeanSVM.SvmStep.ok () y ∧
+                Program.ReleaseCollectRow.host e domain p st keys x = some result ∧
+                  Program.ReleaseCollectRow.Post s y ctx pp row lp domain p l xs keys x st result
+@Program.ReleaseCollectPaid.accepted : ∀ {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key}
+  {xs : List Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {st : Venue.Cross.Stage},
+  Program.ReleasePool.Input s ctx pp row lp e domain p xs keys (Program.ReleaseCollectRow.riskKeys keys st.used) x f →
+    Venue.RiskWire.lookup st.remaining keys.settlement = Venue.RiskWire.lookup xs keys.settlement →
+      ((∃ y, Program.Collect.applyRow ctx (pp + 53) row lp s = LeanSVM.SvmStep.ok () y) ↔
+        ∃ result, Program.ReleaseCollectRow.host e domain p st keys x = some result)
+@Program.ReleaseCollectPaid.result : ∀ {s y : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {f : Venue.Custody.State} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key}
+  {xs : List Venue.CashWire.Raw} {keys : Venue.RiskWire.Keys} {st out : Venue.Cross.Stage} {l : Venue.CashWire.Raw},
+  Program.ReleasePool.Input s ctx pp row lp e domain p xs keys (Program.ReleaseCollectRow.riskKeys keys st.used) x f →
+    Venue.RiskWire.lookup st.remaining keys.settlement = Venue.RiskWire.lookup xs keys.settlement →
+      Program.OwnerImage.BytesAt s lp l.data →
+        List.length l.data = 76 →
+          st.logs = [] →
+            Program.Collect.applyRow ctx (pp + 53) row lp s = LeanSVM.SvmStep.ok () y →
+              Program.ReleaseCollectRow.host e domain p st keys x = some out →
+                Program.ReleaseCollectRow.Post s y ctx pp row lp domain p l xs keys x st out
+def Program.ReleaseCollectCheck.run : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx pp row lp => do
+  Program.Collect.applyRow ctx (pp + 53) row lp
+  Program.Collect.finish ctx
+def Program.ReleaseCollectCheck.allowed : Venue.Governance.Env →
+  Venue.CashAccounts.Key →
+    Venue.CashWire.Raw →
+      List Venue.CashWire.Raw →
+        Venue.Cross.Stage → Venue.RiskWire.Keys → Venue.Portfolio.Row → Venue.Cross.Stage → Prop :=
+fun e domain p xs st keys x out =>
+  Program.ReleaseCollectRow.host e domain p st keys x = some out ∧ Venue.Cross.accountSet xs out.used = true
+@Program.ReleaseCollectCheck.applies : ∀ {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw}
+  {keys : Venue.RiskWire.Keys} {st : Venue.Cross.Stage} {l : Venue.CashWire.Raw},
+  Program.ReleaseCollectRow.Ready s ctx pp row lp e domain p l xs keys st.used x →
+    st.logs = [] →
+      Venue.RiskWire.lookup st.remaining keys.settlement = Venue.RiskWire.lookup xs keys.settlement →
+        ((∃ y, Program.Collect.applyRow ctx (pp + 53) row lp s = LeanSVM.SvmStep.ok () y) ↔
+          ∃ result, Program.ReleaseCollectRow.host e domain p st keys x = some result)
+@Program.ReleaseCollectCheck.applied : ∀ {s y : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw}
+  {keys : Venue.RiskWire.Keys} {st out : Venue.Cross.Stage} {l : Venue.CashWire.Raw},
+  Program.ReleaseCollectRow.Ready s ctx pp row lp e domain p l xs keys st.used x →
+    st.logs = [] →
+      Venue.RiskWire.lookup st.remaining keys.settlement = Venue.RiskWire.lookup xs keys.settlement →
+        Program.Collect.applyRow ctx (pp + 53) row lp s = LeanSVM.SvmStep.ok () y →
+          Program.ReleaseCollectRow.host e domain p st keys x = some out →
+            Program.ReleaseCollectRow.Post s y ctx pp row lp domain p l xs keys x st out
+@Program.ReleaseCollectCheck.receipt : ∀ {s y : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw}
+  {keys : Venue.RiskWire.Keys} {st : Venue.Cross.Stage} {l : Venue.CashWire.Raw},
+  Program.ReleaseCollectRow.Ready s ctx pp row lp e domain p l xs keys st.used x →
+    st.logs = [] →
+      Venue.RiskWire.lookup st.remaining keys.settlement = Venue.RiskWire.lookup xs keys.settlement →
+        Program.ReleaseCollectCheck.run ctx pp row lp s = LeanSVM.SvmStep.ok () y →
+          ∃ result,
+            Program.ReleaseCollectCheck.allowed e domain p xs st keys x result ∧
+              Program.ReleaseCollectRow.Post s y ctx pp row lp domain p l xs keys x st result
+@Program.ReleaseCollectCheck.decision : ∀ {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw}
+  {keys : Venue.RiskWire.Keys} {st : Venue.Cross.Stage} {l : Venue.CashWire.Raw},
+  Program.ReleaseCollectRow.Ready s ctx pp row lp e domain p l xs keys st.used x →
+    st.logs = [] →
+      Venue.RiskWire.lookup st.remaining keys.settlement = Venue.RiskWire.lookup xs keys.settlement →
+        ((∃ y, Program.ReleaseCollectCheck.run ctx pp row lp s = LeanSVM.SvmStep.ok () y) ↔
+          ∃ result, Program.ReleaseCollectCheck.allowed e domain p xs st keys x result)
+Program.ReleaseCollectCheck.finish : ∀ (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr),
+  Program.Collect.finish ctx s ≠ LeanSVM.SvmStep.ok () s → Program.Collect.finish ctx s = LeanSVM.SvmStep.err 6028 s
+@Program.ReleaseCollectCheck.unused : ∀ {s : LeanSVM.SvmState} {ctx pp row lp : LeanSVM.Ptr} {p : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row} {e : Venue.Governance.Env} {domain : Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw}
+  {keys : Venue.RiskWire.Keys} {st out : Venue.Cross.Stage} {l : Venue.CashWire.Raw},
+  Program.ReleaseCollectRow.Ready s ctx pp row lp e domain p l xs keys st.used x →
+    st.logs = [] →
+      Venue.RiskWire.lookup st.remaining keys.settlement = Venue.RiskWire.lookup xs keys.settlement →
+        Program.ReleaseCollectRow.host e domain p st keys x = some out →
+          Venue.Cross.accountSet xs out.used = false →
+            ∃ y,
+              Program.ReleaseCollectCheck.run ctx pp row lp s = LeanSVM.SvmStep.err 6028 y ∧
+                Program.ReleaseCollectRow.Post s y ctx pp row lp domain p l xs keys x st out
+Program.ReleaseCollectCheck.entry : ∀ (b : Program.ReleaseRoute.Slots) (ctx : LeanSVM.Ptr),
+  Program.ReleaseEnd.collect b ctx =
+    Program.ReleaseCollectCheck.run ctx (LeanSVM.AccountView.dataPtr b.pos) (ctx + 160)
+      (LeanSVM.AccountView.dataPtr b.ledger)

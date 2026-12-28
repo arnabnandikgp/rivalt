@@ -191,7 +191,11 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     ReleaseInactive \
     ReleasePayStore ReleaseLedger ReleaseMoney \
     ReleaseFinish ReleaseContinuity ReleaseBranch \
-    ReleaseCarry ReleaseEnd ReleaseAttempt ProgramProofs; do
+    ReleaseCarry ReleaseEnd ReleaseAttempt \
+    ReleaseSlot ReleaseQuote ReleasePool \
+    ReleaseCharged ReleaseChargeFrame ReleaseChargeImage \
+    ReleaseChargeLedger ReleaseCollectRow ReleaseCollectPaid \
+    ReleaseCollectCheck ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
