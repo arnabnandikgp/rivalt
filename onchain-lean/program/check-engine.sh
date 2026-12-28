@@ -15,7 +15,7 @@ test "$(git rev-parse HEAD)" = "$revision"
 test -z "$(git status --porcelain --untracked-files=all)"
 test "$(cat lean-toolchain)" = "$(cat "$root/onchain-lean/lean-toolchain")"
 export LEAN_ABORT_ON_PANIC=1
-lake build lean-svm cert-diagnostics LeanSVM.CPI LeanSVM.LogData
+lake build lean-svm cert-diagnostics LeanSVM.CPI LeanSVM.LogData LeanSVM.Verify.MemBytes LeanSVM.Verify.Cpi LeanSVM.Verify.Specs
 cd "$root"
 (cd onchain-lean && lake build --wfail Venue)
 mkdir -p .local
@@ -25,12 +25,12 @@ bin="$compiler/.lake/build/bin"
 build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/lib/lean"
 (
   export LEAN_PATH="$build_path"
-  lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/Owner.olean" "$here/Owner.lean"
-  lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/OwnerProof.olean" "$here/OwnerProof.lean"
-  lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/OwnerDelegate.olean" "$here/OwnerDelegate.lean"
+  for mod in Owner OwnerProof OwnerDelegate Govern GovernProof GovernCopy GovernRevision \
+    GovernRole OwnerBytes OwnerScan OwnerFresh OwnerIndex OwnerContext ProgramProofs; do
+    lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
+  done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
-  leanchecker --fresh OwnerDelegate
-  lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/Govern.olean" "$here/Govern.lean"
+  leanchecker --fresh ProgramProofs
   "$bin/lean-svm" build Owner Program.Owner.entry --certify -o "$out/owner.so"
   "$bin/lean-svm" build Govern Program.Govern.entry --certify -o "$out/govern.so"
   (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256")

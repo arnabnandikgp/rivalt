@@ -1275,6 +1275,26 @@ Venue.OwnerFrame.zeroAppend : ∀ (a b : Venue.Wire.Bytes),
   Venue.Wire.decode (a ++ b) = 0 ↔ Venue.Wire.decode a = 0 ∧ Venue.Wire.decode b = 0
 Venue.OwnerFrame.zeroRange : ∀ (xs : Venue.Wire.Bytes) (i a b : Nat),
   Venue.Wire.read xs i (a + b) = 0 ↔ Venue.Wire.read xs i a = 0 ∧ Venue.Wire.read xs (i + a) b = 0
+Venue.Placement.locate : ∀ (x : Venue.Membership.Slot) (xs : List Venue.Membership.Slot),
+  List.Pairwise Venue.Membership.before xs →
+    ¬x.fst ∈ List.map Prod.fst xs →
+      ∃ i, Venue.Placement.Gap xs x.fst i ∧ Venue.Membership.insert x xs = List.take i xs ++ x :: List.drop i xs
+Venue.Placement.original : ∀ (m : Venue.CashWire.Raw) (id : UInt32) (i : Nat),
+  Venue.Placement.Gap (Venue.Membership.slots m) id.toNat i ↔
+    i ≤ Venue.Wire.read m.data 150 4 ∧
+      (∀ (j : Nat), j < Venue.Wire.read m.data 150 4 → j < i → (Venue.RiskWire.marketAt m j).toNat < id.toNat) ∧
+        ∀ (j : Nat), j < Venue.Wire.read m.data 150 4 → i ≤ j → id.toNat < (Venue.RiskWire.marketAt m j).toNat
+@Venue.Placement.readback : ∀ {m out : Venue.CashWire.Raw} {id : UInt32},
+  List.length m.data = 1698 →
+    List.Pairwise Venue.Membership.before (Venue.Membership.slots m) →
+      Venue.Membership.update m id = some out →
+        ∃ i,
+          Venue.Placement.Gap (Venue.Membership.slots m) id.toNat i ∧
+            Venue.Membership.slots out =
+              List.take i (Venue.Membership.slots m) ++
+                Venue.Membership.fresh id :: List.drop i (Venue.Membership.slots m)
+@Venue.Placement.unique : ∀ {xs : List Venue.Membership.Slot} {id i k : Nat},
+  Venue.Placement.Gap xs id i → Venue.Placement.Gap xs id k → i = k
 @Venue.Portfolio.admission : ∀ {cash held amount available : Int} {xs : List Venue.Portfolio.Row}
   {rows : List Venue.Portfolio.Collection},
   Venue.Portfolio.plan cash held amount xs = some (available, rows) ↔

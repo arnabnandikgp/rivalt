@@ -30,4 +30,5 @@ import Venue.OwnerBook
 import Venue.Engine
 import Venue.GovernContract
 import Venue.Rent
+import Venue.Placement
 import Venue.Witnesses

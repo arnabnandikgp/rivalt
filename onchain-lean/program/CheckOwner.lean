@@ -1,5 +1,5 @@
 import Lean
-import OwnerDelegate
+import ProgramProofs
 
 open Lean
 run_cmd do
@@ -8,7 +8,8 @@ run_cmd do
   for (name, info) in env.constants do
     let some idx := env.getModuleIdxFor? name | continue
     let mod := env.header.moduleNames[idx.toNat]!
-    unless mod == `OwnerDelegate || mod == `OwnerProof || mod == `Owner do continue
+    unless [`OwnerDelegate, `OwnerProof, `OwnerBytes, `OwnerScan, `OwnerFresh, `OwnerIndex, `OwnerContext, `Owner, `Govern, `GovernProof, `GovernCopy,
+            `GovernRevision, `GovernRole].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -18,6 +19,19 @@ run_cmd do
       ``Program.OwnerProof.bumpStep,``Program.OwnerProof.nextReadback,
       ``Program.OwnerProof.checkLeg,``Program.OwnerProof.correctLeg,
       ``Program.OwnerProof.clearLegOutcome,``Program.OwnerProof.clearMarginOutcome,
-      ``Program.OwnerDelegate.revoke,``Program.OwnerDelegate.issue,``Program.OwnerDelegate.saveStep] do
-    unless (env.find? n).any (·.isTheorem) do throwError "Missing owner result {n}"
+      ``Program.OwnerDelegate.revoke,``Program.OwnerDelegate.issue,``Program.OwnerDelegate.saveStep,
+      ``Program.OwnerBytes.delegateStep,``Program.OwnerBytes.delegateReadback,
+      ``Program.OwnerBytes.shiftStep,``Program.OwnerBytes.shiftReadback,
+      ``Program.OwnerScan.attachEq,``Program.OwnerScan.scanAll,``Program.OwnerScan.rejectDuplicate,
+      ``Program.OwnerFresh.newSlot,``Program.OwnerFresh.layout,``Program.OwnerFresh.insertion,
+      ``Program.OwnerIndex.fromHeaders,``Program.OwnerIndex.committed,``Program.OwnerIndex.refused,
+      ``Program.OwnerIndex.checked,``Program.OwnerIndex.agreement,
+      ``Program.OwnerContext.contextCheck,``Program.OwnerContext.authorize,``Program.OwnerContext.refuseContext,
+      ``Program.GovernProof.statusStep,``Program.GovernProof.statusReadback,
+      ``Program.GovernCopy.signedStatus,``Program.GovernCopy.signedConfig,
+      ``Program.GovernCopy.copyReadback,``Program.GovernCopy.configStep,
+      ``Program.GovernRevision.signedRevision,``Program.GovernRevision.revisionStep,
+      ``Program.GovernRevision.eventEmitted,``Program.GovernRole.signedRole,
+      ``Program.GovernRole.badContext,``Program.GovernRole.renew,``Program.GovernRole.revoke] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
