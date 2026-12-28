@@ -199,7 +199,8 @@ run_cmd do
             `BankCount, `BankArity, `BankOwner,
             `BankSpan, `BankTriple, `BankLinked,
             `BankRegions, `BankStable, `BankWidth,
-            `BankTripleReceipt, `BankOutcome].contains mod do continue
+            `BankTripleReceipt, `BankOutcome,
+            `BankAttach, `BankListing, `BankAttachReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1276,6 +1277,10 @@ run_cmd do
       ``Program.BankTripleReceipt.committed,``Program.BankTripleReceipt.accepted,
       ``Program.BankOutcome.close,``Program.BankOutcome.move,
       ``Program.BankOutcome.send,``Program.BankOutcome.rejected,
-      ``Program.BankOutcome.diagnostic] do
+      ``Program.BankOutcome.diagnostic,
+      ``Program.BankAttach.link,``Program.BankAttach.accepted,
+      ``Program.BankListing.initialized,``Program.BankListing.unchanged,
+      ``Program.BankListing.images,``Program.BankAttachReceipt.committed,
+      ``Program.BankAttachReceipt.refused,``Program.BankAttachReceipt.diagnostic] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

@@ -32006,3 +32006,120 @@ fun s p a b d r =>
                     Program.BankTriple.target s p a b d]) =
               some (Venue.OwnerFault.Fault.custom (UInt64.toNat code)) ∧
             Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@[reducible] def Program.BankAttach.market : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Verify.SerializedAccSpec → LeanSVM.Verify.SerializedAccSpec → Venue.CashWire.Raw :=
+fun s p a b d => Program.BankTriple.target s p a b d
+structure Program.BankAttach.Request (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (a b d : LeanSVM.Verify.SerializedAccSpec)
+  (r : Venue.CashAccounts.Runtime) : Prop
+number of parameters: 6
+fields:
+  Program.BankAttach.Request.input : Program.BankTriple.Input s p a b d 8 r
+  Program.BankAttach.Request.tag : Program.BankWire.message s p [a, b, d] 8 = Program.OwnerErrors.ix
+  Program.BankAttach.Request.size : d.dataLen.toNat = 83
+  Program.BankAttach.Request.passive : d.isExecutable = 0
+  Program.BankAttach.Request.space : 192 ≤ s.stackSp.toNat
+  Program.BankAttach.Request.sorted : List.Pairwise Venue.Membership.before
+      (Venue.Membership.slots (Program.BankTriple.margin s p a b d))
+  Program.BankAttach.Request.service : ∀ (t : LeanSVM.SvmState),
+      Program.OwnerThree.Checked s t p [a, b, d] 8 →
+        r.derive (Venue.CashAccounts.Seed.market (Program.OwnerAdmission.target (Program.BankAttach.market s p a b d)))
+            (Venue.CashWire.byte (Program.BankAttach.market s p a b d) 9) =
+          Program.Address.market t (Program.OwnerAdmission.marketAcc p [a, b, d])
+            (Program.OwnerAdmission.pid p [a, b, d])
+constructor:
+  Program.BankAttach.Request.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b d : LeanSVM.Verify.SerializedAccSpec}
+    {r : Venue.CashAccounts.Runtime} (input : Program.BankTriple.Input s p a b d 8 r)
+    (tag : Program.BankWire.message s p [a, b, d] 8 = Program.OwnerErrors.ix) (size : d.dataLen.toNat = 83)
+    (passive : d.isExecutable = 0) (space : 192 ≤ s.stackSp.toNat)
+    (sorted : List.Pairwise Venue.Membership.before (Venue.Membership.slots (Program.BankTriple.margin s p a b d)))
+    (service :
+      ∀ (t : LeanSVM.SvmState),
+        Program.OwnerThree.Checked s t p [a, b, d] 8 →
+          r.derive
+              (Venue.CashAccounts.Seed.market (Program.OwnerAdmission.target (Program.BankAttach.market s p a b d)))
+              (Venue.CashWire.byte (Program.BankAttach.market s p a b d) 9) =
+            Program.Address.market t (Program.OwnerAdmission.marketAcc p [a, b, d])
+              (Program.OwnerAdmission.pid p [a, b, d])) :
+    Program.BankAttach.Request s p a b d r
+@Program.BankAttach.link : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankAttach.Request s p a b d r →
+    Program.OwnerAdmission.Linked s p [a, b, d] r (Program.BankTriple.owner s p a b d)
+      (Program.BankTriple.margin s p a b d) (Program.BankAttach.market s p a b d)
+@Program.BankAttach.accepted : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankAttach.Request s p a b d r →
+    (Program.GovernProof.Success (Program.Owner.entry p s) ↔
+      ∃ out,
+        Venue.OwnerContract.Attached r (Program.BankTriple.owner s p a b d) (Program.BankTriple.margin s p a b d)
+          (Program.BankAttach.market s p a b d)
+          ([Program.BankTriple.owner s p a b d, out, Program.BankAttach.market s p a b d], []))
+@Program.BankListing.initialized : ∀ {r : Venue.CashAccounts.Runtime} {o m c x : Venue.CashWire.Raw},
+  Venue.OwnerContract.Attached r o m c ([o, x, c], []) → Program.OwnerProfile.Initialized r o m c
+@Program.BankListing.unchanged : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.CashWire.Raw} {q : LeanSVM.Ptr}
+  {data : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s q data →
+    s.stackSp.toNat ≤ UInt64.toNat p →
+      UInt64.toNat p + 1698 ≤ UInt64.toNat q → Program.OwnerOutput.Effects s t p x → Program.OwnerImage.BytesAt t q data
+@Program.BankListing.images : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {x : Venue.CashWire.Raw},
+  Program.BankAttach.Request s p a b d r →
+    Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+      Venue.OwnerContract.Attached r (Program.BankTriple.owner s p a b d) (Program.BankTriple.margin s p a b d)
+          (Program.BankAttach.market s p a b d)
+          ([Program.BankTriple.owner s p a b d, x, Program.BankAttach.market s p a b d], []) →
+        Program.OwnerOutput.Effects s t (Program.OwnerEntry.parent p [a, b, d]) x →
+          Program.BankStable.Preserved s t p a b d 8 ∧
+            Program.BankTriple.margin t p a b d = x ∧
+              Program.BankAttach.market t p a b d = Program.BankAttach.market s p a b d ∧
+                Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.BankAttachReceipt.committed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {a b d : LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime},
+  Program.BankAttach.Request s p a b d r →
+    Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+      have original := Program.BankTriple.margin s p a b d;
+      have out := Program.BankTriple.margin t p a b d;
+      Program.BankStable.Preserved s t p a b d 8 ∧
+        Program.BankAttach.market t p a b d = Program.BankAttach.market s p a b d ∧
+          Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+            Venue.OwnerContract.Attached r (Program.BankTriple.owner s p a b d) original
+                (Program.BankAttach.market s p a b d)
+                ([Program.BankTriple.owner t p a b d, out, Program.BankAttach.market t p a b d], []) ∧
+              ∀ (book : Venue.AttachmentRisk.Book),
+                Venue.Portfolio.capacity (↑(Venue.CashWire.word out 83).toNat) (↑(Venue.CashWire.word out 91).toNat)
+                      (Venue.AttachmentRisk.rows book out) =
+                    Venue.Portfolio.capacity (↑(Venue.CashWire.word original 83).toNat)
+                      (↑(Venue.CashWire.word original 91).toNat) (Venue.AttachmentRisk.rows book original) ∧
+                  ∀ (mid : UInt32),
+                    Venue.AttachmentRisk.total book out mid Venue.AttachmentRisk.lots =
+                        Venue.AttachmentRisk.total book original mid Venue.AttachmentRisk.lots ∧
+                      Venue.AttachmentRisk.total book out mid Venue.AttachmentRisk.marked =
+                          Venue.AttachmentRisk.total book original mid Venue.AttachmentRisk.marked ∧
+                        Venue.AttachmentRisk.total book out mid Venue.AttachmentRisk.contribution =
+                          Venue.AttachmentRisk.total book original mid Venue.AttachmentRisk.contribution
+@Program.BankAttachReceipt.refused : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {a b d : LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime},
+  Program.BankAttach.Request s p a b d r →
+    ((¬∃ out,
+          Venue.OwnerContract.Attached r (Program.BankTriple.owner s p a b d) (Program.BankTriple.margin s p a b d)
+            (Program.BankAttach.market s p a b d)
+            ([Program.BankTriple.owner s p a b d, out, Program.BankAttach.market s p a b d], [])) ↔
+      ∃ code scratch,
+        Program.Owner.entry p s = LeanSVM.SvmStep.err code scratch ∧
+          Program.OwnerReceipt.visible s (Program.Owner.entry p s) = s)
+@Program.BankAttachReceipt.diagnostic : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {a b d : LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime},
+  Program.BankAttach.Request s p a b d r →
+    ∀ {code : LeanSVM.Ptr},
+      Program.OwnerProfile.Initialized r (Program.BankTriple.owner s p a b d) (Program.BankTriple.margin s p a b d)
+          (Program.BankAttach.market s p a b d) →
+        Program.Owner.entry p s = LeanSVM.SvmStep.err code t →
+          Venue.OwnerFault.first
+                (Venue.OwnerFault.checks r { slot := s.slot.toNat, time := s.unixTimestamp.toBitVec.toInt }
+                  (Program.BankWire.message s p [a, b, d] 8)
+                  [Program.BankTriple.owner s p a b d, Program.BankTriple.margin s p a b d,
+                    Program.BankAttach.market s p a b d]) =
+              some (Venue.OwnerFault.Fault.custom (UInt64.toNat code)) ∧
+            Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s

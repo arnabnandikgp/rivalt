@@ -3833,3 +3833,13 @@ import ProgramProofs
 #check @Program.BankOutcome.send
 #check @Program.BankOutcome.rejected
 #check @Program.BankOutcome.diagnostic
+#print Program.BankAttach.market
+#print Program.BankAttach.Request
+#check @Program.BankAttach.link
+#check @Program.BankAttach.accepted
+#check @Program.BankListing.initialized
+#check @Program.BankListing.unchanged
+#check @Program.BankListing.images
+#check @Program.BankAttachReceipt.committed
+#check @Program.BankAttachReceipt.refused
+#check @Program.BankAttachReceipt.diagnostic
