@@ -111,3 +111,10 @@ import ProgramProofs
 #check @Program.ObserveProof.publication
 #check @Program.ObserveProof.fundingOffsets
 #check @Program.ObserveRetain.late
+#print Program.ActivateProof.pair
+#check @Program.ActivateProof.index
+#check @Program.ActivateProof.price
+#check @Program.ActivateProof.consistent
+#check @Program.ActivateProof.coverage
+#print Program.ActivateProof.started
+#check @Program.ActivateProof.transition

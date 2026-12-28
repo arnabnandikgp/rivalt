@@ -159,6 +159,10 @@ In the first observation build on `4653eba7`, compiler `bfc8ff5a` could not esta
 
 The [rebuilt program](../program/observe.sha256) passes lowering and refinement. The separate [kernel check](../program/check-engine.sh) still stops at buffer or stack cell separation. Diagnostics reject `cell.spill`, `emitted.spill`, `emitted.host` and `emitted.buffers`. One reported copy length ranges from 25 to 17,179,869,205 even though the source parameter check limits the count to 32 and the maximum length to 153. There is no read-bounds certificate. The arithmetic result alone cannot establish that the emitted code respects the same bound.
 
+## F021 · Activation binary bounds
+
+The [activation program](../program/activate.sha256) on compiler `bfc8ff5a` passed lowering and refinement. The [kernel check](../program/check-engine.sh) stopped at separation of a buffer access from a stack cell. Diagnostics accepted `emitted.buffers`, rejected `cell.spill` and `emitted.host`, and reported eight-byte loads at offsets 0, 8, 16 and 24. There is no read-bounds certificate. The 57 signed matches and conditional transition proof leave the binary claim open. No change to clearing or the compiler pin.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

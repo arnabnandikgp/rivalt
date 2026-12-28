@@ -1579,3 +1579,37 @@ Program.ObserveRetain.late : ∀ (s : LeanSVM.SvmState) (a f clock : LeanSVM.Ptr
                   t.readU64 (out + 80) = s.readU64 clock ∧
                     (∀ (x : LeanSVM.Ptr), UInt64.toNat x < k ∨ k + 16 ≤ UInt64.toNat x → t.mem x = s.mem x) ∧
                       Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+def Program.ActivateProof.pair : UInt64 → UInt64 → Int :=
+fun lo hi =>
+  have unsigned := ↑lo.toNat + 2 ^ 64 * ↑hi.toNat;
+  if hi.toNat < 2 ^ 63 then unsigned else unsigned - 2 ^ 128
+Program.ActivateProof.index : ∀ (lo hi : UInt64),
+  Program.Activate.inRange lo hi 3875820019684212736 54 = true ↔
+    -10 ^ 21 ≤ Program.ActivateProof.pair lo hi ∧ Program.ActivateProof.pair lo hi ≤ 10 ^ 21
+Program.ActivateProof.price : ∀ (lo hi : UInt64),
+  Program.Activate.inRange lo hi 14311131626336459820 9223372036854 = true ↔
+    -2 ^ 127 ≤ Program.ActivateProof.pair lo hi * 10 ^ 6 ∧ Program.ActivateProof.pair lo hi * 10 ^ 6 < 2 ^ 127
+Program.ActivateProof.consistent : ∀ (atoms fills : UInt64),
+  Program.Activate.consistent atoms fills = true ↔ atoms = 0 ∧ fills = 0 ∨ 0 < fills ∧ fills ≤ atoms
+Program.ActivateProof.coverage : ∀ (a b c d : Fin 4),
+  1 <<< UInt64.ofNat ↑a ||| 1 <<< UInt64.ofNat ↑b ||| 1 <<< UInt64.ofNat ↑c ||| 1 <<< UInt64.ofNat ↑d = 15 ↔
+    ∀ (i : Fin 4), i = a ∨ i = b ∨ i = c ∨ i = d
+def Program.ActivateProof.started : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s st a rev => ((s.writeU64 (st + 42) (rev + 1)).writeU8 (st + 50) 2).writeU64 (a + 169) (rev + 1)
+Program.ActivateProof.transition : ∀ (s t : LeanSVM.SvmState) (st a rev : LeanSVM.Ptr),
+  UInt64.toNat st + 51 ≤ 2 ^ 64 →
+    UInt64.toNat a + 243 ≤ 2 ^ 64 →
+      UInt64.toNat st + 51 ≤ UInt64.toNat a ∨ UInt64.toNat a + 243 ≤ UInt64.toNat st →
+        Program.Activate.ordinary a rev s = LeanSVM.SvmStep.ok () t →
+          t.readU64 (st + 42) = s.readU64 (st + 42) →
+            t.readU64 (a + 230) = s.readU64 (a + 230) →
+              Program.Activate.transition st a rev s =
+                if ((s.readU8 (st + 50) == 0 || s.readU8 (st + 50) == 3) && s.readU64 (st + 42) == rev) = true then
+                  match Venue.Transfer.next rev with
+                  | none => LeanSVM.SvmStep.err 6010 t
+                  | some val =>
+                    have u := Program.ActivateProof.started t st a rev;
+                    match Venue.Transfer.next (s.readU64 (a + 230)) with
+                    | none => LeanSVM.SvmStep.err 6010 u
+                    | some next => LeanSVM.SvmStep.ok () (u.writeU64 (a + 230) next)
+                else LeanSVM.SvmStep.err 6007 s

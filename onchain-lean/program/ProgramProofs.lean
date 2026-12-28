@@ -7,3 +7,4 @@ import CreateRent
 import RegisterProof
 import RegisterFlat
 import ObserveRetain
+import ActivateProof

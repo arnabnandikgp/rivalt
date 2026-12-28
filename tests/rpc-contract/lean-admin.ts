@@ -37,62 +37,71 @@ assert(
     .split("\n")
     .includes(hash + "  rivalt_v03_clearing.so"),
 );
-const governElf = process.argv[3] ? readFileSync(process.argv[3]) : undefined;
-if (governElf) {
+const programs = [
+  {
+    name: "govern",
+    path: process.argv[3],
+    selectors: [
+      "24dfa262a8d14b97",
+      "65af536bc88d9bb6",
+      "ebfcbdc876c905fc",
+      "52fb1f7b0b95c69f",
+    ],
+  },
+  {
+    name: "create",
+    path: process.argv[4],
+    selectors: [
+      "bce9fc6a8692ca5b",
+      "3e53a233424b7ed5",
+      "139b4868a4c00344",
+      "c8835be709c96e94",
+      "daea800f5221ecfd",
+      "015355470d7b2254",
+      "a15d0335be714320",
+      "7cb765f73feadba5",
+    ],
+  },
+  {
+    name: "register",
+    path: process.argv[5],
+    selectors: [
+      "f5b8784430c77741",
+      "36b02d100e3584ff",
+      "14614aa15afa7ac6",
+      "c217620465e82803",
+      "e701e4e0e5d4ac02",
+      "4f03e6fc9db49dbd",
+    ],
+  },
+  {
+    name: "observe",
+    path: process.argv[6],
+    selectors: [
+      "3904a8751c647bec",
+      "f211ec4865fe2de8",
+      "60ffdabee3fd6908",
+      "1699f1d81ee293cc",
+    ],
+  },
+  { name: "activate", path: process.argv[7], selectors: ["aac28c7b7be48218"] },
+] as const;
+type BankName = (typeof programs)[number]["name"];
+const routes = new Map<string, BankName>();
+const binaries = new Map<BankName, Buffer>();
+for (const { name, path, selectors } of programs) {
+  for (const selector of selectors) {
+    assert(!routes.has(selector), "duplicate Lean selector " + selector);
+    routes.set(selector, name);
+  }
+  if (!path) continue;
+  const binary = readFileSync(path);
   assert.equal(
-    readFileSync("onchain-lean/program/govern.sha256", "utf8").trim(),
-    createHash("sha256").update(governElf).digest("hex") + "  govern.so",
+    readFileSync("onchain-lean/program/" + name + ".sha256", "utf8").trim(),
+    createHash("sha256").update(binary).digest("hex") + "  " + name + ".so",
   );
+  binaries.set(name, binary);
 }
-const createElf = process.argv[4] ? readFileSync(process.argv[4]) : undefined;
-if (createElf) {
-  assert.equal(
-    readFileSync("onchain-lean/program/create.sha256", "utf8").trim(),
-    createHash("sha256").update(createElf).digest("hex") + "  create.so",
-  );
-}
-const registerElf = process.argv[5] ? readFileSync(process.argv[5]) : undefined;
-if (registerElf)
-  assert.equal(
-    readFileSync("onchain-lean/program/register.sha256", "utf8").trim(),
-    createHash("sha256").update(registerElf).digest("hex") + "  register.so",
-  );
-const registerSelectors = new Set([
-  "f5b8784430c77741",
-  "36b02d100e3584ff",
-  "14614aa15afa7ac6",
-  "c217620465e82803",
-  "e701e4e0e5d4ac02",
-  "4f03e6fc9db49dbd",
-]);
-const observeElf = process.argv[6] ? readFileSync(process.argv[6]) : undefined;
-if (observeElf)
-  assert.equal(
-    readFileSync("onchain-lean/program/observe.sha256", "utf8").trim(),
-    createHash("sha256").update(observeElf).digest("hex") + "  observe.so",
-  );
-const observeSelectors = new Set([
-  "3904a8751c647bec",
-  "f211ec4865fe2de8",
-  "60ffdabee3fd6908",
-  "1699f1d81ee293cc",
-]);
-const createSelectors = new Set([
-  "bce9fc6a8692ca5b",
-  "3e53a233424b7ed5",
-  "139b4868a4c00344",
-  "c8835be709c96e94",
-  "daea800f5221ecfd",
-  "015355470d7b2254",
-  "a15d0335be714320",
-  "7cb765f73feadba5",
-]);
-const governanceSelectors = new Set([
-  "24dfa262a8d14b97",
-  "65af536bc88d9bb6",
-  "ebfcbdc876c905fc",
-  "52fb1f7b0b95c69f",
-]);
 const bytes = (k: Address) => Array.from(getAddressEncoder().encode(k));
 const key = (n: number) =>
   getAddressDecoder().decode(new Uint8Array(32).fill(n));
@@ -314,6 +323,12 @@ type ReferenceRow = { name: string; bank: unknown; expected: unknown };
 const governanceRows: ReferenceRow[] = [];
 const registryRows: ReferenceRow[] = [];
 const observationRows: ReferenceRow[] = [];
+const activationRows: ReferenceRow[] = [];
+const referenceRows: Partial<Record<BankName, ReferenceRow[]>> = {
+  register: registryRows,
+  observe: observationRows,
+  activate: activationRows,
+};
 type Options = {
   budget?: bigint;
   rentFailure?: boolean;
@@ -535,15 +550,8 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
   };
   const initial = indices.map((i) => svm.getAccount(keys[i]));
   const selector = Buffer.from(instructionData.slice(0, 8)).toString("hex");
-  const candidate = governanceSelectors.has(selector)
-    ? governElf
-    : createSelectors.has(selector)
-      ? createElf
-      : registerSelectors.has(selector)
-        ? registerElf
-        : observeSelectors.has(selector)
-          ? observeElf
-          : undefined;
+  const route = routes.get(selector);
+  const candidate = route && binaries.get(route);
   const compiled = candidate
     ? new LiteSVM().withSigverify(true).withBlockhashCheck(true)
     : undefined;
@@ -689,7 +697,7 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     accounts: c.accounts.map(bytes),
     data: Array.from(c.data),
   }));
-  if (governanceSelectors.has(selector)) {
+  if (route === "govern") {
     assert.deepEqual(balances(), bank.funds, name);
     assert.deepEqual(attempts, [], name);
     assert.deepEqual(
@@ -707,11 +715,7 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       },
     });
   }
-  const model = registerSelectors.has(selector)
-    ? registryRows
-    : observeSelectors.has(selector)
-      ? observationRows
-      : undefined;
+  const model = route && referenceRows[route];
   if (model) {
     model.push({
       name,
@@ -1554,6 +1558,88 @@ for (const [status, revision, funded, assigned, missing, error] of [
       },
     },
   );
+  if (status !== 0 || revision !== 5 || error || missing) continue;
+  const activate = (readonlyWitnesses: Address[], revision: bigint = 5n) =>
+    c.getActivateLocalMarketInstruction({
+      ...terms,
+      risk,
+      insurance,
+      fees,
+      budget,
+      layout,
+      revision,
+      readonlyWitnesses,
+    });
+  // The original success above uses the reverse order.
+  const orders = (xs: Address[]): Address[][] =>
+    xs.length === 0
+      ? [[]]
+      : xs.flatMap((x, i) =>
+          orders(xs.filter((_, j) => i !== j)).map((tail) => [x, ...tail]),
+        );
+  const permutations = orders(counters);
+  assert.equal(permutations.length, 24);
+  for (const [i, order] of permutations.entries()) {
+    if (order.every((v, k) => witnesses[k] === v)) continue;
+    await compare("activate-order-" + i, activate(order), { status, records });
+  }
+  const scaleLimit = ((1n << 127n) - 1n) / 1000000n;
+  for (const sign of [1n, -1n]) {
+    for (const extra of [0n, 1n]) {
+      await compare(`activate-index-${sign}-${extra}`, activate(counters), {
+        status,
+        records,
+        snapshot: { fundingIndex: sign * (10n ** 21n + extra) },
+        error: extra ? 6007 : undefined,
+      });
+      await compare(`activate-scale-${sign}-${extra}`, activate(counters), {
+        status,
+        records,
+        snapshot: { price: sign * (scaleLimit + extra) },
+        error: extra ? 6010 : 6007,
+      });
+    }
+  }
+  for (const price of [0n, 1n, 10n ** 15n, 10n ** 15n + 1n]) {
+    await compare("activate-price-" + price, activate(counters), {
+      status,
+      records,
+      snapshot: { price },
+      error: price && price <= 10n ** 15n ? undefined : 6007,
+    });
+  }
+  await compare("activate-revision-exhausted", activate(counters, high), {
+    status,
+    records,
+    revision: high,
+    snapshot: { configRevision: high },
+    error: 6010,
+  });
+  for (const [pendingAtoms, pendingFills] of [
+    [0n, 0n],
+    [0n, 1n],
+    [1n, 0n],
+    [high, high],
+  ]) {
+    const [addr, bump] = counterKeys[3];
+    const witness = c.getFeeCounterEncoder().encode({
+      version: 7,
+      bump,
+      market,
+      shard: 3,
+      pendingAtoms,
+      pendingFills,
+    });
+    await compare(
+      `activate-counter-${pendingAtoms}-${pendingFills}`,
+      activate(counters),
+      {
+        status,
+        records: [...records.filter(([k]) => k !== addr), [addr, witness]],
+        error: pendingAtoms === pendingFills ? undefined : 6013,
+      },
+    );
+  }
 }
 const [reporterRole, rrb] = await pda(
   "role",
@@ -2049,6 +2135,7 @@ for (const [model, rows] of [
   ["governance", governanceRows],
   ["registry", registryRows],
   ["observation", observationRows],
+  ["activation", activationRows],
 ] as const) {
   const reference = execFileSync(
     "python3",
