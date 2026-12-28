@@ -28282,3 +28282,478 @@ constructor:
                       Program.Tick.migrate ctx layout r s = LeanSVM.SvmStep.ok () t ∧
                         Program.StoreImage.Updated s t r (Venue.Wire.put rec.data 81 out.location) ∧
                           t.stackSp = s.stackSp
+@[reducible] def Program.ReleaseBuffer.tag : LeanSVM.Ptr :=
+7618539455007629346
+def Program.ReleaseBuffer.beginEvent : LeanSVM.SolanaM LeanSVM.Ptr :=
+do
+  let p ← LeanSVM.stackAlloc 256
+  LeanSVM.storeU64 (p + 16) 0 Program.ReleaseBuffer.tag
+  LeanSVM.storeU8 (p + 16) 8 7
+  pure p
+def Program.ReleaseBuffer.startBytes : Venue.Wire.Bytes :=
+Venue.Wire.encode 8 (UInt64.toNat Program.ReleaseBuffer.tag) ++ [7]
+@Program.ReleaseBuffer.start : ∀ {s : LeanSVM.SvmState},
+  256 ≤ s.stackSp.toNat →
+    have p := s.stackSp - 256;
+    ∃ t head,
+      Program.ReleaseBuffer.beginEvent s = LeanSVM.SvmStep.ok p t ∧
+        List.length head = 16 ∧ Program.FundBuffer.Prefix 256 s t p (head ++ Program.ReleaseBuffer.startBytes) 9
+@Program.ReleaseBuffer.replace : ∀ {s t u : LeanSVM.SvmState} {p : LeanSVM.Ptr} {head xs : Venue.Wire.Bytes} {n : Nat},
+  Program.FundBuffer.Prefix 256 s t p (head ++ xs) n →
+    List.length head = 16 →
+      (∀ (j : LeanSVM.Ptr), UInt64.toNat p + 16 ≤ UInt64.toNat j → u.mem j = t.mem j) →
+        Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf t →
+          u.readU64 p = p + 16 →
+            ∀ (v : LeanSVM.Ptr),
+              u.readU64 (p + 8) = v →
+                n ≤ 240 → Program.FundBuffer.Prefix 256 s u p (Program.EventBuffer.descriptor p v ++ xs) n
+@Program.ReleaseBuffer.address : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {head xs : Venue.Wire.Bytes},
+  Program.FundBuffer.Prefix 256 s t p (head ++ xs) 87 →
+    List.length head = 16 →
+      ∃ u v,
+        LeanSVM.storeU64 p 0 (p + 16) t = LeanSVM.SvmStep.ok () u ∧
+          Program.FundBuffer.Prefix 256 s u p (Program.EventBuffer.descriptor p v ++ xs) 87
+def Program.ReleaseLogHeader.header : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun r => do
+  let p ← Program.ReleaseBuffer.beginEvent
+  have e : LeanSVM.Ptr := p + 16
+  LeanSVM.memcpy (e + 9) (r + 42) 32
+  LeanSVM.memcpy (e + 41) (r + 75) 6
+  LeanSVM.memcpy (e + 47) (r + 10) 32
+  do
+    let __do_lift ← LeanSVM.loadU64 r 108
+    LeanSVM.storeU64 e 79 __do_lift
+  LeanSVM.storeU64 p 0 e
+  pure p
+def Program.ReleaseLogHeader.bytes : Venue.CashWire.Raw → Venue.Wire.Bytes :=
+fun rec =>
+  Program.ReleaseBuffer.startBytes ++ Venue.Governance.field rec 42 32 ++ Venue.Governance.field rec 75 6 ++
+      Venue.Governance.field rec 10 32 ++
+    Venue.Governance.field rec 108 8
+@Program.ReleaseLogHeader.built : ∀ {s : LeanSVM.SvmState} {r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw},
+  Program.FundBuffer.Source s r rec.data →
+    List.length rec.data = 124 →
+      256 ≤ s.stackSp.toNat →
+        have p := s.stackSp - 256;
+        ∃ t v,
+          Program.ReleaseLogHeader.header r s = LeanSVM.SvmStep.ok p t ∧
+            Program.FundBuffer.Prefix 256 s t p
+              (Program.EventBuffer.descriptor p v ++ Program.ReleaseLogHeader.bytes rec) 87
+@Program.ReleaseLogHeader.depth : ∀ {s t : LeanSVM.SvmState} {r p : LeanSVM.Ptr},
+  Program.ReleaseLogHeader.header r s = LeanSVM.SvmStep.ok p t → t.stackSp = p
+def Program.ReleaseLogClose.finish : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p n => do
+  LeanSVM.storeU64 p 8 n
+  LeanSVM.sysLogData p 1
+@Program.ReleaseLogClose.close : ∀ {s t : LeanSVM.SvmState} {p v n : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.FundBuffer.Prefix 256 s t p (Program.EventBuffer.descriptor p v ++ xs) (UInt64.toNat n) →
+    UInt64.toNat n ≤ 240 →
+      ∃ u,
+        Program.ReleaseLogClose.finish p n t = LeanSVM.SvmStep.ok () u ∧
+          Program.GovernEmit.Emits s u xs ∧ u.stackSp = t.stackSp
+@Program.ReleaseLogClose.indexed : ∀ {s t : LeanSVM.SvmState} {p v : LeanSVM.Ptr} {xs : Venue.Wire.Bytes}
+  {m q : LeanSVM.Ptr} {ys zs : Venue.Wire.Bytes},
+  Program.FundBuffer.Prefix 256 s t p (Program.EventBuffer.descriptor p v ++ xs) 87 →
+    Program.FundBuffer.Source s m ys →
+      Program.FundBuffer.Source s q zs →
+        List.length ys = 75 →
+          List.length zs = 75 →
+            ∃ u,
+              (LeanSVM.memcpy (p + 16 + 87) m 75 >>= fun __r => do
+                      LeanSVM.memcpy (p + 16 + 162) q 75
+                      Program.ReleaseLogClose.finish p 237)
+                    t =
+                  LeanSVM.SvmStep.ok () u ∧
+                Program.GovernEmit.Emits s u (xs ++ ys ++ zs) ∧ u.stackSp = t.stackSp
+@Program.ReleaseLogClose.inactive : ∀ {s t : LeanSVM.SvmState} {p v : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.FundBuffer.Prefix 256 s t p (Program.EventBuffer.descriptor p v ++ xs) 87 →
+    ∃ u,
+      (LeanSVM.storeU16 (p + 16) 87 0 >>= fun __r => Program.ReleaseLogClose.finish p 89) t = LeanSVM.SvmStep.ok () u ∧
+        Program.GovernEmit.Emits s u (xs ++ [0, 0]) ∧ u.stackSp = t.stackSp
+def Program.ReleaseChanged.present : LeanSVM.SvmState → LeanSVM.Ptr → Bool :=
+fun s p => s.readU8 p == 1
+def Program.ReleaseChanged.write : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p ctx indexed =>
+  if indexed = true then do
+    LeanSVM.memcpy (p + 16 + 87) (ctx + 240) 75
+    LeanSVM.memcpy (p + 16 + 162) (ctx + 328) 75
+    Program.ReleaseLogClose.finish p 237
+  else do
+    LeanSVM.storeU16 (p + 16) 87 0
+    Program.ReleaseLogClose.finish p 89
+def Program.ReleaseChanged.emit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p => do
+  let __do_lift ← LeanSVM.loadU8 ctx 240
+  have indexed : Bool := __do_lift == 1
+  let __do_lift ← LeanSVM.loadU8 ctx 328
+  LeanSVM.SolanaM.require (indexed == (__do_lift == 1)) 6023
+  Program.ReleaseChanged.write p ctx indexed
+structure Program.ReleaseChanged.Input (s : LeanSVM.SvmState) (ctx r : LeanSVM.Ptr) (rec : Venue.CashWire.Raw) : Prop
+number of parameters: 4
+fields:
+  Program.ReleaseChanged.Input.data : Program.FundBuffer.Source s r rec.data
+  Program.ReleaseChanged.Input.size : List.length rec.data = 124
+  Program.ReleaseChanged.Input.room : 256 ≤ s.stackSp.toNat
+  Program.ReleaseChanged.Input.old : s.stackSp.toNat ≤ UInt64.toNat (ctx + 240)
+  Program.ReleaseChanged.Input.dest : s.stackSp.toNat ≤ UInt64.toNat (ctx + 328)
+constructor:
+  Program.ReleaseChanged.Input.mk {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+    (data : Program.FundBuffer.Source s r rec.data) (size : List.length rec.data = 124) (room : 256 ≤ s.stackSp.toNat)
+    (old : s.stackSp.toNat ≤ UInt64.toNat (ctx + 240)) (dest : s.stackSp.toNat ≤ UInt64.toNat (ctx + 328)) :
+    Program.ReleaseChanged.Input s ctx r rec
+structure Program.ReleaseChanged.Result (s t : LeanSVM.SvmState) (xs : Venue.Wire.Bytes) : Prop
+number of parameters: 3
+fields:
+  Program.ReleaseChanged.Result.event : Program.GovernEmit.Emits s t xs
+  Program.ReleaseChanged.Result.level : t.stackSp.toNat + 256 = s.stackSp.toNat
+constructor:
+  Program.ReleaseChanged.Result.mk {s t : LeanSVM.SvmState} {xs : Venue.Wire.Bytes}
+    (event : Program.GovernEmit.Emits s t xs) (level : t.stackSp.toNat + 256 = s.stackSp.toNat) :
+    Program.ReleaseChanged.Result s t xs
+Program.ReleaseChanged.parts : ∀ (ctx r : LeanSVM.Ptr),
+  Program.Release.changed ctx r = Program.ReleaseLogHeader.header r >>= Program.ReleaseChanged.emit ctx
+@Program.ReleaseChanged.route : ∀ {s t : LeanSVM.SvmState} {ctx r p v : LeanSVM.Ptr} {rec : Venue.CashWire.Raw},
+  Program.ReleaseChanged.Input s ctx r rec →
+    Program.ReleaseLogHeader.header r s = LeanSVM.SvmStep.ok p t →
+      Program.FundBuffer.Prefix 256 s t p (Program.EventBuffer.descriptor p v ++ Program.ReleaseLogHeader.bytes rec)
+          87 →
+        Program.Release.changed ctx r s =
+          (LeanSVM.SolanaM.require
+                (Program.ReleaseChanged.present s (ctx + 240) == Program.ReleaseChanged.present s (ctx + 328)) 6023 >>=
+              fun x => Program.ReleaseChanged.write p ctx (Program.ReleaseChanged.present s (ctx + 240)))
+            t
+@Program.ReleaseChanged.mismatch : ∀ {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw},
+  Program.ReleaseChanged.Input s ctx r rec →
+    Program.ReleaseChanged.present s (ctx + 240) ≠ Program.ReleaseChanged.present s (ctx + 328) →
+      ∃ t, Program.Release.changed ctx r s = LeanSVM.SvmStep.err 6023 t ∧ Program.GovernInput.Frame s t 256
+@Program.ReleaseChanged.run : ∀ {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+  {xs ys : Venue.Wire.Bytes},
+  Program.ReleaseChanged.Input s ctx r rec →
+    Program.ReleaseChanged.present s (ctx + 240) = Program.ReleaseChanged.present s (ctx + 328) →
+      (Program.ReleaseChanged.present s (ctx + 240) = true →
+          Program.FundBuffer.Source s (ctx + 240) xs ∧
+            Program.FundBuffer.Source s (ctx + 328) ys ∧ List.length xs = 75 ∧ List.length ys = 75) →
+        ∃ t,
+          Program.Release.changed ctx r s = LeanSVM.SvmStep.ok () t ∧
+            Program.ReleaseChanged.Result s t
+              (if Program.ReleaseChanged.present s (ctx + 240) = true then
+                Program.ReleaseLogHeader.bytes rec ++ xs ++ ys
+              else Program.ReleaseLogHeader.bytes rec ++ [0, 0])
+def Program.ReleaseRevision.record : Venue.CashWire.Raw → Venue.Wire.Bytes → LeanSVM.Ptr → Venue.CashWire.Raw :=
+fun rec loc seq =>
+  { account := rec.account, signer := rec.signer, executable := rec.executable,
+    data := Venue.Wire.write64 (Venue.Wire.put rec.data 81 loc) 108 seq }
+@Program.ReleaseRevision.previous : ∀ {rec : Venue.CashWire.Raw} {loc : Venue.Wire.Bytes},
+  List.length rec.data = 124 →
+    List.length loc = 27 → Venue.CashWire.word (Program.TickRecord.update rec loc) 108 = Venue.CashWire.word rec 108
+@Program.ReleaseRevision.bump : ∀ {s : LeanSVM.SvmState} {r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+  {loc : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s r (Program.TickRecord.update rec loc).data →
+    List.length rec.data = 124 →
+      List.length loc = 27 →
+        Program.Owner.bump r 108 s =
+          match Venue.Transfer.next (Venue.CashWire.word rec 108) with
+          | none => LeanSVM.SvmStep.err 6010 s
+          | some next => LeanSVM.SvmStep.ok () (s.writeU64 (r + 108) next)
+@Program.ReleaseRevision.written : ∀ {s : LeanSVM.SvmState} {r : LeanSVM.Ptr} {rec : Venue.CashWire.Raw}
+  {loc : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s r (Program.TickRecord.update rec loc).data →
+    List.length rec.data = 124 →
+      List.length loc = 27 →
+        ∀ (seq : LeanSVM.Ptr),
+          Program.StoreImage.Updated s (s.writeU64 (r + 108) seq) r (Program.ReleaseRevision.record rec loc seq).data ∧
+            List.length (Program.ReleaseRevision.record rec loc seq).data = 124
+def Program.ReleaseRevision.header : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.Ptr → List UInt8 :=
+fun d l rec seq =>
+  [34, 32, 7, 3, 69, 125, 186, 105, 7] ++ Venue.Governance.asBytes d.account.key ++ Venue.Governance.field l 42 4 ++
+        Venue.Governance.field rec 79 2 ++
+      Venue.Governance.field rec 10 32 ++
+    Venue.Wire.encode 8 (UInt64.toNat seq)
+@Program.ReleaseRevision.payload : ∀ {rec d l : Venue.CashWire.Raw} {loc : Venue.Wire.Bytes},
+  List.length rec.data = 124 →
+    List.length loc = 27 →
+      Venue.CashWire.key rec 42 = d.account.key →
+        Venue.Governance.field rec 75 4 = Venue.Governance.field l 42 4 →
+          ∀ (seq : LeanSVM.Ptr),
+            Program.ReleaseLogHeader.bytes (Program.ReleaseRevision.record rec loc seq) =
+              Program.ReleaseRevision.header d l rec seq
+def Program.ReleaseMember.payload : Venue.Wire.Bytes → Venue.Tick.Member → Venue.Wire.Bytes :=
+fun loc x => loc ++ Venue.Cross.enc 16 x.q ++ Venue.Cross.enc 16 x.weight ++ Venue.Cross.enc 16 x.cash
+structure Program.ReleaseMember.Image (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (loc : Venue.Wire.Bytes)
+  (x : Venue.Tick.Member) : Prop
+number of parameters: 4
+fields:
+  Program.ReleaseMember.Image.data : Program.OwnerImage.BytesAt s p loc
+  Program.ReleaseMember.Image.length : List.length loc = 27
+  Program.ReleaseMember.Image.active : List.head? loc = some 1
+  Program.ReleaseMember.Image.fields : Program.TickMemberActive.Fields s p x
+  Program.ReleaseMember.Image.above : s.stackSp.toNat ≤ UInt64.toNat p
+  Program.ReleaseMember.Image.room : UInt64.toNat p + 75 ≤ 2 ^ 64
+constructor:
+  Program.ReleaseMember.Image.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {loc : Venue.Wire.Bytes}
+    {x : Venue.Tick.Member} (data : Program.OwnerImage.BytesAt s p loc) (length : List.length loc = 27)
+    (active : List.head? loc = some 1) (fields : Program.TickMemberActive.Fields s p x)
+    (above : s.stackSp.toNat ≤ UInt64.toNat p) (room : UInt64.toNat p + 75 ≤ 2 ^ 64) :
+    Program.ReleaseMember.Image s p loc x
+@Program.ReleaseMember.log : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {loc : Venue.Wire.Bytes}
+  {x : Venue.Tick.Member},
+  Program.ReleaseMember.Image s p loc x →
+    Venue.Release.memberLog loc x = Program.ReleaseMember.payload loc x ∧
+      Program.ReleaseChanged.present s p = true ∧
+        Program.FundBuffer.Source s p (Program.ReleaseMember.payload loc x) ∧
+          List.length (Program.ReleaseMember.payload loc x) = 75
+@Program.ReleaseMember.move : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {loc : Venue.Wire.Bytes}
+  {x : Venue.Tick.Member},
+  Program.ReleaseMember.Image s p loc x →
+    t.stackSp.toNat ≤ UInt64.toNat p →
+      (∀ (j : LeanSVM.Ptr),
+          UInt64.toNat p ≤ UInt64.toNat j → UInt64.toNat j < UInt64.toNat p + 75 → t.mem j = s.mem j) →
+        Program.ReleaseMember.Image t p loc x
+@Program.ReleaseMember.location : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {whereAt : Venue.Tick.Location} {g : Nat},
+  Program.OwnerImage.BytesAt s p (Program.TickLocationImage.locationBytes whereAt) →
+    (s.readU64 (p + 19)).toNat = g →
+      UInt64.toNat p + 27 ≤ 2 ^ 64 → Program.OwnerImage.BytesAt s p (Venue.Tick.location whereAt g)
+def Program.ReleaseRecordEvent.run : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx r => do
+  Program.Owner.bump r 108
+  Program.Release.changed ctx r
+structure Program.ReleaseRecordEvent.Input (s : LeanSVM.SvmState) (ctx r : LeanSVM.Ptr) (d l rec : Venue.CashWire.Raw)
+  (loc : Venue.Wire.Bytes) : Prop
+number of parameters: 7
+fields:
+  Program.ReleaseRecordEvent.Input.image : Program.OwnerImage.BytesAt s r (Program.TickRecord.update rec loc).data
+  Program.ReleaseRecordEvent.Input.size : List.length rec.data = 124
+  Program.ReleaseRecordEvent.Input.length : List.length loc = 27
+  Program.ReleaseRecordEvent.Input.domain : Venue.CashWire.key rec 42 = d.account.key
+  Program.ReleaseRecordEvent.Input.market : Venue.Governance.field rec 75 4 = Venue.Governance.field l 42 4
+  Program.ReleaseRecordEvent.Input.space : 256 ≤ s.stackSp.toNat
+  Program.ReleaseRecordEvent.Input.old : s.stackSp.toNat ≤ UInt64.toNat (ctx + 240)
+  Program.ReleaseRecordEvent.Input.dest : s.stackSp.toNat ≤ UInt64.toNat (ctx + 328)
+  Program.ReleaseRecordEvent.Input.sep : UInt64.toNat (ctx + 328) + 83 ≤ UInt64.toNat r
+  Program.ReleaseRecordEvent.Input.order : UInt64.toNat (ctx + 240) + 83 ≤ UInt64.toNat (ctx + 328)
+constructor:
+  Program.ReleaseRecordEvent.Input.mk {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {d l rec : Venue.CashWire.Raw}
+    {loc : Venue.Wire.Bytes} (image : Program.OwnerImage.BytesAt s r (Program.TickRecord.update rec loc).data)
+    (size : List.length rec.data = 124) (length : List.length loc = 27)
+    (domain : Venue.CashWire.key rec 42 = d.account.key)
+    (market : Venue.Governance.field rec 75 4 = Venue.Governance.field l 42 4) (space : 256 ≤ s.stackSp.toNat)
+    (old : s.stackSp.toNat ≤ UInt64.toNat (ctx + 240)) (dest : s.stackSp.toNat ≤ UInt64.toNat (ctx + 328))
+    (sep : UInt64.toNat (ctx + 328) + 83 ≤ UInt64.toNat r)
+    (order : UInt64.toNat (ctx + 240) + 83 ≤ UInt64.toNat (ctx + 328)) :
+    Program.ReleaseRecordEvent.Input s ctx r d l rec loc
+structure Program.ReleaseRecordEvent.Post (s t : LeanSVM.SvmState) (r : LeanSVM.Ptr) (raw : Venue.CashWire.Raw)
+  (event : Venue.Wire.Bytes) : Prop
+number of parameters: 5
+fields:
+  Program.ReleaseRecordEvent.Post.data : Program.OwnerImage.BytesAt t r raw.data
+  Program.ReleaseRecordEvent.Post.trace : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [event])
+  Program.ReleaseRecordEvent.Post.level : t.stackSp.toNat + 256 = s.stackSp.toNat
+  Program.ReleaseRecordEvent.Post.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → ¬LeanSVM.Verify.inSpanNat (r + 108) 8 j → t.mem j = s.mem j
+constructor:
+  Program.ReleaseRecordEvent.Post.mk {s t : LeanSVM.SvmState} {r : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+    {event : Venue.Wire.Bytes} (data : Program.OwnerImage.BytesAt t r raw.data)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [event]))
+    (level : t.stackSp.toNat + 256 = s.stackSp.toNat)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j → ¬LeanSVM.Verify.inSpanNat (r + 108) 8 j → t.mem j = s.mem j) :
+    Program.ReleaseRecordEvent.Post s t r raw event
+@Program.ReleaseRecordEvent.exhausted : ∀ {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {d l rec : Venue.CashWire.Raw}
+  {loc : Venue.Wire.Bytes},
+  Program.ReleaseRecordEvent.Input s ctx r d l rec loc →
+    Venue.Transfer.next (Venue.CashWire.word rec 108) = none →
+      Program.ReleaseRecordEvent.run ctx r s = LeanSVM.SvmStep.err 6010 s
+@Program.ReleaseRecordEvent.changed : ∀ {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {d l rec : Venue.CashWire.Raw}
+  {loc : Venue.Wire.Bytes},
+  Program.ReleaseRecordEvent.Input s ctx r d l rec loc →
+    ∀ (seq : LeanSVM.Ptr),
+      Program.ReleaseChanged.Input (s.writeU64 (r + 108) seq) ctx r (Program.ReleaseRevision.record rec loc seq) ∧
+        ∀ (j : LeanSVM.Ptr), ¬LeanSVM.Verify.inSpanNat (r + 108) 8 j → (s.writeU64 (r + 108) seq).mem j = s.mem j
+@Program.ReleaseRecordEvent.emitted : ∀ {s : LeanSVM.SvmState} {ctx r seq : LeanSVM.Ptr} {d l rec : Venue.CashWire.Raw}
+  {loc : Venue.Wire.Bytes} {x y : Venue.Tick.Member},
+  Program.ReleaseRecordEvent.Input s ctx r d l rec loc →
+    Venue.Transfer.next (Venue.CashWire.word rec 108) = some seq →
+      Program.ReleaseChanged.present s (ctx + 240) = decide ((Venue.Governance.field rec 81 27).head? = some 1) →
+        Program.ReleaseChanged.present s (ctx + 328) = decide (List.head? loc = some 1) →
+          Program.ReleaseChanged.present s (ctx + 240) = Program.ReleaseChanged.present s (ctx + 328) →
+            (Program.ReleaseChanged.present s (ctx + 240) = true →
+                Program.ReleaseMember.Image s (ctx + 240) (Venue.Governance.field rec 81 27) x ∧
+                  Program.ReleaseMember.Image s (ctx + 328) loc y) →
+              ∃ t,
+                Program.ReleaseRecordEvent.run ctx r s = LeanSVM.SvmStep.ok () t ∧
+                  Program.ReleaseRecordEvent.Post s t r (Program.ReleaseRevision.record rec loc seq)
+                    (Venue.Release.changeLog d l rec seq x y loc)
+structure Program.ReleaseLive.Input (s : LeanSVM.SvmState) (ctx layout r cap : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (d l rec : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw) (a b : Program.TickPath.Site) : Prop
+number of parameters: 12
+fields:
+  Program.ReleaseLive.Input.migrate : Program.TickReceipt.Input s ctx layout r cap e l rec xs a b
+  Program.ReleaseLive.Input.stack : 704 ≤ s.stackSp.toNat
+  Program.ReleaseLive.Input.order : UInt64.toNat (ctx + 240) + 83 ≤ UInt64.toNat (ctx + 328)
+  Program.ReleaseLive.Input.old : Program.OwnerImage.BytesAt s (ctx + 240)
+      (Program.TickLocationImage.locationBytes a.loc)
+  Program.ReleaseLive.Input.domain : Venue.CashWire.key rec 42 = d.account.key
+constructor:
+  Program.ReleaseLive.Input.mk {s : LeanSVM.SvmState} {ctx layout r cap : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {d l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site}
+    (migrate : Program.TickReceipt.Input s ctx layout r cap e l rec xs a b) (stack : 704 ≤ s.stackSp.toNat)
+    (order : UInt64.toNat (ctx + 240) + 83 ≤ UInt64.toNat (ctx + 328))
+    (old : Program.OwnerImage.BytesAt s (ctx + 240) (Program.TickLocationImage.locationBytes a.loc))
+    (domain : Venue.CashWire.key rec 42 = d.account.key) : Program.ReleaseLive.Input s ctx layout r cap e d l rec xs a b
+@Program.ReleaseLive.images : ∀ {s t : LeanSVM.SvmState} {ctx layout r cap : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {d l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site} {c z : Venue.Tick.Cell},
+  Program.ReleaseLive.Input s ctx layout r cap e d l rec xs a b →
+    Program.TickMigrate.Post s t ctx r rec a b c z →
+      Program.ReleaseRecordEvent.Input t ctx r d l rec (Venue.Tick.location b.loc z.generation) ∧
+        Program.ReleaseMember.Image t (ctx + 240) (Venue.Governance.field rec 81 27) a.x ∧
+          Program.ReleaseMember.Image t (ctx + 328) (Venue.Tick.location b.loc z.generation) b.x
+@Program.ReleaseLive.emit : ∀ {s t : LeanSVM.SvmState} {ctx layout r cap : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {d l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site} {c z : Venue.Tick.Cell},
+  Program.ReleaseLive.Input s ctx layout r cap e d l rec xs a b →
+    Program.TickMigrate.Post s t ctx r rec a b c z →
+      ∀ {seq : LeanSVM.Ptr},
+        Venue.Transfer.next (Venue.CashWire.word rec 108) = some seq →
+          have loc := Venue.Tick.location b.loc z.generation;
+          ∃ u,
+            Program.ReleaseRecordEvent.run ctx r t = LeanSVM.SvmStep.ok () u ∧
+              Program.ReleaseRecordEvent.Post t u r (Program.ReleaseRevision.record rec loc seq)
+                (Venue.Release.changeLog d l rec seq a.x b.x loc)
+def Program.ReleaseIndexed.run : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx layout r => do
+  Program.Tick.migrate ctx layout r
+  Program.ReleaseRecordEvent.run ctx r
+structure Program.ReleaseIndexed.Post (s t : LeanSVM.SvmState) (ctx r : LeanSVM.Ptr) (d l rec : Venue.CashWire.Raw)
+  (xs : List Venue.CashWire.Raw) (a b : Program.TickPath.Site) (seq cap : LeanSVM.Ptr) (out : Venue.Tick.Change)
+  (c z : Venue.Tick.Cell) : Prop
+number of parameters: 15
+fields:
+  Program.ReleaseIndexed.Post.left : Venue.RiskWire.lookup out.pages a.raw.account.key =
+      some (Program.TickPath.source a b c z)
+  Program.ReleaseIndexed.Post.right : Venue.RiskWire.lookup out.pages b.raw.account.key =
+      some (Program.TickPath.final a b c z)
+  Program.ReleaseIndexed.Post.other : ∀ (k : Venue.CashAccounts.Key),
+      k ≠ a.raw.account.key → k ≠ b.raw.account.key → Venue.RiskWire.lookup out.pages k = Venue.RiskWire.lookup xs k
+  Program.ReleaseIndexed.Post.origin : Program.OwnerImage.BytesAt t a.p (Program.TickPath.source a b c z).data
+  Program.ReleaseIndexed.Post.destination : Program.OwnerImage.BytesAt t b.p (Program.TickPath.final a b c z).data
+  Program.ReleaseIndexed.Post.record : Program.OwnerImage.BytesAt t r
+      (Program.ReleaseRevision.record rec out.location seq).data
+  Program.ReleaseIndexed.Post.balance : Program.TickAccounting.Balance a b c z (Program.TickRule.generation rec) cap
+  Program.ReleaseIndexed.Post.trace : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf
+        (Program.OwnerTriple.logged s [Venue.Release.changeLog d l rec seq a.x b.x out.location])
+  Program.ReleaseIndexed.Post.level : t.stackSp.toNat + 704 = s.stackSp.toNat
+  Program.ReleaseIndexed.Post.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        Program.TickPatch.outside a.p a.loc.offset j →
+          Program.TickPatch.outside b.p b.loc.offset j →
+            ¬LeanSVM.Verify.inSpanNat (ctx + 328 + 19) 8 j → ¬LeanSVM.Verify.inSpanNat r 124 j → t.mem j = s.mem j
+constructor:
+  Program.ReleaseIndexed.Post.mk {s t : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {d l rec : Venue.CashWire.Raw}
+    {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site} {seq cap : LeanSVM.Ptr} {out : Venue.Tick.Change}
+    {c z : Venue.Tick.Cell}
+    (left : Venue.RiskWire.lookup out.pages a.raw.account.key = some (Program.TickPath.source a b c z))
+    (right : Venue.RiskWire.lookup out.pages b.raw.account.key = some (Program.TickPath.final a b c z))
+    (other :
+      ∀ (k : Venue.CashAccounts.Key),
+        k ≠ a.raw.account.key → k ≠ b.raw.account.key → Venue.RiskWire.lookup out.pages k = Venue.RiskWire.lookup xs k)
+    (origin : Program.OwnerImage.BytesAt t a.p (Program.TickPath.source a b c z).data)
+    (destination : Program.OwnerImage.BytesAt t b.p (Program.TickPath.final a b c z).data)
+    (record : Program.OwnerImage.BytesAt t r (Program.ReleaseRevision.record rec out.location seq).data)
+    (balance : Program.TickAccounting.Balance a b c z (Program.TickRule.generation rec) cap)
+    (trace :
+      Program.OwnerEvents.traceOf t =
+        Program.OwnerEvents.traceOf
+          (Program.OwnerTriple.logged s [Venue.Release.changeLog d l rec seq a.x b.x out.location]))
+    (level : t.stackSp.toNat + 704 = s.stackSp.toNat)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          Program.TickPatch.outside a.p a.loc.offset j →
+            Program.TickPatch.outside b.p b.loc.offset j →
+              ¬LeanSVM.Verify.inSpanNat (ctx + 328 + 19) 8 j → ¬LeanSVM.Verify.inSpanNat r 124 j → t.mem j = s.mem j) :
+    Program.ReleaseIndexed.Post s t ctx r d l rec xs a b seq cap out c z
+@Program.ReleaseIndexed.decision : ∀ {s : LeanSVM.SvmState} {ctx layout r cap : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {d l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site},
+  Program.ReleaseLive.Input s ctx layout r cap e d l rec xs a b →
+    ((∃ u, Program.ReleaseIndexed.run ctx layout r s = LeanSVM.SvmStep.ok () u) ↔
+      (∃ out, Venue.Tick.migrate e l rec xs a.x b.x false = some out) ∧
+        ∃ seq, Venue.Transfer.next (Venue.CashWire.word rec 108) = some seq)
+@Program.ReleaseIndexed.receipt : ∀ {s u : LeanSVM.SvmState} {ctx layout r cap : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {d l rec : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {a b : Program.TickPath.Site},
+  Program.ReleaseLive.Input s ctx layout r cap e d l rec xs a b →
+    Program.ReleaseIndexed.run ctx layout r s = LeanSVM.SvmStep.ok () u →
+      ∃ out seq c z,
+        Venue.Tick.migrate e l rec xs a.x b.x false = some out ∧
+          Venue.Transfer.next (Venue.CashWire.word rec 108) = some seq ∧
+            Program.ReleaseIndexed.Post s u ctx r d l rec xs a b seq cap out c z
+def Program.ReleaseInactive.clear : Bool → Venue.Wire.Bytes :=
+fun orders => if orders = true then 2 :: Venue.Creation.zeros 26 else Venue.Creation.zeros 27
+structure Program.ReleaseInactive.Input (s : LeanSVM.SvmState) (ctx r : LeanSVM.Ptr) (d l rec : Venue.CashWire.Raw)
+  (x y : Venue.Tick.Member) (orders : Bool) : Prop
+number of parameters: 9
+fields:
+  Program.ReleaseInactive.Input.link : Program.TickRule.Metadata l rec x y orders
+  Program.ReleaseInactive.Input.pending : orders = true → Venue.Wire.read rec.data 92 16 = 0
+  Program.ReleaseInactive.Input.flat : orders = false → x.q = 0 ∧ Venue.CashWire.byte rec 81 = 0
+  Program.ReleaseInactive.Input.data : Program.TickRecord.Record s ctx r rec
+  Program.ReleaseInactive.Input.member : Program.OwnerImage.BytesAt s (ctx + 328) (Program.ReleaseInactive.clear orders)
+  Program.ReleaseInactive.Input.domain : Venue.CashWire.key rec 42 = d.account.key
+  Program.ReleaseInactive.Input.room : 256 ≤ s.stackSp.toNat
+  Program.ReleaseInactive.Input.old : Program.ReleaseChanged.present s (ctx + 240) = false
+  Program.ReleaseInactive.Input.lo : s.stackSp.toNat ≤ UInt64.toNat (ctx + 240)
+  Program.ReleaseInactive.Input.order : UInt64.toNat (ctx + 240) + 83 ≤ UInt64.toNat (ctx + 328)
+constructor:
+  Program.ReleaseInactive.Input.mk {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {d l rec : Venue.CashWire.Raw}
+    {x y : Venue.Tick.Member} {orders : Bool} (link : Program.TickRule.Metadata l rec x y orders)
+    (pending : orders = true → Venue.Wire.read rec.data 92 16 = 0)
+    (flat : orders = false → x.q = 0 ∧ Venue.CashWire.byte rec 81 = 0) (data : Program.TickRecord.Record s ctx r rec)
+    (member : Program.OwnerImage.BytesAt s (ctx + 328) (Program.ReleaseInactive.clear orders))
+    (domain : Venue.CashWire.key rec 42 = d.account.key) (room : 256 ≤ s.stackSp.toNat)
+    (old : Program.ReleaseChanged.present s (ctx + 240) = false) (lo : s.stackSp.toNat ≤ UInt64.toNat (ctx + 240))
+    (order : UInt64.toNat (ctx + 240) + 83 ≤ UInt64.toNat (ctx + 328)) :
+    Program.ReleaseInactive.Input s ctx r d l rec x y orders
+Program.ReleaseInactive.length : ∀ (orders : Bool), List.length (Program.ReleaseInactive.clear orders) = 27
+@Program.ReleaseInactive.previous : ∀ {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {d l rec : Venue.CashWire.Raw}
+  {x y : Venue.Tick.Member} {orders : Bool},
+  Program.ReleaseInactive.Input s ctx r d l rec x y orders → (Venue.Governance.field rec 81 27).head? ≠ some 1
+@Program.ReleaseInactive.start : ∀ {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {d l rec : Venue.CashWire.Raw}
+  {x y : Venue.Tick.Member} {orders : Bool},
+  Program.ReleaseInactive.Input s ctx r d l rec x y orders →
+    ∀ (layout : LeanSVM.Ptr),
+      ∃ t,
+        Program.Tick.migrate ctx layout r s = LeanSVM.SvmStep.ok () t ∧
+          Program.StoreImage.Updated s t r (Program.TickRecord.update rec (Program.ReleaseInactive.clear orders)).data ∧
+            t.stackSp = s.stackSp ∧
+              Program.ReleaseRecordEvent.Input t ctx r d l rec (Program.ReleaseInactive.clear orders) ∧
+                Program.ReleaseChanged.present t (ctx + 240) = false ∧
+                  Program.ReleaseChanged.present t (ctx + 328) = false
+@Program.ReleaseInactive.exhausted : ∀ {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {d l rec : Venue.CashWire.Raw}
+  {x y : Venue.Tick.Member} {orders : Bool},
+  Program.ReleaseInactive.Input s ctx r d l rec x y orders →
+    ∀ (layout : LeanSVM.Ptr),
+      Venue.Transfer.next (Venue.CashWire.word rec 108) = none →
+        ∃ t,
+          Program.ReleaseIndexed.run ctx layout r s = LeanSVM.SvmStep.err 6010 t ∧
+            Program.StoreImage.Updated s t r (Program.TickRecord.update rec (Program.ReleaseInactive.clear orders)).data
+@Program.ReleaseInactive.receipt : ∀ {s : LeanSVM.SvmState} {ctx r seq : LeanSVM.Ptr} {d l rec : Venue.CashWire.Raw}
+  {x y : Venue.Tick.Member} {orders : Bool},
+  Program.ReleaseInactive.Input s ctx r d l rec x y orders →
+    ∀ (layout : LeanSVM.Ptr),
+      Venue.Transfer.next (Venue.CashWire.word rec 108) = some seq →
+        ∀ (e : Venue.Governance.Env) (xs : List Venue.CashWire.Raw),
+          Venue.Tick.migrate e l rec xs x y orders =
+              some { pages := xs, used := [], location := Program.ReleaseInactive.clear orders } ∧
+            ∃ u,
+              Program.ReleaseIndexed.run ctx layout r s = LeanSVM.SvmStep.ok () u ∧
+                Program.OwnerImage.BytesAt u r
+                    (Program.ReleaseRevision.record rec (Program.ReleaseInactive.clear orders) seq).data ∧
+                  Program.OwnerEvents.traceOf u =
+                      Program.OwnerEvents.traceOf
+                        (Program.OwnerTriple.logged s
+                          [Venue.Release.changeLog d l rec seq x y (Program.ReleaseInactive.clear orders)]) ∧
+                    u.stackSp.toNat + 256 = s.stackSp.toNat ∧
+                      ∀ (j : LeanSVM.Ptr),
+                        s.stackSp.toNat ≤ UInt64.toNat j → ¬LeanSVM.Verify.inSpanNat r 124 j → u.mem j = s.mem j

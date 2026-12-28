@@ -169,7 +169,11 @@ run_cmd do
             `TickDispatch, `TickRecord, `TickMigrate,
             `TickDirectory, `TickAdmission, `TickRule,
             `TickAgreement, `TickProjection, `TickAccounting,
-            `TickReceipt].contains mod do continue
+            `TickReceipt,
+            `ReleaseBuffer, `ReleaseLogHeader, `ReleaseLogClose,
+            `ReleaseChanged, `ReleaseRevision, `ReleaseMember,
+            `ReleaseRecordEvent, `ReleaseLive, `ReleaseIndexed,
+            `ReleaseInactive].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1109,6 +1113,22 @@ run_cmd do
       ``Program.TickProjection.keep,``Program.TickProjection.origin,
       ``Program.TickProjection.other,``Program.TickAccounting.balance,
       ``Program.TickReceipt.decision,``Program.TickReceipt.indexed,
-      ``Program.TickReceipt.inactive] do
+      ``Program.TickReceipt.inactive,
+      ``Program.ReleaseBuffer.start,``Program.ReleaseBuffer.replace,
+      ``Program.ReleaseBuffer.address,``Program.ReleaseLogHeader.built,
+      ``Program.ReleaseLogHeader.depth,``Program.ReleaseLogClose.close,
+      ``Program.ReleaseLogClose.indexed,``Program.ReleaseLogClose.inactive,
+      ``Program.ReleaseChanged.parts,``Program.ReleaseChanged.route,
+      ``Program.ReleaseChanged.mismatch,``Program.ReleaseChanged.run,
+      ``Program.ReleaseRevision.previous,``Program.ReleaseRevision.bump,
+      ``Program.ReleaseRevision.written,``Program.ReleaseRevision.payload,
+      ``Program.ReleaseMember.log,``Program.ReleaseMember.move,
+      ``Program.ReleaseMember.location,``Program.ReleaseRecordEvent.exhausted,
+      ``Program.ReleaseRecordEvent.changed,``Program.ReleaseRecordEvent.emitted,
+      ``Program.ReleaseLive.images,``Program.ReleaseLive.emit,
+      ``Program.ReleaseIndexed.decision,``Program.ReleaseIndexed.receipt,
+      ``Program.ReleaseInactive.length,``Program.ReleaseInactive.previous,
+      ``Program.ReleaseInactive.start,``Program.ReleaseInactive.exhausted,
+      ``Program.ReleaseInactive.receipt] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
