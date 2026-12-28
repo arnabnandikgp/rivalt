@@ -13416,6 +13416,1079 @@ constructor:
                   Program.FundSampleFinish.finish r m a f x i q seq now s = LeanSVM.SvmStep.ok () t ∧
                     Program.FundSampleFinish.Effect s t x (Program.FundSampleData.updated prev ix seq now p y)
                       (Program.FundSampleData.event rep terms risk fund prev ix seq c p y)
+def Program.FundSampleSpace.buf : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 80
+def Program.FundSampleSpace.alloc : LeanSVM.SvmState → LeanSVM.SvmState :=
+fun s =>
+  { mem := s.mem, logs := s.logs, stackSp := Program.FundSampleSpace.buf s, slot := s.slot,
+    epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch,
+    unixTimestamp := s.unixTimestamp, rent := s.rent, returnData := s.returnData,
+    returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+    txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+    cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+    cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+    secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+    callerSlots := s.callerSlots }
+def Program.FundSampleSpace.base : LeanSVM.SvmState → UInt64 :=
+fun s => Program.FundPremium.scratch (Program.FundSampleSpace.alloc s)
+structure Program.FundSampleSpace.Frame (s t : LeanSVM.SvmState) : Prop
+number of parameters: 2
+fields:
+  Program.FundSampleSpace.Frame.above : ∀ (j : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.FundSampleSpace.Frame.level : t.stackSp.toNat ≤ s.stackSp.toNat
+  Program.FundSampleSpace.Frame.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.FundSampleSpace.Frame.mk {s t : LeanSVM.SvmState}
+    (above : ∀ (j : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp.toNat ≤ s.stackSp.toNat)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.FundSampleSpace.Frame s t
+structure Program.FundSampleSpace.Input (s : LeanSVM.SvmState) (r m a f x i clk : LeanSVM.Ptr)
+  (rep terms risk fund prev : Venue.CashWire.Raw) (ix : Venue.Wire.Bytes) (c : Venue.RiskWire.Clock) : Prop
+number of parameters: 15
+fields:
+  Program.FundSampleSpace.Input.data : Program.FundSampleFrame.Data s r m a f x i rep terms risk fund prev ix
+  Program.FundSampleSpace.Input.pointers : Program.FundSampleFrame.Pointers r m a f x i (Program.FundSampleSpace.buf s)
+  Program.FundSampleSpace.Input.clock : Program.ObserveTime.Values s clk c
+  Program.FundSampleSpace.Input.top : s.stackSp.toNat ≤ UInt64.toNat clk
+  Program.FundSampleSpace.Input.size : UInt64.toNat clk + 40 ≤ 2 ^ 64
+  Program.FundSampleSpace.Input.room : 536 ≤ s.stackSp.toNat
+  Program.FundSampleSpace.Input.positive : 0 ≤ c.time
+  Program.FundSampleSpace.Input.ready : Program.FundContext.Ready risk fund prev
+constructor:
+  Program.FundSampleSpace.Input.mk {s : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+    {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+    (data : Program.FundSampleFrame.Data s r m a f x i rep terms risk fund prev ix)
+    (pointers : Program.FundSampleFrame.Pointers r m a f x i (Program.FundSampleSpace.buf s))
+    (clock : Program.ObserveTime.Values s clk c) (top : s.stackSp.toNat ≤ UInt64.toNat clk)
+    (size : UInt64.toNat clk + 40 ≤ 2 ^ 64) (room : 536 ≤ s.stackSp.toNat) (positive : 0 ≤ c.time)
+    (ready : Program.FundContext.Ready risk fund prev) :
+    Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c
+@Program.FundSampleSpace.Frame.source : ∀ {s t : LeanSVM.SvmState} {q : LeanSVM.Ptr} {ix : Venue.Wire.Bytes},
+  Program.FundSampleSpace.Frame s t → Program.FundBuffer.Source s q ix → Program.FundBuffer.Source t q ix
+@Program.FundSampleSpace.Frame.data : ∀ {s t : LeanSVM.SvmState} {r m a f x i : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.FundSampleSpace.Frame s t →
+    Program.FundSampleFrame.Data s r m a f x i rep terms risk fund prev ix →
+      Program.FundSampleFrame.Data t r m a f x i rep terms risk fund prev ix
+@Program.FundSampleSpace.Frame.next : ∀ {s t u : LeanSVM.SvmState},
+  Program.FundSampleSpace.Frame s t → Program.FundSampleSpace.Frame t u → Program.FundSampleSpace.Frame s u
+@Program.FundSampleSpace.Frame.finish : ∀ {s t u : LeanSVM.SvmState} {x : LeanSVM.Ptr} {z : Venue.CashWire.Raw}
+  {log : Venue.Wire.Bytes},
+  Program.FundSampleSpace.Frame s t →
+    Program.FundSampleFinish.Effect t u x z log → Program.FundSampleFinish.Effect s u x z log
+@Program.FundSampleSpace.Input.space : ∀ {s : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    (Program.FundSampleSpace.buf s).toNat + 80 = s.stackSp.toNat ∧
+      (Program.FundSampleSpace.base s).toNat + 96 = (Program.FundSampleSpace.buf s).toNat
+@Program.FundSampleSpace.Input.region : ∀ {s : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundPremium.Layout (Program.FundSampleSpace.alloc s) (Program.FundSampleSpace.buf s) i
+@Program.FundSampleSpace.Input.read : ∀ {s : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundFields.Read (Program.FundSampleSpace.alloc s) a f i risk fund ix
+@Program.FundSampleSpace.Input.images : ∀ {s t : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundSampleSpace.Frame s t → Program.FundContext.Images t a f x risk fund prev
+def Program.FundSampleStage.saved : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s clk q => s.writeU64 (q + 72) (s.readU64 clk)
+structure Program.FundSampleStage.Stage (s t : LeanSVM.SvmState) (q : LeanSVM.Ptr) (c : Venue.RiskWire.Clock)
+  (p : Venue.Epoch.Quotient) : Prop
+number of parameters: 5
+fields:
+  Program.FundSampleStage.Stage.frame : Program.FundSampleSpace.Frame s t
+  Program.FundSampleStage.Stage.level : t.stackSp = Program.FundSampleSpace.base s
+  Program.FundSampleStage.Stage.quo : Program.WideMemory.value t q = Program.WideDivide.pack p.ticks
+  Program.FundSampleStage.Stage.rem : Program.WideMemory.value t (q + 16) = Program.WideDivide.pack p.remainder
+  Program.FundSampleStage.Stage.den : Program.WideMemory.value t (q + 32) = p.denominator
+  Program.FundSampleStage.Stage.slot : (t.readU64 (q + 72)).toNat = c.slot
+constructor:
+  Program.FundSampleStage.Stage.mk {s t : LeanSVM.SvmState} {q : LeanSVM.Ptr} {c : Venue.RiskWire.Clock}
+    {p : Venue.Epoch.Quotient} (frame : Program.FundSampleSpace.Frame s t)
+    (level : t.stackSp = Program.FundSampleSpace.base s)
+    (quo : Program.WideMemory.value t q = Program.WideDivide.pack p.ticks)
+    (rem : Program.WideMemory.value t (q + 16) = Program.WideDivide.pack p.remainder)
+    (den : Program.WideMemory.value t (q + 32) = p.denominator) (slot : (t.readU64 (q + 72)).toNat = c.slot) :
+    Program.FundSampleStage.Stage s t q c p
+@Program.FundSampleStage.save : ∀ {s t : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+  {p : Venue.Epoch.Quotient},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundRate.Output (Program.FundPremium.alloc (Program.FundSampleSpace.alloc s)) t
+        (Program.FundSampleSpace.buf s) p →
+      (t.readU64 (clk + 32)).toBitVec.toInt = c.time ∧
+        Program.FundSampleStage.Stage s (Program.FundSampleStage.saved t clk (Program.FundSampleSpace.buf s))
+          (Program.FundSampleSpace.buf s) c p
+@Program.FundSampleStage.place : ∀ {s t : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+  {p : Venue.Epoch.Quotient},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundSampleStage.Stage s t (Program.FundSampleSpace.buf s) c p →
+      Program.FundWeight.Place t x (Program.FundSampleSpace.buf s + 48)
+@Program.FundSampleStage.result : ∀ {s t u : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+  {p : Venue.Epoch.Quotient} {y : Int × Nat},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundSampleStage.Stage s t (Program.FundSampleSpace.buf s) c p →
+      Program.FundIntegral.Result t u (Program.FundSampleSpace.buf s + 48) y →
+        Program.FundSampleSpace.Frame s u ∧
+          328 ≤ u.stackSp.toNat ∧
+            u.stackSp.toNat ≤ (Program.FundSampleSpace.buf s).toNat ∧
+              Program.FundSampleFrame.Fields u (Program.FundSampleSpace.buf s) c p y
+def Program.FundSampleGuard.allowed : UInt64 → UInt64 → UInt64 → UInt64 → Prop :=
+fun start now seq prior => start ≤ now ∧ (seq = 0 ∨ prior < now) ∧ seq ≠ 18446744073709551615
+@Program.FundSampleGuard.unsigned : ∀ {c : Venue.RiskWire.Clock} {now : LeanSVM.Ptr},
+  now.toBitVec.toInt = c.time → 0 ≤ c.time → ↑(UInt64.toNat now) = c.time ∧ UInt64.toNat now < 2 ^ 63
+Program.FundSampleGuard.increment : ∀ (seq : UInt64),
+  seq ≠ 18446744073709551615 ↔ Venue.Transfer.next seq = some (seq + 1)
+@Program.FundSampleGuard.time : ∀ {s t : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+  {now : LeanSVM.Ptr},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundSampleSpace.Frame s t →
+      now.toBitVec.toInt = c.time →
+        Program.FundInterval.Timing (Program.FundContext.period fund)
+          (Program.FundContext.stop t a - Program.FundContext.period fund) now (Venue.FundingWire.config fund)
+          (Program.FundContext.start risk fund) c.time
+@Program.FundSampleGuard.guard : ∀ {s t : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock} {y : Int × Nat}
+  {now : LeanSVM.Ptr},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundSampleSpace.Frame s t →
+      now.toBitVec.toInt = c.time →
+        Venue.Epoch.through (Venue.FundingWire.config fund) (Program.FundContext.start risk fund) c.time
+              (Venue.FundingWire.acc prev) =
+            some y →
+          (Program.FundSampleGuard.allowed (Program.FundContext.stop t a - Program.FundContext.period fund) now
+              (t.readU64 (x + 50)) (t.readU64 (x + 58)) ↔
+            Program.FundSampleHost.Guard c risk fund prev ∧
+              Venue.Transfer.next (Venue.FundingWire.acc prev).seq = some ((Venue.FundingWire.acc prev).seq + 1))
+def Program.FundSampleGuard.check : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun start now seq x => do
+  let __do_lift ← LeanSVM.loadU64 x 58
+  LeanSVM.SolanaM.require
+      (decide (start ≤ now) && (seq == 0 || decide (__do_lift < now)) && seq != 18446744073709551615) 6031
+Program.FundSampleGuard.checked : ∀ (s t : LeanSVM.SvmState) (start now seq x : LeanSVM.Ptr),
+  Program.FundSampleGuard.check start now seq x s = LeanSVM.SvmStep.ok () t ↔
+    Program.FundSampleGuard.allowed start now seq (s.readU64 (x + 58)) ∧ t = s
+def Program.FundSampleCore.core : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r m a f x i q now => do
+  let period ← Program.Fund.seconds f
+  let __do_lift ← LeanSVM.loadU64 a 205
+  have start : UInt64 := __do_lift - period
+  let seq ← LeanSVM.loadU64 x 50
+  Program.FundSampleGuard.check start now seq x
+  Program.Fund.throughTime x start now period (q + 48) 6031
+  Program.FundSampleFinish.finish r m a f x i q (seq + 1) now
+def Program.FundSampleCore.through : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → LeanSVM.SolanaM Unit :=
+fun s a x q now fund =>
+  Program.Fund.throughTime x (Program.FundContext.stop s a - Program.FundContext.period fund) now
+    (Program.FundContext.period fund) (q + 48) 6031
+@Program.FundSampleCore.run : ∀ {s t v : LeanSVM.SvmState} {r m a f x i clk now : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+  {p : Venue.Epoch.Quotient},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundSampleStage.Stage s t (Program.FundSampleSpace.buf s) c p →
+      (Program.FundSampleCore.core r m a f x i (Program.FundSampleSpace.buf s) now t = LeanSVM.SvmStep.ok () v ↔
+        Program.FundSampleGuard.allowed (Program.FundContext.stop t a - Program.FundContext.period fund) now
+            (t.readU64 (x + 50)) (t.readU64 (x + 58)) ∧
+          ∃ u,
+            Program.FundSampleCore.through t a x (Program.FundSampleSpace.buf s) now fund t = LeanSVM.SvmStep.ok () u ∧
+              Program.FundSampleFinish.finish r m a f x i (Program.FundSampleSpace.buf s)
+                  ((Venue.FundingWire.acc prev).seq + 1) now u =
+                LeanSVM.SvmStep.ok () v)
+@Program.FundSampleCore.output : ∀ {s t u : LeanSVM.SvmState} {r m a f x i clk now : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+  {p : Venue.Epoch.Quotient} {y : Int × Nat},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundSampleStage.Stage s t (Program.FundSampleSpace.buf s) c p →
+      now.toBitVec.toInt = c.time →
+        Program.FundIntegral.Result t u (Program.FundSampleSpace.buf s + 48) y →
+          ∀ (seq : UInt64),
+            ∃ post,
+              Program.FundSampleFinish.finish r m a f x i (Program.FundSampleSpace.buf s) seq now u =
+                  LeanSVM.SvmStep.ok () post ∧
+                Program.FundSampleFinish.Effect s post x (Program.FundSampleData.updated prev ix seq now p y)
+                  (Program.FundSampleData.event rep terms risk fund prev ix seq c p y)
+@Program.FundSampleCore.complete : ∀ {s t : LeanSVM.SvmState} {r m a f x i clk now : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+  {p : Venue.Epoch.Quotient} {y : Int × Nat} {seq : UInt64},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundSampleStage.Stage s t (Program.FundSampleSpace.buf s) c p →
+      now.toBitVec.toInt = c.time →
+        Program.FundSampleHost.Plan c risk fund prev ix p y seq →
+          ∃ post,
+            Program.FundSampleCore.core r m a f x i (Program.FundSampleSpace.buf s) now t = LeanSVM.SvmStep.ok () post ∧
+              Program.FundSampleFinish.Effect s post x (Program.FundSampleData.updated prev ix seq now p y)
+                (Program.FundSampleData.event rep terms risk fund prev ix seq c p y)
+@Program.FundSampleCore.committed : ∀ {s t v : LeanSVM.SvmState} {r m a f x i clk now : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+  {p : Venue.Epoch.Quotient},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundSampleStage.Stage s t (Program.FundSampleSpace.buf s) c p →
+      now.toBitVec.toInt = c.time →
+        Venue.Epoch.premium (Program.FundFields.decodeDepth risk fund ix) = some p →
+          Program.FundSampleCore.core r m a f x i (Program.FundSampleSpace.buf s) now t = LeanSVM.SvmStep.ok () v →
+            ∃ y seq,
+              Program.FundSampleHost.Plan c risk fund prev ix p y seq ∧
+                Program.FundSampleFinish.Effect s v x (Program.FundSampleData.updated prev ix seq now p y)
+                  (Program.FundSampleData.event rep terms risk fund prev ix seq c p y)
+def Program.FundSample.staged : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r m a f x i clk => do
+  let q ← LeanSVM.stackAlloc 80
+  Program.Fund.premium a f i q
+  let now ← LeanSVM.loadU64 clk 32
+  let __do_lift ← LeanSVM.loadU64 clk
+  LeanSVM.storeU64 q 72 __do_lift
+  Program.FundSampleCore.core r m a f x i q now
+Program.FundSample.parts : ∀ (r m a f x i clk : LeanSVM.Ptr),
+  Program.Fund.sample r m a f x i clk = Program.FundSample.staged r m a f x i clk
+def Program.FundSample.now : LeanSVM.SvmState → LeanSVM.Ptr → UInt64 :=
+fun s clk => s.readU64 (clk + 32)
+Program.FundSample.store : ∀ (s : LeanSVM.SvmState) (clk q : LeanSVM.Ptr) (k : Unit → LeanSVM.SolanaM Unit),
+  (LeanSVM.storeU64 q 72 (s.readU64 clk) >>= k) s = k () (Program.FundSampleStage.saved s clk q)
+Program.FundSample.splitOp : ∀ (s t : LeanSVM.SvmState) (clk : LeanSVM.Ptr) (op : LeanSVM.Ptr → LeanSVM.SolanaM Unit)
+  (k : LeanSVM.Ptr → UInt64 → LeanSVM.SolanaM Unit),
+  (LeanSVM.stackAlloc 80 >>= fun q => do
+          op q
+          let time ← LeanSVM.loadU64 clk 32
+          let __do_lift ← LeanSVM.loadU64 clk
+          LeanSVM.storeU64 q 72 __do_lift
+          k q time)
+        s =
+      LeanSVM.SvmStep.ok () t ↔
+    ∃ u,
+      op (Program.FundSampleSpace.buf s) (Program.FundSampleSpace.alloc s) = LeanSVM.SvmStep.ok () u ∧
+        k (Program.FundSampleSpace.buf s) (Program.FundSample.now u clk)
+            (Program.FundSampleStage.saved u clk (Program.FundSampleSpace.buf s)) =
+          LeanSVM.SvmStep.ok () t
+Program.FundSample.run : ∀ (s t : LeanSVM.SvmState) (r m a f x i clk : LeanSVM.Ptr),
+  Program.Fund.sample r m a f x i clk s = LeanSVM.SvmStep.ok () t ↔
+    ∃ u,
+      Program.Fund.premium a f i (Program.FundSampleSpace.buf s) (Program.FundSampleSpace.alloc s) =
+          LeanSVM.SvmStep.ok () u ∧
+        Program.FundSampleCore.core r m a f x i (Program.FundSampleSpace.buf s) (Program.FundSample.now u clk)
+            (Program.FundSampleStage.saved u clk (Program.FundSampleSpace.buf s)) =
+          LeanSVM.SvmStep.ok () t
+@Program.FundSample.stamp : ∀ {s : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+  {p : Venue.Epoch.Quotient},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    ∀ {u : LeanSVM.SvmState},
+      Program.FundRate.Output (Program.FundPremium.alloc (Program.FundSampleSpace.alloc s)) u
+          (Program.FundSampleSpace.buf s) p →
+        Program.FundSample.now u clk = Program.FundSample.now s clk
+@Program.FundSample.complete : ∀ {s : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+  {p : Venue.Epoch.Quotient} {y : Int × Nat} {seq : UInt64},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.FundSampleHost.Plan c risk fund prev ix p y seq →
+      ∃ post,
+        Program.Fund.sample r m a f x i clk s = LeanSVM.SvmStep.ok () post ∧
+          Program.FundSampleFinish.Effect s post x
+            (Program.FundSampleData.updated prev ix seq (Program.FundSample.now s clk) p y)
+            (Program.FundSampleData.event rep terms risk fund prev ix seq c p y)
+@Program.FundSample.committed : ∀ {s t : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    Program.Fund.sample r m a f x i clk s = LeanSVM.SvmStep.ok () t →
+      ∃ z log,
+        Program.FundSampleHost.Predicted c rep terms risk fund prev ix (Program.FundSample.now s clk) z log ∧
+          Program.FundSampleFinish.Effect s t x z log
+@Program.FundSample.accepted : ∀ {s : LeanSVM.SvmState} {r m a f x i clk : LeanSVM.Ptr}
+  {rep terms risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix c →
+    ((∃ t, Program.Fund.sample r m a f x i clk s = LeanSVM.SvmStep.ok () t) ↔
+      ∃ z log, Program.FundSampleHost.Predicted c rep terms risk fund prev ix (Program.FundSample.now s clk) z log)
+structure Program.FundSampleTransition.Inputs (s : LeanSVM.SvmState) (r m st a f x i clk : LeanSVM.Ptr)
+  (rep terms state risk fund prev : Venue.CashWire.Raw) (ix : Venue.Wire.Bytes) (c : Venue.RiskWire.Clock) : Prop
+number of parameters: 17
+fields:
+  Program.FundSampleTransition.Inputs.data : Program.FundSampleFrame.Data s r m a f x i rep terms risk fund prev ix
+  Program.FundSampleTransition.Inputs.status : Program.OwnerImage.BytesAt s st state.data
+  Program.FundSampleTransition.Inputs.statusSize : List.length state.data = 51
+  Program.FundSampleTransition.Inputs.count : Venue.Wire.read fund.data 63 4 ≤ 32
+  Program.FundSampleTransition.Inputs.pointers : Program.FundSampleFrame.Pointers r m a f x i
+      (Program.FundSampleSpace.buf s)
+  Program.FundSampleTransition.Inputs.clock : Program.ObserveTime.Values s clk c
+  Program.FundSampleTransition.Inputs.top : s.stackSp.toNat ≤ UInt64.toNat clk
+  Program.FundSampleTransition.Inputs.size : UInt64.toNat clk + 40 ≤ 2 ^ 64
+  Program.FundSampleTransition.Inputs.room : 536 ≤ s.stackSp.toNat
+  Program.FundSampleTransition.Inputs.positive : 0 ≤ c.time
+constructor:
+  Program.FundSampleTransition.Inputs.mk {s : LeanSVM.SvmState} {r m st a f x i clk : LeanSVM.Ptr}
+    {rep terms state risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+    (data : Program.FundSampleFrame.Data s r m a f x i rep terms risk fund prev ix)
+    (status : Program.OwnerImage.BytesAt s st state.data) (statusSize : List.length state.data = 51)
+    (count : Venue.Wire.read fund.data 63 4 ≤ 32)
+    (pointers : Program.FundSampleFrame.Pointers r m a f x i (Program.FundSampleSpace.buf s))
+    (clock : Program.ObserveTime.Values s clk c) (top : s.stackSp.toNat ≤ UInt64.toNat clk)
+    (size : UInt64.toNat clk + 40 ≤ 2 ^ 64) (room : 536 ≤ s.stackSp.toNat) (positive : 0 ≤ c.time) :
+    Program.FundSampleTransition.Inputs s r m st a f x i clk rep terms state risk fund prev ix c
+def Program.FundSampleTransition.step : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r m st a f x i clk => do
+  Program.Fund.report m st a f x i clk
+  Program.Fund.sample r m a f x i clk
+@Program.FundSampleTransition.ready : ∀ {s : LeanSVM.SvmState} {r m st a f x i clk : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {rep terms state risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.FundSampleTransition.Inputs s r m st a f x i clk rep terms state risk fund prev ix e.clock →
+    Program.FundContext.Ready risk fund prev →
+      Program.FundSampleSpace.Input s r m a f x i clk rep terms risk fund prev ix e.clock
+@Program.FundSampleTransition.run : ∀ {s : LeanSVM.SvmState} {r m st a f x i clk : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {rep terms state risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.FundSampleTransition.Inputs s r m st a f x i clk rep terms state risk fund prev ix e.clock →
+    ∀ (t : LeanSVM.SvmState),
+      Program.FundSampleTransition.step r m st a f x i clk s = LeanSVM.SvmStep.ok () t ↔
+        (Program.FundContext.Ready risk fund prev ∧
+            Program.FundReportInput.Current terms state risk ∧
+              Venue.FundingWire.report e.clock risk fund prev ix = true) ∧
+          Program.Fund.sample r m a f x i clk s = LeanSVM.SvmStep.ok () t
+@Program.FundSampleTransition.committed : ∀ {s t : LeanSVM.SvmState} {r m st a f x i clk : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {rep terms state role risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.FundSampleTransition.Inputs s r m st a f x i clk rep terms state risk fund prev ix e.clock →
+    Program.FundSampleHost.Reporter e.clock rep terms role →
+      Program.FundSampleTransition.step r m st a f x i clk s = LeanSVM.SvmStep.ok () t →
+        Program.FundContext.Ready risk fund prev ∧
+          ∃ post eventBytes,
+            Venue.FundingWire.sample e rep terms state role risk fund prev ix = some (post, eventBytes) ∧
+              Program.FundSampleFinish.Effect s t x post eventBytes
+@Program.FundSampleTransition.complete : ∀ {s : LeanSVM.SvmState} {r m st a f x i clk : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {rep terms state role risk fund prev z : Venue.CashWire.Raw} {ix log : Venue.Wire.Bytes},
+  Program.FundSampleTransition.Inputs s r m st a f x i clk rep terms state risk fund prev ix e.clock →
+    Program.FundContext.Ready risk fund prev →
+      Venue.FundingWire.sample e rep terms state role risk fund prev ix = some (z, log) →
+        Program.FundSampleHost.Reporter e.clock rep terms role ∧
+          ∃ t,
+            Program.FundSampleTransition.step r m st a f x i clk s = LeanSVM.SvmStep.ok () t ∧
+              Program.FundSampleFinish.Effect s t x z log
+def Program.FundSnapshot.inspect : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d m a pid => do
+  Program.Govern.record a pid 243 984732861639786114
+  have snap : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr a
+  LeanSVM.requireKeyEq (snap + 11) (LeanSVM.AccountView.keyPtr d) 6004
+  LeanSVM.requireKeyEq (snap + 43) (LeanSVM.AccountView.keyPtr m)
+  let __do_lift ← LeanSVM.loadU32 snap 75
+  let __do_lift_1 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr m) 42
+  let __do_lift_2 ← LeanSVM.loadU8 snap 10
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && __do_lift_2 == 2) 6004
+  let __do_lift ← LeanSVM.loadU8 snap 242
+  Program.Owner.check (decide (__do_lift ≤ 1))
+Program.FundSnapshot.parts : ∀ (d m a pid : LeanSVM.Ptr),
+  Program.Fund.snapshot d m a pid = do
+    Program.FundSnapshot.inspect d m a pid
+    Program.GovernLookup.riskKey d m a pid
+@Program.FundSnapshot.inspected : ∀ {s : LeanSVM.SvmState} {dom market acc pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {d m a : Venue.CashWire.Raw},
+  Program.GovernInput.Image s acc a →
+    Program.GovernInput.Image s market m →
+      Program.Address.Stored s pid e.runtime.clearing →
+        Program.Address.Stored s (LeanSVM.AccountView.keyPtr dom) d.account.key →
+          List.length a.data = 243 →
+            List.length m.data = 83 →
+              ∀ (t : LeanSVM.SvmState),
+                Program.FundSnapshot.inspect dom market acc pid s = LeanSVM.SvmStep.ok () t ↔
+                  (Program.GovernInput.Header e a 243 984732861639786114 ∧
+                      Venue.CashWire.key a 11 = d.account.key ∧
+                        Venue.CashWire.key a 43 = m.account.key ∧
+                          Venue.Governance.field a 75 4 = Venue.Governance.field m 42 4 ∧
+                            Venue.CashWire.byte a 10 = 2 ∧ Venue.CashWire.byte a 242 ≤ 1) ∧
+                    t = s
+@Program.FundSnapshot.snapshot : ∀ {s : LeanSVM.SvmState} {d m a pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom terms snap : Venue.CashWire.Raw},
+  Program.ObserveAccess.Risk s d m a pid e dom terms snap →
+    Program.GovernCheck.Spec s (Program.Fund.snapshot d m a pid s) 112
+      (Venue.Governance.risk e dom terms snap = true ∧ Venue.CashWire.byte snap 10 = 2)
+def Program.FundLookup.fundArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s m p =>
+  have buf := s.stackSp - 88;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (buf + 48) 7161674894783968614;
+  have t := Program.OwnerScratch.pair t buf 0 (buf + 48) 4;
+  have t := Program.OwnerScratch.pair t buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4;
+  Program.OwnerScratch.pair t buf 32 (LeanSVM.AccountView.dataPtr p + 9) 1
+def Program.FundLookup.fundKey : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m p pid => do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 7161674894783968614
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr p + 9) 1
+  Program.Govern.checkAddress p pid buf 3 (buf + 56)
+def Program.FundLookup.fundResult : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s m p pid => Program.GovernCheck.target (Program.FundLookup.fundArgs s m p) (s.stackSp - 88) 3 pid 56
+@Program.FundLookup.fund : ∀ {s : LeanSVM.SvmState} {p pid : LeanSVM.Ptr} {a : Venue.CashWire.Raw} (m : LeanSVM.Ptr)
+  (terms : Venue.CashWire.Raw) {e : Venue.Governance.Env},
+  Program.GovernInput.Image s p a →
+    88 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Derives e a [Venue.Creation.seed "fund", Venue.Governance.field terms 42 4]
+          (Program.FundLookup.fundResult s m p pid) →
+        Program.GovernCheck.Spec s (Program.FundLookup.fundKey m p pid s) 88
+          (e.derive [Venue.Creation.seed "fund", Venue.Governance.field terms 42 4] =
+            some (a.account.key, Venue.CashWire.byte a 9))
+def Program.FundLookup.accArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun t buf x =>
+  have u := Program.OwnerScratch.pair t buf 0 (buf + 48) 8;
+  Program.OwnerScratch.pair u buf 32 (LeanSVM.AccountView.dataPtr x + 9) 1
+def Program.FundLookup.accKey : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun buf x pid => do
+  Program.Owner.seed buf 0 (buf + 48) 8
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr x + 9) 1
+  Program.Govern.checkAddress x pid buf 3 (buf + 56)
+def Program.FundLookup.accResult : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun t buf x pid => Program.GovernCheck.target (Program.FundLookup.accArgs t buf x) buf 3 pid 56
+def Program.FundLookup.keys : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m f x pid => do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 7161674894783968614
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr f + 9) 1
+  Program.Govern.checkAddress f pid buf 3 (buf + 56)
+  Program.FundLookup.accKey buf x pid
+structure Program.FundLookup.Responses (s : LeanSVM.SvmState) (m f x pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (terms cfg prev : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.FundLookup.Responses.first : Program.GovernCheck.Derives e cfg
+      [Venue.Creation.seed "fund", Venue.Governance.field terms 42 4] (Program.FundLookup.fundResult s m f pid)
+  Program.FundLookup.Responses.second : ∀ (t : LeanSVM.SvmState),
+      Program.FundLookup.fundKey m f pid s = LeanSVM.SvmStep.ok () t →
+        Program.GovernCheck.Derives e prev [Venue.Creation.seed "fund_acc", Venue.Governance.field terms 42 4]
+          (Program.FundLookup.accResult t (s.stackSp - 88) x pid)
+constructor:
+  Program.FundLookup.Responses.mk {s : LeanSVM.SvmState} {m f x pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {terms cfg prev : Venue.CashWire.Raw}
+    (first :
+      Program.GovernCheck.Derives e cfg [Venue.Creation.seed "fund", Venue.Governance.field terms 42 4]
+        (Program.FundLookup.fundResult s m f pid))
+    (second :
+      ∀ (t : LeanSVM.SvmState),
+        Program.FundLookup.fundKey m f pid s = LeanSVM.SvmStep.ok () t →
+          Program.GovernCheck.Derives e prev [Venue.Creation.seed "fund_acc", Venue.Governance.field terms 42 4]
+            (Program.FundLookup.accResult t (s.stackSp - 88) x pid)) :
+    Program.FundLookup.Responses s m f x pid e terms cfg prev
+Program.FundLookup.splitKeys : ∀ (s : LeanSVM.SvmState) (m f x pid : LeanSVM.Ptr),
+  Program.FundLookup.keys m f x pid s =
+    (Program.FundLookup.fundKey m f pid >>= fun x_1 => Program.FundLookup.accKey (s.stackSp - 88) x pid) s
+@Program.FundLookup.checked : ∀ {s : LeanSVM.SvmState} {m f x pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {terms cfg prev : Venue.CashWire.Raw},
+  Program.GovernInput.Image s f cfg →
+    Program.GovernInput.Image s x prev →
+      88 ≤ s.stackSp.toNat →
+        Program.FundLookup.Responses s m f x pid e terms cfg prev →
+          Program.GovernCheck.Spec s (Program.FundLookup.keys m f x pid s) 88
+            (e.derive [Venue.Creation.seed "fund", Venue.Governance.field terms 42 4] =
+                some (cfg.account.key, Venue.CashWire.byte cfg 9) ∧
+              e.derive [Venue.Creation.seed "fund_acc", Venue.Governance.field terms 42 4] =
+                some (prev.account.key, Venue.CashWire.byte prev 9))
+structure Program.FundAccounts.View (s : LeanSVM.SvmState) (m f x pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (terms cfg prev : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.FundAccounts.View.funding : Program.GovernInput.Image s f cfg
+  Program.FundAccounts.View.acc : Program.GovernInput.Image s x prev
+  Program.FundAccounts.View.id : Program.Address.Stored s pid e.runtime.clearing
+  Program.FundAccounts.View.market : Program.Address.Stored s (LeanSVM.AccountView.keyPtr m) terms.account.key
+  Program.FundAccounts.View.size : List.length cfg.data = 283
+  Program.FundAccounts.View.length : List.length prev.data = 150
+  Program.FundAccounts.View.room : 88 ≤ s.stackSp.toNat
+  Program.FundAccounts.View.lookups : Program.FundLookup.Responses s m f x pid e terms cfg prev
+constructor:
+  Program.FundAccounts.View.mk {s : LeanSVM.SvmState} {m f x pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {terms cfg prev : Venue.CashWire.Raw} (funding : Program.GovernInput.Image s f cfg)
+    (acc : Program.GovernInput.Image s x prev) (id : Program.Address.Stored s pid e.runtime.clearing)
+    (market : Program.Address.Stored s (LeanSVM.AccountView.keyPtr m) terms.account.key)
+    (size : List.length cfg.data = 283) (length : List.length prev.data = 150) (room : 88 ≤ s.stackSp.toNat)
+    (lookups : Program.FundLookup.Responses s m f x pid e terms cfg prev) :
+    Program.FundAccounts.View s m f x pid e terms cfg prev
+def Program.FundAccounts.Allowed : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e terms cfg prev =>
+  Venue.Observation.funding e terms cfg = true ∧
+    Venue.Governance.record e prev [Venue.Creation.seed "fund_acc", Venue.Governance.field terms 42 4] 150
+          [251, 204, 54, 250, 248, 132, 212, 22] =
+        true ∧
+      Venue.CashWire.key prev 10 = terms.account.key ∧ prev.account.writable = true
+def Program.FundAccounts.inspect : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m f x pid => do
+  Program.Govern.record f pid 283 8120116931276414364
+  Program.Govern.record x pid 150 1645085968781724923
+  LeanSVM.requireWritable x
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr f + 10) (LeanSVM.AccountView.keyPtr m)
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr x + 10) (LeanSVM.AccountView.keyPtr m)
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr f) 42
+  let __do_lift_1 ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr f) 63
+  Program.Owner.check (decide (__do_lift ≤ 1) && decide (__do_lift_1 ≤ 32))
+Program.FundAccounts.parts : ∀ (m f x pid : LeanSVM.Ptr),
+  Program.Fund.accounts m f x pid = do
+    Program.FundAccounts.inspect m f x pid
+    Program.FundLookup.keys m f x pid
+@Program.FundAccounts.inspected : ∀ {s : LeanSVM.SvmState} {m f x pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {terms cfg prev : Venue.CashWire.Raw},
+  Program.FundAccounts.View s m f x pid e terms cfg prev →
+    ∀ (t : LeanSVM.SvmState),
+      Program.FundAccounts.inspect m f x pid s = LeanSVM.SvmStep.ok () t ↔
+        (Program.GovernInput.Header e cfg 283 8120116931276414364 ∧
+            Program.GovernInput.Header e prev 150 1645085968781724923 ∧
+              prev.account.writable = true ∧
+                Venue.CashWire.key cfg 10 = terms.account.key ∧
+                  Venue.CashWire.key prev 10 = terms.account.key ∧
+                    Venue.CashWire.byte cfg 42 ≤ 1 ∧ Venue.Wire.read cfg.data 63 4 ≤ 32) ∧
+          t = s
+@Program.FundAccounts.checked : ∀ {s : LeanSVM.SvmState} {m f x pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {terms cfg prev : Venue.CashWire.Raw},
+  Program.FundAccounts.View s m f x pid e terms cfg prev →
+    Program.GovernCheck.Spec s (Program.Fund.accounts m f x pid s) 88 (Program.FundAccounts.Allowed e terms cfg prev)
+@Program.FundAccounts.count : ∀ {e : Venue.Governance.Env} {terms cfg prev : Venue.CashWire.Raw},
+  Program.FundAccounts.Allowed e terms cfg prev → Venue.Wire.read cfg.data 63 4 ≤ 32
+def Program.FundReporter.inspect : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r d b pid => do
+  LeanSVM.requireNonDup r
+  LeanSVM.requireSigner r
+  Program.Govern.record b pid 88 11168357430487014190 6001
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr b + 10) (LeanSVM.AccountView.keyPtr d)
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr b + 42) (LeanSVM.AccountView.keyPtr r) 6001
+def Program.FundReporter.permission : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a m clk => do
+  let expiry ← LeanSVM.loadU64 a 79
+  let __do_lift ← LeanSVM.loadU32 a 74
+  let __do_lift_1 ← LeanSVM.loadU32 m 42
+  let __do_lift_2 ← LeanSVM.loadU8 a 78
+  let __do_lift_3 ← LeanSVM.loadU8 a 87
+  let __do_lift_4 ← LeanSVM.loadU64 clk 32
+  LeanSVM.SolanaM.require
+      (__do_lift == __do_lift_1 && __do_lift_2 == 1 && __do_lift_3 == 1 && decide (expiry < 9223372036854775808) &&
+        decide (__do_lift_4 < expiry))
+      6001
+Program.FundReporter.parts : ∀ (r d m b pid clk : LeanSVM.Ptr),
+  Program.Fund.reporter r d m b pid clk = do
+    Program.FundReporter.inspect r d b pid
+    Program.GovernLookup.roleKey d b pid
+    Program.FundReporter.permission (LeanSVM.AccountView.dataPtr b) (LeanSVM.AccountView.dataPtr m) clk
+@Program.FundReporter.fields : ∀ {s : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {a m : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p a.data →
+    Program.OwnerImage.BytesAt s q m.data →
+      List.length a.data = 88 →
+        List.length m.data = 83 →
+          (s.readU32 (p + 74) = s.readU32 (q + 42) ↔ Venue.Governance.field a 74 4 = Venue.Governance.field m 42 4)
+structure Program.FundReporter.View (s : LeanSVM.SvmState) (r d m b pid clk : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (rep dom terms authority : Venue.CashWire.Raw) : Prop
+number of parameters: 12
+fields:
+  Program.FundReporter.View.signer : s.mem r = LeanSVM.ABI.nonDupMarker
+  Program.FundReporter.View.signed : s.readU8 (r + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ rep.signer = true
+  Program.FundReporter.View.reporter : Program.Address.Stored s (LeanSVM.AccountView.keyPtr r) rep.account.key
+  Program.FundReporter.View.domain : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key
+  Program.FundReporter.View.market : Program.GovernInput.Image s m terms
+  Program.FundReporter.View.info : Program.GovernInput.Image s b authority
+  Program.FundReporter.View.id : Program.Address.Stored s pid e.runtime.clearing
+  Program.FundReporter.View.size : List.length authority.data = 88
+  Program.FundReporter.View.ms : List.length terms.data = 83
+  Program.FundReporter.View.room : 136 ≤ s.stackSp.toNat
+  Program.FundReporter.View.lookup : Program.GovernCheck.Derives e authority (Program.GovernAccess.seeds dom authority)
+      (Program.GovernLookup.roleResult s d b pid)
+  Program.FundReporter.View.clock : Program.ObserveTime.Values s clk e.clock
+  Program.FundReporter.View.high : s.stackSp.toNat ≤ UInt64.toNat clk
+  Program.FundReporter.View.fit : UInt64.toNat clk + 40 ≤ 2 ^ 64
+  Program.FundReporter.View.positive : 0 ≤ e.clock.time
+constructor:
+  Program.FundReporter.View.mk {s : LeanSVM.SvmState} {r d m b pid clk : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {rep dom terms authority : Venue.CashWire.Raw} (signer : s.mem r = LeanSVM.ABI.nonDupMarker)
+    (signed : s.readU8 (r + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ rep.signer = true)
+    (reporter : Program.Address.Stored s (LeanSVM.AccountView.keyPtr r) rep.account.key)
+    (domain : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key)
+    (market : Program.GovernInput.Image s m terms) (info : Program.GovernInput.Image s b authority)
+    (id : Program.Address.Stored s pid e.runtime.clearing) (size : List.length authority.data = 88)
+    (ms : List.length terms.data = 83) (room : 136 ≤ s.stackSp.toNat)
+    (lookup :
+      Program.GovernCheck.Derives e authority (Program.GovernAccess.seeds dom authority)
+        (Program.GovernLookup.roleResult s d b pid))
+    (clock : Program.ObserveTime.Values s clk e.clock) (high : s.stackSp.toNat ≤ UInt64.toNat clk)
+    (fit : UInt64.toNat clk + 40 ≤ 2 ^ 64) (positive : 0 ≤ e.clock.time) :
+    Program.FundReporter.View s r d m b pid clk e rep dom terms authority
+@Program.FundReporter.inspected : ∀ {s : LeanSVM.SvmState} {r d m b pid clk : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {rep dom terms authority : Venue.CashWire.Raw},
+  Program.FundReporter.View s r d m b pid clk e rep dom terms authority →
+    ∀ (t : LeanSVM.SvmState),
+      Program.FundReporter.inspect r d b pid s = LeanSVM.SvmStep.ok () t ↔
+        (rep.signer = true ∧
+            Program.GovernInput.Header e authority 88 11168357430487014190 ∧
+              Venue.CashWire.key authority 10 = dom.account.key ∧ Venue.CashWire.key authority 42 = rep.account.key) ∧
+          t = s
+@Program.FundReporter.permitted : ∀ {s : LeanSVM.SvmState} {r d m b pid clk : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {rep dom terms authority : Venue.CashWire.Raw},
+  Program.FundReporter.View s r d m b pid clk e rep dom terms authority →
+    ∀ {t : LeanSVM.SvmState},
+      Program.GovernInput.Frame s t 136 →
+        ∀ (u : LeanSVM.SvmState),
+          Program.FundReporter.permission (LeanSVM.AccountView.dataPtr b) (LeanSVM.AccountView.dataPtr m) clk t =
+              LeanSVM.SvmStep.ok () u ↔
+            (Venue.Governance.field authority 74 4 = Venue.Governance.field terms 42 4 ∧
+                Venue.CashWire.byte authority 78 = 1 ∧
+                  Venue.CashWire.byte authority 87 = 1 ∧ e.clock.time < Venue.FundingWire.int authority 79 8) ∧
+              u = t
+@Program.FundReporter.checked : ∀ {s : LeanSVM.SvmState} {r d m b pid clk : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {rep dom terms authority : Venue.CashWire.Raw},
+  Program.FundReporter.View s r d m b pid clk e rep dom terms authority →
+    Program.GovernCheck.Spec s (Program.Fund.reporter r d m b pid clk s) 136
+      (Venue.Governance.role e dom authority = true ∧ Program.FundSampleHost.Reporter e.clock rep terms authority)
+structure Program.FundSampleAdmission.Slots : Type
+number of parameters: 0
+fields:
+  Program.FundSampleAdmission.Slots.r : LeanSVM.Ptr
+  Program.FundSampleAdmission.Slots.d : LeanSVM.Ptr
+  Program.FundSampleAdmission.Slots.m : LeanSVM.Ptr
+  Program.FundSampleAdmission.Slots.st : LeanSVM.Ptr
+  Program.FundSampleAdmission.Slots.b : LeanSVM.Ptr
+  Program.FundSampleAdmission.Slots.a : LeanSVM.Ptr
+  Program.FundSampleAdmission.Slots.f : LeanSVM.Ptr
+  Program.FundSampleAdmission.Slots.x : LeanSVM.Ptr
+  Program.FundSampleAdmission.Slots.msg : LeanSVM.Ptr
+  Program.FundSampleAdmission.Slots.pid : LeanSVM.Ptr
+constructor:
+  Program.FundSampleAdmission.Slots.mk (r d m st b a f x msg pid : LeanSVM.Ptr) : Program.FundSampleAdmission.Slots
+structure Program.FundSampleAdmission.Rows : Type
+number of parameters: 0
+fields:
+  Program.FundSampleAdmission.Rows.r : Venue.CashWire.Raw
+  Program.FundSampleAdmission.Rows.d : Venue.CashWire.Raw
+  Program.FundSampleAdmission.Rows.m : Venue.CashWire.Raw
+  Program.FundSampleAdmission.Rows.st : Venue.CashWire.Raw
+  Program.FundSampleAdmission.Rows.b : Venue.CashWire.Raw
+  Program.FundSampleAdmission.Rows.a : Venue.CashWire.Raw
+  Program.FundSampleAdmission.Rows.f : Venue.CashWire.Raw
+  Program.FundSampleAdmission.Rows.x : Venue.CashWire.Raw
+constructor:
+  Program.FundSampleAdmission.Rows.mk (r d m st b a f x : Venue.CashWire.Raw) : Program.FundSampleAdmission.Rows
+def Program.FundSampleAdmission.rows : Program.FundSampleAdmission.Rows →
+  Venue.CashWire.Raw → List Venue.CashWire.Raw :=
+fun y out => [y.r, y.d, y.m, y.st, y.b, y.a, y.f, out]
+@[reducible] def Program.FundSampleAdmission.dom : Program.FundSampleAdmission.Slots → LeanSVM.SolanaM Unit :=
+fun p => Program.Create.domainRecord p.d p.pid
+@[reducible] def Program.FundSampleAdmission.marketOp : Program.FundSampleAdmission.Slots → LeanSVM.SolanaM Unit :=
+fun p => Program.Observe.market p.d p.m p.st p.pid 6004
+@[reducible] def Program.FundSampleAdmission.snapshot : Program.FundSampleAdmission.Slots → LeanSVM.SolanaM Unit :=
+fun p => Program.Fund.snapshot p.d p.m p.a p.pid
+@[reducible] def Program.FundSampleAdmission.records : Program.FundSampleAdmission.Slots → LeanSVM.SolanaM Unit :=
+fun p => Program.Fund.accounts p.m p.f p.x p.pid
+@[reducible] def Program.FundSampleAdmission.signer : Program.FundSampleAdmission.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p clk => Program.Fund.reporter p.r p.d p.m p.b p.pid clk
+def Program.FundSampleAdmission.admit : Program.FundSampleAdmission.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  Program.FundSampleAdmission.dom p
+  Program.FundSampleAdmission.marketOp p
+  Program.FundSampleAdmission.snapshot p
+  Program.FundSampleAdmission.records p
+def Program.FundSampleAdmission.Allowed : Venue.Governance.Env → Program.FundSampleAdmission.Rows → Prop :=
+fun e y =>
+  Venue.Governance.domain e y.d = true ∧
+    (Venue.Governance.market e y.d y.m = true ∧ Venue.Governance.state e y.m y.st = true) ∧
+      (Venue.Governance.risk e y.d y.m y.a = true ∧ Venue.CashWire.byte y.a 10 = 2) ∧
+        Program.FundAccounts.Allowed e y.m y.f y.x
+structure Program.FundSampleAdmission.Images (s : LeanSVM.SvmState) (p : Program.FundSampleAdmission.Slots)
+  (e : Venue.Governance.Env) (y : Program.FundSampleAdmission.Rows) : Prop
+number of parameters: 4
+fields:
+  Program.FundSampleAdmission.Images.id : Program.Address.Stored s p.pid e.runtime.clearing
+  Program.FundSampleAdmission.Images.marker : s.mem p.r = LeanSVM.ABI.nonDupMarker
+  Program.FundSampleAdmission.Images.signed : s.readU8 (p.r + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ y.r.signer = true
+  Program.FundSampleAdmission.Images.high : s.stackSp.toNat ≤ UInt64.toNat p.r
+  Program.FundSampleAdmission.Images.flag : s.stackSp.toNat ≤ UInt64.toNat (p.r + LeanSVM.ABI.accIsSignerOffset)
+  Program.FundSampleAdmission.Images.reporter : Program.Address.Stored s (LeanSVM.AccountView.keyPtr p.r)
+      y.r.account.key
+  Program.FundSampleAdmission.Images.d : Program.GovernInput.Image s p.d y.d
+  Program.FundSampleAdmission.Images.m : Program.GovernInput.Image s p.m y.m
+  Program.FundSampleAdmission.Images.st : Program.GovernInput.Image s p.st y.st
+  Program.FundSampleAdmission.Images.b : Program.GovernInput.Image s p.b y.b
+  Program.FundSampleAdmission.Images.a : Program.GovernInput.Image s p.a y.a
+  Program.FundSampleAdmission.Images.f : Program.GovernInput.Image s p.f y.f
+  Program.FundSampleAdmission.Images.x : Program.GovernInput.Image s p.x y.x
+  Program.FundSampleAdmission.Images.ds : List.length y.d.data = 82
+  Program.FundSampleAdmission.Images.ms : List.length y.m.data = 83
+  Program.FundSampleAdmission.Images.ss : List.length y.st.data = 51
+  Program.FundSampleAdmission.Images.bs : List.length y.b.data = 88
+  Program.FundSampleAdmission.Images.asize : List.length y.a.data = 243
+  Program.FundSampleAdmission.Images.fs : List.length y.f.data = 283
+  Program.FundSampleAdmission.Images.xs : List.length y.x.data = 150
+constructor:
+  Program.FundSampleAdmission.Images.mk {s : LeanSVM.SvmState} {p : Program.FundSampleAdmission.Slots}
+    {e : Venue.Governance.Env} {y : Program.FundSampleAdmission.Rows}
+    (id : Program.Address.Stored s p.pid e.runtime.clearing) (marker : s.mem p.r = LeanSVM.ABI.nonDupMarker)
+    (signed : s.readU8 (p.r + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ y.r.signer = true)
+    (high : s.stackSp.toNat ≤ UInt64.toNat p.r)
+    (flag : s.stackSp.toNat ≤ UInt64.toNat (p.r + LeanSVM.ABI.accIsSignerOffset))
+    (reporter : Program.Address.Stored s (LeanSVM.AccountView.keyPtr p.r) y.r.account.key)
+    (d : Program.GovernInput.Image s p.d y.d) (m : Program.GovernInput.Image s p.m y.m)
+    (st : Program.GovernInput.Image s p.st y.st) (b : Program.GovernInput.Image s p.b y.b)
+    (a : Program.GovernInput.Image s p.a y.a) (f : Program.GovernInput.Image s p.f y.f)
+    (x : Program.GovernInput.Image s p.x y.x) (ds : List.length y.d.data = 82) (ms : List.length y.m.data = 83)
+    (ss : List.length y.st.data = 51) (bs : List.length y.b.data = 88) (asize : List.length y.a.data = 243)
+    (fs : List.length y.f.data = 283) (xs : List.length y.x.data = 150) : Program.FundSampleAdmission.Images s p e y
+structure Program.FundSampleAdmission.Responses (s : LeanSVM.SvmState) (p : Program.FundSampleAdmission.Slots)
+  (e : Venue.Governance.Env) (y : Program.FundSampleAdmission.Rows) : Prop
+number of parameters: 4
+fields:
+  Program.FundSampleAdmission.Responses.d : Program.GovernCheck.Derives e y.d
+      [[100, 111, 109, 97, 105, 110], Venue.Governance.field y.d 10 2] (Program.GovernLookup.domainResult s p.d p.pid)
+  Program.FundSampleAdmission.Responses.m : ∀ (u : LeanSVM.SvmState),
+      Program.FundSampleAdmission.dom p s = LeanSVM.SvmStep.ok () u →
+        Program.GovernCheck.Derives e y.m [[109, 97, 114, 107, 101, 116], Venue.Governance.field y.m 42 4]
+          (Program.GovernLookup.marketResult u p.m p.pid)
+  Program.FundSampleAdmission.Responses.st : ∀ (u : LeanSVM.SvmState),
+      Program.FundSampleAdmission.dom p s = LeanSVM.SvmStep.ok () u →
+        ∀ (t : LeanSVM.SvmState),
+          Program.Create.marketRecord p.m p.pid u = LeanSVM.SvmStep.ok () t →
+            Program.GovernCheck.Derives e y.st [[109, 115, 116, 97, 116, 101], Venue.Governance.field y.m 42 4]
+              (Program.ObserveMarket.stateResult t p.m p.st p.pid)
+  Program.FundSampleAdmission.Responses.a : ∀ (u : LeanSVM.SvmState),
+      Program.FundSampleAdmission.dom p s = LeanSVM.SvmStep.ok () u →
+        ∀ (v : LeanSVM.SvmState),
+          Program.FundSampleAdmission.marketOp p u = LeanSVM.SvmStep.ok () v →
+            Program.GovernCheck.Derives e y.a (Program.GovernRisk.seeds y.d y.m)
+              (Program.GovernLookup.riskResult v p.d p.m p.a p.pid)
+  Program.FundSampleAdmission.Responses.fx : ∀ (u : LeanSVM.SvmState),
+      Program.FundSampleAdmission.dom p s = LeanSVM.SvmStep.ok () u →
+        ∀ (v : LeanSVM.SvmState),
+          Program.FundSampleAdmission.marketOp p u = LeanSVM.SvmStep.ok () v →
+            ∀ (w : LeanSVM.SvmState),
+              Program.FundSampleAdmission.snapshot p v = LeanSVM.SvmStep.ok () w →
+                Program.FundLookup.Responses w p.m p.f p.x p.pid e y.m y.f y.x
+constructor:
+  Program.FundSampleAdmission.Responses.mk {s : LeanSVM.SvmState} {p : Program.FundSampleAdmission.Slots}
+    {e : Venue.Governance.Env} {y : Program.FundSampleAdmission.Rows}
+    (d :
+      Program.GovernCheck.Derives e y.d [[100, 111, 109, 97, 105, 110], Venue.Governance.field y.d 10 2]
+        (Program.GovernLookup.domainResult s p.d p.pid))
+    (m :
+      ∀ (u : LeanSVM.SvmState),
+        Program.FundSampleAdmission.dom p s = LeanSVM.SvmStep.ok () u →
+          Program.GovernCheck.Derives e y.m [[109, 97, 114, 107, 101, 116], Venue.Governance.field y.m 42 4]
+            (Program.GovernLookup.marketResult u p.m p.pid))
+    (st :
+      ∀ (u : LeanSVM.SvmState),
+        Program.FundSampleAdmission.dom p s = LeanSVM.SvmStep.ok () u →
+          ∀ (t : LeanSVM.SvmState),
+            Program.Create.marketRecord p.m p.pid u = LeanSVM.SvmStep.ok () t →
+              Program.GovernCheck.Derives e y.st [[109, 115, 116, 97, 116, 101], Venue.Governance.field y.m 42 4]
+                (Program.ObserveMarket.stateResult t p.m p.st p.pid))
+    (a :
+      ∀ (u : LeanSVM.SvmState),
+        Program.FundSampleAdmission.dom p s = LeanSVM.SvmStep.ok () u →
+          ∀ (v : LeanSVM.SvmState),
+            Program.FundSampleAdmission.marketOp p u = LeanSVM.SvmStep.ok () v →
+              Program.GovernCheck.Derives e y.a (Program.GovernRisk.seeds y.d y.m)
+                (Program.GovernLookup.riskResult v p.d p.m p.a p.pid))
+    (fx :
+      ∀ (u : LeanSVM.SvmState),
+        Program.FundSampleAdmission.dom p s = LeanSVM.SvmStep.ok () u →
+          ∀ (v : LeanSVM.SvmState),
+            Program.FundSampleAdmission.marketOp p u = LeanSVM.SvmStep.ok () v →
+              ∀ (w : LeanSVM.SvmState),
+                Program.FundSampleAdmission.snapshot p v = LeanSVM.SvmStep.ok () w →
+                  Program.FundLookup.Responses w p.m p.f p.x p.pid e y.m y.f y.x) :
+    Program.FundSampleAdmission.Responses s p e y
+@Program.FundSampleAdmission.checked : ∀ {s : LeanSVM.SvmState} {p : Program.FundSampleAdmission.Slots}
+  {e : Venue.Governance.Env} {y : Program.FundSampleAdmission.Rows},
+  Program.FundSampleAdmission.Images s p e y →
+    Program.FundSampleAdmission.Responses s p e y →
+      464 ≤ s.stackSp.toNat →
+        Program.GovernCheck.Spec s (Program.FundSampleAdmission.admit p s) 464 (Program.FundSampleAdmission.Allowed e y)
+@[reducible] def Program.FundSampleRoute.tag : Venue.Wire.Bytes :=
+[200, 146, 177, 112, 25, 101, 75, 45]
+def Program.FundSampleRoute.slots : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → Program.FundSampleAdmission.Slots :=
+fun i xs =>
+  { r := LeanSVM.Verify.accPtr i xs 0, d := LeanSVM.Verify.accPtr i xs 1, m := LeanSVM.Verify.accPtr i xs 2,
+    st := LeanSVM.Verify.accPtr i xs 3, b := LeanSVM.Verify.accPtr i xs 4, a := LeanSVM.Verify.accPtr i xs 5,
+    f := LeanSVM.Verify.accPtr i xs 6, x := LeanSVM.Verify.accPtr i xs 7, msg := Program.OwnerPair.message i xs,
+    pid := Program.OwnerPair.program i xs 168 }
+@[reducible] def Program.FundSampleRoute.step : Program.FundSampleAdmission.Slots →
+  LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p clk =>
+  Program.FundSampleTransition.step p.r (LeanSVM.AccountView.dataPtr p.m) (LeanSVM.AccountView.dataPtr p.st)
+    (LeanSVM.AccountView.dataPtr p.a) (LeanSVM.AccountView.dataPtr p.f) (LeanSVM.AccountView.dataPtr p.x) p.msg clk
+def Program.FundSampleRoute.execute : Program.FundSampleAdmission.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  Program.FundSampleAdmission.admit p
+  let clk ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clk
+  Program.Owner.check (__do_lift == 0)
+  Program.FundSampleAdmission.signer p clk
+  Program.FundSampleRoute.step p clk
+@Program.FundSampleRoute.route : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {ix : Venue.Wire.Bytes},
+  LeanSVM.Verify.ValidSerializedInput s i xs 168 →
+    xs.length = 8 →
+      List.length ix = 168 →
+        List.take 8 ix = Program.FundSampleRoute.tag →
+          Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) ix →
+            Program.Fund.entry i s = Program.FundSampleRoute.execute (Program.FundSampleRoute.slots i xs) s
+@[reducible] def Program.FundSampleRoute.ptr : LeanSVM.SvmState → UInt64 :=
+fun t => t.stackSp - 40
+@[reducible] def Program.FundSampleRoute.start : LeanSVM.SvmState → LeanSVM.SvmState :=
+fun t =>
+  { mem := t.mem, logs := t.logs, stackSp := Program.FundSampleRoute.ptr t, slot := t.slot,
+    epochStartTimestamp := t.epochStartTimestamp, epoch := t.epoch, leaderScheduleEpoch := t.leaderScheduleEpoch,
+    unixTimestamp := t.unixTimestamp, rent := t.rent, returnData := t.returnData,
+    returnDataProgramId := t.returnDataProgramId, callerProgramId := t.callerProgramId,
+    txDataAllocated := t.txDataAllocated, cpiHandler := t.cpiHandler, linkedCalleeProgs := t.linkedCalleeProgs,
+    cpiBaselineMem := t.cpiBaselineMem, cpiBaselineSlots := t.cpiBaselineSlots,
+    cpiReturnDataHandler := t.cpiReturnDataHandler, cpiTrace := t.cpiTrace, cpiCalls := t.cpiCalls,
+    secp256k1RecoverHandler := t.secp256k1RecoverHandler, callerSlotPrivileges := t.callerSlotPrivileges,
+    callerSlots := t.callerSlots }
+def Program.FundSampleRoute.stamped : LeanSVM.SvmState → LeanSVM.SvmState :=
+fun t => Program.ObserveTime.stamp (Program.FundSampleRoute.start t) (Program.FundSampleRoute.ptr t)
+def Program.FundSampleRoute.checkClock : Program.FundSampleAdmission.Slots → LeanSVM.SolanaM Unit :=
+fun p => do
+  let clk ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clk
+  Program.Owner.check (__do_lift == 0)
+  Program.FundSampleAdmission.signer p clk
+  Program.FundSampleRoute.step p clk
+Program.FundSampleRoute.splitRun : ∀ (s post : LeanSVM.SvmState) (p : Program.FundSampleAdmission.Slots),
+  Program.FundSampleRoute.execute p s = LeanSVM.SvmStep.ok () post ↔
+    ∃ t,
+      Program.FundSampleAdmission.admit p s = LeanSVM.SvmStep.ok () t ∧
+        Program.FundSampleRoute.checkClock p t = LeanSVM.SvmStep.ok () post
+@Program.FundSampleRoute.readThen : ∀ {t u : LeanSVM.SvmState} (k : LeanSVM.Ptr → LeanSVM.SolanaM Unit),
+  LeanSVM.getClock (Program.FundSampleRoute.ptr t) (Program.FundSampleRoute.start t) = LeanSVM.SvmStep.ok 0 u →
+    (LeanSVM.stackAlloc 40 >>= fun clk => do
+          let __do_lift ← LeanSVM.getClock clk
+          Program.Owner.check (__do_lift == 0)
+          k clk)
+        t =
+      k (Program.FundSampleRoute.ptr t) u
+@Program.FundSampleRoute.stampedRun : ∀ {t : LeanSVM.SvmState} (p : Program.FundSampleAdmission.Slots)
+  (post : LeanSVM.SvmState),
+  LeanSVM.getClock (Program.FundSampleRoute.ptr t) (Program.FundSampleRoute.start t) =
+      LeanSVM.SvmStep.ok 0 (Program.FundSampleRoute.stamped t) →
+    (Program.FundSampleRoute.checkClock p t = LeanSVM.SvmStep.ok () post ↔
+      ∃ v,
+        Program.FundSampleAdmission.signer p (Program.FundSampleRoute.ptr t) (Program.FundSampleRoute.stamped t) =
+            LeanSVM.SvmStep.ok () v ∧
+          Program.FundSampleRoute.step p (Program.FundSampleRoute.ptr t) v = LeanSVM.SvmStep.ok () post)
+def Program.FundConfig.Valid : Venue.CashWire.Raw → Prop :=
+fun f => (Venue.FundingWire.config f).cap ≤ 10000
+Program.FundConfig.cap : ∀ (f : Venue.CashWire.Raw), (Venue.FundingWire.config f).cap = Venue.Wire.read f.data 51 2
+@Program.FundConfig.parameter : ∀ {ix : Venue.Wire.Bytes} {n : UInt64},
+  Program.ObserveTerms.Form ix n →
+    ∀ (m : Venue.CashWire.Raw) (b : UInt8),
+      Venue.Wire.read (Program.ObserveFundHost.data m b ix n) 51 2 = Venue.Wire.read ix 17 2
+@Program.FundConfig.setup : ∀ {ix : Venue.Wire.Bytes} {n : UInt64} {e : Venue.Governance.Env}
+  {o c d m st a f x y snap fund acc : Venue.CashWire.Raw} {oracle : Venue.CashAccounts.Key}
+  {lookup : Venue.Governance.Derive},
+  Program.ObserveTerms.Form ix n →
+    Venue.Observation.dispatch e oracle lookup ix [o, c, d, m, st, a, f, x, y] =
+        some ([o, c, d, m, st, snap, fund, acc, y], []) →
+      Program.FundConfig.Valid fund
+@Program.FundConfig.retained : ∀ {f g : Venue.CashWire.Raw},
+  Program.FundConfig.Valid f → List.take 53 g.data = List.take 53 f.data → Program.FundConfig.Valid g
+def Program.FundSampleWire.Host : Venue.Governance.Env →
+  Venue.Wire.Bytes → Program.FundSampleAdmission.Rows → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun e ix y post log =>
+  Venue.FundingWire.dispatch e ix (Program.FundSampleAdmission.rows y y.x) =
+    some (Program.FundSampleAdmission.rows y post, [log])
+@Program.FundSampleWire.host : ∀ {ix : Venue.Wire.Bytes},
+  List.take 8 ix = Program.FundSampleRoute.tag →
+    List.length ix = 168 →
+      ∀ (e : Venue.Governance.Env) (y : Program.FundSampleAdmission.Rows),
+        Program.FundConfig.Valid y.f →
+          ∀ (post : Venue.CashWire.Raw) (log : Venue.Wire.Bytes),
+            Program.FundSampleWire.Host e ix y post log ↔
+              Program.FundSampleAdmission.Allowed e y ∧
+                Venue.Governance.role e y.d y.b = true ∧
+                  Program.FundContext.Ready y.a y.f y.x ∧
+                    Venue.FundingWire.sample e y.r y.m y.st y.b y.a y.f y.x ix = some (post, log)
+@Program.FundSampleWire.unique : ∀ {ix : Venue.Wire.Bytes} {e : Venue.Governance.Env}
+  {y : Program.FundSampleAdmission.Rows} {a b : Venue.CashWire.Raw} {log event : Venue.Wire.Bytes},
+  Program.FundSampleWire.Host e ix y a log → Program.FundSampleWire.Host e ix y b event → a = b ∧ log = event
+structure Program.FundSampleClock.Runtime (s : LeanSVM.SvmState) (e : Venue.Governance.Env) : Prop
+number of parameters: 2
+fields:
+  Program.FundSampleClock.Runtime.room : 1176 ≤ s.stackSp.toNat
+  Program.FundSampleClock.Runtime.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.FundSampleClock.Runtime.aligned : s.stackSp.toNat % 8 = 0
+  Program.FundSampleClock.Runtime.slot : s.slot.toNat = e.clock.slot
+  Program.FundSampleClock.Runtime.time : s.unixTimestamp.toBitVec.toInt = e.clock.time
+  Program.FundSampleClock.Runtime.positive : 0 ≤ e.clock.time
+constructor:
+  Program.FundSampleClock.Runtime.mk {s : LeanSVM.SvmState} {e : Venue.Governance.Env} (room : 1176 ≤ s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (aligned : s.stackSp.toNat % 8 = 0)
+    (slot : s.slot.toNat = e.clock.slot) (time : s.unixTimestamp.toBitVec.toInt = e.clock.time)
+    (positive : 0 ≤ e.clock.time) : Program.FundSampleClock.Runtime s e
+structure Program.FundSampleClock.Read (s t : LeanSVM.SvmState) (e : Venue.Governance.Env) : Prop
+number of parameters: 3
+fields:
+  Program.FundSampleClock.Read.ok : LeanSVM.getClock (Program.FundSampleRoute.ptr t) (Program.FundSampleRoute.start t) =
+      LeanSVM.SvmStep.ok 0 (Program.FundSampleRoute.stamped t)
+  Program.FundSampleClock.Read.frame : Program.GovernInput.Frame s (Program.FundSampleRoute.stamped t) 504
+  Program.FundSampleClock.Read.value : Program.ObserveTime.Values (Program.FundSampleRoute.stamped t)
+      (Program.FundSampleRoute.ptr t) e.clock
+  Program.FundSampleClock.Read.level : (Program.FundSampleRoute.stamped t).stackSp = Program.FundSampleRoute.ptr t
+  Program.FundSampleClock.Read.fit : (Program.FundSampleRoute.ptr t).toNat + 40 ≤ 2 ^ 64
+constructor:
+  Program.FundSampleClock.Read.mk {s t : LeanSVM.SvmState} {e : Venue.Governance.Env}
+    (ok :
+      LeanSVM.getClock (Program.FundSampleRoute.ptr t) (Program.FundSampleRoute.start t) =
+        LeanSVM.SvmStep.ok 0 (Program.FundSampleRoute.stamped t))
+    (frame : Program.GovernInput.Frame s (Program.FundSampleRoute.stamped t) 504)
+    (value : Program.ObserveTime.Values (Program.FundSampleRoute.stamped t) (Program.FundSampleRoute.ptr t) e.clock)
+    (level : (Program.FundSampleRoute.stamped t).stackSp = Program.FundSampleRoute.ptr t)
+    (fit : (Program.FundSampleRoute.ptr t).toNat + 40 ≤ 2 ^ 64) : Program.FundSampleClock.Read s t e
+@Program.FundSampleClock.read : ∀ {s t : LeanSVM.SvmState} {e : Venue.Governance.Env},
+  Program.FundSampleClock.Runtime s e → Program.GovernInput.Frame s t 464 → Program.FundSampleClock.Read s t e
+def Program.FundSampleClock.Answer : LeanSVM.SvmState →
+  Program.FundSampleAdmission.Slots → Venue.Governance.Env → Program.FundSampleAdmission.Rows → Prop :=
+fun t p e y =>
+  Program.GovernCheck.Derives e y.b (Program.GovernAccess.seeds y.d y.b)
+    (Program.GovernLookup.roleResult (Program.FundSampleRoute.stamped t) p.d p.b p.pid)
+@Program.FundSampleClock.signerSpec : ∀ {s t : LeanSVM.SvmState} {p : Program.FundSampleAdmission.Slots}
+  {e : Venue.Governance.Env} {y : Program.FundSampleAdmission.Rows},
+  Program.FundSampleAdmission.Images s p e y →
+    Program.FundSampleClock.Runtime s e →
+      Program.FundSampleClock.Read s t e →
+        Program.FundSampleClock.Answer t p e y →
+          Program.GovernCheck.Spec (Program.FundSampleRoute.stamped t)
+            (Program.FundSampleAdmission.signer p (Program.FundSampleRoute.ptr t) (Program.FundSampleRoute.stamped t))
+            136 (Venue.Governance.role e y.d y.b = true ∧ Program.FundSampleHost.Reporter e.clock y.r y.m y.b)
+@Program.FundSampleClock.preserved : ∀ {s t v : LeanSVM.SvmState} {e : Venue.Governance.Env},
+  Program.FundSampleClock.Read s t e →
+    Program.GovernInput.Frame (Program.FundSampleRoute.stamped t) v 136 →
+      Program.GovernInput.Frame s v 640 ∧
+        Program.ObserveTime.Values v (Program.FundSampleRoute.ptr t) e.clock ∧
+          v.stackSp.toNat ≤ (Program.FundSampleRoute.ptr t).toNat
+structure Program.FundSampleInput.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (p : Program.FundSampleAdmission.Slots) (e : Venue.Governance.Env)
+  (y : Program.FundSampleAdmission.Rows) (ix : Venue.Wire.Bytes) : Prop
+number of parameters: 7
+fields:
+  Program.FundSampleInput.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 168
+  Program.FundSampleInput.Linked.count : xs.length = 8
+  Program.FundSampleInput.Linked.atSlots : Program.FundSampleRoute.slots i xs = p
+  Program.FundSampleInput.Linked.head : List.take 8 ix = Program.FundSampleRoute.tag
+  Program.FundSampleInput.Linked.len : List.length ix = 168
+  Program.FundSampleInput.Linked.bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) ix
+  Program.FundSampleInput.Linked.msg : s.stackSp.toNat ≤ UInt64.toNat p.msg
+  Program.FundSampleInput.Linked.cfg : Program.FundConfig.Valid y.f
+  Program.FundSampleInput.Linked.im : Program.FundSampleAdmission.Images s p e y
+  Program.FundSampleInput.Linked.runtime : Program.FundSampleClock.Runtime s e
+  Program.FundSampleInput.Linked.address : Program.FundSampleAdmission.Responses s p e y
+  Program.FundSampleInput.Linked.role : ∀ (t : LeanSVM.SvmState),
+      Program.FundSampleAdmission.admit p s = LeanSVM.SvmStep.ok () t → Program.FundSampleClock.Answer t p e y
+  Program.FundSampleInput.Linked.keySep : UInt64.toNat (LeanSVM.AccountView.keyPtr p.r) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr p.x)
+  Program.FundSampleInput.Linked.order : UInt64.toNat (LeanSVM.AccountView.dataPtr p.m) + 83 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr p.a)
+  Program.FundSampleInput.Linked.riskSep : UInt64.toNat (LeanSVM.AccountView.dataPtr p.a) + 243 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr p.f)
+  Program.FundSampleInput.Linked.fundSep : UInt64.toNat (LeanSVM.AccountView.dataPtr p.f) + 283 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr p.x)
+  Program.FundSampleInput.Linked.endSep : UInt64.toNat (LeanSVM.AccountView.dataPtr p.x) + 150 ≤ UInt64.toNat p.msg
+constructor:
+  Program.FundSampleInput.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {p : Program.FundSampleAdmission.Slots} {e : Venue.Governance.Env}
+    {y : Program.FundSampleAdmission.Rows} {ix : Venue.Wire.Bytes}
+    (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 168) (count : xs.length = 8)
+    (atSlots : Program.FundSampleRoute.slots i xs = p) (head : List.take 8 ix = Program.FundSampleRoute.tag)
+    (len : List.length ix = 168) (bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) ix)
+    (msg : s.stackSp.toNat ≤ UInt64.toNat p.msg) (cfg : Program.FundConfig.Valid y.f)
+    (im : Program.FundSampleAdmission.Images s p e y) (runtime : Program.FundSampleClock.Runtime s e)
+    (address : Program.FundSampleAdmission.Responses s p e y)
+    (role :
+      ∀ (t : LeanSVM.SvmState),
+        Program.FundSampleAdmission.admit p s = LeanSVM.SvmStep.ok () t → Program.FundSampleClock.Answer t p e y)
+    (keySep : UInt64.toNat (LeanSVM.AccountView.keyPtr p.r) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr p.x))
+    (order : UInt64.toNat (LeanSVM.AccountView.dataPtr p.m) + 83 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr p.a))
+    (riskSep : UInt64.toNat (LeanSVM.AccountView.dataPtr p.a) + 243 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr p.f))
+    (fundSep : UInt64.toNat (LeanSVM.AccountView.dataPtr p.f) + 283 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr p.x))
+    (endSep : UInt64.toNat (LeanSVM.AccountView.dataPtr p.x) + 150 ≤ UInt64.toNat p.msg) :
+    Program.FundSampleInput.Linked s i xs p e y ix
+@Program.FundSampleInput.admission : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {p : Program.FundSampleAdmission.Slots} {e : Venue.Governance.Env}
+  {y : Program.FundSampleAdmission.Rows} {ix : Venue.Wire.Bytes},
+  Program.FundSampleInput.Linked s i xs p e y ix →
+    Program.GovernCheck.Spec s (Program.FundSampleAdmission.admit p s) 464 (Program.FundSampleAdmission.Allowed e y)
+@Program.FundSampleInput.inputs : ∀ {s t v : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {p : Program.FundSampleAdmission.Slots} {e : Venue.Governance.Env}
+  {y : Program.FundSampleAdmission.Rows} {ix : Venue.Wire.Bytes},
+  Program.FundSampleInput.Linked s i xs p e y ix →
+    Program.FundSampleAdmission.Allowed e y →
+      Program.FundSampleClock.Read s t e →
+        Program.GovernInput.Frame (Program.FundSampleRoute.stamped t) v 136 →
+          Program.FundSampleTransition.Inputs v p.r (LeanSVM.AccountView.dataPtr p.m) (LeanSVM.AccountView.dataPtr p.st)
+              (LeanSVM.AccountView.dataPtr p.a) (LeanSVM.AccountView.dataPtr p.f) (LeanSVM.AccountView.dataPtr p.x)
+              p.msg (Program.FundSampleRoute.ptr t) y.r y.m y.st y.a y.f y.x ix e.clock ∧
+            Program.FundSampleSpace.Frame s v
+@Program.FundSampleInput.run : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {p : Program.FundSampleAdmission.Slots} {e : Venue.Governance.Env} {y : Program.FundSampleAdmission.Rows}
+  {ix : Venue.Wire.Bytes},
+  Program.FundSampleInput.Linked s i xs p e y ix →
+    ∀ (post : LeanSVM.SvmState),
+      Program.Fund.entry i s = LeanSVM.SvmStep.ok () post ↔
+        ∃ t,
+          Program.FundSampleAdmission.admit p s = LeanSVM.SvmStep.ok () t ∧
+            ∃ v,
+              Program.FundSampleAdmission.signer p (Program.FundSampleRoute.ptr t) (Program.FundSampleRoute.stamped t) =
+                  LeanSVM.SvmStep.ok () v ∧
+                Program.FundSampleRoute.step p (Program.FundSampleRoute.ptr t) v = LeanSVM.SvmStep.ok () post
+def Program.FundSampleEntry.Effects : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    Program.FundSampleAdmission.Slots →
+      Venue.Governance.Env → Program.FundSampleAdmission.Rows → Venue.Wire.Bytes → Prop :=
+fun s post p e y ix =>
+  ∃ out log,
+    Program.FundSampleWire.Host e ix y out log ∧
+      Program.FundSampleFinish.Effect s post (LeanSVM.AccountView.dataPtr p.x) out log
+@Program.FundSampleEntry.committed : ∀ {s post : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {p : Program.FundSampleAdmission.Slots} {e : Venue.Governance.Env}
+  {y : Program.FundSampleAdmission.Rows} {ix : Venue.Wire.Bytes},
+  Program.FundSampleInput.Linked s i xs p e y ix →
+    Program.Fund.entry i s = LeanSVM.SvmStep.ok () post → Program.FundSampleEntry.Effects s post p e y ix
+@Program.FundSampleEntry.complete : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {p : Program.FundSampleAdmission.Slots} {e : Venue.Governance.Env}
+  {y : Program.FundSampleAdmission.Rows} {ix : Venue.Wire.Bytes} {out : Venue.CashWire.Raw} {log : Venue.Wire.Bytes},
+  Program.FundSampleInput.Linked s i xs p e y ix →
+    Program.FundSampleWire.Host e ix y out log →
+      ∃ post,
+        Program.Fund.entry i s = LeanSVM.SvmStep.ok () post ∧
+          Program.FundSampleFinish.Effect s post (LeanSVM.AccountView.dataPtr p.x) out log
+@Program.FundSampleEntry.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {p : Program.FundSampleAdmission.Slots} {e : Venue.Governance.Env}
+  {y : Program.FundSampleAdmission.Rows} {ix : Venue.Wire.Bytes},
+  Program.FundSampleInput.Linked s i xs p e y ix →
+    ((∃ t, Program.Fund.entry i s = LeanSVM.SvmStep.ok () t) ↔ ∃ a b, Program.FundSampleWire.Host e ix y a b)
+def Program.FundSampleEntry.Receipt : LeanSVM.SvmState →
+  Program.FundSampleAdmission.Slots →
+    Venue.Governance.Env → Program.FundSampleAdmission.Rows → Venue.Wire.Bytes → LeanSVM.SvmStep Unit → Prop :=
+fun s p e y ix op =>
+  match op with
+  | LeanSVM.SvmStep.err code st =>
+    (¬∃ a b, Program.FundSampleWire.Host e ix y a b) ∧ Program.OwnerReceipt.visible s op = s
+  | LeanSVM.SvmStep.ok val t => Program.FundSampleEntry.Effects s t p e y ix
+@Program.FundSampleEntry.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {p : Program.FundSampleAdmission.Slots} {e : Venue.Governance.Env}
+  {y : Program.FundSampleAdmission.Rows} {ix : Venue.Wire.Bytes},
+  Program.FundSampleInput.Linked s i xs p e y ix → Program.FundSampleEntry.Receipt s p e y ix (Program.Fund.entry i s)
 def Program.CashProof.allowed : Venue.Custody.State → UInt64 → Bool → Prop :=
 fun a n w =>
   0 < n ∧

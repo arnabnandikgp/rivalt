@@ -32,6 +32,7 @@ import FundPremium
 import FundThrough
 import FundReport
 import FundSampleFinish
+import FundSampleEntry
 import CollectProof
 import CashProof
 import TickProof
