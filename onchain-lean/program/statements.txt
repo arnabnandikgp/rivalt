@@ -2860,6 +2860,393 @@ fun s i xs e a c m p y tick cap shards step =>
   {tick cap : UInt64} {shards : UInt16},
   Program.CreateLayoutEntry.Linked s i xs e a c m p y tick cap shards →
     Program.CreateLayoutEntry.Receipt s i xs e a c m p y tick cap shards (Program.Create.entry i s)
+@[reducible] def Program.CreateGrantClock.eligible : UInt8 → Venue.CashAccounts.Key → UInt64 → Int → Prop :=
+fun tag key expiry now => 1 ≤ tag ∧ tag ≤ 3 ∧ key ≠ 0 ∧ now < expiry.toBitVec.toInt
+structure Program.CreateGrantClock.Input (w : LeanSVM.SvmState) (msg : LeanSVM.Ptr) (tag : UInt8)
+  (key : Venue.CashAccounts.Key) (expiry : UInt64) (now : Int) : Prop
+number of parameters: 6
+fields:
+  Program.CreateGrantClock.Input.role : Program.OwnerImage.BytesAt w (msg + 8) [tag]
+  Program.CreateGrantClock.Input.holder : Program.OwnerImage.BytesAt w (msg + 9) (Venue.Governance.asBytes key)
+  Program.CreateGrantClock.Input.expiryBytes : Program.OwnerImage.BytesAt w (msg + 41)
+      (Venue.Wire.encode 8 expiry.toNat)
+  Program.CreateGrantClock.Input.above : w.stackSp.toNat ≤ UInt64.toNat (msg + 9)
+  Program.CreateGrantClock.Input.room : 40 < w.stackSp.toNat
+  Program.CreateGrantClock.Input.below : w.stackSp.toNat + 104 ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.CreateGrantClock.Input.aligned : w.stackSp.toNat % 8 = 0
+  Program.CreateGrantClock.Input.time : w.unixTimestamp.toBitVec.toInt = now
+constructor:
+  Program.CreateGrantClock.Input.mk {w : LeanSVM.SvmState} {msg : LeanSVM.Ptr} {tag : UInt8}
+    {key : Venue.CashAccounts.Key} {expiry : UInt64} {now : Int} (role : Program.OwnerImage.BytesAt w (msg + 8) [tag])
+    (holder : Program.OwnerImage.BytesAt w (msg + 9) (Venue.Governance.asBytes key))
+    (expiryBytes : Program.OwnerImage.BytesAt w (msg + 41) (Venue.Wire.encode 8 expiry.toNat))
+    (above : w.stackSp.toNat ≤ UInt64.toNat (msg + 9)) (room : 40 < w.stackSp.toNat)
+    (below : w.stackSp.toNat + 104 ≤ LeanSVM.ACC_MEM_LO.toNat) (aligned : w.stackSp.toNat % 8 = 0)
+    (time : w.unixTimestamp.toBitVec.toInt = now) : Program.CreateGrantClock.Input w msg tag key expiry now
+@Program.CreateGrantClock.step : ∀ {w : LeanSVM.SvmState} {msg : LeanSVM.Ptr} {tag : UInt8}
+  {key : Venue.CashAccounts.Key} {expiry : UInt64} {now : Int},
+  Program.CreateGrantClock.Input w msg tag key expiry now →
+    Program.OwnerScratch.Below w (Program.OwnerClock.stamp w) (Program.OwnerClock.buffer w) ∧
+      Program.CreateGrantClock.validate msg w =
+        if Program.CreateGrantClock.eligible tag key expiry now then
+          LeanSVM.SvmStep.ok (tag, expiry) (Program.OwnerClock.stamp w)
+        else LeanSVM.SvmStep.err 6001 (Program.OwnerClock.stamp w)
+@Program.CreateGrantClock.balance : ∀ {s t : LeanSVM.SvmState} {p buf : LeanSVM.Ptr},
+  Program.OwnerScratch.Below s t buf →
+    s.stackSp.toNat ≤ UInt64.toNat (p + LeanSVM.ABI.accLamportsOffset) →
+      UInt64.toNat (p + LeanSVM.ABI.accLamportsOffset) + 8 ≤ 2 ^ 64 →
+        Program.CreateBank.funds t p = Program.CreateBank.funds s p
+def Program.CreateGrantStore.record : Venue.CashAccounts.Key →
+  Venue.CashAccounts.Key → Venue.Wire.Bytes → UInt8 → UInt8 → UInt64 → Venue.Wire.Bytes :=
+fun dom key market role b exp =>
+  [46, 219, 197, 24, 233, 249, 253, 154, 7, b] ++
+    (Venue.Governance.asBytes dom ++ Venue.Governance.asBytes key ++ market ++ [role] ++
+        Venue.Wire.encode 8 exp.toNat ++
+      [1])
+@Program.CreateGrantStore.word32 : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    ∀ (i : Nat) (v : UInt32),
+      i + 4 ≤ List.length xs →
+        Program.StoreImage.Updated s (s.writeU32 (p + UInt64.ofNat i) v) p
+          (Venue.Wire.put xs i (Venue.Wire.encode 4 v.toNat))
+@Program.CreateGrantStore.load : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs → List.length xs = 4 → Venue.Wire.encode 4 (s.readU32 p).toNat = xs
+@Program.CreateGrantStore.copyId : ∀ {s : LeanSVM.SvmState} {p mid : LeanSVM.Ptr} {xs data : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    Program.OwnerImage.BytesAt s mid data →
+      List.length data = 4 →
+        ∀ (i : Nat),
+          i + 4 ≤ List.length xs →
+            Program.StoreImage.Updated s (s.writeU32 (p + UInt64.ofNat i) (s.readU32 mid)) p (Venue.Wire.put xs i data)
+@Program.CreateGrantStore.push : ∀ {s t u : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs pre data : Venue.Wire.Bytes}
+  {i : Nat},
+  Program.CreateMarginStore.Filled s t p xs pre →
+    List.length pre = i →
+      i + List.length data ≤ List.length xs →
+        Program.StoreImage.Updated t u p (Venue.Wire.put (pre ++ List.drop (List.length pre) xs) i data) →
+          Program.CreateMarginStore.Filled s u p xs (pre ++ data)
+@Program.CreateGrantStore.written : ∀ {s : LeanSVM.SvmState} {d dom msg mid : LeanSVM.Ptr}
+  {x y : Venue.CashAccounts.Key} {market : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 88) →
+    Program.OwnerImage.BytesAt s dom (Venue.Governance.asBytes x) →
+      Program.OwnerImage.BytesAt s msg (Venue.Governance.asBytes y) →
+        Program.OwnerImage.BytesAt s mid market →
+          List.length market = 4 →
+            Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) dom 88 32 →
+              Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) msg 88 32 →
+                Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) mid 88 4 →
+                  ∀ (role b : UInt8) (exp : UInt64),
+                    ∃ post,
+                      Program.CreateGrantStore.save d dom msg mid role b exp s = LeanSVM.SvmStep.ok () post ∧
+                        Program.StoreImage.Updated s post (LeanSVM.AccountView.dataPtr d)
+                          (Program.CreateGrantStore.record x y market role b exp)
+def Program.CreateGrant.ix : UInt8 → Venue.CashAccounts.Key → UInt64 → Venue.Wire.Bytes :=
+fun role holder exp =>
+  Program.CreateGrant.selector ++ [role] ++ Venue.Governance.asBytes holder ++ Venue.Wire.encode 8 exp.toNat
+def Program.CreateGrant.seeds : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → UInt8 → Venue.CashAccounts.Key → List (List UInt8) :=
+fun d m role holder =>
+  [Venue.Creation.seed "role", Venue.Governance.field d 10 2, Venue.Governance.field m 42 4, [role],
+    Venue.Governance.asBytes holder]
+def Program.CreateGrant.initialized : Venue.Governance.Env →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → Venue.CashAccounts.Key → UInt64 → UInt8 → Venue.CashWire.Raw :=
+fun e d m p role holder exp b =>
+  {
+    account :=
+      have __src := p.account;
+      { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+    signer := p.signer, executable := p.executable,
+    data := Program.CreateGrantStore.record d.account.key holder (Venue.Governance.field m 42 4) role b exp }
+Program.CreateGrant.host : ∀ (e : Venue.Governance.Env) (a c d m p y out : Venue.CashWire.Raw) (role : UInt8)
+  (holder : Venue.CashAccounts.Key) (exp : UInt64),
+  Venue.Creation.dispatch e (Program.CreateGrant.ix role holder exp) [a, c, d, m, p, y] = some [a, c, d, m, out, y] ↔
+    Venue.GovernContract.Root e a c d ∧
+      Venue.Governance.market e d m = true ∧
+        Program.CreateFresh.Ready a p y 0 ∧
+          Program.CreateGrantClock.eligible role holder exp e.clock.time ∧
+            ∃ b,
+              e.derive (Program.CreateGrant.seeds d m role holder) = some (p.account.key, b) ∧
+                out = Program.CreateGrant.initialized e d m p role holder exp b
+Program.CreateGrant.setupStep : ∀ (s : LeanSVM.SvmState) (dom m d pid msg : LeanSVM.Ptr),
+  Program.CreateGrant.setup dom m d pid msg s =
+    (Program.Create.find d pid (Program.CreateGrant.buf s) 5 >>= fun b => pure (Program.CreateGrant.buf s, b))
+      (Program.CreateGrant.args s dom m msg)
+@Program.CreateGrant.marketCheck : ∀ {s : LeanSVM.SvmState} {dom m pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {d r : Venue.CashWire.Raw},
+  Program.CreateLayoutGuard.Market s m pid e r →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr dom) d.account.key →
+      Program.GovernCheck.Spec s (Program.CreateGrant.belongs dom m pid s) 88 (Venue.Governance.market e d r = true)
+Program.CreateGrant.parts : ∀ (g dom m d sys pid msg : LeanSVM.Ptr),
+  Program.Create.grant g dom m d sys pid msg = do
+    Program.Create.fresh g d sys
+    Program.CreateGrant.belongs dom m pid
+    let bs ← Program.CreateGrant.setup dom m d pid msg
+    Program.Create.invoke g d sys pid 88 bs.fst
+    Program.CreateGrant.complete dom m d msg bs.snd
+@Program.CreateGrant.route : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s i xs 49 →
+    xs.length = 6 →
+      s.readU64 (Program.CreateGrant.message i xs) = 18297036022430624474 →
+        Program.Create.entry i s = (Program.CreateGrant.root i xs >>= fun x => Program.CreateGrant.issue i xs) s
+@Program.CreateGrant.run : ∀ {t : LeanSVM.SvmState} {g d sys pid : LeanSVM.Ptr} {a p y : Venue.CashWire.Raw},
+  Program.CreateFresh.Linked t g d sys a p y 0 →
+    ∀ (dom m msg : LeanSVM.Ptr) (post : LeanSVM.SvmState),
+      Program.Create.grant g dom m d sys pid msg t = LeanSVM.SvmStep.ok () post ↔
+        ∃ u b w,
+          Program.CreateGrant.belongs dom m pid t = LeanSVM.SvmStep.ok () u ∧
+            Program.CreateSingle.Opened t (Program.CreateGrant.args u dom m msg) w g d sys pid
+                (Program.CreateGrant.buf u) 5 88 b ∧
+              Program.CreateGrant.complete dom m d msg b w = LeanSVM.SvmStep.ok () post
+structure Program.CreateGrantEntry.Readback (w : LeanSVM.SvmState) (g dom m d msg : LeanSVM.Ptr)
+  (x : Venue.CashAccounts.Key) (r : Venue.CashWire.Raw) (role : UInt8) (holder : Venue.CashAccounts.Key) (exp : UInt64)
+  (now : Int) : Prop
+number of parameters: 12
+fields:
+  Program.CreateGrantEntry.Readback.input : Program.CreateGrantClock.Input w msg role holder exp now
+  Program.CreateGrantEntry.Readback.domain : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.keyPtr dom)
+      (Venue.Governance.asBytes x)
+  Program.CreateGrantEntry.Readback.market : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr m + 42)
+      (Venue.Governance.field r 42 4)
+  Program.CreateGrantEntry.Readback.domAbove : w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr dom)
+  Program.CreateGrantEntry.Readback.idAbove : w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr m + 42)
+  Program.CreateGrantEntry.Readback.dstAbove : w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d)
+  Program.CreateGrantEntry.Readback.gAbove : w.stackSp.toNat ≤ UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset)
+  Program.CreateGrantEntry.Readback.dAbove : w.stackSp.toNat ≤ UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset)
+  Program.CreateGrantEntry.Readback.dx : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d)
+      (LeanSVM.AccountView.keyPtr dom) 88 32
+  Program.CreateGrantEntry.Readback.dy : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 9) 88 32
+  Program.CreateGrantEntry.Readback.dm : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d)
+      (LeanSVM.AccountView.dataPtr m + 42) 88 4
+constructor:
+  Program.CreateGrantEntry.Readback.mk {w : LeanSVM.SvmState} {g dom m d msg : LeanSVM.Ptr} {x : Venue.CashAccounts.Key}
+    {r : Venue.CashWire.Raw} {role : UInt8} {holder : Venue.CashAccounts.Key} {exp : UInt64} {now : Int}
+    (input : Program.CreateGrantClock.Input w msg role holder exp now)
+    (domain : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.keyPtr dom) (Venue.Governance.asBytes x))
+    (market : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr m + 42) (Venue.Governance.field r 42 4))
+    (domAbove : w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr dom))
+    (idAbove : w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr m + 42))
+    (dstAbove : w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d))
+    (gAbove : w.stackSp.toNat ≤ UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset))
+    (dAbove : w.stackSp.toNat ≤ UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset))
+    (dx : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.keyPtr dom) 88 32)
+    (dy : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 9) 88 32)
+    (dm : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.dataPtr m + 42) 88 4) :
+    Program.CreateGrantEntry.Readback w g dom m d msg x r role holder exp now
+structure Program.CreateGrantEntry.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (a c d m p y : Venue.CashWire.Raw)
+  (role : UInt8) (holder : Venue.CashAccounts.Key) (exp : UInt64) : Prop
+number of parameters: 13
+fields:
+  Program.CreateGrantEntry.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 49
+  Program.CreateGrantEntry.Linked.count : xs.length = 6
+  Program.CreateGrantEntry.Linked.bytes : Program.OwnerImage.BytesAt s (Program.CreateGrant.message i xs)
+      (Program.CreateGrant.ix role holder exp)
+  Program.CreateGrantEntry.Linked.authority : Program.GovernRoot.Linked s (Program.CreateGrant.payer i xs)
+      (Program.CreateGrant.cfg i xs) (Program.CreateGrant.domainPtr i xs) (Program.CreateGrant.program i xs) e a c d
+  Program.CreateGrantEntry.Linked.pre : ∀ (t : LeanSVM.SvmState),
+      Program.CreateGrant.root i xs s = LeanSVM.SvmStep.ok () t →
+        Program.CreateFresh.Linked t (Program.CreateGrant.payer i xs) (Program.CreateGrant.dst i xs)
+          (Program.CreateGrant.system i xs) a p y 0
+  Program.CreateGrantEntry.Linked.market : ∀ (t : LeanSVM.SvmState),
+      Program.CreateGrant.root i xs s = LeanSVM.SvmStep.ok () t →
+        Program.CreateLayoutGuard.Market t (Program.CreateGrant.marketPtr i xs) (Program.CreateGrant.program i xs) e m
+  Program.CreateGrantEntry.Linked.mapping : ∀ (t u : LeanSVM.SvmState),
+      Program.CreateGrantEntry.Auth s t u i xs →
+        Program.CreateSingle.Mapping t
+          (Program.CreateGrant.args u (Program.CreateGrant.domainPtr i xs) (Program.CreateGrant.marketPtr i xs)
+            (Program.CreateGrant.message i xs))
+          (Program.CreateGrant.payer i xs) (Program.CreateGrant.dst i xs) (Program.CreateGrant.system i xs)
+          (Program.CreateGrant.program i xs) (Program.CreateGrant.buf u) 5 88 e a p y
+          (Program.CreateGrant.seeds d m role holder)
+  Program.CreateGrantEntry.Linked.schedule : ∀ (t : LeanSVM.SvmState),
+      Program.CreateGrant.root i xs s = LeanSVM.SvmStep.ok () t → t.rent = s.rent
+  Program.CreateGrantEntry.Linked.payerWord : UInt64.toNat
+          (Program.CreateGrant.payer i xs + LeanSVM.ABI.accLamportsOffset) +
+        8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CreateGrant.dst i xs))
+  Program.CreateGrantEntry.Linked.creditWord : UInt64.toNat
+          (Program.CreateGrant.dst i xs + LeanSVM.ABI.accLamportsOffset) +
+        8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CreateGrant.dst i xs))
+  Program.CreateGrantEntry.Linked.above : s.stackSp.toNat ≤
+      UInt64.toNat (Program.CreateGrant.payer i xs + LeanSVM.ABI.accLamportsOffset)
+  Program.CreateGrantEntry.Linked.kept : ∀ (t u w : LeanSVM.SvmState) (b : UInt8),
+      Program.CreateGrantEntry.Auth s t u i xs →
+        Program.CreateGrantEntry.Open t u w i xs b →
+          Program.CreateGrantEntry.Readback w (Program.CreateGrant.payer i xs) (Program.CreateGrant.domainPtr i xs)
+            (Program.CreateGrant.marketPtr i xs) (Program.CreateGrant.dst i xs) (Program.CreateGrant.message i xs)
+            d.account.key m role holder exp e.clock.time
+constructor:
+  Program.CreateGrantEntry.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c d m p y : Venue.CashWire.Raw}
+    {role : UInt8} {holder : Venue.CashAccounts.Key} {exp : UInt64}
+    (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 49) (count : xs.length = 6)
+    (bytes : Program.OwnerImage.BytesAt s (Program.CreateGrant.message i xs) (Program.CreateGrant.ix role holder exp))
+    (authority :
+      Program.GovernRoot.Linked s (Program.CreateGrant.payer i xs) (Program.CreateGrant.cfg i xs)
+        (Program.CreateGrant.domainPtr i xs) (Program.CreateGrant.program i xs) e a c d)
+    (pre :
+      ∀ (t : LeanSVM.SvmState),
+        Program.CreateGrant.root i xs s = LeanSVM.SvmStep.ok () t →
+          Program.CreateFresh.Linked t (Program.CreateGrant.payer i xs) (Program.CreateGrant.dst i xs)
+            (Program.CreateGrant.system i xs) a p y 0)
+    (market :
+      ∀ (t : LeanSVM.SvmState),
+        Program.CreateGrant.root i xs s = LeanSVM.SvmStep.ok () t →
+          Program.CreateLayoutGuard.Market t (Program.CreateGrant.marketPtr i xs) (Program.CreateGrant.program i xs) e
+            m)
+    (mapping :
+      ∀ (t u : LeanSVM.SvmState),
+        Program.CreateGrantEntry.Auth s t u i xs →
+          Program.CreateSingle.Mapping t
+            (Program.CreateGrant.args u (Program.CreateGrant.domainPtr i xs) (Program.CreateGrant.marketPtr i xs)
+              (Program.CreateGrant.message i xs))
+            (Program.CreateGrant.payer i xs) (Program.CreateGrant.dst i xs) (Program.CreateGrant.system i xs)
+            (Program.CreateGrant.program i xs) (Program.CreateGrant.buf u) 5 88 e a p y
+            (Program.CreateGrant.seeds d m role holder))
+    (schedule : ∀ (t : LeanSVM.SvmState), Program.CreateGrant.root i xs s = LeanSVM.SvmStep.ok () t → t.rent = s.rent)
+    (payerWord :
+      UInt64.toNat (Program.CreateGrant.payer i xs + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+        UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CreateGrant.dst i xs)))
+    (creditWord :
+      UInt64.toNat (Program.CreateGrant.dst i xs + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+        UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CreateGrant.dst i xs)))
+    (above : s.stackSp.toNat ≤ UInt64.toNat (Program.CreateGrant.payer i xs + LeanSVM.ABI.accLamportsOffset))
+    (kept :
+      ∀ (t u w : LeanSVM.SvmState) (b : UInt8),
+        Program.CreateGrantEntry.Auth s t u i xs →
+          Program.CreateGrantEntry.Open t u w i xs b →
+            Program.CreateGrantEntry.Readback w (Program.CreateGrant.payer i xs) (Program.CreateGrant.domainPtr i xs)
+              (Program.CreateGrant.marketPtr i xs) (Program.CreateGrant.dst i xs) (Program.CreateGrant.message i xs)
+              d.account.key m role holder exp e.clock.time) :
+    Program.CreateGrantEntry.Linked s i xs e a c d m p y role holder exp
+def Program.CreateGrantEntry.Auth : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s t u i xs =>
+  Program.CreateGrant.root i xs s = LeanSVM.SvmStep.ok () t ∧
+    Program.CreateGrant.listedMarket i xs t = LeanSVM.SvmStep.ok () u
+def Program.CreateGrantEntry.Effects : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Venue.Governance.Env →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw →
+                Venue.CashWire.Raw →
+                  Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → Venue.CashAccounts.Key → UInt64 → Prop :=
+fun s post i xs e a c d m p y role holder exp =>
+  Program.CreateBank.cost s 88 ≤ Program.CreateBank.funds s (Program.CreateGrant.payer i xs) ∧
+    Program.CreateBank.funds post (Program.CreateGrant.payer i xs) =
+        Program.CreateBank.funds s (Program.CreateGrant.payer i xs) - Program.CreateBank.cost s 88 ∧
+      Program.CreateBank.funds post (Program.CreateGrant.dst i xs) = Program.CreateBank.cost s 88 ∧
+        Program.CreateBank.funds post (Program.CreateGrant.payer i xs) +
+              Program.CreateBank.funds post (Program.CreateGrant.dst i xs) =
+            Program.CreateBank.funds s (Program.CreateGrant.payer i xs) ∧
+          Program.CreateGrantClock.eligible role holder exp e.clock.time ∧
+            ∃ w out,
+              Venue.Creation.dispatch e (Program.CreateGrant.ix role holder exp) [a, c, d, m, p, y] =
+                  some [a, c, d, m, out, y] ∧
+                Program.CreateBank.Allocated w (Program.CreateGrant.payer i xs) (Program.CreateGrant.dst i xs)
+                    (Program.CreateGrant.program i xs) 88 a.account.key e.runtime.clearing
+                    (Program.CreateBank.funds s (Program.CreateGrant.payer i xs)) (Program.CreateBank.cost s 88) ∧
+                  Program.StoreImage.Updated (Program.OwnerClock.stamp w) post
+                    (LeanSVM.AccountView.dataPtr (Program.CreateGrant.dst i xs)) out.data
+def Program.CreateGrantEntry.Allowed : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw →
+                Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → Venue.CashAccounts.Key → UInt64 → Prop :=
+fun s i xs e a c d m p y role holder exp =>
+  Program.CreateBank.cost s 88 ≤ Program.CreateBank.funds s (Program.CreateGrant.payer i xs) ∧
+    ∃ out,
+      Venue.Creation.dispatch e (Program.CreateGrant.ix role holder exp) [a, c, d, m, p, y] = some [a, c, d, m, out, y]
+def Program.CreateGrantEntry.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw →
+                Venue.CashWire.Raw →
+                  Venue.CashWire.Raw → UInt8 → Venue.CashAccounts.Key → UInt64 → LeanSVM.SvmStep Unit → Prop :=
+fun s i xs e a c d m p y role holder exp step =>
+  match step with
+  | LeanSVM.SvmStep.err code st =>
+    ¬Program.CreateGrantEntry.Allowed s i xs e a c d m p y role holder exp ∧ Program.OwnerReceipt.visible s step = s
+  | LeanSVM.SvmStep.ok val post => Program.CreateGrantEntry.Effects s post i xs e a c d m p y role holder exp
+@Program.CreateGrantEntry.parsed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c d m p y : Venue.CashWire.Raw}
+  {role : UInt8} {holder : Venue.CashAccounts.Key} {exp : UInt64},
+  Program.CreateGrantEntry.Linked s i xs e a c d m p y role holder exp →
+    ∀ (post : LeanSVM.SvmState),
+      Program.Create.entry i s = LeanSVM.SvmStep.ok () post ↔
+        ∃ t u b w,
+          Program.CreateGrantEntry.Auth s t u i xs ∧
+            Program.CreateGrantEntry.Open t u w i xs b ∧
+              Program.CreateGrant.complete (Program.CreateGrant.domainPtr i xs) (Program.CreateGrant.marketPtr i xs)
+                  (Program.CreateGrant.dst i xs) (Program.CreateGrant.message i xs) b w =
+                LeanSVM.SvmStep.ok () post
+@Program.CreateGrantEntry.payerKept : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c d m p y : Venue.CashWire.Raw}
+  {role : UInt8} {holder : Venue.CashAccounts.Key} {exp : UInt64},
+  Program.CreateGrantEntry.Linked s i xs e a c d m p y role holder exp →
+    ∀ {t : LeanSVM.SvmState},
+      Program.CreateGrant.root i xs s = LeanSVM.SvmStep.ok () t →
+        Program.CreateBank.funds t (Program.CreateGrant.payer i xs) =
+          Program.CreateBank.funds s (Program.CreateGrant.payer i xs)
+@Program.CreateGrantEntry.admitted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c d m p y : Venue.CashWire.Raw}
+  {role : UInt8} {holder : Venue.CashAccounts.Key} {exp : UInt64},
+  Program.CreateGrantEntry.Linked s i xs e a c d m p y role holder exp →
+    ∀ (b : UInt8),
+      (∃ t u w, Program.CreateGrantEntry.Auth s t u i xs ∧ Program.CreateGrantEntry.Open t u w i xs b) ↔
+        Venue.GovernContract.Root e a c d ∧
+          Venue.Governance.market e d m = true ∧
+            Program.CreateSingle.Permitted s (Program.CreateGrant.payer i xs) 88 e a p y
+              (Program.CreateGrant.seeds d m role holder) b
+@Program.CreateGrantEntry.finished : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c d m p y : Venue.CashWire.Raw}
+  {role : UInt8} {holder : Venue.CashAccounts.Key} {exp : UInt64},
+  Program.CreateGrantEntry.Linked s i xs e a c d m p y role holder exp →
+    ∀ {t u w : LeanSVM.SvmState} {b : UInt8},
+      Program.CreateGrantEntry.Auth s t u i xs →
+        Program.CreateGrantEntry.Open t u w i xs b →
+          have action :=
+            Program.CreateGrant.complete (Program.CreateGrant.domainPtr i xs) (Program.CreateGrant.marketPtr i xs)
+              (Program.CreateGrant.dst i xs) (Program.CreateGrant.message i xs) b w;
+          (¬Program.CreateGrantClock.eligible role holder exp e.clock.time →
+              action = LeanSVM.SvmStep.err 6001 (Program.OwnerClock.stamp w)) ∧
+            (Program.CreateGrantClock.eligible role holder exp e.clock.time →
+              ∃ post,
+                action = LeanSVM.SvmStep.ok () post ∧
+                  Program.StoreImage.Updated (Program.OwnerClock.stamp w) post
+                    (LeanSVM.AccountView.dataPtr (Program.CreateGrant.dst i xs))
+                    (Program.CreateGrantStore.record d.account.key holder (Venue.Governance.field m 42 4) role b exp))
+@Program.CreateGrantEntry.committed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c d m p y : Venue.CashWire.Raw}
+  {role : UInt8} {holder : Venue.CashAccounts.Key} {exp : UInt64},
+  Program.CreateGrantEntry.Linked s i xs e a c d m p y role holder exp →
+    ∀ {post : LeanSVM.SvmState},
+      Program.Create.entry i s = LeanSVM.SvmStep.ok () post →
+        Program.CreateGrantEntry.Effects s post i xs e a c d m p y role holder exp
+@Program.CreateGrantEntry.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c d m p y : Venue.CashWire.Raw}
+  {role : UInt8} {holder : Venue.CashAccounts.Key} {exp : UInt64},
+  Program.CreateGrantEntry.Linked s i xs e a c d m p y role holder exp →
+    ((∃ post, Program.Create.entry i s = LeanSVM.SvmStep.ok () post) ↔
+      Program.CreateGrantEntry.Allowed s i xs e a c d m p y role holder exp)
+@Program.CreateGrantEntry.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c d m p y : Venue.CashWire.Raw}
+  {role : UInt8} {holder : Venue.CashAccounts.Key} {exp : UInt64},
+  Program.CreateGrantEntry.Linked s i xs e a c d m p y role holder exp →
+    Program.CreateGrantEntry.Receipt s i xs e a c d m p y role holder exp (Program.Create.entry i s)
 @Program.RegisterProof.mark : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
   Program.OwnerImage.BytesAt s p a.data →
     List.length a.data = 34 →

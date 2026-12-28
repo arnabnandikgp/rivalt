@@ -992,6 +992,56 @@ for (const expiry of [0n, -1n, 10000n, 10001n, (1n << 63n) - 1n]) {
     { error: expiry !== 0n && expiry <= now ? 6001 : undefined },
   );
 }
+// Derive each role address from the actual tag and holder. This lets
+// invalid fields reach the post-create check instead of failing the lookup.
+async function grantCase(
+  label: string,
+  tag: number,
+  holder: Address,
+  expiry: bigint,
+  options: Options,
+) {
+  const [target] = await pda(
+    "role",
+    u16(0),
+    u32(3),
+    Uint8Array.of(tag),
+    Uint8Array.from(bytes(holder)),
+  );
+  await compare(
+    "grant-" + label,
+    c.getGrantRoleInstruction({
+      ...authority,
+      market,
+      role: target,
+      tag,
+      key: holder,
+      expiry,
+    }),
+    { create: [target], ...options },
+  );
+}
+for (let tag = 0; tag < 256; tag++) {
+  await grantCase("tag-" + tag, tag, key(55), 10001n, {
+    error: tag >= 1 && tag <= 3 ? undefined : 6001,
+  });
+}
+for (let offset = 0; offset < 32; offset++) {
+  const single = new Uint8Array(32);
+  single[offset] = 0x80;
+  await grantCase(
+    "key-" + offset,
+    2,
+    getAddressDecoder().decode(single),
+    10001n,
+    {},
+  );
+}
+await grantCase("zero-holder", 3, key(0), 10001n, { error: 6001 });
+await grantCase("min-expiry", 3, key(56), -(1n << 63n), { error: 6001 });
+for (const options of creationBudgets(88n)) {
+  await grantCase("budget-" + options.budget, 3, key(57), 10001n, options);
+}
 const layoutInstruction = (
   tickWidth: bigint,
   shards: number,
