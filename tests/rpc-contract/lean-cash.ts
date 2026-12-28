@@ -659,6 +659,45 @@ const cases: Case[] = [
     marginSeq: high - 1n,
     ledgerSeq: high - 1n,
   },
+  // Keep the sum of token balances within the mint's u64 supply.
+  // With an empty wallet, one atom of vault headroom distinguishes
+  // an attempted Token transfer from a refusal before the call.
+  { name: "vault-full", amount: 1n, vault: high, funds: 0n, error: 6009 },
+  { name: "vault-room", amount: 1n, vault: high - 1n, funds: 0n, error: 1 },
+  { name: "vault-last", amount: 1n, vault: high - 1n, funds: 1n },
+  {
+    name: "wallet-last",
+    amount: 1n,
+    cash: 1n,
+    active: 1n,
+    fees: 0n,
+    pool: 0n,
+    vault: 1n,
+    funds: high - 1n,
+    withdraw: true,
+  },
+  // Exercise full-width allocations and both sequence counters.
+  ...[false, true].flatMap((withdraw) =>
+    [
+      [high - 1n, high - 1n],
+      [high - 1n, high],
+      [high, high - 1n],
+      [high, high],
+    ].map(([ledgerSeq, marginSeq]) => ({
+      name: `full-${withdraw}-${ledgerSeq}-${marginSeq}`,
+      amount: cap,
+      withdraw,
+      cash: withdraw ? cap : 0n,
+      active: withdraw ? cap : 0n,
+      fees: 0n,
+      pool: 0n,
+      vault: withdraw ? cap : 0n,
+      funds: withdraw ? 0n : cap,
+      ledgerSeq,
+      marginSeq,
+      error: ledgerSeq === high || marginSeq === high ? 6010 : undefined,
+    })),
+  ),
   { name: "withdraw-all", amount: 200n, withdraw: true },
   { name: "withdraw-one", amount: 1n, withdraw: true, id: 65537 },
   { name: "overdraw", amount: 201n, withdraw: true, error: 6009 },

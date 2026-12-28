@@ -108,7 +108,10 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     FundCloseStage FundFinish FundFinalAdmission \
     FundFinalRoute FundFinalWire \
     FundFinalInput FundFinalEntry \
-    Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
+    Collect CollectProof Cash CashProof \
+    CashPlan CashStore CashBump \
+    CashCommit CashLedger CashEmit \
+    CashFields CashOutput CashTail Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"

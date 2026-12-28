@@ -13,6 +13,18 @@ structure Field (s : SvmState) (p v : Ptr) : Prop where
   fits : p.toNat + 8 ≤ 2^64
   value : s.readU64 p = v
 
+/-! The internal and external movements share every field before the amounts. -/
+structure Header (s : SvmState) (ma src dst kind : Ptr) (e : Movement) : Prop where
+  layout : Layout s
+  schema : e.schema = 7
+  mode : e.kind = kind.toUInt8
+  slot : e.slot = s.slot
+  domain : Address.Stored s (AccountView.dataPtr ma+10) e.domain
+  name : Address.Stored s (AccountView.dataPtr ma+42) e.owner
+  fromKey : Address.Stored s (AccountView.keyPtr src) e.source
+  toKey : Address.Stored s (AccountView.keyPtr dst) e.destination
+  sequence : Field s (AccountView.dataPtr ma+101) e.sequence
+
 structure Inputs (s : SvmState) (ma src dst kind : Ptr) (e : Movement) : Prop where
   layout : Layout s
   schema : e.schema = 7
@@ -78,7 +90,7 @@ theorem partiesSize (p : Ptr) (e : Movement) : (parties p e).length = 170 := by
   simp [parties,prefixSize,width]
 
 theorem beginStep {s : SvmState} {ma src dst kind : Ptr} {e : Movement}
-    (input : Inputs s ma src dst kind e) :
+    (input : Header s ma src dst kind e) :
     ∃ p t, stackAlloc 200 s = .ok p {s with stackSp := p} ∧
       beginEvent ma p {s with stackSp := p} = .ok () t ∧ Built s t p (prefixBytes p e) := by
   let p := s.stackSp-200
@@ -120,7 +132,7 @@ theorem fromField {s t : SvmState} {p a v : Ptr} {xs : Bytes}
   (original b _ f.above f.fits).trans f.value
 
 theorem identityStep {s t : SvmState} {p ma src dst kind : Ptr} {e : Movement}
-    (input : Inputs s ma src dst kind e) (b : Built s t p (prefixBytes p e)) :
+    (input : Header s ma src dst kind e) (b : Built s t p (prefixBytes p e)) :
     ∃ u, identities p ma src dst kind t = .ok () u ∧ Built s u p (parties p e) := by
   let q := p+16
   have b1 := wide b (q+49) e.sequence (by simp [prefixSize,q,UInt64.add_assoc])
@@ -176,8 +188,11 @@ theorem amountStep {s t : SvmState} {p ma src dst kind : Ptr} {e : Movement}
 theorem emitted {s : SvmState} {ma src dst kind : Ptr} {e : Movement}
     (input : Inputs s ma src dst kind e) :
     ∃ post, Owner.emit ma src dst e.amount kind s = .ok () post ∧ Emits s post e := by
-  obtain ⟨p,t,alloc,beg,b⟩ := beginStep input
-  obtain ⟨u,keys,k⟩ := identityStep input b
+  have header : Header s ma src dst kind e :=
+    ⟨input.layout,input.schema,input.mode,input.slot,input.domain,input.name,input.fromKey,
+      input.toKey,input.sequence⟩
+  obtain ⟨p,t,alloc,beg,b⟩ := beginStep header
+  obtain ⟨u,keys,k⟩ := identityStep header b
   obtain ⟨v,done,h⟩ := amountStep input k
   refine ⟨v,?_,h⟩
   simp only [parts,Bind.bind,SolanaM.bind,alloc,beg,keys,done]

@@ -38,5 +38,6 @@ import FundRoll
 import FundFinalEntry
 import CollectProof
 import CashProof
+import CashTail
 import TickProof
 import Release
