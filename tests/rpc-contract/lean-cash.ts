@@ -36,7 +36,10 @@ if (ownerElf)
     readFileSync("onchain-lean/program/owner.sha256", "utf8").trim(),
     createHash("sha256").update(ownerElf).digest("hex") + "  owner.so",
   );
-const cashElf = process.argv[4] ? readFileSync(process.argv[4]) : undefined;
+const pairsOnly = process.argv[4] === "--pairs";
+if (pairsOnly) assert(ownerElf, "The two-account replay needs the owner ELF");
+const cashElf =
+  !pairsOnly && process.argv[4] ? readFileSync(process.argv[4]) : undefined;
 if (cashElf)
   assert.equal(
     readFileSync("onchain-lean/program/cash.sha256", "utf8").trim(),
@@ -84,6 +87,16 @@ const directory = await Promise.all(
   }),
 );
 
+const obligations = [
+  "q",
+  "basis",
+  "checkpoint",
+  "trading",
+  "funding",
+  "reservations",
+  "openOrders",
+] as const;
+
 type Case = {
   name: string;
   amount: bigint;
@@ -113,6 +126,8 @@ type Case = {
   clearSlots?: boolean;
   lastOrder?: boolean;
   delegateKey?: number;
+  replaceDelegate?: boolean;
+  finalObligation?: (typeof obligations)[number];
   flags?: number;
   expiry?: bigint;
   positionClaim?: bigint;
@@ -137,7 +152,7 @@ type Case = {
   session?: boolean;
   error?: number;
 };
-const cases: Case[] = [
+const baseline: Case[] = [
   ...Array.from({ length: 16 }, (_, count) =>
     Array.from({ length: count + 1 }, (_, idx) => ({
       name: `attach-${count}-at-${idx}`,
@@ -842,6 +857,56 @@ const cases: Case[] = [
   },
 ];
 
+// Keep these boundary cases separate from the fixed engine.tsv population.
+const change = {
+  operation: "delegate",
+  amount: 0n,
+  replaceDelegate: true,
+  flags: 4,
+  marginSeq: high - 1n,
+} as const;
+const filled = {
+  operation: "closeMargin",
+  amount: 0n,
+  count: 16,
+  clearSlots: true,
+  cash: 0n,
+  marginSeq: high - 1n,
+} as const;
+const pairs: Case[] = [
+  { ...change, name: "replace-cross", mode: 1, expiry: 2n ** 63n - 1n },
+  { ...change, name: "replace-isolated", mode: 0, flags: 2 },
+  { ...change, name: "replace-maker", maker: true, flags: 8 },
+  { ...change, name: "replace-revoke", flags: 0 },
+  { ...change, name: "replace-overflow", marginSeq: high, error: 6010 },
+  {
+    ...change,
+    name: "replace-min-expiry",
+    expiry: -(2n ** 63n),
+    marginSeq: high,
+    error: 6001,
+  },
+  {
+    ...change,
+    name: "replace-closed",
+    closed: true,
+    flags: 255,
+    marginSeq: high,
+    error: 6005,
+  },
+  { ...filled, name: "retire-filled" },
+  { ...filled, name: "retire-filled-overflow", marginSeq: high, error: 6010 },
+  { ...filled, name: "retire-filled-session", session: true, error: 6012 },
+  ...obligations.map((field) => ({
+    ...filled,
+    name: "retire-filled-" + field,
+    marginSeq: high,
+    finalObligation: field,
+    error: 6012,
+  })),
+];
+const cases = pairsOnly ? pairs : baseline;
+
 async function compare(t: Case) {
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
   svm.addProgram(program, elf);
@@ -930,6 +995,12 @@ async function compare(t: Case) {
       };
     },
   );
+  if (t.finalObligation) {
+    assert.equal(slots.length, 16);
+    const field = t.finalObligation;
+    if (field === "openOrders") slots[15].openOrders = 1;
+    else slots[15][field] = 1n;
+  }
   const debts = slots.map((x) => {
     const realized = x.trading + x.funding - x.q * (t.mixed ? unit / 4n : 0n);
     return realized < 0n ? -realized : 0n;
@@ -953,6 +1024,7 @@ async function compare(t: Case) {
     t.operation === "release" ||
     t.operation === "closePosition";
   // The encoder ends at the session. An insertion must preserve all unused tail bytes.
+  const existingDelegate = t.replaceDelegate || t.flags === 0;
   const marginBytes = Buffer.alloc(1698, t.operation === "attach" ? 0xa5 : 0);
   marginBytes.set(
     c.getMarginEncoder().encode({
@@ -969,9 +1041,9 @@ async function compare(t: Case) {
       children: t.children ?? (isolated ? 1 : 0),
       cash,
       sequence: marginSeq,
-      delegate: key(t.flags === 0 ? 41 : 0),
-      delegateExpiry: t.flags === 0 ? BigInt(now + 1) : 0n,
-      delegateFlags: t.flags === 0 ? 1 : 0,
+      delegate: key(existingDelegate ? 41 : 0),
+      delegateExpiry: existingDelegate ? BigInt(now + 1) : 0n,
+      delegateFlags: existingDelegate ? 1 : 0,
       slots,
       liquidationSession: t.session ? 1n : 0n,
     }),
@@ -1496,6 +1568,11 @@ for (const [i, r] of ownerResults.entries()) {
 }
 const external = results.filter((r) => r.bank.accounts.length >= 9);
 assert.equal(external.length + ownerResults.length, results.length);
+if (pairsOnly) {
+  assert.equal(results.length, 17);
+  assert.equal(external.length, 0);
+  assert(results.every((r) => r.bank.accounts.length === 2 && r.leanCu > 0));
+}
 const cashReference = execFileSync(
   "python3",
   ["-B", "tests/reference/cash_receipts.py"],
@@ -1507,6 +1584,7 @@ const cashReference = execFileSync(
 )
   .trim()
   .split("\n")
+  .filter((line) => line.length > 0)
   .map((line) => JSON.parse(line));
 assert.equal(cashReference.length, external.length);
 for (const [i, r] of external.entries()) {

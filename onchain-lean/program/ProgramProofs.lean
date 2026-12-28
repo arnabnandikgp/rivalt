@@ -67,3 +67,4 @@ import ReleaseAttempt
 import ReleaseCollectCheck
 import ReleaseFlowRefusal
 import ReleaseReject
+import BankReceipt

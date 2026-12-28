@@ -30852,3 +30852,625 @@ constructor:
                 ∃ y,
                   Program.Release.entry i s = LeanSVM.SvmStep.err 6028 y ∧
                     Program.OwnerEvents.traceOf y = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s out.logs)
+def Program.BankWire.bytes : LeanSVM.SvmState → LeanSVM.Ptr → Nat → Venue.Wire.Bytes :=
+fun s p n => List.ofFn fun k => s.mem (p + UInt64.ofNat ↑k)
+def Program.BankWire.identity : LeanSVM.Verify.Pubkey → Venue.CashAccounts.Key :=
+fun k => BitVec.ofNat 256 (Venue.Wire.decode (Program.AccountImage.pub k))
+def Program.BankWire.raw : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Verify.SerializedAccSpec → Venue.CashWire.Raw :=
+fun s p a =>
+  {
+    account :=
+      { key := Program.BankWire.identity a.key, program := Program.BankWire.identity a.owner,
+        writable := a.isWritable != 0 },
+    signer := a.isSigner != 0, executable := a.isExecutable != 0,
+    data := Program.BankWire.bytes s (LeanSVM.AccountView.dataPtr p) a.dataLen.toNat }
+def Program.BankWire.message : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun s p xs len => Program.BankWire.bytes s (Program.OwnerPair.message p xs) (UInt64.toNat len)
+def Program.BankWire.program : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.CashAccounts.Key :=
+fun s p xs len => Program.BankWire.identity (LeanSVM.Verify.readPubkey s (Program.OwnerPair.program p xs len))
+Program.BankWire.length : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (n : Nat),
+  List.length (Program.BankWire.bytes s p n) = n
+@Program.BankWire.image : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {i : Nat},
+  UInt64.toNat p + i ≤ 2 ^ 64 → Program.OwnerImage.BytesAt s p (Program.BankWire.bytes s p i)
+@Program.BankWire.stored : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  s.stackSp.toNat ≤ UInt64.toNat p →
+    UInt64.toNat p + 32 ≤ 2 ^ 64 →
+      Program.Address.Stored s p (Program.BankWire.identity (LeanSVM.Verify.readPubkey s p))
+Program.BankWire.readback : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (xs : Venue.Wire.Bytes),
+  Program.OwnerImage.BytesAt s p xs → Program.BankWire.bytes s p (List.length xs) = xs
+@Program.BankWire.same : ∀ {k l : LeanSVM.Verify.Pubkey},
+  Program.BankWire.identity k = Program.BankWire.identity l ↔ k = l
+@Program.BankLayout.instruction : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      s.stackSp.toNat ≤ UInt64.toNat (Program.OwnerPair.message p xs) ∧
+        Program.OwnerImage.BytesAt s (Program.OwnerPair.message p xs) (Program.BankWire.message s p xs len) ∧
+          Program.Address.Stored s (Program.OwnerPair.program p xs len) (Program.BankWire.program s p xs len)
+@Program.BankLayout.slot : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a : LeanSVM.Verify.SerializedAccSpec}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs[i]? = some a →
+      a.isDup = false →
+        have q := LeanSVM.Verify.accPtr p xs i;
+        LeanSVM.Verify.ValidAccSlot s q a ∧
+          LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat q ∧
+            UInt64.toNat q + 88 + a.dataLen.toNat ≤ UInt64.toNat (LeanSVM.Verify.accPtr p xs (i + 1)) ∧
+              UInt64.toNat (LeanSVM.Verify.accPtr p xs (i + 1)) ≤ UInt64.toNat (Program.OwnerPair.message p xs) ∧
+                UInt64.toNat q + 88 + a.dataLen.toNat < 2 ^ 64
+structure Program.BankSlot.Slot (s : LeanSVM.SvmState) (q : LeanSVM.Ptr) (m : Venue.CashWire.Raw)
+  (lamports : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.BankSlot.Slot.info : Program.OwnerAdmission.Meta s q m
+  Program.BankSlot.Slot.data : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q) m.data
+  Program.BankSlot.Slot.high : LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q)
+  Program.BankSlot.Slot.signer : s.readU8 (q + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ m.signer = true
+  Program.BankSlot.Slot.writable : s.readU8 (q + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ m.account.writable = true
+  Program.BankSlot.Slot.executable : s.readU8 (q + LeanSVM.ABI.accIsExecutableOffset) ≠ 0 ↔ m.executable = true
+  Program.BankSlot.Slot.balance : s.readU64 (q + LeanSVM.ABI.accLamportsOffset) = lamports
+  Program.BankSlot.Slot.flag : s.stackSp.toNat ≤ UInt64.toNat (q + LeanSVM.ABI.accIsWritableOffset)
+constructor:
+  Program.BankSlot.Slot.mk {s : LeanSVM.SvmState} {q : LeanSVM.Ptr} {m : Venue.CashWire.Raw} {lamports : LeanSVM.Ptr}
+    (info : Program.OwnerAdmission.Meta s q m)
+    (data : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr q) m.data)
+    (high : LeanSVM.ACC_MEM_LO.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr q))
+    (signer : s.readU8 (q + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ m.signer = true)
+    (writable : s.readU8 (q + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ m.account.writable = true)
+    (executable : s.readU8 (q + LeanSVM.ABI.accIsExecutableOffset) ≠ 0 ↔ m.executable = true)
+    (balance : s.readU64 (q + LeanSVM.ABI.accLamportsOffset) = lamports)
+    (flag : s.stackSp.toNat ≤ UInt64.toNat (q + LeanSVM.ABI.accIsWritableOffset)) : Program.BankSlot.Slot s q m lamports
+@Program.BankSlot.setup : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a : LeanSVM.Verify.SerializedAccSpec}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      xs[i]? = some a →
+        a.isDup = false →
+          have q := LeanSVM.Verify.accPtr p xs i;
+          Program.BankSlot.Slot s q (Program.BankWire.raw s q a) a.lamports ∧
+            UInt64.toNat (LeanSVM.AccountView.dataPtr q) + a.dataLen.toNat ≤
+              UInt64.toNat (Program.OwnerPair.message p xs)
+@Program.BankSlot.Slot.image : ∀ {s : LeanSVM.SvmState} {q len : LeanSVM.Ptr} {m : Venue.CashWire.Raw},
+  Program.BankSlot.Slot s q m len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat → m.executable = false → Program.GovernInput.Image s q m
+def Program.BankPair.first : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Verify.SerializedAccSpec → LeanSVM.Verify.SerializedAccSpec → Venue.CashWire.Raw :=
+fun s p a d => Program.BankWire.raw s (Program.OwnerAdmission.signer p [a, d]) a
+def Program.BankPair.second : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Verify.SerializedAccSpec → LeanSVM.Verify.SerializedAccSpec → Venue.CashWire.Raw :=
+fun s p a d => Program.BankWire.raw s (Program.OwnerAdmission.acc p [a, d]) d
+structure Program.BankPair.Invocation (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (a d : LeanSVM.Verify.SerializedAccSpec)
+  (len : LeanSVM.Ptr) (r : Venue.CashAccounts.Runtime) : Prop
+number of parameters: 6
+fields:
+  Program.BankPair.Invocation.wire : LeanSVM.Verify.ValidSerializedInput s p [a, d] len
+  Program.BankPair.Invocation.owner : a.isDup = false
+  Program.BankPair.Invocation.margin : d.isDup = false
+  Program.BankPair.Invocation.size : d.dataLen.toNat = 1698
+  Program.BankPair.Invocation.program : Program.BankWire.program s p [a, d] len = r.clearing
+  Program.BankPair.Invocation.aligned : Program.OwnerClock.Aligned s
+  Program.BankPair.Invocation.service : r.derive
+        (Program.OwnerAdmission.parentSeed (Program.BankPair.first s p a d) (Program.BankPair.second s p a d))
+        (Venue.CashWire.byte (Program.BankPair.second s p a d) 9) =
+      Program.Address.margin s (Program.OwnerAdmission.signer p [a, d]) (Program.OwnerAdmission.acc p [a, d])
+        (Program.OwnerPair.program p [a, d] len)
+constructor:
+  Program.BankPair.Invocation.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime} (wire : LeanSVM.Verify.ValidSerializedInput s p [a, d] len)
+    (owner : a.isDup = false) (margin : d.isDup = false) (size : d.dataLen.toNat = 1698)
+    (program : Program.BankWire.program s p [a, d] len = r.clearing) (aligned : Program.OwnerClock.Aligned s)
+    (service :
+      r.derive (Program.OwnerAdmission.parentSeed (Program.BankPair.first s p a d) (Program.BankPair.second s p a d))
+          (Venue.CashWire.byte (Program.BankPair.second s p a d) 9) =
+        Program.Address.margin s (Program.OwnerAdmission.signer p [a, d]) (Program.OwnerAdmission.acc p [a, d])
+          (Program.OwnerPair.program p [a, d] len)) :
+    Program.BankPair.Invocation s p a d len r
+@Program.BankPair.inputs : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankPair.Invocation s p a d len r →
+    Program.OwnerPair.Linked s p [a, d] r (Program.BankPair.first s p a d) (Program.BankPair.second s p a d) len
+        (Program.BankWire.message s p [a, d] len) ∧
+      UInt64.toNat (Program.OwnerEntry.parent p [a, d]) + 1698 ≤ UInt64.toNat (Program.OwnerPair.message p [a, d])
+@Program.BankPair.flags : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec},
+  (Program.BankPair.first s p a d).signer = true ↔ a.isSigner ≠ 0
+@Program.BankPair.writable : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec},
+  (Program.BankPair.second s p a d).account.writable = true ↔ d.isWritable ≠ 0
+@Program.BankGrant.decision : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock},
+  Program.BankPair.Invocation s p a d 49 r →
+    List.take 8 (Program.BankWire.message s p [a, d] 49) = Program.OwnerGrant.tag →
+      s.unixTimestamp.toBitVec.toInt = now.time →
+        (Program.GovernProof.Success (Program.Owner.entry p s) ↔
+          ∃ res,
+            Venue.OwnerContract.Delegated r now (Program.BankPair.first s p a d) (Program.BankPair.second s p a d)
+              (Program.BankWire.message s p [a, d] 49) res)
+@Program.BankGrant.committed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock},
+  Program.BankPair.Invocation s p a d 49 r →
+    List.take 8 (Program.BankWire.message s p [a, d] 49) = Program.OwnerGrant.tag →
+      s.unixTimestamp.toBitVec.toInt = now.time →
+        Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+          have owner := Program.BankPair.first s p a d;
+          have margin := Program.BankPair.second s p a d;
+          have ix := Program.BankWire.message s p [a, d] 49;
+          a.isSigner ≠ 0 ∧
+            d.isWritable ≠ 0 ∧
+              ∃ out,
+                Venue.OwnerContract.Active r owner margin ∧
+                  Venue.Owner.delegate margin ix now.time = some out ∧
+                    Program.OwnerOutput.Effects s t (Program.OwnerEntry.parent p [a, d]) out ∧
+                      Venue.OwnerBook.Preserved [owner, margin] [owner, out] ∧
+                        Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.BankGrant.framework : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock},
+  Program.BankPair.Invocation s p a d 49 r →
+    List.take 8 (Program.BankWire.message s p [a, d] 49) = Program.OwnerGrant.tag →
+      s.unixTimestamp.toBitVec.toInt = now.time →
+        ¬Program.OwnerPair.Initialized r (Program.BankPair.first s p a d) (Program.BankPair.second s p a d) →
+          ¬Program.GovernProof.Success (Program.Owner.entry p s) ∧
+            Venue.Membership.dispatch r now (Program.BankWire.message s p [a, d] 49)
+                  [Program.BankPair.first s p a d, Program.BankPair.second s p a d] =
+                none ∧
+              Program.OwnerReceipt.visible s (Program.Owner.entry p s) = s
+def Program.BankFrame.same : LeanSVM.SvmState → LeanSVM.SvmState → LeanSVM.Ptr → Nat → Prop :=
+fun s t q n =>
+  ∀ (j : LeanSVM.Ptr), UInt64.toNat q ≤ UInt64.toNat j → UInt64.toNat j < UInt64.toNat q + n → t.mem j = s.mem j
+@Program.BankFrame.word : ∀ {s t : LeanSVM.SvmState} {q : LeanSVM.Ptr} {i : Nat},
+  Program.BankFrame.same s t q i →
+    UInt64.toNat q + i ≤ 2 ^ 64 →
+      ∀ (k : Nat), k + 8 ≤ i → t.readU64 (q + UInt64.ofNat k) = s.readU64 (q + UInt64.ofNat k)
+@Program.BankFrame.pubkey : ∀ {s t : LeanSVM.SvmState} {q : LeanSVM.Ptr} {i : Nat},
+  Program.BankFrame.same s t q i →
+    UInt64.toNat q + i ≤ 2 ^ 64 →
+      ∀ (k : Nat),
+        k + 32 ≤ i → LeanSVM.Verify.readPubkey t (q + UInt64.ofNat k) = LeanSVM.Verify.readPubkey s (q + UInt64.ofNat k)
+@Program.BankFrame.header : ∀ {s t : LeanSVM.SvmState} {q : LeanSVM.Ptr} {a : LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidAccSlot s q a →
+    a.isDup = false → Program.BankFrame.same s t q 88 → UInt64.toNat q + 88 ≤ 2 ^ 64 → LeanSVM.Verify.ValidAccSlot t q a
+@Program.BankPreserve.words : ∀ {s t : LeanSVM.SvmState} {q : LeanSVM.Ptr} {i : Nat},
+  Program.BankFrame.same s t q i →
+    UInt64.toNat q + i ≤ 2 ^ 64 → Program.BankWire.bytes t q i = Program.BankWire.bytes s q i
+structure Program.BankPreserve.Preserved (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (a d : LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) : Prop
+number of parameters: 6
+fields:
+  Program.BankPreserve.Preserved.serialized : LeanSVM.Verify.ValidSerializedInput t p [a, d] len
+  Program.BankPreserve.Preserved.owner : Program.BankPair.first t p a d = Program.BankPair.first s p a d
+  Program.BankPreserve.Preserved.instruction : Program.BankWire.message t p [a, d] len =
+      Program.BankWire.message s p [a, d] len
+  Program.BankPreserve.Preserved.program : Program.BankWire.program t p [a, d] len =
+      Program.BankWire.program s p [a, d] len
+constructor:
+  Program.BankPreserve.Preserved.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} (serialized : LeanSVM.Verify.ValidSerializedInput t p [a, d] len)
+    (owner : Program.BankPair.first t p a d = Program.BankPair.first s p a d)
+    (instruction : Program.BankWire.message t p [a, d] len = Program.BankWire.message s p [a, d] len)
+    (program : Program.BankWire.program t p [a, d] len = Program.BankWire.program s p [a, d] len) :
+    Program.BankPreserve.Preserved s t p a d len
+@Program.BankPreserve.pair : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {m : Venue.CashWire.Raw},
+  Program.BankPair.Invocation s p a d len r →
+    Program.OwnerOutput.Effects s t (Program.OwnerEntry.parent p [a, d]) m →
+      Program.BankPreserve.Preserved s t p a d len
+@Program.BankReadback.secondData : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {out : Venue.CashWire.Raw},
+  List.length out.data = List.length (Program.BankPair.second s p a d).data →
+    (∃ bytes,
+        out =
+          have __src := Program.BankPair.second s p a d;
+          { account := __src.account, signer := __src.signer, executable := __src.executable, data := bytes }) →
+      Program.OwnerOutput.Effects s t (Program.OwnerEntry.parent p [a, d]) out → Program.BankPair.second t p a d = out
+Program.BankReadback.request : ∀ (m out : Venue.CashWire.Raw) (ix : Venue.Wire.Bytes) (time : Int),
+  Venue.Owner.delegate m ix time = some out →
+    List.length m.data = 1698 →
+      List.length ix = 49 →
+        ∀ (k n : Nat), k + n ≤ 41 → Venue.Wire.read out.data (109 + k) n = Venue.Wire.read ix (8 + k) n
+@Program.BankReadback.delegation : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock},
+  Program.BankPair.Invocation s p a d 49 r →
+    List.take 8 (Program.BankWire.message s p [a, d] 49) = Program.OwnerGrant.tag →
+      s.unixTimestamp.toBitVec.toInt = now.time →
+        Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+          have ix := Program.BankWire.message s p [a, d] 49;
+          have original := Program.BankPair.second s p a d;
+          have out := Program.BankPair.second t p a d;
+          Program.BankPreserve.Preserved s t p a d 49 ∧
+            Venue.OwnerContract.Delegated r now (Program.BankPair.first s p a d) original ix
+                ([Program.BankPair.first t p a d, out], []) ∧
+              (Venue.CashWire.word out 101).toNat = (Venue.CashWire.word original 101).toNat + 1 ∧
+                List.take 101 out.data = List.take 101 original.data ∧
+                  List.drop 150 out.data = List.drop 150 original.data ∧
+                    (∀ (k n : Nat), k + n ≤ 41 → Venue.Wire.read out.data (109 + k) n = Venue.Wire.read ix (8 + k) n) ∧
+                      Venue.OwnerBook.Preserved [Program.BankPair.first s p a d, original]
+                          [Program.BankPair.first t p a d, out] ∧
+                        Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+structure Program.BankMandate.Mandate : Type
+number of parameters: 0
+fields:
+  Program.BankMandate.Mandate.address : Venue.CashAccounts.Key
+  Program.BankMandate.Mandate.expiry : Int
+  Program.BankMandate.Mandate.flags : UInt8
+constructor:
+  Program.BankMandate.Mandate.mk (address : Venue.CashAccounts.Key) (expiry : Int) (flags : UInt8) :
+    Program.BankMandate.Mandate
+def Program.BankMandate.decodeAt : Venue.Wire.Bytes → Nat → Program.BankMandate.Mandate :=
+fun data i =>
+  { address := BitVec.ofNat 256 (Venue.Wire.read data i 32), expiry := Venue.RiskWire.signed data (i + 32) 8,
+    flags := UInt8.ofNat (Venue.Wire.read data (i + 40) 1) }
+def Program.BankMandate.active : Program.BankMandate.Mandate → Venue.CashAccounts.Key → Int → UInt8 → Prop :=
+fun v who time bit => who = v.address ∧ time < v.expiry ∧ v.flags &&& bit ≠ 0
+def Program.BankMandate.legitimate : Program.BankMandate.Mandate → Venue.CashWire.Raw → Int → Prop :=
+fun v m time =>
+  v.flags = 0 ∧ v.address = 0 ∧ v.expiry = 0 ∨
+    0 < v.flags ∧ (v.flags ≤ if (Venue.CashWire.byte m 79 == 1) = true then 15 else 7) ∧ v.address ≠ 0 ∧ time < v.expiry
+@Program.BankMandate.disabled : ∀ {v : Program.BankMandate.Mandate} {who : Venue.CashAccounts.Key} {now : Int}
+  {bit : UInt8},
+  v.flags = 0 ∨ v.expiry ≤ now ∨ who ≠ v.address ∨ v.flags &&& bit = 0 → ¬Program.BankMandate.active v who now bit
+@Program.BankMandate.maker : ∀ {m : Venue.CashWire.Raw} {v : Program.BankMandate.Mandate} {who : Venue.CashAccounts.Key}
+  {time now : Int},
+  Program.BankMandate.legitimate v m time → Program.BankMandate.active v who now 8 → Venue.CashWire.byte m 79 = 1
+@Program.BankMandate.fields : ∀ {data ix : Venue.Wire.Bytes},
+  (∀ (k n : Nat), k + n ≤ 41 → Venue.Wire.read data (109 + k) n = Venue.Wire.read ix (8 + k) n) →
+    Program.BankMandate.decodeAt data 109 = Program.BankMandate.decodeAt ix 8
+@Program.BankMandate.copied : ∀ {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock} {m o : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes} {out : Venue.CashWire.Raw} {z : Venue.OwnerContract.Result},
+  Venue.OwnerContract.Delegated r now o m ix z →
+    (∀ (k n : Nat), k + n ≤ 41 → Venue.Wire.read out.data (109 + k) n = Venue.Wire.read ix (8 + k) n) →
+      have req := Program.BankMandate.decodeAt ix 8;
+      have v := Program.BankMandate.decodeAt out.data 109;
+      v = req ∧
+        Program.BankMandate.legitimate v m now.time ∧
+          (∀ (who : Venue.CashAccounts.Key) (time : Int) (bit : UInt8),
+              Program.BankMandate.active v who time bit ↔ Program.BankMandate.active req who time bit) ∧
+            ∀ (who : Venue.CashAccounts.Key) (time : Int),
+              Program.BankMandate.active v who time 8 → Venue.CashWire.byte m 79 = 1
+@Program.BankMandate.stored : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock},
+  Program.BankPair.Invocation s p a d 49 r →
+    List.take 8 (Program.BankWire.message s p [a, d] 49) = Program.OwnerGrant.tag →
+      s.unixTimestamp.toBitVec.toInt = now.time →
+        Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+          have req := Program.BankMandate.decodeAt (Program.BankWire.message s p [a, d] 49) 8;
+          have v := Program.BankMandate.decodeAt (Program.BankPair.second t p a d).data 109;
+          v = req ∧
+            Program.BankMandate.legitimate v (Program.BankPair.second s p a d) now.time ∧
+              (∀ (who : Venue.CashAccounts.Key) (time : Int) (bit : UInt8),
+                  Program.BankMandate.active v who time bit ↔ Program.BankMandate.active req who time bit) ∧
+                ∀ (who : Venue.CashAccounts.Key) (time : Int),
+                  Program.BankMandate.active v who time 8 → Venue.CashWire.byte (Program.BankPair.second s p a d) 79 = 1
+@Program.BankRetire.linked : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankPair.Invocation s p a d 8 r →
+    Program.BankWire.message s p [a, d] 8 = Program.OwnerRetire.closeTag →
+      Program.OwnerPair.Linked s p [a, d] r (Program.BankPair.first s p a d) (Program.BankPair.second s p a d) 8
+        Program.OwnerRetire.closeTag
+@Program.BankRetire.decision : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankPair.Invocation s p a d 8 r →
+    Program.BankWire.message s p [a, d] 8 = Program.OwnerRetire.closeTag →
+      (Program.GovernProof.Success (Program.Owner.entry p s) ↔
+        ∃ res, Venue.OwnerContract.Retired r (Program.BankPair.first s p a d) (Program.BankPair.second s p a d) res)
+@Program.BankRetire.committed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankPair.Invocation s p a d 8 r →
+    Program.BankWire.message s p [a, d] 8 = Program.OwnerRetire.closeTag →
+      ∀ (clock : Venue.RiskWire.Clock),
+        Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+          have owner := Program.BankPair.first s p a d;
+          have margin := Program.BankPair.second s p a d;
+          a.isSigner ≠ 0 ∧
+            d.isWritable ≠ 0 ∧
+              ∃ out,
+                Venue.OwnerContract.Retired r owner margin ([owner, out], []) ∧
+                  Venue.Owner.closeMargin margin = some out ∧
+                    Program.OwnerOutput.Effects s t (Program.OwnerEntry.parent p [a, d]) out ∧
+                      Venue.OwnerBook.Preserved [owner, margin] [owner, out] ∧
+                        Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.BankRetire.closed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankPair.Invocation s p a d 8 r →
+    Program.BankWire.message s p [a, d] 8 = Program.OwnerRetire.closeTag →
+      Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+        have original := Program.BankPair.second s p a d;
+        have out := Program.BankPair.second t p a d;
+        Program.BankPreserve.Preserved s t p a d 8 ∧
+          Venue.OwnerContract.Retired r (Program.BankPair.first s p a d) original
+              ([Program.BankPair.first t p a d, out], []) ∧
+            Venue.CashWire.byte out 82 = 1 ∧
+              (Venue.CashWire.word out 101).toNat = (Venue.CashWire.word original 101).toNat + 1 ∧
+                Venue.CashWire.word out 83 = 0 ∧
+                  (∀ (rt : Venue.CashAccounts.Runtime) (owner : Venue.CashWire.Raw),
+                      Venue.Owner.margin rt owner out = false) ∧
+                    (∀ (j n : Nat),
+                        j + n ≤ 82 ∨ 83 ≤ j →
+                          j + n ≤ 101 ∨ 109 ≤ j → Venue.Wire.read out.data j n = Venue.Wire.read original.data j n) ∧
+                      Venue.OwnerBook.Preserved [Program.BankPair.first s p a d, original]
+                          [Program.BankPair.first t p a d, out] ∧
+                        Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+def Program.BankPolicy.room : Venue.CashWire.Raw → Prop :=
+fun m => (Venue.CashWire.word m 101).toNat + 1 < 2 ^ 64
+def Program.BankPolicy.empty : Venue.CashWire.Raw → Prop :=
+fun m =>
+  Venue.CashWire.byte m 79 = 0 ∧
+    Venue.CashWire.word m 83 = 0 ∧
+      Venue.Wire.read m.data 99 2 = 0 ∧
+        Venue.CashWire.word m 91 = 0 ∧
+          Venue.CashWire.word m (154 + 96 * Venue.Wire.read m.data 150 4) = 0 ∧
+            ∀ (i : Nat), i < Venue.Wire.read m.data 150 4 → Venue.OwnerFrame.Unencumbered m.data (154 + 96 * i)
+@Program.BankPolicy.revision : ∀ {m : Venue.CashWire.Raw},
+  Program.BankPolicy.room m ↔ ∃ n, n.toNat = (Venue.CashWire.word m 101).toNat + 1
+@Program.BankPolicy.retiring : ∀ {r : Venue.CashAccounts.Runtime} {m o : Venue.CashWire.Raw},
+  (∃ res, Venue.OwnerContract.Retired r o m res) ↔
+    Venue.OwnerContract.Active r o m ∧ Program.BankPolicy.empty m ∧ Program.BankPolicy.room m
+@Program.BankPolicy.granting : ∀ {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock}
+  {m o : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  (∃ res, Venue.OwnerContract.Delegated r now o m ix res) ↔
+    Venue.OwnerContract.Active r o m ∧
+      Program.BankMandate.legitimate (Program.BankMandate.decodeAt ix 8) m now.time ∧ Program.BankPolicy.room m
+@Program.BankPolicy.retire : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankPair.Invocation s p a d 8 r →
+    Program.BankWire.message s p [a, d] 8 = Program.OwnerRetire.closeTag →
+      (Program.GovernProof.Success (Program.Owner.entry p s) ↔
+        have margin := Program.BankPair.second s p a d;
+        Venue.OwnerContract.Active r (Program.BankPair.first s p a d) margin ∧
+          Program.BankPolicy.empty margin ∧ Program.BankPolicy.room margin)
+@Program.BankPolicy.grant : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock},
+  Program.BankPair.Invocation s p a d 49 r →
+    List.take 8 (Program.BankWire.message s p [a, d] 49) = Program.OwnerGrant.tag →
+      s.unixTimestamp.toBitVec.toInt = now.time →
+        (Program.GovernProof.Success (Program.Owner.entry p s) ↔
+          have margin := Program.BankPair.second s p a d;
+          Venue.OwnerContract.Active r (Program.BankPair.first s p a d) margin ∧
+            Program.BankMandate.legitimate (Program.BankMandate.decodeAt (Program.BankWire.message s p [a, d] 49) 8)
+                margin now.time ∧
+              Program.BankPolicy.room margin)
+def Program.BankFault.Report : LeanSVM.SvmState → LeanSVM.SvmStep Unit → Option Venue.OwnerFault.Fault → Prop :=
+fun s step expected =>
+  Program.OwnerEvents.observed step = Program.OwnerEvents.traceOf s ∧
+    Program.OwnerErrors.reason step = expected ∧
+      (expected ≠ none → Program.OwnerReceipt.visible s step = s ∧ ¬Program.GovernProof.Success step)
+@Program.BankFault.report : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock} {m o : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes}
+  {step : LeanSVM.SvmStep Unit} {expected : Option Venue.OwnerFault.Fault},
+  Program.OwnerRetire.Matches s p [a, d] r now o m ix step →
+    Venue.OwnerFault.first (Venue.OwnerFault.checks r now ix [o, m]) = expected →
+      Program.BankFault.Report s step expected
+@Program.BankFault.available : ∀ {m : Venue.CashWire.Raw},
+  (Venue.Transfer.next (Venue.CashWire.word m 101)).isSome = true ↔ Program.BankPolicy.room m
+@Program.BankFault.clear : ∀ {m : Venue.CashWire.Raw}, Program.OwnerRetire.allowed m = true ↔ Program.BankPolicy.empty m
+@Program.BankFault.request : ∀ {now : Venue.RiskWire.Clock} {m : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.OwnerDelegate.approved m ix now.time = true ↔
+    Program.BankMandate.legitimate (Program.BankMandate.decodeAt ix 8) m now.time
+@Program.BankFault.order : ∀ {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock} {m o : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes},
+  List.take 8 ix = Program.OwnerGrant.tag →
+    List.length ix = 49 →
+      Venue.OwnerFault.first (Venue.OwnerFault.checks r now ix [o, m]) =
+        if Venue.OwnerContract.Active r o m then
+          if Program.BankMandate.legitimate (Program.BankMandate.decodeAt ix 8) m now.time then
+            if Program.BankPolicy.room m then none else some (Venue.OwnerFault.Fault.custom 6010)
+          else some (Venue.OwnerFault.Fault.custom 6001)
+        else some (Venue.OwnerFault.Fault.custom 6005)
+@Program.BankFault.retirement : ∀ {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock}
+  {m o : Venue.CashWire.Raw},
+  Venue.OwnerFault.first (Venue.OwnerFault.checks r now Program.OwnerRetire.closeTag [o, m]) =
+    if Venue.OwnerContract.Active r o m then
+      if Program.BankPolicy.empty m then
+        if Program.BankPolicy.room m then none else some (Venue.OwnerFault.Fault.custom 6010)
+      else some (Venue.OwnerFault.Fault.custom 6012)
+    else some (Venue.OwnerFault.Fault.custom 6005)
+@Program.BankFault.grant : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {now : Venue.RiskWire.Clock},
+  Program.BankPair.Invocation s p a d 49 r →
+    List.take 8 (Program.BankWire.message s p [a, d] 49) = Program.OwnerGrant.tag →
+      s.unixTimestamp.toBitVec.toInt = now.time →
+        Program.OwnerPair.Initialized r (Program.BankPair.first s p a d) (Program.BankPair.second s p a d) →
+          have margin := Program.BankPair.second s p a d;
+          have request := Program.BankMandate.decodeAt (Program.BankWire.message s p [a, d] 49) 8;
+          Program.BankFault.Report s (Program.Owner.entry p s)
+            (if Venue.OwnerContract.Active r (Program.BankPair.first s p a d) margin then
+              if Program.BankMandate.legitimate request margin now.time then
+                if Program.BankPolicy.room margin then none else some (Venue.OwnerFault.Fault.custom 6010)
+              else some (Venue.OwnerFault.Fault.custom 6001)
+            else some (Venue.OwnerFault.Fault.custom 6005))
+@Program.BankFault.retire : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankPair.Invocation s p a d 8 r →
+    Program.BankWire.message s p [a, d] 8 = Program.OwnerRetire.closeTag →
+      Program.OwnerPair.Initialized r (Program.BankPair.first s p a d) (Program.BankPair.second s p a d) →
+        have margin := Program.BankPair.second s p a d;
+        Program.BankFault.Report s (Program.Owner.entry p s)
+          (if Venue.OwnerContract.Active r (Program.BankPair.first s p a d) margin then
+            if Program.BankPolicy.empty margin then
+              if Program.BankPolicy.room margin then none else some (Venue.OwnerFault.Fault.custom 6010)
+            else some (Venue.OwnerFault.Fault.custom 6012)
+          else some (Venue.OwnerFault.Fault.custom 6005))
+@Program.BankShape.original : ∀ {s : LeanSVM.SvmState} {a : LeanSVM.Verify.SerializedAccSpec} {q : LeanSVM.Ptr},
+  LeanSVM.Verify.ValidAccSlot s q a → s.mem q = LeanSVM.ABI.nonDupMarker → a.isDup = false
+@Program.BankShape.headers : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p [a, d] len →
+    Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+      a.isDup = false ∧ d.isDup = false ∧ a.isSigner ≠ 0 ∧ d.isWritable ≠ 0 ∧ d.dataLen.toNat = 1698
+@Program.BankShape.rollback : ∀ {s : LeanSVM.SvmState} {step : LeanSVM.SvmStep Unit},
+  ¬Program.GovernProof.Success step →
+    ∃ code scratch, step = LeanSVM.SvmStep.err code scratch ∧ Program.OwnerReceipt.visible s step = s
+@Program.BankShape.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p [a, d] len →
+    a.isDup = true ∨ d.isDup = true ∨ a.isSigner = 0 ∨ d.isWritable = 0 ∨ d.dataLen.toNat ≠ 1698 →
+      ∃ code scratch,
+        Program.Owner.entry p s = LeanSVM.SvmStep.err code scratch ∧
+          Program.OwnerReceipt.visible s (Program.Owner.entry p s) = s
+def Program.BankSelector.supported : LeanSVM.Ptr → Venue.Wire.Bytes → Prop :=
+fun len ix => len = 8 ∧ ix = Program.OwnerRetire.closeTag ∨ len = 49 ∧ List.take 8 ix = Program.OwnerGrant.tag
+@Program.BankSelector.tags : ∀ {s t : LeanSVM.SvmState} {p len q : LeanSVM.Ptr} {data : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p data →
+    List.length data = UInt64.toNat len →
+      Program.OwnerPair.select q p len s = LeanSVM.SvmStep.ok () t → Program.BankSelector.supported len data
+@Program.BankSelector.selected : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {a d : LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime},
+  Program.BankPair.Invocation s p a d len r →
+    Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+      Program.BankSelector.supported len (Program.BankWire.message s p [a, d] len)
+structure Program.BankCalls.Context (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (a d : LeanSVM.Verify.SerializedAccSpec)
+  (len : LeanSVM.Ptr) (r : Venue.CashAccounts.Runtime) : Prop
+number of parameters: 6
+fields:
+  Program.BankCalls.Context.wire : LeanSVM.Verify.ValidSerializedInput s p [a, d] len
+  Program.BankCalls.Context.program : Program.BankWire.program s p [a, d] len = r.clearing
+  Program.BankCalls.Context.aligned : Program.OwnerClock.Aligned s
+  Program.BankCalls.Context.service : a.isDup = false →
+      d.isDup = false →
+        d.dataLen.toNat = 1698 →
+          r.derive
+              (Program.OwnerAdmission.parentSeed (Program.BankPair.first s p a d) (Program.BankPair.second s p a d))
+              (Venue.CashWire.byte (Program.BankPair.second s p a d) 9) =
+            Program.Address.margin s (Program.OwnerAdmission.signer p [a, d]) (Program.OwnerAdmission.acc p [a, d])
+              (Program.OwnerPair.program p [a, d] len)
+constructor:
+  Program.BankCalls.Context.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime} (wire : LeanSVM.Verify.ValidSerializedInput s p [a, d] len)
+    (program : Program.BankWire.program s p [a, d] len = r.clearing) (aligned : Program.OwnerClock.Aligned s)
+    (service :
+      a.isDup = false →
+        d.isDup = false →
+          d.dataLen.toNat = 1698 →
+            r.derive
+                (Program.OwnerAdmission.parentSeed (Program.BankPair.first s p a d) (Program.BankPair.second s p a d))
+                (Venue.CashWire.byte (Program.BankPair.second s p a d) 9) =
+              Program.Address.margin s (Program.OwnerAdmission.signer p [a, d]) (Program.OwnerAdmission.acc p [a, d])
+                (Program.OwnerPair.program p [a, d] len)) :
+    Program.BankCalls.Context s p a d len r
+def Program.BankCalls.clock : LeanSVM.SvmState → Venue.RiskWire.Clock :=
+fun s => { slot := s.slot.toNat, time := s.unixTimestamp.toBitVec.toInt }
+def Program.BankCalls.Dispatched : LeanSVM.Ptr → Venue.Wire.Bytes → Venue.CashWire.Raw → Int → Prop :=
+fun len ix m time =>
+  len = 8 ∧ ix = Program.OwnerRetire.closeTag ∧ Program.BankPolicy.empty m ∨
+    len = 49 ∧
+      List.take 8 ix = Program.OwnerGrant.tag ∧
+        Program.BankMandate.legitimate (Program.BankMandate.decodeAt ix 8) m time
+def Program.BankCalls.Admitted : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.CashAccounts.Runtime → Prop :=
+fun s p a d len r =>
+  have m := Program.BankPair.second s p a d;
+  a.isDup = false ∧
+    d.isDup = false ∧
+      d.dataLen.toNat = 1698 ∧
+        Venue.OwnerContract.Active r (Program.BankPair.first s p a d) m ∧
+          Program.BankPolicy.room m ∧
+            Program.BankCalls.Dispatched len (Program.BankWire.message s p [a, d] len) m
+              (Program.BankCalls.clock s).time
+@Program.BankCalls.invocation : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d len r →
+    a.isDup = false → d.isDup = false → d.dataLen.toNat = 1698 → Program.BankPair.Invocation s p a d len r
+@Program.BankCalls.committed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d len r →
+    Program.Owner.entry p s = LeanSVM.SvmStep.ok () t → Program.BankCalls.Admitted s p a d len r
+@Program.BankCalls.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d len r →
+    (Program.GovernProof.Success (Program.Owner.entry p s) ↔ Program.BankCalls.Admitted s p a d len r)
+@Program.BankCalls.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d len r →
+    (¬Program.BankCalls.Admitted s p a d len r ↔
+      ∃ code scratch,
+        Program.Owner.entry p s = LeanSVM.SvmStep.err code scratch ∧
+          Program.OwnerReceipt.visible s (Program.Owner.entry p s) = s)
+def Program.BankScope.current : Venue.CashWire.Raw → UInt64 → Venue.CashAccounts.Key → Int → UInt8 → Prop :=
+fun m expected who time bit =>
+  expected = Venue.CashWire.word m 101 ∧
+    Program.BankMandate.active (Program.BankMandate.decodeAt m.data 109) who time bit
+@Program.BankScope.replaced : ∀ {m out : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  (Venue.CashWire.word out 101).toNat = (Venue.CashWire.word m 101).toNat + 1 →
+    Program.BankMandate.decodeAt out.data 109 = Program.BankMandate.decodeAt ix 8 →
+      (∀ (who : Venue.CashAccounts.Key) (time : Int) (bit : UInt8),
+          ¬Program.BankScope.current out (Venue.CashWire.word m 101) who time bit) ∧
+        ∀ (seq : UInt64) (who : Venue.CashAccounts.Key) (time : Int) (bit : UInt8),
+          Program.BankScope.current out seq who time bit ↔
+            seq.toNat = (Venue.CashWire.word m 101).toNat + 1 ∧
+              Program.BankMandate.active (Program.BankMandate.decodeAt ix 8) who time bit
+@Program.BankScope.changed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d 49 r →
+    List.take 8 (Program.BankWire.message s p [a, d] 49) = Program.OwnerGrant.tag →
+      Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+        have original := Program.BankPair.second s p a d;
+        have out := Program.BankPair.second t p a d;
+        have request := Program.BankMandate.decodeAt (Program.BankWire.message s p [a, d] 49) 8;
+        (∀ (who : Venue.CashAccounts.Key) (time : Int) (bit : UInt8),
+            ¬Program.BankScope.current out (Venue.CashWire.word original 101) who time bit) ∧
+          ∀ (seq : UInt64) (who : Venue.CashAccounts.Key) (time : Int) (bit : UInt8),
+            Program.BankScope.current out seq who time bit ↔
+              seq.toNat = (Venue.CashWire.word original 101).toNat + 1 ∧ Program.BankMandate.active request who time bit
+@Program.BankScope.revoked : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d 49 r →
+    List.take 8 (Program.BankWire.message s p [a, d] 49) = Program.OwnerGrant.tag →
+      Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+        (Program.BankMandate.decodeAt (Program.BankWire.message s p [a, d] 49) 8).flags = 0 →
+          ∀ (who : Venue.CashAccounts.Key) (time : Int) (bit : UInt8),
+            ¬Program.BankMandate.active (Program.BankMandate.decodeAt (Program.BankPair.second t p a d).data 109) who
+                time bit
+structure Program.BankReceipt.Receipt (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (a d : LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (r : Venue.CashAccounts.Runtime) : Prop
+number of parameters: 7
+fields:
+  Program.BankReceipt.Receipt.frame : Program.BankPreserve.Preserved s t p a d len
+  Program.BankReceipt.Receipt.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.BankReceipt.Receipt.host : Venue.Membership.dispatch r (Program.BankCalls.clock s)
+        (Program.BankWire.message s p [a, d] len) [Program.BankPair.first s p a d, Program.BankPair.second s p a d] =
+      some ([Program.BankPair.first t p a d, Program.BankPair.second t p a d], [])
+  Program.BankReceipt.Receipt.revision : (Venue.CashWire.word (Program.BankPair.second t p a d) 101).toNat =
+      (Venue.CashWire.word (Program.BankPair.second s p a d) 101).toNat + 1
+  Program.BankReceipt.Receipt.sameCash : Venue.CashWire.word (Program.BankPair.second t p a d) 83 =
+      Venue.CashWire.word (Program.BankPair.second s p a d) 83
+  Program.BankReceipt.Receipt.sameExposure : Venue.OwnerBook.exposure (Program.BankPair.second t p a d) =
+      Venue.OwnerBook.exposure (Program.BankPair.second s p a d)
+constructor:
+  Program.BankReceipt.Receipt.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime} (frame : Program.BankPreserve.Preserved s t p a d len)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s)
+    (host :
+      Venue.Membership.dispatch r (Program.BankCalls.clock s) (Program.BankWire.message s p [a, d] len)
+          [Program.BankPair.first s p a d, Program.BankPair.second s p a d] =
+        some ([Program.BankPair.first t p a d, Program.BankPair.second t p a d], []))
+    (revision :
+      (Venue.CashWire.word (Program.BankPair.second t p a d) 101).toNat =
+        (Venue.CashWire.word (Program.BankPair.second s p a d) 101).toNat + 1)
+    (sameCash :
+      Venue.CashWire.word (Program.BankPair.second t p a d) 83 =
+        Venue.CashWire.word (Program.BankPair.second s p a d) 83)
+    (sameExposure :
+      Venue.OwnerBook.exposure (Program.BankPair.second t p a d) =
+        Venue.OwnerBook.exposure (Program.BankPair.second s p a d)) :
+    Program.BankReceipt.Receipt s t p a d len r
+@Program.BankReceipt.readback : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {a d : LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d len r →
+    Program.Owner.entry p s = LeanSVM.SvmStep.ok () t → Program.BankReceipt.Receipt s t p a d len r
+@Program.BankReceipt.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d len r →
+    (Program.BankCalls.Admitted s p a d len r ↔
+        ∃ out, Program.Owner.entry p s = LeanSVM.SvmStep.ok () out ∧ Program.BankReceipt.Receipt s out p a d len r) ∧
+      (¬Program.BankCalls.Admitted s p a d len r ↔
+        ∃ code scratch,
+          Program.Owner.entry p s = LeanSVM.SvmStep.err code scratch ∧
+            Program.OwnerReceipt.visible s (Program.Owner.entry p s) = s)
+@Program.BankReceipt.financial : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d len r →
+    have out := Program.OwnerReceipt.visible s (Program.Owner.entry p s);
+    Program.BankPair.first out p a d = Program.BankPair.first s p a d ∧
+      Venue.CashWire.word (Program.BankPair.second out p a d) 83 =
+          Venue.CashWire.word (Program.BankPair.second s p a d) 83 ∧
+        Venue.OwnerBook.exposure (Program.BankPair.second out p a d) =
+          Venue.OwnerBook.exposure (Program.BankPair.second s p a d)

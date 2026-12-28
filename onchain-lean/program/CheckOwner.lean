@@ -187,7 +187,13 @@ run_cmd do
             `ReleaseFlowRefusal,
             `ReleaseRequest, `ReleaseHost, `ReleaseDispatch,
             `ReleaseNext, `ReleaseArrival, `ReleaseBridge,
-            `ReleaseReceipt, `ReleaseReject].contains mod do continue
+            `ReleaseReceipt, `ReleaseReject,
+            `BankWire, `BankLayout, `BankSlot,
+            `BankPair, `BankGrant, `BankFrame,
+            `BankPreserve, `BankReadback, `BankMandate,
+            `BankRetire, `BankPolicy, `BankFault,
+            `BankShape, `BankSelector, `BankCalls,
+            `BankScope, `BankReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1199,6 +1205,37 @@ run_cmd do
       ``Program.ReleaseReceipt.decision,``Program.ReleaseReceipt.refused,
       ``Program.ReleaseReject.afterFailure,``Program.ReleaseReject.reserved,
       ``Program.ReleaseReject.exhausted,``Program.ReleaseReject.remainder,
-      ``Program.ReleaseReject.late,``Program.ReleaseReject.unused] do
+      ``Program.ReleaseReject.late,``Program.ReleaseReject.unused,
+      ``Program.BankWire.length,``Program.BankWire.image,
+      ``Program.BankWire.stored,``Program.BankWire.readback,
+      ``Program.BankWire.same,``Program.BankLayout.instruction,
+      ``Program.BankLayout.slot,``Program.BankSlot.setup,
+      ``Program.BankSlot.Slot.image,``Program.BankPair.inputs,
+      ``Program.BankPair.flags,``Program.BankPair.writable,
+      ``Program.BankGrant.decision,``Program.BankGrant.committed,
+      ``Program.BankGrant.framework,``Program.BankFrame.word,
+      ``Program.BankFrame.pubkey,``Program.BankFrame.header,
+      ``Program.BankPreserve.words,``Program.BankPreserve.pair,
+      ``Program.BankReadback.secondData,``Program.BankReadback.request,
+      ``Program.BankReadback.delegation,``Program.BankMandate.disabled,
+      ``Program.BankMandate.maker,``Program.BankMandate.fields,
+      ``Program.BankMandate.copied,``Program.BankMandate.stored,
+      ``Program.BankRetire.linked,``Program.BankRetire.decision,
+      ``Program.BankRetire.committed,``Program.BankRetire.closed,
+      ``Program.BankPolicy.revision,``Program.BankPolicy.retiring,
+      ``Program.BankPolicy.granting,``Program.BankPolicy.retire,
+      ``Program.BankPolicy.grant,``Program.BankFault.report,
+      ``Program.BankFault.available,``Program.BankFault.clear,
+      ``Program.BankFault.request,``Program.BankFault.order,
+      ``Program.BankFault.retirement,``Program.BankFault.grant,
+      ``Program.BankFault.retire,``Program.BankShape.original,
+      ``Program.BankShape.headers,``Program.BankShape.rollback,
+      ``Program.BankShape.refused,``Program.BankSelector.tags,
+      ``Program.BankSelector.selected,``Program.BankCalls.invocation,
+      ``Program.BankCalls.committed,``Program.BankCalls.decision,
+      ``Program.BankCalls.refused,``Program.BankScope.replaced,
+      ``Program.BankScope.changed,``Program.BankScope.revoked,
+      ``Program.BankReceipt.readback,``Program.BankReceipt.complete,
+      ``Program.BankReceipt.financial] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
