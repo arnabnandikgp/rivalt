@@ -6,7 +6,7 @@ The goal is to show which instructions can commit, which must refuse and exactly
 
 The [signed replay](audit/engine.tsv) covers all 34 financial instructions on the Lean host and two LiteSVM banks. The host receives the original inputs to each signed Rust transaction. The second bank runs the identical signed message using one of nine compiled Lean programs. Each instruction has both commits and refusals. Independent Python models compare receipts for all 4,102 messages using the supplied bank inputs. These models share fixture assumptions about addresses, clock and external programs as detailed below.
 
-**30 of 34 financial instructions have a conditional receipt proof.** A receipt proof connects the serialized Lean entry to the predicted decision and output under stated input and runtime assumptions. The other four have signed tests and varying degrees of component proof. The latest receipt covers [funding samples](#funding-program).
+**31 of 34 financial instructions have a conditional receipt proof.** A receipt proof connects the serialized Lean entry to the predicted decision and output under stated input and runtime assumptions. Deposit, withdrawal and isolated release have signed comparisons and component proofs. The latest receipt covers [funding finalization](#funding-program).
 
 | Lean program | Instructions | Conditional receipts | Signed commits | Signed refusals |
 |---|---:|---:|---:|---:|
@@ -16,10 +16,10 @@ The [signed replay](audit/engine.tsv) covers all 34 financial instructions on th
 | Registry | 6 | 6 | 261 | 212 |
 | Observations | 4 | 4 | 193 | 146 |
 | Activation | 1 | 1 | 36 | 38 |
-| Funding | 2 | 1 | 458 | 218 |
+| Funding | 2 | 2 | 458 | 218 |
 | Deposit and withdrawal | 2 | 0 | 28 | 20 |
 | Isolated release | 1 | 0 | 34 | 18 |
-| Total | 34 | 30 | 1,432 | 2,670 |
+| Total | 34 | 31 | 1,432 | 2,670 |
 
 Owner proofs cover [attachment](#signed-cross-attachment-entry), [margin retirement and delegation](#two-account-owner-instructions), [isolated position retirement](#isolated-position-retirement) and [both cash movements](#cash-movement-receipts). The other proofs cover [governance](#governance-program), [protocol initialization](#protocol-initialization), [signing-domain initialization](#signing-domain-initialization), [margin creation](#margin-creation), [risk layout](#risk-layout-creation), [role grants](#role-grants), [isolated position creation](#isolated-position-creation), [market listing](#market-listing), [collateral domain initialization](#collateral-domain-initialization) and [registry receipts](#registry-receipts).
 
@@ -218,9 +218,13 @@ This result assumes separated, correctly sized account images, at least 1,176 by
 
 [Finalization reasons](program/FundReason.lean) give insufficient coverage priority over a missing or stale mark. For coverage at or above 80%, a usable mark requires a positive signed price and publication no later than acceptance, with both timestamps nonnegative and at or before close. Publication exactly 600 seconds before close qualifies. The proof assumes a closing time in the nonnegative signed range and coverage and period no greater than 3,600 seconds.
 
-[FundDecision.run](program/FundDecision.lean) connects the covered and delayed cases to the exact signed increment, discarded fraction and denominator. It assumes the computed coverage, integral, valid configuration, mark and clock images. The [clipping proof](program/FundClip.lean) keeps the unreduced denominator at equality. [FundIncrement.run](program/FundIncrement.lean) proves the price and cap guards, bounds the dividend factors and denominator for the 72-step divider and preserves caller memory outside the 48 output bytes. [FundGrace.run](program/FundGrace.lean) derives both grace periods and the zero fraction with denominator one. The enclosing finalization receipt remains open.
+[FundDecision.run](program/FundDecision.lean) connects the covered and delayed cases to the exact signed increment, discarded fraction and denominator. It assumes the computed coverage, integral, valid configuration, mark and clock images. The [clipping proof](program/FundClip.lean) keeps the unreduced denominator at equality. [FundIncrement.run](program/FundIncrement.lean) proves the price and cap guards, bounds the dividend factors and denominator for the 72-step divider and preserves caller memory outside the 48 output bytes. [FundGrace.run](program/FundGrace.lean) derives both grace periods and the zero fraction with denominator one.
 
 [FundEpoch.run](program/FundEpoch.lean) proves the source decision in both directions from account images and the clock. It derives the retained integral, coverage, closing mark, reason and signed fraction. [FundFinalHost.host](program/FundFinalHost.lean) independently characterizes the host receipt. The [index](program/FundIndex.lean) and [deadline](program/FundRoll.lean) proofs cover the signed limit, time arithmetic and epoch exhaustion. [Reset](program/FundReset.lean) clears 52 bytes while retaining the last observation and digest. [Carry](program/FundCarry.lean) proves that advancing the index and sequence leaves the earlier observation readable for the next epoch. These components assume readable records and the configured cap bound.
+
+[FundFinalEntry.receipt](program/FundFinalEntry.lean) covers the five-account entry and 16-byte finalization request. Its [admission proof](program/FundFinalAdmission.lean) checks domain and market identity, membership, risk revision, profile, funding and accumulator identities and writable flags. [FundFinish.run](program/FundFinish.lean) checks the requested epoch, reads the clock and derives which closes can commit. Every host success has a corresponding source success and conversely. The [result](program/FundLedger.lean) fixes the new snapshot, funding record, reset accumulator and single 240-byte event. The event uses the old mark, even when a newer mark carries forward. Memory above the entry stack outside the three data regions and the rest of the modeled trace are unchanged.
+
+This proof assumes the [serialized input contract](program/FundFinalInput.lean), including separated record images, address response agreement, 808 bytes of aligned stack, runtime clock agreement and the configured cap bound. It derives counter availability and fails if the sequence is exhausted after tentative writes. Refusal uses the transaction rollback projection. Exact error codes, binary execution and reachability of the configured state are separate obligations.
 
 The 400 finalization comparisons (349 commits and 51 refusals) include 264 carry cases spanning both schedules and all readable maker counts from 0 to 32. These distinguish one second before and after the next deadline, equality and a missing source sequence. Count zero tests the wire reader outside normal setup. Another 16 cases cover both signed index limits and the last two epoch and sequence numbers. The tests also include 44 cases around closing price and time limits and 26 around clipping equality. Both schedules exercise zero cap, one rate atom either side of the 100 bps threshold, and the maximum feasible magnitude at 1,250 bps. A change of denominator is observable even when the rounded increment stays the same. The largest finalization observations were 375 bytes, seven keys, 27,209 Rust CU and 18,405 Lean CU.
 
