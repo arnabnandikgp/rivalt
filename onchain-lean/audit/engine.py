@@ -35,6 +35,8 @@ def replay(rust_dir: Path, owner: Path) -> str:
         cmd = ["node", "--import", "tsx", f"tests/rpc-contract/lean-{driver}.ts", clearing, program]
         if driver == "admin":
             cmd.extend(owner.with_name(f"{bank}.so") for bank in ("create", "register", "observe", "activate", "fund"))
+        else:
+            cmd.append(owner.with_name("cash.so"))
         trace = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
         for line in trace.stdout.splitlines():
             name, result, calls, rust, size, keys, second, selector = line.split()

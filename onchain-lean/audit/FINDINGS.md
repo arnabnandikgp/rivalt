@@ -175,6 +175,12 @@ The first finalization build on `0da236b9` failed strict replay in `decideEpoch`
 
 The [result](../program/fund.sha256) passes lowering and refinement. The [kernel check](../program/check-engine.sh) on `bfc8ff5a` failed buffer and stack cell separation. Diagnostics rejected spill, host, log fields and buffers. No read-bounds certificate was available. Retain this limitation separately from the arithmetic proofs and signed evidence.
 
+## F024 · Portfolio cursor and cash binary
+
+On the local working tree over `de963c0b`, a shard address loaded from a temporary pointer table could not justify a two-word pool credit. The C12 fork at `bfc8ff5a` rejected that destination in the spill check. One expanded table variant consumed 13 GiB in the compiler and was stopped. [Collect](../program/Collect.lean) instead scans for the PDA, replays the cursor walk by index and bounds the returned address for the largest record (88 bytes of header plus 243 bytes). This keeps unordered lookup and the checks on the full input. The reversed 16-market case and missing last shard remain in the [driver](../../tests/rpc-contract/lean-cash.ts).
+
+The [29,064-byte program](../program/cash.sha256) passed lowering and refinement and matched 48 signed messages against Rust, the host and the reference ledger. Its entry frame is 184 bytes with zero heap allocation. The separate `--kernel` run on the same file failed the cursor certificate check for stack-cell separation or CPI account-info placement. Both intermediate and emitted diagnostics rejected spill, host, log fields and buffers. Read bounds are uncertified. The address guard alone does not establish valid reads. Keep the certificate and runtime obligations open.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

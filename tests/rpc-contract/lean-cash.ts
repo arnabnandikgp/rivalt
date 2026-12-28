@@ -36,6 +36,12 @@ if (ownerElf)
     readFileSync("onchain-lean/program/owner.sha256", "utf8").trim(),
     createHash("sha256").update(ownerElf).digest("hex") + "  owner.so",
   );
+const cashElf = process.argv[4] ? readFileSync(process.argv[4]) : undefined;
+if (cashElf)
+  assert.equal(
+    readFileSync("onchain-lean/program/cash.sha256", "utf8").trim(),
+    createHash("sha256").update(cashElf).digest("hex") + "  cash.so",
+  );
 const digest = createHash("sha256").update(elf).digest("hex");
 assert(
   readFileSync("onchain-lean/pilots/rust.sha256", "utf8")
@@ -115,6 +121,9 @@ type Case = {
   rolledBack?: number;
   fault?: "missing" | "stale" | "funding" | "seq" | "extra";
   fractional?: boolean;
+  widePortfolio?: boolean;
+  reverseExtras?: boolean;
+  poolOverflow?: boolean;
   mixed?: boolean;
   cash?: bigint;
   active?: bigint;
@@ -688,6 +697,38 @@ const cases: Case[] = [
     mixed: true,
     held: 3n,
   },
+  // One credit has a high word and a one-tick tail. At the new mark
+  // the short loses one atom. The long's gain cannot finance that loss.
+  ...[false, true].map((over) => ({
+    name: over ? "cross-wide-above" : "cross-wide-limit",
+    count: 2,
+    amount: 9999997n + BigInt(over),
+    withdraw: true,
+    cash: 50000000n,
+    active: 50000000n,
+    vault: 50000005n,
+    widePortfolio: true,
+    reverseExtras: true,
+    error: over ? 6012 : undefined,
+  })),
+  {
+    name: "cross-shuffled",
+    count: 16,
+    withdraw: true,
+    mixed: true,
+    held: 3n,
+    amount: 1n,
+    reverseExtras: true,
+  },
+  {
+    name: "cross-pool-overflow",
+    count: 2,
+    withdraw: true,
+    amount: 1n,
+    poolOverflow: true,
+    error: 6010,
+    rolledBack: 1,
+  },
   { name: "cross-above", count: 16, amount: 185n, withdraw: true, error: 6012 },
   {
     name: "cross-reserved",
@@ -806,19 +847,29 @@ async function compare(t: Case) {
   const slots = Array.from(
     { length: t.occupied ? 16 : rows.length },
     (_, market) => {
-      const q = t.mixed ? BigInt((market % 3) - 1) : 0n;
+      const q = t.widePortfolio
+        ? market === 0
+          ? 1000000n
+          : -1000000n
+        : t.mixed
+          ? BigInt((market % 3) - 1)
+          : 0n;
       return {
         market: t.operation === "attach" ? market * 2 + 1 : market,
         q,
         basis: q * 100n * unit,
         checkpoint: 0n,
-        trading: t.clearSlots
-          ? 0n
-          : t.fractional
-            ? (-(market === 0 ? 4n : 5n) * unit) / 10n
-            : t.mixed && market % 4 === 0
-              ? unit
-              : -unit,
+        trading: t.widePortfolio
+          ? market === 0
+            ? -20000000n * unit - 1n
+            : 0n
+          : t.clearSlots
+            ? 0n
+            : t.fractional
+              ? (-(market === 0 ? 4n : 5n) * unit) / 10n
+              : t.mixed && market % 4 === 0
+                ? unit
+                : -unit,
         funding: t.mixed ? unit / 8n : 0n,
         generation: t.operation === "attach" ? BigInt(market + 2) : 1n,
         reservations: t.operation === "attach" && t.mixed ? BigInt(market) : 0n,
@@ -985,7 +1036,7 @@ async function compare(t: Case) {
         sourceSequence: 1n,
         publishSlot: fault === "stale" ? 1n : BigInt(now),
         publishTime: BigInt(now),
-        price: 100000000n,
+        price: t.widePortfolio ? 100000001n : 100000000n,
         confidence: 0n,
         confidenceBps: 1,
         configRevision: 1n,
@@ -1010,7 +1061,8 @@ async function compare(t: Case) {
         domain,
         market: r.id,
         shard: 0,
-        poolSubatoms: 0n,
+        poolSubatoms:
+          t.poolOverflow && r.id === rows.length - 1 ? (1n << 128n) - 1n : 0n,
         dustSubatoms: 0n,
         sequence: fault === "seq" ? high : 5n,
       }),
@@ -1090,6 +1142,13 @@ async function compare(t: Case) {
           expiry: t.expiry ?? (t.flags === 0 ? 0n : BigInt(now + 1)),
         });
       default:
+        if (t.reverseExtras) {
+          const accounts = cashIx.accounts!;
+          return {
+            ...cashIx,
+            accounts: [...accounts.slice(0, 9), ...accounts.slice(9).reverse()],
+          };
+        }
         return cashIx;
     }
   })();
@@ -1169,19 +1228,19 @@ async function compare(t: Case) {
       [marketBump, bytes(market)],
     ],
   };
-  const compiled =
-    t.operation && ownerElf
-      ? new LiteSVM().withSigverify(true).withBlockhashCheck(true)
-      : undefined;
+  const selected = t.operation ? ownerElf : cashElf;
+  const compiled = selected
+    ? new LiteSVM().withSigverify(true).withBlockhashCheck(true)
+    : undefined;
   if (compiled) {
-    compiled.addProgram(program, ownerElf!);
+    compiled.addProgram(program, selected!);
     compiled.setClock(clock);
     assert.equal(compiled.latestBlockhash(), svm.latestBlockhash());
     for (const address of keys) {
       if (address === program) continue;
       const a = svm.getAccount(address);
-      assert(a.exists);
-      compiled.setAccount(a);
+      // The vault signer can be a PDA with no funded account. Preserve absence.
+      if (a.exists && address !== token) compiled.setAccount(a);
       assert.deepEqual(compiled.getAccount(address), a, t.name);
     }
   }
@@ -1198,17 +1257,19 @@ async function compare(t: Case) {
     const a = svm.getAccount(keys[i]);
     return a.exists ? Array.from(a.data) : [];
   });
-  const calls = meta
-    .innerInstructions()
-    .flat()
-    .map((inner) => {
-      const a = inner.instruction();
-      return {
-        program: bytes(keys[a.programIdIndex()]),
-        accounts: Array.from(a.accounts(), (i) => bytes(keys[i])),
-        data: Array.from(a.data()),
-      };
-    });
+  const transfers = (receipt: typeof meta) =>
+    receipt
+      .innerInstructions()
+      .flat()
+      .map((inner) => {
+        const a = inner.instruction();
+        return {
+          program: bytes(keys[a.programIdIndex()]),
+          accounts: Array.from(a.accounts(), (i) => bytes(keys[i])),
+          data: Array.from(a.data()),
+        };
+      });
+  const calls = transfers(meta);
   const events = meta
     .logs()
     .filter((x) => x.startsWith("Program data: "))
@@ -1225,8 +1286,12 @@ async function compare(t: Case) {
       error,
       t.name + " " + receipt.logs().join(" "),
     );
-    assert.equal(receipt.innerInstructions().flat().length, 0);
-    assert.equal(calls.length, 0);
+    assert.deepEqual(
+      transfers(receipt),
+      calls,
+      t.name + " ordered inner calls",
+    );
+    if (t.operation) assert.equal(calls.length, 0);
     assert.deepEqual(
       receipt.logs().filter((x) => x.startsWith("Program data: ")),
       meta.logs().filter((x) => x.startsWith("Program data: ")),
@@ -1341,6 +1406,7 @@ async function compare(t: Case) {
   return {
     name: t.name,
     bank,
+    attempted: events,
     report: { accepted: !error, post, calls, events: error ? [] : events },
     cu,
     leanCu,
@@ -1355,7 +1421,7 @@ for (const t of cases) results.push(await compare(t));
 assert.equal(new Set(results.map((r) => r.name)).size, cases.length);
 assert.equal(
   results.filter((r) => r.leanCu > 0).length,
-  ownerElf ? cases.filter((t) => t.operation).length : 0,
+  cases.filter((t) => (t.operation ? !!ownerElf : !!cashElf)).length,
 );
 const ownerResults = results.filter((r) => r.bank.accounts.length <= 3);
 assert.equal(ownerResults.length, cases.filter((t) => t.operation).length);
@@ -1375,6 +1441,33 @@ for (const [i, r] of ownerResults.entries()) {
     r.name + " independent owner ledger",
   );
   assert.equal(r.report.calls.length, 0);
+}
+const external = results.filter((r) => r.bank.accounts.length >= 9);
+assert.equal(external.length + ownerResults.length, results.length);
+const cashReference = execFileSync(
+  "python3",
+  ["-B", "tests/reference/cash_receipts.py"],
+  {
+    input: external.map((r) => JSON.stringify(r.bank) + "\n").join(""),
+    encoding: "utf8",
+    maxBuffer: 24 * 1024 * 1024,
+  },
+)
+  .trim()
+  .split("\n")
+  .map((line) => JSON.parse(line));
+assert.equal(cashReference.length, external.length);
+for (const [i, r] of external.entries()) {
+  assert.deepEqual(
+    cashReference[i],
+    {
+      error: r.error ?? null,
+      attempted: r.attempted,
+      calls: r.report.calls,
+      post: r.report.post,
+    },
+    r.name + " independent cash ledger",
+  );
 }
 const lean = execFileSync(
   "lake",

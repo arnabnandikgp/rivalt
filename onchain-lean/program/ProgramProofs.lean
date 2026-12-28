@@ -10,3 +10,5 @@ import ObserveRetain
 import ActivateProof
 import WideProof
 import Fund
+import CollectProof
+import CashProof

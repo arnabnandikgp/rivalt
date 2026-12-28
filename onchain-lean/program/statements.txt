@@ -1650,3 +1650,68 @@ Program.WideProof.signed : ∀ (a b d : Nat),
           Venue.Epoch.divide (if negative = true then -↑(b * a) else ↑(b * a)) d =
             { ticks := if negative = true then -↑qr.fst else ↑qr.fst,
               remainder := if negative = true then -↑qr.snd else ↑qr.snd, denominator := d }
+def Program.CashProof.allowed : Venue.Custody.State → UInt64 → Bool → Prop :=
+fun a n w =>
+  0 < n ∧
+    n ≤ Venue.Custody.limit ∧
+      Venue.Custody.backed a = true ∧
+        if w = true then n ≤ a.cash
+        else
+          n ≤ Venue.Custody.limit - a.active ∧
+            n ≤ Venue.Custody.largest - a.vault ∧ n ≤ Venue.Custody.limit - a.active - a.fees - a.settlement
+Program.CashProof.step : ∀ (s : LeanSVM.SvmState) (m l v n : LeanSVM.Ptr) (w : Bool),
+  Program.Cash.admit m l v n w s = LeanSVM.SvmStep.ok () s ↔
+    Program.CashProof.allowed (Program.CashProof.balances s m l v) n w
+Program.CashProof.acceptance : ∀ (a : Venue.Custody.State) (n : UInt64) (w : Bool),
+  Program.CashProof.allowed a n w ↔ (Rivalt.Cash.move (Venue.Custody.project a) (Venue.Custody.delta n w)).isSome = true
+Program.CashProof.exactGuard : ∀ (s : LeanSVM.SvmState) (m l v n : LeanSVM.Ptr) (w : Bool),
+  Program.Cash.admit m l v n w s = LeanSVM.SvmStep.ok () s ↔
+    (Venue.Custody.plan (Program.CashProof.balances s m l v) n w).isSome = true
+Program.CollectProof.digit : ∀ (prefixValue d x : Nat),
+  0 < d →
+    d ≤ 10 ^ 12 →
+      x < 65536 →
+        have next := prefixValue * 65536 + x;
+        have z := prefixValue % d * 65536 + x;
+        z < 2 ^ 64 ∧ z / d < 65536 ∧ next / d = prefixValue / d * 65536 + z / d ∧ next % d = z % d
+def Program.CollectProof.longDivision : Nat → Nat → Nat → Nat × Nat :=
+fun hi lo d =>
+  have a := hi * 65536 + lo / 2 ^ 48;
+  have b := a % d * 65536 + lo / 2 ^ 32 % 65536;
+  have c := b % d * 65536 + lo / 2 ^ 16 % 65536;
+  have e := c % d * 65536 + lo % 65536;
+  (((a / d * 65536 + b / d) * 65536 + c / d) * 65536 + e / d, e % d)
+Program.CollectProof.exactDivision : ∀ (hi lo d : Nat),
+  hi < d →
+    lo < 2 ^ 64 →
+      d ≤ 10 ^ 12 → Program.CollectProof.longDivision hi lo d = ((hi * 2 ^ 64 + lo) / d, (hi * 2 ^ 64 + lo) % d)
+def Program.CollectProof.affordable : UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → Prop :=
+fun cash held amount debit margin loss =>
+  cash ≤ 1000000000000000 ∧
+    held ≤ cash ∧
+      0 < amount ∧
+        amount ≤ cash - held ∧
+          debit ≤ cash - held - amount ∧
+            margin ≤ cash - held - amount - debit ∧ loss ≤ cash - held - amount - debit - margin
+Program.CollectProof.budget : ∀ (cash held amount debit margin loss : UInt64),
+  Program.CollectProof.affordable cash held amount debit margin loss ↔
+    cash.toNat ≤ 10 ^ 15 ∧
+      0 < amount.toNat ∧ held.toNat + amount.toNat + debit.toNat + margin.toNat + loss.toNat ≤ cash.toNat
+Program.CollectProof.portfolio : ∀ (cash held amount debit margin loss : UInt64) (xs : List Venue.Portfolio.Row),
+  xs.length ≤ 16 →
+    List.Pairwise (fun x y => x.market < y.market) xs →
+      (∀ (x : Venue.Portfolio.Row), x ∈ xs → Venue.Portfolio.valid x = true) →
+        ↑debit.toNat = Rivalt.Cash.atoms (Venue.Portfolio.debt xs) →
+          ↑margin.toNat = Venue.Portfolio.initial xs →
+            ↑loss.toNat = -(Rivalt.Risk.losses (Venue.Portfolio.claims xs) / Venue.Portfolio.unit) →
+              (Program.CollectProof.affordable cash held amount debit margin loss ↔
+                Venue.Portfolio.plan (↑cash.toNat) (↑held.toNat) (↑amount.toNat) xs =
+                  some (↑cash.toNat - ↑debit.toNat, Venue.Portfolio.collections xs))
+Program.CollectProof.admitStep : ∀ (s : LeanSVM.SvmState) (ctx cash held amount debit margin loss : LeanSVM.Ptr),
+  Program.Collect.ceiling (ctx + 80) 1000000000000 s = LeanSVM.SvmStep.ok debit s →
+    Program.Collect.ceiling (ctx + 96) 10000000000 s = LeanSVM.SvmStep.ok margin s →
+      Program.Collect.ceiling (ctx + 112) 1000000000000 s = LeanSVM.SvmStep.ok loss s →
+        Program.Collect.admit ctx cash held amount s =
+          if x : Program.CollectProof.affordable cash held amount debit margin loss then
+            LeanSVM.SvmStep.ok (cash - debit) s
+          else LeanSVM.SvmStep.err 6012 s

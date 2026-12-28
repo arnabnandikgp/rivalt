@@ -125,3 +125,14 @@ import ProgramProofs
 #print Program.WideProof.scan
 #check @Program.WideProof.scanExact
 #check @Program.WideProof.signed
+#print Program.CashProof.allowed
+#check @Program.CashProof.step
+#check @Program.CashProof.acceptance
+#check @Program.CashProof.exactGuard
+#check @Program.CollectProof.digit
+#print Program.CollectProof.longDivision
+#check @Program.CollectProof.exactDivision
+#print Program.CollectProof.affordable
+#check @Program.CollectProof.budget
+#check @Program.CollectProof.portfolio
+#check @Program.CollectProof.admitStep
