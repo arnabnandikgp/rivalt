@@ -135,6 +135,7 @@ const cases: Case[] = [
       operation: "attach" as const,
       count,
       target: idx * 2,
+      mixed: true,
       amount: 0n,
     })),
   ).flat(),
@@ -820,8 +821,11 @@ async function compare(t: Case) {
               : -unit,
         funding: t.mixed ? unit / 8n : 0n,
         generation: t.operation === "attach" ? BigInt(market + 2) : 1n,
-        reservations: 0n,
-        openOrders: t.lastOrder && market === 15 ? 1 : 0,
+        reservations: t.operation === "attach" && t.mixed ? BigInt(market) : 0n,
+        openOrders:
+          t.operation === "attach" && t.mixed
+            ? market % 4
+            : Number(!!t.lastOrder && market === 15),
       };
     },
   );
@@ -847,7 +851,8 @@ async function compare(t: Case) {
     t.operation === "allocate" ||
     t.operation === "release" ||
     t.operation === "closePosition";
-  const marginBytes = Buffer.alloc(1698);
+  // The encoder ends at the session. An insertion must preserve all unused tail bytes.
+  const marginBytes = Buffer.alloc(1698, t.operation === "attach" ? 0xa5 : 0);
   marginBytes.set(
     c.getMarginEncoder().encode({
       version: 7,
@@ -1352,6 +1357,25 @@ assert.equal(
   results.filter((r) => r.leanCu > 0).length,
   ownerElf ? cases.filter((t) => t.operation).length : 0,
 );
+const ownerResults = results.filter((r) => r.bank.accounts.length <= 3);
+assert.equal(ownerResults.length, cases.filter((t) => t.operation).length);
+const reference = execFileSync("python3", ["-B", "tests/reference/owner.py"], {
+  input: ownerResults.map((r) => JSON.stringify(r.bank) + "\n").join(""),
+  encoding: "utf8",
+  maxBuffer: 24 * 1024 * 1024,
+})
+  .trim()
+  .split("\n")
+  .map((line) => JSON.parse(line));
+assert.equal(reference.length, ownerResults.length);
+for (const [i, r] of ownerResults.entries()) {
+  assert.deepEqual(
+    reference[i],
+    { error: r.error ?? null, events: r.report.events, post: r.report.post },
+    r.name + " independent owner ledger",
+  );
+  assert.equal(r.report.calls.length, 0);
+}
 const lean = execFileSync(
   "lake",
   ["env", "lean", "-DwarningAsError=true", "--run", "audit/CashBank.lean"],

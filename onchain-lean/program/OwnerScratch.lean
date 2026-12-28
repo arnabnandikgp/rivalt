@@ -94,10 +94,28 @@ theorem checkKeyKeep {s t : SvmState} {buf : Ptr} (pre : Below s t buf)
   obtain ⟨v,⟨rfl,rfl⟩,_,rfl⟩ := rest
   exact addressKeep pre n pid off room _ created
 
-theorem marginFrame (s t : SvmState) (owner acc pid : Ptr)
-    (fits : 104 ≤ s.stackSp.toNat)
-    (ok : OwnerEntry.marginAddress owner acc pid s = .ok () t) :
-    Below s t (s.stackSp-104) := by
+def marginArgs (s : SvmState) (owner acc : Ptr) : SvmState :=
+  let buf := s.stackSp-104
+  let a := AccountView.dataPtr acc
+  let init := {s with stackSp := buf}
+  let t := init.writeU64 (buf+64) 0x6e696772616d
+  let t := pair t buf 0 (buf+64) 6
+  let t := pair t buf 16 (AccountView.keyPtr owner) 32
+  let t := pair t buf 32 (a+74) 4
+  pair t buf 48 (a+9) 1
+
+def marketArgs (s : SvmState) (market : Ptr) : SvmState :=
+  let buf := s.stackSp-88
+  let a := AccountView.dataPtr market
+  let init := {s with stackSp := buf}
+  let t := init.writeU64 (buf+48) 0x74656b72616d
+  let t := pair t buf 0 (buf+48) 6
+  let t := pair t buf 16 (a+42) 4
+  pair t buf 32 (a+9) 1
+
+theorem marginSetup (s : SvmState) (owner acc : Ptr) (fits : 104 ≤ s.stackSp.toNat) :
+    Below s (marginArgs s owner acc) (s.stackSp-104) ∧
+    (s.stackSp-104).toNat + (72:Ptr).toNat + 32 ≤ s.stackSp.toNat := by
   let buf := s.stackSp-104
   let a := AccountView.dataPtr acc
   let init := {s with stackSp := buf}
@@ -110,13 +128,18 @@ theorem marginFrame (s t : SvmState) (owner acc pid : Ptr)
   have p2 := writePair p1 16 (AccountView.keyPtr owner) 32 (by change buf.toNat+16+16 ≤ _; omega)
   have p3 := writePair p2 32 (a+74) 4 (by change buf.toNat+32+16 ≤ _; omega)
   have p4 := writePair p3 48 (a+9) 1 (by change buf.toNat+48+16 ≤ _; omega)
-  exact checkKeyKeep p4 4 pid 72 (AccountView.keyPtr acc)
-    (by change buf.toNat+72+32 ≤ _; omega) t ok
+  exact ⟨p4,by change buf.toNat+72+32 ≤ _; omega⟩
 
-theorem marketFrame (s t : SvmState) (market pid : Ptr)
-    (fits : 88 ≤ s.stackSp.toNat)
-    (ok : OwnerContext.address market pid s = .ok () t) :
-    Below s t (s.stackSp-88) := by
+theorem marginFrame (s t : SvmState) (owner acc pid : Ptr)
+    (fits : 104 ≤ s.stackSp.toNat)
+    (ok : OwnerEntry.marginAddress owner acc pid s = .ok () t) :
+    Below s t (s.stackSp-104) := by
+  obtain ⟨pre,room⟩ := marginSetup s owner acc fits
+  exact checkKeyKeep pre 4 pid 72 (AccountView.keyPtr acc) room t ok
+
+theorem marketSetup (s : SvmState) (market : Ptr) (fits : 88 ≤ s.stackSp.toNat) :
+    Below s (marketArgs s market) (s.stackSp-88) ∧
+    (s.stackSp-88).toNat + (56:Ptr).toNat + 32 ≤ s.stackSp.toNat := by
   let buf := s.stackSp-88
   let a := AccountView.dataPtr market
   let init := {s with stackSp := buf}
@@ -128,8 +151,14 @@ theorem marketFrame (s t : SvmState) (market pid : Ptr)
   have p1 := writePair p0 0 (buf+48) 6 (by change buf.toNat+0+16 ≤ _; omega)
   have p2 := writePair p1 16 (a+42) 4 (by change buf.toNat+16+16 ≤ _; omega)
   have p3 := writePair p2 32 (a+9) 1 (by change buf.toNat+32+16 ≤ _; omega)
-  exact checkKeyKeep p3 3 pid 56 (AccountView.keyPtr market)
-    (by change buf.toNat+56+32 ≤ _; omega) t ok
+  exact ⟨p3,by change buf.toNat+56+32 ≤ _; omega⟩
+
+theorem marketFrame (s t : SvmState) (market pid : Ptr)
+    (fits : 88 ≤ s.stackSp.toNat)
+    (ok : OwnerContext.address market pid s = .ok () t) :
+    Below s t (s.stackSp-88) := by
+  obtain ⟨pre,room⟩ := marketSetup s market fits
+  exact checkKeyKeep pre 3 pid 56 (AccountView.keyPtr market) room t ok
 
 theorem keepInput {s t : SvmState} {p buf : Ptr} {data : Bytes}
     (before : OwnerImage.BytesAt s p data) (above : s.stackSp.toNat ≤ p.toNat)

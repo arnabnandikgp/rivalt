@@ -9,7 +9,8 @@ run_cmd do
     let some idx := env.getModuleIdxFor? name | continue
     let mod := env.header.moduleNames[idx.toNat]!
     unless [`OwnerDelegate, `OwnerProof, `OwnerBytes, `OwnerScan, `OwnerFresh, `OwnerIndex, `OwnerContext,
-            `OwnerEntry, `OwnerImage, `OwnerScratch, `Owner, `Govern, `GovernProof, `GovernCopy,
+            `OwnerEntry, `OwnerImage, `OwnerScratch, `Output, `OwnerOutput,
+            `AccountImage, `Address, `OwnerAdmission, `Owner, `Govern, `GovernProof, `GovernCopy,
             `GovernRevision, `GovernRole].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
@@ -31,7 +32,11 @@ run_cmd do
       ``Program.OwnerEntry.ownerSigned,``Program.OwnerEntry.marginCheck,``Program.OwnerEntry.accepted,
       ``Program.OwnerEntry.route,``Program.OwnerImage.read32,``Program.OwnerImage.read64,
       ``Program.OwnerImage.readable,``Program.OwnerScratch.marginFrame,``Program.OwnerScratch.marketFrame,
-      ``Program.OwnerScratch.entry,
+      ``Program.OwnerScratch.entry,``Program.Output.recover,``Program.Output.atWord,
+      ``Program.OwnerOutput.written,``Program.OwnerOutput.execute,``Program.OwnerOutput.exactOutput,
+      ``Program.AccountImage.keyEq,``Program.Address.marginCheck,``Program.Address.marketCheck,
+      ``Program.OwnerAdmission.accounts,``Program.OwnerAdmission.commit,
+      ``Program.OwnerAdmission.acceptedImage,``Program.OwnerAdmission.refused,
       ``Program.GovernProof.statusStep,``Program.GovernProof.statusReadback,
       ``Program.GovernCopy.signedStatus,``Program.GovernCopy.signedConfig,
       ``Program.GovernCopy.copyReadback,``Program.GovernCopy.configStep,
