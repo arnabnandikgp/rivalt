@@ -300,10 +300,14 @@ const u64 = (x: bigint) => {
   b.writeBigUInt64LE(BigInt.asUintN(64, x));
   return b;
 };
-const hashInput = [...bytes(position), ...u32(3), 7];
-const digest = Array.from(
-  createHash("sha256").update(Buffer.from(hashInput)).digest().subarray(0, 2),
-);
+function placementWitness(address: Address) {
+  const hashInput = [...bytes(address), ...u32(3), 7];
+  const digest = Array.from(
+    createHash("sha256").update(Buffer.from(hashInput)).digest().subarray(0, 2),
+  );
+  return { hashInput, digest };
+}
+const { digest } = placementWitness(position);
 const layoutData = {
   version: 7,
   bump: lb,
@@ -355,6 +359,10 @@ type Options = {
   sequence?: bigint;
   mode?: number;
   kind?: number;
+  marginClosed?: number;
+  homeShard?: number;
+  positionClosed?: number;
+  isolated?: { address: Address; bump: number; subId: number };
   q?: bigint;
   slots?: (typeof slotData)[];
   records?: [Address, ReadonlyUint8Array][];
@@ -453,6 +461,8 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     c.getMarginEncoder().encode({
       ...marginData,
       kind: o.kind ?? 0,
+      closed: o.marginClosed ?? 0,
+      homeShard: o.homeShard ?? 0,
       slots: o.slots ?? [],
       mode: o.mode ?? 0,
       sequence: o.sequence ?? 1n,
@@ -465,13 +475,13 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     c.getRiskLayoutEncoder().encode({ ...layoutData, shards: o.shards ?? 8 }),
   );
   put(
-    position,
+    o.isolated?.address ?? position,
     c.getIsolatedEncoder().encode({
       version: 7,
-      bump: ipb,
+      bump: o.isolated?.bump ?? ipb,
       margin,
-      subId: 2,
-      closed: 0,
+      subId: o.isolated?.subId ?? 2,
+      closed: o.positionClosed ?? 0,
       cash: 0n,
       core: { ...slotData, q: o.q ?? 0n },
       fundedRemainder: 0n,
@@ -549,8 +559,7 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       address: bytes(feed),
       bump: feedBump,
     },
-    hashInput,
-    digest,
+    ...placementWitness(o.isolated?.address ?? position),
     pdas: pdas.filter(
       (p) =>
         [market, settlement].some((k) =>
@@ -1515,6 +1524,91 @@ for (const n of [0, 1, 16])
       { mode: 1, slots, create: [crossRecord], error: live ? 6023 : undefined },
     );
   }
+const prepareCross = c.getPrepareCrossRecordInstruction({
+  payer: governance,
+  margin,
+  record: crossRecord,
+});
+// A scan must reach every active slot regardless of quantity sign.
+for (let n = 2; n < 16; n++) {
+  const slots = Array.from({ length: n }, (_, market) => ({
+    ...slotData,
+    market,
+  }));
+  await compare("flat-prefix-" + n, prepareCross, {
+    mode: 1,
+    slots,
+    create: [crossRecord],
+  });
+}
+for (let j = 0; j < 16; j++) {
+  for (const q of [-(1n << 63n), -1n, 1n, (1n << 63n) - 1n]) {
+    if (j === 15 && q === 1n) continue; // Already in the original last-slot case.
+    const slots = Array.from({ length: 16 }, (_, market) => ({
+      ...slotData,
+      market,
+      q: market === j ? q : 0n,
+    }));
+    await compare(`cross-live-${j}-${q}`, prepareCross, {
+      mode: 1,
+      slots,
+      create: [crossRecord],
+      error: 6023,
+    });
+  }
+}
+for (const [index, settings] of [
+  { mode: 0 },
+  { mode: 2 },
+  { mode: 255 },
+  { kind: 1 },
+  { kind: 2 },
+  { kind: 255 },
+  { marginClosed: 1 },
+  { marginClosed: 255 },
+].entries()) {
+  await compare("cross-inactive-" + index, prepareCross, {
+    mode: 1,
+    ...settings,
+    create: [crossRecord],
+    error: 6005,
+  });
+}
+for (const options of creationBudgets(124n)) {
+  await compare("cross-budget-" + options.budget, prepareCross, {
+    mode: 1,
+    create: [crossRecord],
+    ...options,
+  });
+}
+const prepareResidual = c.getPrepareTraderResidualInstruction({
+  payer: governance,
+  domain,
+  margin,
+  residual,
+});
+for (const [index, settings] of [
+  { mode: 1 },
+  { mode: 2 },
+  { mode: 255 },
+  { kind: 255 },
+  { marginClosed: 1 },
+  { marginClosed: 255 },
+  { homeShard: 1 },
+  { homeShard: 65535 },
+].entries()) {
+  await compare("residual-invalid-" + index, prepareResidual, {
+    ...settings,
+    create: [residual],
+    error: 6006,
+  });
+}
+for (const options of creationBudgets(100n)) {
+  await compare("residual-budget-" + options.budget, prepareResidual, {
+    create: [residual],
+    ...options,
+  });
+}
 const [ipRecord, recordBump] = await pda("exec", arr(position));
 for (const shards of [1, 2, 4, 8, 16, 32])
   for (const q of [0n, 1n, -1n]) {
@@ -1530,6 +1624,68 @@ for (const shards of [1, 2, 4, 8, 16, 32])
       { q, shards, create: [ipRecord], error: q ? 6023 : undefined },
     );
   }
+const preparePosition = c.getPreparePositionRecordInstruction({
+  payer: governance,
+  layout,
+  margin,
+  position,
+  record: ipRecord,
+});
+for (const [i, settings] of [
+  { mode: 1 },
+  { mode: 255 },
+  { marginClosed: 1 },
+  { marginClosed: 255 },
+].entries()) {
+  await compare("ip-margin-" + i, preparePosition, {
+    ...settings,
+    create: [ipRecord],
+    error: 6005,
+  });
+}
+for (const positionClosed of [1, 255]) {
+  await compare("ip-closed-" + positionClosed, preparePosition, {
+    positionClosed,
+    create: [ipRecord],
+    error: 6023,
+  });
+}
+for (const options of creationBudgets(124n)) {
+  await compare("ip-budget-" + options.budget, preparePosition, {
+    create: [ipRecord],
+    ...options,
+  });
+}
+// Vary the position address under the same layout. Recompute both
+// the record address and the host witness from the signed position.
+for (const subId of [0, 1, 3, 255, 256, 32767, 32768, 65535]) {
+  const [address, bump] = await pda("iso", arr(margin), u32(3), u16(subId));
+  const [record] = await pda("exec", arr(address));
+  const instruction = c.getPreparePositionRecordInstruction({
+    payer: governance,
+    layout,
+    margin,
+    position: address,
+    record,
+  });
+  for (const shards of [1, 2, 4, 8, 16, 32]) {
+    await compare(`ip-sub-${subId}-${shards}`, instruction, {
+      isolated: { address, bump, subId },
+      shards,
+      create: [record],
+    });
+  }
+}
+for (const shards of [0, 3, 5, 7, 9, 15, 17, 31, 33, 64, 65535]) {
+  for (const q of [0n, -1n]) {
+    await compare(`ip-count-${shards}-${q}`, preparePosition, {
+      shards,
+      q,
+      create: [ipRecord],
+      error: q ? 6023 : 6021,
+    });
+  }
+}
 const directory = (side: number, shard: number, level: number, path: bigint) =>
   pda(
     "rdir",

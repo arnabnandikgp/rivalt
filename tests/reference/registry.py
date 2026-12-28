@@ -2,7 +2,7 @@
 
 Derive the destination, header, rent debit, System call, event, parent bit
 and position shard from inputs. Address derivation uses supplied witnesses.
-The fixtures have distinct addresses, fresh destinations and funded payers.
+The fixtures have distinct addresses, fresh destinations and separate fee payers.
 """
 import json
 import struct
@@ -40,7 +40,7 @@ def receipt(bank):
     assert accounts[-2]["writable"] and not data[-2] and not funds[-2]
     assert bytes(owners[-2]) == bytes(32)
     rent = bank["base"] + bank["rate"] * size
-    assert funds[0] >= rent + bank["base"]
+    assert funds[0] >= bank["base"]
     create = dict(program=list(keys[-1]), accounts=[list(keys[0]), list(keys[-2])],
                   data=list(struct.pack("<IQQ32s", 0, rent, size, bytes(bank["clearing"]))))
     events = []
@@ -62,6 +62,7 @@ def receipt(bank):
         return data[-2]
 
     def apply():
+        require(funds[0] >= rent, 1)
         if kind in ("directory_root", "position_record"):
             layout = data[1]
             market = layout[42:46]
@@ -100,10 +101,12 @@ def receipt(bank):
         i = 1 if kind == "cross_record" else 2
         m = data[i]
         check(i, "Margin", 1698, b"margin", m[42:74], m[74:78])
-        assert m[82] == 0 and m[78] == (kind == "cross_record")
+        require(not m[82] and m[78] == (kind == "cross_record"),
+                6006 if kind == "trader_residual" else 6005)
         if kind == "trader_residual":
             check(1, "Domain", 82, b"domain", data[1][10:12])
-            assert keys[1] == m[10:42] and m[80:82] == bytes(2)
+            assert keys[1] == m[10:42]
+            require(m[80:82] == bytes(2), 6006)
             dst = init(b"trader_residual", keys[1], m[42:74], bytes(2))
             require(m[79] in (0, 1, 2), 6006)
             dst[10:74] = m[10:74]
@@ -114,7 +117,8 @@ def receipt(bank):
         struct.pack_into("<Q", dst, 108, 1)
         if kind == "cross_record":
             count, = struct.unpack_from("<I", m, 150)
-            assert count <= 16 and m[79] == 0
+            assert count <= 16
+            require(m[79] == 0, 6005)
             for j in range(count):
                 require(word(m, 158 + j * 96) == 0, 6023)
             dst[74] = 1
@@ -130,6 +134,7 @@ def receipt(bank):
 
     try:
         apply()
+        require(funds[0] == rent or funds[0] - rent >= bank["base"], "rent")
     except Rejected as exc:
         return dict(error=exc.args[0], post=[a["data"] for a in accounts], events=[],
                     funds=bank["funds"], owners=owners, attempts=[create])

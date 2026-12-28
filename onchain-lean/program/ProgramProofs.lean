@@ -12,8 +12,10 @@ import CreateGrantEntry
 import CreateIsoEntry
 import CreateListEntry
 import CreateDomainEntry
+import RegisterPositionEntry
 import RegisterProof
 import RegisterFlat
+import RegisterCrossEntry
 import ObserveRetain
 import ActivateProof
 import WideProof
