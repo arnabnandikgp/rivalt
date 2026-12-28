@@ -2102,13 +2102,16 @@ const observations: Options[] = [
   { snapshot: { publishTime: -1n } },
   { snapshot: { sourceSequence: 0n, source: key(83) } },
   { snapshot: { nextFundingTime: -1n } },
-  ...[1, 32].flatMap((n) =>
-    [9999n, 10000n].map((nextFundingTime) => ({
+  // Refresh reads a bounded vector. Initialization separately requires a
+  // nonempty set. Include the zero-length wire image to check the first offset.
+  ...Array.from({ length: 33 }, (_, n) => n).flatMap((n) =>
+    [9999n, 10000n, 10001n].map((nextFundingTime) => ({
       records: [
         [
           funding,
           paddedFunding({
             ...fundingData,
+            boundarySource: key(83),
             makers: Array.from({ length: n }, (_, i) => i + 1),
           }),
         ] as [Address, ReadonlyUint8Array],

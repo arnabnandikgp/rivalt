@@ -21,6 +21,7 @@ import RegisterFlat
 import RegisterCrossEntry
 import ObserveRetain
 import ObserveFundEntry
+import ObserveFundedEntry
 import ObserveRiskEntry
 import ActivateProof
 import WideProof
