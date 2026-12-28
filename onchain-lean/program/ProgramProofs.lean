@@ -34,6 +34,7 @@ import FundReport
 import FundSampleFinish
 import FundSampleEntry
 import FundDecision
+import FundRoll
 import CollectProof
 import CashProof
 import TickProof

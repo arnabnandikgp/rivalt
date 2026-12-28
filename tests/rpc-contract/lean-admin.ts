@@ -2956,6 +2956,126 @@ for (const lastRate of [
     });
   }
 }
+// During catch-up the event reports the old mark before the next
+// boundary is selected. Exercise both ends of every variable maker
+// suffix. Count zero is a readable wire image outside normal setup.
+for (const compressed of [true, false]) {
+  const next = BigInt(now - 1);
+  const stop = next - (compressed ? 60n : 3600n);
+  for (let n = 0; n <= 32; n++) {
+    const makers = Array.from({ length: n }, (_, j) => j + 1);
+    for (const [offset, sourceSequence] of [
+      [-1n, 4n],
+      [0n, 4n],
+      [1n, 4n],
+      [0n, 0n],
+    ] as const) {
+      const accepted = next + offset;
+      await compare(`carry-${compressed}-${n}-${offset}-${sourceSequence}`, finalize, {
+        snapshot: {
+          profile: 2,
+          sourceSequence,
+          publishTime: accepted - 2n,
+          publishSlot: accepted - 2n,
+          nextFundingTime: stop,
+        },
+        records: [
+          [
+            funding,
+            paddedFunding({
+              ...fundingData,
+              compressed,
+              makers,
+              boundaryPublished: stop - 1n,
+              boundaryAccepted: stop,
+              latestAccepted: accepted,
+              latestAcceptedSlot: accepted,
+            }),
+          ],
+          [
+            accumulator,
+            c.getFundingAccumulatorEncoder().encode({
+              ...previous,
+              observedSlot: stop - 2n,
+              observedTime: stop - 2n,
+              lastDigest: new Uint8Array(32).fill(n + 1),
+            }),
+          ],
+        ],
+      });
+    }
+  }
+}
+// Both endpoints of the signed index are inclusive. The rate is
+// exactly one, so the unclipped hourly rate is one eighth.
+for (const compressed of [true, false]) {
+  const coverage = compressed ? 48 : 2880;
+  const seconds = compressed ? 60n : 3600n;
+  const price = 2880000n;
+  const ticks = (price * 1000000n * seconds) / (8n * 3600n);
+  for (const sign of [-1n, 1n])
+    for (const extra of [-1n, 0n, 1n]) {
+      const lastRate = sign * rateScale;
+      await compare(`index-${compressed}-${sign}-${extra}`, finalize, {
+        snapshot: {
+          profile: 2,
+          nextFundingTime: 10000n,
+          fundingIndex: sign * (rateScale - ticks + extra),
+        },
+        error: extra > 0n ? 6032 : undefined,
+        records: [
+          [
+            funding,
+            paddedFunding({
+              ...fundingData,
+              compressed,
+              hourlyCapBps: 10000,
+              boundaryPrice: price,
+              boundaryPublished: 9400n,
+              boundaryAccepted: 10000n,
+            }),
+          ],
+          [
+            accumulator,
+            c.getFundingAccumulatorEncoder().encode({
+              ...previous,
+              sequence: 1n,
+              acceptedAt: 10000n,
+              lastRate,
+              integral: lastRate * BigInt(coverage),
+              coverage,
+            }),
+          ],
+        ],
+      });
+    }
+}
+for (const epoch of [high - 1n, high])
+  for (const sequence of [high - 1n, high]) {
+    const ix = c.getFinalizeFundingInstruction({
+      domain,
+      market,
+      risk,
+      funding,
+      accumulator,
+      epoch,
+    });
+    await compare(`roll-${epoch}-${sequence}`, ix, {
+      snapshot: {
+        profile: 2,
+        nextFundingTime: 9880n,
+        fundingEpoch: epoch,
+        sequence,
+      },
+      error: epoch === high || sequence === high ? 6010 : undefined,
+      records: [
+        [
+          accumulator,
+          c.getFundingAccumulatorEncoder().encode({ ...previous, epoch }),
+        ],
+      ],
+    });
+  }
 for (const [snapshot, error] of [
   [{ fundingEpoch: 0n }, 6031],
   [{ sequence: high }, 6010],
