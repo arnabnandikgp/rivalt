@@ -2473,6 +2473,25 @@ for (let n = 0; n <= 32; n++) {
     { mark: { makers, latestAcceptedSlot: 10001n }, error: 6030 },
   );
 }
+// Each byte of the new digest must reach both the accumulator and event.
+// Any one nonzero byte of the old digest requires strictly newer times.
+for (let offset = 0; offset < 32; offset++) {
+  const routeDigest = new Uint8Array(32);
+  routeDigest[offset] = 1 << (offset % 8);
+  const lastDigest = new Uint8Array(32);
+  lastDigest[31 - offset] = 128 >> (offset % 8);
+  publicationCases.push(
+    {
+      report: { routeDigest },
+      prior: { lastDigest, observedSlot: 9999n, observedTime: 9999n },
+    },
+    {
+      report: { routeDigest },
+      prior: { lastDigest, observedSlot: 9999n, observedTime: 10000n },
+      error: 6031,
+    },
+  );
+}
 for (const [index, test] of publicationCases.entries()) {
   const prior = {
     ...previous,
