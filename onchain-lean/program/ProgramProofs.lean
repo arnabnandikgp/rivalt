@@ -40,6 +40,7 @@ import CollectProof
 import CollectAdmission
 import CollectMultiple
 import CollectCoefficient
+import CollectConnect
 import CashProof
 import CashTail
 import CashWitness
