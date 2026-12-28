@@ -18,11 +18,11 @@ variable {s t : SvmState} {p q ix target price lots bps : Ptr} {x : Depth}
 theorem checked (a : value s p = x.target*1000000) (m : value s (q+32) = mid x)
     (d : value s (p+64) = x.price*(x.lots-1)) :
     Spec s (minimal p q) (Minimal x) (fun t => t = s) := by
-  have eq (u : SvmState) : minimal p q s = .ok () u ↔ Minimal x ∧ u = s := by
-    simp only [minimal,Bind.bind,SolanaM.bind,WideOperation.less,a,m,d]
-    rw [require_ok_iff]
-    simp [Minimal]
-  exact ⟨fun h => ⟨s,(eq s).mpr ⟨h,rfl⟩⟩,fun h => (eq _).mp h⟩
+  unfold minimal
+  apply FundSpec.loadThen (WideOperation.less s (q+32) p)
+  apply FundSpec.loadThen (WideOperation.less s (p+64) p)
+  apply FundSpec.check
+  simp [a,m,d,Minimal]
 
 theorem run (h : Layout p q) (read : FundBook.Quotes s ix x) (above : q.toNat+48 ≤ ix.toNat)
     (f : Fields x) (g : target.toNat = x.target) (v : price.toNat = x.price)

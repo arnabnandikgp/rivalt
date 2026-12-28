@@ -20,11 +20,12 @@ variable {s t : SvmState} {p q bps ix lots : Ptr} {x : Depth}
 theorem order (r : FundLimits.Prices s p q x)
     (qty : value s p = x.lots) (max : value s (p+48) = limit * x.lots) :
     Spec s (ordered p) (Ordered x) (fun t => t = s) := by
-  have eq (u : SvmState) : ordered p s = .ok () u ↔ Ordered x ∧ u = s := by
-    simp only [ordered,Bind.bind,SolanaM.bind,WideOperation.less,qty,max,r.b,r.a]
-    rw [require_ok_iff]
-    simp [Ordered,and_assoc]
-  exact ⟨fun h => ⟨s,(eq s).mpr ⟨h,rfl⟩⟩,fun h => (eq _).mp h⟩
+  unfold ordered
+  apply FundSpec.loadThen (WideOperation.less s (p+16) p)
+  apply FundSpec.loadThen (WideOperation.less s (p+32) (p+16))
+  apply FundSpec.loadThen (WideOperation.less s (p+48) (p+32))
+  apply FundSpec.check
+  simp [qty,max,r.b,r.a,Ordered,and_assoc]
 
 structure Quotes (s : SvmState) (ix : Ptr) (x : Depth) : Prop where
   sell : (s.readU64 (ix+120)).toNat = x.sell
