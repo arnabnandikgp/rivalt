@@ -193,7 +193,10 @@ run_cmd do
             `BankPreserve, `BankReadback, `BankMandate,
             `BankRetire, `BankPolicy, `BankFault,
             `BankShape, `BankSelector, `BankCalls,
-            `BankScope, `BankReceipt].contains mod do continue
+            `BankScope, `BankReceipt,
+            `BankTrace, `BankChecks, `BankQuiet,
+            `BankAttempt, `BankChildTrace, `BankExtra,
+            `BankCount, `BankArity, `BankOwner].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1236,6 +1239,26 @@ run_cmd do
       ``Program.BankCalls.refused,``Program.BankScope.replaced,
       ``Program.BankScope.changed,``Program.BankScope.revoked,
       ``Program.BankReceipt.readback,``Program.BankReceipt.complete,
-      ``Program.BankReceipt.financial] do
+      ``Program.BankReceipt.financial,
+      ``Program.BankTrace.bind,``Program.BankTrace.require,
+      ``Program.BankTrace.signature,``Program.BankTrace.original,
+      ``Program.BankTrace.writable,``Program.BankTrace.key,
+      ``Program.BankTrace.response,``Program.BankChecks.header,
+      ``Program.BankChecks.address,``Program.BankChecks.live,
+      ``Program.BankChecks.margin,``Program.BankQuiet.loop,
+      ``Program.BankQuiet.copy,``Program.BankQuiet.clock,
+      ``Program.BankQuiet.bump,``Program.BankQuiet.block,
+      ``Program.BankQuiet.clear,``Program.BankQuiet.retire,
+      ``Program.BankQuiet.delegate,``Program.BankAttempt.select,
+      ``Program.BankAttempt.silent,``Program.BankAttempt.attempted,
+      ``Program.BankAttempt.refused,``Program.BankChildTrace.header,
+      ``Program.BankChildTrace.address,``Program.BankChildTrace.position,
+      ``Program.BankChildTrace.leg,``Program.BankExtra.thenDenied,
+      ``Program.BankExtra.child,``Program.BankExtra.route,
+      ``Program.BankCount.other,``Program.BankCount.nonsigner,
+      ``Program.BankArity.extra,``Program.BankArity.tag,
+      ``Program.BankArity.refused,``Program.BankOwner.two,
+      ``Program.BankOwner.committed,``Program.BankOwner.decision,
+      ``Program.BankOwner.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

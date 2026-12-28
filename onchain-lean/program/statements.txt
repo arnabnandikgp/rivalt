@@ -31474,3 +31474,145 @@ constructor:
           Venue.CashWire.word (Program.BankPair.second s p a d) 83 ∧
         Venue.OwnerBook.exposure (Program.BankPair.second out p a d) =
           Venue.OwnerBook.exposure (Program.BankPair.second s p a d)
+def Program.BankTrace.Silent : {α : Type} → LeanSVM.SolanaM α → Prop :=
+fun {α} program => ∀ (s : LeanSVM.SvmState), Program.OwnerEvents.observed (program s) = Program.OwnerEvents.traceOf s
+@Program.BankTrace.bind : ∀ {α β : Type} {program : LeanSVM.SolanaM α} {f : α → LeanSVM.SolanaM β},
+  Program.BankTrace.Silent program →
+    (∀ (x : α), Program.BankTrace.Silent (f x)) → Program.BankTrace.Silent (program >>= f)
+Program.BankTrace.require : ∀ (cond : Bool) (err : UInt64), Program.BankTrace.Silent (LeanSVM.SolanaM.require cond err)
+Program.BankTrace.signature : ∀ (p code : LeanSVM.Ptr), Program.BankTrace.Silent (LeanSVM.requireSigner p code)
+Program.BankTrace.original : ∀ (p code : LeanSVM.Ptr), Program.BankTrace.Silent (LeanSVM.requireNonDup p code)
+Program.BankTrace.writable : ∀ (p code : LeanSVM.Ptr), Program.BankTrace.Silent (LeanSVM.requireWritable p code)
+Program.BankTrace.key : ∀ (p q code : LeanSVM.Ptr), Program.BankTrace.Silent (LeanSVM.requireKeyEq p q code)
+Program.BankTrace.response : ∀ (buf n pid out : LeanSVM.Ptr),
+  Program.BankTrace.Silent (LeanSVM.createProgramAddress buf n pid out)
+Program.BankChecks.header : ∀ (owner acc pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.OwnerEntry.marginHeader owner acc pid)
+Program.BankChecks.address : ∀ (owner acc pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.OwnerEntry.marginAddress owner acc pid)
+Program.BankChecks.live : ∀ (m code : LeanSVM.Ptr), Program.BankTrace.Silent (Program.OwnerEntry.marginLive m code)
+Program.BankChecks.margin : ∀ (owner acc pid code : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.Owner.requireMargin owner acc pid code)
+Program.BankQuiet.loop : ∀ (dst src n : LeanSVM.Ptr) (k : Nat) (state : LeanSVM.SvmState),
+  Program.OwnerEvents.traceOf (LeanSVM.sysMemcpy.loop dst src n k state) = Program.OwnerEvents.traceOf state
+Program.BankQuiet.copy : ∀ (dst src n : LeanSVM.Ptr), Program.BankTrace.Silent (LeanSVM.memcpy dst src n)
+Program.BankQuiet.clock : ∀ (buf : LeanSVM.Ptr), Program.BankTrace.Silent (LeanSVM.getClock buf)
+Program.BankQuiet.bump : ∀ (ma off : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Owner.bump ma off)
+Program.BankQuiet.block : ∀ (ptr n i : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Owner.block ptr n i)
+Program.BankQuiet.clear : ∀ (ma : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Owner.clear ma)
+Program.BankQuiet.retire : ∀ (ma : LeanSVM.Ptr), Program.BankTrace.Silent (Program.OwnerPair.retire ma)
+Program.BankQuiet.delegate : ∀ (ma ix : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Owner.delegate ma ix)
+Program.BankAttempt.select : ∀ (ma ix n : LeanSVM.Ptr), Program.BankTrace.Silent (Program.OwnerPair.select ma ix n)
+def Program.BankAttempt.pair : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o ma ix n pid => do
+  LeanSVM.requireNonDup o
+  LeanSVM.requireSigner o
+  Program.Owner.requireMargin o ma pid 6005
+  Program.OwnerPair.select (LeanSVM.AccountView.dataPtr ma) ix n
+Program.BankAttempt.silent : ∀ (o ma ix n pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.BankAttempt.pair o ma ix n pid)
+@Program.BankAttempt.attempted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {a d : LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p [a, d] len →
+    Program.OwnerEvents.observed (Program.Owner.entry p s) = Program.OwnerEvents.traceOf s
+@Program.BankAttempt.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime},
+  Program.BankCalls.Context s p a d len r →
+    (¬Program.BankCalls.Admitted s p a d len r ↔
+      ∃ code scratch,
+        Program.Owner.entry p s = LeanSVM.SvmStep.err code scratch ∧
+          Program.OwnerEvents.traceOf scratch = Program.OwnerEvents.traceOf s ∧
+            Program.OwnerReceipt.visible s (Program.Owner.entry p s) = s)
+Program.BankChildTrace.header : ∀ (ma acc pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.OwnerPosition.header ma acc pid)
+Program.BankChildTrace.address : ∀ (ma acc pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.OwnerPosition.address ma acc pid)
+Program.BankChildTrace.position : ∀ (ma acc pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.Owner.requirePosition ma acc pid)
+Program.BankChildTrace.leg : ∀ (p : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Owner.clearLeg p)
+def Program.BankExtra.Denied : LeanSVM.SolanaM Unit → Prop :=
+fun program =>
+  ∀ (state : LeanSVM.SvmState),
+    ∃ code u,
+      program state = LeanSVM.SvmStep.err code u ∧ Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf state
+@Program.BankExtra.thenDenied : ∀ {α : Type} {op : LeanSVM.SolanaM α} {rest : α → LeanSVM.SolanaM Unit},
+  Program.BankTrace.Silent op → (∀ (x : α), Program.BankExtra.Denied (rest x)) → Program.BankExtra.Denied (op >>= rest)
+def Program.BankExtra.two : LeanSVM.Ptr → Prop :=
+fun tag => tag = 7334538954592314859 ∨ tag = 13078712168251006706
+Program.BankExtra.child : ∀ (ma other ix pid tag n : LeanSVM.Ptr),
+  Program.BankExtra.two tag → Program.BankExtra.Denied (Program.OwnerRoutes.child ma other ix pid tag n)
+Program.BankExtra.route : ∀ (o ma other ix pid tag n : LeanSVM.Ptr),
+  Program.BankExtra.two tag → Program.BankExtra.Denied (Program.OwnerRoutes.select o ma other ix pid tag n)
+def Program.BankCount.Refused : LeanSVM.SvmState → LeanSVM.Ptr → Prop :=
+fun s p =>
+  ∃ code scratch,
+    Program.Owner.entry p s = LeanSVM.SvmStep.err code scratch ∧
+      Program.OwnerEvents.traceOf scratch = Program.OwnerEvents.traceOf s ∧
+        Program.OwnerReceipt.visible s (Program.Owner.entry p s) = s
+@Program.BankCount.other : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length ≠ 2 → xs.length ≠ 3 → Program.Owner.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.invalidAccountData s
+@Program.BankCount.nonsigner : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length = 3 →
+      ¬(s.mem (LeanSVM.Verify.accPtr p xs 0) = LeanSVM.ABI.nonDupMarker ∧
+            s.readU8 (LeanSVM.Verify.accPtr p xs 0 + LeanSVM.ABI.accIsSignerOffset) ≠ 0) →
+        Program.BankCount.Refused s p
+@Program.BankArity.extra : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length = 3 →
+      8 ≤ len → Program.BankExtra.two (s.readU64 (Program.OwnerPair.message p xs)) → Program.BankCount.Refused s p
+@Program.BankArity.tag : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    8 ≤ len →
+      List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerRetire.closeTag ∨
+          List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerGrant.tag →
+        Program.BankExtra.two (s.readU64 (Program.OwnerPair.message p xs))
+@Program.BankArity.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length ≠ 2 →
+      8 ≤ len →
+        List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerRetire.closeTag ∨
+            List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerGrant.tag →
+          Program.BankCount.Refused s p
+structure Program.BankOwner.Environment (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (r : Venue.CashAccounts.Runtime) : Prop
+number of parameters: 5
+fields:
+  Program.BankOwner.Environment.wire : LeanSVM.Verify.ValidSerializedInput s p xs len
+  Program.BankOwner.Environment.runtime : ∀ (a d : LeanSVM.Verify.SerializedAccSpec),
+      xs = [a, d] → Program.BankCalls.Context s p a d len r
+constructor:
+  Program.BankOwner.Environment.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime} (wire : LeanSVM.Verify.ValidSerializedInput s p xs len)
+    (runtime : ∀ (a d : LeanSVM.Verify.SerializedAccSpec), xs = [a, d] → Program.BankCalls.Context s p a d len r) :
+    Program.BankOwner.Environment s p xs len r
+def Program.BankOwner.Allowed : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.CashAccounts.Runtime → Prop :=
+fun s p xs len r => ∃ a d, xs = [a, d] ∧ Program.BankCalls.Admitted s p a d len r
+@Program.BankOwner.two : ∀ {xs : List LeanSVM.Verify.SerializedAccSpec}, xs.length = 2 → ∃ x y, xs = [x, y]
+@Program.BankOwner.committed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankOwner.Environment s p xs len r →
+    8 ≤ len →
+      List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerRetire.closeTag ∨
+          List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerGrant.tag →
+        Program.Owner.entry p s = LeanSVM.SvmStep.ok () t →
+          ∃ a d, xs = [a, d] ∧ Program.BankCalls.Admitted s p a d len r ∧ Program.BankReceipt.Receipt s t p a d len r
+@Program.BankOwner.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankOwner.Environment s p xs len r →
+    8 ≤ len →
+      List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerRetire.closeTag ∨
+          List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerGrant.tag →
+        (Program.GovernProof.Success (Program.Owner.entry p s) ↔ Program.BankOwner.Allowed s p xs len r)
+@Program.BankOwner.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankOwner.Environment s p xs len r →
+    8 ≤ len →
+      List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerRetire.closeTag ∨
+          List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerGrant.tag →
+        (¬Program.BankOwner.Allowed s p xs len r ↔ Program.BankCount.Refused s p)
