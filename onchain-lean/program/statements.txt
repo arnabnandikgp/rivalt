@@ -1975,6 +1975,312 @@ fun r e a p y out cash system =>
                 Program.CreateBank.Allocated w g d pid 42 a.account.key e.runtime.clearing
                     (Program.CreateBank.funds s g) (Program.CreateBank.cost s 42) ∧
                   Program.OwnerReceipt.visible s (Program.Create.protocol g d sys pid s) = s
+structure Program.CreateSingle.Mapping (s args : LeanSVM.SvmState) (g d sys pid buf count space : LeanSVM.Ptr)
+  (e : Venue.Governance.Env) (a p y : Venue.CashWire.Raw) (seeds : List Venue.Wire.Bytes) : Prop
+number of parameters: 14
+fields:
+  Program.CreateSingle.Mapping.input : Program.CreateFresh.Linked s g d sys a p y 0
+  Program.CreateSingle.Mapping.room : UInt64.toNat buf + 160 ≤ 2 ^ 64
+  Program.CreateSingle.Mapping.small : count ≤ 5
+  Program.CreateSingle.Mapping.derives : e.derive seeds =
+      Program.CreateFind.result buf (Program.CreateSingle.search args buf count pid)
+  Program.CreateSingle.Mapping.image : ∀ (u : LeanSVM.SvmState),
+      Program.CreateSingle.search args buf count pid = LeanSVM.SvmStep.ok 0 u →
+        Program.AccountImage.KeyAt u (LeanSVM.AccountView.keyPtr d) p.account.key
+  Program.CreateSingle.Mapping.schedule : ∀ (u : LeanSVM.SvmState),
+      Program.CreateSingle.search args buf count pid = LeanSVM.SvmStep.ok 0 u →
+        (Program.CreateFind.finish u buf count).rent = s.rent
+  Program.CreateSingle.Mapping.bank : Program.CreateFresh.Ready a p y 0 →
+      ∀ (b : UInt8),
+        e.derive seeds = some (p.account.key, b) →
+          ∀ (u : LeanSVM.SvmState),
+            Program.CreateSingle.search args buf count pid = LeanSVM.SvmStep.ok 0 u →
+              Program.CreateBank.Bank (Program.CreateFind.finish u buf count) g d sys pid space buf a.account.key
+                e.runtime.clearing (Program.CreateBank.funds s g)
+constructor:
+  Program.CreateSingle.Mapping.mk {s args : LeanSVM.SvmState} {g d sys pid buf count space : LeanSVM.Ptr}
+    {e : Venue.Governance.Env} {a p y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes}
+    (input : Program.CreateFresh.Linked s g d sys a p y 0) (room : UInt64.toNat buf + 160 ≤ 2 ^ 64) (small : count ≤ 5)
+    (derives : e.derive seeds = Program.CreateFind.result buf (Program.CreateSingle.search args buf count pid))
+    (image :
+      ∀ (u : LeanSVM.SvmState),
+        Program.CreateSingle.search args buf count pid = LeanSVM.SvmStep.ok 0 u →
+          Program.AccountImage.KeyAt u (LeanSVM.AccountView.keyPtr d) p.account.key)
+    (schedule :
+      ∀ (u : LeanSVM.SvmState),
+        Program.CreateSingle.search args buf count pid = LeanSVM.SvmStep.ok 0 u →
+          (Program.CreateFind.finish u buf count).rent = s.rent)
+    (bank :
+      Program.CreateFresh.Ready a p y 0 →
+        ∀ (b : UInt8),
+          e.derive seeds = some (p.account.key, b) →
+            ∀ (u : LeanSVM.SvmState),
+              Program.CreateSingle.search args buf count pid = LeanSVM.SvmStep.ok 0 u →
+                Program.CreateBank.Bank (Program.CreateFind.finish u buf count) g d sys pid space buf a.account.key
+                  e.runtime.clearing (Program.CreateBank.funds s g)) :
+    Program.CreateSingle.Mapping s args g d sys pid buf count space e a p y seeds
+def Program.CreateSingle.Opened : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.SvmState →
+      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → Prop :=
+fun s args w g d sys pid buf count space b =>
+  Program.Create.fresh g d sys s = LeanSVM.SvmStep.ok () s ∧
+    ∃ t,
+      Program.Create.find d pid buf count args = LeanSVM.SvmStep.ok b t ∧
+        Program.Create.invoke g d sys pid space buf t = LeanSVM.SvmStep.ok () w
+def Program.CreateSingle.Permitted : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Wire.Bytes → UInt8 → Prop :=
+fun s g space e a p y seeds b =>
+  Program.CreateFresh.Ready a p y 0 ∧
+    e.derive seeds = some (p.account.key, b) ∧ Program.CreateBank.cost s space ≤ Program.CreateBank.funds s g
+@Program.CreateSingle.allocation : ∀ {s args : LeanSVM.SvmState} {g d sys pid buf count space : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {a p y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes} {b : UInt8},
+  Program.CreateSingle.Mapping s args g d sys pid buf count space e a p y seeds →
+    ∀ {w : LeanSVM.SvmState},
+      Program.CreateSingle.Opened s args w g d sys pid buf count space b →
+        Program.CreateSingle.Permitted s g space e a p y seeds b ∧
+          Program.CreateBank.Allocated w g d pid space a.account.key e.runtime.clearing (Program.CreateBank.funds s g)
+            (Program.CreateBank.cost s space)
+@Program.CreateSingle.admissible : ∀ {s args : LeanSVM.SvmState} {g d sys pid buf count space : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {a p y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes} {b : UInt8},
+  Program.CreateSingle.Mapping s args g d sys pid buf count space e a p y seeds →
+    ((∃ w, Program.CreateSingle.Opened s args w g d sys pid buf count space b) ↔
+      Program.CreateSingle.Permitted s g space e a p y seeds b)
+def Program.CreateSignStore.record : Venue.CashAccounts.Key → Venue.CashAccounts.Key → UInt8 → List UInt8 :=
+fun dom genesis b =>
+  [98, 116, 34, 233, 142, 15, 157, 99, 7, b] ++
+    (Venue.Governance.asBytes dom ++ Venue.Governance.asBytes genesis ++ Venue.Wire.encode 2 7)
+@Program.CreateSignStore.nonzero : ∀ {s : LeanSVM.SvmState} {ptr : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.AccountImage.KeyAt s ptr k → Program.Create.nonzero ptr s = LeanSVM.SvmStep.ok (decide (k ≠ 0)) s
+@Program.CreateSignStore.written : ∀ {s : LeanSVM.SvmState} {d k msg : LeanSVM.Ptr}
+  {dom genesis : Venue.CashAccounts.Key} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) xs →
+    List.length xs = 76 →
+      Program.OwnerImage.BytesAt s k (Venue.Governance.asBytes dom) →
+        Program.OwnerImage.BytesAt s msg (Venue.Governance.asBytes genesis) →
+          UInt64.toNat k + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d) →
+            UInt64.toNat (LeanSVM.AccountView.dataPtr d) + 76 ≤ UInt64.toNat msg →
+              ∀ (b : UInt8),
+                ∃ post,
+                  Program.CreateSignStore.save d k msg b s = LeanSVM.SvmStep.ok () post ∧
+                    Program.StoreImage.Updated s post (LeanSVM.AccountView.dataPtr d)
+                      (Program.CreateSignStore.record dom genesis b)
+def Program.CreateSign.ix : Venue.CashAccounts.Key → Venue.Wire.Bytes :=
+fun chain => Program.CreateSign.tag ++ Venue.Governance.asBytes chain
+def Program.CreateSign.seeds : Venue.CashWire.Raw → List (List UInt8) :=
+fun dom => [Venue.Creation.seed "sign", Venue.Governance.asBytes dom.account.key]
+def Program.CreateSign.initialized : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashAccounts.Key → UInt8 → Venue.CashWire.Raw :=
+fun e dom p chain b =>
+  {
+    account :=
+      have __src := p.account;
+      { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+    signer := p.signer, executable := p.executable, data := Program.CreateSignStore.record dom.account.key chain b }
+Program.CreateSign.host : ∀ (e : Venue.Governance.Env) (a cfg dom p y out : Venue.CashWire.Raw)
+  (chain : Venue.CashAccounts.Key),
+  Venue.Creation.dispatch e (Program.CreateSign.ix chain) [a, cfg, dom, p, y] = some [a, cfg, dom, out, y] ↔
+    Venue.GovernContract.Root e a cfg dom ∧
+      Program.CreateFresh.Ready a p y 0 ∧
+        chain ≠ 0 ∧
+          ∃ b,
+            e.derive (Program.CreateSign.seeds dom) = some (p.account.key, b) ∧
+              out = Program.CreateSign.initialized e dom p chain b
+@Program.CreateSign.run : ∀ {s : LeanSVM.SvmState} {g d sys pid : LeanSVM.Ptr} {a p y : Venue.CashWire.Raw},
+  Program.CreateFresh.Linked s g d sys a p y 0 →
+    ∀ (dom msg : LeanSVM.Ptr) (post : LeanSVM.SvmState),
+      Program.Create.signing g dom d sys pid msg s = LeanSVM.SvmStep.ok () post ↔
+        ∃ b w,
+          Program.CreateSingle.Opened s (Program.CreateSign.args s dom) w g d sys pid (Program.CreateSign.buf s) 2 76
+              b ∧
+            Program.CreateSign.complete dom d msg b w = LeanSVM.SvmStep.ok () post
+@Program.CreateSign.route : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s i xs 40 →
+    xs.length = 5 →
+      s.readU64 (Program.CreateSign.message i xs) = 15383816124850393918 →
+        Program.Create.entry i s = (Program.CreateSign.root i xs >>= fun x => Program.CreateSign.issue i xs) s
+structure Program.CreateSign.Readback (w : LeanSVM.SvmState) (dom d msg : LeanSVM.Ptr)
+  (domainKey chain : Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+fields:
+  Program.CreateSign.Readback.domain : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.keyPtr dom)
+      (Venue.Governance.asBytes domainKey)
+  Program.CreateSign.Readback.genesis : Program.OwnerImage.BytesAt w (msg + 8) (Venue.Governance.asBytes chain)
+  Program.CreateSign.Readback.left : UInt64.toNat (LeanSVM.AccountView.keyPtr dom) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr d)
+  Program.CreateSign.Readback.right : UInt64.toNat (LeanSVM.AccountView.dataPtr d) + 76 ≤ UInt64.toNat (msg + 8)
+constructor:
+  Program.CreateSign.Readback.mk {w : LeanSVM.SvmState} {dom d msg : LeanSVM.Ptr}
+    {domainKey chain : Venue.CashAccounts.Key}
+    (domain : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.keyPtr dom) (Venue.Governance.asBytes domainKey))
+    (genesis : Program.OwnerImage.BytesAt w (msg + 8) (Venue.Governance.asBytes chain))
+    (left : UInt64.toNat (LeanSVM.AccountView.keyPtr dom) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d))
+    (right : UInt64.toNat (LeanSVM.AccountView.dataPtr d) + 76 ≤ UInt64.toNat (msg + 8)) :
+    Program.CreateSign.Readback w dom d msg domainKey chain
+@Program.CreateSign.finish : ∀ {w : LeanSVM.SvmState} {dom d msg : LeanSVM.Ptr}
+  {domainKey chain : Venue.CashAccounts.Key},
+  Program.CreateSign.Readback w dom d msg domainKey chain →
+    Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 76) →
+      ∀ (b : UInt8),
+        (chain = 0 → Program.CreateSign.complete dom d msg b w = LeanSVM.SvmStep.err 6002 w) ∧
+          (chain ≠ 0 →
+            ∃ post,
+              Program.CreateSign.complete dom d msg b w = LeanSVM.SvmStep.ok () post ∧
+                Program.StoreImage.Updated w post (LeanSVM.AccountView.dataPtr d)
+                  (Program.CreateSignStore.record domainKey chain b))
+structure Program.CreateSigning.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (a c dom p y : Venue.CashWire.Raw)
+  (chain : Venue.CashAccounts.Key) : Prop
+number of parameters: 10
+fields:
+  Program.CreateSigning.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 40
+  Program.CreateSigning.Linked.count : xs.length = 5
+  Program.CreateSigning.Linked.bytes : Program.OwnerImage.BytesAt s (Program.CreateSign.message i xs)
+      (Program.CreateSign.ix chain)
+  Program.CreateSigning.Linked.authority : Program.GovernRoot.Linked s (Program.CreateSign.payer i xs)
+      (Program.CreateSign.cfg i xs) (Program.CreateSign.domainPtr i xs) (Program.CreateSign.program i xs) e a c dom
+  Program.CreateSigning.Linked.mapping : ∀ (t : LeanSVM.SvmState),
+      Program.CreateSign.root i xs s = LeanSVM.SvmStep.ok () t →
+        Program.CreateSingle.Mapping t (Program.CreateSign.args t (Program.CreateSign.domainPtr i xs))
+          (Program.CreateSign.payer i xs) (Program.CreateSign.dst i xs) (Program.CreateSign.system i xs)
+          (Program.CreateSign.program i xs) (Program.CreateSign.buf t) 2 76 e a p y (Program.CreateSign.seeds dom)
+  Program.CreateSigning.Linked.schedule : ∀ (t : LeanSVM.SvmState),
+      Program.CreateSign.root i xs s = LeanSVM.SvmStep.ok () t → t.rent = s.rent
+  Program.CreateSigning.Linked.payerWord : UInt64.toNat
+          (Program.CreateSign.payer i xs + LeanSVM.ABI.accLamportsOffset) +
+        8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CreateSign.dst i xs))
+  Program.CreateSigning.Linked.creditWord : UInt64.toNat (Program.CreateSign.dst i xs + LeanSVM.ABI.accLamportsOffset) +
+        8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CreateSign.dst i xs))
+  Program.CreateSigning.Linked.above : s.stackSp.toNat ≤
+      UInt64.toNat (Program.CreateSign.payer i xs + LeanSVM.ABI.accLamportsOffset)
+  Program.CreateSigning.Linked.kept : ∀ (t w : LeanSVM.SvmState) (b : UInt8),
+      Program.CreateSign.root i xs s = LeanSVM.SvmStep.ok () t →
+        Program.CreateSigning.Open t w i xs b →
+          Program.CreateSign.Readback w (Program.CreateSign.domainPtr i xs) (Program.CreateSign.dst i xs)
+            (Program.CreateSign.message i xs) dom.account.key chain
+constructor:
+  Program.CreateSigning.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {e : Venue.Governance.Env} {a c dom p y : Venue.CashWire.Raw} {chain : Venue.CashAccounts.Key}
+    (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 40) (count : xs.length = 5)
+    (bytes : Program.OwnerImage.BytesAt s (Program.CreateSign.message i xs) (Program.CreateSign.ix chain))
+    (authority :
+      Program.GovernRoot.Linked s (Program.CreateSign.payer i xs) (Program.CreateSign.cfg i xs)
+        (Program.CreateSign.domainPtr i xs) (Program.CreateSign.program i xs) e a c dom)
+    (mapping :
+      ∀ (t : LeanSVM.SvmState),
+        Program.CreateSign.root i xs s = LeanSVM.SvmStep.ok () t →
+          Program.CreateSingle.Mapping t (Program.CreateSign.args t (Program.CreateSign.domainPtr i xs))
+            (Program.CreateSign.payer i xs) (Program.CreateSign.dst i xs) (Program.CreateSign.system i xs)
+            (Program.CreateSign.program i xs) (Program.CreateSign.buf t) 2 76 e a p y (Program.CreateSign.seeds dom))
+    (schedule : ∀ (t : LeanSVM.SvmState), Program.CreateSign.root i xs s = LeanSVM.SvmStep.ok () t → t.rent = s.rent)
+    (payerWord :
+      UInt64.toNat (Program.CreateSign.payer i xs + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+        UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CreateSign.dst i xs)))
+    (creditWord :
+      UInt64.toNat (Program.CreateSign.dst i xs + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+        UInt64.toNat (LeanSVM.AccountView.dataPtr (Program.CreateSign.dst i xs)))
+    (above : s.stackSp.toNat ≤ UInt64.toNat (Program.CreateSign.payer i xs + LeanSVM.ABI.accLamportsOffset))
+    (kept :
+      ∀ (t w : LeanSVM.SvmState) (b : UInt8),
+        Program.CreateSign.root i xs s = LeanSVM.SvmStep.ok () t →
+          Program.CreateSigning.Open t w i xs b →
+            Program.CreateSign.Readback w (Program.CreateSign.domainPtr i xs) (Program.CreateSign.dst i xs)
+              (Program.CreateSign.message i xs) dom.account.key chain) :
+    Program.CreateSigning.Linked s i xs e a c dom p y chain
+def Program.CreateSigning.Eligible : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → Prop :=
+fun s i xs e a c dom p y b =>
+  Venue.GovernContract.Root e a c dom ∧
+    Program.CreateSingle.Permitted s (Program.CreateSign.payer i xs) 76 e a p y (Program.CreateSign.seeds dom) b
+def Program.CreateSigning.Allowed : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashAccounts.Key → Prop :=
+fun s i xs e a c dom p y chain =>
+  Program.CreateBank.cost s 76 ≤ Program.CreateBank.funds s (Program.CreateSign.payer i xs) ∧
+    ∃ out, Venue.Creation.dispatch e (Program.CreateSign.ix chain) [a, c, dom, p, y] = some [a, c, dom, out, y]
+def Program.CreateSigning.Effects : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Venue.Governance.Env →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashAccounts.Key → Prop :=
+fun s post i xs e a c dom p y chain =>
+  Program.CreateBank.cost s 76 ≤ Program.CreateBank.funds s (Program.CreateSign.payer i xs) ∧
+    Program.CreateBank.funds post (Program.CreateSign.payer i xs) =
+        Program.CreateBank.funds s (Program.CreateSign.payer i xs) - Program.CreateBank.cost s 76 ∧
+      Program.CreateBank.funds post (Program.CreateSign.dst i xs) = Program.CreateBank.cost s 76 ∧
+        Program.CreateBank.funds post (Program.CreateSign.payer i xs) +
+              Program.CreateBank.funds post (Program.CreateSign.dst i xs) =
+            Program.CreateBank.funds s (Program.CreateSign.payer i xs) ∧
+          ∃ w out,
+            Venue.Creation.dispatch e (Program.CreateSign.ix chain) [a, c, dom, p, y] = some [a, c, dom, out, y] ∧
+              Program.CreateBank.Allocated w (Program.CreateSign.payer i xs) (Program.CreateSign.dst i xs)
+                  (Program.CreateSign.program i xs) 76 a.account.key e.runtime.clearing
+                  (Program.CreateBank.funds s (Program.CreateSign.payer i xs)) (Program.CreateBank.cost s 76) ∧
+                Program.StoreImage.Updated w post (LeanSVM.AccountView.dataPtr (Program.CreateSign.dst i xs)) out.data
+def Program.CreateSigning.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashAccounts.Key → LeanSVM.SvmStep Unit → Prop :=
+fun s i xs e a c dom p y chain step =>
+  match step with
+  | LeanSVM.SvmStep.err code st =>
+    ¬Program.CreateSigning.Allowed s i xs e a c dom p y chain ∧ Program.OwnerReceipt.visible s step = s
+  | LeanSVM.SvmStep.ok val post => Program.CreateSigning.Effects s post i xs e a c dom p y chain
+@Program.CreateSigning.parsed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {a c dom p y : Venue.CashWire.Raw} {chain : Venue.CashAccounts.Key},
+  Program.CreateSigning.Linked s i xs e a c dom p y chain →
+    ∀ (post : LeanSVM.SvmState),
+      Program.Create.entry i s = LeanSVM.SvmStep.ok () post ↔
+        ∃ t b w,
+          Program.CreateSign.root i xs s = LeanSVM.SvmStep.ok () t ∧
+            Program.CreateSigning.Open t w i xs b ∧
+              Program.CreateSign.complete (Program.CreateSign.domainPtr i xs) (Program.CreateSign.dst i xs)
+                  (Program.CreateSign.message i xs) b w =
+                LeanSVM.SvmStep.ok () post
+@Program.CreateSigning.admitted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c dom p y : Venue.CashWire.Raw}
+  {chain : Venue.CashAccounts.Key},
+  Program.CreateSigning.Linked s i xs e a c dom p y chain →
+    ∀ (b : UInt8),
+      (∃ t w, Program.CreateSign.root i xs s = LeanSVM.SvmStep.ok () t ∧ Program.CreateSigning.Open t w i xs b) ↔
+        Program.CreateSigning.Eligible s i xs e a c dom p y b
+@Program.CreateSigning.committed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c dom p y : Venue.CashWire.Raw}
+  {chain : Venue.CashAccounts.Key},
+  Program.CreateSigning.Linked s i xs e a c dom p y chain →
+    ∀ {post : LeanSVM.SvmState},
+      Program.Create.entry i s = LeanSVM.SvmStep.ok () post →
+        Program.CreateSigning.Effects s post i xs e a c dom p y chain
+@Program.CreateSigning.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c dom p y : Venue.CashWire.Raw}
+  {chain : Venue.CashAccounts.Key},
+  Program.CreateSigning.Linked s i xs e a c dom p y chain →
+    ((∃ post, Program.Create.entry i s = LeanSVM.SvmStep.ok () post) ↔
+      Program.CreateSigning.Allowed s i xs e a c dom p y chain)
+@Program.CreateSigning.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {a c dom p y : Venue.CashWire.Raw} {chain : Venue.CashAccounts.Key},
+  Program.CreateSigning.Linked s i xs e a c dom p y chain →
+    Program.CreateSigning.Receipt s i xs e a c dom p y chain (Program.Create.entry i s)
 @Program.RegisterProof.mark : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
   Program.OwnerImage.BytesAt s p a.data →
     List.length a.data = 34 →

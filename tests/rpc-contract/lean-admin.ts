@@ -881,6 +881,39 @@ for (const v of [0, 19]) {
     { create: [signing], error: v === 0 ? 6002 : undefined },
   );
 }
+// Exercise every genesis byte independently, including word boundaries.
+for (let offset = 0; offset < 32; offset++) {
+  const genesis = new Uint8Array(32);
+  genesis[offset] = 0x80;
+  await compare(
+    "signing-byte-" + offset,
+    c.getInitializeSigningDomainInstruction({ ...authority, signing, genesis }),
+    { create: [signing] },
+  );
+}
+const signingRent = rent(76n);
+for (const budget of [
+  signingRent - 1n,
+  signingRent,
+  signingRent + 1n,
+  signingRent + rent(0n) - 1n,
+  signingRent + rent(0n),
+]) {
+  await compare(
+    "signing-budget-" + budget,
+    c.getInitializeSigningDomainInstruction({
+      ...authority,
+      signing,
+      genesis: new Uint8Array(32).fill(19),
+    }),
+    {
+      create: [signing],
+      budget,
+      rentFailure: budget > signingRent && budget < signingRent + rent(0n),
+      error: budget < signingRent ? 1 : undefined,
+    },
+  );
+}
 for (const mode of [0, 1, 2]) {
   await compare(
     "margin-" + mode,
