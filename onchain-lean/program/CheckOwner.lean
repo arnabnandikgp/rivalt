@@ -10,7 +10,8 @@ run_cmd do
     let mod := env.header.moduleNames[idx.toNat]!
     unless [`OwnerDelegate, `OwnerProof, `OwnerBytes, `OwnerScan, `OwnerFresh, `OwnerIndex, `OwnerContext,
             `OwnerEntry, `OwnerImage, `OwnerScratch, `Output, `OwnerOutput,
-            `AccountImage, `Address, `OwnerAdmission, `Owner, `Govern, `GovernProof, `GovernCopy,
+            `AccountImage, `Address, `OwnerAdmission, `OwnerErrors, `OwnerEvents, `OwnerReceipt,
+            `Owner, `Govern, `GovernProof, `GovernCopy,
             `GovernRevision, `GovernRole].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
@@ -37,6 +38,8 @@ run_cmd do
       ``Program.AccountImage.keyEq,``Program.Address.marginCheck,``Program.Address.marketCheck,
       ``Program.OwnerAdmission.accounts,``Program.OwnerAdmission.commit,
       ``Program.OwnerAdmission.acceptedImage,``Program.OwnerAdmission.refused,
+      ``Program.OwnerErrors.run,``Program.OwnerErrors.rollback,``Program.OwnerEvents.silent,
+      ``Program.OwnerReceipt.agrees,
       ``Program.GovernProof.statusStep,``Program.GovernProof.statusReadback,
       ``Program.GovernCopy.signedStatus,``Program.GovernCopy.signedConfig,
       ``Program.GovernCopy.copyReadback,``Program.GovernCopy.configStep,

@@ -28,10 +28,12 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
   for mod in Owner OwnerProof OwnerDelegate Govern GovernProof GovernCopy GovernRevision \
     GovernRole OwnerBytes OwnerScan OwnerFresh OwnerIndex OwnerContext \
     OwnerEntry OwnerImage OwnerScratch Output OwnerOutput \
-    AccountImage Address OwnerAdmission ProgramProofs; do
+    AccountImage Address OwnerAdmission OwnerErrors OwnerEvents OwnerReceipt ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
+  lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/Statements.lean" >"$out/statements.txt"
+  diff -u "$here/statements.txt" "$out/statements.txt"
   leanchecker --fresh ProgramProofs
   "$bin/lean-svm" build Owner Program.Owner.entry --certify -o "$out/owner.so"
   "$bin/lean-svm" build Govern Program.Govern.entry --certify -o "$out/govern.so"
