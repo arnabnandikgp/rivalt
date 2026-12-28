@@ -180,7 +180,11 @@ run_cmd do
             `ReleaseSlot, `ReleaseQuote, `ReleasePool,
             `ReleaseCharged, `ReleaseChargeFrame, `ReleaseChargeImage,
             `ReleaseChargeLedger, `ReleaseCollectRow, `ReleaseCollectPaid,
-            `ReleaseCollectCheck].contains mod do continue
+            `ReleaseCollectCheck,
+            `ReleaseReorder, `ReleaseFlow, `ReleaseFlowMember,
+            `ReleaseFlowPages, `ReleaseFlowInputs, `ReleaseFlowTail,
+            `ReleaseFlowBank, `ReleaseFlowWrite, `ReleaseFlowResult,
+            `ReleaseFlowRefusal].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1166,6 +1170,20 @@ run_cmd do
       ``Program.ReleaseCollectCheck.applies,``Program.ReleaseCollectCheck.applied,
       ``Program.ReleaseCollectCheck.receipt,``Program.ReleaseCollectCheck.decision,
       ``Program.ReleaseCollectCheck.finish,``Program.ReleaseCollectCheck.unused,
-      ``Program.ReleaseCollectCheck.entry] do
+      ``Program.ReleaseCollectCheck.entry,
+      ``Program.ReleaseReorder.order,``Program.ReleaseFlow.frame,
+      ``Program.ReleaseFlowMember.member,``Program.ReleaseFlowMember.record,
+      ``Program.ReleaseFlowMember.region,``Program.ReleaseFlowMember.word,
+      ``Program.ReleaseFlowPages.pair,``Program.ReleaseFlowPages.dispatch,
+      ``Program.ReleaseFlowPages.advance,``Program.ReleaseFlowInputs.branch,
+      ``Program.ReleaseFlowInputs.headers,``Program.ReleaseFlowInputs.carry,
+      ``Program.ReleaseFlowTail.ready,``Program.ReleaseFlowTail.receipt,
+      ``Program.ReleaseFlowTail.decision,``Program.ReleaseFlowTail.rollback,
+      ``Program.ReleaseFlowBank.lookup,``Program.ReleaseFlowBank.unchanged,
+      ``Program.ReleaseFlowBank.outside,``Program.ReleaseFlowBank.unrelated,
+      ``Program.ReleaseFlowWrite.keep,``Program.ReleaseFlowWrite.fixed,
+      ``Program.ReleaseFlowWrite.poolImage,``Program.ReleaseFlowResult.append,
+      ``Program.ReleaseFlowResult.result,``Program.ReleaseFlowRefusal.unused,
+      ``Program.ReleaseFlowRefusal.late] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
