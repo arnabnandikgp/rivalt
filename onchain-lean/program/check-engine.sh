@@ -43,6 +43,7 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     CreateLayoutStore CreateLayoutGuard CreateLayout CreateLayoutEntry \
     CreateGrantClock CreateGrantStore CreateGrant CreateGrantEntry \
     CreateIsoParent CreateIsoStore CreateIsoGuard CreateIso CreateIsoWrite CreateIsoEntry \
+    CreateListGate CreateListStore CreateListHost CreateListBank CreateList CreateListWrite CreateListEntry \
     Observe ObserveProof ObserveRetain \
     Activate ActivateProof Wide WideProof Fund Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"

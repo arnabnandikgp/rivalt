@@ -872,6 +872,59 @@ for (const [crossEligible, nextMarket] of [
     },
   );
 }
+// Listing debits the same payer first for Market, then for MarketState.
+// A late counter or flag refusal must also undo both allocations.
+const marketRent = rent(83n);
+const listingRent = marketRent + rent(51n);
+for (const budget of [
+  marketRent - 1n,
+  marketRent,
+  marketRent + 1n,
+  listingRent - 1n,
+  listingRent,
+  listingRent + 1n,
+  listingRent + rent(0n) - 1n,
+  listingRent + rent(0n),
+]) {
+  await compare(
+    "list-budget-" + budget,
+    c.getListMarketInstruction({ ...terms, id: 3, crossEligible: 1 }),
+    {
+      create: [market, marketState],
+      budget,
+      rentFailure: budget > listingRent && budget < listingRent + rent(0n),
+      error: budget < listingRent ? 1 : undefined,
+    },
+  );
+}
+for (const id of [0, 0x7fffffff, 0x80000000, 0xfffffffe, 0xffffffff]) {
+  const [listed] = await pda("market", u32(id));
+  const [state] = await pda("mstate", u32(id));
+  for (const crossEligible of [0, 1, 2, 255]) {
+    for (const nextMarket of [id, id === 0 ? 1 : id - 1]) {
+      await compare(
+        `list-id-${id}-${crossEligible}-${nextMarket}`,
+        c.getListMarketInstruction({
+          ...authority,
+          market: listed,
+          marketState: state,
+          id,
+          crossEligible,
+        }),
+        {
+          create: [listed, state],
+          nextMarket,
+          error:
+            crossEligible > 1 || id !== nextMarket
+              ? 6007
+              : id === 0xffffffff
+                ? 6010
+                : undefined,
+        },
+      );
+    }
+  }
+}
 for (const v of [0, 19]) {
   await compare(
     "signing-" + v,
