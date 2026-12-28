@@ -51,5 +51,6 @@ import CollectHandoff
 import CollectCopy
 import CollectPayLoop
 import CollectRowFinal
+import CollectPortfolioEnd
 import TickProof
 import Release

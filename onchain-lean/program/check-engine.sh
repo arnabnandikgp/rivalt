@@ -154,7 +154,10 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     CollectPayload CollectLogSource CollectLogFrame CollectLogged \
     CollectApply CollectPayGroup CollectPayLoop \
     CollectShard CollectShardCheck CollectShardHost \
-    CollectCarry CollectRowReceipt CollectPostImage CollectRowFinal Tick TickProof Release ProgramProofs; do
+    CollectCarry CollectRowReceipt CollectPostImage CollectRowFinal \
+    CollectSeries CollectPair CollectSweep \
+    CollectBits CollectWitness CollectRegister CollectFirstSet \
+    CollectPayEnd CollectPayPaid CollectPrepare CollectPortfolioEnd Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
