@@ -11441,6 +11441,392 @@ Program.WideProof.signed : ∀ (a b d : Nat),
           Venue.Epoch.divide (if negative = true then -↑(b * a) else ↑(b * a)) d =
             { ticks := if negative = true then -↑qr.fst else ↑qr.fst,
               remainder := if negative = true then -↑qr.snd else ↑qr.snd, denominator := d }
+def Program.WideValue.join : UInt64 → UInt64 → Nat :=
+fun lo hi => lo.toNat + 2 ^ 64 * hi.toNat
+Program.WideValue.bound : ∀ (lo hi : UInt64), Program.WideValue.join lo hi < 2 ^ 128
+Program.WideValue.add : ∀ (a b c d : UInt64),
+  Program.WideValue.join (a + c) (b + d + if a + c < a then 1 else 0) =
+    (Program.WideValue.join a b + Program.WideValue.join c d) % 2 ^ 128
+Program.WideValue.sub : ∀ (a b c d : UInt64),
+  Program.WideValue.join (a - c) (b - d - if a < c then 1 else 0) =
+    (2 ^ 128 + Program.WideValue.join a b - Program.WideValue.join c d) % 2 ^ 128
+Program.WideValue.neg : ∀ (lo hi : UInt64),
+  Program.WideValue.join (0 - lo) (0 - hi - if (lo == 0) = true then 0 else 1) =
+    (2 ^ 128 - Program.WideValue.join lo hi) % 2 ^ 128
+Program.WideValue.lt : ∀ (a b c d : UInt64),
+  (decide (b < d) || b == d && decide (a < c)) = true ↔ Program.WideValue.join a b < Program.WideValue.join c d
+Program.WideValue.zero : ∀ (a b : UInt64), (a ||| b == 0) = true ↔ Program.WideValue.join a b = 0
+Program.WideValue.times : ∀ (lo hi factor : UInt64),
+  Program.WideValue.join (lo * factor) (Program.Wide.highProduct lo factor + hi * factor) =
+    Program.WideValue.join lo hi * factor.toNat % 2 ^ 128
+Program.WideValue.shift : ∀ (lo hi k : UInt64),
+  have low := lo <<< 1 + k;
+  Program.WideValue.join low (hi <<< 1 + lo >>> 63 + if low < k then 1 else 0) =
+    (2 * Program.WideValue.join lo hi + k.toNat) % 2 ^ 128
+def Program.WideMemory.value : LeanSVM.SvmState → LeanSVM.Ptr → Nat :=
+fun s p => Program.WideValue.join (s.readU64 p) (s.readU64 (p + 8))
+def Program.WideMemory.Fits : LeanSVM.Ptr → Prop :=
+fun p => UInt64.toNat p + 16 ≤ 2 ^ 64
+def Program.WideMemory.Apart : LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun p q => UInt64.toNat p + 16 ≤ UInt64.toNat q ∨ UInt64.toNat q + 16 ≤ UInt64.toNat p
+def Program.WideMemory.Outside : LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun p x => ¬LeanSVM.Verify.inSpanNat p 16 x
+structure Program.WideMemory.Stored (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr) (v : Nat) : Prop
+number of parameters: 4
+fields:
+  Program.WideMemory.Stored.eq : Program.WideMemory.value t p = v
+  Program.WideMemory.Stored.keep : ∀ (x : LeanSVM.Ptr), Program.WideMemory.Outside p x → t.mem x = s.mem x
+  Program.WideMemory.Stored.level : t.stackSp = s.stackSp
+  Program.WideMemory.Stored.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.WideMemory.Stored.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {v : Nat}
+    (eq : Program.WideMemory.value t p = v)
+    (keep : ∀ (x : LeanSVM.Ptr), Program.WideMemory.Outside p x → t.mem x = s.mem x) (level : t.stackSp = s.stackSp)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.WideMemory.Stored s t p v
+Program.WideMemory.size : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr), Program.WideMemory.value s p < 2 ^ 128
+@Program.WideMemory.read : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    ∀ (i : Nat), i + 16 ≤ List.length xs → Program.WideMemory.value s (p + UInt64.ofNat i) = Venue.Wire.read xs i 16
+Program.WideMemory.bytes : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr),
+  Program.WideMemory.Fits p → Program.OwnerImage.BytesAt s p (Venue.Wire.encode 16 (Program.WideMemory.value s p))
+@Program.WideMemory.unchanged : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    (∀ (x : LeanSVM.Ptr), UInt64.toNat p ≤ UInt64.toNat x → UInt64.toNat x < UInt64.toNat p + 16 → t.mem x = s.mem x) →
+      Program.WideMemory.value t p = Program.WideMemory.value s p
+@Program.WideMemory.Stored.other : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {v : Nat},
+  Program.WideMemory.Stored s t p v →
+    Program.WideMemory.Fits q →
+      Program.WideMemory.Apart p q → Program.WideMemory.value t q = Program.WideMemory.value s q
+@Program.WideMemory.Stored.append : ∀ {s t u : LeanSVM.SvmState} {p : LeanSVM.Ptr} {v w : Nat},
+  Program.WideMemory.Stored s t p v → Program.WideMemory.Stored t u p w → Program.WideMemory.Stored s u p w
+def Program.WideMemory.put : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p lo hi => (s.writeU64 p lo).writeU64 (p + 8) hi
+Program.WideMemory.set : ∀ (s : LeanSVM.SvmState) (p lo hi : LeanSVM.Ptr),
+  Program.WideMemory.Fits p →
+    Program.Wide.set p lo hi s = LeanSVM.SvmStep.ok () (Program.WideMemory.put s p lo hi) ∧
+      Program.WideMemory.Stored s (Program.WideMemory.put s p lo hi) p (Program.WideValue.join lo hi)
+def Program.WideOperation.Writes : LeanSVM.SvmState → LeanSVM.SolanaM Unit → LeanSVM.Ptr → Nat → Prop :=
+fun s op p n => ∃ t, op s = LeanSVM.SvmStep.ok () t ∧ Program.WideMemory.Stored s t p n
+Program.WideOperation.set : ∀ (s : LeanSVM.SvmState) {p : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    ∀ (lo hi : UInt64), Program.WideOperation.Writes s (Program.Wide.set p lo hi) p (Program.WideValue.join lo hi)
+Program.WideOperation.less : ∀ (s : LeanSVM.SvmState) (x y : LeanSVM.Ptr),
+  Program.Wide.less x y s = LeanSVM.SvmStep.ok (decide (Program.WideMemory.value s x < Program.WideMemory.value s y)) s
+Program.WideOperation.zero : ∀ (s : LeanSVM.SvmState) (x : LeanSVM.Ptr),
+  Program.Wide.zero x s = LeanSVM.SvmStep.ok (decide (Program.WideMemory.value s x = 0)) s
+Program.WideOperation.sign : ∀ (s : LeanSVM.SvmState) (x : LeanSVM.Ptr),
+  Program.Wide.sign x s = LeanSVM.SvmStep.ok (decide (2 ^ 127 ≤ Program.WideMemory.value s x)) s
+Program.WideOperation.add : ∀ (s : LeanSVM.SvmState) {p : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    ∀ (x y : LeanSVM.Ptr),
+      Program.WideOperation.Writes s (Program.Wide.add p x y) p
+        ((Program.WideMemory.value s x + Program.WideMemory.value s y) % 2 ^ 128)
+Program.WideOperation.sub : ∀ (s : LeanSVM.SvmState) {p : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    ∀ (x y : LeanSVM.Ptr),
+      Program.WideOperation.Writes s (Program.Wide.sub p x y) p
+        ((2 ^ 128 + Program.WideMemory.value s x - Program.WideMemory.value s y) % 2 ^ 128)
+Program.WideOperation.negate : ∀ (s : LeanSVM.SvmState) {p : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    ∀ (x : LeanSVM.Ptr),
+      Program.WideOperation.Writes s (Program.Wide.negate p x) p ((2 ^ 128 - Program.WideMemory.value s x) % 2 ^ 128)
+Program.WideOperation.times : ∀ (s : LeanSVM.SvmState) {p : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    ∀ (x k : LeanSVM.Ptr),
+      Program.WideOperation.Writes s (Program.Wide.times p x k) p
+        (Program.WideMemory.value s x * UInt64.toNat k % 2 ^ 128)
+Program.WideOperation.product : ∀ (s : LeanSVM.SvmState) {p : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    ∀ (a b : UInt64), Program.WideOperation.Writes s (Program.Wide.product p a b) p (a.toNat * b.toNat)
+Program.WideOperation.copy : ∀ (s : LeanSVM.SvmState) {p : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    ∀ (x : LeanSVM.Ptr), Program.WideOperation.Writes s (Program.Wide.copy p x) p (Program.WideMemory.value s x)
+Program.WideOperation.abs : ∀ (s : LeanSVM.SvmState) {p : LeanSVM.Ptr},
+  Program.WideMemory.Fits p →
+    ∀ (x : LeanSVM.Ptr),
+      Program.WideOperation.Writes s (Program.Wide.abs p x) p
+        (if 2 ^ 127 ≤ Program.WideMemory.value s x then 2 ^ 128 - Program.WideMemory.value s x
+        else Program.WideMemory.value s x)
+def Program.WideRemainder.extend : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r a bit => do
+  Program.Wide.add r r r
+  if (bit != 0) = true then Program.Wide.add r r a else pure ()
+def Program.WideRemainder.correct : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt64 :=
+fun r d => do
+  let __do_lift ← Program.Wide.less r d
+  have first : Bool := !__do_lift
+  have __do_jp : Unit → LeanSVM.SolanaM UInt64 := fun __r => do
+    let __do_lift ← Program.Wide.less r d
+    have second : Bool := !__do_lift
+    have __do_jp : Unit → LeanSVM.SolanaM UInt64 := fun __r =>
+      pure (if second = true then 2 else if first = true then 1 else 0)
+    if second = true then do
+        let __r ← Program.Wide.sub r r d
+        __do_jp __r
+      else __do_jp ()
+  if first = true then do
+      let __r ← Program.Wide.sub r r d
+      __do_jp __r
+    else __do_jp ()
+def Program.WideRemainder.bval : LeanSVM.Ptr → Nat :=
+fun bit => if bit = 0 then 0 else 1
+@Program.WideRemainder.extended : ∀ {s : LeanSVM.SvmState} {r a : LeanSVM.Ptr},
+  Program.WideMemory.Fits r →
+    Program.WideMemory.Fits a →
+      Program.WideMemory.Apart r a →
+        ∀ (bit : LeanSVM.Ptr),
+          2 * Program.WideMemory.value s r + Program.WideRemainder.bval bit * Program.WideMemory.value s a < 2 ^ 128 →
+            Program.WideOperation.Writes s (Program.WideRemainder.extend r a bit) r
+              (2 * Program.WideMemory.value s r + Program.WideRemainder.bval bit * Program.WideMemory.value s a)
+@Program.WideRemainder.subtract : ∀ {s : LeanSVM.SvmState} {r d : LeanSVM.Ptr},
+  Program.WideMemory.Fits r →
+    Program.WideMemory.value s d ≤ Program.WideMemory.value s r →
+      Program.WideOperation.Writes s (Program.Wide.sub r r d) r
+        (Program.WideMemory.value s r - Program.WideMemory.value s d)
+@Program.WideRemainder.corrected : ∀ {r d : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.WideMemory.Fits r →
+    Program.WideMemory.Fits d →
+      Program.WideMemory.Apart r d →
+        have k := Program.WideProof.digit (Program.WideMemory.value s r) (Program.WideMemory.value s d);
+        ∃ t,
+          Program.WideRemainder.correct r d s = LeanSVM.SvmStep.ok (UInt64.ofNat k) t ∧
+            Program.WideMemory.Stored s t r (Program.WideMemory.value s r - k * Program.WideMemory.value s d)
+def Program.WideStep.shift : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q digit => do
+  let old ← LeanSVM.loadU64 q
+  have low : UInt64 := old <<< 1 + digit
+  have carry : UInt64 := if low < digit then 1 else 0
+  let __do_lift ← LeanSVM.loadU64 q 8
+  Program.Wide.set q low (__do_lift <<< 1 + old >>> 63 + carry)
+Program.WideStep.shifted : ∀ (s : LeanSVM.SvmState) {q : LeanSVM.Ptr},
+  Program.WideMemory.Fits q →
+    ∀ (k : UInt64),
+      Program.WideOperation.Writes s (Program.WideStep.shift q k) q
+        ((2 * Program.WideMemory.value s q + k.toNat) % 2 ^ 128)
+@Program.WideStep.branch : ∀ {α β : Type} {p : Prop} [inst : Decidable p] (x y : LeanSVM.SolanaM α)
+  (f : α → LeanSVM.SolanaM β), (if p then x else y) >>= f = if p then x >>= f else y >>= f
+Program.WideStep.parts : ∀ (q r a d bit : LeanSVM.Ptr),
+  Program.Wide.step q r a d bit = do
+    Program.WideRemainder.extend r a bit
+    let k ← Program.WideRemainder.correct r d
+    Program.WideStep.shift q k
+structure Program.WideStep.Layout (q r a d : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.WideStep.Layout.fq : Program.WideMemory.Fits q
+  Program.WideStep.Layout.fr : Program.WideMemory.Fits r
+  Program.WideStep.Layout.fa : Program.WideMemory.Fits a
+  Program.WideStep.Layout.fd : Program.WideMemory.Fits d
+  Program.WideStep.Layout.qr : Program.WideMemory.Apart q r
+  Program.WideStep.Layout.qa : Program.WideMemory.Apart q a
+  Program.WideStep.Layout.qd : Program.WideMemory.Apart q d
+  Program.WideStep.Layout.ra : Program.WideMemory.Apart r a
+  Program.WideStep.Layout.rd : Program.WideMemory.Apart r d
+constructor:
+  Program.WideStep.Layout.mk {q r a d : LeanSVM.Ptr} (fq : Program.WideMemory.Fits q) (fr : Program.WideMemory.Fits r)
+    (fa : Program.WideMemory.Fits a) (fd : Program.WideMemory.Fits d) (qr : Program.WideMemory.Apart q r)
+    (qa : Program.WideMemory.Apart q a) (qd : Program.WideMemory.Apart q d) (ra : Program.WideMemory.Apart r a)
+    (rd : Program.WideMemory.Apart r d) : Program.WideStep.Layout q r a d
+structure Program.WideStep.Frame (s t : LeanSVM.SvmState) (q r : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.WideStep.Frame.keep : ∀ (p : LeanSVM.Ptr),
+      Program.WideMemory.Outside q p → Program.WideMemory.Outside r p → t.mem p = s.mem p
+  Program.WideStep.Frame.level : t.stackSp = s.stackSp
+  Program.WideStep.Frame.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.WideStep.Frame.mk {s t : LeanSVM.SvmState} {q r : LeanSVM.Ptr}
+    (keep : ∀ (p : LeanSVM.Ptr), Program.WideMemory.Outside q p → Program.WideMemory.Outside r p → t.mem p = s.mem p)
+    (level : t.stackSp = s.stackSp) (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.WideStep.Frame s t q r
+@Program.WideStep.Frame.thenFrame : ∀ {s t u : LeanSVM.SvmState} {q r : LeanSVM.Ptr},
+  Program.WideStep.Frame s t q r → Program.WideStep.Frame t u q r → Program.WideStep.Frame s u q r
+@Program.WideStep.Frame.other : ∀ {s t : LeanSVM.SvmState} {q r p : LeanSVM.Ptr},
+  Program.WideStep.Frame s t q r →
+    Program.WideMemory.Fits p →
+      Program.WideMemory.Apart q p →
+        Program.WideMemory.Apart r p → Program.WideMemory.value t p = Program.WideMemory.value s p
+def Program.WideStep.Prefix : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Nat → Prop :=
+fun s q r a d n =>
+  Program.WideMemory.value s q * Program.WideMemory.value s d + Program.WideMemory.value s r =
+      n * Program.WideMemory.value s a ∧
+    Program.WideMemory.value s r < Program.WideMemory.value s d ∧
+      Program.WideMemory.value s a ≤ Program.WideMemory.value s d ∧ Program.WideMemory.value s d < 2 ^ 126
+@Program.WideStep.advance : ∀ {s : LeanSVM.SvmState} {q r a d : LeanSVM.Ptr},
+  Program.WideStep.Layout q r a d →
+    ∀ (bit : LeanSVM.Ptr) {n : Nat},
+      Program.WideStep.Prefix s q r a d n →
+        2 * n + Program.WideRemainder.bval bit < 2 ^ 72 →
+          ∃ t,
+            Program.Wide.step q r a d bit s = LeanSVM.SvmStep.ok () t ∧
+              Program.WideStep.Frame s t q r ∧
+                Program.WideStep.Prefix t q r a d (2 * n + Program.WideRemainder.bval bit)
+Program.WideOctet.bit : ∀ (v mask : UInt64) (i : Nat),
+  mask.toNat = 2 ^ i → Program.WideRemainder.bval (v &&& mask) = v.toNat / 2 ^ i % 2
+Program.WideOctet.byte : ∀ (v : UInt64),
+  v.toNat < 256 →
+    ∀ (n : Nat),
+      2 *
+            (2 *
+                (2 *
+                    (2 *
+                        (2 *
+                            (2 *
+                                (2 * (2 * n + Program.WideRemainder.bval (v &&& 128)) +
+                                  Program.WideRemainder.bval (v &&& 64)) +
+                              Program.WideRemainder.bval (v &&& 32)) +
+                          Program.WideRemainder.bval (v &&& 16)) +
+                      Program.WideRemainder.bval (v &&& 8)) +
+                  Program.WideRemainder.bval (v &&& 4)) +
+              Program.WideRemainder.bval (v &&& 2)) +
+          Program.WideRemainder.bval (v &&& 1) =
+        256 * n + v.toNat
+def Program.WideOctet.Advances : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit → Nat → Nat → Prop :=
+fun q r a d op n m =>
+  ∀ (s : LeanSVM.SvmState),
+    Program.WideStep.Prefix s q r a d n →
+      m < 2 ^ 72 →
+        ∃ t, op s = LeanSVM.SvmStep.ok () t ∧ Program.WideStep.Frame s t q r ∧ Program.WideStep.Prefix t q r a d m
+@Program.WideOctet.next : ∀ {q r a d : LeanSVM.Ptr} {n : Nat} {rest : LeanSVM.SolanaM Unit} {m : Nat},
+  Program.WideStep.Layout q r a d →
+    ∀ (b : LeanSVM.Ptr),
+      Program.WideOctet.Advances q r a d rest (2 * n + Program.WideRemainder.bval b) m →
+        2 * n + Program.WideRemainder.bval b ≤ m →
+          Program.WideOctet.Advances q r a d
+            (do
+              Program.Wide.step q r a d b
+              rest)
+            n m
+@Program.WideOctet.octet : ∀ {q r a d : LeanSVM.Ptr},
+  Program.WideStep.Layout q r a d →
+    ∀ (v : UInt64),
+      v.toNat < 256 →
+        ∀ (n : Nat), Program.WideOctet.Advances q r a d (Program.Wide.octet q r a d v) n (256 * n + v.toNat)
+def Program.WideScan.scan : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Nat → LeanSVM.SolanaM Unit :=
+fun q r a b d x => Nat.brecOn x (Program.WideScan.scan._f q r a b d)
+structure Program.WideScan.Layout (q r a b d : LeanSVM.Ptr) : Prop
+number of parameters: 5
+parents:
+  Program.WideScan.Layout.toLayout : Program.WideStep.Layout q r a d
+fields:
+  Program.WideStep.Layout.fq : Program.WideMemory.Fits q
+  Program.WideStep.Layout.fr : Program.WideMemory.Fits r
+  Program.WideStep.Layout.fa : Program.WideMemory.Fits a
+  Program.WideStep.Layout.fd : Program.WideMemory.Fits d
+  Program.WideStep.Layout.qr : Program.WideMemory.Apart q r
+  Program.WideStep.Layout.qa : Program.WideMemory.Apart q a
+  Program.WideStep.Layout.qd : Program.WideMemory.Apart q d
+  Program.WideStep.Layout.ra : Program.WideMemory.Apart r a
+  Program.WideStep.Layout.rd : Program.WideMemory.Apart r d
+  Program.WideScan.Layout.fb : Program.WideMemory.Fits b
+  Program.WideScan.Layout.qb : Program.WideMemory.Apart q b
+  Program.WideScan.Layout.rb : Program.WideMemory.Apart r b
+constructor:
+  Program.WideScan.Layout.mk {q r a b d : LeanSVM.Ptr} (toLayout : Program.WideStep.Layout q r a d)
+    (fb : Program.WideMemory.Fits b) (qb : Program.WideMemory.Apart q b) (rb : Program.WideMemory.Apart r b) :
+    Program.WideScan.Layout q r a b d
+field notation resolution order:
+  Program.WideScan.Layout, Program.WideStep.Layout
+@Program.WideScan.byte : ∀ {b : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.WideMemory.Fits b →
+    ∀ (i : Nat), i < 16 → (s.readU8 (b + UInt64.ofNat i)).toUInt64.toNat = Program.WideMemory.value s b / 256 ^ i % 256
+@Program.WideScan.run : ∀ {s : LeanSVM.SvmState} {q r a b d : LeanSVM.Ptr},
+  Program.WideScan.Layout q r a b d →
+    ∀ (i : Nat),
+      i ≤ 9 →
+        Program.WideMemory.value s b < 2 ^ 72 →
+          Program.WideStep.Prefix s q r a d (Program.WideMemory.value s b / 256 ^ i) →
+            ∃ t,
+              Program.WideScan.scan q r a b d i s = LeanSVM.SvmStep.ok () t ∧
+                Program.WideStep.Frame s t q r ∧ Program.WideStep.Prefix t q r a d (Program.WideMemory.value s b)
+@Program.WideScan.nine : ∀ {s : LeanSVM.SvmState} {q r a b d : LeanSVM.Ptr},
+  Program.WideScan.Layout q r a b d →
+    Program.WideMemory.value s b < 2 ^ 72 →
+      Program.WideStep.Prefix s q r a d 0 →
+        ∃ t,
+          Program.WideScan.scan q r a b d 9 s = LeanSVM.SvmStep.ok () t ∧
+            Program.WideStep.Frame s t q r ∧
+              Program.WideMemory.value t q =
+                  Program.WideMemory.value s b * Program.WideMemory.value s a / Program.WideMemory.value s d ∧
+                Program.WideMemory.value t r =
+                  Program.WideMemory.value s b * Program.WideMemory.value s a % Program.WideMemory.value s d
+def Program.WideDivide.ready : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a b d => do
+  let __do_lift ← Program.Wide.zero d
+  let __do_lift_1 ← Program.Wide.less d a
+  let __do_lift_2 ← LeanSVM.loadU64 d 8
+  Program.Owner.check (!__do_lift && !__do_lift_1 && decide (__do_lift_2 < 4611686018427387904))
+  let __do_lift ← LeanSVM.loadU64 b 8
+  Program.Owner.check (decide (__do_lift < 256))
+def Program.WideDivide.Allowed : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s a b d =>
+  0 < Program.WideMemory.value s d ∧
+    Program.WideMemory.value s a ≤ Program.WideMemory.value s d ∧
+      Program.WideMemory.value s d < 2 ^ 126 ∧ Program.WideMemory.value s b < 2 ^ 72
+def Program.WideDivide.init : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q r => do
+  Program.Wide.set q 0 0
+  Program.Wide.set r 0 0
+def Program.WideDivide.finish : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun q r negative =>
+  if negative = true then do
+    Program.Wide.negate q q
+    Program.Wide.negate r r
+  else pure ()
+Program.WideDivide.parts : ∀ (q r a b d : LeanSVM.Ptr) (negative : Bool),
+  Program.Wide.divide q r a b d negative = do
+    Program.WideDivide.ready a b d
+    Program.WideDivide.init q r
+    Program.WideScan.scan q r a b d 9
+    Program.WideDivide.finish q r negative
+Program.WideDivide.high : ∀ (s : LeanSVM.SvmState) (b d : LeanSVM.Ptr),
+  (s.readU64 (d + 8) < 4611686018427387904 ↔ Program.WideMemory.value s d < 2 ^ 126) ∧
+    (s.readU64 (b + 8) < 256 ↔ Program.WideMemory.value s b < 2 ^ 72)
+Program.WideDivide.guard : ∀ (s t : LeanSVM.SvmState) (a b d : LeanSVM.Ptr),
+  Program.WideDivide.ready a b d s = LeanSVM.SvmStep.ok () t ↔ Program.WideDivide.Allowed s a b d ∧ t = s
+@Program.WideDivide.start : ∀ {s : LeanSVM.SvmState} {q r a b d : LeanSVM.Ptr},
+  Program.WideScan.Layout q r a b d →
+    Program.WideDivide.Allowed s a b d →
+      ∃ t,
+        Program.WideDivide.init q r s = LeanSVM.SvmStep.ok () t ∧
+          Program.WideStep.Frame s t q r ∧ Program.WideStep.Prefix t q r a d 0
+def Program.WideDivide.applySign : Bool → Nat → Nat :=
+fun negative n => if negative = true then (2 ^ 128 - n) % 2 ^ 128 else n
+@Program.WideDivide.signed : ∀ {q r a b d : LeanSVM.Ptr} (s : LeanSVM.SvmState),
+  Program.WideScan.Layout q r a b d →
+    ∀ (negative : Bool),
+      ∃ t,
+        Program.WideDivide.finish q r negative s = LeanSVM.SvmStep.ok () t ∧
+          Program.WideStep.Frame s t q r ∧
+            Program.WideMemory.value t q = Program.WideDivide.applySign negative (Program.WideMemory.value s q) ∧
+              Program.WideMemory.value t r = Program.WideDivide.applySign negative (Program.WideMemory.value s r)
+def Program.WideDivide.Input : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Venue.Epoch.Quotient :=
+fun s a b d negative =>
+  Venue.Epoch.divide
+    (if negative = true then -↑(Program.WideMemory.value s b * Program.WideMemory.value s a)
+    else ↑(Program.WideMemory.value s b * Program.WideMemory.value s a))
+    (Program.WideMemory.value s d)
+def Program.WideDivide.pack : Int → Nat :=
+fun x => (x % 2 ^ 128).toNat
+Program.WideDivide.packed : ∀ (negative : Bool) (v : Nat),
+  v < 2 ^ 128 → Program.WideDivide.pack (if negative = true then -↑v else ↑v) = Program.WideDivide.applySign negative v
+@Program.WideDivide.complete : ∀ {s : LeanSVM.SvmState} {q r a b d : LeanSVM.Ptr},
+  Program.WideScan.Layout q r a b d →
+    Program.WideDivide.Allowed s a b d →
+      ∀ (negative : Bool),
+        have expected := Program.WideDivide.Input s a b d negative;
+        ∃ t,
+          Program.Wide.divide q r a b d negative s = LeanSVM.SvmStep.ok () t ∧
+            Program.WideStep.Frame s t q r ∧
+              Program.WideMemory.value t q = Program.WideDivide.pack expected.ticks ∧
+                Program.WideMemory.value t r = Program.WideDivide.pack expected.remainder
+@Program.WideDivide.accepted : ∀ {q r a b d : LeanSVM.Ptr},
+  Program.WideScan.Layout q r a b d →
+    ∀ (s : LeanSVM.SvmState) (negative : Bool),
+      (∃ t, Program.Wide.divide q r a b d negative s = LeanSVM.SvmStep.ok () t) ↔ Program.WideDivide.Allowed s a b d
 def Program.CashProof.allowed : Venue.Custody.State → UInt64 → Bool → Prop :=
 fun a n w =>
   0 < n ∧

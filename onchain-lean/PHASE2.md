@@ -198,7 +198,9 @@ Assume well-formed account contexts with distinct fresh zero-lamport destination
 
 [Wide](program/Wide.lean) handles numerators that can exceed 128 bits. [WideProof](program/WideProof.lean) establishes the full 64-by-64 product from the actual upper-word expression and the machine low word. It proves the arithmetic of a binary division step and the quotient and remainder of a scan of any fitting width. The 72-bit model agrees with signed host division toward zero for either sign when the numerator factor is at most the positive denominator. The step bounds additionally require a denominator below 2¹²⁶. See [F022](audit/FINDINGS.md#f022--funding-depth-at-the-price-limit) for the wide fixtures.
 
-The [24,504-byte binary](program/fund.sha256) passed lowering and refinement with a 96-byte entry frame and zero heap allocation. [F023](audit/FINDINGS.md#f023--funding-program-certification) records the compiler limits. Arithmetic model equality leaves the memory operations, the nine byte calls, the derivation of all input bounds, the complete funding entries and binary memory checks open.
+The [24,504-byte binary](program/fund.sha256) passed lowering and refinement with a 96-byte entry frame and zero heap allocation. [F023](audit/FINDINGS.md#f023--funding-program-certification) records the compiler limits. Binary memory checks remain open.
+
+[WideDivide.accepted and complete](program/WideDivide.lean) check the source divider on disjoint 16-byte output cells separated from the inputs. The denominator must be positive and below 2¹²⁶, the first unsigned factor at most the denominator and the second below 2⁷². The proof derives these conditions from successful execution and constructs a successful run given the conditions. It follows all [nine octets](program/WideScan.lean), including both possible corrections per bit, and both sign choices. The result words encode the exact host quotient and signed remainder. Stack height, trace and every byte outside the two outputs are preserved. Deriving these bounds from the premium and finalization callers and proving both complete entries remain open.
 
 ### Activation program
 

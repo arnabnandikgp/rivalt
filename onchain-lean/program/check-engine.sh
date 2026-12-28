@@ -76,7 +76,10 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     ActivateInsurance ActivateLaneKey ActivateLane \
     ActivateReserves ActivateAdmission ActivateRoute \
     ActivateInput ActivateEntry \
-    Wide WideProof Fund Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
+    Wide WideProof \
+    WideValue WideMemory WideOperation WideRemainder \
+    WideStep WideOctet WideScan WideDivide \
+    Fund Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"

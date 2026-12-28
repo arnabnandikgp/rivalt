@@ -26,6 +26,7 @@ import ObserveRiskEntry
 import ActivateProof
 import ActivateEntry
 import WideProof
+import WideDivide
 import Fund
 import CollectProof
 import CashProof
