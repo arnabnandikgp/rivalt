@@ -11,6 +11,7 @@ import CreateLayoutEntry
 import CreateGrantEntry
 import CreateIsoEntry
 import CreateListEntry
+import CreateDomainEntry
 import RegisterProof
 import RegisterFlat
 import ObserveRetain

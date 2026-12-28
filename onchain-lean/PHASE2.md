@@ -4,24 +4,24 @@ The goal is to show which instructions can commit, which must refuse and exactly
 
 ## Progress
 
-The [signed replay](audit/engine.tsv) covers all 34 financial instructions on the Lean host and two LiteSVM banks. The host receives the original inputs to each signed Rust transaction. The second bank runs the identical signed message using one of nine compiled Lean programs. Each instruction has both commits and refusals. Independent Python models compare receipts for all 2,838 messages using the supplied bank inputs. These models share fixture assumptions about addresses, clock and external programs as detailed below.
+The [signed replay](audit/engine.tsv) covers all 34 financial instructions on the Lean host and two LiteSVM banks. The host receives the original inputs to each signed Rust transaction. The second bank runs the identical signed message using one of nine compiled Lean programs. Each instruction has both commits and refusals. Independent Python models compare receipts for all 2,913 messages using the supplied bank inputs. These models share fixture assumptions about addresses, clock and external programs as detailed below.
 
-**17 of 34 financial instructions have a conditional receipt proof.** A receipt proof connects the serialized Lean entry to the predicted decision and output under stated input and runtime assumptions. The other 17 have signed tests and varying degrees of component proof. Seven of the eight creation entries have receipts. Collateral domain initialization remains open.
+**18 of 34 financial instructions have a conditional receipt proof.** A receipt proof connects the serialized Lean entry to the predicted decision and output under stated input and runtime assumptions. The other 16 have signed tests and varying degrees of component proof. All eight creation entries have receipts.
 
 | Lean program | Instructions | Conditional receipts | Signed commits | Signed refusals |
 |---|---:|---:|---:|---:|
 | Owner | 6 | 6 | 201 | 1,031 |
 | Governance | 4 | 4 | 25 | 64 |
-| Account creation | 8 | 7 | 164 | 880 |
+| Account creation | 8 | 8 | 196 | 923 |
 | Registry | 6 | 0 | 39 | 35 |
 | Observations | 4 | 0 | 60 | 97 |
 | Activation | 1 | 0 | 32 | 25 |
 | Funding | 2 | 0 | 38 | 47 |
 | Deposit and withdrawal | 2 | 0 | 28 | 20 |
 | Isolated release | 1 | 0 | 34 | 18 |
-| Total | 34 | 17 | 621 | 2,217 |
+| Total | 34 | 18 | 653 | 2,260 |
 
-Owner proofs cover [attachment](#signed-cross-attachment-entry), [margin retirement and delegation](#two-account-owner-instructions), [isolated position retirement](#isolated-position-retirement) and [both cash movements](#cash-movement-receipts). The other proofs cover [governance](#governance-program), [protocol initialization](#protocol-initialization), [signing-domain initialization](#signing-domain-initialization), [margin creation](#margin-creation), [risk layout](#risk-layout-creation), [role grants](#role-grants), [isolated position creation](#isolated-position-creation) and [market listing](#market-listing).
+Owner proofs cover [attachment](#signed-cross-attachment-entry), [margin retirement and delegation](#two-account-owner-instructions), [isolated position retirement](#isolated-position-retirement) and [both cash movements](#cash-movement-receipts). The other proofs cover [governance](#governance-program), [protocol initialization](#protocol-initialization), [signing-domain initialization](#signing-domain-initialization), [margin creation](#margin-creation), [risk layout](#risk-layout-creation), [role grants](#role-grants), [isolated position creation](#isolated-position-creation), [market listing](#market-listing) and [collateral domain initialization](#collateral-domain-initialization).
 
 All 92 whole-handler obligations remain open. The remaining 58 selectors belong to makers and execution (28) and insolvency and recovery (30). The replay count measures tested cases. For example, 1,035 cases exercise just one instruction, `set_delegate`. Case counts cannot estimate how much proof work remains.
 
@@ -186,7 +186,7 @@ The following 25 additional instructions have an executable host projection. The
 node --import tsx tests/rpc-contract/lean-admin.ts "$RUST_DIR/rivalt_v03_clearing.so"
 ```
 
-The [driver](../tests/rpc-contract/lean-admin.ts) compared 1,050 signed cases from governance through funding (293 commits and 757 refusals) against the [Lean reader](audit/AdminBank.lean). Maxima were 33,438 Rust CU, 769 bytes and 17 keys. Each row includes the second bank CU if the program is supplied. The host comparison covers acceptance, owners, non-executable data, instruction-account lamports, ordered committed event bytes and both attempted and committed System and Token calls. The driver separately checks Rust errors, exact rollback of instruction accounts, creation payloads, rent, signer debit and vault initialization.
+The [driver](../tests/rpc-contract/lean-admin.ts) compared 1,581 signed cases from governance through funding (390 commits and 1,191 refusals) against the [Lean reader](audit/AdminBank.lean). Maxima were 33,438 Rust CU, 769 bytes and 17 keys. Each row includes the second bank CU if the program is supplied. The host comparison covers acceptance, owners, non-executable data, instruction-account lamports, ordered committed event bytes and both attempted and committed System and Token calls. The driver separately checks Rust errors, exact rollback of instruction accounts, creation payloads, rent, signer debit and vault initialization.
 
 [Rent](Venue/Rent.lean) derives an ordered creation plan from the signed selector and original accounts. The independent settlement pass computes owner changes, lamport credits, payer debit and calls from the pre- and post-images. A disagreement on a commit stops comparison. The source results establish the first unaffordable call, balance conservation, 64-bit range, exact payer debit and rollback. A five-decimal mint attempts four calls and commits none. [F015](audit/FINDINGS.md#f015--rent-remaining-after-a-successful-call-sequence) shows why leaving one lamport can also roll back the transaction after the instruction succeeds. The seven collateral domain payer cases include each partial shortfall, zero balance, both edges below exemption and the first exempt positive remainder.
 
@@ -228,13 +228,13 @@ The [16,272-byte program](program/register.sha256) passed lowering and refinemen
 
 ### Account creation program
 
-[Create](program/Create.lean) runs eight instructions on a second signed bank. The 1,044 comparisons include 164 commits and 880 refusals. They cover protocol, signing domain, collateral domain, role, market, risk layout, margin and isolated position creation. The nine collateral domain cases include creation of the token vault, its initialization and the two other System creates. The driver checks attempted calls in order, including program, account addresses and data, as well as the final non-program accounts including missing destinations, exact errors and rollback. A one-lamport payer remainder can fail after four successful calls. See [F015](audit/FINDINGS.md#f015--rent-remaining-after-a-successful-call-sequence). The largest observations were 565 bytes, 11 keys, 10,811 Rust CU and 23,015 Lean CU.
+[Create](program/Create.lean) runs eight instructions on a second signed bank. The 1,119 comparisons include 196 commits and 923 refusals. They cover protocol, signing domain, collateral domain, role, market, risk layout, margin and isolated position creation. The 84 collateral domain cases include creation of the token vault, its initialization and the two other System creates. The driver checks attempted calls in order, including program, account addresses and data, as well as the final non-program accounts including missing destinations, exact errors and rollback. A one-lamport payer remainder can fail after four successful calls. See [F015](audit/FINDINGS.md#f015--rent-remaining-after-a-successful-call-sequence). The largest observations were 565 bytes, 11 keys, 11,843 Rust CU and 27,515 Lean CU.
 
 The [creation ledger](../tests/reference/create_receipts.py) reconstructs initialized bytes, owners, lamport movements, System account creation, SPL vault initialization and exact fixture errors. It preserves the prefix of attempted calls on rollback, including all four calls when the payer is left with one lamport. It assumes distinct keys, fresh destinations, canonical address witnesses, initialized system accounts and a fee payer separate from the creation payer. The comparison covers these inputs only.
 
 [CreateRent.payment](program/CreateRent.lean) derives the debit from the rent sysvar in the source interpreter. With aligned scratch space below account memory it proves the scratch frame and either an unsupported-input error or agreement with the LeanSVM bank and the host rent schedule. The supported threshold is 1.0, the rate is positive and at most ⌊(2⁵³ − 1) / 10,368⌋ and the size is at most 10,240 bytes. This keeps the product exact. See [F017](audit/FINDINGS.md#f017--creation-rent-schedule).
 
-The [23,080-byte program](program/create.sha256) passed lowering and refinement with a 144-byte entry frame and zero heap allocation. [F018](audit/FINDINGS.md#f018--creation-binary-bounds) records the failed kernel attempt. Four creation entries still lack a proof through the serialized receipt.
+The [23,080-byte program](program/create.sha256) passed lowering and refinement with a 144-byte entry frame and zero heap allocation. [F018](audit/FINDINGS.md#f018--creation-binary-bounds) records the failed kernel attempt. All eight creation entries have conditional source proofs through the serialized receipt.
 
 #### Protocol initialization
 
@@ -293,6 +293,14 @@ After allocation, [the domain counter and flag checks](program/CreateListGate.le
 
 The proof assumes disjoint account images, canonical lookup responses, the System contract and preservation of the first allocation across the second call. The signed tests separately check attempted calls, actual rollback and payer rent enforcement. The 52 messages include four original cases, 40 combinations of five IDs, four flags and matching or mismatching counters, and eight payer budgets. All four comparisons agreed on 12 commits and 40 refusals. Maxima were 469 bytes, eight keys, 7,152 Rust CU and 17,019 Lean CU.
 
+#### Collateral domain initialization
+
+[CreateDomainEntry.receipt](program/CreateDomainEntry.lean) connects the serialized nine-account entry to [the host decision](program/CreateDomainHost.lean). Admission requires rent for the 82-byte domain, the 165-byte token vault and the 76-byte cash ledger. The [allocation proof](program/CreateDomainFlow.lean) follows each payer balance in order. It distinguishes the clearing program that derives the vault address from the token program that owns the new account. The authority only needs an address lookup.
+
+After the three System creates and the intervening token initialization, [the final checks](program/CreateDomainGate.lean) require six decimals, an initialized mint and no freeze authority (6003), then domain ID zero (6002). On success [the stores](program/CreateDomainWrite.lean) change only domain and ledger data and preserve the vault. The four lamport balances sum to the payer's starting balance. The vault token amount, cash shard, three allocations and sequence all decode to zero. This implies the initial cash backing check. On refusal the visible-state model restores the input.
+
+The proof assumes separated images, lookup agreement, rent and System contracts, [classic token initialization](program/CreateDomainVault.lean) for eligible mints and preservation of earlier accounts across later calls. It does not establish bank rent enforcement or error order inside external programs. The 84 signed cases include 35 commits and 49 refusals. The tests vary each mint key byte, the ID, decimals, freeze authority and payer funding around each allocation. They check attempted calls even when the bank rolls back a successful instruction. Maxima were 565 bytes, 11 keys, 11,843 Rust CU and 27,515 Lean CU.
+
 ### Governance program
 
 [GovernContract](Venue/GovernContract.lean) specifies authorization from governance signature through protocol, domain, role or market, state and any required risk record. The host engine commits exactly the specified revisions, writes and ordered event bytes or preserves the input images. This uses the same PDA, clock and privilege assumptions as the other host rules. `notify` remains the shared event encoder. The [program check](program/check-engine.sh) also imports the LeanSVM source used for the signed comparison. The following results are conditional on the stated memory and context assumptions.
@@ -336,4 +344,4 @@ python3 -B onchain-lean/audit/engine.py "$RUST_DIR" "$OWNER_DIR/owner.so"
 
 [Engine](Venue/Engine.lean) dispatches only by the first eight instruction bytes. The table has 34 distinct names and selectors. Short or unknown selectors refuse. Selection is independent of the accounts, lookup results and host responses. An accepted owner instruction inherits the owner contract and accounting result. All refusals leave the account projection unchanged with no committed event, including failures after an attempted transfer. The optional transfer field records only a cash token transfer. Account creation calls and rent effects remain outside this field and are tested separately.
 
-The command compares the [elaborated table](audit/EngineTable.lean) with the instruction register. It reruns both drivers through that same dispatcher and compares [the reviewed table](audit/engine.tsv) by signed instruction selector with [the register](audit/handlers.tsv). Every one of the 34 engine selectors requires both a commit and a refusal. Review changes with `--write` and inspect the diff. All 2,838 Rust messages (621 commits, 2,217 refusals) must have a positive measured compute count on the signed Lean bank. The integrated replay rejects missing second-bank coverage before writing any table. This table measures fixture coverage only.
+The command compares the [elaborated table](audit/EngineTable.lean) with the instruction register. It reruns both drivers through that same dispatcher and compares [the reviewed table](audit/engine.tsv) by signed instruction selector with [the register](audit/handlers.tsv). Every one of the 34 engine selectors requires both a commit and a refusal. Review changes with `--write` and inspect the diff. All 2,913 Rust messages (653 commits, 2,260 refusals) must have a positive measured compute count on the signed Lean bank. The integrated replay rejects missing second-bank coverage before writing any table. This table measures fixture coverage only.

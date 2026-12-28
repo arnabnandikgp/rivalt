@@ -360,6 +360,8 @@ type Options = {
   records?: [Address, ReadonlyUint8Array][];
   shards?: number;
   decimals?: number;
+  freezeAuthority?: Address;
+  domainAsset?: { mint: Address; vault: Address };
   nextMarket?: number;
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
@@ -404,13 +406,13 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       .encode({ ...domainData, nextMarket: o.nextMarket ?? 3 }),
   );
   put(
-    mint,
+    o.domainAsset?.mint ?? mint,
     getMintEncoder().encode({
       mintAuthority: null,
       supply: 0n,
       decimals: o.decimals ?? 6,
       isInitialized: true,
-      freezeAuthority: null,
+      freezeAuthority: o.freezeAuthority ?? null,
     }),
     token,
   );
@@ -692,15 +694,19 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       (govAfter.exists ? govAfter.lamports : 0n) + total,
       o.budget ?? 1_000_000_000n,
     );
+    const vaultAddress = o.domainAsset?.vault ?? vault;
     assert.equal(
       calls.length,
-      created.length + Number(created.includes(vault)),
+      created.length + Number(created.includes(vaultAddress)),
       name,
     );
-    if (created.includes(vault)) {
+    if (created.includes(vaultAddress)) {
       const init = calls.find((c) => c.program === token);
       assert(init);
-      assert.deepEqual(init.accounts, [vault, mint]);
+      assert.deepEqual(init.accounts, [
+        vaultAddress,
+        o.domainAsset?.mint ?? mint,
+      ]);
       assert.deepEqual(Array.from(init.data), [18, ...bytes(vaultAuthority)]);
     }
   }
@@ -800,6 +806,64 @@ for (const decimals of [6, 5]) {
     },
   );
 }
+// Derive all four addresses for each id. A nonzero id must reach the
+// late domain check even when its PDA differs from the default fixture.
+for (const id of [0, 1, 32767, 32768, 65535]) {
+  const [cfg] = id === 0 ? [domain] : await pda("domain", u16(id));
+  const [auth] =
+    id === 0 ? [vaultAuthority] : await pda("vault_auth", u16(id), u16(0));
+  const [cash] = id === 0 ? [ledger] : await pda("cash", u16(id), u16(0));
+  const [physical] =
+    id === 0
+      ? [vault]
+      : await pda("vault", u16(id), u16(0), Uint8Array.from(bytes(mint)));
+  for (const decimals of [0, 6, 7, 255]) {
+    for (const freezeAuthority of [undefined, delegate]) {
+      if (id === 0 && decimals === 6 && !freezeAuthority) continue;
+      await compare(
+        `domain-${id}-${decimals}-${Boolean(freezeAuthority)}`,
+        c.getInitializeDomainInstruction({
+          ...authority,
+          domain: cfg,
+          mint,
+          vaultAuthority: auth,
+          vault: physical,
+          ledger: cash,
+          id,
+        }),
+        {
+          create: [cfg, physical, cash],
+          decimals,
+          ...(freezeAuthority ? { freezeAuthority } : {}),
+          error: decimals !== 6 || freezeAuthority ? 6003 : 6002,
+        },
+      );
+    }
+  }
+}
+// Vary each mint byte independently to cover the mint seed and both
+// copies of the mint key in successful domain and vault records.
+for (let offset = 0; offset < 32; offset++) {
+  const single = new Uint8Array(32);
+  single[offset] = 0x80;
+  const asset = getAddressDecoder().decode(single);
+  const [physical] = await pda("vault", u16(0), u16(0), single);
+  await compare(
+    "domain-mint-" + offset,
+    c.getInitializeDomainInstruction({
+      ...authority,
+      mint: asset,
+      vaultAuthority,
+      vault: physical,
+      ledger,
+      id: 0,
+    }),
+    {
+      create: [domain, physical, ledger],
+      domainAsset: { mint: asset, vault: physical },
+    },
+  );
+}
 const rentBank = new LiteSVM();
 const rent = (n: bigint) => rentBank.minimumBalanceForRentExemption(n);
 // Separate the first unaffordable create from a successful instruction
@@ -831,7 +895,11 @@ const throughVault = domainRent + rent(165n);
 const throughLedger = throughVault + rent(76n);
 for (const budget of [
   domainRent - 1n,
+  domainRent,
+  domainRent + 1n,
   throughVault - 1n,
+  throughVault,
+  throughVault + 1n,
   throughLedger - 1n,
   throughLedger,
   throughLedger + 1n,

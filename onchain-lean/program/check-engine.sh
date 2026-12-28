@@ -15,7 +15,7 @@ test "$(git rev-parse HEAD)" = "$revision"
 test -z "$(git status --porcelain --untracked-files=all)"
 test "$(cat lean-toolchain)" = "$(cat "$root/onchain-lean/lean-toolchain")"
 export LEAN_ABORT_ON_PANIC=1
-lake build lean-svm cert-diagnostics LeanSVM.CPI LeanSVM.LogData LeanSVM.Verify.MemBytes LeanSVM.Verify.Cpi LeanSVM.Verify.Specs
+lake build lean-svm cert-diagnostics LeanSVM.CPI LeanSVM.LogData LeanSVM.Verify.MemBytes LeanSVM.Verify.Cpi LeanSVM.Verify.ConstructiveCpiFwd LeanSVM.Verify.Specs
 cd "$root"
 (cd onchain-lean && lake build --wfail Venue)
 mkdir -p .local
@@ -44,6 +44,7 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     CreateGrantClock CreateGrantStore CreateGrant CreateGrantEntry \
     CreateIsoParent CreateIsoStore CreateIsoGuard CreateIso CreateIsoWrite CreateIsoEntry \
     CreateListGate CreateListStore CreateListHost CreateListBank CreateList CreateListWrite CreateListEntry \
+    CreateDomainGate CreateDomainStore CreateDomainHost CreateDomainToken CreateDomainLookup CreateDomainVault CreateDomainFlow CreateDomainRoute CreateDomainWrite CreateDomainEntry \
     Observe ObserveProof ObserveRetain \
     Activate ActivateProof Wide WideProof Fund Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
