@@ -84,6 +84,8 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     FundLimits FundBook FundMinimum FundFields FundPremium \
     FundSigned FundInterval FundIntegral \
     FundWeight FundCoverage FundThrough \
+    FundFresh FundContext FundReportInput \
+    FundReportTime FundReportOrder FundReport \
     Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done

@@ -2431,6 +2431,82 @@ const reporterData = {
   expiry: 10001n,
   enabled: 1,
 };
+// Reporter time and slot are independent. Check each comparison against
+// the clock, oracle, newest accepted mark and previous nonempty report.
+const publicationCases: {
+  report?: Partial<typeof prices>;
+  mark?: Partial<typeof fundingData>;
+  risk?: Partial<typeof riskData>;
+  prior?: Partial<typeof previous>;
+  error?: number;
+}[] = [
+  { report: { observedSlot: 9200n }, risk: { publishSlot: 9200n } },
+  { report: { observedSlot: 9199n }, risk: { publishSlot: 9199n }, error: 6030 },
+  { report: { observedTime: 9880n }, risk: { publishTime: 9880n } },
+  { report: { observedTime: 9879n }, risk: { publishTime: 9879n }, error: 6030 },
+  { report: { observedTime: 10001n }, error: 6030 },
+  { risk: { publishSlot: 9200n, publishTime: 9880n } },
+  { risk: { publishSlot: 9199n }, error: 6030 },
+  { risk: { publishTime: 9879n }, error: 6030 },
+  { risk: { publishSlot: 10001n }, error: 6030 },
+  { risk: { publishTime: 10001n }, error: 6030 },
+  { risk: { nextFundingTime: 10000n }, error: 6019 },
+  { risk: { nextFundingTime: 10001n } },
+  { risk: { sourceSequence: 0n }, error: 6018 },
+  { risk: { configRevision: 4n }, error: 6018 },
+  { risk: { source: delegate }, error: 6018 },
+  { risk: { fundingEpoch: 2n }, error: 6031 },
+  { risk: { fundingIndex: 10n ** 21n + 1n }, error: 6010 },
+  { risk: { fundingIndex: -(10n ** 21n) - 1n }, error: 6010 },
+  { prior: { observedSlot: 9999n, observedTime: 9999n } },
+  { prior: { observedSlot: 10000n, observedTime: 9999n }, error: 6031 },
+  { prior: { observedSlot: 9999n, observedTime: 10000n }, error: 6031 },
+  {
+    prior: { observedSlot: 10000n, observedTime: 10000n, lastDigest: new Uint8Array(32) },
+  },
+];
+for (let n = 0; n <= 32; n++) {
+  const makers = Array.from({ length: n }, (_, i) => i + 1);
+  publicationCases.push(
+    { mark: { makers, latestAccepted: 10000n, latestAcceptedSlot: 10000n } },
+    { mark: { makers, latestAccepted: 10001n }, error: 6030 },
+    { mark: { makers, latestAcceptedSlot: 10001n }, error: 6030 },
+  );
+}
+for (const [index, test] of publicationCases.entries()) {
+  const prior = {
+    ...previous,
+    sequence: 1n,
+    acceptedAt: 9999n,
+    lastDigest: new Uint8Array(32).fill(1),
+    ...test.prior,
+  };
+  await compare(
+    `sample-publication-${index}`,
+    c.getSamplePremiumInstruction({
+      reporter: governance,
+      domain,
+      market,
+      marketState,
+      role: reporterRole,
+      risk,
+      funding,
+      accumulator,
+      ...prices,
+      sequence: prior.sequence,
+      ...test.report,
+    }),
+    {
+      error: test.error,
+      snapshot: { profile: 2, nextFundingTime: 10800n, ...test.risk },
+      records: [
+        [funding, paddedFunding({ ...fundingData, ...test.mark })],
+        [accumulator, c.getFundingAccumulatorEncoder().encode(prior)],
+        [reporterRole, c.getRoleEncoder().encode(reporterData)],
+      ],
+    },
+  );
+}
 const depthReports: [Partial<typeof prices>, number?][] = [
   [{}],
   [{ bidGross: 199n, askGross: 201n }],

@@ -12610,6 +12610,300 @@ Program.FundThrough.parts : ∀ (x lo hi period out fault : LeanSVM.Ptr),
             ∃ t,
               Program.Fund.throughTime x lo hi period out fault s = LeanSVM.SvmStep.ok () t ∧
                 Program.FundIntegral.Result s t out y
+def Program.FundFresh.clock : LeanSVM.Ptr → LeanSVM.Ptr → Venue.RiskWire.Clock :=
+fun slot time => { slot := UInt64.toNat slot, time := time.toBitVec.toInt }
+Program.FundFresh.less : ∀ (x y : LeanSVM.Ptr), Program.Fund.signedLess x y = true ↔ x.toBitVec.toInt < y.toBitVec.toInt
+Program.FundFresh.age : ∀ (slot time atSlot atTime slots duration : LeanSVM.Ptr),
+  UInt64.toNat atTime < 2 ^ 63 →
+    (Program.Fund.fresh slot time atSlot atTime slots duration = true ↔
+      UInt64.toNat slot ≤ UInt64.toNat atSlot ∧
+        UInt64.toNat atSlot - UInt64.toNat slot ≤ UInt64.toNat slots ∧
+          0 ≤ time.toBitVec.toInt ∧
+            time.toBitVec.toInt ≤ atTime.toBitVec.toInt ∧
+              atTime.toBitVec.toInt - time.toBitVec.toInt ≤ ↑(UInt64.toNat duration))
+Program.FundFresh.reports : ∀ (seen time slot now published pubTime : LeanSVM.Ptr),
+  UInt64.toNat now < 2 ^ 63 →
+    ((Program.Fund.fresh seen time slot now 800 120 && Program.Fund.fresh published pubTime slot now 4000 600 &&
+          Program.Fund.fresh published pubTime seen time 800 120) =
+        true ↔
+      Venue.FundingWire.publication (UInt64.toNat seen) time.toBitVec.toInt (Program.FundFresh.clock slot now) = true ∧
+        Venue.Observation.recent (Program.FundFresh.clock slot now) (UInt64.toNat published) pubTime.toBitVec.toInt =
+            true ∧
+          Venue.FundingWire.publication (UInt64.toNat published) pubTime.toBitVec.toInt
+              (Program.FundFresh.clock seen time) =
+            true)
+Program.FundFresh.expiry : ∀ (now expires : UInt64),
+  now.toNat < 2 ^ 63 → (expires < 9223372036854775808 ∧ now < expires ↔ now.toBitVec.toInt < expires.toBitVec.toInt)
+def Program.FundContext.period : Venue.CashWire.Raw → UInt64 :=
+fun f => if (Venue.CashWire.byte f 42 == 1) = true then 60 else 3600
+def Program.FundContext.stop : LeanSVM.SvmState → LeanSVM.Ptr → UInt64 :=
+fun s ap => s.readU64 (ap + 205)
+def Program.FundContext.start : Venue.CashWire.Raw → Venue.CashWire.Raw → Int :=
+fun a f => Venue.FundingWire.int a 205 8 - ↑(Venue.FundingWire.config f).seconds
+structure Program.FundContext.Images (s : LeanSVM.SvmState) (ap fp xp : LeanSVM.Ptr) (a f x : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.FundContext.Images.risk : Program.OwnerImage.BytesAt s ap a.data
+  Program.FundContext.Images.fund : Program.OwnerImage.BytesAt s fp f.data
+  Program.FundContext.Images.acc : Program.OwnerImage.BytesAt s xp x.data
+  Program.FundContext.Images.riskSize : List.length a.data = 243
+  Program.FundContext.Images.fundSize : List.length f.data = 283
+  Program.FundContext.Images.accSize : List.length x.data = 150
+constructor:
+  Program.FundContext.Images.mk {s : LeanSVM.SvmState} {ap fp xp : LeanSVM.Ptr} {a f x : Venue.CashWire.Raw}
+    (risk : Program.OwnerImage.BytesAt s ap a.data) (fund : Program.OwnerImage.BytesAt s fp f.data)
+    (acc : Program.OwnerImage.BytesAt s xp x.data) (riskSize : List.length a.data = 243)
+    (fundSize : List.length f.data = 283) (accSize : List.length x.data = 150) :
+    Program.FundContext.Images s ap fp xp a f x
+def Program.FundContext.Ready : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun a f x =>
+  Venue.CashWire.word x 42 = Venue.CashWire.word a 197 ∧
+    ↑(Venue.FundingWire.config f).seconds ≤ Venue.FundingWire.int a 205 8 ∧
+      Venue.Portfolio.within (Venue.FundingWire.int a 181 16) Venue.Epoch.scale = true
+Program.FundContext.profile : ∀ (f : Venue.CashWire.Raw),
+  (Program.FundContext.period f).toNat = (Venue.FundingWire.config f).seconds ∧
+    ((Venue.FundingWire.config f).seconds = 60 ∧ (Venue.FundingWire.config f).hold = 10 ∨
+      (Venue.FundingWire.config f).seconds = 3600 ∧ (Venue.FundingWire.config f).hold = 60)
+@Program.FundContext.seconds : ∀ {s : LeanSVM.SvmState} {fp : LeanSVM.Ptr} {f : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s fp f.data →
+    List.length f.data = 283 → Program.Fund.seconds fp s = LeanSVM.SvmStep.ok (Program.FundContext.period f) s
+@Program.FundContext.mark : ∀ {s : LeanSVM.SvmState} {fp : LeanSVM.Ptr} {f : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s fp f.data →
+    List.length f.data = 283 →
+      Venue.Wire.read f.data 63 4 ≤ 32 →
+        Program.Fund.mark fp s = LeanSVM.SvmStep.ok (fp + UInt64.ofNat (Venue.FundingWire.offset f)) s
+Program.FundContext.deadline : ∀ (time p : LeanSVM.Ptr),
+  p ≤ time ∧ time < 9223372036854775808 ↔ ↑(UInt64.toNat p) ≤ time.toBitVec.toInt
+@Program.FundContext.Images.stopTime : ∀ {s : LeanSVM.SvmState} {ap fp xp : LeanSVM.Ptr} {a f x : Venue.CashWire.Raw},
+  Program.FundContext.Images s ap fp xp a f x →
+    (Program.FundContext.stop s ap).toBitVec.toInt = Venue.FundingWire.int a 205 8
+@Program.FundContext.Images.window : ∀ {s : LeanSVM.SvmState} {ap fp xp : LeanSVM.Ptr} {a f x : Venue.CashWire.Raw},
+  Program.FundContext.Images s ap fp xp a f x →
+    Program.FundContext.Ready a f x →
+      ↑(Program.FundContext.stop s ap - Program.FundContext.period f).toNat = Program.FundContext.start a f ∧
+        ↑(Program.FundContext.stop s ap).toNat = Venue.FundingWire.int a 205 8 ∧
+          (Program.FundContext.stop s ap).toNat < 2 ^ 63
+@Program.FundContext.checked : ∀ {s : LeanSVM.SvmState} {ap fp xp : LeanSVM.Ptr} {a f x : Venue.CashWire.Raw},
+  Program.FundContext.Images s ap fp xp a f x →
+    ∀ (t : LeanSVM.SvmState),
+      Program.Fund.context ap fp xp s = LeanSVM.SvmStep.ok () t ↔ Program.FundContext.Ready a f x ∧ t = s
+structure Program.FundReportInput.Inputs (s : LeanSVM.SvmState) (m st a f x i clk : LeanSVM.Ptr)
+  (market state risk fund acc : Venue.CashWire.Raw) (ix : Venue.Wire.Bytes) (c : Venue.RiskWire.Clock) : Prop
+number of parameters: 15
+fields:
+  Program.FundReportInput.Inputs.data : Program.FundContext.Images s a f x risk fund acc
+  Program.FundReportInput.Inputs.terms : Program.OwnerImage.BytesAt s m market.data
+  Program.FundReportInput.Inputs.status : Program.OwnerImage.BytesAt s st state.data
+  Program.FundReportInput.Inputs.instruction : Program.OwnerImage.BytesAt s i ix
+  Program.FundReportInput.Inputs.marketSize : List.length market.data = 83
+  Program.FundReportInput.Inputs.stateSize : List.length state.data = 51
+  Program.FundReportInput.Inputs.size : List.length ix = 168
+  Program.FundReportInput.Inputs.count : Venue.Wire.read fund.data 63 4 ≤ 32
+  Program.FundReportInput.Inputs.clock : Program.ObserveTime.Values s clk c
+  Program.FundReportInput.Inputs.positive : 0 ≤ c.time
+constructor:
+  Program.FundReportInput.Inputs.mk {s : LeanSVM.SvmState} {m st a f x i clk : LeanSVM.Ptr}
+    {market state risk fund acc : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock}
+    (data : Program.FundContext.Images s a f x risk fund acc) (terms : Program.OwnerImage.BytesAt s m market.data)
+    (status : Program.OwnerImage.BytesAt s st state.data) (instruction : Program.OwnerImage.BytesAt s i ix)
+    (marketSize : List.length market.data = 83) (stateSize : List.length state.data = 51) (size : List.length ix = 168)
+    (count : Venue.Wire.read fund.data 63 4 ≤ 32) (clock : Program.ObserveTime.Values s clk c) (positive : 0 ≤ c.time) :
+    Program.FundReportInput.Inputs s m st a f x i clk market state risk fund acc ix c
+def Program.FundReportInput.key32 : Venue.Wire.Bytes → Nat → Venue.CashAccounts.Key :=
+fun xs i => BitVec.ofNat 256 (Venue.Wire.read xs i 32)
+Program.FundReportInput.recover : ∀ (xs : Venue.Wire.Bytes) (i : Nat),
+  BitVec.toNat (Program.FundReportInput.key32 xs i) = Venue.Wire.read xs i 32
+@Program.FundReportInput.source : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    ∀ (i : Nat),
+      i + 32 ≤ List.length xs → Program.AccountImage.KeyAt s (p + UInt64.ofNat i) (Program.FundReportInput.key32 xs i)
+@Program.FundReportInput.same : ∀ {s : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {v w : Venue.CashAccounts.Key},
+  Program.AccountImage.KeyAt s p v →
+    Program.AccountImage.KeyAt s q w → LeanSVM.pubkeyEq p q s = LeanSVM.SvmStep.ok (v == w) s
+@Program.FundReportInput.nonzero : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    ∀ (i : Nat),
+      i + 32 ≤ List.length xs →
+        Program.Create.nonzero (p + UInt64.ofNat i) s = LeanSVM.SvmStep.ok (decide (Venue.Wire.read xs i 32 ≠ 0)) s
+def Program.FundReportInput.metadata : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m st a f i seq => do
+  let __do_lift ← LeanSVM.loadU64 a 169
+  let __do_lift_1 ← LeanSVM.loadU64 st 42
+  let __do_lift_2 ← LeanSVM.pubkeyEq (a + 79) (m + 47)
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && decide (seq > 0) && __do_lift_2) 6018
+  let __do_lift ← LeanSVM.pubkeyEq (i + 48) (a + 79)
+  let __do_lift_3 ← LeanSVM.loadU64 i 40
+  let __do_lift_4 ← LeanSVM.loadU64 i 80
+  let __do_lift_5 ← LeanSVM.loadU64 f 55
+  let __do_lift_6 ← LeanSVM.loadU64 i 88
+  let __do_lift_7 ← LeanSVM.loadU64 f 43
+  let __do_lift_8 ← Program.Create.nonzero (i + 136)
+  LeanSVM.SolanaM.require
+      (__do_lift && __do_lift_3 == seq && __do_lift_4 == __do_lift_5 && __do_lift_6 == __do_lift_7 && __do_lift_8) 6029
+def Program.FundReportInput.Current : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun market state risk =>
+  Venue.CashWire.word risk 169 = Venue.CashWire.word state 42 ∧
+    Venue.CashWire.key risk 79 = Venue.CashWire.key market 47 ∧ 0 < Venue.CashWire.word risk 111
+def Program.FundReportInput.Metadata : Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun risk fund ix =>
+  Venue.Wire.read ix 40 8 = Venue.Wire.read risk.data 111 8 ∧
+    Venue.Wire.read ix 48 32 = Venue.Wire.read risk.data 79 32 ∧
+      Venue.Wire.read ix 80 8 = Venue.Wire.read fund.data 55 8 ∧
+        Venue.Wire.read ix 88 8 = Venue.Wire.read fund.data 43 8 ∧ Venue.Wire.read ix 136 32 ≠ 0
+@Program.FundReportInput.checked : ∀ {s : LeanSVM.SvmState} {m st a f x i clk : LeanSVM.Ptr}
+  {market state risk fund acc : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundReportInput.Inputs s m st a f x i clk market state risk fund acc ix c →
+    ∀ (t : LeanSVM.SvmState),
+      Program.FundReportInput.metadata m st a f i (s.readU64 (a + 111)) s = LeanSVM.SvmStep.ok () t ↔
+        (Program.FundReportInput.Current market state risk ∧ Program.FundReportInput.Metadata risk fund ix) ∧ t = s
+def Program.FundReportTime.times : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a f i now slot endTime => do
+  let seen ← LeanSVM.loadU64 i 24
+  let time ← LeanSVM.loadU64 i 32
+  let published ← LeanSVM.loadU64 a 119
+  let pubTime ← LeanSVM.loadU64 a 127
+  let k ← Program.Fund.mark f
+  let __do_lift ← Program.Fund.seconds f
+  let __do_lift_1 ← LeanSVM.loadU64 k 72
+  let __do_lift_2 ← LeanSVM.loadU64 k 80
+  LeanSVM.SolanaM.require
+      (Program.Fund.fresh seen time slot now 800 120 && Program.Fund.fresh published pubTime slot now 4000 600 &&
+              Program.Fund.fresh published pubTime seen time 800 120 &&
+            decide (time ≥ endTime - __do_lift) &&
+          !Program.Fund.signedLess time __do_lift_1 &&
+        decide (seen ≥ __do_lift_2))
+      6030
+def Program.FundReportTime.Recent : Venue.RiskWire.Clock →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun c a f ix =>
+  have observed := { slot := Venue.Wire.read ix 24 8, time := Venue.RiskWire.signed ix 32 8 };
+  have published := Venue.Wire.read a.data 119 8;
+  have time := Venue.FundingWire.int a 127 8;
+  Venue.FundingWire.publication observed.slot observed.time c = true ∧
+    Venue.Observation.recent c published time = true ∧
+      Venue.FundingWire.publication published time observed = true ∧
+        Program.FundContext.start a f ≤ observed.time ∧
+          Venue.FundingWire.int f (Venue.FundingWire.offset f + 72) 8 ≤ observed.time ∧
+            Venue.Wire.read f.data (Venue.FundingWire.offset f + 80) 8 ≤ observed.slot
+Program.FundReportTime.within : ∀ (seen time slot now published pubTime beginTime lastTime lastSlot : LeanSVM.Ptr),
+  UInt64.toNat now < 2 ^ 63 →
+    ((Program.Fund.fresh seen time slot now 800 120 && Program.Fund.fresh published pubTime slot now 4000 600 &&
+                Program.Fund.fresh published pubTime seen time 800 120 &&
+              decide (time ≥ beginTime) &&
+            !Program.Fund.signedLess time lastTime &&
+          decide (seen ≥ lastSlot)) =
+        true ↔
+      Venue.FundingWire.publication (UInt64.toNat seen) time.toBitVec.toInt (Program.FundFresh.clock slot now) = true ∧
+        Venue.Observation.recent (Program.FundFresh.clock slot now) (UInt64.toNat published) pubTime.toBitVec.toInt =
+            true ∧
+          Venue.FundingWire.publication (UInt64.toNat published) pubTime.toBitVec.toInt
+                (Program.FundFresh.clock seen time) =
+              true ∧
+            ↑(UInt64.toNat beginTime) ≤ time.toBitVec.toInt ∧
+              lastTime.toBitVec.toInt ≤ time.toBitVec.toInt ∧ UInt64.toNat lastSlot ≤ UInt64.toNat seen)
+@Program.FundReportTime.checked : ∀ {s : LeanSVM.SvmState} {m st a f x i clk : LeanSVM.Ptr}
+  {market state risk fund acc : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundReportInput.Inputs s m st a f x i clk market state risk fund acc ix c →
+    Program.FundContext.Ready risk fund acc →
+      ∀ (t : LeanSVM.SvmState),
+        Program.FundReportTime.times a f i (s.readU64 (clk + 32)) (s.readU64 clk) (Program.FundContext.stop s a) s =
+            LeanSVM.SvmStep.ok () t ↔
+          Program.FundReportTime.Recent c risk fund ix ∧ t = s
+def Program.FundReportOrder.order : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun i x seen time => do
+  let __do_lift ← LeanSVM.loadU64 i 8
+  let __do_lift_1 ← LeanSVM.loadU64 x 42
+  let __do_lift_2 ← LeanSVM.loadU64 i 16
+  let __do_lift_3 ← LeanSVM.loadU64 x 50
+  let __do_lift_4 ← Program.Create.nonzero (x + 118)
+  let __do_lift_5 ← LeanSVM.loadU64 x 102
+  let __do_lift_6 ← LeanSVM.loadU64 x 110
+  LeanSVM.SolanaM.require
+      (__do_lift == __do_lift_1 && __do_lift_2 == __do_lift_3 &&
+        (!__do_lift_4 || decide (seen > __do_lift_5) && Program.Fund.signedLess __do_lift_6 time))
+      6031
+def Program.FundReportOrder.Ordered : Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun acc ix =>
+  Venue.Wire.read ix 8 8 = Venue.Wire.read acc.data 42 8 ∧
+    Venue.Wire.read ix 16 8 = Venue.Wire.read acc.data 50 8 ∧
+      (Venue.Wire.read acc.data 118 32 = 0 ∨
+        Venue.Wire.read acc.data 102 8 < Venue.Wire.read ix 24 8 ∧
+          Venue.FundingWire.int acc 110 8 < Venue.RiskWire.signed ix 32 8)
+@Program.FundReportOrder.checked : ∀ {s : LeanSVM.SvmState} {m st a f x i clk : LeanSVM.Ptr}
+  {market state risk fund acc : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundReportInput.Inputs s m st a f x i clk market state risk fund acc ix c →
+    ∀ (t : LeanSVM.SvmState),
+      Program.FundReportOrder.order i x (s.readU64 (i + 24)) (s.readU64 (i + 32)) s = LeanSVM.SvmStep.ok () t ↔
+        Program.FundReportOrder.Ordered acc ix ∧ t = s
+def Program.FundReportOrder.Before : Venue.RiskWire.Clock → Venue.CashWire.Raw → Prop :=
+fun c risk => c.time < Venue.FundingWire.int risk 205 8
+def Program.FundReportOrder.timeCheck : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun now endTime => LeanSVM.SolanaM.require (Program.Fund.signedLess now endTime) 6019
+@Program.FundReportOrder.deadline : ∀ {s : LeanSVM.SvmState} {m st a f x i clk : LeanSVM.Ptr}
+  {market state risk fund acc : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundReportInput.Inputs s m st a f x i clk market state risk fund acc ix c →
+    ∀ (t : LeanSVM.SvmState),
+      Program.FundReportOrder.timeCheck (s.readU64 (clk + 32)) (Program.FundContext.stop s a) s =
+          LeanSVM.SvmStep.ok () t ↔
+        Program.FundReportOrder.Before c risk ∧ t = s
+Program.FundReportOrder.host : ∀ (a f x : Venue.CashWire.Raw) (c : Venue.RiskWire.Clock) (ix : Venue.Wire.Bytes),
+  Venue.CashWire.word x 42 = Venue.CashWire.word a 197 →
+    (Venue.FundingWire.report c a f x ix = true ↔
+      Program.FundReportInput.Metadata a f ix ∧
+        Program.FundReportOrder.Before c a ∧
+          Program.FundReportTime.Recent c a f ix ∧ Program.FundReportOrder.Ordered x ix)
+def Program.FundReport.tail : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a f i x now slot endTime => do
+  let seen ← LeanSVM.loadU64 i 24
+  let time ← LeanSVM.loadU64 i 32
+  let published ← LeanSVM.loadU64 a 119
+  let pubTime ← LeanSVM.loadU64 a 127
+  let k ← Program.Fund.mark f
+  let __do_lift ← Program.Fund.seconds f
+  let __do_lift_1 ← LeanSVM.loadU64 k 72
+  let __do_lift_2 ← LeanSVM.loadU64 k 80
+  LeanSVM.SolanaM.require
+      (Program.Fund.fresh seen time slot now 800 120 && Program.Fund.fresh published pubTime slot now 4000 600 &&
+              Program.Fund.fresh published pubTime seen time 800 120 &&
+            decide (time ≥ endTime - __do_lift) &&
+          !Program.Fund.signedLess time __do_lift_1 &&
+        decide (seen ≥ __do_lift_2))
+      6030
+  Program.FundReportOrder.order i x seen time
+def Program.FundReport.staged : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m st a f x i clk => do
+  let now ← LeanSVM.loadU64 clk 32
+  let slot ← LeanSVM.loadU64 clk
+  let seq ← LeanSVM.loadU64 a 111
+  Program.FundReportInput.metadata m st a f i seq
+  let endTime ← LeanSVM.loadU64 a 205
+  Program.FundReportOrder.timeCheck now endTime
+  Program.Fund.context a f x
+  Program.FundReport.tail a f i x now slot endTime
+Program.FundReport.parts : ∀ (m st a f x i clk : LeanSVM.Ptr),
+  Program.Fund.report m st a f x i clk = Program.FundReport.staged m st a f x i clk
+Program.FundReport.load : ∀ (s : LeanSVM.SvmState) (p n : LeanSVM.Ptr) (k : UInt64 → LeanSVM.SolanaM Unit),
+  (LeanSVM.loadU64 p n >>= k) s = k (s.readU64 (p + n)) s
+@Program.FundReport.chain : ∀ {s t : LeanSVM.SvmState} {op : LeanSVM.SolanaM Unit} {P : Prop}
+  (k : Unit → LeanSVM.SolanaM Unit),
+  (∀ (u : LeanSVM.SvmState), op s = LeanSVM.SvmStep.ok () u ↔ P ∧ u = s) →
+    ((op >>= k) s = LeanSVM.SvmStep.ok () t ↔ P ∧ k () s = LeanSVM.SvmStep.ok () t)
+Program.FundReport.last : ∀ (s : LeanSVM.SvmState) (a f i x now slot endTime : LeanSVM.Ptr),
+  Program.FundReport.tail a f i x now slot endTime s =
+    (Program.FundReportTime.times a f i now slot endTime >>= fun __r =>
+        Program.FundReportOrder.order i x (s.readU64 (i + 24)) (s.readU64 (i + 32)))
+      s
+@Program.FundReport.checked : ∀ {s : LeanSVM.SvmState} {m st a f x i clk : LeanSVM.Ptr}
+  {market state risk fund acc : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {c : Venue.RiskWire.Clock},
+  Program.FundReportInput.Inputs s m st a f x i clk market state risk fund acc ix c →
+    ∀ (t : LeanSVM.SvmState),
+      Program.Fund.report m st a f x i clk s = LeanSVM.SvmStep.ok () t ↔
+        Program.FundContext.Ready risk fund acc ∧
+          Program.FundReportInput.Current market state risk ∧ Venue.FundingWire.report c risk fund acc ix = true ∧ t = s
 def Program.CashProof.allowed : Venue.Custody.State → UInt64 → Bool → Prop :=
 fun a n w =>
   0 < n ∧

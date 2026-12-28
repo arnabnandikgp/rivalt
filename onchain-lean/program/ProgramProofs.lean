@@ -30,6 +30,7 @@ import WideDivide
 import Fund
 import FundPremium
 import FundThrough
+import FundReport
 import CollectProof
 import CashProof
 import TickProof
