@@ -26642,3 +26642,870 @@ fun e r l loc xs a q g =>
                                   Program.TickOldCell.prior e r l (Program.TickPriorPage.location raw x width) xs a
                                       x.leg.q (Venue.Wire.read r.data 100 8) ∧
                                     u = v.writeU64 (ctx + 416) (LeanSVM.AccountView.dataPtr acc)
+structure Program.TickDelta.Limits (x : Venue.Tick.Member) : Prop
+number of parameters: 1
+fields:
+  Program.TickDelta.Limits.live : x.q ≠ 0
+  Program.TickDelta.Limits.size : x.q.natAbs ≤ 10 ^ 8
+  Program.TickDelta.Limits.weight : x.weight.natAbs ≤ 7 * 10 ^ 32
+  Program.TickDelta.Limits.funds : 0 ≤ x.cash ∧ x.cash ≤ 10 ^ 27
+constructor:
+  Program.TickDelta.Limits.mk {x : Venue.Tick.Member} (live : x.q ≠ 0) (size : x.q.natAbs ≤ 10 ^ 8)
+    (weight : x.weight.natAbs ≤ 7 * 10 ^ 32) (funds : 0 ≤ x.cash ∧ x.cash ≤ 10 ^ 27) : Program.TickDelta.Limits x
+def Program.TickDelta.leave : Venue.Tick.Cell → Venue.Tick.Member → Venue.Tick.Cell :=
+fun c x =>
+  { q := c.q - x.q, weight := c.weight - x.weight, cash := c.cash - x.cash, count := c.count - 1,
+    generation := c.generation, whole := c.whole - x.cash / Venue.Portfolio.unit }
+def Program.TickDelta.join : Venue.Tick.Cell → Venue.Tick.Member → Bool → Venue.Tick.Cell :=
+fun c x stay =>
+  have gen := if c.count = 0 ∧ stay = false then c.generation + 1 else c.generation;
+  { q := c.q + x.q, weight := c.weight + x.weight, cash := c.cash + x.cash, count := c.count + 1, generation := gen,
+    whole := c.whole + x.cash / Venue.Portfolio.unit }
+@Program.TickDelta.bounds : ∀ {leg : Rivalt.Risk.Leg} {cash fraction : LeanSVM.Ptr},
+  leg.q ≠ 0 →
+    leg.q.natAbs ≤ 10 ^ 8 →
+      Program.TickMemberWeight.small leg →
+        Program.TickMemberFunds.allowed cash fraction →
+          Program.TickDelta.Limits (Program.TickMemberWeight.member leg cash fraction) ∧
+            (Program.TickMemberWeight.member leg cash fraction).cash / Venue.Portfolio.unit = ↑(UInt64.toNat cash)
+@Program.TickDelta.side : ∀ {c : Venue.Tick.Cell} {x : Venue.Tick.Member},
+  Program.TickInspect.valid c x.q → c.count ≠ 0 → x.q ≠ 0 → c.q.sign = x.q.sign
+@Program.TickDelta.reduce : ∀ {c d : Venue.Tick.Cell} {x : Venue.Tick.Member} {g : Nat},
+  Program.TickInspect.valid c x.q →
+    Program.TickDelta.Limits x →
+      (Venue.Tick.remove c x g = some d ∧ Venue.Tick.backed d = true ↔
+        0 < c.count ∧
+          c.generation = g ∧
+            x.cash ≤ c.cash ∧
+              x.cash / Venue.Portfolio.unit ≤ c.whole ∧
+                Program.TickInspect.valid (Program.TickDelta.leave c x) x.q ∧ d = Program.TickDelta.leave c x)
+@Program.TickDelta.added : ∀ {c : Venue.Tick.Cell} {x : Venue.Tick.Member} {stay : Bool},
+  Program.TickInspect.valid c x.q →
+    Program.TickDelta.Limits x →
+      (stay = true → 0 < c.generation) →
+        Venue.Tick.consistent (Program.TickDelta.join c x stay) = true ∧
+          Program.TickCellGuard.direction (Program.TickDelta.join c x stay) x.q
+@Program.TickDelta.increase : ∀ {c d : Venue.Tick.Cell} {x : Venue.Tick.Member} {cap : Nat} {stay : Bool},
+  Program.TickInspect.valid c x.q →
+    Program.TickDelta.Limits x →
+      (stay = true → 0 < c.generation) →
+        (Venue.Tick.insert c x cap stay = some d ↔
+          (Program.TickDelta.join c x stay).generation < 2 ^ 64 ∧
+            (Program.TickDelta.join c x stay).count < 2 ^ 32 ∧
+              (Program.TickDelta.join c x stay).q.natAbs ≤ cap ∧
+                Program.TickInspect.valid (Program.TickDelta.join c x stay) x.q ∧ d = Program.TickDelta.join c x stay)
+def Program.TickRemainder.exactCash : List Venue.Tick.Member → Int :=
+fun xs => (List.map (fun x => x.cash) xs).sum
+def Program.TickRemainder.wholeCash : List Venue.Tick.Member → Int :=
+fun xs => (List.map (fun m => m.cash / Venue.Portfolio.unit) xs).sum
+structure Program.TickRemainder.Funds (c : Venue.Tick.Cell) (xs : List Venue.Tick.Member) : Prop
+number of parameters: 2
+fields:
+  Program.TickRemainder.Funds.count : c.count = xs.length
+  Program.TickRemainder.Funds.cash : c.cash = Program.TickRemainder.exactCash xs
+  Program.TickRemainder.Funds.whole : c.whole = Program.TickRemainder.wholeCash xs
+  Program.TickRemainder.Funds.funded : ∀ (m : Venue.Tick.Member), m ∈ xs → 0 ≤ m.cash
+constructor:
+  Program.TickRemainder.Funds.mk {c : Venue.Tick.Cell} {xs : List Venue.Tick.Member} (count : c.count = xs.length)
+    (cash : c.cash = Program.TickRemainder.exactCash xs) (whole : c.whole = Program.TickRemainder.wholeCash xs)
+    (funded : ∀ (m : Venue.Tick.Member), m ∈ xs → 0 ≤ m.cash) : Program.TickRemainder.Funds c xs
+@Program.TickRemainder.residual : ∀ {xs : List Venue.Tick.Member},
+  (∀ (m : Venue.Tick.Member), m ∈ xs → 0 ≤ m.cash) →
+    0 ≤ Program.TickRemainder.wholeCash xs ∧
+      0 ≤ Program.TickRemainder.exactCash xs - Program.TickRemainder.wholeCash xs * Venue.Portfolio.unit ∧
+        Program.TickRemainder.exactCash xs - Program.TickRemainder.wholeCash xs * Venue.Portfolio.unit ≤
+          ↑xs.length * (Venue.Portfolio.unit - 1)
+@Program.TickRemainder.remainder : ∀ {c : Venue.Tick.Cell} {xs : List Venue.Tick.Member} {x : Venue.Tick.Member},
+  Venue.Tick.backed c = true →
+    Program.TickRemainder.Funds c (x :: xs) →
+      Program.TickRemainder.Funds (Program.TickDelta.leave c x) xs ∧
+        Venue.Tick.backed (Program.TickDelta.leave c x) = true
+@Program.TickRemainder.bounded : ∀ {c : Venue.Tick.Cell} {x : Venue.Tick.Member},
+  Program.TickInspect.valid c x.q →
+    Program.TickDelta.Limits x →
+      0 ≤ c.whole ∧
+        c.whole ≤ 10 ^ 15 ∧
+          0 ≤ x.cash / Venue.Portfolio.unit ∧
+            x.cash / Venue.Portfolio.unit ≤ 10 ^ 15 ∧
+              (Program.TickDelta.leave c x).q.natAbs < 2 ^ 127 ∧
+                (Program.TickDelta.leave c x).weight.natAbs < 2 ^ 127 ∧
+                  ∀ (stay : Bool),
+                    (Program.TickDelta.join c x stay).q.natAbs < 2 ^ 127 ∧
+                      (Program.TickDelta.join c x stay).weight.natAbs < 2 ^ 127 ∧
+                        0 ≤ (Program.TickDelta.join c x stay).cash ∧
+                          (Program.TickDelta.join c x stay).cash < 2 ^ 128 ∧
+                            0 ≤ (Program.TickDelta.join c x stay).whole ∧
+                              (Program.TickDelta.join c x stay).whole < 2 ^ 64
+def Program.TickPatch.data : Venue.Tick.Cell → Venue.Wire.Bytes :=
+fun c =>
+  Venue.Wire.encode 4 c.count ++ Venue.Wire.encode 8 c.generation ++ Venue.Cross.enc 16 c.q ++
+      Venue.Cross.enc 16 c.weight ++
+    Venue.Cross.enc 16 c.cash
+def Program.TickPatch.bitmap : Venue.CashWire.Raw → Nat → Venue.Tick.Cell → Nat :=
+fun a i c =>
+  have old := Venue.Wire.read a.data 33 8;
+  if (c.count == 0) = true then old &&& 2 ^ 64 - 1 - 2 ^ i else old ||| 2 ^ i
+def Program.TickPatch.outside : LeanSVM.Ptr → Nat → LeanSVM.Ptr → Prop :=
+fun a i j =>
+  ¬LeanSVM.Verify.inSpanNat (a + 33) 8 j ∧
+    ¬LeanSVM.Verify.inSpanNat (Program.TickCell.ptr a i) 60 j ∧
+      ¬LeanSVM.Verify.inSpanNat (Program.TickCell.wholeAt a i) 8 j
+structure Program.TickPatch.Writes (s t : LeanSVM.SvmState) (a : LeanSVM.Ptr) (i : Nat) (raw : Venue.CashWire.Raw)
+  (c : Venue.Tick.Cell) : Prop
+number of parameters: 6
+fields:
+  Program.TickPatch.Writes.mask : (t.readU64 (a + 33)).toNat = Program.TickPatch.bitmap raw i c
+  Program.TickPatch.Writes.count : (t.readU32 (Program.TickCell.ptr a i)).toNat = c.count
+  Program.TickPatch.Writes.generation : (t.readU64 (Program.TickCell.ptr a i + 4)).toNat = c.generation
+  Program.TickPatch.Writes.qty : Program.WideMemory.value t (Program.TickCell.ptr a i + 12) =
+      Program.WideDivide.pack c.q
+  Program.TickPatch.Writes.weight : Program.WideMemory.value t (Program.TickCell.ptr a i + 28) =
+      Program.WideDivide.pack c.weight
+  Program.TickPatch.Writes.funds : Program.WideMemory.value t (Program.TickCell.ptr a i + 44) =
+      Program.WideDivide.pack c.cash
+  Program.TickPatch.Writes.whole : (t.readU64 (Program.TickCell.wholeAt a i)).toNat = (c.whole % 2 ^ 64).toNat
+  Program.TickPatch.Writes.keep : ∀ (j : LeanSVM.Ptr), Program.TickPatch.outside a i j → t.mem j = s.mem j
+  Program.TickPatch.Writes.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.TickPatch.Writes.mk {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+    {c : Venue.Tick.Cell} (mask : (t.readU64 (a + 33)).toNat = Program.TickPatch.bitmap raw i c)
+    (count : (t.readU32 (Program.TickCell.ptr a i)).toNat = c.count)
+    (generation : (t.readU64 (Program.TickCell.ptr a i + 4)).toNat = c.generation)
+    (qty : Program.WideMemory.value t (Program.TickCell.ptr a i + 12) = Program.WideDivide.pack c.q)
+    (weight : Program.WideMemory.value t (Program.TickCell.ptr a i + 28) = Program.WideDivide.pack c.weight)
+    (funds : Program.WideMemory.value t (Program.TickCell.ptr a i + 44) = Program.WideDivide.pack c.cash)
+    (whole : (t.readU64 (Program.TickCell.wholeAt a i)).toNat = (c.whole % 2 ^ 64).toNat)
+    (keep : ∀ (j : LeanSVM.Ptr), Program.TickPatch.outside a i j → t.mem j = s.mem j)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.TickPatch.Writes s t a i raw c
+Program.TickPatch.length : ∀ (c : Venue.Tick.Cell), List.length (Program.TickPatch.data c) = 60
+@Program.TickPatch.payload : ∀ {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {c : Venue.Tick.Cell},
+  Program.TickPatch.Writes s t a i raw c →
+    UInt64.toNat (Program.TickCell.ptr a i) + 60 ≤ 2 ^ 64 →
+      Program.Output.Span t (Program.TickCell.ptr a i) (Program.TickPatch.data c)
+@Program.TickPatch.slice : ∀ {t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {i : Nat} {xs ys : Venue.Wire.Bytes} {j : Nat},
+  i + List.length ys ≤ List.length xs →
+    (∀ (h : j < List.length xs), j < i ∨ i + List.length ys ≤ j → t.mem (a + UInt64.ofNat j) = xs[j]) →
+      Program.Output.Span t (a + UInt64.ofNat i) ys →
+        ∀ (fit : j < List.length (Venue.Wire.put xs i ys)), t.mem (a + UInt64.ofNat j) = (Venue.Wire.put xs i ys)[j]
+@Program.TickPatch.updated : ∀ {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {c : Venue.Tick.Cell} {v : LeanSVM.SvmState},
+  Program.OwnerImage.BytesAt s a raw.data →
+    List.length raw.data = 4393 →
+      ∀ (loc : Venue.Tick.Location),
+        loc.offset < 64 →
+          Program.TickPatch.Writes v t a loc.offset raw c →
+            (∀ (j : LeanSVM.Ptr),
+                UInt64.toNat a ≤ UInt64.toNat j → Program.TickPatch.outside a loc.offset j → v.mem j = s.mem j) →
+              Program.OwnerImage.BytesAt t a (Venue.Tick.writeCell raw loc c).data
+def Program.TickAdjust.change : Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun add p m => if add = true then Program.Wide.add p p m else Program.Wide.sub p p m
+def Program.TickAdjust.applyChange : Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun add p m => do
+  Program.TickAdjust.change add (p + 12) (m + 27)
+  Program.TickAdjust.change add (p + 28) (m + 43)
+  Program.TickAdjust.change add (p + 44) (m + 59)
+def Program.TickAdjust.delta : Bool → Int → Int → Int :=
+fun add x y => if add = true then x + y else x - y
+structure Program.TickAdjust.Words (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (c : Venue.Tick.Cell) : Prop
+number of parameters: 3
+fields:
+  Program.TickAdjust.Words.qty : Program.WideMemory.value s (p + 12) = Program.WideDivide.pack c.q
+  Program.TickAdjust.Words.wt : Program.WideMemory.value s (p + 28) = Program.WideDivide.pack c.weight
+  Program.TickAdjust.Words.funds : Program.WideMemory.value s (p + 44) = Program.WideDivide.pack c.cash
+constructor:
+  Program.TickAdjust.Words.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {c : Venue.Tick.Cell}
+    (qty : Program.WideMemory.value s (p + 12) = Program.WideDivide.pack c.q)
+    (wt : Program.WideMemory.value s (p + 28) = Program.WideDivide.pack c.weight)
+    (funds : Program.WideMemory.value s (p + 44) = Program.WideDivide.pack c.cash) : Program.TickAdjust.Words s p c
+structure Program.TickAdjust.Frame (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.TickAdjust.Frame.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat j < UInt64.toNat p + 12 ∨ UInt64.toNat p + 60 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.TickAdjust.Frame.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.TickAdjust.Frame.level : t.stackSp = s.stackSp
+constructor:
+  Program.TickAdjust.Frame.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat j < UInt64.toNat p + 12 ∨ UInt64.toNat p + 60 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) (level : t.stackSp = s.stackSp) :
+    Program.TickAdjust.Frame s t p
+Program.TickAdjust.read : ∀ (s : LeanSVM.SvmState) (p w : LeanSVM.Ptr),
+  Program.TickAdjust.Words s p (Program.TickCell.cell s p w)
+@Program.TickAdjust.part : ∀ {s : LeanSVM.SvmState} {p m : LeanSVM.Ptr} {x y : Int} (add : Bool),
+  Program.WideMemory.Fits p →
+    Program.WideMemory.value s p = Program.WideDivide.pack x →
+      Program.WideMemory.value s m = Program.WideDivide.pack y →
+        Program.WideOperation.Writes s (Program.TickAdjust.change add p m) p
+          (Program.WideDivide.pack (Program.TickAdjust.delta add x y))
+@Program.TickAdjust.run : ∀ {s : LeanSVM.SvmState} {p m : LeanSVM.Ptr} {c : Venue.Tick.Cell} {z : Venue.Tick.Member}
+  (add : Bool),
+  Program.TickAdjust.Words s p c →
+    Program.TickMemberActive.Fields s m z →
+      UInt64.toNat p + 60 ≤ 2 ^ 64 →
+        UInt64.toNat m + 83 ≤ UInt64.toNat p →
+          ∃ t,
+            Program.TickAdjust.applyChange add p m s = LeanSVM.SvmStep.ok () t ∧
+              Program.TickAdjust.Frame s t p ∧
+                Program.WideMemory.value t (p + 12) = Program.WideDivide.pack (Program.TickAdjust.delta add c.q z.q) ∧
+                  Program.WideMemory.value t (p + 28) =
+                      Program.WideDivide.pack (Program.TickAdjust.delta add c.weight z.weight) ∧
+                    Program.WideMemory.value t (p + 44) =
+                      Program.WideDivide.pack (Program.TickAdjust.delta add c.cash z.cash)
+def Program.TickMaskWrite.change : LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.Ptr :=
+fun old off add clear =>
+  if add = true then old ||| 1 <<< off else if clear = true then old &&& 18446744073709551615 - 1 <<< off else old
+def Program.TickMaskWrite.write : LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun a off add clear =>
+  if add = true then do
+    let __do_lift ← LeanSVM.loadU64 a 33
+    LeanSVM.storeU64 a 33 (__do_lift ||| 1 <<< off)
+  else
+    if clear = true then do
+      let __do_lift ← LeanSVM.loadU64 a 33
+      LeanSVM.storeU64 a 33 (__do_lift &&& 18446744073709551615 - 1 <<< off)
+    else pure ()
+Program.TickMaskWrite.updated : ∀ (s : LeanSVM.SvmState) (a off : LeanSVM.Ptr) (add clear : Bool),
+  UInt64.toNat a + 41 ≤ 2 ^ 64 →
+    ∃ t,
+      Program.TickMaskWrite.write a off add clear s = LeanSVM.SvmStep.ok () t ∧
+        t.readU64 (a + 33) = Program.TickMaskWrite.change (s.readU64 (a + 33)) off add clear ∧
+          (∀ (j : UInt64), ¬LeanSVM.Verify.inSpanNat (a + 33) 8 j → t.mem j = s.mem j) ∧
+            Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧ t.stackSp = s.stackSp
+Program.TickMaskWrite.retained : ∀ (bits i : Nat), bits.testBit i = true → bits ||| 2 ^ i = bits
+@Program.TickMaskWrite.mask : ∀ {s : LeanSVM.SvmState} {a : LeanSVM.Ptr} {raw : Venue.CashWire.Raw} {i : Nat},
+  (s.readU64 (a + 33)).toNat = Venue.Wire.read raw.data 33 8 →
+    i < 64 →
+      ∀ (d : Venue.Tick.Cell) (add clear : Bool),
+        (add = true → d.count ≠ 0) →
+          (add = false → (clear = true ↔ d.count = 0)) →
+            (add = false → clear = false → (Venue.Wire.read raw.data 33 8).testBit i = true) →
+              UInt64.toNat (Program.TickMaskWrite.change (s.readU64 (a + 33)) (UInt64.ofNat i) add clear) =
+                Program.TickPatch.bitmap raw i d
+def Program.TickCounter.update : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt32 → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun a p atWhole off n whole add clear => do
+  LeanSVM.storeU32 p 0 n
+  LeanSVM.storeU64 atWhole 0 whole
+  Program.TickMaskWrite.write a off add clear
+def Program.TickCounter.unchanged : LeanSVM.Ptr → Nat → LeanSVM.Ptr → Prop :=
+fun a i j =>
+  ¬LeanSVM.Verify.inSpanNat (a + 33) 8 j ∧
+    ¬LeanSVM.Verify.inSpanNat (Program.TickCell.ptr a i) 4 j ∧
+      ¬LeanSVM.Verify.inSpanNat (Program.TickCell.wholeAt a i) 8 j
+structure Program.TickCounter.Effect (s t : LeanSVM.SvmState) (a : LeanSVM.Ptr) (i : Nat) (n : UInt32)
+  (whole : LeanSVM.Ptr) (add clear : Bool) : Prop
+number of parameters: 8
+fields:
+  Program.TickCounter.Effect.mask : t.readU64 (a + 33) =
+      Program.TickMaskWrite.change (s.readU64 (a + 33)) (UInt64.ofNat i) add clear
+  Program.TickCounter.Effect.count : t.readU32 (Program.TickCell.ptr a i) = n
+  Program.TickCounter.Effect.funds : t.readU64 (Program.TickCell.wholeAt a i) = whole
+  Program.TickCounter.Effect.keep : ∀ (j : LeanSVM.Ptr), Program.TickCounter.unchanged a i j → t.mem j = s.mem j
+  Program.TickCounter.Effect.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.TickCounter.Effect.level : t.stackSp = s.stackSp
+constructor:
+  Program.TickCounter.Effect.mk {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {i : Nat} {n : UInt32} {whole : LeanSVM.Ptr}
+    {add clear : Bool}
+    (mask : t.readU64 (a + 33) = Program.TickMaskWrite.change (s.readU64 (a + 33)) (UInt64.ofNat i) add clear)
+    (count : t.readU32 (Program.TickCell.ptr a i) = n) (funds : t.readU64 (Program.TickCell.wholeAt a i) = whole)
+    (keep : ∀ (j : LeanSVM.Ptr), Program.TickCounter.unchanged a i j → t.mem j = s.mem j)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) (level : t.stackSp = s.stackSp) :
+    Program.TickCounter.Effect s t a i n whole add clear
+structure Program.TickCounter.Layout (a : LeanSVM.Ptr) (i : Nat) : Prop
+number of parameters: 2
+fields:
+  Program.TickCounter.Layout.mask : UInt64.toNat (a + 33) = UInt64.toNat a + 33
+  Program.TickCounter.Layout.slot : UInt64.toNat (Program.TickCell.ptr a i) = UInt64.toNat a + 41 + 60 * i
+  Program.TickCounter.Layout.whole : UInt64.toNat (Program.TickCell.wholeAt a i) = UInt64.toNat a + 3881 + 8 * i
+  Program.TickCounter.Layout.endAt : UInt64.toNat a + 4393 ≤ 2 ^ 64
+  Program.TickCounter.Layout.off : i < 64
+constructor:
+  Program.TickCounter.Layout.mk {a : LeanSVM.Ptr} {i : Nat} (mask : UInt64.toNat (a + 33) = UInt64.toNat a + 33)
+    (slot : UInt64.toNat (Program.TickCell.ptr a i) = UInt64.toNat a + 41 + 60 * i)
+    (whole : UInt64.toNat (Program.TickCell.wholeAt a i) = UInt64.toNat a + 3881 + 8 * i)
+    (endAt : UInt64.toNat a + 4393 ≤ 2 ^ 64) (off : i < 64) : Program.TickCounter.Layout a i
+@Program.TickCounter.layout : ∀ {s : LeanSVM.SvmState} {a : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s a raw.data → List.length raw.data = 4393 → i < 64 → Program.TickCounter.Layout a i
+@Program.TickCounter.run : ∀ {a : LeanSVM.Ptr} {i : Nat},
+  Program.TickCounter.Layout a i →
+    ∀ (s : LeanSVM.SvmState) (n : UInt32) (whole : LeanSVM.Ptr) (add clear : Bool),
+      ∃ t,
+        Program.TickCounter.update a (Program.TickCell.ptr a i) (Program.TickCell.wholeAt a i) (UInt64.ofNat i) n whole
+              add clear s =
+            LeanSVM.SvmStep.ok () t ∧
+          Program.TickCounter.Effect s t a i n whole add clear
+@Program.TickCounter.fields : ∀ {s t : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {n : UInt32}
+  {whole : LeanSVM.Ptr} {add clear : Bool} {x : Venue.Tick.Member} {c : Venue.Tick.Cell},
+  Program.TickCounter.Layout a i →
+    Program.TickCounter.Effect s t a i n whole add clear →
+      UInt64.toNat m + 83 ≤ UInt64.toNat a →
+        Program.TickMemberActive.Fields s m x →
+          Program.TickAdjust.Words s (Program.TickCell.ptr a i) c →
+            Program.TickMemberActive.Fields t m x ∧
+              Program.TickAdjust.Words t (Program.TickCell.ptr a i) c ∧
+                t.readU64 (Program.TickCell.ptr a i + 4) = s.readU64 (Program.TickCell.ptr a i + 4)
+def Program.TickStore.applyPage : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt32 → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM Unit :=
+fun a p m atWhole off count whole add clear => do
+  Program.TickCounter.update a p atWhole off count whole add clear
+  Program.TickAdjust.applyChange add p m
+structure Program.TickStore.Plan (s : LeanSVM.SvmState) (a m : LeanSVM.Ptr) (i : Nat) (raw : Venue.CashWire.Raw)
+  (c d : Venue.Tick.Cell) (x : Venue.Tick.Member) (count : UInt32) (whole : LeanSVM.Ptr) (add clear : Bool) : Prop
+number of parameters: 12
+fields:
+  Program.TickStore.Plan.layout : Program.TickCounter.Layout a i
+  Program.TickStore.Plan.sep : UInt64.toNat m + 83 ≤ UInt64.toNat a
+  Program.TickStore.Plan.bits : (s.readU64 (a + 33)).toNat = Venue.Wire.read raw.data 33 8
+  Program.TickStore.Plan.cell : Program.TickAdjust.Words s (Program.TickCell.ptr a i) c
+  Program.TickStore.Plan.member : Program.TickMemberActive.Fields s m x
+  Program.TickStore.Plan.gen : (s.readU64 (Program.TickCell.ptr a i + 4)).toNat = d.generation
+  Program.TickStore.Plan.num : count.toNat = d.count
+  Program.TickStore.Plan.units : UInt64.toNat whole = (d.whole % 2 ^ 64).toNat
+  Program.TickStore.Plan.set : add = true → d.count ≠ 0
+  Program.TickStore.Plan.reset : add = false → (clear = true ↔ d.count = 0)
+  Program.TickStore.Plan.keep : add = false → clear = false → (Venue.Wire.read raw.data 33 8).testBit i = true
+  Program.TickStore.Plan.qty : Program.TickAdjust.delta add c.q x.q = d.q
+  Program.TickStore.Plan.wt : Program.TickAdjust.delta add c.weight x.weight = d.weight
+  Program.TickStore.Plan.cash : Program.TickAdjust.delta add c.cash x.cash = d.cash
+constructor:
+  Program.TickStore.Plan.mk {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+    {c d : Venue.Tick.Cell} {x : Venue.Tick.Member} {count : UInt32} {whole : LeanSVM.Ptr} {add clear : Bool}
+    (layout : Program.TickCounter.Layout a i) (sep : UInt64.toNat m + 83 ≤ UInt64.toNat a)
+    (bits : (s.readU64 (a + 33)).toNat = Venue.Wire.read raw.data 33 8)
+    (cell : Program.TickAdjust.Words s (Program.TickCell.ptr a i) c) (member : Program.TickMemberActive.Fields s m x)
+    (gen : (s.readU64 (Program.TickCell.ptr a i + 4)).toNat = d.generation) (num : count.toNat = d.count)
+    (units : UInt64.toNat whole = (d.whole % 2 ^ 64).toNat) (set : add = true → d.count ≠ 0)
+    (reset : add = false → (clear = true ↔ d.count = 0))
+    (keep : add = false → clear = false → (Venue.Wire.read raw.data 33 8).testBit i = true)
+    (qty : Program.TickAdjust.delta add c.q x.q = d.q) (wt : Program.TickAdjust.delta add c.weight x.weight = d.weight)
+    (cash : Program.TickAdjust.delta add c.cash x.cash = d.cash) :
+    Program.TickStore.Plan s a m i raw c d x count whole add clear
+@Program.TickStore.written : ∀ {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {c d : Venue.Tick.Cell} {x : Venue.Tick.Member} {count : UInt32} {whole : LeanSVM.Ptr} {add clear : Bool},
+  Program.TickStore.Plan s a m i raw c d x count whole add clear →
+    ∃ u,
+      Program.TickStore.applyPage a (Program.TickCell.ptr a i) m (Program.TickCell.wholeAt a i) (UInt64.ofNat i) count
+            whole add clear s =
+          LeanSVM.SvmStep.ok () u ∧
+        Program.TickPatch.Writes s u a i raw d ∧ u.stackSp = s.stackSp
+def Program.TickPost.ceiling : Option LeanSVM.Ptr → Nat → Prop :=
+fun cap n => ∀ (k : LeanSVM.Ptr), cap = some k → n ≤ UInt64.toNat k
+def Program.TickPost.finish : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p m whole cap => do
+  Program.Tick.consistent p m
+  Program.Tick.backed p whole
+  let n ← Program.Tick.envelope p
+  match cap with
+    | none => pure ()
+    | some k => LeanSVM.SolanaM.require (decide (n ≤ k)) 6024
+Program.TickPost.last : ∀ (s u : LeanSVM.SvmState) (n : LeanSVM.Ptr) (cap : Option LeanSVM.Ptr),
+  (match cap with
+        | none => pure ()
+        | some k => LeanSVM.SolanaM.require (decide (n ≤ k)) 6024)
+        s =
+      LeanSVM.SvmStep.ok () u ↔
+    Program.TickPost.ceiling cap (UInt64.toNat n) ∧ u = s
+@Program.TickPost.checked : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr},
+  Program.TickCell.Room s p 112 →
+    ∀ (m w : LeanSVM.Ptr) (cap : Option LeanSVM.Ptr),
+      ∃ t,
+        Program.GovernInput.Frame s t 112 ∧
+          ∀ (u : LeanSVM.SvmState),
+            Program.TickPost.finish p m w cap s = LeanSVM.SvmStep.ok () u ↔
+              Program.TickInspect.valid (Program.TickCell.cell s p w) (Program.TickInspect.signLot s m) ∧
+                Program.TickPost.ceiling cap (Program.TickCell.cell s p w).q.natAbs ∧ u = t
+structure Program.TickPost.FitsCell (c : Venue.Tick.Cell) : Prop
+number of parameters: 1
+fields:
+  Program.TickPost.FitsCell.qty : c.q.natAbs < 2 ^ 127
+  Program.TickPost.FitsCell.weight : c.weight.natAbs < 2 ^ 127
+  Program.TickPost.FitsCell.cash : 0 ≤ c.cash ∧ c.cash < 2 ^ 128
+constructor:
+  Program.TickPost.FitsCell.mk {c : Venue.Tick.Cell} (qty : c.q.natAbs < 2 ^ 127) (weight : c.weight.natAbs < 2 ^ 127)
+    (cash : 0 ≤ c.cash ∧ c.cash < 2 ^ 128) : Program.TickPost.FitsCell c
+@Program.TickPost.decoded : ∀ {s t : LeanSVM.SvmState} {a w : LeanSVM.Ptr} {i : Nat} {r : Venue.CashWire.Raw}
+  {d : Venue.Tick.Cell},
+  Program.TickPatch.Writes s t a i r d →
+    Program.TickPost.FitsCell d → ↑(UInt64.toNat w) = d.whole → Program.TickCell.cell t (Program.TickCell.ptr a i) w = d
+def Program.TickBody.mutate : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → LeanSVM.Ptr → UInt32 → LeanSVM.Ptr → Bool → Bool → Option LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a p m atWhole off count whole add clear cap => do
+  Program.TickStore.applyPage a p m atWhole off count whole add clear
+  Program.TickPost.finish p m whole cap
+structure Program.TickBody.Result (s t : LeanSVM.SvmState) (a : LeanSVM.Ptr) (i : Nat) (raw : Venue.CashWire.Raw)
+  (d : Venue.Tick.Cell) : Prop
+number of parameters: 6
+fields:
+  Program.TickBody.Result.out : ∃ u,
+      Program.TickPatch.Writes s u a i raw d ∧ u.stackSp = s.stackSp ∧ Program.GovernInput.Frame u t 112
+constructor:
+  Program.TickBody.Result.mk {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+    {d : Venue.Tick.Cell}
+    (out : ∃ u, Program.TickPatch.Writes s u a i raw d ∧ u.stackSp = s.stackSp ∧ Program.GovernInput.Frame u t 112) :
+    Program.TickBody.Result s t a i raw d
+@Program.TickBody.checked : ∀ {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {c d : Venue.Tick.Cell} {x : Venue.Tick.Member} {count : UInt32} {whole : LeanSVM.Ptr} {add clear : Bool},
+  Program.TickStore.Plan s a m i raw c d x count whole add clear →
+    Program.TickPost.FitsCell d →
+      ↑(UInt64.toNat whole) = d.whole →
+        Program.TickDelta.Limits x →
+          112 ≤ s.stackSp.toNat →
+            s.stackSp.toNat ≤ UInt64.toNat m →
+              ∀ (cap : Option LeanSVM.Ptr),
+                ∃ t,
+                  Program.TickBody.Result s t a i raw d ∧
+                    ∀ (z : LeanSVM.SvmState),
+                      Program.TickBody.mutate a (Program.TickCell.ptr a i) m (Program.TickCell.wholeAt a i)
+                            (UInt64.ofNat i) count whole add clear cap s =
+                          LeanSVM.SvmStep.ok () z ↔
+                        Program.TickInspect.valid d x.q ∧ Program.TickPost.ceiling cap d.q.natAbs ∧ z = t
+structure Program.TickBody.Input (s : LeanSVM.SvmState) (a m : LeanSVM.Ptr) (i : Nat) (raw : Venue.CashWire.Raw)
+  (x : Venue.Tick.Member) : Prop
+number of parameters: 6
+fields:
+  Program.TickBody.Input.data : Program.OwnerImage.BytesAt s a raw.data
+  Program.TickBody.Input.size : List.length raw.data = 4393
+  Program.TickBody.Input.stack : 224 ≤ s.stackSp.toNat
+  Program.TickBody.Input.lo : s.stackSp.toNat ≤ UInt64.toNat m
+  Program.TickBody.Input.sep : UInt64.toNat m + 83 ≤ UInt64.toNat a
+  Program.TickBody.Input.off : i < 64
+  Program.TickBody.Input.index : s.readU8 (m + 10) = UInt8.ofNat i
+  Program.TickBody.Input.member : Program.TickMemberActive.Fields s m x
+  Program.TickBody.Input.whole : ↑(s.readU64 (m + 75)).toNat = x.cash / Venue.Portfolio.unit
+  Program.TickBody.Input.limits : Program.TickDelta.Limits x
+constructor:
+  Program.TickBody.Input.mk {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+    {x : Venue.Tick.Member} (data : Program.OwnerImage.BytesAt s a raw.data) (size : List.length raw.data = 4393)
+    (stack : 224 ≤ s.stackSp.toNat) (lo : s.stackSp.toNat ≤ UInt64.toNat m) (sep : UInt64.toNat m + 83 ≤ UInt64.toNat a)
+    (off : i < 64) (index : s.readU8 (m + 10) = UInt8.ofNat i) (member : Program.TickMemberActive.Fields s m x)
+    (whole : ↑(s.readU64 (m + 75)).toNat = x.cash / Venue.Portfolio.unit) (limits : Program.TickDelta.Limits x) :
+    Program.TickBody.Input s a m i raw x
+structure Program.TickBody.AtCell (s : LeanSVM.SvmState) (a m : LeanSVM.Ptr) (i : Nat) (raw : Venue.CashWire.Raw)
+  (x : Venue.Tick.Member) : Prop
+number of parameters: 6
+fields:
+  Program.TickBody.AtCell.data : Program.OwnerImage.BytesAt s a raw.data
+  Program.TickBody.AtCell.size : List.length raw.data = 4393
+  Program.TickBody.AtCell.stack : 112 ≤ s.stackSp.toNat
+  Program.TickBody.AtCell.lo : s.stackSp.toNat ≤ UInt64.toNat m
+  Program.TickBody.AtCell.sep : UInt64.toNat m + 83 ≤ UInt64.toNat a
+  Program.TickBody.AtCell.off : i < 64
+  Program.TickBody.AtCell.index : (s.readU8 (m + 10)).toUInt64 = UInt64.ofNat i
+  Program.TickBody.AtCell.member : Program.TickMemberActive.Fields s m x
+  Program.TickBody.AtCell.whole : ↑(s.readU64 (m + 75)).toNat = x.cash / Venue.Portfolio.unit
+  Program.TickBody.AtCell.limits : Program.TickDelta.Limits x
+constructor:
+  Program.TickBody.AtCell.mk {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+    {x : Venue.Tick.Member} (data : Program.OwnerImage.BytesAt s a raw.data) (size : List.length raw.data = 4393)
+    (stack : 112 ≤ s.stackSp.toNat) (lo : s.stackSp.toNat ≤ UInt64.toNat m) (sep : UInt64.toNat m + 83 ≤ UInt64.toNat a)
+    (off : i < 64) (index : (s.readU8 (m + 10)).toUInt64 = UInt64.ofNat i)
+    (member : Program.TickMemberActive.Fields s m x)
+    (whole : ↑(s.readU64 (m + 75)).toNat = x.cash / Venue.Portfolio.unit) (limits : Program.TickDelta.Limits x) :
+    Program.TickBody.AtCell s a m i raw x
+@Program.TickBody.start : ∀ {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member},
+  Program.TickBody.Input s a m i raw x →
+    ∃ t,
+      Program.GovernInput.Frame s t 112 ∧
+        Program.TickBody.AtCell t a m i raw x ∧
+          t.readU64 (m + 19) = s.readU64 (m + 19) ∧
+            ∀ (p : LeanSVM.Ptr) (u : LeanSVM.SvmState),
+              Program.Tick.cellAt a m s = LeanSVM.SvmStep.ok p u ↔
+                Program.TickCell.occupied raw i ∧
+                  Program.TickInspect.valid (Program.TickCell.entry raw i) x.q ∧ p = Program.TickCell.ptr a i ∧ u = t
+def Program.TickExit.applyExit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a m p => do
+  let count ← LeanSVM.loadU32 p
+  let __do_lift ← LeanSVM.loadU64 p 4
+  let __do_lift_1 ← LeanSVM.loadU64 m 19
+  let __do_lift_2 ← Program.Wide.less (p + 44) (m + 59)
+  LeanSVM.SolanaM.require (decide (count > 0) && __do_lift == __do_lift_1 && !__do_lift_2) 6023
+  let __do_lift ← LeanSVM.loadU8 m 10
+  have off : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require (decide (off < 64)) 6021
+  have atWhole : LeanSVM.Ptr := a + 3881 + 8 * off
+  let before ← LeanSVM.loadU64 atWhole
+  let cash ← LeanSVM.loadU64 m 75
+  LeanSVM.SolanaM.require (decide (cash ≤ before)) 6013
+  Program.TickBody.mutate a p m atWhole off (count - 1) (before - cash) false (count == 1) none
+Program.TickExit.group : ∀ (a b : LeanSVM.SolanaM Unit) (load : LeanSVM.SolanaM LeanSVM.Ptr)
+  (put : LeanSVM.Ptr → LeanSVM.SolanaM Unit) (clear : Bool) (x y z rest : LeanSVM.SolanaM Unit),
+  (do
+      do
+        do
+          a
+          b
+          if clear = true then do
+              let __do_lift ← load
+              put __do_lift
+            else pure ()
+        x
+        y
+        z
+      rest) =
+    do
+    a
+    b
+    have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+      x
+      y
+      z
+      rest
+    if clear = true then do
+        let __do_lift ← load
+        let __r ← put __do_lift
+        __do_jp __r
+      else __do_jp ()
+Program.TickExit.tail : ∀ (a p m dest off : LeanSVM.Ptr) (count : UInt32) (whole : LeanSVM.Ptr) (clear : Bool),
+  Program.TickBody.mutate a p m dest off count whole false clear none = do
+    LeanSVM.storeU32 p 0 count
+    LeanSVM.storeU64 dest 0 whole
+    have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+      Program.Wide.sub (p + 12) (p + 12) (m + 27)
+      Program.Wide.sub (p + 28) (p + 28) (m + 43)
+      Program.Wide.sub (p + 44) (p + 44) (m + 59)
+      Program.Tick.consistent p m
+      Program.Tick.backed p whole
+      let _ ← Program.Tick.envelope p
+      pure ()
+    if clear = true then do
+        let __do_lift ← LeanSVM.loadU64 a 33
+        let __r ← LeanSVM.storeU64 a 33 (__do_lift &&& 18446744073709551615 - 1 <<< off)
+        __do_jp __r
+      else __do_jp ()
+Program.TickExit.parts : ∀ (a m : LeanSVM.Ptr),
+  Program.Tick.depart a m = do
+    let p ← Program.Tick.cellAt a m
+    Program.TickExit.applyExit a m p
+def Program.TickExit.admit : Venue.Tick.Cell → Venue.Tick.Member → Nat → Prop :=
+fun c x g => 0 < c.count ∧ c.generation = g ∧ x.cash ≤ c.cash ∧ x.cash / Venue.Portfolio.unit ≤ c.whole
+def Program.TickExit.stores : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Nat → LeanSVM.SolanaM Unit :=
+fun s a m i =>
+  have p := Program.TickCell.ptr a i;
+  have n := s.readU32 p;
+  Program.TickBody.mutate a p m (Program.TickCell.wholeAt a i) (UInt64.ofNat i) (n - 1)
+    (s.readU64 (Program.TickCell.wholeAt a i) - s.readU64 (m + 75)) false (n == 1) none
+@Program.TickExit.guards : ∀ {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member},
+  Program.TickBody.AtCell s a m i raw x →
+    ∀ (t : LeanSVM.SvmState),
+      Program.TickExit.applyExit a m (Program.TickCell.ptr a i) s = LeanSVM.SvmStep.ok () t ↔
+        Program.TickExit.admit (Program.TickCell.entry raw i) x (s.readU64 (m + 19)).toNat ∧
+          Program.TickExit.stores s a m i s = LeanSVM.SvmStep.ok () t
+@Program.TickDebited.changed : ∀ {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member},
+  Program.TickBody.AtCell s a m i raw x →
+    Program.TickInspect.valid (Program.TickCell.entry raw i) x.q →
+      Program.TickCell.occupied raw i →
+        Program.TickExit.admit (Program.TickCell.entry raw i) x (s.readU64 (m + 19)).toNat →
+          ∃ t,
+            Program.TickBody.Result s t a i raw (Program.TickDelta.leave (Program.TickCell.entry raw i) x) ∧
+              ∀ (u : LeanSVM.SvmState),
+                Program.TickExit.stores s a m i s = LeanSVM.SvmStep.ok () u ↔
+                  Program.TickInspect.valid (Program.TickDelta.leave (Program.TickCell.entry raw i) x) x.q ∧ u = t
+def Program.TickDeparture.accepts : Venue.CashWire.Raw → Nat → Venue.Tick.Member → Nat → Venue.Tick.Cell → Prop :=
+fun raw i x g d =>
+  Program.TickCell.occupied raw i ∧
+    Program.TickInspect.valid (Program.TickCell.entry raw i) x.q ∧
+      Venue.Tick.remove (Program.TickCell.entry raw i) x g = some d ∧ Venue.Tick.backed d = true
+structure Program.TickDeparture.Post (s t : LeanSVM.SvmState) (a : LeanSVM.Ptr) (loc : Venue.Tick.Location)
+  (raw : Venue.CashWire.Raw) (d : Venue.Tick.Cell) : Prop
+number of parameters: 6
+fields:
+  Program.TickDeparture.Post.data : Program.OwnerImage.BytesAt t a (Venue.Tick.writeCell raw loc d).data
+  Program.TickDeparture.Post.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j → Program.TickPatch.outside a loc.offset j → t.mem j = s.mem j
+  Program.TickDeparture.Post.level : t.stackSp.toNat + 224 = s.stackSp.toNat
+  Program.TickDeparture.Post.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.TickDeparture.Post.mk {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {loc : Venue.Tick.Location}
+    {raw : Venue.CashWire.Raw} {d : Venue.Tick.Cell}
+    (data : Program.OwnerImage.BytesAt t a (Venue.Tick.writeCell raw loc d).data)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j → Program.TickPatch.outside a loc.offset j → t.mem j = s.mem j)
+    (level : t.stackSp.toNat + 224 = s.stackSp.toNat)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.TickDeparture.Post s t a loc raw d
+@Program.TickDeparture.output : ∀ {s t v : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member} {loc : Venue.Tick.Location} {d : Venue.Tick.Cell},
+  Program.TickBody.AtCell v a m loc.offset raw x →
+    Program.GovernInput.Frame s v 112 →
+      Program.TickBody.Result v t a loc.offset raw d → Program.TickDeparture.Post s t a loc raw d
+@Program.TickDeparture.decision : ∀ {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member},
+  Program.TickBody.Input s a m i raw x →
+    ((∃ t, Program.Tick.depart a m s = LeanSVM.SvmStep.ok () t) ↔
+      ∃ d, Program.TickDeparture.accepts raw i x (s.readU64 (m + 19)).toNat d)
+@Program.TickDeparture.receipt : ∀ {s t : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member} {loc : Venue.Tick.Location},
+  Program.TickBody.Input s a m loc.offset raw x →
+    Program.Tick.depart a m s = LeanSVM.SvmStep.ok () t →
+      ∃ d,
+        Program.TickDeparture.accepts raw loc.offset x (s.readU64 (m + 19)).toNat d ∧
+          Program.TickDeparture.Post s t a loc raw d
+def Program.TickGeneration.advance : LeanSVM.Ptr → UInt32 → Bool → LeanSVM.SolanaM Unit :=
+fun p n stay => do
+  LeanSVM.SolanaM.require (decide (n < 4294967295)) 6011
+  if (n == 0 && !stay) = true then Program.Owner.bump p 4 else pure ()
+def Program.TickGeneration.prepare : LeanSVM.Ptr → LeanSVM.Ptr → UInt32 → Bool → LeanSVM.SolanaM Unit :=
+fun p m n stay => do
+  Program.TickGeneration.advance p n stay
+  let __do_lift ← LeanSVM.loadU64 p 4
+  LeanSVM.storeU64 m 19 __do_lift
+def Program.TickGeneration.accept : Venue.Tick.Cell → Prop :=
+fun d => d.count < 2 ^ 32 ∧ d.generation < 2 ^ 64
+Program.TickGeneration.count : ∀ (n : UInt32), n < 4294967295 ↔ n.toNat + 1 < 2 ^ 32
+@Program.TickGeneration.check : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {n : UInt32} {c : Venue.Tick.Cell},
+  n.toNat = c.count →
+    (s.readU64 (p + 4)).toNat = c.generation →
+      ∀ (x : Venue.Tick.Member) (stay : Bool) (t : LeanSVM.SvmState),
+        Program.TickGeneration.advance p n stay s = LeanSVM.SvmStep.ok () t ↔
+          Program.TickGeneration.accept (Program.TickDelta.join c x stay) ∧
+            t =
+              if c.count = 0 ∧ stay = false then
+                s.writeU64 (p + 4) (UInt64.ofNat (Program.TickDelta.join c x stay).generation)
+              else s
+def Program.TickGeneration.bumped : LeanSVM.SvmState →
+  LeanSVM.Ptr → Venue.Tick.Cell → Venue.Tick.Member → Bool → LeanSVM.SvmState :=
+fun s p c x stay =>
+  if c.count = 0 ∧ stay = false then s.writeU64 (p + 4) (UInt64.ofNat (Program.TickDelta.join c x stay).generation)
+  else s
+def Program.TickGeneration.stamped : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Venue.Tick.Cell → Venue.Tick.Member → Bool → LeanSVM.SvmState :=
+fun s p m c x stay =>
+  (Program.TickGeneration.bumped s p c x stay).writeU64 (m + 19)
+    (UInt64.ofNat (Program.TickDelta.join c x stay).generation)
+@Program.TickGeneration.cellWord : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {c : Venue.Tick.Cell},
+  (s.readU64 (p + 4)).toNat = c.generation →
+    ∀ (x : Venue.Tick.Member) (stay : Bool),
+      (Program.TickGeneration.bumped s p c x stay).readU64 (p + 4) =
+        UInt64.ofNat (Program.TickDelta.join c x stay).generation
+@Program.TickGeneration.prepared : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {n : UInt32} {c : Venue.Tick.Cell},
+  n.toNat = c.count →
+    (s.readU64 (p + 4)).toNat = c.generation →
+      ∀ (m : LeanSVM.Ptr) (x : Venue.Tick.Member) (stay : Bool) (t : LeanSVM.SvmState),
+        Program.TickGeneration.prepare p m n stay s = LeanSVM.SvmStep.ok () t ↔
+          Program.TickGeneration.accept (Program.TickDelta.join c x stay) ∧
+            t = Program.TickGeneration.stamped s p m c x stay
+structure Program.TickStamp.Effect (s t : LeanSVM.SvmState) (p m : LeanSVM.Ptr) (d : Venue.Tick.Cell) : Prop
+number of parameters: 5
+fields:
+  Program.TickStamp.Effect.gen : (t.readU64 (p + 4)).toNat = d.generation
+  Program.TickStamp.Effect.copy : (t.readU64 (m + 19)).toNat = d.generation
+  Program.TickStamp.Effect.keep : ∀ (j : UInt64),
+      ¬LeanSVM.Verify.inSpanNat (p + 4) 8 j → ¬LeanSVM.Verify.inSpanNat (m + 19) 8 j → t.mem j = s.mem j
+  Program.TickStamp.Effect.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.TickStamp.Effect.level : t.stackSp = s.stackSp
+constructor:
+  Program.TickStamp.Effect.mk {s t : LeanSVM.SvmState} {p m : LeanSVM.Ptr} {d : Venue.Tick.Cell}
+    (gen : (t.readU64 (p + 4)).toNat = d.generation) (copy : (t.readU64 (m + 19)).toNat = d.generation)
+    (keep :
+      ∀ (j : UInt64),
+        ¬LeanSVM.Verify.inSpanNat (p + 4) 8 j → ¬LeanSVM.Verify.inSpanNat (m + 19) 8 j → t.mem j = s.mem j)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) (level : t.stackSp = s.stackSp) :
+    Program.TickStamp.Effect s t p m d
+@Program.TickStamp.result : ∀ {s : LeanSVM.SvmState} {p m : LeanSVM.Ptr} {x : Venue.Tick.Member} {c : Venue.Tick.Cell}
+  {stay : Bool},
+  (s.readU64 (p + 4)).toNat = c.generation →
+    Program.TickGeneration.accept (Program.TickDelta.join c x stay) →
+      UInt64.toNat m + 83 ≤ UInt64.toNat p →
+        UInt64.toNat p + 60 ≤ 2 ^ 64 →
+          Program.TickStamp.Effect s (Program.TickGeneration.stamped s p m c x stay) p m
+            (Program.TickDelta.join c x stay)
+structure Program.TickStamp.Kept (s t : LeanSVM.SvmState) (a m : LeanSVM.Ptr) (i : Nat) (raw : Venue.CashWire.Raw)
+  (x : Venue.Tick.Member) : Prop
+number of parameters: 7
+fields:
+  Program.TickStamp.Kept.bits : (t.readU64 (a + 33)).toNat = Venue.Wire.read raw.data 33 8
+  Program.TickStamp.Kept.slot : Program.TickAdjust.Words t (Program.TickCell.ptr a i) (Program.TickCell.entry raw i)
+  Program.TickStamp.Kept.index : (t.readU8 (m + 10)).toUInt64 = UInt64.ofNat i
+  Program.TickStamp.Kept.member : Program.TickMemberActive.Fields t m x
+  Program.TickStamp.Kept.before : t.readU64 (Program.TickCell.wholeAt a i) = s.readU64 (Program.TickCell.wholeAt a i)
+  Program.TickStamp.Kept.whole : t.readU64 (m + 75) = s.readU64 (m + 75)
+constructor:
+  Program.TickStamp.Kept.mk {s t : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+    {x : Venue.Tick.Member} (bits : (t.readU64 (a + 33)).toNat = Venue.Wire.read raw.data 33 8)
+    (slot : Program.TickAdjust.Words t (Program.TickCell.ptr a i) (Program.TickCell.entry raw i))
+    (index : (t.readU8 (m + 10)).toUInt64 = UInt64.ofNat i) (member : Program.TickMemberActive.Fields t m x)
+    (before : t.readU64 (Program.TickCell.wholeAt a i) = s.readU64 (Program.TickCell.wholeAt a i))
+    (whole : t.readU64 (m + 75) = s.readU64 (m + 75)) : Program.TickStamp.Kept s t a m i raw x
+@Program.TickStamp.preserved : ∀ {s t : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member} {d : Venue.Tick.Cell},
+  Program.TickBody.AtCell s a m i raw x →
+    Program.TickStamp.Effect s t (Program.TickCell.ptr a i) m d → Program.TickStamp.Kept s t a m i raw x
+def Program.TickEnter.place : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt32 → LeanSVM.SolanaM Unit :=
+fun a p m cap count => do
+  let __do_lift ← LeanSVM.loadU8 m 10
+  have off : UInt64 := __do_lift.toUInt64
+  LeanSVM.SolanaM.require (decide (off < 64)) 6021
+  have dest : LeanSVM.Ptr := a + 3881 + 8 * off
+  let __do_lift ← LeanSVM.loadU64 dest
+  let __do_lift_1 ← LeanSVM.loadU64 m 75
+  have whole : UInt64 := __do_lift + __do_lift_1
+  Program.TickBody.mutate a p m dest off (count + 1) whole true false (some cap)
+def Program.TickEnter.enter : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a m cap stay p => do
+  let n ← LeanSVM.loadU32 p
+  Program.TickGeneration.prepare p m n stay
+  Program.TickEnter.place a p m cap n
+Program.TickEnter.group : ∀ (a b : LeanSVM.SolanaM Unit) (load : LeanSVM.SolanaM LeanSVM.Ptr)
+  (c : LeanSVM.Ptr → LeanSVM.SolanaM Unit) (x y z rest : LeanSVM.SolanaM Unit),
+  (do
+      do
+        do
+          a
+          b
+          let __do_lift ← load
+          c __do_lift
+        x
+        y
+        z
+      rest) =
+    do
+    a
+    b
+    let __do_lift ← load
+    c __do_lift
+    x
+    y
+    z
+    rest
+Program.TickEnter.tail : ∀ (a p m dest off : LeanSVM.Ptr) (count : UInt32) (whole cap : LeanSVM.Ptr),
+  Program.TickBody.mutate a p m dest off count whole true false (some cap) = do
+    LeanSVM.storeU32 p 0 count
+    LeanSVM.storeU64 dest 0 whole
+    let __do_lift ← LeanSVM.loadU64 a 33
+    LeanSVM.storeU64 a 33 (__do_lift ||| 1 <<< off)
+    Program.Wide.add (p + 12) (p + 12) (m + 27)
+    Program.Wide.add (p + 28) (p + 28) (m + 43)
+    Program.Wide.add (p + 44) (p + 44) (m + 59)
+    Program.Tick.consistent p m
+    Program.Tick.backed p whole
+    let __do_lift ← Program.Tick.envelope p
+    LeanSVM.SolanaM.require (decide (__do_lift ≤ cap)) 6024
+Program.TickEnter.choose : ∀ (check bump : LeanSVM.SolanaM Unit) (load : LeanSVM.SolanaM LeanSVM.Ptr)
+  (copy : LeanSVM.Ptr → LeanSVM.SolanaM Unit) (rest : LeanSVM.SolanaM Unit) (b : Bool),
+  (do
+      do
+        do
+          check
+          if b = true then bump else pure ()
+        let __do_lift ← load
+        copy __do_lift
+      rest) =
+    do
+    check
+    have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+      let __do_lift ← load
+      copy __do_lift
+      rest
+    if b = true then do
+        let __r ← bump
+        __do_jp __r
+      else __do_jp ()
+Program.TickEnter.step : ∀ (a m cap p : LeanSVM.Ptr) (n : UInt32) (stay : Bool),
+  (do
+      Program.TickGeneration.prepare p m n stay
+      Program.TickEnter.place a p m cap n) =
+    do
+    LeanSVM.SolanaM.require (decide (n < 4294967295)) 6011
+    have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+      let __do_lift ← LeanSVM.loadU64 p 4
+      LeanSVM.storeU64 m 19 __do_lift
+      Program.TickEnter.place a p m cap n
+    if (n == 0 && !stay) = true then do
+        let __r ← Program.Owner.bump p 4
+        __do_jp __r
+      else __do_jp ()
+Program.TickEnter.parts : ∀ (a m cap : LeanSVM.Ptr) (stay : Bool),
+  Program.Tick.arrive a m cap stay = do
+    let p ← Program.Tick.cellAt a m
+    Program.TickEnter.enter a m cap stay p
+@Program.TickEnter.started : ∀ {s t : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member},
+  Program.TickBody.AtCell s a m i raw x →
+    ∀ (cap : LeanSVM.Ptr) (stay : Bool),
+      have p := Program.TickCell.ptr a i;
+      have c := Program.TickCell.entry raw i;
+      have w := Program.TickGeneration.stamped s p m c x stay;
+      Program.TickEnter.enter a m cap stay p s = LeanSVM.SvmStep.ok () t ↔
+        Program.TickGeneration.accept (Program.TickDelta.join c x stay) ∧
+          Program.TickEnter.place a p m cap (s.readU32 p) w = LeanSVM.SvmStep.ok () t
+@Program.TickEnter.placed : ∀ {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member},
+  Program.TickBody.AtCell s a m i raw x →
+    ∀ (cap : LeanSVM.Ptr) (stay : Bool),
+      Program.TickGeneration.accept (Program.TickDelta.join (Program.TickCell.entry raw i) x stay) →
+        have p := Program.TickCell.ptr a i;
+        have c := Program.TickCell.entry raw i;
+        have w := Program.TickGeneration.stamped s p m c x stay;
+        Program.TickEnter.place a p m cap (s.readU32 p) w =
+          Program.TickBody.mutate a p m (Program.TickCell.wholeAt a i) (UInt64.ofNat i) (s.readU32 p + 1)
+            (s.readU64 (Program.TickCell.wholeAt a i) + s.readU64 (m + 75)) true false (some cap) w
+@Program.TickCredited.changed : ∀ {s : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member} {stay : Bool},
+  Program.TickBody.AtCell s a m i raw x →
+    Program.TickInspect.valid (Program.TickCell.entry raw i) x.q →
+      Program.TickGeneration.accept (Program.TickDelta.join (Program.TickCell.entry raw i) x stay) →
+        ∀ (cap : LeanSVM.Ptr),
+          have p := Program.TickCell.ptr a i;
+          have c := Program.TickCell.entry raw i;
+          have d := Program.TickDelta.join c x stay;
+          have w := Program.TickGeneration.stamped s p m c x stay;
+          ∃ t,
+            Program.TickStamp.Effect s w p m d ∧
+              Program.TickBody.Result w t a i raw d ∧
+                ∀ (u : LeanSVM.SvmState),
+                  Program.TickEnter.place a p m cap (s.readU32 p) w = LeanSVM.SvmStep.ok () u ↔
+                    Program.TickInspect.valid d x.q ∧ d.q.natAbs ≤ UInt64.toNat cap ∧ u = t
+def Program.TickArrival.accepts : Venue.CashWire.Raw →
+  Nat → Venue.Tick.Member → LeanSVM.Ptr → Bool → Venue.Tick.Cell → Prop :=
+fun raw i x cap stay d =>
+  Program.TickCell.occupied raw i ∧
+    Program.TickInspect.valid (Program.TickCell.entry raw i) x.q ∧
+      Venue.Tick.insert (Program.TickCell.entry raw i) x (UInt64.toNat cap) stay = some d
+structure Program.TickArrival.Post (s t : LeanSVM.SvmState) (a m : LeanSVM.Ptr) (loc : Venue.Tick.Location)
+  (raw : Venue.CashWire.Raw) (d : Venue.Tick.Cell) : Prop
+number of parameters: 7
+fields:
+  Program.TickArrival.Post.data : Program.OwnerImage.BytesAt t a (Venue.Tick.writeCell raw loc d).data
+  Program.TickArrival.Post.generation : (t.readU64 (m + 19)).toNat = d.generation
+  Program.TickArrival.Post.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        Program.TickPatch.outside a loc.offset j → ¬LeanSVM.Verify.inSpanNat (m + 19) 8 j → t.mem j = s.mem j
+  Program.TickArrival.Post.level : t.stackSp.toNat + 224 = s.stackSp.toNat
+  Program.TickArrival.Post.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.TickArrival.Post.mk {s t : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {loc : Venue.Tick.Location}
+    {raw : Venue.CashWire.Raw} {d : Venue.Tick.Cell}
+    (data : Program.OwnerImage.BytesAt t a (Venue.Tick.writeCell raw loc d).data)
+    (generation : (t.readU64 (m + 19)).toNat = d.generation)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          Program.TickPatch.outside a loc.offset j → ¬LeanSVM.Verify.inSpanNat (m + 19) 8 j → t.mem j = s.mem j)
+    (level : t.stackSp.toNat + 224 = s.stackSp.toNat)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.TickArrival.Post s t a m loc raw d
+@Program.TickArrival.output : ∀ {s t v w : LeanSVM.SvmState} {a m : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member} {loc : Venue.Tick.Location} {d : Venue.Tick.Cell},
+  Program.TickBody.AtCell v a m loc.offset raw x →
+    Program.GovernInput.Frame s v 112 →
+      Program.TickStamp.Effect v w (Program.TickCell.ptr a loc.offset) m d →
+        Program.TickBody.Result w t a loc.offset raw d → Program.TickArrival.Post s t a m loc raw d
+@Program.TickArrival.decision : ∀ {s : LeanSVM.SvmState} {a m cap : LeanSVM.Ptr} {i : Nat} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member} {stay : Bool},
+  Program.TickBody.Input s a m i raw x →
+    (stay = true → 0 < (Program.TickCell.entry raw i).generation) →
+      ((∃ t, Program.Tick.arrive a m cap stay s = LeanSVM.SvmStep.ok () t) ↔
+        ∃ d, Program.TickArrival.accepts raw i x cap stay d)
+@Program.TickArrival.receipt : ∀ {s t : LeanSVM.SvmState} {a m cap : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Tick.Member} {loc : Venue.Tick.Location} {stay : Bool},
+  Program.TickBody.Input s a m loc.offset raw x →
+    (stay = true → 0 < (Program.TickCell.entry raw loc.offset).generation) →
+      Program.Tick.arrive a m cap stay s = LeanSVM.SvmStep.ok () t →
+        ∃ d, Program.TickArrival.accepts raw loc.offset x cap stay d ∧ Program.TickArrival.Post s t a m loc raw d

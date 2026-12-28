@@ -157,7 +157,13 @@ run_cmd do
             `TickSelect, `TickHeader, `TickAddress,
             `TickVisit, `TickCell, `TickCellGuard,
             `TickBacking, `TickEnvelope, `TickInspect,
-            `TickOldCell, `TickPriorReceipt].contains mod do continue
+            `TickOldCell, `TickPriorReceipt,
+            `TickDelta, `TickRemainder, `TickPatch,
+            `TickAdjust, `TickMaskWrite, `TickCounter,
+            `TickStore, `TickPost, `TickBody,
+            `TickExit, `TickDebited, `TickDeparture,
+            `TickGeneration, `TickStamp, `TickEnter,
+            `TickCredited, `TickArrival].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1040,6 +1046,32 @@ run_cmd do
       ``Program.TickOldCell.key,``Program.TickOldCell.host,
       ``Program.TickOldCell.missing,``Program.TickOldCell.found,
       ``Program.TickPriorReceipt.quantity,``Program.TickPriorReceipt.absent,
-      ``Program.TickPriorReceipt.indexed] do
+      ``Program.TickPriorReceipt.indexed,
+      ``Program.TickDelta.bounds,``Program.TickDelta.side,
+      ``Program.TickDelta.reduce,``Program.TickDelta.added,
+      ``Program.TickDelta.increase,``Program.TickRemainder.residual,
+      ``Program.TickRemainder.remainder,``Program.TickRemainder.bounded,
+      ``Program.TickPatch.length,``Program.TickPatch.payload,
+      ``Program.TickPatch.slice,``Program.TickPatch.updated,
+      ``Program.TickAdjust.read,``Program.TickAdjust.part,
+      ``Program.TickAdjust.run,``Program.TickMaskWrite.updated,
+      ``Program.TickMaskWrite.retained,``Program.TickMaskWrite.mask,
+      ``Program.TickCounter.layout,``Program.TickCounter.run,
+      ``Program.TickCounter.fields,``Program.TickStore.written,
+      ``Program.TickPost.last,``Program.TickPost.checked,
+      ``Program.TickPost.decoded,``Program.TickBody.checked,
+      ``Program.TickBody.start,``Program.TickExit.group,
+      ``Program.TickExit.tail,``Program.TickExit.parts,
+      ``Program.TickExit.guards,``Program.TickDebited.changed,
+      ``Program.TickDeparture.output,``Program.TickDeparture.decision,
+      ``Program.TickDeparture.receipt,``Program.TickGeneration.count,
+      ``Program.TickGeneration.check,``Program.TickGeneration.cellWord,
+      ``Program.TickGeneration.prepared,``Program.TickStamp.result,
+      ``Program.TickStamp.preserved,``Program.TickEnter.group,
+      ``Program.TickEnter.tail,``Program.TickEnter.choose,
+      ``Program.TickEnter.step,``Program.TickEnter.parts,
+      ``Program.TickEnter.started,``Program.TickEnter.placed,
+      ``Program.TickCredited.changed,``Program.TickArrival.output,
+      ``Program.TickArrival.decision,``Program.TickArrival.receipt] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
