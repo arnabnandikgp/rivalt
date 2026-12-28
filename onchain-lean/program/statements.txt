@@ -11476,12 +11476,12 @@ Program.WideProof.stepBounds : ∀ (p q r a d bit : Nat),
     r < d →
       a ≤ d →
         bit ≤ 1 →
-          2 * p + bit < 2 ^ 72 →
+          2 * p + bit < 2 ^ 128 →
             d < 2 ^ 126 →
               have extended := 2 * r + bit * a;
               have k := Program.WideProof.digit extended d;
               extended < 2 ^ 128 ∧
-                2 * q + k < 2 ^ 72 ∧ extended - k * d < d ∧ (2 * q + k) * d + (extended - k * d) = (2 * p + bit) * a
+                2 * q + k < 2 ^ 128 ∧ extended - k * d < d ∧ (2 * q + k) * d + (extended - k * d) = (2 * p + bit) * a
 def Program.WideProof.scan : Nat → Nat → Nat → Nat → Nat × Nat :=
 fun a d x x_1 => Nat.brecOn (motive := fun x => Nat → Nat × Nat) x (Program.WideProof.scan._f a d) x_1
 Program.WideProof.scanExact : ∀ (a d : Nat),
@@ -11710,7 +11710,7 @@ fun s q r a d n =>
   Program.WideStep.Layout q r a d →
     ∀ (bit : LeanSVM.Ptr) {n : Nat},
       Program.WideStep.Prefix s q r a d n →
-        2 * n + Program.WideRemainder.bval bit < 2 ^ 72 →
+        2 * n + Program.WideRemainder.bval bit < 2 ^ 128 →
           ∃ t,
             Program.Wide.step q r a d bit s = LeanSVM.SvmStep.ok () t ∧
               Program.WideStep.Frame s t q r ∧
@@ -11740,7 +11740,7 @@ def Program.WideOctet.Advances : LeanSVM.Ptr →
 fun q r a d op n m =>
   ∀ (s : LeanSVM.SvmState),
     Program.WideStep.Prefix s q r a d n →
-      m < 2 ^ 72 →
+      m < 2 ^ 128 →
         ∃ t, op s = LeanSVM.SvmStep.ok () t ∧ Program.WideStep.Frame s t q r ∧ Program.WideStep.Prefix t q r a d m
 @Program.WideOctet.next : ∀ {q r a d : LeanSVM.Ptr} {n : Nat} {rest : LeanSVM.SolanaM Unit} {m : Nat},
   Program.WideStep.Layout q r a d →
@@ -11789,12 +11789,24 @@ field notation resolution order:
 @Program.WideScan.run : ∀ {s : LeanSVM.SvmState} {q r a b d : LeanSVM.Ptr},
   Program.WideScan.Layout q r a b d →
     ∀ (i : Nat),
-      i ≤ 9 →
-        Program.WideMemory.value s b < 2 ^ 72 →
-          Program.WideStep.Prefix s q r a d (Program.WideMemory.value s b / 256 ^ i) →
+      i ≤ 16 →
+        Program.WideStep.Prefix s q r a d (Program.WideMemory.value s b / 256 ^ i) →
+          ∃ t,
+            Program.WideScan.scan q r a b d i s = LeanSVM.SvmStep.ok () t ∧
+              Program.WideStep.Frame s t q r ∧ Program.WideStep.Prefix t q r a d (Program.WideMemory.value s b)
+@Program.WideScan.result : ∀ {s : LeanSVM.SvmState} {q r a b d : LeanSVM.Ptr},
+  Program.WideScan.Layout q r a b d →
+    ∀ (i : Nat),
+      i ≤ 16 →
+        Program.WideMemory.value s b < 256 ^ i →
+          Program.WideStep.Prefix s q r a d 0 →
             ∃ t,
               Program.WideScan.scan q r a b d i s = LeanSVM.SvmStep.ok () t ∧
-                Program.WideStep.Frame s t q r ∧ Program.WideStep.Prefix t q r a d (Program.WideMemory.value s b)
+                Program.WideStep.Frame s t q r ∧
+                  Program.WideMemory.value t q =
+                      Program.WideMemory.value s b * Program.WideMemory.value s a / Program.WideMemory.value s d ∧
+                    Program.WideMemory.value t r =
+                      Program.WideMemory.value s b * Program.WideMemory.value s a % Program.WideMemory.value s d
 @Program.WideScan.nine : ∀ {s : LeanSVM.SvmState} {q r a b d : LeanSVM.Ptr},
   Program.WideScan.Layout q r a b d →
     Program.WideMemory.value s b < 2 ^ 72 →
@@ -24744,3 +24756,684 @@ Program.TickProof.representable : ∀ (tick : Int),
 Program.TickProof.envelope : ∀ (c : Venue.Tick.Cell),
   Venue.Tick.envelope c = true ↔
     c.q.natAbs ≤ 5671372782015 ∧ c.weight.natAbs ≤ 17014118346046923173168730371588410 - 3 * 10 ^ 21 * c.q.natAbs
+def Program.TickRound.finish : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun q r a negative =>
+  if negative = true then do
+    let __do_lift ← Program.Wide.zero r
+    have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => Program.Wide.negate q q
+    if (!__do_lift) = true then do
+        let __r ← Program.Wide.add q q a
+        __do_jp __r
+      else __do_jp ()
+  else pure ()
+def Program.TickRound.rounded : Nat → Nat → Bool → Int :=
+fun q r negative => if negative = true then -↑q - if (r == 0) = true then 0 else 1 else ↑q
+Program.TickRound.exactFloor : ∀ (x d : Nat) (negative : Bool),
+  x < 2 ^ 128 → 0 < d → Program.TickRound.rounded (x / d) (x % d) negative = (if negative = true then -↑x else ↑x) / ↑d
+@Program.TickRound.run : ∀ {s : LeanSVM.SvmState} {q r a : LeanSVM.Ptr},
+  Program.WideMemory.Fits q →
+    Program.WideMemory.value s a = 1 →
+      ∀ (negative : Bool),
+        Program.WideOperation.Writes s (Program.TickRound.finish q r a negative) q
+          (Program.WideDivide.pack
+            (Program.TickRound.rounded (Program.WideMemory.value s q) (Program.WideMemory.value s r) negative))
+def Program.TickDivide.guardD : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun d => do
+  let __do_lift ← Program.Wide.zero d
+  let __do_lift_1 ← LeanSVM.loadU64 d 8
+  Program.Owner.check (!__do_lift && decide (__do_lift_1 < 4611686018427387904))
+def Program.TickDivide.body : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun q r a x d negative => do
+  Program.WideDivide.init q r
+  Program.TickDivide.guardD d
+  Program.WideScan.scan q r a x d 16
+  Program.TickRound.finish q r a negative
+Program.TickDivide.parts : ∀ (q x d : LeanSVM.Ptr) (negative : Bool),
+  Program.Tick.quotient q x d negative = do
+    let r ← LeanSVM.stackAlloc 32
+    Program.Wide.set (r + 16) 1 0
+    Program.TickDivide.body q r (r + 16) x d negative
+Program.TickDivide.guard : ∀ (s t : LeanSVM.SvmState) (d : LeanSVM.Ptr),
+  Program.TickDivide.guardD d s = LeanSVM.SvmStep.ok () t ↔
+    (0 < Program.WideMemory.value s d ∧ Program.WideMemory.value s d < 2 ^ 126) ∧ t = s
+@Program.TickDivide.run : ∀ {s : LeanSVM.SvmState} {q r a x d : LeanSVM.Ptr},
+  Program.WideScan.Layout q r a x d →
+    Program.WideMemory.value s a = 1 →
+      0 < Program.WideMemory.value s d ∧ Program.WideMemory.value s d < 2 ^ 126 →
+        ∀ (negative : Bool),
+          ∃ t,
+            Program.TickDivide.body q r a x d negative s = LeanSVM.SvmStep.ok () t ∧
+              Program.WideStep.Frame s t q r ∧
+                Program.WideMemory.value t q =
+                    Program.WideDivide.pack
+                      ((if negative = true then -↑(Program.WideMemory.value s x) else ↑(Program.WideMemory.value s x)) /
+                        ↑(Program.WideMemory.value s d)) ∧
+                  Program.WideMemory.value t r = Program.WideMemory.value s x % Program.WideMemory.value s d
+def Program.TickQuotient.buf : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 32
+structure Program.TickQuotient.Layout (s : LeanSVM.SvmState) (q x d : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.TickQuotient.Layout.room : 32 ≤ s.stackSp.toNat
+  Program.TickQuotient.Layout.scan : Program.WideScan.Layout q (Program.TickQuotient.buf s)
+      (Program.TickQuotient.buf s + 16) x d
+  Program.TickQuotient.Layout.xApart : Program.WideMemory.Apart (Program.TickQuotient.buf s + 16) x
+  Program.TickQuotient.Layout.dApart : Program.WideMemory.Apart (Program.TickQuotient.buf s + 16) d
+constructor:
+  Program.TickQuotient.Layout.mk {s : LeanSVM.SvmState} {q x d : LeanSVM.Ptr} (room : 32 ≤ s.stackSp.toNat)
+    (scan : Program.WideScan.Layout q (Program.TickQuotient.buf s) (Program.TickQuotient.buf s + 16) x d)
+    (xApart : Program.WideMemory.Apart (Program.TickQuotient.buf s + 16) x)
+    (dApart : Program.WideMemory.Apart (Program.TickQuotient.buf s + 16) d) : Program.TickQuotient.Layout s q x d
+structure Program.TickQuotient.Output (s t : LeanSVM.SvmState) (q x d : LeanSVM.Ptr) (negative : Bool) : Prop
+number of parameters: 6
+fields:
+  Program.TickQuotient.Output.floor : Program.WideMemory.value t q =
+      Program.WideDivide.pack
+        ((if negative = true then -↑(Program.WideMemory.value s x) else ↑(Program.WideMemory.value s x)) /
+          ↑(Program.WideMemory.value s d))
+  Program.TickQuotient.Output.remainder : Program.WideMemory.value t (Program.TickQuotient.buf s) =
+      Program.WideMemory.value s x % Program.WideMemory.value s d
+  Program.TickQuotient.Output.sameX : Program.WideMemory.value t x = Program.WideMemory.value s x
+  Program.TickQuotient.Output.sameD : Program.WideMemory.value t d = Program.WideMemory.value s d
+  Program.TickQuotient.Output.level : t.stackSp = Program.TickQuotient.buf s
+  Program.TickQuotient.Output.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.TickQuotient.Output.keep : ∀ (p : LeanSVM.Ptr),
+      Program.WideMemory.Outside q p →
+        Program.WideMemory.Outside (Program.TickQuotient.buf s) p →
+          Program.WideMemory.Outside (Program.TickQuotient.buf s + 16) p → t.mem p = s.mem p
+constructor:
+  Program.TickQuotient.Output.mk {s t : LeanSVM.SvmState} {q x d : LeanSVM.Ptr} {negative : Bool}
+    (floor :
+      Program.WideMemory.value t q =
+        Program.WideDivide.pack
+          ((if negative = true then -↑(Program.WideMemory.value s x) else ↑(Program.WideMemory.value s x)) /
+            ↑(Program.WideMemory.value s d)))
+    (remainder :
+      Program.WideMemory.value t (Program.TickQuotient.buf s) =
+        Program.WideMemory.value s x % Program.WideMemory.value s d)
+    (sameX : Program.WideMemory.value t x = Program.WideMemory.value s x)
+    (sameD : Program.WideMemory.value t d = Program.WideMemory.value s d)
+    (level : t.stackSp = Program.TickQuotient.buf s)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s)
+    (keep :
+      ∀ (p : LeanSVM.Ptr),
+        Program.WideMemory.Outside q p →
+          Program.WideMemory.Outside (Program.TickQuotient.buf s) p →
+            Program.WideMemory.Outside (Program.TickQuotient.buf s + 16) p → t.mem p = s.mem p) :
+    Program.TickQuotient.Output s t q x d negative
+@Program.TickQuotient.complete : ∀ {s : LeanSVM.SvmState} {q x d : LeanSVM.Ptr},
+  Program.TickQuotient.Layout s q x d →
+    0 < Program.WideMemory.value s d ∧ Program.WideMemory.value s d < 2 ^ 126 →
+      ∀ (negative : Bool),
+        ∃ t,
+          Program.Tick.quotient q x d negative s = LeanSVM.SvmStep.ok () t ∧
+            Program.TickQuotient.Output s t q x d negative
+@Program.TickQuotient.accepted : ∀ {s : LeanSVM.SvmState} {q x d : LeanSVM.Ptr},
+  Program.TickQuotient.Layout s q x d →
+    ∀ (negative : Bool),
+      (∃ t, Program.Tick.quotient q x d negative s = LeanSVM.SvmStep.ok () t) ↔
+        0 < Program.WideMemory.value s d ∧ Program.WideMemory.value s d < 2 ^ 126
+def Program.TickPage.page : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr :=
+fun lo hi => lo >>> 6 ||| hi <<< 58
+def Program.TickPage.offset : LeanSVM.Ptr → UInt8 :=
+fun lo => UInt64.toUInt8 (lo &&& 63)
+def Program.TickPage.fits : LeanSVM.Ptr → Bool :=
+fun hi => decide (hi < 32) || decide (hi ≥ 18446744073709551584)
+Program.TickPage.words : ∀ (lo hi : LeanSVM.Ptr),
+  UInt64.toNat (Program.TickPage.page lo hi) = Program.WideValue.join lo hi / 64 % 2 ^ 64 ∧
+    (Program.TickPage.offset lo).toNat = Program.WideValue.join lo hi % 64
+@Program.TickPage.signed : ∀ {lo hi : LeanSVM.Ptr} {tick : Int},
+  Program.WideValue.join lo hi = Program.WideDivide.pack tick →
+    UInt64.toNat (Program.TickPage.page lo hi) = (tick / 64 % 2 ^ 64).toNat ∧
+      (Program.TickPage.offset lo).toNat = (tick % 64).toNat
+@Program.TickPage.range : ∀ {lo hi : LeanSVM.Ptr} {tick : Int},
+  Program.WideValue.join lo hi = Program.WideDivide.pack tick →
+    -2 ^ 127 ≤ tick ∧ tick < 2 ^ 127 → (Program.TickPage.fits hi = true ↔ -2 ^ 63 ≤ tick / 64 ∧ tick / 64 < 2 ^ 63)
+def Program.TickIndex.lots : LeanSVM.Ptr → Int :=
+fun q => if UInt64.toNat q < 2 ^ 63 then ↑(UInt64.toNat q) else ↑(UInt64.toNat q) - 2 ^ 64
+@[reducible] def Program.TickIndex.short : LeanSVM.Ptr → Prop :=
+fun q => q ≥ 9223372036854775808
+def Program.TickIndex.amount : LeanSVM.Ptr → LeanSVM.Ptr :=
+fun q => if Program.TickIndex.short q then 0 - q else q
+def Program.TickIndex.scale : Venue.Tick.Member → LeanSVM.Ptr → Nat :=
+fun x width => x.q.natAbs * UInt64.toNat width * 1000000
+def Program.TickIndex.index : Venue.Tick.Member → LeanSVM.Ptr → Int :=
+fun x width => x.weight * x.q.sign / ↑(Program.TickIndex.scale x width)
+structure Program.TickIndex.Linked (s : LeanSVM.SvmState) (m width : LeanSVM.Ptr) (x : Venue.Tick.Member) : Prop
+number of parameters: 4
+fields:
+  Program.TickIndex.Linked.quantity : Program.TickIndex.lots (s.readU64 (m + 27)) = x.q
+  Program.TickIndex.Linked.weight : Program.FundSigned.signed (Program.WideMemory.value s (m + 43)) = x.weight
+  Program.TickIndex.Linked.live : 0 < x.q.natAbs ∧ x.q.natAbs ≤ 100000000
+  Program.TickIndex.Linked.widthOk : 0 < UInt64.toNat width ∧ UInt64.toNat width ≤ 1000000000000000
+constructor:
+  Program.TickIndex.Linked.mk {s : LeanSVM.SvmState} {m width : LeanSVM.Ptr} {x : Venue.Tick.Member}
+    (quantity : Program.TickIndex.lots (s.readU64 (m + 27)) = x.q)
+    (weight : Program.FundSigned.signed (Program.WideMemory.value s (m + 43)) = x.weight)
+    (live : 0 < x.q.natAbs ∧ x.q.natAbs ≤ 100000000)
+    (widthOk : 0 < UInt64.toNat width ∧ UInt64.toNat width ≤ 1000000000000000) : Program.TickIndex.Linked s m width x
+Program.TickIndex.decode : ∀ (q : LeanSVM.Ptr),
+  (Program.TickIndex.short q ↔ Program.TickIndex.lots q < 0) ∧
+    UInt64.toNat (Program.TickIndex.amount q) = (Program.TickIndex.lots q).natAbs
+Program.TickIndex.location : ∀ (x : Venue.Tick.Member) (width : LeanSVM.Ptr),
+  Venue.Tick.atTick x (UInt64.toNat width) =
+    { side := if x.q < 0 then 1 else 0, page := Program.TickIndex.index x width / 64,
+      offset := (Program.TickIndex.index x width % 64).toNat }
+@Program.TickIndex.limits : ∀ {s : LeanSVM.SvmState} {m width : LeanSVM.Ptr} {x : Venue.Tick.Member},
+  Program.TickIndex.Linked s m width x → 1 < Program.TickIndex.scale x width ∧ Program.TickIndex.scale x width < 2 ^ 126
+@Program.TickIndex.numerator : ∀ {s : LeanSVM.SvmState} {m width : LeanSVM.Ptr} {x : Venue.Tick.Member},
+  Program.TickIndex.Linked s m width x →
+    (if
+          (decide (Program.TickIndex.short (s.readU64 (m + 27))) !=
+              decide (2 ^ 127 ≤ Program.WideMemory.value s (m + 43))) =
+            true then
+        -↑x.weight.natAbs
+      else ↑x.weight.natAbs) =
+      x.weight * x.q.sign
+@Program.TickIndex.bounded : ∀ {s : LeanSVM.SvmState} {m width : LeanSVM.Ptr} {x : Venue.Tick.Member},
+  Program.TickIndex.Linked s m width x →
+    -2 ^ 127 ≤ Program.TickIndex.index x width ∧ Program.TickIndex.index x width < 2 ^ 127
+def Program.TickScratch.base : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 48
+structure Program.TickScratch.Space (s : LeanSVM.SvmState) (m : LeanSVM.Ptr) : Prop
+number of parameters: 2
+fields:
+  Program.TickScratch.Space.room : 80 ≤ s.stackSp.toNat
+  Program.TickScratch.Space.above : s.stackSp.toNat ≤ UInt64.toNat m
+  Program.TickScratch.Space.member : UInt64.toNat m + 59 ≤ 2 ^ 64
+constructor:
+  Program.TickScratch.Space.mk {s : LeanSVM.SvmState} {m : LeanSVM.Ptr} (room : 80 ≤ s.stackSp.toNat)
+    (above : s.stackSp.toNat ≤ UInt64.toNat m) (member : UInt64.toNat m + 59 ≤ 2 ^ 64) : Program.TickScratch.Space s m
+structure Program.TickScratch.Cells (b m : LeanSVM.Ptr) : Prop
+number of parameters: 2
+fields:
+  Program.TickScratch.Cells.atLeast : 32 ≤ UInt64.toNat b
+  Program.TickScratch.Cells.endAt : UInt64.toNat b + 48 ≤ UInt64.toNat m
+  Program.TickScratch.Cells.weight : Program.WideMemory.Fits (m + 43)
+  Program.TickScratch.Cells.fd : Program.WideMemory.Fits b
+  Program.TickScratch.Cells.fx : Program.WideMemory.Fits (b + 16)
+  Program.TickScratch.Cells.dx : Program.WideMemory.Apart b (b + 16)
+  Program.TickScratch.Cells.dw : Program.WideMemory.Apart b (m + 43)
+  Program.TickScratch.Cells.xw : Program.WideMemory.Apart (b + 16) (m + 43)
+constructor:
+  Program.TickScratch.Cells.mk {b m : LeanSVM.Ptr} (atLeast : 32 ≤ UInt64.toNat b)
+    (endAt : UInt64.toNat b + 48 ≤ UInt64.toNat m) (weight : Program.WideMemory.Fits (m + 43))
+    (fd : Program.WideMemory.Fits b) (fx : Program.WideMemory.Fits (b + 16)) (dx : Program.WideMemory.Apart b (b + 16))
+    (dw : Program.WideMemory.Apart b (m + 43)) (xw : Program.WideMemory.Apart (b + 16) (m + 43)) :
+    Program.TickScratch.Cells b m
+@Program.TickScratch.cells : ∀ {s : LeanSVM.SvmState} {m : LeanSVM.Ptr},
+  Program.TickScratch.Space s m →
+    Program.TickScratch.Cells (Program.TickScratch.base s) m ∧ (Program.TickScratch.base s).toNat + 48 = s.stackSp.toNat
+@Program.TickScratch.layout : ∀ {u : LeanSVM.SvmState} {b m : LeanSVM.Ptr},
+  Program.TickScratch.Cells b m → u.stackSp = b → Program.TickQuotient.Layout u (b + 32) (b + 16) b
+def Program.TickScratch.init : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b m size width => do
+  Program.Wide.product b size width
+  Program.Wide.times b b 1000000
+  Program.Wide.abs (b + 16) (m + 43)
+structure Program.TickScratch.Ready (s t : LeanSVM.SvmState) (b m width : LeanSVM.Ptr) (x : Venue.Tick.Member) : Prop
+number of parameters: 6
+fields:
+  Program.TickScratch.Ready.den : Program.WideMemory.value t b = Program.TickIndex.scale x width
+  Program.TickScratch.Ready.num : Program.WideMemory.value t (b + 16) = x.weight.natAbs
+  Program.TickScratch.Ready.weight : Program.WideMemory.value t (m + 43) = Program.WideMemory.value s (m + 43)
+  Program.TickScratch.Ready.sp : t.stackSp = s.stackSp
+  Program.TickScratch.Ready.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.TickScratch.Ready.keep : ∀ (p : LeanSVM.Ptr),
+      Program.WideMemory.Outside b p → Program.WideMemory.Outside (b + 16) p → t.mem p = s.mem p
+constructor:
+  Program.TickScratch.Ready.mk {s t : LeanSVM.SvmState} {b m width : LeanSVM.Ptr} {x : Venue.Tick.Member}
+    (den : Program.WideMemory.value t b = Program.TickIndex.scale x width)
+    (num : Program.WideMemory.value t (b + 16) = x.weight.natAbs)
+    (weight : Program.WideMemory.value t (m + 43) = Program.WideMemory.value s (m + 43)) (sp : t.stackSp = s.stackSp)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s)
+    (keep :
+      ∀ (p : LeanSVM.Ptr), Program.WideMemory.Outside b p → Program.WideMemory.Outside (b + 16) p → t.mem p = s.mem p) :
+    Program.TickScratch.Ready s t b m width x
+@Program.TickScratch.prepare : ∀ {s : LeanSVM.SvmState} {b m width : LeanSVM.Ptr} {x : Venue.Tick.Member},
+  Program.TickIndex.Linked s m width x →
+    Program.TickScratch.Cells b m →
+      ∃ t,
+        Program.TickScratch.init b m (Program.TickIndex.amount (s.readU64 (m + 27))) width s = LeanSVM.SvmStep.ok () t ∧
+          Program.TickScratch.Ready s t b m width x
+def Program.TickCompute.compute : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM (LeanSVM.Ptr × LeanSVM.Ptr) :=
+fun m width => do
+  LeanSVM.SolanaM.require (decide (width > 0) && decide (width ≤ 1000000000000000)) 6021
+  let q ← LeanSVM.loadU64 m 27
+  LeanSVM.SolanaM.require (decide (Program.TickIndex.amount q > 0) && decide (Program.TickIndex.amount q ≤ 100000000))
+      6021
+  let b ← LeanSVM.stackAlloc 48
+  Program.TickScratch.init b m (Program.TickIndex.amount q) width
+  let __do_lift ← Program.Wide.sign (m + 43)
+  Program.Tick.quotient (b + 32) (b + 16) b (decide (Program.TickIndex.short q) != __do_lift)
+  pure (b, q)
+structure Program.TickCompute.Result (s t : LeanSVM.SvmState) (width : LeanSVM.Ptr) (x : Venue.Tick.Member) : Prop
+number of parameters: 4
+fields:
+  Program.TickCompute.Result.floor : Program.WideMemory.value t (Program.TickScratch.base s + 32) =
+      Program.WideDivide.pack (Program.TickIndex.index x width)
+  Program.TickCompute.Result.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+  Program.TickCompute.Result.level : t.stackSp.toNat + 80 = s.stackSp.toNat
+  Program.TickCompute.Result.keep : ∀ (p : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat p → t.mem p = s.mem p
+constructor:
+  Program.TickCompute.Result.mk {s t : LeanSVM.SvmState} {width : LeanSVM.Ptr} {x : Venue.Tick.Member}
+    (floor :
+      Program.WideMemory.value t (Program.TickScratch.base s + 32) =
+        Program.WideDivide.pack (Program.TickIndex.index x width))
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s)
+    (level : t.stackSp.toNat + 80 = s.stackSp.toNat)
+    (keep : ∀ (p : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat p → t.mem p = s.mem p) :
+    Program.TickCompute.Result s t width x
+@Program.TickCompute.run : ∀ {s : LeanSVM.SvmState} {m width : LeanSVM.Ptr} {x : Venue.Tick.Member},
+  Program.TickScratch.Space s m →
+    Program.TickIndex.Linked s m width x →
+      ∃ t,
+        Program.TickCompute.compute m width s = LeanSVM.SvmStep.ok (Program.TickScratch.base s, s.readU64 (m + 27)) t ∧
+          Program.TickCompute.Result s t width x
+def Program.TickLocate.write : LeanSVM.Ptr → UInt8 → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun m side pg off => do
+  LeanSVM.storeU8 m 0 1
+  LeanSVM.storeU8 m 1 side
+  LeanSVM.storeU64 m 2 pg
+  LeanSVM.storeU8 m 10 off
+  LeanSVM.storeU64 m 11 1
+def Program.TickLocate.finish : LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun m b side => do
+  let lo ← LeanSVM.loadU64 b 32
+  let hi ← LeanSVM.loadU64 b 40
+  LeanSVM.SolanaM.require (Program.TickPage.fits hi) 6021
+  Program.TickLocate.write m side (Program.TickPage.page lo hi) (Program.TickPage.offset lo)
+def Program.TickLocate.valid : Venue.Tick.Location → Prop :=
+fun loc => -2 ^ 63 ≤ loc.page ∧ loc.page < 2 ^ 63
+def Program.TickLocate.put : LeanSVM.SvmState → LeanSVM.Ptr → Venue.Tick.Location → LeanSVM.SvmState :=
+fun s m loc =>
+  have a := (s.writeU8 m 1).writeU8 (m + 1) loc.side;
+  have b := a.writeU64 (m + 2) (UInt64.ofNat (loc.page % 2 ^ 64).toNat);
+  (b.writeU8 (m + 10) (UInt8.ofNat loc.offset)).writeU64 (m + 11) 1
+@Program.TickLocate.select : ∀ {s t : LeanSVM.SvmState} {m width : LeanSVM.Ptr} {x : Venue.Tick.Member},
+  Program.TickIndex.Linked s m width x →
+    Program.TickCompute.Result s t width x →
+      ∀ (side : UInt8),
+        side = (Venue.Tick.atTick x (UInt64.toNat width)).side →
+          have loc := Venue.Tick.atTick x (UInt64.toNat width);
+          (Program.TickLocate.valid loc →
+              Program.TickLocate.finish m (Program.TickScratch.base s) side t =
+                LeanSVM.SvmStep.ok () (Program.TickLocate.put t m loc)) ∧
+            (¬Program.TickLocate.valid loc →
+              Program.TickLocate.finish m (Program.TickScratch.base s) side t = LeanSVM.SvmStep.err 6021 t)
+Program.TickLocate.computeWith : ∀ (m width : LeanSVM.Ptr) (k : LeanSVM.Ptr × LeanSVM.Ptr → LeanSVM.SolanaM Unit),
+  Program.TickCompute.compute m width >>= k = do
+    LeanSVM.SolanaM.require (decide (width > 0) && decide (width ≤ 1000000000000000)) 6021
+    let q ← LeanSVM.loadU64 m 27
+    LeanSVM.SolanaM.require (decide (Program.TickIndex.amount q > 0) && decide (Program.TickIndex.amount q ≤ 100000000))
+        6021
+    let b ← LeanSVM.stackAlloc 48
+    Program.Wide.product b (Program.TickIndex.amount q) width
+    Program.Wide.times b b 1000000
+    Program.Wide.abs (b + 16) (m + 43)
+    let __do_lift ← Program.Wide.sign (m + 43)
+    Program.Tick.quotient (b + 32) (b + 16) b (decide (Program.TickIndex.short q) != __do_lift)
+    k (b, q)
+Program.TickLocate.parts : ∀ (m width : LeanSVM.Ptr),
+  Program.Tick.locate m width = do
+    let pair ← Program.TickCompute.compute m width
+    Program.TickLocate.finish m pair.fst (if Program.TickIndex.short pair.snd then 1 else 0)
+@Program.TickLocate.decision : ∀ {s : LeanSVM.SvmState} {m width : LeanSVM.Ptr} {x : Venue.Tick.Member},
+  Program.TickScratch.Space s m →
+    Program.TickIndex.Linked s m width x →
+      have loc := Venue.Tick.atTick x (UInt64.toNat width);
+      ∃ t,
+        Program.TickCompute.Result s t width x ∧
+          (Program.TickLocate.valid loc →
+              Program.Tick.locate m width s = LeanSVM.SvmStep.ok () (Program.TickLocate.put t m loc)) ∧
+            (¬Program.TickLocate.valid loc → Program.Tick.locate m width s = LeanSVM.SvmStep.err 6021 t)
+@Program.TickLocate.accepted : ∀ {s : LeanSVM.SvmState} {m width : LeanSVM.Ptr} {x : Venue.Tick.Member},
+  Program.TickScratch.Space s m →
+    Program.TickIndex.Linked s m width x →
+      ((∃ t, Program.Tick.locate m width s = LeanSVM.SvmStep.ok () t) ↔
+        Program.TickLocate.valid (Venue.Tick.atTick x (UInt64.toNat width)))
+def Program.TickLocationImage.locationBytes : Venue.Tick.Location → Venue.Wire.Bytes :=
+fun loc => [1, loc.side] ++ Venue.Cross.enc 8 loc.page ++ [UInt8.ofNat loc.offset] ++ Venue.Wire.encode 8 1
+Program.TickLocationImage.location : ∀ (loc : Venue.Tick.Location) (generation : Nat),
+  Venue.Tick.location loc generation = Program.TickLocationImage.locationBytes loc ++ Venue.Wire.encode 8 generation
+Program.TickLocationImage.length : ∀ (loc : Venue.Tick.Location),
+  List.length (Program.TickLocationImage.locationBytes loc) = 19
+Program.TickLocationImage.writes : ∀ (s : LeanSVM.SvmState) (m : LeanSVM.Ptr),
+  UInt64.toNat m + 19 ≤ 2 ^ 64 →
+    ∀ (loc : Venue.Tick.Location),
+      Program.StoreImage.Updated s (Program.TickLocate.put s m loc) m (Program.TickLocationImage.locationBytes loc)
+@Program.TickLocationImage.image : ∀ {s t : LeanSVM.SvmState} {m w : LeanSVM.Ptr} {x : Venue.Tick.Member},
+  Program.TickScratch.Space s m →
+    Program.TickIndex.Linked s m w x →
+      Program.Tick.locate m w s = LeanSVM.SvmStep.ok () t →
+        have loc := Venue.Tick.atTick x (UInt64.toNat w);
+        Program.TickLocate.valid loc ∧
+          Program.OwnerImage.BytesAt t m (Program.TickLocationImage.locationBytes loc) ∧
+            t.stackSp.toNat + 80 = s.stackSp.toNat ∧
+              Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+                ∀ (p : LeanSVM.Ptr),
+                  s.stackSp.toNat ≤ UInt64.toNat p → ¬LeanSVM.Verify.inSpanNat m 19 p → t.mem p = s.mem p
+def Program.ReleasePayment.credit : Venue.Portfolio.Row → Venue.Portfolio.Collection :=
+fun x => Program.CollectDistribution.paymentAt (Venue.Portfolio.debt [x]).toNat 0 x
+Program.ReleasePayment.single : ∀ (x : Venue.Portfolio.Row),
+  Venue.Portfolio.collections [x] = [Program.ReleasePayment.credit x]
+@Program.ReleasePayment.base : ∀ {cash held n : LeanSVM.Ptr} {x : Venue.Portfolio.Row} {v : Int},
+  Venue.Portfolio.plan ↑(UInt64.toNat cash) ↑(UInt64.toNat held) ↑(UInt64.toNat n) [x] =
+      some (v, [Program.ReleasePayment.credit x]) →
+    0 ≤ v ∧
+      v ≤ ↑(UInt64.toNat cash) ∧
+        (UInt64.ofNat v.toNat).toNat = v.toNat ∧
+          0 < UInt64.toNat n ∧ UInt64.toNat n ≤ v.toNat ∧ v.toNat ≤ Venue.Custody.limit.toNat
+@Program.ReleasePayment.parent : ∀ {cash held n : LeanSVM.Ptr} {x : Venue.Portfolio.Row} {v : Int},
+  Venue.Portfolio.plan ↑(UInt64.toNat cash) ↑(UInt64.toNat held) ↑(UInt64.toNat n) [x] =
+      some (v, [Program.ReleasePayment.credit x]) →
+    ∀ (dest : LeanSVM.Ptr),
+      Venue.Transfer.move Venue.Custody.limit (UInt64.ofNat v.toNat) dest n =
+        if dest ≤ 1000000000000000 - n then some (UInt64.ofNat v.toNat - n, dest + n) else none
+@Program.ReleasePayment.rule : ∀ {cash held n dest : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {out : Venue.Release.Payment},
+  Venue.Release.payment cash dest held n x = some out ↔
+    ∃ v,
+      Venue.Portfolio.plan ↑(UInt64.toNat cash) ↑(UInt64.toNat held) ↑(UInt64.toNat n) [x] =
+          some (v, [Program.ReleasePayment.credit x]) ∧
+        dest ≤ 1000000000000000 - n ∧
+          out = { left := UInt64.ofNat v.toNat - n, right := dest + n, collection := Program.ReleasePayment.credit x }
+@Program.ReleasePayment.decision : ∀ {s : LeanSVM.SvmState} {ctx cash held n dest : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {out : Venue.Release.Payment},
+  Program.CollectAdmission.Totals s ctx [x] →
+    (Venue.Release.payment cash dest held n x = some out ↔
+      ∃ available,
+        Program.Collect.admit ctx cash held n s = LeanSVM.SvmStep.ok available s ∧
+          dest ≤ 1000000000000000 - n ∧
+            out = { left := available - n, right := dest + n, collection := Program.ReleasePayment.credit x })
+structure Program.ReleaseSettle.Prepared (s u : LeanSVM.SvmState) (ctx p r a cash held : LeanSVM.Ptr)
+  (x : Venue.Portfolio.Row) : Prop
+number of parameters: 9
+fields:
+  Program.ReleaseSettle.Prepared.ready : ∃ t,
+      Program.Collect.prepare ctx (p + 53) (ctx + 160) s = LeanSVM.SvmStep.ok () t ∧
+        Program.Tick.before ctx r p a t = LeanSVM.SvmStep.ok () u
+  Program.ReleaseSettle.Prepared.totals : Program.CollectAdmission.Totals u ctx [x]
+  Program.ReleaseSettle.Prepared.cashWord : u.readU64 (p + 45) = cash
+  Program.ReleaseSettle.Prepared.heldWord : u.readU64 (p + 137) = held
+constructor:
+  Program.ReleaseSettle.Prepared.mk {s u : LeanSVM.SvmState} {ctx p r a cash held : LeanSVM.Ptr}
+    {x : Venue.Portfolio.Row}
+    (ready :
+      ∃ t,
+        Program.Collect.prepare ctx (p + 53) (ctx + 160) s = LeanSVM.SvmStep.ok () t ∧
+          Program.Tick.before ctx r p a t = LeanSVM.SvmStep.ok () u)
+    (totals : Program.CollectAdmission.Totals u ctx [x]) (cashWord : u.readU64 (p + 45) = cash)
+    (heldWord : u.readU64 (p + 137) = held) : Program.ReleaseSettle.Prepared s u ctx p r a cash held x
+@Program.ReleaseSettle.run : ∀ {s u : LeanSVM.SvmState} {ctx p r a cash held : LeanSVM.Ptr} {x : Venue.Portfolio.Row},
+  Program.ReleaseSettle.Prepared s u ctx p r a cash held x →
+    ∀ (n : LeanSVM.Ptr),
+      Program.Release.settle ctx p r a n s =
+        (Program.Collect.admit ctx cash held n >>= fun available => do
+            Program.Tick.after ctx r p a (available - n)
+            pure (available - n))
+          u
+@Program.ReleaseSettle.insufficient : ∀ {s u : LeanSVM.SvmState} {ctx p r a cash held n : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row},
+  Program.ReleaseSettle.Prepared s u ctx p r a cash held x →
+    Venue.Portfolio.plan ↑(UInt64.toNat cash) ↑(UInt64.toNat held) ↑(UInt64.toNat n) [x] = none →
+      Program.Release.settle ctx p r a n s = LeanSVM.SvmStep.err 6012 u
+@Program.ReleaseSettle.settled : ∀ {s u z : LeanSVM.SvmState} {ctx p r a cash held left n : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row},
+  Program.ReleaseSettle.Prepared s u ctx p r a cash held x →
+    (Program.Release.settle ctx p r a n s = LeanSVM.SvmStep.ok left z ↔
+      ∃ available,
+        Program.Collect.admit ctx cash held n u = LeanSVM.SvmStep.ok available u ∧
+          Program.Tick.after ctx r p a (available - n) u = LeanSVM.SvmStep.ok () z ∧ left = available - n)
+def Program.ReleaseSettle.move : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM (LeanSVM.Ptr × LeanSVM.Ptr) :=
+fun ctx p r a m n => do
+  let left ← Program.Release.settle ctx p r a n
+  let dest ← LeanSVM.loadU64 m 83
+  LeanSVM.SolanaM.require (decide (dest ≤ 1000000000000000 - n)) 6009
+  pure (left, dest + n)
+@Program.ReleaseSettle.capped : ∀ {s z : LeanSVM.SvmState} {ctx p r a m left n : LeanSVM.Ptr},
+  Program.Release.settle ctx p r a n s = LeanSVM.SvmStep.ok left z →
+    ¬z.readU64 (m + 83) ≤ 1000000000000000 - n → Program.ReleaseSettle.move ctx p r a m n s = LeanSVM.SvmStep.err 6009 z
+@Program.ReleaseSettle.transfer : ∀ {s u z : LeanSVM.SvmState} {ctx p r a m cash held left n : LeanSVM.Ptr}
+  {x : Venue.Portfolio.Row} {right : LeanSVM.Ptr},
+  Program.ReleaseSettle.Prepared s u ctx p r a cash held x →
+    (Program.ReleaseSettle.move ctx p r a m n s = LeanSVM.SvmStep.ok (left, right) z ↔
+      Venue.Release.payment cash (z.readU64 (m + 83)) held n x =
+          some { left := left, right := right, collection := Program.ReleasePayment.credit x } ∧
+        Program.Tick.after ctx r p a left u = LeanSVM.SvmStep.ok () z)
+structure Program.ReleaseRoute.Slots : Type
+number of parameters: 0
+fields:
+  Program.ReleaseRoute.Slots.owner : LeanSVM.Ptr
+  Program.ReleaseRoute.Slots.d : LeanSVM.Ptr
+  Program.ReleaseRoute.Slots.margin : LeanSVM.Ptr
+  Program.ReleaseRoute.Slots.pos : LeanSVM.Ptr
+  Program.ReleaseRoute.Slots.layout : LeanSVM.Ptr
+  Program.ReleaseRoute.Slots.record : LeanSVM.Ptr
+  Program.ReleaseRoute.Slots.ledger : LeanSVM.Ptr
+  Program.ReleaseRoute.Slots.pid : LeanSVM.Ptr
+constructor:
+  Program.ReleaseRoute.Slots.mk (owner d margin pos layout record ledger pid : LeanSVM.Ptr) : Program.ReleaseRoute.Slots
+def Program.ReleaseRoute.slots : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.ReleaseRoute.Slots :=
+fun i xs =>
+  { owner := LeanSVM.Verify.accPtr i xs 0, d := LeanSVM.Verify.accPtr i xs 1, margin := LeanSVM.Verify.accPtr i xs 2,
+    pos := LeanSVM.Verify.accPtr i xs 3, layout := LeanSVM.Verify.accPtr i xs 4, record := LeanSVM.Verify.accPtr i xs 5,
+    ledger := LeanSVM.Verify.accPtr i xs 6, pid := Program.OwnerPair.program i xs 16 }
+def Program.ReleaseRoute.request : Venue.Wire.Bytes → Prop :=
+fun ix => List.length ix = 16 ∧ List.take 8 ix = [249, 107, 76, 14, 37, 168, 161, 101]
+def Program.ReleaseRoute.inspect : Program.ReleaseRoute.Slots → LeanSVM.SolanaM Unit :=
+fun b => do
+  LeanSVM.requireNonDup b.owner
+  LeanSVM.requireSigner b.owner
+  Program.Create.domainRecord b.d b.pid
+  Program.Owner.requireMargin b.owner b.margin b.pid 6006
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr b.margin + 10) (LeanSVM.AccountView.keyPtr b.d)
+  Program.Owner.requirePosition b.margin b.pos b.pid
+  Program.Release.records b.pos b.layout b.record b.d b.pid
+  Program.Cash.ledgerRecord b.ledger b.d b.pid
+def Program.ReleaseRoute.start : Program.ReleaseRoute.Slots → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun b count => do
+  Program.ReleaseRoute.inspect b
+  let ctx ← LeanSVM.stackAlloc 432
+  LeanSVM.storeU64 ctx 0 b.pid
+  LeanSVM.storeU64 ctx 8 b.d
+  LeanSVM.storeU64 ctx 16 (LeanSVM.AccountView.keyPtr b.pos)
+  let __do_lift ← LeanSVM.AccountView.nextCursor b.ledger
+  Program.Collect.start ctx __do_lift (count - 7)
+  pure ctx
+def Program.ReleaseRoute.tail : Program.ReleaseRoute.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b ctx n left right =>
+  have p := LeanSVM.AccountView.dataPtr b.pos;
+  have r := LeanSVM.AccountView.dataPtr b.record;
+  have l := LeanSVM.AccountView.dataPtr b.ledger;
+  have m := LeanSVM.AccountView.dataPtr b.margin;
+  do
+  Program.Collect.applyRow ctx (p + 53) (ctx + 160) l
+  Program.Collect.finish ctx
+  Program.Tick.migrate ctx (LeanSVM.AccountView.dataPtr b.layout) r
+  Program.Owner.bump r 108
+  Program.Release.changed ctx r
+  LeanSVM.storeU64 p 45 left
+  LeanSVM.storeU64 m 83 right
+  Program.Owner.bump m 101
+  let __do_lift ← LeanSVM.loadU64 ctx 144
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => Program.Owner.emit b.margin b.pos b.margin n 2
+  if (__do_lift != 0) = true then do
+      let __r ← Program.Owner.bump l 68
+      __do_jp __r
+    else __do_jp ()
+def Program.ReleaseRoute.pay : Program.ReleaseRoute.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM (LeanSVM.Ptr × LeanSVM.Ptr) :=
+fun b ctx =>
+  Program.ReleaseSettle.move ctx (LeanSVM.AccountView.dataPtr b.pos) (LeanSVM.AccountView.dataPtr b.record)
+    (LeanSVM.AccountView.dataPtr b.layout) (LeanSVM.AccountView.dataPtr b.margin)
+def Program.ReleaseRoute.execute : Program.ReleaseRoute.Slots → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b n count => do
+  let ctx ← Program.ReleaseRoute.start b count
+  let balances ← Program.ReleaseRoute.pay b ctx n
+  Program.ReleaseRoute.tail b ctx n balances.fst balances.snd
+Program.ReleaseRoute.setup : ∀ (b : Program.ReleaseRoute.Slots) (count : LeanSVM.Ptr)
+  (k : LeanSVM.Ptr → LeanSVM.SolanaM Unit),
+  Program.ReleaseRoute.start b count >>= k = do
+    LeanSVM.requireNonDup b.owner
+    LeanSVM.requireSigner b.owner
+    Program.Create.domainRecord b.d b.pid
+    Program.Owner.requireMargin b.owner b.margin b.pid 6006
+    LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr b.margin + 10) (LeanSVM.AccountView.keyPtr b.d)
+    Program.Owner.requirePosition b.margin b.pos b.pid
+    Program.Release.records b.pos b.layout b.record b.d b.pid
+    Program.Cash.ledgerRecord b.ledger b.d b.pid
+    let ctx ← LeanSVM.stackAlloc 432
+    LeanSVM.storeU64 ctx 0 b.pid
+    LeanSVM.storeU64 ctx 8 b.d
+    LeanSVM.storeU64 ctx 16 (LeanSVM.AccountView.keyPtr b.pos)
+    let __do_lift ← LeanSVM.AccountView.nextCursor b.ledger
+    Program.Collect.start ctx __do_lift (count - 7)
+    k ctx
+Program.ReleaseRoute.paid : ∀ (b : Program.ReleaseRoute.Slots) (ctx n : LeanSVM.Ptr)
+  (k : LeanSVM.Ptr × LeanSVM.Ptr → LeanSVM.SolanaM Unit),
+  Program.ReleaseRoute.pay b ctx n >>= k = do
+    let left ←
+      Program.Release.settle ctx (LeanSVM.AccountView.dataPtr b.pos) (LeanSVM.AccountView.dataPtr b.record)
+          (LeanSVM.AccountView.dataPtr b.layout) n
+    let dest ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr b.margin) 83
+    LeanSVM.SolanaM.require (decide (dest ≤ 1000000000000000 - n)) 6009
+    k (left, dest + n)
+@Program.ReleaseRoute.route : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {ix : Venue.Wire.Bytes},
+  LeanSVM.Verify.ValidSerializedInput s i xs 16 →
+    7 ≤ xs.length ∧ xs.length ≤ 71 →
+      Program.ReleaseRoute.request ix →
+        Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) ix →
+          Program.Release.entry i s =
+            Program.ReleaseRoute.execute (Program.ReleaseRoute.slots i xs) (Program.CashDecoded.amount ix)
+              (UInt64.ofNat xs.length) s
+structure Program.ReleaseBalance.Inputs (s u : LeanSVM.SvmState) (b : Program.ReleaseRoute.Slots) (ctx : LeanSVM.Ptr)
+  (p m : Venue.CashWire.Raw) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 7
+fields:
+  Program.ReleaseBalance.Inputs.readPos : Program.OwnerImage.BytesAt u (LeanSVM.AccountView.dataPtr b.pos) p.data
+  Program.ReleaseBalance.Inputs.posSize : List.length p.data = 157
+  Program.ReleaseBalance.Inputs.marginSize : List.length m.data = 1698
+  Program.ReleaseBalance.Inputs.prepared : ∃ t,
+      Program.Collect.prepare ctx (LeanSVM.AccountView.dataPtr b.pos + 53) (ctx + 160) s = LeanSVM.SvmStep.ok () t ∧
+        Program.Tick.before ctx (LeanSVM.AccountView.dataPtr b.record) (LeanSVM.AccountView.dataPtr b.pos)
+            (LeanSVM.AccountView.dataPtr b.layout) t =
+          LeanSVM.SvmStep.ok () u
+  Program.ReleaseBalance.Inputs.totals : Program.CollectAdmission.Totals u ctx [x]
+  Program.ReleaseBalance.Inputs.parent : ∀ (left : LeanSVM.Ptr) (z : LeanSVM.SvmState),
+      Program.Tick.after ctx (LeanSVM.AccountView.dataPtr b.record) (LeanSVM.AccountView.dataPtr b.pos)
+            (LeanSVM.AccountView.dataPtr b.layout) left u =
+          LeanSVM.SvmStep.ok () z →
+        Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr b.margin) m.data
+constructor:
+  Program.ReleaseBalance.Inputs.mk {s u : LeanSVM.SvmState} {b : Program.ReleaseRoute.Slots} {ctx : LeanSVM.Ptr}
+    {p m : Venue.CashWire.Raw} {x : Venue.Portfolio.Row}
+    (readPos : Program.OwnerImage.BytesAt u (LeanSVM.AccountView.dataPtr b.pos) p.data)
+    (posSize : List.length p.data = 157) (marginSize : List.length m.data = 1698)
+    (prepared :
+      ∃ t,
+        Program.Collect.prepare ctx (LeanSVM.AccountView.dataPtr b.pos + 53) (ctx + 160) s = LeanSVM.SvmStep.ok () t ∧
+          Program.Tick.before ctx (LeanSVM.AccountView.dataPtr b.record) (LeanSVM.AccountView.dataPtr b.pos)
+              (LeanSVM.AccountView.dataPtr b.layout) t =
+            LeanSVM.SvmStep.ok () u)
+    (totals : Program.CollectAdmission.Totals u ctx [x])
+    (parent :
+      ∀ (left : LeanSVM.Ptr) (z : LeanSVM.SvmState),
+        Program.Tick.after ctx (LeanSVM.AccountView.dataPtr b.record) (LeanSVM.AccountView.dataPtr b.pos)
+              (LeanSVM.AccountView.dataPtr b.layout) left u =
+            LeanSVM.SvmStep.ok () z →
+          Program.OwnerImage.BytesAt z (LeanSVM.AccountView.dataPtr b.margin) m.data) :
+    Program.ReleaseBalance.Inputs s u b ctx p m x
+def Program.ReleaseBalance.after : Program.ReleaseRoute.Slots → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b ctx left =>
+  Program.Tick.after ctx (LeanSVM.AccountView.dataPtr b.record) (LeanSVM.AccountView.dataPtr b.pos)
+    (LeanSVM.AccountView.dataPtr b.layout) left
+def Program.ReleaseBalance.payment : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → LeanSVM.Ptr → Venue.Portfolio.Row → Option Venue.Release.Payment :=
+fun p m n x =>
+  Venue.Release.payment (Venue.CashWire.word p 45) (Venue.CashWire.word m 83) (Venue.CashWire.word p 137) n x
+@Program.ReleaseBalance.prepared : ∀ {t u : LeanSVM.SvmState} {b : Program.ReleaseRoute.Slots} {ctx : LeanSVM.Ptr}
+  {p m : Venue.CashWire.Raw} {x : Venue.Portfolio.Row},
+  Program.ReleaseBalance.Inputs t u b ctx p m x →
+    Program.ReleaseSettle.Prepared t u ctx (LeanSVM.AccountView.dataPtr b.pos) (LeanSVM.AccountView.dataPtr b.record)
+      (LeanSVM.AccountView.dataPtr b.layout) (Venue.CashWire.word p 45) (Venue.CashWire.word p 137) x
+@Program.ReleaseBalance.agrees : ∀ {t u z : LeanSVM.SvmState} {b : Program.ReleaseRoute.Slots}
+  {ctx left right n : LeanSVM.Ptr} {p m : Venue.CashWire.Raw} {x : Venue.Portfolio.Row},
+  Program.ReleaseBalance.Inputs t u b ctx p m x →
+    (Program.ReleaseRoute.pay b ctx n t = LeanSVM.SvmStep.ok (left, right) z ↔
+      Program.ReleaseBalance.payment p m n x =
+          some { left := left, right := right, collection := Program.ReleasePayment.credit x } ∧
+        Program.ReleaseBalance.after b ctx left u = LeanSVM.SvmStep.ok () z)
+structure Program.ReleaseBalance.Linked (s t u : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (ix : Venue.Wire.Bytes) (b : Program.ReleaseRoute.Slots)
+  (ctx : LeanSVM.Ptr) (p m : Venue.CashWire.Raw) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 11
+fields:
+  Program.ReleaseBalance.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 16
+  Program.ReleaseBalance.Linked.count : 7 ≤ xs.length ∧ xs.length ≤ 71
+  Program.ReleaseBalance.Linked.atSlots : Program.ReleaseRoute.slots i xs = b
+  Program.ReleaseBalance.Linked.req : Program.ReleaseRoute.request ix
+  Program.ReleaseBalance.Linked.bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) ix
+  Program.ReleaseBalance.Linked.startOk : Program.ReleaseRoute.start b (UInt64.ofNat xs.length) s =
+      LeanSVM.SvmStep.ok ctx t
+  Program.ReleaseBalance.Linked.inputs : Program.ReleaseBalance.Inputs t u b ctx p m x
+constructor:
+  Program.ReleaseBalance.Linked.mk {s t u : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {ix : Venue.Wire.Bytes} {b : Program.ReleaseRoute.Slots}
+    {ctx : LeanSVM.Ptr} {p m : Venue.CashWire.Raw} {x : Venue.Portfolio.Row}
+    (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 16) (count : 7 ≤ xs.length ∧ xs.length ≤ 71)
+    (atSlots : Program.ReleaseRoute.slots i xs = b) (req : Program.ReleaseRoute.request ix)
+    (bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) ix)
+    (startOk : Program.ReleaseRoute.start b (UInt64.ofNat xs.length) s = LeanSVM.SvmStep.ok ctx t)
+    (inputs : Program.ReleaseBalance.Inputs t u b ctx p m x) : Program.ReleaseBalance.Linked s t u i xs ix b ctx p m x
+@Program.ReleaseBalance.entry : ∀ {s t u post : LeanSVM.SvmState} {b : Program.ReleaseRoute.Slots} {ctx : LeanSVM.Ptr}
+  {p m : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {ix : Venue.Wire.Bytes},
+  Program.ReleaseBalance.Linked s t u i xs ix b ctx p m x →
+    (Program.Release.entry i s = LeanSVM.SvmStep.ok () post ↔
+      ∃ left right z,
+        Program.ReleaseBalance.payment p m (Program.CashDecoded.amount ix) x =
+            some { left := left, right := right, collection := Program.ReleasePayment.credit x } ∧
+          Program.ReleaseBalance.after b ctx left u = LeanSVM.SvmStep.ok () z ∧
+            Program.ReleaseRoute.tail b ctx (Program.CashDecoded.amount ix) left right z = LeanSVM.SvmStep.ok () post)
+@Program.ReleaseBalance.insufficient : ∀ {s t u : LeanSVM.SvmState} {b : Program.ReleaseRoute.Slots} {ctx : LeanSVM.Ptr}
+  {p m : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {ix : Venue.Wire.Bytes},
+  Program.ReleaseBalance.Linked s t u i xs ix b ctx p m x →
+    Venue.Portfolio.plan ↑(Venue.CashWire.word p 45).toNat ↑(Venue.CashWire.word p 137).toNat
+          ↑(Program.CashDecoded.amount ix).toNat [x] =
+        none →
+      Program.Release.entry i s = LeanSVM.SvmStep.err 6012 u
+@Program.ReleaseBalance.capped : ∀ {s t u z : LeanSVM.SvmState} {b : Program.ReleaseRoute.Slots}
+  {ctx left : LeanSVM.Ptr} {p m : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {ix : Venue.Wire.Bytes},
+  Program.ReleaseBalance.Linked s t u i xs ix b ctx p m x →
+    Program.Release.settle ctx (LeanSVM.AccountView.dataPtr b.pos) (LeanSVM.AccountView.dataPtr b.record)
+          (LeanSVM.AccountView.dataPtr b.layout) (Program.CashDecoded.amount ix) t =
+        LeanSVM.SvmStep.ok left z →
+      ¬Venue.CashWire.word m 83 ≤ 1000000000000000 - Program.CashDecoded.amount ix →
+        Program.Release.entry i s = LeanSVM.SvmStep.err 6009 z
+@Program.ReleaseBalance.funded : ∀ {s t u post : LeanSVM.SvmState} {b : Program.ReleaseRoute.Slots} {ctx : LeanSVM.Ptr}
+  {p m : Venue.CashWire.Raw} {x : Venue.Portfolio.Row} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {ix : Venue.Wire.Bytes},
+  Program.ReleaseBalance.Linked s t u i xs ix b ctx p m x →
+    Program.Release.entry i s = LeanSVM.SvmStep.ok () post →
+      have n := Program.CashDecoded.amount ix;
+      ∃ left right z,
+        Program.ReleaseRoute.tail b ctx n left right z = LeanSVM.SvmStep.ok () post ∧
+          0 < n.toNat ∧
+            (Venue.CashWire.word p 137).toNat ≤ UInt64.toNat left ∧
+              UInt64.toNat right = (Venue.CashWire.word m 83).toNat + n.toNat ∧
+                ↑(UInt64.toNat left) + ↑(UInt64.toNat right) + (Program.ReleasePayment.credit x).atoms =
+                    ↑(Venue.CashWire.word p 45).toNat + ↑(Venue.CashWire.word m 83).toNat ∧
+                  (Program.ReleasePayment.credit x).atoms * Venue.Portfolio.unit =
+                      (Program.ReleasePayment.credit x).pool + (Program.ReleasePayment.credit x).dust ∧
+                    0 ≤ (Program.ReleasePayment.credit x).dust ∧
+                      (Program.ReleasePayment.credit x).dust < Venue.Portfolio.unit ∧
+                        ↑n.toNat ≤
+                          Venue.Portfolio.capacity ↑(Venue.CashWire.word p 45).toNat ↑(Venue.CashWire.word p 137).toNat
+                            [x]

@@ -143,7 +143,12 @@ run_cmd do
             `CollectLedgerFrame, `CollectFundsEnd, `CollectPoolLocator,
             `CollectPoolSweep, `WithdrawBuffers, `WithdrawHost,
             `WithdrawHandoff, `WithdrawOutput, `WithdrawEntry,
-            `Tick, `TickProof, `Release].contains mod do continue
+            `Tick, `TickProof, `Release,
+            `TickRound, `TickDivide, `TickQuotient,
+            `TickPage, `TickIndex, `TickScratch,
+            `TickCompute, `TickLocate, `TickLocationImage,
+            `ReleasePayment, `ReleaseSettle, `ReleaseRoute,
+            `ReleaseBalance].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -457,7 +462,7 @@ run_cmd do
       ``Program.WideStep.advance,``Program.WideOctet.bit,
       ``Program.WideOctet.byte,``Program.WideOctet.next,
       ``Program.WideOctet.octet,``Program.WideScan.byte,
-      ``Program.WideScan.run,``Program.WideScan.nine,
+      ``Program.WideScan.run,``Program.WideScan.result,``Program.WideScan.nine,
       ``Program.WideDivide.parts,``Program.WideDivide.high,
       ``Program.WideDivide.guard,``Program.WideDivide.start,
       ``Program.WideDivide.signed,``Program.WideDivide.packed,
@@ -954,6 +959,30 @@ run_cmd do
       ``Program.CollectMask.checked,``Program.CollectMask.complete,
       ``Program.CollectTracked.empty,``Program.CollectTracked.add,
       ``Program.CollectTracked.visit,
-      ``Program.TickProof.floorExact,``Program.TickProof.representable,``Program.TickProof.envelope] do
+      ``Program.TickProof.floorExact,``Program.TickProof.representable,``Program.TickProof.envelope,
+      ``Program.TickRound.exactFloor,``Program.TickRound.run,
+      ``Program.TickDivide.parts,``Program.TickDivide.guard,
+      ``Program.TickDivide.run,``Program.TickQuotient.complete,
+      ``Program.TickQuotient.accepted,``Program.TickPage.words,
+      ``Program.TickPage.signed,``Program.TickPage.range,
+      ``Program.TickIndex.decode,``Program.TickIndex.location,
+      ``Program.TickIndex.limits,``Program.TickIndex.numerator,
+      ``Program.TickIndex.bounded,``Program.TickScratch.cells,
+      ``Program.TickScratch.layout,``Program.TickScratch.prepare,
+      ``Program.TickCompute.run,``Program.TickLocate.select,
+      ``Program.TickLocate.computeWith,``Program.TickLocate.parts,
+      ``Program.TickLocate.decision,``Program.TickLocate.accepted,
+      ``Program.TickLocationImage.location,``Program.TickLocationImage.length,
+      ``Program.TickLocationImage.writes,``Program.TickLocationImage.image,
+      ``Program.ReleasePayment.single,``Program.ReleasePayment.base,
+      ``Program.ReleasePayment.parent,``Program.ReleasePayment.rule,
+      ``Program.ReleasePayment.decision,``Program.ReleaseSettle.run,
+      ``Program.ReleaseSettle.insufficient,``Program.ReleaseSettle.settled,
+      ``Program.ReleaseSettle.capped,``Program.ReleaseSettle.transfer,
+      ``Program.ReleaseRoute.setup,``Program.ReleaseRoute.paid,
+      ``Program.ReleaseRoute.route,``Program.ReleaseBalance.prepared,
+      ``Program.ReleaseBalance.agrees,``Program.ReleaseBalance.entry,
+      ``Program.ReleaseBalance.insufficient,``Program.ReleaseBalance.capped,
+      ``Program.ReleaseBalance.funded] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

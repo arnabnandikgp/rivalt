@@ -74,7 +74,7 @@ def Prefix (s : SvmState) (q r a d : Ptr) (n : Nat) :=
     value s a ≤ value s d ∧ value s d < 2^126
 
 theorem advance (h : Layout q r a d) (bit : Ptr) {n : Nat} (pre : Prefix s q r a d n)
-    (room : 2*n+bval bit < 2^72) :
+    (room : 2*n+bval bit < 2^128) :
     ∃ t, Wide.step q r a d bit s = .ok () t ∧ Frame s t q r ∧ Prefix t q r a d (2*n+bval bit) := by
   obtain ⟨eq,small,num,den⟩ := pre
   have single : bval bit ≤ 1 := by unfold bval;split <;> decide
@@ -90,7 +90,7 @@ theorem advance (h : Layout q r a d) (bit : Ptr) {n : Nat} (pre : Prefix s q r a
     have kmax := (WideProof.correction _ _ _ _ small num single).2.1
     change k ≤ 2 at kmax
     omega
-  have bound : 2*value s q+k < 2^128 := Nat.lt_trans fit (by decide)
+  have bound : 2*value s q+k < 2^128 := fit
   rw [same,UInt64.toNat_ofNat',Nat.mod_eq_of_lt kfit,Nat.mod_eq_of_lt bound] at qOut
   have frame : Frame s post q r :=
     ⟨fun x i j => (qOut.keep x i).trans (rOut.keep x j),qOut.level.trans rOut.level,

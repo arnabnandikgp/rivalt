@@ -36,7 +36,7 @@ theorem byte (v : UInt64) (fit : v.toNat < 256) (n : Nat) :
 variable {s : SvmState} {q r a d : Ptr} {n : Nat}
 
 def Advances (q r a d : Ptr) (op : SolanaM Unit) (n m : Nat) : Prop :=
-  ∀ s, Prefix s q r a d n → m < 2^72 →
+  ∀ s, Prefix s q r a d n → m < 2^128 →
     ∃ t, op s = .ok () t ∧ Frame s t q r ∧ Prefix t q r a d m
 
 theorem next {rest : SolanaM Unit} {m : Nat} (h : Layout q r a d) (b : Ptr)

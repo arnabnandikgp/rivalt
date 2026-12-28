@@ -87,10 +87,10 @@ theorem advance (p q r a d bit : Nat) (relation : q*d+r = p*a)
 
 theorem stepBounds (p q r a d bit : Nat) (relation : q*d+r = p*a)
     (small : r < d) (num : a ≤ d) (bitOk : bit ≤ 1)
-    (input : 2*p+bit < 2^72) (denom : d < 2^126) :
+    (input : 2*p+bit < 2^128) (denom : d < 2^126) :
     let extended := 2*r + bit*a
     let k := digit extended d
-    extended < 2^128 ∧ 2*q+k < 2^72 ∧ extended-k*d < d ∧
+    extended < 2^128 ∧ 2*q+k < 2^128 ∧ extended-k*d < d ∧
       (2*q+k)*d + (extended-k*d) = (2*p+bit)*a := by
   intro extended k
   obtain ⟨x,y,z⟩ := advance p q r a d bit relation small num bitOk
@@ -102,7 +102,7 @@ theorem stepBounds (p q r a d bit : Nat) (relation : q*d+r = p*a)
   rw [x,y]
   exact ⟨by omega,by omega,Nat.mod_lt _ pos,by rw [Nat.mul_comm, Nat.div_add_mod]⟩
 
-/-! Arithmetic model of the nine successive bytes, most significant
+/-! Arithmetic model of successive bytes, most significant
 bit first. The representation and instruction trace are separate obligations. -/
 def scan (a d : Nat) : Nat → Nat → Nat × Nat
   | 0, _ => (0,0)
