@@ -4,15 +4,17 @@ The goal is to show which instructions can commit, which must refuse and exactly
 
 ## Progress
 
-The [signed replay](audit/engine.tsv) covers every financial engine selector. Each case runs the signed Rust transaction and sends its original inputs to the Lean host. For the owner, governance, creation, registry, observation, activation, funding and external cash programs, a second bank also runs the same signed transaction on a compiled Lean program. The second bank cases are included in the host total.
+The [signed replay](audit/engine.tsv) covers all 34 financial instructions on the Lean host and two LiteSVM banks. The host receives the original inputs to each signed Rust transaction. The second bank runs the identical signed message using one of nine compiled Lean programs. Each instruction has both commits and refusals.
 
-| Financial engine comparison | Selectors | Commits | Refusals |
+| Financial engine group | Instructions | Commits | Refusals |
 |---|---:|---:|---:|
-| Rust and host, also signed Lean | 33 | 448 | 1,360 |
-| Rust and host only | 1 | 28 | 16 |
-| Total | 34 | 476 | 1,376 |
+| Owner | 6 | 201 | 1,031 |
+| Governance through funding | 25 | 219 | 309 |
+| Deposit and withdrawal | 2 | 28 | 20 |
+| Isolated release | 1 | 34 | 18 |
+| Total | 34 | 482 | 1,378 |
 
-Ten of the 33 second-bank selectors now have a conditional proof from the serialized Lean entry to a receipt. They cover [attachment](#signed-cross-attachment-entry), [margin retirement and delegation](#two-account-owner-instructions), [isolated position retirement](#isolated-position-retirement), [both cash movements](#cash-movement-receipts) and [all four governance entries](#governance-program). These are theorems about source under a declared input and runtime mapping. The signed tests compare them with Rust on concrete banks.
+Ten of the 34 financial instructions now have a conditional proof from the serialized Lean entry to a receipt. They cover [attachment](#signed-cross-attachment-entry), [margin retirement and delegation](#two-account-owner-instructions), [isolated position retirement](#isolated-position-retirement), [both cash movements](#cash-movement-receipts) and [all four governance entries](#governance-program). These are theorems about source under a declared input and runtime mapping. The signed tests compare them with Rust on concrete banks.
 
 All 92 whole-handler obligations remain open. The remaining 58 selectors belong to makers, execution, insolvency and recovery. The numbers above measure fixture coverage. The sections below identify which parts also have source proofs and which assumptions still need evidence.
 
@@ -88,7 +90,7 @@ source ops/env.sh
 bash onchain-lean/program/check-engine.sh "$C12_MERGE_DIR" "$RUST_DIR"
 ```
 
-Use a clean checkout of the [compiler fork](https://github.com/arnabnandikgp/lean-svm/commit/bfc8ff5a86e70d213cff3ab14616caa3e2f3a825) and the same reviewed clearing build. The combined driver prints an output directory, verifies eight program hashes and runs the engine comparison. Each TypeScript driver reports the case name, Rust outcome, calls, Rust CU, bytes, keys, Lean CU and selector. A zero Lean CU entry means host comparison only.
+Use a clean checkout of the [compiler fork](https://github.com/arnabnandikgp/lean-svm/commit/bfc8ff5a86e70d213cff3ab14616caa3e2f3a825) and the same reviewed clearing build. The combined driver prints an output directory, verifies nine program hashes and runs the engine comparison. Each TypeScript driver reports the case name, Rust outcome, calls, Rust CU, bytes, keys, Lean CU and selector. The combined driver rejects a missing second bank on any case.
 
 * 1,280 signed messages matched the Lean host projection, including the 48 external cash cases above. For the other 1,232 (201 commits and 1,031 refusals), LiteSVM also ran the identical signed transaction on a second bank with the [owner program](program/Owner.lean). The comparison covered full non-program accounts including payer and balances, exact custom errors, no inner calls, event data in order and rollback. The 136 successful attachment cases cover every insertion index for each initial width from zero to 15. The existing slots now carry a mixture of signed exposure, claims, reservations and open orders. Unused padding starts at 0xa5. The [Python owner reference](../tests/reference/owner.py) decodes the initial wire and images independently for all 1,232 cases. It reassembles positions by sorted market ID and computes custody movements, event bytes, refusal codes and rollback without reading any program output. It uses the fixture's typed addresses, signed privileges and equal slot and timestamp, and requires canonical initialized records. The signed matrix includes all 256 flag bytes for both margin modes and both account kinds. These synthetic inputs include combinations that might not be reachable from initialization. Checks with multiple simultaneous refusals include active session before capacity, capacity before duplicate, obligations before payment and amount before exhausted sequence.
 * On those 1,232 fixtures the Rust CU minimum, median, nearest-rank p95 and maximum were 1,386 / 1,423 / 3,383 / 6,159. Lean used 1,764 / 1,930 / 3,804 / 4,793. The largest owner message used 374 bytes and five keys. The compiler reported a 112-byte entry frame and zero heap allocation. These measurements apply to this synthetic mix only.
@@ -254,9 +256,13 @@ The 9,744-byte [file](program/govern.sha256) passed lowering and refinement. The
 
 ## Isolated release and engine replay
 
-[Release](Venue/Release.lean) prices the position, collects debt, tests available cash after reservations and moves the released amount into its parent. [Tick](Venue/Tick.lean) tracks whole cash and exact quantities, generation changes and the page bitmap. Source results cover the funded payment, reclassification, cell contributions and same-cell generation. The 44 signed Rust releases included 28 commits and 16 refusals, up to 44,032 CU, 670 bytes and 14 keys. Cases include negative pages, crossing zero, fractional balances and a late ledger overflow. [F013](audit/FINDINGS.md#f013--membership-event-on-a-flat-release) records the missing event found during replay. General agreement of page writes, read completeness, ordered events and all refusal paths remains open.
+[Release](Venue/Release.lean) prices the position, collects debt, tests available cash after reservations and moves the released amount into its parent. [Tick](Venue/Tick.lean) tracks whole cash and exact quantities, generation changes and the page bitmap. Source results cover the funded payment, reclassification, cell contributions and same-cell generation. All 52 signed releases matched between Rust, the Lean host, the [compiled program](program/Release.lean) and the [Python ledger](../tests/reference/release_receipts.py). There were 34 commits and 18 refusals with maxima of 45,753 Rust CU, 61,237 Lean CU, 670 bytes and 14 keys. Cases include negative pages, crossing zero, fractional balances and a late ledger overflow. [F013](audit/FINDINGS.md#f013--membership-event-on-a-flat-release) records the missing event found during replay. General agreement of page writes, read completeness, ordered events and all refusal paths remains open.
 
-After building the owner program above, pass its printed output directory as `OWNER_DIR`.
+[Tick](program/Tick.lean) constructs both membership images, updates the affected cells, whole-atom counters and occupancy bits and preserves a generation when the position stays in its cell. The reference rebuilds the change from rational position entries and the supplied page witnesses. The comparison includes unchanged neighbors, exact event prefixes on refusal and positions of both signs. For a million lots at the 100-atom mark, 100,000,001 cash atoms and a funded fraction one tick short of an atom, the release of 90,000,001 leaves exactly the 10,000,000 required whole atoms. One more refuses with 6012.
+
+[TickProof](program/TickProof.lean) relates the 128-bit division model to floor division for either sign, derives the signed page range and proves the reduced aggregate limit equivalent to the host check. The loop's memory implementation, page selection and writes still require a source proof. The [35,600-byte program](program/release.sha256) passed lowering and refinement. The [binary check](audit/FINDINGS.md#f025--isolated-release-binary) failed.
+
+After running the combined build above, pass its printed output directory as `OWNER_DIR`.
 
 ```sh
 python3 -B onchain-lean/audit/engine.py "$RUST_DIR" "$OWNER_DIR/owner.so"
@@ -264,4 +270,4 @@ python3 -B onchain-lean/audit/engine.py "$RUST_DIR" "$OWNER_DIR/owner.so"
 
 [Engine](Venue/Engine.lean) dispatches only by the first eight instruction bytes. The table has 34 distinct names and selectors. Short or unknown selectors refuse. Selection is independent of the accounts, lookup results and host responses. An accepted owner instruction inherits the owner contract and accounting result. All refusals leave the account projection unchanged with no committed event, including failures after an attempted transfer. The optional transfer field records only a cash token transfer. Account creation calls and rent effects remain outside this field and are tested separately.
 
-The command compares the [elaborated table](audit/EngineTable.lean) with the instruction register. It reruns both drivers through that same dispatcher and compares [the reviewed table](audit/engine.tsv) by signed instruction selector with [the register](audit/handlers.tsv). Every one of the 34 engine selectors requires both a commit and a refusal. Review changes with `--write` and inspect the diff. Of 1,852 Rust executions (476 commits, 1,376 refusals), 1,808 also ran as signed Lean transactions over 33 selectors. The remaining 44 isolated releases use the Lean host comparison. A zero in the second bank column means there was no such signed Lean comparison. This table measures fixture coverage only.
+The command compares the [elaborated table](audit/EngineTable.lean) with the instruction register. It reruns both drivers through that same dispatcher and compares [the reviewed table](audit/engine.tsv) by signed instruction selector with [the register](audit/handlers.tsv). Every one of the 34 engine selectors requires both a commit and a refusal. Review changes with `--write` and inspect the diff. All 1,860 Rust messages (482 commits, 1,378 refusals) must have a positive measured compute count on the signed Lean bank. The integrated replay rejects missing second-bank coverage before writing any table. This table measures fixture coverage only.

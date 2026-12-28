@@ -181,6 +181,12 @@ On the local working tree over `de963c0b`, a shard address loaded from a tempora
 
 The [29,064-byte program](../program/cash.sha256) passed lowering and refinement and matched 48 signed messages against Rust, the host and the reference ledger. Its entry frame is 184 bytes with zero heap allocation. The separate `--kernel` run on the same file failed the cursor certificate check for stack-cell separation or CPI account-info placement. Both intermediate and emitted diagnostics rejected spill, host, log fields and buffers. Read bounds are uncertified. The address guard alone does not establish valid reads. Keep the certificate and runtime obligations open.
 
+## F025 · Isolated release binary
+
+On the local tree over `b37b6fc4`, the C12 compiler at `bfc8ff5a` could not bound the whole-atom page store after an offset reload or the second event member after a variable-length first member. [Tick](../program/Tick.lean) checks the reloaded offset before the store. [Release](../program/Release.lean) checks matching membership presence. Release preserves quantity and order state, so the two supported event lengths are 89 and 237 bytes. Both sizes are checked against Rust and an independent ledger. No wire or economic change.
+
+The [35,600-byte program](../program/release.sha256) passed lowering, optimization and refinement with a 136-byte entry frame and zero heap allocation. All 52 signed cases matched. The separate `--kernel` check failed buffer and stack-cell separation. Diagnostics rejected spill, host, log fields and buffers at both stages. No read-bounds certificate was available. The signed matches and arithmetic lemmas leave those obligations open.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

@@ -136,3 +136,7 @@ import ProgramProofs
 #check @Program.CollectProof.budget
 #check @Program.CollectProof.portfolio
 #check @Program.CollectProof.admitStep
+#print Program.TickProof.floorTick
+#check @Program.TickProof.floorExact
+#check @Program.TickProof.representable
+#check @Program.TickProof.envelope

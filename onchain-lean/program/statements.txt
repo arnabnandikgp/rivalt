@@ -1715,3 +1715,17 @@ Program.CollectProof.admitStep : ∀ (s : LeanSVM.SvmState) (ctx cash held amoun
           if x : Program.CollectProof.affordable cash held amount debit margin loss then
             LeanSVM.SvmStep.ok (cash - debit) s
           else LeanSVM.SvmStep.err 6012 s
+def Program.TickProof.floorTick : Nat → Nat → Bool → Int :=
+fun magnitude divisor negative =>
+  have qr := Program.WideProof.scan 1 divisor 128 magnitude;
+  if negative = true then -↑qr.fst - if (qr.snd == 0) = true then 0 else 1 else ↑qr.fst
+Program.TickProof.floorExact : ∀ (magnitude divisor : Nat) (negative : Bool),
+  magnitude < 2 ^ 128 →
+    0 < divisor →
+      Program.TickProof.floorTick magnitude divisor negative =
+        (if negative = true then -↑magnitude else ↑magnitude) / ↑divisor
+Program.TickProof.representable : ∀ (tick : Int),
+  -2 ^ 63 ≤ tick / 64 ∧ tick / 64 < 2 ^ 63 ↔ -2 ^ 69 ≤ tick ∧ tick < 2 ^ 69
+Program.TickProof.envelope : ∀ (c : Venue.Tick.Cell),
+  Venue.Tick.envelope c = true ↔
+    c.q.natAbs ≤ 5671372782015 ∧ c.weight.natAbs ≤ 17014118346046923173168730371588410 - 3 * 10 ^ 21 * c.q.natAbs

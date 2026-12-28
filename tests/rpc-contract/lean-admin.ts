@@ -90,6 +90,7 @@ const programs = [
     path: process.argv[8],
     selectors: ["c892b17019654b2d", "8151b8bf3ae0955a"],
   },
+  { name: "release", path: process.argv[9], selectors: ["f96b4c0e25a8a165"] },
 ] as const;
 type BankName = (typeof programs)[number]["name"];
 const routes = new Map<string, BankName>();
@@ -330,11 +331,13 @@ const registryRows: ReferenceRow[] = [];
 const observationRows: ReferenceRow[] = [];
 const activationRows: ReferenceRow[] = [];
 const fundingRows: ReferenceRow[] = [];
+const releaseRows: ReferenceRow[] = [];
 const referenceRows: Partial<Record<BankName, ReferenceRow[]>> = {
   register: registryRows,
   observe: observationRows,
   activate: activationRows,
   fund: fundingRows,
+  release: releaseRows,
 };
 type Options = {
   budget?: bigint;
@@ -2186,6 +2189,36 @@ for (const q of [-1n, 1n]) {
   });
   await release("claim-" + q, { q, n: 17n, claim: -unit / 3n });
 }
+// Non-unit lots, a negative page with a remainder and 128-bit member cash.
+// The large positions have exactly 10,000,000 atoms of initial margin.
+for (const side of [-1n, 1n]) {
+  await release("sevenths-" + side, {
+    q: side * 7n,
+    cash: 813n,
+    active: 2000n,
+    n: 121n,
+    fraction: 1n,
+    neighbor: true,
+  });
+  for (const extra of [0n, 1n])
+    await release(`wide-${side}-${extra}`, {
+      q: side * 1000000n,
+      cap: 2000000n,
+      cash: 100000001n,
+      active: 200000000n,
+      n: 90000001n + extra,
+      fraction: unit - 1n,
+      error: extra ? 6012 : undefined,
+    });
+  await release("wide-width-" + side, {
+    q: side * 7n,
+    cash: 813n,
+    active: 2000n,
+    n: 3n,
+    tick: 10n ** 15n,
+    claim: -unit / 3n,
+  });
+}
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
 for (const [model, rows] of [
   ["governance", governanceRows],
@@ -2193,6 +2226,7 @@ for (const [model, rows] of [
   ["observation", observationRows],
   ["activation", activationRows],
   ["funding_receipts", fundingRows],
+  ["release_receipts", releaseRows],
 ] as const) {
   const reference = execFileSync(
     "python3",

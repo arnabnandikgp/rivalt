@@ -34,7 +34,7 @@ def replay(rust_dir: Path, owner: Path) -> str:
     for driver, program in (("cash", owner), ("admin", owner.with_name("govern.so"))):
         cmd = ["node", "--import", "tsx", f"tests/rpc-contract/lean-{driver}.ts", clearing, program]
         if driver == "admin":
-            cmd.extend(owner.with_name(f"{bank}.so") for bank in ("create", "register", "observe", "activate", "fund"))
+            cmd.extend(owner.with_name(f"{bank}.so") for bank in ("create", "register", "observe", "activate", "fund", "release"))
         else:
             cmd.append(owner.with_name("cash.so"))
         trace = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
@@ -54,7 +54,7 @@ def replay(rust_dir: Path, owner: Path) -> str:
         rows = cases[selector]
         commits = sum(row[0] for row in rows)
         dual = sum(row[1] > 0 for row in rows)
-        if not 0 < commits < len(rows) or dual not in (0, len(rows)):
+        if not 0 < commits < len(rows) or dual != len(rows):
             raise ValueError(f"incomplete signed replay for {instruction}")
         peaks = [max(row[i] for row in rows) for i in range(1, 5)]
         table.append("\t".join(map(str, (instruction, selector, commits, len(rows)-commits, dual, *peaks))))
