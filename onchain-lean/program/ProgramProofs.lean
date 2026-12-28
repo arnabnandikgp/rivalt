@@ -20,6 +20,8 @@ import RegisterProof
 import RegisterFlat
 import RegisterCrossEntry
 import ObserveRetain
+import ObserveFundEntry
+import ObserveRiskEntry
 import ActivateProof
 import WideProof
 import Fund

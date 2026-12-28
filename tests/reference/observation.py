@@ -54,11 +54,11 @@ def receipt(bank):
     def create(i, name, size, *seeds):
         assert accounts[i]["writable"] and not funds[i] and not raw[i] and bytes(owners[i]) == bytes(32)
         rent = bank["base"] + bank["rate"] * size
-        assert funds[0] >= rent + bank["base"]
-        funds[0] -= rent
-        funds[i] += rent
         attempts.append(dict(program=list(keys[-1]), accounts=[list(keys[0]), list(keys[i])],
                              data=list(struct.pack("<IQQ32s", 0, rent, size, bytes(bank["clearing"])))))
+        require(funds[0] >= rent, 1)
+        funds[0] -= rent
+        funds[i] += rent
         owners[i] = bank["clearing"]
         raw[i].extend(header(i, name, *seeds).ljust(size, b"\0"))
 
@@ -142,7 +142,12 @@ def receipt(bank):
             struct.pack_into("<qQ", fund, off + 72, now, now)
 
     try:
-        setup() if init else refresh()
+        if init:
+            setup()
+            require(funds[0] == 0 or funds[0] >= bank["base"], "rent")
+            assert sum(funds) == sum(map(int, bank["funds"]))
+        else:
+            refresh()
     except Rejected as exc:
         return dict(error=exc.args[0], post=[a["data"] for a in accounts], events=[],
                     funds=bank["funds"], owners=[a["program"] for a in accounts], attempts=attempts)

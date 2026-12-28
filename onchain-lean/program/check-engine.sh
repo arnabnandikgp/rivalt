@@ -58,6 +58,11 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     RegisterPage RegisterPageWrite RegisterPageEmit \
     RegisterPageFinish RegisterPageRoute RegisterPageEntry \
     Observe ObserveProof ObserveRetain \
+    ObserveMarket ObserveAccess ObserveRisk \
+    ObserveRiskWrite ObserveRiskRoute ObserveRiskFinish ObserveRiskEntry \
+    ObserveMakers ObserveTerms ObserveFundRecord \
+    ObserveFundHost ObserveFundBank ObserveFundWrite \
+    ObserveFundFinish ObserveFundRoute ObserveFundEntry \
     Activate ActivateProof Wide WideProof Fund Collect CollectProof Cash CashProof Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done

@@ -1924,6 +1924,26 @@ for (const status of [0, 1, 2])
       },
     );
   }
+for (const options of [
+  ...creationBudgets(243n),
+  { revision: 0n },
+  { revision: high },
+  {
+    records: [
+      [
+        market,
+        c.getMarketEncoder().encode({ ...termData, riskFeed: system }),
+      ],
+    ],
+    error: 6007,
+  },
+] satisfies Options[]) {
+  await compare(
+    "risk-boundary-" + results.length,
+    c.getInitializeLocalRiskInstruction({ ...terms, risk, confidenceBps: 1 }),
+    { status: 0, create: [risk], ...options },
+  );
+}
 const emptyRisk = {
   fundingIndex: 0n,
   fundingEpoch: 0n,
@@ -1985,6 +2005,82 @@ for (const index of [4, 8, 12, 16, 20, 24, 28, 31]) {
     },
   );
 }
+async function fundingSetup(
+  name: string,
+  change: Partial<typeof params>,
+  options: Options = {},
+) {
+  await compare(
+    name,
+    c.getInitializeFundingInstruction({
+      ...terms,
+      risk,
+      funding,
+      accumulator,
+      ...params,
+      ...change,
+    }),
+    {
+      create: [funding, accumulator],
+      status: 0,
+      snapshot: emptyRisk,
+      ...options,
+    },
+  );
+}
+// Cover every legal length, including unsigned IDs on both sides of 2^31.
+// Check a non-increasing pair at each possible final comparison.
+for (let n = 1; n <= 32; n++) {
+  const makers = Array.from({ length: n }, (_, i) =>
+    n === 1 ? 0xffffffff : Math.floor((0xffffffff * i) / (n - 1)),
+  );
+  await fundingSetup("funding-length-" + n, {
+    makers,
+    compressed: n % 2 === 0,
+    universeRevision: high,
+    impactAtoms: 10n ** 15n,
+    hourlyCapBps: 10000,
+    maxDeviationBps: 10000,
+  });
+  if (n > 1) {
+    makers[n - 1] = makers[n - 2];
+    await fundingSetup("funding-last-" + n, { makers }, { error: 6029 });
+  }
+}
+const fundingRent = rent(283n);
+const setupRent = fundingRent + rent(150n);
+for (const budget of [
+  fundingRent - 1n,
+  fundingRent,
+  fundingRent + 1n,
+  setupRent - 1n,
+  setupRent,
+  setupRent + 1n,
+  setupRent + rent(0n) - 1n,
+  setupRent + rent(0n),
+]) {
+  await fundingSetup("funding-budget-" + budget, {}, {
+    budget,
+    rentFailure: budget > setupRent && budget < setupRent + rent(0n),
+    error: budget < setupRent ? 1 : undefined,
+  });
+}
+for (const options of [
+  { status: 1, error: 6007 },
+  { snapshot: { ...emptyRisk, sequence: 1n }, error: 6004 },
+  { snapshot: { ...emptyRisk, profile: 2 }, error: 6004 },
+  { snapshot: { ...emptyRisk, fundingIndex: 1n }, error: 6031 },
+  { snapshot: { ...emptyRisk, fundingIndex: 1n << 64n }, error: 6031 },
+  { snapshot: { ...emptyRisk, fundingIndex: -1n }, error: 6031 },
+  { snapshot: { ...emptyRisk, fundingEpoch: high }, error: 6031 },
+]) {
+  await fundingSetup("funding-state-" + results.length, {}, options);
+}
+await fundingSetup(
+  "funding-impact-limit",
+  { impactAtoms: 10n ** 15n + 1n },
+  { error: 6029 },
+);
 const observations: Options[] = [
   // For the last cap the unscaled product exceeds u64. The stored cap
   // can encode that value even though initialization limits it to 9999.
