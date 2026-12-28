@@ -18504,6 +18504,1490 @@ fun s p r y ix w op =>
                       (Program.CashDecoded.balances y).funds.active.toNat =
                     out.funds.vault.toNat - out.funds.active.toNat ∧
                   Venue.Custody.backed out.funds = true
+@Program.CollectCall.quiet : ∀ {s t : LeanSVM.SvmState} {buf n pid out bump : LeanSVM.Ptr},
+  LeanSVM.tryFindProgramAddress buf n pid out bump s = LeanSVM.SvmStep.ok 0 t →
+    Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.CollectCall.preserved : ∀ {s t : LeanSVM.SvmState} {buf n pid out bump : LeanSVM.Ptr},
+  LeanSVM.tryFindProgramAddress buf n pid out bump s = LeanSVM.SvmStep.ok 0 t →
+    UInt64.toNat out + 32 ≤ 2 ^ 64 →
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat out + 32 ≤ UInt64.toNat j → UInt64.toNat bump < UInt64.toNat j → t.mem j = s.mem j
+def Program.CollectCall.target : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 40
+def Program.CollectCall.call : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep UInt64 :=
+fun s ctx buf n =>
+  LeanSVM.tryFindProgramAddress buf n
+    ({ mem := s.mem, logs := s.logs, stackSp := Program.CollectCall.target s, slot := s.slot,
+          epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch,
+          unixTimestamp := s.unixTimestamp, rent := s.rent, returnData := s.returnData,
+          returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+          txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+          cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+          cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+          secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+          callerSlots := s.callerSlots }.readU64
+      ctx)
+    (Program.CollectCall.target s) (Program.CollectCall.target s + 32)
+    { mem := s.mem, logs := s.logs, stackSp := Program.CollectCall.target s, slot := s.slot,
+      epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch,
+      unixTimestamp := s.unixTimestamp, rent := s.rent, returnData := s.returnData,
+      returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots }
+@Program.CollectCall.actual : ∀ {s t : LeanSVM.SvmState} {buf n ctx : LeanSVM.Ptr},
+  Program.CollectCall.call s ctx buf n = LeanSVM.SvmStep.ok 0 t →
+    Program.CollectLookup.derive ctx buf n s = LeanSVM.SvmStep.ok (Program.CollectCall.target s) t
+@Program.CollectCall.returned : ∀ {s : LeanSVM.SvmState} {buf n ctx : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  40 ≤ s.stackSp.toNat →
+    Program.Address.result (Program.CollectCall.call s ctx buf n) (Program.CollectCall.target s) = some k →
+      ∃ t,
+        Program.CollectLookup.derive ctx buf n s = LeanSVM.SvmStep.ok (Program.CollectCall.target s) t ∧
+          Program.AccountImage.KeyAt t (Program.CollectCall.target s) k ∧ Program.GovernInput.Frame s t 40
+def Program.CollectTable.input : LeanSVM.SvmState → LeanSVM.SvmState :=
+fun s =>
+  { mem := s.mem, logs := s.logs, stackSp := LeanSVM.ACC_MEM_LO, slot := s.slot,
+    epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch,
+    unixTimestamp := s.unixTimestamp, rent := s.rent, returnData := s.returnData,
+    returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+    txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+    cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+    cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+    secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+    callerSlots := s.callerSlots }
+def Program.CollectTable.Table : LeanSVM.SvmState → LeanSVM.Ptr → List Venue.CashWire.Raw → Prop :=
+fun s p x => List.brecOn (motive := fun x => LeanSVM.Ptr → Prop) x (Program.CollectTable.Table._f s) p
+@Program.CollectTable.moved : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.CashWire.Raw},
+  Program.CollectSearch.Stable s t →
+    Program.GovernInput.Image (Program.CollectTable.input s) p x →
+      Program.GovernInput.Image (Program.CollectTable.input t) p x
+@Program.CollectTable.unchanged : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw},
+  Program.CollectSearch.Stable s t → Program.CollectTable.Table s p xs → Program.CollectTable.Table t p xs
+@Program.CollectTable.image : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.CashWire.Raw},
+  Program.GovernInput.Image (Program.CollectTable.input s) p x →
+    s.stackSp.toNat ≤ 17179869184 → Program.GovernInput.Image s p x
+@Program.CollectTable.entry : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {x : Venue.CashWire.Raw},
+  Program.GovernInput.Image (Program.CollectTable.input s) p x →
+    UInt64.toNat p + 331 < 2 ^ 64 → Program.CollectSearch.Entry s p x
+@Program.CollectTable.entries : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw},
+  Program.CollectTable.Table s p xs → Program.CollectSearch.Entries s p xs
+@Program.CollectTable.read : ∀ {s : LeanSVM.SvmState} {p n : LeanSVM.Ptr} {x : Venue.CashWire.Raw}
+  {xs : List Venue.CashWire.Raw},
+  Program.CollectTable.Table s p xs →
+    xs[UInt64.toNat n]? = some x →
+      ∃ addr,
+        LeanSVM.Input.skipAccounts p n s = LeanSVM.SvmStep.ok addr s ∧
+          Program.GovernInput.Image (Program.CollectTable.input s) addr x
+structure Program.CollectView.View (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (xs : List Venue.CashWire.Raw)
+  (used : List Venue.CashAccounts.Key) : Prop
+number of parameters: 4
+fields:
+  Program.CollectView.View.lo : s.stackSp.toNat ≤ UInt64.toNat ctx
+  Program.CollectView.View.hi : UInt64.toNat ctx + 160 ≤ 17179869184
+  Program.CollectView.View.tab : Program.CollectTable.Table s (s.readU64 (ctx + 152)) xs
+  Program.CollectView.View.size : (s.readU64 (ctx + 24)).toNat = xs.length
+  Program.CollectView.View.cap : xs.length ≤ 64
+  Program.CollectView.View.distinct : (List.map (fun x => x.account.key) xs).Nodup
+  Program.CollectView.View.tracked : Program.CollectMask.Tracked (s.readU64 (ctx + 32)) xs used
+  Program.CollectView.View.known : ∀ (k : Venue.CashAccounts.Key), k ∈ used → ∃ a, a ∈ xs ∧ a.account.key = k
+constructor:
+  Program.CollectView.View.mk {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+    {used : List Venue.CashAccounts.Key} (lo : s.stackSp.toNat ≤ UInt64.toNat ctx)
+    (hi : UInt64.toNat ctx + 160 ≤ 17179869184) (tab : Program.CollectTable.Table s (s.readU64 (ctx + 152)) xs)
+    (size : (s.readU64 (ctx + 24)).toNat = xs.length) (cap : xs.length ≤ 64)
+    (distinct : (List.map (fun x => x.account.key) xs).Nodup)
+    (tracked : Program.CollectMask.Tracked (s.readU64 (ctx + 32)) xs used)
+    (known : ∀ (k : Venue.CashAccounts.Key), k ∈ used → ∃ a, a ∈ xs ∧ a.account.key = k) :
+    Program.CollectView.View s ctx xs used
+structure Program.CollectView.Effect (s t : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (n : Nat) : Prop
+number of parameters: 4
+fields:
+  Program.CollectView.Effect.level : t.stackSp.toNat + n = s.stackSp.toNat
+  Program.CollectView.Effect.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        UInt64.toNat j < UInt64.toNat ctx + 32 ∨ UInt64.toNat ctx + 40 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.CollectView.Effect.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.CollectView.Effect.mk {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {n : Nat}
+    (level : t.stackSp.toNat + n = s.stackSp.toNat)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          UInt64.toNat j < UInt64.toNat ctx + 32 ∨ UInt64.toNat ctx + 40 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.CollectView.Effect s t ctx n
+@Program.CollectView.same : ∀ {s t : LeanSVM.SvmState} {n : Nat},
+  Program.GovernInput.Frame s t n → ∀ (ctx : LeanSVM.Ptr), Program.CollectView.Effect s t ctx n
+@Program.CollectView.chain : ∀ {s t u : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {i n : Nat},
+  Program.CollectView.Effect s t ctx i →
+    Program.CollectView.Effect t u ctx n → Program.CollectView.Effect s u ctx (i + n)
+@Program.CollectView.Effect.above : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {n : Nat},
+  Program.CollectView.Effect s t ctx n →
+    s.stackSp.toNat ≤ UInt64.toNat ctx → UInt64.toNat ctx + 160 ≤ 17179869184 → Program.CollectSearch.Stable s t
+@Program.CollectView.transport : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {n : Nat},
+  Program.CollectView.View s ctx xs used →
+    Program.CollectView.Effect s t ctx n →
+      ∀ {keys : List Venue.CashAccounts.Key},
+        Program.CollectMask.Tracked (t.readU64 (ctx + 32)) xs keys →
+          (∀ (k : Venue.CashAccounts.Key), k ∈ keys → ∃ a, a ∈ xs ∧ a.account.key = k) →
+            Program.CollectView.View t ctx xs keys
+@Program.CollectView.advance : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {n : Nat},
+  Program.CollectView.View s ctx xs used → Program.GovernInput.Frame s t n → Program.CollectView.View t ctx xs used
+@Program.CollectView.marked : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key},
+  Program.CollectView.View s ctx xs used →
+    ∀ (idx : LeanSVM.Ptr), Program.CollectView.Effect s (Program.CollectLookup.mark s ctx idx) ctx 0
+def Program.CollectVisit.Agrees : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashAccounts.Key → Prop :=
+fun s ctx buf count k =>
+  Program.Address.result (Program.CollectCall.call s ctx buf count) (Program.CollectCall.target s) = some k
+@Program.CollectVisit.found : ∀ {s t : LeanSVM.SvmState} {ctx buf count q : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key} {x : Venue.CashWire.Raw},
+  Program.CollectView.View t ctx xs used →
+    Program.CollectLookup.derive ctx buf count s = LeanSVM.SvmStep.ok q t →
+      Program.AccountImage.KeyAt t q k →
+        Venue.RiskWire.lookup xs k = some x →
+          ∃ addr u,
+            Program.Collect.lookup ctx buf count s = LeanSVM.SvmStep.ok addr u ∧
+              Program.GovernInput.Image (Program.CollectTable.input u) addr x ∧
+                Program.CollectView.View u ctx xs (k :: used) ∧ Program.CollectView.Effect t u ctx 0
+@Program.CollectVisit.visit : ∀ {s : LeanSVM.SvmState} {ctx buf count : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key} {x : Venue.CashWire.Raw},
+  Program.CollectView.View s ctx xs used →
+    40 ≤ s.stackSp.toNat →
+      Program.CollectVisit.Agrees s ctx buf count k →
+        Venue.RiskWire.lookup xs k = some x →
+          ∃ p u,
+            Program.Collect.lookup ctx buf count s = LeanSVM.SvmStep.ok p u ∧
+              Program.GovernInput.Image (Program.CollectTable.input u) p x ∧
+                Program.CollectView.View u ctx xs (k :: used) ∧ Program.CollectView.Effect s u ctx 40
+@Program.CollectVisit.missing : ∀ {s : LeanSVM.SvmState} {ctx buf count : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key},
+  Program.CollectView.View s ctx xs used →
+    40 ≤ s.stackSp.toNat →
+      Program.CollectVisit.Agrees s ctx buf count k →
+        Venue.RiskWire.lookup xs k = none →
+          ∃ u, Program.Collect.lookup ctx buf count s = LeanSVM.SvmStep.err 6027 u ∧ Program.GovernInput.Frame s u 40
+def Program.CollectPath.start : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun slot pid => do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 48 127978943177069
+  Program.Owner.seed buf 0 (buf + 48) 6
+  Program.Owner.seed buf 16 slot 4
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 2 pid (buf + 64) (buf + 96)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.storeU64 buf 48 111550525633389
+  pure buf
+def Program.CollectPath.state : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc pid buf => do
+  Program.Govern.record acc pid 51 14025441104291921152
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr acc + 10) (buf + 64) 6027
+def Program.CollectPath.setup : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun slot d buf => do
+  LeanSVM.storeU64 buf 48 7020675722778995058
+  LeanSVM.storeU8 buf 56 112
+  Program.Owner.seed buf 0 (buf + 48) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr d + 10) 2
+  Program.Owner.seed buf 32 slot 4
+def Program.CollectPath.result : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Program.CollectSelected.Found :=
+fun pid d buf st a =>
+  { pid := pid, domain := LeanSVM.AccountView.keyPtr d, market := buf + 64, state := LeanSVM.AccountView.dataPtr st,
+    risk := a }
+def Program.CollectPath.finish : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Program.CollectSelected.Found :=
+fun ctx slot pid d buf st => do
+  Program.CollectPath.state st pid buf
+  Program.CollectPath.setup slot d buf
+  let risk ← Program.Collect.lookup ctx buf 3
+  pure (Program.CollectPath.result pid d buf st risk)
+def Program.CollectPath.launch : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    (LeanSVM.Ptr → LeanSVM.SolanaM Program.CollectSelected.Found) → LeanSVM.SolanaM Program.CollectSelected.Found :=
+fun slot pid rest => do
+  let buf ← LeanSVM.stackAlloc 112
+  LeanSVM.storeU64 buf 48 127978943177069
+  Program.Owner.seed buf 0 (buf + 48) 6
+  Program.Owner.seed buf 16 slot 4
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 2 pid (buf + 64) (buf + 96)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.storeU64 buf 48 111550525633389
+  rest buf
+def Program.CollectPath.expanded : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Program.CollectSelected.Found :=
+fun ctx slot pid d buf st => do
+  Program.Govern.record st pid 51 14025441104291921152
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr st + 10) (buf + 64) 6027
+  LeanSVM.storeU64 buf 48 7020675722778995058
+  LeanSVM.storeU8 buf 56 112
+  Program.Owner.seed buf 0 (buf + 48) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr d + 10) 2
+  Program.Owner.seed buf 32 slot 4
+  let risk ← Program.Collect.lookup ctx buf 3
+  pure (Program.CollectPath.result pid d buf st risk)
+Program.CollectPath.launched : ∀ (slot pid : LeanSVM.Ptr)
+  (rest : LeanSVM.Ptr → LeanSVM.SolanaM Program.CollectSelected.Found),
+  Program.CollectPath.launch slot pid rest = Program.CollectPath.start slot pid >>= rest
+Program.CollectPath.ending : ∀ (ctx slot pid d buf st : LeanSVM.Ptr),
+  Program.CollectPath.expanded ctx slot pid d buf st = Program.CollectPath.finish ctx slot pid d buf st
+def Program.CollectPath.run : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Program.CollectSelected.Found :=
+fun ctx slot pid d => do
+  let buf ← Program.CollectPath.start slot pid
+  let st ← Program.Collect.lookup ctx buf 2
+  Program.CollectPath.finish ctx slot pid d buf st
+def Program.CollectPath.initial : LeanSVM.Ptr →
+  (LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Program.CollectSelected.Found) →
+    LeanSVM.SolanaM Program.CollectSelected.Found :=
+fun ctx body => do
+  let pid ← LeanSVM.loadU64 ctx
+  let d ← LeanSVM.loadU64 ctx 8
+  body pid d
+Program.CollectPath.first : ∀ (ctx : LeanSVM.Ptr) (s : LeanSVM.SvmState)
+  (body : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Program.CollectSelected.Found),
+  Program.CollectPath.initial ctx body s = body (s.readU64 ctx) (s.readU64 (ctx + 8)) s
+def Program.CollectPath.primary : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Program.CollectSelected.Found :=
+fun ctx slot pid d =>
+  Program.CollectPath.launch slot pid fun buf =>
+    Program.Collect.lookup ctx buf 2 >>= Program.CollectPath.expanded ctx slot pid d buf
+Program.CollectPath.primaryEq : ∀ (ctx slot pid d : LeanSVM.Ptr),
+  Program.CollectPath.primary ctx slot pid d = Program.CollectPath.run ctx slot pid d
+Program.CollectPath.entry : ∀ (ctx slot : LeanSVM.Ptr),
+  Program.CollectSelected.locate ctx slot = Program.CollectPath.initial ctx (Program.CollectPath.primary ctx slot)
+Program.CollectPath.split : ∀ (ctx slot : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  Program.CollectSelected.locate ctx slot s = Program.CollectPath.run ctx slot (s.readU64 ctx) (s.readU64 (ctx + 8)) s
+Program.CollectPath.header : ∀ (e : Venue.Governance.Env) (st : Venue.CashWire.Raw),
+  Program.GovernInput.Header e st 51 14025441104291921152 ↔
+    Venue.RiskWire.schema e.runtime st 51 [0, 125, 123, 215, 95, 96, 164, 194] = true
+def Program.CollectPath.Valid : Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashAccounts.Key → Prop :=
+fun e st market =>
+  Venue.RiskWire.schema e.runtime st 51 [0, 125, 123, 215, 95, 96, 164, 194] = true ∧ Venue.CashWire.key st 10 = market
+@Program.CollectPath.checked : ∀ {s : LeanSVM.SvmState} {acc pid buf : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {st : Venue.CashWire.Raw} {market : Venue.CashAccounts.Key},
+  Program.GovernInput.Image s acc st →
+    Program.Address.Stored s pid e.runtime.clearing →
+      Program.Address.Stored s (buf + 64) market →
+        List.length st.data = 51 →
+          ∀ (t : LeanSVM.SvmState),
+            Program.CollectPath.state acc pid buf s = LeanSVM.SvmStep.ok () t ↔
+              Program.CollectPath.Valid e st market ∧ t = s
+def Program.CollectMarket.buffer : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 112
+def Program.CollectMarket.args : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s slot =>
+  have b := Program.CollectMarket.buffer s;
+  have u :=
+    { mem := s.mem, logs := s.logs, stackSp := b, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have v := u.writeU64 (b + 48) 127978943177069;
+  Program.OwnerScratch.pair (Program.OwnerScratch.pair v b 0 (b + 48) 6) b 16 slot 4
+def Program.CollectMarket.search : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep UInt64 :=
+fun s slot pid =>
+  have b := Program.CollectMarket.buffer s;
+  LeanSVM.tryFindProgramAddress b 2 pid (b + 64) (b + 96) (Program.CollectMarket.args s slot)
+def Program.CollectMarket.rename : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s b => s.writeU64 (b + 48) 111550525633389
+@Program.CollectMarket.depth : ∀ {s : LeanSVM.SvmState},
+  112 ≤ s.stackSp.toNat → (Program.CollectMarket.buffer s).toNat + 112 = s.stackSp.toNat
+@Program.CollectMarket.stores : ∀ {s : LeanSVM.SvmState} (slot : LeanSVM.Ptr),
+  112 ≤ s.stackSp.toNat → Program.GovernInput.Frame s (Program.CollectMarket.args s slot) 112
+@Program.CollectMarket.ran : ∀ {s t : LeanSVM.SvmState} {slot pid : LeanSVM.Ptr},
+  Program.CollectMarket.search s slot pid = LeanSVM.SvmStep.ok 0 t →
+    Program.CollectPath.start slot pid s =
+      LeanSVM.SvmStep.ok (Program.CollectMarket.buffer s)
+        (Program.CollectMarket.rename t (Program.CollectMarket.buffer s))
+@Program.CollectMarket.returned : ∀ {s : LeanSVM.SvmState} {slot pid : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  112 ≤ s.stackSp.toNat →
+    Program.Address.result (Program.CollectMarket.search s slot pid) (Program.CollectMarket.buffer s + 64) = some k →
+      ∃ u,
+        Program.CollectPath.start slot pid s = LeanSVM.SvmStep.ok (Program.CollectMarket.buffer s) u ∧
+          Program.GovernInput.Frame s u 112 ∧ Program.Address.Stored u (Program.CollectMarket.buffer s + 64) k
+def Program.CollectArrange.args : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s slot d b =>
+  have u := (s.writeU64 (b + 48) 7020675722778995058).writeU8 (b + 56) 112;
+  have v := Program.OwnerScratch.pair u b 0 (b + 48) 9;
+  have w := Program.OwnerScratch.pair v b 16 (LeanSVM.AccountView.dataPtr d + 10) 2;
+  Program.OwnerScratch.pair w b 32 slot 4
+Program.CollectArrange.run : ∀ (s : LeanSVM.SvmState) (slot d b : LeanSVM.Ptr),
+  Program.CollectPath.setup slot d b s = LeanSVM.SvmStep.ok () (Program.CollectArrange.args s slot d b)
+@Program.CollectArrange.keep : ∀ {b : LeanSVM.Ptr} (s : LeanSVM.SvmState) (slot d : LeanSVM.Ptr),
+  UInt64.toNat b + 64 < 2 ^ 64 →
+    ∀ (j : LeanSVM.Ptr), UInt64.toNat b + 64 ≤ UInt64.toNat j → (Program.CollectArrange.args s slot d b).mem j = s.mem j
+@Program.CollectArrange.view : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key},
+  Program.CollectView.View s ctx xs used →
+    t.stackSp = s.stackSp →
+      (∀ (j : LeanSVM.Ptr), UInt64.toNat ctx ≤ UInt64.toNat j → t.mem j = s.mem j) →
+        Program.CollectView.View t ctx xs used
+@Program.CollectArrange.ready : ∀ {s t : LeanSVM.SvmState} {b ctx : LeanSVM.Ptr} {k : Venue.CashAccounts.Key} {n : Nat}
+  {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key} (slot d : LeanSVM.Ptr),
+  Program.CollectView.View t ctx xs used →
+    Program.CollectView.Effect s t ctx n →
+      UInt64.toNat b + 64 ≤ s.stackSp.toNat →
+        s.stackSp.toNat ≤ UInt64.toNat ctx →
+          Program.Address.Stored t (b + 64) k →
+            have y := Program.CollectArrange.args t slot d b;
+            Program.CollectView.View y ctx xs used ∧
+              Program.CollectView.Effect s y ctx n ∧ Program.Address.Stored y (b + 64) k
+@Program.CollectSequence.bind : ∀ {s t : LeanSVM.SvmState} {α β : Type} {op : LeanSVM.SolanaM α} {x : α},
+  op s = LeanSVM.SvmStep.ok x t → ∀ (k : α → LeanSVM.SolanaM β), (op >>= k) s = k x t
+@Program.CollectSequence.stages : ∀ {s t u : LeanSVM.SvmState} {ctx p b st : LeanSVM.Ptr},
+  Program.CollectPath.start p (s.readU64 ctx) s = LeanSVM.SvmStep.ok b t →
+    Program.Collect.lookup ctx b 2 t = LeanSVM.SvmStep.ok st u →
+      Program.CollectSelected.locate ctx p s =
+        Program.CollectPath.finish ctx p (s.readU64 ctx) (s.readU64 (ctx + 8)) b st u
+@Program.CollectSequence.last : ∀ {u y : LeanSVM.SvmState} {ctx p b d pid st a : LeanSVM.Ptr},
+  Program.CollectPath.state st pid b u = LeanSVM.SvmStep.ok () u →
+    Program.Collect.lookup ctx b 3 (Program.CollectArrange.args u p d b) = LeanSVM.SvmStep.ok a y →
+      Program.CollectPath.finish ctx p pid d b st u = LeanSVM.SvmStep.ok (Program.CollectPath.result pid d b st a) y
+@Program.CollectSequence.necessary : ∀ {u y : LeanSVM.SvmState} {ctx p b d pid st : LeanSVM.Ptr}
+  {f : Program.CollectSelected.Found},
+  Program.CollectPath.finish ctx p pid d b st u = LeanSVM.SvmStep.ok f y →
+    ∃ t, Program.CollectPath.state st pid b u = LeanSVM.SvmStep.ok () t
+@Program.CollectSequence.refused : ∀ {s t : LeanSVM.SvmState} {α β : Type} {op : LeanSVM.SolanaM α}
+  {code : LeanSVM.Ptr},
+  op s = LeanSVM.SvmStep.err code t → ∀ (k : α → LeanSVM.SolanaM β), (op >>= k) s = LeanSVM.SvmStep.err code t
+structure Program.CollectSequence.Addresses (s : LeanSVM.SvmState) (ctx p : LeanSVM.Ptr) (keys : Venue.RiskWire.Keys) :
+  Prop
+number of parameters: 4
+fields:
+  Program.CollectSequence.Addresses.market : Program.Address.result (Program.CollectMarket.search s p (s.readU64 ctx))
+        (Program.CollectMarket.buffer s + 64) =
+      some keys.market
+  Program.CollectSequence.Addresses.stateKey : ∀ (t : LeanSVM.SvmState),
+      Program.CollectPath.start p (s.readU64 ctx) s = LeanSVM.SvmStep.ok (Program.CollectMarket.buffer s) t →
+        Program.CollectVisit.Agrees t ctx (Program.CollectMarket.buffer s) 2 keys.state
+  Program.CollectSequence.Addresses.riskKey : ∀ (t : LeanSVM.SvmState) (st : LeanSVM.Ptr) (u : LeanSVM.SvmState),
+      Program.CollectPath.start p (s.readU64 ctx) s = LeanSVM.SvmStep.ok (Program.CollectMarket.buffer s) t →
+        Program.Collect.lookup ctx (Program.CollectMarket.buffer s) 2 t = LeanSVM.SvmStep.ok st u →
+          Program.CollectVisit.Agrees
+            (Program.CollectArrange.args u p (s.readU64 (ctx + 8)) (Program.CollectMarket.buffer s)) ctx
+            (Program.CollectMarket.buffer s) 3 keys.risk
+constructor:
+  Program.CollectSequence.Addresses.mk {s : LeanSVM.SvmState} {ctx p : LeanSVM.Ptr} {keys : Venue.RiskWire.Keys}
+    (market :
+      Program.Address.result (Program.CollectMarket.search s p (s.readU64 ctx)) (Program.CollectMarket.buffer s + 64) =
+        some keys.market)
+    (stateKey :
+      ∀ (t : LeanSVM.SvmState),
+        Program.CollectPath.start p (s.readU64 ctx) s = LeanSVM.SvmStep.ok (Program.CollectMarket.buffer s) t →
+          Program.CollectVisit.Agrees t ctx (Program.CollectMarket.buffer s) 2 keys.state)
+    (riskKey :
+      ∀ (t : LeanSVM.SvmState) (st : LeanSVM.Ptr) (u : LeanSVM.SvmState),
+        Program.CollectPath.start p (s.readU64 ctx) s = LeanSVM.SvmStep.ok (Program.CollectMarket.buffer s) t →
+          Program.Collect.lookup ctx (Program.CollectMarket.buffer s) 2 t = LeanSVM.SvmStep.ok st u →
+            Program.CollectVisit.Agrees
+              (Program.CollectArrange.args u p (s.readU64 (ctx + 8)) (Program.CollectMarket.buffer s)) ctx
+              (Program.CollectMarket.buffer s) 3 keys.risk) :
+    Program.CollectSequence.Addresses s ctx p keys
+@Program.CollectSequence.stateMissing : ∀ {s : LeanSVM.SvmState} {ctx p : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {keys : Venue.RiskWire.Keys},
+  Program.CollectView.View s ctx xs used →
+    Program.CollectSequence.Addresses s ctx p keys →
+      152 ≤ s.stackSp.toNat →
+        Venue.RiskWire.lookup xs keys.state = none →
+          ∃ t, Program.CollectSelected.locate ctx p s = LeanSVM.SvmStep.err 6027 t ∧ Program.GovernInput.Frame s t 152
+@Program.CollectState.high : ∀ {s t : LeanSVM.SvmState} {ctx p : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key} {n : Nat},
+  Program.CollectView.View s ctx xs used →
+    Program.CollectView.Effect s t ctx n →
+      Program.Address.Stored (Program.CollectTable.input s) p k → Program.Address.Stored t p k
+@Program.CollectState.low : ∀ {s t : LeanSVM.SvmState} {ctx p : LeanSVM.Ptr} {k : Venue.CashAccounts.Key} {n : Nat},
+  Program.CollectView.Effect s t ctx n →
+    Program.Address.Stored s p k → UInt64.toNat p + 32 ≤ UInt64.toNat ctx → Program.Address.Stored t p k
+structure Program.CollectState.First (s u : LeanSVM.SvmState) (ctx p st : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (keys : Venue.RiskWire.Keys) (xs : List Venue.CashWire.Raw) (used : List Venue.CashAccounts.Key)
+  (record : Venue.CashWire.Raw) : Prop
+number of parameters: 10
+fields:
+  Program.CollectState.First.step : Program.CollectSelected.locate ctx p s =
+      Program.CollectPath.finish ctx p (s.readU64 ctx) (s.readU64 (ctx + 8)) (Program.CollectMarket.buffer s) st u
+  Program.CollectState.First.validate : ∀ (y : LeanSVM.SvmState),
+      Program.CollectPath.state st (s.readU64 ctx) (Program.CollectMarket.buffer s) u = LeanSVM.SvmStep.ok () y ↔
+        Program.CollectPath.Valid e record keys.market ∧ y = u
+  Program.CollectState.First.response : Program.CollectVisit.Agrees
+      (Program.CollectArrange.args u p (s.readU64 (ctx + 8)) (Program.CollectMarket.buffer s)) ctx
+      (Program.CollectMarket.buffer s) 3 keys.risk
+  Program.CollectState.First.image : Program.GovernInput.Image (Program.CollectTable.input u) st record
+  Program.CollectState.First.view : Program.CollectView.View u ctx xs (keys.state :: used)
+  Program.CollectState.First.market : Program.Address.Stored u (Program.CollectMarket.buffer s + 64) keys.market
+  Program.CollectState.First.effect : Program.CollectView.Effect s u ctx 152
+constructor:
+  Program.CollectState.First.mk {s u : LeanSVM.SvmState} {ctx p st : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {keys : Venue.RiskWire.Keys} {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key}
+    {record : Venue.CashWire.Raw}
+    (step :
+      Program.CollectSelected.locate ctx p s =
+        Program.CollectPath.finish ctx p (s.readU64 ctx) (s.readU64 (ctx + 8)) (Program.CollectMarket.buffer s) st u)
+    (validate :
+      ∀ (y : LeanSVM.SvmState),
+        Program.CollectPath.state st (s.readU64 ctx) (Program.CollectMarket.buffer s) u = LeanSVM.SvmStep.ok () y ↔
+          Program.CollectPath.Valid e record keys.market ∧ y = u)
+    (response :
+      Program.CollectVisit.Agrees
+        (Program.CollectArrange.args u p (s.readU64 (ctx + 8)) (Program.CollectMarket.buffer s)) ctx
+        (Program.CollectMarket.buffer s) 3 keys.risk)
+    (image : Program.GovernInput.Image (Program.CollectTable.input u) st record)
+    (view : Program.CollectView.View u ctx xs (keys.state :: used))
+    (market : Program.Address.Stored u (Program.CollectMarket.buffer s + 64) keys.market)
+    (effect : Program.CollectView.Effect s u ctx 152) : Program.CollectState.First s u ctx p st e keys xs used record
+@Program.CollectState.fetch : ∀ {s : LeanSVM.SvmState} {ctx p : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {keys : Venue.RiskWire.Keys} {record : Venue.CashWire.Raw}
+  {e : Venue.Governance.Env},
+  Program.CollectView.View s ctx xs used →
+    Program.CollectSequence.Addresses s ctx p keys →
+      152 ≤ s.stackSp.toNat →
+        Program.Address.Stored (Program.CollectTable.input s) (s.readU64 ctx) e.runtime.clearing →
+          Venue.RiskWire.lookup xs keys.state = some record →
+            List.length record.data = 51 → ∃ st u, Program.CollectState.First s u ctx p st e keys xs used record
+@Program.CollectState.valid : ∀ {s u y : LeanSVM.SvmState} {ctx p st : LeanSVM.Ptr} {f : Program.CollectSelected.Found}
+  {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key} {keys : Venue.RiskWire.Keys}
+  {record : Venue.CashWire.Raw} {e : Venue.Governance.Env},
+  Program.CollectState.First s u ctx p st e keys xs used record →
+    Program.CollectSelected.locate ctx p s = LeanSVM.SvmStep.ok f y → Program.CollectPath.Valid e record keys.market
+def Program.CollectRiskFind.second : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s u ctx p => Program.CollectArrange.args u p (s.readU64 (ctx + 8)) (Program.CollectMarket.buffer s)
+@Program.CollectRiskFind.setup : ∀ {s u : LeanSVM.SvmState} {ctx p st : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {keys : Venue.RiskWire.Keys} {record : Venue.CashWire.Raw}
+  {e : Venue.Governance.Env},
+  Program.CollectView.View s ctx xs used →
+    192 ≤ s.stackSp.toNat →
+      Program.CollectState.First s u ctx p st e keys xs used record →
+        have w := Program.CollectRiskFind.second s u ctx p;
+        Program.CollectView.View w ctx xs (keys.state :: used) ∧
+          Program.CollectView.Effect s w ctx 152 ∧
+            Program.Address.Stored w (Program.CollectMarket.buffer s + 64) keys.market
+@Program.CollectRiskFind.absent : ∀ {s u : LeanSVM.SvmState} {ctx p st : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {keys : Venue.RiskWire.Keys} {record : Venue.CashWire.Raw}
+  {e : Venue.Governance.Env},
+  Program.CollectView.View s ctx xs used →
+    192 ≤ s.stackSp.toNat →
+      Program.CollectState.First s u ctx p st e keys xs used record →
+        Program.CollectPath.Valid e record keys.market →
+          Venue.RiskWire.lookup xs keys.risk = none →
+            ∃ y,
+              Program.CollectSelected.locate ctx p s = LeanSVM.SvmStep.err 6027 y ∧
+                Program.CollectView.Effect s y ctx 192
+structure Program.CollectRiskFind.Located (s y : LeanSVM.SvmState) (ctx p : LeanSVM.Ptr)
+  (f : Program.CollectSelected.Found) (keys : Venue.RiskWire.Keys) (xs : List Venue.CashWire.Raw)
+  (used : List Venue.CashAccounts.Key) (record risk : Venue.CashWire.Raw) : Prop
+number of parameters: 10
+fields:
+  Program.CollectRiskFind.Located.op : Program.CollectSelected.locate ctx p s = LeanSVM.SvmStep.ok f y
+  Program.CollectRiskFind.Located.pid : f.pid = s.readU64 ctx
+  Program.CollectRiskFind.Located.domain : f.domain = LeanSVM.AccountView.keyPtr (s.readU64 (ctx + 8))
+  Program.CollectRiskFind.Located.market : Program.Address.Stored y f.market keys.market
+  Program.CollectRiskFind.Located.state : Program.OwnerImage.BytesAt y f.state record.data
+  Program.CollectRiskFind.Located.risk : Program.GovernInput.Image (Program.CollectTable.input y) f.risk risk
+  Program.CollectRiskFind.Located.view : Program.CollectView.View y ctx xs (keys.risk :: keys.state :: used)
+  Program.CollectRiskFind.Located.effect : Program.CollectView.Effect s y ctx 192
+constructor:
+  Program.CollectRiskFind.Located.mk {s y : LeanSVM.SvmState} {ctx p : LeanSVM.Ptr} {f : Program.CollectSelected.Found}
+    {keys : Venue.RiskWire.Keys} {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key}
+    {record risk : Venue.CashWire.Raw} (op : Program.CollectSelected.locate ctx p s = LeanSVM.SvmStep.ok f y)
+    (pid : f.pid = s.readU64 ctx) (domain : f.domain = LeanSVM.AccountView.keyPtr (s.readU64 (ctx + 8)))
+    (market : Program.Address.Stored y f.market keys.market)
+    (state : Program.OwnerImage.BytesAt y f.state record.data) :
+    Program.GovernInput.Image (Program.CollectTable.input y) f.risk risk →
+      ∀ (view : Program.CollectView.View y ctx xs (keys.risk :: keys.state :: used))
+        (effect : Program.CollectView.Effect s y ctx 192),
+        Program.CollectRiskFind.Located s y ctx p f keys xs used record risk
+@Program.CollectRiskFind.locateBoth : ∀ {s u : LeanSVM.SvmState} {ctx p st : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {keys : Venue.RiskWire.Keys} {record risk : Venue.CashWire.Raw}
+  {e : Venue.Governance.Env},
+  Program.CollectView.View s ctx xs used →
+    192 ≤ s.stackSp.toNat →
+      Program.CollectState.First s u ctx p st e keys xs used record →
+        Program.CollectPath.Valid e record keys.market →
+          Venue.RiskWire.lookup xs keys.risk = some risk →
+            ∃ f y, Program.CollectRiskFind.Located s y ctx p f keys xs used record risk
+structure Program.CollectSite.Site (s : LeanSVM.SvmState) (ctx p : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (c : Venue.CashAccounts.Context) (m : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw)
+  (used : List Venue.CashAccounts.Key) : Prop
+number of parameters: 8
+fields:
+  Program.CollectSite.Site.view : Program.CollectView.View s ctx xs used
+  Program.CollectSite.Site.id : Program.Address.Stored (Program.CollectTable.input s) (s.readU64 ctx) e.runtime.clearing
+  Program.CollectSite.Site.domain : Program.Address.Stored (Program.CollectTable.input s)
+      (LeanSVM.AccountView.keyPtr (s.readU64 (ctx + 8))) c.domain.key
+  Program.CollectSite.Site.time : Program.ObserveTime.Values s (ctx + 40) e.clock
+  Program.CollectSite.Site.margin : Program.OwnerImage.BytesAt s p m.data
+  Program.CollectSite.Site.size : List.length m.data = 1698
+  Program.CollectSite.Site.above : 17179869184 ≤ UInt64.toNat p
+constructor:
+  Program.CollectSite.Site.mk {s : LeanSVM.SvmState} {ctx p : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {c : Venue.CashAccounts.Context} {m : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+    {used : List Venue.CashAccounts.Key} (view : Program.CollectView.View s ctx xs used)
+    (id : Program.Address.Stored (Program.CollectTable.input s) (s.readU64 ctx) e.runtime.clearing)
+    (domain :
+      Program.Address.Stored (Program.CollectTable.input s) (LeanSVM.AccountView.keyPtr (s.readU64 (ctx + 8)))
+        c.domain.key)
+    (time : Program.ObserveTime.Values s (ctx + 40) e.clock) (margin : Program.OwnerImage.BytesAt s p m.data)
+    (size : List.length m.data = 1698) (above : 17179869184 ≤ UInt64.toNat p) :
+    Program.CollectSite.Site s ctx p e c m xs used
+@Program.CollectSite.selected : ∀ {s t : LeanSVM.SvmState} {ctx p : LeanSVM.Ptr} {f : Program.CollectSelected.Found}
+  {keys : Venue.RiskWire.Keys} {e : Venue.Governance.Env} {c : Venue.CashAccounts.Context}
+  {m st risk : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key}
+  {dir : Venue.RiskWire.Directory} {i : Nat},
+  Program.CollectSite.Site s ctx p e c m xs used →
+    i < 16 →
+      dir c.domainId (Venue.RiskWire.marketAt m i) = some keys →
+        Venue.RiskWire.lookup xs keys.state = some st →
+          List.length st.data = 51 →
+            Venue.RiskWire.lookup xs keys.risk = some risk →
+              List.length risk.data = 243 →
+                Program.CollectPath.Valid e st keys.market →
+                  Program.CollectRiskFind.Located s t ctx (Program.CollectSerialized.slot p i) f keys xs used st risk →
+                    Program.CollectDirectory.Selected t p ctx f e c m st risk dir xs i keys
+structure Program.CollectSite.RowSpace (s : LeanSVM.SvmState) (ctx r : LeanSVM.Ptr)
+  (z : Program.CollectPortfolio.Sums) : Prop
+number of parameters: 4
+fields:
+  Program.CollectSite.RowSpace.room : 304 ≤ s.stackSp.toNat
+  Program.CollectSite.RowSpace.lo : UInt64.toNat ctx + 160 ≤ UInt64.toNat r
+  Program.CollectSite.RowSpace.hi : UInt64.toNat r + 64 ≤ 17179869184
+  Program.CollectSite.RowSpace.old : Program.CollectPortfolio.StoredSums s ctx z
+constructor:
+  Program.CollectSite.RowSpace.mk {s : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {z : Program.CollectPortfolio.Sums}
+    (room : 304 ≤ s.stackSp.toNat) (lo : UInt64.toNat ctx + 160 ≤ UInt64.toNat r)
+    (hi : UInt64.toNat r + 64 ≤ 17179869184) (old : Program.CollectPortfolio.StoredSums s ctx z) :
+    Program.CollectSite.RowSpace s ctx r z
+@Program.CollectSite.retained : ∀ {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {n : Nat} {z : Program.CollectPortfolio.Sums},
+  Program.CollectView.View s ctx xs used →
+    Program.CollectView.Effect s t ctx n →
+      Program.CollectPortfolio.StoredSums s ctx z → Program.CollectPortfolio.StoredSums t ctx z
+@Program.CollectSite.startRow : ∀ {s t : LeanSVM.SvmState} {ctx p r : LeanSVM.Ptr} {f : Program.CollectSelected.Found}
+  {keys : Venue.RiskWire.Keys} {e : Venue.Governance.Env} {c : Venue.CashAccounts.Context}
+  {m st risk : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key} {i : Nat}
+  {z : Program.CollectPortfolio.Sums},
+  Program.CollectSite.Site s ctx p e c m xs used →
+    Program.CollectSite.RowSpace s ctx r z →
+      Program.CollectRiskFind.Located s t ctx (Program.CollectSerialized.slot p i) f keys xs used st risk →
+        List.length risk.data = 243 →
+          Program.CollectRowTotals.Start t p (LeanSVM.AccountView.dataPtr f.risk) ctx r m risk z
+structure Program.CollectProgress.SlotData (s : LeanSVM.SvmState) (r : LeanSVM.Ptr) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 3
+fields:
+  Program.CollectProgress.SlotData.checkpoint : Program.WideMemory.value s r =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).checkpoint
+  Program.CollectProgress.SlotData.trade : Program.WideMemory.value s (r + 16) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).trading
+  Program.CollectProgress.SlotData.funding : Program.WideMemory.value s (r + 32) =
+      Program.WideDivide.pack (Venue.Portfolio.settled x).funding
+  Program.CollectProgress.SlotData.debt : Program.WideMemory.value s (r + 48) =
+      Program.WideDivide.pack (Venue.Portfolio.due x)
+constructor:
+  Program.CollectProgress.SlotData.mk {s : LeanSVM.SvmState} {r : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+    (checkpoint : Program.WideMemory.value s r = Program.WideDivide.pack (Venue.Portfolio.settled x).checkpoint)
+    (trade : Program.WideMemory.value s (r + 16) = Program.WideDivide.pack (Venue.Portfolio.settled x).trading)
+    (funding : Program.WideMemory.value s (r + 32) = Program.WideDivide.pack (Venue.Portfolio.settled x).funding)
+    (debt : Program.WideMemory.value s (r + 48) = Program.WideDivide.pack (Venue.Portfolio.due x)) :
+    Program.CollectProgress.SlotData s r x
+structure Program.CollectProgress.Step (s y : LeanSVM.SvmState) (ctx p r : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (c : Venue.CashAccounts.Context) (m : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw)
+  (used : List Venue.CashAccounts.Key) (keys : Venue.RiskWire.Keys) (z : Program.CollectPortfolio.Sums)
+  (x : Venue.Portfolio.Row) : Prop
+number of parameters: 13
+fields:
+  Program.CollectProgress.Step.site : Program.CollectSite.Site y ctx p e c m xs (keys.risk :: keys.state :: used)
+  Program.CollectProgress.Step.data : Program.CollectProgress.SlotData y r x
+  Program.CollectProgress.Step.sums : Program.CollectPortfolio.StoredSums y ctx (Program.CollectPortfolio.add z x)
+  Program.CollectProgress.Step.level : (y.stackSp.toNat + 256 + if x.leg.q = 0 then 0 else 48) = s.stackSp.toNat
+  Program.CollectProgress.Step.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat r 64 j →
+          UInt64.toNat j < UInt64.toNat ctx + 32 ∨ UInt64.toNat ctx + 40 ≤ UInt64.toNat j →
+            UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j → y.mem j = s.mem j
+  Program.CollectProgress.Step.trace : Program.OwnerEvents.traceOf y = Program.OwnerEvents.traceOf s
+constructor:
+  Program.CollectProgress.Step.mk {s y : LeanSVM.SvmState} {ctx p r : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {c : Venue.CashAccounts.Context} {m : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+    {used : List Venue.CashAccounts.Key} {keys : Venue.RiskWire.Keys} {z : Program.CollectPortfolio.Sums}
+    {x : Venue.Portfolio.Row} (site : Program.CollectSite.Site y ctx p e c m xs (keys.risk :: keys.state :: used))
+    (data : Program.CollectProgress.SlotData y r x)
+    (sums : Program.CollectPortfolio.StoredSums y ctx (Program.CollectPortfolio.add z x))
+    (level : (y.stackSp.toNat + 256 + if x.leg.q = 0 then 0 else 48) = s.stackSp.toNat)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          ¬LeanSVM.Verify.inSpanNat r 64 j →
+            UInt64.toNat j < UInt64.toNat ctx + 32 ∨ UInt64.toNat ctx + 40 ≤ UInt64.toNat j →
+              UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 128 ≤ UInt64.toNat j → y.mem j = s.mem j)
+    (trace : Program.OwnerEvents.traceOf y = Program.OwnerEvents.traceOf s) :
+    Program.CollectProgress.Step s y ctx p r e c m xs used keys z x
+@Program.CollectProgress.held : ∀ {s t : LeanSVM.SvmState} {a : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.CollectSearch.Stable s t →
+    Program.Address.Stored (Program.CollectTable.input s) a k →
+      Program.Address.Stored (Program.CollectTable.input t) a k
+@Program.CollectProgress.updated : ∀ {s t y : LeanSVM.SvmState} {ctx r : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {z : Program.CollectPortfolio.Sums} {x : Venue.Portfolio.Row},
+  Program.CollectView.View t ctx xs used →
+    Program.CollectSite.RowSpace s ctx r z →
+      Program.CollectFold.Output t y ctx r x (Program.CollectPortfolio.add z x) → Program.CollectView.View y ctx xs used
+@Program.CollectProgress.row : ∀ {s t y : LeanSVM.SvmState} {ctx p r : LeanSVM.Ptr} {f : Program.CollectSelected.Found}
+  {keys : Venue.RiskWire.Keys} {e : Venue.Governance.Env} {c : Venue.CashAccounts.Context}
+  {m st risk : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {used : List Venue.CashAccounts.Key} {i : Nat}
+  {z : Program.CollectPortfolio.Sums} {x : Venue.Portfolio.Row},
+  Program.CollectSite.Site s ctx p e c m xs used →
+    Program.CollectSite.RowSpace s ctx r z →
+      Program.CollectRiskFind.Located s t ctx (Program.CollectSerialized.slot p i) f keys xs used st risk →
+        Program.CollectFold.Output t y ctx r x (Program.CollectPortfolio.add z x) →
+          Program.CollectProgress.Step s y ctx p r e c m xs used keys z x
+structure Program.CollectSlot.Mapping (s : LeanSVM.SvmState) (ctx p : LeanSVM.Ptr) (c : Venue.CashAccounts.Context)
+  (m : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw) (dir : Venue.RiskWire.Directory) (i : Nat)
+  (keys : Venue.RiskWire.Keys) : Prop
+number of parameters: 9
+fields:
+  Program.CollectSlot.Mapping.directory : dir c.domainId (Venue.RiskWire.marketAt m i) = some keys
+  Program.CollectSlot.Mapping.runtime : Program.CollectSequence.Addresses s ctx (Program.CollectSerialized.slot p i)
+      keys
+  Program.CollectSlot.Mapping.stateSize : ∀ (a : Venue.CashWire.Raw),
+      Venue.RiskWire.lookup xs keys.state = some a → List.length a.data = 51
+  Program.CollectSlot.Mapping.riskSize : ∀ (a : Venue.CashWire.Raw),
+      Venue.RiskWire.lookup xs keys.risk = some a → List.length a.data = 243 ∧ Venue.CashWire.byte a 242 ≤ 1
+constructor:
+  Program.CollectSlot.Mapping.mk {s : LeanSVM.SvmState} {ctx p : LeanSVM.Ptr} {c : Venue.CashAccounts.Context}
+    {m : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {dir : Venue.RiskWire.Directory} {i : Nat}
+    {keys : Venue.RiskWire.Keys} (directory : dir c.domainId (Venue.RiskWire.marketAt m i) = some keys)
+    (runtime : Program.CollectSequence.Addresses s ctx (Program.CollectSerialized.slot p i) keys)
+    (stateSize : ∀ (a : Venue.CashWire.Raw), Venue.RiskWire.lookup xs keys.state = some a → List.length a.data = 51)
+    (riskSize :
+      ∀ (a : Venue.CashWire.Raw),
+        Venue.RiskWire.lookup xs keys.risk = some a → List.length a.data = 243 ∧ Venue.CashWire.byte a 242 ≤ 1) :
+    Program.CollectSlot.Mapping s ctx p c m xs dir i keys
+def Program.CollectSlot.Good : Venue.Governance.Env →
+  Venue.RiskWire.Directory →
+    Venue.CashAccounts.Context → Venue.CashWire.Raw → List Venue.CashWire.Raw → Nat → Venue.Portfolio.Row → Prop :=
+fun e dir c m xs i x => Venue.Cross.inputs e.runtime dir e.clock c m xs i = some x ∧ Venue.Portfolio.valid x = true
+@Program.CollectSlot.required : ∀ {s y : LeanSVM.SvmState} {ctx p r : LeanSVM.Ptr},
+  Program.Collect.prepare ctx p r s = LeanSVM.SvmStep.ok () y →
+    ∃ f t, Program.CollectSelected.locate ctx p s = LeanSVM.SvmStep.ok f t
+@Program.CollectSlot.inputs : ∀ {s : LeanSVM.SvmState} {ctx p : LeanSVM.Ptr} {keys : Venue.RiskWire.Keys}
+  {e : Venue.Governance.Env} {c : Venue.CashAccounts.Context} {m : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+  {dir : Venue.RiskWire.Directory} {i : Nat} {x : Venue.Portfolio.Row},
+  Program.CollectSlot.Mapping s ctx p c m xs dir i keys →
+    Program.CollectSlot.Good e dir c m xs i x →
+      ∃ st risk,
+        Venue.RiskWire.lookup xs keys.state = some st ∧
+          Venue.RiskWire.lookup xs keys.risk = some risk ∧ Program.CollectPath.Valid e st keys.market
+@Program.CollectSlot.checked : ∀ {s : LeanSVM.SvmState} {ctx p r : LeanSVM.Ptr} {keys : Venue.RiskWire.Keys}
+  {e : Venue.Governance.Env} {c : Venue.CashAccounts.Context} {m : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+  {used : List Venue.CashAccounts.Key} {dir : Venue.RiskWire.Directory} {i n : Nat} {z : Program.CollectPortfolio.Sums},
+  Program.CollectSite.Site s ctx p e c m xs used →
+    Program.CollectSite.RowSpace s ctx r z →
+      Program.CollectSlot.Mapping s ctx p c m xs dir i keys →
+        i < 16 →
+          Program.CollectPortfolio.Bounded z n →
+            n < 16 →
+              Program.FundSpec.Spec s (Program.Collect.prepare ctx (Program.CollectSerialized.slot p i) r)
+                (∃ x, Program.CollectSlot.Good e dir c m xs i x) fun y =>
+                ∃ x,
+                  Program.CollectSlot.Good e dir c m xs i x ∧
+                    Program.CollectProgress.Step s y ctx p r e c m xs used keys z x
+def Program.CollectGroup.ordered : LeanSVM.Ptr → Nat → LeanSVM.SolanaM Unit :=
+fun p i =>
+  if (i != 0) = true then do
+    let __do_lift ← LeanSVM.loadU32 (p - 96)
+    let __do_lift_1 ← LeanSVM.loadU32 p
+    LeanSVM.SolanaM.require (decide (__do_lift < __do_lift_1)) 6012
+  else pure ()
+def Program.CollectGroup.block : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Nat → Nat → LeanSVM.SolanaM Unit :=
+fun ctx p r n i x =>
+  Nat.brecOn (motive := fun x => LeanSVM.Ptr → LeanSVM.Ptr → Nat → LeanSVM.SolanaM Unit) x
+    (Program.CollectGroup.block._f ctx n) p r i
+Program.CollectGroup.unit : ∀ (op : LeanSVM.SolanaM Unit),
+  (do
+      op
+      pure ()) =
+    op
+Program.CollectGroup.later : ∀ (p : LeanSVM.Ptr) (i : Nat),
+  Program.CollectGroup.ordered p (i + 1) = do
+    let __do_lift ← LeanSVM.loadU32 (p - 96)
+    let __do_lift_1 ← LeanSVM.loadU32 p
+    LeanSVM.SolanaM.require (decide (__do_lift < __do_lift_1)) 6012
+Program.CollectGroup.four : ∀ (ctx p r n : LeanSVM.Ptr) (i : Nat),
+  i < 16 → Program.Collect.plan4 ctx p r n (UInt64.ofNat i) = Program.CollectGroup.block ctx p r n i 4
+structure Program.CollectRows.Book : Type
+number of parameters: 0
+fields:
+  Program.CollectRows.Book.ctx : LeanSVM.Ptr
+  Program.CollectRows.Book.p : LeanSVM.Ptr
+  Program.CollectRows.Book.e : Venue.Governance.Env
+  Program.CollectRows.Book.c : Venue.CashAccounts.Context
+  Program.CollectRows.Book.m : Venue.CashWire.Raw
+  Program.CollectRows.Book.xs : List Venue.CashWire.Raw
+  Program.CollectRows.Book.dir : Venue.RiskWire.Directory
+  Program.CollectRows.Book.keys : Nat → Venue.RiskWire.Keys
+constructor:
+  Program.CollectRows.Book.mk (ctx p : LeanSVM.Ptr) (e : Venue.Governance.Env) (c : Venue.CashAccounts.Context)
+    (m : Venue.CashWire.Raw) (xs : List Venue.CashWire.Raw) (dir : Venue.RiskWire.Directory)
+    (keys : Nat → Venue.RiskWire.Keys) : Program.CollectRows.Book
+def Program.CollectRows.load : Program.CollectRows.Book → Nat → Option Venue.Portfolio.Row :=
+fun b => Venue.Cross.inputs b.e.runtime b.dir b.e.clock b.c b.m b.xs
+def Program.CollectRows.Next : Program.CollectRows.Book → Nat → Venue.Portfolio.Row → Prop :=
+fun b i x => Program.CollectSlot.Good b.e b.dir b.c b.m b.xs i x
+def Program.CollectRows.Ordered : Program.CollectRows.Book → Nat → Prop :=
+fun b i => i = 0 ∨ Venue.RiskWire.marketAt b.m (i - 1) < Venue.RiskWire.marketAt b.m i
+def Program.CollectRows.Parsed : Program.CollectRows.Book → Nat → List Venue.Portfolio.Row → Prop :=
+fun b i rows => List.mapM (Program.CollectRows.load b) (List.range i) = some rows
+structure Program.CollectRows.Prefix (b : Program.CollectRows.Book) (i : Nat) (rows : List Venue.Portfolio.Row) : Prop
+number of parameters: 3
+fields:
+  Program.CollectRows.Prefix.parsed : Program.CollectRows.Parsed b i rows
+  Program.CollectRows.Prefix.sorted : List.Pairwise (fun x y => x.market < y.market) rows
+  Program.CollectRows.Prefix.valid : ∀ (x : Venue.Portfolio.Row), x ∈ rows → Venue.Portfolio.valid x = true
+constructor:
+  Program.CollectRows.Prefix.mk {b : Program.CollectRows.Book} {i : Nat} {rows : List Venue.Portfolio.Row}
+    (parsed : Program.CollectRows.Parsed b i rows) (sorted : List.Pairwise (fun x y => x.market < y.market) rows)
+    (valid : ∀ (x : Venue.Portfolio.Row), x ∈ rows → Venue.Portfolio.valid x = true) :
+    Program.CollectRows.Prefix b i rows
+def Program.CollectRows.Ready : Program.CollectRows.Book → Nat → Prop :=
+fun b i => ∃ rows, Program.CollectRows.Prefix b i rows
+Program.CollectRows.parsed : ∀ (b : Program.CollectRows.Book) (i : Nat) (rows : List Venue.Portfolio.Row),
+  Program.CollectRows.Parsed b (i + 1) rows ↔
+    ∃ earlier x, Program.CollectRows.Parsed b i earlier ∧ Program.CollectRows.load b i = some x ∧ rows = earlier ++ [x]
+@Program.CollectRows.market : ∀ {b : Program.CollectRows.Book} {i : Nat} {x : Venue.Portfolio.Row},
+  Program.CollectRows.load b i = some x → x.market = Venue.RiskWire.marketAt b.m i
+@Program.CollectRows.Parsed.size : ∀ {b : Program.CollectRows.Book} {i : Nat} {rows : List Venue.Portfolio.Row},
+  Program.CollectRows.Parsed b i rows → rows.length = i
+@Program.CollectRows.Parsed.member : ∀ {b : Program.CollectRows.Book} {i j : Nat} {rows : List Venue.Portfolio.Row}
+  {x : Venue.Portfolio.Row},
+  Program.CollectRows.Parsed b i rows → rows[j]? = some x → Program.CollectRows.load b j = some x
+@Program.CollectRows.Prefix.unique : ∀ {b : Program.CollectRows.Book} {i : Nat} {rows : List Venue.Portfolio.Row},
+  Program.CollectRows.Prefix b i rows → ∀ {ys : List Venue.Portfolio.Row}, Program.CollectRows.Parsed b i ys → ys = rows
+@Program.CollectOrder.prior : ∀ {b : Program.CollectRows.Book} {i : Nat} {rows : List Venue.Portfolio.Row}
+  {x : Venue.Portfolio.Row},
+  Program.CollectRows.Prefix b i rows →
+    Program.CollectRows.load b i = some x →
+      (Program.CollectRows.Ordered b i ↔ ∀ (y : Venue.Portfolio.Row), y ∈ rows → y.market < x.market)
+@Program.CollectOrder.extend : ∀ {b : Program.CollectRows.Book} {i : Nat} {rows : List Venue.Portfolio.Row}
+  {x : Venue.Portfolio.Row},
+  Program.CollectRows.Prefix b i rows →
+    Program.CollectRows.Ordered b i →
+      Program.CollectRows.Next b i x → Program.CollectRows.Prefix b (i + 1) (rows ++ [x])
+@Program.CollectOrder.back : ∀ {b : Program.CollectRows.Book} {i : Nat} {rows : List Venue.Portfolio.Row},
+  Program.CollectRows.Prefix b (i + 1) rows →
+    ∃ earlier x,
+      Program.CollectRows.Prefix b i earlier ∧
+        Program.CollectRows.Ordered b i ∧ Program.CollectRows.Next b i x ∧ rows = earlier ++ [x]
+@Program.CollectOrder.monotone : ∀ {b : Program.CollectRows.Book} {i j : Nat},
+  j ≤ i → Program.CollectRows.Ready b i → Program.CollectRows.Ready b j
+@Program.CollectOrder.admit : ∀ {b : Program.CollectRows.Book} {i : Nat} {rows : List Venue.Portfolio.Row},
+  Program.CollectRows.Prefix b i rows →
+    (Program.CollectRows.Ready b (i + 1) ↔ Program.CollectRows.Ordered b i ∧ ∃ x, Program.CollectRows.Next b i x)
+@Program.CollectOrder.check : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState} {i : Nat}
+  {used : List Venue.CashAccounts.Key},
+  Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs used →
+    i < 16 →
+      Program.FundSpec.Spec s (Program.CollectGroup.ordered (Program.CollectSerialized.slot b.p i) i)
+        (Program.CollectRows.Ordered b i) fun t => t = s
+def Program.CollectPrefix.cell : Program.CollectRows.Book → Nat → LeanSVM.Ptr :=
+fun b i => b.ctx + UInt64.ofNat (160 + 80 * i)
+def Program.CollectPrefix.visits : Program.CollectRows.Book → Nat → List Venue.CashAccounts.Key :=
+fun b x => Nat.brecOn x (Program.CollectPrefix.visits._f b)
+def Program.CollectPrefix.Outside : Program.CollectRows.Book → Nat → LeanSVM.Ptr → Prop :=
+fun b i j =>
+  (UInt64.toNat j < UInt64.toNat b.ctx + 32 ∨ UInt64.toNat b.ctx + 40 ≤ UInt64.toNat j) ∧
+    (UInt64.toNat j < UInt64.toNat b.ctx + 80 ∨ UInt64.toNat b.ctx + 128 ≤ UInt64.toNat j) ∧
+      ∀ (k : Nat), k < i → ¬LeanSVM.Verify.inSpanNat (Program.CollectPrefix.cell b k) 64 j
+structure Program.CollectPrefix.Memory (b : Program.CollectRows.Book) (base s : LeanSVM.SvmState) (i : Nat)
+  (rows : List Venue.Portfolio.Row) : Prop
+number of parameters: 5
+fields:
+  Program.CollectPrefix.Memory.site : Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs
+      (Program.CollectPrefix.visits b i)
+  Program.CollectPrefix.Memory.sums : Program.CollectPortfolio.StoredSums s b.ctx (Program.CollectPortfolio.total rows)
+  Program.CollectPrefix.Memory.data : ∀ (j : Nat) (x : Venue.Portfolio.Row),
+      rows[j]? = some x → Program.CollectProgress.SlotData s (Program.CollectPrefix.cell b j) x
+  Program.CollectPrefix.Memory.depth : base.stackSp.toNat ≤ s.stackSp.toNat + 304 * i
+  Program.CollectPrefix.Memory.below : s.stackSp.toNat ≤ base.stackSp.toNat
+  Program.CollectPrefix.Memory.keep : ∀ (j : LeanSVM.Ptr),
+      base.stackSp.toNat ≤ UInt64.toNat j → Program.CollectPrefix.Outside b i j → s.mem j = base.mem j
+  Program.CollectPrefix.Memory.trace : Program.OwnerEvents.traceOf s = Program.OwnerEvents.traceOf base
+constructor:
+  Program.CollectPrefix.Memory.mk {b : Program.CollectRows.Book} {base s : LeanSVM.SvmState} {i : Nat}
+    {rows : List Venue.Portfolio.Row}
+    (site : Program.CollectSite.Site s b.ctx b.p b.e b.c b.m b.xs (Program.CollectPrefix.visits b i))
+    (sums : Program.CollectPortfolio.StoredSums s b.ctx (Program.CollectPortfolio.total rows))
+    (data :
+      ∀ (j : Nat) (x : Venue.Portfolio.Row),
+        rows[j]? = some x → Program.CollectProgress.SlotData s (Program.CollectPrefix.cell b j) x)
+    (depth : base.stackSp.toNat ≤ s.stackSp.toNat + 304 * i) (below : s.stackSp.toNat ≤ base.stackSp.toNat)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        base.stackSp.toNat ≤ UInt64.toNat j → Program.CollectPrefix.Outside b i j → s.mem j = base.mem j)
+    (trace : Program.OwnerEvents.traceOf s = Program.OwnerEvents.traceOf base) :
+    Program.CollectPrefix.Memory b base s i rows
+def Program.CollectPrefix.Built : Program.CollectRows.Book → LeanSVM.SvmState → Nat → LeanSVM.SvmState → Prop :=
+fun b base i s => ∃ rows, Program.CollectRows.Prefix b i rows ∧ Program.CollectPrefix.Memory b base s i rows
+structure Program.CollectPrefix.Initial (b : Program.CollectRows.Book) (base : LeanSVM.SvmState) (n : Nat) : Prop
+number of parameters: 3
+fields:
+  Program.CollectPrefix.Initial.site : Program.CollectSite.Site base b.ctx b.p b.e b.c b.m b.xs []
+  Program.CollectPrefix.Initial.sums : Program.CollectPortfolio.StoredSums base b.ctx Program.CollectPortfolio.zero
+  Program.CollectPrefix.Initial.cap : n ≤ 16
+  Program.CollectPrefix.Initial.space : 304 * n ≤ base.stackSp.toNat
+  Program.CollectPrefix.Initial.limit : UInt64.toNat b.ctx + 1440 ≤ 17179869184
+  Program.CollectPrefix.Initial.maps : ∀ (i : Nat),
+      i < n →
+        ∀ (s : LeanSVM.SvmState),
+          Program.CollectPrefix.Built b base i s →
+            Program.CollectSlot.Mapping s b.ctx b.p b.c b.m b.xs b.dir i (b.keys i)
+constructor:
+  Program.CollectPrefix.Initial.mk {b : Program.CollectRows.Book} {base : LeanSVM.SvmState} {n : Nat}
+    (site : Program.CollectSite.Site base b.ctx b.p b.e b.c b.m b.xs [])
+    (sums : Program.CollectPortfolio.StoredSums base b.ctx Program.CollectPortfolio.zero) (cap : n ≤ 16)
+    (space : 304 * n ≤ base.stackSp.toNat) (limit : UInt64.toNat b.ctx + 1440 ≤ 17179869184)
+    (maps :
+      ∀ (i : Nat),
+        i < n →
+          ∀ (s : LeanSVM.SvmState),
+            Program.CollectPrefix.Built b base i s →
+              Program.CollectSlot.Mapping s b.ctx b.p b.c b.m b.xs b.dir i (b.keys i)) :
+    Program.CollectPrefix.Initial b base n
+@Program.CollectPrefix.initial : ∀ {b : Program.CollectRows.Book} {n : Nat} {base : LeanSVM.SvmState},
+  Program.CollectPrefix.Initial b base n → Program.CollectPrefix.Built b base 0 base
+@Program.CollectPrefix.position : ∀ {b : Program.CollectRows.Book} {i n : Nat} {base : LeanSVM.SvmState},
+  Program.CollectPrefix.Initial b base n →
+    i < n → UInt64.toNat (Program.CollectPrefix.cell b i) = UInt64.toNat b.ctx + (160 + 80 * i)
+@Program.CollectPrefix.room : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState} {i n : Nat}
+  {rows : List Venue.Portfolio.Row} {base : LeanSVM.SvmState},
+  Program.CollectPrefix.Initial b base n →
+    i < n →
+      Program.CollectPrefix.Memory b base s i rows →
+        Program.CollectSite.RowSpace s b.ctx (Program.CollectPrefix.cell b i) (Program.CollectPortfolio.total rows)
+@Program.CollectPrefix.retained : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState} {i j n : Nat}
+  {rows : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row} {used : List Venue.CashAccounts.Key}
+  {base : LeanSVM.SvmState},
+  Program.CollectPrefix.Initial b base n →
+    i < n →
+      j < i →
+        Program.CollectProgress.Step s t b.ctx b.p (Program.CollectPrefix.cell b i) b.e b.c b.m b.xs used (b.keys i)
+            (Program.CollectPortfolio.total rows) x →
+          s.stackSp.toNat ≤ UInt64.toNat b.ctx →
+            ∀ {z : Venue.Portfolio.Row},
+              Program.CollectProgress.SlotData s (Program.CollectPrefix.cell b j) z →
+                Program.CollectProgress.SlotData t (Program.CollectPrefix.cell b j) z
+@Program.CollectPrefix.append : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState} {i n : Nat}
+  {rows : List Venue.Portfolio.Row} {x : Venue.Portfolio.Row} {base : LeanSVM.SvmState},
+  Program.CollectPrefix.Initial b base n →
+    i < n →
+      Program.CollectRows.Prefix b i rows →
+        Program.CollectPrefix.Memory b base s i rows →
+          Program.CollectProgress.Step s t b.ctx b.p (Program.CollectPrefix.cell b i) b.e b.c b.m b.xs
+              (Program.CollectPrefix.visits b i) (b.keys i) (Program.CollectPortfolio.total rows) x →
+            Program.CollectPrefix.Memory b base t (i + 1) (rows ++ [x])
+def Program.CollectBlock.one : Program.CollectRows.Book → Nat → LeanSVM.SolanaM Unit :=
+fun b i => do
+  Program.CollectGroup.ordered (Program.CollectSerialized.slot b.p i) i
+  Program.Collect.prepare b.ctx (Program.CollectSerialized.slot b.p i) (Program.CollectPrefix.cell b i)
+@Program.CollectBlock.step : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState} {i n : Nat}
+  {base : LeanSVM.SvmState},
+  Program.CollectPrefix.Initial b base n →
+    i < n →
+      Program.CollectPrefix.Built b base i s →
+        Program.FundSpec.Spec s (Program.CollectBlock.one b i) (Program.CollectRows.Ready b (i + 1))
+          (Program.CollectPrefix.Built b base (i + 1))
+Program.CollectBlock.offsets : ∀ (b : Program.CollectRows.Book) (i : Nat),
+  Program.CollectSerialized.slot b.p (i + 1) = Program.CollectSerialized.slot b.p i + 96 ∧
+    Program.CollectPrefix.cell b (i + 1) = Program.CollectPrefix.cell b i + 80
+@Program.CollectBlock.join : ∀ {s : LeanSVM.SvmState} {op next : LeanSVM.SolanaM Unit} {P Q : Prop}
+  {F G : LeanSVM.SvmState → Prop},
+  Program.FundSpec.Spec s op P F →
+    (∀ (t : LeanSVM.SvmState), F t → Program.FundSpec.Spec t next Q G) →
+      (Q → P) →
+        Program.FundSpec.Spec s
+          (do
+            op
+            next)
+          Q G
+@Program.CollectBlock.idle : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState} {i : Nat}
+  {base : LeanSVM.SvmState},
+  Program.CollectPrefix.Built b base i s →
+    Program.FundSpec.Spec s (pure ()) (Program.CollectRows.Ready b i) (Program.CollectPrefix.Built b base i)
+@Program.CollectBlock.segment : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState} {i k : Nat}
+  {base : LeanSVM.SvmState} {count : LeanSVM.Ptr},
+  Program.CollectPrefix.Initial b base (UInt64.toNat count) →
+    i + k ≤ 16 →
+      Program.CollectPrefix.Built b base (min (UInt64.toNat count) i) s →
+        Program.FundSpec.Spec s
+          (Program.CollectGroup.block b.ctx (Program.CollectSerialized.slot b.p i) (Program.CollectPrefix.cell b i)
+            count i k)
+          (Program.CollectRows.Ready b (min (UInt64.toNat count) (i + k)))
+          (Program.CollectPrefix.Built b base (min (UInt64.toNat count) (i + k)))
+def Program.CollectPass.plan : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p count =>
+  have first := p + 154;
+  have row := ctx + 160;
+  do
+  Program.Collect.plan4 ctx first row count 0
+  Program.Collect.plan4 ctx (first + 384) (row + 320) count 4
+  Program.Collect.plan4 ctx (first + 768) (row + 640) count 8
+  Program.Collect.plan4 ctx (first + 1152) (row + 960) count 12
+def Program.CollectPass.group : Program.CollectRows.Book → LeanSVM.Ptr → Nat → LeanSVM.SolanaM Unit :=
+fun b count i =>
+  Program.Collect.plan4 b.ctx (Program.CollectSerialized.slot b.p i) (Program.CollectPrefix.cell b i) count
+    (UInt64.ofNat i)
+Program.CollectPass.parts : ∀ (b : Program.CollectRows.Book) (count : LeanSVM.Ptr),
+  Program.CollectPass.plan b.ctx b.p count = do
+    Program.CollectPass.group b count 0
+    Program.CollectPass.group b count 4
+    Program.CollectPass.group b count 8
+    Program.CollectPass.group b count 12
+@Program.CollectPass.batch : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState} {i : Nat} {base : LeanSVM.SvmState}
+  {count : LeanSVM.Ptr},
+  Program.CollectPrefix.Initial b base (UInt64.toNat count) →
+    i + 4 ≤ 16 →
+      Program.CollectPrefix.Built b base (min (UInt64.toNat count) i) s →
+        Program.FundSpec.Spec s (Program.CollectPass.group b count i)
+          (Program.CollectRows.Ready b (min (UInt64.toNat count) (i + 4)))
+          (Program.CollectPrefix.Built b base (min (UInt64.toNat count) (i + 4)))
+@Program.CollectPass.extend : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState} {i : Nat}
+  {base : LeanSVM.SvmState} {count : LeanSVM.Ptr} {k : Nat} {next : LeanSVM.SolanaM Unit},
+  Program.CollectPrefix.Initial b base (UInt64.toNat count) →
+    i + 4 ≤ 16 →
+      Program.CollectPrefix.Built b base (min (UInt64.toNat count) i) s →
+        i + 4 ≤ k →
+          (∀ (u : LeanSVM.SvmState),
+              Program.CollectPrefix.Built b base (min (UInt64.toNat count) (i + 4)) u →
+                Program.FundSpec.Spec u next (Program.CollectRows.Ready b (min (UInt64.toNat count) k))
+                  (Program.CollectPrefix.Built b base (min (UInt64.toNat count) k))) →
+            Program.FundSpec.Spec s
+              (do
+                Program.CollectPass.group b count i
+                next)
+              (Program.CollectRows.Ready b (min (UInt64.toNat count) k))
+              (Program.CollectPrefix.Built b base (min (UInt64.toNat count) k))
+@Program.CollectPass.checked : ∀ {b : Program.CollectRows.Book} {base : LeanSVM.SvmState} {count : LeanSVM.Ptr},
+  Program.CollectPrefix.Initial b base (UInt64.toNat count) →
+    Program.FundSpec.Spec base (Program.CollectPass.plan b.ctx b.p count)
+      (Program.CollectRows.Ready b (UInt64.toNat count)) (Program.CollectPrefix.Built b base (UInt64.toNat count))
+def Program.CollectBudgetPass.budget : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx p amount => do
+  let __do_lift ← LeanSVM.loadU64 p 83
+  let __do_lift_1 ← LeanSVM.loadU64 p 91
+  Program.Collect.admit ctx __do_lift __do_lift_1 amount
+def Program.CollectBudgetPass.evaluate : Program.CollectRows.Book →
+  List Venue.Portfolio.Row → LeanSVM.Ptr → Option (Int × List Venue.Portfolio.Collection) :=
+fun b rows amount =>
+  Venue.Portfolio.plan (↑(Venue.CashWire.word b.m 83).toNat) (↑(Venue.CashWire.word b.m 91).toNat)
+    (↑(UInt64.toNat amount)) rows
+def Program.CollectBudgetPass.first : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx p amount count => do
+  Program.CollectPass.plan ctx p count
+  Program.CollectBudgetPass.budget ctx p amount
+def Program.CollectBudgetPass.Allowed : Program.CollectRows.Book →
+  Nat → LeanSVM.Ptr → List Venue.Portfolio.Row → Int → List Venue.Portfolio.Collection → Prop :=
+fun b n amount rows a payments =>
+  Program.CollectRows.Parsed b n rows ∧ Program.CollectBudgetPass.evaluate b rows amount = some (a, payments)
+@Program.CollectBudgetPass.prefixOf : ∀ {b : Program.CollectRows.Book} {n : Nat} {rows : List Venue.Portfolio.Row}
+  {amount : LeanSVM.Ptr} {a : Int} {payments : List Venue.Portfolio.Collection},
+  Program.CollectBudgetPass.Allowed b n amount rows a payments → Program.CollectRows.Prefix b n rows
+@Program.CollectBudgetPass.decision : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState} {i : Nat}
+  {rows : List Venue.Portfolio.Row} {base : LeanSVM.SvmState},
+  i ≤ 16 →
+    Program.CollectRows.Prefix b i rows →
+      Program.CollectPrefix.Memory b base s i rows →
+        ∀ (amount : LeanSVM.Ptr),
+          Program.CollectBudgetPass.budget b.ctx b.p amount s =
+            match Program.CollectBudgetPass.evaluate b rows amount with
+            | none => LeanSVM.SvmStep.err 6012 s
+            | some (balance, snd) => LeanSVM.SvmStep.ok (UInt64.ofNat balance.toNat) s
+@Program.CollectBudgetPass.complete : ∀ {b : Program.CollectRows.Book} {rows : List Venue.Portfolio.Row}
+  {base : LeanSVM.SvmState} {amount count : LeanSVM.Ptr} {a : Int} {payments : List Venue.Portfolio.Collection},
+  Program.CollectPrefix.Initial b base (UInt64.toNat count) →
+    Program.CollectBudgetPass.Allowed b (UInt64.toNat count) amount rows a payments →
+      ∃ t,
+        Program.CollectBudgetPass.first b.ctx b.p amount count base = LeanSVM.SvmStep.ok (UInt64.ofNat a.toNat) t ∧
+          Program.CollectPrefix.Memory b base t (UInt64.toNat count) rows
+@Program.CollectBudgetPass.committed : ∀ {b : Program.CollectRows.Book} {t base : LeanSVM.SvmState}
+  {amount count available : LeanSVM.Ptr},
+  Program.CollectPrefix.Initial b base (UInt64.toNat count) →
+    Program.CollectBudgetPass.first b.ctx b.p amount count base = LeanSVM.SvmStep.ok available t →
+      ∃ rows a payments,
+        Program.CollectBudgetPass.Allowed b (UInt64.toNat count) amount rows a payments ∧
+          available = UInt64.ofNat a.toNat ∧ Program.CollectPrefix.Memory b base t (UInt64.toNat count) rows
+def Program.CollectCross.check : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p count => do
+  let __do_lift ← LeanSVM.loadU8 p 78
+  let __do_lift_1 ← LeanSVM.loadU8 p 79
+  LeanSVM.SolanaM.require (__do_lift == 1 && __do_lift_1 == 0 && decide (count ≤ 16)) 6006
+def Program.CollectCross.pay : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p l count available =>
+  have slot := p + 154;
+  have row := ctx + 160;
+  do
+  Program.Collect.apply4 ctx slot row l count
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r =>
+    have __do_jp := fun __r =>
+      have __do_jp := fun __r => do
+        Program.Collect.finish ctx
+        LeanSVM.storeU64 p 83 available;
+      if count > 12 then do
+        let __r ← Program.Collect.apply4 ctx (slot + 1152) (row + 960) l (count - 12)
+        __do_jp __r
+      else __do_jp ();
+    if count > 8 then do
+      let __r ← Program.Collect.apply4 ctx (slot + 768) (row + 640) l (count - 8)
+      __do_jp __r
+    else __do_jp ()
+  if count > 4 then do
+      let __r ← Program.Collect.apply4 ctx (slot + 384) (row + 320) l (count - 4)
+      __do_jp __r
+    else __do_jp ()
+def Program.CollectCross.scan : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → (LeanSVM.Ptr → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun ctx p amount count endPass =>
+  have slot := p + 154;
+  have row := ctx + 160;
+  do
+  Program.Collect.plan4 ctx slot row count 0
+  Program.Collect.plan4 ctx (slot + 384) (row + 320) count 4
+  Program.Collect.plan4 ctx (slot + 768) (row + 640) count 8
+  Program.Collect.plan4 ctx (slot + 1152) (row + 960) count 12
+  let __do_lift ← LeanSVM.loadU64 p 83
+  let __do_lift_1 ← LeanSVM.loadU64 p 91
+  let available ← Program.Collect.admit ctx __do_lift __do_lift_1 amount
+  endPass available
+Program.CollectCross.staged : ∀ (ctx p amount count : LeanSVM.Ptr) (endPass : LeanSVM.Ptr → LeanSVM.SolanaM Unit),
+  Program.CollectCross.scan ctx p amount count endPass = Program.CollectBudgetPass.first ctx p amount count >>= endPass
+def Program.CollectCross.guarded : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit → LeanSVM.SolanaM Unit :=
+fun p count next => do
+  let __do_lift ← LeanSVM.loadU8 p 78
+  let __do_lift_1 ← LeanSVM.loadU8 p 79
+  LeanSVM.SolanaM.require (__do_lift == 1 && __do_lift_1 == 0 && decide (count ≤ 16)) 6006
+  next
+Program.CollectCross.guardedEq : ∀ (p count : LeanSVM.Ptr) (next : LeanSVM.SolanaM Unit),
+  Program.CollectCross.guarded p count next = do
+    Program.CollectCross.check p count
+    next
+Program.CollectCross.split : ∀ (ctx p l amount count : LeanSVM.Ptr),
+  Program.Collect.cross ctx p l amount count =
+    Program.CollectCross.check p count >>= fun x =>
+      Program.CollectBudgetPass.first ctx p amount count >>= Program.CollectCross.pay ctx p l count
+def Program.CollectCross.CrossMargin : Venue.CashWire.Raw → Prop :=
+fun m => Venue.CashWire.byte m 78 = 1 ∧ Venue.CashWire.byte m 79 = 0
+@Program.CollectCross.checked : ∀ {b : Program.CollectRows.Book} {base : LeanSVM.SvmState} {count : LeanSVM.Ptr},
+  Program.CollectPrefix.Initial b base (UInt64.toNat count) →
+    ∀ (t : LeanSVM.SvmState),
+      Program.CollectCross.check b.p count base = LeanSVM.SvmStep.ok () t ↔
+        Program.CollectCross.CrossMargin b.m ∧ t = base
+@Program.CollectCross.committed : ∀ {b : Program.CollectRows.Book} {y base : LeanSVM.SvmState}
+  {l amount count : LeanSVM.Ptr},
+  Program.CollectPrefix.Initial b base (UInt64.toNat count) →
+    Program.Collect.cross b.ctx b.p l amount count base = LeanSVM.SvmStep.ok () y →
+      Program.CollectCross.CrossMargin b.m ∧
+        ∃ rows a payments t,
+          Program.CollectBudgetPass.Allowed b (UInt64.toNat count) amount rows a payments ∧
+            Program.CollectPrefix.Memory b base t (UInt64.toNat count) rows ∧
+              Program.CollectCross.pay b.ctx b.p l count (UInt64.ofNat a.toNat) t = LeanSVM.SvmStep.ok () y
+@Program.CollectCross.complete : ∀ {b : Program.CollectRows.Book} {rows : List Venue.Portfolio.Row}
+  {base : LeanSVM.SvmState} {l amount count : LeanSVM.Ptr},
+  Program.CollectPrefix.Initial b base (UInt64.toNat count) →
+    Program.CollectCross.CrossMargin b.m →
+      ∀ {a : Int} {payments : List Venue.Portfolio.Collection},
+        Program.CollectBudgetPass.Allowed b (UInt64.toNat count) amount rows a payments →
+          (∀ (t : LeanSVM.SvmState),
+              Program.CollectPrefix.Memory b base t (UInt64.toNat count) rows →
+                ∃ y, Program.CollectCross.pay b.ctx b.p l count (UInt64.ofNat a.toNat) t = LeanSVM.SvmStep.ok () y) →
+            ∃ y, Program.Collect.cross b.ctx b.p l amount count base = LeanSVM.SvmStep.ok () y
+def Program.CollectReset.clear : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx => do
+  Program.Wide.set (ctx + 80) 0 0
+  Program.Wide.set (ctx + 96) 0 0
+  Program.Wide.set (ctx + 112) 0 0
+  Program.Wide.set (ctx + 128) 0 0
+  LeanSVM.storeU64 ctx 144 0
+structure Program.CollectReset.Empty (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) : Prop
+number of parameters: 2
+fields:
+  Program.CollectReset.Empty.sums : Program.CollectPortfolio.StoredSums s ctx Program.CollectPortfolio.zero
+  Program.CollectReset.Empty.prefixPaid : Program.WideMemory.value s (ctx + 128) = 0
+  Program.CollectReset.Empty.charged : s.readU64 (ctx + 144) = 0
+constructor:
+  Program.CollectReset.Empty.mk {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr}
+    (sums : Program.CollectPortfolio.StoredSums s ctx Program.CollectPortfolio.zero)
+    (prefixPaid : Program.WideMemory.value s (ctx + 128) = 0) (charged : s.readU64 (ctx + 144) = 0) :
+    Program.CollectReset.Empty s ctx
+structure Program.CollectReset.Reset (s t : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.CollectReset.Reset.cleared : Program.CollectReset.Empty t ctx
+  Program.CollectReset.Reset.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 152 ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.CollectReset.Reset.level : t.stackSp = s.stackSp
+  Program.CollectReset.Reset.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.CollectReset.Reset.mk {s t : LeanSVM.SvmState} {ctx : LeanSVM.Ptr}
+    (cleared : Program.CollectReset.Empty t ctx)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat j < UInt64.toNat ctx + 80 ∨ UInt64.toNat ctx + 152 ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp = s.stackSp) (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.CollectReset.Reset s t ctx
+Program.CollectReset.cleared : ∀ (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr),
+  UInt64.toNat ctx + 160 ≤ 17179869184 →
+    ∃ y, Program.CollectReset.clear ctx s = LeanSVM.SvmStep.ok () y ∧ Program.CollectReset.Reset s y ctx
+def Program.CollectStamp.fields : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s ctx cursor count => ((s.writeU64 (ctx + 24) count).writeU64 (ctx + 32) 0).writeU64 (ctx + 152) cursor
+structure Program.CollectStamp.Header (t : LeanSVM.SvmState) (ctx cursor count : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.CollectStamp.Header.size : t.readU64 (ctx + 24) = count
+  Program.CollectStamp.Header.unused : t.readU64 (ctx + 32) = 0
+  Program.CollectStamp.Header.start : t.readU64 (ctx + 152) = cursor
+constructor:
+  Program.CollectStamp.Header.mk {t : LeanSVM.SvmState} {ctx cursor count : LeanSVM.Ptr}
+    (size : t.readU64 (ctx + 24) = count) (unused : t.readU64 (ctx + 32) = 0) (start : t.readU64 (ctx + 152) = cursor) :
+    Program.CollectStamp.Header t ctx cursor count
+@Program.CollectStamp.stored : ∀ {ctx : LeanSVM.Ptr} (s : LeanSVM.SvmState) (cursor count : LeanSVM.Ptr),
+  UInt64.toNat ctx + 160 ≤ 17179869184 →
+    have t := Program.CollectStamp.fields s ctx cursor count;
+    Program.CollectStamp.Header t ctx cursor count ∧
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat j < UInt64.toNat ctx + 24 ∨ UInt64.toNat ctx + 160 ≤ UInt64.toNat j → t.mem j = s.mem j
+@Program.CollectStamp.clockLow : ∀ {p : LeanSVM.Ptr},
+  Program.ObserveTime.Place p →
+    ∀ (s : LeanSVM.SvmState) (j : LeanSVM.Ptr),
+      UInt64.toNat j < UInt64.toNat p → (Program.ObserveTime.stamp s p).mem j = s.mem j
+@Program.CollectStamp.place : ∀ {ctx : LeanSVM.Ptr},
+  UInt64.toNat ctx + 160 ≤ 17179869184 → UInt64.toNat ctx % 8 = 0 → Program.ObserveTime.Place (ctx + 40)
+@Program.CollectStamp.Header.later : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {t : LeanSVM.SvmState}
+  {cursor count : LeanSVM.Ptr},
+  Program.CollectStamp.Header s ctx cursor count →
+    UInt64.toNat ctx + 160 ≤ 17179869184 →
+      (∀ (j : LeanSVM.Ptr),
+          UInt64.toNat j < UInt64.toNat ctx + 40 ∨ UInt64.toNat ctx + 152 ≤ UInt64.toNat j → t.mem j = s.mem j) →
+        Program.CollectStamp.Header t ctx cursor count
+structure Program.CollectStart.Initialized (s y : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (c : Venue.RiskWire.Clock)
+  (xs : List Venue.CashWire.Raw) : Prop
+number of parameters: 5
+fields:
+  Program.CollectStart.Initialized.view : Program.CollectView.View y ctx xs []
+  Program.CollectStart.Initialized.time : Program.ObserveTime.Values y (ctx + 40) c
+  Program.CollectStart.Initialized.empty : Program.CollectReset.Empty y ctx
+  Program.CollectStart.Initialized.level : y.stackSp = s.stackSp
+  Program.CollectStart.Initialized.trace : Program.OwnerEvents.traceOf y = Program.OwnerEvents.traceOf s
+  Program.CollectStart.Initialized.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat j < UInt64.toNat ctx + 24 ∨ UInt64.toNat ctx + 160 ≤ UInt64.toNat j → y.mem j = s.mem j
+constructor:
+  Program.CollectStart.Initialized.mk {s y : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {c : Venue.RiskWire.Clock}
+    {xs : List Venue.CashWire.Raw} (view : Program.CollectView.View y ctx xs [])
+    (time : Program.ObserveTime.Values y (ctx + 40) c) (empty : Program.CollectReset.Empty y ctx)
+    (level : y.stackSp = s.stackSp) (trace : Program.OwnerEvents.traceOf y = Program.OwnerEvents.traceOf s)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        UInt64.toNat j < UInt64.toNat ctx + 24 ∨ UInt64.toNat ctx + 160 ≤ UInt64.toNat j → y.mem j = s.mem j) :
+    Program.CollectStart.Initialized s y ctx c xs
+@Program.CollectStart.run : ∀ {s y : LeanSVM.SvmState} {ctx cursor count : LeanSVM.Ptr},
+  count ≤ 64 →
+    LeanSVM.getClock (ctx + 40) (Program.CollectStamp.fields s ctx cursor count) =
+        LeanSVM.SvmStep.ok 0 (Program.ObserveTime.stamp (Program.CollectStamp.fields s ctx cursor count) (ctx + 40)) →
+      Program.CollectReset.clear ctx
+            (Program.ObserveTime.stamp (Program.CollectStamp.fields s ctx cursor count) (ctx + 40)) =
+          LeanSVM.SvmStep.ok () y →
+        Program.Collect.start ctx cursor count s = LeanSVM.SvmStep.ok () y
+@Program.CollectStart.start : ∀ {s : LeanSVM.SvmState} {ctx cursor count : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock},
+  Program.CollectTable.Table s cursor xs →
+    UInt64.toNat count = xs.length →
+      (List.map (fun x => x.account.key) xs).Nodup →
+        xs.length ≤ 64 →
+          s.stackSp.toNat ≤ UInt64.toNat ctx →
+            UInt64.toNat ctx + 160 ≤ 17179869184 →
+              UInt64.toNat ctx % 8 = 0 →
+                s.slot.toNat = c.slot →
+                  s.unixTimestamp.toBitVec.toInt = c.time →
+                    ∃ y,
+                      Program.Collect.start ctx cursor count s = LeanSVM.SvmStep.ok () y ∧
+                        Program.CollectStart.Initialized s y ctx c xs
+def Program.CollectAllocate.base : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 1440
+def Program.CollectAllocate.prepare : LeanSVM.SvmState → Program.CashAccountsRead.Slots → LeanSVM.SvmState :=
+fun s p =>
+  have ctx := Program.CollectAllocate.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := ctx, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  ((t.writeU64 ctx p.pid).writeU64 (ctx + 8) p.d).writeU64 (ctx + 16) (LeanSVM.AccountView.keyPtr p.m)
+def Program.CollectAllocate.allocate : Program.CashAccountsRead.Slots → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p => do
+  let ctx ← LeanSVM.stackAlloc 1440
+  LeanSVM.storeU64 ctx 0 p.pid
+  LeanSVM.storeU64 ctx 8 p.d
+  LeanSVM.storeU64 ctx 16 (LeanSVM.AccountView.keyPtr p.m)
+  pure ctx
+def Program.CollectAllocate.active : Program.CashAccountsRead.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p amount count slots => do
+  let ctx ← Program.CollectAllocate.allocate p
+  let __do_lift ← LeanSVM.AccountView.nextCursor p.tok
+  Program.Collect.start ctx __do_lift (count - 9)
+  Program.Collect.cross ctx (LeanSVM.AccountView.dataPtr p.m) (LeanSVM.AccountView.dataPtr p.l) amount slots
+def Program.CollectAllocate.actual : Program.CashAccountsRead.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p amount count slots => do
+  let ctx ← LeanSVM.stackAlloc 1440
+  LeanSVM.storeU64 ctx 0 p.pid
+  LeanSVM.storeU64 ctx 8 p.d
+  LeanSVM.storeU64 ctx 16 (LeanSVM.AccountView.keyPtr p.m)
+  let __do_lift ← LeanSVM.AccountView.nextCursor p.tok
+  Program.Collect.start ctx __do_lift (count - 9)
+  Program.Collect.cross ctx (LeanSVM.AccountView.dataPtr p.m) (LeanSVM.AccountView.dataPtr p.l) amount slots
+Program.CollectAllocate.equal : ∀ (p : Program.CashAccountsRead.Slots) (amount count slots : LeanSVM.Ptr),
+  Program.CollectAllocate.actual p amount count slots = Program.CollectAllocate.active p amount count slots
+Program.CollectAllocate.allocated : ∀ (s : LeanSVM.SvmState) (p : Program.CashAccountsRead.Slots),
+  Program.CollectAllocate.allocate p s =
+    LeanSVM.SvmStep.ok (Program.CollectAllocate.base s) (Program.CollectAllocate.prepare s p)
+@Program.CollectAllocate.branch : ∀ {s : LeanSVM.SvmState} {p : Program.CashAccountsRead.Slots}
+  {m : Venue.CashWire.Raw},
+  Program.OwnerProof.MarginImage s (LeanSVM.AccountView.dataPtr p.m) m →
+    Venue.CashWire.word m (154 + 96 * Venue.Wire.read m.data 150 4) = 0 →
+      ¬Program.CashDecoded.Clear m →
+        ∀ (amount count : LeanSVM.Ptr),
+          Program.CashRoute.portfolio p amount count s =
+            Program.CollectAllocate.active p amount count (UInt64.ofNat (Venue.Wire.read m.data 150 4)) s
+@Program.CollectAllocate.position : ∀ {s : LeanSVM.SvmState},
+  1440 ≤ s.stackSp.toNat → (Program.CollectAllocate.base s).toNat + 1440 = s.stackSp.toNat
+structure Program.CollectAllocate.Pointers (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr)
+  (p : Program.CashAccountsRead.Slots) : Prop
+number of parameters: 3
+fields:
+  Program.CollectAllocate.Pointers.program : s.readU64 ctx = p.pid
+  Program.CollectAllocate.Pointers.domain : s.readU64 (ctx + 8) = p.d
+  Program.CollectAllocate.Pointers.margin : s.readU64 (ctx + 16) = LeanSVM.AccountView.keyPtr p.m
+constructor:
+  Program.CollectAllocate.Pointers.mk {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {p : Program.CashAccountsRead.Slots}
+    (program : s.readU64 ctx = p.pid) (domain : s.readU64 (ctx + 8) = p.d)
+    (margin : s.readU64 (ctx + 16) = LeanSVM.AccountView.keyPtr p.m) : Program.CollectAllocate.Pointers s ctx p
+@Program.CollectAllocate.pointers : ∀ {s : LeanSVM.SvmState} (p : Program.CashAccountsRead.Slots),
+  1440 ≤ s.stackSp.toNat →
+    Program.CollectAllocate.Pointers (Program.CollectAllocate.prepare s p) (Program.CollectAllocate.base s) p ∧
+      Program.GovernInput.Frame s (Program.CollectAllocate.prepare s p) 1440
+structure Program.CollectBoot.Inputs (s : LeanSVM.SvmState) (p : Program.CashAccountsRead.Slots)
+  (b : Program.CollectRows.Book) (count : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.CollectBoot.Inputs.ctx : b.ctx = Program.CollectAllocate.base s
+  Program.CollectBoot.Inputs.marginPtr : b.p = LeanSVM.AccountView.dataPtr p.m
+  Program.CollectBoot.Inputs.id : Program.Address.Stored (Program.CollectTable.input s) p.pid b.e.runtime.clearing
+  Program.CollectBoot.Inputs.domain : Program.Address.Stored (Program.CollectTable.input s)
+      (LeanSVM.AccountView.keyPtr p.d) b.c.domain.key
+  Program.CollectBoot.Inputs.margin : Program.OwnerImage.BytesAt s b.p b.m.data
+  Program.CollectBoot.Inputs.size : List.length b.m.data = 1698
+  Program.CollectBoot.Inputs.above : 17179869184 ≤ UInt64.toNat b.p
+  Program.CollectBoot.Inputs.cap : Venue.Wire.read b.m.data 150 4 ≤ 16
+  Program.CollectBoot.Inputs.slot : s.slot.toNat = b.e.clock.slot
+  Program.CollectBoot.Inputs.now : s.unixTimestamp.toBitVec.toInt = b.e.clock.time
+  Program.CollectBoot.Inputs.count : UInt64.toNat count = 9 + b.xs.length
+  Program.CollectBoot.Inputs.distinct : (List.map (fun x => x.account.key) b.xs).Nodup
+  Program.CollectBoot.Inputs.max : b.xs.length ≤ 64
+  Program.CollectBoot.Inputs.token : ∃ tok,
+      Program.CollectSearch.Entry s p.tok tok ∧
+        Program.CollectTable.Table s (Program.CollectSearch.following p.tok tok) b.xs
+  Program.CollectBoot.Inputs.space : 1440 + 304 * Venue.Wire.read b.m.data 150 4 ≤ s.stackSp.toNat
+  Program.CollectBoot.Inputs.low : s.stackSp.toNat ≤ 17179869184
+  Program.CollectBoot.Inputs.align : s.stackSp.toNat % 8 = 0
+constructor:
+  Program.CollectBoot.Inputs.mk {s : LeanSVM.SvmState} {p : Program.CashAccountsRead.Slots}
+    {b : Program.CollectRows.Book} {count : LeanSVM.Ptr} (ctx : b.ctx = Program.CollectAllocate.base s)
+    (marginPtr : b.p = LeanSVM.AccountView.dataPtr p.m)
+    (id : Program.Address.Stored (Program.CollectTable.input s) p.pid b.e.runtime.clearing)
+    (domain : Program.Address.Stored (Program.CollectTable.input s) (LeanSVM.AccountView.keyPtr p.d) b.c.domain.key)
+    (margin : Program.OwnerImage.BytesAt s b.p b.m.data) (size : List.length b.m.data = 1698)
+    (above : 17179869184 ≤ UInt64.toNat b.p) (cap : Venue.Wire.read b.m.data 150 4 ≤ 16)
+    (slot : s.slot.toNat = b.e.clock.slot) (now : s.unixTimestamp.toBitVec.toInt = b.e.clock.time) :
+    UInt64.toNat count = 9 + b.xs.length →
+      ∀ (distinct : (List.map (fun x => x.account.key) b.xs).Nodup) (max : b.xs.length ≤ 64)
+        (token :
+          ∃ tok,
+            Program.CollectSearch.Entry s p.tok tok ∧
+              Program.CollectTable.Table s (Program.CollectSearch.following p.tok tok) b.xs)
+        (space : 1440 + 304 * Venue.Wire.read b.m.data 150 4 ≤ s.stackSp.toNat) (low : s.stackSp.toNat ≤ 17179869184)
+        (align : s.stackSp.toNat % 8 = 0), Program.CollectBoot.Inputs s p b count
+structure Program.CollectBoot.Started (s t : LeanSVM.SvmState) (p : Program.CashAccountsRead.Slots)
+  (b : Program.CollectRows.Book) : Prop
+number of parameters: 4
+fields:
+  Program.CollectBoot.Started.site : Program.CollectSite.Site t b.ctx b.p b.e b.c b.m b.xs []
+  Program.CollectBoot.Started.empty : Program.CollectReset.Empty t b.ctx
+  Program.CollectBoot.Started.pointers : Program.CollectAllocate.Pointers t b.ctx p
+  Program.CollectBoot.Started.frame : Program.GovernInput.Frame s t 1440
+constructor:
+  Program.CollectBoot.Started.mk {s t : LeanSVM.SvmState} {p : Program.CashAccountsRead.Slots}
+    {b : Program.CollectRows.Book} (site : Program.CollectSite.Site t b.ctx b.p b.e b.c b.m b.xs [])
+    (empty : Program.CollectReset.Empty t b.ctx) (pointers : Program.CollectAllocate.Pointers t b.ctx p)
+    (frame : Program.GovernInput.Frame s t 1440) : Program.CollectBoot.Started s t p b
+@Program.CollectBoot.next : ∀ {s t : LeanSVM.SvmState} {p : Program.CashAccountsRead.Slots} {tok : Venue.CashWire.Raw},
+  Program.CollectSearch.Entry s p.tok tok →
+    Program.GovernInput.Frame s t 1440 →
+      s.stackSp.toNat ≤ 17179869184 →
+        LeanSVM.AccountView.nextCursor p.tok t = LeanSVM.SvmStep.ok (Program.CollectSearch.following p.tok tok) t
+@Program.CollectBoot.started : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {p : Program.CashAccountsRead.Slots} {count : LeanSVM.Ptr},
+  Program.CollectBoot.Inputs s p b count →
+    Program.CollectStart.Initialized (Program.CollectAllocate.prepare s p) t b.ctx b.e.clock b.xs →
+      Program.CollectBoot.Started s t p b
+@Program.CollectBoot.opened : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {p : Program.CashAccountsRead.Slots} {count : LeanSVM.Ptr},
+  Program.CollectBoot.Inputs s p b count →
+    ∀ (amount n : LeanSVM.Ptr),
+      ∃ t,
+        Program.CollectAllocate.active p amount count n s =
+            Program.Collect.cross b.ctx b.p (LeanSVM.AccountView.dataPtr p.l) amount n t ∧
+          Program.CollectBoot.Started s t p b
+def Program.CollectBefore.positions : Program.CollectRows.Book → Nat :=
+fun b => Venue.Wire.read b.m.data 150 4
+structure Program.CollectBefore.Occupied (s : LeanSVM.SvmState) (p : Program.CashAccountsRead.Slots)
+  (b : Program.CollectRows.Book) (count : LeanSVM.Ptr) : Prop
+number of parameters: 4
+fields:
+  Program.CollectBefore.Occupied.inputs : Program.CollectBoot.Inputs s p b count
+  Program.CollectBefore.Occupied.session : Venue.CashWire.word b.m (154 + 96 * Program.CollectBefore.positions b) = 0
+  Program.CollectBefore.Occupied.occupied : ¬Program.CashDecoded.Clear b.m
+  Program.CollectBefore.Occupied.maps : ∀ (t : LeanSVM.SvmState),
+      Program.CollectBoot.Started s t p b →
+        ∀ (i : Nat),
+          i < Program.CollectBefore.positions b →
+            ∀ (u : LeanSVM.SvmState),
+              Program.CollectPrefix.Built b t i u →
+                Program.CollectSlot.Mapping u b.ctx b.p b.c b.m b.xs b.dir i (b.keys i)
+constructor:
+  Program.CollectBefore.Occupied.mk {s : LeanSVM.SvmState} {p : Program.CashAccountsRead.Slots}
+    {b : Program.CollectRows.Book} {count : LeanSVM.Ptr} (inputs : Program.CollectBoot.Inputs s p b count)
+    (session : Venue.CashWire.word b.m (154 + 96 * Program.CollectBefore.positions b) = 0)
+    (occupied : ¬Program.CashDecoded.Clear b.m)
+    (maps :
+      ∀ (t : LeanSVM.SvmState),
+        Program.CollectBoot.Started s t p b →
+          ∀ (i : Nat),
+            i < Program.CollectBefore.positions b →
+              ∀ (u : LeanSVM.SvmState),
+                Program.CollectPrefix.Built b t i u →
+                  Program.CollectSlot.Mapping u b.ctx b.p b.c b.m b.xs b.dir i (b.keys i)) :
+    Program.CollectBefore.Occupied s p b count
+@Program.CollectBefore.size : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {p : Program.CashAccountsRead.Slots} {count : LeanSVM.Ptr},
+  Program.CollectBoot.Inputs s p b count →
+    (UInt64.ofNat (Program.CollectBefore.positions b)).toNat = Program.CollectBefore.positions b
+@Program.CollectBefore.entry : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {p : Program.CashAccountsRead.Slots} {count : LeanSVM.Ptr},
+  Program.CollectBefore.Occupied s p b count →
+    ∀ (amount : LeanSVM.Ptr),
+      have n := UInt64.ofNat (Program.CollectBefore.positions b);
+      ∃ t,
+        Program.CashRoute.portfolio p amount count s =
+            Program.Collect.cross b.ctx b.p (LeanSVM.AccountView.dataPtr p.l) amount n t ∧
+          Program.CollectBoot.Started s t p b ∧ Program.CollectPrefix.Initial b t n.toNat
+def Program.CollectBefore.Before : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.SvmState →
+      Program.CashAccountsRead.Slots →
+        Program.CollectRows.Book →
+          LeanSVM.Ptr → List Venue.Portfolio.Row → Int → List Venue.Portfolio.Collection → Prop :=
+fun s t u p b amount rows a payments =>
+  Program.CollectBoot.Started s t p b ∧
+    Program.CollectCross.CrossMargin b.m ∧
+      Program.CollectBudgetPass.Allowed b (Program.CollectBefore.positions b) amount rows a payments ∧
+        Program.CollectPrefix.Memory b t u (Program.CollectBefore.positions b) rows
+@Program.CollectBefore.committed : ∀ {b : Program.CollectRows.Book} {s y : LeanSVM.SvmState}
+  {p : Program.CashAccountsRead.Slots} {amount count : LeanSVM.Ptr},
+  Program.CollectBefore.Occupied s p b count →
+    Program.CashRoute.portfolio p amount count s = LeanSVM.SvmStep.ok () y →
+      ∃ rows a payments t u,
+        Program.CollectBefore.Before s t u p b amount rows a payments ∧
+          Program.CollectCross.pay b.ctx b.p (LeanSVM.AccountView.dataPtr p.l)
+              (UInt64.ofNat (Program.CollectBefore.positions b)) (UInt64.ofNat a.toNat) u =
+            LeanSVM.SvmStep.ok () y
+@Program.CollectBefore.complete : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {rows : List Venue.Portfolio.Row} {p : Program.CashAccountsRead.Slots} {amount count : LeanSVM.Ptr} {a : Int}
+  {payments : List Venue.Portfolio.Collection},
+  Program.CollectBefore.Occupied s p b count →
+    Program.CollectCross.CrossMargin b.m →
+      Program.CollectBudgetPass.Allowed b (Program.CollectBefore.positions b) amount rows a payments →
+        (∀ (t u : LeanSVM.SvmState),
+            Program.CollectBefore.Before s t u p b amount rows a payments →
+              ∃ y,
+                Program.CollectCross.pay b.ctx b.p (LeanSVM.AccountView.dataPtr p.l)
+                    (UInt64.ofNat (Program.CollectBefore.positions b)) (UInt64.ofNat a.toNat) u =
+                  LeanSVM.SvmStep.ok () y) →
+          ∃ y, Program.CashRoute.portfolio p amount count s = LeanSVM.SvmStep.ok () y
+def Program.CollectGate.scan : Program.CollectRows.Book → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun b amount =>
+  have count := UInt64.ofNat (Program.CollectBefore.positions b);
+  do
+  Program.CollectCross.check b.p count
+  Program.CollectBudgetPass.first b.ctx b.p amount count
+def Program.CollectGate.approved : Program.CollectRows.Book → LeanSVM.Ptr → Prop :=
+fun b amount =>
+  Program.CollectCross.CrossMargin b.m ∧
+    ∃ rows a payments, Program.CollectBudgetPass.Allowed b (Program.CollectBefore.positions b) amount rows a payments
+@Program.CollectGate.agrees : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {p : Program.CashAccountsRead.Slots} {count : LeanSVM.Ptr},
+  Program.CollectBefore.Occupied s p b count →
+    Program.CollectPrefix.Initial b t (UInt64.ofNat (Program.CollectBefore.positions b)).toNat →
+      ∀ (amount : LeanSVM.Ptr),
+        (∃ a y, Program.CollectGate.scan b amount t = LeanSVM.SvmStep.ok a y) ↔ Program.CollectGate.approved b amount
+@Program.CollectGate.result : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {p : Program.CashAccountsRead.Slots} {amount count available : LeanSVM.Ptr} {u : LeanSVM.SvmState},
+  Program.CollectBefore.Occupied s p b count →
+    Program.CollectBoot.Started s t p b →
+      Program.CollectPrefix.Initial b t (UInt64.ofNat (Program.CollectBefore.positions b)).toNat →
+        Program.CollectGate.scan b amount t = LeanSVM.SvmStep.ok available u →
+          ∃ rs balance paid,
+            Program.CollectBefore.Before s t u p b amount rs balance paid ∧ available = UInt64.ofNat balance.toNat
+@Program.CollectGate.boundary : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {p : Program.CashAccountsRead.Slots} {count : LeanSVM.Ptr},
+  Program.CollectBefore.Occupied s p b count →
+    ∀ (amount : LeanSVM.Ptr),
+      ∃ t,
+        Program.CollectBoot.Started s t p b ∧
+          Program.CashRoute.portfolio p amount count s =
+              (Program.CollectGate.scan b amount >>=
+                  Program.CollectCross.pay b.ctx b.p (LeanSVM.AccountView.dataPtr p.l)
+                    (UInt64.ofNat (Program.CollectBefore.positions b)))
+                t ∧
+            ((∃ a y, Program.CollectGate.scan b amount t = LeanSVM.SvmStep.ok a y) ↔
+                Program.CollectGate.approved b amount) ∧
+              ∀ (a : LeanSVM.Ptr) (u : LeanSVM.SvmState),
+                Program.CollectGate.scan b amount t = LeanSVM.SvmStep.ok a u →
+                  ∃ rs balance paid,
+                    Program.CollectBefore.Before s t u p b amount rs balance paid ∧ a = UInt64.ofNat balance.toNat
+@Program.CollectGate.refused : ∀ {b : Program.CollectRows.Book} {s : LeanSVM.SvmState}
+  {p : Program.CashAccountsRead.Slots} {amount count : LeanSVM.Ptr},
+  Program.CollectBefore.Occupied s p b count →
+    ¬Program.CollectGate.approved b amount →
+      ∀ (y : LeanSVM.SvmState), Program.CashRoute.portfolio p amount count s ≠ LeanSVM.SvmStep.ok () y
+@Program.CollectHandoff.fixed : ∀ {b : Program.CollectRows.Book} {s t : LeanSVM.SvmState}
+  {rows : List Venue.Portfolio.Row} {p : Program.CashAccountsRead.Slots} {amount count : LeanSVM.Ptr}
+  {u : LeanSVM.SvmState} {a : Int} {payments : List Venue.Portfolio.Collection},
+  Program.CollectBefore.Before s t u p b amount rows a payments →
+    Program.CollectBefore.Occupied s p b count →
+      Program.CollectAllocate.Pointers u b.ctx p ∧
+        Program.WideMemory.value u (b.ctx + 128) = 0 ∧
+          u.readU64 (b.ctx + 144) = 0 ∧
+            Program.CollectSearch.Stable s u ∧ Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s
 Program.CollectProof.digit : ∀ (prefixValue d x : Nat),
   0 < d →
     d ≤ 10 ^ 12 →

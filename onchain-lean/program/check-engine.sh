@@ -135,7 +135,17 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     CashReturn CashEffects CashStage CashSPL \
     CashScalar CashHost CashSigner \
     CashSlices CashVaultSigner CashPay \
-    CashPayout CashDirect Tick TickProof Release ProgramProofs; do
+    CashPayout CashDirect \
+    CollectCall CollectTable CollectView \
+    CollectVisit CollectPath CollectMarket \
+    CollectArrange CollectSequence CollectState \
+    CollectRiskFind CollectSite CollectProgress \
+    CollectSlot CollectGroup CollectRows \
+    CollectOrder CollectPrefix CollectBlock \
+    CollectPass CollectBudgetPass CollectCross \
+    CollectReset CollectStamp CollectStart \
+    CollectAllocate CollectBoot CollectBefore \
+    CollectGate CollectHandoff Tick TickProof Release ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
