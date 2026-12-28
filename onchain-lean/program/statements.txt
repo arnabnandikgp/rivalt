@@ -25981,3 +25981,170 @@ Program.TickAfter.revision : ∀ (s : LeanSVM.SvmState) (rec : LeanSVM.Ptr),
             ∃ ptr v,
               Program.Tick.page ctx rec (ctx + 328) t = LeanSVM.SvmStep.ok ptr v ∧
                 u = v.writeU64 (ctx + 424) ptr ∧ u.readU64 (rec + 108) ≠ 18446744073709551615)
+def Program.TickBefore.make : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx p cash width => Program.Tick.memberImage (ctx + 240) p (p + 81) cash width
+def Program.TickBefore.indexed : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx r =>
+  have old := ctx + 240;
+  do
+  let __do_lift ← LeanSVM.loadU8 r 82
+  let __do_lift_1 ← LeanSVM.loadU8 old 1
+  let __do_lift_2 ← LeanSVM.loadU64 r 83
+  let __do_lift_3 ← LeanSVM.loadU64 old 2
+  let __do_lift_4 ← LeanSVM.loadU8 r 91
+  let __do_lift_5 ← LeanSVM.loadU8 old 10
+  let __do_lift_6 ← LeanSVM.loadU64 r 92
+  let __do_lift_7 ← LeanSVM.loadU64 r 100
+  LeanSVM.SolanaM.require
+      (__do_lift == __do_lift_1 && __do_lift_2 == __do_lift_3 && __do_lift_4 == __do_lift_5 && __do_lift_6 == 1 &&
+        decide (__do_lift_7 > 0))
+      6023
+  let __do_lift ← LeanSVM.loadU64 r 100
+  LeanSVM.storeU64 old 19 __do_lift
+  let a ← Program.Tick.page ctx r old
+  let cell ← Program.Tick.cellAt a old
+  let __do_lift ← LeanSVM.loadU64 cell 4
+  let __do_lift_8 ← LeanSVM.loadU64 old 19
+  let __do_lift_9 ← LeanSVM.loadU32 cell
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_8 && decide (__do_lift_9 > 0)) 6023
+  LeanSVM.storeU64 ctx 416 a
+def Program.TickBefore.check : LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun ctx r idx => do
+  let __do_lift ← LeanSVM.loadU8 r 81
+  LeanSVM.SolanaM.require (idx == __do_lift) 6023
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r =>
+    if (idx != 1) = true then pure () else Program.TickBefore.indexed ctx r
+  if (idx == 2) = true then do
+      let __do_lift ← Program.Wide.zero (r + 92)
+      let __r ← LeanSVM.SolanaM.require __do_lift 6023
+      __do_jp __r
+    else __do_jp ()
+structure Program.TickBefore.Inputs (s : LeanSVM.SvmState) (ctx r p layout width : LeanSVM.Ptr)
+  (raw : Venue.CashWire.Raw) (x : Venue.Portfolio.Row) : Prop
+number of parameters: 8
+fields:
+  Program.TickBefore.Inputs.pos : Program.TickMemberRead.Position s p ctx raw x
+  Program.TickBefore.Inputs.widthWord : s.readU64 (layout + 46) = width
+  Program.TickBefore.Inputs.widthOk : 0 < UInt64.toNat width ∧ UInt64.toNat width ≤ 1000000000000000
+  Program.TickBefore.Inputs.sep : UInt64.toNat ctx + 432 ≤ UInt64.toNat r
+  Program.TickBefore.Inputs.endRec : UInt64.toNat r + 124 ≤ 2 ^ 64
+constructor:
+  Program.TickBefore.Inputs.mk {s : LeanSVM.SvmState} {ctx r p layout width : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+    {x : Venue.Portfolio.Row} (pos : Program.TickMemberRead.Position s p ctx raw x)
+    (widthWord : s.readU64 (layout + 46) = width)
+    (widthOk : 0 < UInt64.toNat width ∧ UInt64.toNat width ≤ 1000000000000000)
+    (sep : UInt64.toNat ctx + 432 ≤ UInt64.toNat r) (endRec : UInt64.toNat r + 124 ≤ 2 ^ 64) :
+    Program.TickBefore.Inputs s ctx r p layout width raw x
+@Program.TickBefore.route : ∀ {s : LeanSVM.SvmState} {ctx r p layout width : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row},
+  Program.TickBefore.Inputs s ctx r p layout width raw x →
+    Program.Tick.before ctx r p layout s =
+      (Program.TickBefore.make ctx p (Venue.CashWire.word raw 45) width >>= fun __r => do
+          let __do_lift ← LeanSVM.loadU8 (ctx + 240)
+          Program.TickBefore.check ctx r __do_lift)
+        s
+@Program.TickBefore.start : ∀ {s t : LeanSVM.SvmState} {ctx r p layout width : LeanSVM.Ptr} {raw : Venue.CashWire.Raw}
+  {x : Venue.Portfolio.Row},
+  Program.TickBefore.Inputs s ctx r p layout width raw x →
+    Program.TickBefore.make ctx p (Venue.CashWire.word raw 45) width s = LeanSVM.SvmStep.ok () t →
+      Program.Tick.before ctx r p layout s =
+          Program.TickBefore.check ctx r (Program.TickMemberTag.tag x.leg (Program.TickMemberRead.orders raw)) t ∧
+        t.readU8 (r + 81) = s.readU8 (r + 81) ∧
+          Program.WideMemory.value t (r + 92) = Program.WideMemory.value s (r + 92)
+Program.TickBefore.validate : ∀ (ctx r : LeanSVM.Ptr) (idx : UInt8) (t : LeanSVM.SvmState),
+  Program.TickBefore.check ctx r idx t =
+    if idx = t.readU8 (r + 81) ∧ (idx = 2 → Program.WideMemory.value t (r + 92) = 0) then
+      if idx = 1 then Program.TickBefore.indexed ctx r t else LeanSVM.SvmStep.ok () t
+    else LeanSVM.SvmStep.err 6023 t
+def Program.TickBefore.current : LeanSVM.SvmState → LeanSVM.Ptr → Venue.CashWire.Raw → Venue.Portfolio.Row → Prop :=
+fun s r raw x =>
+  Program.TickMemberTag.tag x.leg (Program.TickMemberRead.orders raw) = s.readU8 (r + 81) ∧
+    (Program.TickMemberRead.orders raw = true → Program.WideMemory.value s (r + 92) = 0)
+@Program.TickBefore.classified : ∀ {s t : LeanSVM.SvmState} {ctx r p layout width : LeanSVM.Ptr}
+  {raw : Venue.CashWire.Raw} {x : Venue.Portfolio.Row},
+  Program.TickBefore.Inputs s ctx r p layout width raw x →
+    Program.TickBefore.make ctx p (Venue.CashWire.word raw 45) width s = LeanSVM.SvmStep.ok () t →
+      Program.Tick.before ctx r p layout s =
+        if
+            Program.TickMemberTag.tag x.leg (Program.TickMemberRead.orders raw) = s.readU8 (r + 81) ∧
+              (Program.TickMemberTag.tag x.leg (Program.TickMemberRead.orders raw) = 2 →
+                Program.WideMemory.value s (r + 92) = 0) then
+          if Program.TickMemberTag.tag x.leg (Program.TickMemberRead.orders raw) = 1 then
+            Program.TickBefore.indexed ctx r t
+          else LeanSVM.SvmStep.ok () t
+        else LeanSVM.SvmStep.err 6023 t
+@Program.TickBefore.decision : ∀ {s u : LeanSVM.SvmState} {ctx r p layout width : LeanSVM.Ptr}
+  {raw : Venue.CashWire.Raw} {x : Venue.Portfolio.Row},
+  Program.TickBefore.Inputs s ctx r p layout width raw x →
+    (Program.Tick.before ctx r p layout s = LeanSVM.SvmStep.ok () u ↔
+      Program.TickBefore.current s r raw x ∧
+        ∃ t,
+          Program.TickBefore.make ctx p (Venue.CashWire.word raw 45) width s = LeanSVM.SvmStep.ok () t ∧
+            (if Program.TickMemberTag.tag x.leg (Program.TickMemberRead.orders raw) = 1 then
+                Program.TickBefore.indexed ctx r t
+              else LeanSVM.SvmStep.ok () t) =
+              LeanSVM.SvmStep.ok () u)
+def Program.TickPriorPage.matchesRecord : LeanSVM.SvmState → LeanSVM.Ptr → Venue.Tick.Location → Prop :=
+fun s r loc =>
+  s.readU8 (r + 82) = loc.side ∧
+    s.readU64 (r + 83) = UInt64.ofNat (loc.page % 2 ^ 64).toNat ∧
+      s.readU8 (r + 91) = UInt8.ofNat loc.offset ∧ s.readU64 (r + 92) = 1 ∧ 0 < s.readU64 (r + 100)
+def Program.TickPriorPage.loaded : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx r old => do
+  let __do_lift ← LeanSVM.loadU64 r 100
+  LeanSVM.storeU64 old 19 __do_lift
+  let a ← Program.Tick.page ctx r old
+  let cell ← Program.Tick.cellAt a old
+  let __do_lift ← LeanSVM.loadU64 cell 4
+  let __do_lift_1 ← LeanSVM.loadU64 old 19
+  let __do_lift_2 ← LeanSVM.loadU32 cell
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && decide (__do_lift_2 > 0)) 6023
+  LeanSVM.storeU64 ctx 416 a
+@Program.TickPriorPage.read : ∀ {t : LeanSVM.SvmState} {old : LeanSVM.Ptr} {loc : Venue.Tick.Location},
+  Program.OwnerImage.BytesAt t old (Program.TickLocationImage.locationBytes loc) →
+    t.readU8 (old + 1) = loc.side ∧
+      t.readU64 (old + 2) = UInt64.ofNat (loc.page % 2 ^ 64).toNat ∧ t.readU8 (old + 10) = UInt8.ofNat loc.offset
+def Program.TickPriorPage.gate : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun r old => do
+  let __do_lift ← LeanSVM.loadU8 r 82
+  let __do_lift_1 ← LeanSVM.loadU8 old 1
+  let __do_lift_2 ← LeanSVM.loadU64 r 83
+  let __do_lift_3 ← LeanSVM.loadU64 old 2
+  let __do_lift_4 ← LeanSVM.loadU8 r 91
+  let __do_lift_5 ← LeanSVM.loadU8 old 10
+  let __do_lift_6 ← LeanSVM.loadU64 r 92
+  let __do_lift_7 ← LeanSVM.loadU64 r 100
+  LeanSVM.SolanaM.require
+      (__do_lift == __do_lift_1 && __do_lift_2 == __do_lift_3 && __do_lift_4 == __do_lift_5 && __do_lift_6 == 1 &&
+        decide (__do_lift_7 > 0))
+      6023
+Program.TickPriorPage.splitOp : ∀ (ctx r : LeanSVM.Ptr),
+  Program.TickBefore.indexed ctx r = do
+    Program.TickPriorPage.gate r (ctx + 240)
+    Program.TickPriorPage.loaded ctx r (ctx + 240)
+@Program.TickPriorPage.guard : ∀ {t : LeanSVM.SvmState} {old : LeanSVM.Ptr} {loc : Venue.Tick.Location},
+  Program.OwnerImage.BytesAt t old (Program.TickLocationImage.locationBytes loc) →
+    ∀ (r : LeanSVM.Ptr),
+      (Program.TickPriorPage.matchesRecord t r loc → Program.TickPriorPage.gate r old t = LeanSVM.SvmStep.ok () t) ∧
+        (¬Program.TickPriorPage.matchesRecord t r loc → Program.TickPriorPage.gate r old t = LeanSVM.SvmStep.err 6023 t)
+def Program.TickPriorPage.location : Venue.CashWire.Raw → Venue.Portfolio.Row → LeanSVM.Ptr → Venue.Tick.Location :=
+fun raw x width =>
+  Venue.Tick.atTick (Program.TickMemberWeight.member x.leg (Venue.CashWire.word raw 45) (Venue.CashWire.word raw 149))
+    (UInt64.toNat width)
+@Program.TickPriorPage.prior : ∀ {s t : LeanSVM.SvmState} {ctx r p layout width : LeanSVM.Ptr}
+  {raw : Venue.CashWire.Raw} {x : Venue.Portfolio.Row},
+  Program.TickBefore.Inputs s ctx r p layout width raw x →
+    Program.TickBefore.make ctx p (Venue.CashWire.word raw 45) width s = LeanSVM.SvmStep.ok () t →
+      Program.TickBefore.current s r raw x →
+        Program.TickMemberRead.orders raw = false ∧ x.leg.q ≠ 0 →
+          (Program.TickPriorPage.matchesRecord t r (Program.TickPriorPage.location raw x width) →
+              Program.Tick.before ctx r p layout s = Program.TickPriorPage.loaded ctx r (ctx + 240) t) ∧
+            (¬Program.TickPriorPage.matchesRecord t r (Program.TickPriorPage.location raw x width) →
+              Program.Tick.before ctx r p layout s = LeanSVM.SvmStep.err 6023 t)
+Program.TickPriorPage.cell : ∀ (ctx r old : LeanSVM.Ptr) (t u : LeanSVM.SvmState),
+  Program.TickPriorPage.loaded ctx r old t = LeanSVM.SvmStep.ok () u ↔
+    have w := t.writeU64 (old + 19) (t.readU64 (r + 100));
+    ∃ a v c z,
+      Program.Tick.page ctx r old w = LeanSVM.SvmStep.ok a v ∧
+        Program.Tick.cellAt a old v = LeanSVM.SvmStep.ok c z ∧
+          z.readU64 (c + 4) = z.readU64 (old + 19) ∧ 0 < z.readU32 c ∧ u = z.writeU64 (ctx + 416) a

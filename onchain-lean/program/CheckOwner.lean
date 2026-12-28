@@ -152,7 +152,8 @@ run_cmd do
             `TickMemberFunds, `TickMemberWeight, `TickMemberFrame,
             `TickMemberActive, `TickMemberLive, `TickMemberClear,
             `TickMemberRoute, `TickMemberImage, `TickMemberRead,
-            `TickMemberTag, `TickAfter].contains mod do continue
+            `TickMemberTag, `TickAfter,
+            `TickBefore, `TickPriorPage].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1010,6 +1011,11 @@ run_cmd do
       ``Program.TickAfter.route,``Program.TickAfter.reserved,
       ``Program.TickAfter.finish,``Program.TickAfter.decision,
       ``Program.TickAfter.revision,``Program.TickAfter.noPage,
-      ``Program.TickAfter.indexedPage] do
+      ``Program.TickAfter.indexedPage,
+      ``Program.TickBefore.route,``Program.TickBefore.start,
+      ``Program.TickBefore.validate,``Program.TickBefore.classified,
+      ``Program.TickBefore.decision,``Program.TickPriorPage.read,
+      ``Program.TickPriorPage.splitOp,``Program.TickPriorPage.guard,
+      ``Program.TickPriorPage.prior,``Program.TickPriorPage.cell] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
