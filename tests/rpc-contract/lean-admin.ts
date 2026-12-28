@@ -804,23 +804,25 @@ const rentBank = new LiteSVM();
 const rent = (n: bigint) => rentBank.minimumBalanceForRentExemption(n);
 // Separate the first unaffordable create from a successful instruction
 // whose remaining payer balance fails the bank's rent check.
-const protocolRent = rent(42n);
-for (const budget of [
-  protocolRent - 1n,
-  protocolRent,
-  protocolRent + 1n,
-  protocolRent + rent(0n) - 1n,
-  protocolRent + rent(0n),
-]) {
+function creationBudgets(size: bigint) {
+  const price = rent(size);
+  return [
+    price - 1n,
+    price,
+    price + 1n,
+    price + rent(0n) - 1n,
+    price + rent(0n),
+  ].map((budget) => ({
+    budget,
+    rentFailure: budget > price && budget < price + rent(0n),
+    error: budget < price ? 1 : undefined,
+  }));
+}
+for (const options of creationBudgets(42n)) {
   await compare(
-    "protocol-budget-" + budget,
+    "protocol-budget-" + options.budget,
     c.getInitializeProtocolInstruction({ governance, protocol }),
-    {
-      create: [protocol],
-      budget,
-      rentFailure: budget > protocolRent && budget < protocolRent + rent(0n),
-      error: budget < protocolRent ? 1 : undefined,
-    },
+    { create: [protocol], ...options },
   );
 }
 // Stop at each domain creation, including after SPL has initialized the vault.
@@ -891,30 +893,19 @@ for (let offset = 0; offset < 32; offset++) {
     { create: [signing] },
   );
 }
-const signingRent = rent(76n);
-for (const budget of [
-  signingRent - 1n,
-  signingRent,
-  signingRent + 1n,
-  signingRent + rent(0n) - 1n,
-  signingRent + rent(0n),
-]) {
+for (const options of creationBudgets(76n)) {
   await compare(
-    "signing-budget-" + budget,
+    "signing-budget-" + options.budget,
     c.getInitializeSigningDomainInstruction({
       ...authority,
       signing,
       genesis: new Uint8Array(32).fill(19),
     }),
-    {
-      create: [signing],
-      budget,
-      rentFailure: budget > signingRent && budget < signingRent + rent(0n),
-      error: budget < signingRent ? 1 : undefined,
-    },
+    { create: [signing], ...options },
   );
 }
-for (const mode of [0, 1, 2]) {
+// Check every value of the mode byte on one fixed fresh account.
+for (let mode = 0; mode < 256; mode++) {
   await compare(
     "margin-" + mode,
     c.getCreateMarginInstruction({
@@ -926,6 +917,42 @@ for (const mode of [0, 1, 2]) {
     }),
     { create: [margin], error: mode > 1 ? 6006 : undefined },
   );
+}
+// Keep the signed seed bytes and the requested ID in lockstep.
+for (const id of [0, 0x7fff_ffff, 0x8000_0000, 0xffff_ffff]) {
+  const [account] = await pda(
+    "margin",
+    Uint8Array.from(bytes(gov.address)),
+    u32(id),
+  );
+  for (const mode of [0, 1]) {
+    await compare(
+      `margin-id-${id}-${mode}`,
+      c.getCreateMarginInstruction({
+        owner: governance,
+        domain,
+        margin: account,
+        id,
+        mode,
+      }),
+      { create: [account] },
+    );
+  }
+}
+for (const mode of [0, 1]) {
+  for (const options of creationBudgets(1698n)) {
+    await compare(
+      `margin-budget-${mode}-${options.budget}`,
+      c.getCreateMarginInstruction({
+        owner: governance,
+        domain,
+        margin,
+        id: 4,
+        mode,
+      }),
+      { create: [margin], ...options },
+    );
+  }
 }
 for (const o of [
   {},

@@ -2281,6 +2281,265 @@ fun s i xs e a c dom p y chain step =>
   {e : Venue.Governance.Env} {a c dom p y : Venue.CashWire.Raw} {chain : Venue.CashAccounts.Key},
   Program.CreateSigning.Linked s i xs e a c dom p y chain →
     Program.CreateSigning.Receipt s i xs e a c dom p y chain (Program.Create.entry i s)
+def Program.CreateMarginStore.Apart : LeanSVM.Ptr → LeanSVM.Ptr → Nat → Nat → Prop :=
+fun p q n m => UInt64.toNat p + n ≤ UInt64.toNat q ∨ UInt64.toNat q + m ≤ UInt64.toNat p
+def Program.CreateMarginStore.Filled : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → Venue.Wire.Bytes → Venue.Wire.Bytes → Prop :=
+fun s t p xs pre =>
+  List.length pre ≤ List.length xs ∧ Program.StoreImage.Updated s t p (pre ++ List.drop (List.length pre) xs)
+def Program.CreateMarginStore.fields : UInt32 → UInt8 → Venue.Wire.Bytes :=
+fun id mode => Venue.Wire.encode 4 id.toNat ++ [mode]
+def Program.CreateMarginStore.bytes : Venue.CashAccounts.Key →
+  Venue.CashAccounts.Key → UInt32 → UInt8 → UInt8 → List UInt8 :=
+fun dom owner id mode b =>
+  [152, 17, 142, 195, 80, 196, 161, 48, 7, b] ++ Venue.Governance.asBytes dom ++ Venue.Governance.asBytes owner ++
+            Venue.Wire.encode 4 id.toNat ++
+          [mode] ++
+        Venue.Creation.zeros 22 ++
+      Venue.Wire.encode 8 1 ++
+    Venue.Creation.zeros 1589
+@Program.CreateMarginStore.append : ∀ {s t : LeanSVM.SvmState} {p src : LeanSVM.Ptr} {xs pre ys : Venue.Wire.Bytes},
+  Program.CreateMarginStore.Filled s t p xs pre →
+    Program.OwnerImage.BytesAt s src ys →
+      ∀ (i n : LeanSVM.Ptr),
+        List.length pre = UInt64.toNat i →
+          List.length ys = UInt64.toNat n →
+            0 < UInt64.toNat n →
+              UInt64.toNat i + UInt64.toNat n ≤ List.length xs →
+                Program.CreateMarginStore.Apart p src (List.length xs) (List.length ys) →
+                  LeanSVM.memcpy (p + i) src n t =
+                      LeanSVM.SvmStep.ok () (Program.OwnerBytes.afterCopy t (p + i) src n) ∧
+                    Program.CreateMarginStore.Filled s (Program.OwnerBytes.afterCopy t (p + i) src n) p xs (pre ++ ys)
+@Program.CreateMarginStore.written : ∀ {s : LeanSVM.SvmState} {d dom owner msg : LeanSVM.Ptr}
+  {x y : Venue.CashAccounts.Key} {id : UInt32} {mode : UInt8},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 1698) →
+    Program.OwnerImage.BytesAt s dom (Venue.Governance.asBytes x) →
+      Program.OwnerImage.BytesAt s owner (Venue.Governance.asBytes y) →
+        Program.OwnerImage.BytesAt s msg (Program.CreateMarginStore.fields id mode) →
+          Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) dom 1698 32 →
+            Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) owner 1698 32 →
+              Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) msg 1698 5 →
+                ∀ (b : UInt8),
+                  ∃ post,
+                    Program.CreateMarginStore.save d dom owner msg b s = LeanSVM.SvmStep.ok () post ∧
+                      Program.StoreImage.Updated s post (LeanSVM.AccountView.dataPtr d)
+                        (Program.CreateMarginStore.bytes x y id mode b)
+def Program.CreateMargin.ix : UInt32 → UInt8 → Venue.Wire.Bytes :=
+fun id mode => Program.CreateMargin.tag ++ Program.CreateMarginStore.fields id mode
+def Program.CreateMargin.seeds : Venue.CashWire.Raw → UInt32 → List (List UInt8) :=
+fun a id => [Venue.Creation.seed "margin", Venue.Governance.asBytes a.account.key, Venue.Wire.encode 4 id.toNat]
+structure Program.CreateMargin.View (s : LeanSVM.SvmState) (dom pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (a : Venue.CashWire.Raw) : Prop
+number of parameters: 5
+fields:
+  Program.CreateMargin.View.domain : Program.GovernInput.Image s dom a
+  Program.CreateMargin.View.size : List.length a.data = 82
+  Program.CreateMargin.View.id : Program.Address.Stored s pid e.runtime.clearing
+  Program.CreateMargin.View.room : 88 ≤ s.stackSp.toNat
+  Program.CreateMargin.View.lookup : Program.GovernCheck.Derives e a
+      [[100, 111, 109, 97, 105, 110], Venue.Governance.field a 10 2] (Program.GovernLookup.domainResult s dom pid)
+constructor:
+  Program.CreateMargin.View.mk {s : LeanSVM.SvmState} {dom pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {a : Venue.CashWire.Raw} (domain : Program.GovernInput.Image s dom a) (size : List.length a.data = 82)
+    (id : Program.Address.Stored s pid e.runtime.clearing) (room : 88 ≤ s.stackSp.toNat)
+    (lookup :
+      Program.GovernCheck.Derives e a [[100, 111, 109, 97, 105, 110], Venue.Governance.field a 10 2]
+        (Program.GovernLookup.domainResult s dom pid)) :
+    Program.CreateMargin.View s dom pid e a
+Program.CreateMargin.host : ∀ (e : Venue.Governance.Env) (a dom p y out : Venue.CashWire.Raw) (id : UInt32)
+  (mode : UInt8),
+  Venue.Creation.dispatch e (Program.CreateMargin.ix id mode) [a, dom, p, y] = some [a, dom, out, y] ↔
+    Venue.Governance.domain e dom = true ∧
+      Program.CreateFresh.Ready a p y 0 ∧ mode ≤ 1 ∧ Venue.Creation.margin e a dom p id mode = some out
+@Program.CreateMargin.run : ∀ {s : LeanSVM.SvmState} {g d sys pid : LeanSVM.Ptr} {a p y : Venue.CashWire.Raw},
+  Program.CreateFresh.Linked s g d sys a p y 0 →
+    ∀ (dom msg : LeanSVM.Ptr) (post : LeanSVM.SvmState),
+      Program.Create.margin g dom d sys pid msg s = LeanSVM.SvmStep.ok () post ↔
+        ∃ b w,
+          Program.CreateSingle.Opened s (Program.CreateMargin.args s g msg) w g d sys pid (Program.CreateMargin.buf s) 3
+              1698 b ∧
+            Program.CreateMargin.complete g dom d pid msg b w = LeanSVM.SvmStep.ok () post
+@Program.CreateMargin.checked : ∀ {s : LeanSVM.SvmState} {dom pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Venue.CashWire.Raw},
+  Program.CreateMargin.View s dom pid e a →
+    Program.GovernCheck.Spec s (Program.Create.domainRecord dom pid s) 88 (Venue.Governance.domain e a = true)
+@Program.CreateMargin.route : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s i xs 13 →
+    xs.length = 4 →
+      s.readU64 (Program.CreateMargin.message i xs) = 4900972631865989907 →
+        Program.Create.entry i s = Program.CreateMargin.issue i xs s
+structure Program.CreateMarginRead.Readback (w : LeanSVM.SvmState) (g dom d pid msg : LeanSVM.Ptr)
+  (e : Venue.Governance.Env) (a r : Venue.CashWire.Raw) (id : UInt32) (mode : UInt8) : Prop
+number of parameters: 11
+fields:
+  Program.CreateMarginRead.Readback.domain : Program.CreateMargin.View w dom pid e r
+  Program.CreateMarginRead.Readback.input : Program.OwnerImage.BytesAt w (msg + 8)
+      (Program.CreateMarginStore.fields id mode)
+  Program.CreateMarginRead.Readback.source : w.stackSp.toNat ≤ UInt64.toNat (msg + 8)
+  Program.CreateMarginRead.Readback.target : w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d)
+  Program.CreateMarginRead.Readback.parent : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d)
+      (LeanSVM.AccountView.keyPtr dom) 1698 32
+  Program.CreateMarginRead.Readback.signer : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d)
+      (LeanSVM.AccountView.keyPtr g) 1698 32
+  Program.CreateMarginRead.Readback.params : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 8)
+      1698 5
+  Program.CreateMarginRead.Readback.payer : w.stackSp.toNat ≤ UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset)
+  Program.CreateMarginRead.Readback.balance : w.stackSp.toNat ≤ UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset)
+  Program.CreateMarginRead.Readback.debit : UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr d)
+  Program.CreateMarginRead.Readback.credit : UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr d)
+constructor:
+  Program.CreateMarginRead.Readback.mk {w : LeanSVM.SvmState} {g dom d pid msg : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {a r : Venue.CashWire.Raw} {id : UInt32} {mode : UInt8} (domain : Program.CreateMargin.View w dom pid e r)
+    (input : Program.OwnerImage.BytesAt w (msg + 8) (Program.CreateMarginStore.fields id mode))
+    (source : w.stackSp.toNat ≤ UInt64.toNat (msg + 8))
+    (target : w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d))
+    (parent : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.keyPtr dom) 1698 32)
+    (signer : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.keyPtr g) 1698 32)
+    (params : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 8) 1698 5)
+    (payer : w.stackSp.toNat ≤ UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset))
+    (balance : w.stackSp.toNat ≤ UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset))
+    (debit : UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d))
+    (credit : UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d)) :
+    Program.CreateMarginRead.Readback w g dom d pid msg e a r id mode
+def Program.CreateMarginRead.Saved : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Venue.Wire.Bytes → Prop :=
+fun w post g d data =>
+  Program.CreateBank.funds post g = Program.CreateBank.funds w g ∧
+    Program.CreateBank.funds post d = Program.CreateBank.funds w d ∧
+      ∃ t, Program.GovernInput.Frame w t 88 ∧ Program.StoreImage.Updated t post (LeanSVM.AccountView.dataPtr d) data
+@Program.CreateMarginRead.modeRead : ∀ {s : LeanSVM.SvmState} {msg : LeanSVM.Ptr} {id : UInt32} {mode : UInt8},
+  Program.OwnerImage.BytesAt s (msg + 8) (Program.CreateMarginStore.fields id mode) →
+    LeanSVM.loadU8 msg 12 s = LeanSVM.SvmStep.ok mode s
+@Program.CreateMarginRead.finish : ∀ {w : LeanSVM.SvmState} {g dom d pid msg : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a r : Venue.CashWire.Raw} {id : UInt32} {mode : UInt8} {cash fee : Nat},
+  Program.CreateMarginRead.Readback w g dom d pid msg e a r id mode →
+    Program.CreateBank.Allocated w g d pid 1698 a.account.key e.runtime.clearing cash fee →
+      ∀ (b : UInt8),
+        (Venue.Governance.domain e r = true ∧ mode ≤ 1 →
+            ∃ post,
+              Program.CreateMargin.complete g dom d pid msg b w = LeanSVM.SvmStep.ok () post ∧
+                Program.CreateMarginRead.Saved w post g d
+                  (Program.CreateMarginStore.bytes r.account.key a.account.key id mode b)) ∧
+          ∀ (post : LeanSVM.SvmState),
+            Program.CreateMargin.complete g dom d pid msg b w = LeanSVM.SvmStep.ok () post →
+              Venue.Governance.domain e r = true ∧ mode ≤ 1
+structure Program.CreateMarginEntry.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (a dom p y : Venue.CashWire.Raw) (id : UInt32)
+  (mode : UInt8) : Prop
+number of parameters: 10
+fields:
+  Program.CreateMarginEntry.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 13
+  Program.CreateMarginEntry.Linked.count : xs.length = 4
+  Program.CreateMarginEntry.Linked.bytes : Program.OwnerImage.BytesAt s (Program.CreateMargin.message i xs)
+      (Program.CreateMargin.ix id mode)
+  Program.CreateMarginEntry.Linked.mapping : Program.CreateSingle.Mapping s
+      (Program.CreateMargin.args s (Program.CreateMargin.payer i xs) (Program.CreateMargin.message i xs))
+      (Program.CreateMargin.payer i xs) (Program.CreateMargin.dst i xs) (Program.CreateMargin.system i xs)
+      (Program.CreateMargin.program i xs) (Program.CreateMargin.buf s) 3 1698 e a p y (Program.CreateMargin.seeds a id)
+  Program.CreateMarginEntry.Linked.kept : ∀ (w : LeanSVM.SvmState) (b : UInt8),
+      Program.CreateMarginEntry.Open s w i xs b →
+        Program.CreateMarginRead.Readback w (Program.CreateMargin.payer i xs) (Program.CreateMargin.domainPtr i xs)
+          (Program.CreateMargin.dst i xs) (Program.CreateMargin.program i xs) (Program.CreateMargin.message i xs) e a
+          dom id mode
+constructor:
+  Program.CreateMarginEntry.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a dom p y : Venue.CashWire.Raw}
+    {id : UInt32} {mode : UInt8} (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 13) (count : xs.length = 4)
+    (bytes : Program.OwnerImage.BytesAt s (Program.CreateMargin.message i xs) (Program.CreateMargin.ix id mode))
+    (mapping :
+      Program.CreateSingle.Mapping s
+        (Program.CreateMargin.args s (Program.CreateMargin.payer i xs) (Program.CreateMargin.message i xs))
+        (Program.CreateMargin.payer i xs) (Program.CreateMargin.dst i xs) (Program.CreateMargin.system i xs)
+        (Program.CreateMargin.program i xs) (Program.CreateMargin.buf s) 3 1698 e a p y
+        (Program.CreateMargin.seeds a id))
+    (kept :
+      ∀ (w : LeanSVM.SvmState) (b : UInt8),
+        Program.CreateMarginEntry.Open s w i xs b →
+          Program.CreateMarginRead.Readback w (Program.CreateMargin.payer i xs) (Program.CreateMargin.domainPtr i xs)
+            (Program.CreateMargin.dst i xs) (Program.CreateMargin.program i xs) (Program.CreateMargin.message i xs) e a
+            dom id mode) :
+    Program.CreateMarginEntry.Linked s i xs e a dom p y id mode
+def Program.CreateMarginEntry.Allowed : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt32 → UInt8 → Prop :=
+fun s i xs e a dom p y id mode =>
+  Program.CreateBank.cost s 1698 ≤ Program.CreateBank.funds s (Program.CreateMargin.payer i xs) ∧
+    ∃ out, Venue.Creation.dispatch e (Program.CreateMargin.ix id mode) [a, dom, p, y] = some [a, dom, out, y]
+def Program.CreateMarginEntry.Empty : Venue.CashWire.Raw → Prop :=
+fun out =>
+  List.length out.data = 1698 ∧
+    Venue.CashWire.word out 83 = 0 ∧
+      Venue.CashWire.word out 91 = 0 ∧
+        Venue.Wire.read out.data 99 2 = 0 ∧
+          Venue.CashWire.word out 101 = 1 ∧
+            Venue.Wire.read out.data 150 4 = 0 ∧ Venue.CashWire.word out 154 = 0 ∧ Venue.CashWire.byte out 82 = 0
+def Program.CreateMarginEntry.Effects : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Venue.Governance.Env →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt32 → UInt8 → Prop :=
+fun s post i xs e a dom p y id mode =>
+  Program.CreateBank.cost s 1698 ≤ Program.CreateBank.funds s (Program.CreateMargin.payer i xs) ∧
+    Program.CreateBank.funds post (Program.CreateMargin.payer i xs) =
+        Program.CreateBank.funds s (Program.CreateMargin.payer i xs) - Program.CreateBank.cost s 1698 ∧
+      Program.CreateBank.funds post (Program.CreateMargin.dst i xs) = Program.CreateBank.cost s 1698 ∧
+        Program.CreateBank.funds post (Program.CreateMargin.payer i xs) +
+              Program.CreateBank.funds post (Program.CreateMargin.dst i xs) =
+            Program.CreateBank.funds s (Program.CreateMargin.payer i xs) ∧
+          ∃ w out,
+            Venue.Creation.dispatch e (Program.CreateMargin.ix id mode) [a, dom, p, y] = some [a, dom, out, y] ∧
+              Program.CreateMarginEntry.Empty out ∧
+                Program.CreateMarginRead.Saved w post (Program.CreateMargin.payer i xs) (Program.CreateMargin.dst i xs)
+                    out.data ∧
+                  Program.CreateBank.Allocated w (Program.CreateMargin.payer i xs) (Program.CreateMargin.dst i xs)
+                    (Program.CreateMargin.program i xs) 1698 a.account.key e.runtime.clearing
+                    (Program.CreateBank.funds s (Program.CreateMargin.payer i xs)) (Program.CreateBank.cost s 1698)
+def Program.CreateMarginEntry.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt32 → UInt8 → LeanSVM.SvmStep Unit → Prop :=
+fun s i xs e a dom p y id mode step =>
+  match step with
+  | LeanSVM.SvmStep.err code st =>
+    ¬Program.CreateMarginEntry.Allowed s i xs e a dom p y id mode ∧ Program.OwnerReceipt.visible s step = s
+  | LeanSVM.SvmStep.ok val post => Program.CreateMarginEntry.Effects s post i xs e a dom p y id mode
+@Program.CreateMarginEntry.parsed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a dom p y : Venue.CashWire.Raw} {id : UInt32}
+  {mode : UInt8},
+  Program.CreateMarginEntry.Linked s i xs e a dom p y id mode →
+    ∀ (post : LeanSVM.SvmState),
+      Program.Create.entry i s = LeanSVM.SvmStep.ok () post ↔
+        ∃ b w,
+          Program.CreateMarginEntry.Open s w i xs b ∧
+            Program.CreateMargin.complete (Program.CreateMargin.payer i xs) (Program.CreateMargin.domainPtr i xs)
+                (Program.CreateMargin.dst i xs) (Program.CreateMargin.program i xs) (Program.CreateMargin.message i xs)
+                b w =
+              LeanSVM.SvmStep.ok () post
+@Program.CreateMarginEntry.committed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a dom p y : Venue.CashWire.Raw} {id : UInt32}
+  {mode : UInt8},
+  Program.CreateMarginEntry.Linked s i xs e a dom p y id mode →
+    ∀ {post : LeanSVM.SvmState},
+      Program.Create.entry i s = LeanSVM.SvmStep.ok () post →
+        Program.CreateMarginEntry.Effects s post i xs e a dom p y id mode
+@Program.CreateMarginEntry.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a dom p y : Venue.CashWire.Raw} {id : UInt32}
+  {mode : UInt8},
+  Program.CreateMarginEntry.Linked s i xs e a dom p y id mode →
+    ((∃ post, Program.Create.entry i s = LeanSVM.SvmStep.ok () post) ↔
+      Program.CreateMarginEntry.Allowed s i xs e a dom p y id mode)
+@Program.CreateMarginEntry.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a dom p y : Venue.CashWire.Raw} {id : UInt32}
+  {mode : UInt8},
+  Program.CreateMarginEntry.Linked s i xs e a dom p y id mode →
+    Program.CreateMarginEntry.Receipt s i xs e a dom p y id mode (Program.Create.entry i s)
 @Program.RegisterProof.mark : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
   Program.OwnerImage.BytesAt s p a.data →
     List.length a.data = 34 →

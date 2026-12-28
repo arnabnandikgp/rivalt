@@ -139,7 +139,7 @@ The [version result](../program/GovernInput.lean) covers a properly headed recor
 
 The first creation build on `2326be18` assumed a rate of 3,480 with a threshold of 2.0 or a rate of 6,960 with a threshold of 1.0. The signed `initialize_protocol` case refused with invalid account data while Rust created a 42-byte record with 863,600 lamports. The local bank exposed a rate of 5,080 and a threshold of 1.0. The debit is (42 + 128) × 5,080. A second hardcoded rate would bind replay to one bank.
 
-[Create](../program/Create.lean) reads the sysvar and restricts the supported threshold, rate and space. [CreateRent](../program/CreateRent.lean) proves exact agreement with both rent calculations in this range and refusal outside it. All 66 original signed comparisons matched after that change. The expanded [creation replay](../PHASE2.md#account-creation-program) now covers 108 cases. Other rent schedules remain unqualified. No clearing or economic change.
+[Create](../program/Create.lean) reads the sysvar and restricts the supported threshold, rate and space. [CreateRent](../program/CreateRent.lean) proves exact agreement with both rent calculations in this range and refusal outside it. All 66 original signed comparisons matched after that change. The expanded [creation replay](../PHASE2.md#account-creation-program) now covers 379 cases. Other rent schedules remain unqualified. No clearing or economic change.
 
 ## F018 · Creation binary bounds
 
