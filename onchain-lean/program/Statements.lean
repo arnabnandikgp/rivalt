@@ -78,3 +78,17 @@ import ProgramProofs
 #print Program.GovernRenew.Effects
 #print Program.GovernRenew.Agrees
 #check @Program.GovernRenew.receipt
+#print Program.GovernRisk.Linked
+#print Program.GovernRisk.Snapshot
+#check @Program.GovernRisk.decision
+#print Program.GovernWords.Allowed
+#print Program.GovernWrites.Three
+#check @Program.GovernWrites.writes
+#print Program.EventBuffer.Sized
+#print Program.GovernReport.Inputs
+#print Program.GovernEmit.Emits
+#check @Program.GovernEmit.emitted
+#print Program.GovernCommit.Effects
+#print Program.GovernCommit.Agrees
+#check @Program.GovernCommit.receipt
+#check @Program.GovernCommit.accepted

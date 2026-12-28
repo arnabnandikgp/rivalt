@@ -18,7 +18,8 @@ run_cmd do
             `Owner, `Govern, `GovernProof, `GovernCopy,
             `GovernRevision, `GovernRole,
             `GovernRoute, `GovernInput, `GovernCheck, `GovernLookup, `GovernRoot, `GovernMarket,
-            `GovernGate, `GovernEdit, `GovernFive, `GovernAccess, `GovernRenew].contains mod do continue
+            `GovernGate, `GovernEdit, `GovernFive, `GovernAccess, `GovernRenew,
+            `GovernRisk, `GovernWords, `GovernWrites, `GovernReport, `GovernEmit, `GovernCommit].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -65,6 +66,8 @@ run_cmd do
       ``Program.GovernRole.badContext,``Program.GovernRole.renew,``Program.GovernRole.revoke,
       ``Program.GovernRoot.authority,``Program.GovernMarket.pair,``Program.GovernFive.status,
       ``Program.GovernFive.configure,``Program.GovernFive.accepted,``Program.GovernAccess.decision,
-      ``Program.GovernRenew.receipt] do
+      ``Program.GovernRenew.receipt,``Program.GovernRisk.decision,``Program.GovernWords.guard,
+      ``Program.GovernWrites.writes,``Program.GovernReport.inputs,``Program.GovernEmit.emitted,
+      ``Program.GovernCommit.receipt,``Program.GovernCommit.accepted] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

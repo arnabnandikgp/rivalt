@@ -33,7 +33,8 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     OwnerRoutes OwnerPosition OwnerDual OwnerClose OwnerThree OwnerTriple OwnerCloseSpec \
     EventBuffer OwnerEmit OwnerPay OwnerFlow OwnerMove OwnerSend \
     GovernRoute GovernInput GovernCheck GovernLookup GovernRoot GovernMarket GovernGate \
-    GovernEdit GovernFive GovernAccess GovernRenew ProgramProofs; do
+    GovernEdit GovernFive GovernAccess GovernRenew \
+    GovernRisk GovernWords GovernWrites GovernReport GovernEmit GovernCommit ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
