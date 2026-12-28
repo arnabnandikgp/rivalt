@@ -11,7 +11,8 @@ run_cmd do
     unless [`OwnerDelegate, `OwnerProof, `OwnerBytes, `OwnerScan, `OwnerFresh, `OwnerIndex, `OwnerContext,
             `OwnerEntry, `OwnerImage, `OwnerScratch, `Output, `OwnerOutput,
             `AccountImage, `Address, `OwnerAdmission, `OwnerErrors, `OwnerEvents, `OwnerReceipt, `OwnerProfile,
-            `Owner, `Govern, `GovernProof, `GovernCopy,
+            `OwnerRead, `OwnerPair, `StoreImage, `OwnerRetire, `OwnerClock, `OwnerGrant,
+            `OwnerPairSpec, `Owner, `Govern, `GovernProof, `GovernCopy,
             `GovernRevision, `GovernRole].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
@@ -40,7 +41,10 @@ run_cmd do
       ``Program.OwnerAdmission.acceptedImage,``Program.OwnerAdmission.refused,
       ``Program.OwnerErrors.run,``Program.OwnerErrors.rollback,``Program.OwnerEvents.silent,
       ``Program.OwnerReceipt.agrees,``Program.OwnerProfile.prepare,``Program.OwnerProfile.receipt,
-      ``Program.OwnerProfile.financial,
+      ``Program.OwnerProfile.financial,``Program.OwnerRead.margin,``Program.OwnerRead.delegate,
+      ``Program.StoreImage.put,``Program.OwnerPair.route,``Program.OwnerPair.prepared,
+      ``Program.OwnerRetire.agrees,``Program.OwnerClock.timestamp,``Program.OwnerGrant.agrees,
+      ``Program.OwnerPairSpec.retirement,``Program.OwnerPairSpec.delegation,
       ``Program.GovernProof.statusStep,``Program.GovernProof.statusReadback,
       ``Program.GovernCopy.signedStatus,``Program.GovernCopy.signedConfig,
       ``Program.GovernCopy.copyReadback,``Program.GovernCopy.configStep,

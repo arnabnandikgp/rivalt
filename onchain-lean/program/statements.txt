@@ -163,8 +163,10 @@ fun s post p out =>
   Program.OwnerImage.BytesAt post p out.data ∧
     ∀ (x : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat x → ¬LeanSVM.Verify.inSpanNat p 1698 x → post.mem x = s.mem x
 def Program.OwnerEvents.traceOf : LeanSVM.SvmState →
-  List String × List LeanSVM.CpiInvocation × List LeanSVM.CpiCall × List UInt8 × List UInt8 × UInt64 :=
-fun s => (s.logs, s.cpiTrace, s.cpiCalls, s.returnData, s.returnDataProgramId, s.txDataAllocated)
+  UInt64 ×
+    UInt64 × List String × List LeanSVM.CpiInvocation × List LeanSVM.CpiCall × List UInt8 × List UInt8 × UInt64 :=
+fun s =>
+  (s.unixTimestamp, s.slot, s.logs, s.cpiTrace, s.cpiCalls, s.returnData, s.returnDataProgramId, s.txDataAllocated)
 def Program.OwnerReceipt.visible : LeanSVM.SvmState → LeanSVM.SvmStep Unit → LeanSVM.SvmState :=
 fun s step =>
   match step with
@@ -335,3 +337,133 @@ constructor:
                       Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.marked ∧
                     Venue.AttachmentRisk.total book out mid Venue.AttachmentRisk.contribution =
                       Venue.AttachmentRisk.total book m mid Venue.AttachmentRisk.contribution
+structure Program.OwnerPair.Linked (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec)
+  (r : Venue.CashAccounts.Runtime) (o m : Venue.CashWire.Raw) (len : LeanSVM.Ptr) (data : Venue.Wire.Bytes) : Prop
+number of parameters: 8
+fields:
+  Program.OwnerPair.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s p xs len
+  Program.OwnerPair.Linked.count : xs.length = 2
+  Program.OwnerPair.Linked.length : List.length data = UInt64.toNat len
+  Program.OwnerPair.Linked.ix : Program.OwnerImage.BytesAt s (Program.OwnerPair.message p xs) data
+  Program.OwnerPair.Linked.size : List.length m.data = 1698
+  Program.OwnerPair.Linked.margin : Program.OwnerImage.BytesAt s (Program.OwnerEntry.parent p xs) m.data
+  Program.OwnerPair.Linked.space : 104 ≤ s.stackSp.toNat
+  Program.OwnerPair.Linked.aboveM : s.stackSp.toNat ≤ UInt64.toNat (Program.OwnerEntry.parent p xs)
+  Program.OwnerPair.Linked.aboveIx : s.stackSp.toNat ≤ UInt64.toNat (Program.OwnerPair.message p xs)
+  Program.OwnerPair.Linked.owner : s.mem (Program.OwnerAdmission.signer p xs) = LeanSVM.ABI.nonDupMarker
+  Program.OwnerPair.Linked.signed : s.readU8 (Program.OwnerAdmission.signer p xs + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔
+      o.signer = true
+  Program.OwnerPair.Linked.writable : s.readU8 (Program.OwnerAdmission.acc p xs + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔
+      m.account.writable = true
+  Program.OwnerPair.Linked.clearing : Program.Address.Stored s (Program.OwnerPair.program p xs len) r.clearing
+  Program.OwnerPair.Linked.key : Program.AccountImage.KeyAt s
+      (LeanSVM.AccountView.keyPtr (Program.OwnerAdmission.signer p xs)) o.account.key
+  Program.OwnerPair.Linked.ma : Program.OwnerAdmission.Meta s (Program.OwnerAdmission.acc p xs) m
+  Program.OwnerPair.Linked.address : r.derive (Program.OwnerAdmission.parentSeed o m) (Venue.CashWire.byte m 9) =
+      Program.Address.margin s (Program.OwnerAdmission.signer p xs) (Program.OwnerAdmission.acc p xs)
+        (Program.OwnerPair.program p xs len)
+constructor:
+  Program.OwnerPair.Linked.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {r : Venue.CashAccounts.Runtime} {o m : Venue.CashWire.Raw} {len : LeanSVM.Ptr} {data : Venue.Wire.Bytes}
+    (serialized : LeanSVM.Verify.ValidSerializedInput s p xs len) (count : xs.length = 2)
+    (length : List.length data = UInt64.toNat len)
+    (ix : Program.OwnerImage.BytesAt s (Program.OwnerPair.message p xs) data) (size : List.length m.data = 1698)
+    (margin : Program.OwnerImage.BytesAt s (Program.OwnerEntry.parent p xs) m.data) (space : 104 ≤ s.stackSp.toNat)
+    (aboveM : s.stackSp.toNat ≤ UInt64.toNat (Program.OwnerEntry.parent p xs))
+    (aboveIx : s.stackSp.toNat ≤ UInt64.toNat (Program.OwnerPair.message p xs))
+    (owner : s.mem (Program.OwnerAdmission.signer p xs) = LeanSVM.ABI.nonDupMarker)
+    (signed : s.readU8 (Program.OwnerAdmission.signer p xs + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ o.signer = true)
+    (writable :
+      s.readU8 (Program.OwnerAdmission.acc p xs + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ m.account.writable = true)
+    (clearing : Program.Address.Stored s (Program.OwnerPair.program p xs len) r.clearing)
+    (key : Program.AccountImage.KeyAt s (LeanSVM.AccountView.keyPtr (Program.OwnerAdmission.signer p xs)) o.account.key)
+    (ma : Program.OwnerAdmission.Meta s (Program.OwnerAdmission.acc p xs) m)
+    (address :
+      r.derive (Program.OwnerAdmission.parentSeed o m) (Venue.CashWire.byte m 9) =
+        Program.Address.margin s (Program.OwnerAdmission.signer p xs) (Program.OwnerAdmission.acc p xs)
+          (Program.OwnerPair.program p xs len)) :
+    Program.OwnerPair.Linked s p xs r o m len data
+structure Program.OwnerPair.Initialized (r : Venue.CashAccounts.Runtime) (o m : Venue.CashWire.Raw) : Prop
+number of parameters: 3
+fields:
+  Program.OwnerPair.Initialized.signed : o.signer = true
+  Program.OwnerPair.Initialized.writable : m.account.writable = true
+  Program.OwnerPair.Initialized.program : m.account.program = r.clearing
+  Program.OwnerPair.Initialized.tag : List.take 8 m.data = [152, 17, 142, 195, 80, 196, 161, 48]
+  Program.OwnerPair.Initialized.owner : Venue.CashWire.key m 42 = o.account.key
+  Program.OwnerPair.Initialized.margin : r.derive (Program.OwnerAdmission.parentSeed o m) (Venue.CashWire.byte m 9) =
+      some m.account.key
+  Program.OwnerPair.Initialized.count : Venue.Wire.read m.data 150 4 ≤ 16
+constructor:
+  Program.OwnerPair.Initialized.mk {r : Venue.CashAccounts.Runtime} {o m : Venue.CashWire.Raw}
+    (signed : o.signer = true) (writable : m.account.writable = true) (program : m.account.program = r.clearing)
+    (tag : List.take 8 m.data = [152, 17, 142, 195, 80, 196, 161, 48]) (owner : Venue.CashWire.key m 42 = o.account.key)
+    (margin : r.derive (Program.OwnerAdmission.parentSeed o m) (Venue.CashWire.byte m 9) = some m.account.key)
+    (count : Venue.Wire.read m.data 150 4 ≤ 16) : Program.OwnerPair.Initialized r o m
+structure Program.OwnerClock.Aligned (s : LeanSVM.SvmState) : Prop
+number of parameters: 1
+fields:
+  Program.OwnerClock.Aligned.space : 144 < s.stackSp.toNat
+  Program.OwnerClock.Aligned.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.OwnerClock.Aligned.aligned : s.stackSp.toNat % 8 = 0
+constructor:
+  Program.OwnerClock.Aligned.mk {s : LeanSVM.SvmState} (space : 144 < s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (aligned : s.stackSp.toNat % 8 = 0) :
+    Program.OwnerClock.Aligned s
+def Program.OwnerRetire.Matches : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.CashAccounts.Runtime →
+        Venue.RiskWire.Clock →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs r now o m data step =>
+  have host := Venue.OwnerContract.receipt r now data [o, m];
+  Program.OwnerEvents.observed step = Program.OwnerEvents.traceOf s ∧
+    Program.OwnerErrors.reason step = Venue.OwnerFault.first (Venue.OwnerFault.checks r now data [o, m]) ∧
+      match step with
+      | LeanSVM.SvmStep.err code st => host = (false, [o, m], []) ∧ Program.OwnerReceipt.visible s step = s
+      | LeanSVM.SvmStep.ok val post =>
+        ∃ out,
+          host = (true, [o, out], []) ∧
+            Program.OwnerOutput.Effects s post (Program.OwnerEntry.parent p xs) out ∧
+              Venue.OwnerBook.Preserved [o, m] [o, out]
+def Program.OwnerPairSpec.Agrees : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.CashAccounts.Runtime →
+        Venue.RiskWire.Clock → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun s p xs r now o m data =>
+  (Program.GovernProof.Success (Program.Owner.entry p s) ↔ ∃ z, Venue.OwnerContract.Contract r now data [o, m] z) ∧
+    ∀ (post : LeanSVM.SvmState),
+      Program.Owner.entry p s = LeanSVM.SvmStep.ok () post →
+        ∃ out,
+          Venue.OwnerContract.Contract r now data [o, m] ([o, out], []) ∧
+            Program.OwnerOutput.Effects s post (Program.OwnerEntry.parent p xs) out ∧
+              Venue.OwnerBook.Preserved [o, m] [o, out]
+@Program.OwnerRetire.agrees : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {o m : Venue.CashWire.Raw},
+  Program.OwnerPair.Linked s p xs r o m 8 Program.OwnerRetire.closeTag →
+    Program.OwnerPair.Initialized r o m →
+      ∀ (now : Venue.RiskWire.Clock),
+        Program.OwnerRetire.Matches s p xs r now o m Program.OwnerRetire.closeTag (Program.Owner.entry p s)
+@Program.OwnerGrant.agrees : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {o m : Venue.CashWire.Raw} {data : Venue.Wire.Bytes} {now : Venue.RiskWire.Clock},
+  Program.OwnerPair.Linked s p xs r o m 49 data →
+    Program.OwnerPair.Initialized r o m →
+      List.take 8 data = Program.OwnerGrant.tag →
+        UInt64.toNat (Program.OwnerEntry.parent p xs) + 1698 ≤ UInt64.toNat (Program.OwnerPair.message p xs) →
+          Program.OwnerClock.Aligned s →
+            s.unixTimestamp.toBitVec.toInt = now.time →
+              Program.OwnerRetire.Matches s p xs r now o m data (Program.Owner.entry p s)
+@Program.OwnerPairSpec.retirement : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime} {o m : Venue.CashWire.Raw},
+  Program.OwnerPair.Linked s p xs r o m 8 Program.OwnerRetire.closeTag →
+    ∀ (now : Venue.RiskWire.Clock), Program.OwnerPairSpec.Agrees s p xs r now o m Program.OwnerRetire.closeTag
+@Program.OwnerPairSpec.delegation : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime} {o m : Venue.CashWire.Raw}
+  {data : Venue.Wire.Bytes} {now : Venue.RiskWire.Clock},
+  Program.OwnerPair.Linked s p xs r o m 49 data →
+    List.take 8 data = Program.OwnerGrant.tag →
+      UInt64.toNat (Program.OwnerEntry.parent p xs) + 1698 ≤ UInt64.toNat (Program.OwnerPair.message p xs) →
+        Program.OwnerClock.Aligned s →
+          s.unixTimestamp.toBitVec.toInt = now.time → Program.OwnerPairSpec.Agrees s p xs r now o m data

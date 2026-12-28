@@ -12,6 +12,8 @@ The [signed replay](audit/engine.tsv) covers every financial engine selector. Ea
 | Rust and host only | 24 | 173 | 214 |
 | Total | 34 | 387 | 1,286 |
 
+Three of the ten second-bank selectors now have a conditional proof from the serialized Lean entry to a receipt. They cover [attachment](#signed-cross-attachment-entry), [margin retirement and delegation](#two-account-owner-instructions). These are theorems about source under a declared input and runtime mapping. The signed tests compare them with Rust on concrete banks.
+
 All 92 whole-handler obligations remain open. The remaining 58 selectors belong to makers, execution, insolvency and recovery. The numbers above measure fixture coverage. The sections below identify which parts also have source proofs and which assumptions still need evidence.
 
 ## Order and acceptance
@@ -115,6 +117,17 @@ For a fresh ID, `Split` specifies an insertion index with every earlier ID small
 [OwnerProfile.financial](program/OwnerProfile.lean) applies [AttachmentRisk](Venue/AttachmentRisk.lean) to the bytes of any successful linked entry. At any fixed price, index and margin rates for each market, the new slot contributes zero signed lots, claim, maintenance contribution, debt and initial requirement. Each existing slot is counted once. The per-market sums and whole-portfolio withdrawal capacity are unchanged, including rounding. `rowAt` checks that the actual wire reader decodes the same leg at each index. This is a valuation result. A later cross withdrawal still needs the additional market's directory entries and fresh risk inputs.
 
 The [statement snapshot](program/statements.txt) records these assumptions and conclusions. The engine check compares the elaborated statements before the fresh kernel run. Review any change to the output of [Statements](program/Statements.lean) alongside the underlying definitions. This is a conditional source result. Malformed framing, aliases, exact framework failures, native runtime behavior and the binary certificate remain open.
+
+### Two-account owner instructions
+
+[OwnerPair](program/OwnerPair.lean) connects `parse2` and the two selector lengths to the same account checks. [OwnerRead](program/OwnerRead.lean) derives the live slot reads, session word, reservations, children and delegate request from the original bytes. [StoreImage](program/StoreImage.lean) composes checked writes while preserving every byte outside the account and the observable program records.
+
+* [Retirement](program/OwnerRetire.lean) checks all occupied slots as well as margin kind, children, cash, reservations and session. The only successful changes are the closed flag and a single sequence increment. An inactive record, outstanding obligation and exhausted sequence return 6005, 6012 and 6010 in that order.
+* [Delegation](program/OwnerGrant.lean) checks the permission mask, key and signed expiry before advancing the sequence and copying the 41-byte request. The [clock proof](program/OwnerClock.lean) follows the five stores of the modeled clock call, derives the timestamp readback and keeps the instruction and margin intact. Revocation bypasses the clock. An invalid grant or revocation returns 6001 before any sequence error.
+
+[OwnerPairSpec](program/OwnerPairSpec.lean) checks both directions against the independent contract for the two canonical wire forms. Its decision theorems derive authority from success. They require valid serialized input, matching metadata and address results, two distinct records, the fixed margin size and stack separation. Delegation also needs the instruction after the margin, room for an aligned clock buffer and agreement on signed time. For the exact custom-error results, `Initialized` adds the framework constraints on signers, writable margin, identities, count and stored address. The caller still supplies runtime signatures, bank rollback and syscall semantics. Noncanonical framing and exact framework errors are outside these proofs.
+
+The signed cases include 3 successful and 7 refused retirements and 51 successful and 984 refused delegate requests. Both selectors matched the Python projection and both signed banks. Their largest messages used 332 and 373 bytes respectively, with four keys. The observed Rust maxima were 3,154 and 1,823 CU and the observed Lean maxima were 2,422 and 1,953 CU. These are fixture measurements only.
 
 ## Governance, records and funding
 

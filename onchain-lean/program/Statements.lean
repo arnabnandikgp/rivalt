@@ -23,3 +23,12 @@ import ProgramProofs
 #check @Program.OwnerProfile.prepare
 #check @Program.OwnerProfile.receipt
 #check @Program.OwnerProfile.financial
+#print Program.OwnerPair.Linked
+#print Program.OwnerPair.Initialized
+#print Program.OwnerClock.Aligned
+#print Program.OwnerRetire.Matches
+#print Program.OwnerPairSpec.Agrees
+#check @Program.OwnerRetire.agrees
+#check @Program.OwnerGrant.agrees
+#check @Program.OwnerPairSpec.retirement
+#check @Program.OwnerPairSpec.delegation

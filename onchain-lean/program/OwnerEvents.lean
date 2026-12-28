@@ -7,7 +7,7 @@ open LeanSVM LeanSVM.Verify Venue Wire CashAccounts CashWire
 open OwnerEntry OwnerAdmission OwnerScratch OwnerScan OwnerErrors
 
 def traceOf (s : SvmState) :=
-  (s.logs, s.cpiTrace, s.cpiCalls, s.returnData, s.returnDataProgramId, s.txDataAllocated)
+  (s.unixTimestamp, s.slot, s.logs, s.cpiTrace, s.cpiCalls, s.returnData, s.returnDataProgramId, s.txDataAllocated)
 
 def observed {α : Type} (step : SvmStep α) :=
   match step with
