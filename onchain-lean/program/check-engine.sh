@@ -59,6 +59,8 @@ fi
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
 node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --pairs \
   | tee "$out/pairs.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" --governance \
+  | tee "$out/governance.log"
 if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"

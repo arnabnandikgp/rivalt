@@ -86,15 +86,25 @@ theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
   rw [route link]
   cases ok : admit i xs s with
   | err code t =>
-    have no : ¬ Authorized e g p d m st a := by
-      intro auth
-      obtain ⟨_,h⟩ := (decision link).iff.mpr auth
+    have no : Authorized e g p d m st a → byte st 50 ≠ 2 := by
+      intro auth active
+      obtain ⟨_,h⟩ := (decision link).iff.mpr ⟨auth,active⟩
       rw [ok] at h
       contradiction
-    exact ⟨fun ⟨z,h⟩ => no ((request link z).mp h).1,rfl,fun auth => False.elim (no auth)⟩
+    refine ⟨?_,rfl,?_⟩
+    · rintro ⟨z,h⟩
+      obtain ⟨auth,allowed,_⟩ := (request link z).mp h
+      exact no auth allowed.1
+    intro auth
+    obtain ⟨u,pair⟩ := (GovernGate.ready link.shared).mpr ⟨auth.1,auth.2.1⟩
+    have keep := (GovernGate.images link.shared pair).frame.trace
+    have denied := inactive link pair (no auth)
+    rw [ok] at denied
+    cases denied
+    exact ⟨keep,fun allowed => False.elim (no auth allowed.1),fun _ => rfl⟩
   | ok v t =>
     cases v
-    have auth := (decision link).iff.mp ⟨_,ok⟩
+    have auth := ((decision link).iff.mp ⟨_,ok⟩).1
     have f := (decision link).frame _ ok
     have im := views link f
     have words := image im

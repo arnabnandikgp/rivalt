@@ -65,6 +65,7 @@ theorem roleEntry {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
 def six (i : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
   root i xs 18
   terms i xs 18
+  Govern.live (data i xs 4)
   Govern.risk (accPtr i xs 2) (accPtr i xs 3) (accPtr i xs 5) (program i xs 18)
   revise (data i xs 3) (data i xs 4) (data i xs 5) (message i xs)
 

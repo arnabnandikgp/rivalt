@@ -16,7 +16,8 @@ def expected (c d m u a : Raw) (ix : Bytes) : Ptr := by
   letI : Decidable (Ready m a) := by unfold Ready;infer_instance
   letI : Decidable (GovernWords.Allowed m u a ix) := by unfold GovernWords.Allowed;dsimp only;infer_instance
   exact (prefixCode c d m u 6007).getD
-    (if Ready m a then if GovernWords.Allowed m u a ix then 6010 else 6007 else 6004)
+    (if byte u 50 ≠ 2 then 6007 else
+     if Ready m a then if GovernWords.Allowed m u a ix then 6010 else 6007 else 6004)
 
 theorem split (p : Ptr) (xs : List SerializedAccSpec) :
     GovernRisk.admit p xs =
@@ -34,7 +35,9 @@ theorem propagate (bad : Error (GovernRisk.admit p xs s) code) :
   exact ⟨v,rfl⟩
 
 theorem wrong (known : Known e d m a) (admit : GovernGate.admitted s p xs 18 t)
-    (no : ¬ Ready m a) : Error (Govern.entry p s) 6004 := by
+    (active : byte u 50 = 2) (no : ¬ Ready m a) : Error (Govern.entry p s) 6004 := by
+  have pass := GovernRisk.live h admit
+  rw [ite_eq_left active] at pass
   have bad := BankSchemaRisk.inspect h known admit no
   obtain ⟨v,auth,terms⟩ := admit
   apply propagate h
@@ -42,7 +45,7 @@ theorem wrong (known : Known e d m a) (admit : GovernGate.admitted s p xs 18 t)
   apply BankSchema.later auth
   apply BankSchema.later terms
   rw [GovernRisk.inspectRisk,GovernRisk.parts]
-  exact ⟨t,by simp only [Bind.bind,SolanaM.bind,bad]⟩
+  exact ⟨t,by simp only [Bind.bind,SolanaM.bind,pass,bad]⟩
 
 theorem report (base : Base e g c d) (pair : Pair e d m u) (known : Known e d m a)
     (err : Govern.entry p s = .err code t) : code = expected c d m u a ix := by
@@ -59,6 +62,12 @@ theorem report (base : Base e g c d) (pair : Pair e d m u) (known : Known e d m 
     exact gate
   | none =>
     rw [result] at gate
+    obtain ⟨v,pre⟩ := (GovernGate.ready h.shared).mpr gate
+    by_cases active : byte u 50 = 2
+    case neg =>
+      rw [ite_eq_left active]
+      exact BankSchemaMarket.unique err (propagate h ⟨v,GovernRisk.inactive h pre active⟩)
+    rw [ite_eq_right (fun inactive => inactive active)]
     by_cases yes : Ready m a
     · rw [ite_eq_left yes]
       have receipt := GovernCommit.receipt h
@@ -72,7 +81,6 @@ theorem report (base : Base e g c d) (pair : Pair e d m u) (known : Known e d m 
       rw [ite_eq_right valid]
       exact deny valid
     rw [ite_eq_right yes]
-    obtain ⟨v,pre⟩ := (GovernGate.ready h.shared).mpr gate
-    exact BankSchemaMarket.unique err (wrong h known pre yes)
+    exact BankSchemaMarket.unique err (wrong h known pre active yes)
 
 end Program.BankSchemaRevision

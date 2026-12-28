@@ -57,6 +57,7 @@ def context(bank, records, kind):
     record(4, "MarketState", 51, b"mstate", market)
     assert records[4][10:42] == addresses[3]
     if kind == "maintenance":
+        require(records[4][50] == 2, 6007)
         record(5, "MarketRiskEntry", 243, b"risk_snap", domain, market)
         snap = records[5]
         assert snap[11:43] == addresses[2] and snap[43:75] == addresses[3]
@@ -98,7 +99,7 @@ def apply(bank, records):
     initial, previous = struct.unpack_from("<HH", market, 79)
     sequence = word(snap, 230)
     bps = args[1]
-    require(status == 2 and sequence and snap[213] == 0, 6007)
+    require(sequence and snap[213] == 0, 6007)
     require(struct.unpack_from("<QHH", snap, 169) == (revision, initial, previous), 6007)
     require(bps != previous and bps <= initial and bps < BPS, 6007)
     # Check both increments before preparing any writes.

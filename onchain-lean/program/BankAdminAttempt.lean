@@ -76,6 +76,11 @@ theorem six (p : Ptr) (xs : List SerializedAccSpec) : QuietError (GovernRoute.si
   intro
   apply before (market _ _ _ _ _)
   intro
+  apply before (f := Govern.live (data p xs 4))
+  · unfold Govern.live
+    apply BankTrace.bind (fun _ => rfl)
+    exact fun _ => require _ _
+  intro
   apply before (BankAdminQuiet.risk _ _ _ _)
   exact fun _ => revise _ _ _ _
 

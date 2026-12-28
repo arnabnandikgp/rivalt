@@ -151,6 +151,11 @@ open LeanSVM Program.Owner
   bump a 230
   event m st a rev previous
 
+-- ReviseMaintenance checks live status with the state version, before
+-- inspecting the risk record. Other users of marketState allow other statuses.
+@[inline] def live (st : Ptr) : SolanaM Unit := do
+  SolanaM.require ((← loadU8 st 50) == 2) 6007
+
 def entry (input : Ptr) : SolanaM Unit := do
   let n ← Input.numAccounts input
   if n == 4 then
@@ -178,6 +183,7 @@ def entry (input : Ptr) : SolanaM Unit := do
   check ((← loadU64 ix.ptr 0) == 0x9fc6950b7b1ffb52)
   authority g p d pid
   marketState d m st pid 6007
+  live (AccountView.dataPtr st)
   risk d m a pid
   revise (AccountView.dataPtr m) (AccountView.dataPtr st) (AccountView.dataPtr a) ix.ptr
 

@@ -84,13 +84,24 @@ structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec)
   aligned : s.stackSp.toNat % 8 = 0
   slot : s.slot.toNat = e.clock.slot
 
-abbrev inspectRisk (i : Ptr) (xs : List SerializedAccSpec) :=
+abbrev inspectRisk (i : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
+  Govern.live (data i xs 4)
   Govern.risk (accPtr i xs 2) (accPtr i xs 3) (accPtr i xs 5) (program i xs 18)
+
+theorem live {s u : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
+    {e : Env} {g p d m st a : Raw} {ix : Bytes}
+    (link : Linked s i xs e g p d m st a ix) (ok : GovernGate.admitted s i xs 18 u) :
+    Govern.live (data i xs 4) u =
+      if byte st 50 = 2 then .ok () u else .err 6007 u := by
+  have flag : u.mem (data i xs 4+50) = byte st 50 :=
+    AccountImage.asByte (GovernGate.images link.shared ok).status 50 (by rw [link.shared.ss];decide)
+  simp [Govern.live,Bind.bind,SolanaM.bind,loadU8,rawLoadU8,flag,SolanaM.require]
+  split <;> rfl
 
 theorem checked {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes} {u : SvmState}
     (link : Linked s i xs e g p d m st a ix) (ok : GovernGate.admitted s i xs 18 u) :
-    Spec u (inspectRisk i xs u) 112 (Snapshot e d m a) := by
+    Spec u (inspectRisk i xs u) 112 (byte st 50 = 2 ∧ Snapshot e d m a) := by
   have f := (GovernGate.images link.shared ok).frame
   have im := after link.account f
   have h := inspected (e := e) (d := d) im (after link.shared.market f)
@@ -100,6 +111,10 @@ theorem checked {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
   have := f.level
   have addr := GovernLookup.risk (domainRaw := d) (marketRaw := m) im (by omega) (link.risk _ ok)
   rw [inspectRisk,parts]
+  apply GovernCheck.before
+  · intro t
+    rw [live link ok]
+    by_cases yes : byte st 50 = 2 <;> simp [yes,eq_comm]
   apply GovernCheck.change (GovernCheck.before h addr)
   simp only [Snapshot,GovernContract.Record,Header,seeds]
   constructor
@@ -119,13 +134,25 @@ def admit (i : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
 theorem decision {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes}
     (link : Linked s i xs e g p d m st a ix) :
-    Spec s (admit i xs s) 360 (Authorized e g p d m st a) := by
-  apply combine (b := 200) (Q := GovernContract.Pair e d m st ∧ Snapshot e d m a) (f := root i xs 18)
+    Spec s (admit i xs s) 360 (Authorized e g p d m st a ∧ byte st 50 = 2) := by
+  refine GovernCheck.change (P := GovernContract.Root e g p d ∧ GovernContract.Pair e d m st ∧
+    byte st 50 = 2 ∧ Snapshot e d m a) ?_
+    ⟨fun ⟨r,pair,yes,snap⟩ => ⟨⟨r,pair,snap⟩,yes⟩,fun ⟨⟨r,pair,snap⟩,yes⟩ => ⟨r,pair,yes,snap⟩⟩
+  apply combine (b := 200) (Q := GovernContract.Pair e d m st ∧ byte st 50 = 2 ∧ Snapshot e d m a) (f := root i xs 18)
     (g := GovernRoute.terms i xs 18 >>= fun _ => inspectRisk i xs)
     (GovernRoot.authority link.shared.authority)
   intro t ok _
   exact combine (b := 112) (f := GovernRoute.terms i xs 18) (g := inspectRisk i xs)
     (GovernGate.terms link.shared ok) (fun u pair _ => checked link ⟨t,ok,pair⟩)
+
+theorem inactive {s u : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
+    {e : Env} {g p d m st a : Raw} {ix : Bytes}
+    (link : Linked s i xs e g p d m st a ix) (ok : GovernGate.admitted s i xs 18 u)
+    (no : byte st 50 ≠ 2) : admit i xs s = .err 6007 u := by
+  have fail := live link ok
+  rw [ite_eq_right no] at fail
+  obtain ⟨t,auth,pair⟩ := ok
+  simp only [admit,Bind.bind,SolanaM.bind,auth,pair,inspectRisk,fail]
 
 theorem route {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes}
@@ -140,7 +167,7 @@ theorem route {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
   rw [revisionEntry link.shared.serialized link.count tag]
   have ids : six i xs = (admit i xs >>= fun _ =>
       Govern.revise (data i xs 3) (data i xs 4) (data i xs 5) (message i xs)) := by
-    simp only [admit,GovernRole.assoc]
+    simp only [admit,inspectRisk,GovernRole.assoc]
     rfl
   simp only [ids,Bind.bind,SolanaM.bind]
   cases admit i xs s <;> rfl

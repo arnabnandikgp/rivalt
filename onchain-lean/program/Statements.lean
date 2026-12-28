@@ -84,7 +84,13 @@ import ProgramProofs
 #check @Program.GovernRenew.receipt
 #print Program.GovernRisk.Linked
 #print Program.GovernRisk.Snapshot
+#print Program.Govern.live
+#print Program.GovernRisk.inspectRisk
+#print Program.GovernRisk.Authorized
+#check @Program.GovernRisk.live
+#check @Program.GovernRisk.checked
 #check @Program.GovernRisk.decision
+#check @Program.GovernRisk.inactive
 #print Program.GovernWords.Allowed
 #print Program.GovernWrites.Three
 #check @Program.GovernWrites.writes

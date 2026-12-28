@@ -1354,10 +1354,43 @@ fun e d m a =>
       Venue.CashWire.key a 43 = m.account.key ∧
         Venue.Governance.field a 75 4 = Venue.Governance.field m 42 4 ∧
           Venue.CashWire.byte a 242 ≤ 1 ∧ a.account.writable = true
+def Program.Govern.live : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun st => do
+  let __do_lift ← LeanSVM.loadU8 st 50
+  LeanSVM.SolanaM.require (__do_lift == 2) 6007
+@[reducible] def Program.GovernRisk.inspectRisk : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun i xs => do
+  Program.Govern.live (Program.GovernRoute.data i xs 4)
+  Program.Govern.risk (LeanSVM.Verify.accPtr i xs 2) (LeanSVM.Verify.accPtr i xs 3) (LeanSVM.Verify.accPtr i xs 5)
+      (Program.OwnerPair.program i xs 18)
+def Program.GovernRisk.Authorized : Venue.Governance.Env →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e g p d m st a =>
+  Venue.GovernContract.Root e g p d ∧ Venue.GovernContract.Pair e d m st ∧ Program.GovernRisk.Snapshot e d m a
+@Program.GovernRisk.live : ∀ {s u : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {g p d m st a : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.GovernRisk.Linked s i xs e g p d m st a ix →
+    Program.GovernGate.admitted s i xs 18 u →
+      Program.Govern.live (Program.GovernRoute.data i xs 4) u =
+        if Venue.CashWire.byte st 50 = 2 then LeanSVM.SvmStep.ok () u else LeanSVM.SvmStep.err 6007 u
+@Program.GovernRisk.checked : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {g p d m st a : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {u : LeanSVM.SvmState},
+  Program.GovernRisk.Linked s i xs e g p d m st a ix →
+    Program.GovernGate.admitted s i xs 18 u →
+      Program.GovernCheck.Spec u (Program.GovernRisk.inspectRisk i xs u) 112
+        (Venue.CashWire.byte st 50 = 2 ∧ Program.GovernRisk.Snapshot e d m a)
 @Program.GovernRisk.decision : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
   {e : Venue.Governance.Env} {g p d m st a : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
   Program.GovernRisk.Linked s i xs e g p d m st a ix →
-    Program.GovernCheck.Spec s (Program.GovernRisk.admit i xs s) 360 (Program.GovernRisk.Authorized e g p d m st a)
+    Program.GovernCheck.Spec s (Program.GovernRisk.admit i xs s) 360
+      (Program.GovernRisk.Authorized e g p d m st a ∧ Venue.CashWire.byte st 50 = 2)
+@Program.GovernRisk.inactive : ∀ {s u : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {g p d m st a : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.GovernRisk.Linked s i xs e g p d m st a ix →
+    Program.GovernGate.admitted s i xs 18 u →
+      Venue.CashWire.byte st 50 ≠ 2 → Program.GovernRisk.admit i xs s = LeanSVM.SvmStep.err 6007 u
 def Program.GovernWords.Allowed : Venue.CashWire.Raw →
   Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
 fun m st a ix =>
@@ -33370,7 +33403,8 @@ def Program.BankSchemaRevision.expected : Venue.CashWire.Raw →
   Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → LeanSVM.Ptr :=
 fun c d m u a ix =>
   (Program.BankSchemaGate.prefixCode c d m u 6007).getD
-    (if Program.BankSchemaRisk.Ready m a then if Program.GovernWords.Allowed m u a ix then 6010 else 6007 else 6004)
+    (if Venue.CashWire.byte u 50 ≠ 2 then 6007
+    else if Program.BankSchemaRisk.Ready m a then if Program.GovernWords.Allowed m u a ix then 6010 else 6007 else 6004)
 Program.BankSchemaRevision.split : ∀ (p : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec),
   Program.GovernRisk.admit p xs = do
     Program.BankSchemaGate.start p xs 18
@@ -33387,7 +33421,8 @@ Program.BankSchemaRevision.split : ∀ (p : LeanSVM.Ptr) (xs : List LeanSVM.Veri
   Program.GovernRisk.Linked s p xs e g c d m u a ix →
     Program.BankSchemaRisk.Known e d m a →
       Program.GovernGate.admitted s p xs 18 t →
-        ¬Program.BankSchemaRisk.Ready m a → Program.BankSchema.Error (Program.Govern.entry p s) 6004
+        Venue.CashWire.byte u 50 = 2 →
+          ¬Program.BankSchemaRisk.Ready m a → Program.BankSchema.Error (Program.Govern.entry p s) 6004
 @Program.BankSchemaRevision.report : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {g c d m u a : Venue.CashWire.Raw}
   {ix : Venue.Wire.Bytes} {code : LeanSVM.Ptr},

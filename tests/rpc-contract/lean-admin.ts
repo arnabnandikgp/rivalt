@@ -37,6 +37,8 @@ assert(
     .split("\n")
     .includes(hash + "  rivalt_v03_clearing.so"),
 );
+const governanceOnly = process.argv[4] === "--governance";
+if (governanceOnly) assert.equal(process.argv.length, 5);
 const programs = [
   {
     name: "govern",
@@ -100,6 +102,7 @@ for (const { name, path, selectors } of programs) {
     assert(!routes.has(selector), "duplicate Lean selector " + selector);
     routes.set(selector, name);
   }
+  if (governanceOnly && name !== "govern") continue;
   if (!path) continue;
   const binary = readFileSync(path);
   assert.equal(
@@ -108,6 +111,7 @@ for (const { name, path, selectors } of programs) {
   );
   binaries.set(name, binary);
 }
+if (governanceOnly) assert(binaries.has("govern"));
 const bytes = (k: Address) => Array.from(getAddressEncoder().encode(k));
 const key = (n: number) =>
   getAddressDecoder().decode(new Uint8Array(32).fill(n));
@@ -373,6 +377,12 @@ type Options = {
   nextMarket?: number;
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
+  if (
+    governanceOnly &&
+    routes.get(Buffer.from(ix.data ?? []).subarray(0, 8).toString("hex")) !==
+      "govern"
+  )
+    return;
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
   svm.addProgram(program, elf);
   for (const signer of [payer, gov, other])
@@ -1488,6 +1498,47 @@ await compare(
   }),
   { snapshot: { marketId: 4 }, error: 6004 },
 );
+if (governanceOnly) {
+  const revise = c.getReviseMarketMaintenanceInstruction({
+    ...terms,
+    risk,
+    expectedRevision: 5n,
+    maintenanceBps: 600,
+  });
+  const staleState = c.getMarketStateEncoder().encode({ ...stateData, version: 6 });
+  const staleMarket = c.getMarketEncoder().encode({ ...termData, version: 6 });
+  await compare("market-before-state", revise, {
+    records: [
+      [market, staleMarket],
+      [marketState, staleState],
+    ],
+    error: 6004,
+  });
+  await compare("state-before-risk", revise, {
+    records: [[marketState, staleState]],
+    snapshot: { version: 6 },
+    error: 6007,
+  });
+  await compare("risk-before-terms", revise, {
+    revision: 4n,
+    snapshot: { marketId: 4 },
+    error: 6004,
+  });
+  await compare("terms-before-increment", revise, {
+    snapshot: { sequence: high, configRevision: 4n },
+    error: 6007,
+  });
+  await compare("inactive-before-version", revise, {
+    status: 1,
+    snapshot: { version: 6 },
+    error: 6007,
+  });
+  await compare("inactive-before-id", revise, {
+    status: 1,
+    snapshot: { marketId: 4 },
+    error: 6007,
+  });
+}
 const [residual] = await pda(
   "trader_residual",
   arr(domain),
@@ -3374,6 +3425,7 @@ for (const side of [-1n, 1n]) {
   });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
+if (governanceOnly) assert.equal(governanceRows.length, 89 + 6);
 for (const [model, rows] of [
   ["governance", governanceRows],
   ["registry", registryRows],
@@ -3383,6 +3435,10 @@ for (const [model, rows] of [
   ["release_receipts", releaseRows],
   ["create_receipts", creationRows],
 ] as const) {
+  if (governanceOnly && model !== "governance") {
+    assert.equal(rows.length, 0);
+    continue;
+  }
   const reference = execFileSync(
     "python3",
     ["-B", `tests/reference/${model}.py`],
