@@ -108,7 +108,10 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     FundCloseStage FundFinish FundFinalAdmission \
     FundFinalRoute FundFinalWire \
     FundFinalInput FundFinalEntry \
-    Collect CollectProof Cash CashProof \
+    Collect CollectProof \
+    CollectDigits CollectQuotient CollectCeiling \
+    CollectBudget CollectAdmission \
+    CollectMultiple CollectCoefficient Cash CashProof \
     CashPlan CashStore CashBump \
     CashCommit CashLedger CashEmit \
     CashFields CashOutput CashTail \

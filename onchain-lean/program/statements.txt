@@ -18552,6 +18552,176 @@ Program.CollectProof.admitStep : ∀ (s : LeanSVM.SvmState) (ctx cash held amoun
           if x : Program.CollectProof.affordable cash held amount debit margin loss then
             LeanSVM.SvmStep.ok (cash - debit) s
           else LeanSVM.SvmStep.err 6012 s
+def Program.CollectDigits.extend : UInt64 → UInt64 → UInt64 :=
+fun a b => a * 65536 + b
+Program.CollectDigits.bounded : ∀ (a b : UInt64),
+  a.toNat < 2 ^ 48 → b.toNat < 65536 → (Program.CollectDigits.extend a b).toNat = a.toNat * 65536 + b.toNat
+Program.CollectDigits.small : ∀ (a d : UInt64), a.toNat < 65536 * d.toNat → (a / d).toNat < 65536
+Program.CollectDigits.next : ∀ (a d b : UInt64),
+  0 < d.toNat →
+    d.toNat ≤ 10 ^ 12 →
+      b.toNat < 65536 →
+        (Program.CollectDigits.extend (a % d) b).toNat = a.toNat % d.toNat * 65536 + b.toNat ∧
+          (Program.CollectDigits.extend (a % d) b).toNat < 65536 * d.toNat
+Program.CollectDigits.low : ∀ (x : UInt64), (x &&& 65535).toNat = x.toNat % 65536
+Program.CollectDigits.top : ∀ (x : UInt64), (x >>> 48).toNat = x.toNat / 2 ^ 48
+Program.CollectDigits.second : ∀ (x : UInt64), (x >>> 32 &&& 65535).toNat = x.toNat / 2 ^ 32 % 65536
+Program.CollectDigits.third : ∀ (x : UInt64), (x >>> 16 &&& 65535).toNat = x.toNat / 2 ^ 16 % 65536
+def Program.CollectQuotient.divide : UInt64 → UInt64 → UInt64 → UInt64 × UInt64 :=
+fun hi lo d =>
+  have a := Program.CollectDigits.extend hi (lo >>> 48);
+  have b := Program.CollectDigits.extend (a % d) (lo >>> 32 &&& 65535);
+  have c := Program.CollectDigits.extend (b % d) (lo >>> 16 &&& 65535);
+  have e := Program.CollectDigits.extend (c % d) (lo &&& 65535);
+  (Program.CollectDigits.extend (Program.CollectDigits.extend (Program.CollectDigits.extend (a / d) (b / d)) (c / d))
+      (e / d),
+    e % d)
+Program.CollectQuotient.digits : ∀ (hi lo d : UInt64),
+  hi.toNat < d.toNat →
+    d.toNat ≤ 10 ^ 12 →
+      ((Program.CollectQuotient.divide hi lo d).fst.toNat, (Program.CollectQuotient.divide hi lo d).snd.toNat) =
+        Program.CollectProof.longDivision hi.toNat lo.toNat d.toNat
+Program.CollectQuotient.exactWords : ∀ (hi lo d : UInt64),
+  hi.toNat < d.toNat →
+    d.toNat ≤ 10 ^ 12 →
+      ((Program.CollectQuotient.divide hi lo d).fst.toNat, (Program.CollectQuotient.divide hi lo d).snd.toNat) =
+        (Program.WideValue.join lo hi / d.toNat, Program.WideValue.join lo hi % d.toNat)
+def Program.CollectCeiling.charge : Nat → Nat → Nat :=
+fun n d => n / d + if n % d = 0 then 0 else 1
+def Program.CollectCeiling.answer : LeanSVM.SvmState → Nat → LeanSVM.SvmStep UInt64 :=
+fun s k => if k < 2 ^ 64 then LeanSVM.SvmStep.ok (UInt64.ofNat k) s else LeanSVM.SvmStep.err 6012 s
+def Program.CollectCeiling.finish : LeanSVM.SvmState → UInt64 → UInt64 → LeanSVM.SvmStep UInt64 :=
+fun s q r =>
+  if r = 0 then LeanSVM.SvmStep.ok q s
+  else if q = 18446744073709551615 then LeanSVM.SvmStep.err 6012 s else LeanSVM.SvmStep.ok (q + 1) s
+Program.CollectCeiling.rounded : ∀ (s : LeanSVM.SvmState) (q r : UInt64),
+  Program.CollectCeiling.finish s q r = Program.CollectCeiling.answer s (q.toNat + if r.toNat = 0 then 0 else 1)
+Program.CollectCeiling.program : ∀ (s : LeanSVM.SvmState) (p d : LeanSVM.Ptr),
+  Program.Collect.ceiling p d s =
+    if s.readU64 (p + 8) < d then
+      have qr := Program.CollectQuotient.divide (s.readU64 (p + 8)) (s.readU64 p) d;
+      Program.CollectCeiling.finish s qr.fst qr.snd
+    else LeanSVM.SvmStep.err 6012 s
+Program.CollectCeiling.read : ∀ (s : LeanSVM.SvmState) (p d : LeanSVM.Ptr),
+  0 < UInt64.toNat d →
+    UInt64.toNat d ≤ 10 ^ 12 →
+      Program.Collect.ceiling p d s =
+        Program.CollectCeiling.answer s (Program.CollectCeiling.charge (Program.WideMemory.value s p) (UInt64.toNat d))
+Program.CollectCeiling.whole : ∀ (x : Nat),
+  ↑(Program.CollectCeiling.charge x 1000000000000) = Rivalt.Cash.atoms ↑x ∧
+    ↑(Program.CollectCeiling.charge x 1000000000000) = -(-↑x / Venue.Portfolio.unit)
+Program.CollectCeiling.margin : ∀ (x : Nat),
+  ↑(Program.CollectCeiling.charge x 10000000000) =
+    (↑x * Venue.Portfolio.quantum + 10000 * Venue.Portfolio.unit - 1) / (10000 * Venue.Portfolio.unit)
+def Program.CollectBudget.Enough : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Nat → Nat → Nat → Prop :=
+fun cash held amount x y z =>
+  UInt64.toNat cash ≤ 10 ^ 15 ∧
+    0 < UInt64.toNat amount ∧ UInt64.toNat held + UInt64.toNat amount + x + y + z ≤ UInt64.toNat cash
+Program.CollectBudget.overflow : ∀ (s : LeanSVM.SvmState) (ctx cash held amount : LeanSVM.Ptr) (x y z : Nat),
+  Program.Collect.ceiling (ctx + 80) 1000000000000 s = Program.CollectCeiling.answer s x →
+    Program.Collect.ceiling (ctx + 96) 10000000000 s = Program.CollectCeiling.answer s y →
+      Program.Collect.ceiling (ctx + 112) 1000000000000 s = Program.CollectCeiling.answer s z →
+        ¬(x < 2 ^ 64 ∧ y < 2 ^ 64 ∧ z < 2 ^ 64) →
+          Program.Collect.admit ctx cash held amount s = LeanSVM.SvmStep.err 6012 s
+Program.CollectBudget.result : ∀ (s : LeanSVM.SvmState) (ctx cash held amount : LeanSVM.Ptr) (x y z : Nat),
+  Program.Collect.ceiling (ctx + 80) 1000000000000 s = Program.CollectCeiling.answer s x →
+    Program.Collect.ceiling (ctx + 96) 10000000000 s = Program.CollectCeiling.answer s y →
+      Program.Collect.ceiling (ctx + 112) 1000000000000 s = Program.CollectCeiling.answer s z →
+        Program.Collect.admit ctx cash held amount s =
+          if Program.CollectBudget.Enough cash held amount x y z then
+            LeanSVM.SvmStep.ok (UInt64.ofNat (UInt64.toNat cash - x)) s
+          else LeanSVM.SvmStep.err 6012 s
+structure Program.CollectAdmission.Totals (s : LeanSVM.SvmState) (ctx : LeanSVM.Ptr) (xs : List Venue.Portfolio.Row) :
+  Prop
+number of parameters: 3
+fields:
+  Program.CollectAdmission.Totals.count : xs.length ≤ 16
+  Program.CollectAdmission.Totals.order : List.Pairwise (fun x y => x.market < y.market) xs
+  Program.CollectAdmission.Totals.validRows : ∀ (x : Venue.Portfolio.Row), x ∈ xs → Venue.Portfolio.valid x = true
+  Program.CollectAdmission.Totals.due : ↑(Program.WideMemory.value s (ctx + 80)) = Venue.Portfolio.debt xs
+  Program.CollectAdmission.Totals.risk : ↑(Program.WideMemory.value s (ctx + 96)) * Venue.Portfolio.quantum =
+      (List.map Venue.Portfolio.requirement xs).sum
+  Program.CollectAdmission.Totals.loss : ↑(Program.WideMemory.value s (ctx + 112)) =
+      -Rivalt.Risk.losses (Venue.Portfolio.claims xs)
+constructor:
+  Program.CollectAdmission.Totals.mk {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.Portfolio.Row}
+    (count : xs.length ≤ 16) (order : List.Pairwise (fun x y => x.market < y.market) xs)
+    (validRows : ∀ (x : Venue.Portfolio.Row), x ∈ xs → Venue.Portfolio.valid x = true)
+    (due : ↑(Program.WideMemory.value s (ctx + 80)) = Venue.Portfolio.debt xs)
+    (risk :
+      ↑(Program.WideMemory.value s (ctx + 96)) * Venue.Portfolio.quantum =
+        (List.map Venue.Portfolio.requirement xs).sum)
+    (loss : ↑(Program.WideMemory.value s (ctx + 112)) = -Rivalt.Risk.losses (Venue.Portfolio.claims xs)) :
+    Program.CollectAdmission.Totals s ctx xs
+def Program.CollectAdmission.debit : LeanSVM.SvmState → LeanSVM.Ptr → Nat :=
+fun s ctx => Program.CollectCeiling.charge (Program.WideMemory.value s (ctx + 80)) 1000000000000
+def Program.CollectAdmission.required : LeanSVM.SvmState → LeanSVM.Ptr → Nat :=
+fun s ctx => Program.CollectCeiling.charge (Program.WideMemory.value s (ctx + 96)) 10000000000
+def Program.CollectAdmission.adverse : LeanSVM.SvmState → LeanSVM.Ptr → Nat :=
+fun s ctx => Program.CollectCeiling.charge (Program.WideMemory.value s (ctx + 112)) 1000000000000
+@Program.CollectAdmission.charges : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.Portfolio.Row},
+  Program.CollectAdmission.Totals s ctx xs →
+    ↑(Program.CollectAdmission.debit s ctx) = Rivalt.Cash.atoms (Venue.Portfolio.debt xs) ∧
+      ↑(Program.CollectAdmission.required s ctx) = Venue.Portfolio.initial xs ∧
+        ↑(Program.CollectAdmission.adverse s ctx) =
+          -(Rivalt.Risk.losses (Venue.Portfolio.claims xs) / Venue.Portfolio.unit)
+Program.CollectAdmission.program : ∀ (s : LeanSVM.SvmState) (ctx cash held amount : LeanSVM.Ptr),
+  Program.Collect.admit ctx cash held amount s =
+    if
+        Program.CollectBudget.Enough cash held amount (Program.CollectAdmission.debit s ctx)
+          (Program.CollectAdmission.required s ctx) (Program.CollectAdmission.adverse s ctx) then
+      LeanSVM.SvmStep.ok (UInt64.ofNat (UInt64.toNat cash - Program.CollectAdmission.debit s ctx)) s
+    else LeanSVM.SvmStep.err 6012 s
+@Program.CollectAdmission.planned : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.Portfolio.Row},
+  Program.CollectAdmission.Totals s ctx xs →
+    ∀ (cash held amount : LeanSVM.Ptr) (a : Int) (rows : List Venue.Portfolio.Collection),
+      Venue.Portfolio.plan (↑(UInt64.toNat cash)) (↑(UInt64.toNat held)) (↑(UInt64.toNat amount)) xs = some (a, rows) ↔
+        Program.CollectBudget.Enough cash held amount (Program.CollectAdmission.debit s ctx)
+            (Program.CollectAdmission.required s ctx) (Program.CollectAdmission.adverse s ctx) ∧
+          a = ↑(UInt64.toNat cash) - ↑(Program.CollectAdmission.debit s ctx) ∧ rows = Venue.Portfolio.collections xs
+@Program.CollectAdmission.decision : ∀ {s : LeanSVM.SvmState} {ctx : LeanSVM.Ptr} {xs : List Venue.Portfolio.Row},
+  Program.CollectAdmission.Totals s ctx xs →
+    ∀ (cash held amount : LeanSVM.Ptr),
+      Program.Collect.admit ctx cash held amount s =
+        match Venue.Portfolio.plan (↑(UInt64.toNat cash)) (↑(UInt64.toNat held)) (↑(UInt64.toNat amount)) xs with
+        | none => LeanSVM.SvmStep.err 6012 s
+        | some (a, snd) => LeanSVM.SvmStep.ok (UInt64.ofNat a.toNat) s
+def Program.CollectMultiple.step : UInt64 → UInt64 → UInt64 → UInt64 :=
+fun x y d => (x * 4294967296 + y) % d
+Program.CollectMultiple.exactStep : ∀ (x y d : UInt64),
+  0 < d.toNat →
+    d.toNat ≤ 10 ^ 8 →
+      y.toNat < 2 ^ 32 → (Program.CollectMultiple.step (x % d) y d).toNat = (x.toNat * 2 ^ 32 + y.toNat) % d.toNat
+Program.CollectMultiple.remainder : ∀ (hi lo d : UInt64),
+  0 < d.toNat →
+    d.toNat ≤ 10 ^ 8 →
+      (Program.CollectMultiple.step (Program.CollectMultiple.step (hi % d) (lo >>> 32) d % d) (lo &&& 4294967295)
+            d).toNat =
+        Program.WideValue.join lo hi % d.toNat
+Program.CollectMultiple.read : ∀ (s : LeanSVM.SvmState) (p d : LeanSVM.Ptr),
+  0 < UInt64.toNat d →
+    UInt64.toNat d ≤ 10 ^ 8 →
+      Program.Collect.multiple p d s = LeanSVM.SvmStep.ok (decide (Program.WideMemory.value s p % UInt64.toNat d = 0)) s
+Program.CollectCoefficient.bound : ∀ (lo hi : UInt64),
+  Program.Activate.inRange lo hi 9632337040368467968 5421010862427 = true ↔
+    -10 ^ 32 ≤ Program.ActivateProof.pair lo hi ∧ Program.ActivateProof.pair lo hi ≤ 10 ^ 32
+Program.CollectCoefficient.check : ∀ (s : LeanSVM.SvmState) (p : LeanSVM.Ptr),
+  Program.Collect.coefficient p s =
+    LeanSVM.SolanaM.require
+      (Venue.Portfolio.within (Program.FundSigned.signed (Program.WideMemory.value s p))
+        Venue.Portfolio.coefficientLimit)
+      6012 s
+def Program.CollectCoefficient.ValidZero : LeanSVM.SvmState → LeanSVM.Ptr → Prop :=
+fun s slot =>
+  Venue.Portfolio.within (Program.FundSigned.signed (Program.WideMemory.value s (slot + 44)))
+        Venue.Portfolio.coefficientLimit =
+      true ∧
+    Venue.Portfolio.within (Program.FundSigned.signed (Program.WideMemory.value s (slot + 60)))
+          Venue.Portfolio.coefficientLimit =
+        true ∧
+      Program.WideMemory.value s (slot + 12) = 0 ∧ Program.WideMemory.value s (slot + 28) = 0
+Program.CollectCoefficient.flat : ∀ (s : LeanSVM.SvmState) (slot : LeanSVM.Ptr) (short : Bool),
+  (∃ z, Program.Collect.position slot 0 short s = LeanSVM.SvmStep.ok () z) ↔ Program.CollectCoefficient.ValidZero s slot
 def Program.TickProof.floorTick : Nat → Nat → Bool → Int :=
 fun magnitude divisor negative =>
   have qr := Program.WideProof.scan 1 divisor 128 magnitude;

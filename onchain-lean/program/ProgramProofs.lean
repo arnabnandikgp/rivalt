@@ -37,6 +37,9 @@ import FundDecision
 import FundRoll
 import FundFinalEntry
 import CollectProof
+import CollectAdmission
+import CollectMultiple
+import CollectCoefficient
 import CashProof
 import CashTail
 import CashWitness
