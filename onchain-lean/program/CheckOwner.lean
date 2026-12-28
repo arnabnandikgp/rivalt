@@ -173,7 +173,10 @@ run_cmd do
             `ReleaseBuffer, `ReleaseLogHeader, `ReleaseLogClose,
             `ReleaseChanged, `ReleaseRevision, `ReleaseMember,
             `ReleaseRecordEvent, `ReleaseLive, `ReleaseIndexed,
-            `ReleaseInactive].contains mod do continue
+            `ReleaseInactive,
+            `ReleasePayStore, `ReleaseLedger, `ReleaseMoney,
+            `ReleaseFinish, `ReleaseContinuity, `ReleaseBranch,
+            `ReleaseCarry, `ReleaseEnd, `ReleaseAttempt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1129,6 +1132,21 @@ run_cmd do
       ``Program.ReleaseIndexed.decision,``Program.ReleaseIndexed.receipt,
       ``Program.ReleaseInactive.length,``Program.ReleaseInactive.previous,
       ``Program.ReleaseInactive.start,``Program.ReleaseInactive.exhausted,
-      ``Program.ReleaseInactive.receipt] do
+      ``Program.ReleaseInactive.receipt,
+      ``Program.ReleasePayStore.stores,``Program.ReleasePayStore.exhausted,
+      ``Program.ReleasePayStore.commit,``Program.ReleasePayStore.lengths,
+      ``Program.ReleasePayStore.values,``Program.ReleaseLedger.host,
+      ``Program.ReleaseLedger.data,``Program.ReleaseLedger.route,
+      ``Program.ReleaseLedger.result,``Program.ReleaseMoney.ledger,
+      ``Program.ReleaseMoney.header,``Program.ReleaseMoney.balances,
+      ``Program.ReleaseFinish.logged,``Program.ReleaseFinish.finish,
+      ``Program.ReleaseFinish.receipt,``Program.ReleaseContinuity.protect,
+      ``Program.ReleaseContinuity.advance,``Program.ReleaseBranch.decision,
+      ``Program.ReleaseBranch.receipt,``Program.ReleaseCarry.below,
+      ``Program.ReleaseCarry.money,``Program.ReleaseCarry.outputs,
+      ``Program.ReleaseEnd.optional,``Program.ReleaseEnd.parts,
+      ``Program.ReleaseEnd.receipt,``Program.ReleaseEnd.decision,
+      ``Program.ReleaseAttempt.late,``Program.ReleaseAttempt.rollback,
+      ``Program.ReleaseAttempt.tail] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
