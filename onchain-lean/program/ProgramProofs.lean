@@ -69,3 +69,4 @@ import ReleaseFlowRefusal
 import ReleaseReject
 import BankReceipt
 import BankOwner
+import BankOutcome

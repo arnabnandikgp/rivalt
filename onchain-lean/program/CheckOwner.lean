@@ -196,7 +196,10 @@ run_cmd do
             `BankScope, `BankReceipt,
             `BankTrace, `BankChecks, `BankQuiet,
             `BankAttempt, `BankChildTrace, `BankExtra,
-            `BankCount, `BankArity, `BankOwner].contains mod do continue
+            `BankCount, `BankArity, `BankOwner,
+            `BankSpan, `BankTriple, `BankLinked,
+            `BankRegions, `BankStable, `BankWidth,
+            `BankTripleReceipt, `BankOutcome].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1259,6 +1262,20 @@ run_cmd do
       ``Program.BankArity.extra,``Program.BankArity.tag,
       ``Program.BankArity.refused,``Program.BankOwner.two,
       ``Program.BankOwner.committed,``Program.BankOwner.decision,
-      ``Program.BankOwner.refused] do
+      ``Program.BankOwner.refused,
+      ``Program.BankSpan.bounds,``Program.BankSpan.before,
+      ``Program.BankSpan.disjoint,``Program.BankTriple.firstBound,
+      ``Program.BankTriple.lastBound,``Program.BankTriple.signerKey,
+      ``Program.BankTriple.view,``Program.BankTriple.layout,
+      ``Program.BankLinked.child,``Program.BankLinked.close,
+      ``Program.BankLinked.move,``Program.BankLinked.send,
+      ``Program.BankRegions.regions,``Program.BankRegions.headerEnd,
+      ``Program.BankStable.stable,``Program.BankWidth.packed,
+      ``Program.BankWidth.revised,``Program.BankWidth.outputs,
+      ``Program.BankTripleReceipt.rawAfter,``Program.BankTripleReceipt.frame,
+      ``Program.BankTripleReceipt.committed,``Program.BankTripleReceipt.accepted,
+      ``Program.BankOutcome.close,``Program.BankOutcome.move,
+      ``Program.BankOutcome.send,``Program.BankOutcome.rejected,
+      ``Program.BankOutcome.diagnostic] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
