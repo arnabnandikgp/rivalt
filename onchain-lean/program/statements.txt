@@ -947,3 +947,298 @@ fun r o a c => Program.OwnerMargin.Initialized r o a ∧ Program.OwnerMargin.Ini
   {r : Venue.CashAccounts.Runtime} {o a c : Venue.CashWire.Raw} {data : Venue.Wire.Bytes} {now : Venue.RiskWire.Clock},
   Program.OwnerSend.Linked s i xs r o a c data →
     Program.OwnerMove.Layout s i xs now 208 → Program.OwnerTriple.Agrees s i xs r now o a c data
+structure Program.GovernInput.Image (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (a : Venue.CashWire.Raw) : Prop
+number of parameters: 3
+fields:
+  Program.GovernInput.Image.info : Program.OwnerAdmission.Meta s p a
+  Program.GovernInput.Image.above : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr p)
+  Program.GovernInput.Image.bytes : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr p) a.data
+  Program.GovernInput.Image.writable : s.readU8 (p + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ a.account.writable = true
+  Program.GovernInput.Image.flag : s.stackSp.toNat ≤ UInt64.toNat (p + LeanSVM.ABI.accIsWritableOffset)
+  Program.GovernInput.Image.dataAccount : a.executable = false
+constructor:
+  Program.GovernInput.Image.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+    (info : Program.OwnerAdmission.Meta s p a) (above : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr p))
+    (bytes : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr p) a.data)
+    (writable : s.readU8 (p + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ a.account.writable = true)
+    (flag : s.stackSp.toNat ≤ UInt64.toNat (p + LeanSVM.ABI.accIsWritableOffset)) (dataAccount : a.executable = false) :
+    Program.GovernInput.Image s p a
+structure Program.GovernInput.Frame (s t : LeanSVM.SvmState) (used : Nat) : Prop
+number of parameters: 3
+fields:
+  Program.GovernInput.Frame.level : t.stackSp.toNat + used = s.stackSp.toNat
+  Program.GovernInput.Frame.keep : ∀ (x : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat x → t.mem x = s.mem x
+  Program.GovernInput.Frame.trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.GovernInput.Frame.mk {s t : LeanSVM.SvmState} {used : Nat} (level : t.stackSp.toNat + used = s.stackSp.toNat)
+    (keep : ∀ (x : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat x → t.mem x = s.mem x)
+    (trace : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.GovernInput.Frame s t used
+structure Program.GovernCheck.Spec (s : LeanSVM.SvmState) (step : LeanSVM.SvmStep Unit) (used : Nat) (P : Prop) : Prop
+number of parameters: 4
+fields:
+  Program.GovernCheck.Spec.iff : Program.GovernProof.Success step ↔ P
+  Program.GovernCheck.Spec.frame : ∀ (t : LeanSVM.SvmState),
+      step = LeanSVM.SvmStep.ok () t → Program.GovernInput.Frame s t used
+constructor:
+  Program.GovernCheck.Spec.mk {s : LeanSVM.SvmState} {step : LeanSVM.SvmStep Unit} {used : Nat} {P : Prop}
+    (iff : Program.GovernProof.Success step ↔ P)
+    (frame : ∀ (t : LeanSVM.SvmState), step = LeanSVM.SvmStep.ok () t → Program.GovernInput.Frame s t used) :
+    Program.GovernCheck.Spec s step used P
+def Program.GovernCheck.Derives : Venue.Governance.Env →
+  Venue.CashWire.Raw → List Venue.Wire.Bytes → Option Venue.CashAccounts.Key → Prop :=
+fun e a seeds result => e.derive seeds = some (a.account.key, Venue.CashWire.byte a 9) ↔ result = some a.account.key
+structure Program.GovernRoot.Linked (s : LeanSVM.SvmState) (g p d pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (gov cfg dom : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.GovernRoot.Linked.room : 160 ≤ s.stackSp.toNat
+  Program.GovernRoot.Linked.id : Program.Address.Stored s pid e.runtime.clearing
+  Program.GovernRoot.Linked.signer : s.mem g = LeanSVM.ABI.nonDupMarker
+  Program.GovernRoot.Linked.signed : s.readU8 (g + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ gov.signer = true
+  Program.GovernRoot.Linked.owner : Program.Address.Stored s (LeanSVM.AccountView.keyPtr g) gov.account.key
+  Program.GovernRoot.Linked.config : Program.GovernInput.Image s p cfg
+  Program.GovernRoot.Linked.domainImage : Program.GovernInput.Image s d dom
+  Program.GovernRoot.Linked.sizeP : List.length cfg.data = 42
+  Program.GovernRoot.Linked.sizeD : List.length dom.data = 82
+  Program.GovernRoot.Linked.protocol : Program.GovernCheck.Derives e cfg [[99, 102, 103]]
+      (Program.GovernLookup.protocolResult s p pid)
+  Program.GovernRoot.Linked.domain : ∀ (t : LeanSVM.SvmState),
+      Program.GovernLookup.protocolKey p pid s = LeanSVM.SvmStep.ok () t →
+        Program.GovernCheck.Derives e dom [[100, 111, 109, 97, 105, 110], Venue.Governance.field dom 10 2]
+          (Program.GovernLookup.domainResult t d pid)
+constructor:
+  Program.GovernRoot.Linked.mk {s : LeanSVM.SvmState} {g p d pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {gov cfg dom : Venue.CashWire.Raw} (room : 160 ≤ s.stackSp.toNat)
+    (id : Program.Address.Stored s pid e.runtime.clearing) (signer : s.mem g = LeanSVM.ABI.nonDupMarker)
+    (signed : s.readU8 (g + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ gov.signer = true)
+    (owner : Program.Address.Stored s (LeanSVM.AccountView.keyPtr g) gov.account.key)
+    (config : Program.GovernInput.Image s p cfg) (domainImage : Program.GovernInput.Image s d dom)
+    (sizeP : List.length cfg.data = 42) (sizeD : List.length dom.data = 82)
+    (protocol : Program.GovernCheck.Derives e cfg [[99, 102, 103]] (Program.GovernLookup.protocolResult s p pid))
+    (domain :
+      ∀ (t : LeanSVM.SvmState),
+        Program.GovernLookup.protocolKey p pid s = LeanSVM.SvmStep.ok () t →
+          Program.GovernCheck.Derives e dom [[100, 111, 109, 97, 105, 110], Venue.Governance.field dom 10 2]
+            (Program.GovernLookup.domainResult t d pid)) :
+    Program.GovernRoot.Linked s g p d pid e gov cfg dom
+@Program.GovernRoot.authority : ∀ {s : LeanSVM.SvmState} {g p d pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {gov cfg dom : Venue.CashWire.Raw},
+  Program.GovernRoot.Linked s g p d pid e gov cfg dom →
+    Program.GovernCheck.Spec s (Program.Govern.authority g p d pid s) 160 (Venue.GovernContract.Root e gov cfg dom)
+structure Program.GovernMarket.Linked (s : LeanSVM.SvmState) (d m st pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (dom market state : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.GovernMarket.Linked.room : 88 ≤ s.stackSp.toNat
+  Program.GovernMarket.Linked.id : Program.Address.Stored s pid e.runtime.clearing
+  Program.GovernMarket.Linked.domainKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key
+  Program.GovernMarket.Linked.terms : Program.GovernInput.Image s m market
+  Program.GovernMarket.Linked.status : Program.GovernInput.Image s st state
+  Program.GovernMarket.Linked.ms : List.length market.data = 83
+  Program.GovernMarket.Linked.ss : List.length state.data = 51
+  Program.GovernMarket.Linked.marketKeyMatch : Program.GovernCheck.Derives e market
+      [[109, 97, 114, 107, 101, 116], Venue.Governance.field market 42 4] (Program.GovernLookup.marketResult s m pid)
+  Program.GovernMarket.Linked.stateKeyMatch : ∀ (t : LeanSVM.SvmState),
+      Program.GovernLookup.marketKey m pid s = LeanSVM.SvmStep.ok () t →
+        Program.GovernCheck.Derives e state [[109, 115, 116, 97, 116, 101], Venue.Governance.field market 42 4]
+          (Program.GovernMarket.stateResult t (s.stackSp - 88) st pid)
+constructor:
+  Program.GovernMarket.Linked.mk {s : LeanSVM.SvmState} {d m st pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {dom market state : Venue.CashWire.Raw} (room : 88 ≤ s.stackSp.toNat)
+    (id : Program.Address.Stored s pid e.runtime.clearing)
+    (domainKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) dom.account.key)
+    (terms : Program.GovernInput.Image s m market) (status : Program.GovernInput.Image s st state)
+    (ms : List.length market.data = 83) (ss : List.length state.data = 51)
+    (marketKeyMatch :
+      Program.GovernCheck.Derives e market [[109, 97, 114, 107, 101, 116], Venue.Governance.field market 42 4]
+        (Program.GovernLookup.marketResult s m pid))
+    (stateKeyMatch :
+      ∀ (t : LeanSVM.SvmState),
+        Program.GovernLookup.marketKey m pid s = LeanSVM.SvmStep.ok () t →
+          Program.GovernCheck.Derives e state [[109, 115, 116, 97, 116, 101], Venue.Governance.field market 42 4]
+            (Program.GovernMarket.stateResult t (s.stackSp - 88) st pid)) :
+    Program.GovernMarket.Linked s d m st pid e dom market state
+@Program.GovernMarket.pair : ∀ {s : LeanSVM.SvmState} {d m st pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {dom market state : Venue.CashWire.Raw},
+  Program.GovernMarket.Linked s d m st pid e dom market state →
+    Program.GovernCheck.Spec s (Program.Govern.marketState d m st pid s) 88
+      (Venue.GovernContract.Pair e dom market state)
+structure Program.GovernGate.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (g p d m st : Venue.CashWire.Raw) (ix : Venue.Wire.Bytes) : Prop
+number of parameters: 11
+fields:
+  Program.GovernGate.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs len
+  Program.GovernGate.Linked.length : List.length ix = UInt64.toNat len
+  Program.GovernGate.Linked.input : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) ix
+  Program.GovernGate.Linked.space : 248 ≤ s.stackSp.toNat
+  Program.GovernGate.Linked.authority : Program.GovernRoot.Linked s (LeanSVM.Verify.accPtr i xs 0)
+      (LeanSVM.Verify.accPtr i xs 1) (LeanSVM.Verify.accPtr i xs 2) (Program.OwnerPair.program i xs len) e g p d
+  Program.GovernGate.Linked.market : Program.GovernInput.Image s (LeanSVM.Verify.accPtr i xs 3) m
+  Program.GovernGate.Linked.status : Program.GovernInput.Image s (LeanSVM.Verify.accPtr i xs 4) st
+  Program.GovernGate.Linked.ms : List.length m.data = 83
+  Program.GovernGate.Linked.ss : List.length st.data = 51
+  Program.GovernGate.Linked.apart : UInt64.toNat (Program.GovernRoute.data i xs 3) + 83 ≤
+      UInt64.toNat (Program.GovernRoute.data i xs 4)
+  Program.GovernGate.Linked.tail : UInt64.toNat (Program.GovernRoute.data i xs 4) + 51 ≤
+      UInt64.toNat (Program.OwnerPair.message i xs)
+  Program.GovernGate.Linked.marketMatch : ∀ (t : LeanSVM.SvmState),
+      Program.GovernRoute.root i xs len s = LeanSVM.SvmStep.ok () t →
+        Program.GovernCheck.Derives e m [[109, 97, 114, 107, 101, 116], Venue.Governance.field m 42 4]
+          (Program.GovernLookup.marketResult t (LeanSVM.Verify.accPtr i xs 3) (Program.OwnerPair.program i xs len))
+  Program.GovernGate.Linked.stateMatch : ∀ (t u : LeanSVM.SvmState),
+      Program.GovernRoute.root i xs len s = LeanSVM.SvmStep.ok () t →
+        Program.GovernLookup.marketKey (LeanSVM.Verify.accPtr i xs 3) (Program.OwnerPair.program i xs len) t =
+            LeanSVM.SvmStep.ok () u →
+          Program.GovernCheck.Derives e st [[109, 115, 116, 97, 116, 101], Venue.Governance.field m 42 4]
+            (Program.GovernMarket.stateResult u (t.stackSp - 88) (LeanSVM.Verify.accPtr i xs 4)
+              (Program.OwnerPair.program i xs len))
+constructor:
+  Program.GovernGate.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {e : Venue.Governance.Env} {g p d m st : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes}
+    (serialized : LeanSVM.Verify.ValidSerializedInput s i xs len) (length : List.length ix = UInt64.toNat len)
+    (input : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) ix) (space : 248 ≤ s.stackSp.toNat)
+    (authority :
+      Program.GovernRoot.Linked s (LeanSVM.Verify.accPtr i xs 0) (LeanSVM.Verify.accPtr i xs 1)
+        (LeanSVM.Verify.accPtr i xs 2) (Program.OwnerPair.program i xs len) e g p d)
+    (market : Program.GovernInput.Image s (LeanSVM.Verify.accPtr i xs 3) m)
+    (status : Program.GovernInput.Image s (LeanSVM.Verify.accPtr i xs 4) st) (ms : List.length m.data = 83)
+    (ss : List.length st.data = 51)
+    (apart : UInt64.toNat (Program.GovernRoute.data i xs 3) + 83 ≤ UInt64.toNat (Program.GovernRoute.data i xs 4))
+    (tail : UInt64.toNat (Program.GovernRoute.data i xs 4) + 51 ≤ UInt64.toNat (Program.OwnerPair.message i xs))
+    (marketMatch :
+      ∀ (t : LeanSVM.SvmState),
+        Program.GovernRoute.root i xs len s = LeanSVM.SvmStep.ok () t →
+          Program.GovernCheck.Derives e m [[109, 97, 114, 107, 101, 116], Venue.Governance.field m 42 4]
+            (Program.GovernLookup.marketResult t (LeanSVM.Verify.accPtr i xs 3) (Program.OwnerPair.program i xs len)))
+    (stateMatch :
+      ∀ (t u : LeanSVM.SvmState),
+        Program.GovernRoute.root i xs len s = LeanSVM.SvmStep.ok () t →
+          Program.GovernLookup.marketKey (LeanSVM.Verify.accPtr i xs 3) (Program.OwnerPair.program i xs len) t =
+              LeanSVM.SvmStep.ok () u →
+            Program.GovernCheck.Derives e st [[109, 115, 116, 97, 116, 101], Venue.Governance.field m 42 4]
+              (Program.GovernMarket.stateResult u (t.stackSp - 88) (LeanSVM.Verify.accPtr i xs 4)
+                (Program.OwnerPair.program i xs len))) :
+    Program.GovernGate.Linked s i xs len e g p d m st ix
+def Program.GovernFive.Agrees : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Bool → LeanSVM.SvmStep Unit → Prop :=
+fun s i xs e g p d m st ix allowed step =>
+  match step with
+  | LeanSVM.SvmStep.err code u =>
+    (¬∃ z, Venue.GovernContract.Contract e ix [g, p, d, m, st] z) ∧
+      Program.OwnerReceipt.visible s step = s ∧
+        (Program.GovernFive.Authorized e g p d m st →
+          Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s ∧ code = if allowed = true then 6010 else 6007)
+  | LeanSVM.SvmStep.ok val post =>
+    ∃ a b,
+      Venue.GovernContract.Contract e ix [g, p, d, m, st] ([g, p, d, a, b], []) ∧
+        Program.OwnerTriple.Effects s post (Program.GovernRoute.data i xs 3) (Program.GovernRoute.data i xs 4) a b []
+@Program.GovernFive.status : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {g p d m st : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.GovernGate.Linked s i xs 17 e g p d m st ix →
+    xs.length = 5 →
+      List.take 8 ix = [101, 175, 83, 107, 200, 141, 155, 182] →
+        Program.GovernFive.Agrees s i xs e g p d m st ix (Program.GovernEdit.statusAllowed st ix)
+          (Program.Govern.entry i s)
+@Program.GovernFive.configure : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {g p d m st : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.GovernGate.Linked s i xs 52 e g p d m st ix →
+    xs.length = 5 →
+      List.take 8 ix = [235, 252, 189, 200, 118, 201, 5, 252] →
+        Program.GovernFive.Agrees s i xs e g p d m st ix (Program.GovernEdit.configAllowed st ix)
+          (Program.Govern.entry i s)
+@Program.GovernFive.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {g p d m st : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {allowed : Bool},
+  Program.GovernFive.Agrees s i xs e g p d m st ix allowed (Program.Govern.entry i s) →
+    (Program.GovernProof.Success (Program.Govern.entry i s) ↔
+      ∃ z, Venue.GovernContract.Contract e ix [g, p, d, m, st] z)
+structure Program.GovernAccess.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (g p d a : Venue.CashWire.Raw)
+  (ix : Venue.Wire.Bytes) : Prop
+number of parameters: 9
+fields:
+  Program.GovernAccess.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 16
+  Program.GovernAccess.Linked.count : xs.length = 4
+  Program.GovernAccess.Linked.length : List.length ix = 16
+  Program.GovernAccess.Linked.tag : List.take 8 ix = [36, 223, 162, 98, 168, 209, 75, 151]
+  Program.GovernAccess.Linked.input : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) ix
+  Program.GovernAccess.Linked.above : s.stackSp.toNat ≤ UInt64.toNat (Program.OwnerPair.message i xs)
+  Program.GovernAccess.Linked.authority : Program.GovernRoot.Linked s (LeanSVM.Verify.accPtr i xs 0)
+      (LeanSVM.Verify.accPtr i xs 1) (LeanSVM.Verify.accPtr i xs 2) (Program.OwnerPair.program i xs 16) e g p d
+  Program.GovernAccess.Linked.account : Program.GovernInput.Image s (LeanSVM.Verify.accPtr i xs 3) a
+  Program.GovernAccess.Linked.size : List.length a.data = 88
+  Program.GovernAccess.Linked.role : ∀ (t : LeanSVM.SvmState),
+      Program.GovernRoute.root i xs 16 s = LeanSVM.SvmStep.ok () t →
+        Program.GovernCheck.Derives e a (Program.GovernAccess.seeds d a)
+          (Program.GovernLookup.roleResult t (LeanSVM.Verify.accPtr i xs 2) (LeanSVM.Verify.accPtr i xs 3)
+            (Program.OwnerPair.program i xs 16))
+  Program.GovernAccess.Linked.room : 336 < s.stackSp.toNat
+  Program.GovernAccess.Linked.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.GovernAccess.Linked.aligned : s.stackSp.toNat % 8 = 0
+  Program.GovernAccess.Linked.now : s.unixTimestamp.toBitVec.toInt = e.clock.time
+constructor:
+  Program.GovernAccess.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {e : Venue.Governance.Env} {g p d a : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes}
+    (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 16) (count : xs.length = 4) (length : List.length ix = 16)
+    (tag : List.take 8 ix = [36, 223, 162, 98, 168, 209, 75, 151])
+    (input : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) ix)
+    (above : s.stackSp.toNat ≤ UInt64.toNat (Program.OwnerPair.message i xs))
+    (authority :
+      Program.GovernRoot.Linked s (LeanSVM.Verify.accPtr i xs 0) (LeanSVM.Verify.accPtr i xs 1)
+        (LeanSVM.Verify.accPtr i xs 2) (Program.OwnerPair.program i xs 16) e g p d)
+    (account : Program.GovernInput.Image s (LeanSVM.Verify.accPtr i xs 3) a) (size : List.length a.data = 88)
+    (role :
+      ∀ (t : LeanSVM.SvmState),
+        Program.GovernRoute.root i xs 16 s = LeanSVM.SvmStep.ok () t →
+          Program.GovernCheck.Derives e a (Program.GovernAccess.seeds d a)
+            (Program.GovernLookup.roleResult t (LeanSVM.Verify.accPtr i xs 2) (LeanSVM.Verify.accPtr i xs 3)
+              (Program.OwnerPair.program i xs 16)))
+    (room : 336 < s.stackSp.toNat) (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat)
+    (aligned : s.stackSp.toNat % 8 = 0) (now : s.unixTimestamp.toBitVec.toInt = e.clock.time) :
+    Program.GovernAccess.Linked s i xs e g p d a ix
+def Program.GovernAccess.Active : Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e d a =>
+  Venue.GovernContract.Record e a (Program.GovernAccess.seeds d a) 88 [46, 219, 197, 24, 233, 249, 253, 154] ∧
+    Venue.CashWire.key a 10 = d.account.key ∧ a.account.writable = true
+structure Program.GovernRenew.Effects (s u : LeanSVM.SvmState) (p : LeanSVM.Ptr) (out : Venue.CashWire.Raw) : Prop
+number of parameters: 4
+fields:
+  Program.GovernRenew.Effects.image : Program.OwnerImage.BytesAt u p out.data
+  Program.GovernRenew.Effects.frame : ∀ (x : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat x → ¬LeanSVM.Verify.inSpanNat p (List.length out.data) x → u.mem x = s.mem x
+  Program.GovernRenew.Effects.quiet : Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s
+constructor:
+  Program.GovernRenew.Effects.mk {s u : LeanSVM.SvmState} {p : LeanSVM.Ptr} {out : Venue.CashWire.Raw}
+    (image : Program.OwnerImage.BytesAt u p out.data)
+    (frame :
+      ∀ (x : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat x → ¬LeanSVM.Verify.inSpanNat p (List.length out.data) x → u.mem x = s.mem x)
+    (quiet : Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s) : Program.GovernRenew.Effects s u p out
+def Program.GovernRenew.Agrees : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → LeanSVM.SvmStep Unit → Prop :=
+fun s i xs e g p d a ix step =>
+  match step with
+  | LeanSVM.SvmStep.err code t =>
+    (¬∃ z, Venue.GovernContract.Contract e ix [g, p, d, a] z) ∧
+      Program.OwnerReceipt.visible s step = s ∧
+        (Venue.GovernContract.Root e g p d ∧ Program.GovernAccess.Active e d a →
+          Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧ code = 6001)
+  | LeanSVM.SvmStep.ok val post =>
+    ∃ out,
+      Venue.GovernContract.Contract e ix [g, p, d, a] ([g, p, d, out], []) ∧
+        Program.GovernRenew.Effects s post (Program.GovernRoute.data i xs 3) out
+@Program.GovernRenew.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {g p d a : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.GovernAccess.Linked s i xs e g p d a ix →
+    Program.GovernRenew.Agrees s i xs e g p d a ix (Program.Govern.entry i s)
