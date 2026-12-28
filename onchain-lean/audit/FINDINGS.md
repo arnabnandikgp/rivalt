@@ -195,6 +195,14 @@ The [cash entry](../program/Cash.lean) now selects the withdrawal path from the 
 
 On C12 at `bfc8ff5a` an intermediate boolean result failed the strict lowering replay at a fallible return. The [word flag](../program/CashFlat.lean) agrees with the owner emptiness predicate after the session check. The revised 28,968-byte file passed strict lowering, optimization and refinement. Its entry frame is 184 bytes and heap allocation is zero. The separate kernel run on digest `33f37443` still failed at stack-cell separation or CPI buffer placement. Both sets of diagnostics rejected spill, host, log fields and buffers. Read bounds remain open.
 
+## F027 · Canonical risk records in the withdrawal reader
+
+**Open assumption at `90dba79b`.** The [reference loader](../Venue/RiskWire.lean) requires the final byte of the 243-byte risk record to encode a Boolean. This is the [Rust field](../../programs/clearing/src/inputs.rs) `isolated_default`. The [withdrawal snapshot reader](../program/Collect.lean) checks identity, revision, freshness, settlement status and rate bounds. It does not inspect byte 242.
+
+For a single selected risk image, the two valid encodings are 0 and 1. A value of 2 is outside the reference decoder's domain. [The reader equivalence](../program/CollectDirectory.lean) keeps this exact condition visible alongside the source checks. The result does not establish that any noncanonical image can be produced by a valid protocol transition. The signed cases on ordinary accounts also cannot establish that invariant.
+
+Keep the stronger reference check. To discharge this condition, prove canonical initialization and preservation across all allowed writers, or add a matching decode check to the experimental reader and requalify the changed executable against Rust and the independent reference. No change to the financial rule or executable is part of this checkpoint.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

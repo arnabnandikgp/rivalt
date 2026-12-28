@@ -120,7 +120,10 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     CollectContribution CollectPortfolio CollectMark \
     CollectLoss CollectMargin CollectScratch \
     CollectLimits CollectAdvance CollectUpdate \
-    CollectRowTotals CollectFold Cash CashProof \
+    CollectRowTotals CollectFold \
+    CollectWindow CollectSelected CollectDirectory \
+    CollectSearch CollectLookup CollectMask \
+    CollectTracked Cash CashProof \
     CashPlan CashStore CashBump \
     CashCommit CashLedger CashEmit \
     CashFields CashOutput CashTail \
