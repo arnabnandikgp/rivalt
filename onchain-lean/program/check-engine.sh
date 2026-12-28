@@ -30,7 +30,8 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     OwnerEntry OwnerImage OwnerScratch Output OwnerOutput \
     AccountImage Address OwnerAdmission OwnerErrors OwnerEvents OwnerReceipt OwnerProfile \
     OwnerRead OwnerMargin OwnerPair StoreImage OwnerRetire OwnerClock OwnerGrant OwnerPairSpec \
-    OwnerRoutes OwnerPosition OwnerDual OwnerClose OwnerThree OwnerTriple OwnerCloseSpec ProgramProofs; do
+    OwnerRoutes OwnerPosition OwnerDual OwnerClose OwnerThree OwnerTriple OwnerCloseSpec \
+    EventBuffer OwnerEmit OwnerPay OwnerFlow OwnerMove OwnerSend ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"

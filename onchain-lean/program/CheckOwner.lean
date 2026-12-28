@@ -13,7 +13,9 @@ run_cmd do
             `AccountImage, `Address, `OwnerAdmission, `OwnerErrors, `OwnerEvents, `OwnerReceipt, `OwnerProfile,
             `OwnerRead, `OwnerMargin, `OwnerPair, `StoreImage, `OwnerRetire, `OwnerClock, `OwnerGrant,
             `OwnerPairSpec, `OwnerRoutes, `OwnerPosition, `OwnerDual, `OwnerClose,
-            `OwnerThree, `OwnerTriple, `OwnerCloseSpec, `Owner, `Govern, `GovernProof, `GovernCopy,
+            `OwnerThree, `OwnerTriple, `OwnerCloseSpec,
+            `EventBuffer, `OwnerEmit, `OwnerPay, `OwnerFlow, `OwnerMove, `OwnerSend,
+            `Owner, `Govern, `GovernProof, `GovernCopy,
             `GovernRevision, `GovernRole].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
@@ -50,6 +52,9 @@ run_cmd do
       ``Program.OwnerDual.reversePut,``Program.OwnerClose.result,``Program.OwnerPosition.checked,
       ``Program.OwnerThree.fromProgram,``Program.OwnerThree.execute,``Program.OwnerTriple.decisions,
       ``Program.OwnerCloseSpec.receipt,``Program.OwnerCloseSpec.decisions,
+      ``Program.EventBuffer.clock,``Program.EventBuffer.finish,``Program.OwnerEmit.emitted,
+      ``Program.OwnerPay.paid,``Program.OwnerFlow.result,``Program.OwnerMove.receipt,
+      ``Program.OwnerMove.decisions,``Program.OwnerSend.receipt,``Program.OwnerSend.decisions,
       ``Program.GovernProof.statusStep,``Program.GovernProof.statusReadback,
       ``Program.GovernCopy.signedStatus,``Program.GovernCopy.signedConfig,
       ``Program.GovernCopy.copyReadback,``Program.GovernCopy.configStep,

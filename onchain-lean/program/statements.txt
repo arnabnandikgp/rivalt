@@ -687,3 +687,263 @@ fun s i xs r now o a c data =>
   {xs : List LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime} {o a c : Venue.CashWire.Raw},
   Program.OwnerThree.Linked s i xs r o a c 8 Program.OwnerClose.tag →
     ∀ (now : Venue.RiskWire.Clock), Program.OwnerTriple.Agrees s i xs r now o a c Program.OwnerClose.tag
+structure Program.EventBuffer.Layout (s : LeanSVM.SvmState) : Prop
+number of parameters: 1
+fields:
+  Program.EventBuffer.Layout.room : 240 < s.stackSp.toNat
+  Program.EventBuffer.Layout.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.EventBuffer.Layout.aligned : s.stackSp.toNat % 8 = 0
+constructor:
+  Program.EventBuffer.Layout.mk {s : LeanSVM.SvmState} (room : 240 < s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (aligned : s.stackSp.toNat % 8 = 0) :
+    Program.EventBuffer.Layout s
+structure Program.OwnerEmit.Field (s : LeanSVM.SvmState) (p v : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.OwnerEmit.Field.above : s.stackSp.toNat ≤ UInt64.toNat p
+  Program.OwnerEmit.Field.fits : UInt64.toNat p + 8 ≤ 2 ^ 64
+  Program.OwnerEmit.Field.value : s.readU64 p = v
+constructor:
+  Program.OwnerEmit.Field.mk {s : LeanSVM.SvmState} {p v : LeanSVM.Ptr} (above : s.stackSp.toNat ≤ UInt64.toNat p)
+    (fits : UInt64.toNat p + 8 ≤ 2 ^ 64) (value : s.readU64 p = v) : Program.OwnerEmit.Field s p v
+structure Program.OwnerEmit.Inputs (s : LeanSVM.SvmState) (ma src dst kind : LeanSVM.Ptr)
+  (e : Venue.CashEntry.Movement) : Prop
+number of parameters: 6
+fields:
+  Program.OwnerEmit.Inputs.layout : Program.EventBuffer.Layout s
+  Program.OwnerEmit.Inputs.schema : e.schema = 7
+  Program.OwnerEmit.Inputs.mode : e.kind = UInt64.toUInt8 kind
+  Program.OwnerEmit.Inputs.slot : e.slot = s.slot
+  Program.OwnerEmit.Inputs.domain : Program.Address.Stored s (LeanSVM.AccountView.dataPtr ma + 10) e.domain
+  Program.OwnerEmit.Inputs.name : Program.Address.Stored s (LeanSVM.AccountView.dataPtr ma + 42) e.owner
+  Program.OwnerEmit.Inputs.fromKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr src) e.source
+  Program.OwnerEmit.Inputs.toKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr dst) e.destination
+  Program.OwnerEmit.Inputs.sequence : Program.OwnerEmit.Field s (LeanSVM.AccountView.dataPtr ma + 101) e.sequence
+  Program.OwnerEmit.Inputs.left : Program.OwnerEmit.Field s (Program.OwnerEmit.cashAt ma src kind) e.sourceAfter
+  Program.OwnerEmit.Inputs.right : Program.OwnerEmit.Field s (Program.OwnerEmit.cashAt ma dst kind) e.destinationAfter
+constructor:
+  Program.OwnerEmit.Inputs.mk {s : LeanSVM.SvmState} {ma src dst kind : LeanSVM.Ptr} {e : Venue.CashEntry.Movement}
+    (layout : Program.EventBuffer.Layout s) (schema : e.schema = 7) (mode : e.kind = UInt64.toUInt8 kind)
+    (slot : e.slot = s.slot) (domain : Program.Address.Stored s (LeanSVM.AccountView.dataPtr ma + 10) e.domain)
+    (name : Program.Address.Stored s (LeanSVM.AccountView.dataPtr ma + 42) e.owner)
+    (fromKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr src) e.source)
+    (toKey : Program.Address.Stored s (LeanSVM.AccountView.keyPtr dst) e.destination)
+    (sequence : Program.OwnerEmit.Field s (LeanSVM.AccountView.dataPtr ma + 101) e.sequence)
+    (left : Program.OwnerEmit.Field s (Program.OwnerEmit.cashAt ma src kind) e.sourceAfter)
+    (right : Program.OwnerEmit.Field s (Program.OwnerEmit.cashAt ma dst kind) e.destinationAfter) :
+    Program.OwnerEmit.Inputs s ma src dst kind e
+structure Program.OwnerEmit.Emits (s post : LeanSVM.SvmState) (e : Venue.CashEntry.Movement) : Prop
+number of parameters: 3
+fields:
+  Program.OwnerEmit.Emits.trace : Program.OwnerEvents.traceOf post =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Venue.CashWire.movement e])
+  Program.OwnerEmit.Emits.keep : ∀ (x : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat x → post.mem x = s.mem x
+constructor:
+  Program.OwnerEmit.Emits.mk {s post : LeanSVM.SvmState} {e : Venue.CashEntry.Movement}
+    (trace :
+      Program.OwnerEvents.traceOf post =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Venue.CashWire.movement e]))
+    (keep : ∀ (x : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat x → post.mem x = s.mem x) :
+    Program.OwnerEmit.Emits s post e
+@Program.OwnerEmit.emitted : ∀ {s : LeanSVM.SvmState} {ma src dst kind : LeanSVM.Ptr} {e : Venue.CashEntry.Movement},
+  Program.OwnerEmit.Inputs s ma src dst kind e →
+    ∃ post,
+      Program.Owner.emit ma src dst e.amount kind s = LeanSVM.SvmStep.ok () post ∧ Program.OwnerEmit.Emits s post e
+structure Program.OwnerDual.Both (s t : LeanSVM.SvmState) (m p : LeanSVM.Ptr) (xs ys : Venue.Wire.Bytes) : Prop
+number of parameters: 6
+fields:
+  Program.OwnerDual.Both.left : Program.OwnerImage.BytesAt t m xs
+  Program.OwnerDual.Both.right : Program.OwnerImage.BytesAt t p ys
+  Program.OwnerDual.Both.sep : Program.OwnerDual.Apart m p (List.length xs) (List.length ys)
+  Program.OwnerDual.Both.frame : ∀ (x : UInt64),
+      ¬LeanSVM.Verify.inSpanNat m (List.length xs) x →
+        ¬LeanSVM.Verify.inSpanNat p (List.length ys) x → t.mem x = s.mem x
+  Program.OwnerDual.Both.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.OwnerDual.Both.mk {s t : LeanSVM.SvmState} {m p : LeanSVM.Ptr} {xs ys : Venue.Wire.Bytes}
+    (left : Program.OwnerImage.BytesAt t m xs) (right : Program.OwnerImage.BytesAt t p ys)
+    (sep : Program.OwnerDual.Apart m p (List.length xs) (List.length ys))
+    (frame :
+      ∀ (x : UInt64),
+        ¬LeanSVM.Verify.inSpanNat m (List.length xs) x →
+          ¬LeanSVM.Verify.inSpanNat p (List.length ys) x → t.mem x = s.mem x)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.OwnerDual.Both s t m p xs ys
+structure Program.OwnerPay.Headers (s : LeanSVM.SvmState) (ma ip : LeanSVM.Ptr) (a c : Venue.CashWire.Raw)
+  (slot : UInt64) (used : Nat) : Prop
+number of parameters: 7
+fields:
+  Program.OwnerPay.Headers.room : 240 + used < s.stackSp.toNat
+  Program.OwnerPay.Headers.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.OwnerPay.Headers.align : s.stackSp.toNat % 8 = 0
+  Program.OwnerPay.Headers.clock : slot = s.slot
+  Program.OwnerPay.Headers.first : Program.Address.Stored s (LeanSVM.AccountView.keyPtr ma) a.account.key
+  Program.OwnerPay.Headers.second : Program.Address.Stored s (LeanSVM.AccountView.keyPtr ip) c.account.key
+  Program.OwnerPay.Headers.firstEnd : UInt64.toNat (LeanSVM.AccountView.keyPtr ma) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr ma)
+  Program.OwnerPay.Headers.middle : UInt64.toNat (LeanSVM.AccountView.dataPtr ma) + 1698 ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr ip)
+  Program.OwnerPay.Headers.secondEnd : UInt64.toNat (LeanSVM.AccountView.keyPtr ip) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr ip)
+constructor:
+  Program.OwnerPay.Headers.mk {s : LeanSVM.SvmState} {ma ip : LeanSVM.Ptr} {a c : Venue.CashWire.Raw} {slot : UInt64}
+    {used : Nat} (room : 240 + used < s.stackSp.toNat) (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat)
+    (align : s.stackSp.toNat % 8 = 0) (clock : slot = s.slot)
+    (first : Program.Address.Stored s (LeanSVM.AccountView.keyPtr ma) a.account.key)
+    (second : Program.Address.Stored s (LeanSVM.AccountView.keyPtr ip) c.account.key)
+    (firstEnd : UInt64.toNat (LeanSVM.AccountView.keyPtr ma) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr ma))
+    (middle : UInt64.toNat (LeanSVM.AccountView.dataPtr ma) + 1698 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr ip))
+    (secondEnd : UInt64.toNat (LeanSVM.AccountView.keyPtr ip) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr ip)) :
+    Program.OwnerPay.Headers s ma ip a c slot used
+def Program.OwnerFlow.Outcome : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SvmStep Unit → Prop :=
+fun s ma ip o a c slot n pair forward step =>
+  Program.OwnerErrors.reason step = Venue.OwnerFault.first (Program.OwnerFlow.limits a c pair forward n) ∧
+    match step with
+    | LeanSVM.SvmStep.err code t => Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+    | LeanSVM.SvmStep.ok val post =>
+      ∃ l r seq gen,
+        Venue.Transfer.move Venue.Custody.limit (Program.OwnerFlow.src a c pair forward)
+              (Program.OwnerFlow.dst a c pair forward) n =
+            some (l, r) ∧
+          Venue.Transfer.next (Venue.CashWire.word a 101) = some seq ∧
+            (pair = true → Venue.Transfer.next (Venue.CashWire.word c 101) = some gen) ∧
+              Program.OwnerTriple.Effects s post (LeanSVM.AccountView.dataPtr ma) (LeanSVM.AccountView.dataPtr ip)
+                (Program.OwnerFlow.revise a (if forward = true then l else r) seq)
+                (Program.OwnerFlow.update c pair (if forward = true then r else l) gen)
+                [Venue.CashWire.movement
+                    (Program.OwnerPay.event o a c slot (Program.OwnerFlow.kind pair) n seq l r forward)]
+@Program.OwnerFlow.result : ∀ {s t : LeanSVM.SvmState} {ma ip slot : LeanSVM.Ptr} {o a c : Venue.CashWire.Raw}
+  {used : Nat} {pair : Bool},
+  Program.OwnerPay.Headers s ma ip a c slot used →
+    used % 8 = 0 →
+      t.stackSp.toNat + used = s.stackSp.toNat →
+        (∀ (z : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat z → t.mem z = s.mem z) →
+          Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s →
+            Program.OwnerDual.Both t t (LeanSVM.AccountView.dataPtr ma) (LeanSVM.AccountView.dataPtr ip) a.data c.data →
+              List.length a.data = 1698 →
+                (List.length c.data = if pair = true then 1698 else 157) →
+                  Venue.CashWire.key a 42 = o.account.key →
+                    ∀ (n : LeanSVM.Ptr) (forward : Bool),
+                      Program.OwnerFlow.Outcome s ma ip o a c slot n pair forward
+                        (Program.OwnerFlow.run ma ip n pair forward t)
+structure Program.OwnerMove.WireForm (data : Venue.Wire.Bytes) : Prop
+number of parameters: 1
+fields:
+  Program.OwnerMove.WireForm.tag : List.take 8 data = [32, 128, 119, 131, 82, 186, 232, 187]
+  Program.OwnerMove.WireForm.length : List.length data = 17
+  Program.OwnerMove.WireForm.direction : Venue.Wire.read data 16 1 ≤ 1
+constructor:
+  Program.OwnerMove.WireForm.mk {data : Venue.Wire.Bytes}
+    (tag : List.take 8 data = [32, 128, 119, 131, 82, 186, 232, 187]) (length : List.length data = 17)
+    (direction : Venue.Wire.read data 16 1 ≤ 1) : Program.OwnerMove.WireForm data
+structure Program.OwnerMove.Layout (s : LeanSVM.SvmState) (i : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec)
+  (now : Venue.RiskWire.Clock) (used : Nat) : Prop
+number of parameters: 5
+fields:
+  Program.OwnerMove.Layout.room : 240 + used < s.stackSp.toNat
+  Program.OwnerMove.Layout.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.OwnerMove.Layout.align : s.stackSp.toNat % 8 = 0
+  Program.OwnerMove.Layout.clock : now.slot = s.slot.toNat
+  Program.OwnerMove.Layout.firstEnd : UInt64.toNat (LeanSVM.AccountView.keyPtr (Program.OwnerAdmission.acc i xs)) + 32 ≤
+      UInt64.toNat (Program.OwnerEntry.parent i xs)
+  Program.OwnerMove.Layout.middle : UInt64.toNat (Program.OwnerEntry.parent i xs) + 1698 ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr (Program.OwnerThree.other i xs))
+  Program.OwnerMove.Layout.secondEnd : UInt64.toNat (LeanSVM.AccountView.keyPtr (Program.OwnerThree.other i xs)) + 32 ≤
+      UInt64.toNat (Program.OwnerThree.second i xs)
+constructor:
+  Program.OwnerMove.Layout.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {now : Venue.RiskWire.Clock} {used : Nat} (room : 240 + used < s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (align : s.stackSp.toNat % 8 = 0)
+    (clock : now.slot = s.slot.toNat)
+    (firstEnd :
+      UInt64.toNat (LeanSVM.AccountView.keyPtr (Program.OwnerAdmission.acc i xs)) + 32 ≤
+        UInt64.toNat (Program.OwnerEntry.parent i xs))
+    (middle :
+      UInt64.toNat (Program.OwnerEntry.parent i xs) + 1698 ≤
+        UInt64.toNat (LeanSVM.AccountView.keyPtr (Program.OwnerThree.other i xs)))
+    (secondEnd :
+      UInt64.toNat (LeanSVM.AccountView.keyPtr (Program.OwnerThree.other i xs)) + 32 ≤
+        UInt64.toNat (Program.OwnerThree.second i xs)) :
+    Program.OwnerMove.Layout s i xs now used
+@Program.OwnerMove.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {o a c : Venue.CashWire.Raw} {data : Venue.Wire.Bytes} {now : Venue.RiskWire.Clock},
+  Program.OwnerThree.Linked s i xs r o a c 17 data →
+    Program.OwnerMove.WireForm data →
+      Program.OwnerMove.Layout s i xs now 224 →
+        Program.OwnerThree.Initialized r o a c →
+          Program.OwnerTriple.Matches s i xs r now o a c data (Program.Owner.entry i s)
+@Program.OwnerMove.decisions : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {o a c : Venue.CashWire.Raw} {data : Venue.Wire.Bytes} {now : Venue.RiskWire.Clock},
+  Program.OwnerThree.Linked s i xs r o a c 17 data →
+    Program.OwnerMove.WireForm data →
+      Program.OwnerMove.Layout s i xs now 224 → Program.OwnerTriple.Agrees s i xs r now o a c data
+structure Program.OwnerSend.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec)
+  (r : Venue.CashAccounts.Runtime) (o a c : Venue.CashWire.Raw) (data : Venue.Wire.Bytes) : Prop
+number of parameters: 8
+parents:
+  Program.OwnerSend.Linked.toInputView : Program.OwnerThree.InputView s i xs r o a c 16 data
+fields:
+  Program.OwnerThree.InputView.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 16
+  Program.OwnerThree.InputView.count : xs.length = 3
+  Program.OwnerThree.InputView.length : List.length data = UInt64.toNat 16
+  Program.OwnerThree.InputView.ix : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) data
+  Program.OwnerThree.InputView.owner : s.mem (Program.OwnerAdmission.signer i xs) = LeanSVM.ABI.nonDupMarker
+  Program.OwnerThree.InputView.signed : s.readU8 (Program.OwnerAdmission.signer i xs + LeanSVM.ABI.accIsSignerOffset) ≠
+        0 ↔
+      o.signer = true
+  Program.OwnerThree.InputView.first : Program.OwnerMargin.View s (Program.OwnerAdmission.signer i xs)
+      (Program.OwnerAdmission.acc i xs) (Program.OwnerPair.program i xs 16) r o a
+  Program.OwnerThree.InputView.info : Program.OwnerAdmission.Meta s (Program.OwnerThree.other i xs) c
+  Program.OwnerThree.InputView.writable : s.readU8 (Program.OwnerThree.other i xs + LeanSVM.ABI.accIsWritableOffset) ≠
+        0 ↔
+      c.account.writable = true
+  Program.OwnerThree.InputView.above : s.stackSp.toNat ≤
+      UInt64.toNat (Program.OwnerThree.other i xs + LeanSVM.ABI.accIsWritableOffset)
+  Program.OwnerThree.InputView.child : Program.OwnerImage.BytesAt s (Program.OwnerThree.second i xs) c.data
+  Program.OwnerThree.InputView.apart : UInt64.toNat (Program.OwnerEntry.parent i xs) + 1698 ≤
+      UInt64.toNat (Program.OwnerThree.second i xs)
+  Program.OwnerThree.InputView.endData : UInt64.toNat (Program.OwnerThree.second i xs) + List.length c.data ≤
+      UInt64.toNat (Program.OwnerPair.message i xs)
+  Program.OwnerSend.Linked.tag : List.take 8 data = [165, 37, 22, 127, 153, 115, 111, 40]
+  Program.OwnerSend.Linked.size : List.length c.data = 1698
+  Program.OwnerSend.Linked.room : 208 ≤ s.stackSp.toNat
+  Program.OwnerSend.Linked.key : Program.Address.Stored s
+      (LeanSVM.AccountView.keyPtr (Program.OwnerAdmission.signer i xs)) o.account.key
+  Program.OwnerSend.Linked.address : ∀ (t : LeanSVM.SvmState),
+      Program.OwnerThree.Checked s t i xs 16 →
+        r.derive (Program.OwnerAdmission.parentSeed o c) (Venue.CashWire.byte c 9) =
+          Program.Address.margin t (Program.OwnerAdmission.signer i xs) (Program.OwnerThree.other i xs)
+            (Program.OwnerPair.program i xs 16)
+constructor:
+  Program.OwnerSend.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {r : Venue.CashAccounts.Runtime} {o a c : Venue.CashWire.Raw} {data : Venue.Wire.Bytes}
+    (toInputView : Program.OwnerThree.InputView s i xs r o a c 16 data)
+    (tag : List.take 8 data = [165, 37, 22, 127, 153, 115, 111, 40]) (size : List.length c.data = 1698)
+    (room : 208 ≤ s.stackSp.toNat)
+    (key : Program.Address.Stored s (LeanSVM.AccountView.keyPtr (Program.OwnerAdmission.signer i xs)) o.account.key)
+    (address :
+      ∀ (t : LeanSVM.SvmState),
+        Program.OwnerThree.Checked s t i xs 16 →
+          r.derive (Program.OwnerAdmission.parentSeed o c) (Venue.CashWire.byte c 9) =
+            Program.Address.margin t (Program.OwnerAdmission.signer i xs) (Program.OwnerThree.other i xs)
+              (Program.OwnerPair.program i xs 16)) :
+    Program.OwnerSend.Linked s i xs r o a c data
+field notation resolution order:
+  Program.OwnerSend.Linked, Program.OwnerThree.InputView
+def Program.OwnerSend.Initialized : Venue.CashAccounts.Runtime →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun r o a c => Program.OwnerMargin.Initialized r o a ∧ Program.OwnerMargin.Initialized r o c
+@Program.OwnerSend.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {o a c : Venue.CashWire.Raw} {data : Venue.Wire.Bytes} {now : Venue.RiskWire.Clock},
+  Program.OwnerSend.Linked s i xs r o a c data →
+    Program.OwnerMove.Layout s i xs now 208 →
+      Program.OwnerSend.Initialized r o a c →
+        Program.OwnerTriple.Matches s i xs r now o a c data (Program.Owner.entry i s)
+@Program.OwnerSend.decisions : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {r : Venue.CashAccounts.Runtime} {o a c : Venue.CashWire.Raw} {data : Venue.Wire.Bytes} {now : Venue.RiskWire.Clock},
+  Program.OwnerSend.Linked s i xs r o a c data →
+    Program.OwnerMove.Layout s i xs now 208 → Program.OwnerTriple.Agrees s i xs r now o a c data
