@@ -44,6 +44,23 @@ if (governElf) {
     createHash("sha256").update(governElf).digest("hex") + "  govern.so",
   );
 }
+const createElf = process.argv[4] ? readFileSync(process.argv[4]) : undefined;
+if (createElf) {
+  assert.equal(
+    readFileSync("onchain-lean/program/create.sha256", "utf8").trim(),
+    createHash("sha256").update(createElf).digest("hex") + "  create.so",
+  );
+}
+const createSelectors = new Set([
+  "bce9fc6a8692ca5b",
+  "3e53a233424b7ed5",
+  "139b4868a4c00344",
+  "c8835be709c96e94",
+  "daea800f5221ecfd",
+  "015355470d7b2254",
+  "a15d0335be714320",
+  "7cb765f73feadba5",
+]);
 const governanceSelectors = new Set([
   "24dfa262a8d14b97",
   "65af536bc88d9bb6",
@@ -489,19 +506,22 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
   };
   const initial = indices.map((i) => svm.getAccount(keys[i]));
   const selector = Buffer.from(instructionData.slice(0, 8)).toString("hex");
-  const compiled =
-    governElf && governanceSelectors.has(selector)
-      ? new LiteSVM().withSigverify(true).withBlockhashCheck(true)
+  const candidate = governanceSelectors.has(selector)
+    ? governElf
+    : createSelectors.has(selector)
+      ? createElf
       : undefined;
-  if (compiled && governElf) {
-    compiled.addProgram(program, governElf);
+  const compiled = candidate
+    ? new LiteSVM().withSigverify(true).withBlockhashCheck(true)
+    : undefined;
+  if (compiled && candidate) {
+    compiled.addProgram(program, candidate);
     compiled.setClock(clock);
     assert.equal(compiled.latestBlockhash(), svm.latestBlockhash());
     for (const address of keys) {
       if (address === program) continue;
       const a = svm.getAccount(address);
-      assert(a.exists);
-      compiled.setAccount(a);
+      if (a.exists) compiled.setAccount(a);
       assert.deepEqual(compiled.getAccount(address), a, name);
     }
   }
@@ -527,17 +547,19 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     .logs()
     .filter((s) => s.startsWith("Program data: "))
     .map((s) => Array.from(Buffer.from(s.slice(14), "base64")));
-  const calls = meta
-    .innerInstructions()
-    .flat()
-    .map((x) => {
-      const ix = x.instruction();
-      return {
-        program: keys[ix.programIdIndex()],
-        accounts: Array.from(ix.accounts(), (i) => keys[i]),
-        data: Buffer.from(ix.data()),
-      };
-    });
+  const callsFor = (receipt: typeof meta) =>
+    receipt
+      .innerInstructions()
+      .flat()
+      .map((x) => {
+        const ix = x.instruction();
+        return {
+          program: keys[ix.programIdIndex()],
+          accounts: Array.from(ix.accounts(), (i) => keys[i]),
+          data: Buffer.from(ix.data()),
+        };
+      });
+  const calls = callsFor(meta);
   let leanCu = 0;
   if (compiled) {
     const result = compiled.sendTransaction(
@@ -545,13 +567,22 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     );
     const reverted = result instanceof FailedTransactionMetadata;
     const leanMeta = reverted ? result.meta() : result;
-    assert.deepEqual(
-      reverted ? svmInstructionError(result) : null,
-      failed ? svmInstructionError(out) : null,
-      name + " " + leanMeta.logs().join(" "),
-    );
-    assert.equal(leanMeta.innerInstructions().flat().length, 0);
-    assert.equal(calls.length, 0);
+    if (o.rentFailure) {
+      assert(reverted, name);
+      const err = result.err();
+      assert(typeof err === "object" && "accountIndex" in err);
+      assert.equal(
+        err.constructor.name,
+        "TransactionErrorInsufficientFundsForRent",
+      );
+      assert.equal(keys[err.accountIndex], gov.address);
+    } else
+      assert.deepEqual(
+        reverted ? svmInstructionError(result) : null,
+        failed ? svmInstructionError(out) : null,
+        name + " " + leanMeta.logs().join(" "),
+      );
+    assert.deepEqual(callsFor(leanMeta), calls, name + " ordered inner calls");
     assert.deepEqual(
       leanMeta.logs().filter((x) => x.startsWith("Program data: ")),
       meta.logs().filter((x) => x.startsWith("Program data: ")),

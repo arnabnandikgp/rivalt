@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild both schema-7 programs. Keep each --kernel failure visible.
+# Rebuild the schema-7 programs. Keep each --kernel failure visible.
 set -euo pipefail
 if [[ $# -lt 2 || $# -gt 3 || (${3:-} != "" && ${3:-} != --kernel) ]]; then
   echo "usage: $0 COMPILER_DIR RUST_ELF_DIR [--kernel]" >&2
@@ -34,7 +34,8 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
     EventBuffer OwnerEmit OwnerPay OwnerFlow OwnerMove OwnerSend \
     GovernRoute GovernInput GovernCheck GovernLookup GovernRoot GovernMarket GovernGate \
     GovernEdit GovernFive GovernAccess GovernRenew \
-    GovernRisk GovernWords GovernWrites GovernReport GovernEmit GovernCommit ProgramProofs; do
+    GovernRisk GovernWords GovernWrites GovernReport GovernEmit GovernCommit \
+    Create CreateRent ProgramProofs; do
     lean -DautoImplicit=false -DwarningAsError=true -R "$here" -o "$out/$mod.olean" "$here/$mod.lean"
   done
   lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
@@ -43,14 +44,15 @@ build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/l
   leanchecker --fresh ProgramProofs
   "$bin/lean-svm" build Owner Program.Owner.entry --certify -o "$out/owner.so"
   "$bin/lean-svm" build Govern Program.Govern.entry --certify -o "$out/govern.so"
-  (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256")
+  "$bin/lean-svm" build Create Program.Create.entry --certify -o "$out/create.so"
+  (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256")
 )
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
 if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
   failed=0
-  for mod in Owner Govern; do
+  for mod in Owner Govern Create; do
     name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
       >"$out/$name.diag" 2>&1 || failed=1

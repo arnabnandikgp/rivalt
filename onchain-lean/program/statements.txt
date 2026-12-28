@@ -1463,3 +1463,37 @@ fun s i xs e g p d m st a ix step =>
   Program.GovernRisk.Linked s i xs e g p d m st a ix →
     (Program.GovernProof.Success (Program.Govern.entry i s) ↔
       ∃ z, Venue.GovernContract.Contract e ix [g, p, d, m, st, a] z)
+def Program.CreateRent.schedule : LeanSVM.RentSysvar → Venue.Rent.Schedule :=
+fun r => { base := 128 * r.lamportsPerByteYear.toNat, rate := r.lamportsPerByteYear.toNat }
+def Program.CreateRent.Supported : LeanSVM.RentSysvar → UInt64 → Prop :=
+fun r space =>
+  r.exemptionThresholdBits = 4607182418800017408 ∧
+    0 < r.lamportsPerByteYear ∧ space ≤ 10240 ∧ r.lamportsPerByteYear ≤ 9007199254740991 / 10368
+@Program.CreateRent.amount : ∀ {r : LeanSVM.RentSysvar} {space : UInt64},
+  Program.CreateRent.Supported r space →
+    have debit := (space + 128) * r.lamportsPerByteYear;
+    debit.toNat = LeanSVM.rentExemptMinBalance r space.toNat ∧
+      debit.toNat = Venue.Rent.minimum (Program.CreateRent.schedule r) space.toNat ∧ debit.toNat < 2 ^ 53
+structure Program.CreateRent.Layout (s : LeanSVM.SvmState) : Prop
+number of parameters: 1
+fields:
+  Program.CreateRent.Layout.room : 24 < s.stackSp.toNat
+  Program.CreateRent.Layout.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.CreateRent.Layout.aligned : s.stackSp.toNat % 8 = 0
+constructor:
+  Program.CreateRent.Layout.mk {s : LeanSVM.SvmState} (room : 24 < s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (aligned : s.stackSp.toNat % 8 = 0) :
+    Program.CreateRent.Layout s
+def Program.CreateRent.Outcome : LeanSVM.SvmState → UInt64 → LeanSVM.SvmStep UInt64 → Prop :=
+fun s space step =>
+  match step with
+  | LeanSVM.SvmStep.err code t =>
+    ¬Program.CreateRent.Supported s.rent space ∧
+      code = LeanSVM.Err.invalidAccountData ∧ Program.GovernInput.Frame s t 24
+  | LeanSVM.SvmStep.ok debit t =>
+    Program.CreateRent.Supported s.rent space ∧
+      Program.GovernInput.Frame s t 24 ∧
+        debit.toNat = LeanSVM.rentExemptMinBalance s.rent space.toNat ∧
+          debit.toNat = Venue.Rent.minimum (Program.CreateRent.schedule s.rent) space.toNat ∧ debit.toNat < 2 ^ 53
+@Program.CreateRent.payment : ∀ {s : LeanSVM.SvmState},
+  Program.CreateRent.Layout s → ∀ (space : UInt64), Program.CreateRent.Outcome s space (Program.Create.rent space s)

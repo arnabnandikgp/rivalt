@@ -93,3 +93,9 @@ import ProgramProofs
 #print Program.GovernCommit.Agrees
 #check @Program.GovernCommit.receipt
 #check @Program.GovernCommit.accepted
+#print Program.CreateRent.schedule
+#print Program.CreateRent.Supported
+#check @Program.CreateRent.amount
+#print Program.CreateRent.Layout
+#print Program.CreateRent.Outcome
+#check @Program.CreateRent.payment

@@ -10,7 +10,7 @@ These are wire measurements only. Account validity, actual calls, execution cost
 
 The first milestone gives the venue a checked specification and a register of open program obligations. **All full venue handlers and release binaries remain unverified.** The Rust programs remain the implementation. The comparison target is the fresh schema-7 `local-unified` build at `d6f21d3d`, including both maker identities. The schema-6 control, private recovery profiles and the local test oracle have separate evidence. The default financial write gate remains in place.
 
-[Phase 2](PHASE2.md) checks cash arithmetic, cross admission, owner operations and membership. The 64-bit planner agrees with the integer model for every input. The [engine replay](audit/engine.tsv) compares signed Rust to the Lean host on all 34 financial instructions. Ten also ran on signed Lean banks for 1,321 cases. Those ten have conditional receipt proofs and independent Python comparisons. Both binary proofs and complete instruction proofs remain open.
+[Phase 2](PHASE2.md) checks cash arithmetic, cross admission, owner operations and membership. The 64-bit planner agrees with the integer model for every input. The [engine replay](audit/engine.tsv) compares signed Rust to the Lean host on all 34 financial instructions. Eighteen also ran on signed Lean banks for 1,387 cases. The owner and governance instructions have ten conditional receipt proofs and independent Python comparisons. The eight creation instructions share a proof of the rent calculation. All three binary proofs and complete instruction proofs remain open.
 
 ## What has a proof
 

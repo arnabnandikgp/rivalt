@@ -135,6 +135,18 @@ The [Rust constraints](../../programs/clearing/src/inputs.rs) also group the mai
 
 The [version result](../program/GovernInput.lean) covers a properly headed record with an incorrect version. The independent [receipt calculation](../../tests/reference/governance.py) and both signed banks agree on all 89 governance cases, including the nine new context checks. Multiple concurrent account faults and general framework error ordering remain open. The rebuilt 9,744-byte program has [a new digest](../program/govern.sha256). Repeating the binary proof on compiler `bfc8ff5a` still failed at frame separation, including the two-byte store at market offset 81 from [F014](#f014--governance-program-bounds). Read bounds remain open.
 
+## F017 · Creation rent schedule
+
+The first creation build on `2326be18` assumed a rate of 3,480 with a threshold of 2.0 or a rate of 6,960 with a threshold of 1.0. The signed `initialize_protocol` case refused with invalid account data while Rust created a 42-byte record with 863,600 lamports. The local bank exposed a rate of 5,080 and a threshold of 1.0. The debit is (42 + 128) × 5,080. A second hardcoded rate would bind replay to one bank.
+
+[Create](../program/Create.lean) reads the sysvar and restricts the supported threshold, rate and space. [CreateRent](../program/CreateRent.lean) proves exact agreement with both rent calculations in this range and refusal outside it. All 66 signed comparisons now match. Other rent schedules remain unqualified. No clearing or economic change.
+
+## F018 · Creation binary bounds
+
+The [creation program](../program/create.sha256) on compiler `bfc8ff5a` passed lowering and refinement. The separate kernel run stopped at the check for separation between buffer accesses and stack cells or the placement of CPI account information in a stack buffer. Diagnostics accepted `emitted.buffers` and rejected `cell.spill` and `emitted.host`. There was no read-bounds certificate. The diagnostic alone does not identify which memory premise failed.
+
+Reproduce with [the engine check](../program/check-engine.sh) and `--kernel`. Preserve the failed attempt alongside the signed comparisons. The debit theorem establishes neither binary memory bounds nor the effect of the invoked programs. No change to the compiler pin.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.

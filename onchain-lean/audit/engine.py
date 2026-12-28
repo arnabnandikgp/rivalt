@@ -33,6 +33,8 @@ def replay(rust_dir: Path, owner: Path) -> str:
     clearing = rust_dir / "rivalt_v03_clearing.so"
     for driver, program in (("cash", owner), ("admin", owner.with_name("govern.so"))):
         cmd = ["node", "--import", "tsx", f"tests/rpc-contract/lean-{driver}.ts", clearing, program]
+        if driver == "admin":
+            cmd.append(owner.with_name("create.so"))
         trace = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
         for line in trace.stdout.splitlines():
             name, result, calls, rust, size, keys, second, selector = line.split()
