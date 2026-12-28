@@ -7,6 +7,7 @@ import CreateRent
 import CreateSettle
 import CreateSigning
 import CreateMarginEntry
+import CreateLayoutEntry
 import RegisterProof
 import RegisterFlat
 import ObserveRetain

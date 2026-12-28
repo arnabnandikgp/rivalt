@@ -2540,6 +2540,326 @@ fun s i xs e a dom p y id mode step =>
   {mode : UInt8},
   Program.CreateMarginEntry.Linked s i xs e a dom p y id mode →
     Program.CreateMarginEntry.Receipt s i xs e a dom p y id mode (Program.Create.entry i s)
+@[reducible] def Program.CreateLayoutStore.limits : UInt64 → UInt16 → UInt64 → Prop :=
+fun tick shards cap =>
+  0 < tick.toNat ∧ tick.toNat ≤ 1000000000000000 ∧ [1, 2, 4, 8, 16, 32].contains shards.toNat = true ∧ 0 < cap.toNat
+def Program.CreateLayoutStore.guard : UInt64 → UInt16 → UInt64 → Bool :=
+fun tick shards cap =>
+  decide (tick > 0) && decide (tick ≤ 1000000000000000) && decide (shards > 0) && decide (shards ≤ 32) &&
+      shards &&& shards - 1 == 0 &&
+    decide (cap > 0)
+def Program.CreateLayoutStore.terms : UInt64 → UInt16 → UInt64 → Venue.Wire.Bytes :=
+fun tick shards cap =>
+  Venue.Wire.encode 8 tick.toNat ++ Venue.Wire.encode 2 shards.toNat ++ Venue.Wire.encode 8 cap.toNat
+def Program.CreateLayoutStore.record : Venue.Wire.Bytes → Venue.Wire.Bytes → UInt8 → List UInt8 :=
+fun payload args b => [251, 42, 132, 124, 43, 216, 240, 214, 7, b] ++ (payload ++ args)
+Program.CreateLayoutStore.allowed : ∀ (tick : UInt64) (shards : UInt16) (cap : UInt64),
+  Program.CreateLayoutStore.guard tick shards cap = true ↔ Program.CreateLayoutStore.limits tick shards cap
+@Program.CreateLayoutStore.step : ∀ {s : LeanSVM.SvmState} {msg : LeanSVM.Ptr} {tick cap : UInt64} {shards : UInt16},
+  Program.OwnerImage.BytesAt s (msg + 8) (Program.CreateLayoutStore.terms tick shards cap) →
+    Program.CreateLayoutStore.valid msg s =
+      if Program.CreateLayoutStore.limits tick shards cap then LeanSVM.SvmStep.ok () s else LeanSVM.SvmStep.err 6021 s
+@Program.CreateLayoutStore.written : ∀ {s : LeanSVM.SvmState} {d m msg : LeanSVM.Ptr} {payload args : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr d) (Venue.Creation.zeros 64) →
+    Program.OwnerImage.BytesAt s m payload →
+      Program.OwnerImage.BytesAt s msg args →
+        List.length payload = 36 →
+          List.length args = 18 →
+            Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) m 64 36 →
+              Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) msg 64 18 →
+                ∀ (b : UInt8),
+                  ∃ post,
+                    Program.CreateLayoutStore.save d m msg b s = LeanSVM.SvmStep.ok () post ∧
+                      Program.StoreImage.Updated s post (LeanSVM.AccountView.dataPtr d)
+                        (Program.CreateLayoutStore.record payload args b)
+structure Program.CreateLayoutGuard.Protocol (s : LeanSVM.SvmState) (g p pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (a c : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.CreateLayoutGuard.Protocol.info : Program.GovernInput.Image s p c
+  Program.CreateLayoutGuard.Protocol.key : Program.Address.Stored s (LeanSVM.AccountView.keyPtr g) a.account.key
+  Program.CreateLayoutGuard.Protocol.id : Program.Address.Stored s pid e.runtime.clearing
+  Program.CreateLayoutGuard.Protocol.size : List.length c.data = 42
+  Program.CreateLayoutGuard.Protocol.room : 72 ≤ s.stackSp.toNat
+  Program.CreateLayoutGuard.Protocol.address : Program.GovernCheck.Derives e c [[99, 102, 103]]
+      (Program.GovernLookup.protocolResult s p pid)
+constructor:
+  Program.CreateLayoutGuard.Protocol.mk {s : LeanSVM.SvmState} {g p pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {a c : Venue.CashWire.Raw} (info : Program.GovernInput.Image s p c)
+    (key : Program.Address.Stored s (LeanSVM.AccountView.keyPtr g) a.account.key)
+    (id : Program.Address.Stored s pid e.runtime.clearing) (size : List.length c.data = 42)
+    (room : 72 ≤ s.stackSp.toNat)
+    (address : Program.GovernCheck.Derives e c [[99, 102, 103]] (Program.GovernLookup.protocolResult s p pid)) :
+    Program.CreateLayoutGuard.Protocol s g p pid e a c
+def Program.CreateLayoutGuard.Root : Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e a c =>
+  Venue.Governance.record e c [[99, 102, 103]] 42 [45, 39, 101, 43, 115, 72, 131, 40] = true ∧
+    Venue.CashWire.key c 10 = a.account.key
+structure Program.CreateLayoutGuard.Market (s : LeanSVM.SvmState) (m pid : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (a : Venue.CashWire.Raw) : Prop
+number of parameters: 5
+fields:
+  Program.CreateLayoutGuard.Market.info : Program.GovernInput.Image s m a
+  Program.CreateLayoutGuard.Market.id : Program.Address.Stored s pid e.runtime.clearing
+  Program.CreateLayoutGuard.Market.size : List.length a.data = 83
+  Program.CreateLayoutGuard.Market.room : 88 ≤ s.stackSp.toNat
+  Program.CreateLayoutGuard.Market.address : Program.GovernCheck.Derives e a
+      [[109, 97, 114, 107, 101, 116], Venue.Governance.field a 42 4] (Program.GovernLookup.marketResult s m pid)
+constructor:
+  Program.CreateLayoutGuard.Market.mk {s : LeanSVM.SvmState} {m pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {a : Venue.CashWire.Raw} (info : Program.GovernInput.Image s m a)
+    (id : Program.Address.Stored s pid e.runtime.clearing) (size : List.length a.data = 83)
+    (room : 88 ≤ s.stackSp.toNat)
+    (address :
+      Program.GovernCheck.Derives e a [[109, 97, 114, 107, 101, 116], Venue.Governance.field a 42 4]
+        (Program.GovernLookup.marketResult s m pid)) :
+    Program.CreateLayoutGuard.Market s m pid e a
+def Program.CreateLayoutGuard.Listed : Venue.Governance.Env → Venue.CashWire.Raw → Prop :=
+fun e a =>
+  Venue.Governance.record e a [Venue.Creation.seed "market", Venue.Governance.field a 42 4] 83
+      [219, 190, 213, 55, 0, 227, 198, 154] =
+    true
+@Program.CreateLayoutGuard.protocol : ∀ {s : LeanSVM.SvmState} {g p pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a c : Venue.CashWire.Raw},
+  Program.CreateLayoutGuard.Protocol s g p pid e a c →
+    Program.GovernCheck.Spec s (Program.Create.protocolRecord g p pid s) 72 (Program.CreateLayoutGuard.Root e a c)
+@Program.CreateLayoutGuard.listed : ∀ {s : LeanSVM.SvmState} {m pid : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {a : Venue.CashWire.Raw},
+  Program.CreateLayoutGuard.Market s m pid e a →
+    Program.GovernCheck.Spec s (Program.Create.marketRecord m pid s) 88 (Program.CreateLayoutGuard.Listed e a)
+def Program.CreateLayout.ix : UInt64 → UInt16 → UInt64 → Venue.Wire.Bytes :=
+fun tick shards cap => Program.CreateLayout.tag ++ Program.CreateLayoutStore.terms tick shards cap
+def Program.CreateLayout.seeds : Venue.CashWire.Raw → List (List UInt8) :=
+fun m => [Venue.Creation.seed "risk_layout", Venue.Governance.field m 42 4]
+def Program.CreateLayout.initialized : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → UInt16 → UInt64 → UInt8 → Venue.CashWire.Raw :=
+fun e m p tick shards cap b =>
+  {
+    account :=
+      have __src := p.account;
+      { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+    signer := p.signer, executable := p.executable,
+    data :=
+      Program.CreateLayoutStore.record (Venue.Governance.field m 10 36)
+        (Program.CreateLayoutStore.terms tick shards cap) b }
+Program.CreateLayout.host : ∀ (e : Venue.Governance.Env) (a c m p y out : Venue.CashWire.Raw) (tick cap : UInt64)
+  (shards : UInt16),
+  Venue.Creation.dispatch e (Program.CreateLayout.ix tick shards cap) [a, c, m, p, y] = some [a, c, m, out, y] ↔
+    Program.CreateFresh.Ready a p y 0 ∧
+      Program.CreateLayoutGuard.Root e a c ∧
+        Program.CreateLayoutGuard.Listed e m ∧
+          Program.CreateLayoutStore.limits tick shards cap ∧
+            ∃ b,
+              e.derive (Program.CreateLayout.seeds m) = some (p.account.key, b) ∧
+                out = Program.CreateLayout.initialized e m p tick shards cap b
+Program.CreateLayout.parts : ∀ (g p m d sys pid msg : LeanSVM.Ptr),
+  Program.Create.layout g p m d sys pid msg = do
+    Program.Create.fresh g d sys
+    Program.Create.protocolRecord g p pid
+    Program.Create.marketRecord m pid
+    let bs ← Program.CreateLayout.setup m d pid
+    Program.Create.invoke g d sys pid 64 bs.fst
+    Program.CreateLayout.complete m d msg bs.snd
+@Program.CreateLayout.route : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s i xs 26 →
+    xs.length = 5 →
+      s.readU64 (Program.CreateLayout.message i xs) = 6062543345355674369 →
+        Program.Create.entry i s = Program.CreateLayout.issue i xs s
+structure Program.CreateLayoutEntry.Readback (w : LeanSVM.SvmState) (g m d msg : LeanSVM.Ptr)
+  (market : Venue.CashWire.Raw) (tick cap : UInt64) (shards : UInt16) : Prop
+number of parameters: 9
+fields:
+  Program.CreateLayoutEntry.Readback.payload : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr m + 10)
+      (Venue.Governance.field market 10 36)
+  Program.CreateLayoutEntry.Readback.input : Program.OwnerImage.BytesAt w (msg + 8)
+      (Program.CreateLayoutStore.terms tick shards cap)
+  Program.CreateLayoutEntry.Readback.left : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d)
+      (LeanSVM.AccountView.dataPtr m + 10) 64 36
+  Program.CreateLayoutEntry.Readback.right : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 8)
+      64 18
+  Program.CreateLayoutEntry.Readback.debit : UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr d)
+  Program.CreateLayoutEntry.Readback.credit : UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr d)
+constructor:
+  Program.CreateLayoutEntry.Readback.mk {w : LeanSVM.SvmState} {g m d msg : LeanSVM.Ptr} {market : Venue.CashWire.Raw}
+    {tick cap : UInt64} {shards : UInt16}
+    (payload : Program.OwnerImage.BytesAt w (LeanSVM.AccountView.dataPtr m + 10) (Venue.Governance.field market 10 36))
+    (input : Program.OwnerImage.BytesAt w (msg + 8) (Program.CreateLayoutStore.terms tick shards cap))
+    (left : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (LeanSVM.AccountView.dataPtr m + 10) 64 36)
+    (right : Program.CreateMarginStore.Apart (LeanSVM.AccountView.dataPtr d) (msg + 8) 64 18)
+    (debit : UInt64.toNat (g + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d))
+    (credit : UInt64.toNat (d + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr d)) :
+    Program.CreateLayoutEntry.Readback w g m d msg market tick cap shards
+structure Program.CreateLayoutEntry.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (a c m p y : Venue.CashWire.Raw)
+  (tick cap : UInt64) (shards : UInt16) : Prop
+number of parameters: 12
+fields:
+  Program.CreateLayoutEntry.Linked.serialized : LeanSVM.Verify.ValidSerializedInput s i xs 26
+  Program.CreateLayoutEntry.Linked.count : xs.length = 5
+  Program.CreateLayoutEntry.Linked.bytes : Program.OwnerImage.BytesAt s (Program.CreateLayout.message i xs)
+      (Program.CreateLayout.ix tick shards cap)
+  Program.CreateLayoutEntry.Linked.pre : Program.CreateFresh.Linked s (Program.CreateLayout.payer i xs)
+      (Program.CreateLayout.dst i xs) (Program.CreateLayout.system i xs) a p y 0
+  Program.CreateLayoutEntry.Linked.protocol : Program.CreateLayoutGuard.Protocol s (Program.CreateLayout.payer i xs)
+      (Program.CreateLayout.cfg i xs) (Program.CreateLayout.program i xs) e a c
+  Program.CreateLayoutEntry.Linked.market : ∀ (t : LeanSVM.SvmState),
+      Program.CreateLayout.root i xs s = LeanSVM.SvmStep.ok () t →
+        Program.CreateLayoutGuard.Market t (Program.CreateLayout.marketPtr i xs) (Program.CreateLayout.program i xs) e m
+  Program.CreateLayoutEntry.Linked.mapping : ∀ (u : LeanSVM.SvmState),
+      Program.CreateLayoutEntry.Auth s u i xs →
+        Program.CreateSingle.Mapping s (Program.CreateLayout.args u (Program.CreateLayout.marketPtr i xs))
+          (Program.CreateLayout.payer i xs) (Program.CreateLayout.dst i xs) (Program.CreateLayout.system i xs)
+          (Program.CreateLayout.program i xs) (Program.CreateLayout.buf u) 2 64 e a p y (Program.CreateLayout.seeds m)
+  Program.CreateLayoutEntry.Linked.kept : ∀ (u w : LeanSVM.SvmState) (b : UInt8),
+      Program.CreateLayoutEntry.Auth s u i xs →
+        Program.CreateLayoutEntry.Open s u w i xs b →
+          Program.CreateLayoutEntry.Readback w (Program.CreateLayout.payer i xs) (Program.CreateLayout.marketPtr i xs)
+            (Program.CreateLayout.dst i xs) (Program.CreateLayout.message i xs) m tick cap shards
+constructor:
+  Program.CreateLayoutEntry.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c m p y : Venue.CashWire.Raw}
+    {tick cap : UInt64} {shards : UInt16} (serialized : LeanSVM.Verify.ValidSerializedInput s i xs 26)
+    (count : xs.length = 5)
+    (bytes : Program.OwnerImage.BytesAt s (Program.CreateLayout.message i xs) (Program.CreateLayout.ix tick shards cap))
+    (pre :
+      Program.CreateFresh.Linked s (Program.CreateLayout.payer i xs) (Program.CreateLayout.dst i xs)
+        (Program.CreateLayout.system i xs) a p y 0)
+    (protocol :
+      Program.CreateLayoutGuard.Protocol s (Program.CreateLayout.payer i xs) (Program.CreateLayout.cfg i xs)
+        (Program.CreateLayout.program i xs) e a c)
+    (market :
+      ∀ (t : LeanSVM.SvmState),
+        Program.CreateLayout.root i xs s = LeanSVM.SvmStep.ok () t →
+          Program.CreateLayoutGuard.Market t (Program.CreateLayout.marketPtr i xs) (Program.CreateLayout.program i xs) e
+            m)
+    (mapping :
+      ∀ (u : LeanSVM.SvmState),
+        Program.CreateLayoutEntry.Auth s u i xs →
+          Program.CreateSingle.Mapping s (Program.CreateLayout.args u (Program.CreateLayout.marketPtr i xs))
+            (Program.CreateLayout.payer i xs) (Program.CreateLayout.dst i xs) (Program.CreateLayout.system i xs)
+            (Program.CreateLayout.program i xs) (Program.CreateLayout.buf u) 2 64 e a p y
+            (Program.CreateLayout.seeds m))
+    (kept :
+      ∀ (u w : LeanSVM.SvmState) (b : UInt8),
+        Program.CreateLayoutEntry.Auth s u i xs →
+          Program.CreateLayoutEntry.Open s u w i xs b →
+            Program.CreateLayoutEntry.Readback w (Program.CreateLayout.payer i xs) (Program.CreateLayout.marketPtr i xs)
+              (Program.CreateLayout.dst i xs) (Program.CreateLayout.message i xs) m tick cap shards) :
+    Program.CreateLayoutEntry.Linked s i xs e a c m p y tick cap shards
+def Program.CreateLayoutEntry.Auth : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s u i xs =>
+  ∃ t,
+    Program.CreateLayout.root i xs s = LeanSVM.SvmStep.ok () t ∧
+      Program.CreateLayout.listedMarket i xs t = LeanSVM.SvmStep.ok () u
+def Program.CreateLayoutEntry.Effects : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Venue.Governance.Env →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → UInt64 → UInt16 → Prop :=
+fun s post i xs e a c m p y tick cap shards =>
+  Program.CreateBank.cost s 64 ≤ Program.CreateBank.funds s (Program.CreateLayout.payer i xs) ∧
+    Program.CreateBank.funds post (Program.CreateLayout.payer i xs) =
+        Program.CreateBank.funds s (Program.CreateLayout.payer i xs) - Program.CreateBank.cost s 64 ∧
+      Program.CreateBank.funds post (Program.CreateLayout.dst i xs) = Program.CreateBank.cost s 64 ∧
+        Program.CreateBank.funds post (Program.CreateLayout.payer i xs) +
+              Program.CreateBank.funds post (Program.CreateLayout.dst i xs) =
+            Program.CreateBank.funds s (Program.CreateLayout.payer i xs) ∧
+          Program.CreateLayoutStore.limits tick shards cap ∧
+            (∃ k, k ≤ 5 ∧ shards.toNat = 2 ^ k) ∧
+              ∃ w out,
+                Venue.Creation.dispatch e (Program.CreateLayout.ix tick shards cap) [a, c, m, p, y] =
+                    some [a, c, m, out, y] ∧
+                  Program.CreateBank.Allocated w (Program.CreateLayout.payer i xs) (Program.CreateLayout.dst i xs)
+                      (Program.CreateLayout.program i xs) 64 a.account.key e.runtime.clearing
+                      (Program.CreateBank.funds s (Program.CreateLayout.payer i xs)) (Program.CreateBank.cost s 64) ∧
+                    Program.StoreImage.Updated w post (LeanSVM.AccountView.dataPtr (Program.CreateLayout.dst i xs))
+                      out.data
+def Program.CreateLayoutEntry.Allowed : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → UInt64 → UInt16 → Prop :=
+fun s i xs e a c m p y tick cap shards =>
+  Program.CreateBank.cost s 64 ≤ Program.CreateBank.funds s (Program.CreateLayout.payer i xs) ∧
+    ∃ out, Venue.Creation.dispatch e (Program.CreateLayout.ix tick shards cap) [a, c, m, p, y] = some [a, c, m, out, y]
+def Program.CreateLayoutEntry.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → UInt64 → UInt16 → LeanSVM.SvmStep Unit → Prop :=
+fun s i xs e a c m p y tick cap shards step =>
+  match step with
+  | LeanSVM.SvmStep.err code st =>
+    ¬Program.CreateLayoutEntry.Allowed s i xs e a c m p y tick cap shards ∧ Program.OwnerReceipt.visible s step = s
+  | LeanSVM.SvmStep.ok val post => Program.CreateLayoutEntry.Effects s post i xs e a c m p y tick cap shards
+@Program.CreateLayoutEntry.parsed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c m p y : Venue.CashWire.Raw}
+  {tick cap : UInt64} {shards : UInt16},
+  Program.CreateLayoutEntry.Linked s i xs e a c m p y tick cap shards →
+    ∀ (post : LeanSVM.SvmState),
+      Program.Create.entry i s = LeanSVM.SvmStep.ok () post ↔
+        ∃ u b w,
+          Program.CreateLayoutEntry.Auth s u i xs ∧
+            Program.CreateLayoutEntry.Open s u w i xs b ∧
+              Program.CreateLayout.complete (Program.CreateLayout.marketPtr i xs) (Program.CreateLayout.dst i xs)
+                  (Program.CreateLayout.message i xs) b w =
+                LeanSVM.SvmStep.ok () post
+@Program.CreateLayoutEntry.admitted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c m p y : Venue.CashWire.Raw}
+  {tick cap : UInt64} {shards : UInt16},
+  Program.CreateLayoutEntry.Linked s i xs e a c m p y tick cap shards →
+    ∀ (b : UInt8),
+      (∃ u w, Program.CreateLayoutEntry.Auth s u i xs ∧ Program.CreateLayoutEntry.Open s u w i xs b) ↔
+        Program.CreateLayoutGuard.Root e a c ∧
+          Program.CreateLayoutGuard.Listed e m ∧
+            Program.CreateSingle.Permitted s (Program.CreateLayout.payer i xs) 64 e a p y (Program.CreateLayout.seeds m)
+              b
+@Program.CreateLayoutEntry.finished : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c m p y : Venue.CashWire.Raw}
+  {tick cap : UInt64} {shards : UInt16},
+  Program.CreateLayoutEntry.Linked s i xs e a c m p y tick cap shards →
+    ∀ {u w : LeanSVM.SvmState} {b : UInt8},
+      Program.CreateLayoutEntry.Auth s u i xs →
+        Program.CreateLayoutEntry.Open s u w i xs b →
+          have action :=
+            Program.CreateLayout.complete (Program.CreateLayout.marketPtr i xs) (Program.CreateLayout.dst i xs)
+              (Program.CreateLayout.message i xs) b w;
+          (¬Program.CreateLayoutStore.limits tick shards cap → action = LeanSVM.SvmStep.err 6021 w) ∧
+            (Program.CreateLayoutStore.limits tick shards cap →
+              ∃ post,
+                action = LeanSVM.SvmStep.ok () post ∧
+                  Program.StoreImage.Updated w post (LeanSVM.AccountView.dataPtr (Program.CreateLayout.dst i xs))
+                    (Program.CreateLayoutStore.record (Venue.Governance.field m 10 36)
+                      (Program.CreateLayoutStore.terms tick shards cap) b))
+@Program.CreateLayoutEntry.committed : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c m p y : Venue.CashWire.Raw}
+  {tick cap : UInt64} {shards : UInt16},
+  Program.CreateLayoutEntry.Linked s i xs e a c m p y tick cap shards →
+    ∀ {post : LeanSVM.SvmState},
+      Program.Create.entry i s = LeanSVM.SvmStep.ok () post →
+        Program.CreateLayoutEntry.Effects s post i xs e a c m p y tick cap shards
+@Program.CreateLayoutEntry.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c m p y : Venue.CashWire.Raw}
+  {tick cap : UInt64} {shards : UInt16},
+  Program.CreateLayoutEntry.Linked s i xs e a c m p y tick cap shards →
+    ((∃ post, Program.Create.entry i s = LeanSVM.SvmStep.ok () post) ↔
+      Program.CreateLayoutEntry.Allowed s i xs e a c m p y tick cap shards)
+@Program.CreateLayoutEntry.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {a c m p y : Venue.CashWire.Raw}
+  {tick cap : UInt64} {shards : UInt16},
+  Program.CreateLayoutEntry.Linked s i xs e a c m p y tick cap shards →
+    Program.CreateLayoutEntry.Receipt s i xs e a c m p y tick cap shards (Program.Create.entry i s)
 @Program.RegisterProof.mark : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
   Program.OwnerImage.BytesAt s p a.data →
     List.length a.data = 34 →

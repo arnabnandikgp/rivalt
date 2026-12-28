@@ -992,30 +992,43 @@ for (const expiry of [0n, -1n, 10000n, 10001n, (1n << 63n) - 1n]) {
     { error: expiry !== 0n && expiry <= now ? 6001 : undefined },
   );
 }
-for (const shards of [0, 1, 2, 3, 4, 8, 16, 32, 64])
-  for (const tickWidth of [0n, 1n, 10n ** 15n, 10n ** 15n + 1n]) {
-    await compare(
-      `layout-${shards}-${tickWidth}`,
-      c.getConfigureRiskLayoutInstruction({
-        governance,
-        protocol,
-        market,
-        layout,
-        tickWidth,
-        shards,
-        cohortBaseCap: 500n,
-      }),
-      {
-        create: [layout],
-        error:
-          tickWidth > 0n &&
-          tickWidth <= 10n ** 15n &&
-          [1, 2, 4, 8, 16, 32].includes(shards)
-            ? undefined
-            : 6021,
-      },
-    );
+const layoutInstruction = (
+  tickWidth: bigint,
+  shards: number,
+  cohortBaseCap: bigint,
+) =>
+  c.getConfigureRiskLayoutInstruction({
+    governance,
+    protocol,
+    market,
+    layout,
+    tickWidth,
+    shards,
+    cohortBaseCap,
+  });
+for (const shards of [0, 1, 2, 3, 4, 8, 16, 31, 32, 33, 64, 65_535]) {
+  for (const tickWidth of [0n, 1n, 10n ** 15n, 10n ** 15n + 1n, high]) {
+    for (const cap of [0n, 1n, 500n, high]) {
+      const valid =
+        tickWidth > 0n &&
+        tickWidth <= 10n ** 15n &&
+        [1, 2, 4, 8, 16, 32].includes(shards) &&
+        cap > 0n;
+      await compare(
+        `layout-${shards}-${tickWidth}-${cap}`,
+        layoutInstruction(tickWidth, shards, cap),
+        { create: [layout], error: valid ? undefined : 6021 },
+      );
+    }
   }
+}
+for (const options of creationBudgets(64n)) {
+  await compare(
+    "layout-budget-" + options.budget,
+    layoutInstruction(1n, 32, 1n),
+    { create: [layout], ...options },
+  );
+}
 for (const status of [0, 1, 2, 3])
   for (const target of [0, 1, 2, 3, 4, 255]) {
     const ok = ["0-1", "1-0", "2-3"].includes(status + "-" + target);
