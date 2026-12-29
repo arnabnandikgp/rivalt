@@ -620,6 +620,16 @@ The original seven [protocol cases](#protocol-initialization) had three commits 
 
 The [39 baseline cases](#signing-domain-initialization) and [70 layout comparisons](#account-creation-across-the-signed-input) matched the schema-7 local-unified Rust and Lean banks, host and Python. The layouts included five commits and 65 refusals with repeated controls. Peaks were 1,487 bytes, ten keys, 4,024 Rust CU and 8,135 Lean CU.
 
+### Risk layout across the signed input
+
+[BankRiskLayoutStart](program/BankRiskLayoutStart.lean) derives the five original accounts from the signed route. A writable governance signer must match the protocol. The market supplies the 32-byte domain and four-byte identifier. The writable fresh layout starts unfunded. System is last. The signed argument prefix is 26 bytes including the discriminator. [The read proof](program/BankRiskLayoutRead.lean) recovers both the market fields and all 18 argument bytes after the provisional allocation, even with an instruction suffix.
+
+[BankRiskLayoutSigned.complete and refused](program/BankRiskLayoutSigned.lean) show both directions of [admission](program/BankRiskLayoutDecision.lean). The width must be in 1 through 10¹⁵, the shard count must be 2 to a power from zero through five and the unsigned cap must be positive. [A failed range check](program/BankRiskLayoutIssue.lean) returns 6021 after allocation. The common [refusal proof](program/BankCreationFailure.lean) covers errors before and after the call. The visible projection restores the input on error. Success writes exactly 64 data bytes, conserves the two rent balances, emits nothing and preserves the rest of memory above scratch outside the permitted writes. No positions, clearing balances or claims change.
+
+The proof assumes valid serialization, canonical aliases, the clearing ID, passive clearing data, at least 584 bytes of scratch, address correspondence and the System service and memory contracts. [Settlement](program/BankCreationRent.lean) assumes a supported schedule and an initially exempt empty System payer with fees paid separately. A positive balance below exemption reverses an otherwise successful creation. Exact CPI buffers, priority among simultaneous faults and binary certification remain open.
+
+The [245 baseline cases](#risk-layout-creation) and [56 layout cases](#account-creation-across-the-signed-input) matched the schema-7 local-unified Rust and Lean banks, host and Python. Layouts included five commits and 51 refusals with repeated controls. Peaks were 1,473 bytes, ten keys, 4,628 Rust CU and 11,139 Lean CU.
+
 ### Registry across the signed input
 
 [BankRegWire](program/BankRegWire.lean) selects the schema-7 `local-unified` rule by the eight signed discriminator bytes. Directory root, child, page and cross registration require four accounts. The residual requires five and the position record six. [BankRegTerms](program/BankRegTerms.lean) recovers the arguments from the 11-, 17-, 16- and 8-byte prefixes including signed page bits. Every route locates the receiver after the entire instruction, including any suffix. Missing declared accounts take priority over short arguments on these selectors. Both refuse before allocation.

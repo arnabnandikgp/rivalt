@@ -353,7 +353,9 @@ run_cmd do
             `BankMarginDecision,`BankCreationRent,`BankCreationTrial,
             `BankCreationOrder,`BankCreationFailure,`BankMarginSigned,
             `BankCreationAccess,`BankSignStart,`BankSignRead,
-            `BankSignDecision,`BankGenesisSigned].contains mod do continue
+            `BankSignDecision,`BankGenesisSigned,
+            `BankCreationParent,`BankRiskLayoutStart,`BankRiskLayoutRead,
+            `BankRiskLayoutIssue,`BankRiskLayoutDecision,`BankRiskLayoutSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2200,5 +2202,16 @@ run_cmd do
       ``Program.BankSignRead.readback,``Program.BankSignDecision.rows,
       ``Program.BankSignDecision.same,``Program.BankSignDecision.commit,
       ``Program.BankSignDecision.decision,``Program.BankGenesisSigned.refused,
-      ``Program.BankGenesisSigned.complete,``Program.BankGenesisSigned.settled] do
+      ``Program.BankGenesisSigned.complete,``Program.BankGenesisSigned.settled,
+      ``Program.BankCreationParent.protocol,``Program.BankCreationParent.market,
+      ``Program.BankCreationParent.data,``Program.BankCreationParent.listed,
+      ``Program.BankRiskLayoutStart.unique,``Program.BankRiskLayoutStart.area,
+      ``Program.BankRiskLayoutStart.required,``Program.BankRiskLayoutRead.table,
+      ``Program.BankRiskLayoutRead.pre,``Program.BankRiskLayoutRead.link,
+      ``Program.BankRiskLayoutRead.market,``Program.BankRiskLayoutRead.frame,
+      ``Program.BankRiskLayoutRead.mapping,``Program.BankRiskLayoutRead.readback,
+      ``Program.BankRiskLayoutIssue.parsed,``Program.BankRiskLayoutIssue.admitted,
+      ``Program.BankRiskLayoutIssue.finished,``Program.BankRiskLayoutDecision.commit,
+      ``Program.BankRiskLayoutDecision.decision,``Program.BankRiskLayoutSigned.refused,
+      ``Program.BankRiskLayoutSigned.complete,``Program.BankRiskLayoutSigned.settled] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
