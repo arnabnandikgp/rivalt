@@ -344,7 +344,11 @@ run_cmd do
             `BankExecReport,`BankExecOutcome,`BankExecFailure,
             `BankExecCrossSigned,`BankExecPosition,`BankExecFields,
             `BankExecPositionSigned,`BankResidualArea,`BankResidualInput,
-            `BankResidualLink,`BankResidualFailure,`BankResidualSigned].contains mod do continue
+            `BankResidualLink,`BankResidualFailure,`BankResidualSigned,
+            `CreateWire,`BankCreateWire,`BankCreateExtra,
+            `BankCreateRoute,`BankCreateFresh,`BankProtocolStart,
+            `BankCreateImage,`BankProtocolDecision,`BankCreateStopCode,
+            `BankProtocolTrial,`BankProtocolSettle,`BankProtocolSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2151,5 +2155,23 @@ run_cmd do
       ``Program.BankResidualLink.link,``Program.BankResidualLink.contract,
       ``Program.BankResidualFailure.beginStep,``Program.BankResidualFailure.failed,
       ``Program.BankResidualSigned.output,``Program.BankResidualSigned.refused,
-      ``Program.BankResidualSigned.complete] do
+      ``Program.BankResidualSigned.complete,
+      ``Program.BankCreateWire.route,``Program.BankCreateWire.selected,
+      ``Program.BankCreateWire.argument,``Program.BankCreateWire.decode,
+      ``Program.BankCreateExtra.scan,``Program.BankCreateExtra.impossible,
+      ``Program.BankCreateExtra.gate,``Program.BankCreateExtra.surplus,
+      ``Program.BankCreateExtra.required,``Program.BankCreateExtra.refused,
+      ``Program.BankCreateRoute.route,``Program.BankCreateRoute.iff_body,
+      ``Program.BankCreateFresh.linked,``Program.BankCreateFresh.fresh,
+      ``Program.BankCreateFresh.required,``Program.BankProtocolStart.unique,
+      ``Program.BankProtocolStart.area,``Program.BankProtocolStart.required,
+      ``Program.BankProtocolStart.table,``Program.BankProtocolStart.link,
+      ``Program.BankCreateImage.single,``Program.BankProtocolDecision.canonical,
+      ``Program.BankProtocolDecision.rows,``Program.BankProtocolDecision.decision,
+      ``Program.BankProtocolDecision.output,``Program.BankCreateStopCode.scan,
+      ``Program.BankCreateStopCode.rejected,``Program.BankCreateStopCode.prefixFailure,
+      ``Program.BankProtocolTrial.order,``Program.BankProtocolTrial.failed,
+      ``Program.BankProtocolSettle.inventory,``Program.BankProtocolSettle.settled,
+      ``Program.BankProtocolSigned.refused,``Program.BankProtocolSigned.complete,
+      ``Program.BankProtocolSigned.foreignSigner] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

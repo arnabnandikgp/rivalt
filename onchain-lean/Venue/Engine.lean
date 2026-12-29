@@ -125,7 +125,7 @@ def run (f : Family) (i : Inputs) (ix : Bytes) (xs : List Raw) : Report :=
     let (ok,post,events) := OwnerContract.receipt e.runtime e.clock ix xs
     ⟨ok,post,events,none⟩
   | .governance => finish xs (Governance.dispatch e (GovernArgs.arguments ix) xs)
-  | .creation => finish xs ((Creation.dispatch e ix xs).map fun post => (post,[]))
+  | .creation => finish xs ((Creation.dispatch e (Creation.arguments ix) xs).map fun post => (post,[]))
   | .registry => finish xs (Registry.dispatch e i.digest (Registry.arguments ix) xs)
   | .activation => finish xs (Activation.dispatch e ix xs)
   | .observation => finish xs (Observation.dispatch e i.oracle i.feed (Observation.arguments ix) xs)

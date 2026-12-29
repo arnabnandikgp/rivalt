@@ -49189,3 +49189,816 @@ fun s p xs len code post =>
       Program.BankExecOutcome.Receipt s p xs len Program.BankRegWire.Op.residual e keys hash
         (Program.BankResidualInput.Shape xs (Program.BankObserved.receiver s p xs len) len)
         (Program.BankResidualFailure.Refusal s p xs len) (Program.RegisterWire.entry p s)
+def Venue.Creation.shape : Venue.Wire.Bytes → Nat × Nat × Nat :=
+fun ix =>
+  have tag := List.take 8 ix;
+  if (tag == [188, 233, 252, 106, 134, 146, 202, 91]) = true then (3, 8, 8)
+  else
+    if (tag == [19, 155, 72, 104, 164, 192, 3, 68]) = true then (4, 13, 13)
+    else
+      if (tag == [200, 131, 91, 231, 9, 201, 110, 148]) = true then (5, 10, 10)
+      else
+        if (tag == [1, 83, 85, 71, 13, 123, 34, 84]) = true then (5, 8, 26)
+        else
+          if (tag == [62, 83, 162, 51, 66, 75, 126, 213]) = true then (5, 8, 40)
+          else
+            if (tag == [218, 234, 128, 15, 82, 33, 236, 253]) = true then (6, 41, 49)
+            else
+              if (tag == [161, 93, 3, 53, 190, 113, 67, 32]) = true then (6, 12, 13)
+              else if (tag == [124, 183, 101, 247, 63, 234, 219, 165]) = true then (9, 10, 10) else (0, 0, 0)
+def Venue.Creation.arguments : Venue.Wire.Bytes → List UInt8 :=
+fun ix => List.take (Venue.Creation.shape ix).snd.snd ix
+def Program.Create.prepareProtocol : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → (UInt8 → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun payer dst sys pid finish => do
+  Program.Create.fresh payer dst sys
+  let seeds ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU32 seeds 145 6776419
+  Program.Owner.seed seeds 0 (seeds + 145) 3
+  let bump ← Program.Create.find dst pid seeds 1
+  Program.Create.invoke payer dst sys pid 42 seeds
+  finish bump
+def Program.Create.prepareMargin : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → (UInt8 → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun payer dst sys pid ix finish => do
+  Program.Create.fresh payer dst sys
+  let seeds ← LeanSVM.stackAlloc 160
+  have k : LeanSVM.Ptr := LeanSVM.AccountView.keyPtr payer
+  LeanSVM.storeU64 seeds 145 121398986170733
+  Program.Owner.seed seeds 0 (seeds + 145) 6
+  Program.Owner.seed seeds 16 k 32
+  Program.Owner.seed seeds 32 (ix + 8) 4
+  let bump ← Program.Create.find dst pid seeds 3
+  Program.Create.invoke payer dst sys pid 1698 seeds
+  finish bump
+def Program.Create.prepareIsolated : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → (UInt8 → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun payer ma m dst sys pid ix finish => do
+  Program.Create.fresh payer dst sys
+  let seeds ← LeanSVM.stackAlloc 160
+  have k : LeanSVM.Ptr := LeanSVM.AccountView.keyPtr ma
+  have mid : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr m + 42
+  LeanSVM.storeU32 seeds 145 7304041
+  Program.Owner.seed seeds 0 (seeds + 145) 3
+  Program.Owner.seed seeds 16 k 32
+  Program.Owner.seed seeds 32 mid 4
+  Program.Owner.seed seeds 48 (ix + 8) 2
+  let bump ← Program.Create.find dst pid seeds 4
+  Program.Create.invoke payer dst sys pid 157 seeds
+  finish bump
+def Program.Create.prepareLayout : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → (UInt8 → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun payer protocol m dst sys pid finish => do
+  Program.Create.fresh payer dst sys
+  Program.Create.protocolRecord payer protocol pid
+  Program.Create.marketRecord m pid
+  let seeds ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 seeds 145 8746391108410632562
+  LeanSVM.storeU32 seeds 153 7632239
+  Program.Owner.seed seeds 0 (seeds + 145) 11
+  Program.Owner.seed seeds 16 (LeanSVM.AccountView.dataPtr m + 42) 4
+  let bump ← Program.Create.find dst pid seeds 2
+  Program.Create.invoke payer dst sys pid 64 seeds
+  finish bump
+def Program.Create.prepareSigning : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → (UInt8 → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun payer domain dst sys pid finish => do
+  Program.Create.fresh payer dst sys
+  let seeds ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU32 seeds 145 1852270963
+  Program.Owner.seed seeds 0 (seeds + 145) 4
+  have d : LeanSVM.Ptr := LeanSVM.AccountView.keyPtr domain
+  Program.Owner.seed seeds 16 d 32
+  let bump ← Program.Create.find dst pid seeds 2
+  Program.Create.invoke payer dst sys pid 76 seeds
+  finish bump
+def Program.Create.prepareGrant : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → (UInt8 → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun payer d m dst sys pid ix finish => do
+  Program.Create.fresh payer dst sys
+  Program.Create.marketRecord m pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr m + 10) (LeanSVM.AccountView.keyPtr d)
+  have mid : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr m + 42
+  let seeds ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU32 seeds 145 1701605234
+  Program.Owner.seed seeds 0 (seeds + 145) 4
+  Program.Owner.seed seeds 16 (LeanSVM.AccountView.dataPtr d + 10) 2
+  Program.Owner.seed seeds 32 mid 4
+  Program.Owner.seed seeds 48 (ix + 8) 1
+  Program.Owner.seed seeds 64 (ix + 9) 32
+  let bump ← Program.Create.find dst pid seeds 5
+  Program.Create.invoke payer dst sys pid 88 seeds
+  finish bump
+def Program.Create.prepareListing : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → (UInt8 → UInt8 → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun payer d m st sys pid ix finish => do
+  LeanSVM.requireWritable d
+  Program.Create.fresh payer m sys
+  Program.Create.fresh payer st sys
+  let seeds ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 seeds 145 127978943177069
+  Program.Owner.seed seeds 0 (seeds + 145) 6
+  Program.Owner.seed seeds 16 (ix + 8) 4
+  let mb ← Program.Create.find m pid seeds 2
+  Program.Create.invoke payer m sys pid 83 seeds
+  LeanSVM.storeU64 seeds 145 111550525633389
+  let sb ← Program.Create.find st pid seeds 2
+  Program.Create.invoke payer st sys pid 51 seeds
+  finish mb sb
+def Program.Create.prepareDomain : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr → (UInt8 → UInt8 → UInt8 → UInt8 → LeanSVM.SolanaM Unit) → LeanSVM.SolanaM Unit :=
+fun g p mint d auth vault ledger token sys pid ix finish => do
+  Program.Create.protocolRecord g p pid
+  let db ← Program.Create.domainAccount g d sys pid ix
+  let ab ← Program.Create.vaultAuthority auth pid ix
+  let vb ← Program.Create.vaultAccount g mint auth vault token sys pid ix
+  let lb ← Program.Create.cashAccount g ledger sys pid ix
+  finish db ab vb lb
+def Program.Create.collateral : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g p mint d auth vault ledger token sys pid ix =>
+  Program.Create.prepareDomain g p mint d auth vault ledger token sys pid ix fun db ab vb lb =>
+    have m := LeanSVM.AccountView.dataPtr mint;
+    do
+    let __do_lift ← LeanSVM.loadU8 m 44
+    let __do_lift_1 ← LeanSVM.loadU8 m 45
+    let __do_lift_2 ← LeanSVM.loadU32 m 46
+    LeanSVM.SolanaM.require (__do_lift == 6 && __do_lift_1 == 1 && __do_lift_2 == 0) 6003
+    let __do_lift ← LeanSVM.loadU16 ix 8
+    LeanSVM.SolanaM.require (__do_lift == 0) 6002
+    Program.Create.init d 1977970369459896231 db
+    have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr d
+    LeanSVM.memcpy (a + 12) (LeanSVM.AccountView.keyPtr mint) 32
+    LeanSVM.memcpy (a + 44) (LeanSVM.AccountView.keyPtr vault) 32
+    LeanSVM.storeU8 a 76 vb
+    LeanSVM.storeU8 a 77 ab
+    Program.Create.init ledger 11205525030561397375 lb
+    LeanSVM.memcpy (LeanSVM.AccountView.dataPtr ledger + 10) (LeanSVM.AccountView.keyPtr d) 32
+@[irreducible] def Program.CreateWire.extra : LeanSVM.Ptr →
+  LeanSVM.Ptr → UInt8 → UInt8 → UInt8 → LeanSVM.SolanaM Unit :=
+fun cursor remaining a b c => Program.CreateWire.extra._unary a b c ⟨cursor, remaining⟩
+def Program.CreateWire.stop : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → UInt8 → LeanSVM.SolanaM Unit :=
+fun cursor n len required a b c => do
+  LeanSVM.SolanaM.require (decide (len ≥ required)) LeanSVM.Err.invalidInstructionData
+  Program.CreateWire.extra cursor n a b c
+def Program.CreateWire.protocol : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input n len => do
+  let __x ← LeanSVM.Input.parse3 input
+  match __x with
+    | (g, d, y, fst, pid) =>
+      if (n == 3 && decide (len ≥ 8)) = true then Program.Create.protocol g d y pid
+      else Program.Create.prepareProtocol g d y pid fun x => Program.CreateWire.stop y (n - 3) len 8 1 0 0
+def Program.CreateWire.margin : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input n len => do
+  let __x ← LeanSVM.Input.parse4 input
+  match __x with
+    | (g, d, a, y, ix, pid) =>
+      if (n == 4 && decide (len ≥ 13)) = true then Program.Create.margin g d a y pid ix.ptr
+      else Program.Create.prepareMargin g a y pid ix.ptr fun x => Program.CreateWire.stop y (n - 4) len 13 2 0 0
+def Program.CreateWire.isolated : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input n len => do
+  let __x ← LeanSVM.Input.parse5 input
+  match __x with
+    | (g, m, a, d, y, ix, pid) =>
+      if (n == 5 && decide (len ≥ 10)) = true then Program.Create.isolated g m a d y pid ix.ptr
+      else Program.Create.prepareIsolated g m a d y pid ix.ptr fun x => Program.CreateWire.stop y (n - 5) len 10 1 3 0
+def Program.CreateWire.layout : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input n len => do
+  let __x ← LeanSVM.Input.parse5 input
+  match __x with
+    | (g, p, m, d, y, ix, pid) =>
+      if (n == 5 && decide (len ≥ 26)) = true then Program.Create.layout g p m d y pid ix.ptr
+      else Program.Create.prepareLayout g p m d y pid fun x => Program.CreateWire.stop y (n - 5) len 26 3 0 0
+def Program.CreateWire.signing : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input n len => do
+  let __x ← LeanSVM.Input.parse5 input
+  match __x with
+    | (g, p, d, a, y, ix, pid) => do
+      Program.Govern.authority g p d pid
+      if (n == 5 && decide (len ≥ 40)) = true then Program.Create.signing g d a y pid ix.ptr
+        else Program.Create.prepareSigning g d a y pid fun x => Program.CreateWire.stop y (n - 5) len 40 3 0 0
+def Program.CreateWire.grant : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input n len => do
+  let __x ← LeanSVM.Input.parse6 input
+  match __x with
+    | (g, p, d, m, a, y, ix, pid) => do
+      Program.Govern.authority g p d pid
+      if (n == 6 && decide (len ≥ 49)) = true then Program.Create.grant g d m a y pid ix.ptr
+        else Program.Create.prepareGrant g d m a y pid ix.ptr fun x => Program.CreateWire.stop y (n - 6) len 49 4 0 0
+def Program.CreateWire.listing : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input n len => do
+  let __x ← LeanSVM.Input.parse6 input
+  match __x with
+    | (g, p, d, m, a, y, ix, pid) => do
+      Program.Govern.authority g p d pid
+      if (n == 6 && decide (len ≥ 13)) = true then Program.Create.listing g d m a y pid ix.ptr
+        else
+          Program.Create.prepareListing g d m a y pid ix.ptr fun x x_1 => Program.CreateWire.stop y (n - 6) len 13 2 3 4
+def Program.CreateWire.domain : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input n len => do
+  let __x ← LeanSVM.Input.parse9 input
+  match __x with
+    | (g, p, mint, d, auth, vault, ledger, token, y, ix, pid) =>
+      if (n == 9 && decide (len ≥ 10)) = true then
+        Program.Create.collateral g p mint d auth vault ledger token y pid ix.ptr
+      else
+        Program.Create.prepareDomain g p mint d auth vault ledger token y pid ix.ptr fun x x_1 x_2 x_3 =>
+          Program.CreateWire.stop y (n - 9) len 10 3 5 6
+def Program.CreateWire.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let n ← LeanSVM.Input.numAccounts input
+  let after ← LeanSVM.Input.skipAccounts (LeanSVM.Input.firstAccount input) n
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+  let tag ← LeanSVM.rawLoadU64 (after + 8)
+  if (tag == 6614260108765227452) = true then do
+      LeanSVM.SolanaM.require (decide (n ≥ 3)) LeanSVM.Err.notEnoughAccountKeys
+      LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      Program.CreateWire.protocol input n len
+    else
+      if (tag == 4900972631865989907) = true then do
+        LeanSVM.SolanaM.require (decide (n ≥ 4)) LeanSVM.Err.notEnoughAccountKeys
+        LeanSVM.SolanaM.require (decide (len ≥ 13)) LeanSVM.Err.invalidInstructionData
+        Program.CreateWire.margin input n len
+      else
+        if (tag == 10695707209424929736) = true then do
+          LeanSVM.SolanaM.require (decide (n ≥ 5)) LeanSVM.Err.notEnoughAccountKeys
+          LeanSVM.SolanaM.require (decide (len ≥ 10)) LeanSVM.Err.invalidInstructionData
+          Program.CreateWire.isolated input n len
+        else
+          if (tag == 6062543345355674369) = true then do
+            LeanSVM.SolanaM.require (decide (n ≥ 5)) LeanSVM.Err.notEnoughAccountKeys
+            LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+            Program.CreateWire.layout input n len
+          else
+            if (tag == 15383816124850393918) = true then do
+              LeanSVM.SolanaM.require (decide (n ≥ 5)) LeanSVM.Err.notEnoughAccountKeys
+              LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+              Program.CreateWire.signing input n len
+            else
+              if (tag == 18297036022430624474) = true then do
+                LeanSVM.SolanaM.require (decide (n ≥ 6)) LeanSVM.Err.notEnoughAccountKeys
+                LeanSVM.SolanaM.require (decide (len ≥ 41)) LeanSVM.Err.invalidInstructionData
+                Program.CreateWire.grant input n len
+              else
+                if (tag == 2324826894400445857) = true then do
+                  LeanSVM.SolanaM.require (decide (n ≥ 6)) LeanSVM.Err.notEnoughAccountKeys
+                  LeanSVM.SolanaM.require (decide (len ≥ 12)) LeanSVM.Err.invalidInstructionData
+                  Program.CreateWire.listing input n len
+                else do
+                  LeanSVM.SolanaM.require (tag == 11951403596612220796) LeanSVM.Err.invalidInstructionData
+                  LeanSVM.SolanaM.require (decide (n ≥ 9)) LeanSVM.Err.notEnoughAccountKeys
+                  LeanSVM.SolanaM.require (decide (len ≥ 10)) LeanSVM.Err.invalidInstructionData
+                  Program.CreateWire.domain input n len
+inductive Program.BankCreateWire.Op : Type
+number of parameters: 0
+constructors:
+Program.BankCreateWire.Op.protocol : Program.BankCreateWire.Op
+Program.BankCreateWire.Op.margin : Program.BankCreateWire.Op
+Program.BankCreateWire.Op.isolated : Program.BankCreateWire.Op
+Program.BankCreateWire.Op.layout : Program.BankCreateWire.Op
+Program.BankCreateWire.Op.signing : Program.BankCreateWire.Op
+Program.BankCreateWire.Op.grant : Program.BankCreateWire.Op
+Program.BankCreateWire.Op.listing : Program.BankCreateWire.Op
+Program.BankCreateWire.Op.domain : Program.BankCreateWire.Op
+def Program.BankCreateWire.word : Program.BankCreateWire.Op → LeanSVM.Ptr :=
+fun x =>
+  match x with
+  | Program.BankCreateWire.Op.protocol => 6614260108765227452
+  | Program.BankCreateWire.Op.margin => 4900972631865989907
+  | Program.BankCreateWire.Op.isolated => 10695707209424929736
+  | Program.BankCreateWire.Op.layout => 6062543345355674369
+  | Program.BankCreateWire.Op.signing => 15383816124850393918
+  | Program.BankCreateWire.Op.grant => 18297036022430624474
+  | Program.BankCreateWire.Op.listing => 2324826894400445857
+  | Program.BankCreateWire.Op.domain => 11951403596612220796
+def Program.BankCreateWire.count : Program.BankCreateWire.Op → Nat :=
+fun x =>
+  match x with
+  | Program.BankCreateWire.Op.protocol => 3
+  | Program.BankCreateWire.Op.margin => 4
+  | Program.BankCreateWire.Op.isolated => 5
+  | Program.BankCreateWire.Op.layout => 5
+  | Program.BankCreateWire.Op.signing => 5
+  | Program.BankCreateWire.Op.grant => 6
+  | Program.BankCreateWire.Op.listing => 6
+  | Program.BankCreateWire.Op.domain => 9
+def Program.BankCreateWire.contextWidth : Program.BankCreateWire.Op → Nat :=
+fun x =>
+  match x with
+  | Program.BankCreateWire.Op.protocol => 8
+  | Program.BankCreateWire.Op.margin => 13
+  | Program.BankCreateWire.Op.isolated => 10
+  | Program.BankCreateWire.Op.layout => 8
+  | Program.BankCreateWire.Op.signing => 8
+  | Program.BankCreateWire.Op.grant => 41
+  | Program.BankCreateWire.Op.listing => 12
+  | Program.BankCreateWire.Op.domain => 10
+def Program.BankCreateWire.width : Program.BankCreateWire.Op → Nat :=
+fun x =>
+  match x with
+  | Program.BankCreateWire.Op.protocol => 8
+  | Program.BankCreateWire.Op.margin => 13
+  | Program.BankCreateWire.Op.isolated => 10
+  | Program.BankCreateWire.Op.layout => 26
+  | Program.BankCreateWire.Op.signing => 40
+  | Program.BankCreateWire.Op.grant => 49
+  | Program.BankCreateWire.Op.listing => 13
+  | Program.BankCreateWire.Op.domain => 10
+def Program.BankCreateWire.step : Program.BankCreateWire.Op →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun x =>
+  match (motive := Program.BankCreateWire.Op → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit) x with
+  | Program.BankCreateWire.Op.protocol => Program.CreateWire.protocol
+  | Program.BankCreateWire.Op.margin => Program.CreateWire.margin
+  | Program.BankCreateWire.Op.isolated => Program.CreateWire.isolated
+  | Program.BankCreateWire.Op.layout => Program.CreateWire.layout
+  | Program.BankCreateWire.Op.signing => Program.CreateWire.signing
+  | Program.BankCreateWire.Op.grant => Program.CreateWire.grant
+  | Program.BankCreateWire.Op.listing => Program.CreateWire.listing
+  | Program.BankCreateWire.Op.domain => Program.CreateWire.domain
+def Program.BankCreateWire.choose : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p n len tag =>
+  if (tag == 6614260108765227452) = true then do
+    LeanSVM.SolanaM.require (decide (n ≥ 3)) LeanSVM.Err.notEnoughAccountKeys
+    LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+    Program.CreateWire.protocol p n len
+  else
+    if (tag == 4900972631865989907) = true then do
+      LeanSVM.SolanaM.require (decide (n ≥ 4)) LeanSVM.Err.notEnoughAccountKeys
+      LeanSVM.SolanaM.require (decide (len ≥ 13)) LeanSVM.Err.invalidInstructionData
+      Program.CreateWire.margin p n len
+    else
+      if (tag == 10695707209424929736) = true then do
+        LeanSVM.SolanaM.require (decide (n ≥ 5)) LeanSVM.Err.notEnoughAccountKeys
+        LeanSVM.SolanaM.require (decide (len ≥ 10)) LeanSVM.Err.invalidInstructionData
+        Program.CreateWire.isolated p n len
+      else
+        if (tag == 6062543345355674369) = true then do
+          LeanSVM.SolanaM.require (decide (n ≥ 5)) LeanSVM.Err.notEnoughAccountKeys
+          LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+          Program.CreateWire.layout p n len
+        else
+          if (tag == 15383816124850393918) = true then do
+            LeanSVM.SolanaM.require (decide (n ≥ 5)) LeanSVM.Err.notEnoughAccountKeys
+            LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+            Program.CreateWire.signing p n len
+          else
+            if (tag == 18297036022430624474) = true then do
+              LeanSVM.SolanaM.require (decide (n ≥ 6)) LeanSVM.Err.notEnoughAccountKeys
+              LeanSVM.SolanaM.require (decide (len ≥ 41)) LeanSVM.Err.invalidInstructionData
+              Program.CreateWire.grant p n len
+            else
+              if (tag == 2324826894400445857) = true then do
+                LeanSVM.SolanaM.require (decide (n ≥ 6)) LeanSVM.Err.notEnoughAccountKeys
+                LeanSVM.SolanaM.require (decide (len ≥ 12)) LeanSVM.Err.invalidInstructionData
+                Program.CreateWire.listing p n len
+              else do
+                LeanSVM.SolanaM.require (tag == 11951403596612220796) LeanSVM.Err.invalidInstructionData
+                LeanSVM.SolanaM.require (decide (n ≥ 9)) LeanSVM.Err.notEnoughAccountKeys
+                LeanSVM.SolanaM.require (decide (len ≥ 10)) LeanSVM.Err.invalidInstructionData
+                Program.CreateWire.domain p n len
+@Program.BankCreateWire.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    8 ≤ len →
+      Program.CreateWire.entry p s =
+        Program.BankCreateWire.choose p (UInt64.ofNat xs.length) len (s.readU64 (Program.OwnerPair.message p xs)) s
+Program.BankCreateWire.selected : ∀ (op : Program.BankCreateWire.Op) (p n len : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  Program.BankCreateWire.choose p n len (Program.BankCreateWire.word op) s =
+    if UInt64.ofNat (Program.BankCreateWire.count op) ≤ n then
+      if UInt64.ofNat (Program.BankCreateWire.contextWidth op) ≤ len then Program.BankCreateWire.step op p n len s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+    else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+def Program.BankCreateWire.Selector : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.BankCreateWire.Op → Prop :=
+fun s p xs len op =>
+  List.take 8 (Program.BankWire.message s p xs len) =
+    Venue.Wire.encode 8 (UInt64.toNat (Program.BankCreateWire.word op))
+@Program.BankCreateWire.argument : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankCreateWire.Op},
+  Program.BankCreateWire.Selector s p xs len op →
+    8 ≤ UInt64.toNat len ∧
+      Venue.Creation.arguments (Program.BankWire.message s p xs len) =
+        List.take (Program.BankCreateWire.width op) (Program.BankWire.message s p xs len)
+@Program.BankCreateWire.decode : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankCreateWire.Op},
+  Program.BankObserved.Input s p xs len →
+    Program.BankCreateWire.Selector s p xs len op →
+      Program.CreateWire.entry p s =
+        if Program.BankCreateWire.count op ≤ xs.length then
+          if Program.BankCreateWire.contextWidth op ≤ UInt64.toNat len then
+            Program.BankCreateWire.step op p (UInt64.ofNat xs.length) len s
+          else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+        else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+Program.BankCreateExtra.scan : ∀ (x n : LeanSVM.Ptr) (a b c : UInt8) (s t : LeanSVM.SvmState),
+  Program.CreateWire.extra x n a b c s ≠ LeanSVM.SvmStep.ok () t
+Program.BankCreateExtra.impossible : ∀ (x n len w : LeanSVM.Ptr) (a b c : UInt8) (s t : LeanSVM.SvmState),
+  Program.CreateWire.stop x n len w a b c s ≠ LeanSVM.SvmStep.ok () t
+def Program.BankCreateExtra.Fits : List LeanSVM.Verify.SerializedAccSpec →
+  LeanSVM.Ptr → Program.BankCreateWire.Op → Prop :=
+fun xs len op => xs.length = Program.BankCreateWire.count op ∧ Program.BankCreateWire.width op ≤ UInt64.toNat len
+@Program.BankCreateExtra.gate : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankCreateWire.Op},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    (UInt64.ofNat xs.length = UInt64.ofNat (Program.BankCreateWire.count op) ∧
+        UInt64.ofNat (Program.BankCreateWire.width op) ≤ len ↔
+      Program.BankCreateExtra.Fits xs len op)
+@Program.BankCreateExtra.surplus : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankCreateWire.Op},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    Program.BankCreateWire.count op ≤ xs.length →
+      ¬Program.BankCreateExtra.Fits xs len op →
+        Program.BankCreateWire.step op p (UInt64.ofNat xs.length) len s = LeanSVM.SvmStep.ok () t → False
+@Program.BankCreateExtra.required : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankCreateWire.Op},
+  Program.BankObserved.Input s p xs len →
+    Program.BankCreateWire.Selector s p xs len op →
+      Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () t → Program.BankCreateExtra.Fits xs len op
+@Program.BankCreateExtra.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankCreateWire.Op},
+  Program.BankObserved.Input s p xs len →
+    Program.BankCreateWire.Selector s p xs len op →
+      ¬Program.BankCreateExtra.Fits xs len op →
+        ∃ code scratch,
+          Program.CreateWire.entry p s = LeanSVM.SvmStep.err code scratch ∧
+            Program.OwnerReceipt.visible s (Program.CreateWire.entry p s) = s
+def Program.BankCreateRoute.body : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.BankCreateWire.Op → LeanSVM.SolanaM Unit :=
+fun p xs len op =>
+  have atSlot := LeanSVM.Verify.accPtr p xs;
+  have pid := Program.OwnerPair.program p xs len;
+  have msg := Program.OwnerPair.message p xs;
+  match op with
+  | Program.BankCreateWire.Op.protocol => Program.Create.protocol (atSlot 0) (atSlot 1) (atSlot 2) pid
+  | Program.BankCreateWire.Op.margin => Program.Create.margin (atSlot 0) (atSlot 1) (atSlot 2) (atSlot 3) pid msg
+  | Program.BankCreateWire.Op.isolated =>
+    Program.Create.isolated (atSlot 0) (atSlot 1) (atSlot 2) (atSlot 3) (atSlot 4) pid msg
+  | Program.BankCreateWire.Op.layout =>
+    Program.Create.layout (atSlot 0) (atSlot 1) (atSlot 2) (atSlot 3) (atSlot 4) pid msg
+  | Program.BankCreateWire.Op.signing => do
+    Program.Govern.authority (atSlot 0) (atSlot 1) (atSlot 2) pid
+    Program.Create.signing (atSlot 0) (atSlot 2) (atSlot 3) (atSlot 4) pid msg
+  | Program.BankCreateWire.Op.grant => do
+    Program.Govern.authority (atSlot 0) (atSlot 1) (atSlot 2) pid
+    Program.Create.grant (atSlot 0) (atSlot 2) (atSlot 3) (atSlot 4) (atSlot 5) pid msg
+  | Program.BankCreateWire.Op.listing => do
+    Program.Govern.authority (atSlot 0) (atSlot 1) (atSlot 2) pid
+    Program.Create.listing (atSlot 0) (atSlot 2) (atSlot 3) (atSlot 4) (atSlot 5) pid msg
+  | Program.BankCreateWire.Op.domain =>
+    Program.Create.collateral (atSlot 0) (atSlot 1) (atSlot 2) (atSlot 3) (atSlot 4) (atSlot 5) (atSlot 6) (atSlot 7)
+      (atSlot 8) pid msg
+@Program.BankCreateRoute.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankCreateWire.Op},
+  Program.BankObserved.Input s p xs len →
+    Program.BankCreateWire.Selector s p xs len op →
+      Program.BankCreateExtra.Fits xs len op → Program.CreateWire.entry p s = Program.BankCreateRoute.body p xs len op s
+def Program.BankCreateRoute.Routed : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.BankCreateWire.Op → Prop :=
+fun s p xs len op =>
+  Program.BankCreateExtra.Fits xs len op ∧ Program.GovernProof.Success (Program.BankCreateRoute.body p xs len op s)
+@Program.BankCreateRoute.iff_body : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankCreateWire.Op},
+  Program.BankObserved.Input s p xs len →
+    Program.BankCreateWire.Selector s p xs len op →
+      (Program.GovernProof.Success (Program.CreateWire.entry p s) ↔ Program.BankCreateRoute.Routed s p xs len op)
+structure Program.BankCreateFresh.Slots (xs : List LeanSVM.Verify.SerializedAccSpec) (i j : Nat) : Prop
+number of parameters: 3
+fields:
+  Program.BankCreateFresh.Slots.payer : (Program.BankTable.descriptor xs 0).isDup = false
+  Program.BankCreateFresh.Slots.dst : (Program.BankTable.descriptor xs i).isDup = false
+  Program.BankCreateFresh.Slots.sys : (Program.BankTable.descriptor xs j).isDup = false
+constructor:
+  Program.BankCreateFresh.Slots.mk {xs : List LeanSVM.Verify.SerializedAccSpec} {i j : Nat}
+    (payer : (Program.BankTable.descriptor xs 0).isDup = false)
+    (dst : (Program.BankTable.descriptor xs i).isDup = false)
+    (sys : (Program.BankTable.descriptor xs j).isDup = false) : Program.BankCreateFresh.Slots xs i j
+def Program.BankCreateFresh.Valid : List LeanSVM.Verify.SerializedAccSpec → Nat → Nat → Prop :=
+fun xs i j => Program.BankCreateFresh.Slots xs i j ∧ (Program.BankTable.descriptor xs i).lamports = 0
+@[reducible] def Program.BankCreateFresh.Linked : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Nat → Nat → UInt64 → Prop :=
+fun s p xs i j amount =>
+  Program.CreateFresh.Linked s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i)
+    (LeanSVM.Verify.accPtr p xs j) (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs i)
+    (Program.BankAuthority.row s p xs j) amount
+@Program.BankCreateFresh.linked : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i j : Nat},
+  Program.BankObserved.Input s p xs len →
+    i < xs.length →
+      j < xs.length →
+        Program.BankCreateFresh.Slots xs i j →
+          Program.BankCreateFresh.Linked s p xs i j (Program.BankTable.descriptor xs i).lamports
+@Program.BankCreateFresh.fresh : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i j : Nat},
+  Program.BankObserved.Input s p xs len →
+    i < xs.length → j < xs.length → Program.BankCreateFresh.Valid xs i j → Program.BankCreateFresh.Linked s p xs i j 0
+@Program.BankCreateFresh.required : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i j : Nat},
+  Program.BankObserved.Input s p xs len →
+    i < xs.length →
+      j < xs.length →
+        Program.Create.fresh (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i)
+              (LeanSVM.Verify.accPtr p xs j) s =
+            LeanSVM.SvmStep.ok () t →
+          Program.BankCreateFresh.Valid xs i j ∧ t = s
+def Program.BankProtocolStart.Shape : List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun xs len =>
+  Program.BankCreateExtra.Fits xs len Program.BankCreateWire.Op.protocol ∧ Program.BankCreateFresh.Valid xs 1 2
+@Program.BankProtocolStart.unique : ∀ {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankProtocolStart.Shape xs len → Program.BankOriginal.Unique xs
+@Program.BankProtocolStart.area : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat → Program.BankRegSearch.Area s (Program.CreateProtocol.args s) (Program.CreateProtocol.buf s)
+@[reducible] def Program.BankProtocolStart.opened : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → UInt8 → Prop :=
+fun s w p xs len b =>
+  Program.CreateSingle.Opened s (Program.CreateProtocol.args s) w (LeanSVM.Verify.accPtr p xs 0)
+    (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len)
+    (Program.CreateProtocol.buf s) 1 42 b
+structure Program.BankProtocolStart.Context (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+fields:
+  Program.BankProtocolStart.Context.wire : Program.BankObserved.Input s p xs len
+  Program.BankProtocolStart.Context.tag : Program.BankCreateWire.Selector s p xs len Program.BankCreateWire.Op.protocol
+  Program.BankProtocolStart.Context.id : Program.BankWire.program s p xs len = e.runtime.clearing
+  Program.BankProtocolStart.Context.canonical : Program.BankAlias.Canonical xs keys
+  Program.BankProtocolStart.Context.service : Program.BankProtocolStart.Shape xs len →
+      Program.BankRegSearch.Service s (Program.CreateProtocol.args s) (LeanSVM.Verify.accPtr p xs 0)
+        (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len)
+        (Program.CreateProtocol.buf s) 1 42 e (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1)
+        (Program.BankAuthority.row s p xs 2) [Venue.Creation.seed "cfg"]
+  Program.BankProtocolStart.Context.frame : Program.BankProtocolStart.Shape xs len →
+      ∀ (b : UInt8) (w : LeanSVM.SvmState),
+        Program.BankProtocolStart.opened s w p xs len b →
+          Program.BankSetupMap.Call s w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1) 42
+constructor:
+  Program.BankProtocolStart.Context.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {keys : Nat → Venue.CashAccounts.Key} (wire : Program.BankObserved.Input s p xs len)
+    (tag : Program.BankCreateWire.Selector s p xs len Program.BankCreateWire.Op.protocol)
+    (id : Program.BankWire.program s p xs len = e.runtime.clearing) (canonical : Program.BankAlias.Canonical xs keys)
+    (service :
+      Program.BankProtocolStart.Shape xs len →
+        Program.BankRegSearch.Service s (Program.CreateProtocol.args s) (LeanSVM.Verify.accPtr p xs 0)
+          (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len)
+          (Program.CreateProtocol.buf s) 1 42 e (Program.BankAuthority.row s p xs 0)
+          (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 2) [Venue.Creation.seed "cfg"])
+    (frame :
+      Program.BankProtocolStart.Shape xs len →
+        ∀ (b : UInt8) (w : LeanSVM.SvmState),
+          Program.BankProtocolStart.opened s w p xs len b →
+            Program.BankSetupMap.Call s w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1) 42) :
+    Program.BankProtocolStart.Context s p xs len e keys
+@Program.BankProtocolStart.required : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankProtocolStart.Context s p xs len e keys →
+    Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () t → Program.BankProtocolStart.Shape xs len
+@Program.BankProtocolStart.table : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankProtocolStart.Context s p xs len e keys →
+    Program.BankProtocolStart.Shape xs len → Program.BankTable.Table s p xs len
+@Program.BankProtocolStart.link : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankProtocolStart.Context s p xs len e keys →
+    Program.BankProtocolStart.Shape xs len →
+      Program.CreateReceipt.Mapping s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+        (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len) e (Program.BankAuthority.row s p xs 0)
+        (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 2)
+def Program.BankCreateImage.Image : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec → Nat → LeanSVM.Ptr → Venue.CashAccounts.Key → Venue.Wire.Bytes → Prop :=
+fun s post p xs i n program bs =>
+  (∀ (k : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat k →
+        Program.BankSetupMap.Outside (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i) n k →
+          post.mem k = s.mem k) ∧
+    post.logs = s.logs ∧
+      post.readU64 (LeanSVM.Verify.accPtr p xs i + LeanSVM.ABI.accDataLenOffset) = n ∧
+        Program.BankRegWrite.image s post p xs i n =
+          have __src := Program.BankAuthority.row s p xs i;
+          {
+            account :=
+              have __src := (Program.BankAuthority.row s p xs i).account;
+              { key := __src.key, program := program, writable := __src.writable },
+            signer := __src.signer, executable := __src.executable, data := bs }
+@Program.BankCreateImage.single : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {w post : LeanSVM.SvmState} {n : LeanSVM.Ptr}
+  {bs : Venue.Wire.Bytes} {used : Nat} {payer program : Venue.CashAccounts.Key} {cash fee : Nat},
+  Program.BankTable.Table s p xs len →
+    i < xs.length →
+      Program.GovernInput.Frame s t used →
+        Program.BankSetupMap.Call t w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i) n →
+          Program.BankRegWrite.Store w post (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs i) 0 bs [] →
+            List.length bs = UInt64.toNat n →
+              Program.CreateBank.Allocated w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i)
+                  (Program.OwnerPair.program p xs len) n payer program cash fee →
+                Program.BankCreateImage.Image s post p xs i n program bs
+def Program.BankProtocolDecision.Request : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs len e keys =>
+  Program.BankProtocolStart.Shape xs len ∧
+    Program.BankAlias.Distinct keys xs.length ∧
+      Program.CreateReceipt.Allowed s (LeanSVM.Verify.accPtr p xs 0) e (Program.BankAuthority.row s p xs 0)
+        (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 2)
+@Program.BankProtocolDecision.canonical : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankCreateWire.Selector s p xs len Program.BankCreateWire.Op.protocol →
+    Venue.Creation.arguments (Program.BankWire.message s p xs len) = Program.CreateProtocol.ix
+@Program.BankProtocolDecision.rows : ∀ {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  (s : LeanSVM.SvmState) (p : LeanSVM.Ptr),
+  Program.BankProtocolStart.Shape xs len →
+    Program.BankTable.records s p xs =
+      [Program.BankAuthority.row s p xs 0, Program.BankAuthority.row s p xs 1, Program.BankAuthority.row s p xs 2]
+@Program.BankProtocolDecision.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankProtocolStart.Context s p xs len e keys →
+    (Program.GovernProof.Success (Program.CreateWire.entry p s) ↔
+      Program.BankProtocolDecision.Request s p xs len e keys)
+@Program.BankProtocolDecision.output : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {post : LeanSVM.SvmState},
+  Program.BankProtocolStart.Context s p xs len e keys →
+    Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () post →
+      have a := Program.BankAuthority.row s p xs;
+      have out := Program.BankRegWrite.image s post p xs 1 42;
+      Venue.Creation.dispatch e (Venue.Creation.arguments (Program.BankWire.message s p xs len))
+            (Program.BankTable.records s p xs) =
+          some [a 0, out, a 2] ∧
+        Program.BankCreateImage.Image s post p xs 1 42 e.runtime.clearing out.data ∧
+          Program.CreateReceipt.Writes s post (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+            (Program.OwnerPair.program p xs len) e (a 0) out
+Program.BankCreateStopCode.scan : ∀ (x n : LeanSVM.Ptr) (a b c : UInt8) (s : LeanSVM.SvmState),
+  Program.CreateWire.extra x n a b c s = LeanSVM.SvmStep.err 2040 s ∨
+    Program.CreateWire.extra x n a b c s = LeanSVM.SvmStep.err 6000 s
+Program.BankCreateStopCode.rejected : ∀ (x n len width : LeanSVM.Ptr) (a b c : UInt8) (s : LeanSVM.SvmState),
+  len < width ∧
+      Program.CreateWire.stop x n len width a b c s = LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s ∨
+    width ≤ len ∧
+      (Program.CreateWire.stop x n len width a b c s = LeanSVM.SvmStep.err 2040 s ∨
+        Program.CreateWire.stop x n len width a b c s = LeanSVM.SvmStep.err 6000 s)
+@Program.BankCreateStopCode.prefixFailure : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankCreateWire.Op} {code : LeanSVM.Ptr}
+  {post : LeanSVM.SvmState},
+  Program.BankObserved.Input s p xs len →
+    Program.BankCreateWire.Selector s p xs len op →
+      Program.CreateWire.entry p s = LeanSVM.SvmStep.err code post →
+        xs.length < Program.BankCreateWire.count op ∧ code = LeanSVM.Err.notEnoughAccountKeys ∧ post = s ∨
+          Program.BankCreateWire.count op ≤ xs.length ∧
+            (UInt64.toNat len < Program.BankCreateWire.contextWidth op ∧
+                code = LeanSVM.Err.invalidInstructionData ∧ post = s ∨
+              Program.BankCreateWire.contextWidth op ≤ UInt64.toNat len ∧
+                Program.BankCreateWire.step op p (UInt64.ofNat xs.length) len s = LeanSVM.SvmStep.err code post)
+def Program.BankProtocolTrial.trial : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun p xs len =>
+  have g := LeanSVM.Verify.accPtr p xs 0;
+  have d := LeanSVM.Verify.accPtr p xs 1;
+  have sys := LeanSVM.Verify.accPtr p xs 2;
+  have pid := Program.OwnerPair.program p xs len;
+  do
+  Program.Create.fresh g d sys
+  let bs ← Program.CreateProtocol.setup d pid
+  Program.Create.invoke g d sys pid 42 bs.fst
+  pure bs.snd
+def Program.BankProtocolTrial.finish : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → UInt8 → LeanSVM.SolanaM Unit :=
+fun p xs b =>
+  have k := LeanSVM.AccountView.keyPtr (LeanSVM.Verify.accPtr p xs 0);
+  do
+  Program.Create.localKey k
+  Program.CreateStore.save (LeanSVM.Verify.accPtr p xs 1) k b
+def Program.BankProtocolTrial.run : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p xs len => do
+  let b ← Program.BankProtocolTrial.trial p xs len
+  if xs.length = 3 then Program.BankProtocolTrial.finish p xs b
+    else Program.CreateWire.extra (LeanSVM.Verify.accPtr p xs 2) (UInt64.ofNat xs.length - 3) 1 0 0
+@Program.BankProtocolTrial.order : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    3 ≤ xs.length →
+      8 ≤ UInt64.toNat len →
+        Program.BankCreateWire.step Program.BankCreateWire.Op.protocol p (UInt64.ofNat xs.length) len s =
+          Program.BankProtocolTrial.run p xs len s
+def Program.BankProtocolTrial.Failure : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState → Prop :=
+fun s p xs len code post =>
+  xs.length < 3 ∧ code = LeanSVM.Err.notEnoughAccountKeys ∧ post = s ∨
+    3 ≤ xs.length ∧
+      (Program.BankProtocolTrial.trial p xs len s = LeanSVM.SvmStep.err code post ∨
+        ∃ b t,
+          Program.BankProtocolTrial.trial p xs len s = LeanSVM.SvmStep.ok b t ∧
+            (3 < xs.length ∧ post = t ∧ (code = 2040 ∨ code = 6000) ∨
+              xs.length = 3 ∧ Program.BankProtocolTrial.finish p xs b t = LeanSVM.SvmStep.err code post))
+@Program.BankProtocolTrial.failed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {post : LeanSVM.SvmState} {code : LeanSVM.Ptr},
+  Program.BankObserved.Input s p xs len →
+    Program.BankCreateWire.Selector s p xs len Program.BankCreateWire.Op.protocol →
+      Program.CreateWire.entry p s = LeanSVM.SvmStep.err code post →
+        Program.BankProtocolTrial.Failure s p xs len code post
+def Program.BankProtocolSettle.Projected : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Engine.Inputs → Prop :=
+fun s post p xs len input =>
+  have a := Program.BankAuthority.row s p xs;
+  have r := Program.CreateRent.schedule s.rent;
+  have amt := Program.BankSetupLedger.cash xs 0;
+  have sys := Program.BankSetupLedger.cash xs 2;
+  have before := Program.BankTable.records s p xs;
+  have prior := [amt, Program.BankSetupLedger.cash xs 1, sys];
+  have bill := Program.CreateSettle.request r input.env (a 0) (a 1);
+  have out := Program.BankRegWrite.image s post p xs 1 42;
+  have report := Venue.Engine.dispatch input (Program.BankWire.message s p xs len) before;
+  report = Program.CreateSettle.report (a 0) out (a 2) ∧
+    Venue.Rent.steps r input.env.runtime Program.CreateSettle.op before prior = some [bill] ∧
+      Venue.Rent.finalize r input.env.runtime before prior [bill] report =
+        some
+          (if
+              Program.CreateBank.funds post (LeanSVM.Verify.accPtr p xs 0) = 0 ∨
+                r.base ≤ Program.CreateBank.funds post (LeanSVM.Verify.accPtr p xs 0) then
+            Program.CreateSettle.confirmed r input.env (a 0) (a 1) (a 2) out amt sys
+          else Program.CreateSettle.refused r input.env (a 0) (a 1) (a 2) amt sys)
+Program.BankProtocolSettle.inventory : Program.CreateSettle.op ∈ Venue.Engine.table
+@Program.BankProtocolSettle.settled : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} (input : Venue.Engine.Inputs),
+  Program.BankProtocolStart.Context s p xs len input.env keys →
+    Program.BankSetupLedger.Profile (Program.CreateRent.schedule s.rent) input.env (Program.BankAuthority.row s p xs 0)
+        (Program.BankSetupLedger.cash xs 0) →
+      Program.CreateRent.Supported s.rent 42 →
+        Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () t → Program.BankProtocolSettle.Projected s t p xs len input
+def Program.BankProtocolSigned.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len e keys x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    have out := Program.BankRegWrite.image s post p xs 1 42;
+    have a := Program.BankAuthority.row s p xs;
+    Program.BankProtocolDecision.Request s p xs len e keys ∧
+      Venue.Creation.dispatch e (Venue.Creation.arguments (Program.BankWire.message s p xs len))
+            (Program.BankTable.records s p xs) =
+          some [a 0, out, a 2] ∧
+        Program.BankCreateImage.Image s post p xs 1 42 e.runtime.clearing out.data ∧
+          Program.CreateBank.funds post (LeanSVM.Verify.accPtr p xs 1) = Program.CreateBank.cost s 42 ∧
+            Program.CreateBank.funds post (LeanSVM.Verify.accPtr p xs 0) +
+                Program.CreateBank.funds post (LeanSVM.Verify.accPtr p xs 1) =
+              Program.BankSetupLedger.cash xs 0
+  | LeanSVM.SvmStep.err code post =>
+    ¬Program.BankProtocolDecision.Request s p xs len e keys ∧
+      Program.BankProtocolTrial.Failure s p xs len code post ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code post) = s
+@Program.BankProtocolSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankProtocolStart.Context s p xs len e keys →
+    (¬Program.BankProtocolDecision.Request s p xs len e keys ↔
+      ∃ code v,
+        Program.CreateWire.entry p s = LeanSVM.SvmStep.err code v ∧
+          Program.BankProtocolTrial.Failure s p xs len code v ∧
+            Program.OwnerReceipt.visible s (Program.CreateWire.entry p s) = s)
+@Program.BankProtocolSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankProtocolStart.Context s p xs len e keys →
+    Program.BankProtocolSigned.Receipt s p xs len e keys (Program.CreateWire.entry p s)
+@Program.BankProtocolSigned.foreignSigner : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankProtocolStart.Context s p xs len e keys →
+    ∀ {b : UInt8},
+      Program.BankProtocolStart.Shape xs len →
+        Program.CreateFresh.Ready (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1)
+            (Program.BankAuthority.row s p xs 2) 0 →
+          e.derive [Venue.Creation.seed "cfg"] = some ((Program.BankAuthority.row s p xs 1).account.key, b) →
+            Program.CreateBank.cost s 42 ≤ Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 0) →
+              (Program.BankAuthority.row s p xs 0).account.key ≠ Venue.Creation.localGov →
+                ∃ w,
+                  Program.CreateWire.entry p s = LeanSVM.SvmStep.err 6001 w ∧
+                    Program.CreateBank.Allocated w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                        (Program.OwnerPair.program p xs len) 42 (Program.BankAuthority.row s p xs 0).account.key
+                        e.runtime.clearing (Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 0))
+                        (Program.CreateBank.cost s 42) ∧
+                      Program.OwnerReceipt.visible s (Program.CreateWire.entry p s) = s

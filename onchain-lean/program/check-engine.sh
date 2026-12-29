@@ -47,7 +47,7 @@ fi
   export LEAN_PATH="$build_path"
   "$bin/lean-svm" build OwnerWire Program.OwnerWire.entry --certify -o "$out/owner.so"
   "$bin/lean-svm" build GovernWire Program.GovernWire.entry --certify -o "$out/govern.so"
-  "$bin/lean-svm" build Create Program.Create.entry --certify -o "$out/create.so"
+  "$bin/lean-svm" build CreateWire Program.CreateWire.entry --certify -o "$out/create.so"
   "$bin/lean-svm" build RegisterWire Program.RegisterWire.entry --certify -o "$out/register.so"
   "$bin/lean-svm" build ObserveSetup Program.ObserveSetup.entry --certify -o "$out/observe.so"
   "$bin/lean-svm" build ActivateWire Program.ActivateWire.entry --certify -o "$out/activate.so"
@@ -93,6 +93,8 @@ node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so
   --closing "$out/fund.so" | tee "$out/closing.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/fund.so" --samples \
   | tee "$out/samples.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/create.so" --creation-layouts \
+  | tee "$out/creation-layouts.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/register.so" --registry-layouts \
   | tee "$out/registry-layouts.log"
 for suite in funding-layouts funding-codes; do
@@ -105,12 +107,13 @@ if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
   failed=0
-  for mod in OwnerWire GovernWire Create RegisterWire ObserveSetup ActivateWire FundWire Cash Release; do
+  for mod in OwnerWire GovernWire CreateWire RegisterWire ObserveSetup ActivateWire FundWire Cash Release; do
     name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
     if [[ $mod == OwnerWire ]]; then name=owner; fi
     if [[ $mod == GovernWire ]]; then name=govern; fi
     if [[ $mod == ObserveSetup ]]; then name=observe; fi
     if [[ $mod == ActivateWire ]]; then name=activate; fi
+    if [[ $mod == CreateWire ]]; then name=create; fi
     if [[ $mod == RegisterWire ]]; then name=register; fi
     if [[ $mod == FundWire ]]; then name=fund; fi
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \

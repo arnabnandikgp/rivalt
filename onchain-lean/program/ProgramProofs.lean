@@ -113,3 +113,4 @@ import BankEpochEffects
 import BankRegSettlement
 import BankRegSigned
 import BankResidualSigned
+import BankProtocolSigned

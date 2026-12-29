@@ -571,6 +571,35 @@ The [25,072-byte program](program/observe.sha256) passed lowering, 123 optimizat
 
 The [22,504-byte program](program/register.sha256) passed lowering, 102 optimizer steps and refinement with an 80-byte entry frame and zero heap allocation. [F019](audit/FINDINGS.md#f019--registry-binary-bounds) records the failed binary proof. The general runtime contracts remain open.
 
+### Account creation across the signed input
+
+[CreateWire](program/CreateWire.lean) and [the host](Venue/Creation.lean) identify eight schema-7 `local-unified` selectors. The old [Create.entry](program/Create.lean) remains a fixed-width component for the earlier receipts. The new entry calls the same bodies on a complete declared account set, with the receiving program located after the full signed instruction including extension bytes. [BankCreateWire](program/BankCreateWire.lean) derives dispatch by discriminator. [BankCreateExtra](program/BankCreateExtra.lean) and [BankCreateRoute](program/BankCreateRoute.lean) prove that a successful return requires the exact count and full argument prefix, then reduce each such request to its selected body. [BankCreateStopCode](program/BankCreateStopCode.lean) checks the count and early argument failures, late truncation and surplus scan. These shared proofs alone do not establish any body's admission or effects.
+
+| Operation | Required slots | Bytes before allocation | Bytes before handler | Layout commits | Layout refusals |
+|---|---:|---:|---:|---:|---:|
+| Protocol | 3 | 8 | 8 | 5 | 12 |
+| Margin | 4 | 13 | 13 | 5 | 34 |
+| Isolated | 5 | 10 | 10 | 5 | 35 |
+| Risk layout | 5 | 8 | 26 | 5 | 51 |
+| Signing domain | 5 | 8 | 40 | 5 | 65 |
+| Role | 6 | 41 | 49 | 5 | 97 |
+| Listing | 6 | 12 | 13 | 5 | 61 |
+| Collateral domain | 9 | 10 | 10 | 5 | 51 |
+
+Both byte counts include the discriminator. The early count comes from the account context's declared fields. Missing slots take priority. A request between the two boundaries can attempt creation before the handler fails to decode. For example, a 12-byte listing can attempt both System calls and then refuse because the eligibility flag is missing. With full arguments, an extra account also refuses after setup.
+
+Run `node --import tsx tests/rpc-contract/lean-admin.ts RUST_SO CREATE_SO --creation-layouts`. The two signed v1 LiteSVM banks, host and [Python](../tests/reference/create_receipts.py) agreed on 446 comparisons including repeated controls. They include 40 commits, 95 missing-account, 220 argument, 37 duplicate writable and 54 other surplus errors. The banks check codes, attempted calls, events, balances, owners, data and rollback. The host compares the decision and effects. Declared accounts are distinct on these fixtures, and extras include repeated keys. Peaks were 1,589 bytes, 14 keys, 10,816 Rust CU and 23,241 Lean CU. [F047](audit/FINDINGS.md#f047--creation-prefixes-and-provisional-calls) records the earlier differences. Exact error priority for simultaneous faults, actual runtime services and binary verification remain open.
+
+### Protocol initialization across the signed input
+
+[BankProtocolStart](program/BankProtocolStart.lean) derives the three original slots and zero destination balance from a successful fresh check. It derives the address image and rent schedule through the seed writes and address lookup. [BankProtocolDecision](program/BankProtocolDecision.lean) proves both directions against the host rule. The payer must be the local governance signer with writable privileges and enough rent for 42 bytes. The destination must be fresh, writable and derived from `cfg`. The System program must be executable. Canonical duplicate markers relate original slots to distinct keys.
+
+[BankProtocolSigned.complete and refused](program/BankProtocolSigned.lean) cover the full signed selector including suffixes. The [output proof](program/BankCreateImage.lean) checks the clearing owner, length and exact data, no log and unchanged memory outside the creation and payer writes above scratch. The payer and destination lamports sum to the original payer balance. The operation creates no financial claims, collateral or exposure. [BankProtocolTrial](program/BankProtocolTrial.lean) separates missing accounts, failure during allocation, the surplus check after a successful attempt and final authorization or stores. A funded foreign signer with a matching target reaches 6001 after provisional allocation. Refusal restores the initial bank in the visible projection.
+
+[BankProtocolSettle.settled](program/BankProtocolSettle.lean) ties the host dispatcher to the single rent charge. Under supported rent and an initially exempt empty System payer separate from the fee payer, a positive remainder below exemption rolls back the entire instruction, retaining the attempt. The context assumes valid serialization and stack space, the specified receiver, canonical keys and alias markers, address-service agreement and System response and frame contracts. The proofs do not derive those runtime contracts, exact CPI buffer interpretation or general competing error priority.
+
+The original seven [protocol cases](#protocol-initialization) had three commits and four refusals. The baseline peaks were 365 bytes, five keys, 1,956 Rust CU and 3,257 Lean CU. The 17 additional layout comparisons had five commits and twelve refusals, at most 1,389 bytes, eight keys, 2,098 Rust CU and 3,365 Lean CU. These results include controls repeated by the layout suite.
+
 ### Registry across the signed input
 
 [BankRegWire](program/BankRegWire.lean) selects the schema-7 `local-unified` rule by the eight signed discriminator bytes. Directory root, child, page and cross registration require four accounts. The residual requires five and the position record six. [BankRegTerms](program/BankRegTerms.lean) recovers the arguments from the 11-, 17-, 16- and 8-byte prefixes including signed page bits. Every route locates the receiver after the entire instruction, including any suffix. Missing declared accounts take priority over short arguments on these selectors. Both refuse before allocation.
@@ -637,13 +666,13 @@ The [runtime contract](program/BankExecStart.lean) assumes valid serialization, 
 
 ### Account creation program
 
-[Create](program/Create.lean) runs eight instructions on a second signed bank. The 1,119 comparisons include 196 commits and 923 refusals. They cover protocol, signing domain, collateral domain, role, market, risk layout, margin and isolated position creation. The 84 collateral domain cases include creation of the token vault, its initialization and the two other System creates. The driver checks attempted calls in order, including program, account addresses and data, as well as the final non-program accounts including missing destinations, exact errors and rollback. A one-lamport payer remainder can fail after four successful calls. See [F015](audit/FINDINGS.md#f015--rent-remaining-after-a-successful-call-sequence). The largest observations were 565 bytes, 11 keys, 11,843 Rust CU and 27,515 Lean CU.
+[CreateWire](program/CreateWire.lean) runs eight instructions on a second signed bank. The 1,119 comparisons include 196 commits and 923 refusals. They cover protocol, signing domain, collateral domain, role, market, risk layout, margin and isolated position creation. The 84 collateral domain cases include creation of the token vault, its initialization and the two other System creates. The driver checks attempted calls in order, including program, account addresses and data, as well as the final non-program accounts including missing destinations, exact errors and rollback. A one-lamport payer remainder can fail after four successful calls. See [F015](audit/FINDINGS.md#f015--rent-remaining-after-a-successful-call-sequence). The largest observations were 565 bytes, 11 keys, 11,843 Rust CU and 27,668 Lean CU.
 
-The [creation ledger](../tests/reference/create_receipts.py) reconstructs initialized bytes, owners, lamport movements, System account creation, SPL vault initialization and exact fixture errors. It preserves the prefix of attempted calls on rollback, including all four calls when the payer is left with one lamport. It assumes distinct keys, fresh destinations, canonical address witnesses, initialized system accounts and a fee payer separate from the creation payer. The comparison covers these inputs only.
+The [creation ledger](../tests/reference/create_receipts.py) reconstructs initialized bytes, owners, lamport movements, System account creation, SPL vault initialization and exact fixture errors. It preserves the prefix of attempted calls on rollback, including all four calls when the payer is left with one lamport. It assumes distinct declared keys, fresh destinations, canonical address witnesses, initialized system accounts and a fee payer separate from the creation payer. The comparison covers these inputs only.
 
 [CreateRent.payment](program/CreateRent.lean) derives the debit from the rent sysvar in the source interpreter. With aligned scratch space below account memory it proves the scratch frame and either an unsupported-input error or agreement with the LeanSVM bank and the host rent schedule. The supported threshold is 1.0, the rate is positive and at most ⌊(2⁵³ − 1) / 10,368⌋ and the size is at most 10,240 bytes. This keeps the product exact. See [F017](audit/FINDINGS.md#f017--creation-rent-schedule).
 
-The [23,080-byte program](program/create.sha256) passed lowering and refinement with a 144-byte entry frame and zero heap allocation. [F018](audit/FINDINGS.md#f018--creation-binary-bounds) records the failed kernel attempt. All eight creation entries have conditional source proofs through the serialized receipt.
+The [33,312-byte program](program/create.sha256) passed lowering, 123 optimization steps and refinement with a 152-byte entry frame and zero heap allocation. [F018](audit/FINDINGS.md#f018--creation-binary-bounds) records the failed kernel attempt. All eight fixed-width creation entries have conditional source receipts. See [the signed input](#account-creation-across-the-signed-input) for the additional coverage.
 
 #### Protocol initialization
 
@@ -662,13 +691,13 @@ Seven protocol messages include a normal success, a foreign governance key and f
 
 The proof assumes matching address results, the System call contract and preservation of the domain key and instruction bytes through allocation. It covers instruction returns under the rollback projection. CPI trace equivalence and the bank's separate rent decision for this entry remain experimental.
 
-The 39 signed messages include an all-zero genesis, a repeated nonzero value, one high bit at each of the 32 byte positions separately and the five payer budgets around creation rent and exemption. The banks agreed on 35 commits and four refusals. Maxima were 463 bytes, seven keys, 3,906 Rust CU and 7,954 Lean CU.
+The 39 signed messages include an all-zero genesis, a repeated nonzero value, one high bit at each of the 32 byte positions separately and the five payer budgets around creation rent and exemption. The banks agreed on 35 commits and four refusals. Maxima were 463 bytes, seven keys, 3,906 Rust CU and 8,046 Lean CU.
 
 #### Margin creation
 
 [CreateMarginEntry.receipt](program/CreateMarginEntry.lean) covers serialized four-account creation, including [allocation and domain validation](program/CreateMargin.lean), the [mode check after allocation](program/CreateMarginRead.lean) and [all 1,698 output bytes](program/CreateMarginStore.lean). Under the same fresh-account and System Program assumptions, acceptance requires a writable signing payer, the matching address and domain, sufficient rent and mode zero or one. The new margin has zero cash, reservations, children and slots. Its sequence starts at one. The final stores preserve the payer and destination lamport words. Refusal uses the rollback projection.
 
-The 274 signed cases include all 256 mode bytes at ID 4. Both valid modes also ran at IDs 0, 2³¹ − 1, 2³¹ and 2³² − 1 and at the five payer budgets around creation rent and exemption. All four comparisons agreed on 14 commits and 260 refusals. Maxima were 403 bytes, six keys, 4,579 Rust CU and 9,342 Lean CU. This covers every mode at one fixed context. The proof still assumes preservation of the input regions, supplied domain and address responses and the System Program contract. Actual bank rollback and full error ordering remain open.
+The 274 signed cases include all 256 mode bytes at ID 4. Both valid modes also ran at IDs 0, 2³¹ − 1, 2³¹ and 2³² − 1 and at the five payer budgets around creation rent and exemption. All four comparisons agreed on 14 commits and 260 refusals. Maxima were 403 bytes, six keys, 4,579 Rust CU and 9,429 Lean CU. This covers every mode at one fixed context. The proof still assumes preservation of the input regions, supplied domain and address responses and the System Program contract. Actual bank rollback and full error ordering remain open.
 
 #### Risk layout creation
 
@@ -676,7 +705,7 @@ The 274 signed cases include all 256 mode bytes at ID 4. Both valid modes also r
 
 Tick width must be between 1 and 10¹⁵ inclusive, the cohort cap must be positive and the shard count must be a power of two from 1 through 32. The proof assumes the account images, preserved source fields, address responses and System contract. It leaves full trace equivalence and runtime rollback open.
 
-The signed matrix crosses 12 shard counts, five tick widths and four caps, including zero and the unsigned maxima. Five more cases vary the payer budget. The 245 messages produced 38 commits and 207 refusals, with maxima of 449 bytes, seven keys, 4,524 Rust CU and 10,968 Lean CU.
+The signed matrix crosses 12 shard counts, five tick widths and four caps, including zero and the unsigned maxima. Five more cases vary the payer budget. The 245 messages produced 38 commits and 207 refusals, with maxima of 449 bytes, seven keys, 4,524 Rust CU and 11,059 Lean CU.
 
 #### Role grants
 
@@ -684,7 +713,7 @@ The signed matrix crosses 12 shard counts, five tick widths and four caps, inclu
 
 The proof relies on the supplied address responses, fresh account images, System contract, preserved fields and clock context. It proves preservation of the two lamport words across the clock read and subsequent stores. Actual runtime rollback, general error ordering and post-instruction rent enforcement remain separate.
 
-The 300 signed cases include all 256 tag bytes for one nonzero key, a high bit in each of 32 key bytes in isolation, an all-zero key, six signed expiry cases and five payer budgets. Each tag and holder had a corresponding derived address so the late validity check could run. The two banks, host and reference agreed on 39 commits and 261 refusals. Maxima were 505 bytes, eight keys, 6,706 Rust CU and 18,730 Lean CU.
+The 300 signed cases include all 256 tag bytes for one nonzero key, a high bit in each of 32 key bytes in isolation, an all-zero key, six signed expiry cases and five payer budgets. Each tag and holder had a corresponding derived address so the late validity check could run. The two banks, host and reference agreed on 39 commits and 261 refusals. Maxima were 505 bytes, eight keys, 6,706 Rust CU and 18,840 Lean CU.
 
 #### Isolated position creation
 
@@ -692,7 +721,7 @@ The 300 signed cases include all 256 tag bytes for one nonzero key, a high bit i
 
 The [new position](program/CreateIsoStore.lean) has 157 bytes, including its parent key, both sub-ID bytes, market ID, sequence one and zeroed unused fields. The [combined write proof](program/CreateIsoWrite.lean) preserves all other input bytes and the payer and destination lamport words after authorization. It assumes the account images, disjoint regions, lookup responses and System contract. The host's canonical address lookup and the executable's stored-bump lookup must agree on the parent. Runtime rollback and complete error ordering remain open.
 
-The 118 signed cases include 108 combinations of four sub-IDs, three modes, three child counts and three sequence values, plus the original five cases and five rent boundaries. All four comparisons agreed on 20 commits and 98 refusals. Maxima were 433 bytes, seven keys, 5,098 Rust CU and 9,503 Lean CU.
+The 118 signed cases include 108 combinations of four sub-IDs, three modes, three child counts and three sequence values, plus the original five cases and five rent boundaries. All four comparisons agreed on 20 commits and 98 refusals. Maxima were 433 bytes, seven keys, 5,098 Rust CU and 9,595 Lean CU.
 
 #### Market listing
 
@@ -700,7 +729,7 @@ The 118 signed cases include 108 combinations of four sub-IDs, three modes, thre
 
 After allocation, [the domain counter and flag checks](program/CreateListGate.lean) return 6007 on an ID mismatch or a flag above one. A matching maximum ID with a valid flag returns 6010. A commit advances the domain counter by one and writes the [market and market state](program/CreateListStore.lean), including their respective domain and market keys. The [three-record proof](program/CreateListWrite.lean) preserves every byte outside the three data regions after allocation. The refusal projection restores the original state.
 
-The proof assumes disjoint account images, canonical lookup responses, the System contract and preservation of the first allocation across the second call. The signed tests separately check attempted calls, actual rollback and payer rent enforcement. The 52 messages include four original cases, 40 combinations of five IDs, four flags and matching or mismatching counters, and eight payer budgets. All four comparisons agreed on 12 commits and 40 refusals. Maxima were 469 bytes, eight keys, 7,152 Rust CU and 17,019 Lean CU.
+The proof assumes disjoint account images, canonical lookup responses, the System contract and preservation of the first allocation across the second call. The signed tests separately check attempted calls, actual rollback and payer rent enforcement. The 52 messages include four original cases, 40 combinations of five IDs, four flags and matching or mismatching counters, and eight payer budgets. All four comparisons agreed on 12 commits and 40 refusals. Maxima were 469 bytes, eight keys, 7,152 Rust CU and 17,131 Lean CU.
 
 #### Collateral domain initialization
 
@@ -708,7 +737,7 @@ The proof assumes disjoint account images, canonical lookup responses, the Syste
 
 After the three System creates and the intervening token initialization, [the final checks](program/CreateDomainGate.lean) require six decimals, an initialized mint and no freeze authority (6003), then domain ID zero (6002). On success [the stores](program/CreateDomainWrite.lean) change only domain and ledger data and preserve the vault. The four lamport balances sum to the payer's starting balance. The vault token amount, cash shard, three allocations and sequence all decode to zero. This implies the initial cash backing check. On refusal the visible-state model restores the input.
 
-The proof assumes separated images, lookup agreement, rent and System contracts, [classic token initialization](program/CreateDomainVault.lean) for eligible mints and preservation of earlier accounts across later calls. It does not establish bank rent enforcement or error order inside external programs. The 84 signed cases include 35 commits and 49 refusals. The tests vary each mint key byte, the ID, decimals, freeze authority and payer funding around each allocation. They check attempted calls even when the bank rolls back a successful instruction. Maxima were 565 bytes, 11 keys, 11,843 Rust CU and 27,515 Lean CU.
+The proof assumes separated images, lookup agreement, rent and System contracts, [classic token initialization](program/CreateDomainVault.lean) for eligible mints and preservation of earlier accounts across later calls. It does not establish bank rent enforcement or error order inside external programs. The 84 signed cases include 35 commits and 49 refusals. The tests vary each mint key byte, the ID, decimals, freeze authority and payer funding around each allocation. They check attempted calls even when the bank rolls back a successful instruction. Maxima were 565 bytes, 11 keys, 11,843 Rust CU and 27,668 Lean CU.
 
 ### Governance across the signed input
 

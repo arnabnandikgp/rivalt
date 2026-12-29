@@ -109,6 +109,22 @@ def layout (e : Env) (m l : Raw) (tick shards cap : Nat) : Option Raw := do
   init e l [seed "risk_layout",field m 42 4] [251,42,132,124,43,216,240,214]
     (field m 10 36 ++ encode 8 tick ++ encode 2 shards ++ encode 8 cap)
 
+/-- Account decoding consumes only seed arguments. Handler decoding needs the
+entire declared prefix. Both ignore extension bytes. -/
+def shape (ix : Bytes) : Nat × Nat × Nat :=
+  let tag := ix.take 8
+  if tag == [188,233,252,106,134,146,202,91] then (3,8,8)
+  else if tag == [19,155,72,104,164,192,3,68] then (4,13,13)
+  else if tag == [200,131,91,231,9,201,110,148] then (5,10,10)
+  else if tag == [1,83,85,71,13,123,34,84] then (5,8,26)
+  else if tag == [62,83,162,51,66,75,126,213] then (5,8,40)
+  else if tag == [218,234,128,15,82,33,236,253] then (6,41,49)
+  else if tag == [161,93,3,53,190,113,67,32] then (6,12,13)
+  else if tag == [124,183,101,247,63,234,219,165] then (9,10,10)
+  else (0,0,0)
+
+def arguments (ix : Bytes) := ix.take (shape ix).2.2
+
 def dispatch (e : Env) (ix : Bytes) (xs : List Raw) : Option (List Raw) := do
   let tag := ix.take 8
   let n := ix.length

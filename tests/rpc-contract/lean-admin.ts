@@ -37,6 +37,8 @@ assert(
     .split("\n")
     .includes(hash + "  rivalt_v03_clearing.so"),
 );
+const creationLayouts = process.argv[4] === "--creation-layouts";
+if (creationLayouts) assert.equal(process.argv.length, 5);
 const registryLayouts = process.argv[4] === "--registry-layouts";
 if (registryLayouts) assert.equal(process.argv.length, 5);
 const samplesOnly = process.argv[4] === "--samples";
@@ -76,7 +78,7 @@ const programs = [
   },
   {
     name: "create",
-    path: process.argv[4],
+    path: creationLayouts ? process.argv[3] : process.argv[4],
     selectors: [
       "bce9fc6a8692ca5b",
       "3e53a233424b7ed5",
@@ -138,6 +140,7 @@ for (const { name, path, selectors } of programs) {
     assert(!routes.has(selector), "duplicate Lean selector " + selector);
     routes.set(selector, name);
   }
+  if (creationLayouts && name !== "create") continue;
   if (registryLayouts && name !== "register") continue;
   if (fundOnly && name !== "fund") continue;
   if (observeAndFund && name !== "observe" && name !== "fund") continue;
@@ -154,6 +157,7 @@ for (const { name, path, selectors } of programs) {
   );
   binaries.set(name, binary);
 }
+if (creationLayouts) assert(binaries.has("create"));
 if (registryLayouts) assert(binaries.has("register"));
 if (fundOnly) assert(binaries.has("fund"));
 if (observeAndFund) assert.equal(binaries.size, 2);
@@ -429,6 +433,7 @@ type Options = {
   nextMarket?: number;
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
+  if (creationLayouts && !name.startsWith("creation-layout-")) return;
   if (registryLayouts && !name.startsWith("registry-layout-")) return;
   if (prefixesOnly && !name.startsWith("prefix-")) return;
   if (layoutsOnly && !name.startsWith("layout-")) return;
@@ -3607,12 +3612,31 @@ const finalize = c.getFinalizeFundingInstruction({
   accumulator,
   epoch: 1n,
 });
-if (registryLayouts) {
+if (creationLayouts || registryLayouts) {
   const [root] = await directory(0, 1, 10, 0n);
   const [parent, bump] = await directory(0, 1, 9, 2n);
   const [child] = await directory(0, 1, 8, 129n);
   const [page] = await pda("tick", u32(3), Uint8Array.of(0), u16(1), u64(0n));
-  const cases: [string, Instruction, Options][] = [
+  const cases: [string, Instruction, Options][] = creationLayouts ? [
+    ["protocol", c.getInitializeProtocolInstruction({ governance, protocol }), { create: [protocol] }],
+    ["signing", c.getInitializeSigningDomainInstruction({
+      ...authority, signing, genesis: new Uint8Array(32).fill(19),
+    }), { create: [signing] }],
+    ["margin", c.getCreateMarginInstruction({
+      owner: governance, domain, margin, id: 4, mode: 1,
+    }), { create: [margin] }],
+    ["isolated", createPosition(position, 2), { create: [position] }],
+    ["grant", c.getGrantRoleInstruction({
+      ...authority, market, role, tag: 1, key: delegate, expiry: 10001n,
+    }), { create: [role] }],
+    ["layout", layoutInstruction(1n, 32, 1n), { create: [layout] }],
+    ["listing", c.getListMarketInstruction({
+      ...terms, id: 3, crossEligible: 1,
+    }), { create: [market, marketState] }],
+    ["domain", c.getInitializeDomainInstruction({
+      ...authority, mint, vaultAuthority, vault, ledger, id: 0,
+    }), { create: [domain, vault, ledger] }],
+  ] : [
     ["root", c.getPrepareDirectoryRootInstruction({
       payer: governance, layout, node: root, side: 0, shard: 1,
     }), { create: [root] }],
@@ -3629,7 +3653,7 @@ if (registryLayouts) {
   for (const [kind, ix, opts] of cases) {
     const { accounts, data: args } = ix;
     assert(accounts && args);
-    const label = "registry-layout-" + kind + "-";
+    const label = (creationLayouts ? "creation-layout-" : "registry-layout-") + kind + "-";
     const n = args.length;
     for (const width of [...Array.from({ length: n - 7 }, (_, i) => i + 8), n + 1, n + 32, n + 1024]) {
       const data = new Uint8Array(width);
@@ -3638,7 +3662,10 @@ if (registryLayouts) {
       await compare(label + "bytes-" + width, { ...ix, data },
         { ...opts, error: width < n ? "InvalidInstructionData" : undefined });
     }
-    for (const width of new Set([8, n])) {
+    // Exercise the boundary where the accounts can be created even though
+    // the remaining arguments cannot yet be decoded.
+    const seedWidth = kind === "grant" ? 41 : kind === "listing" ? 12 : 8;
+    for (const width of new Set([8, seedWidth, n])) {
       const data = args.slice(0, width);
       for (let j = 0; j <= accounts.length; j++)
         await compare(label + width + "-count-" + j, { ...ix, data, accounts: accounts.slice(0, j) },
@@ -3654,7 +3681,7 @@ if (registryLayouts) {
           { ...opts, error: width < n ? "InvalidInstructionData" : code });
       for (const [name, rest] of [
         ["late-payer", [{ address: key(57), role: 0 }, accounts[0]]],
-        ["late-dest", [accounts[accounts.length - 1], accounts[accounts.length - 2]]],
+        ["late-dest", [accounts[accounts.length - 1], accounts.find(a => a.address === opts.create![0])!]],
         ["writable-pair", [{ address: key(57), role: 1 }, { address: key(57), role: 1 }]],
       ] as const) {
         await compare(label + width + "-" + name, { ...ix, data, accounts: [...accounts, ...rest] },
@@ -4687,6 +4714,10 @@ for (const side of [-1n, 1n]) {
   });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
+if (creationLayouts) {
+  assert.equal(creationRows.length, 446);
+  assert.equal(results.length, 446);
+}
 if (registryLayouts) {
   assert.equal(registryRows.length, 185);
   assert.equal(results.length, 185);
@@ -4741,6 +4772,7 @@ for (const [model, rows] of [
   ["create_receipts", creationRows],
 ] as const) {
   if (
+    (creationLayouts && model !== "create_receipts") ||
     (registryLayouts && model !== "registry") ||
     (fundOnly && model !== "funding_receipts") ||
     (observeAndFund &&

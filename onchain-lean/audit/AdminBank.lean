@@ -77,8 +77,12 @@ def fixture (b : Bank) : Except String Json := do
     else if op.name = "prepare_trader_residual" then 5 else 4
   let shortRegistry := op.family = .registry ∧
     (xs.length < registryCount ∨ b.ix.length < Registry.width b.ix)
+  -- Only fields consumed by the account context precede the first call.
+  let (count,seedWidth,_) := Creation.shape b.ix
+  let shortCreation := op.family = .creation ∧
+    (xs.length < count ∨ b.ix.length < seedWidth)
   let receipt : Rent.Result ←
-    if shortSetup ∨ shortRegistry ∨ ((op.family = .governance ∨ op.family = .activation ∨ op.family = .observation ∨
+    if shortCreation ∨ shortSetup ∨ shortRegistry ∨ ((op.family = .governance ∨ op.family = .activation ∨ op.family = .observation ∨
         op.family = .epoch) ∧
         xs.isEmpty ∧ funds.isEmpty) then
       pure ⟨report,funds,[],[]⟩
