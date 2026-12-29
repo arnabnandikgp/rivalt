@@ -16,3 +16,6 @@ clearing	initialize_local_risk	accepted	BankRiskSigned.complete	BankRiskDecision
 clearing	initialize_funding	pending	BankFundSigned.complete	BankFundDecision.refused	Funding initialization across the signed input	bbe2a963	-	-
 clearing	sample_premium	pending	BankSampleSigned.complete	BankSampleSigned.refused	Funding reports and finalization across the signed input	320c5e92	-	-
 clearing	finalize_funding	pending	BankFinalSigned.complete	BankFinalSigned.refused	Funding reports and finalization across the signed input	320c5e92	-	-
+clearing	prepare_directory_root	pending	BankRegSigned.complete	BankRegDecision.refused	Directory and tick page creation across the signed input	7f047bc2	-	-
+clearing	prepare_directory_child	pending	BankRegSigned.complete	BankRegDecision.refused	Directory and tick page creation across the signed input	7f047bc2	-	-
+clearing	prepare_tick_page	pending	BankRegSigned.complete	BankRegDecision.refused	Directory and tick page creation across the signed input	7f047bc2	-	-
