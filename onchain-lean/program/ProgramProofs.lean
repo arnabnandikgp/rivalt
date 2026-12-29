@@ -83,3 +83,4 @@ import BankObservationDecision
 import BankObservationReceipt
 import BankObservationCodes
 import BankMarkChain
+import BankFinalizeChain

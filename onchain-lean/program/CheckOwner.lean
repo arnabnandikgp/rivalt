@@ -245,7 +245,9 @@ run_cmd do
             `BankObservationCodes,
             `BankSlices,`BankMarkFields,`BankMarkAccepted,
             `BankMarkReaders,`BankMarkPair,`BankMarkSettlement,
-            `BankMarkFinish,`BankMarkChain].contains mod do continue
+            `BankMarkFinish,`BankMarkChain,
+            `BankFinalize,`BankFinalizeResult,`BankFinalizeCap,
+            `BankFinalizeWords,`BankFinalizeEpoch,`BankFinalizeChain].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1538,6 +1540,13 @@ run_cmd do
       ``Program.BankMarkFinish.committed,``Program.BankMarkFinish.decision,
       ``Program.BankMarkFinish.refused,``Program.BankMarkChain.readMark,
       ``Program.BankMarkChain.carried,``Program.BankMarkChain.decision,
-      ``Program.BankMarkChain.committed,``Program.BankMarkChain.refused] do
+      ``Program.BankMarkChain.committed,``Program.BankMarkChain.refused,
+      ``Program.BankFinalize.images,``Program.BankFinalize.linked,
+      ``Program.BankFinalizeResult.result,``Program.BankFinalizeResult.decision,
+      ``Program.BankFinalizeResult.committed,``Program.BankFinalizeCap.carry,
+      ``Program.BankFinalizeCap.retained,``Program.BankFinalizeCap.two,
+      ``Program.BankFinalizeWords.fields,``Program.BankFinalizeWords.epoch,
+      ``Program.BankFinalizeEpoch.progress,``Program.BankFinalizeEpoch.obsolete,
+      ``Program.BankFinalizeChain.decision,``Program.BankFinalizeChain.committed] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
