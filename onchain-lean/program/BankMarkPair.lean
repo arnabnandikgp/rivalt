@@ -22,7 +22,7 @@ structure Closing (r a b : Raw) : Prop where
   bounded : 0 < closingPrice b ∧ closingPrice b ≤ 10^15
   age : FundingWire.validMark b (deadline a) = true ↔ eligible a r
 
-theorem closing (h : Runtime s p xs len e keys lookup) (n : xs.length = 6)
+theorem «closing» (h : Runtime s p xs len e keys lookup) (n : xs.length = 6)
     (first : Observe.entry p s = .ok () t) (timely : e.clock.time ≤ deadline (row s p xs 3))
     (next : BankBoundaryPair.Handoff t u p q xs ys)
     (g : Runtime u q ys size e' keys' lookup') (m : ys.length = 6)

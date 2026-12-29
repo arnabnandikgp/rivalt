@@ -35,7 +35,7 @@ theorem readMark (eq : b.data = f.data) :
 include h n first timely next g count second late risk fund
 
 theorem carried : Closing (row t p xs 3) y.a y.f := by
-  have proof := closing h n first timely next g count second late
+  have proof := BankMarkPair.closing h n first timely next g count second late
   constructor
   · simpa only [closingPrice,FundingWire.offset,FundingWire.int,fund] using proof.price
   · simpa only [closingPrice,FundingWire.offset,FundingWire.int,fund] using proof.bounded
