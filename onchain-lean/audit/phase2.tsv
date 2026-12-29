@@ -32,3 +32,4 @@ clearing	list_market	accepted	BankListingSigned.complete	BankListingSigned.refus
 clearing	initialize_domain	accepted	BankDomainSigned.complete	BankDomainSigned.refused	Collateral domain across the signed input	cf82d316	52613478452	-
 clearing	deposit	accepted	BankDepositSigned.complete	BankDepositSigned.refused	Deposit across the signed input	cefaa115	52619139291	-
 clearing	withdraw	accepted	BankWithdrawalSigned.complete	BankWithdrawalDecision.refused	Withdrawal across the signed input	afaebc13	52626109658	-
+clearing	release_position_cash	pending	BankReleaseComplete.complete	BankReleaseComplete.refused	Isolated release across the signed input	d1d6e696	-	-
