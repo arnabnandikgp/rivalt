@@ -306,7 +306,9 @@ run_cmd do
             `BankAttachCanonical,
             `GovernWire,`BankGovWire,`BankGovReject,
             `BankGovFrame,`BankGovSigned,`BankGovSpec,
-            `BankGovUse].contains mod do continue
+            `BankGovUse,
+            `ActivateWire,`BankActiveShort,`BankActiveProbe,
+            `BankActiveWire,`BankActiveSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1908,5 +1910,16 @@ run_cmd do
       ``Program.GovernRoute.roleEntry,
       ``Program.GovernRoute.revisionEntry,
       ``Program.GovernRoute.marketReady,
-      ``Program.GovernRoute.marketEntry] do
+      ``Program.GovernRoute.marketEntry,
+      ``Program.BankActiveShort.declaredTrace,``Program.BankActiveShort.marker,
+      ``Program.BankActiveShort.shortTrace,``Program.BankActiveShort.shortFails,
+      ``Program.BankActiveProbe.bind,``Program.BankActiveProbe.check,
+      ``Program.BankActiveProbe.dry,``Program.BankActiveProbe.cursor,
+      ``Program.BankActiveProbe.unchanged,``Program.BankActiveProbe.pass,
+      ``Program.BankActiveProbe.passAll,``Program.BankActiveWire.skipTo,
+      ``Program.BankActiveWire.route,``Program.BankActiveSigned.clean,
+      ``Program.BankActiveSigned.quiet,``Program.BankActiveSigned.inner,
+      ``Program.BankActiveSigned.success,``Program.BankActiveSigned.decision,
+      ``Program.BankActiveSigned.complete,``Program.BankActiveSigned.refused,
+      ``Program.BankActiveSigned.counters,``Program.BankActiveSigned.classification] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

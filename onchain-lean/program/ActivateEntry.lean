@@ -13,10 +13,10 @@ def Effects (s post : SvmState) (x : Slots) (e : Env) (r : Rows) (ix : Bytes) :=
     ∃ n seq : UInt64, n.toNat = (rev ix).toNat+1 ∧ seq.toNat = (word r.a 230).toNat+1 ∧
       st = ActivateWrite.state r.st n ∧ a = ActivateWrite.risk r.a n seq
 
-variable {s post : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {x : Slots}
+variable {s post : SvmState} {i len : Ptr} {xs : List SerializedAccSpec} {x : Slots}
     {e : Env} {r : Rows} {ix : Bytes}
 
-theorem committed (h : Linked s i xs x e r ix)
+theorem committed (h : Linked s i xs len x e r ix)
     (ok : Activate.entry i s = .ok () post) : Effects s post x e r ix := by
   obtain ⟨clean,t,pre,last⟩ := (run h post).mp ok
   have rule := ActivateAdmission.checked (h.admission clean)
@@ -30,7 +30,7 @@ theorem committed (h : Linked s i xs x e r ix)
   have lev := frame.level
   rw [out.frame q (by omega) keep1 keep2,frame.keep _ high]
 
-theorem accepted (h : Linked s i xs x e r ix) :
+theorem accepted (h : Linked s i xs len x e r ix) :
     (∃ post, Activate.entry i s = .ok () post) ↔ ∃ st a, Host e ix r st a := by
   constructor
   · rintro ⟨post,ok⟩
@@ -50,7 +50,7 @@ def Receipt (s : SvmState) (x : Slots) (e : Env) (r : Rows) (ix : Bytes)
   | .err _ _ => (¬ ∃ st a, Host e ix r st a) ∧ OwnerReceipt.visible s step = s
   | .ok _ post => Effects s post x e r ix
 
-theorem receipt (link : Linked s i xs x e r ix) :
+theorem receipt (link : Linked s i xs len x e r ix) :
     Receipt s x e r ix (Activate.entry i s) := by
   cases step : Activate.entry i s with
   | ok v post => cases v;exact committed link step

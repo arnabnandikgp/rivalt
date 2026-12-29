@@ -15,7 +15,7 @@ def Carried (t : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (r : Activate
 
 variable (post : Result s t p xs e lookup)
     (carry : Carried t p xs r)
-    (activate : ActivateInput.Linked u q ys x env r ix)
+    (activate : ActivateInput.Linked u q ys len x env r ix)
 include post carry
 
 theorem inputs :
@@ -50,8 +50,8 @@ theorem old (wrong : ActivateInput.rev ix ≠ word (row s p xs 2) 42) :
   exact wrong (rule.2.2.1.symm.trans (inputs post carry).2.1)
 
 omit carry activate in
-theorem reopened (tab : Table u q ys 16)
-    (link : ActivateInput.Linked u q ys (ActivateRoute.slots q ys) env (rows u q ys) (message u q ys 16))
+theorem reopened (tab : Table u q ys len)
+    (link : ActivateInput.Linked u q ys len (ActivateRoute.slots q ys len) env (rows u q ys) (message u q ys len))
     (passed : Carried t p xs (rows u q ys)) (ok : Activate.entry q u = .ok () v) :
     byte (row v q ys 4) 50 = 2 ∧
     (word (row v q ys 4) 42).toNat = (word (row s p xs 2) 42).toNat+1 ∧

@@ -61,7 +61,7 @@ theorem activate_iff {clock : RiskWire.Clock} {st a x y : Raw} {rev : UInt64} :
   grind
 
 def dispatch (e : Env) (ix : Bytes) (xs : List Raw) : Option (List Raw × List Bytes) := do
-  guard (ix.take 8 == [170,194,140,123,123,228,130,24] && ix.length == 16)
+  guard (ix.take 8 == [170,194,140,123,123,228,130,24] && decide (16 ≤ ix.length))
   let g::p::d::m::st::a::ins::fees::budget::layout::rest := xs | none
   guard (authority e g p && domain e d && market e d m && state e m st && risk e d m a &&
     st.account.writable && a.account.writable && reserves e d m ins fees budget layout &&

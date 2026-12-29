@@ -31,12 +31,12 @@ theorem original (n : xs.length = 14) (body : Body xs id) : Unique xs := by
   · exact body.reserves.budget.original
   · exact body.reserves.layout.original
 
-variable (recv : BankWire.program s p xs 16 = e.runtime.clearing) (orig : Unique xs)
+variable (recv : BankWire.program s p xs len = e.runtime.clearing) (orig : Unique xs)
     (count : xs.length = 14)
 include recv orig count
 
 theorem admin (auth : ActivateAdmission.Authorized e (rows s p xs)) :
-    Admin xs (receiver s p xs 16) := by
+    Admin xs (receiver s p xs len) := by
   obtain ⟨⟨root,market,state⟩,_,snap,_⟩ := auth
   simp only [Governance.market,Governance.state,Governance.risk,Bool.and_eq_true,
     GovernContract.record_iff,and_assoc] at market state snap
@@ -46,7 +46,7 @@ theorem admin (auth : ActivateAdmission.Authorized e (rows s p xs)) :
 
 theorem reserves (valid : Activation.reserves e (row s p xs 2) (row s p xs 3) (row s p xs 6)
     (row s p xs 7) (row s p xs 8) (row s p xs 9)) :
-    Reserves xs (receiver s p xs 16) := by
+    Reserves xs (receiver s p xs len) := by
   simp only [Activation.reserves,Registry.layoutOK,Bool.and_eq_true,GovernContract.record_iff,
     and_assoc] at valid
   obtain ⟨ins,_,_,fee,_,_,budget,_,_,_,layout,_⟩ := valid
@@ -55,7 +55,7 @@ theorem reserves (valid : Activation.reserves e (row s p xs 2) (row s p xs 3) (r
 
 theorem shards (valid : Activation.counters e (row s p xs 3)
     [row s p xs 10,row s p xs 11,row s p xs 12,row s p xs 13]) (lo : 10 ≤ i) (hi : i < 14) :
-    Field xs i 59 (receiver s p xs 16) := by
+    Field xs i 59 (receiver s p xs len) := by
   have good := ActivateShards.allGood valid (row s p xs i) (by
     have : i = 10 ∨ i = 11 ∨ i = 12 ∨ i = 13 := by omega
     rcases this with rfl|rfl|rfl|rfl <;> simp)
@@ -63,8 +63,8 @@ theorem shards (valid : Activation.counters e (row s p xs 3)
   simp only [Activation.counter,Bool.and_eq_true,GovernContract.record_iff,and_assoc] at ok
   exact BankContractBody.field recv orig (by omega) ok.1
 
-theorem body (rule : BankActivate.Rule e (rows s p xs) (message s p xs 16)) :
-    Body xs (receiver s p xs 16) :=
+theorem body (rule : BankActivate.Rule e (rows s p xs) (message s p xs len)) :
+    Body xs (receiver s p xs len) :=
   ⟨admin recv orig count rule.1.1,reserves recv orig count rule.1.2.1,
     fun _ => shards recv orig count rule.1.2.2⟩
 

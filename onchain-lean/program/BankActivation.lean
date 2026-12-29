@@ -14,7 +14,7 @@ def Request (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr)
   let ix := message s p xs len
   let r := rows s p xs
   let rev := UInt64.ofNat (read ix 8 8)
-  len = 16 ∧ xs.length = 14 ∧ ix.take 8 = [170,194,140,123,123,228,130,24] ∧
+  16 ≤ len ∧ xs.length = 14 ∧ ix.take 8 = [170,194,140,123,123,228,130,24] ∧
     BankAlias.Distinct keys xs.length ∧ BankActiveRule.Admission e r ∧
     (byte r.st 50 = 0 ∨ byte r.st 50 = 3) ∧ word r.st 42 = rev ∧
     BankActivate.Current e.clock r.a rev ∧
@@ -47,10 +47,10 @@ theorem decision :
   rfl
 
 theorem changed (ok : Activate.entry p s = .ok () t) : Changed s t p xs := by
-  obtain ⟨_,rfl,_⟩ := BankActiveFront.form h.serialized.wire ok
+  obtain ⟨_,wide,_⟩ := BankActiveFront.form h.serialized.wire ok
   obtain ⟨count,tag,shape⟩ := BankActiveRequired.required h.serialized h.room ok
-  have bank := BankActiveComplete.accounts h count tag shape
-  have link := BankActiveBank.linked bank (h.service rfl count tag shape)
+  have bank := BankActiveComplete.accounts h wide count tag shape
+  have link := BankActiveBank.linked bank (h.service wide count tag shape)
   obtain ⟨_,_,next,seq,one,two,st,a⟩ := BankActivePost.committed bank.bank.table link ok
   simp only [Changed,st,a,ActivateWrite.state,ActivateWrite.risk,write64,one,two,and_self]
 
@@ -73,10 +73,10 @@ theorem counters (ok : Activate.entry p s = .ok () t) :
     (word (row t p xs 5) 230).toNat = (word (row s p xs 5) 230).toNat+1 ∧
     field (row t p xs 5) 181 49 = field (row s p xs 5) 181 49 ∧
     field (row t p xs 5) 238 5 = field (row s p xs 5) 238 5 := by
-  obtain ⟨_,rfl,_⟩ := BankActiveFront.form h.serialized.wire ok
+  obtain ⟨_,wide,_⟩ := BankActiveFront.form h.serialized.wire ok
   obtain ⟨count,tag,shape⟩ := BankActiveRequired.required h.serialized h.room ok
-  have bank := BankActiveComplete.accounts h count tag shape
-  have link := BankActiveBank.linked bank (h.service rfl count tag shape)
+  have bank := BankActiveComplete.accounts h wide count tag shape
+  have link := BankActiveBank.linked bank (h.service wide count tag shape)
   obtain ⟨one,status,_,rev,two,keep⟩ := BankActivePost.counters bank.bank.table link ok
   exact ⟨one,status,rev,two,keep _ _ (by decide) (by decide),keep _ _ (by decide) (by decide)⟩
 

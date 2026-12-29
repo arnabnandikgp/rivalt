@@ -7,10 +7,10 @@ open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerIma
 successful parse rules out a short or extended list and duplicates
 in the four counter slots before it reaches the financial guards. -/
 
-def slots (i : Ptr) (xs : List SerializedAccSpec) : Slots :=
+def slots (i : Ptr) (xs : List SerializedAccSpec) (len : Ptr) : Slots :=
   ⟨accPtr i xs 0,accPtr i xs 1,accPtr i xs 2,accPtr i xs 3,accPtr i xs 4,accPtr i xs 5,
     accPtr i xs 6,accPtr i xs 7,accPtr i xs 8,accPtr i xs 9,accPtr i xs 10,accPtr i xs 11,
-    accPtr i xs 12,accPtr i xs 13,OwnerPair.message i xs,OwnerPair.program i xs 16⟩
+    accPtr i xs 12,accPtr i xs 13,OwnerPair.message i xs,OwnerPair.program i xs len⟩
 
 def execute (x : Slots) : SolanaM Unit := do
   ActivateAdmission.check x
@@ -36,7 +36,7 @@ def tailRun (x : Slots) (n next : Ptr) : SolanaM Unit := do
     SolanaM.fail 6028
   let ix ← Input.instructionDataAt next
   let pid ← Input.programIdAt next
-  Owner.check (ix.len == 16)
+  Owner.check (ix.len >= 16)
   Owner.check ((← loadU64 ix.ptr 0) == 0x1882e47b7b8cc2aa)
   execute {x with pid := pid, msg := ix.ptr}
 
@@ -47,8 +47,8 @@ theorem count (hv : ValidSerializedInput s i xs len) :
   simp only [Input.numAccounts,rawLoadU64,hv.numAccsEq]
 
 theorem walked (hv : ValidSerializedInput s i xs len) (size : 14 ≤ xs.length) :
-    Activate.entry i s = (markers (slots i xs) >>= fun _ =>
-      tailRun (slots i xs) (UInt64.ofNat xs.length) (accPtr i xs 14)) s := by
+    Activate.entry i s = (markers (slots i xs len) >>= fun _ =>
+      tailRun (slots i xs len) (UInt64.ofNat xs.length) (accPtr i xs 14)) s := by
   have zero : accPtr i xs 0 = Input.firstAccount i := by
     unfold accPtr Input.firstAccount
     have : accOffsetNat xs 0 = 0 := by cases xs <;> rfl
@@ -92,7 +92,7 @@ theorem walked (hv : ValidSerializedInput s i xs len) (size : 14 ≤ xs.length) 
   rfl
 
 theorem shape (hv : ValidSerializedInput s i xs len) (ok : Activate.entry i s = .ok () post) :
-    xs.length = 14 ∧ Unique s (slots i xs) := by
+    xs.length = 14 ∧ Unique s (slots i xs len) := by
   have val : (UInt64.ofNat xs.length).toNat = xs.length := by
     rw [UInt64.toNat_ofNat',Nat.mod_eq_of_lt hv.lenLt64]
   by_cases size : 14 ≤ xs.length
@@ -115,18 +115,18 @@ theorem shape (hv : ValidSerializedInput s i xs len) (ok : Activate.entry i s = 
 
 abbrev tag : Bytes := [170,194,140,123,123,228,130,24]
 
-theorem route {ix : Bytes} (hv : ValidSerializedInput s i xs 16) (size : xs.length = 14)
-    (im : BytesAt s (OwnerPair.message i xs) ix) (sz : ix.length = 16) (head : ix.take 8 = tag) :
-    Activate.entry i s = .ok () post ↔ Unique s (slots i xs) ∧ execute (slots i xs) s = .ok () post := by
+theorem route {ix : Bytes} (hv : ValidSerializedInput s i xs len) (wide : 16 ≤ len) (size : xs.length = 14)
+    (im : BytesAt s (OwnerPair.message i xs) ix) (sz : 16 ≤ ix.length) (head : ix.take 8 = tag) :
+    Activate.entry i s = .ok () post ↔ Unique s (slots i xs len) ∧ execute (slots i xs len) s = .ok () post := by
   have eq : accPtr i xs 14 = afterAccsPtr i xs := by rw [afterAccsPtr,size]
   have valid : s.readU64 (afterAccsPtr i xs+8) = 0x1882e47b7b8cc2aa :=
     (AccountImage.tagEq im (by omega) _).mpr head
   have op : Owner.check true s = .ok () s := rfl
-  have tail : tailRun (slots i xs) (UInt64.ofNat xs.length) (accPtr i xs 14) s =
-      execute (slots i xs) s := by
+  have tail : tailRun (slots i xs len) (UInt64.ofNat xs.length) (accPtr i xs 14) s =
+      execute (slots i xs len) s := by
     simp only [tailRun,size,eq,show ¬ UInt64.ofNat 14 > 14 by decide,ite_false,
       Bind.bind,SolanaM.bind,Input.instructionDataAt,Input.programIdAt,rawLoadU64,
-      Pure.pure,SolanaM.pure,hv.ixLenEq,beq_self_eq_true,op,loadU64,UInt64.add_zero,valid]
+      Pure.pure,SolanaM.pure,hv.ixLenEq,decide_eq_true wide,beq_self_eq_true,op,loadU64,UInt64.add_zero,valid]
     rfl
   rw [walked hv (by omega),bind_ok_iff,OwnerContext.one]
   constructor

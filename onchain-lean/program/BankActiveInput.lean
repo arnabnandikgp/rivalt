@@ -34,7 +34,7 @@ theorem alias (wire : ValidSerializedInput s p xs len) (canonical : BankAlias.Ca
   rw [originals wire ok low idx] at dup
   contradiction
 
-theorem distinct (tab : Table s p xs 16) (canonical : BankAlias.Canonical xs keys)
+theorem distinct (tab : Table s p xs len) (canonical : BankAlias.Canonical xs keys)
     (count : xs.length = 14) :
     [(row s p xs 10).account.key,(row s p xs 11).account.key,
       (row s p xs 12).account.key,(row s p xs 13).account.key].Nodup := by
@@ -49,12 +49,13 @@ theorem distinct (tab : Table s p xs 16) (canonical : BankAlias.Canonical xs key
     diff _ _ (by decide) (by omega)⟩,⟨diff _ _ (by decide) (by omega),
     diff _ _ (by decide) (by omega)⟩,diff _ _ (by decide) (by omega)⟩
 
-structure Bank (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env)
+structure Bank (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (e : Env)
     (keys : Nat → Key) : Prop where
-  table : Table s p xs 16
+  table : Table s p xs len
+  wide : 16 ≤ len
   canonical : BankAlias.Canonical xs keys
   count : xs.length = 14
-  head : (message s p xs 16).take 8 = ActivateRoute.tag
+  head : (message s p xs len).take 8 = ActivateRoute.tag
   state : Data xs 4 51
   risk : Data xs 5 243
   room : 1312 < s.stackSp.toNat
@@ -62,14 +63,15 @@ structure Bank (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env)
   slot : s.slot.toNat = e.clock.slot
   now : s.unixTimestamp.toBitVec.toInt = e.clock.time
 
-theorem link (h : Bank s p xs e keys)
-    (view : ActivateAdmission.View s (ActivateRoute.slots p xs) e (rows s p xs)) :
-    ActivateInput.Linked s p xs (ActivateRoute.slots p xs) e (rows s p xs) (message s p xs 16) := by
+theorem link (h : Bank s p xs len e keys)
+    (view : ActivateAdmission.View s (ActivateRoute.slots p xs len) e (rows s p xs)) :
+    ActivateInput.Linked s p xs len (ActivateRoute.slots p xs len) e (rows s p xs) (message s p xs len) := by
   have tab := h.table
   have n := h.count
   have data := BankLayout.instruction tab.wire tab.below
   have st := slot tab h.state.index
-  exact ⟨tab.wire,n,rfl,h.head,BankWire.length ..,data.2.1,data.1,
+  exact ⟨tab.wire,h.wide,n,rfl,h.head,
+    by rw [message,BankWire.length];exact UInt64.le_iff_toNat_le.mp h.wide,data.2.1,data.1,
     ⟨fun _ => distinct tab h.canonical n,fun _ =>
       ⟨(slot tab (i := 10) (by omega)).info.marker,(slot tab (i := 11) (by omega)).info.marker,
        (slot tab (i := 12) (by omega)).info.marker,(slot tab (i := 13) (by omega)).info.marker⟩⟩,

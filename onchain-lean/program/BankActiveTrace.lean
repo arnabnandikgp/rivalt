@@ -118,7 +118,7 @@ theorem trace (wire : ValidSerializedInput s p xs len) :
     observed (Activate.entry p s) = traceOf s := by
   by_cases many : 14 ≤ xs.length
   · rw [ActivateRoute.walked wire many]
-    have front : Silent (ActivateRoute.markers (ActivateRoute.slots p xs)) := by
+    have front : Silent (ActivateRoute.markers (ActivateRoute.slots p xs len)) := by
       unfold ActivateRoute.markers
       iterate 3
         apply BankTrace.bind (original _ _)

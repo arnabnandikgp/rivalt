@@ -66,10 +66,10 @@ def fixture (b : Bank) : Except String Json := do
   let rent : Rent.Schedule := ⟨b.base,b.rate⟩
   let funds := b.funds.map (·.toNat)
   let report := Engine.dispatch input b.ix xs
-  -- No accounts means no rent payer. Preserve the actual governance
+  -- No accounts means no rent payer. Preserve the actual engine
   -- decision so a mistaken acceptance would still fail the comparison.
   let receipt : Rent.Result ←
-    if op.family = .governance ∧ xs.isEmpty ∧ funds.isEmpty then
+    if (op.family = .governance ∨ op.family = .activation) ∧ xs.isEmpty ∧ funds.isEmpty then
       pure ⟨report,funds,[],[]⟩
     else do
       let some plan := Rent.steps rent r op xs funds | throw "unsupported account context"

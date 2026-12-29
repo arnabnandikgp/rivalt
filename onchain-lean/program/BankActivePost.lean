@@ -22,10 +22,10 @@ theorem atRow {i : Nat} {bs : Bytes} (im : BytesAt t (data p xs i) bs)
 
 /-! Read both writes from the post-state, using the original descriptors.
 The frame includes the other twelve accounts and every header. -/
-theorem committed (tab : Table s p xs 16)
-    (h : ActivateInput.Linked s p xs (ActivateRoute.slots p xs) e (rows s p xs) (message s p xs 16))
+theorem committed (tab : Table s p xs len)
+    (h : ActivateInput.Linked s p xs len (ActivateRoute.slots p xs len) e (rows s p xs) (message s p xs len))
     (ok : Activate.entry p s = .ok () t) :
-    Preserved s t p xs 16 writes ∧ traceOf t = traceOf s ∧
+    Preserved s t p xs len writes ∧ traceOf t = traceOf s ∧
     ∃ n seq : UInt64, n.toNat = (word (row s p xs 4) 42).toNat+1 ∧
       seq.toNat = (word (row s p xs 5) 230).toNat+1 ∧
       (row t p xs 4).data = (ActivateWrite.state (row s p xs 4) n).data ∧
@@ -68,8 +68,8 @@ theorem risk (a : Raw) (sz : a.data.length = 243) (n seq : UInt64) :
   rw [ObserveProject.outside _ _ _ _ (by rw [width];exact room) (by rw [width];exact right),
       ObserveProject.outside _ _ _ _ (by rw [width];exact lim) (by rw [width];exact left)]
 
-theorem counters (tab : Table s p xs 16)
-    (h : ActivateInput.Linked s p xs (ActivateRoute.slots p xs) e (rows s p xs) (message s p xs 16))
+theorem counters (tab : Table s p xs len)
+    (h : ActivateInput.Linked s p xs len (ActivateRoute.slots p xs len) e (rows s p xs) (message s p xs len))
     (ok : Activate.entry p s = .ok () t) :
     let st := row t p xs 4
     let a := row t p xs 5

@@ -128,7 +128,7 @@ def entry (input : Ptr) : SolanaM Unit := do
     SolanaM.fail 6028
   let ix ← Input.instructionDataAt after
   let pid ← Input.programIdAt after
-  check (ix.len == 16)
+  check (ix.len >= 16)
   check ((← loadU64 ix.ptr 0) == 0x1882e47b7b8cc2aa)
   Govern.authority g p d pid
   Observe.market d m st pid 6004

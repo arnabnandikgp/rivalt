@@ -103,3 +103,4 @@ import BankMoveCanonical
 import BankSendOrder
 import BankAttachCanonical
 import BankGovUse
+import BankActiveSigned

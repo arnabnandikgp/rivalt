@@ -38,7 +38,7 @@ theorem successor (a : UInt64) : (∃ b : UInt64, b.toNat = a.toNat+1) ↔ a.toN
   · intro h
     exact ⟨UInt64.ofNatLT _ h,rfl⟩
 
-variable (h : ActivateInput.Linked u q ys x env r ix)
+variable {full : Ptr} (h : ActivateInput.Linked u q ys full x env r ix)
 include h
 
 theorem decision : GovernProof.Success (Activate.entry q u) ↔ Rule env r ix := by

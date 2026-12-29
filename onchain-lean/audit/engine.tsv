@@ -1,5 +1,5 @@
 instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
-activate_local_market	aac28c7b7be48218	36	38	74	21714	9923	769	17
+activate_local_market	aac28c7b7be48218	36	38	74	22162	9923	769	17
 attach_cross_market	74dfbf483f52175a	136	10	146	4066	3582	365	5
 close_empty_margin	eb65bdb35184c965	3	7	10	2469	3154	332	4
 close_isolated_position	3b8f87f130a74eaa	1	6	7	3553	2585	365	5

@@ -27,12 +27,12 @@ structure Body (xs : List SerializedAccSpec) (id : Pubkey) : Prop where
   reserves : Reserves xs id
   counters : ∀ i, 10 ≤ i → i < 14 → Field xs i 59 id
 
-variable (h : BankObserved.Input s p xs 16) (space : 1312 < s.stackSp.toNat)
+variable (h : BankObserved.Input s p xs len) (space : 1312 < s.stackSp.toNat)
 include h space
 
 theorem authority (n : xs.length = 14)
-    (ok : ActivateAdmission.authorize (ActivateRoute.slots p xs) s = .ok () t) :
-    Admin xs (receiver s p xs 16) ∧ Frame s t 448 := by
+    (ok : ActivateAdmission.authorize (ActivateRoute.slots p xs len) s = .ok () t) :
+    Admin xs (receiver s p xs len) ∧ Frame s t 448 := by
   simp only [ActivateAdmission.authorize,ActivateAdmission.admin,ObserveAccess.authorize,bind_ok_iff,
     OwnerContext.one,requireWritable_ok_iff] at ok
   obtain ⟨u,⟨a,gov,mk⟩,v,⟨_,eq⟩,snap⟩ := ok
@@ -46,8 +46,8 @@ theorem authority (n : xs.length = 14)
     compose first fr⟩
 
 theorem assets (n : xs.length = 14) (prev : Frame s t 448)
-    (ok : ActivateAdmission.assets (ActivateRoute.slots p xs) t = .ok () u) :
-    Reserves xs (receiver s p xs 16) ∧ Frame s u 856 := by
+    (ok : ActivateAdmission.assets (ActivateRoute.slots p xs len) t = .ok () u) :
+    Reserves xs (receiver s p xs len) ∧ Frame s u 856 := by
   simp only [ActivateAdmission.assets,bind_ok_iff,OwnerContext.one] at ok
   obtain ⟨v,ins,w,fee,z,budget,last⟩ := ok
   obtain ⟨ic,g⟩ := BankActiveChecks.insurance (by have := prev.level;omega) ins
@@ -62,8 +62,8 @@ theorem assets (n : xs.length = 14) (prev : Frame s t 448)
     compose three l⟩
 
 theorem counters (n : xs.length = 14) (prev : Frame s t 856)
-    (ok : ActivateAdmission.counters (ActivateRoute.slots p xs) t = .ok () u) :
-    ∀ i, 10 ≤ i → i < 14 → Field xs i 59 (receiver s p xs 16) := by
+    (ok : ActivateAdmission.counters (ActivateRoute.slots p xs len) t = .ok () u) :
+    ∀ i, 10 ≤ i → i < 14 → Field xs i 59 (receiver s p xs len) := by
   simp only [ActivateAdmission.counters,ActivateCounters.check,bind_ok_iff] at ok
   obtain ⟨_,v,a,_,w,b,_,z,c,_,_,d,_⟩ := ok
   obtain ⟨ac,g⟩ := BankActiveShard.counter (by have := prev.level;omega) a
@@ -82,7 +82,7 @@ theorem counters (n : xs.length = 14) (prev : Frame s t 856)
   · exact BankDescriptor.passed h (by omega) three dc
 
 theorem required (ok : Activate.entry p s = .ok () t) :
-    xs.length = 14 ∧ (message s p xs 16).take 8 = ActivateRoute.tag ∧ Body xs (receiver s p xs 16) := by
+    xs.length = 14 ∧ (message s p xs len).take 8 = ActivateRoute.tag ∧ Body xs (receiver s p xs len) := by
   obtain ⟨n,tag,_,admission⟩ := gates h.wire h.low ok
   simp only [ActivateAdmission.check,bind_ok_iff,OwnerContext.one] at admission
   obtain ⟨v,auth,w,funds,shards⟩ := admission

@@ -48,7 +48,8 @@ if (observeAndFund) assert.equal(process.argv.length, 6);
 const refreshOnly = process.argv[4] === "--refresh";
 if (refreshOnly) assert.equal(process.argv.length, 5);
 const refreshSelectors = ["60ffdabee3fd6908", "1699f1d81ee293cc"];
-const activationOnly = process.argv[4] === "--activation";
+const activationLayouts = process.argv[4] === "--activation-layouts";
+const activationOnly = activationLayouts || process.argv[4] === "--activation";
 if (activationOnly) assert.equal(process.argv.length, 5);
 const prefixesOnly = process.argv[4] === "--governance-prefixes";
 const layoutsOnly = process.argv[4] === "--governance-layouts";
@@ -422,6 +423,7 @@ type Options = {
 async function compare(name: string, ix: Instruction, o: Options = {}) {
   if (prefixesOnly && !name.startsWith("prefix-")) return;
   if (layoutsOnly && !name.startsWith("layout-")) return;
+  if (activationLayouts && !name.startsWith("activation-layout-")) return;
   if (fundingCodesOnly && !name.startsWith("funding-code-")) return;
   if (
     !refreshOnly &&
@@ -2806,7 +2808,41 @@ for (const [status, revision, funded, assigned, missing, error] of [
     await compare("activate-order-" + i, activate(order), { status, records });
   }
   const scaleLimit = ((1n << 127n) - 1n) / 1000000n;
-  if (activationOnly) {
+  if (activationLayouts) {
+    const good: Instruction = activate(counters);
+    const args = good.data;
+    const base = good.accounts;
+    assert(args && base && base.length === 14 && args.length === 16);
+    const message = (n: number) => {
+      const data = new Uint8Array(n);
+      data.set(args.slice(0, n));
+      if (n > 16) data.fill(0xa5, 16);
+      return data;
+    };
+    const label = "activation-layout-";
+    for (const n of [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 51, 144, 1040])
+      await compare(label + "bytes-" + n, { ...good, data: message(n) },
+        { records, status, error: n < 16 ? "InvalidInstructionData" : undefined });
+    for (let n = 0; n <= base.length; n++)
+      for (const size of [8, 16])
+        await compare(`${label}count-${n}-${size}`,
+          { ...good, accounts: base.slice(0, n), data: message(size) },
+          { records, status, error: n < 10 ? "NotEnoughAccountKeys" :
+            size < 16 ? "InvalidInstructionData" : n < 14 ? 6013 : undefined });
+    // Duplicates within the remaining accounts differ from including
+    // one of the declared market accounts in place of a required counter.
+    const orders: [string, Address[], number][] = [
+      ["repeat", [...counters, counters[0]], 6008],
+      ["extra", [...counters, key(57)], 6028],
+      ["repeat-missing", [counters[0], counters[0]], 6008],
+      ["missing", [...counters.slice(1), key(56)], 6013],
+      ["alias", [...counters.slice(1), market], 6013],
+    ];
+    for (const size of [8, 16, 21])
+      for (const [variant, order, code] of orders)
+        await compare(`${label}${variant}-${size}`, { ...activate(order), data: message(size) },
+          { records, status, error: size < 16 ? "InvalidInstructionData" : code });
+  } else if (activationOnly) {
     // Keep the four slots but repeat an earlier counter in every possible pair.
     for (let i = 1; i < counters.length; i++) {
       for (let j = 0; j < i; j++) {
@@ -4458,7 +4494,8 @@ if (closingOnly) {
   assert.equal(results.length, 112);
 }
 if (refreshOnly) assert.equal(observationRows.length, 58 + 157 + 2 * 8 + 3 * 6);
-if (activationOnly) assert.equal(activationRows.length, 74 + 6 + 8 + 10);
+if (activationLayouts) assert.equal(activationRows.length, 58);
+else if (activationOnly) assert.equal(activationRows.length, 74 + 6 + 8 + 10);
 if (layoutsOnly) {
   assert.equal(governanceRows.length, 115 + 3 * 4 + 16);
   assert.equal(governanceOutputs.size, 4 + 3 * 3);

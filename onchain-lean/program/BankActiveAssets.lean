@@ -22,10 +22,10 @@ structure Lookups (s : SvmState) (x : ActivateAdmission.Slots) (e : Env)
     Derives e r.layout [Creation.seed "risk_layout",field r.layout 42 4]
       (RegisterLookup.layoutResult v x.layout x.pid)
 
-theorem assets (h : Accounts s p xs e keys) (frame : Frame s t 448)
-    (svc : Lookups t (ActivateRoute.slots p xs) e (rows s p xs)) :
-    ActivateAdmission.Assets t (ActivateRoute.slots p xs) e (rows s p xs) := by
-  let x := ActivateRoute.slots p xs
+theorem assets (h : Accounts s p xs len e keys) (frame : Frame s t 448)
+    (svc : Lookups t (ActivateRoute.slots p xs len) e (rows s p xs)) :
+    ActivateAdmission.Assets t (ActivateRoute.slots p xs len) e (rows s p xs) := by
+  let x := ActivateRoute.slots p xs len
   let r := rows s p xs
   have room := h.bank.room
   have lev := frame.level

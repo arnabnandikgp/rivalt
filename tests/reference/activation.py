@@ -14,12 +14,9 @@ from owner import MAX_WORD, tag, word
 def receipt(bank):
     ix = bytes(bank["ix"])
     assert ix[:8] == tag("global", "activate_local_market")
-    revision, = struct.unpack("<Q", ix[8:])
     accounts = bank["accounts"]
     keys = [bytes(a["address"]) for a in accounts]
     raw = [bytearray(a["data"]) for a in accounts]
-    market, state, risk, insurance, fees, budget, layout = raw[3:10]
-    mid = market[42:46]
 
     def check(i, name, size, *seeds):
         a = accounts[i]
@@ -29,6 +26,9 @@ def receipt(bank):
                    and list(map(bytes, w["seeds"])) == list(seeds) for w in bank["pdas"])
 
     def apply():
+        require(len(accounts) >= 10, "NotEnoughAccountKeys")
+        market, state, risk, insurance, fees, budget, layout = raw[3:10]
+        mid = market[42:46]
         assert accounts[0]["signer"] and accounts[4]["writable"] and accounts[5]["writable"]
         check(1, "Protocol", 42, b"cfg")
         assert raw[1][10:] == keys[0]
@@ -46,6 +46,8 @@ def receipt(bank):
         assert fees[42:44] == bytes(2) and layout[10:46] == keys[2] + mid
         require(word(insurance, 76) > 0, 6013)
         require(0 < word(budget, 60) <= word(budget, 42), 6011)
+        require(len(ix) >= 16, "InvalidInstructionData")
+        revision, = struct.unpack_from("<Q", ix, 8)
         require(len(set(keys[10:])) == len(keys[10:]), 6008)
         expected = {}
         for slot in range(4):

@@ -10,10 +10,10 @@ variable {used : Nat} {w : SvmState}
 
 /-! Bind all thirteen data records once. Derive views at later stack
 depths using the actual successful prefix of the entry. -/
-structure Accounts (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec)
+structure Accounts (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr)
     (e : Env) (keys : Nat → Key) : Prop where
-  bank : Bank s p xs e keys
-  receiver : BankWire.program s p xs 16 = e.runtime.clearing
+  bank : Bank s p xs len e keys
+  receiver : BankWire.program s p xs len = e.runtime.clearing
   cfg : Data xs 1 42
   dom : Data xs 2 82
   market : Data xs 3 83
@@ -35,11 +35,11 @@ structure Services (s : SvmState) (x : ActivateAdmission.Slots) (e : Env)
   risk : ∀ t, ActivateAdmission.admin x s = .ok () t →
     Derives e r.a (GovernRisk.seeds r.d r.m) (GovernLookup.riskResult t x.d x.m x.a x.pid)
 
-variable (h : Accounts s p xs e keys)
+variable (h : Accounts s p xs len e keys)
 include h
 
 theorem pid (frame : Frame s t used) :
-    Address.Stored t (OwnerPair.program p xs 16) e.runtime.clearing := by
+    Address.Stored t (OwnerPair.program p xs len) e.runtime.clearing := by
   rw [← h.receiver]
   exact keyAfter (BankLayout.instruction h.bank.table.wire h.bank.table.below).2.2 frame
 
@@ -51,14 +51,14 @@ theorem account (frame : Frame s t used) (valid : Data xs i n) :
     Image t (accPtr p xs i) (row s p xs i) :=
   after (BankTable.image h.bank.table valid) frame
 
-variable (svc : Services s (ActivateRoute.slots p xs) e (rows s p xs))
+variable (svc : Services s (ActivateRoute.slots p xs len) e (rows s p xs))
 include svc
 
 theorem root : ObserveAccess.Admin s (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
-    (accPtr p xs 3) (accPtr p xs 4) (OwnerPair.program p xs 16) e
+    (accPtr p xs 3) (accPtr p xs 4) (OwnerPair.program p xs len) e
     (row s p xs 0) (row s p xs 1) (row s p xs 2) (row s p xs 3) (row s p xs 4) := by
   have room := h.bank.room
-  have core : Core s p xs 16 e :=
+  have core : Core s p xs len e :=
     ⟨h.bank.table,h.receiver,by omega,h.cfg,h.dom,svc.cfg,svc.dom⟩
   have link := BankAuthority.linked core
   refine ⟨link,?_⟩
@@ -69,7 +69,7 @@ theorem root : ObserveAccess.Admin s (accPtr p xs 0) (accPtr p xs 1) (accPtr p x
     by omega,svc.market t ok⟩,address h frame h.dom.index,account h frame h.bank.state,
     BankTable.size.trans h.bank.state.width,by omega,fun u => svc.state t u ok⟩
 
-theorem identity : ActivateAdmission.Identity s (ActivateRoute.slots p xs) e (rows s p xs) := by
+theorem identity : ActivateAdmission.Identity s (ActivateRoute.slots p xs len) e (rows s p xs) := by
   have admin := root h svc
   refine ⟨admin,BankTable.image h.bank.table h.bank.state,?_⟩
   intro t ok

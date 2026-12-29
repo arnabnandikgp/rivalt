@@ -11,20 +11,21 @@ def rev (ix : Bytes) := UInt64.ofNat (Wire.read ix 8 8)
 def Host (e : Env) (ix : Bytes) (r : Rows) (x y : Raw) :=
   Activation.dispatch e ix (rows r r.st r.a) = some (rows r x y,[])
 
-theorem host {ix : Bytes} (head : ix.take 8 = tag) (size : ix.length = 16) (e : Env)
+theorem host {ix : Bytes} (head : ix.take 8 = tag) (size : 16 ≤ ix.length) (e : Env)
     (r : Rows) (x y : Raw) : Host e ix r x y ↔ Allowed e r ∧
       Activation.activate e.clock r.st r.a (rev ix) = some (x,y) := by
   simp only [Allowed,Authorized,ObserveAccess.Authorized,← GovernContract.root_iff]
   simp [Host,rows,Activation.dispatch,head,tag,size,guard,Option.bind_eq_some_iff,Prod.exists,rev,and_assoc]
   grind
 
-structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (x : Slots)
+structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (x : Slots)
     (e : Env) (r : Rows) (ix : Bytes) : Prop where
-  serialized : ValidSerializedInput s i xs 16
+  serialized : ValidSerializedInput s i xs len
+  wide : 16 ≤ len
   size : xs.length = 14
-  eq : slots i xs = x
+  eq : slots i xs len = x
   head : ix.take 8 = tag
-  len : ix.length = 16
+  len : 16 ≤ ix.length
   bytes : BytesAt s (OwnerPair.message i xs) ix
   msg : s.stackSp.toNat ≤ x.msg.toNat
   keys : Unique s x ↔ [r.c0.account.key,r.c1.account.key,r.c2.account.key,r.c3.account.key].Nodup
@@ -41,10 +42,10 @@ structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (x : Slo
   slot : s.slot.toNat = e.clock.slot
   now : s.unixTimestamp.toBitVec.toInt = e.clock.time
 
-variable {s t : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {x : Slots}
+variable {s t : SvmState} {i len : Ptr} {xs : List SerializedAccSpec} {x : Slots}
     {e : Env} {r : Rows} {ix : Bytes}
 
-theorem inputs (h : Linked s i xs x e r ix) (fr : GovernInput.Frame s t 1272) :
+theorem inputs (h : Linked s i xs len x e r ix) (fr : GovernInput.Frame s t 1272) :
     ActivateWrite.Context t (AccountView.dataPtr x.st) (AccountView.dataPtr x.a) r.st r.a e.clock ∧
       t.readU64 (x.msg+8) = rev ix := by
   have low := h.above
@@ -67,16 +68,16 @@ theorem inputs (h : Linked s i xs x e r ix) (fr : GovernInput.Frame s t 1272) :
     h.ss,by omega,order⟩,?_⟩
   have msg : BytesAt s x.msg ix := by rw [← h.eq];exact h.bytes
   have data := OwnerScratch.keepInput msg h.msg f
-  have rd : (t.readU64 (x.msg+8)).toNat = Wire.read ix 8 8 := read64 data 8 (by rw [h.len];decide)
+  have rd : (t.readU64 (x.msg+8)).toNat = Wire.read ix 8 8 := read64 data 8 (by have := h.len;omega)
   rw [rev,← rd,UInt64.ofNat_toNat]
 
 abbrev transition (x : Slots) (v : UInt64) :=
   Activate.transition (AccountView.dataPtr x.st) (AccountView.dataPtr x.a) v
 
-theorem run (h : Linked s i xs x e r ix) (post : SvmState) :
+theorem run (h : Linked s i xs len x e r ix) (post : SvmState) :
     Activate.entry i s = .ok () post ↔ Unique s x ∧ ∃ u,
       ActivateAdmission.check x s = .ok () u ∧ transition x (rev ix) u = .ok () post := by
-  rw [route h.serialized h.size h.bytes h.len h.head,h.eq]
+  rw [route h.serialized h.wide h.size h.bytes h.len h.head,h.eq]
   apply and_congr_right
   intro clean
   rw [execute,bind_ok_iff,OwnerContext.one]

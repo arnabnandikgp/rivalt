@@ -25,11 +25,11 @@ structure Lookups (s : SvmState) (x : ActivateAdmission.Slots) (e : Env)
     Activate.counter x.m x.c1 x.pid t = .ok j u → Activate.counter x.m x.c2 x.pid u = .ok k v →
     Matches e r.m r.c3 v x.m x.c3 x.pid
 
-theorem counter (h : Accounts s p xs e keys) (frame : Frame s t used) (bound : used ≤ 1168)
+theorem counter (h : Accounts s p xs len e keys) (frame : Frame s t used) (bound : used ≤ 1168)
     (lo : 10 ≤ i) (hi : i < 14)
     (matchKey : Matches e (row s p xs 3) (row s p xs i) t (accPtr p xs 3) (accPtr p xs i)
-      (OwnerPair.program p xs 16)) :
-    ActivateCounterKey.Linked t (accPtr p xs 3) (accPtr p xs i) (OwnerPair.program p xs 16)
+      (OwnerPair.program p xs len)) :
+    ActivateCounterKey.Linked t (accPtr p xs 3) (accPtr p xs i) (OwnerPair.program p xs len)
       (row s p xs 3) (row s p xs i) e := by
   have slot := h.counter i lo hi
   have room := h.bank.room
@@ -37,12 +37,12 @@ theorem counter (h : Accounts s p xs e keys) (frame : Frame s t used) (bound : u
   exact ⟨account h frame slot,BankTable.size.trans slot.width,address h frame h.market.index,
     pid h frame,matchKey,fun _ => BankCounterFrame.returned (by omega)⟩
 
-theorem counters (h : Accounts s p xs e keys) (frame : Frame s t 856)
-    (svc : Lookups t (ActivateRoute.slots p xs) e (rows s p xs)) :
+theorem counters (h : Accounts s p xs len e keys) (frame : Frame s t 856)
+    (svc : Lookups t (ActivateRoute.slots p xs len) e (rows s p xs)) :
     ActivateCounters.Linked t (accPtr p xs 3) (accPtr p xs 10) (accPtr p xs 11)
-      (accPtr p xs 12) (accPtr p xs 13) (OwnerPair.program p xs 16) e
+      (accPtr p xs 12) (accPtr p xs 13) (OwnerPair.program p xs len) e
       (row s p xs 3) (row s p xs 10) (row s p xs 11) (row s p xs 12) (row s p xs 13) := by
-  let x := ActivateRoute.slots p xs
+  let x := ActivateRoute.slots p xs len
   have one := counter h frame (by decide) (i := 10) (by decide) (by decide) svc.first
   have before (i : UInt64) (u : SvmState) (a : Activate.counter x.m x.c0 x.pid t = .ok i u) :
       Frame s u 960 := compose frame (ActivateCounter.committed one a).2.2

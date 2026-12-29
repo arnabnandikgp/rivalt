@@ -11,14 +11,14 @@ open BankObserved OwnerScratch GovernLookup
 variable {q pid d m code : Ptr}
 
 theorem form (wire : ValidSerializedInput s p xs len) (ok : Activate.entry p s = .ok () t) :
-    xs.length = 14 ∧ len = 16 ∧ s.readU64 (OwnerPair.message p xs) = 0x1882e47b7b8cc2aa := by
+    xs.length = 14 ∧ 16 ≤ len ∧ s.readU64 (OwnerPair.message p xs) = 0x1882e47b7b8cc2aa := by
   obtain ⟨n,_⟩ := ActivateRoute.shape wire ok
   rw [ActivateRoute.walked wire (by omega),bind_ok_iff,OwnerContext.one] at ok
   obtain ⟨u,pre,last⟩ := ok
   obtain ⟨_,same⟩ := (ActivateRoute.unique ..).mp pre
   subst u
   have eq : accPtr p xs 14 = afterAccsPtr p xs := by rw [afterAccsPtr,n]
-  by_cases width : len = 16
+  by_cases width : 16 ≤ len
   · by_cases tag : s.readU64 (OwnerPair.message p xs) = 0x1882e47b7b8cc2aa
     · exact ⟨n,width,tag⟩
     unfold OwnerPair.message at tag
@@ -29,16 +29,17 @@ theorem form (wire : ValidSerializedInput s p xs len) (ok : Activate.entry p s =
       Input.instructionDataAt,Input.programIdAt,rawLoadU64,Pure.pure,SolanaM.pure,wire.ixLenEq,
       width,Owner.check,SolanaM.require,SolanaM.fail] at last
 
-theorem gates (wire : ValidSerializedInput s p xs 16) (low : s.stackSp.toNat ≤ ACC_MEM_LO.toNat)
+theorem gates (wire : ValidSerializedInput s p xs len) (low : s.stackSp.toNat ≤ ACC_MEM_LO.toNat)
     (ok : Activate.entry p s = .ok () t) :
-    xs.length = 14 ∧ (message s p xs 16).take 8 = ActivateRoute.tag ∧
-    ∃ z, ActivateAdmission.check (ActivateRoute.slots p xs) s = .ok () z := by
-  obtain ⟨n,_,tag⟩ := form wire ok
+    xs.length = 14 ∧ (message s p xs len).take 8 = ActivateRoute.tag ∧
+    ∃ z, ActivateAdmission.check (ActivateRoute.slots p xs len) s = .ok () z := by
+  obtain ⟨n,wide,tag⟩ := form wire ok
   have im := (BankLayout.instruction wire low).2.1
-  have size : (message s p xs 16).length = 16 := BankWire.length ..
-  have head : (message s p xs 16).take 8 = ActivateRoute.tag :=
+  have size : (message s p xs len).length = len.toNat := BankWire.length ..
+  have enough : 16 ≤ (message s p xs len).length := by rw [size];exact UInt64.le_iff_toNat_le.mp wide
+  have head : (message s p xs len).take 8 = ActivateRoute.tag :=
     (AccountImage.tagEq im (by omega) _).mp tag
-  have call := ((ActivateRoute.route wire n im size head).mp ok).2
+  have call := ((ActivateRoute.route wire wide n im enough head).mp ok).2
   rw [ActivateRoute.execute,bind_ok_iff,OwnerContext.one] at call
   exact ⟨n,head,call.choose,call.choose_spec.1⟩
 
