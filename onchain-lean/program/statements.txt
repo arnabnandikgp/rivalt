@@ -37528,3 +37528,424 @@ fun s p xs len e keys step =>
               Program.Fund.entry p s = LeanSVM.SvmStep.err code scratch ∧
                 Program.OwnerEvents.traceOf scratch = Program.OwnerEvents.traceOf s ∧
                   Program.OwnerReceipt.visible s (Program.Fund.entry p s) = s
+@Program.BankSampleValue.ticks : ∀ {x : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  List.length x.data = 150 →
+    List.length ix = 168 →
+      ∀ (seq now : UInt64) (price : Venue.Epoch.Quotient) (y : Int × Nat),
+        Venue.Governance.field (Program.FundSampleData.updated x ix seq now price y) 66 16 =
+          Venue.FundingWire.enc 16 price.ticks
+@Program.BankSampleValue.signed : ∀ {x : Venue.CashWire.Raw} {i : Nat} {z : Int},
+  Venue.Governance.field x i 16 = Venue.FundingWire.enc 16 z → z.natAbs < 2 ^ 127 → Venue.FundingWire.int x i 16 = z
+@Program.BankSampleValue.values : ∀ {e : Venue.Governance.Env} {post x a f : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes}
+  {now seq : UInt64} {price : Venue.Epoch.Quotient} {y : Int × Nat},
+  List.length x.data = 150 →
+    List.length ix = 168 →
+      Program.FundSampleHost.Plan e.clock a f x ix price y seq →
+        post.data = (Program.FundSampleData.updated x ix seq now price y).data →
+          (Venue.FundingWire.acc post).rate = price.ticks ∧
+            (Venue.FundingWire.acc post).integral = y.fst ∧ (Venue.FundingWire.acc post).covered = y.snd
+def Program.BankSampleInterval.amount : Venue.CashWire.Raw → Int × Nat :=
+fun x => ((Venue.FundingWire.acc x).integral, (Venue.FundingWire.acc x).covered)
+structure Program.BankSampleInterval.Applied (x post f : Venue.CashWire.Raw) (time : Int) : Prop
+number of parameters: 4
+fields:
+  Program.BankSampleInterval.Applied.next : (Venue.FundingWire.acc post).seq.toNat =
+      (Venue.FundingWire.acc x).seq.toNat + 1
+  Program.BankSampleInterval.Applied.accepted : (Venue.FundingWire.acc post).accepted = time
+  Program.BankSampleInterval.Applied.bounded : (Venue.FundingWire.acc post).rate.natAbs ≤ 10 ^ 21
+  Program.BankSampleInterval.Applied.measured : Program.BankSampleInterval.amount post =
+      Program.FundInterval.total (Venue.FundingWire.config f) time (Venue.FundingWire.acc x)
+  Program.BankSampleInterval.Applied.coverage : (Venue.FundingWire.acc post).covered ≤
+      (Venue.FundingWire.config f).seconds
+  Program.BankSampleInterval.Applied.integral : (Venue.FundingWire.acc post).integral.natAbs ≤
+      10 ^ 21 * (Venue.FundingWire.acc post).covered
+constructor:
+  Program.BankSampleInterval.Applied.mk {x post f : Venue.CashWire.Raw} {time : Int}
+    (next : (Venue.FundingWire.acc post).seq.toNat = (Venue.FundingWire.acc x).seq.toNat + 1)
+    (accepted : (Venue.FundingWire.acc post).accepted = time)
+    (bounded : (Venue.FundingWire.acc post).rate.natAbs ≤ 10 ^ 21)
+    (measured :
+      Program.BankSampleInterval.amount post =
+        Program.FundInterval.total (Venue.FundingWire.config f) time (Venue.FundingWire.acc x))
+    (coverage : (Venue.FundingWire.acc post).covered ≤ (Venue.FundingWire.config f).seconds)
+    (integral : (Venue.FundingWire.acc post).integral.natAbs ≤ 10 ^ 21 * (Venue.FundingWire.acc post).covered) :
+    Program.BankSampleInterval.Applied x post f time
+@Program.BankSampleInterval.applied : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankSampleRuntime.Sampler s p xs len e keys →
+    Program.BankSampleRuntime.Configured s p xs len →
+      xs.length = 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankSampleInterval.Applied (Program.BankAuthority.row s p xs 7) (Program.BankAuthority.row t p xs 7)
+              (Program.BankAuthority.row s p xs 6) e.clock.time ∧
+            ∃ quote,
+              Venue.Epoch.premium
+                    (Program.FundFields.decodeDepth (Program.BankAuthority.row s p xs 5)
+                      (Program.BankAuthority.row s p xs 6) (Program.BankWire.message s p xs 168)) =
+                  some quote ∧
+                (Venue.FundingWire.acc (Program.BankAuthority.row t p xs 7)).rate = quote.ticks ∧
+                  quote.remainder.natAbs < quote.denominator
+@Program.BankSampleInterval.initial : ∀ {post x f : Venue.CashWire.Raw} {time : Int},
+  Program.BankSampleInterval.Applied x post f time →
+    (Venue.FundingWire.acc x).seq = 0 → Program.BankSampleInterval.amount post = (0, 0)
+def Program.BankHeldInterval.seconds : Venue.Epoch.Schedule → Int → Int → Nat :=
+fun cfg start stop => min (stop - start).toNat cfg.hold
+def Program.BankHeldInterval.add : Int × Nat → Int → Nat → Int × Nat :=
+fun before rate dt => (before.fst + rate * ↑dt, before.snd + dt)
+@Program.BankHeldInterval.bounded : ∀ {start stop : Int} (cfg : Venue.Epoch.Schedule),
+  start ≤ stop →
+    start + ↑(Program.BankHeldInterval.seconds cfg start stop) ≤ stop ∧
+      Program.BankHeldInterval.seconds cfg start stop ≤ cfg.hold
+@Program.BankHeldInterval.total : ∀ {x : Venue.CashWire.Raw} {start stop : Int} {cfg : Venue.Epoch.Schedule},
+  (Venue.FundingWire.acc x).seq.toNat > 0 →
+    (Venue.FundingWire.acc x).accepted = start →
+      Program.FundInterval.total cfg stop (Venue.FundingWire.acc x) =
+        Program.BankHeldInterval.add (Program.BankSampleInterval.amount x) (Venue.FundingWire.acc x).rate
+          (Program.BankHeldInterval.seconds cfg start stop)
+@Program.BankHeldInterval.between : ∀ {post x f prior next : Venue.CashWire.Raw} {start stop : Int}
+  {firstCfg : Venue.CashWire.Raw},
+  Program.BankSampleInterval.Applied prior x firstCfg start →
+    next.data = x.data →
+      Program.BankSampleInterval.Applied next post f stop →
+        Program.BankSampleInterval.amount post =
+          Program.BankHeldInterval.add (Program.BankSampleInterval.amount x) (Venue.FundingWire.acc x).rate
+            (Program.BankHeldInterval.seconds (Venue.FundingWire.config f) start stop)
+@Program.BankHeldInterval.samples : ∀ {s t u v : LeanSVM.SvmState} {p q len size : LeanSVM.Ptr}
+  {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e e' : Venue.Governance.Env}
+  {keys keys' : Nat → Venue.CashAccounts.Key},
+  Program.BankSampleRuntime.Sampler s p xs len e keys →
+    Program.BankSampleRuntime.Configured s p xs len →
+      xs.length = 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankSampleRuntime.Sampler u q ys size e' keys' →
+            Program.BankSampleRuntime.Configured u q ys size →
+              ys.length = 8 →
+                (Program.BankAuthority.row u q ys 7).data = (Program.BankAuthority.row t p xs 7).data →
+                  Program.Fund.entry q u = LeanSVM.SvmStep.ok () v →
+                    have dt :=
+                      Program.BankHeldInterval.seconds (Venue.FundingWire.config (Program.BankAuthority.row u q ys 6))
+                        e.clock.time e'.clock.time;
+                    e.clock.time + ↑dt ≤ e'.clock.time ∧
+                      dt ≤ (Venue.FundingWire.config (Program.BankAuthority.row u q ys 6)).hold ∧
+                        Program.BankSampleInterval.amount (Program.BankAuthority.row v q ys 7) =
+                          Program.BankHeldInterval.add
+                            (Program.BankSampleInterval.amount (Program.BankAuthority.row t p xs 7))
+                            (Venue.FundingWire.acc (Program.BankAuthority.row t p xs 7)).rate dt
+structure Program.BankCloseValue.Settled (s t : LeanSVM.SvmState) (c : Venue.RiskWire.Clock)
+  (market risk fund prev riskAfter : Venue.CashWire.Raw) (y : Int × Nat) : Prop
+number of parameters: 9
+fields:
+  Program.BankCloseValue.Settled.due : Program.FundFinalPlan.DecisionOk c risk fund prev y
+  Program.BankCloseValue.Settled.applied : Venue.FundingWire.int riskAfter 181 16 =
+      Venue.FundingWire.int risk 181 16 + (Program.FundFinalPlan.delta risk fund y).ticks
+  Program.BankCloseValue.Settled.limit : (Venue.FundingWire.int riskAfter 181 16).natAbs ≤ 10 ^ 21
+  Program.BankCloseValue.Settled.delta : (Program.FundFinalPlan.delta risk fund y).ticks.natAbs ≤ 10 ^ 21
+  Program.BankCloseValue.Settled.remainder : (Program.FundFinalPlan.delta risk fund y).remainder.natAbs <
+      (Program.FundFinalPlan.delta risk fund y).denominator
+  Program.BankCloseValue.Settled.event : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf
+        (Program.OwnerTriple.logged s [Program.FundFinalPlan.event c market risk fund y (Program.FundRisk.seq risk)])
+constructor:
+  Program.BankCloseValue.Settled.mk {s t : LeanSVM.SvmState} {c : Venue.RiskWire.Clock}
+    {market risk fund prev riskAfter : Venue.CashWire.Raw} {y : Int × Nat}
+    (due : Program.FundFinalPlan.DecisionOk c risk fund prev y)
+    (applied :
+      Venue.FundingWire.int riskAfter 181 16 =
+        Venue.FundingWire.int risk 181 16 + (Program.FundFinalPlan.delta risk fund y).ticks)
+    (limit : (Venue.FundingWire.int riskAfter 181 16).natAbs ≤ 10 ^ 21)
+    (delta : (Program.FundFinalPlan.delta risk fund y).ticks.natAbs ≤ 10 ^ 21)
+    (remainder :
+      (Program.FundFinalPlan.delta risk fund y).remainder.natAbs <
+        (Program.FundFinalPlan.delta risk fund y).denominator)
+    (event :
+      Program.OwnerEvents.traceOf t =
+        Program.OwnerEvents.traceOf
+          (Program.OwnerTriple.logged s
+            [Program.FundFinalPlan.event c market risk fund y (Program.FundRisk.seq risk)])) :
+    Program.BankCloseValue.Settled s t c market risk fund prev riskAfter y
+@Program.BankCloseValue.index : ∀ {y : Int × Nat} {risk fund riskAfter : Venue.CashWire.Raw},
+  List.length risk.data = 243 →
+    Venue.Portfolio.within (Program.FundFinalPlan.index risk fund y) Venue.Epoch.scale = true →
+      riskAfter.data = (Program.FundFinalPlan.risk risk fund y (Program.FundRisk.seq risk)).data →
+        Venue.FundingWire.int riskAfter 181 16 = Program.FundFinalPlan.index risk fund y ∧
+          (Venue.FundingWire.int riskAfter 181 16).natAbs ≤ 10 ^ 21
+@Program.BankCloseValue.settled : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankCloseValue.Settled s t e.clock (Program.BankAuthority.row s p xs 1)
+            (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3)
+            (Program.BankAuthority.row s p xs 4) (Program.BankAuthority.row t p xs 2)
+            (Program.FundEpoch.total (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3)
+              (Program.BankAuthority.row s p xs 4))
+def Program.BankClosePolicy.Payable : Venue.CashWire.Raw → Venue.CashWire.Raw → Int × Nat → Prop :=
+fun risk fund y =>
+  4 * (Venue.FundingWire.config fund).seconds ≤ 5 * y.snd ∧
+    Venue.FundingWire.validMark fund ↑(Program.FundFinalPlan.close risk) = true
+@[reducible] def Program.BankClosePolicy.Clipped : Venue.CashWire.Raw → Int × Nat → Prop :=
+fun fund y => y.fst.natAbs * 10000 > (Venue.FundingWire.config fund).cap * (8 * y.snd * 10 ^ 21)
+def Program.BankClosePolicy.numerator : Venue.CashWire.Raw → Int × Nat → Int :=
+fun fund y =>
+  have weight :=
+    if Program.BankClosePolicy.Clipped fund y then y.fst.sign * ↑(Venue.FundingWire.config fund).cap else y.fst;
+  weight * ↑(Program.FundDecision.price fund) * 1000000 * ↑(Venue.FundingWire.config fund).seconds
+def Program.BankClosePolicy.divisor : Venue.CashWire.Raw → Int × Nat → Nat :=
+fun fund y => (if Program.BankClosePolicy.Clipped fund y then 10000 else 8 * y.snd * 10 ^ 21) * 3600
+@Program.BankClosePolicy.paid : ∀ {s t : LeanSVM.SvmState} {y : Int × Nat}
+  {market risk fund prev riskAfter : Venue.CashWire.Raw} {c : Venue.RiskWire.Clock},
+  Program.BankCloseValue.Settled s t c market risk fund prev riskAfter y →
+    Program.BankClosePolicy.Payable risk fund y →
+      have q := Program.FundFinalPlan.delta risk fund y;
+      q.denominator = Program.BankClosePolicy.divisor fund y ∧
+        ↑q.denominator * (Venue.FundingWire.int riskAfter 181 16 - Venue.FundingWire.int risk 181 16) + q.remainder =
+            Program.BankClosePolicy.numerator fund y ∧
+          q.remainder.natAbs < q.denominator
+@Program.BankClosePolicy.missed : ∀ {s t : LeanSVM.SvmState} {y : Int × Nat}
+  {market risk fund prev riskAfter : Venue.CashWire.Raw} {c : Venue.RiskWire.Clock},
+  Program.BankCloseValue.Settled s t c market risk fund prev riskAfter y →
+    ¬Program.BankClosePolicy.Payable risk fund y →
+      Program.FundFinalPlan.close risk + (Venue.FundingWire.config fund).grace ≤ c.time.toNat ∧
+        Venue.FundingWire.int riskAfter 181 16 = Venue.FundingWire.int risk 181 16 ∧
+          Program.FundFinalPlan.delta risk fund y = { ticks := 0, remainder := 0, denominator := 1 }
+@Program.BankCloseHold.held : ∀ {s t : LeanSVM.SvmState} {start : Int}
+  {market risk fund prev riskAfter : Venue.CashWire.Raw} {c : Venue.RiskWire.Clock},
+  (Venue.FundingWire.acc prev).seq.toNat > 0 →
+    (Venue.FundingWire.acc prev).accepted = start →
+      Program.BankCloseValue.Settled s t c market risk fund prev riskAfter (Program.FundEpoch.total risk fund prev) →
+        start ≤ Venue.FundingWire.int risk 205 8 ∧
+          Program.BankCloseValue.Settled s t c market risk fund prev riskAfter
+            (Program.BankHeldInterval.add (Program.BankSampleInterval.amount prev) (Venue.FundingWire.acc prev).rate
+              (Program.BankHeldInterval.seconds (Venue.FundingWire.config fund) start
+                (Venue.FundingWire.int risk 205 8)))
+@Program.BankCloseHold.last : ∀ {s t u v : LeanSVM.SvmState} {p q len size : LeanSVM.Ptr}
+  {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e e' : Venue.Governance.Env}
+  {keys keys' : Nat → Venue.CashAccounts.Key},
+  Program.BankSampleRuntime.Sampler s p xs len e keys →
+    Program.BankSampleRuntime.Configured s p xs len →
+      xs.length = 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankFundRuntime.Finalizer u q ys size e' keys' →
+            Program.BankFundRuntime.Configured u q ys size →
+              ys.length ≠ 8 →
+                (Program.BankAuthority.row u q ys 4).data = (Program.BankAuthority.row t p xs 7).data →
+                  Program.Fund.entry q u = LeanSVM.SvmStep.ok () v →
+                    have risk := Program.BankAuthority.row u q ys 2;
+                    have fund := Program.BankAuthority.row u q ys 3;
+                    have dt :=
+                      Program.BankHeldInterval.seconds (Venue.FundingWire.config fund) e.clock.time
+                        (Venue.FundingWire.int risk 205 8);
+                    e.clock.time + ↑dt ≤ Venue.FundingWire.int risk 205 8 ∧
+                      dt ≤ (Venue.FundingWire.config fund).hold ∧
+                        Program.BankCloseValue.Settled u v e'.clock (Program.BankAuthority.row u q ys 1) risk fund
+                          (Program.BankAuthority.row u q ys 4) (Program.BankAuthority.row v q ys 2)
+                          (Program.BankHeldInterval.add
+                            (Program.BankSampleInterval.amount (Program.BankAuthority.row t p xs 7))
+                            (Venue.FundingWire.acc (Program.BankAuthority.row t p xs 7)).rate dt)
+structure Program.BankEpochBook.Point : Type
+number of parameters: 0
+fields:
+  Program.BankEpochBook.Point.time : Int
+  Program.BankEpochBook.Point.rate : Int
+constructor:
+  Program.BankEpochBook.Point.mk (time rate : Int) : Program.BankEpochBook.Point
+def Program.BankEpochBook.measure : Venue.Epoch.Schedule → List Program.BankEpochBook.Point → Int → Int × Nat :=
+fun cfg x x_1 => List.brecOn (motive := fun x => Int → Int × Nat) x (Program.BankEpochBook.measure._f cfg) x_1
+def Program.BankEpochBook.missed : Venue.Epoch.Schedule → Int → List Program.BankEpochBook.Point → Int → Nat :=
+fun cfg beginTime x x_1 =>
+  List.brecOn (motive := fun x => Int → Nat) x (Program.BankEpochBook.missed._f cfg beginTime) x_1
+def Program.BankEpochBook.ordered : Int → List Program.BankEpochBook.Point → Int → Prop :=
+fun beginTime x x_1 => List.brecOn (motive := fun x => Int → Prop) x (Program.BankEpochBook.ordered._f beginTime) x_1
+@Program.BankEpochBook.partition : ∀ {start finish : Int} {points : List Program.BankEpochBook.Point}
+  (cfg : Venue.Epoch.Schedule),
+  Program.BankEpochBook.ordered start points finish →
+    start + ↑(Program.BankEpochBook.measure cfg points finish).snd +
+        ↑(Program.BankEpochBook.missed cfg start points finish) =
+      finish
+@Program.BankEpochBook.disjoint : ∀ {start finish : Int} {points : List Program.BankEpochBook.Point}
+  (cfg : Venue.Epoch.Schedule) {point : Program.BankEpochBook.Point},
+  Program.BankEpochBook.ordered start (point :: points) finish →
+    point.time + ↑(Program.BankHeldInterval.seconds cfg point.time finish) ≤ finish ∧
+      (Program.BankEpochBook.measure cfg (point :: points) finish).snd ≤ (finish - start).toNat
+def Program.BankEpochAccumulator.Represents : Venue.Epoch.Schedule →
+  Int → Venue.CashWire.Raw → List Program.BankEpochBook.Point → Prop :=
+fun cfg beginTime record history =>
+  (Venue.FundingWire.acc record).seq.toNat = history.length ∧
+    match history with
+    | [] => True
+    | sample :: earlier =>
+      (Venue.FundingWire.acc record).accepted = sample.time ∧
+        (Venue.FundingWire.acc record).rate = sample.rate ∧
+          Program.BankEpochBook.ordered beginTime earlier sample.time ∧
+            Program.BankSampleInterval.amount record = Program.BankEpochBook.measure cfg earlier sample.time
+@Program.BankEpochAccumulator.empty : ∀ {x : Venue.CashWire.Raw} (cfg : Venue.Epoch.Schedule) (beginTime : Int),
+  (Venue.FundingWire.acc x).seq = 0 → Program.BankEpochAccumulator.Represents cfg beginTime x []
+@Program.BankEpochAccumulator.transfer : ∀ {x prev : Venue.CashWire.Raw} {sched : Venue.Epoch.Schedule} {start : Int}
+  {points : List Program.BankEpochBook.Point},
+  Program.BankEpochAccumulator.Represents sched start x points →
+    prev.data = x.data → Program.BankEpochAccumulator.Represents sched start prev points
+@Program.BankEpochAccumulator.read : ∀ {x : Venue.CashWire.Raw} {sched : Venue.Epoch.Schedule} {start : Int}
+  {points : List Program.BankEpochBook.Point},
+  Program.BankEpochAccumulator.Represents sched start x points →
+    ∀ (untilTime : Int),
+      Program.FundInterval.total sched untilTime (Venue.FundingWire.acc x) =
+        Program.BankEpochBook.measure sched points untilTime
+@Program.BankEpochAccumulator.order : ∀ {x : Venue.CashWire.Raw} {sched : Venue.Epoch.Schedule} {start : Int}
+  {points : List Program.BankEpochBook.Point} {time : Int},
+  Program.BankEpochAccumulator.Represents sched start x points →
+    start ≤ time →
+      (Venue.FundingWire.acc x).seq = 0 ∨ (Venue.FundingWire.acc x).accepted < time →
+        Program.BankEpochBook.ordered start points time
+@Program.BankEpochAccumulator.append : ∀ {x f prev : Venue.CashWire.Raw} {start : Int}
+  {points : List Program.BankEpochBook.Point} {time : Int},
+  Program.BankEpochAccumulator.Represents (Venue.FundingWire.config f) start x points →
+    Program.BankSampleInterval.Applied x prev f time →
+      start ≤ time →
+        (Venue.FundingWire.acc x).seq = 0 ∨ (Venue.FundingWire.acc x).accepted < time →
+          Program.BankEpochAccumulator.Represents (Venue.FundingWire.config f) start prev
+            ({ time := time, rate := (Venue.FundingWire.acc prev).rate } :: points)
+def Program.BankEpochStep.Within : Venue.Epoch.Schedule →
+  Int → Venue.CashWire.Raw → List Program.BankEpochBook.Point → Prop :=
+fun cfg deadline record history =>
+  Program.BankEpochAccumulator.Represents cfg (deadline - ↑cfg.seconds) record history ∧
+    Program.BankEpochBook.ordered (deadline - ↑cfg.seconds) history deadline
+@Program.BankEpochStep.initial : ∀ {x : Venue.CashWire.Raw} (cfg : Venue.Epoch.Schedule) (deadline : Int),
+  (Venue.FundingWire.acc x).seq = 0 → Program.BankEpochStep.Within cfg deadline x []
+@Program.BankEpochStep.transfer : ∀ {x prev : Venue.CashWire.Raw} {sched : Venue.Epoch.Schedule} {stop : Int}
+  {points : List Program.BankEpochBook.Point},
+  Program.BankEpochStep.Within sched stop x points →
+    prev.data = x.data → Program.BankEpochStep.Within sched stop prev points
+@Program.BankEpochStep.before : ∀ {x risk fund : Venue.CashWire.Raw} {c : Venue.RiskWire.Clock} {ix : Venue.Wire.Bytes},
+  Venue.FundingWire.report c risk fund x ix = true → c.time < Venue.FundingWire.int risk 205 8
+def Program.BankEpochStep.samplePoint : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Program.BankEpochBook.Point :=
+fun t p xs e => { time := e.clock.time, rate := (Venue.FundingWire.acc (Program.BankAuthority.row t p xs 7)).rate }
+@Program.BankEpochStep.append : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {points : List Program.BankEpochBook.Point},
+  Program.BankSampleRuntime.Sampler s p xs len e keys →
+    Program.BankSampleRuntime.Configured s p xs len →
+      xs.length = 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankEpochStep.Within (Venue.FundingWire.config (Program.BankAuthority.row s p xs 6))
+              (Venue.FundingWire.int (Program.BankAuthority.row s p xs 5) 205 8) (Program.BankAuthority.row s p xs 7)
+              points →
+            Program.BankEpochStep.Within (Venue.FundingWire.config (Program.BankAuthority.row s p xs 6))
+              (Venue.FundingWire.int (Program.BankAuthority.row s p xs 5) 205 8) (Program.BankAuthority.row t p xs 7)
+              (Program.BankEpochStep.samplePoint t p xs e :: points)
+@Program.BankEpochStep.close : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {points : List Program.BankEpochBook.Point},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankEpochStep.Within (Venue.FundingWire.config (Program.BankAuthority.row s p xs 3))
+              (Venue.FundingWire.int (Program.BankAuthority.row s p xs 2) 205 8) (Program.BankAuthority.row s p xs 4)
+              points →
+            have risk := Program.BankAuthority.row s p xs 2;
+            have fund := Program.BankAuthority.row s p xs 3;
+            have deadline := Venue.FundingWire.int risk 205 8;
+            have sum := Program.BankEpochBook.measure (Venue.FundingWire.config fund) points deadline;
+            sum.snd +
+                  Program.BankEpochBook.missed (Venue.FundingWire.config fund)
+                    (deadline - ↑(Venue.FundingWire.config fund).seconds) points deadline =
+                (Venue.FundingWire.config fund).seconds ∧
+              Program.BankCloseValue.Settled s t e.clock (Program.BankAuthority.row s p xs 1) risk fund
+                (Program.BankAuthority.row s p xs 4) (Program.BankAuthority.row t p xs 2) sum
+inductive Program.BankEpochReports.Reports : Venue.Epoch.Schedule →
+  Int → Venue.CashWire.Raw → List Program.BankEpochBook.Point → Prop
+number of parameters: 2
+constructors:
+Program.BankEpochReports.Reports.empty : ∀ {cfg : Venue.Epoch.Schedule} {deadline : Int} {x : Venue.CashWire.Raw},
+  (Venue.FundingWire.acc x).seq = 0 → Program.BankEpochReports.Reports cfg deadline x []
+Program.BankEpochReports.Reports.accept : ∀ {cfg : Venue.Epoch.Schedule} {deadline : Int} {prior : Venue.CashWire.Raw}
+  {history : List Program.BankEpochBook.Point} {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankEpochReports.Reports cfg deadline prior history →
+    Program.BankSampleRuntime.Sampler s p xs len e keys →
+      Program.BankSampleRuntime.Configured s p xs len →
+        xs.length = 8 →
+          (Program.BankAuthority.row s p xs 7).data = prior.data →
+            Venue.FundingWire.config (Program.BankAuthority.row s p xs 6) = cfg →
+              Venue.FundingWire.int (Program.BankAuthority.row s p xs 5) 205 8 = deadline →
+                Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+                  Program.BankEpochReports.Reports cfg deadline (Program.BankAuthority.row t p xs 7)
+                    (Program.BankEpochStep.samplePoint t p xs e :: history)
+Program.BankEpochReports.Reports.refuse : ∀ {cfg : Venue.Epoch.Schedule} {deadline : Int} {prior : Venue.CashWire.Raw}
+  {history : List Program.BankEpochBook.Point} {s t : LeanSVM.SvmState} {p len code : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankEpochReports.Reports cfg deadline prior history →
+    Program.BankSampleRuntime.Sampler s p xs len e keys →
+      Program.BankSampleRuntime.Configured s p xs len →
+        xs.length = 8 →
+          (Program.BankAuthority.row s p xs 7).data = prior.data →
+            Program.Fund.entry p s = LeanSVM.SvmStep.err code t →
+              Program.BankEpochReports.Reports cfg deadline
+                (Program.BankAuthority.row (Program.OwnerReceipt.visible s (Program.Fund.entry p s)) p xs 7) history
+@Program.BankEpochReports.represented : ∀ {x : Venue.CashWire.Raw} {sched : Venue.Epoch.Schedule} {stop : Int}
+  {points : List Program.BankEpochBook.Point},
+  Program.BankEpochReports.Reports sched stop x points → Program.BankEpochStep.Within sched stop x points
+@Program.BankEpochReports.settlement : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {x : Venue.CashWire.Raw} {sched : Venue.Epoch.Schedule} {stop : Int} {points : List Program.BankEpochBook.Point},
+  Program.BankEpochReports.Reports sched stop x points →
+    Program.BankFundRuntime.Finalizer s p xs len e keys →
+      Program.BankFundRuntime.Configured s p xs len →
+        xs.length ≠ 8 →
+          (Program.BankAuthority.row s p xs 4).data = x.data →
+            Venue.FundingWire.config (Program.BankAuthority.row s p xs 3) = sched →
+              Venue.FundingWire.int (Program.BankAuthority.row s p xs 2) 205 8 = stop →
+                Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+                  have sum := Program.BankEpochBook.measure sched points stop;
+                  (Venue.FundingWire.acc x).seq.toNat = points.length ∧
+                    sum.snd + Program.BankEpochBook.missed sched (stop - ↑sched.seconds) points stop = sched.seconds ∧
+                      Program.BankCloseValue.Settled s t e.clock (Program.BankAuthority.row s p xs 1)
+                        (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3)
+                        (Program.BankAuthority.row s p xs 4) (Program.BankAuthority.row t p xs 2) sum
+@Program.BankFundReset.zeroWindow : ∀ {x prev risk : Venue.CashWire.Raw},
+  List.length x.data = 150 →
+    prev.data = (Program.FundFinalPlan.reset risk x).data → Venue.Governance.field prev 50 52 = Venue.Creation.zeros 52
+@Program.BankFundReset.reset : ∀ {prev : Venue.CashWire.Raw},
+  Venue.Governance.field prev 50 52 = Venue.Creation.zeros 52 →
+    Venue.FundingWire.acc prev = { seq := 0, accepted := 0, rate := 0, integral := 0, covered := 0 }
+@Program.BankFundReset.schedule : ∀ {f prev risk : Venue.CashWire.Raw} {stop : Int},
+  List.length f.data = 283 →
+    prev.data = (Venue.FundingWire.carry f risk stop).data → Venue.FundingWire.config prev = Venue.FundingWire.config f
+@Program.BankEpochReset.signedTime : ∀ {risk : Venue.CashWire.Raw} {stop : Int},
+  0 ≤ stop →
+    stop < 2 ^ 63 →
+      Venue.Governance.field risk 205 8 = Venue.FundingWire.enc 8 stop → Venue.FundingWire.int risk 205 8 = stop
+structure Program.BankEpochReset.Reset (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) : Prop
+number of parameters: 4
+fields:
+  Program.BankEpochReset.Reset.progress : Program.BankFinalizeEpoch.Progress s t p xs
+  Program.BankEpochReset.Reset.window : Venue.FundingWire.acc (Program.BankAuthority.row t p xs 4) =
+      { seq := 0, accepted := 0, rate := 0, integral := 0, covered := 0 }
+  Program.BankEpochReset.Reset.same : Venue.FundingWire.config (Program.BankAuthority.row t p xs 3) =
+      Venue.FundingWire.config (Program.BankAuthority.row s p xs 3)
+  Program.BankEpochReset.Reset.cap : Program.FundConfig.Valid (Program.BankAuthority.row t p xs 3)
+  Program.BankEpochReset.Reset.adjacent : Program.FundContext.start (Program.BankAuthority.row t p xs 2)
+        (Program.BankAuthority.row t p xs 3) =
+      Venue.FundingWire.int (Program.BankAuthority.row s p xs 2) 205 8
+constructor:
+  Program.BankEpochReset.Reset.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} (progress : Program.BankFinalizeEpoch.Progress s t p xs)
+    (window :
+      Venue.FundingWire.acc (Program.BankAuthority.row t p xs 4) =
+        { seq := 0, accepted := 0, rate := 0, integral := 0, covered := 0 })
+    (same :
+      Venue.FundingWire.config (Program.BankAuthority.row t p xs 3) =
+        Venue.FundingWire.config (Program.BankAuthority.row s p xs 3))
+    (cap : Program.FundConfig.Valid (Program.BankAuthority.row t p xs 3))
+    (adjacent :
+      Program.FundContext.start (Program.BankAuthority.row t p xs 2) (Program.BankAuthority.row t p xs 3) =
+        Venue.FundingWire.int (Program.BankAuthority.row s p xs 2) 205 8) :
+    Program.BankEpochReset.Reset s t p xs
+@Program.BankEpochReset.reset : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 → Program.Fund.entry p s = LeanSVM.SvmStep.ok () t → Program.BankEpochReset.Reset s t p xs

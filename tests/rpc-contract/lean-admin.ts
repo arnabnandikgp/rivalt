@@ -40,7 +40,9 @@ assert(
 const samplesOnly = process.argv[4] === "--samples";
 if (samplesOnly) assert.equal(process.argv.length, 5);
 const closingOnly = process.argv[4] === "--closing";
-if (closingOnly) assert.equal(process.argv.length, 6);
+const epochsOnly = process.argv[4] === "--epochs";
+const observeAndFund = closingOnly || epochsOnly;
+if (observeAndFund) assert.equal(process.argv.length, 6);
 const refreshOnly = process.argv[4] === "--refresh";
 if (refreshOnly) assert.equal(process.argv.length, 5);
 const refreshSelectors = ["60ffdabee3fd6908", "1699f1d81ee293cc"];
@@ -89,11 +91,12 @@ const programs = [
   },
   {
     name: "observe",
-    path: refreshOnly || closingOnly
-      ? process.argv[3]
-      : revisionsOnly
-        ? process.argv[5]
-        : process.argv[6],
+    path:
+      refreshOnly || observeAndFund
+        ? process.argv[3]
+        : revisionsOnly
+          ? process.argv[5]
+          : process.argv[6],
     selectors: ["3904a8751c647bec", "f211ec4865fe2de8", ...refreshSelectors],
   },
   {
@@ -109,7 +112,7 @@ const programs = [
     name: "fund",
     path: samplesOnly
       ? process.argv[3]
-      : closingOnly
+      : observeAndFund
         ? process.argv[5]
         : process.argv[8],
     selectors: ["c892b17019654b2d", "8151b8bf3ae0955a"],
@@ -125,7 +128,7 @@ for (const { name, path, selectors } of programs) {
     routes.set(selector, name);
   }
   if (samplesOnly && name !== "fund") continue;
-  if (closingOnly && name !== "observe" && name !== "fund") continue;
+  if (observeAndFund && name !== "observe" && name !== "fund") continue;
   if (refreshOnly && name !== "observe") continue;
   if (activationOnly && name !== "activate") continue;
   if (governanceOnly && name !== "govern") continue;
@@ -140,7 +143,7 @@ for (const { name, path, selectors } of programs) {
   binaries.set(name, binary);
 }
 if (samplesOnly) assert(binaries.has("fund"));
-if (closingOnly) assert.equal(binaries.size, 2);
+if (observeAndFund) assert.equal(binaries.size, 2);
 if (refreshOnly) assert(binaries.has("observe"));
 if (activationOnly) assert(binaries.has("activate"));
 if (governanceOnly) assert(binaries.has("govern"));
@@ -415,7 +418,7 @@ type Options = {
 async function compare(name: string, ix: Instruction, o: Options = {}) {
   if (
     !refreshOnly &&
-    (revisionsOnly || closingOnly || samplesOnly) !== Boolean(o.carry)
+    (revisionsOnly || observeAndFund || samplesOnly) !== Boolean(o.carry)
   )
     return;
   if (refreshOnly || governanceOnly || activationOnly) {
@@ -3335,6 +3338,165 @@ const finalize = c.getFinalizeFundingInstruction({
   accumulator,
   epoch: 1n,
 });
+if (epochsOnly) {
+  // Reconstruct the window from signed refreshes and samples. The test
+  // oracle and reported depth remain inputs supplied by the fixture.
+  const refresh = c.getRefreshFundingMarkInstruction({
+    domain,
+    market,
+    marketState,
+    risk,
+    funding,
+    feed,
+  });
+  const clock = (offset: number) => ({
+    slot: 50000 + offset * 3,
+    unixTime: now + offset,
+  });
+  for (const compressed of [true, false]) {
+    const duration = compressed ? 60 : 3600;
+    const hold = compressed ? 10 : 60;
+    const grace = compressed ? 10 : 120;
+    for (const shortage of [0, 1]) {
+      const target = (4 * duration) / 5 - shortage;
+      for (const mode of ["mixed", "at-cap", "clipped"]) {
+        const label = `epoch-${duration}-${shortage}-${mode}`;
+        const carry = new Map<Address, ReadonlyUint8Array>([
+          [
+            risk,
+            c.getMarketRiskEntryEncoder().encode({
+              ...riskData,
+              profile: 2,
+              nextFundingTime: BigInt(now + duration),
+            }),
+          ],
+          [funding, paddedFunding({ ...fundingData, compressed })],
+          [accumulator, c.getFundingAccumulatorEncoder().encode(previous)],
+        ]);
+        const read = () =>
+          c.getFundingAccumulatorDecoder().decode(carry.get(accumulator)!);
+        let weighted = 0n;
+        let covered = 0;
+        let sequence = 0n;
+        while (covered < target) {
+          const offset = duration - target + covered;
+          const when = clock(offset);
+          const observedSlot = BigInt(when.slot);
+          const observedTime = BigInt(when.unixTime);
+          const oracleSequence = 4n + sequence;
+          const name = label + "-" + sequence;
+          await compare(name + "-refresh", refresh, {
+            clock: when,
+            carry,
+            mark: {
+              slot: observedSlot,
+              time: observedTime,
+              sequence: oracleSequence,
+            },
+          });
+          // Two lots at the oracle are worth 200 gross atoms. Alternate
+          // 1.5% and -0.5%, hold -8% exactly, or exceed it at -10%.
+          const delta =
+            mode === "mixed"
+              ? sequence % 2n
+                ? -1n
+                : 3n
+              : mode === "at-cap"
+                ? -16n
+                : -20n;
+          const gross = 200n + delta;
+          const sample = c.getSamplePremiumInstruction({
+            reporter: governance,
+            domain,
+            market,
+            marketState,
+            role: reporterRole,
+            risk,
+            funding,
+            accumulator,
+            ...prices,
+            sequence,
+            observedSlot,
+            observedTime,
+            oracleSequence,
+            bidGross: gross,
+            askGross: gross,
+          });
+          const options = {
+            carry,
+            clock: when,
+            records: [
+              [
+                reporterRole,
+                c.getRoleEncoder().encode({ ...reporterData, expiry: 20000n }),
+              ],
+            ] as [Address, ReadonlyUint8Array][],
+          };
+          await compare(name + "-sample", sample, options);
+          if (sequence === 0n)
+            await compare(name + "-repeat", sample, {
+              ...options,
+              error: 6031,
+            });
+          const state = read();
+          sequence += 1n;
+          assert.equal(state.sequence, sequence, name);
+          assert.equal(state.integral, weighted, name);
+          assert.equal(state.coverage, covered, name);
+          const rate = (delta * rateScale) / 200n;
+          assert.equal(state.lastRate, rate, name);
+          const dt = Math.min(hold, target - covered);
+          weighted += rate * BigInt(dt);
+          covered += dt;
+        }
+        const end = duration + (shortage ? grace : 0);
+        if (shortage)
+          await compare(label + "-wait", finalize, {
+            carry,
+            clock: clock(end - 1),
+            error: 6032,
+          });
+        await compare(label + "-close", finalize, { carry, clock: clock(end) });
+        const riskAfter = c
+          .getMarketRiskEntryDecoder()
+          .decode(carry.get(risk)!);
+        const multiplier = markData.price * 1000000n * BigInt(duration);
+        const basis = 8n * BigInt(target) * rateScale;
+        const ticks = shortage
+          ? 0n
+          : mode === "clipped"
+            ? (-100n * multiplier) / (10000n * 3600n)
+            : (weighted * multiplier) / (basis * 3600n);
+        assert.equal(
+          riskAfter.fundingIndex,
+          riskData.fundingIndex + ticks,
+          label,
+        );
+        assert.equal(riskAfter.fundingEpoch, 2n, label);
+        assert.equal(
+          riskAfter.nextFundingTime,
+          BigInt(now + 2 * duration),
+          label,
+        );
+        const reset = read();
+        assert.equal(reset.epoch, 2n, label);
+        assert.equal(reset.sequence, 0n, label);
+        assert.equal(reset.integral, 0n, label);
+        assert.equal(reset.coverage, 0, label);
+        assert.equal(
+          reset.observedTime,
+          BigInt(now + duration - (target % hold || hold)),
+          label,
+        );
+        await compare(label + "-old", finalize, {
+          carry,
+          clock: clock(end + 1),
+          error: 6031,
+        });
+      }
+    }
+  }
+}
 if (closingOnly) {
   const refresh = c.getRefreshFundingMarkInstruction({
     domain,
@@ -4035,6 +4197,11 @@ if (samplesOnly) {
   assert.equal(fundingRows.length, 144);
   assert.equal(results.length, 144);
 }
+if (epochsOnly) {
+  assert.equal(observationRows.length, 318);
+  assert.equal(fundingRows.length, 360);
+  assert.equal(results.length, 678);
+}
 if (closingOnly) {
   assert.equal(observationRows.length, 48);
   assert.equal(fundingRows.length, 64);
@@ -4060,7 +4227,9 @@ for (const [model, rows] of [
 ] as const) {
   if (
     (samplesOnly && model !== "funding_receipts") ||
-    (closingOnly && model !== "observation" && model !== "funding_receipts") ||
+    (observeAndFund &&
+      model !== "observation" &&
+      model !== "funding_receipts") ||
     (refreshOnly && model !== "observation") ||
     (activationOnly && model !== "activation") ||
     (governanceOnly && model !== "governance") ||

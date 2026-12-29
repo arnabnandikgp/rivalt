@@ -257,7 +257,11 @@ run_cmd do
             `BankSampleRuntime,`BankSampleLink,`BankSampleDecision,
             `BankSampleTrace,`BankSamplePublish,`BankSampleReceipt,
             `BankSampleWords,`BankSampleProgress,`BankSampleHistory,
-            `BankSamplePair,`BankFunding].contains mod do continue
+            `BankSamplePair,`BankFunding,
+            `BankSampleValue,`BankSampleInterval,`BankHeldInterval,
+            `BankCloseValue,`BankClosePolicy,`BankCloseHold,
+            `BankEpochBook,`BankEpochAccumulator,`BankEpochStep,
+            `BankEpochReports,`BankFundReset,`BankEpochReset].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1601,6 +1605,23 @@ run_cmd do
       ``Program.BankSampleHistory.history,``Program.BankSampleHistory.words,
       ``Program.BankSampleHistory.observed,``Program.BankSamplePair.advances,
       ``Program.BankSamplePair.refusal,``Program.BankFunding.decision,
-      ``Program.BankFunding.receipt,``Program.BankFunding.duplicate] do
+      ``Program.BankFunding.receipt,``Program.BankFunding.duplicate,
+      ``Program.BankSampleValue.ticks,``Program.BankSampleValue.signed,
+      ``Program.BankSampleValue.values,``Program.BankSampleInterval.applied,
+      ``Program.BankSampleInterval.initial,``Program.BankHeldInterval.bounded,
+      ``Program.BankHeldInterval.total,``Program.BankHeldInterval.between,
+      ``Program.BankHeldInterval.samples,``Program.BankCloseValue.index,
+      ``Program.BankCloseValue.settled,``Program.BankClosePolicy.paid,
+      ``Program.BankClosePolicy.missed,``Program.BankCloseHold.held,
+      ``Program.BankCloseHold.last,``Program.BankEpochBook.partition,
+      ``Program.BankEpochBook.disjoint,``Program.BankEpochAccumulator.empty,
+      ``Program.BankEpochAccumulator.transfer,``Program.BankEpochAccumulator.read,
+      ``Program.BankEpochAccumulator.order,``Program.BankEpochAccumulator.append,
+      ``Program.BankEpochStep.initial,``Program.BankEpochStep.transfer,
+      ``Program.BankEpochStep.before,``Program.BankEpochStep.append,
+      ``Program.BankEpochStep.close,``Program.BankEpochReports.represented,
+      ``Program.BankEpochReports.settlement,``Program.BankFundReset.zeroWindow,
+      ``Program.BankFundReset.reset,``Program.BankFundReset.schedule,
+      ``Program.BankEpochReset.signedTime,``Program.BankEpochReset.reset] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
