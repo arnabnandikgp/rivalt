@@ -221,7 +221,10 @@ run_cmd do
             `BankLookup, `BankParents, `BankBody,
             `BankAdminBody, `BankOriginal, `BankContractBody,
             `BankServices, `BankAdminInput, `BankAdminBank,
-            `BankAlias, `BankSequence, `BankObsolete].contains mod do continue
+            `BankAlias, `BankSequence, `BankObsolete,
+            `BankActivate,`BankActivePost,`BankRefreshFields,
+            `BankRefresh,`BankRefreshPost,`BankReopen,
+            `BankActiveInput].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1408,6 +1411,24 @@ run_cmd do
       ``Program.BankSequence.expected,``Program.BankSequence.advances,
       ``Program.BankSequence.invalidates,``Program.BankObsolete.mismatched,
       ``Program.BankObsolete.competing,``Program.BankObsolete.funding,
-      ``Program.BankObsolete.portfolio] do
+      ``Program.BankObsolete.portfolio,
+      ``Program.BankActivate.live,``Program.BankActivate.successor,
+      ``Program.BankActivate.decision,``Program.BankActivate.refusal,
+      ``Program.BankActivate.stale,``Program.BankActivate.held,
+      ``Program.BankActivePost.atRow,``Program.BankActivePost.committed,
+      ``Program.BankActivePost.risk,``Program.BankActivePost.counters,
+      ``Program.BankRefreshFields.preserved,``Program.BankRefreshFields.update,
+      ``Program.BankRefreshFields.sizes,``Program.BankRefreshFields.checked,
+      ``Program.BankRefresh.request,``Program.BankRefresh.plain,
+      ``Program.BankRefresh.funded,``Program.BankRefresh.requires,
+      ``Program.BankRefresh.refused,``Program.BankRefresh.replay,
+      ``Program.BankRefresh.exhausted,``Program.BankRefreshPost.clock,
+      ``Program.BankRefreshPost.length,``Program.BankRefreshPost.risk,
+      ``Program.BankRefreshPost.retain,``Program.BankRefreshPost.plain,
+      ``Program.BankRefreshPost.funded,``Program.BankRefreshPost.committed,
+      ``Program.BankReopen.inputs,``Program.BankReopen.blocked,
+      ``Program.BankReopen.old,``Program.BankReopen.reopened,
+      ``Program.BankActiveInput.originals,``Program.BankActiveInput.alias,
+      ``Program.BankActiveInput.distinct,``Program.BankActiveInput.link] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

@@ -39,6 +39,8 @@ assert(
 );
 const governanceOnly = process.argv[4] === "--governance";
 if (governanceOnly) assert.equal(process.argv.length, 5);
+const revisionsOnly = process.argv[4] === "--revisions";
+if (revisionsOnly) assert.equal(process.argv.length, 7);
 const programs = [
   {
     name: "govern",
@@ -78,7 +80,7 @@ const programs = [
   },
   {
     name: "observe",
-    path: process.argv[6],
+    path: revisionsOnly ? process.argv[5] : process.argv[6],
     selectors: [
       "3904a8751c647bec",
       "f211ec4865fe2de8",
@@ -86,7 +88,11 @@ const programs = [
       "1699f1d81ee293cc",
     ],
   },
-  { name: "activate", path: process.argv[7], selectors: ["aac28c7b7be48218"] },
+  {
+    name: "activate",
+    path: revisionsOnly ? process.argv[6] : process.argv[7],
+    selectors: ["aac28c7b7be48218"],
+  },
   {
     name: "fund",
     path: process.argv[8],
@@ -103,6 +109,8 @@ for (const { name, path, selectors } of programs) {
     routes.set(selector, name);
   }
   if (governanceOnly && name !== "govern") continue;
+  if (revisionsOnly && !["govern", "observe", "activate"].includes(name))
+    continue;
   if (!path) continue;
   const binary = readFileSync(path);
   assert.equal(
@@ -112,6 +120,7 @@ for (const { name, path, selectors } of programs) {
   binaries.set(name, binary);
 }
 if (governanceOnly) assert(binaries.has("govern"));
+if (revisionsOnly) assert.equal(binaries.size, 3);
 const bytes = (k: Address) => Array.from(getAddressEncoder().encode(k));
 const key = (n: number) =>
   getAddressDecoder().decode(new Uint8Array(32).fill(n));
@@ -351,6 +360,7 @@ const referenceRows: Partial<Record<BankName, ReferenceRow[]>> = {
   create: creationRows,
 };
 type Options = {
+  carry?: Map<Address, ReadonlyUint8Array>;
   budget?: bigint;
   rentFailure?: boolean;
   rolledBack?: number[][];
@@ -378,6 +388,7 @@ type Options = {
   nextMarket?: number;
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
+  if (revisionsOnly !== Boolean(o.carry)) return;
   if (
     governanceOnly &&
     routes.get(Buffer.from(ix.data ?? []).subarray(0, 8).toString("hex")) !==
@@ -499,6 +510,7 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     }),
   );
   for (const [address, data] of o.records ?? []) put(address, data);
+  for (const [address, data] of o.carry ?? []) put(address, data);
   const signed = await signCanonicalInstructions(
     {
       async getLatestBlockhash() {
@@ -674,6 +686,16 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
     assert(leanCu > 0 && leanCu <= 1_400_000);
   }
   const post = indices.map(image);
+  if (o.carry) {
+    assert(compiled && !o.rentFailure, name);
+    for (const [i, index] of indices.entries()) {
+      const address = keys[index];
+      const current = o.carry.get(address);
+      if (!current) continue;
+      assert.deepEqual(accounts[i].data, Array.from(current), name);
+      if (!failed) o.carry.set(address, Uint8Array.from(post[i].data));
+    }
+  }
   if (failed)
     assert.deepEqual(
       events.map((data) => data.slice(0, 8)),
@@ -2381,6 +2403,127 @@ for (const [status, revision, funded, assigned, missing, error] of [
       revision,
       readonlyWitnesses,
     });
+  // Every step uses fresh signed v1 banks. Only previously compared account
+  // data crosses this boundary. Accounts outside the map are fixed fixtures.
+  if (revisionsOnly) {
+    for (const profile of [1, 2]) {
+      const reader = { domain, market, marketState, risk, feed };
+      const refresh =
+        profile === 1
+          ? c.getRefreshRiskSnapshotInstruction(reader)
+          : c.getRefreshFundingMarkInstruction({ ...reader, funding });
+      for (const mode of ["configure", "restrict", "exhausted", "default"]) {
+        const restrict = mode === "restrict";
+        const blocked = mode === "default";
+        const full = mode === "exhausted";
+        const initial = {
+          ...riskData,
+          profile,
+          sequence: full ? high - 1n : 4n,
+          settlementStatus: blocked ? 1 : 0,
+          defaultEpoch: blocked ? 1n : 0n,
+          isolatedDefault: blocked,
+        };
+        const carry = new Map<Address, ReadonlyUint8Array>([
+          [market, c.getMarketEncoder().encode(termData)],
+          [
+            marketState,
+            c.getMarketStateEncoder().encode({
+              ...stateData,
+              status: restrict ? 2 : 0,
+            }),
+          ],
+          [risk, c.getMarketRiskEntryEncoder().encode(initial)],
+          [funding, paddedFunding(fundingData)],
+        ]);
+        const readState = () =>
+          c.getMarketStateDecoder().decode(carry.get(marketState)!);
+        const readRisk = () =>
+          c.getMarketRiskEntryDecoder().decode(carry.get(risk)!);
+        const step = async (
+          label: string,
+          ix: Instruction,
+          options: Options = {},
+        ) => {
+          await compare(`revision-${profile}-${mode}-${label}`, ix, {
+            ...options,
+            carry,
+            records,
+          });
+          const image = readRisk();
+          for (const field of [
+            "fundingIndex",
+            "fundingEpoch",
+            "nextFundingTime",
+            "settlementStatus",
+            "riskPolicyVersion",
+            "defaultEpoch",
+            "crossHolds",
+            "isolatedDefault",
+          ] as const)
+            assert.equal(image[field], initial[field], label + " " + field);
+        };
+        const edit = restrict
+          ? c.getSetMarketStatusInstruction({
+              ...terms,
+              revision: 5n,
+              status: 3,
+            })
+          : c.getConfigureMarketInstruction({
+              ...terms,
+              revision: 5n,
+              riskFeed: feed,
+              initialBps: 900,
+              maintenanceBps: 400,
+            });
+        await step("edit", edit);
+        assert.equal(readState().revision, 6n);
+        assert.equal(readRisk().configRevision, 5n);
+        await step("old", activate(counters, 5n), { error: 6007 });
+        await step("before-refresh", activate(counters, 6n), {
+          error: blocked ? 6020 : 6018,
+        });
+        await step("duplicate-publication", refresh, {
+          mark: { sequence: initial.sourceSequence },
+          error: 6018,
+        });
+        await step("refresh", refresh);
+        assert.equal(readRisk().configRevision, 6n);
+        assert.equal(readRisk().sequence, initial.sequence + 1n);
+        assert.equal(readRisk().initialBps, restrict ? 1000 : 900);
+        assert.equal(readRisk().maintenanceBps, restrict ? 500 : 400);
+        await step("still-old", activate(counters, 5n), { error: 6007 });
+        await step("current", activate(counters, 6n), {
+          error: blocked ? 6020 : full ? 6010 : undefined,
+        });
+        if (full || blocked) {
+          assert.equal(readState().revision, 6n);
+          assert.equal(readState().status, 0);
+          assert.equal(readRisk().configRevision, 6n);
+          assert.equal(readRisk().sequence, initial.sequence + 1n);
+          continue;
+        }
+        assert.equal(readState().status, 2);
+        assert.equal(readState().revision, 7n);
+        assert.equal(readRisk().configRevision, 7n);
+        assert.equal(readRisk().sequence, initial.sequence + 2n);
+        await step(
+          "maintenance",
+          c.getReviseMarketMaintenanceInstruction({
+            ...terms,
+            risk,
+            expectedRevision: 7n,
+            maintenanceBps: 350,
+          }),
+        );
+        assert.equal(readState().revision, 8n);
+        assert.equal(readRisk().configRevision, 8n);
+        assert.equal(readRisk().maintenanceBps, 350);
+        assert.equal(readRisk().sequence, initial.sequence + 3n);
+      }
+    }
+    continue;
+  }
   // The original success above uses the reverse order.
   const orders = (xs: Address[]): Address[][] =>
     xs.length === 0
@@ -3476,6 +3619,12 @@ for (const side of [-1n, 1n]) {
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
 if (governanceOnly) assert.equal(governanceRows.length, 89 + 6 + 16);
+if (revisionsOnly) {
+  assert.equal(governanceRows.length, 12);
+  assert.equal(observationRows.length, 16);
+  assert.equal(activationRows.length, 32);
+  assert.equal(results.length, 60);
+}
 for (const [model, rows] of [
   ["governance", governanceRows],
   ["registry", registryRows],
@@ -3485,7 +3634,11 @@ for (const [model, rows] of [
   ["release_receipts", releaseRows],
   ["create_receipts", creationRows],
 ] as const) {
-  if (governanceOnly && model !== "governance") {
+  if (
+    (governanceOnly && model !== "governance") ||
+    (revisionsOnly &&
+      !["governance", "observation", "activation"].includes(model))
+  ) {
     assert.equal(rows.length, 0);
     continue;
   }
