@@ -382,7 +382,15 @@ run_cmd do
             `BankWithdrawalIndex,`BankWithdrawalLayout,`BankWithdrawalBuffers,
             `BankWithdrawalSafe,`BankWithdrawalOrder,`BankWithdrawalAlign,
             `BankWithdrawalPass,`BankWithdrawalLogs,`BankWithdrawalDepth,
-            `BankWithdrawalSpace].contains mod do continue
+            `BankWithdrawalSpace,
+            `SweepHeaders,`SweepCursor,`SweepWindow,
+            `SweepSelected,`SweepLater,`SweepScratch,
+            `SweepKeep,`SweepState,`SweepRow,
+            `SweepForward,`SweepInduction,`SweepStart,
+            `SweepInitial,`BankWithdrawalLookup,`BankWithdrawalMaps,
+            `BankWithdrawalHeaders,`BankWithdrawalFacts,`BankWithdrawalServices,
+            `BankWithdrawalReady,`BankWithdrawalTerms,`BankWithdrawalAccept,
+            `BankWithdrawalStop,`BankWithdrawalRefusal,`BankWithdrawalOccupied].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2360,5 +2368,28 @@ run_cmd do
       ``Program.BankWithdrawalPass.batch,``Program.BankWithdrawalPass.checked,
       ``Program.BankWithdrawalPass.first,``Program.BankWithdrawalLogs.single,
       ``Program.BankWithdrawalLogs.sweep,``Program.BankWithdrawalDepth.budget,
-      ``Program.BankWithdrawalSpace.payout] do
+      ``Program.BankWithdrawalSpace.payout,
+      ``Program.SweepHeaders.rewriteTable,``Program.SweepCursor.update,
+      ``Program.SweepCursor.same,``Program.SweepWindow.view,
+      ``Program.SweepWindow.advance,``Program.SweepSelected.size,
+      ``Program.SweepSelected.charged,``Program.SweepLater.updated,
+      ``Program.SweepLater.later,``Program.SweepLater.parsed,
+      ``Program.SweepScratch.carry,``Program.SweepKeep.header,
+      ``Program.SweepKeep.later,``Program.SweepState.address,
+      ``Program.SweepState.debtStep,``Program.SweepRow.link,
+      ``Program.SweepRow.quote,``Program.SweepRow.inputs,
+      ``Program.SweepForward.advance,``Program.SweepInduction.step,
+      ``Program.SweepInduction.beginSweep,``Program.SweepStart.first,
+      ``Program.SweepInitial.initial,``Program.SweepInitial.ready,
+      ``Program.BankWithdrawalLookup.index,``Program.BankWithdrawalLookup.width,
+      ``Program.BankWithdrawalMaps.maps,``Program.BankWithdrawalMaps.occupied,
+      ``Program.BankWithdrawalHeaders.protectedHeader,``Program.BankWithdrawalHeaders.safeList,
+      ``Program.BankWithdrawalFacts.facts,``Program.BankWithdrawalServices.table,
+      ``Program.BankWithdrawalServices.admitted,``Program.BankWithdrawalReady.inputs,
+      ``Program.BankWithdrawalReady.collected,``Program.BankWithdrawalReady.payment,
+      ``Program.BankWithdrawalTerms.prepareEq,``Program.BankWithdrawalTerms.committed,
+      ``Program.BankWithdrawalAccept.accepts,``Program.BankWithdrawalStop.sameTokens,
+      ``Program.BankWithdrawalStop.failed,``Program.BankWithdrawalRefusal.failed,
+      ``Program.BankWithdrawalOccupied.decision,``Program.BankWithdrawalOccupied.refused,
+      ``Program.BankWithdrawalOccupied.settled] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

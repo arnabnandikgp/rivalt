@@ -18,19 +18,20 @@ structure Inputs (s : SvmState) (ctx a r l : Ptr) (e : Env) (domain account : Ke
   market : x.market = RiskWire.marketAt st.margin i
   leg : x.leg = RiskWire.readLeg st.margin i
   size : ∀ pool, RiskWire.lookup st.remaining keys.settlement = some pool → pool.data.length = 88
-  order : ∀ acc pool, Image (input s) acc pool → pool ∈ st.remaining →
-    l.toNat+68 ≤ (AccountView.dataPtr acc).toNat
+  /-- Order applies to the actual selected buffer. Equal bytes elsewhere
+      in the input do not identify an account's serialized location. -/
+  order : ∀ pool, RiskWire.lookup st.remaining keys.settlement = some pool →
+    ∀ dest t, Collect.shard ctx (slot a i) s = .ok dest t → l.toNat+68 ≤ dest.toNat
 
 variable {s t : SvmState} {ctx a r l acc seq : Ptr} {st : Cross.Stage} {keys : RiskWire.Keys}
     {pool : Raw} {i : Nat} {e : Env} {used : List Key} {domain account : Key} {x : Row}
     {total prior : Nat} {f : Custody.State}
 
 theorem incoming (h : Inputs s ctx a r l e domain account st keys used i x total prior f)
-    (fr : Effect s t ctx 104) (im : Image (input t) acc pool)
-    (sel : RiskWire.lookup st.remaining keys.settlement = some pool) :
+    (sel : RiskWire.lookup st.remaining keys.settlement = some pool)
+    (found : Collect.shard ctx (slot a i) s = .ok (AccountView.dataPtr acc) t) :
     l.toNat+68 ≤ (AccountView.dataPtr acc).toNat :=
-  h.order acc pool (moved (fun j ge => (fr.above h.view.lo h.view.hi j ge).symm) im)
-    (RiskWire.lookup_bound sel).1
+  h.order pool sel _ t found
 
 theorem posted (h : Inputs s ctx a r l e domain account st keys used i x total prior f)
     (sel : RiskWire.lookup st.remaining keys.settlement = some pool)
@@ -44,11 +45,11 @@ theorem posted (h : Inputs s ctx a r l e domain account st keys used i x total p
   have space := b.space
   have size := h.size pool sel
   obtain ⟨acc,t,im,next,fr,ok⟩ := selected h.view h.links (by omega) h.address sel size
-  have order := incoming h fr im sel
+  have yes := (ok _ _).mpr ⟨valid,rfl,rfl⟩
+  have order := incoming h sel yes
   have pos := position b fr im size valid order
   have bound := pos.layout.fits
   obtain ⟨margin,cell,quote,_⟩ := CollectCarry.move b fr (by omega)
-  have yes := (ok _ _).mpr ⟨valid,rfl,rfl⟩
   have positive : 0 < value s (r+48) := by rw [b.quote.due];exact b.quote.pos
   obtain ⟨y,op,out⟩ := charged yes pos margin cell quote h.market h.leg positive
     ((compatible im size).mp fit)
@@ -69,7 +70,7 @@ theorem necessary (h : Inputs s ctx a r l e domain account st keys used i x tota
   obtain ⟨pool,sel,valid⟩ := (decision h.view h.links (by omega) h.address h.size).mp ⟨p,u,lookup⟩
   have size := h.size pool sel
   obtain ⟨acc,w,im,_,fr,ok⟩ := selected h.view h.links (by omega) h.address sel size
-  have order := incoming h fr im sel
+  have order := incoming h sel ((ok _ _).mpr ⟨valid,rfl,rfl⟩)
   have pos := position b fr im size valid order
   have bound := pos.layout.fits
   obtain ⟨_,_,quote,_⟩ := CollectCarry.move b fr (by omega)

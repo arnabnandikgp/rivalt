@@ -70,12 +70,12 @@ theorem single (h : CollectPair.Inputs s ctx a r l e c st keys i x total prior f
     change 0 < due x
     omega
   obtain ⟨pool,seq,sel,valid,fit,eq⟩ := (CollectShardHost.paid pos out).mp ok
-  obtain ⟨acc,u,y,run,im,_,fr,_,applied⟩ := CollectRowReceipt.posted row sel valid fit
+  obtain ⟨acc,u,y,run,im,_,fr,found,applied⟩ := CollectRowReceipt.posted row sel valid fit
   unfold CollectPair.source at op
   rw [op] at run
   cases run
   have layout := (CollectCarry.position row.before fr im (row.size _ sel) valid
-    (CollectRowReceipt.incoming row fr im sel)).layout
+    (CollectRowReceipt.incoming row sel found)).layout
   have keep := paid fr applied row.before.below row.before.gap row.before.bound
   have left := layout.ledger
   have right := layout.pool

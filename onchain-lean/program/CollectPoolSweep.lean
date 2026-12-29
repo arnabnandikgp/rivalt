@@ -90,7 +90,7 @@ theorem step (bank : Bank d s ctx st) (base : l.toNat+76 ≤ d.base)
   cases run
   have size := row.size _ sel
   have layout := (CollectCarry.position row.before fr im size valid
-    (CollectRowReceipt.incoming row fr im sel)).layout
+    (CollectRowReceipt.incoming row sel found)).layout
   have space := row.before.space
   have ptr := resolve row.view bank.positions (by omega) row.address sel found
   have same := cursor fr applied row.before.below gap row.before.margin.low layout
