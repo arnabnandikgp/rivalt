@@ -14,7 +14,7 @@ variable {xs : List SerializedAccSpec} {e : Env} {o protocol d st sys : Raw}
 
 include link
 
-theorem authorized (ok : auth z s = .ok () t) : Observe.entry p s = issue z limit t := by
+theorem authorized (ok : auth z s = .ok () t) : ObserveSetup.entry p s = issue z limit t := by
   have frame := (ObserveAccess.authorized link.admin 6004).frame _ ok
   have kept := OwnerScratch.keepInput link.bytes link.above (GovernInput.below frame)
   have size : (ix limit).length = 10 := by simp [ix,tag,width]
@@ -24,11 +24,11 @@ theorem authorized (ok : auth z s = .ok () t) : Observe.entry p s = issue z limi
   have word : t.readU16 (z.msg+8) = limit := by
     rw [← link.eq]
     exact UInt16.toNat_inj.mp arg
-  rw [route link.serialized link.count limit link.bytes,link.eq,execute]
+  rw [route link.serialized link.wide link.count limit link.bytes,link.eq,execute]
   simp only [Bind.bind,SolanaM.bind,ok,loadU16,rawLoadU16,word]
 
 theorem openedCall (ok : auth z s = .ok () t) {b : UInt8} (op : opened t u z b) :
-    Observe.entry p s = finish z limit b u ∧
+    ObserveSetup.entry p s = finish z limit b u ∧
     Allocated u z.g z.dst z.pid 243 o.account.key e.runtime.clearing (funds s z.g) (cost s 243) := by
   have effect := (allocation (link.mapping t ok) op).2
   unfold cost at effect

@@ -21,7 +21,7 @@ def Late (u : SvmState) (z : Slots) (n : Ptr) (e : Env) (d m st a : Raw)
 
 include link in
 theorem afterBoth (ok : auth z s = .ok () t) (bank : Both t u z)
-    (err : Observe.entry p s = .err code post) :
+    (err : ObserveSetup.entry p s = .err code post) :
     (∃ b k, Paid t u z e o m f x sys b k) ∧ Late u z n e d m st a ix code post := by
   obtain ⟨b,l,paid⟩ := ObserveFundBank.paid (link.bank t ok) bank
   refine ⟨⟨b,l,paid⟩,?_⟩

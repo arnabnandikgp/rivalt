@@ -5,9 +5,10 @@ open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerIma
 
 structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (x : Slots) (n : UInt64)
     (e : Env) (o c d m st a f acc y : Raw) (ix : Bytes) : Prop where
-  serialized : ValidSerializedInput s i xs (33+4*n)
+  serialized : ValidSerializedInput s i xs (s.readU64 (afterAccsPtr i xs))
+  wide : (33+4*n) ≤ (s.readU64 (afterAccsPtr i xs))
   count : xs.length = 9
-  eq : slots i xs n = x
+  eq : slots i xs (s.readU64 (afterAccsPtr i xs)) = x
   form : Form ix n
   bytes : BytesAt s (OwnerPair.message i xs) ix
   admin : ObserveAccess.Admin s x.g x.p x.d x.m x.st x.pid e o c d m st
@@ -44,9 +45,9 @@ theorem payer (link : Linked s i xs x n e o c d m st a f acc y ix) {t : SvmState
     (Nat.le_trans link.room (Nat.le_of_lt (UInt64.toNat_lt _)))
 
 theorem committed (link : Linked s i xs x n e o c d m st a f acc y ix) (oracle : Key) (lookup : Derive)
-    {post : SvmState} (ok : Observe.entry i s = .ok () post) :
+    {post : SvmState} (ok : ObserveSetup.entry i s = .ok () post) :
     Effects s post x n e oracle lookup o c d m st a f acc y ix := by
-  rw [route link.serialized link.count link.form link.bytes,link.eq,ObserveFundRoute.run] at ok
+  rw [route link.serialized link.wide link.count link.form link.bytes,link.eq,ObserveFundRoute.run] at ok
   obtain ⟨t,u,v,auth,bank,check,last⟩ := ok
   have admin := (ObserveAccess.authorized link.admin 6007).iff.mp ⟨_,auth⟩
   obtain ⟨b,k,alloc⟩ := paid (link.bank t auth) bank
@@ -76,7 +77,7 @@ theorem committed (link : Linked s i xs x n e o c d m st a f acc y ix) (oracle :
     (host link.form ..).mpr ⟨b,k,⟨admin,rf,kf,rx,kx,vars,good⟩,rfl,rfl,rfl⟩,auth,alloc,out⟩
 
 theorem accepted (link : Linked s i xs x n e o c d m st a f acc y ix) (oracle : Key) (lookup : Derive) :
-    (∃ post, Observe.entry i s = .ok () post) ↔ Allowed s x e oracle lookup o c d m st a f acc y ix := by
+    (∃ post, ObserveSetup.entry i s = .ok () post) ↔ Allowed s x e oracle lookup o c d m st a f acc y ix := by
   constructor
   · rintro ⟨post,ok⟩
     obtain ⟨budget,_,_,_,_,_,_,_,_,_,_,r,z,v,step,_⟩ := committed link oracle lookup ok
@@ -98,7 +99,7 @@ theorem accepted (link : Linked s i xs x n e o c d m st a f acc y ix) (oracle : 
       risk.account risk.len alloc.terms alloc.state
     obtain ⟨post,last,_⟩ := result.2 good
     refine ⟨post,?_⟩
-    rw [route link.serialized link.count link.form link.bytes,link.eq,ObserveFundRoute.run]
+    rw [route link.serialized link.wide link.count link.form link.bytes,link.eq,ObserveFundRoute.run]
     exact ⟨t,u,w,auth,bank,check,last⟩
 
 def Receipt (s : SvmState) (x : Slots) (n : UInt64) (e : Env) (oracle : Key) (lookup : Derive)
@@ -108,8 +109,8 @@ def Receipt (s : SvmState) (x : Slots) (n : UInt64) (e : Env) (oracle : Key) (lo
   | .ok _ post => Effects s post x n e oracle lookup o c d m st a f acc y ix
 
 theorem receipt (link : Linked s i xs x n e o c d m st a f acc y ix) (oracle : Key) (lookup : Derive) :
-    Receipt s x n e oracle lookup o c d m st a f acc y ix (Observe.entry i s) := by
-  cases step : Observe.entry i s with
+    Receipt s x n e oracle lookup o c d m st a f acc y ix (ObserveSetup.entry i s) := by
+  cases step : ObserveSetup.entry i s with
   | ok v post => cases v;exact committed link oracle lookup step
   | err code t =>
     refine ⟨?_,rfl⟩

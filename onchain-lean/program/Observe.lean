@@ -23,7 +23,7 @@ open LeanSVM Owner
   SolanaM.require (next < 0x8000000000000000 && next > now) 6010
   return next
 
-@[inline] def risk (g d m st dst sys pid : Ptr) (confidence : UInt16) : SolanaM Unit := do
+@[inline] def openRisk (g d m dst sys pid : Ptr) : SolanaM UInt8 := do
   Create.fresh g dst sys
   let buf ← stackAlloc 160
   let md := AccountView.dataPtr m
@@ -34,6 +34,10 @@ open LeanSVM Owner
   seed buf 32 (md+42) 4
   let bump ← Create.find dst pid buf 3
   Create.invoke g dst sys pid 243 buf
+  return bump
+
+@[inline] def saveRisk (d m st dst : Ptr) (confidence : UInt16) (bump : UInt8) : SolanaM Unit := do
+  let md := AccountView.dataPtr m
   let state := AccountView.dataPtr st
   SolanaM.require ((← loadU8 state 50) == 0 && (← Create.nonzero (md+47)) &&
     confidence < 10000) 6007
@@ -52,6 +56,10 @@ open LeanSVM Owner
   storeU64 a 169 (← loadU64 state 42)
   storeU64 a 205 next
   storeU64 a 214 1
+
+@[inline] def risk (g d m st dst sys pid : Ptr) (confidence : UInt16) : SolanaM Unit := do
+  let bump ← openRisk g d m dst sys pid
+  saveRisk d m st dst confidence bump
 
 @[noinline] def createFund (g m dst sys pid : Ptr) (acc : Bool) : SolanaM Unit := do
   Create.fresh g dst sys

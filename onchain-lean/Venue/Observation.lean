@@ -144,4 +144,13 @@ def dispatch (e : Env) (oracle : Key) (lookup : Derive) (ix : Bytes) (xs : List 
     | _ => none
   | _ => none
 
+/-- Borsh consumes the declared argument tuple. A truncated vector stays
+short, so the setup guard still rejects it. The full signed instruction
+remains available to the receiver lookup in the serialized program. -/
+def arguments (ix : Bytes) : Bytes :=
+  if ix.take 8 = [57,4,168,117,28,100,123,236] then ix.take 10
+  else if ix.take 8 = [242,17,236,72,101,254,45,232] then
+    ix.take (33 + 4 * read ix 29 4)
+  else ix
+
 end Venue.Observation

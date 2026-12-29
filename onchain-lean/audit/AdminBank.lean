@@ -66,10 +66,14 @@ def fixture (b : Bank) : Except String Json := do
   let rent : Rent.Schedule := ⟨b.base,b.rate⟩
   let funds := b.funds.map (·.toNat)
   let report := Engine.dispatch input b.ix xs
-  -- No accounts means no rent payer. Preserve the actual engine
-  -- decision so a mistaken acceptance would still fail the comparison.
+  -- A truncated declared setup context refuses before any creation.
+  -- Preserve the actual decision and balances so a mistaken acceptance
+  -- would still fail the comparison.
+  let shortSetup := (op.name = "initialize_local_risk" ∧ xs.length < 7) ∨
+    (op.name = "initialize_funding" ∧ xs.length < 9)
   let receipt : Rent.Result ←
-    if (op.family = .governance ∨ op.family = .activation ∨ op.family = .observation) ∧ xs.isEmpty ∧ funds.isEmpty then
+    if shortSetup ∨ ((op.family = .governance ∨ op.family = .activation ∨ op.family = .observation) ∧
+        xs.isEmpty ∧ funds.isEmpty) then
       pure ⟨report,funds,[],[]⟩
     else do
       let some plan := Rent.steps rent r op xs funds | throw "unsupported account context"

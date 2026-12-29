@@ -128,7 +128,7 @@ def run (f : Family) (i : Inputs) (ix : Bytes) (xs : List Raw) : Report :=
   | .creation => finish xs ((Creation.dispatch e ix xs).map fun post => (post,[]))
   | .registry => finish xs (Registry.dispatch e i.digest ix xs)
   | .activation => finish xs (Activation.dispatch e ix xs)
-  | .observation => finish xs (Observation.dispatch e i.oracle i.feed ix xs)
+  | .observation => finish xs (Observation.dispatch e i.oracle i.feed (Observation.arguments ix) xs)
   | .epoch => finish xs (FundingWire.dispatch e ix xs)
   | .release => finish xs (Release.dispatch e ix xs)
 

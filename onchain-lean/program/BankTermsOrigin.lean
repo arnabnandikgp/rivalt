@@ -11,7 +11,7 @@ open BankSetupState ObserveFundBank BankWire BankAuthority
 variable {n : Ptr} {ix : Bytes} {e : Env} {xs : List SerializedAccSpec} {z : Slots}
     {o protocol d st prev sys : Raw}
     (link : ObserveFundEntry.Linked s p xs z n e o protocol d m st a f prev sys ix)
-    (ok : Observe.entry p s = .ok () t)
+    (ok : ObserveSetup.entry p s = .ok () t)
 open BankSetupOutput BankSignedTerms
 
 include link in

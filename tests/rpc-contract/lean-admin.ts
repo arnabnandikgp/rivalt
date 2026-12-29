@@ -45,9 +45,11 @@ const closingOnly = process.argv[4] === "--closing";
 const epochsOnly = process.argv[4] === "--epochs";
 const observeAndFund = closingOnly || epochsOnly;
 if (observeAndFund) assert.equal(process.argv.length, 6);
+const setupLayouts = process.argv[4] === "--setup-layouts";
 const refreshLayouts = process.argv[4] === "--refresh-layouts";
 const refreshOnly = refreshLayouts || process.argv[4] === "--refresh";
-if (refreshOnly) assert.equal(process.argv.length, 5);
+const observationOnly = refreshOnly || setupLayouts;
+if (observationOnly) assert.equal(process.argv.length, 5);
 const refreshSelectors = ["60ffdabee3fd6908", "1699f1d81ee293cc"];
 const activationLayouts = process.argv[4] === "--activation-layouts";
 const activationOnly = activationLayouts || process.argv[4] === "--activation";
@@ -98,7 +100,7 @@ const programs = [
   {
     name: "observe",
     path:
-      refreshOnly || observeAndFund
+      observationOnly || observeAndFund
         ? process.argv[3]
         : revisionsOnly
           ? process.argv[5]
@@ -135,7 +137,7 @@ for (const { name, path, selectors } of programs) {
   }
   if (fundOnly && name !== "fund") continue;
   if (observeAndFund && name !== "observe" && name !== "fund") continue;
-  if (refreshOnly && name !== "observe") continue;
+  if (observationOnly && name !== "observe") continue;
   if (activationOnly && name !== "activate") continue;
   if (governanceOnly && name !== "govern") continue;
   if (revisionsOnly && !["govern", "observe", "activate"].includes(name))
@@ -150,7 +152,7 @@ for (const { name, path, selectors } of programs) {
 }
 if (fundOnly) assert(binaries.has("fund"));
 if (observeAndFund) assert.equal(binaries.size, 2);
-if (refreshOnly) assert(binaries.has("observe"));
+if (observationOnly) assert(binaries.has("observe"));
 if (activationOnly) assert(binaries.has("activate"));
 if (governanceOnly) assert(binaries.has("govern"));
 if (revisionsOnly) assert.equal(binaries.size, 3);
@@ -424,6 +426,7 @@ type Options = {
 async function compare(name: string, ix: Instruction, o: Options = {}) {
   if (prefixesOnly && !name.startsWith("prefix-")) return;
   if (layoutsOnly && !name.startsWith("layout-")) return;
+  if (setupLayouts && !name.startsWith("setup-layout-")) return;
   if (refreshLayouts && !name.startsWith("refresh-layout-")) return;
   if (activationLayouts && !name.startsWith("activation-layout-")) return;
   if (fundingCodesOnly && !name.startsWith("funding-code-")) return;
@@ -2301,6 +2304,63 @@ for (const index of [4, 8, 12, 16, 20, 24, 28, 31]) {
     },
   );
 }
+if (setupLayouts) {
+  const cases: [string, Instruction, Options][] = [
+    ["risk", c.getInitializeLocalRiskInstruction({ ...terms, risk, confidenceBps: 1 }),
+      { status: 0, create: [risk] }],
+    ["fund", c.getInitializeFundingInstruction({
+      ...terms, risk, funding, accumulator, ...params,
+    }), { status: 0, create: [funding, accumulator], snapshot: emptyRisk }],
+  ];
+  for (const [kind, ix, setup] of cases) {
+    const { accounts, data: args } = ix;
+    assert(accounts && args);
+    const label = "setup-layout-" + kind + "-";
+    const n = args.length;
+    assert.equal(n, kind === "risk" ? 10 : 41);
+    // Every truncation through the last declared maker, then three suffixes.
+    const widths = [...Array.from({ length: n - 7 }, (_, i) => i + 8), n + 1, n + 32, n + 1024];
+    for (const width of widths) {
+      const data = new Uint8Array(width);
+      data.set(args.slice(0, width));
+      if (width > n) data.fill(0xa5, n);
+      await compare(label + "bytes-" + width, { ...ix, data },
+        { ...setup, error: width < n ? "InvalidInstructionData" : undefined });
+    }
+    for (const width of [8, n]) {
+      const data = args.slice(0, width);
+      for (let j = 0; j <= accounts.length; j++)
+        await compare(label + width + "-count-" + j, { ...ix, data, accounts: accounts.slice(0, j) },
+          { ...setup, error: j < accounts.length ? "NotEnoughAccountKeys" :
+            width < n ? "InvalidInstructionData" : undefined });
+      // Duplicate writable accounts are checked after the tuple is decoded.
+      const extras = [
+        ["extra", { address: key(57), role: 0 }, 6000],
+        ["writable", { address: key(57), role: 1 }, 6000],
+        ["payer", accounts[0], 2040],
+        ["protocol", accounts[1], 6000],
+        ["market", accounts[3], 6000],
+        ["risk", accounts[5], 2040],
+        ["system", accounts[accounts.length - 1], 6000],
+      ] as const;
+      for (const [name, extra, code] of extras)
+        await compare(label + width + "-" + name, { ...ix, data, accounts: [...accounts, extra] },
+          { ...setup, error: width < n ? "InvalidInstructionData" : code });
+    }
+    if (kind === "fund") {
+      for (const count of [0, 1, 3]) {
+        const data = Uint8Array.from(args);
+        new DataView(data.buffer).setUint32(29, count, true);
+        await compare(label + "makers-" + count, { ...ix, data },
+          { ...setup, error: count === 0 ? 6029 : count === 1 ? undefined : "InvalidInstructionData" });
+      }
+      const data = Uint8Array.from(args);
+      data[8] = 2;
+      await compare(label + "invalid-bool", { ...ix, data }, { ...setup, error: "InvalidInstructionData" });
+    }
+  }
+}
+
 async function fundingSetup(
   name: string,
   change: Partial<typeof params>,
@@ -4528,7 +4588,8 @@ if (closingOnly) {
   assert.equal(fundingRows.length, 64);
   assert.equal(results.length, 112);
 }
-if (refreshLayouts) assert.equal(observationRows.length, 89);
+if (setupLayouts) assert.equal(observationRows.length, 111);
+else if (refreshLayouts) assert.equal(observationRows.length, 89);
 else if (refreshOnly) assert.equal(observationRows.length, 58 + 157 + 2 * 8 + 3 * 6);
 if (activationLayouts) assert.equal(activationRows.length, 58);
 else if (activationOnly) assert.equal(activationRows.length, 74 + 6 + 8 + 10);
@@ -4559,7 +4620,7 @@ for (const [model, rows] of [
     (observeAndFund &&
       model !== "observation" &&
       model !== "funding_receipts") ||
-    (refreshOnly && model !== "observation") ||
+    (observationOnly && model !== "observation") ||
     (activationOnly && model !== "activation") ||
     (governanceOnly && model !== "governance") ||
     (revisionsOnly &&

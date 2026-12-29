@@ -5,9 +5,10 @@ open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerIma
 
 structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (x : Slots)
     (e : Env) (o c d m st a y : Raw) (cap : UInt16) : Prop where
-  serialized : ValidSerializedInput s i xs 10
+  serialized : ValidSerializedInput s i xs (s.readU64 (afterAccsPtr i xs))
+  wide : 10 ≤ (s.readU64 (afterAccsPtr i xs))
   count : xs.length = 7
-  eq : slots i xs = x
+  eq : slots i xs (s.readU64 (afterAccsPtr i xs)) = x
   bytes : BytesAt s (OwnerPair.message i xs) (ix cap)
   above : s.stackSp.toNat ≤ (OwnerPair.message i xs).toNat
   admin : ObserveAccess.Admin s x.g x.p x.d x.m x.st x.pid e o c d m st
@@ -28,7 +29,7 @@ theorem payer (link : Linked s i xs x e o c d m st a y cap) {t : SvmState}
     (Nat.le_trans link.room (Nat.le_of_lt (UInt64.toNat_lt _)))
 
 theorem parsed (link : Linked s i xs x e o c d m st a y cap) (post : SvmState) :
-    Observe.entry i s = .ok () post ↔ ∃ t b w, auth x s = .ok () t ∧
+    ObserveSetup.entry i s = .ok () post ↔ ∃ t b w, auth x s = .ok () t ∧
       opened t w x b ∧ finish x cap b w = .ok () post := by
   have step (t : SvmState) (ok : auth x s = .ok () t) :
       (loadU16 x.msg 8 >>= issue x) t = .ok () post ↔
@@ -44,7 +45,7 @@ theorem parsed (link : Linked s i xs x e o c d m st a y cap) (post : SvmState) :
       exact UInt16.toNat_inj.mp arg
     simp only [Bind.bind,SolanaM.bind,loadU16,rawLoadU16,word]
     exact run (link.mapping t ok).input cap post
-  rw [route link.serialized link.count cap link.bytes,link.eq,execute,bind_ok_iff,OwnerContext.one]
+  rw [route link.serialized link.wide link.count cap link.bytes,link.eq,execute,bind_ok_iff,OwnerContext.one]
   constructor
   · rintro ⟨t,ok,z⟩
     obtain ⟨b,w,h⟩ := (step _ ok).mp z
@@ -75,7 +76,7 @@ def Effects (s post : SvmState) (x : Slots) (e : Env) (oracle : Key) (lookup : D
     Saved w post x out.data
 
 theorem committed (link : Linked s i xs x e o c d m st a y cap) (oracle : Key) (lookup : Derive)
-    {post : SvmState} (ok : Observe.entry i s = .ok () post) :
+    {post : SvmState} (ok : ObserveSetup.entry i s = .ok () post) :
     Effects s post x e oracle lookup o c d m st a y cap := by
   obtain ⟨t,b,w,auth,op,last⟩ := (parsed link post).mp ok
   have cfg := (ObserveAccess.authorized link.admin 6004).iff.mp ⟨_,auth⟩
@@ -95,7 +96,7 @@ theorem committed (link : Linked s i xs x e o c d m st a y cap) (oracle : Key) (
     w,initialized e d m st a cap b,(host ..).mpr ⟨cfg,ready,good,b,addr,rfl⟩,alloc,saved⟩
 
 theorem accepted (link : Linked s i xs x e o c d m st a y cap) (oracle : Key) (lookup : Derive) :
-    (∃ post, Observe.entry i s = .ok () post) ↔ Allowed s x e oracle lookup o c d m st a y cap := by
+    (∃ post, ObserveSetup.entry i s = .ok () post) ↔ Allowed s x e oracle lookup o c d m st a y cap := by
   constructor
   · rintro ⟨post,ok⟩
     obtain ⟨paid,_,_,_,_,_,_,_,out,step,_⟩ := committed link oracle lookup ok
@@ -120,8 +121,8 @@ def Receipt (s : SvmState) (x : Slots) (e : Env) (oracle : Key) (lookup : Derive
   | .ok _ post => Effects s post x e oracle lookup o c d m st a y cap
 
 theorem receipt (link : Linked s i xs x e o c d m st a y cap) (oracle : Key) (lookup : Derive) :
-    Receipt s x e oracle lookup o c d m st a y cap (Observe.entry i s) := by
-  cases step : Observe.entry i s with
+    Receipt s x e oracle lookup o c d m st a y cap (ObserveSetup.entry i s) := by
+  cases step : ObserveSetup.entry i s with
   | ok v post => cases v;exact committed link oracle lookup step
   | err code t =>
     refine ⟨?_,rfl⟩

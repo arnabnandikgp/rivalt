@@ -105,3 +105,6 @@ import BankAttachCanonical
 import BankGovUse
 import BankActiveSigned
 import BankRefreshSigned
+import BankSetupGuard
+import BankRiskSigned
+import BankSetupOrder

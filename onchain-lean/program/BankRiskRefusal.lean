@@ -25,14 +25,14 @@ def Refusal (s : SvmState) (z : Slots) (e : Env) (o protocol d m st a sys : Raw)
       finish z limit b u = .err code post)))
 
 include link in
-theorem refused (err : Observe.entry p s = .err code post) :
+theorem refused (err : ObserveSetup.entry p s = .err code post) :
     Refusal s z e o protocol d m st a sys limit code post ∧
-      OwnerReceipt.visible s (Observe.entry p s) = s := by
+      OwnerReceipt.visible s (ObserveSetup.entry p s) = s := by
   refine ⟨?_,by rw [err];rfl⟩
   have rule := (ObserveAccess.authorized link.admin 6004).iff
   cases authStep : auth z s with
   | err c v =>
-    rw [route link.serialized link.count limit link.bytes,link.eq,execute] at err
+    rw [route link.serialized link.wide link.count limit link.bytes,link.eq,execute] at err
     simp only [Bind.bind,SolanaM.bind,authStep] at err
     cases err
     left

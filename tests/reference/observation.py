@@ -46,7 +46,10 @@ def receipt(bank):
                      else 6016 if keys[count-1] != raw[1][47:79] else 6000)
         return dict(error=error, post=[a["data"] for a in accounts], events=[],
                     funds=bank["funds"], owners=owners, attempts=[])
-    assert len(keys) == count == len(set(keys))
+    if init and len(keys) < count:
+        return dict(error="NotEnoughAccountKeys", post=[a["data"] for a in accounts],
+                    events=[], funds=bank["funds"], owners=owners, attempts=[])
+    assert count == len(set(keys[:count]))
     d = 2 if init else 0
     m, st, r = d + 1, d + 2, d + 3
     market, state, risk = raw[m], raw[st], raw[r]
@@ -69,7 +72,7 @@ def receipt(bank):
     def create(i, name, size, *seeds):
         assert accounts[i]["writable"] and not funds[i] and not raw[i] and bytes(owners[i]) == bytes(32)
         rent = bank["base"] + bank["rate"] * size
-        attempts.append(dict(program=list(keys[-1]), accounts=[list(keys[0]), list(keys[i])],
+        attempts.append(dict(program=list(keys[count - 1]), accounts=[list(keys[0]), list(keys[i])],
                              data=list(struct.pack("<IQQ32s", 0, rent, size, bytes(bank["clearing"])))))
         require(funds[0] >= rent, 1)
         funds[0] -= rent
@@ -78,7 +81,7 @@ def receipt(bank):
         raw[i].extend(header(i, name, *seeds).ljust(size, b"\0"))
 
     if init:
-        assert accounts[0]["signer"] and accounts[0]["writable"] and keys[-1] == bytes(32)
+        assert accounts[0]["signer"] and accounts[0]["writable"] and keys[count - 1] == bytes(32)
         check(1, "Protocol", 42, b"cfg")
         assert raw[1][10:] == keys[0]
     check(d, "Domain", 82, b"domain", domain)
@@ -89,10 +92,19 @@ def receipt(bank):
         check(r, "MarketRiskEntry", 243, b"risk_snap", domain, mid)
         assert accounts[r]["writable"] and risk[11:79] == keys[d] + keys[m] + mid
 
+    def remaining():
+        # A repeated writable declared key is diagnosed before the
+        # handler's rejection of unconsumed accounts.
+        writable = {keys[i] for i in range(count) if accounts[i]["writable"]}
+        require(writable.isdisjoint(keys[count:]), 2040)
+        require(len(keys) == count, 6000)
+
     def setup():
         if kind == "risk":
             create(r, "MarketRiskEntry", 243, b"risk_snap", domain, mid)
-            confidence, = struct.unpack("<H", ix[8:])
+            require(len(ix) >= 10, "InvalidInstructionData")
+            confidence, = struct.unpack_from("<H", ix, 8)
+            remaining()
             require(not state[50] and any(market[47:79]) and confidence < BPS, 6007)
             require(now >= 0, 6018)
             risk[10:79] = bytes([1]) + keys[d] + keys[m] + mid
@@ -102,16 +114,18 @@ def receipt(bank):
         else:
             create(6, "MarketFunding", 283, b"fund", mid)
             create(7, "FundingAccumulator", 150, b"fund_acc", mid)
+            require(len(ix) >= 33, "InvalidInstructionData")
+            fast, impact, cap, deviation, universe, n = struct.unpack_from("<BQHHQI", ix, 8)
+            require(fast in (0, 1) and len(ix) >= 33 + 4*n, "InvalidInstructionData")
+            remaining()
             require(not state[50], 6007)
             require(risk[10] == 1 and not word(risk, 230), 6004)
-            fast, impact, cap, deviation, universe, n = struct.unpack_from("<BQHHQI", ix, 8)
-            makers = struct.unpack(f"<{n}I", ix[33:])
-            assert fast in (0, 1)
+            makers = struct.unpack_from(f"<{n}I", ix, 33)
             require(0 < impact <= 10**15 and max(cap, deviation) <= BPS and universe > 0, 6029)
             require(1 <= n <= 32 and list(makers) == sorted(set(makers)), 6029)
             require(now >= 0 and not any(risk[181:205]), 6031)
             raw[6][10:42] = raw[7][10:42] = keys[m]
-            raw[6][42:67 + 4*n] = ix[8:]
+            raw[6][42:67 + 4*n] = ix[8:33 + 4*n]
             risk[10] = 2
             period = 60 if fast else 3600
         deadline = (now // period + 1) * period
