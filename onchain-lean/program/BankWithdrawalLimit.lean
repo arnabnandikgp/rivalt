@@ -39,7 +39,7 @@ theorem tooMany (a : Raw) (im : OwnerProof.MarginImage t (AccountView.dataPtr x.
 
 theorem occupied (h : Profile s p xs len r keys true)
     (busy : ¬ Clear (dataRows s p xs).m) (ok : CashSigned.entry p s = .ok () post) :
-    Clean xs ∧ xs.length ≤ 73 ∧
+    Clean xs ∧ xs.length ≤ 73 ∧ BankCashUniqueScan.Distinct xs ∧
     ∃ t u, BankWithdrawalPrefix.Reached s p xs len t ∧
       portfolio (layout p xs len) (units s p xs len) (UInt64.ofNat xs.length) t = .ok () u ∧
       scalar (layout p xs len) (units s p xs len) true u = .ok () post := by
@@ -48,13 +48,22 @@ theorem occupied (h : Profile s p xs len r keys true)
   have f := (admission h fit.1 sh).frame _ pre
   have view := BankWithdrawalRoute.margin h fit.1 pre
   have idle := BankWithdrawalRoute.session h ok
-  have scan := BankCashRemaining.result h.wire f fit.1 view rfl (w := true) (fun _ => idle)
+  have scan := BankCashRemaining.outcome h.wire f fit.1 view rfl (w := true) (fun _ => idle)
   rw [BankWithdrawalRoute.route h fit wide pre,BankWithdrawalStart.run] at ok
   by_cases clean : Clean xs
   · rw [dite_eq_left clean] at scan
+    have valid : BankCashUniquePass.ValidTail (dataRows s p xs).m xs := by
+      apply Classical.byContradiction
+      intro invalid
+      rw [dite_eq_right (fun h => invalid (h rfl))] at scan
+      simp only [Bind.bind,SolanaM.bind,scan] at ok
+      contradiction
+    rw [dite_eq_left (fun _ => valid)] at scan
     rw [SetupDispatch.advance _ scan,bind_ok_iff,OwnerContext.one] at ok
     obtain ⟨u,op,tail⟩ := ok
-    refine ⟨clean,?_,t,u,⟨fit,wide,pre⟩,op,tail⟩
+    suffices limit : xs.length ≤ 73 by
+      have fresh := (valid.resolve_left busy).resolve_left (Nat.not_lt.mpr limit)
+      exact ⟨clean,limit,fresh,t,u,⟨fit,wide,pre⟩,op,tail⟩
     apply Nat.le_of_not_gt
     intro too
     have high : 64 < (UInt64.ofNat xs.length-9).toNat := by

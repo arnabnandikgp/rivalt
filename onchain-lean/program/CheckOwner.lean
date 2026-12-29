@@ -390,7 +390,9 @@ run_cmd do
             `SweepInitial,`BankWithdrawalLookup,`BankWithdrawalMaps,
             `BankWithdrawalHeaders,`BankWithdrawalFacts,`BankWithdrawalServices,
             `BankWithdrawalReady,`BankWithdrawalTerms,`BankWithdrawalAccept,
-            `BankWithdrawalStop,`BankWithdrawalRefusal,`BankWithdrawalOccupied].contains mod do continue
+            `BankWithdrawalStop,`BankWithdrawalRefusal,`BankWithdrawalOccupied,
+            `BankCashUnique,`BankCashUniqueScan,`BankCashUniquePass,
+            `BankWitnessKeys,`BankWitnessRefusal].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2350,7 +2352,8 @@ run_cmd do
       ``Program.BankWithdrawalCursor.read,``Program.BankWithdrawalCursor.next,
       ``Program.BankWithdrawalCursor.successor,``Program.BankCashMarkers.tail,
       ``Program.BankCashRemaining.original,``Program.BankCashRemaining.scanned,
-      ``Program.BankCashRemaining.result,``Program.BankCashAliases.writer,
+      ``Program.BankCashRemaining.outcome,``Program.BankCashRemaining.result,
+      ``Program.BankCashAliases.writer,
       ``Program.BankCashAliases.clean,``Program.BankWithdrawalLimit.tooMany,
       ``Program.BankWithdrawalLimit.occupied,``Program.BankWithdrawalSlot.input,
       ``Program.BankWithdrawalSlot.stable,``Program.BankWithdrawalSlot.limit,
@@ -2391,5 +2394,12 @@ run_cmd do
       ``Program.BankWithdrawalAccept.accepts,``Program.BankWithdrawalStop.sameTokens,
       ``Program.BankWithdrawalStop.failed,``Program.BankWithdrawalRefusal.failed,
       ``Program.BankWithdrawalOccupied.decision,``Program.BankWithdrawalOccupied.refused,
-      ``Program.BankWithdrawalOccupied.settled] do
+      ``Program.BankWithdrawalOccupied.settled,
+      ``Program.BankCashUnique.shifted,``Program.BankCashUnique.unused,
+      ``Program.BankCashUnique.skip,``Program.BankCashUnique.record,
+      ``Program.BankCashUniqueScan.outcome,``Program.BankCashUniqueScan.original,
+      ``Program.BankCashUniquePass.pass,``Program.BankWitnessKeys.earliest,
+      ``Program.BankWitnessKeys.referenced,``Program.BankWitnessKeys.keysMatch,
+      ``Program.BankWitnessRefusal.necessary,``Program.BankWitnessRefusal.refused,
+      ``Program.BankWitnessRefusal.early] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

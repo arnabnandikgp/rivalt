@@ -124,3 +124,4 @@ import BankDomainSigned
 import BankDepositSigned
 import BankWithdrawalSpace
 import BankWithdrawalOccupied
+import BankWitnessRefusal

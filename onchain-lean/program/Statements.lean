@@ -6139,6 +6139,8 @@ import ProgramProofs
 #print Program.Cash.accounts
 #print Program.Cash.move
 #print Program.CashSigned.scan
+#print Program.CashSigned.unique
+#print Program.CashSigned.witnesses
 #print Program.CashSigned.remaining
 #print Program.CashSigned.entry
 #print Program.BankCashWire.layout
@@ -6250,6 +6252,7 @@ import ProgramProofs
 #print Program.BankCashRemaining.Clean
 #check @Program.BankCashRemaining.original
 #check @Program.BankCashRemaining.scanned
+#check @Program.BankCashRemaining.outcome
 #check @Program.BankCashRemaining.result
 #print Program.BankCashAliases.First
 #print Program.BankCashAliases.NoWriter
@@ -6364,3 +6367,20 @@ import ProgramProofs
 #check @Program.BankWithdrawalOccupied.decision
 #check @Program.BankWithdrawalOccupied.refused
 #check @Program.BankWithdrawalOccupied.settled
+#print Program.BankCashUnique.Fresh
+#check @Program.BankCashUnique.shifted
+#check @Program.BankCashUnique.unused
+#check @Program.BankCashUnique.skip
+#check @Program.BankCashUnique.record
+#check @Program.BankCashUniqueScan.outcome
+#print Program.BankCashUniqueScan.Distinct
+#check @Program.BankCashUniqueScan.original
+#print Program.BankCashUniquePass.ValidTail
+#check @Program.BankCashUniquePass.pass
+#print Program.BankWitnessKeys.Distinct
+#check @Program.BankWitnessKeys.earliest
+#check @Program.BankWitnessKeys.referenced
+#check @Program.BankWitnessKeys.keysMatch
+#check @Program.BankWitnessRefusal.necessary
+#check @Program.BankWitnessRefusal.refused
+#check @Program.BankWitnessRefusal.early

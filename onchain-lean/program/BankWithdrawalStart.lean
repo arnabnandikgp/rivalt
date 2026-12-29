@@ -39,7 +39,7 @@ theorem active (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
       loadU32,rawLoadU32,loadU64,rawLoadU64,UInt64.mul_comm _ 96,im.session,no]
 
 theorem scan (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
-    (free : idle a) (many : count ≠ 9) :
+    (free : idle a) (empty : Clear a) (many : count ≠ 9) :
     CashSigned.remaining x.m x.tok count true t = .err 2040 t ∨
     CashSigned.remaining x.m x.tok count true t = .ok () t := by
   have eq := im.session.trans free
@@ -48,13 +48,22 @@ theorem scan (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
     show SolanaM.require true 6042 t = .ok () t by rfl]
   rcases BankCashScan.scan x.tok (count-9) t with bad|⟨q,good⟩
   · rw [bad];exact .inl rfl
-  · rw [good];exact .inr rfl
+  · have flat := CashFlat.decision im free
+    rw [(CashFlat.clear _).mpr empty] at flat
+    have pass : CashSigned.witnesses x.m x.tok count t = .ok () t := by
+      unfold CashSigned.witnesses
+      split
+      · simp only [Bind.bind,SolanaM.bind,loadU32,rawLoadU32,flat]
+        rfl
+      · rfl
+    simp only [good,pass]
+    exact .inr rfl
 
 theorem clear (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
     (empty : Clear a) (many : count ≠ 9) (n : Ptr) :
     run x n count t = .err 2040 t ∨ run x n count t = .err 6000 t := by
   have free : idle a := by unfold idle;rw [Nat.mul_comm];exact empty.2.1
-  rcases scan im free many with bad|good
+  rcases scan im free empty many with bad|good
   · exact .inl (by simp only [run,Bind.bind,SolanaM.bind,bad])
   · exact .inr (by simp only [run,Bind.bind,SolanaM.bind,good,CashWitness.clearCount im empty many])
 

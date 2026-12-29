@@ -64,7 +64,7 @@ theorem failed (wide : 16 ≤ len.toNat) (err : CashSigned.entry p s = .err code
   have tokens := (check.iff.mp ⟨_,pre⟩).2.2.2.2.2.2.1
   have view := BankWithdrawalRoute.margin c.toProfile fit.1 pre
   have scan := BankCashRemaining.result c.wire (check.frame _ pre) fit.1 view rfl
-    (w := true) (fun _ => idle)
+    (w := true) (fun _ => idle) c.witnesses.original
   rw [dite_eq_left (BankCashRemaining.original c.witnesses.original)] at scan
   have fit' : Fits xs := ⟨fit.1,by have := fit.2;omega⟩
   rw [BankWithdrawalRoute.route c.toProfile fit' wide pre,BankWithdrawalStart.run,

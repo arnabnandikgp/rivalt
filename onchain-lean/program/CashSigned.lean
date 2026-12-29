@@ -23,6 +23,37 @@ decreasing_by
   · omega
   · exact UInt64.le_iff_toNat_le.mpr (by rw [one]; omega)
 
+/-- A duplicate marker points to the first account with this key.
+For witness slots an index of nine or more points into the witness
+list. Earlier indices need a mask because a prefix key may appear
+once in the list. The writer check takes precedence over this pass. -/
+def unique (cursor remaining seen : Ptr) : SolanaM Unit := do
+  if h : remaining = 0 then
+    return ()
+  else
+    let next ← AccountView.nextCursor cursor
+    let i ← rawLoadU8 next
+    let mask ← if i == 255 then pure seen else do
+      SolanaM.require (i < 9) 6008
+      let bit := (1 : UInt64) <<< i.toUInt64
+      SolanaM.require ((seen &&& bit) == 0) 6008
+      pure (seen ||| bit)
+    unique next (remaining-1) mask
+termination_by remaining.toNat
+decreasing_by
+  have nz : remaining.toNat ≠ 0 := fun e => h (UInt64.toNat_inj.mp (by rw [e]; rfl))
+  have one : (1 : UInt64).toNat = 1 := rfl
+  change (remaining - 1).toNat < remaining.toNat
+  rw [UInt64.toNat_sub_of_le, one]
+  · omega
+  · exact UInt64.le_iff_toNat_le.mpr (by rw [one]; omega)
+
+@[noinline] def witnesses (margin token count : Ptr) : SolanaM Unit := do
+  if count <= 73 then
+    let m := AccountView.dataPtr margin
+    if (← Cash.flat m (← loadU32 m 150).toUInt64) == 0 then
+      unique token (count-9) 0
+
 @[noinline] def remaining (margin token count : Ptr) (withdraw : Bool) : SolanaM Unit := do
   if count != 9 then
     if withdraw then
@@ -30,6 +61,7 @@ decreasing_by
       let slots := (← loadU32 m 150).toUInt64
       SolanaM.require ((← loadU64 m (154 + slots * 96)) == 0) 6042
     let _ ← scan token (count-9)
+    if withdraw then witnesses margin token count
     return ()
 
 def entry (input : Ptr) : SolanaM Unit := do

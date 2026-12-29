@@ -59,7 +59,7 @@ theorem failed (err : CashSigned.entry p s = .err code post) :
     · exact .inr ⟨hi,BankWithdrawalStop.failed c busy ⟨fit.1,hi⟩ idle pre wide err⟩
     have sh := checked c.wire (by have := c.room;omega) fit.1 pre
     have f := (admission c.toProfile fit.1 sh).frame _ pre
-    have scan := BankCashRemaining.result c.wire f fit.1 view rfl (w := true) (fun _ => idle)
+    have scan := BankCashRemaining.result c.wire f fit.1 view rfl (w := true) (fun _ => idle) c.witnesses.original
     rw [dite_eq_left (BankCashRemaining.original c.witnesses.original)] at scan
     have many : 64 < (UInt64.ofNat xs.length-9).toNat := by
       have id : (UInt64.ofNat xs.length).toNat = xs.length := by

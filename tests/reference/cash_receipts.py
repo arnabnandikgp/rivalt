@@ -40,10 +40,11 @@ def portfolio(bank, data, amount, attempted):
     if not held and all(not any(r[4:76] + r[84:]) for r in rows):
         require(len(data) == 9, 6000)
         return
-    require(margin[78:80] == bytes([1, 0]), 6006)
+    require(len(data) - 9 <= 64, 6011)
     directory = dict(bank["markets"])
     extras = {bytes(a["address"]): i for i, a in enumerate(bank["accounts"]) if i >= 9}
     require(len(extras) == len(data) - 9, 6008)
+    require(margin[78:80] == bytes([1, 0]), 6006)
     now = int(bank["slot"])
     required, loss, due = Fraction(), Fraction(), 0
     plan = []

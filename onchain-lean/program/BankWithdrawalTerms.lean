@@ -62,7 +62,7 @@ theorem prepareEq :
 include c busy in
 theorem committed (ok : CashSigned.entry p s = .ok () post) :
     ∃ bal out endBal, Eligible s p xs len e dir map bal out endBal ∧ Output c post out endBal := by
-  obtain ⟨_,hi,t,u,⟨fit,wide,pre⟩,op,last⟩ := BankWithdrawalLimit.occupied c.toProfile busy ok
+  obtain ⟨_,hi,_,t,u,⟨fit,wide,pre⟩,op,last⟩ := BankWithdrawalLimit.occupied c.toProfile busy ok
   have sh := checked c.wire (by have := c.room;omega) fit.1 pre
   have idle := BankWithdrawalRoute.session c.toProfile ok
   have yes := (admission c.toProfile fit.1 sh).iff.mp ⟨_,pre⟩

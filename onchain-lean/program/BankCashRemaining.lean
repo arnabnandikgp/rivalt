@@ -1,4 +1,4 @@
-import BankCashMarkers
+import BankCashUniquePass
 
 namespace Program.BankCashRemaining
 open LeanSVM LeanSVM.Verify Venue Wire CashAccounts CashWire OwnerImage OwnerEvents
@@ -44,13 +44,19 @@ theorem scanned (h : BankObserved.Input s p xs len) (f : Frame s t used)
   rw [width,tail h f idx,show 8+(xs.length-9) = xs.length-1 by omega]
   simp only [eq]
 
-theorem result (h : BankObserved.Input s p xs len) (f : Frame s t used)
+open BankCashUniquePass
+
+theorem outcome (h : BankObserved.Input s p xs len) (f : Frame s t used)
     (lo : 9 ≤ xs.length) (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
     (tok : x.tok = accPtr p xs 8) (free : w = true → BankWithdrawalStart.idle a) :
     CashSigned.remaining x.m x.tok (UInt64.ofNat xs.length) w t =
-      if _ : Clean xs then .ok () t else .err 2040 t := by
+      if _ : Clean xs then
+        if _ : w = true → ValidTail a xs then .ok () t else .err 6008 t
+      else .err 2040 t := by
   by_cases nine : xs.length = 9
   · rw [dite_eq_left (show Clean xs by intro j l u;omega),nine]
+    rw [dite_eq_left (show w = true → ValidTail a xs from fun _ => .inr (.inr
+      (by intro j ge hi;omega)))]
     rfl
   have ne : UInt64.ofNat xs.length ≠ 9 := by
     rw [Ne,← UInt64.toNat_inj,UInt64.toNat_ofNat',Nat.mod_eq_of_lt h.wire.lenLt64]
@@ -58,11 +64,31 @@ theorem result (h : BankObserved.Input s p xs len) (f : Frame s t used)
   rw [CashSigned.remaining,ite_eq_left (bne_iff_ne.mpr ne),tok]
   cases w
   · simp only [Bool.false_eq_true,ite_false,Bind.bind,SolanaM.bind,scanned h f lo]
-    by_cases ok : Clean xs <;> simp only [ok,dite_true,dite_false] <;> rfl
+    by_cases ok : Clean xs <;> simp [ok] <;> rfl
   · have eq := im.session.trans (free rfl)
     simp only [ite_true,Bind.bind,SolanaM.bind,loadU32,rawLoadU32,loadU64,rawLoadU64,
       UInt64.mul_comm _ 96,eq,beq_self_eq_true,show SolanaM.require true 6042 t = .ok () t by rfl,
       scanned h f lo]
-    by_cases ok : Clean xs <;> simp only [ok,dite_true,dite_false] <;> rfl
+    have extra := pass h f lo im tok (free rfl)
+    rw [tok] at extra
+    by_cases ok : Clean xs
+    · rw [dite_eq_left ok,dite_eq_left ok]
+      by_cases valid : ValidTail a xs
+      · rw [dite_eq_left valid] at extra
+        simp only [extra,dite_eq_left (show True → ValidTail a xs from fun _ => valid)]
+        rfl
+      · rw [dite_eq_right valid] at extra
+        simp only [extra,dite_eq_right (show ¬ (True → ValidTail a xs) from fun test => valid (test trivial))]
+    · rw [dite_eq_right ok,dite_eq_right ok]
+
+theorem result (h : BankObserved.Input s p xs len) (f : Frame s t used)
+    (lo : 9 ≤ xs.length) (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
+    (tok : x.tok = accPtr p xs 8) (free : w = true → BankWithdrawalStart.idle a)
+    (orig : BankOriginal.Unique xs) :
+    CashSigned.remaining x.m x.tok (UInt64.ofNat xs.length) w t =
+      if _ : Clean xs then .ok () t else .err 2040 t := by
+  have valid : ValidTail a xs := .inr (.inr (BankCashUniqueScan.original orig lo))
+  rw [outcome h f lo im tok free]
+  simp only [dite_eq_left (show w = true → ValidTail a xs from fun _ => valid)]
 
 end Program.BankCashRemaining

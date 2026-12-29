@@ -54,7 +54,7 @@ theorem accepts (eligible : Eligible s p xs len e dir map bal out endBal) :
     exact (Prod.mk.inj (Option.some.inj (one.symm.trans two))).1
   have view := BankWithdrawalRoute.margin c.toProfile lo pre
   have f := (admission c.toProfile lo sh).frame _ pre
-  have scan := BankCashRemaining.result c.wire f lo view rfl (w := true) (fun _ => idle)
+  have scan := BankCashRemaining.result c.wire f lo view rfl (w := true) (fun _ => idle) c.witnesses.original
   rw [dite_eq_left (BankCashRemaining.original c.witnesses.original)] at scan
   refine ⟨z,?_,eq ▸ effect,WithdrawHost.output (b := book s s p xs len e dir map) (BankCashWire.request c.selector wide) busy rfl valid s.slot⟩
   rw [BankWithdrawalRoute.route c.toProfile ⟨lo,by omega⟩ wide pre,BankWithdrawalStart.run,

@@ -1497,6 +1497,24 @@ if (cashLayouts) {
     add("closed-duplicate", { closed: true, repeat: 3 }, 6005);
     if (withdraw) {
       add("active-duplicate", { session: true, repeat: 7 }, 6042);
+      for (const count of [1, 2]) {
+        for (let repeat = 0; repeat < 12; repeat++) {
+          const contextExtra = repeat < 9 && ![2, 3, 6, 7].includes(repeat);
+          add(
+            ["occupied", count, "repeat", repeat].join("-"),
+            { count, repeat, rolledBack: contextExtra ? count : 0 },
+            contextExtra ? 6028 : repeat < 9 ? 2040 : 6008,
+          );
+        }
+        // Each active position contributes three distinct witnesses.
+        for (const repeatCount of [2, 58, 59, 62, 65]) {
+          add(
+            ["occupied", count, "tail", repeatCount].join("-"),
+            { count, repeat: 1, repeatCount },
+            3 * count + repeatCount > 64 ? 6011 : 6008,
+          );
+        }
+      }
       add("cross-duplicate", { count: 2, repeat: 7 }, 2040);
       add("occupied", { count: 2, suffix: 1 });
       add("session", { session: true, suffix: 32 }, 6042);
@@ -2385,7 +2403,7 @@ const external = results.filter(
 );
 assert.equal(external.length + ownerResults.length, results.length);
 if (cashLayouts) {
-  assert.equal(results.length, 159);
+  assert.equal(results.length, 193);
   assert.equal(results.filter((r) => !r.error).length, 10);
   assert(results.every((r) => r.leanCu > 0));
 } else if (attachmentOnly) {
