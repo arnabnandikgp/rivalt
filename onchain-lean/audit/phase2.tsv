@@ -9,10 +9,10 @@ clearing	update_role	accepted	BankGovSpec.complete	BankGovSpec.refused	Governanc
 clearing	set_market_status	accepted	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	ae180f0a	52577403344	-
 clearing	configure_market	accepted	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	ae180f0a	52577403344	-
 clearing	revise_market_maintenance	accepted	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	ae180f0a	52577403344	-
-clearing	activate_local_market	pending	BankActiveSigned.complete	BankActiveSigned.refused	Activation across the signed input	6134c8de	-	-
-clearing	refresh_risk_snapshot	pending	BankRefreshSigned.complete	BankRefreshSigned.refused	Refresh across the signed input	7e218dc0	-	-
-clearing	refresh_funding_mark	pending	BankRefreshSigned.complete	BankRefreshSigned.refused	Refresh across the signed input	7e218dc0	-	-
-clearing	initialize_local_risk	pending	BankRiskSigned.complete	BankRiskDecision.refused	Risk initialization across the signed input	bcea081d	-	-
+clearing	activate_local_market	accepted	BankActiveSigned.complete	BankActiveSigned.refused	Activation across the signed input	cfa40afc	52590808625	-
+clearing	refresh_risk_snapshot	accepted	BankSetupGuard.refreshReceipt	BankSetupGuard.refreshRefusal	Refresh across the signed input	cfa40afc	52590808625	-
+clearing	refresh_funding_mark	accepted	BankSetupGuard.refreshReceipt	BankSetupGuard.refreshRefusal	Refresh across the signed input	cfa40afc	52590808625	-
+clearing	initialize_local_risk	accepted	BankRiskSigned.complete	BankRiskDecision.refused	Risk initialization across the signed input	cfa40afc	52590808625	-
 clearing	initialize_funding	pending	BankFundSigned.complete	BankFundDecision.refused	Funding initialization across the signed input	bbe2a963	-	-
 clearing	sample_premium	pending	BankSampleSigned.complete	BankSampleSigned.refused	Funding reports and finalization across the signed input	320c5e92	-	-
 clearing	finalize_funding	pending	BankFinalSigned.complete	BankFinalSigned.refused	Funding reports and finalization across the signed input	320c5e92	-	-
