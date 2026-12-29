@@ -5,3 +5,7 @@ clearing	close_isolated_position	accepted	BankChildCanonical.complete	BankChildC
 clearing	move_isolated_cash	accepted	BankMoveCanonical.complete	BankMoveCanonical.refused	Isolated cash movement across the signed input	42223536	52566377084	-
 clearing	transfer_internal_cash	accepted	BankSendCanonical.complete	BankSendCanonical.refused	Internal cash transfer across the signed input	42223536	52566377084	-
 clearing	attach_cross_market	accepted	BankAttachCanonical.complete	BankAttachCanonical.refused	Signed cross-attachment entry	42223536	52566377084	-
+clearing	update_role	pending	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	e6ef4d23	-	-
+clearing	set_market_status	pending	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	e6ef4d23	-	-
+clearing	configure_market	pending	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	e6ef4d23	-	-
+clearing	revise_market_maintenance	pending	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	e6ef4d23	-	-
