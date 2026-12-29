@@ -38046,3 +38046,223 @@ fun s p xs e keys =>
                       Program.Fund.entry q u = LeanSVM.SvmStep.err 6031 scratch ∧
                         Program.OwnerEvents.traceOf scratch = Program.OwnerEvents.traceOf u ∧
                           Program.OwnerReceipt.visible u (Program.Fund.entry q u) = u
+def Program.BankFundOutcome.Only : {α : Type} → LeanSVM.Ptr → LeanSVM.SolanaM α → Prop :=
+fun {α} fault op =>
+  ∀ (s : LeanSVM.SvmState) (c : UInt64) (t : LeanSVM.SvmState), op s = LeanSVM.SvmStep.err c t → c = fault
+@Program.BankFundOutcome.bind : ∀ {code : LeanSVM.Ptr} {α β : Type} {op : LeanSVM.SolanaM α}
+  {next : α → LeanSVM.SolanaM β},
+  Program.BankFundOutcome.Only code op →
+    (∀ (x : α), Program.BankFundOutcome.Only code (next x)) → Program.BankFundOutcome.Only code (op >>= next)
+Program.BankFundOutcome.gate : ∀ (b : Bool) (code : LeanSVM.Ptr),
+  Program.BankFundOutcome.Only code (LeanSVM.SolanaM.require b code)
+@Program.BankFundOutcome.classified : ∀ {s : LeanSVM.SvmState} {code : LeanSVM.Ptr} {op : LeanSVM.SolanaM Unit}
+  {P : Prop} [inst : Decidable P] {F : LeanSVM.SvmState → Prop},
+  Program.FundSpec.Spec s op P F →
+    Program.BankFundOutcome.Only code op → Program.BankActivationResult.outcome (op s) = if P then none else some code
+@Program.BankFundOutcome.carry : ∀ {s : LeanSVM.SvmState} {codeResult : Option LeanSVM.Ptr} {op : LeanSVM.SolanaM Unit}
+  {next : Unit → LeanSVM.SolanaM Unit} {result : Option LeanSVM.Ptr},
+  Program.BankActivationResult.outcome (op s) = result →
+    (∀ (u : LeanSVM.SvmState),
+        op s = LeanSVM.SvmStep.ok () u → Program.BankActivationResult.outcome (next () u) = codeResult) →
+      Program.BankActivationResult.outcome ((op >>= next) s) = result.or codeResult
+Program.BankIntegralCode.through : ∀ (x start time period out code : LeanSVM.Ptr),
+  Program.BankFundOutcome.Only code (Program.Fund.throughTime x start time period out code)
+Program.BankIntegralCode.index : ∀ (ap ev : LeanSVM.Ptr),
+  Program.BankFundOutcome.Only 6032 (Program.FundIndex.update ap ev)
+Program.BankIntegralCode.counter : ∀ (ap old endWord ev : LeanSVM.Ptr),
+  Program.BankFundOutcome.Only 6010 (Program.FundRisk.update ap old endWord ev)
+@Program.BankPaidCode.paid : ∀ {s : LeanSVM.SvmState} {stop now k cap : LeanSVM.Ptr} {f : Venue.CashWire.Raw}
+  {y : Int × Nat} {e : LeanSVM.Ptr},
+  Program.FundDecision.Input s k e cap stop now f y →
+    Program.FundSettlement.why (Venue.FundingWire.config f) y.snd (Venue.FundingWire.validMark f ↑(UInt64.toNat stop)) =
+        0 →
+      Program.BankActivationResult.outcome (Program.Fund.increment k e (Program.FundContext.period f) cap s) =
+        if Program.FundDecision.price f ≤ Venue.Epoch.limit then none else some 6032
+@Program.BankGateCode.read : ∀ {s t : LeanSVM.SvmState} {α : Type} {op : LeanSVM.SolanaM α} {x : α}
+  {next : α → LeanSVM.SolanaM Unit} {result : Option LeanSVM.Ptr},
+  op s = LeanSVM.SvmStep.ok x t →
+    Program.BankActivationResult.outcome (next x t) = result →
+      Program.BankActivationResult.outcome ((op >>= next) s) = result
+@Program.BankGateCode.gateThen : ∀ {s : LeanSVM.SvmState} {code : LeanSVM.Ptr} {b : Bool} {P : Prop}
+  [inst : Decidable P] {next : Unit → LeanSVM.SolanaM Unit} {result : Option LeanSVM.Ptr},
+  (b = true ↔ P) →
+    (P → Program.BankActivationResult.outcome (next () s) = result) →
+      Program.BankActivationResult.outcome ((LeanSVM.SolanaM.require b code >>= next) s) =
+        if P then result else some code
+@Program.BankGateCode.success : ∀ {s t : LeanSVM.SvmState} {op : LeanSVM.SolanaM Unit},
+  op s = LeanSVM.SvmStep.ok () t → Program.BankActivationResult.outcome (op s) = none
+def Program.BankDecisionCode.late : Venue.CashWire.Raw → Nat → Nat → Option LeanSVM.Ptr :=
+fun f stop now =>
+  if stop + (Venue.FundingWire.config f).grace < 2 ^ 63 then
+    if stop + (Venue.FundingWire.config f).grace ≤ now then none else some 6032
+  else some 6010
+def Program.BankDecisionCode.expected : Venue.CashWire.Raw → Nat → Nat → Nat → Option LeanSVM.Ptr :=
+fun f stop now n =>
+  if Program.FundSettlement.why (Venue.FundingWire.config f) n (Venue.FundingWire.validMark f ↑stop) = 0 then
+    if Program.FundDecision.price f ≤ Venue.Epoch.limit then none else some 6032
+  else Program.BankDecisionCode.late f stop now
+@Program.BankDecisionCode.delayed : ∀ {s : LeanSVM.SvmState} {q stop now : LeanSVM.Ptr} (f : Venue.CashWire.Raw),
+  UInt64.toNat q + 48 ≤ 2 ^ 64 →
+    UInt64.toNat stop < 2 ^ 63 →
+      Program.BankActivationResult.outcome (Program.FundGrace.wait q stop now (Program.FundContext.period f) s) =
+        Program.BankDecisionCode.late f (UInt64.toNat stop) (UInt64.toNat now)
+@Program.BankDecisionCode.decision : ∀ {s : LeanSVM.SvmState} {stop now k cap : LeanSVM.Ptr} {f : Venue.CashWire.Raw}
+  {y : Int × Nat} {e : LeanSVM.Ptr},
+  Program.FundDecision.Input s k e cap stop now f y →
+    Program.BankActivationResult.outcome
+        (Program.FundDecision.branch k e (Program.FundContext.period f) cap stop now
+          (Program.FundSettlement.why (Venue.FundingWire.config f) y.snd
+            (Venue.FundingWire.validMark f ↑(UInt64.toNat stop)))
+          s) =
+      Program.BankDecisionCode.expected f (UInt64.toNat stop) (UInt64.toNat now) y.snd
+@Program.BankEpochCode.saved : ∀ {s : LeanSVM.SvmState} {stop now k : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {y : Int × Nat} {e tmp : LeanSVM.Ptr} {bps : UInt16} {n : UInt32},
+  Program.FundDecisionWrite.Input s e k tmp bps n stop now a f y →
+    Program.BankActivationResult.outcome
+        (Program.FundDecisionWrite.save e k tmp (Program.FundContext.period f) bps n stop now
+          (Program.FundFinalPlan.reason a f y) s) =
+      Program.BankDecisionCode.expected f (Program.FundFinalPlan.close a) (UInt64.toNat now) y.snd
+@Program.BankEpochCode.step : ∀ {s t : LeanSVM.SvmState} {fp xp stop now : LeanSVM.Ptr} {a f x : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock} {y : Int × Nat} {e : LeanSVM.Ptr},
+  Program.FundEpochContext.Input s fp xp stop now e a f x c →
+    Venue.FundingWire.int a 205 8 ≤ c.time →
+      Program.FundFinalPlan.Integrated a f x y →
+        Program.FundIntegral.Result (Program.FundEpochContext.alloc s) t (Program.FundEpochContext.tmp s) y →
+          Program.BankActivationResult.outcome
+              (Program.FundEpoch.last (Program.FundEpochContext.ptr fp f) e (Program.FundEpochContext.tmp s)
+                (Program.FundContext.period f) stop now (s.readU16 (fp + 51)) t) =
+            Program.BankDecisionCode.expected f (Program.FundFinalPlan.close a) c.time.toNat y.snd
+def Program.BankEpochGuard.admission : (cfg : Venue.Epoch.Schedule) →
+  (start stop : Int) → (accum : Venue.Epoch.Acc) → Decidable (Program.FundInterval.Admitted cfg start stop accum) :=
+fun cfg start stop accum => id (id (id (id (if h : accum.seq = 0 then ⋯.mpr inferInstance else ⋯.mpr inferInstance))))
+def Program.BankEpochGuard.expected : Venue.RiskWire.Clock →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Option LeanSVM.Ptr :=
+fun c a f x =>
+  if Venue.FundingWire.int a 205 8 ≤ c.time then
+    (if
+            Program.FundInterval.Admitted (Venue.FundingWire.config f) (Program.FundContext.start a f)
+              (Venue.FundingWire.int a 205 8) (Venue.FundingWire.acc x) then
+          none
+        else some 6032).or
+      (Program.BankDecisionCode.expected f (Program.FundFinalPlan.close a) c.time.toNat
+        (Program.FundEpoch.total a f x).snd)
+  else some 6032
+@Program.BankEpochGuard.decideEpoch : ∀ {s : LeanSVM.SvmState} {fp xp stop now : LeanSVM.Ptr}
+  {a f x : Venue.CashWire.Raw} {c : Venue.RiskWire.Clock} {e : LeanSVM.Ptr},
+  Program.FundEpochContext.Input s fp xp stop now e a f x c →
+    Program.BankActivationResult.outcome (Program.Fund.decideEpoch fp xp stop now e s) =
+      Program.BankEpochGuard.expected c a f x
+@Program.BankRollCode.save : ∀ {s : LeanSVM.SvmState} {p ap fp xp old : LeanSVM.Ptr} {m a f x : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock} {y : Int × Nat} {endWord : LeanSVM.Ptr},
+  Program.FundLedger.Layout p ap fp xp →
+    Program.FundContext.Images s ap fp xp a f x →
+      Venue.Wire.read f.data 63 4 ≤ 32 →
+        Program.FundEvent.Part s p (Program.FundLedger.bytes c m a f y) 232 →
+          Program.OwnerImage.BytesAt s (p + 16 + 208) (Venue.FundingWire.enc 16 (Program.FundFinalPlan.index a f y)) →
+            UInt64.toNat old = Program.FundFinalPlan.epoch a →
+              Program.FundFinalPlan.epoch a + 1 < 2 ^ 64 →
+                endWord.toBitVec.toInt = Program.FundFinalPlan.next a f →
+                  Program.BankActivationResult.outcome (Program.FundFinalizeWrite.save p ap fp xp old endWord s) =
+                    if Program.FundRisk.CanBump a then none else some 6010
+@Program.BankRollCode.roll : ∀ {s : LeanSVM.SvmState} {fp old stop : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {e : LeanSVM.Ptr} {result : Option LeanSVM.Ptr} {k : LeanSVM.Ptr → LeanSVM.SolanaM Unit},
+  Program.OwnerImage.BytesAt s fp f.data →
+    List.length f.data = 283 →
+      ↑(UInt64.toNat stop) = Venue.FundingWire.int a 205 8 →
+        UInt64.toNat stop < 2 ^ 63 →
+          UInt64.toNat old = Program.FundFinalPlan.epoch a →
+            UInt64.toNat e + 240 ≤ UInt64.toNat fp →
+              (∀ (t : LeanSVM.SvmState) (v : LeanSVM.Ptr),
+                  v.toBitVec.toInt = Program.FundFinalPlan.next a f →
+                    Program.FundFinalPlan.epoch a + 1 < 2 ^ 64 →
+                      Program.FundChunk.Chunk s t (e + 224) 8
+                          (Venue.FundingWire.enc 8 (Program.FundFinalPlan.next a f)) →
+                        Program.BankActivationResult.outcome (k v t) = result) →
+                Program.BankActivationResult.outcome (Program.FundRoll.roll fp stop old e k s) =
+                  if Program.FundFinalPlan.next a f < 2 ^ 63 ∧ Program.FundFinalPlan.epoch a + 1 < 2 ^ 64 then result
+                  else some 6010
+def Program.BankCloseCode.expected : Venue.RiskWire.Clock →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Option LeanSVM.Ptr :=
+fun c a f x =>
+  (Program.BankEpochGuard.expected c a f x).or
+    ((if
+            Venue.Portfolio.within (Program.FundFinalPlan.index a f (Program.FundEpoch.total a f x)) Venue.Epoch.scale =
+              true then
+          none
+        else some 6032).or
+      (if Program.FundFinalPlan.next a f < 2 ^ 63 ∧ Program.FundFinalPlan.epoch a + 1 < 2 ^ 64 then
+        if Program.FundRisk.CanBump a then none else some 6010
+      else some 6010))
+@Program.BankCloseCode.run : ∀ {s : LeanSVM.SvmState} {p ap fp xp old stop now : LeanSVM.Ptr}
+  {m a f x : Venue.CashWire.Raw} {c : Venue.RiskWire.Clock},
+  Program.FundLedger.Layout p ap fp xp →
+    s.stackSp = p →
+      Program.FundContext.Images s ap fp xp a f x →
+        Program.FundEpochContext.Input s fp xp stop now (p + 16) a f x c →
+          Program.FundContext.Ready a f x →
+            UInt64.toNat old = Program.FundFinalPlan.epoch a →
+              Program.FundEvent.Part s p (Program.FundFinalPlan.header c m a) 45 →
+                Program.BankActivationResult.outcome (Program.FundClose.closeOp p ap fp xp old stop now s) =
+                  Program.BankCloseCode.expected c a f x
+@Program.BankStageCode.afterClock : ∀ {s : LeanSVM.SvmState} {mp ap fp xp old p clock : LeanSVM.Ptr}
+  {m a f x : Venue.CashWire.Raw} {c : Venue.RiskWire.Clock},
+  Program.FundContext.Images s ap fp xp a f x →
+    Program.OwnerImage.BytesAt s mp m.data →
+      List.length m.data = 83 →
+        Program.FundConfig.Valid f →
+          Venue.Wire.read f.data 63 4 ≤ 32 →
+            Program.FundContext.Ready a f x →
+              UInt64.toNat old = Program.FundFinalPlan.epoch a →
+                Program.FundLedger.Layout p ap fp xp →
+                  136 ≤ UInt64.toNat p →
+                    UInt64.toNat p + 256 ≤ UInt64.toNat mp →
+                      UInt64.toNat p + 256 ≤ UInt64.toNat clock →
+                        UInt64.toNat clock + 40 ≤ 2 ^ 64 →
+                          Program.ObserveTime.Values s clock c →
+                            Program.BankActivationResult.outcome
+                                ((Program.FundHeader.write mp p clock old (Program.FundContext.stop s ap)
+                                      (s.readU64 (clock + 32)) >>=
+                                    fun __r =>
+                                    Program.FundClose.closeOp p ap fp xp old (Program.FundContext.stop s ap)
+                                      (s.readU64 (clock + 32)))
+                                  { mem := s.mem, logs := s.logs, stackSp := p, slot := s.slot,
+                                    epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch,
+                                    leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp,
+                                    rent := s.rent, returnData := s.returnData,
+                                    returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+                                    txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler,
+                                    linkedCalleeProgs := s.linkedCalleeProgs, cpiBaselineMem := s.cpiBaselineMem,
+                                    cpiBaselineSlots := s.cpiBaselineSlots,
+                                    cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace,
+                                    cpiCalls := s.cpiCalls, secp256k1RecoverHandler := s.secp256k1RecoverHandler,
+                                    callerSlotPrivileges := s.callerSlotPrivileges, callerSlots := s.callerSlots }) =
+                              Program.BankCloseCode.expected c a f x
+@Program.BankStageCode.run : ∀ {s : LeanSVM.SvmState} {mp ap fp xp old : LeanSVM.Ptr} {m a f x : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock},
+  Program.FundCloseInput.Input s mp ap fp xp m a f x c →
+    Program.FundContext.Ready a f x →
+      UInt64.toNat old = Program.FundFinalPlan.epoch a →
+        Program.BankActivationResult.outcome (Program.FundFinish.timed mp ap fp xp old s) =
+          Program.BankCloseCode.expected c a f x
+def Program.BankFinalCodes.expected : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Option LeanSVM.Ptr :=
+fun s p xs e =>
+  (Program.BankFinalPrefix.Early s p xs).or
+    (Program.BankCloseCode.expected e.clock (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3)
+      (Program.BankAuthority.row s p xs 4))
+@Program.BankFinalCodes.classification : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs 16 e keys →
+    Program.BankFundRuntime.Configured s p xs 16 →
+      Program.BankFinalPrefix.Admitted s p xs e keys →
+        Program.BankActivationResult.outcome (Program.Fund.entry p s) = Program.BankFinalCodes.expected s p xs e
+@Program.BankFinalCodes.refusal : ∀ {s : LeanSVM.SvmState} {p code : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs 16 e keys →
+    Program.BankFundRuntime.Configured s p xs 16 →
+      Program.BankFinalPrefix.Admitted s p xs e keys →
+        (Program.BankFinalCodes.expected s p xs e = some code ↔
+          ∃ t,
+            Program.Fund.entry p s = LeanSVM.SvmStep.err code t ∧
+              Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+                Program.OwnerReceipt.visible s (Program.Fund.entry p s) = s)

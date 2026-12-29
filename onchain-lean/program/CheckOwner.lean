@@ -262,7 +262,11 @@ run_cmd do
             `BankCloseValue,`BankClosePolicy,`BankCloseHold,
             `BankEpochBook,`BankEpochAccumulator,`BankEpochStep,
             `BankEpochReports,`BankFundReset,`BankEpochReset,
-            `BankFundContext,`BankFinalPrefix,`BankFinalRepeat].contains mod do continue
+            `BankFundContext,`BankFinalPrefix,`BankFinalRepeat,
+            `BankFundOutcome,`BankIntegralCode,`BankPaidCode,
+            `BankGateCode,`BankDecisionCode,`BankEpochCode,
+            `BankEpochGuard,`BankRollCode,`BankCloseCode,
+            `BankStageCode,`BankFinalCodes].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1628,6 +1632,18 @@ run_cmd do
       ``Program.BankFundContext.branch,``Program.BankFinalPrefix.input,
       ``Program.BankFinalPrefix.enter,``Program.BankFinalPrefix.refused,
       ``Program.BankFinalRepeat.count,``Program.BankFinalRepeat.restored,
-      ``Program.BankFinalRepeat.replay] do
+      ``Program.BankFinalRepeat.replay,
+      ``Program.BankFundOutcome.bind,``Program.BankFundOutcome.gate,
+      ``Program.BankFundOutcome.classified,``Program.BankFundOutcome.carry,
+      ``Program.BankIntegralCode.through,``Program.BankIntegralCode.index,
+      ``Program.BankIntegralCode.counter,``Program.BankPaidCode.paid,
+      ``Program.BankGateCode.read,``Program.BankGateCode.gateThen,
+      ``Program.BankGateCode.success,``Program.BankDecisionCode.delayed,
+      ``Program.BankDecisionCode.decision,``Program.BankEpochCode.saved,
+      ``Program.BankEpochCode.step,``Program.BankEpochGuard.decideEpoch,
+      ``Program.BankRollCode.save,``Program.BankRollCode.roll,
+      ``Program.BankCloseCode.run,``Program.BankStageCode.afterClock,
+      ``Program.BankStageCode.run,``Program.BankFinalCodes.classification,
+      ``Program.BankFinalCodes.refusal] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
