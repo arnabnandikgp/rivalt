@@ -247,7 +247,12 @@ run_cmd do
             `BankMarkReaders,`BankMarkPair,`BankMarkSettlement,
             `BankMarkFinish,`BankMarkChain,
             `BankFinalize,`BankFinalizeResult,`BankFinalizeCap,
-            `BankFinalizeWords,`BankFinalizeEpoch,`BankFinalizeChain].contains mod do continue
+            `BankFinalizeWords,`BankFinalizeEpoch,`BankFinalizeChain,
+            `BankFinalForm,`BankFundReads,`BankFinalBody,
+            `BankFundRuntime,`BankFinalDecision,`BankWideTrace,
+            `BankFundTrace,`BankFundIntegral,`BankFundAttempt,
+            `BankFinalLog,`BankFinalClose,`BankFinalStage,
+            `BankFinalFinish,`BankFinalReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1547,6 +1552,30 @@ run_cmd do
       ``Program.BankFinalizeCap.retained,``Program.BankFinalizeCap.two,
       ``Program.BankFinalizeWords.fields,``Program.BankFinalizeWords.epoch,
       ``Program.BankFinalizeEpoch.progress,``Program.BankFinalizeEpoch.obsolete,
-      ``Program.BankFinalizeChain.decision,``Program.BankFinalizeChain.committed] do
+      ``Program.BankFinalizeChain.decision,``Program.BankFinalizeChain.committed,
+      ``Program.BankFinalForm.other,``Program.BankFinalForm.bad5,
+      ``Program.BankFinalForm.malformed,``Program.BankFundReads.market,
+      ``Program.BankFundReads.snapshot,``Program.BankFundReads.accounts,
+      ``Program.BankFinalBody.distinct,``Program.BankFinalBody.required,
+      ``Program.BankFinalBody.allowed,``Program.BankFundRuntime.data,
+      ``Program.BankFundRuntime.links,``Program.BankFinalDecision.requires,
+      ``Program.BankFinalDecision.accepted,``Program.BankFinalDecision.iff_request,
+      ``Program.BankFinalDecision.rollback,``Program.BankWideTrace.absolute,
+      ``Program.BankWideTrace.optional,``Program.BankWideTrace.digit,
+      ``Program.BankWideTrace.octet,``Program.BankWideTrace.divide,
+      ``Program.BankFundTrace.domain,``Program.BankFundTrace.market,
+      ``Program.BankFundTrace.snapshot,``Program.BankFundTrace.accounts,
+      ``Program.BankFundTrace.context,``Program.BankFundTrace.admission,
+      ``Program.BankFundIntegral.through,``Program.BankFundIntegral.increment,
+      ``Program.BankFundIntegral.reason,``Program.BankFundIntegral.mark,
+      ``Program.BankFundIntegral.decide,``Program.BankFundAttempt.thenQuiet,
+      ``Program.BankFundAttempt.known,``Program.BankFundAttempt.gate,
+      ``Program.BankFundAttempt.index,``Program.BankFundAttempt.risk,
+      ``Program.BankFinalLog.save,``Program.BankFinalLog.roll,
+      ``Program.BankFinalClose.run,``Program.BankFinalStage.afterClock,
+      ``Program.BankFinalStage.wordThen,``Program.BankFinalStage.reserve,
+      ``Program.BankFinalStage.run,``Program.BankFinalFinish.timed,
+      ``Program.BankFinalFinish.quiet,``Program.BankFinalReceipt.selected,
+      ``Program.BankFinalReceipt.quiet,``Program.BankFinalReceipt.receipt] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

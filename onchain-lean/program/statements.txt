@@ -36735,3 +36735,352 @@ constructor:
                                       (Program.BankFinalize.rows z addr accounts)
                                       (Program.BankWire.message z addr accounts 16) out ∧
                                     Program.BankFinalizeResult.Result z final addr accounts out
+def Program.BankFinalForm.Selected : List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Wire.Bytes → Prop :=
+fun xs len ix => xs.length = 5 ∧ len = 16 ∧ List.take 8 ix = Program.FundFinalRoute.tag
+@Program.BankFinalForm.other : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length ≠ 8 → xs.length ≠ 5 → Program.Fund.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.invalidAccountData s
+@Program.BankFinalForm.bad5 : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length = 5 →
+      ¬(len = 16 ∧ s.readU64 (Program.OwnerPair.message p xs) = 6527369777872654721) →
+        Program.Fund.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.invalidAccountData s
+@Program.BankFinalForm.malformed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    xs.length ≠ 8 →
+      ¬Program.BankFinalForm.Selected xs len (Program.BankWire.message s p xs len) →
+        Program.Fund.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.invalidAccountData s
+@Program.BankFundReads.market : ∀ {s t : LeanSVM.SvmState} {mp pid : LeanSVM.Ptr},
+  88 ≤ s.stackSp.toNat →
+    Program.Create.marketRecord mp pid s = LeanSVM.SvmStep.ok () t →
+      Program.BankObserved.Checked s mp pid 83 ∧ Program.GovernInput.Frame s t 88
+@Program.BankFundReads.snapshot : ∀ {s t : LeanSVM.SvmState} {d mp ap pid : LeanSVM.Ptr},
+  112 ≤ s.stackSp.toNat →
+    Program.Fund.snapshot d mp ap pid s = LeanSVM.SvmStep.ok () t →
+      Program.BankObserved.Checked s ap pid 243 ∧ Program.GovernInput.Frame s t 112
+@Program.BankFundReads.accounts : ∀ {s t : LeanSVM.SvmState} {mp fp xp pid : LeanSVM.Ptr},
+  Program.Fund.accounts mp fp xp pid s = LeanSVM.SvmStep.ok () t →
+    Program.BankObserved.Checked s fp pid 283 ∧ Program.BankObserved.Checked s xp pid 150
+structure Program.BankFinalBody.Body (xs : List LeanSVM.Verify.SerializedAccSpec) (id : LeanSVM.Verify.Pubkey) : Prop
+number of parameters: 2
+fields:
+  Program.BankFinalBody.Body.domain : Program.BankObserved.Field xs 0 82 id
+  Program.BankFinalBody.Body.market : Program.BankObserved.Field xs 1 83 id
+  Program.BankFinalBody.Body.risk : Program.BankObserved.Field xs 2 243 id
+  Program.BankFinalBody.Body.funding : Program.BankObserved.Field xs 3 283 id
+  Program.BankFinalBody.Body.accumulator : Program.BankObserved.Field xs 4 150 id
+constructor:
+  Program.BankFinalBody.Body.mk {xs : List LeanSVM.Verify.SerializedAccSpec} {id : LeanSVM.Verify.Pubkey}
+    (domain : Program.BankObserved.Field xs 0 82 id) (market : Program.BankObserved.Field xs 1 83 id)
+    (risk : Program.BankObserved.Field xs 2 243 id) (funding : Program.BankObserved.Field xs 3 283 id)
+    (accumulator : Program.BankObserved.Field xs 4 150 id) : Program.BankFinalBody.Body xs id
+@Program.BankFinalBody.distinct : ∀ {xs : List LeanSVM.Verify.SerializedAccSpec} {id : LeanSVM.Verify.Pubkey},
+  xs.length = 5 → Program.BankFinalBody.Body xs id → Program.BankOriginal.Unique xs
+@Program.BankFinalBody.required : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs 16 →
+    288 ≤ s.stackSp.toNat →
+      xs.length = 5 →
+        Program.FundFinalAdmission.admit (Program.FundFinalRoute.slots p xs) s = LeanSVM.SvmStep.ok () t →
+          Program.BankFinalBody.Body xs (Program.BankObserved.receiver s p xs 16)
+@Program.BankFinalBody.allowed : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env},
+  Program.BankWire.program s p xs 16 = e.runtime.clearing →
+    Program.BankOriginal.Unique xs →
+      xs.length = 5 →
+        Program.FundFinalAdmission.Allowed e (Program.BankFinalize.rows s p xs) →
+          Program.BankFinalBody.Body xs (Program.BankObserved.receiver s p xs 16)
+structure Program.BankFundRuntime.Base (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+fields:
+  Program.BankFundRuntime.Base.serialized : Program.BankObserved.Input s p xs len
+  Program.BankFundRuntime.Base.canonical : Program.BankAlias.Canonical xs keys
+  Program.BankFundRuntime.Base.id : Program.BankWire.program s p xs len = e.runtime.clearing
+  Program.BankFundRuntime.Base.passive : ∀ (i : Nat),
+      i < xs.length →
+        (Program.BankTable.descriptor xs i).isDup = false →
+          (Program.BankTable.descriptor xs i).owner = Program.BankObserved.receiver s p xs len →
+            (Program.BankTable.descriptor xs i).isExecutable = 0
+  Program.BankFundRuntime.Base.aligned : s.stackSp.toNat % 8 = 0
+  Program.BankFundRuntime.Base.slot : s.slot.toNat = e.clock.slot
+  Program.BankFundRuntime.Base.now : s.unixTimestamp.toBitVec.toInt = e.clock.time
+constructor:
+  Program.BankFundRuntime.Base.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+    (serialized : Program.BankObserved.Input s p xs len) (canonical : Program.BankAlias.Canonical xs keys)
+    (id : Program.BankWire.program s p xs len = e.runtime.clearing)
+    (passive :
+      ∀ (i : Nat),
+        i < xs.length →
+          (Program.BankTable.descriptor xs i).isDup = false →
+            (Program.BankTable.descriptor xs i).owner = Program.BankObserved.receiver s p xs len →
+              (Program.BankTable.descriptor xs i).isExecutable = 0)
+    (aligned : s.stackSp.toNat % 8 = 0) (slot : s.slot.toNat = e.clock.slot)
+    (now : s.unixTimestamp.toBitVec.toInt = e.clock.time) : Program.BankFundRuntime.Base s p xs len e keys
+@Program.BankFundRuntime.data : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Base s p xs len e keys →
+    ∀ {i n : Nat},
+      i < xs.length →
+        Program.BankObserved.Field xs i n (Program.BankObserved.receiver s p xs len) → Program.BankTable.Data xs i n
+structure Program.BankFundRuntime.Finalizer (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+parents:
+  Program.BankFundRuntime.Finalizer.toBase : Program.BankFundRuntime.Base s p xs len e keys
+fields:
+  Program.BankFundRuntime.Base.serialized : Program.BankObserved.Input s p xs len
+  Program.BankFundRuntime.Base.canonical : Program.BankAlias.Canonical xs keys
+  Program.BankFundRuntime.Base.id : Program.BankWire.program s p xs len = e.runtime.clearing
+  Program.BankFundRuntime.Base.passive : ∀ (i : Nat),
+      i < xs.length →
+        (Program.BankTable.descriptor xs i).isDup = false →
+          (Program.BankTable.descriptor xs i).owner = Program.BankObserved.receiver s p xs len →
+            (Program.BankTable.descriptor xs i).isExecutable = 0
+  Program.BankFundRuntime.Base.aligned : s.stackSp.toNat % 8 = 0
+  Program.BankFundRuntime.Base.slot : s.slot.toNat = e.clock.slot
+  Program.BankFundRuntime.Base.now : s.unixTimestamp.toBitVec.toInt = e.clock.time
+  Program.BankFundRuntime.Finalizer.room : 808 ≤ s.stackSp.toNat
+  Program.BankFundRuntime.Finalizer.service : Program.BankFinalForm.Selected xs len
+        (Program.BankWire.message s p xs len) →
+      Program.BankFinalBody.Body xs (Program.BankObserved.receiver s p xs len) →
+        Program.FundFinalAdmission.Responses s (Program.FundFinalRoute.slots p xs) e (Program.BankFinalize.rows s p xs)
+constructor:
+  Program.BankFundRuntime.Finalizer.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {keys : Nat → Venue.CashAccounts.Key} (toBase : Program.BankFundRuntime.Base s p xs len e keys)
+    (room : 808 ≤ s.stackSp.toNat)
+    (service :
+      Program.BankFinalForm.Selected xs len (Program.BankWire.message s p xs len) →
+        Program.BankFinalBody.Body xs (Program.BankObserved.receiver s p xs len) →
+          Program.FundFinalAdmission.Responses s (Program.FundFinalRoute.slots p xs) e
+            (Program.BankFinalize.rows s p xs)) :
+    Program.BankFundRuntime.Finalizer s p xs len e keys
+field notation resolution order:
+  Program.BankFundRuntime.Finalizer, Program.BankFundRuntime.Base
+def Program.BankFundRuntime.Configured : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len =>
+  Program.BankFinalForm.Selected xs len (Program.BankWire.message s p xs len) →
+    Program.BankFinalBody.Body xs (Program.BankObserved.receiver s p xs len) →
+      Program.FundConfig.Valid (Program.BankAuthority.row s p xs 3)
+@Program.BankFundRuntime.links : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs 16 e keys →
+    Program.BankFinalForm.Selected xs 16 (Program.BankWire.message s p xs 16) →
+      Program.BankFinalBody.Body xs (Program.BankObserved.receiver s p xs 16) → Program.BankFinalize.Input s p xs e
+def Program.BankFinalDecision.Request : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs len e keys =>
+  Program.BankFinalForm.Selected xs len (Program.BankWire.message s p xs len) ∧
+    Program.BankAlias.Distinct keys xs.length ∧
+      Program.FundFinalAdmission.Allowed e (Program.BankFinalize.rows s p xs) ∧
+        Program.FundFinalWire.Valid e (Program.BankWire.message s p xs len) (Program.BankFinalize.rows s p xs)
+@Program.BankFinalDecision.requires : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs 16 e keys →
+    Program.BankFinalForm.Selected xs 16 (Program.BankWire.message s p xs 16) →
+      Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+        Program.BankFinalBody.Body xs (Program.BankObserved.receiver s p xs 16)
+@Program.BankFinalDecision.accepted : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankFinalDecision.Request s p xs len e keys ∧
+            Program.BankFinalizeEpoch.Progress s t p xs ∧
+              Program.BankFinalizeResult.Result s t p xs
+                (Program.FundFinalWire.output e (Program.BankFinalize.rows s p xs))
+@Program.BankFinalDecision.iff_request : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 →
+        ((∃ t, Program.Fund.entry p s = LeanSVM.SvmStep.ok () t) ↔ Program.BankFinalDecision.Request s p xs len e keys)
+@Program.BankFinalDecision.rollback : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 →
+        ¬Program.BankFinalDecision.Request s p xs len e keys →
+          ∃ code post,
+            Program.Fund.entry p s = LeanSVM.SvmStep.err code post ∧
+              Program.OwnerReceipt.visible s (Program.Fund.entry p s) = s
+Program.BankWideTrace.absolute : ∀ (dst src : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Wide.abs dst src)
+@Program.BankWideTrace.optional : ∀ {f : LeanSVM.SolanaM Unit} {k : Unit → LeanSVM.SolanaM Unit} {cond : Prop}
+  [inst : Decidable cond],
+  Program.BankTrace.Silent f →
+    (∀ (v : Unit), Program.BankTrace.Silent (k v)) → Program.BankTrace.Silent (if cond then f >>= k else k ())
+Program.BankWideTrace.digit : ∀ (q r a d bit : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Wide.step q r a d bit)
+Program.BankWideTrace.octet : ∀ (q r a d b : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Wide.octet q r a d b)
+Program.BankWideTrace.divide : ∀ (q r a b d : LeanSVM.Ptr) (negative : Bool),
+  Program.BankTrace.Silent (Program.Wide.divide q r a b d negative)
+Program.BankFundTrace.domain : ∀ (d pid : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Create.domainRecord d pid)
+Program.BankFundTrace.market : ∀ (mp pid : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Create.marketRecord mp pid)
+Program.BankFundTrace.snapshot : ∀ (d mp ap pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.Fund.snapshot d mp ap pid)
+Program.BankFundTrace.accounts : ∀ (mp fp xp pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.Fund.accounts mp fp xp pid)
+Program.BankFundTrace.context : ∀ (ap fp xp : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Fund.context ap fp xp)
+Program.BankFundTrace.admission : ∀ (x : Program.FundFinalAdmission.Slots),
+  Program.BankTrace.Silent (Program.FundFinalAdmission.admit x)
+Program.BankFundIntegral.through : ∀ (x start time period out code : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.Fund.throughTime x start time period out code)
+Program.BankFundIntegral.increment : ∀ (k e period cap : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.Fund.increment k e period cap)
+Program.BankFundIntegral.reason : ∀ (k stop period covered : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.Fund.reason k stop period covered)
+Program.BankFundIntegral.mark : ∀ (f : LeanSVM.Ptr), Program.BankTrace.Silent (Program.Fund.mark f)
+Program.BankFundIntegral.decide : ∀ (fp xp stop now e : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.Fund.decideEpoch fp xp stop now e)
+def Program.BankFundAttempt.Quiet : LeanSVM.SvmState → LeanSVM.SolanaM Unit → Prop :=
+fun s op =>
+  ∀ (code : UInt64) (t : LeanSVM.SvmState),
+    op s = LeanSVM.SvmStep.err code t → Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+@Program.BankFundAttempt.thenQuiet : ∀ {s : LeanSVM.SvmState} {α : Type} {op : LeanSVM.SolanaM α}
+  {k : α → LeanSVM.SolanaM Unit},
+  Program.BankTrace.Silent op →
+    (∀ (a : α) (u : LeanSVM.SvmState), op s = LeanSVM.SvmStep.ok a u → Program.BankFundAttempt.Quiet u (k a)) →
+      Program.BankFundAttempt.Quiet s (op >>= k)
+@Program.BankFundAttempt.known : ∀ {s t : LeanSVM.SvmState} {α : Type} {op : LeanSVM.SolanaM α}
+  {k : α → LeanSVM.SolanaM Unit} {a : α},
+  op s = LeanSVM.SvmStep.ok a t →
+    Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s →
+      Program.BankFundAttempt.Quiet t (k a) → Program.BankFundAttempt.Quiet s (op >>= k)
+@Program.BankFundAttempt.gate : ∀ {s : LeanSVM.SvmState} {b : Bool} {err : LeanSVM.Ptr}
+  {k : Unit → LeanSVM.SolanaM Unit},
+  (b = true → Program.BankFundAttempt.Quiet s (k ())) →
+    Program.BankFundAttempt.Quiet s (LeanSVM.SolanaM.require b err >>= k)
+Program.BankFundAttempt.index : ∀ (ap e : LeanSVM.Ptr), Program.BankTrace.Silent (Program.FundIndex.update ap e)
+Program.BankFundAttempt.risk : ∀ (ap old endWord e : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.FundRisk.update ap old endWord e)
+@Program.BankFinalLog.save : ∀ {s : LeanSVM.SvmState} {p ap fp xp old : LeanSVM.Ptr} {m a f x : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock} {y : Int × Nat} {endWord : LeanSVM.Ptr},
+  Program.FundLedger.Layout p ap fp xp →
+    Program.FundContext.Images s ap fp xp a f x →
+      Venue.Wire.read f.data 63 4 ≤ 32 →
+        Program.FundEvent.Part s p (Program.FundLedger.bytes c m a f y) 232 →
+          Program.OwnerImage.BytesAt s (p + 16 + 208) (Venue.FundingWire.enc 16 (Program.FundFinalPlan.index a f y)) →
+            UInt64.toNat old = Program.FundFinalPlan.epoch a →
+              Program.FundFinalPlan.epoch a + 1 < 2 ^ 64 →
+                endWord.toBitVec.toInt = Program.FundFinalPlan.next a f →
+                  Program.BankFundAttempt.Quiet s (Program.FundFinalizeWrite.save p ap fp xp old endWord)
+@Program.BankFinalLog.roll : ∀ {s : LeanSVM.SvmState} {fp old stop : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {e : LeanSVM.Ptr} {k : LeanSVM.Ptr → LeanSVM.SolanaM Unit},
+  Program.OwnerImage.BytesAt s fp f.data →
+    List.length f.data = 283 →
+      ↑(UInt64.toNat stop) = Venue.FundingWire.int a 205 8 →
+        UInt64.toNat stop < 2 ^ 63 →
+          UInt64.toNat old = Program.FundFinalPlan.epoch a →
+            UInt64.toNat e + 240 ≤ UInt64.toNat fp →
+              (∀ (t : LeanSVM.SvmState) (v : LeanSVM.Ptr),
+                  v.toBitVec.toInt = Program.FundFinalPlan.next a f →
+                    Program.FundFinalPlan.epoch a + 1 < 2 ^ 64 →
+                      Program.FundChunk.Chunk s t (e + 224) 8
+                          (Venue.FundingWire.enc 8 (Program.FundFinalPlan.next a f)) →
+                        Program.BankFundAttempt.Quiet t (k v)) →
+                Program.BankFundAttempt.Quiet s (Program.FundRoll.roll fp stop old e k)
+@Program.BankFinalClose.run : ∀ {s : LeanSVM.SvmState} {p ap fp xp old stop now : LeanSVM.Ptr}
+  {m a f x : Venue.CashWire.Raw} {c : Venue.RiskWire.Clock},
+  Program.FundLedger.Layout p ap fp xp →
+    s.stackSp = p →
+      Program.FundContext.Images s ap fp xp a f x →
+        Program.FundEpochContext.Input s fp xp stop now (p + 16) a f x c →
+          Program.FundContext.Ready a f x →
+            UInt64.toNat old = Program.FundFinalPlan.epoch a →
+              Program.FundEvent.Part s p (Program.FundFinalPlan.header c m a) 45 →
+                Program.BankFundAttempt.Quiet s (Program.FundClose.closeOp p ap fp xp old stop now)
+@Program.BankFinalStage.afterClock : ∀ {s : LeanSVM.SvmState} {mp ap fp xp old p clock : LeanSVM.Ptr}
+  {m a f x : Venue.CashWire.Raw} {c : Venue.RiskWire.Clock},
+  Program.FundContext.Images s ap fp xp a f x →
+    Program.OwnerImage.BytesAt s mp m.data →
+      List.length m.data = 83 →
+        Program.FundConfig.Valid f →
+          Venue.Wire.read f.data 63 4 ≤ 32 →
+            Program.FundContext.Ready a f x →
+              UInt64.toNat old = Program.FundFinalPlan.epoch a →
+                Program.FundLedger.Layout p ap fp xp →
+                  136 ≤ UInt64.toNat p →
+                    UInt64.toNat p + 256 ≤ UInt64.toNat mp →
+                      UInt64.toNat p + 256 ≤ UInt64.toNat clock →
+                        UInt64.toNat clock + 40 ≤ 2 ^ 64 →
+                          Program.ObserveTime.Values s clock c →
+                            Program.BankFundAttempt.Quiet
+                              { mem := s.mem, logs := s.logs, stackSp := p, slot := s.slot,
+                                epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch,
+                                leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp,
+                                rent := s.rent, returnData := s.returnData,
+                                returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+                                txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler,
+                                linkedCalleeProgs := s.linkedCalleeProgs, cpiBaselineMem := s.cpiBaselineMem,
+                                cpiBaselineSlots := s.cpiBaselineSlots, cpiReturnDataHandler := s.cpiReturnDataHandler,
+                                cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+                                secp256k1RecoverHandler := s.secp256k1RecoverHandler,
+                                callerSlotPrivileges := s.callerSlotPrivileges, callerSlots := s.callerSlots }
+                              do
+                              Program.FundHeader.write mp p clock old (Program.FundContext.stop s ap)
+                                  (s.readU64 (clock + 32))
+                              Program.FundClose.closeOp p ap fp xp old (Program.FundContext.stop s ap)
+                                  (s.readU64 (clock + 32))
+@Program.BankFinalStage.wordThen : ∀ {p : LeanSVM.Ptr} {s : LeanSVM.SvmState} {k : LeanSVM.Ptr → LeanSVM.SolanaM Unit}
+  {i : LeanSVM.Ptr},
+  Program.BankFundAttempt.Quiet s (k (s.readU64 (p + i))) → Program.BankFundAttempt.Quiet s (LeanSVM.loadU64 p i >>= k)
+@Program.BankFinalStage.reserve : ∀ {t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {s : LeanSVM.SvmState}
+  {k : LeanSVM.Ptr → LeanSVM.SolanaM Unit},
+  LeanSVM.stackAlloc 256 s = LeanSVM.SvmStep.ok p t →
+    Program.BankFundAttempt.Quiet t (k p) → Program.BankFundAttempt.Quiet s (LeanSVM.stackAlloc 256 >>= k)
+@Program.BankFinalStage.run : ∀ {s : LeanSVM.SvmState} {mp ap fp xp old : LeanSVM.Ptr} {m a f x : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock},
+  Program.FundCloseInput.Input s mp ap fp xp m a f x c →
+    Program.FundContext.Ready a f x →
+      UInt64.toNat old = Program.FundFinalPlan.epoch a →
+        Program.BankFundAttempt.Quiet (Program.FundCloseInput.stamp s)
+          (Program.FundCloseStage.stage mp ap fp xp old (Program.FundCloseInput.clk s))
+@Program.BankFinalFinish.timed : ∀ {s : LeanSVM.SvmState} {mp ap fp xp old : LeanSVM.Ptr} {m a f x : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock},
+  Program.FundCloseInput.Input s mp ap fp xp m a f x c →
+    Program.FundContext.Ready a f x →
+      UInt64.toNat old = Program.FundFinalPlan.epoch a →
+        Program.BankFundAttempt.Quiet s (Program.FundFinish.timed mp ap fp xp old)
+@Program.BankFinalFinish.quiet : ∀ {s : LeanSVM.SvmState} {mp ap fp xp : LeanSVM.Ptr} {m a f x : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock},
+  Program.FundCloseInput.Input s mp ap fp xp m a f x c →
+    ∀ (old : LeanSVM.Ptr), Program.BankFundAttempt.Quiet s (Program.Fund.finish mp ap fp xp old)
+def Program.BankFinalReceipt.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len e keys step =>
+  match step with
+  | LeanSVM.SvmStep.err code scratch =>
+    ¬Program.BankFinalDecision.Request s p xs len e keys ∧
+      Program.OwnerEvents.traceOf scratch = Program.OwnerEvents.traceOf s ∧ Program.OwnerReceipt.visible s step = s
+  | LeanSVM.SvmStep.ok val t =>
+    Program.BankFinalDecision.Request s p xs len e keys ∧
+      Program.BankFinalizeEpoch.Progress s t p xs ∧
+        Program.BankFinalizeResult.Result s t p xs (Program.FundFinalWire.output e (Program.BankFinalize.rows s p xs))
+@Program.BankFinalReceipt.selected : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs 16 e keys →
+    Program.BankFundRuntime.Configured s p xs 16 →
+      Program.BankFinalForm.Selected xs 16 (Program.BankWire.message s p xs 16) →
+        Program.BankFundAttempt.Quiet s (Program.FundFinalRoute.execute (Program.FundFinalRoute.slots p xs))
+@Program.BankFinalReceipt.quiet : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 → Program.BankFundAttempt.Quiet s (Program.Fund.entry p)
+@Program.BankFinalReceipt.receipt : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 → Program.BankFinalReceipt.Receipt s p xs len e keys (Program.Fund.entry p s)
