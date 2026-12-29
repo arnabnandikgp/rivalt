@@ -12,3 +12,4 @@ clearing	revise_market_maintenance	accepted	BankGovSpec.complete	BankGovSpec.ref
 clearing	activate_local_market	pending	BankActiveSigned.complete	BankActiveSigned.refused	Activation across the signed input	6134c8de	-	-
 clearing	refresh_risk_snapshot	pending	BankRefreshSigned.complete	BankRefreshSigned.refused	Refresh across the signed input	7e218dc0	-	-
 clearing	refresh_funding_mark	pending	BankRefreshSigned.complete	BankRefreshSigned.refused	Refresh across the signed input	7e218dc0	-	-
+clearing	initialize_local_risk	pending	BankRiskSigned.complete	BankRiskDecision.refused	Risk initialization across the signed input	bcea081d	-	-
