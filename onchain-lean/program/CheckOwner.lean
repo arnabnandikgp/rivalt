@@ -231,7 +231,9 @@ run_cmd do
             `BankActiveShard,`BankActiveRequired,`BankActiveBody,
             `BankActiveComplete,`BankActiveQuiet,`BankActiveTrace,
             `BankActiveRule,`BankActivation,`BankActivationClock,
-            `BankActivationLimit,`BankActivationResult,`BankActivationCodes].contains mod do continue
+            `BankActivationLimit,`BankActivationResult,`BankActivationCodes,
+            `BankFeedFrame,`BankObservation,`BankObservationReader,
+            `BankObservationSource,`BankObservationBank,`BankObservationDecision].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1473,6 +1475,17 @@ run_cmd do
       ``Program.BankActivationResult.ready,``Program.BankActivationResult.full,
       ``Program.BankActivationResult.increments,``Program.BankActivationResult.transition,
       ``Program.BankActivationCodes.executeStep,``Program.BankActivationCodes.admitted,
-      ``Program.BankActivationCodes.classification,``Program.BankActivationCodes.refused] do
+      ``Program.BankActivationCodes.classification,``Program.BankActivationCodes.refused,
+      ``Program.BankFeedFrame.setup,``Program.BankFeedFrame.returned,
+      ``Program.BankObservation.beginFrame,``Program.BankObservation.valid,
+      ``Program.BankObservation.pid,``Program.BankObservation.address,
+      ``Program.BankObservation.account,``Program.BankObservation.layout,
+      ``Program.BankObservation.feed,``Program.BankObservationReader.read,
+      ``Program.BankObservationReader.beforeFeed,``Program.BankObservationSource.place,
+      ``Program.BankObservationSource.source,``Program.BankObservationSource.funding,
+      ``Program.BankObservationSource.instruction,``Program.BankObservationBank.plain,
+      ``Program.BankObservationBank.funded,``Program.BankObservationBank.committed,
+      ``Program.BankObservationDecision.decision,``Program.BankObservationDecision.refused,
+      ``Program.BankObservationDecision.receipt] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
