@@ -409,7 +409,13 @@ run_cmd do
             `BankReleaseLookup,`BankReleaseRow,`BankReleasePrepare,
             `BankReleaseMember,`BankReleaseClass,`BankReleaseGuard,
             `BankReleaseCarry,`BankReleaseAfter,`BankReleaseParent,
-            `BankReleaseOff].contains mod do continue
+            `BankReleaseOff,
+            `BankReleaseLive,`BankReleaseVisit,`BankReleaseLocation,
+            `BankReleaseIndexed,`BankReleasePrior,`BankReleasePrevious,
+            `BankReleaseAt,`BankReleaseSnapshot,`BankReleaseOldView,
+            `BankReleaseUpdated,`BankReleaseNewVisit,`BankReleaseLanding,
+            `BankReleaseArrive,`BankReleaseRemain,`BankReleasePaid,
+            `BankReleaseFunded].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2486,5 +2492,34 @@ run_cmd do
       ``Program.BankReleaseAfter.nextInputs,``Program.BankReleaseAfter.inactive,
       ``Program.BankReleaseParent.preserved,``Program.BankReleaseParent.inputs,
       ``Program.BankReleaseParent.decision,``Program.BankReleaseOff.entry,
-      ``Program.BankReleaseOff.funded,``Program.BankReleaseOff.refused] do
+      ``Program.BankReleaseOff.funded,``Program.BankReleaseOff.refused,
+      ``Program.BankReleaseLive.fields,``Program.BankReleaseLive.range,
+      ``Program.BankReleaseLive.generation,``Program.BankReleaseLive.table,
+      ``Program.BankReleaseVisit.linked,``Program.BankReleaseVisit.inputs,
+      ``Program.BankReleaseLocation.exactRecord,``Program.BankReleaseLocation.sameRecord,
+      ``Program.BankReleaseLocation.mismatch,``Program.BankReleaseLocation.missing,
+      ``Program.BankReleaseIndexed.carried,``Program.BankReleaseIndexed.indexed,
+      ``Program.BankReleasePrior.absent,``Program.BankReleasePrior.present,
+      ``Program.BankReleasePrior.decision,``Program.BankReleasePrevious.moved,
+      ``Program.BankReleasePrevious.visit,``Program.BankReleasePrevious.decideOld,
+      ``Program.BankReleaseAt.needed,``Program.BankReleaseAt.reach,
+      ``Program.BankReleaseAt.atPayment,``Program.BankReleaseAt.refused,
+      ``Program.BankReleaseSnapshot.accounts,``Program.BankReleaseSnapshot.resolved,
+      ``Program.BankReleaseSnapshot.input,``Program.BankReleaseSnapshot.carry,
+      ``Program.BankReleaseSnapshot.pointer,``Program.BankReleaseOldView.top,
+      ``Program.BankReleaseOldView.seen,``Program.BankReleaseOldView.program,
+      ``Program.BankReleaseUpdated.built,``Program.BankReleaseUpdated.locationOK,
+      ``Program.BankReleaseUpdated.active,``Program.BankReleaseUpdated.before,
+      ``Program.BankReleaseUpdated.range,``Program.BankReleaseNewVisit.key,
+      ``Program.BankReleaseNewVisit.data,``Program.BankReleaseNewVisit.lookup,
+      ``Program.BankReleaseLanding.accepted,``Program.BankReleaseLanding.present,
+      ``Program.BankReleaseLanding.decision,``Program.BankReleaseArrive.active,
+      ``Program.BankReleaseArrive.required,``Program.BankReleaseArrive.sufficient,
+      ``Program.BankReleaseRemain.inactive,``Program.BankReleaseRemain.stable,
+      ``Program.BankReleaseRemain.inputs,``Program.BankReleasePaid.required,
+      ``Program.BankReleasePaid.sufficient,``Program.BankReleasePaid.payment,
+      ``Program.BankReleasePaid.entry,``Program.BankReleaseFunded.Start.admitted,
+      ``Program.BankReleaseFunded.Start.funded,``Program.BankReleaseFunded.reachable,
+      ``Program.BankReleaseFunded.entry,``Program.BankReleaseFunded.funded,
+      ``Program.BankReleaseFunded.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
