@@ -1,3 +1,4 @@
 program	instruction	state	source	refusal	proof_section	revision	replay	finding
-clearing	close_empty_margin	pending	BankRetireComplete.complete	BankRetireComplete.refused	Margin retirement across the signed input	6913d986	52550036721	-
+clearing	close_empty_margin	accepted	BankRetireComplete.complete	BankRetireComplete.refused	Margin retirement across the signed input	6913d986	52550036721	-
 clearing	set_delegate	blocked	BankGrantComplete.complete	BankGrantComplete.refused	Delegation across the signed input	5c7d7ca6	-	F028
+clearing	close_isolated_position	blocked	BankChildCanonical.decision	BankChildCanonical.refused	Isolated position retirement	853223de	-	F036
