@@ -52400,3 +52400,835 @@ fun s post p xs len input =>
         Program.CreateRent.Supported s.rent 51 →
           Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () t →
             Program.BankListingSigned.Projected s t p xs len input
+@Program.BankDomainArea.domArea : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (msg : LeanSVM.Ptr),
+      Program.BankRegSearch.Area s (Program.CreateDomainLookup.domArgs s msg) (Program.CreateDomainLookup.buf s)
+@Program.BankDomainArea.cashArea : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (msg : LeanSVM.Ptr),
+      Program.BankRegSearch.Area s (Program.CreateDomainLookup.cashArgs s msg) (Program.CreateDomainLookup.buf s)
+@Program.BankDomainArea.authArea : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (msg : LeanSVM.Ptr),
+      Program.BankRegSearch.Area s (Program.CreateDomainLookup.authArgs s msg) (Program.CreateDomainLookup.buf s)
+@Program.BankDomainArea.vaultArea : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (mint msg : LeanSVM.Ptr),
+      Program.BankRegSearch.Area s (Program.CreateDomainLookup.vaultArgs s mint msg) (Program.CreateDomainLookup.buf s)
+@Program.BankDomainSearch.success : ∀ {s t : LeanSVM.SvmState} {b : UInt8} {pid d r count : LeanSVM.Ptr},
+  Program.Create.find d pid r count s = LeanSVM.SvmStep.ok b t →
+    ∃ u, Program.CreateFind.lookup s r count pid = LeanSVM.SvmStep.ok 0 u ∧ t = Program.CreateFind.finish u r count
+@Program.BankDomainSearch.read : ∀ {s t : LeanSVM.SvmState} {ab : UInt8} {x : Program.CreateDomainFlow.Slots},
+  160 ≤ s.stackSp.toNat →
+    Program.CreateDomainFlow.authority x s = LeanSVM.SvmStep.ok ab t →
+      s.mem x.auth = LeanSVM.ABI.nonDupMarker ∧ Program.GovernInput.Frame s t 160 ∧ t.rent = s.rent
+@Program.BankDomainSearch.mapped : ∀ {s t : LeanSVM.SvmState} {e : Venue.Governance.Env} {pid : LeanSVM.Ptr}
+  {a : Venue.CashWire.Raw} {d count : LeanSVM.Ptr} {seeds : List Venue.Wire.Bytes},
+  160 ≤ s.stackSp.toNat →
+    Program.BankRegSearch.Area s t (Program.CreateDomainLookup.buf s) →
+      count ≤ 5 →
+        Program.Address.Stored s (LeanSVM.AccountView.keyPtr d) a.account.key →
+          e.derive seeds =
+              Program.CreateFind.result (Program.CreateDomainLookup.buf s)
+                (Program.CreateFind.lookup t (Program.CreateDomainLookup.buf s) count pid) →
+            Program.CreateDomainLookup.Lookup t d pid (Program.CreateDomainLookup.buf s) count e a seeds
+structure Program.BankDomainStage.Stage (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (cut : Nat) : Prop
+number of parameters: 5
+fields:
+  Program.BankDomainStage.Stage.level : t.stackSp.toNat ≤ s.stackSp.toNat
+  Program.BankDomainStage.Stage.payer : Program.BankFundMeta.Fixed s t (LeanSVM.Verify.accPtr p xs 0)
+  Program.BankDomainStage.Stage.keep : ∀ (j : Nat),
+      j < xs.length →
+        j = 2 ∨ cut ≤ j →
+          ∀ (q : LeanSVM.Ptr),
+            UInt64.toNat (LeanSVM.Verify.accPtr p xs j) ≤ UInt64.toNat q →
+              UInt64.toNat q < UInt64.toNat (LeanSVM.Verify.accPtr p xs (j + 1)) → t.mem q = s.mem q
+constructor:
+  Program.BankDomainStage.Stage.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {cut : Nat} (level : t.stackSp.toNat ≤ s.stackSp.toNat)
+    (payer : Program.BankFundMeta.Fixed s t (LeanSVM.Verify.accPtr p xs 0))
+    (keep :
+      ∀ (j : Nat),
+        j < xs.length →
+          j = 2 ∨ cut ≤ j →
+            ∀ (q : LeanSVM.Ptr),
+              UInt64.toNat (LeanSVM.Verify.accPtr p xs j) ≤ UInt64.toNat q →
+                UInt64.toNat q < UInt64.toNat (LeanSVM.Verify.accPtr p xs (j + 1)) → t.mem q = s.mem q) :
+    Program.BankDomainStage.Stage s t p xs cut
+@Program.BankDomainStage.low : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {j : Nat},
+  Program.BankObserved.Input s p xs len → j < xs.length → s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.Verify.accPtr p xs j)
+@Program.BankDomainStage.base : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    xs.length = 9 → (Program.BankTable.descriptor xs 0).isDup = false → Program.BankDomainStage.Stage s s p xs 3
+@Program.BankDomainStage.step : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used k : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.BankDomainStage.Stage s t p xs k →
+      0 < xs.length → Program.GovernInput.Frame t u used → Program.BankDomainStage.Stage s u p xs k
+@Program.BankDomainStage.next : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {n : LeanSVM.Ptr} {k : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.BankDomainStage.Stage s t p xs k →
+      i < xs.length →
+        3 ≤ i →
+          k ≤ i →
+            (Program.BankTable.descriptor xs 0).isDup = false →
+              (Program.BankTable.descriptor xs i).isDup = false →
+                Program.BankSetupMap.Call t u (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i) n →
+                  UInt64.toNat n ≤ 10240 → Program.BankDomainStage.Stage s u p xs (i + 1)
+@Program.BankDomainMeta.original : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i k : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.BankDomainStage.Stage s t p xs k →
+      i < xs.length →
+        i = 2 ∨ k ≤ i →
+          t.mem (LeanSVM.Verify.accPtr p xs i) = LeanSVM.ABI.nonDupMarker →
+            (Program.BankTable.descriptor xs i).isDup = false
+@Program.BankDomainMeta.slot : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i k : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.BankDomainStage.Stage s t p xs k →
+      i < xs.length →
+        i = 2 ∨ k ≤ i → (Program.BankTable.descriptor xs i).isDup = false → Program.BankSetupFresh.View s t p xs i
+@Program.BankDomainMeta.linked : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i k : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.BankDomainStage.Stage s t p xs k →
+      xs.length = 9 →
+        i < xs.length →
+          k ≤ i →
+            Program.BankCreateFresh.Slots xs i 8 →
+              Program.CreateFresh.Linked t (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i)
+                (LeanSVM.Verify.accPtr p xs 8) (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs i)
+                (Program.BankAuthority.row s p xs 8) (Program.BankTable.descriptor xs i).lamports
+@Program.BankDomainMeta.fresh : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i k : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.BankDomainStage.Stage s t p xs k →
+      xs.length = 9 →
+        i < xs.length →
+          k ≤ i →
+            Program.BankCreateFresh.Valid xs i 8 →
+              Program.CreateFresh.Linked t (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i)
+                (LeanSVM.Verify.accPtr p xs 8) (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs i)
+                (Program.BankAuthority.row s p xs 8) 0
+@Program.BankDomainMeta.required : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i k : Nat},
+  Program.BankObserved.Input s p xs len →
+    Program.BankDomainStage.Stage s t p xs k →
+      xs.length = 9 →
+        i < xs.length →
+          k ≤ i →
+            (Program.BankTable.descriptor xs 0).isDup = false →
+              Program.Create.fresh (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i)
+                    (LeanSVM.Verify.accPtr p xs 8) t =
+                  LeanSVM.SvmStep.ok () u →
+                Program.BankCreateFresh.Valid xs i 8 ∧ t = u
+@[reducible] def Program.BankDomainStart.layout : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.CreateDomainFlow.Slots :=
+fun p xs len =>
+  have __src := Program.CreateDomainRoute.slots p xs;
+  { g := __src.g, cfg := __src.cfg, mint := __src.mint, d := __src.d, auth := __src.auth, v := __src.v, l := __src.l,
+    tok := __src.tok, sys := __src.sys, pid := Program.OwnerPair.program p xs len, msg := __src.msg }
+@[reducible] def Program.BankDomainStart.number : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → UInt16 :=
+fun s p xs len => Program.BankCreateTerms.u16 (Program.BankCreateTerms.args s p xs len) 8
+structure Program.BankDomainStart.Shape (xs : List LeanSVM.Verify.SerializedAccSpec) (pid : LeanSVM.Verify.Pubkey)
+  (len : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.BankDomainStart.Shape.fits : Program.BankCreateExtra.Fits xs len Program.BankCreateWire.Op.domain
+  Program.BankDomainStart.Shape.config : Program.BankObserved.Field xs 1 42 pid
+  Program.BankDomainStart.Shape.mint : (Program.BankTable.descriptor xs 2).isDup = false
+  Program.BankDomainStart.Shape.domain : Program.BankCreateFresh.Valid xs 3 8
+  Program.BankDomainStart.Shape.signer : (Program.BankTable.descriptor xs 4).isDup = false
+  Program.BankDomainStart.Shape.token : Program.BankCreateFresh.Valid xs 5 8
+  Program.BankDomainStart.Shape.cash : Program.BankCreateFresh.Valid xs 6 8
+  Program.BankDomainStart.Shape.program : (Program.BankTable.descriptor xs 7).isDup = false
+constructor:
+  Program.BankDomainStart.Shape.mk {xs : List LeanSVM.Verify.SerializedAccSpec} {pid : LeanSVM.Verify.Pubkey}
+    {len : LeanSVM.Ptr} (fits : Program.BankCreateExtra.Fits xs len Program.BankCreateWire.Op.domain)
+    (config : Program.BankObserved.Field xs 1 42 pid) (mint : (Program.BankTable.descriptor xs 2).isDup = false)
+    (domain : Program.BankCreateFresh.Valid xs 3 8) (signer : (Program.BankTable.descriptor xs 4).isDup = false)
+    (token : Program.BankCreateFresh.Valid xs 5 8) (cash : Program.BankCreateFresh.Valid xs 6 8)
+    (program : (Program.BankTable.descriptor xs 7).isDup = false) : Program.BankDomainStart.Shape xs pid len
+@Program.BankDomainStart.unique : ∀ {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {pid : LeanSVM.Verify.Pubkey}, Program.BankDomainStart.Shape xs pid len → Program.BankOriginal.Unique xs
+structure Program.BankDomainStart.TokenService (v : LeanSVM.SvmState) (x : Program.CreateDomainFlow.Slots)
+  (e : Venue.Governance.Env) (o m a d k y : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.BankDomainStart.TokenService.bank : Program.CreateFresh.Ready o d y 0 →
+      Program.CreateDomainHost.Token e m k →
+        ∀ (b : UInt8) (r : LeanSVM.SvmState),
+          Program.Create.find x.v x.pid (Program.CreateDomainLookup.buf v) 4
+                (Program.CreateDomainLookup.vaultArgs v x.mint x.msg) =
+              LeanSVM.SvmStep.ok b r →
+            Program.CreateBank.Bank r x.g x.v x.sys (LeanSVM.AccountView.keyPtr x.tok) 165
+              (Program.CreateDomainLookup.buf v) o.account.key e.runtime.token (Program.CreateBank.funds v x.g)
+  Program.BankDomainStart.TokenService.available : Program.CreateFresh.Ready o d y 0 →
+      Program.CreateDomainHost.Token e m k →
+        Program.CreateDomainGate.allowed m →
+          ∀ (b : UInt8) (r : LeanSVM.SvmState),
+            Program.CreateDomainVault.opened v r x.g x.mint x.v x.tok x.sys x.pid x.msg b →
+              ∃ w, Program.CreateDomainVault.initCall x.tok x.v x.mint x.auth r = LeanSVM.SvmStep.ok () w
+  Program.BankDomainStart.TokenService.installed : ∀ (b : UInt8) (r w : LeanSVM.SvmState),
+      Program.CreateDomainVault.opened v r x.g x.mint x.v x.tok x.sys x.pid x.msg b →
+        Program.CreateDomainVault.initCall x.tok x.v x.mint x.auth r = LeanSVM.SvmStep.ok () w →
+          Program.CreateDomainVault.Installed w x.v e m a ∧
+            Program.CreateBank.funds w x.g = Program.CreateBank.funds r x.g ∧
+              Program.CreateBank.funds w x.v = Program.CreateBank.funds r x.v
+constructor:
+  Program.BankDomainStart.TokenService.mk {v : LeanSVM.SvmState} {x : Program.CreateDomainFlow.Slots}
+    {e : Venue.Governance.Env} {o m a d k y : Venue.CashWire.Raw}
+    (bank :
+      Program.CreateFresh.Ready o d y 0 →
+        Program.CreateDomainHost.Token e m k →
+          ∀ (b : UInt8) (r : LeanSVM.SvmState),
+            Program.Create.find x.v x.pid (Program.CreateDomainLookup.buf v) 4
+                  (Program.CreateDomainLookup.vaultArgs v x.mint x.msg) =
+                LeanSVM.SvmStep.ok b r →
+              Program.CreateBank.Bank r x.g x.v x.sys (LeanSVM.AccountView.keyPtr x.tok) 165
+                (Program.CreateDomainLookup.buf v) o.account.key e.runtime.token (Program.CreateBank.funds v x.g))
+    (available :
+      Program.CreateFresh.Ready o d y 0 →
+        Program.CreateDomainHost.Token e m k →
+          Program.CreateDomainGate.allowed m →
+            ∀ (b : UInt8) (r : LeanSVM.SvmState),
+              Program.CreateDomainVault.opened v r x.g x.mint x.v x.tok x.sys x.pid x.msg b →
+                ∃ w, Program.CreateDomainVault.initCall x.tok x.v x.mint x.auth r = LeanSVM.SvmStep.ok () w)
+    (installed :
+      ∀ (b : UInt8) (r w : LeanSVM.SvmState),
+        Program.CreateDomainVault.opened v r x.g x.mint x.v x.tok x.sys x.pid x.msg b →
+          Program.CreateDomainVault.initCall x.tok x.v x.mint x.auth r = LeanSVM.SvmStep.ok () w →
+            Program.CreateDomainVault.Installed w x.v e m a ∧
+              Program.CreateBank.funds w x.g = Program.CreateBank.funds r x.g ∧
+                Program.CreateBank.funds w x.v = Program.CreateBank.funds r x.v) :
+    Program.BankDomainStart.TokenService v x e o m a d k y
+structure Program.BankDomainStart.Calls (s : LeanSVM.SvmState) (x : Program.CreateDomainFlow.Slots) : Prop
+number of parameters: 2
+fields:
+  Program.BankDomainStart.Calls.one : ∀ (t u : LeanSVM.SvmState) (db : UInt8),
+      Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+        Program.CreateDomainFlow.dom x t = LeanSVM.SvmStep.ok db u →
+          Program.BankSetupMap.Call t u x.g x.d 82 ∧ 320 ≤ u.stackSp.toNat
+  Program.BankDomainStart.Calls.two : ∀ (t u v w : LeanSVM.SvmState) (db ab vb : UInt8),
+      Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+        Program.CreateDomainFlow.dom x t = LeanSVM.SvmStep.ok db u →
+          Program.CreateDomainFlow.authority x u = LeanSVM.SvmStep.ok ab v →
+            Program.CreateDomainFlow.vault x v = LeanSVM.SvmStep.ok vb w →
+              Program.BankSetupMap.Call v w x.g x.v 165 ∧ 424 ≤ w.stackSp.toNat
+  Program.BankDomainStart.Calls.three : ∀ (t u v w z : LeanSVM.SvmState) (db ab vb lb : UInt8),
+      Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+        Program.CreateDomainFlow.Trace t u v w z x db ab vb lb → Program.BankSetupMap.Call w z x.g x.l 76
+constructor:
+  Program.BankDomainStart.Calls.mk {s : LeanSVM.SvmState} {x : Program.CreateDomainFlow.Slots}
+    (one :
+      ∀ (t u : LeanSVM.SvmState) (db : UInt8),
+        Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+          Program.CreateDomainFlow.dom x t = LeanSVM.SvmStep.ok db u →
+            Program.BankSetupMap.Call t u x.g x.d 82 ∧ 320 ≤ u.stackSp.toNat)
+    (two :
+      ∀ (t u v w : LeanSVM.SvmState) (db ab vb : UInt8),
+        Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+          Program.CreateDomainFlow.dom x t = LeanSVM.SvmStep.ok db u →
+            Program.CreateDomainFlow.authority x u = LeanSVM.SvmStep.ok ab v →
+              Program.CreateDomainFlow.vault x v = LeanSVM.SvmStep.ok vb w →
+                Program.BankSetupMap.Call v w x.g x.v 165 ∧ 424 ≤ w.stackSp.toNat)
+    (three :
+      ∀ (t u v w z : LeanSVM.SvmState) (db ab vb lb : UInt8),
+        Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+          Program.CreateDomainFlow.Trace t u v w z x db ab vb lb → Program.BankSetupMap.Call w z x.g x.l 76) :
+    Program.BankDomainStart.Calls s x
+structure Program.BankDomainStart.Services (s : LeanSVM.SvmState) (x : Program.CreateDomainFlow.Slots)
+  (e : Venue.Governance.Env) (o c m d a r l k y : Venue.CashWire.Raw) (id : UInt16) : Prop
+number of parameters: 13
+fields:
+  Program.BankDomainStart.Services.cfg : Program.GovernCheck.Derives e c [Venue.Creation.seed "cfg"]
+      (Program.GovernLookup.protocolResult s x.cfg x.pid)
+  Program.BankDomainStart.Services.domain : ∀ (t : LeanSVM.SvmState),
+      Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+        Program.BankRegSearch.Service t (Program.CreateDomainLookup.domArgs t x.msg) x.g x.d x.sys x.pid
+          (Program.CreateDomainLookup.buf t) 2 82 e o d y (Program.CreateDomainHost.domainSeeds id)
+  Program.BankDomainStart.Services.signer : ∀ (t u : LeanSVM.SvmState) (db : UInt8),
+      Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+        Program.CreateDomainFlow.dom x t = LeanSVM.SvmStep.ok db u →
+          e.derive (Program.CreateDomainHost.authSeeds id) =
+            Program.CreateFind.result (Program.CreateDomainLookup.buf u)
+              (Program.CreateFind.lookup (Program.CreateDomainLookup.authArgs u x.msg)
+                (Program.CreateDomainLookup.buf u) 3 x.pid)
+  Program.BankDomainStart.Services.token : ∀ (t u v : LeanSVM.SvmState) (db ab : UInt8),
+      Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+        Program.CreateDomainFlow.dom x t = LeanSVM.SvmStep.ok db u →
+          Program.CreateDomainFlow.authority x u = LeanSVM.SvmStep.ok ab v →
+            e.derive (Program.CreateDomainHost.vaultSeeds id m) =
+                Program.CreateFind.result (Program.CreateDomainLookup.buf v)
+                  (Program.CreateFind.lookup (Program.CreateDomainLookup.vaultArgs v x.mint x.msg)
+                    (Program.CreateDomainLookup.buf v) 4 x.pid) ∧
+              Program.BankDomainStart.TokenService v x e o m a r k y
+  Program.BankDomainStart.Services.cash : ∀ (t u v w : LeanSVM.SvmState) (db ab vb : UInt8),
+      Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+        Program.CreateDomainFlow.dom x t = LeanSVM.SvmStep.ok db u →
+          Program.CreateDomainFlow.authority x u = LeanSVM.SvmStep.ok ab v →
+            Program.CreateDomainFlow.vault x v = LeanSVM.SvmStep.ok vb w →
+              Program.BankRegSearch.Service w (Program.CreateDomainLookup.cashArgs w x.msg) x.g x.l x.sys x.pid
+                (Program.CreateDomainLookup.buf w) 3 76 e o l y (Program.CreateDomainHost.cashSeeds id)
+constructor:
+  Program.BankDomainStart.Services.mk {s : LeanSVM.SvmState} {x : Program.CreateDomainFlow.Slots}
+    {e : Venue.Governance.Env} {o c m d a r l k y : Venue.CashWire.Raw} {id : UInt16}
+    (cfg :
+      Program.GovernCheck.Derives e c [Venue.Creation.seed "cfg"] (Program.GovernLookup.protocolResult s x.cfg x.pid))
+    (domain :
+      ∀ (t : LeanSVM.SvmState),
+        Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+          Program.BankRegSearch.Service t (Program.CreateDomainLookup.domArgs t x.msg) x.g x.d x.sys x.pid
+            (Program.CreateDomainLookup.buf t) 2 82 e o d y (Program.CreateDomainHost.domainSeeds id))
+    (signer :
+      ∀ (t u : LeanSVM.SvmState) (db : UInt8),
+        Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+          Program.CreateDomainFlow.dom x t = LeanSVM.SvmStep.ok db u →
+            e.derive (Program.CreateDomainHost.authSeeds id) =
+              Program.CreateFind.result (Program.CreateDomainLookup.buf u)
+                (Program.CreateFind.lookup (Program.CreateDomainLookup.authArgs u x.msg)
+                  (Program.CreateDomainLookup.buf u) 3 x.pid))
+    (token :
+      ∀ (t u v : LeanSVM.SvmState) (db ab : UInt8),
+        Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+          Program.CreateDomainFlow.dom x t = LeanSVM.SvmStep.ok db u →
+            Program.CreateDomainFlow.authority x u = LeanSVM.SvmStep.ok ab v →
+              e.derive (Program.CreateDomainHost.vaultSeeds id m) =
+                  Program.CreateFind.result (Program.CreateDomainLookup.buf v)
+                    (Program.CreateFind.lookup (Program.CreateDomainLookup.vaultArgs v x.mint x.msg)
+                      (Program.CreateDomainLookup.buf v) 4 x.pid) ∧
+                Program.BankDomainStart.TokenService v x e o m a r k y)
+    (cash :
+      ∀ (t u v w : LeanSVM.SvmState) (db ab vb : UInt8),
+        Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+          Program.CreateDomainFlow.dom x t = LeanSVM.SvmStep.ok db u →
+            Program.CreateDomainFlow.authority x u = LeanSVM.SvmStep.ok ab v →
+              Program.CreateDomainFlow.vault x v = LeanSVM.SvmStep.ok vb w →
+                Program.BankRegSearch.Service w (Program.CreateDomainLookup.cashArgs w x.msg) x.g x.l x.sys x.pid
+                  (Program.CreateDomainLookup.buf w) 3 76 e o l y (Program.CreateDomainHost.cashSeeds id)) :
+    Program.BankDomainStart.Services s x e o c m d a r l k y id
+structure Program.BankDomainStart.Context (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+fields:
+  Program.BankDomainStart.Context.bank : Program.BankMarginStart.BankInput s p xs len e keys
+      Program.BankCreateWire.Op.domain
+  Program.BankDomainStart.Context.room : 1728 ≤ s.stackSp.toNat
+  Program.BankDomainStart.Context.classic : e.runtime.token = Program.CreateDomainToken.classic
+  Program.BankDomainStart.Context.calls : Program.BankDomainStart.Calls s (Program.BankDomainStart.layout p xs len)
+  Program.BankDomainStart.Context.service : Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len)
+        len →
+      let a := Program.BankAuthority.row s p xs;
+      Program.BankDomainStart.Services s (Program.BankDomainStart.layout p xs len) e (a 0) (a 1) (a 2) (a 3) (a 4) (a 5)
+        (a 6) (a 7) (a 8) (Program.BankDomainStart.number s p xs len)
+constructor:
+  Program.BankDomainStart.Context.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {keys : Nat → Venue.CashAccounts.Key}
+    (bank : Program.BankMarginStart.BankInput s p xs len e keys Program.BankCreateWire.Op.domain)
+    (room : 1728 ≤ s.stackSp.toNat) (classic : e.runtime.token = Program.CreateDomainToken.classic)
+    (calls : Program.BankDomainStart.Calls s (Program.BankDomainStart.layout p xs len))
+    (service :
+      Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+        let a := Program.BankAuthority.row s p xs;
+        Program.BankDomainStart.Services s (Program.BankDomainStart.layout p xs len) e (a 0) (a 1) (a 2) (a 3) (a 4)
+          (a 5) (a 6) (a 7) (a 8) (Program.BankDomainStart.number s p xs len)) :
+    Program.BankDomainStart.Context s p xs len e keys
+@Program.BankDomainStart.parsed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankCreateExtra.Fits xs len Program.BankCreateWire.Op.domain →
+      ∀ (post : LeanSVM.SvmState),
+        have x := Program.BankDomainStart.layout p xs len;
+        Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () post ↔
+          ∃ t db u ab v vb w lb z,
+            Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t ∧
+              Program.CreateDomainFlow.Trace t u v w z x db ab vb lb ∧
+                Program.CreateDomainRoute.complete x db ab vb lb z = LeanSVM.SvmStep.ok () post
+@Program.BankDomainRequired.required : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {post : LeanSVM.SvmState},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () post →
+      Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len
+@Program.BankDomainMap.mapped : ∀ {s t : LeanSVM.SvmState} {e : Venue.Governance.Env}
+  {pid g d sys count space : LeanSVM.Ptr} {o a y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes},
+  160 ≤ s.stackSp.toNat →
+    Program.BankRegSearch.Area s t (Program.CreateDomainLookup.buf s) →
+      count ≤ 5 →
+        Program.CreateFresh.Linked s g d sys o a y 0 →
+          Program.BankRegSearch.Service s t g d sys pid (Program.CreateDomainLookup.buf s) count space e o a y seeds →
+            Program.CreateSingle.Mapping s t g d sys pid (Program.CreateDomainLookup.buf s) count space e o a y seeds
+@Program.BankDomainMap.table : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len → Program.BankTable.Table s p xs len
+@Program.BankDomainMap.link : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.CreateLayoutGuard.Protocol s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+        (Program.OwnerPair.program p xs len) e (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1)
+@Program.BankDomainMap.frame : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.CreateDomainRoute.root (Program.BankDomainStart.layout p xs len) s = LeanSVM.SvmStep.ok () t →
+        Program.GovernInput.Frame s t 72
+@Program.BankDomainMap.start : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.CreateDomainRoute.root (Program.BankDomainStart.layout p xs len) s = LeanSVM.SvmStep.ok () t →
+        Program.BankDomainStage.Stage s t p xs 3
+@Program.BankDomainMap.allocated : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {db : UInt8},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.CreateDomainRoute.root (Program.BankDomainStart.layout p xs len) s = LeanSVM.SvmStep.ok () t →
+        Program.CreateDomainFlow.dom (Program.BankDomainStart.layout p xs len) t = LeanSVM.SvmStep.ok db u →
+          Program.BankDomainStage.Stage s u p xs 4 ∧ 320 ≤ u.stackSp.toNat ∧ u.rent = t.rent
+@Program.BankDomainMap.checked : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {v : LeanSVM.SvmState} {db ab : UInt8},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.CreateDomainRoute.root (Program.BankDomainStart.layout p xs len) s = LeanSVM.SvmStep.ok () t →
+        Program.CreateDomainFlow.dom (Program.BankDomainStart.layout p xs len) t = LeanSVM.SvmStep.ok db u →
+          Program.CreateDomainFlow.authority (Program.BankDomainStart.layout p xs len) u = LeanSVM.SvmStep.ok ab v →
+            Program.BankDomainStage.Stage s v p xs 4 ∧
+              160 ≤ v.stackSp.toNat ∧
+                v.rent = t.rent ∧
+                  Program.CreateBank.funds v (LeanSVM.Verify.accPtr p xs 0) =
+                    Program.CreateBank.funds u (LeanSVM.Verify.accPtr p xs 0)
+@Program.BankDomainServices.mapping : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.CreateDomainRoute.root (Program.BankDomainStart.layout p xs len) s = LeanSVM.SvmStep.ok () t →
+        have a := Program.BankAuthority.row s p xs;
+        Program.CreateDomainFlow.Context t (Program.BankDomainStart.layout p xs len) e (a 0) (a 2) (a 3) (a 4) (a 5)
+          (a 6) (a 7) (a 8) (Program.BankDomainStart.number s p xs len)
+structure Program.BankDomainPlace.Places (s : LeanSVM.SvmState) (x : Program.CreateDomainFlow.Slots) : Prop
+number of parameters: 2
+fields:
+  Program.BankDomainPlace.Places.payLow : s.stackSp.toNat ≤ UInt64.toNat (x.g + LeanSVM.ABI.accLamportsOffset)
+  Program.BankDomainPlace.Places.pay : UInt64.toNat (x.g + LeanSVM.ABI.accLamportsOffset) + 8 ≤
+      UInt64.toNat (LeanSVM.AccountView.keyPtr x.mint)
+  Program.BankDomainPlace.Places.mintKey : UInt64.toNat (LeanSVM.AccountView.keyPtr x.mint) + 32 ≤
+      UInt64.toNat (LeanSVM.AccountView.dataPtr x.mint)
+  Program.BankDomainPlace.Places.stop : UInt64.toNat (LeanSVM.AccountView.dataPtr x.mint) + 82 ≤ UInt64.toNat x.d
+  Program.BankDomainPlace.Places.dKey : UInt64.toNat (LeanSVM.AccountView.keyPtr x.d) = UInt64.toNat x.d + 8
+  Program.BankDomainPlace.Places.dOwner : UInt64.toNat (LeanSVM.AccountView.ownerPtr x.d) = UInt64.toNat x.d + 40
+  Program.BankDomainPlace.Places.dCoin : UInt64.toNat (x.d + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat x.d + 72
+  Program.BankDomainPlace.Places.dData : UInt64.toNat (LeanSVM.AccountView.dataPtr x.d) = UInt64.toNat x.d + 88
+  Program.BankDomainPlace.Places.dEnd : UInt64.toNat (LeanSVM.AccountView.dataPtr x.d) + 82 ≤ UInt64.toNat x.v
+  Program.BankDomainPlace.Places.vKey : UInt64.toNat (LeanSVM.AccountView.keyPtr x.v) = UInt64.toNat x.v + 8
+  Program.BankDomainPlace.Places.vOwner : UInt64.toNat (LeanSVM.AccountView.ownerPtr x.v) = UInt64.toNat x.v + 40
+  Program.BankDomainPlace.Places.vCoin : UInt64.toNat (x.v + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat x.v + 72
+  Program.BankDomainPlace.Places.vData : UInt64.toNat (LeanSVM.AccountView.dataPtr x.v) = UInt64.toNat x.v + 88
+  Program.BankDomainPlace.Places.vEnd : UInt64.toNat (LeanSVM.AccountView.dataPtr x.v) + 165 ≤ UInt64.toNat x.l
+  Program.BankDomainPlace.Places.lKey : UInt64.toNat (LeanSVM.AccountView.keyPtr x.l) = UInt64.toNat x.l + 8
+  Program.BankDomainPlace.Places.lOwner : UInt64.toNat (LeanSVM.AccountView.ownerPtr x.l) = UInt64.toNat x.l + 40
+  Program.BankDomainPlace.Places.lCoin : UInt64.toNat (x.l + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat x.l + 72
+  Program.BankDomainPlace.Places.lData : UInt64.toNat (LeanSVM.AccountView.dataPtr x.l) = UInt64.toNat x.l + 88
+  Program.BankDomainPlace.Places.lEnd : UInt64.toNat (LeanSVM.AccountView.dataPtr x.l) + 76 ≤ UInt64.toNat x.msg
+constructor:
+  Program.BankDomainPlace.Places.mk {s : LeanSVM.SvmState} {x : Program.CreateDomainFlow.Slots}
+    (payLow : s.stackSp.toNat ≤ UInt64.toNat (x.g + LeanSVM.ABI.accLamportsOffset))
+    (pay : UInt64.toNat (x.g + LeanSVM.ABI.accLamportsOffset) + 8 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr x.mint))
+    (mintKey :
+      UInt64.toNat (LeanSVM.AccountView.keyPtr x.mint) + 32 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.mint))
+    (stop : UInt64.toNat (LeanSVM.AccountView.dataPtr x.mint) + 82 ≤ UInt64.toNat x.d)
+    (dKey : UInt64.toNat (LeanSVM.AccountView.keyPtr x.d) = UInt64.toNat x.d + 8)
+    (dOwner : UInt64.toNat (LeanSVM.AccountView.ownerPtr x.d) = UInt64.toNat x.d + 40)
+    (dCoin : UInt64.toNat (x.d + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat x.d + 72)
+    (dData : UInt64.toNat (LeanSVM.AccountView.dataPtr x.d) = UInt64.toNat x.d + 88)
+    (dEnd : UInt64.toNat (LeanSVM.AccountView.dataPtr x.d) + 82 ≤ UInt64.toNat x.v)
+    (vKey : UInt64.toNat (LeanSVM.AccountView.keyPtr x.v) = UInt64.toNat x.v + 8)
+    (vOwner : UInt64.toNat (LeanSVM.AccountView.ownerPtr x.v) = UInt64.toNat x.v + 40)
+    (vCoin : UInt64.toNat (x.v + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat x.v + 72)
+    (vData : UInt64.toNat (LeanSVM.AccountView.dataPtr x.v) = UInt64.toNat x.v + 88)
+    (vEnd : UInt64.toNat (LeanSVM.AccountView.dataPtr x.v) + 165 ≤ UInt64.toNat x.l)
+    (lKey : UInt64.toNat (LeanSVM.AccountView.keyPtr x.l) = UInt64.toNat x.l + 8)
+    (lOwner : UInt64.toNat (LeanSVM.AccountView.ownerPtr x.l) = UInt64.toNat x.l + 40)
+    (lCoin : UInt64.toNat (x.l + LeanSVM.ABI.accLamportsOffset) = UInt64.toNat x.l + 72)
+    (lData : UInt64.toNat (LeanSVM.AccountView.dataPtr x.l) = UInt64.toNat x.l + 88)
+    (lEnd : UInt64.toNat (LeanSVM.AccountView.dataPtr x.l) + 76 ≤ UInt64.toNat x.msg) :
+    Program.BankDomainPlace.Places s x
+@Program.BankDomainPlace.places : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankTable.Table s p xs len →
+    xs.length = 9 → Program.BankDomainPlace.Places s (Program.BankDomainStart.layout p xs len)
+def Program.BankDomainPlace.Free : Program.CreateDomainFlow.Slots → LeanSVM.Ptr → Prop :=
+fun x q =>
+  ¬LeanSVM.Verify.inSpanNat (x.g + LeanSVM.ABI.accLamportsOffset) 8 q ∧
+    ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.ownerPtr x.d) 130 q ∧
+      ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.ownerPtr x.v) 213 q ∧
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.ownerPtr x.l) 124 q
+structure Program.BankDomainPlace.Preserved (s u w z : LeanSVM.SvmState) (x : Program.CreateDomainFlow.Slots) : Prop
+number of parameters: 5
+fields:
+  Program.BankDomainPlace.Preserved.domain : Program.BankFrame.same u z x.d (88 + 82)
+  Program.BankDomainPlace.Preserved.token : Program.BankFrame.same w z x.v (88 + 165)
+  Program.BankDomainPlace.Preserved.other : ∀ (q : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat q → Program.BankDomainPlace.Free x q → z.mem q = s.mem q
+  Program.BankDomainPlace.Preserved.logs : z.logs = s.logs
+constructor:
+  Program.BankDomainPlace.Preserved.mk {s u w z : LeanSVM.SvmState} {x : Program.CreateDomainFlow.Slots}
+    (domain : Program.BankFrame.same u z x.d (88 + 82)) (token : Program.BankFrame.same w z x.v (88 + 165))
+    (other :
+      ∀ (q : LeanSVM.Ptr), s.stackSp.toNat ≤ UInt64.toNat q → Program.BankDomainPlace.Free x q → z.mem q = s.mem q)
+    (logs : z.logs = s.logs) : Program.BankDomainPlace.Preserved s u w z x
+@Program.BankDomainPlace.preserved : ∀ {s t u v w z : LeanSVM.SvmState} {db ab vb lb : UInt8}
+  {x : Program.CreateDomainFlow.Slots},
+  Program.BankDomainPlace.Places s x →
+    Program.BankDomainStart.Calls s x →
+      72 ≤ s.stackSp.toNat →
+        Program.CreateDomainRoute.root x s = LeanSVM.SvmStep.ok () t →
+          Program.CreateDomainFlow.Trace t u v w z x db ab vb lb → Program.BankDomainPlace.Preserved s u w z x
+@Program.BankDomainRead.kept : ∀ {s u w z : LeanSVM.SvmState} {x : Program.CreateDomainFlow.Slots},
+  Program.BankDomainPlace.Places s x →
+    Program.BankDomainPlace.Preserved s u w z x → Program.CreateDomainWrite.Kept u w z x
+@Program.BankDomainRead.fields : ∀ {s u w z : LeanSVM.SvmState} {x : Program.CreateDomainFlow.Slots}
+  {m d r : Venue.CashWire.Raw} {id : UInt16},
+  Program.BankDomainPlace.Places s x →
+    Program.BankDomainPlace.Preserved s u w z x →
+      Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr x.mint) m.data →
+        List.length m.data = 82 →
+          Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr x.mint) (Venue.Governance.asBytes m.account.key) →
+            Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr x.d) (Venue.Governance.asBytes d.account.key) →
+              Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr x.v) (Venue.Governance.asBytes r.account.key) →
+                Program.OwnerImage.BytesAt s x.msg (Program.CreateDomainHost.ix id) →
+                  Program.CreateDomainWrite.Readback z x m d r id
+@Program.BankDomainRead.readback : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {v w z : LeanSVM.SvmState} {db ab vb lb : UInt8},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.CreateDomainRoute.root (Program.BankDomainStart.layout p xs len) s = LeanSVM.SvmStep.ok () t →
+        Program.CreateDomainFlow.Trace t u v w z (Program.BankDomainStart.layout p xs len) db ab vb lb →
+          have x := Program.BankDomainStart.layout p xs len;
+          have a := Program.BankAuthority.row s p xs;
+          Program.CreateDomainWrite.Kept u w z x ∧
+            Program.CreateDomainWrite.Readback z x (a 2) (a 3) (a 5) (Program.BankDomainStart.number s p xs len)
+structure Program.BankDomainImage.Image (s post : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (dc vc lc : Venue.Wire.Bytes) : Prop
+number of parameters: 9
+fields:
+  Program.BankDomainImage.Image.outside : ∀ (q : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat q →
+        Program.BankDomainPlace.Free (Program.BankDomainStart.layout p xs len) q → post.mem q = s.mem q
+  Program.BankDomainImage.Image.logs : post.logs = s.logs
+  Program.BankDomainImage.Image.dSize : post.readU64 (LeanSVM.Verify.accPtr p xs 3 + LeanSVM.ABI.accDataLenOffset) = 82
+  Program.BankDomainImage.Image.vSize : post.readU64 (LeanSVM.Verify.accPtr p xs 5 + LeanSVM.ABI.accDataLenOffset) = 165
+  Program.BankDomainImage.Image.lSize : post.readU64 (LeanSVM.Verify.accPtr p xs 6 + LeanSVM.ABI.accDataLenOffset) = 76
+  Program.BankDomainImage.Image.domain : Program.BankRegWrite.image s post p xs 3 82 =
+      Program.CreateDomainHost.initialized e.runtime.clearing (Program.BankAuthority.row s p xs 3) dc
+  Program.BankDomainImage.Image.token : Program.BankRegWrite.image s post p xs 5 165 =
+      Program.CreateDomainHost.initialized e.runtime.token (Program.BankAuthority.row s p xs 5) vc
+  Program.BankDomainImage.Image.ledger : Program.BankRegWrite.image s post p xs 6 76 =
+      Program.CreateDomainHost.initialized e.runtime.clearing (Program.BankAuthority.row s p xs 6) lc
+constructor:
+  Program.BankDomainImage.Image.mk {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {dc vc lc : Venue.Wire.Bytes}
+    (outside :
+      ∀ (q : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat q →
+          Program.BankDomainPlace.Free (Program.BankDomainStart.layout p xs len) q → post.mem q = s.mem q)
+    (logs : post.logs = s.logs)
+    (dSize : post.readU64 (LeanSVM.Verify.accPtr p xs 3 + LeanSVM.ABI.accDataLenOffset) = 82)
+    (vSize : post.readU64 (LeanSVM.Verify.accPtr p xs 5 + LeanSVM.ABI.accDataLenOffset) = 165)
+    (lSize : post.readU64 (LeanSVM.Verify.accPtr p xs 6 + LeanSVM.ABI.accDataLenOffset) = 76)
+    (domain :
+      Program.BankRegWrite.image s post p xs 3 82 =
+        Program.CreateDomainHost.initialized e.runtime.clearing (Program.BankAuthority.row s p xs 3) dc)
+    (token :
+      Program.BankRegWrite.image s post p xs 5 165 =
+        Program.CreateDomainHost.initialized e.runtime.token (Program.BankAuthority.row s p xs 5) vc)
+    (ledger :
+      Program.BankRegWrite.image s post p xs 6 76 =
+        Program.CreateDomainHost.initialized e.runtime.clearing (Program.BankAuthority.row s p xs 6) lc) :
+    Program.BankDomainImage.Image s post p xs len e dc vc lc
+@Program.BankDomainImage.dest : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {i : Nat} {w post : LeanSVM.SvmState} {n : LeanSVM.Ptr} {key : Venue.CashAccounts.Key} {bs : Venue.Wire.Bytes},
+  Program.Address.Stored w (LeanSVM.AccountView.ownerPtr (LeanSVM.Verify.accPtr p xs i)) key →
+    w.readU64 (LeanSVM.Verify.accPtr p xs i + LeanSVM.ABI.accDataLenOffset) = n →
+      Program.BankFrame.same w post (LeanSVM.Verify.accPtr p xs i) 88 →
+        UInt64.toNat (LeanSVM.Verify.accPtr p xs i) + 88 ≤ 2 ^ 64 →
+          Program.OwnerImage.BytesAt post (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs i)) bs →
+            List.length bs = UInt64.toNat n →
+              post.readU64 (LeanSVM.Verify.accPtr p xs i + LeanSVM.ABI.accDataLenOffset) = n ∧
+                Program.BankRegWrite.image s post p xs i n =
+                  Program.CreateDomainHost.initialized key (Program.BankAuthority.row s p xs i) bs
+@Program.BankDomainImage.heads : ∀ {s u w z post : LeanSVM.SvmState} {x : Program.CreateDomainFlow.Slots}
+  {dc vc lc : Venue.Wire.Bytes},
+  Program.BankDomainPlace.Places s x →
+    Program.BankDomainPlace.Preserved s u w z x →
+      Program.CreateDomainWrite.Saved z post x dc vc lc →
+        List.length dc = 82 →
+          List.length lc = 76 →
+            (∀ (q : LeanSVM.Ptr),
+                s.stackSp.toNat ≤ UInt64.toNat q → Program.BankDomainPlace.Free x q → post.mem q = s.mem q) ∧
+              post.logs = s.logs ∧
+                Program.BankFrame.same u post x.d 88 ∧
+                  Program.BankFrame.same w post x.v 88 ∧ Program.BankFrame.same z post x.l 88
+@Program.BankDomainImage.result : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {v w z post : LeanSVM.SvmState} {db ab vb lb : UInt8} {dc vc lc : Venue.Wire.Bytes},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.CreateDomainRoute.root (Program.BankDomainStart.layout p xs len) s = LeanSVM.SvmStep.ok () t →
+        Program.CreateDomainFlow.Trace t u v w z (Program.BankDomainStart.layout p xs len) db ab vb lb →
+          Program.CreateDomainWrite.Saved z post (Program.BankDomainStart.layout p xs len) dc vc lc →
+            List.length dc = 82 →
+              List.length vc = 165 → List.length lc = 76 → Program.BankDomainImage.Image s post p xs len e dc vc lc
+@Program.BankDomainDecision.rows : ∀ {xs : List LeanSVM.Verify.SerializedAccSpec} (s : LeanSVM.SvmState)
+  (p : LeanSVM.Ptr),
+  xs.length = 9 →
+    have a := Program.BankAuthority.row s p xs;
+    Program.BankTable.records s p xs = [a 0, a 1, a 2, a 3, a 4, a 5, a 6, a 7, a 8]
+def Program.BankDomainDecision.Request : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs len e keys =>
+  have a := Program.BankAuthority.row s p xs;
+  Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len ∧
+    Program.BankAlias.Distinct keys xs.length ∧
+      Program.CreateDomainEntry.Allowed s (Program.BankDomainStart.layout p xs len) e (a 0) (a 1) (a 2) (a 3) (a 4)
+        (a 5) (a 6) (a 7) (a 8) (Program.BankDomainStart.number s p xs len)
+def Program.BankDomainDecision.Output : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Prop :=
+fun s post p xs len e =>
+  have a := Program.BankAuthority.row s p xs;
+  have x := Program.BankDomainStart.layout p xs len;
+  have d := Program.BankRegWrite.image s post p xs 3 82;
+  have v := Program.BankRegWrite.image s post p xs 5 165;
+  have l := Program.BankRegWrite.image s post p xs 6 76;
+  Venue.Creation.dispatch e (Program.BankCreateTerms.args s p xs len) (Program.BankTable.records s p xs) =
+      some [a 0, a 1, a 2, d, a 4, v, l, a 7, a 8] ∧
+    Program.BankDomainImage.Image s post p xs len e d.data v.data l.data ∧
+      List.length d.data = 82 ∧
+        d.account.key = (a 3).account.key ∧
+          d.account.program = e.runtime.clearing ∧
+            List.length v.data = 165 ∧
+              v.account.key = (a 5).account.key ∧
+                v.account.program = e.runtime.token ∧
+                  List.length l.data = 76 ∧
+                    l.account.key = (a 6).account.key ∧
+                      l.account.program = e.runtime.clearing ∧
+                        Program.CreateBank.funds post x.g =
+                            Program.BankSetupLedger.cash xs 0 - Program.CreateDomainFlow.total s ∧
+                          Program.CreateBank.funds post x.d = Program.CreateBank.cost s 82 ∧
+                            Program.CreateBank.funds post x.v = Program.CreateBank.cost s 165 ∧
+                              Program.CreateBank.funds post x.l = Program.CreateBank.cost s 76 ∧
+                                Program.CreateBank.funds post x.g + Program.CreateBank.funds post x.d +
+                                        Program.CreateBank.funds post x.v +
+                                      Program.CreateBank.funds post x.l =
+                                    Program.BankSetupLedger.cash xs 0 ∧
+                                  v.data = Program.CreateDomainHost.physical (a 2).account.key (a 4).account.key ∧
+                                    Program.CreateDomainEntry.EmptyShard v.data l.data
+@Program.BankDomainDecision.balance : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.CreateDomainRoute.root (Program.BankDomainStart.layout p xs len) s = LeanSVM.SvmStep.ok () t →
+        have x := Program.BankDomainStart.layout p xs len;
+        Program.CreateBank.funds t x.g = Program.CreateBank.funds s x.g ∧
+          Program.CreateBank.funds s x.g = Program.BankSetupLedger.cash xs 0 ∧ t.rent = s.rent
+@Program.BankDomainDecision.commit : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {post : LeanSVM.SvmState},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () post →
+      Program.BankDomainDecision.Request s p xs len e keys ∧ Program.BankDomainDecision.Output s post p xs len e
+@Program.BankDomainDecision.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankDomainStart.Context s p xs len e keys →
+    (Program.GovernProof.Success (Program.CreateWire.entry p s) ↔ Program.BankDomainDecision.Request s p xs len e keys)
+@[reducible] def Program.BankDomainRent.op : Venue.Engine.Entry :=
+Program.BankCreationRent.entry Program.BankCreateWire.Op.domain
+def Program.BankDomainRent.report : Venue.CashWire.Raw →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Engine.Report :=
+fun o c m d a v l tok sys =>
+  { accepted := true, post := [o, c, m, d, a, v, l, tok, sys], events := [], transfer := none }
+def Program.BankDomainRent.token : Venue.Rent.Schedule →
+  Venue.Governance.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Rent.Step :=
+fun r e o v =>
+  { cost := Venue.Rent.minimum r 165,
+    call :=
+      { program := 0, accounts := [o.account.key, v.account.key],
+        data :=
+          Venue.Wire.encode 4 0 ++ Venue.Wire.encode 8 (Venue.Rent.minimum r 165) ++ Venue.Wire.encode 8 165 ++
+            Venue.Governance.asBytes e.runtime.token } }
+def Program.BankDomainRent.init : Venue.Governance.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Rent.Step :=
+fun e m a v =>
+  { cost := 0,
+    call :=
+      { program := e.runtime.token, accounts := [v.account.key, m.account.key],
+        data := [18] ++ Venue.Governance.asBytes a.account.key } }
+def Program.BankDomainRent.bills : Venue.Rent.Schedule →
+  Venue.Governance.Env →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Rent.Step :=
+fun r e o m d a v l =>
+  [Program.BankSetupLedger.charge r e o d 82, Program.BankDomainRent.token r e o v, Program.BankDomainRent.init e m a v,
+    Program.BankSetupLedger.charge r e o l 76]
+@Program.BankDomainRent.fields : ∀ {m a vout : Venue.CashWire.Raw},
+  vout.data = Program.CreateDomainHost.physical m.account.key a.account.key →
+    Venue.CashWire.key vout 0 = m.account.key ∧
+      Venue.Governance.field vout 32 32 = Venue.Governance.asBytes a.account.key
+@Program.BankDomainRent.plan : ∀ {e : Venue.Governance.Env} {o d v l sys : Venue.CashWire.Raw} {r : Venue.Rent.Schedule}
+  {amount : UInt64},
+  Program.BankSetupLedger.Profile r e o amount.toNat →
+    Program.BankSetupLedger.Target r o d sys 82 →
+      Program.BankSetupLedger.Target r o v sys 165 →
+        Program.BankSetupLedger.Target r o l sys 76 →
+          ∀ (c m a tok : Venue.CashWire.Raw) (x₁ x₂ x₄ x₇ x₈ : UInt64),
+            Venue.Rent.steps r e.runtime Program.BankDomainRent.op [o, c, m, d, a, v, l, tok, sys]
+                [amount.toNat, x₁.toNat, x₂.toNat, 0, x₄.toNat, 0, 0, x₇.toNat, x₈.toNat] =
+              some (Program.BankDomainRent.bills r e o m d a v l)
+@Program.BankDomainRent.settled : ∀ {e : Venue.Governance.Env} {o m d a v l sys dout vout lout : Venue.CashWire.Raw}
+  {r : Venue.Rent.Schedule} {amount : UInt64},
+  Program.BankSetupLedger.Profile r e o amount.toNat →
+    Program.BankSetupLedger.Target r o d sys 82 →
+      Program.BankSetupLedger.Target r o v sys 165 →
+        Program.BankSetupLedger.Target r o l sys 76 →
+          ∀ (c tok : Venue.CashWire.Raw) (x₁ x₂ x₄ x₇ x₈ : UInt64),
+            e.runtime.token = Program.CreateDomainToken.classic →
+              List.length dout.data = 82 →
+                dout.account.key = d.account.key →
+                  dout.account.program = e.runtime.clearing →
+                    List.length vout.data = 165 →
+                      vout.account.key = v.account.key →
+                        vout.account.program = e.runtime.token →
+                          vout.data = Program.CreateDomainHost.physical m.account.key a.account.key →
+                            List.length lout.data = 76 →
+                              lout.account.key = l.account.key →
+                                lout.account.program = e.runtime.clearing →
+                                  Venue.Rent.minimum r 82 + Venue.Rent.minimum r 165 + Venue.Rent.minimum r 76 ≤
+                                      amount.toNat →
+                                    Venue.Rent.settle r e.runtime [o, c, m, d, a, v, l, tok, sys]
+                                        [o, c, m, dout, a, vout, lout, tok, sys]
+                                        [amount.toNat, x₁.toNat, x₂.toNat, 0, x₄.toNat, 0, 0, x₇.toNat, x₈.toNat] =
+                                      some
+                                        ([amount.toNat -
+                                              (Venue.Rent.minimum r 82 + Venue.Rent.minimum r 165 +
+                                                Venue.Rent.minimum r 76),
+                                            x₁.toNat, x₂.toNat, Venue.Rent.minimum r 82, x₄.toNat,
+                                            Venue.Rent.minimum r 165, Venue.Rent.minimum r 76, x₇.toNat, x₈.toNat],
+                                          List.map Venue.Rent.Step.call (Program.BankDomainRent.bills r e o m d a v l))
+@Program.BankDomainRent.final : ∀ {e : Venue.Governance.Env} {o m d a v l sys dout vout lout : Venue.CashWire.Raw}
+  {r : Venue.Rent.Schedule} {amount : UInt64},
+  Program.BankSetupLedger.Profile r e o amount.toNat →
+    Program.BankSetupLedger.Target r o d sys 82 →
+      Program.BankSetupLedger.Target r o v sys 165 →
+        Program.BankSetupLedger.Target r o l sys 76 →
+          ∀ (c tok : Venue.CashWire.Raw) (x₁ x₂ x₄ x₇ x₈ : UInt64),
+            e.runtime.token = Program.CreateDomainToken.classic →
+              List.length dout.data = 82 →
+                dout.account.key = d.account.key →
+                  dout.account.program = e.runtime.clearing →
+                    List.length vout.data = 165 →
+                      vout.account.key = v.account.key →
+                        vout.account.program = e.runtime.token →
+                          vout.data = Program.CreateDomainHost.physical m.account.key a.account.key →
+                            List.length lout.data = 76 →
+                              lout.account.key = l.account.key →
+                                lout.account.program = e.runtime.clearing →
+                                  Venue.Rent.minimum r 82 + Venue.Rent.minimum r 165 + Venue.Rent.minimum r 76 ≤
+                                      amount.toNat →
+                                    have old := [o, c, m, d, a, v, l, tok, sys];
+                                    have prior :=
+                                      [amount.toNat, x₁.toNat, x₂.toNat, 0, x₄.toNat, 0, 0, x₇.toNat, x₈.toNat];
+                                    have steps := Program.BankDomainRent.bills r e o m d a v l;
+                                    have calls := List.map Venue.Rent.Step.call steps;
+                                    have done := Program.BankDomainRent.report o c m dout a vout lout tok sys;
+                                    have payment :=
+                                      Venue.Rent.minimum r 82 + Venue.Rent.minimum r 165 + Venue.Rent.minimum r 76;
+                                    have next :=
+                                      [amount.toNat - payment, x₁.toNat, x₂.toNat, Venue.Rent.minimum r 82, x₄.toNat,
+                                        Venue.Rent.minimum r 165, Venue.Rent.minimum r 76, x₇.toNat, x₈.toNat];
+                                    Venue.Rent.finalize r e.runtime old prior steps done =
+                                      some
+                                        (if Program.BankSetupLedger.Residual r amount.toNat payment then
+                                          { report := done, balances := next, committed := calls, attempted := calls }
+                                        else
+                                          { report := Venue.Engine.stop old, balances := prior, committed := [],
+                                            attempted := calls })
+def Program.BankDomainSigned.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len e keys x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    Program.BankDomainDecision.Request s p xs len e keys ∧ Program.BankDomainDecision.Output s post p xs len e
+  | LeanSVM.SvmStep.err code post =>
+    ¬Program.BankDomainDecision.Request s p xs len e keys ∧
+      Program.BankCreationFailure.Failure s p xs len Program.BankCreateWire.Op.domain code post ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code post) = s
+@Program.BankDomainSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankDomainStart.Context s p xs len e keys →
+    (¬Program.BankDomainDecision.Request s p xs len e keys ↔
+      ∃ code post,
+        Program.CreateWire.entry p s = LeanSVM.SvmStep.err code post ∧
+          Program.BankCreationFailure.Failure s p xs len Program.BankCreateWire.Op.domain code post ∧
+            Program.OwnerReceipt.visible s (Program.CreateWire.entry p s) = s)
+@Program.BankDomainSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankDomainStart.Context s p xs len e keys →
+    Program.BankDomainSigned.Receipt s p xs len e keys (Program.CreateWire.entry p s)
+def Program.BankDomainSigned.Projected : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Engine.Inputs → Prop :=
+fun s post p xs len input =>
+  have x := Program.BankDomainStart.layout p xs len;
+  have a := Program.BankAuthority.row s p xs;
+  have old := Program.BankTable.records s p xs;
+  have prior := List.map (Program.BankSetupLedger.cash xs) (List.range xs.length);
+  have r := Program.CreateRent.schedule s.rent;
+  have bills := Program.BankDomainRent.bills r input.env (a 0) (a 2) (a 3) (a 4) (a 5) (a 6);
+  have calls := List.map Venue.Rent.Step.call bills;
+  have done := Venue.Engine.dispatch input (Program.BankWire.message s p xs len) old;
+  have next :=
+    [Program.CreateBank.funds post x.g, Program.BankSetupLedger.cash xs 1, Program.BankSetupLedger.cash xs 2,
+      Program.CreateBank.funds post x.d, Program.BankSetupLedger.cash xs 4, Program.CreateBank.funds post x.v,
+      Program.CreateBank.funds post x.l, Program.BankSetupLedger.cash xs 7, Program.BankSetupLedger.cash xs 8];
+  done.accepted = true ∧
+    Venue.Rent.steps r input.env.runtime Program.BankDomainRent.op old prior = some bills ∧
+      Venue.Rent.finalize r input.env.runtime old prior bills done =
+        some
+          (if
+              Program.BankSetupLedger.Residual r (Program.BankSetupLedger.cash xs 0)
+                (Program.CreateDomainFlow.total s) then
+            { report := done, balances := next, committed := calls, attempted := calls }
+          else { report := Venue.Engine.stop old, balances := prior, committed := [], attempted := calls })
+@Program.BankDomainSigned.settled : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} (input : Venue.Engine.Inputs),
+  Program.BankDomainStart.Context s p xs len input.env keys →
+    Program.BankSetupLedger.Profile (Program.CreateRent.schedule s.rent) input.env (Program.BankAuthority.row s p xs 0)
+        (Program.BankSetupLedger.cash xs 0) →
+      Program.CreateRent.Supported s.rent 82 →
+        Program.CreateRent.Supported s.rent 165 →
+          Program.CreateRent.Supported s.rent 76 →
+            Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () t →
+              Program.BankDomainSigned.Projected s t p xs len input

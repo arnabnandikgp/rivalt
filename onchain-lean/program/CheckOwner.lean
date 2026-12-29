@@ -362,7 +362,12 @@ run_cmd do
             `BankIsoImage,`BankIsoDecision,`BankIsoSigned,
             `BankCreationCarry,`BankListingStart,`BankListingMap,
             `BankListingPlace,`BankListingRead,`BankListingImage,
-            `BankListingDecision,`BankListingRent,`BankListingSigned].contains mod do continue
+            `BankListingDecision,`BankListingRent,`BankListingSigned,
+            `BankDomainArea,`BankDomainSearch,`BankDomainStage,
+            `BankDomainMeta,`BankDomainStart,`BankDomainRequired,
+            `BankDomainMap,`BankDomainServices,`BankDomainPlace,
+            `BankDomainRead,`BankDomainImage,`BankDomainDecision,
+            `BankDomainRent,`BankDomainSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2259,5 +2264,28 @@ run_cmd do
       ``Program.BankListingDecision.commit,``Program.BankListingDecision.decision,
       ``Program.BankListingRent.plan,``Program.BankListingRent.settled,
       ``Program.BankListingRent.final,``Program.BankListingSigned.refused,
-      ``Program.BankListingSigned.complete,``Program.BankListingSigned.settled] do
+      ``Program.BankListingSigned.complete,``Program.BankListingSigned.settled,
+      ``Program.BankDomainArea.domArea,``Program.BankDomainArea.cashArea,
+      ``Program.BankDomainArea.authArea,``Program.BankDomainArea.vaultArea,
+      ``Program.BankDomainSearch.success,``Program.BankDomainSearch.read,
+      ``Program.BankDomainSearch.mapped,``Program.BankDomainStage.low,
+      ``Program.BankDomainStage.base,``Program.BankDomainStage.step,
+      ``Program.BankDomainStage.next,``Program.BankDomainMeta.original,
+      ``Program.BankDomainMeta.slot,``Program.BankDomainMeta.linked,
+      ``Program.BankDomainMeta.fresh,``Program.BankDomainMeta.required,
+      ``Program.BankDomainStart.unique,``Program.BankDomainStart.parsed,
+      ``Program.BankDomainRequired.required,``Program.BankDomainMap.mapped,
+      ``Program.BankDomainMap.table,``Program.BankDomainMap.link,
+      ``Program.BankDomainMap.frame,``Program.BankDomainMap.start,
+      ``Program.BankDomainMap.allocated,``Program.BankDomainMap.checked,
+      ``Program.BankDomainServices.mapping,``Program.BankDomainPlace.places,
+      ``Program.BankDomainPlace.preserved,``Program.BankDomainRead.kept,
+      ``Program.BankDomainRead.fields,``Program.BankDomainRead.readback,
+      ``Program.BankDomainImage.dest,``Program.BankDomainImage.heads,
+      ``Program.BankDomainImage.result,``Program.BankDomainDecision.rows,
+      ``Program.BankDomainDecision.balance,``Program.BankDomainDecision.commit,
+      ``Program.BankDomainDecision.decision,``Program.BankDomainRent.fields,
+      ``Program.BankDomainRent.plan,``Program.BankDomainRent.settled,
+      ``Program.BankDomainRent.final,``Program.BankDomainSigned.refused,
+      ``Program.BankDomainSigned.complete,``Program.BankDomainSigned.settled] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
