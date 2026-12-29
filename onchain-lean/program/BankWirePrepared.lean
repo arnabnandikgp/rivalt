@@ -18,7 +18,9 @@ theorem prepared (width : Ptr) :
     ∃ t, OwnerPair.Ready s t p [a,d] (second s p a d) ((message s p [a,d] len).take width.toNat) ∧
       call p a d len width s =
         if Venue.Owner.margin r (first s p a d) (second s p a d) then
-          OwnerPair.select (OwnerEntry.parent p [a,d]) (OwnerPair.message p [a,d]) width t
+          if width != 0 then
+            OwnerPair.select (OwnerEntry.parent p [a,d]) (OwnerPair.message p [a,d]) width t
+          else .err Err.invalidInstructionData t
         else .err 6005 t := by
   have l := (inputs link).1
   obtain ⟨t,ready,_,step⟩ := OwnerMargin.prepared (OwnerPair.view l) init 6005
@@ -29,8 +31,11 @@ theorem prepared (width : Ptr) :
   refine ⟨t,⟨ready.margin,ix,ready.above,ready.trace,ready.level⟩,?_⟩
   change OwnerWire.pair (signer p [a,d]) (acc p [a,d]) (OwnerPair.program p [a,d] len)
     (OwnerPair.message p [a,d]) width s = _
-  simp only [OwnerWire.pair,Bind.bind,SolanaM.bind,owner,sign,step]
-  cases Venue.Owner.margin r (first s p a d) (second s p a d) <;> rfl
+  have matched := BankWireHeader.agrees (OwnerMargin.header (OwnerPair.view l) init)
+  simp only [OwnerWire.pair,Bind.bind,SolanaM.bind,owner,sign,matched,step]
+  cases Venue.Owner.margin r (first s p a d) (second s p a d) <;>
+    simp only [SolanaM.require,Bool.false_eq_true,ite_false,ite_true]
+  cases h : (width != 0) <;> rfl
 
 theorem auth (ok : call p a d len width s = .ok () t) :
     s.mem (accPtr p [a,d] 0) = ABI.nonDupMarker ∧
@@ -43,7 +48,7 @@ theorem auth (ok : call p a d len width s = .ok () t) :
   obtain ⟨⟨⟩,v,sign,more⟩ := (bind_ok_iff ..).mp rest
   obtain ⟨signed,rfl⟩ := (requireSigner_ok_iff ..).mp sign
   obtain ⟨⟨⟩,w,checked,_⟩ := (bind_ok_iff ..).mp more
-  exact ⟨marker,signed,w,checked⟩
+  exact ⟨marker,signed,w,BankWireHeader.accepts.mp checked⟩
 
 include h in
 theorem required (ok : call p a d len width s = .ok () t) :

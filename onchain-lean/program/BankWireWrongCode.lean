@@ -12,15 +12,16 @@ theorem order {x y pid : Ptr} {o m : Raw}
     (view : OwnerMargin.View s x y pid r o m) (init : OwnerMargin.Initialized r o m)
     (marker : s.mem x = ABI.nonDupMarker)
     (signed : s.readU8 (x+ABI.accIsSignerOffset) ≠ 0) :
-    Report s (OwnerWire.extra x y pid s)
+    Report s (OwnerWire.extra x y pid true s)
       (if OwnerContract.Active r o m then some (.custom 6000) else some (.custom 6005)) := by
   have unique := (requireNonDup_ok_iff _ Err.invalidAccountData s s).mpr ⟨marker,rfl⟩
   have auth := (requireSigner_ok_iff _ Err.missingRequiredSignature s s).mpr ⟨signed,rfl⟩
   obtain ⟨t,ready,_,result⟩ := OwnerMargin.prepared view init 6005
-  refine ⟨BankWireWrong.silent _ _ _ s,?_⟩
+  have matched := BankWireHeader.agrees (OwnerMargin.header view init)
+  refine ⟨BankWireWrong.silent _ _ _ _ s,?_⟩
   by_cases active : OwnerContract.Active r o m <;>
-    simp only [OwnerWire.extra,Bind.bind,SolanaM.bind,unique,auth,result,OwnerContract.active_iff,
-      active,ite_true,ite_false] <;>
+    simp only [OwnerWire.extra,Bind.bind,SolanaM.bind,unique,auth,matched,result,OwnerContract.active_iff,
+      active,SolanaM.require,SolanaM.pure,ite_true,ite_false] <;>
     exact ⟨rfl,fun _ => ⟨rfl,by simp [GovernProof.Success,SolanaM.fail]⟩⟩
 
 theorem code (valid : ValidSerializedInput s p xs len) (many : 2 < xs.length)

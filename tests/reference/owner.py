@@ -114,13 +114,21 @@ def execute(bank, images):
     payload = ix[8:]
     if name in ("close_empty_margin", "set_delegate"):
         payload = payload[:OPERATIONS[name]]
-    if len(payload) != OPERATIONS[name]:
+    if name != "set_delegate" and len(payload) != OPERATIONS[name]:
         raise ValueError("unexpected instruction length")
     isolated = name in ("move_isolated_cash", "close_isolated_position")
     simple = name in ("set_delegate", "close_empty_margin")
     if simple:
-        if len(images) < 2 or addresses[0] == addresses[1]:
-            raise ValueError("expected distinct owner and margin")
+        require(len(images) >= 2, "NotEnoughAccountKeys")
+        require(accounts[0]["signer"], "MissingRequiredSignature")
+        require(addresses[0] != addresses[1], 2040)
+        require(accounts[1]["writable"], 2000)
+        require(accounts[1]["program"] == bank["clearing"], "IllegalOwner")
+        require(len(images[1]) == 1698 and images[1][:8] == tag("account", "Margin"),
+                "InvalidAccountData")
+        require(images[1][42:74] == addresses[0], "InvalidSeeds")
+        require(images[1][8] == 7 and not images[1][82], 6005)
+        require(len(payload) == OPERATIONS[name], "InvalidInstructionData")
     elif len(images) != 3 or len(set(addresses)) != 3:
         raise ValueError("expected canonical accounts")
     if not accounts[0]["signer"] or accounts[0]["address"] != bank["owner"]:

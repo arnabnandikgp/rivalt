@@ -51,7 +51,7 @@ def fixture (b : Bank) : Except String Json := do
     [.domain b.domainId, .margin (asKey b.owner) b.marginId, .cash b.domainId 0,
      .vaultAuth b.domainId 0, .vault b.domainId 0 (asKey b.mint),
      .margin (asKey b.owner) (b.marginId + 1), .isolated (asKey ma) 3 1, .market b.target]
-  unless b.pdas.length == seeds.length && b.accounts.length ≥ 2 &&
+  unless b.pdas.length == seeds.length &&
       b.accounts.all (fun a => a.address.length == 32 && a.program.length == 32) &&
       b.pdas.all (fun p => p.2.length == 32) &&
       [b.clearing,b.spl,b.owner,b.mint].all (fun a => a.length == 32) do
@@ -65,10 +65,10 @@ def fixture (b : Bank) : Except String Json := do
   let mut reason := Json.null
   match op.family with
   | .owner =>
-    reason := match OwnerFault.first (OwnerEnvelope.checks r now b.ix accounts) with
+    reason := match OwnerEnvelope.diagnostic r now b.ix accounts with
       | none => Json.null
-      | some .framework => toJson "framework"
-      | some (.custom n) => toJson n
+      | some (.inl name) => toJson name
+      | some (.inr n) => toJson n
   | .cash =>
     let [_,_,_,_,_,_,v,w,_] := accounts.take 9 | throw "bad fixture layout"
     unless [v,w].all (fun a => byte a 108 == 1 && read a.data 109 4 == 0) do

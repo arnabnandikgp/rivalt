@@ -35,8 +35,8 @@ theorem refused (path : Supported s p a d len r width data)
   obtain ⟨code,u,err,visible⟩ := BankShape.rollback (s := s) no
   have trace : observed (OwnerWire.entry p s) = traceOf s := by
     rw [path.1]
-    exact BankAttempt.silent (accPtr p [a,d] 0) (accPtr p [a,d] 1) (OwnerPair.message p [a,d])
-      width (OwnerPair.program p [a,d] len) s
+    exact BankWireHeader.pair (accPtr p [a,d] 0) (accPtr p [a,d] 1)
+      (OwnerPair.program p [a,d] len) (OwnerPair.message p [a,d]) width s
   rw [err] at trace
   exact ⟨code,u,err,trace,visible⟩
 

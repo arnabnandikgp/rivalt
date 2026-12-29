@@ -63,6 +63,8 @@ node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so"
   | tee "$out/retirements.log"
 node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --owner-counts \
   | tee "$out/owner-counts.log"
+node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --owner-layouts \
+  | tee "$out/owner-layouts.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" --governance \
   | tee "$out/governance.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" \

@@ -21,7 +21,7 @@ theorem retirement (tag : (message s p [a,d] len).take 8 = closeTag) :
       (call p a d len 8 s) := by
   obtain ⟨t,ready,step⟩ := prepared link init 8
   rw [show (8 : Ptr).toNat = 8 by rfl,tag] at ready
-  rw [step]
+  rw [step,ite_eq_left (show ((8:Ptr) != 0) = true by decide)]
   exact preparedResult ready (inputs link).1.size init (clock s)
 
 theorem delegation (room : 49 ≤ len)
@@ -31,7 +31,7 @@ theorem delegation (room : 49 ≤ len)
   obtain ⟨t,ready,step⟩ := prepared link init 49
   rw [show (49 : Ptr).toNat = 49 by rfl] at ready
   obtain ⟨view,apart⟩ := inputs link
-  rw [step]
+  rw [step,ite_eq_left (show ((49:Ptr) != 0) = true by decide)]
   apply OwnerGrant.preparedResult ready _ view.size view.aboveM view.aboveIx _ apart link.aligned rfl
   · rw [List.length_take,message,BankWire.length]
     exact Nat.min_eq_left (UInt64.le_iff_toNat_le.mp room)

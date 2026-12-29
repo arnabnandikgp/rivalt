@@ -19,12 +19,11 @@ theorem decode : ∃ width, OwnerWire.entry p s = call p a d len width s := by
   have num : Input.numAccounts p s = .ok 2 s := by
     simp only [Input.numAccounts,rawLoadU64,wire.numAccsEq];rfl
   have parse := wire.parse2_valid (by simp)
-  have normal := (BankWirePair.normal wire).symm
   have ret (w : Ptr) :
       (call p a d len w >>= fun _ => pure ()) s = call p a d len w s := by
     simp only [Bind.bind,SolanaM.bind]
     cases call p a d len w s <;> rfl
-  simp only [OwnerWire.entry,Bind.bind,SolanaM.bind,num,show ¬ ((2:Ptr) > 2) by decide,
+  simp only [OwnerWire.entry,Bind.bind,SolanaM.bind,num,enough,show ¬ ((2:Ptr) > 2) by decide,
     ite_false,beq_self_eq_true,ite_true,parse,
     loadU64,UInt64.add_zero]
   split
@@ -32,9 +31,9 @@ theorem decode : ∃ width, OwnerWire.entry p s = call p a d len width s := by
     split
     · exact ⟨8,ret 8⟩
     split
-    · exact ⟨49,ret 49⟩
-    exact ⟨len,normal⟩
-  exact ⟨len,normal⟩
+    · exact ⟨_,ret (if len >= 49 then 49 else 0)⟩
+    exact ⟨len,ret len⟩
+  exact ⟨len,ret len⟩
 
 include h in
 theorem inactive (dead : ∀ r o, Venue.Owner.margin r o (second s p a d) = false) :
@@ -50,8 +49,8 @@ theorem inactive (dead : ∀ r o, Venue.Owner.margin r o (second s p a d) = fals
   obtain ⟨code,u,err,visible⟩ := BankShape.rollback (s := s) no
   have trace : observed (OwnerWire.entry p s) = traceOf s := by
     rw [step]
-    exact BankAttempt.silent (accPtr p [a,d] 0) (accPtr p [a,d] 1) (OwnerPair.message p [a,d])
-      width (OwnerPair.program p [a,d] len) s
+    exact BankWireHeader.pair (accPtr p [a,d] 0) (accPtr p [a,d] 1)
+      (OwnerPair.program p [a,d] len) (OwnerPair.message p [a,d]) width s
   rw [err] at trace
   exact ⟨code,u,err,trace,visible⟩
 

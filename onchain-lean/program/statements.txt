@@ -39501,18 +39501,36 @@ fun margin =>
     Venue.CashWire.word margin 101 ≠ Venue.CashWire.word result 101 ∧
       ∀ (who : Venue.CashAccounts.Key) (time : Int) (bit : UInt8),
         ¬Program.BankScope.current result (Venue.CashWire.word margin 101) who time bit
+def Program.OwnerWire.header : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun owner ma pid => do
+  LeanSVM.requireNonDup ma 2040
+  LeanSVM.requireWritable ma 2000
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr ma) pid LeanSVM.Err.illegalOwner
+  let __do_lift ← LeanSVM.AccountView.dataLen ma
+  Program.Owner.check (__do_lift == 1698)
+  have m : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr ma
+  let __do_lift ← LeanSVM.loadU64 m
+  Program.Owner.check (__do_lift == 3504297836228252056)
+  LeanSVM.requireKeyEq (m + 42) (LeanSVM.AccountView.keyPtr owner) LeanSVM.Err.invalidSeeds
+def Program.OwnerWire.authorize : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun owner ma pid => do
+  Program.OwnerWire.header owner ma pid
+  Program.OwnerEntry.marginAddress owner ma pid
+  Program.OwnerEntry.marginLive (LeanSVM.AccountView.dataPtr ma) 6005
 def Program.OwnerWire.pair : LeanSVM.AccountView →
   LeanSVM.AccountView → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
 fun owner ma pid msg width => do
   LeanSVM.requireNonDup owner
   LeanSVM.requireSigner owner
-  Program.Owner.requireMargin owner ma pid 6005
+  Program.OwnerWire.authorize owner ma pid
+  LeanSVM.SolanaM.require (width != 0) LeanSVM.Err.invalidInstructionData
   Program.OwnerPair.select ma.dataPtr msg width
-def Program.OwnerWire.extra : LeanSVM.AccountView → LeanSVM.AccountView → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
-fun owner ma pid => do
+def Program.OwnerWire.extra : LeanSVM.AccountView → LeanSVM.AccountView → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun owner ma pid full => do
   LeanSVM.requireNonDup owner
   LeanSVM.requireSigner owner
-  Program.Owner.requireMargin owner ma pid 6005
+  Program.OwnerWire.authorize owner ma pid
+  LeanSVM.SolanaM.require full LeanSVM.Err.invalidInstructionData
   LeanSVM.SolanaM.fail 6000
 def Program.OwnerWire.many : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
 fun input n =>
@@ -39523,36 +39541,53 @@ fun input n =>
   have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => Program.Owner.entry input
   if len ≥ 8 then do
       let tag ← LeanSVM.loadU64 (after + 8)
-      if (tag == 7334538954592314859 || tag == 13078712168251006706 && decide (len ≥ 49)) = true then do
+      if (tag == 7334538954592314859 || tag == 13078712168251006706) = true then do
           let ma ← owner.nextCursor
-          Program.OwnerWire.extra owner ma (after + 8 + len)
+          Program.OwnerWire.extra owner ma (after + 8 + len) (tag == 7334538954592314859 || decide (len ≥ 49))
           pure ()
         else __do_jp ()
     else __do_jp ()
 def Program.OwnerWire.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
 fun input => do
   let n ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (n ≥ 2)) LeanSVM.Err.notEnoughAccountKeys
   if n > 2 then do
       Program.OwnerWire.many input n
       pure ()
     else
-      have __do_jp := fun __r => Program.Owner.entry input;
       if (n == 2) = true then do
         let __x ← LeanSVM.Input.parse2 input
         match __x with
           | (owner, ma, ix, pid) =>
+            have __do_jp := fun __r => do
+              Program.OwnerWire.pair owner ma pid ix.ptr ix.len
+              pure ();
             if ix.len ≥ 8 then do
               let tag ← LeanSVM.loadU64 ix.ptr
               if (tag == 7334538954592314859) = true then do
                   Program.OwnerWire.pair owner ma pid ix.ptr 8
                   pure ()
                 else
-                  if (tag == 13078712168251006706 && decide (ix.len ≥ 49)) = true then do
-                    Program.OwnerWire.pair owner ma pid ix.ptr 49
+                  if (tag == 13078712168251006706) = true then do
+                    Program.OwnerWire.pair owner ma pid ix.ptr (if ix.len ≥ 49 then 49 else 0)
                     pure ()
                   else __do_jp ()
             else __do_jp ()
-      else __do_jp ()
+      else Program.Owner.entry input
+@Program.BankWireHeader.passes : ∀ {s t : LeanSVM.SvmState} {a d pid : LeanSVM.Ptr},
+  Program.OwnerWire.header a d pid s = LeanSVM.SvmStep.ok () t ↔ Program.OwnerEntry.Authorized s a d pid ∧ t = s
+@Program.BankWireHeader.agrees : ∀ {s : LeanSVM.SvmState} {a d pid : LeanSVM.Ptr},
+  Program.OwnerEntry.Authorized s a d pid →
+    Program.OwnerWire.authorize a d pid s = Program.Owner.requireMargin a d pid 6005 s
+@Program.BankWireHeader.accepts : ∀ {s t : LeanSVM.SvmState} {a d pid : LeanSVM.Ptr},
+  Program.OwnerWire.authorize a d pid s = LeanSVM.SvmStep.ok () t ↔
+    Program.Owner.requireMargin a d pid 6005 s = LeanSVM.SvmStep.ok () t
+Program.BankWireHeader.header : ∀ (owner acc pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.OwnerWire.header owner acc pid)
+Program.BankWireHeader.silent : ∀ (owner ma id : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.OwnerWire.authorize owner ma id)
+Program.BankWireHeader.pair : ∀ (owner ma id msg width : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.OwnerWire.pair owner ma id msg width)
 @[reducible] def Program.BankWirePair.call : LeanSVM.Ptr →
   LeanSVM.Verify.SerializedAccSpec →
     LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
@@ -39561,7 +39596,10 @@ fun p a d len width =>
     (Program.OwnerPair.program p [a, d] len) (Program.OwnerPair.message p [a, d]) width
 @Program.BankWirePair.other : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec},
-  LeanSVM.Verify.ValidSerializedInput s p xs len → xs.length < 2 → Program.OwnerWire.entry p s = Program.Owner.entry p s
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 2 → Program.OwnerWire.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+Program.BankWirePair.enough : ∀ (s : LeanSVM.SvmState),
+  LeanSVM.SolanaM.require (decide (2 ≥ 2)) LeanSVM.Err.notEnoughAccountKeys s = LeanSVM.SvmStep.ok () s
 @Program.BankWirePair.take : ∀ {s : LeanSVM.SvmState} {q : LeanSVM.Ptr} {data : Venue.Wire.Bytes},
   Program.OwnerImage.BytesAt s q data → ∀ (n : Nat), Program.OwnerImage.BytesAt s q (List.take n data)
 @Program.BankWirePair.close : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec},
@@ -39576,9 +39614,6 @@ fun p a d len width =>
       49 ≤ len →
         List.take 8 (Program.BankWire.message s p [a, d] len) = Program.OwnerGrant.tag →
           Program.OwnerWire.entry p s = Program.BankWirePair.call p a d len 49 s
-@Program.BankWirePair.normal : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {a d : LeanSVM.Verify.SerializedAccSpec},
-  LeanSVM.Verify.ValidSerializedInput s p [a, d] len →
-    Program.BankWirePair.call p a d len len s = Program.Owner.entry p s
 @Program.BankWirePrepared.prepared : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime}
   {a d : LeanSVM.Verify.SerializedAccSpec},
   Program.BankPair.Invocation s p a d len r →
@@ -39589,8 +39624,10 @@ fun p a d len width =>
               (List.take (UInt64.toNat width) (Program.BankWire.message s p [a, d] len)) ∧
             Program.BankWirePair.call p a d len width s =
               if Venue.Owner.margin r (Program.BankPair.first s p a d) (Program.BankPair.second s p a d) = true then
-                Program.OwnerPair.select (Program.OwnerEntry.parent p [a, d]) (Program.OwnerPair.message p [a, d]) width
-                  t
+                if (width != 0) = true then
+                  Program.OwnerPair.select (Program.OwnerEntry.parent p [a, d]) (Program.OwnerPair.message p [a, d])
+                    width t
+                else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData t
               else LeanSVM.SvmStep.err 6005 t
 @Program.BankWirePrepared.auth : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {a d : LeanSVM.Verify.SerializedAccSpec} {width : LeanSVM.Ptr},
@@ -39758,14 +39795,23 @@ constructor:
       List.take 8 (Program.BankWire.message s p [addr, dst] len) = Program.OwnerRetire.closeTag →
         Program.OwnerWire.entry p s = LeanSVM.SvmStep.ok () t → Program.BankRetireEffect.Effect s t p addr dst len r
 @[reducible] def Program.BankWireExtra.check : LeanSVM.Ptr →
-  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
-fun p xs len =>
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun p xs len full =>
   Program.OwnerWire.extra (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
-    (Program.OwnerPair.program p xs len)
+    (Program.OwnerPair.program p xs len) full
 @Program.BankWireExtra.select : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec},
   LeanSVM.Verify.ValidSerializedInput s p xs len →
     2 < xs.length → Program.OwnerWire.entry p s = Program.OwnerWire.many p (UInt64.ofNat xs.length) s
+@Program.BankWireExtra.inspect : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    2 < xs.length →
+      8 ≤ len →
+        ∀ {full : Bool},
+          List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerRetire.closeTag ∧ full = true ∨
+              List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerGrant.tag ∧ full = decide (len ≥ 49) →
+            Program.OwnerWire.entry p s = Program.BankWireExtra.check p xs len full s
 @Program.BankWireExtra.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec},
   LeanSVM.Verify.ValidSerializedInput s p xs len →
@@ -39773,8 +39819,9 @@ fun p xs len =>
       8 ≤ len →
         List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerRetire.closeTag ∨
             List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerGrant.tag ∧ 49 ≤ len →
-          Program.OwnerWire.entry p s = Program.BankWireExtra.check p xs len s
-Program.BankWireWrong.silent : ∀ (a d pid : LeanSVM.Ptr), Program.BankTrace.Silent (Program.OwnerWire.extra a d pid)
+          Program.OwnerWire.entry p s = Program.BankWireExtra.check p xs len true s
+Program.BankWireWrong.silent : ∀ (a d pid : LeanSVM.Ptr) (full : Bool),
+  Program.BankTrace.Silent (Program.OwnerWire.extra a d pid full)
 @Program.BankWireWrong.denied : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec},
   LeanSVM.Verify.ValidSerializedInput s p xs len →
@@ -39870,7 +39917,7 @@ Program.BankWireWrong.silent : ∀ (a d pid : LeanSVM.Ptr), Program.BankTrace.Si
     Program.OwnerMargin.Initialized r o m →
       s.mem x = LeanSVM.ABI.nonDupMarker →
         s.readU8 (x + LeanSVM.ABI.accIsSignerOffset) ≠ 0 →
-          Program.BankFault.Report s (Program.OwnerWire.extra x y pid s)
+          Program.BankFault.Report s (Program.OwnerWire.extra x y pid true s)
             (if Venue.OwnerContract.Active r o m then some (Venue.OwnerFault.Fault.custom 6000)
             else some (Venue.OwnerFault.Fault.custom 6005))
 @Program.BankWireWrongCode.code : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
@@ -39947,3 +39994,60 @@ Program.BankWireWrong.silent : ∀ (a d pid : LeanSVM.Ptr), Program.BankTrace.Si
                       (if Venue.Owner.margin r o m = true then
                         Program.OwnerPair.select (Program.OwnerEntry.parent p xs) (Program.OwnerPair.message p xs) 49 t
                       else LeanSVM.SvmStep.err 6005 t)
+def Program.BankWireFramework.problem : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option LeanSVM.Ptr :=
+fun s x y id =>
+  have m := LeanSVM.AccountView.dataPtr y;
+  if s.mem y ≠ LeanSVM.ABI.nonDupMarker then some 2040
+  else
+    if s.readU8 (y + LeanSVM.ABI.accIsWritableOffset) = 0 then some 2000
+    else
+      if LeanSVM.Verify.readPubkey s (LeanSVM.AccountView.ownerPtr y) ≠ LeanSVM.Verify.readPubkey s id then
+        some LeanSVM.Err.illegalOwner
+      else
+        if s.readU64 (y + LeanSVM.ABI.accDataLenOffset) ≠ 1698 then some LeanSVM.Err.invalidAccountData
+        else
+          if s.readU64 m ≠ 3504297836228252056 then some LeanSVM.Err.invalidAccountData
+          else
+            if LeanSVM.Verify.readPubkey s (m + 42) ≠ LeanSVM.Verify.readPubkey s (LeanSVM.AccountView.keyPtr x) then
+              some LeanSVM.Err.invalidSeeds
+            else none
+Program.BankWireFramework.header : ∀ (s : LeanSVM.SvmState) (x y id : LeanSVM.Ptr),
+  Program.OwnerWire.header x y id s =
+    match Program.BankWireFramework.problem s x y id with
+    | none => LeanSVM.SvmStep.ok () s
+    | some e => LeanSVM.SvmStep.err e s
+def Program.BankWireFramework.firstError : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option LeanSVM.Ptr :=
+fun s x y id =>
+  if s.mem x ≠ LeanSVM.ABI.nonDupMarker then some LeanSVM.Err.invalidAccountData
+  else
+    if s.readU8 (x + LeanSVM.ABI.accIsSignerOffset) = 0 then some LeanSVM.Err.missingRequiredSignature
+    else Program.BankWireFramework.problem s x y id
+@Program.BankWireFramework.early : ∀ {s : LeanSVM.SvmState} {x y id code : LeanSVM.Ptr}
+  (tail : Unit → LeanSVM.SolanaM Unit),
+  Program.BankWireFramework.firstError s x y id = some code →
+    (LeanSVM.requireNonDup x >>= fun __r => do
+          LeanSVM.requireSigner x
+          Program.OwnerWire.authorize x y id
+          tail ())
+        s =
+      LeanSVM.SvmStep.err code s
+@Program.BankWireFramework.pair : ∀ {s : LeanSVM.SvmState} {x y id code : LeanSVM.Ptr} (msg width : LeanSVM.Ptr),
+  Program.BankWireFramework.firstError s x y id = some code →
+    Program.OwnerWire.pair x y id msg width s = LeanSVM.SvmStep.err code s
+@Program.BankWireFramework.extra : ∀ {s : LeanSVM.SvmState} {x y id code : LeanSVM.Ptr} (full : Bool),
+  Program.BankWireFramework.firstError s x y id = some code →
+    Program.OwnerWire.extra x y id full s = LeanSVM.SvmStep.err code s
+@Program.BankWireFramework.retirement : ∀ {s : LeanSVM.SvmState} {p len code : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      8 ≤ len →
+        List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerRetire.closeTag →
+          (if xs.length < 2 then some LeanSVM.Err.notEnoughAccountKeys
+              else
+                Program.BankWireFramework.firstError s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                  (Program.OwnerPair.program p xs len)) =
+              some code →
+            Program.OwnerWire.entry p s = LeanSVM.SvmStep.err code s

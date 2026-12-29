@@ -286,16 +286,22 @@ run_cmd do
             `BankRiskRefusal,`BankFundingPrefix,`BankFundingStop,
             `BankFundingLate,`BankFundingRefusal,
             `BankOwnerNames,`BankRetireRequest,`BankRetireLedger,
-            `BankRetireReuse,`OwnerWire,`BankWirePair,
-            `BankWirePrepared,`BankWireAction,`BankWireResult,
-            `BankWireSupport,`BankRetireEffect,`BankWireExtra,
-            `BankWireWrong,`BankRetireComplete,`BankWireReentry,
-            `BankWireFinancial,`BankWireWrongCode].contains mod do continue
+            `BankRetireReuse,`OwnerWire,`BankWireHeader,
+            `BankWirePair,`BankWirePrepared,`BankWireAction,
+            `BankWireResult,`BankWireSupport,`BankRetireEffect,
+            `BankWireExtra,`BankWireWrong,`BankRetireComplete,
+            `BankWireReentry,`BankWireFinancial,`BankWireWrongCode,
+            `BankWireFramework].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
         unless [``propext,``Classical.choice,``Quot.sound].contains ax do
           throwError "{name} depends on {ax}"
+  logInfo m!"Checked dependencies of {count} program and proof declarations."
+
+-- Bound the depth of each generated list independently of the total proof count.
+run_cmd do
+  let env ← getEnv
   for n in [``Program.OwnerProof.moveStep,``Program.OwnerProof.moveReadback,
       ``Program.OwnerProof.bumpStep,``Program.OwnerProof.nextReadback,
       ``Program.OwnerProof.checkLeg,``Program.OwnerProof.correctLeg,
@@ -455,8 +461,12 @@ run_cmd do
       ``Program.RegisterPositionEntry.readback,``Program.RegisterPositionEntry.committed,
       ``Program.RegisterPositionEntry.accepted,``Program.RegisterPositionEntry.receipt,
       ``Program.RegisterNode.ready,``Program.RegisterNode.paid,
-      ``Program.RegisterNode.funded,``Program.RegisterNode.allocate,
-      ``Program.RegisterRoot.host,``Program.RegisterRoot.step,
+      ``Program.RegisterNode.funded,``Program.RegisterNode.allocate] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.RegisterRoot.host,``Program.RegisterRoot.step,
       ``Program.RegisterRoot.written,``Program.RegisterTree.run,
       ``Program.RegisterTree.parts,``Program.RegisterTree.rootRoute,
       ``Program.RegisterRootEntry.finish,``Program.RegisterRootEntry.initial,
@@ -615,8 +625,12 @@ run_cmd do
       ``Program.FundDepth.capBound,``Program.FundDepth.fits,
       ``Program.FundSpec.build,``Program.FundSpec.check,
       ``Program.FundSpec.Spec.seq,``Program.FundSpec.Spec.map,
-      ``Program.FundSpec.skip,``Program.FundSpec.requireThen,
-      ``Program.FundSpec.loadThen,``Program.FundSpec.wordThen,
+      ``Program.FundSpec.skip,``Program.FundSpec.requireThen] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.FundSpec.loadThen,``Program.FundSpec.wordThen,
       ``Program.FundDeviation.absolute,``Program.FundDeviation.deviation,
       ``Program.FundDeviation.chosen,``Program.FundScratch.Layout.pos,
       ``Program.FundScratch.Layout.below,``Program.FundScratch.Layout.fit,
@@ -775,8 +789,12 @@ run_cmd do
       ``Program.FundClose.above,``Program.FundClose.images,
       ``Program.FundClose.run,``Program.FundCloseInput.space,
       ``Program.FundCloseInput.read,``Program.FundCloseInput.stamped,
-      ``Program.FundCloseStage.afterClock,``Program.FundCloseStage.run,
-      ``Program.FundFinish.parts,``Program.FundFinish.host,
+      ``Program.FundCloseStage.afterClock,``Program.FundCloseStage.run] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.FundFinish.parts,``Program.FundFinish.host,
       ``Program.FundFinish.timedRun,``Program.FundFinish.run,
       ``Program.FundFinalAdmission.listed,``Program.FundFinalAdmission.writeFlags,
       ``Program.FundFinalAdmission.checked,``Program.FundFinalRoute.route,
@@ -935,8 +953,12 @@ run_cmd do
       ``Program.CollectBridge.exact,``Program.CollectBridge.inputs,
       ``Program.CollectCopy.bytes,``Program.CollectCopy.copy,
       ``Program.CollectCopy.free,``Program.CollectCopy.pay,
-      ``Program.CollectCopy.zero,
-      ``Program.CollectLog.parts,``Program.CollectLog.owner,
+      ``Program.CollectCopy.zero] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.CollectLog.parts,``Program.CollectLog.owner,
       ``Program.CollectLog.amount,``Program.CollectEmit.logged,
       ``Program.CollectLogLevel.bind,``Program.CollectLogLevel.loop,
       ``Program.CollectLogLevel.copy,``Program.CollectLogLevel.body,
@@ -1095,8 +1117,12 @@ run_cmd do
       ``Program.CollectSearch.single,``Program.CollectSearch.skip,
       ``Program.CollectSearch.search,``Program.CollectLookup.derived,
       ``Program.CollectLookup.split,``Program.CollectLookup.shift,
-      ``Program.CollectLookup.bit,``Program.CollectLookup.stable,
-      ``Program.CollectLookup.bindStep,``Program.CollectLookup.after,
+      ``Program.CollectLookup.bit,``Program.CollectLookup.stable] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.CollectLookup.bindStep,``Program.CollectLookup.after,
       ``Program.CollectLookup.selected,``Program.CollectLookup.lookup,
       ``Program.CollectMask.value,``Program.CollectMask.allBits,
       ``Program.CollectMask.checked,``Program.CollectMask.complete,
@@ -1255,8 +1281,12 @@ run_cmd do
       ``Program.ReleaseLedger.result,``Program.ReleaseMoney.ledger,
       ``Program.ReleaseMoney.header,``Program.ReleaseMoney.balances,
       ``Program.ReleaseFinish.logged,``Program.ReleaseFinish.finish,
-      ``Program.ReleaseFinish.receipt,``Program.ReleaseContinuity.protect,
-      ``Program.ReleaseContinuity.advance,``Program.ReleaseBranch.decision,
+      ``Program.ReleaseFinish.receipt,``Program.ReleaseContinuity.protect] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.ReleaseContinuity.advance,``Program.ReleaseBranch.decision,
       ``Program.ReleaseBranch.receipt,``Program.ReleaseCarry.below,
       ``Program.ReleaseCarry.money,``Program.ReleaseCarry.outputs,
       ``Program.ReleaseEnd.optional,``Program.ReleaseEnd.parts,
@@ -1415,8 +1445,12 @@ run_cmd do
       ``Program.BankNoUse.owner,``Program.BankNoUse.incoming,
       ``Program.BankNoUse.newChild,``Program.BankNoUse.registry,
       ``Program.BankNoUse.isolated,``Program.BankNoUse.direct,
-      ``Program.BankNoUse.occupied,``Program.BankFlat.zero,
-      ``Program.BankFlat.leg,``Program.BankFlat.sum,
+      ``Program.BankNoUse.occupied,``Program.BankFlat.zero] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.BankFlat.leg,``Program.BankFlat.sum,
       ``Program.BankFlat.markets,``Program.BankFlat.flat,
       ``Program.BankExit.stillEmpty,``Program.BankExit.retired,
       ``Program.BankExit.inactive,``Program.BankExit.balanced,
@@ -1575,8 +1609,12 @@ run_cmd do
       ``Program.BankObservationCodes.refused,
       ``Program.BankSlices.splitAt,``Program.BankSlices.slice,
       ``Program.BankSlices.signed,``Program.BankSlices.clock,
-      ``Program.BankMarkFields.published,``Program.BankMarkFields.stored,
-      ``Program.BankMarkAccepted.facts,``Program.BankMarkReaders.current,
+      ``Program.BankMarkFields.published,``Program.BankMarkFields.stored] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.BankMarkAccepted.facts,``Program.BankMarkReaders.current,
       ``Program.BankMarkReaders.mark,``Program.BankMarkReaders.atDeadline,
       ``Program.BankMarkReaders.timely,``Program.BankMarkPair.closing,
       ``Program.BankMarkSettlement.priority,``Program.BankMarkFinish.host,
@@ -1734,23 +1772,33 @@ run_cmd do
       ``Program.BankOwnerNames.balances,``Program.BankRetireLedger.preservedSlots,
       ``Program.BankRetireLedger.absent,``Program.BankRetireLedger.stable,
       ``Program.BankRetireReuse.disabled,``Program.BankRetireReuse.stale,
-      ``Program.BankWirePair.other,``Program.BankWirePair.take,
-      ``Program.BankWirePair.close,``Program.BankWirePair.grant,
-      ``Program.BankWirePair.normal,``Program.BankWirePrepared.prepared,
+      ``Program.BankWireHeader.passes,``Program.BankWireHeader.agrees,
+      ``Program.BankWireHeader.accepts,``Program.BankWireHeader.header] do
+    unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
+
+run_cmd do
+  let env ← getEnv
+  for n in [``Program.BankWireHeader.silent,``Program.BankWireHeader.pair,
+      ``Program.BankWirePair.other,``Program.BankWirePair.enough,
+      ``Program.BankWirePair.take,``Program.BankWirePair.close,
+      ``Program.BankWirePair.grant,``Program.BankWirePrepared.prepared,
       ``Program.BankWirePrepared.auth,``Program.BankWirePrepared.required,
       ``Program.BankWireAction.retirement,``Program.BankWireAction.delegation,
       ``Program.BankWireResult.committed,``Program.BankWireResult.accepted,
       ``Program.BankWireSupport.closePath,``Program.BankWireSupport.grantPath,
       ``Program.BankWireSupport.refused,``Program.BankWireSupport.envelope,
       ``Program.BankWireSupport.mandate,``Program.BankRetireEffect.effect,
-      ``Program.BankWireExtra.select,``Program.BankWireExtra.route,
-      ``Program.BankWireWrong.silent,``Program.BankWireWrong.denied,
-      ``Program.BankRetireComplete.committed,``Program.BankRetireComplete.decision,
-      ``Program.BankRetireComplete.refused,``Program.BankRetireComplete.complete,
-      ``Program.BankWireReentry.decode,``Program.BankWireReentry.inactive,
-      ``Program.BankWireFinancial.retirement,``Program.BankWireFinancial.delegation,
-      ``Program.BankWireFinancial.next,``Program.BankWireWrongCode.order,
-      ``Program.BankWireWrongCode.code,``Program.OwnerRetire.preparedResult,
-      ``Program.OwnerGrant.fromPrefix,``Program.OwnerGrant.preparedResult] do
+      ``Program.BankWireExtra.select,``Program.BankWireExtra.inspect,
+      ``Program.BankWireExtra.route,``Program.BankWireWrong.silent,
+      ``Program.BankWireWrong.denied,``Program.BankRetireComplete.committed,
+      ``Program.BankRetireComplete.decision,``Program.BankRetireComplete.refused,
+      ``Program.BankRetireComplete.complete,``Program.BankWireReentry.decode,
+      ``Program.BankWireReentry.inactive,``Program.BankWireFinancial.retirement,
+      ``Program.BankWireFinancial.delegation,``Program.BankWireFinancial.next,
+      ``Program.BankWireWrongCode.order,``Program.BankWireWrongCode.code,
+      ``Program.OwnerRetire.preparedResult,``Program.OwnerGrant.fromPrefix,
+      ``Program.OwnerGrant.preparedResult,
+      ``Program.BankWireFramework.header,``Program.BankWireFramework.early,
+      ``Program.BankWireFramework.pair,``Program.BankWireFramework.extra,
+      ``Program.BankWireFramework.retirement] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
-  logInfo m!"Checked dependencies of {count} program and proof declarations."

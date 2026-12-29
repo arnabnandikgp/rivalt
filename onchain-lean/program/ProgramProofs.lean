@@ -94,3 +94,4 @@ import BankIndexReady
 import BankTermsHandoff
 import BankFundingRefusal
 import BankWireWrongCode
+import BankWireFramework

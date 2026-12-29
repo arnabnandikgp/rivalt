@@ -27,7 +27,10 @@ import * as c from "@rivalt/sdk/unified";
 import { withWithdrawalAccounts } from "@rivalt/sdk/v03-execution";
 import { signCanonicalInstructions } from "@rivalt/sdk";
 import { fundLocalWallet } from "./local-sol.js";
-import { svmInstructionError } from "./instruction-errors.js";
+import {
+  type ExpectedInstructionError,
+  svmInstructionError,
+} from "./instruction-errors.js";
 
 const elf = readFileSync(process.argv[2]);
 const ownerElf = process.argv[3] ? readFileSync(process.argv[3]) : undefined;
@@ -38,8 +41,9 @@ if (ownerElf)
   );
 const retirementsOnly = process.argv[4] === "--retirements";
 const countsOnly = process.argv[4] === "--owner-counts";
+const layoutsOnly = process.argv[4] === "--owner-layouts";
 const pairsOnly =
-  process.argv[4] === "--pairs" || retirementsOnly || countsOnly;
+  process.argv[4] === "--pairs" || retirementsOnly || countsOnly || layoutsOnly;
 if (pairsOnly) assert(ownerElf, "The two-account replay needs the owner ELF");
 const cashElf =
   !pairsOnly && process.argv[4] ? readFileSync(process.argv[4]) : undefined;
@@ -134,6 +138,8 @@ type Case = {
   obligationIndex?: number;
   suffix?: number;
   extraAccounts?: number;
+  layout?: keyof typeof layoutErrors;
+  grantLength?: number;
   carryRetirement?: "save" | "read";
   flags?: number;
   expiry?: bigint;
@@ -157,7 +163,7 @@ type Case = {
   marginSeq?: bigint;
   closed?: boolean;
   session?: boolean;
-  error?: number;
+  error?: ExpectedInstructionError;
 };
 const baseline: Case[] = [
   ...Array.from({ length: 16 }, (_, count) =>
@@ -1011,13 +1017,79 @@ if (countsOnly) {
           });
         }
 }
-const cases = countsOnly
-  ? counts
-  : retirementsOnly
-    ? retirements
-    : pairsOnly
-      ? pairs
-      : baseline;
+const layoutErrors = {
+  none: "NotEnoughAccountKeys",
+  one: "NotEnoughAccountKeys",
+  unsigned: "MissingRequiredSignature",
+  readonly: 2000,
+  alias: 2040,
+  account: "IllegalOwner",
+  record: "InvalidAccountData",
+  authority: "InvalidSeeds",
+} as const;
+const layouts: Case[] = [];
+if (layoutsOnly) {
+  for (const layout of Object.keys(
+    layoutErrors,
+  ) as (keyof typeof layoutErrors)[])
+    for (const input of [filled, change])
+      for (const suffix of [0, 1]) {
+        layouts.push({
+          ...input,
+          layout,
+          suffix,
+          name: [input.operation, layout, suffix].join("-"),
+          error: layoutErrors[layout],
+        });
+      }
+}
+if (layoutsOnly) {
+  for (let grantLength = 8; grantLength < 49; grantLength++) {
+    layouts.push({
+      ...change,
+      grantLength,
+      name: "delegate-length-" + grantLength,
+      error: "InvalidInstructionData",
+    });
+  }
+  for (const layout of [
+    "none",
+    "one",
+    "unsigned",
+    "readonly",
+    "alias",
+  ] as const)
+    layouts.push({
+      ...change,
+      layout,
+      grantLength: 48,
+      name: "short-" + layout,
+      error: layoutErrors[layout],
+    });
+  layouts.push({
+    ...change,
+    closed: true,
+    grantLength: 8,
+    name: "short-closed",
+    error: 6005,
+  });
+  layouts.push({
+    ...change,
+    extraAccounts: 1,
+    grantLength: 48,
+    name: "short-extra",
+    error: "InvalidInstructionData",
+  });
+}
+const cases = layoutsOnly
+  ? layouts
+  : countsOnly
+    ? counts
+    : retirementsOnly
+      ? retirements
+      : pairsOnly
+        ? pairs
+        : baseline;
 
 async function compare(t: Case) {
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
@@ -1409,8 +1481,10 @@ async function compare(t: Case) {
           ...new Uint8Array(t.suffix).fill(t.suffix === 1 ? 0 : 0xa5),
         ]),
       }
-    : core;
-  const ix = t.extraAccounts
+    : t.grantLength
+      ? { ...core, data: core.data!.slice(0, t.grantLength) }
+      : core;
+  const expanded = t.extraAccounts
     ? {
         ...payload,
         accounts: [
@@ -1422,6 +1496,31 @@ async function compare(t: Case) {
         ],
       }
     : payload;
+  const ix = (() => {
+    if (!t.layout) return expanded;
+    const [o, m] = payload.accounts!;
+    const accounts = (() => {
+      switch (t.layout) {
+        case "none":
+          return [];
+        case "one":
+          return [o];
+        case "unsigned":
+          return [{ address: owner.address, role: 0 as const }, m];
+        case "readonly":
+          return [o, { address: margin, role: 0 as const }];
+        case "alias":
+          return [o, { address: owner.address, role: 1 as const }];
+        case "account":
+          return [o, { address: wallet, role: 1 as const }];
+        case "record":
+          return [o, { address: domain, role: 1 as const }];
+        case "authority":
+          return [{ address: payer.address, role: 2 as const }, m];
+      }
+    })();
+    return { ...payload, accounts };
+  })();
   const signed = await signCanonicalInstructions(
     {
       async getLatestBlockhash() {
@@ -1438,7 +1537,9 @@ async function compare(t: Case) {
       heapSize: 256 * 1024,
       loadedAccountsDataSizeLimit: 32 * 1024 * 1024,
     },
-    [owner],
+    t.layout === "none" || t.layout === "unsigned" || t.layout === "authority"
+      ? []
+      : [owner],
   );
   const wire = signed.transaction.serialize();
   const tx = getTransactionDecoder().decode(wire);
@@ -1522,7 +1623,7 @@ async function compare(t: Case) {
     out instanceof FailedTransactionMetadata ? svmInstructionError(out) : null;
   assert.deepEqual(
     error,
-    t.error === undefined ? null : { Custom: t.error },
+    typeof t.error === "number" ? { Custom: t.error } : (t.error ?? null),
     t.name,
   );
   const post = instructionAccountIndices.map((i) => {
@@ -1581,7 +1682,7 @@ async function compare(t: Case) {
   }
   const cu = Number(meta.computeUnitsConsumed());
   assert(cu > 0 && cu <= 1_400_000);
-  if (retirementsOnly || countsOnly) {
+  if (retirementsOnly || countsOnly || layoutsOnly) {
     assert.deepEqual(svm.getAccount(owner.address), beforeOwner, t.name);
     assert(beforeMargin.exists);
     const image = Buffer.from(beforeMargin.data);
@@ -1742,7 +1843,10 @@ const external = results.filter(
   (r) => !countsOnly && r.bank.accounts.length >= 9,
 );
 assert.equal(external.length + ownerResults.length, results.length);
-if (countsOnly) {
+if (layoutsOnly) {
+  assert.equal(results.length, 80);
+  assert(results.every((r) => r.error !== undefined && r.leanCu > 0));
+} else if (countsOnly) {
   assert.equal(results.length, 32);
   assert(results.every((r) => r.bank.accounts.length > 2 && r.leanCu > 0));
 } else if (pairsOnly) {
