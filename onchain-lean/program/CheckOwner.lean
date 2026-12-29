@@ -406,7 +406,10 @@ run_cmd do
             `BankReleaseTable,`BankReleaseAdmission,`BankReleaseAuthority,
             `BankReleasePrefix,`BankReleaseWitness,`BankReleaseAllocate,
             `BankReleaseBoot,`BankReleaseWindow,`BankReleaseSite,
-            `BankReleaseLookup,`BankReleaseRow,`BankReleasePrepare].contains mod do continue
+            `BankReleaseLookup,`BankReleaseRow,`BankReleasePrepare,
+            `BankReleaseMember,`BankReleaseClass,`BankReleaseGuard,
+            `BankReleaseCarry,`BankReleaseAfter,`BankReleaseParent,
+            `BankReleaseOff].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2471,5 +2474,17 @@ run_cmd do
       ``Program.BankReleaseRow.leg,``Program.BankReleaseRow.totals,
       ``Program.BankReleaseRow.frame,``Program.BankReleasePrepare.splitSettle,
       ``Program.BankReleasePrepare.route,``Program.BankReleasePrepare.accepted,
-      ``Program.BankReleasePrepare.priced,``Program.BankReleasePrepare.refused] do
+      ``Program.BankReleasePrepare.priced,``Program.BankReleasePrepare.refused,
+      ``Program.BankReleaseMember.checked,``Program.BankReleaseMember.current,
+      ``Program.BankReleaseClass.funded,``Program.BankReleaseClass.built,
+      ``Program.BankReleaseClass.prior,``Program.BankReleaseClass.inactive,
+      ``Program.BankReleaseGuard.before,``Program.BankReleaseGuard.one,
+      ``Program.BankReleaseGuard.necessary,``Program.BankReleaseGuard.refused,
+      ``Program.BankReleaseGuard.reach,``Program.BankReleaseCarry.retained,
+      ``Program.BankReleaseCarry.row,``Program.BankReleaseCarry.totals,
+      ``Program.BankReleaseCarry.signed,``Program.BankReleaseAfter.settled,
+      ``Program.BankReleaseAfter.nextInputs,``Program.BankReleaseAfter.inactive,
+      ``Program.BankReleaseParent.preserved,``Program.BankReleaseParent.inputs,
+      ``Program.BankReleaseParent.decision,``Program.BankReleaseOff.entry,
+      ``Program.BankReleaseOff.funded,``Program.BankReleaseOff.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
