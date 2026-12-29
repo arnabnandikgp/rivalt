@@ -1,5 +1,5 @@
 import Lean.Data.Json
-import Venue.Engine
+import Venue.OwnerEnvelope
 
 /-! Host adapter. Keys and PDA witnesses come from the signed fixture builder.
 A bank contains only initialized, unfrozen, ordinary classic token accounts. -/
@@ -65,7 +65,7 @@ def fixture (b : Bank) : Except String Json := do
   let mut reason := Json.null
   match op.family with
   | .owner =>
-    reason := match OwnerFault.first (OwnerFault.checks r now b.ix accounts) with
+    reason := match OwnerFault.first (OwnerFault.checks r now (OwnerEnvelope.arguments accounts b.ix) accounts) with
       | none => Json.null
       | some .framework => toJson "framework"
       | some (.custom n) => toJson n
@@ -82,7 +82,7 @@ def fixture (b : Bank) : Except String Json := do
     guard ([a,d,e,f].all (·.length == 32))
     return ⟨asKey a, asKey d, asKey e, asKey f⟩
   let input : Engine.Inputs := ⟨⟨r,fun _ => none,now⟩,directory,host,0,fun _ => none,fun _ => none⟩
-  let report := Engine.dispatch input b.ix accounts
+  let report := OwnerEnvelope.dispatch input b.ix accounts
   let calls := report.transfer.toList.map fun c =>
     Json.mkObj [("program", toJson (asBytes c.program)),
       ("accounts", toJson ([c.source,c.mint,c.destination,c.authority].map asBytes)),

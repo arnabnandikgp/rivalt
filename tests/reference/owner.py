@@ -2,7 +2,8 @@
 
 Only the original signed bank projection enters here. The fixture supplies
 addresses, privileges and the local clock. This is a model of the six
-canonical instructions on initialized accounts, not Anchor framing.
+instructions on initialized accounts. The two fixed owner tuples allow
+trailing signed bytes, matching the local Rust decoder.
 """
 import json
 import struct
@@ -111,6 +112,8 @@ def execute(bank, images):
     ix = bytes(bank["ix"])
     name = next(n for n in OPERATIONS if tag("global", n) == ix[:8])
     payload = ix[8:]
+    if name in ("close_empty_margin", "set_delegate"):
+        payload = payload[:OPERATIONS[name]]
     if len(payload) != OPERATIONS[name]:
         raise ValueError("unexpected instruction length")
     isolated = name in ("move_isolated_cash", "close_isolated_position")

@@ -93,3 +93,4 @@ import BankSampleCodes
 import BankIndexReady
 import BankTermsHandoff
 import BankFundingRefusal
+import BankWireFinancial

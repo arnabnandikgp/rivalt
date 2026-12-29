@@ -36,7 +36,8 @@ if (ownerElf)
     readFileSync("onchain-lean/program/owner.sha256", "utf8").trim(),
     createHash("sha256").update(ownerElf).digest("hex") + "  owner.so",
   );
-const pairsOnly = process.argv[4] === "--pairs";
+const retirementsOnly = process.argv[4] === "--retirements";
+const pairsOnly = process.argv[4] === "--pairs" || retirementsOnly;
 if (pairsOnly) assert(ownerElf, "The two-account replay needs the owner ELF");
 const cashElf =
   !pairsOnly && process.argv[4] ? readFileSync(process.argv[4]) : undefined;
@@ -128,6 +129,9 @@ type Case = {
   delegateKey?: number;
   replaceDelegate?: boolean;
   finalObligation?: (typeof obligations)[number];
+  obligationIndex?: number;
+  suffix?: number;
+  carryRetirement?: "save" | "read";
   flags?: number;
   expiry?: bigint;
   positionClaim?: bigint;
@@ -905,7 +909,82 @@ const pairs: Case[] = [
     error: 6012,
   })),
 ];
-const cases = pairsOnly ? pairs : baseline;
+// Keep the exact closed account, including the unused tail and the old
+// delegate. Each reuse starts a fresh signed bank with that returned image.
+const retirements: Case[] = [];
+if (retirementsOnly) {
+  for (let count = 0; count <= 16; count++) {
+    const input: Case = {
+      ...filled,
+      name: "retire-length-" + count,
+      id: count,
+      mode: count === 0 ? 0 : 1,
+      count,
+      marginSeq: count === 16 ? high - 1n : BigInt(count),
+      replaceDelegate: true,
+    };
+    retirements.push(
+      { ...input, carryRetirement: "save" },
+      {
+        ...input,
+        name: "retire-repeat-" + count,
+        carryRetirement: "read",
+        error: 6005,
+      },
+      {
+        ...input,
+        name: "retire-regrant-" + count,
+        operation: "delegate",
+        flags: 1,
+        carryRetirement: "read",
+        error: 6005,
+      },
+    );
+  }
+  // The Rust handler consumes only the fixed argument prefix. Include
+  // a 49-byte close so total length alone cannot select a delegate grant.
+  for (const suffix of [1, 41, 42, 256]) {
+    retirements.push(
+      {
+        ...filled,
+        name: "retire-suffix-" + suffix,
+        id: 16 + suffix,
+        count: 0,
+        marginSeq: 0n,
+        suffix,
+        carryRetirement: "save",
+      },
+      { ...change, name: "grant-suffix-" + suffix, suffix },
+      {
+        ...filled,
+        name: "retire-owed-suffix-" + suffix,
+        suffix,
+        held: 1n,
+        error: 6012,
+      },
+      {
+        ...change,
+        name: "grant-expired-suffix-" + suffix,
+        suffix,
+        expiry: 0n,
+        error: 6001,
+      },
+    );
+  }
+  for (const field of obligations) {
+    for (let i = 0; i < 16; i++) {
+      retirements.push({
+        ...filled,
+        name: "retire-single-" + field + "-" + i,
+        finalObligation: field,
+        obligationIndex: i,
+        error: 6012,
+      });
+    }
+  }
+}
+const closedAccounts = new Map<Address, Uint8Array>();
+const cases = retirementsOnly ? retirements : pairsOnly ? pairs : baseline;
 
 async function compare(t: Case) {
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
@@ -986,7 +1065,11 @@ async function compare(t: Case) {
                 ? unit
                 : -unit,
         funding: t.mixed ? unit / 8n : 0n,
-        generation: t.operation === "attach" ? BigInt(market + 2) : 1n,
+        generation: retirementsOnly
+          ? high - BigInt(market)
+          : t.operation === "attach"
+            ? BigInt(market + 2)
+            : 1n,
         reservations: t.operation === "attach" && t.mixed ? BigInt(market) : 0n,
         openOrders:
           t.operation === "attach" && t.mixed
@@ -998,8 +1081,9 @@ async function compare(t: Case) {
   if (t.finalObligation) {
     assert.equal(slots.length, 16);
     const field = t.finalObligation;
-    if (field === "openOrders") slots[15].openOrders = 1;
-    else slots[15][field] = 1n;
+    const index = t.obligationIndex ?? 15;
+    if (field === "openOrders") slots[index].openOrders = 1;
+    else slots[index][field] = 1n;
   }
   const debts = slots.map((x) => {
     const realized = x.trading + x.funding - x.q * (t.mixed ? unit / 4n : 0n);
@@ -1025,7 +1109,10 @@ async function compare(t: Case) {
     t.operation === "closePosition";
   // The encoder ends at the session. An insertion must preserve all unused tail bytes.
   const existingDelegate = t.replaceDelegate || t.flags === 0;
-  const marginBytes = Buffer.alloc(1698, t.operation === "attach" ? 0xa5 : 0);
+  const marginBytes = Buffer.alloc(
+    1698,
+    t.operation === "attach" || retirementsOnly ? 0xa5 : 0,
+  );
   marginBytes.set(
     c.getMarginEncoder().encode({
       version: 7,
@@ -1048,6 +1135,11 @@ async function compare(t: Case) {
       liquidationSession: t.session ? 1n : 0n,
     }),
   );
+  if (t.carryRetirement === "read") {
+    const closed = closedAccounts.get(margin);
+    assert(closed);
+    marginBytes.set(closed);
+  }
   put(margin, marginBytes);
   if (t.operation === "transfer") {
     const dest = Buffer.alloc(1698);
@@ -1235,7 +1327,7 @@ async function compare(t: Case) {
       }),
     );
   const ownerIx = { owner: signedOwner, margin, position };
-  const ix = (() => {
+  const core = (() => {
     switch (t.operation) {
       case "attach":
         return c.getAttachCrossMarketInstruction({ ...ownerIx, market });
@@ -1276,6 +1368,15 @@ async function compare(t: Case) {
         return cashIx;
     }
   })();
+  const ix = t.suffix
+    ? {
+        ...core,
+        data: Uint8Array.from([
+          ...core.data!,
+          ...new Uint8Array(t.suffix).fill(t.suffix === 1 ? 0 : 0xa5),
+        ]),
+      }
+    : core;
   const signed = await signCanonicalInstructions(
     {
       async getLatestBlockhash() {
@@ -1368,6 +1469,8 @@ async function compare(t: Case) {
       assert.deepEqual(compiled.getAccount(address), a, t.name);
     }
   }
+  const beforeMargin = svm.getAccount(margin);
+  const beforeOwner = svm.getAccount(owner.address);
   const out = svm.sendTransaction(tx);
   const meta = out instanceof FailedTransactionMetadata ? out.meta() : out;
   const error =
@@ -1433,6 +1536,28 @@ async function compare(t: Case) {
   }
   const cu = Number(meta.computeUnitsConsumed());
   assert(cu > 0 && cu <= 1_400_000);
+  if (retirementsOnly) {
+    assert.deepEqual(svm.getAccount(owner.address), beforeOwner, t.name);
+    assert(beforeMargin.exists);
+    const image = Buffer.from(beforeMargin.data);
+    if (
+      t.carryRetirement === "save" ||
+      (t.operation === "delegate" && !error)
+    ) {
+      if (t.operation === "closeMargin") image[82] = 1;
+      else image.set(instructionData.slice(8, 49), 109);
+      image.writeBigUInt64LE(marginSeq + 1n, 101);
+    }
+    if (t.carryRetirement === "save") {
+      assert(!closedAccounts.has(margin));
+      closedAccounts.set(margin, Uint8Array.from(post[1]));
+    }
+    assert.deepEqual(
+      svm.getAccount(margin),
+      { ...beforeMargin, data: Uint8Array.from(image) },
+      t.name,
+    );
+  }
   if (t.error !== undefined) {
     assert.deepEqual(
       post,
@@ -1569,7 +1694,10 @@ for (const [i, r] of ownerResults.entries()) {
 const external = results.filter((r) => r.bank.accounts.length >= 9);
 assert.equal(external.length + ownerResults.length, results.length);
 if (pairsOnly) {
-  assert.equal(results.length, 17);
+  if (retirementsOnly) {
+    assert.equal(closedAccounts.size, 17 + 4);
+    assert.equal(results.length, 17 * 3 + 16 * 7 + 4 * 4);
+  } else assert.equal(results.length, 17);
   assert.equal(external.length, 0);
   assert(results.every((r) => r.bank.accounts.length === 2 && r.leanCu > 0));
 }

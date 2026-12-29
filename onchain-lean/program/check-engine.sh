@@ -45,7 +45,7 @@ if "$proofs_only"; then
 fi
 (
   export LEAN_PATH="$build_path"
-  "$bin/lean-svm" build Owner Program.Owner.entry --certify -o "$out/owner.so"
+  "$bin/lean-svm" build OwnerWire Program.OwnerWire.entry --certify -o "$out/owner.so"
   "$bin/lean-svm" build Govern Program.Govern.entry --certify -o "$out/govern.so"
   "$bin/lean-svm" build Create Program.Create.entry --certify -o "$out/create.so"
   "$bin/lean-svm" build Register Program.Register.entry --certify -o "$out/register.so"
@@ -59,6 +59,8 @@ fi
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
 node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --pairs \
   | tee "$out/pairs.log"
+node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --retirements \
+  | tee "$out/retirements.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" --governance \
   | tee "$out/governance.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" \
@@ -77,8 +79,9 @@ if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
   failed=0
-  for mod in Owner Govern Create Register Observe Activate Fund Cash Release; do
+  for mod in OwnerWire Govern Create Register Observe Activate Fund Cash Release; do
     name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
+    if [[ $mod == OwnerWire ]]; then name=owner; fi
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
       >"$out/$name.diag" 2>&1 || failed=1
     "$bin/lean-svm" certify "$mod" "Program.$mod.entry" --so "$out/$name.so" --kernel-proof \

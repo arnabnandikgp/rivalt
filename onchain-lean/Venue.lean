@@ -28,6 +28,7 @@ import Venue.OwnerFrame
 import Venue.OwnerFault
 import Venue.OwnerBook
 import Venue.Engine
+import Venue.OwnerEnvelope
 import Venue.GovernContract
 import Venue.Rent
 import Venue.Placement

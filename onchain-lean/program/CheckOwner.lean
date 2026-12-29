@@ -284,7 +284,12 @@ run_cmd do
             `BankSetupHost,`BankCreateAttempt,`BankCreateReturn,
             `BankCreateStop,`BankSetupStop,`BankRiskPrefix,
             `BankRiskRefusal,`BankFundingPrefix,`BankFundingStop,
-            `BankFundingLate,`BankFundingRefusal].contains mod do continue
+            `BankFundingLate,`BankFundingRefusal,
+            `BankOwnerNames,`BankRetireRequest,`BankRetireLedger,
+            `BankRetireReuse,`OwnerWire,`BankWirePair,
+            `BankWirePrepared,`BankWireAction,`BankWireResult,
+            `BankWireSupport,`BankRetireEffect,`BankRetireComplete,
+            `BankWireReentry,`BankWireFinancial].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1722,6 +1727,26 @@ run_cmd do
       ``Program.BankFundingPrefix.first,``Program.BankFundingPrefix.second,
       ``Program.BankFundingStop.stopFirst,``Program.BankFundingStop.stopSecond,
       ``Program.BankFundingStop.both,``Program.BankFundingLate.afterBoth,
-      ``Program.BankFundingRefusal.refused] do
+      ``Program.BankFundingRefusal.refused,
+      ``Program.BankOwnerNames.originals,``Program.BankOwnerNames.names,
+      ``Program.BankOwnerNames.accounts,``Program.BankOwnerNames.balance,
+      ``Program.BankOwnerNames.balances,``Program.BankRetireLedger.preservedSlots,
+      ``Program.BankRetireLedger.absent,``Program.BankRetireLedger.stable,
+      ``Program.BankRetireReuse.disabled,``Program.BankRetireReuse.stale,
+      ``Program.BankWirePair.other,``Program.BankWirePair.take,
+      ``Program.BankWirePair.close,``Program.BankWirePair.grant,
+      ``Program.BankWirePair.normal,``Program.BankWirePrepared.prepared,
+      ``Program.BankWirePrepared.auth,``Program.BankWirePrepared.required,
+      ``Program.BankWireAction.retirement,``Program.BankWireAction.delegation,
+      ``Program.BankWireResult.committed,``Program.BankWireResult.accepted,
+      ``Program.BankWireSupport.closePath,``Program.BankWireSupport.grantPath,
+      ``Program.BankWireSupport.refused,``Program.BankWireSupport.envelope,
+      ``Program.BankWireSupport.mandate,``Program.BankRetireEffect.effect,
+      ``Program.BankRetireComplete.committed,``Program.BankRetireComplete.decision,
+      ``Program.BankRetireComplete.refused,``Program.BankRetireComplete.complete,
+      ``Program.BankWireReentry.decode,``Program.BankWireReentry.inactive,
+      ``Program.BankWireFinancial.retirement,``Program.BankWireFinancial.delegation,
+      ``Program.BankWireFinancial.next,``Program.OwnerRetire.preparedResult,
+      ``Program.OwnerGrant.fromPrefix,``Program.OwnerGrant.preparedResult] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

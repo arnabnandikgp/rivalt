@@ -96,19 +96,20 @@ theorem write {t : SvmState} {p : Ptr} {m : Raw}
   have same := (overwrite (write64 m.data 101 seq) [1] 82 (by rw [len]; decide)).1
   exact ⟨StoreImage.compose rev flag same.symm,same.trans len⟩
 
-theorem agrees {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
-    {r : Runtime} {o m : Raw}
-    (link : Linked s p xs r o m 8 closeTag) (init : Initialized r o m) (now : RiskWire.Clock) :
-    Matches s p xs r now o m closeTag (Owner.entry p s) := by
-  obtain ⟨t,ready,step⟩ := prepared link init
+theorem preparedResult {s t : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
+    {r : Runtime} {o m : Raw} (ready : Ready s t p xs m closeTag)
+    (ms : m.data.length = 1698) (init : Initialized r o m) (now : RiskWire.Clock) :
+    Matches s p xs r now o m closeTag
+      (if Venue.Owner.margin r o m then select (parent p xs) (message p xs) 8 t
+       else .err 6005 t) := by
   have tag : t.readU64 (message p xs) = 0x65c98451b3bd65eb :=
     (AccountImage.tagEq ready.ix (by decide) _).mpr (by decide)
-  rw [step,closeStep _ _ _ tag]
+  rw [closeStep _ _ _ tag]
   have first := trace r now o m
   cases active : Venue.Owner.margin r o m
   · apply failure ready.trace
     rw [first,active]; rfl
-  rw [ite_eq_left rfl,result ready.margin link.size init.count]
+  rw [ite_eq_left rfl,result ready.margin ms init.count]
   cases ok : allowed m
   · apply failure ready.trace
     rw [first,active,ok]; rfl
@@ -121,8 +122,16 @@ theorem agrees {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     have permitted : Venue.Owner.closeMargin m = some (closed m next) := by
       unfold allowed at ok
       simp [Venue.Owner.closeMargin,ok,seq,closed,guard]
-    obtain ⟨writes,size⟩ := write ready.margin link.size next
+    obtain ⟨writes,size⟩ := write ready.margin ms next
     apply success (out := closed m next) ready.above.keep ready.trace writes size
     simp [Membership.dispatch,Venue.Owner.dispatch,active,permitted,closeTag,guard]
+
+theorem agrees {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
+    {r : Runtime} {o m : Raw}
+    (link : Linked s p xs r o m 8 closeTag) (init : Initialized r o m) (now : RiskWire.Clock) :
+    Matches s p xs r now o m closeTag (Owner.entry p s) := by
+  obtain ⟨t,ready,step⟩ := prepared link init
+  rw [step]
+  exact preparedResult ready link.size init now
 
 end Program.OwnerRetire

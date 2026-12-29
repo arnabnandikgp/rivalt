@@ -60,6 +60,34 @@ theorem written {t : SvmState} {p ix : Ptr} {m : Raw} {data : Bytes}
     · exact quietCopy u _ _ _
   exact ⟨StoreImage.compose rev copied same.symm,same.trans long⟩
 
+theorem fromPrefix {s t : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
+    {m : Raw} {data : Bytes} {now : RiskWire.Clock}
+    (len : data.length = 49) (ms : m.data.length = 1698)
+    (aboveM : s.stackSp.toNat ≤ (parent p xs).toNat)
+    (aboveIx : s.stackSp.toNat ≤ (message p xs).toNat) (ready : Ready s t p xs m data)
+    (aligned : Aligned s) (clock : s.unixTimestamp.toBitVec.toInt = now.time) :
+    ∃ c, BytesAt c (parent p xs) m.data ∧ BytesAt c (message p xs) data ∧
+      (∀ x : Ptr, s.stackSp.toNat ≤ x.toNat → c.mem x = s.mem x) ∧
+      traceOf c = traceOf s ∧
+      Owner.delegate (parent p xs) (message p xs) t =
+        OwnerDelegate.authorize (parent p xs) (message p xs)
+          (OwnerDelegate.approved m data now.time) c := by
+  have image := OwnerRead.delegate ready.ix len
+  by_cases flag : t.readU8 (message p xs+48) = 0
+  · exact ⟨t,ready.margin,ready.ix,ready.above.keep,ready.trace,
+      OwnerDelegate.revoke image flag _ _ _⟩
+  obtain ⟨call,frame,same,read⟩ := timestamp aligned ready.level
+  have le : t.stackSp.toNat ≤ s.stackSp.toNat := by have := ready.level; omega
+  have ma := OwnerScratch.keepInput ready.margin (Nat.le_trans le aboveM) frame
+  have ins := OwnerScratch.keepInput ready.ix (Nat.le_trans le aboveIx) frame
+  refine ⟨stamp t,ma,ins,fun x hi => (frame.keep _ (Nat.le_trans le hi)).trans
+    (ready.above.keep x hi),same.trans ready.trace,?_⟩
+  have alloc : stackAlloc 40 t = .ok (buffer t) {t with stackSp := buffer t} := rfl
+  have kind : (stamp t).readU8 (parent p xs+79) = byte m 79 :=
+    AccountImage.asByte ma 79 (by rw [ms]; decide)
+  have time : t.unixTimestamp = s.unixTimestamp := congrArg Prod.fst ready.trace
+  rw [OwnerDelegate.issue image flag m alloc call kind,read,time,clock]
+
 theorem authorized {s t : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {o m : Raw} {data : Bytes} {now : RiskWire.Clock}
     (link : Linked s p xs r o m 49 data) (ready : Ready s t p xs m data)
@@ -70,21 +98,7 @@ theorem authorized {s t : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
       Owner.delegate (parent p xs) (message p xs) t =
         OwnerDelegate.authorize (parent p xs) (message p xs)
           (OwnerDelegate.approved m data now.time) c := by
-  have image := OwnerRead.delegate ready.ix link.length
-  by_cases flag : t.readU8 (message p xs+48) = 0
-  · exact ⟨t,ready.margin,ready.ix,ready.above.keep,ready.trace,
-      OwnerDelegate.revoke image flag _ _ _⟩
-  obtain ⟨call,frame,same,read⟩ := timestamp aligned ready.level
-  have le : t.stackSp.toNat ≤ s.stackSp.toNat := by have := ready.level; omega
-  have ma := OwnerScratch.keepInput ready.margin (Nat.le_trans le link.aboveM) frame
-  have ins := OwnerScratch.keepInput ready.ix (Nat.le_trans le link.aboveIx) frame
-  refine ⟨stamp t,ma,ins,fun x hi => (frame.keep _ (Nat.le_trans le hi)).trans
-    (ready.above.keep x hi),same.trans ready.trace,?_⟩
-  have alloc : stackAlloc 40 t = .ok (buffer t) {t with stackSp := buffer t} := rfl
-  have kind : (stamp t).readU8 (parent p xs+79) = byte m 79 :=
-    AccountImage.asByte ma 79 (by rw [link.size]; decide)
-  have time : t.unixTimestamp = s.unixTimestamp := congrArg Prod.fst ready.trace
-  rw [OwnerDelegate.issue image flag m alloc call kind,read,time,clock]
+  exact fromPrefix link.length link.size link.aboveM link.aboveIx ready aligned clock
 
 abbrev tag : Bytes := [242,30,46,76,108,235,128,181]
 
@@ -100,26 +114,28 @@ theorem trace (r : Runtime) (now : RiskWire.Clock) (o m : Raw) (data : Bytes)
     OwnerDelegate.approved,OwnerDelegate.address]
   rfl
 
-theorem agrees {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
+theorem preparedResult {s t : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {o m : Raw} {data : Bytes} {now : RiskWire.Clock}
-    (link : Linked s p xs r o m 49 data) (init : Initialized r o m)
+    (ready : Ready s t p xs m data) (len : data.length = 49) (ms : m.data.length = 1698)
+    (aboveM : s.stackSp.toNat ≤ (parent p xs).toNat)
+    (aboveIx : s.stackSp.toNat ≤ (message p xs).toNat)
     (request : data.take 8 = tag)
     (apart : (parent p xs).toNat+1698 ≤ (message p xs).toNat)
     (aligned : Aligned s) (clock : s.unixTimestamp.toBitVec.toInt = now.time) :
-    OwnerRetire.Matches s p xs r now o m data (Owner.entry p s) := by
-  obtain ⟨t,ready,step⟩ := prepared link init
-  have len : data.length = 49 := link.length
+    OwnerRetire.Matches s p xs r now o m data
+      (if Venue.Owner.margin r o m then select (parent p xs) (message p xs) 49 t
+       else .err 6005 t) := by
   have discriminator : t.readU64 (message p xs) = 0xb580eb6c4c2e1ef2 :=
     (AccountImage.tagEq ready.ix (by omega) _).mpr request
-  rw [step,OwnerPair.delegateStep _ _ _ discriminator]
+  rw [OwnerPair.delegateStep _ _ _ discriminator]
   have first := trace r now o m data request len
   cases active : Venue.Owner.margin r o m
   · apply OwnerRetire.failure ready.trace
     rw [first,active]; rfl
-  obtain ⟨c,ma,ins,keep,silent,auth⟩ := authorized link ready aligned clock
+  obtain ⟨c,ma,ins,keep,silent,auth⟩ := fromPrefix len ms aboveM aboveIx ready aligned clock
   have valid := layout (parent p xs) (message p xs) apart (by rw [← len]; exact ins.fits)
   have rev : c.readU64 (parent p xs+101) = word m 101 :=
-    OwnerRead.wordAt ma 101 (by rw [link.size]; decide)
+    OwnerRead.wordAt ma 101 (by rw [ms]; decide)
   rw [ite_eq_left rfl,auth,OwnerBytes.delegateStep _ _ _ _ valid,rev]
   cases ok : OwnerDelegate.approved m data now.time
   · apply OwnerRetire.failure silent
@@ -133,9 +149,20 @@ theorem agrees {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     have permitted : Venue.Owner.delegate m data now.time = some (granted m next data) := by
       unfold OwnerDelegate.approved OwnerDelegate.address at ok
       simp [Venue.Owner.delegate,ok,seq,granted,guard]
-    obtain ⟨writes,size⟩ := written ma ins link.size len valid next
+    obtain ⟨writes,size⟩ := written ma ins ms len valid next
     apply OwnerRetire.success (out := granted m next data) keep silent writes size
     have other : data ≠ [116,223,191,72,63,82,23,90] := by intro h; simp [h] at len
     simp [Membership.dispatch,other,Venue.Owner.dispatch,active,permitted,request,tag,len,guard]
+
+theorem agrees {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
+    {r : Runtime} {o m : Raw} {data : Bytes} {now : RiskWire.Clock}
+    (link : Linked s p xs r o m 49 data) (init : Initialized r o m)
+    (request : data.take 8 = tag)
+    (apart : (parent p xs).toNat+1698 ≤ (message p xs).toNat)
+    (aligned : Aligned s) (clock : s.unixTimestamp.toBitVec.toInt = now.time) :
+    OwnerRetire.Matches s p xs r now o m data (Owner.entry p s) := by
+  obtain ⟨t,ready,step⟩ := prepared link init
+  rw [step]
+  exact preparedResult ready link.length link.size link.aboveM link.aboveIx request apart aligned clock
 
 end Program.OwnerGrant
