@@ -133,3 +133,4 @@ import BankReleaseDecision
 import BankReleaseSigned
 import BankReleaseComplete
 import MakerCommit
+import MakerLifetime

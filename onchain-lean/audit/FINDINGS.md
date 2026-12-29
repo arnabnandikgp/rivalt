@@ -428,3 +428,11 @@ The updated [row receipt](../program/ReleaseCollectRow.lean) retains the actual 
 ## F055 · Maker publication binary
 
 **Open.** For [publication](../program/publish.sha256), compiler `bfc8ff5a` emitted 4,008 bytes with a 32-byte frame and no heap allocation. Lowering, 19 optimizer steps and refinement passed. The kernel certificate stopped because separation of a buffer access from the compiler stack cell was not shown. Data-length read bounds are uncertified. [Signed comparison](../PHASE2.md#maker-publication) is finite evidence.
+
+## F056 · Publication inherits book validity
+
+**Corrected the premise.** The [publication obligation](handlers.tsv) asks for a valid curve with bounded depth and lifetime. A publication changes only price data. For a preloaded book with only the lifetime changed from 100 to zero slots, a valid owner publishing anchor 1,000 at the current epoch and sequence can still advance the sequence. The book keeps the zero lifetime. Such a book does not satisfy the creation and management contract.
+
+The [signed driver](../../tests/rpc-contract/lean-maker.ts) adds six cases per maker ID to the original 114. Disabled mode, lifetimes 0, 800 and 801, and final bid depths of 100,000,000 and 100,000,001 all preserve the supplied book on commit. Both Rust and Lean banks and both references agreed. These fixtures characterize publication in isolation. They make no claim that a normal writer can initialize the out-of-range examples.
+
+[The source theorem](../program/MakerLifetime.lean) proves preservation and conditional bounds. [Book writers](../../programs/maker/src/lib.rs) validate the shape with an 800-slot limit. The quote handler checks both elapsed slots and elapsed seconds. The writer and quote proofs remain separate obligations. No production rule changed.

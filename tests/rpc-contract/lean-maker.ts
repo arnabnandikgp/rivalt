@@ -98,10 +98,20 @@ type Case = {
   link?: boolean;
   bookSize?: number;
   priceSize?: number;
+  ttlSlots?: number;
+  bidEnd?: bigint;
+  mode?: number;
 };
 
 const cases: [string, Case][] = [
   ["owner", {}],
+  // Publication inherits the stored shape. Shape validation belongs to the book writers.
+  ["disabled book", { mode: 0 }],
+  ["ttl limit", { ttlSlots: 800 }],
+  ["zero ttl", { ttlSlots: 0 }],
+  ["past ttl limit", { ttlSlots: 801 }],
+  ["depth limit", { bidEnd: 100000000n }],
+  ["past depth limit", { bidEnd: 100000001n }],
   ["owner after expiry", { expiry: 0n }],
   ["owner without updater", { noUpdater: true }],
   ["delegated", { actor: updater }],
@@ -187,7 +197,14 @@ for (const [index, program] of programs.entries()) {
         updater: o.noUpdater ? zero : updater.address,
         expirySlot: o.noUpdater ? 0n : (o.expiry ?? now + 50n),
         structuralEpoch: epoch,
-        shape,
+        shape: {
+          ...shape,
+          mode: o.mode ?? shape.mode,
+          ttlSlots: o.ttlSlots ?? shape.ttlSlots,
+          bids: ladder.map((r, i) =>
+            i === 0 ? { ...r, endLots: o.bidEnd ?? r.endLots } : r,
+          ),
+        },
       }),
       o.bookSize ?? 619,
     );

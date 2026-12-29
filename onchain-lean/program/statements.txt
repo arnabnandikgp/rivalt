@@ -60953,3 +60953,980 @@ constructor:
       ∃ t,
         Program.MakerCommit.finish book p epoch prev anchor slot time s = LeanSVM.SvmStep.ok () t ∧
           Program.MakerCommit.Result s t p e q b a
+def Program.MakerChecks.allowed : Bool →
+  Bool →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun owner updater slot expiry epoch prev ask seen anchor time =>
+  (owner = true ∨ updater = true ∧ UInt64.toNat slot < UInt64.toNat expiry) ∧
+    UInt64.toNat epoch = UInt64.toNat ask ∧
+      UInt64.toNat prev = UInt64.toNat seen ∧
+        UInt64.toNat time < 2 ^ 63 ∧
+          0 < UInt64.toNat anchor ∧ UInt64.toNat anchor ≤ 1000000 ∧ UInt64.toNat prev < 2 ^ 64 - 1
+def Program.MakerChecks.fault : Bool →
+  Bool →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option LeanSVM.Ptr :=
+fun owner updater slot expiry epoch prev ask seen anchor time =>
+  if (owner || updater && decide (slot < expiry)) = true then
+    if (epoch == ask && prev == seen) = true then
+      if (decide (time < 9223372036854775808) && decide (0 < anchor) && decide (anchor ≤ 1000000)) = true then
+        if (prev != 18446744073709551615) = true then none else some 6003
+      else some 6004
+    else some 6003
+  else some 6002
+@Program.MakerChecks.ok : ∀ {epoch prev anchor slot time : LeanSVM.Ptr} {owner updater : Bool}
+  {expiry ask seen : LeanSVM.Ptr},
+  Program.MakerChecks.fault owner updater slot expiry epoch prev ask seen anchor time = none ↔
+    Program.MakerChecks.allowed owner updater slot expiry epoch prev ask seen anchor time
+@Program.MakerChecks.signed : ∀ {e : Program.MakerRule.Env} {time : LeanSVM.Ptr},
+  time.toBitVec.toInt = e.unix →
+    (UInt64.toNat time < 2 ^ 63 ↔ 0 ≤ e.unix ∧ e.unix < 2 ^ 63) ∧
+      (UInt64.toNat time < 2 ^ 63 → e.unix.toNat = UInt64.toNat time)
+@Program.MakerChecks.decision : ∀ {e : Program.MakerRule.Env} {q : Program.MakerRule.Terms}
+  {a b who : Venue.CashWire.Raw} {epoch prev anchor time expiry ask seen : LeanSVM.Ptr},
+  who.signer = true →
+    time.toBitVec.toInt = e.unix →
+      UInt64.toNat expiry = Venue.Wire.read b.data 174 8 →
+        UInt64.toNat epoch = Venue.Wire.read b.data 182 8 →
+          UInt64.toNat prev = Venue.Wire.read a.data 50 8 →
+            UInt64.toNat ask = q.epoch →
+              UInt64.toNat seen = q.previous →
+                UInt64.toNat anchor = q.anchor →
+                  (Program.MakerChecks.allowed (who.account.key == Venue.CashWire.key b 10)
+                      (who.account.key == Venue.CashWire.key b 142) e.slot expiry epoch prev ask seen anchor time ↔
+                    Program.MakerRule.authorized e who b = true ∧ Program.MakerRule.current e q b a = true)
+@Program.MakerChecks.words : ∀ {e : Program.MakerRule.Env} {q : Program.MakerRule.Terms}
+  {epoch prev anchor time : LeanSVM.Ptr} {owner updater : Bool} {expiry ask seen : LeanSVM.Ptr},
+  time.toBitVec.toInt = e.unix →
+    UInt64.toNat ask = q.epoch →
+      UInt64.toNat seen = q.previous →
+        UInt64.toNat anchor = q.anchor →
+          Program.MakerChecks.allowed owner updater e.slot expiry epoch prev ask seen anchor time →
+            Program.MakerStore.bytes epoch (prev + 1) anchor e.slot time = Program.MakerRule.body e q
+def Program.MakerDynamic.checks : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun actor bound acc ix clock =>
+  have b := LeanSVM.AccountView.dataPtr bound;
+  have a := LeanSVM.AccountView.dataPtr acc;
+  do
+  let slot ← LeanSVM.loadU64 clock
+  let time ← LeanSVM.loadU64 clock 32
+  let owner ← LeanSVM.pubkeyEq (LeanSVM.AccountView.keyPtr actor) (b + 10)
+  let updater ← LeanSVM.pubkeyEq (LeanSVM.AccountView.keyPtr actor) (b + 142)
+  let expiry ← LeanSVM.loadU64 b 174
+  LeanSVM.SolanaM.require (owner || updater && decide (slot < expiry)) 6002
+  let epoch ← LeanSVM.loadU64 b 182
+  let seq ← LeanSVM.loadU64 a 50
+  let expected ← LeanSVM.loadU64 ix 8
+  let previous ← LeanSVM.loadU64 ix 16
+  LeanSVM.SolanaM.require (epoch == expected && seq == previous) 6003
+  let anchor ← LeanSVM.loadU64 ix 24
+  LeanSVM.SolanaM.require (decide (time < 9223372036854775808) && decide (0 < anchor) && decide (anchor ≤ 1000000)) 6004
+  LeanSVM.SolanaM.require (seq != 18446744073709551615) 6003
+  Program.MakerCommit.finish bound a epoch seq anchor slot time
+@Program.MakerDynamic.splitUpdate : ∀ {book acc actor ix : LeanSVM.Ptr},
+  Program.MakerPublish.update actor book acc ix = do
+    let clock ← LeanSVM.stackAlloc 40
+    let __do_lift ← LeanSVM.getClock clock
+    Program.Owner.check (__do_lift == 0)
+    Program.MakerDynamic.checks actor book acc ix clock
+@[reducible] def Program.MakerDynamic.data : LeanSVM.AccountView → LeanSVM.Ptr :=
+LeanSVM.AccountView.dataPtr
+@[reducible] def Program.MakerDynamic.name : LeanSVM.AccountView → LeanSVM.Ptr :=
+LeanSVM.AccountView.keyPtr
+@Program.MakerDynamic.loaded : ∀ {s : LeanSVM.SvmState} {book acc actor ix clk : LeanSVM.Ptr} {o u : Bool},
+  LeanSVM.pubkeyEq (Program.MakerDynamic.name actor) (Program.MakerDynamic.data book + 10) s = LeanSVM.SvmStep.ok o s →
+    LeanSVM.pubkeyEq (Program.MakerDynamic.name actor) (Program.MakerDynamic.data book + 142) s =
+        LeanSVM.SvmStep.ok u s →
+      Program.MakerDynamic.checks actor book acc ix clk s =
+        match
+          Program.MakerChecks.fault o u (s.readU64 clk) (s.readU64 (Program.MakerDynamic.data book + 174))
+            (s.readU64 (Program.MakerDynamic.data book + 182)) (s.readU64 (Program.MakerDynamic.data acc + 50))
+            (s.readU64 (ix + 8)) (s.readU64 (ix + 16)) (s.readU64 (ix + 24)) (s.readU64 (clk + 32)) with
+        | some c => LeanSVM.SvmStep.err c s
+        | none =>
+          Program.MakerCommit.finish book (Program.MakerDynamic.data acc)
+            (s.readU64 (Program.MakerDynamic.data book + 182)) (s.readU64 (Program.MakerDynamic.data acc + 50))
+            (s.readU64 (ix + 24)) (s.readU64 clk) (s.readU64 (clk + 32)) s
+structure Program.MakerDecision.Input (s : LeanSVM.SvmState) (actor book acc ix clk : LeanSVM.Ptr)
+  (e : Program.MakerRule.Env) (who b a : Venue.CashWire.Raw) (msg : Venue.Wire.Bytes) : Prop
+number of parameters: 11
+fields:
+  Program.MakerDecision.Input.commit : Program.MakerCommit.Input s book (Program.MakerDynamic.data acc) b a
+  Program.MakerDecision.Input.keyAt : Program.AccountImage.KeyAt s (Program.MakerDynamic.name actor) who.account.key
+  Program.MakerDecision.Input.record : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data book) b.data
+  Program.MakerDecision.Input.instruction : Program.OwnerImage.BytesAt s ix msg
+  Program.MakerDecision.Input.size : 619 ≤ List.length b.data
+  Program.MakerDecision.Input.width : 32 ≤ List.length msg
+  Program.MakerDecision.Input.signer : who.signer = true
+  Program.MakerDecision.Input.clock : Program.ObserveTime.Values s clk { slot := e.slot.toNat, time := e.unix }
+constructor:
+  Program.MakerDecision.Input.mk {s : LeanSVM.SvmState} {actor book acc ix clk : LeanSVM.Ptr}
+    {e : Program.MakerRule.Env} {who b a : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes}
+    (commit : Program.MakerCommit.Input s book (Program.MakerDynamic.data acc) b a)
+    (keyAt : Program.AccountImage.KeyAt s (Program.MakerDynamic.name actor) who.account.key)
+    (record : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data book) b.data)
+    (instruction : Program.OwnerImage.BytesAt s ix msg) (size : 619 ≤ List.length b.data) (width : 32 ≤ List.length msg)
+    (signer : who.signer = true) (clock : Program.ObserveTime.Values s clk { slot := e.slot.toNat, time := e.unix }) :
+    Program.MakerDecision.Input s actor book acc ix clk e who b a msg
+def Program.MakerDecision.error : Program.MakerRule.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Program.MakerRule.Terms → Option LeanSVM.Ptr :=
+fun e who b a q =>
+  Program.MakerChecks.fault (who.account.key == Venue.CashWire.key b 10) (who.account.key == Venue.CashWire.key b 142)
+    e.slot (Venue.CashWire.word b 174) (Venue.CashWire.word b 182) (Venue.CashWire.word a 50) (UInt64.ofNat q.epoch)
+    (UInt64.ofNat q.previous) (UInt64.ofNat q.anchor) { toBitVec := BitVec.ofInt 64 e.unix }
+@Program.MakerDecision.step : ∀ {s : LeanSVM.SvmState} {book acc actor ix clk : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerDecision.Input s actor book acc ix clk e who b a msg →
+    Program.MakerDynamic.checks actor book acc ix clk s =
+      match Program.MakerDecision.error e who b a (Program.MakerRule.terms msg) with
+      | some c => LeanSVM.SvmStep.err c s
+      | none =>
+        Program.MakerCommit.finish book (Program.MakerDynamic.data acc) (Venue.CashWire.word b 182)
+          (Venue.CashWire.word a 50) (UInt64.ofNat (Program.MakerRule.terms msg).anchor) e.slot
+          { toBitVec := BitVec.ofInt 64 e.unix } s
+Program.MakerVerdict.decoded : ∀ (xs : Venue.Wire.Bytes) (i : Nat),
+  (UInt64.ofNat (Venue.Wire.read xs i 8)).toNat = Venue.Wire.read xs i 8
+@Program.MakerVerdict.clock : ∀ {s : LeanSVM.SvmState} {book acc actor ix clk : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerDecision.Input s actor book acc ix clk e who b a msg → (BitVec.ofInt 64 e.unix).toInt = e.unix
+@Program.MakerVerdict.decision : ∀ {s : LeanSVM.SvmState} {book acc actor ix clk : LeanSVM.Ptr}
+  {e : Program.MakerRule.Env} {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerDecision.Input s actor book acc ix clk e who b a msg →
+    (Program.MakerDecision.error e who b a (Program.MakerRule.terms msg) = none ↔
+      Program.MakerRule.authorized e who b = true ∧
+        Program.MakerRule.current e (Program.MakerRule.terms msg) b a = true)
+@Program.MakerVerdict.committed : ∀ {s : LeanSVM.SvmState} {book acc actor ix clk : LeanSVM.Ptr}
+  {e : Program.MakerRule.Env} {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerDecision.Input s actor book acc ix clk e who b a msg →
+    Program.MakerDecision.error e who b a (Program.MakerRule.terms msg) = none →
+      ∃ t,
+        Program.MakerDynamic.checks actor book acc ix clk s = LeanSVM.SvmStep.ok () t ∧
+          Program.MakerCommit.Result s t (Program.MakerDynamic.data acc) e (Program.MakerRule.terms msg) b a
+@Program.MakerVerdict.refused : ∀ {s : LeanSVM.SvmState} {book acc actor ix clk : LeanSVM.Ptr}
+  {e : Program.MakerRule.Env} {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {code : LeanSVM.Ptr},
+  Program.MakerDecision.Input s actor book acc ix clk e who b a msg →
+    Program.MakerDecision.error e who b a (Program.MakerRule.terms msg) = some code →
+      Program.MakerDynamic.checks actor book acc ix clk s = LeanSVM.SvmStep.err code s
+structure Program.MakerClock.Input (s : LeanSVM.SvmState) (actor book acc ix : LeanSVM.Ptr) (e : Program.MakerRule.Env)
+  (who b a : Venue.CashWire.Raw) (msg : Venue.Wire.Bytes) : Prop
+number of parameters: 10
+fields:
+  Program.MakerClock.Input.signer : who.signer = true
+  Program.MakerClock.Input.actorKey : Program.Address.Stored s (Program.MakerDynamic.name actor) who.account.key
+  Program.MakerClock.Input.bookKey : Program.Address.Stored s (Program.MakerDynamic.name book) b.account.key
+  Program.MakerClock.Input.order : UInt64.toNat (Program.MakerDynamic.name book) + 32 ≤
+      UInt64.toNat (Program.MakerDynamic.data acc)
+  Program.MakerClock.Input.bookData : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data book) b.data
+  Program.MakerClock.Input.above : s.stackSp.toNat ≤ UInt64.toNat (Program.MakerDynamic.data book)
+  Program.MakerClock.Input.price : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data acc) a.data
+  Program.MakerClock.Input.instruction : Program.OwnerImage.BytesAt s ix msg
+  Program.MakerClock.Input.high : s.stackSp.toNat ≤ UInt64.toNat ix
+  Program.MakerClock.Input.size : 619 ≤ List.length b.data
+  Program.MakerClock.Input.priceSize : 82 ≤ List.length a.data
+  Program.MakerClock.Input.width : 32 ≤ List.length msg
+  Program.MakerClock.Input.slotEq : s.slot = e.slot
+  Program.MakerClock.Input.timeEq : s.unixTimestamp.toBitVec.toInt = e.unix
+  Program.MakerClock.Input.room : 144 ≤ s.stackSp.toNat
+  Program.MakerClock.Input.aligned : s.stackSp.toNat % 8 = 0
+  Program.MakerClock.Input.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+constructor:
+  Program.MakerClock.Input.mk {s : LeanSVM.SvmState} {actor book acc ix : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+    {who b a : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} (signer : who.signer = true)
+    (actorKey : Program.Address.Stored s (Program.MakerDynamic.name actor) who.account.key)
+    (bookKey : Program.Address.Stored s (Program.MakerDynamic.name book) b.account.key)
+    (order : UInt64.toNat (Program.MakerDynamic.name book) + 32 ≤ UInt64.toNat (Program.MakerDynamic.data acc))
+    (bookData : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data book) b.data)
+    (above : s.stackSp.toNat ≤ UInt64.toNat (Program.MakerDynamic.data book))
+    (price : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data acc) a.data)
+    (instruction : Program.OwnerImage.BytesAt s ix msg) (high : s.stackSp.toNat ≤ UInt64.toNat ix)
+    (size : 619 ≤ List.length b.data) (priceSize : 82 ≤ List.length a.data) (width : 32 ≤ List.length msg)
+    (slotEq : s.slot = e.slot) (timeEq : s.unixTimestamp.toBitVec.toInt = e.unix) (room : 144 ≤ s.stackSp.toNat)
+    (aligned : s.stackSp.toNat % 8 = 0) (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) :
+    Program.MakerClock.Input s actor book acc ix e who b a msg
+def Program.MakerClock.ptr : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 40
+def Program.MakerClock.start : LeanSVM.SvmState → LeanSVM.SvmState :=
+fun s =>
+  { mem := s.mem, logs := s.logs, stackSp := Program.MakerClock.ptr s, slot := s.slot,
+    epochStartTimestamp := s.epochStartTimestamp, epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch,
+    unixTimestamp := s.unixTimestamp, rent := s.rent, returnData := s.returnData,
+    returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+    txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+    cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+    cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+    secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+    callerSlots := s.callerSlots }
+def Program.MakerClock.stamp : LeanSVM.SvmState → LeanSVM.SvmState :=
+fun s => Program.ObserveTime.stamp (Program.MakerClock.start s) (Program.MakerClock.ptr s)
+@Program.MakerClock.clockFrame : ∀ {s : LeanSVM.SvmState} {book acc actor ix : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerClock.Input s actor book acc ix e who b a msg →
+    LeanSVM.getClock (Program.MakerClock.ptr s) (Program.MakerClock.start s) =
+        LeanSVM.SvmStep.ok 0 (Program.MakerClock.stamp s) ∧
+      Program.GovernInput.Frame s (Program.MakerClock.stamp s) 40 ∧
+        Program.ObserveTime.Values (Program.MakerClock.stamp s) (Program.MakerClock.ptr s)
+          { slot := e.slot.toNat, time := e.unix }
+@Program.MakerClock.inputs : ∀ {s t : LeanSVM.SvmState} {book acc actor ix clk : LeanSVM.Ptr}
+  {e : Program.MakerRule.Env} {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerClock.Input s actor book acc ix e who b a msg →
+    Program.GovernInput.Frame s t 40 →
+      Program.ObserveTime.Values t clk { slot := e.slot.toNat, time := e.unix } →
+        Program.MakerDecision.Input t actor book acc ix clk e who b a msg
+@Program.MakerClock.bind : ∀ {s t : LeanSVM.SvmState} {α β : Type} {op : LeanSVM.SolanaM α} {x : α},
+  op s = LeanSVM.SvmStep.ok x t → ∀ (k : α → LeanSVM.SolanaM β), (op >>= k) s = k x t
+@Program.MakerClock.run : ∀ {s t : LeanSVM.SvmState} {book acc actor ix : LeanSVM.Ptr},
+  LeanSVM.getClock (Program.MakerClock.ptr s) (Program.MakerClock.start s) = LeanSVM.SvmStep.ok 0 t →
+    Program.MakerPublish.update actor book acc ix s =
+      Program.MakerDynamic.checks actor book acc ix (Program.MakerClock.ptr s) t
+@Program.MakerClock.read : ∀ {s : LeanSVM.SvmState} {book acc actor ix : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerClock.Input s actor book acc ix e who b a msg →
+    Program.MakerPublish.update actor book acc ix s =
+        Program.MakerDynamic.checks actor book acc ix (Program.MakerClock.ptr s) (Program.MakerClock.stamp s) ∧
+      Program.GovernInput.Frame s (Program.MakerClock.stamp s) 40 ∧
+        Program.MakerDecision.Input (Program.MakerClock.stamp s) actor book acc ix (Program.MakerClock.ptr s) e who b a
+          msg
+@Program.MakerUpdate.lift : ∀ {s t post : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {q : Program.MakerRule.Terms} {a b : Venue.CashWire.Raw} {k : Nat},
+  Program.GovernInput.Frame s t k →
+    Program.MakerCommit.Result t post p e q b a → Program.MakerCommit.Result s post p e q b a
+@Program.MakerUpdate.decision : ∀ {s : LeanSVM.SvmState} {book acc actor ix : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerClock.Input s actor book acc ix e who b a msg →
+    (Program.MakerDecision.error e who b a (Program.MakerRule.terms msg) = none ↔
+      Program.MakerRule.authorized e who b = true ∧
+        Program.MakerRule.current e (Program.MakerRule.terms msg) b a = true)
+@Program.MakerUpdate.committed : ∀ {s : LeanSVM.SvmState} {book acc actor ix : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  Program.MakerClock.Input s actor book acc ix e who b a msg →
+    Program.MakerDecision.error e who b a (Program.MakerRule.terms msg) = none →
+      ∃ post,
+        Program.MakerPublish.update actor book acc ix s = LeanSVM.SvmStep.ok () post ∧
+          Program.MakerCommit.Result s post (Program.MakerDynamic.data acc) e (Program.MakerRule.terms msg) b a
+@Program.MakerUpdate.refused : ∀ {s : LeanSVM.SvmState} {book acc actor ix : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b who : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {code : LeanSVM.Ptr},
+  Program.MakerClock.Input s actor book acc ix e who b a msg →
+    Program.MakerDecision.error e who b a (Program.MakerRule.terms msg) = some code →
+      Program.MakerPublish.update actor book acc ix s = LeanSVM.SvmStep.err code (Program.MakerClock.stamp s) ∧
+        Program.GovernInput.Frame s (Program.MakerClock.stamp s) 40
+structure Program.MakerHeader.Image (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (a : Venue.CashWire.Raw) : Prop
+number of parameters: 3
+fields:
+  Program.MakerHeader.Image.info : Program.OwnerAdmission.Meta s p a
+  Program.MakerHeader.Image.above : s.stackSp.toNat ≤ UInt64.toNat (Program.MakerDynamic.data p)
+  Program.MakerHeader.Image.bytes : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data p) a.data
+  Program.MakerHeader.Image.fit : List.length a.data < 2 ^ 64
+constructor:
+  Program.MakerHeader.Image.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+    (info : Program.OwnerAdmission.Meta s p a) (above : s.stackSp.toNat ≤ UInt64.toNat (Program.MakerDynamic.data p))
+    (bytes : Program.OwnerImage.BytesAt s (Program.MakerDynamic.data p) a.data) (fit : List.length a.data < 2 ^ 64) :
+    Program.MakerHeader.Image s p a
+@Program.MakerHeader.later : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw} {used : Nat},
+  Program.MakerHeader.Image s p a → Program.GovernInput.Frame s t used → Program.MakerHeader.Image t p a
+def Program.MakerHeader.Valid : Venue.CashWire.Raw → Venue.CashAccounts.Key → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun a k n tag =>
+  a.account.program = k ∧
+    UInt64.toNat n ≤ List.length a.data ∧ List.take 8 a.data = Venue.Wire.encode 8 (UInt64.toNat tag)
+@Program.MakerHeader.record : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+  {pid n tag : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.MakerHeader.Image s p a →
+    Program.Address.Stored s pid k →
+      8 ≤ UInt64.toNat n →
+        ∀ (t : LeanSVM.SvmState),
+          Program.MakerPublish.record p pid n tag s = LeanSVM.SvmStep.ok () t ↔
+            Program.MakerHeader.Valid a k n tag ∧ t = s
+def Program.MakerAddress.verify : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc pid buf n off => do
+  let __do_lift ← LeanSVM.createProgramAddress buf n pid (buf + off)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.requireKeyEq (buf + off) (Program.MakerDynamic.name acc) LeanSVM.Err.invalidSeeds
+@Program.MakerAddress.accepted : ∀ {s t : LeanSVM.SvmState} {acc pid n buf off : LeanSVM.Ptr},
+  Program.MakerAddress.verify acc pid buf n off s = LeanSVM.SvmStep.ok () t ↔
+    Program.OwnerScratch.checkKey buf n pid off (Program.MakerDynamic.name acc) s = LeanSVM.SvmStep.ok () t
+Program.MakerAddress.quiet : ∀ (acc pid buf n off : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerAddress.verify acc pid buf n off)
+@Program.MakerAddress.derived : ∀ {s t : LeanSVM.SvmState} {acc pid n buf off : LeanSVM.Ptr} {used : Nat}
+  {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (Program.MakerDynamic.name acc) k →
+    Program.OwnerScratch.Below s t buf →
+      UInt64.toNat buf + UInt64.toNat off + 32 ≤ s.stackSp.toNat →
+        UInt64.toNat buf + used = s.stackSp.toNat →
+          Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s →
+            Program.GovernCheck.Spec s (Program.MakerAddress.verify acc pid buf n off t) used
+              (Program.GovernCheck.target t buf n pid off = some k)
+def Program.MakerLookup.bookArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s book =>
+  have buf := s.stackSp - 104;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (buf + 64) 1802465122;
+  have t := Program.OwnerScratch.pair t buf 0 (buf + 64) 4;
+  have t := Program.OwnerScratch.pair t buf 16 (Program.MakerDynamic.data book + 10) 32;
+  have t := Program.OwnerScratch.pair t buf 32 (Program.MakerDynamic.data book + 106) 32;
+  Program.OwnerScratch.pair t buf 48 (Program.MakerDynamic.data book + 9) 1
+def Program.MakerLookup.bookKey : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun book pid => do
+  let buf ← LeanSVM.stackAlloc 104
+  LeanSVM.storeU64 buf 64 1802465122
+  Program.Owner.seed buf 0 (buf + 64) 4
+  Program.Owner.seed buf 16 (Program.MakerDynamic.data book + 10) 32
+  Program.Owner.seed buf 32 (Program.MakerDynamic.data book + 106) 32
+  Program.Owner.seed buf 48 (Program.MakerDynamic.data book + 9) 1
+  Program.MakerAddress.verify book pid buf 4 72
+def Program.MakerLookup.bookResult : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s book pid => Program.GovernCheck.target (Program.MakerLookup.bookArgs s book) (s.stackSp - 104) 4 pid 72
+@Program.MakerLookup.bookLookup : ∀ {s : LeanSVM.SvmState} {book pid : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (Program.MakerDynamic.name book) k →
+    104 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.MakerLookup.bookKey book pid s) 104
+        (Program.MakerLookup.bookResult s book pid = some k)
+Program.MakerLookup.bookSilent : ∀ (book pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerLookup.bookKey book pid)
+def Program.MakerLookup.priceArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s book acc =>
+  have buf := s.stackSp - 88;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (buf + 48) 435459551856;
+  have t := Program.OwnerScratch.pair t buf 0 (buf + 48) 5;
+  have t := Program.OwnerScratch.pair t buf 16 (Program.MakerDynamic.name book) 32;
+  Program.OwnerScratch.pair t buf 32 (Program.MakerDynamic.data acc + 9) 1
+def Program.MakerLookup.priceKey : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun book acc pid => do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 435459551856
+  Program.Owner.seed buf 0 (buf + 48) 5
+  Program.Owner.seed buf 16 (Program.MakerDynamic.name book) 32
+  Program.Owner.seed buf 32 (Program.MakerDynamic.data acc + 9) 1
+  Program.MakerAddress.verify acc pid buf 3 56
+def Program.MakerLookup.priceResult : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s book acc pid => Program.GovernCheck.target (Program.MakerLookup.priceArgs s book acc) (s.stackSp - 88) 3 pid 56
+@Program.MakerLookup.priceLookup : ∀ {s : LeanSVM.SvmState} {book acc pid : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (Program.MakerDynamic.name acc) k →
+    88 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.MakerLookup.priceKey book acc pid s) 88
+        (Program.MakerLookup.priceResult s book acc pid = some k)
+Program.MakerLookup.priceSilent : ∀ (book acc pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerLookup.priceKey book acc pid)
+def Program.MakerIdentity.version : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc => do
+  let __do_lift ← LeanSVM.loadU8 (Program.MakerDynamic.data acc) 8
+  LeanSVM.SolanaM.require (__do_lift == 1) 6001
+def Program.MakerIdentity.link : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun book acc => LeanSVM.requireKeyEq (Program.MakerDynamic.data acc + 10) (Program.MakerDynamic.name book) 2001
+@Program.MakerIdentity.bookParts : ∀ {book pid : LeanSVM.Ptr},
+  Program.MakerPublish.book book pid = do
+    Program.MakerPublish.record book pid 619 16020779810598494841
+    Program.MakerLookup.bookKey book pid
+    Program.MakerIdentity.version book
+@Program.MakerIdentity.priceParts : ∀ {book acc pid : LeanSVM.Ptr},
+  Program.MakerPublish.price acc book pid = do
+    Program.MakerPublish.record acc pid 82 5415337016868956978
+    Program.MakerLookup.priceKey book acc pid
+    Program.MakerIdentity.link book acc
+    Program.MakerIdentity.version acc
+@Program.MakerIdentity.supported : ∀ {s : LeanSVM.SvmState} {acc : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.MakerHeader.Image s acc a →
+    9 ≤ List.length a.data →
+      ∀ (t : LeanSVM.SvmState),
+        Program.MakerIdentity.version acc s = LeanSVM.SvmStep.ok () t ↔ Venue.CashWire.byte a 8 = 1 ∧ t = s
+@Program.MakerIdentity.linked : ∀ {s : LeanSVM.SvmState} {book acc : LeanSVM.Ptr} {a : Venue.CashWire.Raw}
+  {k : Venue.CashAccounts.Key},
+  Program.MakerHeader.Image s acc a →
+    Program.Address.Stored s (Program.MakerDynamic.name book) k →
+      42 ≤ List.length a.data →
+        ∀ (t : LeanSVM.SvmState),
+          Program.MakerIdentity.link book acc s = LeanSVM.SvmStep.ok () t ↔ Venue.CashWire.key a 10 = k ∧ t = s
+Program.MakerIdentity.recordQuiet : ∀ (acc pid n tag : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerPublish.record acc pid n tag)
+Program.MakerIdentity.silent : ∀ (book acc pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerPublish.book book pid) ∧
+    Program.BankTrace.Silent (Program.MakerPublish.price acc book pid)
+@Program.MakerBound.guarded : ∀ {s : LeanSVM.SvmState} {used : Nat} {f g : LeanSVM.SolanaM Unit} {P Q : Prop},
+  (∀ (t : LeanSVM.SvmState), f s = LeanSVM.SvmStep.ok () t ↔ P ∧ t = s) →
+    (P → Program.GovernCheck.Spec s (g s) used Q) → Program.GovernCheck.Spec s ((f >>= fun x => g) s) used (P ∧ Q)
+@Program.MakerBound.bookBound : ∀ {s : LeanSVM.SvmState} {book : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {b : Venue.CashWire.Raw} {pid : LeanSVM.Ptr},
+  Program.MakerHeader.Image s book b →
+    Program.Address.Stored s pid e.program →
+      104 ≤ s.stackSp.toNat →
+        (619 ≤ List.length b.data →
+            Program.MakerLookup.bookResult s book pid = e.address (Program.MakerRule.bookSeeds b)) →
+          Program.GovernCheck.Spec s (Program.MakerPublish.book book pid s) 104
+            (Program.MakerRule.bound e b 619 Program.MakerRule.bookTag (Program.MakerRule.bookSeeds b) = true)
+@Program.MakerBound.priceBound : ∀ {s : LeanSVM.SvmState} {book acc : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b : Venue.CashWire.Raw} {pid : LeanSVM.Ptr},
+  Program.MakerHeader.Image s acc a →
+    Program.Address.Stored s pid e.program →
+      Program.Address.Stored s (Program.MakerDynamic.name book) b.account.key →
+        88 ≤ s.stackSp.toNat →
+          (82 ≤ List.length a.data →
+              Program.MakerLookup.priceResult s book acc pid = e.address (Program.MakerRule.priceSeeds b a)) →
+            Program.GovernCheck.Spec s (Program.MakerPublish.price acc book pid s) 88
+              (Program.MakerRule.bound e a 82 Program.MakerRule.priceTag (Program.MakerRule.priceSeeds b a) = true ∧
+                Venue.CashWire.key a 10 = b.account.key)
+def Program.MakerGuard.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun actor book acc pid len count => do
+  LeanSVM.requireSigner actor
+  Program.MakerPublish.book book pid
+  LeanSVM.requireWritable acc 2000
+  Program.MakerPublish.price acc book pid
+  LeanSVM.SolanaM.require (decide (len ≥ 32)) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (count == 3) 6000
+def Program.MakerGuard.Ready : Program.MakerRule.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun e who b a len count =>
+  who.signer = true ∧
+    Program.MakerRule.bound e b 619 Program.MakerRule.bookTag (Program.MakerRule.bookSeeds b) = true ∧
+      a.account.writable = true ∧
+        (Program.MakerRule.bound e a 82 Program.MakerRule.priceTag (Program.MakerRule.priceSeeds b a) = true ∧
+            Venue.CashWire.key a 10 = b.account.key) ∧
+          32 ≤ UInt64.toNat len ∧ UInt64.toNat count = 3
+@Program.MakerGuard.size : ∀ {e : Program.MakerRule.Env} {a b who : Venue.CashWire.Raw} {len count : LeanSVM.Ptr},
+  Program.MakerGuard.Ready e who b a len count → 619 ≤ List.length b.data ∧ 82 ≤ List.length a.data
+Program.MakerGuard.quiet : ∀ (actor book acc pid len count : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.MakerGuard.prepare actor book acc pid len count)
+Program.MakerGuard.last : ∀ (len count : LeanSVM.Ptr) (s t : LeanSVM.SvmState),
+  (LeanSVM.SolanaM.require (decide (len ≥ 32)) LeanSVM.Err.invalidInstructionData >>= fun x =>
+          LeanSVM.SolanaM.require (count == 3) 6000)
+        s =
+      LeanSVM.SvmStep.ok () t ↔
+    (32 ≤ UInt64.toNat len ∧ UInt64.toNat count = 3) ∧ t = s
+@Program.MakerGuard.enough : ∀ {s t : LeanSVM.SvmState} {book acc actor pid len count : LeanSVM.Ptr},
+  Program.MakerGuard.prepare actor book acc pid len count s = LeanSVM.SvmStep.ok () t →
+    32 ≤ UInt64.toNat len ∧ UInt64.toNat count = 3
+structure Program.MakerAccess.Services (s : LeanSVM.SvmState) (book acc pid : LeanSVM.Ptr) (e : Program.MakerRule.Env)
+  (b a : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.MakerAccess.Services.bookKey : 619 ≤ List.length b.data →
+      Program.MakerLookup.bookResult s book pid = e.address (Program.MakerRule.bookSeeds b)
+  Program.MakerAccess.Services.price : ∀ (t : LeanSVM.SvmState),
+      Program.MakerPublish.book book pid s = LeanSVM.SvmStep.ok () t →
+        82 ≤ List.length a.data →
+          Program.MakerLookup.priceResult t book acc pid = e.address (Program.MakerRule.priceSeeds b a)
+constructor:
+  Program.MakerAccess.Services.mk {s : LeanSVM.SvmState} {book acc pid : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+    {b a : Venue.CashWire.Raw}
+    (bookKey :
+      619 ≤ List.length b.data → Program.MakerLookup.bookResult s book pid = e.address (Program.MakerRule.bookSeeds b))
+    (price :
+      ∀ (t : LeanSVM.SvmState),
+        Program.MakerPublish.book book pid s = LeanSVM.SvmStep.ok () t →
+          82 ≤ List.length a.data →
+            Program.MakerLookup.priceResult t book acc pid = e.address (Program.MakerRule.priceSeeds b a)) :
+    Program.MakerAccess.Services s book acc pid e b a
+structure Program.MakerAccess.Input (s : LeanSVM.SvmState) (actor book acc pid : LeanSVM.Ptr)
+  (e : Program.MakerRule.Env) (who b a : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.MakerAccess.Input.signer : s.readU8 (actor + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ who.signer = true
+  Program.MakerAccess.Input.writable : s.readU8 (acc + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ a.account.writable = true
+  Program.MakerAccess.Input.flag : s.stackSp.toNat ≤ UInt64.toNat (acc + LeanSVM.ABI.accIsWritableOffset)
+  Program.MakerAccess.Input.id : Program.Address.Stored s pid e.program
+  Program.MakerAccess.Input.bookData : Program.MakerHeader.Image s book b
+  Program.MakerAccess.Input.price : Program.MakerHeader.Image s acc a
+  Program.MakerAccess.Input.room : 192 ≤ s.stackSp.toNat
+  Program.MakerAccess.Input.service : Program.MakerAccess.Services s book acc pid e b a
+constructor:
+  Program.MakerAccess.Input.mk {s : LeanSVM.SvmState} {actor book acc pid : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+    {who b a : Venue.CashWire.Raw} (signer : s.readU8 (actor + LeanSVM.ABI.accIsSignerOffset) ≠ 0 ↔ who.signer = true)
+    (writable : s.readU8 (acc + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ a.account.writable = true)
+    (flag : s.stackSp.toNat ≤ UInt64.toNat (acc + LeanSVM.ABI.accIsWritableOffset))
+    (id : Program.Address.Stored s pid e.program) (bookData : Program.MakerHeader.Image s book b)
+    (price : Program.MakerHeader.Image s acc a) (room : 192 ≤ s.stackSp.toNat)
+    (service : Program.MakerAccess.Services s book acc pid e b a) :
+    Program.MakerAccess.Input s actor book acc pid e who b a
+@Program.MakerAccess.signed : ∀ {s : LeanSVM.SvmState} {book acc actor : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b who : Venue.CashWire.Raw} {pid : LeanSVM.Ptr},
+  Program.MakerAccess.Input s actor book acc pid e who b a →
+    ∀ (t : LeanSVM.SvmState),
+      LeanSVM.requireSigner actor LeanSVM.Err.missingRequiredSignature s = LeanSVM.SvmStep.ok () t ↔
+        who.signer = true ∧ t = s
+@Program.MakerAccess.writable : ∀ {s t : LeanSVM.SvmState} {book acc actor : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b who : Venue.CashWire.Raw} {pid : LeanSVM.Ptr},
+  Program.MakerAccess.Input s actor book acc pid e who b a →
+    Program.GovernInput.Frame s t 104 →
+      ∀ (u : LeanSVM.SvmState),
+        LeanSVM.requireWritable acc 2000 t = LeanSVM.SvmStep.ok () u ↔ a.account.writable = true ∧ u = t
+@Program.MakerAccess.authorized : ∀ {s : LeanSVM.SvmState} {book acc actor : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {a b who : Venue.CashWire.Raw} {pid : LeanSVM.Ptr},
+  Program.MakerAccess.Input s actor book acc pid e who b a →
+    ∀ (len count : LeanSVM.Ptr),
+      Program.GovernCheck.Spec s (Program.MakerGuard.prepare actor book acc pid len count s) 192
+        (Program.MakerGuard.Ready e who b a len count)
+@[reducible] def Program.MakerRoute.gate : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs =>
+  Program.MakerGuard.prepare (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len) len (UInt64.ofNat xs.length)
+@[reducible] def Program.MakerRoute.update : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p xs =>
+  Program.MakerPublish.update (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.message p xs)
+def Program.MakerRoute.Select : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s p len xs => 8 ≤ UInt64.toNat len ∧ List.take 8 (Program.BankWire.message s p xs len) = Program.MakerRule.selector
+@Program.MakerRoute.countEq : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len → (UInt64.ofNat xs.length).toNat = xs.length
+@Program.MakerRoute.num : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    LeanSVM.Input.numAccounts p s = LeanSVM.SvmStep.ok (UInt64.ofNat xs.length) s
+@Program.MakerRoute.small : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 3 → Program.MakerPublish.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.MakerRoute.enough : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    3 ≤ xs.length →
+      LeanSVM.SolanaM.require (decide (UInt64.ofNat xs.length ≥ 3)) LeanSVM.Err.notEnoughAccountKeys s =
+        LeanSVM.SvmStep.ok () s
+@Program.MakerRoute.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    3 ≤ xs.length →
+      Program.MakerPublish.entry p s =
+        (LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData >>= fun __r => do
+            let __do_lift ← LeanSVM.loadU64 (Program.OwnerPair.message p xs)
+            Program.Owner.check (__do_lift == 422178073664205185)
+            Program.MakerRoute.gate p len xs
+            Program.MakerRoute.update p xs)
+          s
+@Program.MakerRoute.select : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      8 ≤ UInt64.toNat len →
+        (s.readU64 (Program.OwnerPair.message p xs) = 422178073664205185 ↔
+          List.take 8 (Program.BankWire.message s p xs len) = Program.MakerRule.selector)
+@Program.MakerRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      3 ≤ xs.length →
+        Program.MakerRoute.Select s p len xs →
+          Program.MakerPublish.entry p s =
+            (Program.MakerRoute.gate p len xs >>= fun x => Program.MakerRoute.update p xs) s
+@Program.MakerRoute.wrong : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      3 ≤ xs.length →
+        ¬Program.MakerRoute.Select s p len xs → ∃ c, Program.MakerPublish.entry p s = LeanSVM.SvmStep.err c s
+@[reducible] def Program.MakerWire.row : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Nat → Venue.CashWire.Raw :=
+Program.BankTable.record
+structure Program.MakerWire.Context (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Program.MakerRule.Env)
+  (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+fields:
+  Program.MakerWire.Context.input : Program.BankObserved.Input s p xs len
+  Program.MakerWire.Context.serial : Program.BankAlias.Canonical xs keys
+  Program.MakerWire.Context.room : 336 ≤ s.stackSp.toNat
+  Program.MakerWire.Context.align : s.stackSp.toNat % 8 = 0
+  Program.MakerWire.Context.program : Program.BankWire.program s p xs len = e.program
+  Program.MakerWire.Context.slot : s.slot = e.slot
+  Program.MakerWire.Context.time : s.unixTimestamp.toBitVec.toInt = e.unix
+  Program.MakerWire.Context.service : xs.length = 3 →
+      (Program.BankTable.descriptor xs 1).isDup = false →
+        619 ≤ List.length (Program.MakerWire.row s p xs 1).data →
+          Program.MakerLookup.bookResult s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) =
+            e.address (Program.MakerRule.bookSeeds (Program.MakerWire.row s p xs 1))
+  Program.MakerWire.Context.price : xs.length = 3 →
+      Program.BankOriginal.Unique xs →
+        ∀ (t : LeanSVM.SvmState),
+          Program.MakerPublish.book (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) s =
+              LeanSVM.SvmStep.ok () t →
+            82 ≤ List.length (Program.MakerWire.row s p xs 2).data →
+              Program.MakerLookup.priceResult t (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 2)
+                  (Program.OwnerPair.program p xs len) =
+                e.address
+                  (Program.MakerRule.priceSeeds (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2))
+constructor:
+  Program.MakerWire.Context.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {e : Program.MakerRule.Env} {keys : Nat → Venue.CashAccounts.Key}
+    (input : Program.BankObserved.Input s p xs len) (serial : Program.BankAlias.Canonical xs keys)
+    (room : 336 ≤ s.stackSp.toNat) (align : s.stackSp.toNat % 8 = 0)
+    (program : Program.BankWire.program s p xs len = e.program) (slot : s.slot = e.slot)
+    (time : s.unixTimestamp.toBitVec.toInt = e.unix)
+    (service :
+      xs.length = 3 →
+        (Program.BankTable.descriptor xs 1).isDup = false →
+          619 ≤ List.length (Program.MakerWire.row s p xs 1).data →
+            Program.MakerLookup.bookResult s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) =
+              e.address (Program.MakerRule.bookSeeds (Program.MakerWire.row s p xs 1)))
+    (price :
+      xs.length = 3 →
+        Program.BankOriginal.Unique xs →
+          ∀ (t : LeanSVM.SvmState),
+            Program.MakerPublish.book (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) s =
+                LeanSVM.SvmStep.ok () t →
+              82 ≤ List.length (Program.MakerWire.row s p xs 2).data →
+                Program.MakerLookup.priceResult t (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 2)
+                    (Program.OwnerPair.program p xs len) =
+                  e.address
+                    (Program.MakerRule.priceSeeds (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2))) :
+    Program.MakerWire.Context s p xs len e keys
+@Program.MakerWire.id : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env} {len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys → Program.Address.Stored s (Program.OwnerPair.program p xs len) e.program
+@Program.MakerWire.image : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env} {len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    ∀ {i : Nat},
+      i < xs.length →
+        (Program.BankTable.descriptor xs i).isDup = false →
+          Program.MakerHeader.Image s (LeanSVM.Verify.accPtr p xs i) (Program.MakerWire.row s p xs i)
+@Program.MakerWire.first : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env} {len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys → 0 < xs.length → (Program.BankTable.descriptor xs 0).isDup = false
+@Program.MakerWire.access : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env} {len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    xs.length = 3 →
+      Program.BankOriginal.Unique xs →
+        Program.MakerAccess.Input s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+          (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.program p xs len) e (Program.MakerWire.row s p xs 0)
+          (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2)
+@Program.MakerOriginal.marked : ∀ {s t : LeanSVM.SvmState} {acc pid n tag : LeanSVM.Ptr},
+  Program.MakerPublish.record acc pid n tag s = LeanSVM.SvmStep.ok () t → s.mem acc = LeanSVM.ABI.nonDupMarker
+@Program.MakerOriginal.bookMarker : ∀ {s t : LeanSVM.SvmState} {book pid : LeanSVM.Ptr},
+  Program.MakerPublish.book book pid s = LeanSVM.SvmStep.ok () t → s.mem book = LeanSVM.ABI.nonDupMarker
+@Program.MakerOriginal.priceMarker : ∀ {s t : LeanSVM.SvmState} {book acc pid : LeanSVM.Ptr},
+  Program.MakerPublish.price acc book pid s = LeanSVM.SvmStep.ok () t → s.mem acc = LeanSVM.ABI.nonDupMarker
+@Program.MakerOriginal.original : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    Program.MakerRoute.gate p len xs s = LeanSVM.SvmStep.ok () t → xs.length = 3 ∧ Program.BankOriginal.Unique xs
+def Program.MakerEntered.Prepared : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerRule.Env → Prop :=
+fun s p xs len e =>
+  Program.MakerGuard.Ready e (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+    (Program.MakerWire.row s p xs 2) len (UInt64.ofNat xs.length)
+@[reducible] def Program.MakerEntered.Fields : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerRule.Env → Prop :=
+fun s t p xs len e =>
+  Program.MakerClock.Input t (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (LeanSVM.Verify.accPtr p xs 2) (Program.OwnerPair.message p xs) e (Program.MakerWire.row s p xs 0)
+    (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2) (Program.BankWire.message s p xs len)
+@Program.MakerEntered.spec : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env} {len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    xs.length = 3 →
+      Program.BankOriginal.Unique xs →
+        Program.GovernCheck.Spec s (Program.MakerRoute.gate p len xs s) 192 (Program.MakerEntered.Prepared s p xs len e)
+@Program.MakerEntered.order : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankTable.Table s p xs len →
+    xs.length = 3 →
+      UInt64.toNat (Program.MakerDynamic.name (LeanSVM.Verify.accPtr p xs 1)) + 32 ≤
+        UInt64.toNat (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 2))
+@Program.MakerEntered.inputs : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    xs.length = 3 →
+      Program.BankOriginal.Unique xs →
+        Program.GovernInput.Frame s t 192 →
+          Program.MakerEntered.Prepared s p xs len e → Program.MakerEntered.Fields s t p xs len e
+@Program.MakerEntered.entered : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    Program.MakerRoute.gate p len xs s = LeanSVM.SvmStep.ok () t →
+      xs.length = 3 ∧
+        Program.BankOriginal.Unique xs ∧
+          Program.MakerEntered.Prepared s p xs len e ∧
+            Program.GovernInput.Frame s t 192 ∧ Program.MakerEntered.Fields s t p xs len e
+def Program.MakerSigned.Accept : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.MakerRule.Env → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs len e keys =>
+  Program.BankAlias.Distinct keys xs.length ∧
+    ∃ out,
+      Program.MakerRule.publish e (Program.BankWire.message s p xs len) (Program.BankTable.records s p xs) = some out
+def Program.MakerSigned.Update : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerRule.Env → Prop :=
+fun s p xs len e =>
+  Program.MakerRule.authorized e (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1) = true ∧
+    Program.MakerRule.current e (Program.MakerRule.terms (Program.BankWire.message s p xs len))
+        (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2) =
+      true
+@[reducible] def Program.MakerSigned.fault : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerRule.Env → Option LeanSVM.Ptr :=
+fun s p xs len e =>
+  Program.MakerDecision.error e (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+    (Program.MakerWire.row s p xs 2) (Program.MakerRule.terms (Program.BankWire.message s p xs len))
+@[reducible] def Program.MakerSigned.Effect : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerRule.Env → Prop :=
+fun s post p xs len e =>
+  Program.MakerCommit.Result s post (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 2)) e
+    (Program.MakerRule.terms (Program.BankWire.message s p xs len)) (Program.MakerWire.row s p xs 1)
+    (Program.MakerWire.row s p xs 2)
+@Program.MakerSigned.rows : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  xs.length = 3 →
+    Program.BankTable.records s p xs =
+      [Program.MakerWire.row s p xs 0, Program.MakerWire.row s p xs 1, Program.MakerWire.row s p xs 2]
+@Program.MakerSigned.request : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  xs.length = 3 →
+    ((∃ out,
+        Program.MakerRule.publish e (Program.BankWire.message s p xs len) (Program.BankTable.records s p xs) =
+          some out) ↔
+      Program.MakerRoute.Select s p len xs ∧
+        Program.MakerEntered.Prepared s p xs len e ∧ Program.MakerSigned.Update s p xs len e)
+@Program.MakerSigned.decision : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    (Program.MakerSigned.Accept s p xs len e keys ↔
+      xs.length = 3 ∧
+        Program.BankOriginal.Unique xs ∧
+          Program.MakerRoute.Select s p len xs ∧
+            Program.MakerEntered.Prepared s p xs len e ∧ Program.MakerSigned.Update s p xs len e)
+def Program.MakerOutcome.Denied : LeanSVM.SvmState → LeanSVM.Ptr → Prop :=
+fun s p =>
+  ∃ code post,
+    Program.MakerPublish.entry p s = LeanSVM.SvmStep.err code post ∧
+      Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
+        Program.OwnerReceipt.visible s (Program.MakerPublish.entry p s) = s
+def Program.MakerOutcome.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.MakerRule.Env → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs len e keys =>
+  (Program.MakerSigned.Accept s p xs len e keys ∧
+      ∃ post,
+        Program.MakerPublish.entry p s = LeanSVM.SvmStep.ok () post ∧ Program.MakerSigned.Effect s post p xs len e) ∨
+    ¬Program.MakerSigned.Accept s p xs len e keys ∧ Program.MakerOutcome.Denied s p
+@Program.MakerOutcome.denied : ∀ {s post : LeanSVM.SvmState} {p code : LeanSVM.Ptr},
+  Program.MakerPublish.entry p s = LeanSVM.SvmStep.err code post →
+    Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s → Program.MakerOutcome.Denied s p
+@Program.MakerOutcome.dynamic : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    3 ≤ xs.length →
+      Program.MakerRoute.Select s p len xs →
+        Program.MakerRoute.gate p len xs s = LeanSVM.SvmStep.ok () t →
+          Program.MakerPublish.entry p s = Program.MakerRoute.update p xs t
+@Program.MakerOutcome.rejected : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {code len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    3 ≤ xs.length →
+      Program.MakerRoute.Select s p len xs →
+        Program.MakerRoute.gate p len xs s = LeanSVM.SvmStep.ok () t →
+          Program.MakerSigned.fault s p xs len e = some code →
+            Program.MakerPublish.entry p s = LeanSVM.SvmStep.err code (Program.MakerClock.stamp t) ∧
+              Program.GovernInput.Frame s (Program.MakerClock.stamp t) 232
+@Program.MakerOutcome.publish : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    3 ≤ xs.length →
+      Program.MakerRoute.Select s p len xs →
+        Program.MakerRoute.gate p len xs s = LeanSVM.SvmStep.ok () t → Program.MakerOutcome.Receipt s p xs len e keys
+@Program.MakerOutcome.outcome : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys → Program.MakerOutcome.Receipt s p xs len e keys
+def Program.MakerReadback.Writes : Nat → Prop :=
+fun i => i = 2
+def Program.MakerReadback.Balances : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s post p xs =>
+  ∀ (i : Nat),
+    i < xs.length →
+      post.readU64 (LeanSVM.Verify.accPtr p xs i + LeanSVM.ABI.accLamportsOffset) =
+        s.readU64 (LeanSVM.Verify.accPtr p xs i + LeanSVM.ABI.accLamportsOffset)
+@Program.MakerReadback.only : ∀ {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  xs.length = 3 →
+    Program.MakerSigned.Effect s post p xs len e → Program.BankRegion.Only s post p xs Program.MakerReadback.Writes
+@Program.MakerReadback.balances : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankTable.Table s p xs len →
+    Program.BankRetain.Preserved s post p xs len Program.MakerReadback.Writes →
+      Program.MakerReadback.Balances s post p xs
+@Program.MakerReadback.price : ∀ {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.MakerSigned.Effect s post p xs len e →
+    82 ≤ List.length (Program.MakerWire.row s p xs 2).data →
+      Program.MakerWire.row post p xs 2 =
+        Program.MakerRule.revised e (Program.MakerRule.terms (Program.BankWire.message s p xs len))
+          (Program.MakerWire.row s p xs 2)
+def Program.MakerReadback.Matches : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerRule.Env → Prop :=
+fun s post p xs len e =>
+  Program.BankRetain.Preserved s post p xs len Program.MakerReadback.Writes ∧
+    Program.MakerReadback.Balances s post p xs ∧
+      Program.MakerRule.publish e (Program.BankWire.message s p xs len) (Program.BankTable.records s p xs) =
+          some
+            (Program.BankTable.records post p xs,
+              [Program.MakerRule.event e (Program.MakerRule.terms (Program.BankWire.message s p xs len))
+                  (Program.MakerWire.row s p xs 1)]) ∧
+        Program.OwnerEvents.traceOf post =
+          Program.OwnerEvents.traceOf
+            (Program.OwnerTriple.logged s
+              [Program.MakerRule.event e (Program.MakerRule.terms (Program.BankWire.message s p xs len))
+                  (Program.MakerWire.row s p xs 1)])
+@Program.MakerReadback.readback : ∀ {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    Program.MakerSigned.Accept s p xs len e keys →
+      Program.MakerSigned.Effect s post p xs len e → Program.MakerReadback.Matches s post p xs len e
+def Program.MakerFields.Changed : Program.MakerRule.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun e b a out msg =>
+  List.length out.data = List.length a.data ∧
+    List.take 42 out.data = List.take 42 a.data ∧
+      List.drop 82 out.data = List.drop 82 a.data ∧
+        Venue.Wire.read out.data 42 8 = Venue.Wire.read b.data 182 8 ∧
+          Venue.Wire.read out.data 50 8 = Venue.Wire.read a.data 50 8 + 1 ∧
+            Venue.Wire.read out.data 58 8 = Venue.Wire.read msg 24 8 ∧
+              1 ≤ Venue.Wire.read out.data 58 8 ∧
+                Venue.Wire.read out.data 58 8 ≤ 1000000 ∧
+                  Venue.Wire.read out.data 66 8 = e.slot.toNat ∧ ↑(Venue.Wire.read out.data 74 8) = e.unix
+@Program.MakerFields.atWord : ∀ {xs : Venue.Wire.Bytes} {i x : Nat} (pre rest : Venue.Wire.Bytes),
+  List.length pre = i → xs = pre ++ (Venue.Wire.encode 8 x ++ rest) → x < 2 ^ 64 → Venue.Wire.read xs i 8 = x
+@Program.MakerFields.fields : ∀ {e : Program.MakerRule.Env} {a b : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes},
+  82 ≤ List.length a.data →
+    Program.MakerRule.current e (Program.MakerRule.terms msg) b a = true →
+      Program.MakerFields.Changed e b a (Program.MakerRule.revised e (Program.MakerRule.terms msg) a) msg
+def Program.MakerComplete.Output : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.MakerRule.Env → Prop :=
+fun s post p xs len e =>
+  Program.MakerReadback.Matches s post p xs len e ∧
+    Program.MakerFields.Changed e (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 2)
+      (Program.MakerWire.row post p xs 2) (Program.BankWire.message s p xs len)
+def Program.MakerComplete.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.MakerRule.Env → (Nat → Venue.CashAccounts.Key) → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len e keys x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    Program.MakerSigned.Accept s p xs len e keys ∧ Program.MakerComplete.Output s post p xs len e
+  | LeanSVM.SvmStep.err code post =>
+    ¬Program.MakerSigned.Accept s p xs len e keys ∧
+      Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code post) = s
+@Program.MakerComplete.committed : ∀ {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    Program.MakerSigned.Accept s p xs len e keys →
+      Program.MakerSigned.Effect s post p xs len e → Program.MakerComplete.Output s post p xs len e
+@Program.MakerComplete.complete : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    Program.MakerComplete.Receipt s p xs len e keys (Program.MakerPublish.entry p s)
+@Program.MakerComplete.accepted : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    (Program.MakerSigned.Accept s p xs len e keys ↔
+      ∃ post,
+        Program.MakerPublish.entry p s = LeanSVM.SvmStep.ok () post ∧ Program.MakerComplete.Output s post p xs len e)
+@Program.MakerComplete.refused : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    (¬Program.MakerSigned.Accept s p xs len e keys ↔ Program.MakerOutcome.Denied s p)
+structure Program.MakerShape.Region : Type
+number of parameters: 0
+fields:
+  Program.MakerShape.Region.stop : Nat
+  Program.MakerShape.Region.offset : Nat
+  Program.MakerShape.Region.slope : Nat
+constructor:
+  Program.MakerShape.Region.mk (stop offset slope : Nat) : Program.MakerShape.Region
+def Program.MakerShape.region : Venue.Wire.Bytes → Nat → Nat → Program.MakerShape.Region :=
+fun xs base i =>
+  have p := base + 24 * i;
+  { stop := Venue.Wire.read xs p 8, offset := Venue.Wire.read xs (p + 8) 8, slope := Venue.Wire.read xs (p + 16) 8 }
+def Program.MakerShape.start : Venue.Wire.Bytes → Nat → Nat → Nat :=
+fun xs base i => if i = 0 then 0 else (Program.MakerShape.region xs base (i - 1)).stop
+def Program.MakerShape.last : Venue.Wire.Bytes → Nat → Nat → Nat :=
+fun xs base i =>
+  have r := Program.MakerShape.region xs base i;
+  r.offset + r.slope * (r.stop - Program.MakerShape.start xs base i - 1)
+def Program.MakerShape.Active : Venue.Wire.Bytes → Nat → Nat → Prop :=
+fun xs base i =>
+  have r := Program.MakerShape.region xs base i;
+  Program.MakerShape.start xs base i < r.stop ∧
+    r.stop ≤ 100000000 ∧
+      (i = 0 ∨ Program.MakerShape.last xs base (i - 1) ≤ r.offset) ∧
+        r.offset ≤ 1000000 ∧ r.slope ≤ 1000 ∧ Program.MakerShape.last xs base i ≤ 1000000
+def Program.MakerShape.Ladder : Venue.Wire.Bytes → Nat → Nat → Prop :=
+fun xs base count =>
+  count ≤ 8 ∧
+    ∀ (i : Nat),
+      i < 8 →
+        if i < count then Program.MakerShape.Active xs base i
+        else Program.MakerShape.region xs base i = { stop := 0, offset := 0, slope := 0 }
+def Program.MakerShape.Valid : Venue.Wire.Bytes → Nat → Prop :=
+fun xs k =>
+  k + 429 ≤ List.length xs ∧
+    (Venue.Wire.read xs k 1 = 0 ∨ Venue.Wire.read xs k 1 = 1 ∨ Venue.Wire.read xs k 1 = 3) ∧
+      (1 ≤ Venue.Wire.read xs (k + 1) 2 ∧ Venue.Wire.read xs (k + 1) 2 ≤ 800) ∧
+        (Venue.RiskWire.signed xs (k + 3) 8).natAbs ≤ 100000000 ∧
+          (1 ≤ Venue.Wire.read xs (k + 11) 8 ∧ Venue.Wire.read xs (k + 11) 8 ≤ 100000000) ∧
+            Venue.Wire.read xs (k + 19) 8 ≤ 1000 ∧
+              Venue.Wire.read xs (k + 27) 8 ≤ 100000000 ∧
+                Venue.Wire.read xs (k + 35) 8 ≤ 100000000 ∧
+                  (0 < Venue.Wire.read xs (k + 43) 1 ∨ 0 < Venue.Wire.read xs (k + 44) 1) ∧
+                    Program.MakerShape.Ladder xs (k + 45) (Venue.Wire.read xs (k + 43) 1) ∧
+                      Program.MakerShape.Ladder xs (k + 237) (Venue.Wire.read xs (k + 44) 1)
+def Program.MakerShape.depth : Venue.Wire.Bytes → Nat → Nat → Nat :=
+fun xs base count => if count = 0 then 0 else (Program.MakerShape.region xs base (count - 1)).stop
+@Program.MakerShape.bounded : ∀ {xs : Venue.Wire.Bytes} {base count : Nat},
+  Program.MakerShape.Ladder xs base count →
+    Program.MakerShape.depth xs base count ≤ 100000000 ∧ (0 < count → 0 < Program.MakerShape.depth xs base count)
+def Program.MakerShape.Limits : Venue.CashWire.Raw → Prop :=
+fun b =>
+  (1 ≤ Venue.Wire.read b.data 191 2 ∧ Venue.Wire.read b.data 191 2 ≤ 800) ∧
+    Program.MakerShape.depth b.data 235 (Venue.Wire.read b.data 233 1) ≤ 100000000 ∧
+      Program.MakerShape.depth b.data 427 (Venue.Wire.read b.data 234 1) ≤ 100000000 ∧
+        (0 < Program.MakerShape.depth b.data 235 (Venue.Wire.read b.data 233 1) ∨
+          0 < Program.MakerShape.depth b.data 427 (Venue.Wire.read b.data 234 1))
+@Program.MakerShape.limits : ∀ {b : Venue.CashWire.Raw},
+  Program.MakerShape.Valid b.data 190 → Program.MakerShape.Limits b
+def Program.MakerLifetime.Fresh : Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Int → Prop :=
+fun b a atSlot atTime =>
+  Venue.Wire.read a.data 66 8 ≤ atSlot ∧
+    atSlot - Venue.Wire.read a.data 66 8 ≤ Venue.Wire.read b.data 191 2 ∧
+      0 ≤ atTime - Venue.RiskWire.signed a.data 74 8 ∧ atTime - Venue.RiskWire.signed a.data 74 8 ≤ 120
+def Program.MakerLifetime.Window : Program.MakerRule.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun e b a =>
+  Program.MakerLifetime.Fresh b a e.slot.toNat e.unix ∧
+    ∀ (slot : Nat) (now : Int),
+      Program.MakerLifetime.Fresh b a slot now →
+        e.slot.toNat ≤ slot ∧ slot ≤ e.slot.toNat + 800 ∧ e.unix ≤ now ∧ now ≤ e.unix + 120
+@Program.MakerLifetime.window : ∀ {e : Program.MakerRule.Env} {a b : Venue.CashWire.Raw},
+  Program.MakerShape.Limits b →
+    e.unix < 2 ^ 63 →
+      Venue.Wire.read a.data 66 8 = e.slot.toNat →
+        ↑(Venue.Wire.read a.data 74 8) = e.unix → Program.MakerLifetime.Window e b a
+@Program.MakerLifetime.inherited : ∀ {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key},
+  Program.MakerWire.Context s p xs len e keys →
+    Program.MakerPublish.entry p s = LeanSVM.SvmStep.ok () post →
+      Program.MakerWire.row post p xs 1 = Program.MakerWire.row s p xs 1 ∧
+        (Program.MakerShape.Valid (Program.MakerWire.row s p xs 1).data 190 →
+          Program.MakerShape.Valid (Program.MakerWire.row post p xs 1).data 190 ∧
+            Program.MakerShape.Limits (Program.MakerWire.row post p xs 1) ∧
+              Program.MakerLifetime.Window e (Program.MakerWire.row post p xs 1) (Program.MakerWire.row post p xs 2))
