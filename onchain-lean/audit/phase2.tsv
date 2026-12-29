@@ -1,6 +1,7 @@
 program	instruction	state	source	refusal	proof_section	revision	replay	finding
-clearing	close_empty_margin	accepted	BankRetireComplete.complete	BankRetireComplete.refused	Margin retirement across the signed input	6913d986	52550036721	-
+clearing	close_empty_margin	accepted	BankRetireComplete.complete	BankRetireComplete.refused	Margin retirement across the signed input	adb476f7	52559808585	-
 clearing	set_delegate	blocked	BankGrantComplete.complete	BankGrantComplete.refused	Delegation across the signed input	5c7d7ca6	-	F028
-clearing	close_isolated_position	pending	BankChildCanonical.complete	BankChildCanonical.refused	Isolated position retirement	091f9a66	-	-
+clearing	close_isolated_position	accepted	BankChildCanonical.complete	BankChildCanonical.refused	Isolated position retirement	adb476f7	52559808585	-
 clearing	move_isolated_cash	pending	BankMoveCanonical.complete	BankMoveCanonical.refused	Isolated cash movement across the signed input	2382782e	-	-
 clearing	transfer_internal_cash	pending	BankSendCanonical.complete	BankSendCanonical.refused	Internal cash transfer across the signed input	2a64a43b	-	-
+clearing	attach_cross_market	pending	BankAttachCanonical.complete	BankAttachCanonical.refused	Signed cross-attachment entry	9daf901a	-	-
