@@ -242,7 +242,10 @@ run_cmd do
             `BankBoundary,`BankBoundaryWrite,`BankBoundaryReceipt,
             `BankBoundaryPair,`BankObservationPrice,`BankObservationTime,
             `BankObservationResult,`BankObservationMark,`BankObservationOutcome,
-            `BankObservationCodes].contains mod do continue
+            `BankObservationCodes,
+            `BankSlices,`BankMarkFields,`BankMarkAccepted,
+            `BankMarkReaders,`BankMarkPair,`BankMarkSettlement,
+            `BankMarkFinish,`BankMarkChain].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1524,6 +1527,17 @@ run_cmd do
       ``Program.BankObservationOutcome.first,``Program.BankObservationOutcome.last,
       ``Program.BankObservationOutcome.plain,``Program.BankObservationOutcome.funded,
       ``Program.BankObservationCodes.accounts,``Program.BankObservationCodes.classification,
-      ``Program.BankObservationCodes.refused] do
+      ``Program.BankObservationCodes.refused,
+      ``Program.BankSlices.splitAt,``Program.BankSlices.slice,
+      ``Program.BankSlices.signed,``Program.BankSlices.clock,
+      ``Program.BankMarkFields.published,``Program.BankMarkFields.stored,
+      ``Program.BankMarkAccepted.facts,``Program.BankMarkReaders.current,
+      ``Program.BankMarkReaders.mark,``Program.BankMarkReaders.atDeadline,
+      ``Program.BankMarkReaders.timely,``Program.BankMarkPair.closing,
+      ``Program.BankMarkSettlement.priority,``Program.BankMarkFinish.host,
+      ``Program.BankMarkFinish.committed,``Program.BankMarkFinish.decision,
+      ``Program.BankMarkFinish.refused,``Program.BankMarkChain.readMark,
+      ``Program.BankMarkChain.carried,``Program.BankMarkChain.decision,
+      ``Program.BankMarkChain.committed,``Program.BankMarkChain.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

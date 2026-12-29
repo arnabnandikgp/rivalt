@@ -34,7 +34,8 @@ def receipt(bank):
     domain = raw[d][10:12]
     market, mid = raw[m], raw[m][42:46]
     a, f, x = raw[-3:]
-    now = int(bank["slot"])
+    current_slot = int(bank["slot"])
+    now = int(bank["unixTime"])
 
     def check(i, name, size, *seeds):
         assert accounts[i]["program"] == bank["clearing"] and not accounts[i]["executable"]
@@ -88,8 +89,8 @@ def receipt(bank):
         context()
         seen, time = struct.unpack_from("<Qq", ix, 24)
         published, pub_time = struct.unpack_from("<Qq", a, 119)
-        require(0 <= now - seen <= 800 and 0 <= now - time <= 120, 6030)
-        require(0 <= now - published <= 4000 and 0 <= now - pub_time <= 600, 6030)
+        require(0 <= current_slot - seen <= 800 and 0 <= now - time <= 120, 6030)
+        require(0 <= current_slot - published <= 4000 and 0 <= now - pub_time <= 600, 6030)
         require(0 <= seen - published <= 800 and 0 <= time - pub_time <= 120 and pub_time >= 0, 6030)
         require(time >= max(start, signed(f, k + 72)) and seen >= word(f, k + 80), 6030)
         require(struct.unpack_from("<QQ", ix, 8) == (epoch, seq), 6031)
@@ -114,7 +115,7 @@ def receipt(bank):
         x[50:] = (struct.pack("<Qq", seq + 1, now) + wide(ticks) + wide(weighted)
                   + struct.pack("<I", covered) + ix[24:40] + ix[136:])
         return (tag("event", "PremiumSampled") + bytes([7]) + mid + keys[0]
-                + struct.pack("<QQQqQq", epoch, seq + 1, now, now, seen, time)
+                + struct.pack("<QQQqQq", epoch, seq + 1, current_slot, now, seen, time)
                 + struct.pack("<6Q", impact, lots, bid, ask, bid_depth, ask_depth)
                 + wide(price) + a[79:119] + struct.pack("<Q", universe) + ix[136:]
                 + wide(ticks) + wide(int(remainder)) + wide(denominator)
@@ -148,7 +149,7 @@ def receipt(bank):
         require(epoch < MAX_WORD and next_stop < 2**63 and word(a, 230) < MAX_WORD, 6010)
         next_seq = word(a, 230) + 1
         event = (tag("event", "FundingFinalized") + bytes([7]) + mid
-                 + struct.pack("<QqQqB", epoch, stop, now, now, reason) + f[k:k + 72]
+                 + struct.pack("<QqQqB", epoch, stop, current_slot, now, reason) + f[k:k + 72]
                  + struct.pack("<IHI", period, cap, covered) + wide(weighted) + wide(index)
                  + wide(ticks) + wide(remainder) + wide(denominator) + wide(next_index)
                  + struct.pack("<qQ", next_stop, next_seq))

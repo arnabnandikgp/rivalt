@@ -67,6 +67,8 @@ node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so
   | tee "$out/activation.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/observe.so" --refresh \
   | tee "$out/refresh.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/observe.so" \
+  --closing "$out/fund.so" | tee "$out/closing.log"
 if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"

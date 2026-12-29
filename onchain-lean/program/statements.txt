@@ -36209,3 +36209,297 @@ fun s p xs e lookup =>
               Program.Observe.entry p s = LeanSVM.SvmStep.err code scratch ∧
                 Program.OwnerEvents.traceOf scratch = Program.OwnerEvents.traceOf s ∧
                   Program.OwnerReceipt.visible s (Program.Observe.entry p s) = s
+@Program.BankSlices.splitAt : ∀ {b : Venue.CashWire.Raw} {i n k : Nat} {x y : Venue.Wire.Bytes},
+  List.length x = n →
+    List.length y = k →
+      Venue.Governance.field b i (n + k) = x ++ y →
+        Venue.Governance.field b i n = x ∧ Venue.Governance.field b (i + n) k = y
+@Program.BankSlices.slice : ∀ {a f : Venue.CashWire.Raw} {i j n : Nat},
+  Venue.Governance.field a i n = Venue.Governance.field f j n →
+    ∀ (off k : Nat), off + k ≤ n → Venue.Governance.field a (i + off) k = Venue.Governance.field f (j + off) k
+@Program.BankSlices.signed : ∀ {a f : Venue.CashWire.Raw} {i j n : Nat},
+  Venue.Governance.field a i n = Venue.Governance.field f j n →
+    Venue.RiskWire.signed a.data i n = Venue.RiskWire.signed f.data j n
+@Program.BankSlices.clock : ∀ {e : Venue.Governance.Env} {a : Venue.CashWire.Raw} {i : Nat},
+  0 ≤ e.clock.time →
+    e.clock.time < 2 ^ 63 →
+      Venue.Governance.field a i 8 = Venue.Wire.encode 8 (e.clock.time % 2 ^ 64).toNat →
+        Venue.RiskWire.signed a.data i 8 = e.clock.time
+structure Program.BankMarkFields.Published (f r : Venue.CashWire.Raw) : Prop
+number of parameters: 2
+fields:
+  Program.BankMarkFields.Published.price : Venue.RiskWire.signed r.data 135 16 = Venue.RiskWire.signed f.data 54 16
+  Program.BankMarkFields.Published.slot : Venue.Wire.read r.data 119 8 = Venue.Wire.read f.data 86 8
+  Program.BankMarkFields.Published.time : Venue.RiskWire.signed r.data 127 8 = Venue.RiskWire.signed f.data 94 8
+constructor:
+  Program.BankMarkFields.Published.mk {f r : Venue.CashWire.Raw}
+    (price : Venue.RiskWire.signed r.data 135 16 = Venue.RiskWire.signed f.data 54 16)
+    (slot : Venue.Wire.read r.data 119 8 = Venue.Wire.read f.data 86 8)
+    (time : Venue.RiskWire.signed r.data 127 8 = Venue.RiskWire.signed f.data 94 8) :
+    Program.BankMarkFields.Published f r
+@Program.BankMarkFields.published : ∀ {m st a f r : Venue.CashWire.Raw},
+  Program.BankRefreshFields.Updated m st a f r → List.length f.data = 102 → Program.BankMarkFields.Published f r
+@Program.BankMarkFields.stored : ∀ {e : Venue.Governance.Env} {b r : Venue.CashWire.Raw},
+  Program.BankBoundary.boundary b = Program.BankBoundary.snapshot e r →
+    List.length r.data = 243 →
+      0 ≤ e.clock.time →
+        e.clock.time < 2 ^ 63 →
+          Venue.FundingWire.int b (Venue.FundingWire.offset b) 16 = Venue.RiskWire.signed r.data 135 16 ∧
+            Venue.FundingWire.int b (Venue.FundingWire.offset b + 16) 8 = Venue.RiskWire.signed r.data 127 8 ∧
+              Venue.FundingWire.int b (Venue.FundingWire.offset b + 24) 8 = e.clock.time
+structure Program.BankMarkAccepted.Facts (e : Venue.Governance.Env) (a r : Venue.CashWire.Raw) : Prop
+number of parameters: 3
+fields:
+  Program.BankMarkAccepted.Facts.price : 0 < Venue.RiskWire.signed r.data 135 16 ∧
+      Venue.RiskWire.signed r.data 135 16 ≤ 10 ^ 15
+  Program.BankMarkAccepted.Facts.slot : Venue.Wire.read r.data 119 8 ≤ e.clock.slot ∧
+      e.clock.slot ≤ Venue.Wire.read r.data 119 8 + 4000
+  Program.BankMarkAccepted.Facts.time : 0 ≤ Venue.RiskWire.signed r.data 127 8 ∧
+      Venue.RiskWire.signed r.data 127 8 ≤ e.clock.time ∧ e.clock.time ≤ Venue.RiskWire.signed r.data 127 8 + 600
+  Program.BankMarkAccepted.Facts.deadline : Program.BankBoundary.deadline r = Program.BankBoundary.deadline a
+  Program.BankMarkAccepted.Facts.clock : e.clock.time < 2 ^ 63
+  Program.BankMarkAccepted.Facts.size : List.length r.data = 243
+  Program.BankMarkAccepted.Facts.index : Venue.RiskWire.signed r.data 181 16 = Venue.RiskWire.signed a.data 181 16
+  Program.BankMarkAccepted.Facts.epoch : Venue.CashWire.word r 197 = Venue.CashWire.word a 197
+constructor:
+  Program.BankMarkAccepted.Facts.mk {e : Venue.Governance.Env} {a r : Venue.CashWire.Raw}
+    (price : 0 < Venue.RiskWire.signed r.data 135 16 ∧ Venue.RiskWire.signed r.data 135 16 ≤ 10 ^ 15)
+    (slot : Venue.Wire.read r.data 119 8 ≤ e.clock.slot ∧ e.clock.slot ≤ Venue.Wire.read r.data 119 8 + 4000)
+    (time :
+      0 ≤ Venue.RiskWire.signed r.data 127 8 ∧
+        Venue.RiskWire.signed r.data 127 8 ≤ e.clock.time ∧ e.clock.time ≤ Venue.RiskWire.signed r.data 127 8 + 600)
+    (deadline : Program.BankBoundary.deadline r = Program.BankBoundary.deadline a) (clock : e.clock.time < 2 ^ 63)
+    (size : List.length r.data = 243)
+    (index : Venue.RiskWire.signed r.data 181 16 = Venue.RiskWire.signed a.data 181 16)
+    (epoch : Venue.CashWire.word r 197 = Venue.CashWire.word a 197) : Program.BankMarkAccepted.Facts e a r
+@Program.BankMarkAccepted.facts : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
+  {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankObservationRoute.Route xs →
+      Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
+        Program.BankMarkAccepted.Facts e (Program.BankAuthority.row s p xs 3) (Program.BankAuthority.row t p xs 3)
+def Program.BankMarkReaders.live : Venue.Governance.Env → Venue.CashWire.Raw → Prop :=
+fun e r =>
+  Venue.RiskWire.live e.clock (Venue.Wire.read r.data 119 8) (Venue.RiskWire.signed r.data 127 8)
+      (Program.BankBoundary.deadline r) =
+    true
+@Program.BankMarkReaders.current : ∀ {e : Venue.Governance.Env} {a r : Venue.CashWire.Raw},
+  Program.BankMarkAccepted.Facts e a r →
+    (Program.BankMarkReaders.live e r ↔ e.clock.time < Program.BankBoundary.deadline a)
+@Program.BankMarkReaders.mark : ∀ {e : Venue.Governance.Env} {a b r : Venue.CashWire.Raw},
+  Program.BankMarkAccepted.Facts e a r →
+    Program.BankBoundary.boundary b = Program.BankBoundary.snapshot e r →
+      e.clock.time ≤ Program.BankBoundary.deadline a →
+        (Venue.FundingWire.validMark b (Program.BankBoundary.deadline a) = true ↔
+          Program.BankBoundary.deadline a ≤ Venue.RiskWire.signed r.data 127 8 + 600)
+@Program.BankMarkReaders.atDeadline : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
+  {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    xs.length = 6 →
+      Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
+        e.clock.time = Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) →
+          ¬Program.BankMarkReaders.live e (Program.BankAuthority.row t p xs 3) ∧
+            Venue.FundingWire.validMark (Program.BankAuthority.row t p xs 4)
+                (Program.BankBoundary.deadline (Program.BankAuthority.row t p xs 3)) =
+              true
+@Program.BankMarkReaders.timely : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
+  {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    xs.length = 6 →
+      Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
+        e.clock.time ≤ Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) →
+          (Venue.FundingWire.validMark (Program.BankAuthority.row t p xs 4)
+                (Program.BankBoundary.deadline (Program.BankAuthority.row t p xs 3)) =
+              true ↔
+            Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) ≤
+              Venue.RiskWire.signed (Program.BankAuthority.row t p xs 3).data 127 8 + 600)
+def Program.BankMarkPair.eligible : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun a r => Program.BankBoundary.deadline a ≤ Venue.RiskWire.signed r.data 127 8 + 600
+def Program.BankMarkPair.closingPrice : Venue.CashWire.Raw → Int :=
+fun b => Venue.FundingWire.int b (Venue.FundingWire.offset b) 16
+structure Program.BankMarkPair.Closing (r a b : Venue.CashWire.Raw) : Prop
+number of parameters: 3
+fields:
+  Program.BankMarkPair.Closing.price : Program.BankMarkPair.closingPrice b = Venue.RiskWire.signed r.data 135 16
+  Program.BankMarkPair.Closing.bounded : 0 < Program.BankMarkPair.closingPrice b ∧
+      Program.BankMarkPair.closingPrice b ≤ 10 ^ 15
+  Program.BankMarkPair.Closing.age : Venue.FundingWire.validMark b (Program.BankBoundary.deadline a) = true ↔
+      Program.BankMarkPair.eligible a r
+constructor:
+  Program.BankMarkPair.Closing.mk {r a b : Venue.CashWire.Raw}
+    (price : Program.BankMarkPair.closingPrice b = Venue.RiskWire.signed r.data 135 16)
+    (bounded : 0 < Program.BankMarkPair.closingPrice b ∧ Program.BankMarkPair.closingPrice b ≤ 10 ^ 15)
+    (age : Venue.FundingWire.validMark b (Program.BankBoundary.deadline a) = true ↔ Program.BankMarkPair.eligible a r) :
+    Program.BankMarkPair.Closing r a b
+@Program.BankMarkPair.closing : ∀ {s t u v : LeanSVM.SvmState} {p q len size : LeanSVM.Ptr}
+  {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e e' : Venue.Governance.Env}
+  {lookup lookup' : Venue.Governance.Derive} {keys keys' : Nat → Venue.CashAccounts.Key},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    xs.length = 6 →
+      Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
+        e.clock.time ≤ Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) →
+          Program.BankBoundaryPair.Handoff t u p q xs ys →
+            Program.BankObservationRuntime.Runtime u q ys size e' keys' lookup' →
+              ys.length = 6 →
+                Program.Observe.entry q u = LeanSVM.SvmStep.ok () v →
+                  Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) < e'.clock.time →
+                    Program.BankMarkPair.Closing (Program.BankAuthority.row t p xs 3)
+                      (Program.BankAuthority.row v q ys 3) (Program.BankAuthority.row v q ys 4)
+def Program.BankMarkSettlement.initial : Venue.CashWire.Raw → Rivalt.Funding.Index :=
+fun a => { epoch := Venue.Wire.read a.data 197 8, ticks := Venue.FundingWire.int a 181 16 }
+def Program.BankMarkSettlement.decideEpoch : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Nat → Nat → Int → Nat → Option Venue.Epoch.Decision :=
+fun a b epoch now integral covered =>
+  Venue.Epoch.settle (Program.BankMarkSettlement.initial a) (Venue.FundingWire.config b) epoch now
+    (Program.BankBoundary.deadline a).toNat (Program.BankMarkPair.closingPrice b).toNat integral covered
+    (Venue.FundingWire.validMark b (Program.BankBoundary.deadline a))
+def Program.BankMarkSettlement.terms : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Nat → Int → Nat → Option Venue.Epoch.Decision :=
+fun r a b epoch now integral covered =>
+  have s := Program.BankMarkSettlement.initial a;
+  have stop := (Program.BankBoundary.deadline a).toNat;
+  have cfg := Venue.FundingWire.config b;
+  have rate := Venue.Epoch.increment cfg (Venue.RiskWire.signed r.data 135 16).toNat integral covered;
+  if epoch ≠ s.epoch ∨ now < stop then none
+  else
+    if 4 * cfg.seconds ≤ 5 * covered ∧ Program.BankBoundary.deadline a ≤ Venue.RiskWire.signed r.data 127 8 + 600 then
+      some { index := { epoch := s.epoch + 1, ticks := s.ticks + rate.ticks }, reason := 0, increment := rate }
+    else
+      if now < stop + cfg.grace then none
+      else
+        some
+          { index := { epoch := s.epoch + 1, ticks := s.ticks },
+            reason := if 5 * covered < 4 * cfg.seconds then 1 else 2,
+            increment := { ticks := 0, remainder := 0, denominator := 1 } }
+@Program.BankMarkSettlement.priority : ∀ {a b r : Venue.CashWire.Raw},
+  Program.BankMarkPair.Closing r a b →
+    ∀ (epoch now : Nat) (integral : Int) (covered : Nat),
+      Program.BankMarkSettlement.decideEpoch a b epoch now integral covered =
+        Program.BankMarkSettlement.terms r a b epoch now integral covered
+def Program.BankMarkFinish.Contract : Venue.Governance.Env →
+  Venue.CashWire.Raw → Program.FundFinalAdmission.Rows → Venue.Wire.Bytes → Venue.FundingWire.Final → Prop :=
+fun e r y ix out =>
+  Program.FundFinalAdmission.Allowed e y ∧
+    Program.FundContext.Ready y.a y.f y.x ∧
+      ↑(Venue.FundingWire.config y.f).seconds ≤ Program.BankBoundary.deadline y.a ∧
+        Program.BankBoundary.deadline y.a ≤ e.clock.time ∧
+          ∃ z decision seq,
+            Program.FundFinalPlan.Integrated y.a y.f y.x z ∧
+              Program.BankMarkSettlement.terms r y.a y.f (Venue.Wire.read ix 8 8) e.clock.time.toNat z.fst z.snd =
+                  some decision ∧
+                Program.FundFinalHost.Fields y.a y.f decision ∧
+                  Venue.Transfer.next (Venue.CashWire.word y.a 230) = some seq ∧
+                    Program.FundFinalHost.output e.clock y.m y.a y.f y.x z decision seq = out
+@Program.BankMarkFinish.host : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {r : Venue.CashWire.Raw} {y : Program.FundFinalAdmission.Rows} {ix : Venue.Wire.Bytes}
+  {slots : Program.FundFinalAdmission.Slots} {out : Venue.FundingWire.Final},
+  Program.FundFinalInput.Linked s p xs slots e y ix →
+    Program.BankMarkPair.Closing r y.a y.f →
+      (Program.FundFinalWire.Host e ix y out ↔ Program.BankMarkFinish.Contract e r y ix out)
+@Program.BankMarkFinish.committed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {r : Venue.CashWire.Raw}
+  {y : Program.FundFinalAdmission.Rows} {ix : Venue.Wire.Bytes} {slots : Program.FundFinalAdmission.Slots},
+  Program.FundFinalInput.Linked s p xs slots e y ix →
+    Program.BankMarkPair.Closing r y.a y.f →
+      Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+        ∃ out, Program.BankMarkFinish.Contract e r y ix out ∧ Program.FundFinalInput.Effect s t slots out
+@Program.BankMarkFinish.decision : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {r : Venue.CashWire.Raw}
+  {y : Program.FundFinalAdmission.Rows} {ix : Venue.Wire.Bytes} {slots : Program.FundFinalAdmission.Slots},
+  Program.FundFinalInput.Linked s p xs slots e y ix →
+    Program.BankMarkPair.Closing r y.a y.f →
+      ((∃ t, Program.Fund.entry p s = LeanSVM.SvmStep.ok () t) ↔ ∃ out, Program.BankMarkFinish.Contract e r y ix out)
+@Program.BankMarkFinish.refused : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {r : Venue.CashWire.Raw}
+  {y : Program.FundFinalAdmission.Rows} {ix : Venue.Wire.Bytes} {slots : Program.FundFinalAdmission.Slots},
+  Program.FundFinalInput.Linked s p xs slots e y ix →
+    Program.BankMarkPair.Closing r y.a y.f →
+      (¬∃ out, Program.BankMarkFinish.Contract e r y ix out) →
+        ∃ code scratch,
+          Program.Fund.entry p s = LeanSVM.SvmStep.err code scratch ∧
+            Program.OwnerReceipt.visible s (Program.Fund.entry p s) = s
+@Program.BankMarkChain.readMark : ∀ {b f : Venue.CashWire.Raw},
+  b.data = f.data → Venue.FundingWire.validMark b = Venue.FundingWire.validMark f
+@Program.BankMarkChain.carried : ∀ {s t u v : LeanSVM.SvmState} {p q len size : LeanSVM.Ptr}
+  {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e e' : Venue.Governance.Env}
+  {lookup lookup' : Venue.Governance.Derive} {keys keys' : Nat → Venue.CashAccounts.Key}
+  {y : Program.FundFinalAdmission.Rows},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    xs.length = 6 →
+      Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
+        e.clock.time ≤ Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) →
+          Program.BankBoundaryPair.Handoff t u p q xs ys →
+            Program.BankObservationRuntime.Runtime u q ys size e' keys' lookup' →
+              ys.length = 6 →
+                Program.Observe.entry q u = LeanSVM.SvmStep.ok () v →
+                  Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) < e'.clock.time →
+                    y.a.data = (Program.BankAuthority.row v q ys 3).data →
+                      y.f.data = (Program.BankAuthority.row v q ys 4).data →
+                        Program.BankMarkPair.Closing (Program.BankAuthority.row t p xs 3) y.a y.f
+@Program.BankMarkChain.decision : ∀ {s t u v : LeanSVM.SvmState} {p q len size : LeanSVM.Ptr}
+  {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e e' : Venue.Governance.Env}
+  {lookup lookup' : Venue.Governance.Derive} {keys keys' : Nat → Venue.CashAccounts.Key}
+  {y : Program.FundFinalAdmission.Rows} {ix : Venue.Wire.Bytes} {slots : Program.FundFinalAdmission.Slots}
+  {z : LeanSVM.SvmState} {addr : LeanSVM.Ptr} {accounts : List LeanSVM.Verify.SerializedAccSpec}
+  {env : Venue.Governance.Env},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    xs.length = 6 →
+      Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
+        e.clock.time ≤ Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) →
+          Program.BankBoundaryPair.Handoff t u p q xs ys →
+            Program.BankObservationRuntime.Runtime u q ys size e' keys' lookup' →
+              ys.length = 6 →
+                Program.Observe.entry q u = LeanSVM.SvmStep.ok () v →
+                  Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) < e'.clock.time →
+                    y.a.data = (Program.BankAuthority.row v q ys 3).data →
+                      y.f.data = (Program.BankAuthority.row v q ys 4).data →
+                        Program.FundFinalInput.Linked z addr accounts slots env y ix →
+                          ((∃ final, Program.Fund.entry addr z = LeanSVM.SvmStep.ok () final) ↔
+                            ∃ out, Program.BankMarkFinish.Contract env (Program.BankAuthority.row t p xs 3) y ix out)
+@Program.BankMarkChain.committed : ∀ {s t u v : LeanSVM.SvmState} {p q len size : LeanSVM.Ptr}
+  {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e e' : Venue.Governance.Env}
+  {lookup lookup' : Venue.Governance.Derive} {keys keys' : Nat → Venue.CashAccounts.Key}
+  {y : Program.FundFinalAdmission.Rows} {ix : Venue.Wire.Bytes} {slots : Program.FundFinalAdmission.Slots}
+  {z final : LeanSVM.SvmState} {addr : LeanSVM.Ptr} {accounts : List LeanSVM.Verify.SerializedAccSpec}
+  {env : Venue.Governance.Env},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    xs.length = 6 →
+      Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
+        e.clock.time ≤ Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) →
+          Program.BankBoundaryPair.Handoff t u p q xs ys →
+            Program.BankObservationRuntime.Runtime u q ys size e' keys' lookup' →
+              ys.length = 6 →
+                Program.Observe.entry q u = LeanSVM.SvmStep.ok () v →
+                  Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) < e'.clock.time →
+                    y.a.data = (Program.BankAuthority.row v q ys 3).data →
+                      y.f.data = (Program.BankAuthority.row v q ys 4).data →
+                        Program.FundFinalInput.Linked z addr accounts slots env y ix →
+                          Program.Fund.entry addr z = LeanSVM.SvmStep.ok () final →
+                            ∃ out,
+                              Program.BankMarkFinish.Contract env (Program.BankAuthority.row t p xs 3) y ix out ∧
+                                Program.FundFinalInput.Effect z final slots out
+@Program.BankMarkChain.refused : ∀ {s t u v : LeanSVM.SvmState} {p q len size : LeanSVM.Ptr}
+  {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e e' : Venue.Governance.Env}
+  {lookup lookup' : Venue.Governance.Derive} {keys keys' : Nat → Venue.CashAccounts.Key}
+  {y : Program.FundFinalAdmission.Rows} {ix : Venue.Wire.Bytes} {slots : Program.FundFinalAdmission.Slots}
+  {z : LeanSVM.SvmState} {addr : LeanSVM.Ptr} {accounts : List LeanSVM.Verify.SerializedAccSpec}
+  {env : Venue.Governance.Env},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    xs.length = 6 →
+      Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
+        e.clock.time ≤ Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) →
+          Program.BankBoundaryPair.Handoff t u p q xs ys →
+            Program.BankObservationRuntime.Runtime u q ys size e' keys' lookup' →
+              ys.length = 6 →
+                Program.Observe.entry q u = LeanSVM.SvmStep.ok () v →
+                  Program.BankBoundary.deadline (Program.BankAuthority.row s p xs 3) < e'.clock.time →
+                    y.a.data = (Program.BankAuthority.row v q ys 3).data →
+                      y.f.data = (Program.BankAuthority.row v q ys 4).data →
+                        Program.FundFinalInput.Linked z addr accounts slots env y ix →
+                          (¬∃ out, Program.BankMarkFinish.Contract env (Program.BankAuthority.row t p xs 3) y ix out) →
+                            ∃ code scratch,
+                              Program.Fund.entry addr z = LeanSVM.SvmStep.err code scratch ∧
+                                Program.OwnerReceipt.visible z (Program.Fund.entry addr z) = z

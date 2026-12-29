@@ -37,6 +37,8 @@ assert(
     .split("\n")
     .includes(hash + "  rivalt_v03_clearing.so"),
 );
+const closingOnly = process.argv[4] === "--closing";
+if (closingOnly) assert.equal(process.argv.length, 6);
 const refreshOnly = process.argv[4] === "--refresh";
 if (refreshOnly) assert.equal(process.argv.length, 5);
 const refreshSelectors = ["60ffdabee3fd6908", "1699f1d81ee293cc"];
@@ -85,7 +87,7 @@ const programs = [
   },
   {
     name: "observe",
-    path: refreshOnly
+    path: refreshOnly || closingOnly
       ? process.argv[3]
       : revisionsOnly
         ? process.argv[5]
@@ -103,7 +105,7 @@ const programs = [
   },
   {
     name: "fund",
-    path: process.argv[8],
+    path: closingOnly ? process.argv[5] : process.argv[8],
     selectors: ["c892b17019654b2d", "8151b8bf3ae0955a"],
   },
   { name: "release", path: process.argv[9], selectors: ["f96b4c0e25a8a165"] },
@@ -116,6 +118,7 @@ for (const { name, path, selectors } of programs) {
     assert(!routes.has(selector), "duplicate Lean selector " + selector);
     routes.set(selector, name);
   }
+  if (closingOnly && name !== "observe" && name !== "fund") continue;
   if (refreshOnly && name !== "observe") continue;
   if (activationOnly && name !== "activate") continue;
   if (governanceOnly && name !== "govern") continue;
@@ -129,6 +132,7 @@ for (const { name, path, selectors } of programs) {
   );
   binaries.set(name, binary);
 }
+if (closingOnly) assert.equal(binaries.size, 2);
 if (refreshOnly) assert(binaries.has("observe"));
 if (activationOnly) assert(binaries.has("activate"));
 if (governanceOnly) assert(binaries.has("govern"));
@@ -401,7 +405,8 @@ type Options = {
   nextMarket?: number;
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
-  if (!refreshOnly && revisionsOnly !== Boolean(o.carry)) return;
+  if (!refreshOnly && (revisionsOnly || closingOnly) !== Boolean(o.carry))
+    return;
   if (refreshOnly || governanceOnly || activationOnly) {
     const tag = Buffer.from(ix.data ?? [])
       .subarray(0, 8)
@@ -3219,6 +3224,107 @@ const finalize = c.getFinalizeFundingInstruction({
   accumulator,
   epoch: 1n,
 });
+if (closingOnly) {
+  const refresh = c.getRefreshFundingMarkInstruction({
+    domain,
+    market,
+    marketState,
+    risk,
+    funding,
+    feed,
+  });
+  const clock = (offset: number) => ({
+    slot: 50000 + 3 * offset,
+    unixTime: now + offset,
+  });
+  // A refresh can be timely on arrival and too old at the deadline. The
+  // later refresh must leave the current epoch's boundary mark untouched.
+  for (const compressed of [true, false]) {
+    const period = compressed ? 60 : 3600;
+    const grace = compressed ? 10 : 120;
+    for (const count of [1, 32])
+      for (const shortage of [0, 1])
+        for (const [arrival, age] of [
+          [0, 600],
+          [-1, 600],
+          [-1, 601],
+        ]) {
+          const label = `closing-${period}-${count}-${shortage}-${arrival}-${age}`;
+          const coverage = (period * 4) / 5 - shortage;
+          const carry = new Map<Address, ReadonlyUint8Array>([
+            [
+              risk,
+              c.getMarketRiskEntryEncoder().encode({
+                ...riskData,
+                profile: 2,
+                publishTime: 9300n,
+                nextFundingTime: BigInt(now),
+              }),
+            ],
+            [
+              funding,
+              paddedFunding({
+                ...fundingData,
+                compressed,
+                makers: Array.from({ length: count }, (_, i) => i + 1),
+              }),
+            ],
+            [
+              accumulator,
+              c.getFundingAccumulatorEncoder().encode({
+                ...previous,
+                sequence: 1n,
+                // The final held second is integrated at close.
+                acceptedAt: BigInt(now - 1),
+                lastRate: rateScale / 4n,
+                integral: BigInt(coverage - 1) * (rateScale / 4n),
+                coverage: coverage - 1,
+              }),
+            ],
+          ]);
+          await compare(label + "-boundary", refresh, {
+            carry,
+            clock: clock(arrival),
+            mark: { slot: 49000n, time: BigInt(now - age) },
+          });
+          await compare(label + "-late", refresh, {
+            carry,
+            clock: clock(1),
+            mark: {
+              slot: 50001n,
+              time: BigInt(now + 1),
+              sequence: 5n,
+              price: markData.price * 2n,
+            },
+          });
+          const readMark = () =>
+            c.getMarketFundingDecoder().decode(carry.get(funding)!);
+          assert.equal(readMark().boundarySequence, 4n, label);
+          const zero = shortage !== 0 || age > 600;
+          if (zero)
+            await compare(label + "-wait", finalize, {
+              carry,
+              clock: clock(grace - 1),
+              error: 6032,
+            });
+          const end = zero ? grace : 1;
+          await compare(label + "-finish", finalize, {
+            carry,
+            clock: clock(end),
+          });
+          const result = c.getMarketRiskEntryDecoder().decode(carry.get(risk)!);
+          assert.equal(result.fundingEpoch, 2n, label);
+          assert.equal(result.nextFundingTime, BigInt(now + period), label);
+          assert.equal(result.fundingIndex === riskData.fundingIndex, zero, label);
+          assert.equal(readMark().boundarySequence, 5n, label);
+          await compare(label + "-old-epoch", finalize, {
+            carry,
+            clock: clock(end + 1),
+            error: 6031,
+          });
+        }
+  }
+}
 for (const compressed of [true, false]) {
   const seconds = compressed ? 60 : 3600,
     grace = compressed ? 10 : 120;
@@ -3814,6 +3920,11 @@ for (const side of [-1n, 1n]) {
   });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
+if (closingOnly) {
+  assert.equal(observationRows.length, 48);
+  assert.equal(fundingRows.length, 64);
+  assert.equal(results.length, 112);
+}
 if (refreshOnly) assert.equal(observationRows.length, 58 + 157 + 2 * 8 + 3 * 6);
 if (activationOnly) assert.equal(activationRows.length, 74 + 6 + 8 + 10);
 if (governanceOnly) assert.equal(governanceRows.length, 89 + 6 + 16);
@@ -3833,6 +3944,7 @@ for (const [model, rows] of [
   ["create_receipts", creationRows],
 ] as const) {
   if (
+    (closingOnly && model !== "observation" && model !== "funding_receipts") ||
     (refreshOnly && model !== "observation") ||
     (activationOnly && model !== "activation") ||
     (governanceOnly && model !== "governance") ||
