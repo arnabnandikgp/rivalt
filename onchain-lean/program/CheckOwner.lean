@@ -424,7 +424,11 @@ run_cmd do
             `BankReleasePageSlot,`BankReleasePointers,`BankReleaseDirectory,
             `BankReleaseRecord,`BankReleaseMark,`BankReleaseImages,
             `BankReleaseBodies,`BankReleasePhysical,`BankReleaseMigrate,
-            `BankReleaseCoherent,`BankReleaseBind,`BankReleaseSigned].contains mod do continue
+            `BankReleaseCoherent,`BankReleaseBind,`BankReleaseSigned,
+            `BankReleasePreserved,`BankReleaseOrder,`BankReleaseStore,
+            `BankReleaseResults,`BankReleaseReadback,`BankReleaseConservation,
+            `BankReleaseHalt,`BankReleaseFailure,`BankReleaseAttempt,
+            `BankReleaseComplete].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2579,5 +2583,24 @@ run_cmd do
       ``Program.BankReleaseBind.members,``Program.BankReleaseBind.input,
       ``Program.BankReleaseSigned.valid,``Program.BankReleaseSigned.covered,
       ``Program.BankReleaseSigned.decision,``Program.BankReleaseSigned.refused,
-      ``Program.BankReleaseSigned.complete] do
+      ``Program.BankReleaseSigned.complete,
+      ``Program.BankReleasePreserved.inside,``Program.BankReleasePreserved.table,
+      ``Program.BankReleasePreserved.selected,``Program.BankReleasePreserved.retained,
+      ``Program.BankReleaseOrder.replace,``Program.BankReleaseOrder.migration,
+      ``Program.BankReleaseOrder.ordering,``Program.BankReleaseOrder.present,
+      ``Program.BankReleaseOrder.read,``Program.BankReleaseStore.pageSizes,
+      ``Program.BankReleaseStore.poolSize,``Program.BankReleaseStore.distinct,
+      ``Program.BankReleaseStore.hit,``Program.BankReleaseStore.stored,
+      ``Program.BankReleaseResults.unvisited,``Program.BankReleaseResults.same,
+      ``Program.BankReleaseResults.pages,``Program.BankReleaseResults.lookup,
+      ``Program.BankReleaseResults.tailRead,``Program.BankReleaseReadback.cashSize,
+      ``Program.BankReleaseReadback.recSize,``Program.BankReleaseReadback.posSize,
+      ``Program.BankReleaseReadback.front,``Program.BankReleaseReadback.readback,
+      ``Program.BankReleaseConservation.preserve,``Program.BankReleaseConservation.position,
+      ``Program.BankReleaseConservation.parent,``Program.BankReleaseConservation.balances,
+      ``Program.BankReleaseConservation.conserved,``Program.BankReleaseHalt.route,
+      ``Program.BankReleaseHalt.stopped,``Program.BankReleaseFailure.failed,
+      ``Program.BankReleaseAttempt.tail,``Program.BankReleaseAttempt.unused,
+      ``Program.BankReleaseAttempt.late,``Program.BankReleaseComplete.committed,
+      ``Program.BankReleaseComplete.refused,``Program.BankReleaseComplete.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

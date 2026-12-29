@@ -60229,3 +60229,425 @@ fun s post p xs len e keys addr =>
         (¬Program.BankReleaseDecision.Accept s p xs len e keys addr →
           (∃ code t, Program.ReleaseSigned.entry p s = LeanSVM.SvmStep.err code t) ∧
             Program.OwnerReceipt.visible s (Program.ReleaseSigned.entry p s) = s)
+def Program.BankReleasePreserved.touched : Program.ReleaseBranch.Mode → Venue.CashAccounts.Key → Prop :=
+fun mode key =>
+  match mode with
+  | Program.ReleaseBranch.Mode.inactive => False
+  | Program.ReleaseBranch.Mode.indexed a b cap => key = a.raw.account.key ∨ key = b.raw.account.key
+def Program.BankReleasePreserved.writes : (Nat → Venue.CashAccounts.Key) →
+  Venue.RiskWire.Keys → Venue.Portfolio.Row → Program.ReleaseBranch.Mode → Nat → Prop :=
+fun keys addr v mode i =>
+  i = 2 ∨
+    i = 3 ∨
+      i = 5 ∨
+        i = 6 ∨
+          7 ≤ i ∧
+            (Program.BankReleasePreserved.touched mode (keys i) ∨ 0 < Venue.Portfolio.due v ∧ keys i = addr.settlement)
+def Program.BankReleasePreserved.Free : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec →
+    (Nat → Venue.CashAccounts.Key) →
+      Venue.RiskWire.Keys → Venue.Portfolio.Row → Program.ReleaseBranch.Mode → LeanSVM.Ptr → Prop :=
+fun p xs keys addr v mode j =>
+  ∀ (i : Nat),
+    i < xs.length →
+      Program.BankReleasePreserved.writes keys addr v mode i →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs i))
+            (Program.BankTable.descriptor xs i).dataLen.toNat j
+@Program.BankReleasePreserved.inside : ∀ {s : LeanSVM.SvmState} {i : Nat} {raw : Venue.CashWire.Raw}
+  {ptr jptr : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s ptr raw.data →
+    List.length raw.data = 4393 →
+      i < 64 → ¬LeanSVM.Verify.inSpanNat ptr 4393 jptr → Program.TickPatch.outside ptr i jptr
+@Program.BankReleasePreserved.table : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {mode : Program.ReleaseBranch.Mode}
+  {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr} {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      Program.BankTable.Table s p xs len
+@Program.BankReleasePreserved.selected : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {mode : Program.ReleaseBranch.Mode}
+  {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr} {cashOut raw : Venue.CashWire.Raw}
+  {jptr : LeanSVM.Ptr} {name : Venue.CashAccounts.Key},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      Program.BankReleasePreserved.Free p xs keys addr v mode jptr →
+        Venue.RiskWire.lookup (Program.BankReleaseWitness.witnesses s p xs) name = some raw →
+          Program.BankReleasePreserved.touched mode name ∨ 0 < Venue.Portfolio.due v ∧ name = addr.settlement →
+            Program.OwnerImage.BytesAt s (Program.BankReleaseLocator.ptr p xs keys name) raw.data ∧
+              ¬LeanSVM.Verify.inSpanNat (Program.BankReleaseLocator.ptr p xs keys name) (List.length raw.data) jptr
+@Program.BankReleasePreserved.retained : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {mode : Program.ReleaseBranch.Mode}
+  {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr} {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      Program.BankRetain.Preserved (Program.CollectTable.input s) post p xs len
+        (Program.BankReleasePreserved.writes keys addr v mode)
+def Program.BankReleaseOrder.namesOf : List Venue.CashWire.Raw → List Venue.CashAccounts.Key :=
+fun xs => List.map (fun x => x.account.key) xs
+Program.BankReleaseOrder.replace : ∀ (xs : List Venue.CashWire.Raw) (r : Venue.CashWire.Raw),
+  Program.BankReleaseOrder.namesOf (Venue.Tick.replace xs r) = Program.BankReleaseOrder.namesOf xs
+@Program.BankReleaseOrder.migration : ∀ {e : Venue.Governance.Env} {change : Venue.Tick.Change}
+  {raw risk : Venue.CashWire.Raw} {tail : List Venue.CashWire.Raw} {a₁ a₂ : Venue.Tick.Member} {orders : Bool},
+  Venue.Tick.migrate e risk raw tail a₁ a₂ orders = some change →
+    Program.BankReleaseOrder.namesOf change.pages = Program.BankReleaseOrder.namesOf tail ∧
+      List.length change.location = 27
+@Program.BankReleaseOrder.ordering : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {mode : Program.ReleaseBranch.Mode}
+  {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr} {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+    Program.BankReleaseOrder.namesOf out.remaining =
+        Program.BankReleaseOrder.namesOf (Program.BankReleaseWitness.witnesses s p xs) ∧
+      List.length change.location = 27
+@Program.BankReleaseOrder.present : ∀ {raw : Venue.CashWire.Raw} {tail : List Venue.CashWire.Raw},
+  (Program.BankReleaseOrder.namesOf tail).Nodup → raw ∈ tail → Venue.RiskWire.lookup tail raw.account.key = some raw
+@Program.BankReleaseOrder.read : ∀ {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {tail items : List Venue.CashWire.Raw} {m : Nat},
+  Program.BankReleaseOrder.namesOf items =
+      Program.BankReleaseOrder.namesOf (Program.BankWithdrawalTable.segment s p xs i m) →
+    (Program.BankReleaseOrder.namesOf tail).Nodup →
+      (∀ (a : Venue.CashWire.Raw), a ∈ items → a ∈ tail) →
+        (∀ (j : Nat),
+            i ≤ j →
+              j < i + m →
+                Venue.RiskWire.lookup tail (Program.BankTable.record s p xs j).account.key =
+                  some (Program.BankTable.record post p xs j)) →
+          Program.BankWithdrawalTable.segment post p xs i m = items
+def Program.BankReleaseStore.Fits : Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun r q =>
+  List.length q.data = List.length r.data ∧
+    { account := r.account, signer := r.signer, executable := r.executable, data := q.data } = q
+Program.BankReleaseStore.pageSizes : ∀ (a b : Program.TickPath.Site),
+  List.length a.raw.data = 4393 →
+    List.length b.raw.data = 4393 →
+      a.loc.offset < 64 →
+        b.loc.offset < 64 →
+          (a.p = b.p → a.raw = b.raw) →
+            ∀ (c d : Venue.Tick.Cell),
+              Program.BankReleaseStore.Fits a.raw (Program.TickPath.source a b c d) ∧
+                Program.BankReleaseStore.Fits b.raw (Program.TickPath.final a b c d)
+@Program.BankReleaseStore.poolSize : ∀ {raw : Venue.CashWire.Raw},
+  List.length raw.data = 88 →
+    ∀ (v : Venue.Portfolio.Row) (k : LeanSVM.Ptr),
+      List.length (Program.CollectShardHost.updated raw (Program.ReleasePayment.credit v) k) = List.length raw.data
+@Program.BankReleaseStore.distinct : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {mode : Program.ReleaseBranch.Mode}
+  {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr} {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      (Program.BankReleaseOrder.namesOf (Program.BankReleaseWitness.witnesses s p xs)).Nodup
+@Program.BankReleaseStore.hit : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {i : Nat}
+  {left right : LeanSVM.Ptr} {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row}
+  {mode : Program.ReleaseBranch.Mode} {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr}
+  {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      7 ≤ i →
+        i < xs.length →
+          Venue.RiskWire.lookup (Program.BankReleaseWitness.witnesses s p xs) (keys i) =
+            some (Program.BankTable.record s p xs i)
+@Program.BankReleaseStore.stored : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {i : Nat}
+  {left right : LeanSVM.Ptr} {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row}
+  {mode : Program.ReleaseBranch.Mode} {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr}
+  {cashOut raw : Venue.CashWire.Raw} {name : Venue.CashAccounts.Key},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      ∀ {q : Venue.CashWire.Raw},
+        7 ≤ i →
+          i < xs.length →
+            keys i = name →
+              Venue.RiskWire.lookup (Program.BankReleaseWitness.witnesses s p xs) name = some raw →
+                Venue.RiskWire.lookup out.remaining name = some q →
+                  Program.OwnerImage.BytesAt post (Program.BankReleaseLocator.ptr p xs keys name) q.data →
+                    Program.BankReleaseStore.Fits raw q →
+                      Venue.RiskWire.lookup out.remaining (keys i) = some (Program.BankTable.record post p xs i)
+@Program.BankReleaseResults.unvisited : ∀ {mode : Program.ReleaseBranch.Mode} {name : Venue.CashAccounts.Key},
+  ¬Program.BankReleasePreserved.touched mode name → ¬name ∈ Program.ReleaseReorder.names mode
+@Program.BankReleaseResults.same : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {mode : Program.ReleaseBranch.Mode}
+  {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr}
+  {cashOut raw oldRaw : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      Venue.RiskWire.lookup (Program.BankReleaseWitness.witnesses s p xs) oldRaw.account.key = some oldRaw →
+        Venue.RiskWire.lookup (Program.BankReleaseWitness.witnesses s p xs) raw.account.key = some raw →
+          Program.BankReleaseLocator.ptr p xs keys oldRaw.account.key =
+              Program.BankReleaseLocator.ptr p xs keys raw.account.key →
+            oldRaw = raw
+@Program.BankReleaseResults.pages : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {i : Nat}
+  {left right : LeanSVM.Ptr} {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row}
+  {mode : Program.ReleaseBranch.Mode} {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr}
+  {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      7 ≤ i →
+        i < xs.length →
+          Program.BankReleasePreserved.touched mode (keys i) →
+            Venue.RiskWire.lookup out.remaining (keys i) = some (Program.BankTable.record post p xs i)
+@Program.BankReleaseResults.lookup : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {i : Nat}
+  {left right : LeanSVM.Ptr} {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row}
+  {mode : Program.ReleaseBranch.Mode} {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr}
+  {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      7 ≤ i → i < xs.length → Venue.RiskWire.lookup out.remaining (keys i) = some (Program.BankTable.record post p xs i)
+@Program.BankReleaseResults.tailRead : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {mode : Program.ReleaseBranch.Mode}
+  {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr} {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      Program.BankReleaseWitness.witnesses post p xs = out.remaining
+@Program.BankReleaseReadback.cashSize : ∀ {cashOut raw : Venue.CashWire.Raw} {n : Nat},
+  List.length raw.data = 76 → Venue.Release.credit raw n = some cashOut → Program.BankReleaseStore.Fits raw cashOut
+@Program.BankReleaseReadback.recSize : ∀ {raw : Venue.CashWire.Raw},
+  List.length raw.data = 124 →
+    ∀ (loc : Venue.Wire.Bytes),
+      List.length loc = 27 → ∀ (seq : LeanSVM.Ptr), List.length (Program.ReleaseRevision.record raw loc seq).data = 124
+@Program.BankReleaseReadback.posSize : ∀ {raw : Venue.CashWire.Raw},
+  List.length raw.data = 157 →
+    ∀ (v : Venue.Portfolio.Row) (left : LeanSVM.Ptr),
+      List.length (Program.ReleaseFlowResult.position raw v left).data = 157
+@Program.BankReleaseReadback.front : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {mode : Program.ReleaseBranch.Mode}
+  {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr} {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      have a := Program.BankReleaseTable.rows s p xs;
+      Program.BankReleaseWitness.headRows (Program.BankReleaseTable.rows post p xs) =
+        [a.owner, a.domain, Program.ReleasePayStore.parent a.margin right rev,
+          Program.ReleaseFlowResult.position a.pos v left, a.risk,
+          Program.ReleaseRevision.record a.exec change.location seq, cashOut]
+@Program.BankReleaseReadback.readback : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {mode : Program.ReleaseBranch.Mode}
+  {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr} {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      Program.BankTable.records post p xs =
+        (Program.ReleaseRequest.result (Program.BankReleaseSnapshot.request s p xs e addr v)
+            (Program.BankReleaseRun.units s p xs len) left right change out seq rev cashOut).fst
+def Program.BankReleaseConservation.slack : Program.BankReleaseTable.Accounts → Int :=
+fun a =>
+  ↑(Venue.CashWire.word a.ledger 44).toNat - ↑(Venue.CashWire.word a.pos 45).toNat -
+    ↑(Venue.CashWire.word a.margin 83).toNat
+def Program.BankReleaseConservation.allocated : Program.BankReleaseTable.Accounts → Nat :=
+fun a =>
+  (Venue.CashWire.word a.ledger 44).toNat + (Venue.CashWire.word a.ledger 52).toNat +
+    (Venue.CashWire.word a.ledger 60).toNat
+structure Program.BankReleaseConservation.Conserved (a b : Program.BankReleaseTable.Accounts) : Prop
+number of parameters: 2
+fields:
+  Program.BankReleaseConservation.Conserved.spare : Program.BankReleaseConservation.slack b =
+      Program.BankReleaseConservation.slack a
+  Program.BankReleaseConservation.Conserved.all : Program.BankReleaseConservation.allocated b =
+      Program.BankReleaseConservation.allocated a
+  Program.BankReleaseConservation.Conserved.backing : ∀ (vault : LeanSVM.Ptr),
+      Venue.Custody.backed (Program.BankReleaseDebit.funds a vault) = true →
+        Venue.Custody.backed (Program.BankReleaseDebit.funds b vault) = true
+constructor:
+  Program.BankReleaseConservation.Conserved.mk {a b : Program.BankReleaseTable.Accounts}
+    (spare : Program.BankReleaseConservation.slack b = Program.BankReleaseConservation.slack a)
+    (all : Program.BankReleaseConservation.allocated b = Program.BankReleaseConservation.allocated a)
+    (backing :
+      ∀ (vault : LeanSVM.Ptr),
+        Venue.Custody.backed (Program.BankReleaseDebit.funds a vault) = true →
+          Venue.Custody.backed (Program.BankReleaseDebit.funds b vault) = true) :
+    Program.BankReleaseConservation.Conserved a b
+@Program.BankReleaseConservation.preserve : ∀ {a a' : Program.BankReleaseTable.Accounts} {debit : Nat},
+  (Venue.CashWire.word a'.pos 45).toNat + debit ≤ (Venue.CashWire.word a.pos 45).toNat →
+    (Venue.CashWire.word a'.pos 45).toNat + (Venue.CashWire.word a'.margin 83).toNat + debit =
+        (Venue.CashWire.word a.pos 45).toNat + (Venue.CashWire.word a.margin 83).toNat →
+      (Venue.CashWire.word a'.ledger 44).toNat + debit = (Venue.CashWire.word a.ledger 44).toNat →
+        (Venue.CashWire.word a'.ledger 60).toNat = (Venue.CashWire.word a.ledger 60).toNat + debit →
+          (Venue.CashWire.word a'.ledger 52).toNat = (Venue.CashWire.word a.ledger 52).toNat →
+            Program.BankReleaseConservation.Conserved a a'
+@Program.BankReleaseConservation.position : ∀ {raw : Venue.CashWire.Raw},
+  List.length raw.data = 157 →
+    ∀ (v : Venue.Portfolio.Row) (left : LeanSVM.Ptr),
+      Venue.CashWire.word (Program.ReleaseFlowResult.position raw v left) 45 = left
+@Program.BankReleaseConservation.parent : ∀ {raw : Venue.CashWire.Raw},
+  List.length raw.data = 1698 →
+    ∀ (right rev : LeanSVM.Ptr), Venue.CashWire.word (Program.ReleasePayStore.parent raw right rev) 83 = right
+@Program.BankReleaseConservation.balances : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {left right : LeanSVM.Ptr} {e : Venue.Governance.Env}
+  {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {rev : LeanSVM.Ptr} {cashOut : Venue.CashWire.Raw}
+  {a' : Program.BankReleaseTable.Accounts} {n : LeanSVM.Ptr},
+  Program.ReleaseReceipt.balances (Program.BankReleaseSnapshot.request s p xs e addr v) n left right cashOut →
+    List.length (Program.BankReleaseTable.rows s p xs).pos.data = 157 →
+      List.length (Program.BankReleaseTable.rows s p xs).margin.data = 1698 →
+        List.length (Program.BankReleaseTable.rows s p xs).ledger.data = 76 →
+          List.length cashOut.data = 76 →
+            a'.pos = Program.ReleaseFlowResult.position (Program.BankReleaseTable.rows s p xs).pos v left →
+              a'.margin = Program.ReleasePayStore.parent (Program.BankReleaseTable.rows s p xs).margin right rev →
+                a'.ledger = cashOut →
+                  Program.BankReleaseConservation.Conserved (Program.BankReleaseTable.rows s p xs) a'
+@Program.BankReleaseConservation.conserved : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {mode : Program.ReleaseBranch.Mode}
+  {change : Venue.Tick.Change} {out : Venue.Cross.Stage} {seq rev : LeanSVM.Ptr} {cashOut : Venue.CashWire.Raw},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode change out seq rev cashOut →
+      Program.BankReleaseConservation.Conserved (Program.BankReleaseTable.rows s p xs)
+        (Program.BankReleaseTable.rows post p xs)
+def Program.BankReleaseHalt.Halt : LeanSVM.SvmState →
+  LeanSVM.SvmState → Program.ReleaseRoute.Slots → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s post b n count extra code =>
+  Program.ReleaseRoute.start b count s = LeanSVM.SvmStep.err code post ∨
+    ∃ ctx t,
+      Program.ReleaseRoute.start b count s = LeanSVM.SvmStep.ok ctx t ∧
+        (Program.ReleaseRoute.pay b ctx n t = LeanSVM.SvmStep.err code post ∨
+          ∃ left right u,
+            Program.ReleaseRoute.pay b ctx n t = LeanSVM.SvmStep.ok (left, right) u ∧
+              (Program.ReleaseEnd.collect b ctx u = LeanSVM.SvmStep.err code post ∨
+                ∃ z,
+                  Program.ReleaseEnd.collect b ctx u = LeanSVM.SvmStep.ok () z ∧
+                    (extra ≠ 0 ∧ code = 6028 ∧ post = z ∨
+                      extra = 0 ∧ Program.ReleaseEnd.run b ctx n left right z = LeanSVM.SvmStep.err code post)))
+def Program.BankReleaseHalt.execute : Program.ReleaseRoute.Slots →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b n count extra => do
+  let ctx ← Program.ReleaseRoute.start b count
+  let bal ← Program.ReleaseRoute.pay b ctx n
+  Program.ReleaseEnd.collect b ctx
+  if (extra == 0) = true then Program.ReleaseEnd.run b ctx n bal.fst bal.snd else LeanSVM.SolanaM.require false 6028
+@Program.BankReleaseHalt.route : ∀ {count n extra : LeanSVM.Ptr} {b : Program.ReleaseRoute.Slots},
+  Program.BankReleaseHalt.execute b n count extra = do
+    Program.ReleaseRoute.inspect b
+    Program.BankReleaseWire.run b n count extra
+@Program.BankReleaseHalt.stopped : ∀ {s post : LeanSVM.SvmState} {code count n extra : LeanSVM.Ptr}
+  {b : Program.ReleaseRoute.Slots},
+  Program.BankReleaseHalt.execute b n count extra s = LeanSVM.SvmStep.err code post →
+    Program.BankReleaseHalt.Halt s post b n count extra code
+def Program.BankReleaseFailure.Failure : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s post p xs len code =>
+  xs.length < 7 ∧ code = LeanSVM.Err.notEnoughAccountKeys ∧ post = s ∨
+    255 < xs.length ∧ code = 6011 ∧ post = s ∨
+      Program.BankReleaseWire.Fits xs ∧
+        (Program.ReleaseRoute.inspect (Program.BankReleaseWire.layout p xs len) s = LeanSVM.SvmStep.err code post ∨
+          ∃ t,
+            Program.ReleaseRoute.inspect (Program.BankReleaseWire.layout p xs len) s = LeanSVM.SvmStep.ok () t ∧
+              (UInt64.toNat len < 16 ∧ code = LeanSVM.Err.invalidInstructionData ∧ post = t ∨
+                16 ≤ UInt64.toNat len ∧
+                  (¬Program.BankReleaseTail.Clean xs ∧ code = 2040 ∧ post = t ∨
+                    Program.BankReleaseTail.Clean xs ∧ 71 < xs.length ∧ code = 6011 ∧ post = t ∨
+                      Program.BankReleaseTail.Clean xs ∧
+                          xs.length ≤ 71 ∧ ¬Program.BankReleaseTail.Fresh xs ∧ code = 6008 ∧ post = t ∨
+                        Program.BankReleaseTail.Clean xs ∧
+                          xs.length ≤ 71 ∧
+                            Program.BankReleaseTail.Fresh xs ∧
+                              Program.BankReleaseHalt.Halt s post (Program.BankReleaseWire.layout p xs len)
+                                (Program.BankReleaseRun.units s p xs len) (UInt64.ofNat xs.length)
+                                (Program.BankReleaseTail.flag xs) code)))
+@Program.BankReleaseFailure.failed : ∀ {s post : LeanSVM.SvmState} {p len code : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env},
+  Program.BankReleasePrefix.Profile s p xs len e keys →
+    Program.ReleaseSigned.entry p s = LeanSVM.SvmStep.err code post →
+      Program.BankReleaseFailure.Failure s post p xs len code
+def Program.BankReleaseAttempt.Attempt : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → List Venue.Wire.Bytes → Prop :=
+fun s p code logs =>
+  ∃ post,
+    Program.ReleaseSigned.entry p s = LeanSVM.SvmStep.err code post ∧
+      Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s logs) ∧
+        Program.OwnerReceipt.visible s (Program.ReleaseSigned.entry p s) = s
+@Program.BankReleaseAttempt.tail : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {ctx left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {z fin : LeanSVM.SvmState},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseFunded.Start s t u z fin p xs len ctx e keys addr v left right →
+      Program.ReleaseSigned.entry p s =
+        Program.ReleaseRoute.tail (Program.BankReleaseWire.layout p xs len) ctx
+          (Program.BankReleaseRun.units s p xs len) left right fin
+@Program.BankReleaseAttempt.unused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseFunded.Admitted s p xs len e keys addr v left right →
+      ∃ mode,
+        Program.BankReleaseSigned.Sites s p xs e keys addr v left mode ∧
+          ∀ (out : Venue.Cross.Stage),
+            Program.ReleaseCollectRow.host e (Program.BankReleaseTable.rows s p xs).domain.account.key
+                  (Program.BankReleaseTable.rows s p xs).pos
+                  (Program.ReleaseReorder.initial (Program.BankReleaseReady.planAt s p xs e addr v left) mode
+                    (Program.BankReleaseTable.rows s p xs).margin)
+                  addr v =
+                some out →
+              Venue.Cross.accountSet (Program.BankReleaseWitness.witnesses s p xs) out.used = false →
+                Program.BankReleaseAttempt.Attempt s p 6028 out.logs
+@Program.BankReleaseAttempt.late : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {left right : LeanSVM.Ptr}
+  {e : Venue.Governance.Env} {addr : Venue.RiskWire.Keys} {v : Venue.Portfolio.Row} {change : Venue.Tick.Change}
+  {out : Venue.Cross.Stage} {seq : LeanSVM.Ptr},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseFunded.Admitted s p xs len e keys addr v left right →
+      (Program.BankReleaseReady.planAt s p xs e addr v left).migration = some change →
+        Program.ReleaseCollectCheck.allowed e (Program.BankReleaseTable.rows s p xs).domain.account.key
+            (Program.BankReleaseTable.rows s p xs).pos (Program.BankReleaseWitness.witnesses s p xs)
+            (Program.ReleaseReorder.migrated change (Program.BankReleaseTable.rows s p xs).margin) addr v out →
+          Venue.Transfer.next (Venue.CashWire.word (Program.BankReleaseTable.rows s p xs).exec 108) = some seq →
+            Venue.Transfer.next (Venue.CashWire.word (Program.BankReleaseTable.rows s p xs).margin 101) = none ∨
+                Venue.Release.credit (Program.BankReleaseTable.rows s p xs).ledger
+                    (Program.ReleasePayment.credit v).atoms.toNat =
+                  none →
+              Program.BankReleaseAttempt.Attempt s p 6010
+                (out.logs ++ [(Program.BankReleaseReady.planAt s p xs e addr v left).event seq change])
+def Program.BankReleaseComplete.Output : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        LeanSVM.Ptr → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → Venue.RiskWire.Keys → Prop :=
+fun s post p xs len e keys addr =>
+  ∃ v left right mode c out seq rev cashOut,
+    Program.BankReleaseSigned.Receipt s post p xs len e keys addr v left right mode c out seq rev cashOut ∧
+      Program.BankRetain.Preserved (Program.CollectTable.input s) post p xs len
+          (Program.BankReleasePreserved.writes keys addr v mode) ∧
+        Program.BankTable.records post p xs =
+            (Program.ReleaseRequest.result (Program.BankReleaseSnapshot.request s p xs e addr v)
+                (Program.BankReleaseRun.units s p xs len) left right c out seq rev cashOut).fst ∧
+          Program.BankReleaseConservation.Conserved (Program.BankReleaseTable.rows s p xs)
+            (Program.BankReleaseTable.rows post p xs)
+def Program.BankReleaseComplete.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr →
+        Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → Venue.RiskWire.Keys → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len e keys addr x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    Program.BankReleaseDecision.Accept s p xs len e keys addr ∧
+      Program.BankReleaseComplete.Output s post p xs len e keys addr
+  | LeanSVM.SvmStep.err code post =>
+    ¬Program.BankReleaseDecision.Accept s p xs len e keys addr ∧
+      Program.BankReleaseFailure.Failure s post p xs len code ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code post) = s
+@Program.BankReleaseComplete.committed : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {addr : Venue.RiskWire.Keys},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.ReleaseSigned.entry p s = LeanSVM.SvmStep.ok () post →
+      Program.BankReleaseComplete.Output s post p xs len e keys addr
+@Program.BankReleaseComplete.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {addr : Venue.RiskWire.Keys},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    (¬Program.BankReleaseDecision.Accept s p xs len e keys addr ↔
+      ∃ code post,
+        Program.ReleaseSigned.entry p s = LeanSVM.SvmStep.err code post ∧
+          Program.BankReleaseFailure.Failure s post p xs len code ∧
+            Program.OwnerReceipt.visible s (Program.ReleaseSigned.entry p s) = s)
+@Program.BankReleaseComplete.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Venue.Governance.Env}
+  {addr : Venue.RiskWire.Keys},
+  Program.BankReleaseSigned.Service s p xs len e keys addr →
+    Program.BankReleaseComplete.Receipt s p xs len e keys addr (Program.ReleaseSigned.entry p s)

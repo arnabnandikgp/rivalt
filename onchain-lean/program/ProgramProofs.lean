@@ -131,3 +131,4 @@ import BankReleaseOff
 import BankReleaseFunded
 import BankReleaseDecision
 import BankReleaseSigned
+import BankReleaseComplete
