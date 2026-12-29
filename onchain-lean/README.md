@@ -48,6 +48,8 @@ python3 -B onchain-lean/audit/portfolio.py
 
 The [handler table](audit/handlers.tsv) records program, discriminator, unified disposition, planned implementation PR, writer family, related invariants, branch examples, static signer and writable accounts, and the distinct proof target. Every row is open. `review` marks an instruction present in the unified or maker interface. `refuse` requires a refusal proof for the private-only call. The same four maker operations apply to each maker ID. Static accounts exclude dynamically supplied records. Variants are review prompts. Full branch coverage and derived read/write sets must be established during implementation.
 
+[Phase 2 reviews](audit/phase2.tsv) track whole-handler decisions, refusals and findings separately from the signed baseline. See [acceptance](PHASE2.md#order-and-acceptance) for the review criteria.
+
 [Inventory checks](audit/inventory.py) reconcile the table with the Anchor dispatch modules, unified, recovery and maker IDLs, the [writer inventory](../docs/design/recovery.md#writer-inventory) and [all 23 invariants](../formal/COVERAGE.md). The [scope file](audit/scope.json) pins the reviewed dispatch sources, build recipe, feature definitions, interfaces and compiler. Reconcile changes before refreshing file hashes. These checks cannot infer effects behind a helper call or certify feature behavior.
 
 ### Compiler boundary

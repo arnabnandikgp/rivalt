@@ -118,7 +118,48 @@ def inventory(root=ROOT, audit=AUDIT):
     return rows
 
 
+def progress(records, audit=AUDIT):
+    """Check the evidence links. Acceptance itself requires a reviewed replay."""
+    with (audit / "engine.tsv").open() as f:
+        signed = unique(((("clearing", row["instruction"]), row)
+                         for row in csv.DictReader(f, delimiter="\t")), "signed case group")
+    for key, row in signed.items():
+        require(key in records and row["selector"] == records[key]["selector"], f"Signed selector {key}")
+        commits, refusals, compared = (int(row[k]) for k in ("commits", "refusals", "second_bank"))
+        require(commits > 0 and refusals > 0 and commits + refusals == compared,
+                f"Incomplete signed comparison {key}")
+
+    with (audit / "phase2.tsv").open() as f:
+        reviews = unique((((row["program"], row["instruction"]), row)
+                          for row in csv.DictReader(f, delimiter="\t")), "handler review")
+    src = audit.parent / "program"
+    required = set(re.findall(r"``Program\.([\w.]+)", (src / "CheckOwner.lean").read_text()))
+    statements = set(re.findall(r"^#check @Program\.([\w.]+)$",
+                                (src / "Statements.lean").read_text(), re.M))
+    sections = set(re.findall(r"^### (.+)$", (audit.parent / "PHASE2.md").read_text(), re.M))
+    findings = set(re.findall(r"^## (F\d+) ", (audit / "FINDINGS.md").read_text(), re.M))
+    counts = dict(accepted=0, pending=0, blocked=0)
+    for key, row in reviews.items():
+        require(key in signed, f"No signed evidence for {key}")
+        require(row["source"] != row["refusal"] and
+                {row["source"], row["refusal"]} <= required & statements,
+                f"Missing registered source or refusal proof for {key}")
+        require(row["proof_section"] in sections, f"Missing review section for {key}")
+        require(re.fullmatch("[a-f0-9]{8,40}", row["revision"]), f"Missing revision for {key}")
+        state = row["state"]
+        require(state in counts, f"Unknown review state for {key}")
+        require(row["finding"] in findings if state == "blocked" else row["finding"] == "-",
+                f"Check open finding for {key}")
+        require(re.fullmatch("[1-9][0-9]*", row["replay"]) or
+                (row["replay"] == "-" and state != "accepted"), f"Missing replay for {key}")
+        counts[state] += 1
+    return dict(total=len(records), signed=len(signed), **counts)
+
+
 if __name__ == "__main__":
-    records = inventory()
-    print(f"{len(records)} reviewed instruction names, 88 clearing writers, 4 maker handlers, "
-          "23 invariant IDs. All program obligations remain open.")
+    stats = progress(inventory())
+    print(f"{stats['total']} reviewed instruction names, 88 clearing writers, 4 maker handlers, "
+          "23 invariant IDs.")
+    print(f"Phase 2 signed baseline {stats['signed']}/{stats['total']}. "
+          f"Whole-handler reviews accepted {stats['accepted']}/{stats['total']}, "
+          f"pending {stats['pending']}, blocked by findings {stats['blocked']}.")
