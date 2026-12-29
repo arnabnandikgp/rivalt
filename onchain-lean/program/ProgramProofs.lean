@@ -114,3 +114,4 @@ import BankRegSettlement
 import BankRegSigned
 import BankResidualSigned
 import BankProtocolSigned
+import BankMarginSigned

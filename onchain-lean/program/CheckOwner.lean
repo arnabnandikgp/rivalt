@@ -348,7 +348,10 @@ run_cmd do
             `CreateWire,`BankCreateWire,`BankCreateExtra,
             `BankCreateRoute,`BankCreateFresh,`BankProtocolStart,
             `BankCreateImage,`BankProtocolDecision,`BankCreateStopCode,
-            `BankProtocolTrial,`BankProtocolSettle,`BankProtocolSigned].contains mod do continue
+            `BankProtocolTrial,`BankProtocolSettle,`BankProtocolSigned,
+            `BankCreateTerms,`BankMarginStart,`BankMarginRead,
+            `BankMarginDecision,`BankCreationRent,`BankCreationTrial,
+            `BankCreationOrder,`BankCreationFailure,`BankMarginSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2173,5 +2176,18 @@ run_cmd do
       ``Program.BankProtocolTrial.order,``Program.BankProtocolTrial.failed,
       ``Program.BankProtocolSettle.inventory,``Program.BankProtocolSettle.settled,
       ``Program.BankProtocolSigned.refused,``Program.BankProtocolSigned.complete,
-      ``Program.BankProtocolSigned.foreignSigner] do
+      ``Program.BankProtocolSigned.foreignSigner,
+      ``Program.BankCreateTerms.extract,``Program.BankCreateTerms.form,
+      ``Program.BankCreateTerms.canonical,``Program.BankCreateTerms.payload,
+      ``Program.BankMarginStart.unique,``Program.BankMarginStart.area,
+      ``Program.BankMarginRead.start,``Program.BankMarginRead.mapping,
+      ``Program.BankMarginRead.window,``Program.BankMarginRead.required,
+      ``Program.BankMarginRead.table,``Program.BankMarginRead.readback,
+      ``Program.BankMarginDecision.rows,``Program.BankMarginDecision.commit,
+      ``Program.BankMarginDecision.decision,``Program.BankCreationRent.inventory,
+      ``Program.BankCreationRent.settled,``Program.BankCreationTrial.valid,
+      ``Program.BankCreationOrder.order,``Program.BankCreationOrder.stop,
+      ``Program.BankCreationFailure.failed,``Program.BankCreationFailure.refused,
+      ``Program.BankMarginSigned.refused,``Program.BankMarginSigned.complete,
+      ``Program.BankMarginSigned.settled] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
