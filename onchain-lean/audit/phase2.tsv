@@ -27,7 +27,7 @@ clearing	create_margin	accepted	BankMarginSigned.complete	BankMarginSigned.refus
 clearing	initialize_signing_domain	accepted	BankGenesisSigned.complete	BankGenesisSigned.refused	Signing domain creation across the signed input	4968cf05	52608792775	-
 clearing	configure_risk_layout	accepted	BankRiskLayoutSigned.complete	BankRiskLayoutSigned.refused	Risk layout across the signed input	4968cf05	52608792775	-
 clearing	grant_role	pending	BankGrantSigned.complete	BankGrantSigned.refused	Role grant across the signed input	41736ad8	-	-
-clearing	create_isolated_position	pending	BankIsoSigned.complete	BankIsoSigned.refused	Isolated creation across the signed input	7104706b	-	-
-clearing	list_market	pending	BankListingSigned.complete	BankListingSigned.refused	Listing across the signed input	6da01f51	-	-
-clearing	initialize_domain	pending	BankDomainSigned.complete	BankDomainSigned.refused	Collateral domain across the signed input	48745f98	-	-
+clearing	create_isolated_position	accepted	BankIsoSigned.complete	BankIsoSigned.refused	Isolated creation across the signed input	cf82d316	52613478452	-
+clearing	list_market	accepted	BankListingSigned.complete	BankListingSigned.refused	Listing across the signed input	cf82d316	52613478452	-
+clearing	initialize_domain	accepted	BankDomainSigned.complete	BankDomainSigned.refused	Collateral domain across the signed input	cf82d316	52613478452	-
 clearing	deposit	pending	BankDepositSigned.complete	BankDepositSigned.refused	Deposit across the signed input	e3ac9d64	-	-
