@@ -9,3 +9,4 @@ clearing	update_role	pending	BankGovSpec.complete	BankGovSpec.refused	Governance
 clearing	set_market_status	pending	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	e6ef4d23	-	-
 clearing	configure_market	pending	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	e6ef4d23	-	-
 clearing	revise_market_maintenance	pending	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	e6ef4d23	-	-
+clearing	activate_local_market	pending	BankActiveSigned.complete	BankActiveSigned.refused	Activation across the signed input	6134c8de	-	-
