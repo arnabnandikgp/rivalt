@@ -332,7 +332,13 @@ run_cmd do
             `RegisterWire,`BankRegWire,`BankRegExtra,
             `BankRegTerms,`BankRegRoute,`BankRegRule,
             `BankRegReceipt,`BankSingleRent,`BankRegAllocation,
-            `BankRegProduced,`BankRegSettlement].contains mod do continue
+            `BankRegProduced,`BankRegSettlement,
+            `BankRegFresh,`BankRegTree,`BankRegAuth,
+            `BankRegSpace,`BankRegRead,`BankRegScratch,
+            `BankRegService,`BankRegBank,`BankRegDecision,
+            `BankRegWrite,`BankRegOutput,`BankRegMark,
+            `BankRegTrial,`BankRegPrefix,`BankRegLate,
+            `BankRegSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2079,5 +2085,34 @@ run_cmd do
       ``Program.RegisterPageEntry.committedAt,``Program.RegisterPageEntry.acceptedAt,
       ``Program.RegisterCrossEntry.committedAt,``Program.RegisterCrossEntry.acceptedAt,
       ``Program.RegisterResidualEntry.committedAt,``Program.RegisterResidualEntry.acceptedAt,
-      ``Program.RegisterPositionEntry.committedAt,``Program.RegisterPositionEntry.acceptedAt] do
+      ``Program.RegisterPositionEntry.committedAt,``Program.RegisterPositionEntry.acceptedAt,
+      ``Program.BankRegFresh.indices,``Program.BankRegFresh.start,
+      ``Program.BankRegFresh.shape,``Program.BankRegFresh.linked,
+      ``Program.BankRegFresh.required,``Program.BankRegTree.arity,
+      ``Program.BankRegTree.original,``Program.BankRegTree.checked,
+      ``Program.BankRegTree.required,``Program.BankRegTree.table,
+      ``Program.BankRegTree.fresh,``Program.BankRegAuth.source,
+      ``Program.BankRegAuth.layout,``Program.BankRegAuth.directory,
+      ``Program.BankRegSpace.gap,``Program.BankRegSpace.key,
+      ``Program.BankRegSpace.bodyBytes,``Program.BankRegRead.enough,
+      ``Program.BankRegRead.rootRead,``Program.BankRegRead.childRead,
+      ``Program.BankRegRead.pageRead,``Program.BankRegScratch.layoutRent,
+      ``Program.BankRegScratch.directoryRent,``Program.BankRegScratch.prepared,
+      ``Program.BankRegScratch.rootArea,``Program.BankRegScratch.childArea,
+      ``Program.BankRegScratch.pageArea,``Program.BankRegScratch.preserved,
+      ``Program.BankRegService.view,``Program.BankRegService.page,
+      ``Program.BankRegBank.link,``Program.BankRegBank.distinct,
+      ``Program.BankRegDecision.decision,``Program.BankRegDecision.refused,
+      ``Program.BankRegDecision.effects,``Program.BankRegDecision.settled,
+      ``Program.BankRegWrite.single,``Program.BankRegWrite.both,
+      ``Program.BankRegWrite.event,``Program.BankRegWrite.frame,
+      ``Program.BankRegWrite.header,``Program.BankRegOutput.rootResult,
+      ``Program.BankRegMark.childResult,``Program.BankRegMark.pageResult,
+      ``Program.BankRegTrial.combine,``Program.BankRegTrial.normal,
+      ``Program.BankRegTrial.more,``Program.BankRegTrial.stages,
+      ``Program.BankRegPrefix.openedNode,``Program.BankRegPrefix.openedPage,
+      ``Program.BankRegPrefix.initial,``Program.BankRegPrefix.required,
+      ``Program.BankRegPrefix.scan,``Program.BankRegLate.invalid,
+      ``Program.BankRegSigned.extraCases,``Program.BankRegSigned.failed,
+      ``Program.BankRegSigned.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

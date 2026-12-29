@@ -47289,3 +47289,814 @@ fun g d m dst sys pid finish => do
   let bump ← Program.Create.find dst pid buf 4
   Program.Create.invoke g dst sys pid 100 buf
   finish bump
+structure Program.BankRegFresh.Slots (xs : List LeanSVM.Verify.SerializedAccSpec) (op : Program.BankRegWire.Op) : Prop
+number of parameters: 2
+fields:
+  Program.BankRegFresh.Slots.payer : (Program.BankTable.descriptor xs 0).isDup = false
+  Program.BankRegFresh.Slots.dst : (Program.BankTable.descriptor xs (Program.BankRegAllocation.dest op)).isDup = false
+  Program.BankRegFresh.Slots.sys : (Program.BankTable.descriptor xs (Program.BankRegAllocation.system op)).isDup = false
+constructor:
+  Program.BankRegFresh.Slots.mk {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankRegWire.Op}
+    (payer : (Program.BankTable.descriptor xs 0).isDup = false)
+    (dst : (Program.BankTable.descriptor xs (Program.BankRegAllocation.dest op)).isDup = false)
+    (sys : (Program.BankTable.descriptor xs (Program.BankRegAllocation.system op)).isDup = false) :
+    Program.BankRegFresh.Slots xs op
+@[reducible] def Program.BankRegFresh.check : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → Program.BankRegWire.Op → LeanSVM.SolanaM Unit :=
+fun p xs op =>
+  Program.Create.fresh (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs (Program.BankRegAllocation.dest op))
+    (LeanSVM.Verify.accPtr p xs (Program.BankRegAllocation.system op))
+@[reducible] def Program.BankRegFresh.Ready : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.BankRegWire.Op → Prop :=
+fun s p xs op =>
+  Program.CreateFresh.Ready (Program.BankAuthority.row s p xs 0)
+    (Program.BankAuthority.row s p xs (Program.BankRegAllocation.dest op))
+    (Program.BankAuthority.row s p xs (Program.BankRegAllocation.system op)) 0
+@Program.BankRegFresh.indices : ∀ {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {op : Program.BankRegWire.Op},
+  Program.BankRegExtra.Fits xs len op →
+    0 < xs.length ∧ Program.BankRegAllocation.dest op < xs.length ∧ Program.BankRegAllocation.system op < xs.length
+@Program.BankRegFresh.start : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankRegWire.Op},
+  Program.BankRegRoute.body p xs len op s = LeanSVM.SvmStep.ok () t →
+    Program.GovernProof.Success (Program.BankRegFresh.check p xs op s)
+@Program.BankRegFresh.shape : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankRegWire.Op},
+  Program.BankObserved.Input s p xs len →
+    Program.BankRegExtra.Fits xs len op →
+      Program.BankRegFresh.check p xs op s = LeanSVM.SvmStep.ok () t → Program.BankRegFresh.Slots xs op
+@Program.BankRegFresh.linked : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankRegWire.Op},
+  Program.BankObserved.Input s p xs len →
+    Program.BankRegExtra.Fits xs len op →
+      Program.BankRegFresh.Slots xs op →
+        Program.CreateFresh.Linked s (LeanSVM.Verify.accPtr p xs 0)
+          (LeanSVM.Verify.accPtr p xs (Program.BankRegAllocation.dest op))
+          (LeanSVM.Verify.accPtr p xs (Program.BankRegAllocation.system op)) (Program.BankAuthority.row s p xs 0)
+          (Program.BankAuthority.row s p xs (Program.BankRegAllocation.dest op))
+          (Program.BankAuthority.row s p xs (Program.BankRegAllocation.system op))
+          (Program.BankTable.descriptor xs (Program.BankRegAllocation.dest op)).lamports
+@Program.BankRegFresh.required : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {op : Program.BankRegWire.Op},
+  Program.BankObserved.Input s p xs len →
+    Program.BankRegWire.Selector s p xs len op →
+      Program.RegisterWire.entry p s = LeanSVM.SvmStep.ok () t →
+        Program.BankRegExtra.Fits xs len op ∧
+          Program.BankRegFresh.Slots xs op ∧
+            (Program.BankTable.descriptor xs (Program.BankRegAllocation.dest op)).lamports = 0 ∧
+              Program.BankRegFresh.Ready s p xs op
+inductive Program.BankRegTree.Kind : Type
+number of parameters: 0
+constructors:
+Program.BankRegTree.Kind.root : Program.BankRegTree.Kind
+Program.BankRegTree.Kind.child : Program.BankRegTree.Kind
+Program.BankRegTree.Kind.page : Program.BankRegTree.Kind
+def Program.BankRegTree.selector : Program.BankRegTree.Kind → Program.BankRegWire.Op :=
+fun x =>
+  match x with
+  | Program.BankRegTree.Kind.root => Program.BankRegWire.Op.root
+  | Program.BankRegTree.Kind.child => Program.BankRegWire.Op.child
+  | Program.BankRegTree.Kind.page => Program.BankRegWire.Op.page
+def Program.BankRegTree.sourceWidth : Program.BankRegTree.Kind → LeanSVM.Ptr :=
+fun x =>
+  match x with
+  | Program.BankRegTree.Kind.root => 64
+  | Program.BankRegTree.Kind.child => 34
+  | Program.BankRegTree.Kind.page => 34
+structure Program.BankRegTree.Shape (xs : List LeanSVM.Verify.SerializedAccSpec) (pid : LeanSVM.Verify.Pubkey)
+  (len : LeanSVM.Ptr) (kind : Program.BankRegTree.Kind) : Prop
+number of parameters: 4
+fields:
+  Program.BankRegTree.Shape.fits : Program.BankRegExtra.Fits xs len (Program.BankRegTree.selector kind)
+  Program.BankRegTree.Shape.roles : Program.BankRegFresh.Slots xs (Program.BankRegTree.selector kind)
+  Program.BankRegTree.Shape.zero : (Program.BankTable.descriptor xs 2).lamports = 0
+  Program.BankRegTree.Shape.parent : Program.BankObserved.Field xs 1
+      (UInt64.toNat (Program.BankRegTree.sourceWidth kind)) pid
+constructor:
+  Program.BankRegTree.Shape.mk {xs : List LeanSVM.Verify.SerializedAccSpec} {pid : LeanSVM.Verify.Pubkey}
+    {len : LeanSVM.Ptr} {kind : Program.BankRegTree.Kind}
+    (fits : Program.BankRegExtra.Fits xs len (Program.BankRegTree.selector kind))
+    (roles : Program.BankRegFresh.Slots xs (Program.BankRegTree.selector kind))
+    (zero : (Program.BankTable.descriptor xs 2).lamports = 0)
+    (parent : Program.BankObserved.Field xs 1 (UInt64.toNat (Program.BankRegTree.sourceWidth kind)) pid) :
+    Program.BankRegTree.Shape xs pid len kind
+@Program.BankRegTree.arity : ∀ {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {kind : Program.BankRegTree.Kind} {pid : LeanSVM.Verify.Pubkey},
+  Program.BankRegTree.Shape xs pid len kind → xs.length = 4
+@Program.BankRegTree.original : ∀ {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {kind : Program.BankRegTree.Kind} {pid : LeanSVM.Verify.Pubkey},
+  Program.BankRegTree.Shape xs pid len kind →
+    ∀ (i : Nat), i < xs.length → (Program.BankTable.descriptor xs i).isDup = false
+@Program.BankRegTree.checked : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {kind : Program.BankRegTree.Kind},
+  (Program.BankTable.descriptor xs 2).lamports = 0 →
+    Program.CreateFresh.Linked s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 2)
+        (LeanSVM.Verify.accPtr p xs 3) (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 2)
+        (Program.BankAuthority.row s p xs 3) (Program.BankTable.descriptor xs 2).lamports →
+      Program.BankRegRoute.body p xs len (Program.BankRegTree.selector kind) s = LeanSVM.SvmStep.ok () t →
+        Program.BankObserved.Checked s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len)
+          (Program.BankRegTree.sourceWidth kind)
+@Program.BankRegTree.required : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {kind : Program.BankRegTree.Kind},
+  Program.BankObserved.Input s p xs len →
+    Program.BankRegWire.Selector s p xs len (Program.BankRegTree.selector kind) →
+      Program.RegisterWire.entry p s = LeanSVM.SvmStep.ok () t →
+        Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind
+@Program.BankRegTree.table : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {kind : Program.BankRegTree.Kind},
+  Program.BankObserved.Input s p xs len →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      Program.BankTable.Table s p xs len
+@Program.BankRegTree.fresh : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {kind : Program.BankRegTree.Kind},
+  Program.BankObserved.Input s p xs len →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      Program.CreateFresh.Linked s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 2)
+        (LeanSVM.Verify.accPtr p xs 3) (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 2)
+        (Program.BankAuthority.row s p xs 3) 0
+def Program.BankRegAuth.Lookup : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Program.BankRegTree.Kind → Prop :=
+fun s p xs len e kind =>
+  have a := Program.BankAuthority.row s p xs 1;
+  have src := LeanSVM.Verify.accPtr p xs 1;
+  have pid := Program.OwnerPair.program p xs len;
+  match kind with
+  | Program.BankRegTree.Kind.root =>
+    Program.GovernCheck.Derives e a [Venue.Creation.seed "risk_layout", Venue.Governance.field a 42 4]
+      (Program.RegisterLookup.layoutResult s src pid)
+  | x =>
+    Program.GovernCheck.Derives e a
+      [Venue.Creation.seed "rdir", Venue.Governance.field a 10 4, [Venue.CashWire.byte a 14],
+        Venue.Governance.field a 15 2, [Venue.CashWire.byte a 17], Venue.Governance.field a 18 8]
+      (Program.RegisterLookup.directoryResult s src pid)
+structure Program.BankRegAuth.Inputs (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (kind : Program.BankRegTree.Kind) : Prop
+number of parameters: 6
+fields:
+  Program.BankRegAuth.Inputs.wire : Program.BankObserved.Input s p xs len
+  Program.BankRegAuth.Inputs.tag : Program.BankRegWire.Selector s p xs len (Program.BankRegTree.selector kind)
+  Program.BankRegAuth.Inputs.id : Program.BankWire.program s p xs len = e.runtime.clearing
+  Program.BankRegAuth.Inputs.passive : (Program.BankTable.descriptor xs 1).owner =
+        Program.BankObserved.receiver s p xs len →
+      (Program.BankTable.descriptor xs 1).isExecutable = 0
+  Program.BankRegAuth.Inputs.lookup : Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      Program.BankRegAuth.Lookup s p xs len e kind
+constructor:
+  Program.BankRegAuth.Inputs.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+    (wire : Program.BankObserved.Input s p xs len)
+    (tag : Program.BankRegWire.Selector s p xs len (Program.BankRegTree.selector kind))
+    (id : Program.BankWire.program s p xs len = e.runtime.clearing)
+    (passive :
+      (Program.BankTable.descriptor xs 1).owner = Program.BankObserved.receiver s p xs len →
+        (Program.BankTable.descriptor xs 1).isExecutable = 0)
+    (lookup :
+      Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+        Program.BankRegAuth.Lookup s p xs len e kind) :
+    Program.BankRegAuth.Inputs s p xs len e kind
+@Program.BankRegAuth.source : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind},
+  Program.BankRegAuth.Inputs s p xs len e kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      Program.GovernInput.Image s (LeanSVM.Verify.accPtr p xs 1) (Program.BankAuthority.row s p xs 1) ∧
+        Program.Address.Stored s (Program.OwnerPair.program p xs len) e.runtime.clearing ∧
+          List.length (Program.BankAuthority.row s p xs 1).data = UInt64.toNat (Program.BankRegTree.sourceWidth kind)
+@Program.BankRegAuth.layout : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind},
+  Program.BankRegAuth.Inputs s p xs len e kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      kind = Program.BankRegTree.Kind.root →
+        Program.RegisterGuard.Layout s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) e
+          (Program.BankAuthority.row s p xs 1)
+@Program.BankRegAuth.directory : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind},
+  Program.BankRegAuth.Inputs s p xs len e kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      kind ≠ Program.BankRegTree.Kind.root →
+        Program.RegisterGuard.Directory s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) e
+          (Program.BankAuthority.row s p xs 1)
+@Program.BankRegSpace.gap : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {n : LeanSVM.Ptr},
+  Program.BankTable.Table s p xs len →
+    xs.length = 4 →
+      UInt64.toNat n ≤ 10240 →
+        8 < UInt64.toNat len → Program.RegisterChildWrite.Space (Program.RegisterTree.slots p xs len) (UInt64.toNat n)
+@Program.BankRegSpace.key : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {n : LeanSVM.Ptr} {used : Nat} {w : LeanSVM.SvmState},
+  Program.BankTable.Table s p xs len →
+    xs.length = 4 →
+      Program.GovernInput.Frame s t used →
+        Program.BankSetupMap.Call t w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 2) n →
+          Program.Address.Stored w (LeanSVM.AccountView.keyPtr (LeanSVM.Verify.accPtr p xs 2))
+            (Program.BankAuthority.row s p xs 2).account.key
+@Program.BankRegSpace.bodyBytes : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {n : LeanSVM.Ptr} {used : Nat} {w : LeanSVM.SvmState},
+  Program.BankTable.Table s p xs len →
+    xs.length = 4 →
+      Program.GovernInput.Frame s t used →
+        Program.BankSetupMap.Call t w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 2) n →
+          UInt64.toNat n ≤ 10240 →
+            ∀ {tag payload : Venue.Wire.Bytes},
+              List.length tag = 8 →
+                0 < List.length payload →
+                  Program.OwnerImage.BytesAt s (Program.OwnerPair.message p xs) (tag ++ payload) →
+                    Program.OwnerImage.BytesAt w (Program.OwnerPair.message p xs + 8) payload
+@Program.BankRegRead.enough : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {kind : Program.BankRegTree.Kind},
+  Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind → 8 < UInt64.toNat len
+@Program.BankRegRead.rootRead : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {w : LeanSVM.SvmState},
+  Program.BankRegAuth.Inputs s p xs len e kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      kind = Program.BankRegTree.Kind.root →
+        Program.Register.layout (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) s =
+            LeanSVM.SvmStep.ok () t →
+          Program.BankSetupMap.Call t w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 2) 34 →
+            Program.RegisterRootEntry.Readback w (Program.RegisterTree.slots p xs len)
+              (Program.BankAuthority.row s p xs 1) (Program.BankRegTerms.field8 (Program.BankRegTerms.args s p xs len))
+              (Program.BankRegTerms.shard (Program.BankRegTerms.args s p xs len))
+@Program.BankRegRead.childRead : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {w : LeanSVM.SvmState},
+  Program.BankRegAuth.Inputs s p xs len e kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      kind = Program.BankRegTree.Kind.child →
+        Program.Register.directory (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) s =
+            LeanSVM.SvmStep.ok () t →
+          Program.BankSetupMap.Call t w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 2) 34 →
+            Program.RegisterChildWrite.Readback w (Program.RegisterTree.slots p xs len)
+              (Program.BankAuthority.row s p xs 1) (Program.BankRegTerms.field8 (Program.BankRegTerms.args s p xs len))
+              (Program.BankRegTerms.path (Program.BankRegTerms.args s p xs len))
+@Program.BankRegRead.pageRead : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {w : LeanSVM.SvmState},
+  Program.BankRegAuth.Inputs s p xs len e kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      kind = Program.BankRegTree.Kind.page →
+        Program.Register.directory (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) s =
+            LeanSVM.SvmStep.ok () t →
+          Program.BankSetupMap.Call t w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 2) 4393 →
+            80 ≤ w.stackSp.toNat →
+              Program.RegisterPageFinish.Readback w (Program.RegisterTree.slots p xs len)
+                (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 2)
+                (Program.BankRegTerms.page (Program.BankRegTerms.args s p xs len))
+@Program.BankRegScratch.layoutRent : ∀ {s t : LeanSVM.SvmState} {p pid : LeanSVM.Ptr},
+  Program.Register.layout p pid s = LeanSVM.SvmStep.ok () t → t.rent = s.rent
+@Program.BankRegScratch.directoryRent : ∀ {s t : LeanSVM.SvmState} {p pid : LeanSVM.Ptr},
+  Program.Register.directory p pid s = LeanSVM.SvmStep.ok () t → t.rent = s.rent
+@Program.BankRegScratch.prepared : ∀ {s t : LeanSVM.SvmState} {buf : LeanSVM.Ptr},
+  Program.OwnerScratch.Below s t buf →
+    UInt64.toNat buf + 168 ≤ s.stackSp.toNat →
+      ∀ (mid side shard level path : LeanSVM.Ptr),
+        Program.OwnerScratch.Below s (Program.RegisterTree.setup t buf mid side shard level path) buf
+structure Program.BankRegScratch.Area (s t : LeanSVM.SvmState) (buf : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.BankRegScratch.Area.keep : Program.OwnerScratch.Below s t buf
+  Program.BankRegScratch.Area.space : UInt64.toNat buf + 168 ≤ s.stackSp.toNat
+  Program.BankRegScratch.Area.rent : t.rent = s.rent
+constructor:
+  Program.BankRegScratch.Area.mk {s t : LeanSVM.SvmState} {buf : LeanSVM.Ptr}
+    (keep : Program.OwnerScratch.Below s t buf) (space : UInt64.toNat buf + 168 ≤ s.stackSp.toNat)
+    (rent : t.rent = s.rent) : Program.BankRegScratch.Area s t buf
+@Program.BankRegScratch.rootArea : ∀ {s : LeanSVM.SvmState},
+  184 ≤ s.stackSp.toNat →
+    ∀ (x : Program.RegisterTree.Slots),
+      Program.BankRegScratch.Area s ((Program.RegisterTree.root x).args s) ((Program.RegisterTree.root x).buf s)
+@Program.BankRegScratch.childArea : ∀ {s : LeanSVM.SvmState},
+  168 ≤ s.stackSp.toNat →
+    ∀ (x : Program.RegisterTree.Slots),
+      Program.BankRegScratch.Area s ((Program.RegisterChild.child x).args s) ((Program.RegisterChild.child x).buf s)
+@Program.BankRegScratch.pageArea : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (x : Program.RegisterTree.Slots), Program.BankSetupSearch.Scratch s (Program.RegisterPageRoute.args x s)
+@Program.BankRegScratch.preserved : ∀ {s t u : LeanSVM.SvmState} {pid buf : LeanSVM.Ptr},
+  Program.BankRegScratch.Area s t buf →
+    Program.RegisterNode.lookup t buf pid = LeanSVM.SvmStep.ok 0 u →
+      Program.OwnerScratch.Below s u buf ∧ u.rent = s.rent
+structure Program.BankRegService.Node (s : LeanSVM.SvmState) (x : Program.RegisterTree.Slots)
+  (plan : Program.RegisterTree.Plan) (e : Venue.Governance.Env) (o d y : Venue.CashWire.Raw)
+  (seeds : List Venue.Wire.Bytes) : Prop
+number of parameters: 8
+fields:
+  Program.BankRegService.Node.derives : ∀ (t : LeanSVM.SvmState),
+      plan.check s = LeanSVM.SvmStep.ok () t →
+        e.derive seeds =
+          Program.RegisterNode.result (plan.buf t) (Program.RegisterNode.lookup (plan.args t) (plan.buf t) x.pid)
+  Program.BankRegService.Node.bank : ∀ (t : LeanSVM.SvmState),
+      plan.check s = LeanSVM.SvmStep.ok () t →
+        Program.CreateFresh.Ready o d y 0 →
+          ∀ (u : LeanSVM.SvmState),
+            Program.RegisterNode.lookup (plan.args t) (plan.buf t) x.pid = LeanSVM.SvmStep.ok 0 u →
+              Program.RegisterNode.prepare x.dst x.pid (plan.buf t) (plan.args t) =
+                  LeanSVM.SvmStep.ok () (Program.RegisterNode.signer u (plan.buf t)) →
+                Program.CreateBank.Bank (Program.RegisterNode.signer u (plan.buf t)) x.g x.dst x.sys x.pid 34
+                  (plan.buf t + 16) o.account.key e.runtime.clearing (Program.CreateBank.funds s x.g)
+  Program.BankRegService.Node.frame : ∀ (t : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+      plan.check s = LeanSVM.SvmStep.ok () t →
+        Program.RegisterTree.Open t w x plan b →
+          Program.BankSetupMap.Call t w x.g x.dst 34 ∧ w.readU8 (plan.buf t + 160) = b
+constructor:
+  Program.BankRegService.Node.mk {s : LeanSVM.SvmState} {x : Program.RegisterTree.Slots}
+    {plan : Program.RegisterTree.Plan} {e : Venue.Governance.Env} {o d y : Venue.CashWire.Raw}
+    {seeds : List Venue.Wire.Bytes}
+    (derives :
+      ∀ (t : LeanSVM.SvmState),
+        plan.check s = LeanSVM.SvmStep.ok () t →
+          e.derive seeds =
+            Program.RegisterNode.result (plan.buf t) (Program.RegisterNode.lookup (plan.args t) (plan.buf t) x.pid))
+    (bank :
+      ∀ (t : LeanSVM.SvmState),
+        plan.check s = LeanSVM.SvmStep.ok () t →
+          Program.CreateFresh.Ready o d y 0 →
+            ∀ (u : LeanSVM.SvmState),
+              Program.RegisterNode.lookup (plan.args t) (plan.buf t) x.pid = LeanSVM.SvmStep.ok 0 u →
+                Program.RegisterNode.prepare x.dst x.pid (plan.buf t) (plan.args t) =
+                    LeanSVM.SvmStep.ok () (Program.RegisterNode.signer u (plan.buf t)) →
+                  Program.CreateBank.Bank (Program.RegisterNode.signer u (plan.buf t)) x.g x.dst x.sys x.pid 34
+                    (plan.buf t + 16) o.account.key e.runtime.clearing (Program.CreateBank.funds s x.g))
+    (frame :
+      ∀ (t : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+        plan.check s = LeanSVM.SvmStep.ok () t →
+          Program.RegisterTree.Open t w x plan b →
+            Program.BankSetupMap.Call t w x.g x.dst 34 ∧ w.readU8 (plan.buf t + 160) = b) :
+    Program.BankRegService.Node s x plan e o d y seeds
+structure Program.BankRegService.Page (s : LeanSVM.SvmState) (x : Program.RegisterTree.Slots) (e : Venue.Governance.Env)
+  (o d y : Venue.CashWire.Raw) (seeds : List Venue.Wire.Bytes) : Prop
+number of parameters: 7
+fields:
+  Program.BankRegService.Page.derives : ∀ (t : LeanSVM.SvmState),
+      Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+        e.derive seeds =
+          Program.CreateFind.result (Program.RegisterPageRoute.buf t)
+            (Program.CreateSingle.search (Program.RegisterPageRoute.args x t) (Program.RegisterPageRoute.buf t) 5 x.pid)
+  Program.BankRegService.Page.bank : ∀ (t : LeanSVM.SvmState),
+      Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+        Program.CreateFresh.Ready o d y 0 →
+          ∀ (b : UInt8),
+            e.derive seeds = some (d.account.key, b) →
+              ∀ (u : LeanSVM.SvmState),
+                Program.CreateSingle.search (Program.RegisterPageRoute.args x t) (Program.RegisterPageRoute.buf t) 5
+                      x.pid =
+                    LeanSVM.SvmStep.ok 0 u →
+                  Program.CreateBank.Bank (Program.CreateFind.finish u (Program.RegisterPageRoute.buf t) 5) x.g x.dst
+                    x.sys x.pid 4393 (Program.RegisterPageRoute.buf t) o.account.key e.runtime.clearing
+                    (Program.CreateBank.funds s x.g)
+  Program.BankRegService.Page.frame : ∀ (t : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+      Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+        Program.RegisterPageRoute.opened s t w x b →
+          Program.BankSetupMap.Call t w x.g x.dst 4393 ∧ w.stackSp.toNat + 424 = t.stackSp.toNat
+constructor:
+  Program.BankRegService.Page.mk {s : LeanSVM.SvmState} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+    {o d y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes}
+    (derives :
+      ∀ (t : LeanSVM.SvmState),
+        Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+          e.derive seeds =
+            Program.CreateFind.result (Program.RegisterPageRoute.buf t)
+              (Program.CreateSingle.search (Program.RegisterPageRoute.args x t) (Program.RegisterPageRoute.buf t) 5
+                x.pid))
+    (bank :
+      ∀ (t : LeanSVM.SvmState),
+        Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+          Program.CreateFresh.Ready o d y 0 →
+            ∀ (b : UInt8),
+              e.derive seeds = some (d.account.key, b) →
+                ∀ (u : LeanSVM.SvmState),
+                  Program.CreateSingle.search (Program.RegisterPageRoute.args x t) (Program.RegisterPageRoute.buf t) 5
+                        x.pid =
+                      LeanSVM.SvmStep.ok 0 u →
+                    Program.CreateBank.Bank (Program.CreateFind.finish u (Program.RegisterPageRoute.buf t) 5) x.g x.dst
+                      x.sys x.pid 4393 (Program.RegisterPageRoute.buf t) o.account.key e.runtime.clearing
+                      (Program.CreateBank.funds s x.g))
+    (frame :
+      ∀ (t : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+        Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+          Program.RegisterPageRoute.opened s t w x b →
+            Program.BankSetupMap.Call t w x.g x.dst 4393 ∧ w.stackSp.toNat + 424 = t.stackSp.toNat) :
+    Program.BankRegService.Page s x e o d y seeds
+@Program.BankRegService.view : ∀ {s : LeanSVM.SvmState} {x : Program.RegisterTree.Slots}
+  {plan : Program.RegisterTree.Plan} {e : Venue.Governance.Env} {a o y : Venue.CashWire.Raw}
+  {seeds : List Venue.Wire.Bytes} {used : Nat},
+  Program.CreateFresh.Linked s x.g x.dst x.sys o a y 0 →
+    Program.BankRegService.Node s x plan e o a y seeds →
+      (∀ (t : LeanSVM.SvmState),
+          plan.check s = LeanSVM.SvmStep.ok () t →
+            Program.GovernInput.Frame s t used ∧
+              t.rent = s.rent ∧ Program.BankRegScratch.Area t (plan.args t) (plan.buf t)) →
+        Program.RegisterTree.View s x plan e o a y seeds
+@Program.BankRegService.page : ∀ {s t : LeanSVM.SvmState} {x : Program.RegisterTree.Slots} {e : Venue.Governance.Env}
+  {a o y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes},
+  Program.CreateFresh.Linked s x.g x.dst x.sys o a y 0 →
+    Program.BankRegService.Page s x e o a y seeds →
+      Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t →
+        Program.GovernInput.Frame s t 168 →
+          160 ≤ t.stackSp.toNat →
+            Program.CreateSingle.Mapping s (Program.RegisterPageRoute.args x t) x.g x.dst x.sys x.pid
+              (Program.RegisterPageRoute.buf t) 5 4393 e o a y seeds
+def Program.BankRegBank.Services : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Program.BankRegTree.Kind → Prop :=
+fun s p xs len e kind =>
+  have x := Program.RegisterTree.slots p xs len;
+  have a := Program.BankAuthority.row s p xs;
+  have bs := Program.BankRegTerms.args s p xs len;
+  match kind with
+  | Program.BankRegTree.Kind.root =>
+    Program.BankRegService.Node s x (Program.RegisterTree.root x) e (a 0) (a 2) (a 3)
+      (Program.RegisterRoot.seeds (a 1) (Program.BankRegTerms.field8 bs) (Program.BankRegTerms.shard bs))
+  | Program.BankRegTree.Kind.child =>
+    Program.BankRegService.Node s x (Program.RegisterChild.child x) e (a 0) (a 2) (a 3)
+      (Program.RegisterChild.seeds (a 1) (Program.BankRegTerms.field8 bs) (Program.BankRegTerms.path bs))
+  | Program.BankRegTree.Kind.page =>
+    Program.BankRegService.Page s x e (a 0) (a 2) (a 3)
+      (Program.RegisterPage.seeds (a 1) (Program.BankRegTerms.page bs))
+structure Program.BankRegBank.Runtime (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (keys : Nat → Venue.CashAccounts.Key) (kind : Program.BankRegTree.Kind) : Prop
+number of parameters: 7
+fields:
+  Program.BankRegBank.Runtime.input : Program.BankRegAuth.Inputs s p xs len e kind
+  Program.BankRegBank.Runtime.canonical : Program.BankAlias.Canonical xs keys
+  Program.BankRegBank.Runtime.room : 672 ≤ s.stackSp.toNat
+  Program.BankRegBank.Runtime.services : Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len
+        kind →
+      Program.BankRegBank.Services s p xs len e kind
+constructor:
+  Program.BankRegBank.Runtime.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+    {kind : Program.BankRegTree.Kind} (input : Program.BankRegAuth.Inputs s p xs len e kind)
+    (canonical : Program.BankAlias.Canonical xs keys) (room : 672 ≤ s.stackSp.toNat)
+    (services :
+      Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+        Program.BankRegBank.Services s p xs len e kind) :
+    Program.BankRegBank.Runtime s p xs len e keys kind
+@Program.BankRegBank.link : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      ∀ (hash : Venue.Registry.Digest), Program.BankRegRule.Linked s p xs len (Program.BankRegTree.selector kind) e hash
+@Program.BankRegBank.distinct : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      (Program.BankAuthority.row s p xs
+              (Program.BankRegAllocation.dest (Program.BankRegTree.selector kind))).account.key ≠
+        (Program.BankAuthority.row s p xs 0).account.key
+def Program.BankRegDecision.Request : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr →
+        Program.BankRegTree.Kind →
+          Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → Venue.Registry.Digest → Prop :=
+fun s p xs len kind e keys hash =>
+  Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind ∧
+    Program.BankAlias.Distinct keys xs.length ∧
+      Program.BankRegRule.Rule s p xs len (Program.BankRegTree.selector kind) e hash
+@Program.BankRegDecision.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    ∀ (hash : Venue.Registry.Digest),
+      Program.GovernProof.Success (Program.RegisterWire.entry p s) ↔
+        Program.BankRegDecision.Request s p xs len kind e keys hash
+@Program.BankRegDecision.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    ∀ (hash : Venue.Registry.Digest),
+      ¬Program.BankRegDecision.Request s p xs len kind e keys hash ↔
+        ∃ code v,
+          Program.RegisterWire.entry p s = LeanSVM.SvmStep.err code v ∧
+            Program.OwnerReceipt.visible s (Program.RegisterWire.entry p s) = s
+@Program.BankRegDecision.effects : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    ∀ (hash : Venue.Registry.Digest),
+      Program.RegisterWire.entry p s = LeanSVM.SvmStep.ok () t →
+        Program.BankRegRule.Effects s t p xs len (Program.BankRegTree.selector kind) e hash
+@Program.BankRegDecision.settled : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {kind : Program.BankRegTree.Kind} {keys : Nat → Venue.CashAccounts.Key}
+  (i : Venue.Engine.Inputs),
+  Program.BankRegBank.Runtime s p xs len i.env keys kind →
+    Program.BankSetupLedger.Profile (Program.CreateRent.schedule s.rent) i.env (Program.BankAuthority.row s p xs 0)
+        (Program.BankSetupLedger.cash xs 0) →
+      Program.CreateRent.Supported s.rent (Program.BankRegAllocation.space (Program.BankRegTree.selector kind)) →
+        Program.RegisterWire.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankRegSettlement.Projected s t p xs len (Program.BankRegTree.selector kind) i
+structure Program.BankRegWrite.Store (w post : LeanSVM.SvmState) (parent dst : LeanSVM.Ptr) (extent : Nat)
+  (bs : Venue.Wire.Bytes) (events : List Venue.Wire.Bytes) : Prop
+number of parameters: 7
+fields:
+  Program.BankRegWrite.Store.data : Program.OwnerImage.BytesAt post (LeanSVM.AccountView.dataPtr dst) bs
+  Program.BankRegWrite.Store.keep : ∀ (k : LeanSVM.Ptr),
+      w.stackSp.toNat ≤ UInt64.toNat k →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr parent) extent k →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr dst) (List.length bs) k → post.mem k = w.mem k
+  Program.BankRegWrite.Store.logs : post.logs = (Program.OwnerTriple.logged w events).logs
+constructor:
+  Program.BankRegWrite.Store.mk {w post : LeanSVM.SvmState} {parent dst : LeanSVM.Ptr} {extent : Nat}
+    {bs : Venue.Wire.Bytes} {events : List Venue.Wire.Bytes}
+    (data : Program.OwnerImage.BytesAt post (LeanSVM.AccountView.dataPtr dst) bs)
+    (keep :
+      ∀ (k : LeanSVM.Ptr),
+        w.stackSp.toNat ≤ UInt64.toNat k →
+          ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr parent) extent k →
+            ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr dst) (List.length bs) k → post.mem k = w.mem k)
+    (logs : post.logs = (Program.OwnerTriple.logged w events).logs) :
+    Program.BankRegWrite.Store w post parent dst extent bs events
+@Program.BankRegWrite.single : ∀ {w post : LeanSVM.SvmState} {bs : Venue.Wire.Bytes} {parent dst : LeanSVM.Ptr},
+  Program.StoreImage.Updated w post (LeanSVM.AccountView.dataPtr dst) bs →
+    Program.BankRegWrite.Store w post parent dst 0 bs []
+@Program.BankRegWrite.both : ∀ {w post : LeanSVM.SvmState} {bs par : Venue.Wire.Bytes} {parent dst : LeanSVM.Ptr},
+  Program.OwnerDual.Both w post (LeanSVM.AccountView.dataPtr parent) (LeanSVM.AccountView.dataPtr dst) par bs →
+    List.length par = 34 → Program.BankRegWrite.Store w post parent dst 34 bs []
+@Program.BankRegWrite.event : ∀ {u w post : LeanSVM.SvmState} {bs par : Venue.Wire.Bytes} {parent dst : LeanSVM.Ptr}
+  {ev : Venue.Wire.Bytes},
+  Program.OwnerDual.Both w u (LeanSVM.AccountView.dataPtr parent) (LeanSVM.AccountView.dataPtr dst) par bs →
+    List.length par = 34 →
+      u.stackSp = w.stackSp →
+        w.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr dst) →
+          Program.GovernEmit.Emits u post ev → Program.BankRegWrite.Store w post parent dst 34 bs [ev]
+def Program.BankRegWrite.image : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Nat → LeanSVM.Ptr → Venue.CashWire.Raw :=
+fun s post p xs i n =>
+  have old := Program.BankAuthority.row s p xs i;
+  have owner :=
+    Program.BankWire.identity
+      (LeanSVM.Verify.readPubkey post (LeanSVM.AccountView.ownerPtr (LeanSVM.Verify.accPtr p xs i)));
+  {
+    account :=
+      have __src := old.account;
+      { key := __src.key, program := owner, writable := __src.writable },
+    signer := old.signer, executable := old.executable,
+    data := Program.BankWire.bytes post (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs i)) (UInt64.toNat n) }
+def Program.BankRegWrite.Only : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Nat → LeanSVM.Ptr → Nat → Prop :=
+fun s post p xs i n extent =>
+  ∀ (k : LeanSVM.Ptr),
+    s.stackSp.toNat ≤ UInt64.toNat k →
+      Program.BankSetupMap.Outside (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i) n k →
+        ¬LeanSVM.Verify.inSpanNat (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 1)) extent k →
+          post.mem k = s.mem k
+@Program.BankRegWrite.frame : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {n : LeanSVM.Ptr} {used : Nat} {w post : LeanSVM.SvmState} {i : Nat}
+  {bs : Venue.Wire.Bytes} {events : List Venue.Wire.Bytes} {extent : Nat},
+  Program.BankTable.Table s p xs len →
+    i < xs.length →
+      Program.GovernInput.Frame s t used →
+        Program.BankSetupMap.Call t w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i) n →
+          Program.BankRegWrite.Store w post (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs i) extent bs
+              events →
+            List.length bs = UInt64.toNat n →
+              Program.BankRegWrite.Only s post p xs i n extent ∧ post.logs = (Program.OwnerTriple.logged s events).logs
+@Program.BankRegWrite.header : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {n : LeanSVM.Ptr} {used : Nat}
+  {w post : LeanSVM.SvmState} {i : Nat} {bs : Venue.Wire.Bytes} {events : List Venue.Wire.Bytes} {extent : Nat},
+  Program.BankTable.Table s p xs len →
+    i < xs.length →
+      Program.GovernInput.Frame s t used →
+        Program.BankSetupMap.Call t w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i) n →
+          Program.BankRegWrite.Store w post (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs i) extent bs
+              events →
+            ∀ {payer : Venue.CashAccounts.Key} {cash fee : Nat},
+              List.length bs = UInt64.toNat n →
+                1 < i →
+                  extent ≤ 34 →
+                    Program.CreateBank.Allocated w (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs i)
+                        (Program.OwnerPair.program p xs len) n payer e.runtime.clearing cash fee →
+                      post.readU64 (LeanSVM.Verify.accPtr p xs i + LeanSVM.ABI.accDataLenOffset) = n ∧
+                        Program.BankRegWrite.image s post p xs i n =
+                          have __src := Program.BankAuthority.row s p xs i;
+                          {
+                            account :=
+                              have __src := (Program.BankAuthority.row s p xs i).account;
+                              { key := __src.key, program := e.runtime.clearing, writable := __src.writable },
+                            signer := __src.signer, executable := __src.executable, data := bs }
+def Program.BankRegOutput.extent : Program.BankRegTree.Kind → Nat :=
+fun x =>
+  match x with
+  | Program.BankRegTree.Kind.root => 0
+  | x => 34
+def Program.BankRegOutput.Output : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        LeanSVM.Ptr → Program.BankRegTree.Kind → Venue.Governance.Env → Venue.Registry.Digest → Prop :=
+fun s post p xs len kind e hash =>
+  have a := Program.BankAuthority.row s p xs;
+  have n := Program.BankRegAllocation.space (Program.BankRegTree.selector kind);
+  have created := Program.BankRegWrite.image s post p xs 2 n;
+  post.readU64 (LeanSVM.Verify.accPtr p xs 2 + LeanSVM.ABI.accDataLenOffset) = n ∧
+    Program.BankRegWrite.Only s post p xs 2 n (Program.BankRegOutput.extent kind) ∧
+      ∃ parent events,
+        Venue.Registry.dispatch e hash (Program.BankRegTerms.args s p xs len) (Program.BankTable.records s p xs) =
+            some ([a 0, parent, created, a 3], events) ∧
+          post.logs = (Program.OwnerTriple.logged s events).logs ∧
+            Program.OwnerImage.BytesAt post (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs 1)) parent.data
+@Program.BankRegOutput.rootResult : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {keys : Nat → Venue.CashAccounts.Key} {post : LeanSVM.SvmState},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      kind = Program.BankRegTree.Kind.root →
+        ∀ (hash : Venue.Registry.Digest),
+          Program.RegisterWire.entry p s = LeanSVM.SvmStep.ok () post →
+            Program.BankRegOutput.Output s post p xs len kind e hash
+@Program.BankRegMark.childResult : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {keys : Nat → Venue.CashAccounts.Key} {post : LeanSVM.SvmState},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      kind = Program.BankRegTree.Kind.child →
+        ∀ (hash : Venue.Registry.Digest),
+          Program.RegisterWire.entry p s = LeanSVM.SvmStep.ok () post →
+            Program.BankRegOutput.Output s post p xs len kind e hash
+@Program.BankRegMark.pageResult : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {keys : Nat → Venue.CashAccounts.Key} {post : LeanSVM.SvmState},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind →
+      kind = Program.BankRegTree.Kind.page →
+        ∀ (hash : Venue.Registry.Digest),
+          Program.RegisterWire.entry p s = LeanSVM.SvmStep.ok () post →
+            Program.BankRegOutput.Output s post p xs len kind e hash
+def Program.BankRegTrial.node : Program.RegisterTree.Slots → Program.RegisterTree.Plan → LeanSVM.SolanaM UInt8 :=
+fun x plan => do
+  Program.Create.fresh x.g x.dst x.sys
+  plan.check
+  fun t => (Program.Register.allocate x.g x.dst x.sys x.pid (plan.buf t) >>= fun __r => pure 0) (plan.args t)
+def Program.BankRegTrial.trial : Program.RegisterTree.Slots → Program.BankRegTree.Kind → LeanSVM.SolanaM UInt8 :=
+fun x x_1 =>
+  match x_1 with
+  | Program.BankRegTree.Kind.root => Program.BankRegTrial.node x (Program.RegisterTree.root x)
+  | Program.BankRegTree.Kind.child => Program.BankRegTrial.node x (Program.RegisterChild.child x)
+  | Program.BankRegTree.Kind.page => do
+    Program.Create.fresh x.g x.dst x.sys
+    Program.RegisterPageRoute.auth x
+    let bs ← Program.RegisterPageRoute.setup x
+    Program.Create.invoke x.g x.dst x.sys x.pid 4393 bs.fst
+    pure bs.snd
+def Program.BankRegTrial.finish : Program.RegisterTree.Slots →
+  Program.BankRegTree.Kind → UInt8 → LeanSVM.SolanaM Unit :=
+fun x x_1 =>
+  match (motive := Program.BankRegTree.Kind → UInt8 → LeanSVM.SolanaM Unit) x_1 with
+  | Program.BankRegTree.Kind.root => fun x_2 => (Program.RegisterTree.root x).finish
+  | Program.BankRegTree.Kind.child => fun x_2 => (Program.RegisterChild.child x).finish
+  | Program.BankRegTree.Kind.page => Program.RegisterPage.finish x
+Program.BankRegTrial.combine : ∀ (x : Program.RegisterTree.Slots) (plan : Program.RegisterTree.Plan)
+  (f : LeanSVM.SolanaM Unit),
+  (do
+      let _ ← Program.BankRegTrial.node x plan
+      f) =
+    do
+    Program.Create.fresh x.g x.dst x.sys
+    plan.check
+    fun t => (Program.Register.allocate x.g x.dst x.sys x.pid (plan.buf t) >>= fun x => f) (plan.args t)
+Program.BankRegTrial.normal : ∀ (p : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr)
+  (kind : Program.BankRegTree.Kind),
+  Program.BankRegRoute.body p xs len (Program.BankRegTree.selector kind) =
+    Program.BankRegTrial.trial (Program.RegisterTree.slots p xs len) kind >>=
+      Program.BankRegTrial.finish (Program.RegisterTree.slots p xs len) kind
+def Program.BankRegTrial.excess : Program.RegisterTree.Slots →
+  Program.BankRegTree.Kind → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun x kind n =>
+  Program.RegisterWire.extra x.sys 2 (n - 4)
+    (match kind with
+    | Program.BankRegTree.Kind.root => false
+    | x => true)
+@Program.BankRegTrial.more : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    4 < xs.length →
+      ∀ (kind : Program.BankRegTree.Kind),
+        Program.BankRegWire.step (Program.BankRegTree.selector kind) p (UInt64.ofNat xs.length) s =
+          (Program.BankRegTrial.trial (Program.RegisterTree.slots p xs len) kind >>= fun x =>
+              Program.BankRegTrial.excess (Program.RegisterTree.slots p xs len) kind (UInt64.ofNat xs.length))
+            s
+@Program.BankRegTrial.stages : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {kind : Program.BankRegTree.Kind},
+  Program.BankObserved.Input s p xs len →
+    Program.BankRegWire.Selector s p xs len (Program.BankRegTree.selector kind) →
+      4 ≤ xs.length →
+        Program.BankRegWire.width (Program.BankRegTree.selector kind) ≤ UInt64.toNat len →
+          Program.RegisterWire.entry p s =
+            (Program.BankRegTrial.trial (Program.RegisterTree.slots p xs len) kind >>= fun b =>
+                if xs.length = 4 then Program.BankRegTrial.finish (Program.RegisterTree.slots p xs len) kind b
+                else Program.BankRegTrial.excess (Program.RegisterTree.slots p xs len) kind (UInt64.ofNat xs.length))
+              s
+@Program.BankRegPrefix.openedNode : ∀ {s : LeanSVM.SvmState} {e : Venue.Governance.Env} {b : UInt8}
+  {w : LeanSVM.SvmState} {x : Program.RegisterTree.Slots} {plan : Program.RegisterTree.Plan}
+  {o d y : Venue.CashWire.Raw} {seeds : List Venue.Wire.Bytes},
+  Program.RegisterTree.View s x plan e o d y seeds →
+    Program.BankRegTrial.node x plan s = LeanSVM.SvmStep.ok b w →
+      Program.CreateFresh.Ready o d y 0 ∧
+        ∃ t bump v,
+          plan.check s = LeanSVM.SvmStep.ok () t ∧
+            Program.RegisterTree.Open t v x plan bump ∧ w = Program.RegisterNode.header v x.dst bump
+@Program.BankRegPrefix.openedPage : ∀ {s : LeanSVM.SvmState} {b : UInt8} {w : LeanSVM.SvmState}
+  {x : Program.RegisterTree.Slots} {o d y : Venue.CashWire.Raw},
+  Program.CreateFresh.Linked s x.g x.dst x.sys o d y 0 →
+    Program.BankRegTrial.trial x Program.BankRegTree.Kind.page s = LeanSVM.SvmStep.ok b w →
+      ∃ t, Program.RegisterPageRoute.auth x s = LeanSVM.SvmStep.ok () t ∧ Program.RegisterPageRoute.opened s t w x b
+@Program.BankRegPrefix.initial : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {kind : Program.BankRegTree.Kind} {b : UInt8} {w : LeanSVM.SvmState},
+  Program.BankRegTrial.trial (Program.RegisterTree.slots p xs len) kind s = LeanSVM.SvmStep.ok b w →
+    Program.GovernProof.Success (Program.BankRegFresh.check p xs (Program.BankRegTree.selector kind) s)
+@Program.BankRegPrefix.required : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {kind : Program.BankRegTree.Kind} {b : UInt8} {w : LeanSVM.SvmState},
+  Program.BankObserved.Input s p xs len →
+    Program.BankRegExtra.Fits xs len (Program.BankRegTree.selector kind) →
+      Program.BankRegTrial.trial (Program.RegisterTree.slots p xs len) kind s = LeanSVM.SvmStep.ok b w →
+        Program.BankRegTree.Shape xs (Program.BankObserved.receiver s p xs len) len kind
+Program.BankRegPrefix.scan : ∀ (x d n : LeanSVM.Ptr) (parent : Bool) (s : LeanSVM.SvmState),
+  Program.RegisterWire.extra x d n parent s = LeanSVM.SvmStep.err 2040 s ∨
+    Program.RegisterWire.extra x d n parent s = LeanSVM.SvmStep.err 6000 s
+def Program.BankRegLate.Valid : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.BankRegTree.Kind → Prop :=
+fun s p xs len kind =>
+  have a := Program.BankAuthority.row s p xs 1;
+  have bs := Program.BankRegTerms.args s p xs len;
+  match kind with
+  | Program.BankRegTree.Kind.root =>
+    Program.RegisterRoot.valid a (Program.BankRegTerms.field8 bs) (Program.BankRegTerms.shard bs)
+  | Program.BankRegTree.Kind.child =>
+    Program.RegisterChild.valid a (Program.BankRegTerms.field8 bs) (Program.BankRegTerms.path bs) = true
+  | Program.BankRegTree.Kind.page => Program.RegisterPage.valid a (Program.BankRegTerms.page bs) = true
+def Program.BankRegLate.Paid : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.BankRegTree.Kind → Venue.Governance.Env → Prop :=
+fun s w p xs len kind e =>
+  have x := Program.RegisterTree.slots p xs len;
+  have n := Program.BankRegAllocation.space (Program.BankRegTree.selector kind);
+  have fee := Program.CreateBank.cost s n;
+  fee ≤ Program.CreateBank.funds s x.g ∧
+    Program.CreateBank.Allocated w x.g x.dst x.pid n (Program.BankAuthority.row s p xs 0).account.key e.runtime.clearing
+      (Program.CreateBank.funds s x.g) fee
+@Program.BankRegLate.invalid : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind} {b : UInt8}
+  {w : LeanSVM.SvmState} {keys : Nat → Venue.CashAccounts.Key} {post : LeanSVM.SvmState} {code : LeanSVM.Ptr},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    ∀ (hash : Venue.Registry.Digest),
+      Program.BankRegExtra.Fits xs len (Program.BankRegTree.selector kind) →
+        Program.BankRegTrial.trial (Program.RegisterTree.slots p xs len) kind s = LeanSVM.SvmStep.ok b w →
+          Program.BankRegTrial.finish (Program.RegisterTree.slots p xs len) kind b w = LeanSVM.SvmStep.err code post →
+            code = 6021 ∧
+              post = w ∧ ¬Program.BankRegLate.Valid s p xs len kind ∧ ∃ v, Program.BankRegLate.Paid s v p xs len kind e
+Program.BankRegSigned.extraCases : ∀ (x : Program.RegisterTree.Slots) (kind : Program.BankRegTree.Kind)
+  (n : LeanSVM.Ptr) (w : LeanSVM.SvmState),
+  Program.BankRegTrial.excess x kind n w = LeanSVM.SvmStep.err 2040 w ∨
+    Program.BankRegTrial.excess x kind n w = LeanSVM.SvmStep.err 6000 w
+def Program.BankRegSigned.Refusal : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        LeanSVM.Ptr → Program.BankRegTree.Kind → Venue.Governance.Env → LeanSVM.Ptr → Prop :=
+fun s post p xs len kind e code =>
+  have x := Program.RegisterTree.slots p xs len;
+  have width := Program.BankRegWire.width (Program.BankRegTree.selector kind);
+  xs.length < 4 ∧ code = LeanSVM.Err.notEnoughAccountKeys ∧ post = s ∨
+    4 ≤ xs.length ∧ UInt64.toNat len < width ∧ code = LeanSVM.Err.invalidInstructionData ∧ post = s ∨
+      4 ≤ xs.length ∧
+        width ≤ UInt64.toNat len ∧
+          (Program.BankRegTrial.trial x kind s = LeanSVM.SvmStep.err code post ∨
+            ∃ b,
+              Program.BankRegTrial.trial x kind s = LeanSVM.SvmStep.ok b post ∧
+                (4 < xs.length ∧ (code = 2040 ∨ code = 6000) ∨
+                  xs.length = 4 ∧
+                    code = 6021 ∧
+                      ¬Program.BankRegLate.Valid s p xs len kind ∧ ∃ v, Program.BankRegLate.Paid s v p xs len kind e))
+def Program.BankRegSigned.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr →
+        Program.BankRegTree.Kind →
+          Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → Venue.Registry.Digest → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len kind e keys hash res =>
+  match res with
+  | LeanSVM.SvmStep.ok PUnit.unit post =>
+    Program.BankRegDecision.Request s p xs len kind e keys hash ∧
+      Program.BankRegRule.Effects s post p xs len (Program.BankRegTree.selector kind) e hash ∧
+        Program.BankRegOutput.Output s post p xs len kind e hash
+  | LeanSVM.SvmStep.err code post =>
+    ¬Program.BankRegDecision.Request s p xs len kind e keys hash ∧
+      Program.BankRegSigned.Refusal s post p xs len kind e code ∧ Program.OwnerReceipt.visible s res = s
+@Program.BankRegSigned.failed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {keys : Nat → Venue.CashAccounts.Key} {post : LeanSVM.SvmState} {code : LeanSVM.Ptr},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    ∀ (hash : Venue.Registry.Digest),
+      Program.RegisterWire.entry p s = LeanSVM.SvmStep.err code post →
+        Program.BankRegSigned.Refusal s post p xs len kind e code
+@Program.BankRegSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {kind : Program.BankRegTree.Kind}
+  {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankRegBank.Runtime s p xs len e keys kind →
+    ∀ (hash : Venue.Registry.Digest),
+      Program.BankRegSigned.Receipt s p xs len kind e keys hash (Program.RegisterWire.entry p s)
