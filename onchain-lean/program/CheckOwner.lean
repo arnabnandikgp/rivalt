@@ -291,7 +291,9 @@ run_cmd do
             `BankWireResult,`BankWireSupport,`BankRetireEffect,
             `BankWireExtra,`BankWireWrong,`BankRetireComplete,
             `BankWireReentry,`BankWireFinancial,`BankWireWrongCode,
-            `BankWireFramework].contains mod do continue
+            `BankWireFramework,
+            `BankGrantShort,`BankGrantReceipt,`BankGrantComplete,
+            `BankGrantCodes,`BankGrantAuthority].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1800,5 +1802,13 @@ run_cmd do
       ``Program.OwnerGrant.preparedResult,
       ``Program.BankWireFramework.header,``Program.BankWireFramework.early,
       ``Program.BankWireFramework.pair,``Program.BankWireFramework.extra,
-      ``Program.BankWireFramework.retirement] do
+      ``Program.BankWireFramework.retirement,
+      ``Program.BankGrantShort.truncated,``Program.BankGrantShort.refused,
+      ``Program.BankGrantReceipt.form,``Program.BankGrantReceipt.effect,
+      ``Program.BankGrantComplete.wrong,``Program.BankGrantComplete.committed,
+      ``Program.BankGrantComplete.decision,``Program.BankGrantComplete.refused,
+      ``Program.BankGrantComplete.complete,``Program.BankGrantCodes.earlyCode,
+      ``Program.BankGrantCodes.shortPair,``Program.BankGrantCodes.shortExtra,
+      ``Program.BankGrantCodes.shortMany,``Program.BankGrantAuthority.replacement,
+      ``Program.BankGrantAuthority.revoked,``Program.BankGrantAuthority.cancellation] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
