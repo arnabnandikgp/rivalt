@@ -163,7 +163,7 @@ def receipt(bank):
         dst = init(4, 88, "Role", b"role", data[2][10:12], mid, ix[8:9], key)
         handler()
         require(ix[8] in (1, 2, 3) and any(key) and
-                int.from_bytes(ix[41:], "little", signed=True) > int(bank["slot"]), 6001)
+                int.from_bytes(ix[41:], "little", signed=True) > int(bank["unixTime"]), 6001)
         dst[10:] = keys[2] + key + mid + ix[8:9] + ix[41:] + bytes([1])
 
     try:

@@ -159,6 +159,9 @@ type Case = {
   layout?: keyof typeof childLayoutErrors;
   grantLength?: number;
   transferLength?: number;
+  cashCount?: number;
+  repeat?: number;
+  repeatCount?: number;
   moveLength?: number;
   direction?: number;
   carryRetirement?: "save" | "read";
@@ -1434,17 +1437,85 @@ if (attachmentOnly) {
     { ...close, name: "child-debt", positionClaim: -1n, error: 6012 },
   );
 }
-const cases = childOnly
-  ? childCases
-  : layoutsOnly
-    ? layouts
-    : countsOnly
-      ? counts
-      : retirementsOnly
-        ? retirements
-        : pairsOnly
-          ? pairs
-          : baseline;
+const cashLayouts = process.argv[5] === "--cash-layouts";
+const cashCases: Case[] = [];
+if (cashLayouts) {
+  assert(cashElf, "The cash replay needs the cash ELF");
+  for (const withdraw of [false, true]) {
+    const add = (
+      suffix: string,
+      terms: Partial<Case>,
+      error?: ExpectedInstructionError,
+    ) =>
+      cashCases.push({
+        name: [withdraw ? "withdraw" : "deposit", "layout", suffix].join("-"),
+        withdraw,
+        amount: 1n,
+        error,
+        ...terms,
+      });
+    for (const length of [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 48, 1040])
+      add(
+        "bytes-" + length,
+        length < 16 ? { transferLength: length } : { suffix: length - 16 },
+        length < 16 ? "InvalidInstructionData" : undefined,
+      );
+    for (let count = 0; count < 9; count++)
+      for (const length of [8, 16, 17])
+        add(
+          ["missing", count, length].join("-"),
+          { cashCount: count, transferLength: length },
+          "NotEnoughAccountKeys",
+        );
+    for (const extraAccounts of [1, 2, 17, 50])
+      for (const length of [15, 16, 17])
+        add(
+          ["extra", extraAccounts, length].join("-"),
+          { extraAccounts, transferLength: length },
+          length < 16 ? "InvalidInstructionData" : 6000,
+        );
+    for (const repeat of [1, 2, 3, 6, 7, 8])
+      for (const length of [15, 16, 17])
+        add(
+          ["repeat", repeat, length].join("-"),
+          { repeat, transferLength: length },
+          length < 16
+            ? "InvalidInstructionData"
+            : [2, 3, 6, 7].includes(repeat)
+              ? 2040
+              : 6000,
+        );
+    // The signed v1 account list counts slots, even when keys repeat.
+    for (const repeatCount of [64, 65, 246])
+      for (const repeat of [1, 2])
+        add(
+          ["tail", repeatCount, repeat].join("-"),
+          { repeatCount, repeat },
+          repeat === 2 ? 2040 : 6000,
+        );
+    add("closed-short", { closed: true, transferLength: 8 }, 6005);
+    add("closed-duplicate", { closed: true, repeat: 3 }, 6005);
+    if (withdraw) {
+      add("active-duplicate", { session: true, repeat: 7 }, 6042);
+      add("cross-duplicate", { count: 2, repeat: 7 }, 2040);
+      add("occupied", { count: 2, suffix: 1 });
+      add("session", { session: true, suffix: 32 }, 6042);
+    } else add("session", { occupied: true, session: true, suffix: 32 });
+  }
+}
+const cases = cashLayouts
+  ? cashCases
+  : childOnly
+    ? childCases
+    : layoutsOnly
+      ? layouts
+      : countsOnly
+        ? counts
+        : retirementsOnly
+          ? retirements
+          : pairsOnly
+            ? pairs
+            : baseline;
 
 async function compare(t: Case) {
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
@@ -1888,6 +1959,19 @@ async function compare(t: Case) {
       }
     : payload;
   const ix = (() => {
+    if (t.cashCount !== undefined)
+      return { ...expanded, accounts: expanded.accounts!.slice(0, t.cashCount) };
+    if (t.repeat !== undefined) {
+      const accounts = expanded.accounts!;
+      return {
+        ...expanded,
+        accounts: [
+          ...accounts,
+          ...Array.from({ length: (t.repeatCount ?? 1) - 1 }, () => accounts[1]),
+          accounts[t.repeat],
+        ],
+      };
+    }
     if (!t.layout) return expanded;
     const [o, m, ip] = payload.accounts!;
     const tail = childOnly ? [ip] : [];
@@ -1941,7 +2025,7 @@ async function compare(t: Case) {
       heapSize: 256 * 1024,
       loadedAccountsDataSizeLimit: 32 * 1024 * 1024,
     },
-    t.layout === "none" || t.layout === "unsigned" || t.layout === "authority"
+    t.cashCount === 0 || t.layout === "none" || t.layout === "unsigned" || t.layout === "authority"
       ? []
       : [owner],
   );
@@ -2275,7 +2359,7 @@ assert.equal(
   cases.filter((t) => (t.operation ? !!ownerElf : !!cashElf)).length,
 );
 const ownerResults = results.filter(
-  (r) => countsOnly || childOnly || r.bank.accounts.length <= 3,
+  (r) => !cashLayouts && (countsOnly || childOnly || r.bank.accounts.length <= 3),
 );
 assert.equal(ownerResults.length, cases.filter((t) => t.operation).length);
 const reference = execFileSync("python3", ["-B", "tests/reference/owner.py"], {
@@ -2285,6 +2369,7 @@ const reference = execFileSync("python3", ["-B", "tests/reference/owner.py"], {
 })
   .trim()
   .split("\n")
+  .filter((line) => line.length > 0)
   .map((line) => JSON.parse(line));
 assert.equal(reference.length, ownerResults.length);
 for (const [i, r] of ownerResults.entries()) {
@@ -2296,10 +2381,14 @@ for (const [i, r] of ownerResults.entries()) {
   assert.equal(r.report.calls.length, 0);
 }
 const external = results.filter(
-  (r) => !countsOnly && !childOnly && r.bank.accounts.length >= 9,
+  (r) => cashLayouts || (!countsOnly && !childOnly && r.bank.accounts.length >= 9),
 );
 assert.equal(external.length + ownerResults.length, results.length);
-if (attachmentOnly) {
+if (cashLayouts) {
+  assert.equal(results.length, 159);
+  assert.equal(results.filter((r) => !r.error).length, 10);
+  assert(results.every((r) => r.leanCu > 0));
+} else if (attachmentOnly) {
   assert.equal(results.length, (9 + 4 * 4 + 14) * 2 + 4);
   assert.equal(results.filter((r) => !r.error).length, 8);
   assert(results.every((r) => r.leanCu > 0));
@@ -2379,7 +2468,7 @@ const reports = lean
   .map((x) => JSON.parse(x));
 assert.equal(reports.length, results.length);
 for (const [i, r] of results.entries()) {
-  if (countsOnly || childOnly || r.bank.accounts.length <= 3)
+  if (!cashLayouts && (countsOnly || childOnly || r.bank.accounts.length <= 3))
     assert.deepEqual(reports[i].error, r.error ?? null, r.name + " reason");
   for (const k of ["accepted", "events", "calls", "post"] as const)
     assert.deepEqual(reports[i][k], r.report[k], r.name + " " + k);

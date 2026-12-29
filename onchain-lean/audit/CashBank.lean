@@ -70,9 +70,9 @@ def fixture (b : Bank) : Except String Json := do
       | some (.inl name) => toJson name
       | some (.inr n) => toJson n
   | .cash =>
-    let [_,_,_,_,_,_,v,w,_] := accounts.take 9 | throw "bad fixture layout"
-    unless [v,w].all (fun a => byte a 108 == 1 && read a.data 109 4 == 0) do
-      throw "requires ordinary initialized token accounts"
+    if let [_,_,_,_,_,_,v,w,_] := accounts.take 9 then
+      unless [v,w].all (fun a => byte a 108 == 1 && read a.data 109 4 == 0) do
+        throw "requires ordinary initialized token accounts"
   | _ => throw "unexpected family for cash fixture"
   let host := fun (s : Balances) (call : Call) =>
     (⟨token s call.amount call.signer.isSome, some b.slot⟩ : Response)

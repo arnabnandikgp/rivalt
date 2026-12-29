@@ -119,16 +119,23 @@ def portfolio(bank, data, amount, attempted):
 def receipt(bank):
     ix = bytes(bank["ix"])
     withdrawal = ix[:8] == tag("global", "withdraw")
-    assert len(ix) == 16 and (withdrawal or ix[:8] == tag("global", "deposit"))
-    amount = word(ix, 8)
+    assert withdrawal or ix[:8] == tag("global", "deposit")
     accounts = bank["accounts"]
     keys = [a["address"] for a in accounts]
     original = [a["data"] for a in accounts]
     data = list(map(bytearray, original))
-    margin, ledger, vault, wallet = data[2], data[3], data[6], data[7]
     calls, attempted = [], []
     try:
+        require(len(accounts) >= 9, "NotEnoughAccountKeys")
+        margin, ledger, vault, wallet = data[2], data[3], data[6], data[7]
         require(not margin[82], 6005)
+        require(len(ix) >= 16, "InvalidInstructionData")
+        amount = word(ix, 8)
+        if withdrawal:
+            count = int.from_bytes(margin[150:154], "little")
+            require(not word(margin, 154 + count * 96), 6042)
+        writers = [keys[i] for i in (2, 3, 6, 7)]
+        require(not any(key in writers for key in keys[9:]), 2040)
         if withdrawal:
             portfolio(bank, data, amount, attempted)
         else:

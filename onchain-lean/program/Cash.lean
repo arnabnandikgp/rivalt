@@ -161,29 +161,26 @@ remaining accounts. A supplied witness cannot select the portfolio path. -/
   if (← flatBlock (m+922) n 8) == 0 then return 0
   flatBlock (m+1306) n 12
 
-def entry (input : Ptr) : SolanaM Unit := do
-  let count ← Input.numAccounts input
-  check (count >= 9 && count <= 73)
-  let (owner,domain,margin,ledger,mint,auth,vault,wallet,token,ix,pid) ← Input.parse9 input
-  check (ix.len == 16)
-  let tag ← loadU64 ix.ptr 0
-  let withdraw := tag == 0x22a16d949c4612b7
-  check (withdraw || tag == 0xb6f2e15289c623f2)
-  let n ← loadU64 ix.ptr 8
+@[inline] def accounts (owner domain margin ledger mint auth vault wallet token pid : Ptr) : SolanaM Unit := do
   requireNonDup owner
   requireSigner owner
   Create.domainRecord domain pid
   requireMargin owner margin pid 6005
   let d := AccountView.dataPtr domain
   let m := AccountView.dataPtr margin
-  let l := AccountView.dataPtr ledger
-  let v := AccountView.dataPtr vault
   requireKeyEq (m+10) (AccountView.keyPtr domain)
   ledgerRecord ledger domain pid
   classic token mint
   tokenRecord vault token mint auth
   tokenRecord wallet token mint owner
   vaultKeys auth vault mint pid d
+
+@[inline] def move (owner domain margin ledger mint auth vault wallet token pid n count : Ptr)
+    (withdraw : Bool) : SolanaM Unit := do
+  let d := AccountView.dataPtr domain
+  let m := AccountView.dataPtr margin
+  let l := AccountView.dataPtr ledger
+  let v := AccountView.dataPtr vault
   if withdraw then
     let slots := (← loadU32 m 150).toUInt64
     SolanaM.require ((← loadU64 m (154 + slots * 96)) == 0) 6042
@@ -212,5 +209,19 @@ def entry (input : Ptr) : SolanaM Unit := do
   else
     commit margin l v n (old + n)
     movement margin wallet margin n 0
+
+/-- The original exact-width component is retained for the direct and
+occupied receipts. CashSigned selects the complete signed entry. -/
+def entry (input : Ptr) : SolanaM Unit := do
+  let count ← Input.numAccounts input
+  check (count >= 9 && count <= 73)
+  let (owner,domain,margin,ledger,mint,auth,vault,wallet,token,ix,pid) ← Input.parse9 input
+  check (ix.len == 16)
+  let tag ← loadU64 ix.ptr 0
+  let withdraw := tag == 0x22a16d949c4612b7
+  check (withdraw || tag == 0xb6f2e15289c623f2)
+  let n ← loadU64 ix.ptr 8
+  accounts owner domain margin ledger mint auth vault wallet token pid
+  move owner domain margin ledger mint auth vault wallet token pid n count withdraw
 
 end Program.Cash

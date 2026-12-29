@@ -119,7 +119,7 @@ def run (f : Family) (i : Inputs) (ix : Bytes) (xs : List Raw) : Report :=
   let e := i.env
   match f with
   | .cash =>
-    let r := Cross.dispatch e.runtime i.directory e.clock ix xs i.host
+    let r := Cross.dispatch e.runtime i.directory e.clock (ix.take 16) xs i.host
     ⟨!r.events.isEmpty,r.post,r.events,r.call⟩
   | .owner =>
     let (ok,post,events) := OwnerContract.receipt e.runtime e.clock ix xs

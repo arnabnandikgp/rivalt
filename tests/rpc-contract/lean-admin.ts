@@ -3654,6 +3654,19 @@ if (creationLayouts || registryLayouts) {
     const { accounts, data: args } = ix;
     assert(accounts && args);
     const label = (creationLayouts ? "creation-layout-" : "registry-layout-") + kind + "-";
+    if (kind === "grant") {
+      // Expiry is a signed Unix timestamp. Keep it fixed at 10,001.
+      for (const [slot, unixTime, error] of [
+        [50000, 10000, undefined],
+        [50000, -1, undefined],
+        [9000, 10001, 6001],
+        [9000, 10002, 6001],
+      ] as const) {
+        await compare(label + "time-" + unixTime, ix, {
+          ...opts, clock: { slot, unixTime }, error,
+        });
+      }
+    }
     const n = args.length;
     for (const width of [...Array.from({ length: n - 7 }, (_, i) => i + 8), n + 1, n + 32, n + 1024]) {
       const data = new Uint8Array(width);
@@ -4715,8 +4728,8 @@ for (const side of [-1n, 1n]) {
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
 if (creationLayouts) {
-  assert.equal(creationRows.length, 446);
-  assert.equal(results.length, 446);
+  assert.equal(creationRows.length, 450);
+  assert.equal(results.length, 450);
 }
 if (registryLayouts) {
   assert.equal(registryRows.length, 185);

@@ -367,7 +367,14 @@ run_cmd do
             `BankDomainMeta,`BankDomainStart,`BankDomainRequired,
             `BankDomainMap,`BankDomainServices,`BankDomainPlace,
             `BankDomainRead,`BankDomainImage,`BankDomainDecision,
-            `BankDomainRent,`BankDomainSigned].contains mod do continue
+            `BankDomainRent,`BankDomainSigned,
+            `CashSigned,`BankCashWire,`BankCashScan,
+            `BankCashCheck,`BankCashToken,`BankCashShape,
+            `BankCashView,`BankCashOrder,`BankCashAdmission,
+            `BankCashDirect,`BankCashImage,`BankCashTerms,
+            `BankCashDecision,`BankCashHost,`BankCashLate,
+            `BankCashStop,`BankDepositStop,`BankDepositFailure,
+            `BankDepositSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2287,5 +2294,34 @@ run_cmd do
       ``Program.BankDomainDecision.decision,``Program.BankDomainRent.fields,
       ``Program.BankDomainRent.plan,``Program.BankDomainRent.settled,
       ``Program.BankDomainRent.final,``Program.BankDomainSigned.refused,
-      ``Program.BankDomainSigned.complete,``Program.BankDomainSigned.settled] do
+      ``Program.BankDomainSigned.complete,``Program.BankDomainSigned.settled,
+      ``Program.BankCashWire.prefixSize,``Program.BankCashWire.request,
+      ``Program.BankCashWire.limits,``Program.BankCashWire.accounts,
+      ``Program.BankCashWire.route,``Program.BankCashScan.writable,
+      ``Program.BankCashScan.scan,``Program.BankCashScan.deposit,
+      ``Program.BankCashScan.move,``Program.BankCashScan.amount,
+      ``Program.BankCashCheck.marginScratch,``Program.BankCashCheck.margin,
+      ``Program.BankCashCheck.ledgerScratch,``Program.BankCashCheck.ledger,
+      ``Program.BankCashToken.classic,``Program.BankCashToken.token,
+      ``Program.BankCashToken.original,``Program.BankCashToken.checked,
+      ``Program.BankCashShape.original,``Program.BankCashShape.checked,
+      ``Program.BankCashShape.passed,``Program.BankCashShape.nine,
+      ``Program.BankCashView.slot,``Program.BankCashView.image,
+      ``Program.BankCashView.linked,``Program.BankCashView.distinct,
+      ``Program.BankCashOrder.order,``Program.BankCashOrder.window,
+      ``Program.BankCashOrder.space,``Program.BankCashAdmission.admission,
+      ``Program.BankCashAdmission.ordinary,``Program.BankCashAdmission.applied,
+      ``Program.BankCashDirect.route,``Program.BankCashImage.updated,
+      ``Program.BankCashImage.preserve,``Program.BankCashImage.postRows,
+      ``Program.BankCashTerms.valid,``Program.BankCashTerms.terms,
+      ``Program.BankCashDecision.committed,``Program.BankCashDecision.accepts,
+      ``Program.BankCashHost.inventory,``Program.BankCashHost.nine,
+      ``Program.BankCashHost.dispatched,``Program.BankCashHost.settled,
+      ``Program.BankCashLate.bump,``Program.BankCashLate.write,
+      ``Program.BankCashLate.expectedVault,``Program.BankCashLate.commit,
+      ``Program.BankCashLate.late,``Program.BankCashStop.failed,
+      ``Program.BankDepositStop.scalar,``Program.BankDepositStop.extra,
+      ``Program.BankDepositFailure.failed,``Program.BankDepositSigned.committed,
+      ``Program.BankDepositSigned.decision,``Program.BankDepositSigned.refused,
+      ``Program.BankDepositSigned.complete,``Program.BankDepositSigned.settled] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

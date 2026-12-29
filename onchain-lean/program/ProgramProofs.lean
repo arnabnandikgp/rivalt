@@ -121,3 +121,4 @@ import BankGrantSigned
 import BankIsoSigned
 import BankListingSigned
 import BankDomainSigned
+import BankDepositSigned

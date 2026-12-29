@@ -67,7 +67,8 @@ theorem route {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {ix : Bytes
   have dir : (sel == 0x22a16d949c4612b7) = w := by unfold sel;cases w <;> decide
   have tagOk : (w || sel == 0xb6f2e15289c623f2) = true := by unfold sel;cases w <;> decide
   unfold OwnerPair.message at head n
-  simp only [Cash.entry,Bind.bind,SolanaM.bind,num,parse,ok,loadU64,rawLoadU64,
+  simp only [Cash.entry,Cash.accounts,Cash.move,GovernRole.assoc]
+  simp only [Bind.bind,SolanaM.bind,num,parse,ok,loadU64,rawLoadU64,
     bound,
     beq_self_eq_true,UInt64.add_zero,head,n,dir,tagOk]
   have branch (test : Prop) [Decidable test] (a b : SolanaM Unit) (k : Unit → SolanaM Unit) :

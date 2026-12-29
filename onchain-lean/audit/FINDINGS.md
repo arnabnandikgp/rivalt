@@ -374,3 +374,19 @@ The 33,312-byte binary still failed [F018](#f018--creation-binary-bounds) on com
 ## F048 · Role grant clock read
 
 **Different source order outside the receipt projection.** Take an otherwise valid six-account grant with tag zero, a nonzero holder, a matching fresh role address, sufficient rent and a complete expiry. After System creation, [Rust](../../programs/clearing/src/lib.rs) evaluates the tag first. The short-circuit expression skips the clock when the tag or holder is invalid. [Lean](../program/CreateGrantClock.lean) reads the clock before the combined predicate. Under the local clock contract both refuse with 6001 and the bank rolls back. The [signed comparisons](../PHASE2.md#role-grant-across-the-signed-input) include tag zero and compare attempted program calls and receipts. They do not observe each clock syscall. This difference follows from the source, without a new runtime trace. Keep exact syscall order and behavior without a valid clock outside the correspondence claim.
+
+## F049 · Cash prefixes and remaining accounts
+
+**Resolved for the compared layouts.** Add a single zero byte to a valid one-atom deposit with the nine original accounts. Schema-7 local-unified Rust `7a650df2` accepted the amount prefix. The former fixed-width Lean binary `33f37443` returned `InvalidAccountData`. In 147 signed probes of the original programs, eight Rust commits were missed, 122 refusals differed in code and 17 outcomes agreed. Missing slots, short instructions, closed accounts and surplus writable duplicates were among the differences.
+
+A second distinction matters even within the key limit. Add 65 copies of the read-only domain after the nine accounts. Rust reports 6000, while an intermediate build `8ab320e9` rejected any count above 73 with 6011. Repetition of the writable margin instead gives 2040 in Rust. A v1 list in this harness holds up to 255 account indices. The 64-entry collection mask applies inside occupied withdrawal. It does not bound the length of a signed deposit account list.
+
+[CashSigned](../program/CashSigned.lean) checks missing accounts before the handler amount, keeps the program ID after the complete signed instruction and reads the amount from the prefix. It checks for a live withdrawal session before testing the writable markers in remaining accounts. [All 159 comparisons](../PHASE2.md#deposit-across-the-signed-input) matched with `0736bb0c`, including repeated controls and a final writable duplicate at entry 255. General simultaneous error priority and occupied withdrawal closure remain open. Rust and the financial rules are unchanged.
+
+Compiler `bfc8ff5a` produced 29,584 bytes with a 192-byte frame and no heap allocation. Lowering, 224 optimizer steps and refinement checked. The exact ELF kernel proof still refused at stack cell separation or CPI buffer placement. Diagnostics rejected spill, host, log field and buffer checks. There was no read-bounds certificate. This is not a verified binary.
+
+## F050 · Signed expiry in the creation reference
+
+**Corrected reference model.** Use a valid role grant with expiry 10,001 at slot 50,000 and Unix time 10,000. Both signed banks accept. The original [Python reference](../../tests/reference/create_receipts.py) incorrectly used the slot and returned 6001. The 300 baseline grants and the original 102 layout comparisons had equal clock fields, so those inputs could not distinguish the two rules. Rust and [Lean](../program/CreateGrantClock.lean) already use the signed Unix timestamp.
+
+The reference now reads `unixTime`. The [expanded suite](../PHASE2.md#role-grant-across-the-signed-input) adds four signed grants with expiry fixed at 10,001. Slot 50,000 with Unix time 10,000 or −1 commits. Slot 9,000 with Unix time 10,001 or 10,002 refuses after one System call. All four comparisons matched with the corrected reference. The syscall-order difference in [F048](#f048--role-grant-clock-read) remains outside the projection.
