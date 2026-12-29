@@ -4,10 +4,10 @@ namespace Program.FundFinalInput
 open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerImage OwnerScratch OwnerEvents GovernInput GovernCheck FundFinalAdmission FundFinalRoute FundFinalWire
 
 structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (p : Slots)
-    (e : Env) (y : Rows) (ix : Bytes) : Prop where
-  serialized : ValidSerializedInput s i xs 16
+    (e : Env) (y : Rows) (ix : Bytes) (size : Ptr := 16) : Prop where
+  serialized : ValidSerializedInput s i xs size
   count : xs.length = 5
-  atSlots : slots i xs = p
+  atSlots : slots i xs size = p
   head : ix.take 8 = tag
   len : ix.length = 16
   bytes : BytesAt s (OwnerPair.message i xs) ix
@@ -28,7 +28,7 @@ abbrev Effect (s t : SvmState) (p : Slots) (out : FundingWire.Final) :=
     (AccountView.dataPtr p.x) out
 
 variable {s t : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {p : Slots}
-    {e : Env} {y : Rows} {ix : Bytes} (h : Linked s i xs p e y ix)
+    {e : Env} {y : Rows} {ix : Bytes} {size : Ptr} (h : Linked s i xs p e y ix size)
 
 include h in
 theorem admission : Spec s (FundFinalAdmission.admit p s) 376 (Allowed e y) :=
@@ -52,12 +52,6 @@ theorem inputs (yes : Allowed e y) (fr : Frame s t 376) :
     by omega,by omega,by omega,by rw [trace.2.1,h.slot],by rw [trace.1,h.time]⟩
 
 include h in
-theorem run (post : SvmState) :
-    Fund.entry i s = .ok () post ↔ ∃ u, FundFinalAdmission.admit p s = .ok () u ∧
-      step p (u.readU64 (p.msg+8)) u = .ok () post := by
-  rw [route h.serialized h.count h.len h.head h.bytes,h.atSlots,splitRun]
-
-include h in
 theorem executeStep (ok : FundFinalAdmission.admit p s = .ok () t) :
     FundSpec.Spec t (step p (t.readU64 (p.msg+8))) (Valid e ix y)
       (fun post => Effect s post p (output e y)) := by
@@ -73,5 +67,11 @@ theorem executeStep (ok : FundFinalAdmission.admit p s = .ok () t) :
   have prog := FundFinish.run im (t.readU64 (p.msg+8))
   rw [epoch] at prog
   exact prog.map Iff.rfl (fun _ _ effect => effect.lift (by omega) fr.keep fr.trace)
+
+theorem run (link : Linked s i xs p e y ix) (post : SvmState) :
+    Fund.entry i s = .ok () post ↔ ∃ u, FundFinalAdmission.admit p s = .ok () u ∧
+      step p (u.readU64 (p.msg+8)) u = .ok () post := by
+  rw [route link.serialized link.count link.len link.head link.bytes,link.atSlots]
+  exact splitRun ..
 
 end Program.FundFinalInput

@@ -31,9 +31,9 @@ theorem table (h : Sampler s p xs 168 e keys) (n : xs.length = 8)
     (b : Body xs (receiver s p xs 168)) : Table s p xs 168 :=
   ⟨h.serialized.wire,h.serialized.low,BankSampleForm.distinct n b⟩
 
-theorem images (h : Sampler s p xs 168 e keys) (n : xs.length = 8)
-    (b : Body xs (receiver s p xs 168)) : Images s (slots p xs) e (inputRows s p xs) := by
-  have tab := table h n b
+theorem imagesAt (h : BankFundRuntime.Base s p xs len e keys) (n : xs.length = 8)
+    (b : Body xs (receiver s p xs len)) : Images s (slots p xs len) e (inputRows s p xs) := by
+  have tab : Table s p xs len := ⟨h.serialized.wire,h.serialized.low,BankSampleForm.distinct n b⟩
   have pid := (BankLayout.instruction tab.wire tab.below).2.2
   rw [h.id] at pid
   have idx : 0 < xs.length := by omega
@@ -44,15 +44,19 @@ theorem images (h : Sampler s p xs 168 e keys) (n : xs.length = 8)
     u64_add_ofNat_toNat_noWrap (k := 1) (by omega)
   exact ⟨pid,signer.info.marker,signer.signer,high,by change _ ≤ (accPtr p xs 0+_).toNat;omega,
     signer.info.address,
-    BankTable.image tab (BankFundRuntime.data h.toBase (by omega) b.domain),
-    BankTable.image tab (BankFundRuntime.data h.toBase (by omega) b.market),
-    BankTable.image tab (BankFundRuntime.data h.toBase (by omega) b.state),
-    BankTable.image tab (BankFundRuntime.data h.toBase (by omega) b.role),
-    BankTable.image tab (BankFundRuntime.data h.toBase (by omega) b.risk),
-    BankTable.image tab (BankFundRuntime.data h.toBase (by omega) b.funding),
-    BankTable.image tab (BankFundRuntime.data h.toBase (by omega) b.accumulator),
+    BankTable.image tab (BankFundRuntime.data h (by omega) b.domain),
+    BankTable.image tab (BankFundRuntime.data h (by omega) b.market),
+    BankTable.image tab (BankFundRuntime.data h (by omega) b.state),
+    BankTable.image tab (BankFundRuntime.data h (by omega) b.role),
+    BankTable.image tab (BankFundRuntime.data h (by omega) b.risk),
+    BankTable.image tab (BankFundRuntime.data h (by omega) b.funding),
+    BankTable.image tab (BankFundRuntime.data h (by omega) b.accumulator),
     BankTable.size.trans b.domain.width,BankTable.size.trans b.market.width,BankTable.size.trans b.state.width,
     BankTable.size.trans b.role.width,BankTable.size.trans b.risk.width,BankTable.size.trans b.funding.width,
     BankTable.size.trans b.accumulator.width⟩
+
+theorem images (h : Sampler s p xs 168 e keys) (n : xs.length = 8)
+    (b : Body xs (receiver s p xs 168)) : Images s (slots p xs) e (inputRows s p xs) :=
+  imagesAt h.toBase n b
 
 end Program.BankSampleRuntime

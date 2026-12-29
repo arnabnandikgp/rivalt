@@ -175,7 +175,7 @@ Retain the refusal and use 800,000,000,000,001 for successful wide premiums of b
 
 The first finalization build on `0da236b9` failed strict replay in `decideEpoch` when the compiler encountered `UInt8.decEq` on the returned outcome. [Fund](../program/Fund.lean) uses a 64-bit internal value for the three reasons and narrows only for the one-byte event field. Exact event comparisons cover all three. No compiler or wire change.
 
-The [result](../program/fund.sha256) passes lowering and refinement. The [kernel check](../program/check-engine.sh) on `bfc8ff5a` failed buffer and stack cell separation. Diagnostics rejected spill, host, log fields and buffers. No read-bounds certificate was available. Retain this limitation separately from the arithmetic proofs and signed evidence.
+The earlier `98007534` build passed lowering and refinement. The [current entry](#f045--funding-selector-and-prefixes) retains the kernel limitation. The [kernel check](../program/check-engine.sh) on `bfc8ff5a` failed buffer and stack cell separation. Diagnostics rejected spill, host, log fields and buffers. No read-bounds certificate was available. Retain this limitation separately from the arithmetic proofs and signed evidence.
 
 ## F024 · Portfolio cursor and cash binary
 
@@ -346,3 +346,11 @@ All [89 comparisons](../PHASE2.md#refresh-across-the-signed-input) agreed with `
 [ObserveSetup](../program/ObserveSetup.lean) defers argument errors until the declared record checks and calls, retains exact valid prefixes and reads the receiver after the full signed input. The [host](../Venue/Observation.lean) consumes the same prefixes. [Python](../../tests/reference/observation.py) independently projects creation attempts, tuple validity and rollback. All [111 layout comparisons](../PHASE2.md#signed-setup-layouts) matched with `3003fd8e`.
 
 The extra-account diagnosis distinguishes a single repeated mandatory writable key (2040) from a different surplus account (6000). It inspects the first extra marker. Exact error priority on multiple extras, additional writable privileges or other simultaneous malformed records remains open. The source proves refusal irrespective of that priority. [Binary certification](#f020--funding-buffer-checks) remains open.
+
+## F045 · Funding selector and prefixes
+
+**Resolved for the tested signed layouts.** With eight correct reporting accounts and a valid 168-byte report followed by one byte, Rust `7a650df2` committed and Lean `98007534` returned `InvalidAccountData`. A valid five-account close followed by one byte had the same outcome. A selector alone with its complete account list gave `InvalidInstructionData` on Rust. The Lean entry selected the operation by account count and insisted on an exact width. Of 244 comparisons, four controls committed on both banks, six Rust commits were missed and 234 refusals had different codes.
+
+[FundWire](../program/FundWire.lean) selects by discriminator, checks the minimum count before the tuple width and locates the receiver after the full message. [The host](../Venue/FundingWire.lean) reads the declared prefix. The [independent calculation](../../tests/reference/funding_receipts.py) checks missing accounts, truncation and surplus accounts on these fixtures. All [244 comparisons](../PHASE2.md#funding-reports-and-finalization-across-the-signed-input) agreed with `0124a0e1`. The 676 baseline funding messages also agreed. Sample and finalization peak costs on the Lean bank rose by 140 and 104 CU respectively.
+
+Surplus records always refuse. The experimental entry inspects the first extra marker for repeated writable destinations. Exact priority across multiple extras or simultaneous account faults remains open. On this revision the [separate binary check](#f023--funding-program-certification) still refused stack separation. Diagnostics rejected spill, host and log fields. Emitted buffers passed diagnostics. Read bounds remain uncertified.

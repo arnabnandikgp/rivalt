@@ -30,15 +30,14 @@ def expected (e : Env) (y : Rows) (ix : Bytes) :=
   (BankReportRole.expected e.clock y.r y.m y.b).or
     (BankSampleStep.expected e.clock y.m y.st y.a y.f y.x ix)
 
-theorem run {a : Slots} {y : Rows} {ix : Bytes}
-    (h : FundSampleInput.Linked s p xs a e y ix)
+theorem runAt {len : Ptr} {a : Slots} {y : Rows} {ix : Bytes}
+    (h : FundSampleInput.Linked s p xs a e y ix len)
     (allowed : Allowed e y) (ok : Governance.role e y.d y.b = true) :
-    outcome (Fund.entry p s) = expected e y ix := by
+    outcome (execute a s) = expected e y ix := by
   have first := FundSampleInput.admission h
   obtain ⟨t,check⟩ := first.iff.mpr allowed
   have rd := FundSampleClock.read h.runtime (first.frame t check)
   have second := signerSpec h.im h.runtime rd (h.role t check)
-  rw [route h.serialized h.count h.len h.head h.bytes,h.atSlots]
   unfold execute expected
   apply BankGateCode.read check
   have eq : checkClock a t = (signer a (ptr t) >>= fun _ => step a (ptr t)) (stamped t) :=
@@ -48,5 +47,12 @@ theorem run {a : Slots} {y : Rows} {ix : Bytes}
   apply BankFundOutcome.carry (signerCode h.im h.runtime rd (h.role t check) ok)
   intro v sign
   exact BankSampleStep.run (FundSampleInput.inputs h allowed rd (second.frame v sign)).1
+
+theorem run {a : Slots} {y : Rows} {ix : Bytes}
+    (h : FundSampleInput.Linked s p xs a e y ix)
+    (allowed : Allowed e y) (ok : Governance.role e y.d y.b = true) :
+    outcome (Fund.entry p s) = expected e y ix := by
+  rw [route h.serialized h.count h.len h.head h.bytes,h.atSlots]
+  exact runAt h allowed ok
 
 end Program.BankSampleAuth

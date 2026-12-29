@@ -24,10 +24,10 @@ structure Progress (s t : SvmState) (p : Ptr) (xs : List SerializedAccSpec) : Pr
   policy : read (row t p xs 2).data 213 17 = read (row s p xs 2).data 213 17
   holds : (row t p xs 2).data.drop 238 = (row s p xs 2).data.drop 238
 
-theorem progress (h : BankFinalize.Input s p xs e) (cfg : FundConfig.Valid (row s p xs 3))
-    (ok : Fund.entry p s = .ok () t) : Progress s t p xs := by
-  obtain ⟨post,host,result⟩ := BankFinalizeResult.committed h cfg ok
-  have link := linked h cfg
+theorem progressAt {len : Ptr} {post : FundingWire.Final}
+    (link : FundFinalInput.Linked s p xs (slots p xs len) e (rows s p xs) (message s p xs 16) len)
+    (host : FundFinalWire.Host e (message s p xs 16) (rows s p xs) post)
+    (result : BankFinalizeResult.Result s t p xs post len) : BankFinalizeEpoch.Progress s t p xs := by
   obtain ⟨_,valid,output⟩ := (FundFinalWire.host link.head link.len e (rows s p xs) link.cfg post).mp host
   obtain ⟨ready,done⟩ := (FundFinish.host link.cfg).mpr ⟨valid,output⟩
   obtain ⟨requested,epoch⟩ := BankFinalizeWords.epoch link.cfg ready done link.im.asize
@@ -39,6 +39,12 @@ theorem progress (h : BankFinalize.Input s p xs e) (cfg : FundConfig.Valid (row 
     by rw [result.risk];exact holds⟩
   rw [word,result.risk]
   exact inc
+
+theorem progress (h : BankFinalize.Input s p xs e) (cfg : FundConfig.Valid (row s p xs 3))
+    (ok : Fund.entry p s = .ok () t) : Progress s t p xs := by
+  obtain ⟨post,host,result⟩ := BankFinalizeResult.committed h cfg ok
+  have link := linked h cfg
+  exact progressAt link host result
 
 theorem obsolete (prev : Progress s t p xs)
     (g : BankFinalize.Input u q ys e') (cfg : FundConfig.Valid (row u q ys 3))

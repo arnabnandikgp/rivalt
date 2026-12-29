@@ -9,10 +9,10 @@ variable {s t u v : SvmState} {p q len pid mp fp xp : Ptr} {xs ys : List Seriali
 open BankSampleForm
 open BankSampleRuntime GovernRoute
 
-theorem order (tab : Table s p xs 168) (n : xs.length = 8)
-    (b : Body xs (receiver s p xs 168)) :
-    (AccountView.keyPtr (slots p xs).r).toNat+32 ≤ (AccountView.dataPtr (slots p xs).x).toNat ∧
-    (AccountView.dataPtr (slots p xs).m).toNat+83 ≤ (AccountView.dataPtr (slots p xs).a).toNat := by
+theorem order (tab : Table s p xs len) (n : xs.length = 8)
+    (b : Body xs (receiver s p xs len)) :
+    (AccountView.keyPtr (slots p xs len).r).toNat+32 ≤ (AccountView.dataPtr (slots p xs len).x).toNat ∧
+    (AccountView.dataPtr (slots p xs len).m).toNat+83 ≤ (AccountView.dataPtr (slots p xs len).a).toNat := by
   have idx : 0 < xs.length := by omega
   have key := (BankTable.bound tab idx).key
   have high := BankRegion.offset tab (i := 7) (by omega)

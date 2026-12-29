@@ -324,7 +324,11 @@ run_cmd do
             `BankFundLinked,`BankFundDecision,`BankFundHeader,
             `BankFundFrame,`BankFundResult,`BankFundSigned,
             `BankFundSettlement,`BankFundFinal,`BankFundErrors,
-            `BankFundCodes].contains mod do continue
+            `BankFundCodes,
+            `FundWire,`BankEpochWire,`BankEpochRoute,
+            `BankSampleLayout,`BankFinalLayout,`BankSampleAccess,
+            `BankFinalAccess,`BankSampleSigned,`BankFinalSigned,
+            `BankEpochEffects].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2025,5 +2029,27 @@ run_cmd do
       ``Program.BankFundFinal.targets,``Program.BankFundFinal.settled,
       ``Program.BankFundErrors.params,``Program.BankFundErrors.early,
       ``Program.BankFundErrors.late,``Program.BankFundErrors.rejected,
-      ``Program.BankFundErrors.accepted,``Program.BankFundCodes.classification] do
+      ``Program.BankFundErrors.accepted,``Program.BankFundCodes.classification,
+      ``Program.FundSampleInput.executeAt,``Program.FundSampleEntry.committedAt,
+      ``Program.FundSampleEntry.completeAt,``Program.FundFinalEntry.committedAt,
+      ``Program.FundFinalEntry.completeAt,``Program.BankSampleRuntime.imagesAt,
+      ``Program.BankSampleProgress.progressAt,``Program.BankSampleInterval.appliedAt,
+      ``Program.BankSampleAuth.runAt,``Program.BankFinalizeEpoch.progressAt,
+      ``Program.BankEpochWire.route,``Program.BankEpochWire.decode,
+      ``Program.BankEpochWire.report,``Program.BankEpochWire.finalize,
+      ``Program.BankEpochRoute.rejected,``Program.BankEpochRoute.report,
+      ``Program.BankEpochRoute.finalize,``Program.BankSampleLayout.route,
+      ``Program.BankSampleLayout.mismatch,``Program.BankSampleLayout.arguments,
+      ``Program.BankFinalLayout.route,``Program.BankFinalLayout.mismatch,
+      ``Program.BankFinalLayout.arguments,``Program.BankSampleAccess.clock,
+      ``Program.BankSampleAccess.table,``Program.BankSampleAccess.payload,
+      ``Program.BankSampleAccess.link,``Program.BankFinalAccess.payload,
+      ``Program.BankFinalAccess.input,``Program.BankFinalAccess.link,
+      ``Program.BankFinalAccess.quiet,``Program.BankSampleSigned.accepted,
+      ``Program.BankSampleSigned.decision,``Program.BankSampleSigned.quiet,
+      ``Program.BankSampleSigned.refused,``Program.BankSampleSigned.complete,
+      ``Program.BankFinalSigned.accepted,``Program.BankFinalSigned.decision,
+      ``Program.BankFinalSigned.quiet,``Program.BankFinalSigned.refused,
+      ``Program.BankFinalSigned.complete,``Program.BankEpochEffects.sample,
+      ``Program.BankEpochEffects.sampleCode,``Program.BankEpochEffects.finalCode] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

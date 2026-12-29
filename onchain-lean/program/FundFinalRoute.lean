@@ -5,9 +5,9 @@ open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerIma
 
 abbrev tag : Bytes := [129,81,184,191,58,224,149,90]
 
-def slots (i : Ptr) (xs : List SerializedAccSpec) : Slots :=
+def slots (i : Ptr) (xs : List SerializedAccSpec) (size : Ptr := 16) : Slots :=
   ⟨accPtr i xs 0,accPtr i xs 1,accPtr i xs 2,accPtr i xs 3,accPtr i xs 4,
-    OwnerPair.message i xs,OwnerPair.program i xs 16⟩
+    OwnerPair.message i xs,OwnerPair.program i xs size⟩
 
 abbrev step (p : Slots) := Fund.finish (AccountView.dataPtr p.m) (AccountView.dataPtr p.a)
   (AccountView.dataPtr p.f) (AccountView.dataPtr p.x)

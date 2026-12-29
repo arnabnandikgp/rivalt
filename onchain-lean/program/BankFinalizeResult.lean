@@ -10,17 +10,18 @@ open BankFinalize
 
 def changed (i : Nat) := i = 2 ∨ i = 3 ∨ i = 4
 
-structure Result (s t : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (out : FundingWire.Final) : Prop where
-  preserved : BankRetain.Preserved s t p xs 16 changed
+structure Result (s t : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (out : FundingWire.Final) (width : Ptr := 16) : Prop where
+  preserved : BankRetain.Preserved s t p xs width changed
   risk : (row t p xs 2).data = out.risk.data
   funding : (row t p xs 3).data = out.fund.data
   accumulator : (row t p xs 4).data = out.accumulator.data
   event : traceOf t = traceOf (OwnerTriple.logged s [out.event])
 
-variable (h : BankFinalize.Input s p xs e)
+section
+variable {width : Ptr} (h : BankFinalize.Input s p xs e width)
 include h
 
-theorem result (effects : FundFinalInput.Effect s t (slots p xs) out) : Result s t p xs out := by
+theorem result (effects : FundFinalInput.Effect s t (slots p xs width) out) : Result s t p xs out width := by
   have post := effects.images
   refine ⟨BankRetain.preserve h.table ?_,
     BankActivePost.atRow post.risk (post.riskSize.trans h.risk.width.symm),
@@ -34,6 +35,11 @@ theorem result (effects : FundFinalInput.Effect s t (slots p xs) out) : Result s
   rw [h.funding.width] at fund
   rw [h.accumulator.width] at acc
   exact effects.keep k hi risk fund acc
+
+end
+
+variable (h : BankFinalize.Input s p xs e)
+include h
 
 variable (cfg : FundConfig.Valid (row s p xs 3))
 include cfg

@@ -27,9 +27,24 @@ def receipt(bank):
     ix = bytes(bank["ix"])
     sample = ix[:8] == tag("global", "sample_premium")
     assert ix[:8] == tag("global", "finalize_funding") or sample
-    assert len(ix) == (168 if sample else 16)
-    assert len(set(keys)) == len(keys) == (8 if sample else 5)
+    count, width = (8, 168) if sample else (5, 16)
     raw = [bytearray(a["data"]) for a in accounts]
+
+    def refused(reason):
+        return dict(error=reason, post=list(map(list, raw)), events=[], attempts=[],
+                    funds=bank["funds"], owners=[a["program"] for a in accounts])
+
+    # Fixtures have valid declared records or missing trailing slots.
+    # Remaining accounts are checked after decoding the fixed arguments.
+    if len(keys) < count:
+        return refused("NotEnoughAccountKeys")
+    if len(ix) < width:
+        return refused("InvalidInstructionData")
+    if len(keys) > count:
+        writes = {keys[7]} if sample else set(keys[2:5])
+        return refused(2040 if writes.intersection(keys[count:]) else 6000)
+    assert len(set(keys)) == count
+    ix = ix[:width]
     d, m = (1, 2) if sample else (0, 1)
     domain = raw[d][10:12]
     market, mid = raw[m], raw[m][42:46]

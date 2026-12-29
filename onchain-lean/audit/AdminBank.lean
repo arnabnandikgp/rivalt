@@ -72,7 +72,8 @@ def fixture (b : Bank) : Except String Json := do
   let shortSetup := (op.name = "initialize_local_risk" ∧ xs.length < 7) ∨
     (op.name = "initialize_funding" ∧ xs.length < 9)
   let receipt : Rent.Result ←
-    if shortSetup ∨ ((op.family = .governance ∨ op.family = .activation ∨ op.family = .observation) ∧
+    if shortSetup ∨ ((op.family = .governance ∨ op.family = .activation ∨ op.family = .observation ∨
+        op.family = .epoch) ∧
         xs.isEmpty ∧ funds.isEmpty) then
       pure ⟨report,funds,[],[]⟩
     else do

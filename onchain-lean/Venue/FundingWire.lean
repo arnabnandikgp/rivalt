@@ -108,6 +108,13 @@ def finish (t : RiskWire.Clock) (m a f x : Raw) (epoch : Nat) : Option Final := 
     index ++ enc 8 next ++ encode 8 seq.toNat
   return ⟨{a with data},carry f a next,{x with data := put x.data 42 (number ++ zeros 52)},event⟩
 
+/- The signed message may continue past the declared fixed-width arguments.
+The receiver address follows the full message on the bank. -/
+def arguments (ix : Bytes) : Bytes :=
+  if ix.take 8 = [200,146,177,112,25,101,75,45] then ix.take 168
+  else if ix.take 8 = [129,81,184,191,58,224,149,90] then ix.take 16
+  else ix
+
 def dispatch (e : Env) (ix : Bytes) (xs : List Raw) : Option (List Raw × List Bytes) := do
   match xs with
   | [r,d,m,st,b,a,f,x] =>

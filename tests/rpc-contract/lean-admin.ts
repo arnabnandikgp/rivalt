@@ -39,7 +39,8 @@ assert(
 );
 const samplesOnly = process.argv[4] === "--samples";
 const fundingCodesOnly = process.argv[4] === "--funding-codes";
-const fundOnly = samplesOnly || fundingCodesOnly;
+const fundingLayouts = process.argv[4] === "--funding-layouts";
+const fundOnly = samplesOnly || fundingCodesOnly || fundingLayouts;
 if (fundOnly) assert.equal(process.argv.length, 5);
 const closingOnly = process.argv[4] === "--closing";
 const epochsOnly = process.argv[4] === "--epochs";
@@ -429,6 +430,7 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
   if (setupLayouts && !name.startsWith("setup-layout-")) return;
   if (refreshLayouts && !name.startsWith("refresh-layout-")) return;
   if (activationLayouts && !name.startsWith("activation-layout-")) return;
+  if (fundingLayouts && !name.startsWith("funding-layout-")) return;
   if (fundingCodesOnly && !name.startsWith("funding-code-")) return;
   if (
     !refreshOnly &&
@@ -3600,6 +3602,57 @@ const finalize = c.getFinalizeFundingInstruction({
   accumulator,
   epoch: 1n,
 });
+if (fundingLayouts) {
+  const sample = c.getSamplePremiumInstruction({
+    reporter: governance, domain, market, marketState, role: reporterRole, risk, funding, accumulator,
+    ...prices,
+  });
+  const cases: [string, Instruction, Options][] = [
+    ["sample", sample, {
+      snapshot: { profile: 2, nextFundingTime: 10001n },
+      records: [
+        [reporterRole, c.getRoleEncoder().encode(reporterData)],
+        [accumulator, c.getFundingAccumulatorEncoder().encode(previous)],
+      ],
+    }],
+    ["final", finalize, {
+      snapshot: { profile: 2, nextFundingTime: 9800n },
+      records: [[accumulator, c.getFundingAccumulatorEncoder().encode(previous)]],
+    }],
+  ];
+  for (const [kind, ix, opts] of cases) {
+    const { accounts, data: args } = ix;
+    assert(accounts && args);
+    const label = "funding-layout-" + kind + "-";
+    const n = args.length;
+    assert.equal(n, kind === "sample" ? 168 : 16);
+    for (const width of [...Array.from({ length: n - 7 }, (_, i) => i + 8), n + 1, n + 32, n + 1024]) {
+      const data = new Uint8Array(width);
+      data.set(args.slice(0, width));
+      if (width > n) data.fill(0xa5, n);
+      await compare(label + "bytes-" + width, { ...ix, data },
+        { ...opts, error: width < n ? "InvalidInstructionData" : undefined });
+    }
+    for (const width of [8, n]) {
+      const data = args.slice(0, width);
+      for (let j = 0; j <= accounts.length; j++)
+        await compare(label + width + "-count-" + j, { ...ix, data, accounts: accounts.slice(0, j) },
+          { ...opts, error: j < accounts.length ? "NotEnoughAccountKeys" :
+            width < n ? "InvalidInstructionData" : undefined });
+      const extras = [
+        ["extra", { address: key(57), role: 0 }, 6000],
+        ["writable", { address: key(57), role: 1 }, 6000],
+        ...accounts.map((account, i) => ["repeat-" + i, account, (account.role & 1) ? 2040 : 6000] as const),
+      ] as const;
+      for (const [name, extra, code] of extras)
+        await compare(label + width + "-" + name, { ...ix, data, accounts: [...accounts, extra] },
+          { ...opts, error: width < n ? "InvalidInstructionData" : code });
+      await compare(label + width + "-plus-three",
+        { ...ix, data, accounts: [...accounts, ...[57, 58, 59].map(i => ({ address: key(i), role: 0 as const }))] },
+        { ...opts, error: width < n ? "InvalidInstructionData" : 6000 });
+    }
+  }
+}
 if (fundingCodesOnly) {
   // Each pair of faults distinguishes neighboring checks. Keep the clock
   // exact even in the last second representable by an i64.
@@ -4570,6 +4623,10 @@ for (const side of [-1n, 1n]) {
   });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
+if (fundingLayouts) {
+  assert.equal(fundingRows.length, 244);
+  assert.equal(results.length, 244);
+}
 if (fundingCodesOnly) {
   assert.equal(fundingRows.length, 42);
   assert.equal(results.length, 42);

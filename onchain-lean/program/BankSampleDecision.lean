@@ -21,14 +21,14 @@ def Request (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr)
   Selected len (message s p xs len) ∧ BankAlias.Distinct keys xs.length ∧
     ∃ out event, Rule s p xs len e out event
 
-structure Result (s t : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (post : Raw) (log : Bytes) : Prop where
-  preserved : BankRetain.Preserved s t p xs 168 (fun i => i = 7)
+structure Result (s t : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (post : Raw) (log : Bytes) (width : Ptr := 168) : Prop where
+  preserved : BankRetain.Preserved s t p xs width (fun i => i = 7)
   accumulator : (row t p xs 7).data = post.data
   event : traceOf t = traceOf (OwnerTriple.logged s [log])
 
-theorem result (tab : Table s p xs 168) (b : Body xs (receiver s p xs 168)) (n : xs.length = 8)
-    (effect : FundSampleFinish.Effect s t (AccountView.dataPtr (slots p xs).x) post log) :
-    Result s t p xs post log := by
+theorem result (tab : Table s p xs len) (b : Body xs (receiver s p xs len)) (n : xs.length = 8)
+    (effect : FundSampleFinish.Effect s t (AccountView.dataPtr (slots p xs len).x) post log) :
+    Result s t p xs post log len := by
   refine ⟨BankRetain.preserve tab ?_,
     BankActivePost.atRow effect.data (effect.size.trans b.accumulator.width.symm),effect.trace⟩
   intro k hi outside

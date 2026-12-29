@@ -16,9 +16,9 @@ theorem reporter {clock : Ptr} {z : Slots} (ok : signer z clock s = .ok () t) :
   subst b a
   exact ⟨marker,(BankObserved.header head).1⟩
 
-theorem required (h : BankObserved.Input s p xs 168) (n : xs.length = 8)
-    (run : FundSampleClock.Runtime s e) (ok : execute (slots p xs) s = .ok () t) :
-    Body xs (receiver s p xs 168) := by
+theorem required (h : BankObserved.Input s p xs len) (n : xs.length = 8)
+    (run : FundSampleClock.Runtime s e) (ok : execute (slots p xs len) s = .ok () t) :
+    Body xs (receiver s p xs len) := by
   obtain ⟨endAt,early,tail⟩ := (splitRun ..).mp ok
   simp only [FundSampleAdmission.admit,bind_ok_iff,OwnerContext.one] at early
   obtain ⟨u,dom,v,mk,w,snap,last⟩ := early
@@ -39,10 +39,10 @@ theorem required (h : BankObserved.Input s p xs 168) (n : xs.length = 8)
     BankDescriptor.passed h (by omega) both ac,BankDescriptor.passed h (by omega) third fc,
     BankDescriptor.passed h (by omega) third xc⟩
 
-theorem allowed (id : BankWire.program s p xs 168 = e.runtime.clearing)
+theorem allowed (id : BankWire.program s p xs len = e.runtime.clearing)
     (orig : Unique xs) (n : xs.length = 8) (ok : Allowed e (inputRows s p xs))
     (auth : Governance.role e (row s p xs 1) (row s p xs 4) = true) :
-    Body xs (receiver s p xs 168) := by
+    Body xs (receiver s p xs len) := by
   obtain ⟨dom,⟨mk,st⟩,⟨snap,_⟩,⟨cfg,acc,_⟩⟩ := ok
   simp only [inputRows,Governance.domain,Governance.market,Governance.risk,Governance.state,
     Governance.role,Observation.funding,Bool.and_eq_true,GovernContract.record_iff,and_assoc]

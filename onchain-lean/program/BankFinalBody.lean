@@ -30,9 +30,9 @@ theorem distinct {id : Pubkey} (n : xs.length = 5) (body : Body xs id) : Unique 
   · exact body.funding.original
   · exact body.accumulator.original
 
-theorem required (h : BankObserved.Input s p xs 16) (space : 288 ≤ s.stackSp.toNat)
-    (n : xs.length = 5) (ok : FundFinalAdmission.admit (slots p xs) s = .ok () t) :
-    Body xs (receiver s p xs 16) := by
+theorem required (h : BankObserved.Input s p xs len) (space : 288 ≤ s.stackSp.toNat)
+    (n : xs.length = 5) (ok : FundFinalAdmission.admit (slots p xs len) s = .ok () t) :
+    Body xs (receiver s p xs len) := by
   simp only [FundFinalAdmission.admit,marketOp,bind_ok_iff,OwnerContext.one,requireKeyEq_ok_iff] at ok
   obtain ⟨u,dom,v,⟨_,mk,_,eq⟩,w,snap,_,last,_⟩ := ok
   subst v
@@ -46,9 +46,9 @@ theorem required (h : BankObserved.Input s p xs 16) (space : 288 ≤ s.stackSp.t
     BankDescriptor.passed h (by omega) f mc,BankDescriptor.passed h (by omega) second ac,
     BankDescriptor.passed h (by omega) third fc,BankDescriptor.passed h (by omega) third xc⟩
 
-theorem allowed (id : BankWire.program s p xs 16 = e.runtime.clearing)
+theorem allowed (id : BankWire.program s p xs len = e.runtime.clearing)
     (orig : Unique xs) (count : xs.length = 5) (ok : Allowed e (rows s p xs)) :
-    Body xs (receiver s p xs 16) := by
+    Body xs (receiver s p xs len) := by
   obtain ⟨dom,mk,⟨snap,_⟩,⟨cfg,acc,_⟩,_⟩ := ok
   simp only [BankFinalize.rows,Governance.domain,Governance.market,Governance.risk,Observation.funding,
     Bool.and_eq_true,GovernContract.record_iff,and_assoc] at dom mk snap cfg acc

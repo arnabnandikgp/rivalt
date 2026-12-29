@@ -6,10 +6,10 @@ open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerIma
 /-! The signature, role and report checks are outcomes. Inputs constrain
 the representation, external responses, configuration and clock. -/
 structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (p : Slots)
-    (e : Env) (y : Rows) (ix : Bytes) : Prop where
-  serialized : ValidSerializedInput s i xs 168
+    (e : Env) (y : Rows) (ix : Bytes) (size : Ptr := 168) : Prop where
+  serialized : ValidSerializedInput s i xs size
   count : xs.length = 8
-  atSlots : slots i xs = p
+  atSlots : slots i xs size = p
   head : ix.take 8 = tag
   len : ix.length = 168
   bytes : BytesAt s (OwnerPair.message i xs) ix
@@ -26,7 +26,7 @@ structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (p : Slo
   endSep : (AccountView.dataPtr p.x).toNat+150 ≤ p.msg.toNat
 
 variable {s t v : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {p : Slots}
-    {e : Env} {y : Rows} {ix : Bytes} (h : Linked s i xs p e y ix)
+    {e : Env} {y : Rows} {ix : Bytes} {size : Ptr} (h : Linked s i xs p e y ix size)
 
 include h in
 theorem admission : Spec s (FundSampleAdmission.admit p s) 464 (Allowed e y) :=
@@ -58,14 +58,20 @@ theorem inputs (allowed : Allowed e y) (rd : Read s t e) (fr : Frame (stamped t)
     ⟨h.keySep,by omega,by omega,last,h.endSep,by omega⟩,clk,top,rd.fit,by omega,h.runtime.positive⟩,f⟩
 
 include h in
-theorem run (post : SvmState) :
-    Fund.entry i s = .ok () post ↔ ∃ t, FundSampleAdmission.admit p s = .ok () t ∧
+theorem executeAt (post : SvmState) :
+    execute p s = .ok () post ↔ ∃ t, FundSampleAdmission.admit p s = .ok () t ∧
       ∃ v, signer p (ptr t) (stamped t) = .ok () v ∧ step p (ptr t) v = .ok () post := by
-  rw [route h.serialized h.count h.len h.head h.bytes,h.atSlots,splitRun]
+  rw [splitRun]
   apply exists_congr
   intro u
   apply and_congr_right
   intro ok
   exact stampedRun p post (FundSampleClock.read h.runtime ((admission h).frame u ok)).ok
+
+theorem run (link : Linked s i xs p e y ix) (post : SvmState) :
+    Fund.entry i s = .ok () post ↔ ∃ t, FundSampleAdmission.admit p s = .ok () t ∧
+      ∃ v, signer p (ptr t) (stamped t) = .ok () v ∧ step p (ptr t) v = .ok () post := by
+  rw [route link.serialized link.count link.len link.head link.bytes,link.atSlots]
+  exact executeAt link post
 
 end Program.FundSampleInput

@@ -10,11 +10,11 @@ variable {s t u v : SvmState} {p q len size : Ptr} {xs ys : List SerializedAccSp
 def rows (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) : Rows :=
   ⟨row s p xs 0,row s p xs 1,row s p xs 2,row s p xs 3,row s p xs 4⟩
 
-structure Input (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env) : Prop where
-  table : Table s p xs 16
+structure Input (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env) (width : Ptr := 16) : Prop where
+  table : Table s p xs width
   count : xs.length = 5
-  receiver : BankWire.program s p xs 16 = e.runtime.clearing
-  selector : (message s p xs 16).take 8 = tag
+  receiver : BankWire.program s p xs width = e.runtime.clearing
+  selector : (message s p xs width).take 8 = tag
   domain : Data xs 0 82
   market : Data xs 1 83
   risk : Data xs 2 243
@@ -24,18 +24,24 @@ structure Input (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env)
   aligned : s.stackSp.toNat % 8 = 0
   slot : s.slot.toNat = e.clock.slot
   now : s.unixTimestamp.toBitVec.toInt = e.clock.time
-  address : Responses s (slots p xs) e (rows s p xs)
+  address : Responses s (slots p xs width) e (rows s p xs)
 
-variable (h : Input s p xs e)
+section
+variable {width : Ptr} (h : Input s p xs e width)
 include h
 
-theorem images : Images s (slots p xs) e (rows s p xs) := by
+theorem images : Images s (slots p xs width) e (rows s p xs) := by
   have data := (BankLayout.instruction h.table.wire h.table.below).2.2
   rw [h.receiver] at data
   exact ⟨data,image h.table h.domain,image h.table h.market,image h.table h.risk,
     image h.table h.funding,image h.table h.accumulator,BankTable.size.trans h.domain.width,
     BankTable.size.trans h.market.width,BankTable.size.trans h.risk.width,
     BankTable.size.trans h.funding.width,BankTable.size.trans h.accumulator.width⟩
+
+end
+
+variable (h : Input s p xs e)
+include h
 
 theorem linked (cfg : FundConfig.Valid (row s p xs 3)) :
     FundFinalInput.Linked s p xs (slots p xs) e (rows s p xs) (message s p xs 16) := by
