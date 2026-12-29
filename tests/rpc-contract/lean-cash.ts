@@ -46,8 +46,10 @@ const childLayouts = process.argv[4] === "--child-layouts";
 const childSuffix = process.argv[4] === "--child-suffix";
 const childExtra = process.argv[4] === "--child-extra";
 const movementArgs = process.argv[4] === "--movement-arguments";
+const attachmentOnly = process.argv[4] === "--attachment-layouts";
 const transferOnly = process.argv[4] === "--transfer-layouts";
 const childOnly =
+  attachmentOnly ||
   transferOnly ||
   movementArgs ||
   process.argv[4] === "--children" ||
@@ -1127,7 +1129,68 @@ const childClose = {
   generation: high - 1n,
   replaceDelegate: true,
 } as const;
-if (transferOnly) {
+if (attachmentOnly) {
+  const variants: [string, Partial<Case>, ExpectedInstructionError?][] = [
+    ["insert", {}],
+    ["closed", { closed: true }, 6006],
+    ["ineligible", { ineligible: true }, 6006],
+    ["domain", { foreignDomain: true }, 6006],
+    ["mode", { mode: 0 }, 6006],
+    ["session", { session: true }, 6042],
+    ["late", { marginSeq: high }, 6010],
+    ["full", { count: 16 }, 6011],
+    ["duplicate", { count: 15, target: 1 }, 6007],
+  ];
+  for (const extraAccounts of [1, 2, 17, 59])
+    variants.push(
+      ["extra-" + extraAccounts, { extraAccounts }, 6000],
+      ["extra-mode-" + extraAccounts, { extraAccounts, mode: 0 }, 6006],
+      [
+        "extra-domain-" + extraAccounts,
+        { extraAccounts, foreignDomain: true },
+        6006,
+      ],
+      [
+        "extra-session-" + extraAccounts,
+        { extraAccounts, session: true },
+        6000,
+      ],
+    );
+  for (const layout of Object.keys(
+    childLayoutErrors,
+  ) as (keyof typeof childLayoutErrors)[]) {
+    const error =
+      layout === "childReadonly"
+        ? undefined
+        : layout === "childOwner"
+          ? "IllegalOwner"
+          : childLayoutErrors[layout];
+    variants.push([layout, { layout }, error]);
+  }
+  for (const [name, change, error] of variants)
+    for (const suffix of [0, 1])
+      childCases.push({
+        name: name + "-" + suffix,
+        operation: "attach",
+        count: 1,
+        target: 0,
+        mixed: true,
+        amount: 0n,
+        suffix,
+        ...change,
+        error,
+      });
+  for (const suffix of [2, 17, 255, 1024])
+    childCases.push({
+      name: "attach-tail-" + suffix,
+      operation: "attach",
+      amount: 0n,
+      count: 15,
+      target: 14,
+      mixed: true,
+      suffix,
+    });
+} else if (transferOnly) {
   // Account validation, then the amount, surplus keys, obligations and payment.
   const variants: [
     string,
@@ -1958,7 +2021,11 @@ async function compare(t: Case) {
   }
   const beforeMargin = svm.getAccount(margin);
   const beforeOwner = svm.getAccount(owner.address);
-  const sibling = transferOnly ? destination : position;
+  const sibling = transferOnly
+    ? destination
+    : attachmentOnly
+      ? market
+      : position;
   const beforeChild = childOnly ? svm.getAccount(sibling) : undefined;
   const out = svm.sendTransaction(tx);
   const meta = out instanceof FailedTransactionMetadata ? out.meta() : out;
@@ -2025,7 +2092,12 @@ async function compare(t: Case) {
   }
   const cu = Number(meta.computeUnitsConsumed());
   assert(cu > 0 && cu <= 1_400_000);
-  if (childOnly) {
+  if (attachmentOnly) {
+    assert(beforeMargin.exists && beforeChild?.exists);
+    assert.deepEqual(svm.getAccount(owner.address), beforeOwner, t.name);
+    assert.deepEqual(svm.getAccount(market), beforeChild, t.name);
+    if (error) assert.deepEqual(svm.getAccount(margin), beforeMargin, t.name);
+  } else if (childOnly) {
     assert(beforeMargin.exists && beforeChild?.exists);
     assert.deepEqual(svm.getAccount(owner.address), beforeOwner, t.name);
     const parent = Buffer.from(beforeMargin.data),
@@ -2227,7 +2299,11 @@ const external = results.filter(
   (r) => !countsOnly && !childOnly && r.bank.accounts.length >= 9,
 );
 assert.equal(external.length + ownerResults.length, results.length);
-if (transferOnly) {
+if (attachmentOnly) {
+  assert.equal(results.length, (9 + 4 * 4 + 14) * 2 + 4);
+  assert.equal(results.filter((r) => !r.error).length, 8);
+  assert(results.every((r) => r.leanCu > 0));
+} else if (transferOnly) {
   assert.equal(results.length, (8 + 4 * 3 + 14) * 4 + 6 + 4 + 8);
   assert.equal(results.filter((r) => !r.error).length, 10);
   assert(results.every((r) => r.leanCu > 0));

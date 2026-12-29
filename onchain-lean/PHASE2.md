@@ -177,6 +177,8 @@ For a fresh ID, `Split` specifies an insertion index with every earlier ID small
 
 ### Signed cross-attachment entry
 
+**Open under [F039](audit/FINDINGS.md#f039--cross-market-attachment-layouts).** The proof below applies to the exact eight-byte instruction with three accounts. A signed suffix changes acceptance and additional account arrangements change refusal codes in the experimental program. The supplemental suite is kept separate until these differences are resolved.
+
 [OwnerEntry](program/OwnerEntry.lean) uses the compiler's `ValidSerializedInput.parse3_valid` result. For an eight-byte attachment instruction and three accounts it follows the actual selector to the authority and insertion routines. Every successful three-account owner instruction requires the nonduplicate marker and signer flag on the first account. The parent must be writable, have the clearing program owner, the 1,698-byte margin layout, the expected discriminator and the signing key as stored owner. Its version, active flag and slot count are checked after address validation.
 
 [OwnerImage](program/OwnerImage.lean) derives every needed 32- and 64-bit little-endian read from a single byte mapping for each buffer. [OwnerScratch.entry](program/OwnerScratch.lean) connects this to the original input. Both address checks write below the original stack pointer, including their 32-byte responses. The two frames require 192 bytes of stack space. Under the declared stack and input separation, the account bytes used in the update still equal the original bytes.
