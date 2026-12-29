@@ -38,7 +38,9 @@ assert(
     .includes(hash + "  rivalt_v03_clearing.so"),
 );
 const samplesOnly = process.argv[4] === "--samples";
-if (samplesOnly) assert.equal(process.argv.length, 5);
+const fundingCodesOnly = process.argv[4] === "--funding-codes";
+const fundOnly = samplesOnly || fundingCodesOnly;
+if (fundOnly) assert.equal(process.argv.length, 5);
 const closingOnly = process.argv[4] === "--closing";
 const epochsOnly = process.argv[4] === "--epochs";
 const observeAndFund = closingOnly || epochsOnly;
@@ -110,7 +112,7 @@ const programs = [
   },
   {
     name: "fund",
-    path: samplesOnly
+    path: fundOnly
       ? process.argv[3]
       : observeAndFund
         ? process.argv[5]
@@ -127,7 +129,7 @@ for (const { name, path, selectors } of programs) {
     assert(!routes.has(selector), "duplicate Lean selector " + selector);
     routes.set(selector, name);
   }
-  if (samplesOnly && name !== "fund") continue;
+  if (fundOnly && name !== "fund") continue;
   if (observeAndFund && name !== "observe" && name !== "fund") continue;
   if (refreshOnly && name !== "observe") continue;
   if (activationOnly && name !== "activate") continue;
@@ -142,7 +144,7 @@ for (const { name, path, selectors } of programs) {
   );
   binaries.set(name, binary);
 }
-if (samplesOnly) assert(binaries.has("fund"));
+if (fundOnly) assert(binaries.has("fund"));
 if (observeAndFund) assert.equal(binaries.size, 2);
 if (refreshOnly) assert(binaries.has("observe"));
 if (activationOnly) assert(binaries.has("activate"));
@@ -387,7 +389,7 @@ const referenceRows: Partial<Record<BankName, ReferenceRow[]>> = {
   create: creationRows,
 };
 type Options = {
-  clock?: { slot: number; unixTime: number };
+  clock?: { slot: number; unixTime: number | bigint };
   carry?: Map<Address, ReadonlyUint8Array>;
   budget?: bigint;
   rentFailure?: boolean;
@@ -416,6 +418,7 @@ type Options = {
   nextMarket?: number;
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
+  if (fundingCodesOnly && !name.startsWith("funding-code-")) return;
   if (
     !refreshOnly &&
     (revisionsOnly || observeAndFund || samplesOnly) !== Boolean(o.carry)
@@ -630,7 +633,13 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
         ),
     ),
     slot,
-    unixTime,
+    // Node 24 can write an exact integer token without a Number round trip.
+    unixTime:
+      typeof unixTime === "bigint"
+        ? (JSON as JSON & { rawJSON(value: string): unknown }).rawJSON(
+            unixTime.toString(),
+          )
+        : unixTime,
   };
   const initial = indices.map((i) => svm.getAccount(keys[i]));
   const selector = Buffer.from(instructionData.slice(0, 8)).toString("hex");
@@ -3338,6 +3347,121 @@ const finalize = c.getFinalizeFundingInstruction({
   accumulator,
   epoch: 1n,
 });
+if (fundingCodesOnly) {
+  // Each pair of faults distinguishes neighboring checks. Keep the clock
+  // exact even in the last second representable by an i64.
+  const max = (1n << 63n) - 1n;
+  for (const compressed of [true, false]) {
+    const period = compressed ? 60n : 3600n;
+    const grace = compressed ? 10n : 120n;
+    const label = "funding-code-" + period + "-";
+    const cfg = paddedFunding({ ...fundingData, compressed });
+    const report = async (
+      name: string,
+      error: number | undefined,
+      snapshot: Partial<typeof riskData>,
+      args: Partial<typeof prices>,
+      prior: Partial<typeof previous> = {},
+      role = reporterData,
+    ) => {
+      await compare(
+        label + name,
+        c.getSamplePremiumInstruction({
+          reporter: governance,
+          domain,
+          market,
+          marketState,
+          role: reporterRole,
+          risk,
+          funding,
+          accumulator,
+          ...prices,
+          ...args,
+        }),
+        {
+          snapshot: { profile: 2, nextFundingTime: 10001n, ...snapshot },
+          error,
+          records: [
+            [funding, cfg],
+            [
+              accumulator,
+              c
+                .getFundingAccumulatorEncoder()
+                .encode({ ...previous, ...prior }),
+            ],
+            [reporterRole, c.getRoleEncoder().encode(role)],
+          ],
+        },
+      );
+    };
+    const revision = { configRevision: 4n };
+    const wrong = { oracleSequence: 0n };
+    const invalid = { fundingIndex: 10n ** 21n + 1n };
+    const stale = { observedTime: 9879n };
+    const depth = { askDepth: 0n };
+    await report(
+      "expired",
+      6001,
+      revision,
+      {},
+      {},
+      { ...reporterData, expiry: 10000n },
+    );
+    await report("revision", 6018, revision, wrong);
+    await report("metadata", 6029, { nextFundingTime: 10000n }, wrong);
+    await report(
+      "deadline",
+      6019,
+      { nextFundingTime: 10000n, fundingEpoch: 2n },
+      {},
+    );
+    await report("context", 6031, { fundingEpoch: 2n, ...invalid }, {});
+    await report("index", 6010, invalid, stale);
+    await report("freshness", 6030, {}, { ...stale, sequence: 1n });
+    await report("order", 6031, {}, { ...depth, sequence: 1n });
+    await report("depth", 6029, {}, depth, { integral: 1n });
+    await report("empty", 6031, {}, {}, { integral: 1n });
+    await report("valid", undefined, {}, {});
+    const close = async (
+      name: string,
+      error: number | undefined,
+      stop: bigint,
+      unixTime: bigint,
+      snapshot: Partial<typeof riskData> = {},
+      prior: Partial<typeof previous> = {},
+    ) => {
+      await compare(label + name, finalize, {
+        clock: { slot: 10000, unixTime },
+        snapshot: { profile: 2, nextFundingTime: stop, ...snapshot },
+        error,
+        records: [
+          [funding, cfg],
+          [
+            accumulator,
+            c.getFundingAccumulatorEncoder().encode({ ...previous, ...prior }),
+          ],
+        ],
+      });
+    };
+    await close("grace-overflow", 6010, max - grace + 1n, max);
+    await close("grace-equality", 6010, max - grace, max);
+    await close("grace-wait", 6032, max - grace, max - 1n);
+    await close("roll-overflow", 6010, max - period + 1n, max);
+    await close("roll-equality", undefined, max - period, max);
+    await close("before", 6032, max, max - 1n);
+    await close("bad-interval", 6032, max, max, {}, { integral: 1n });
+    await close("old", 6031, max, max, { fundingEpoch: 2n }, { epoch: 2n });
+    await close(
+      "short-history",
+      6010,
+      period - 1n,
+      max,
+      { fundingEpoch: 2n },
+      { epoch: 2n },
+    );
+    await close("mismatch", 6031, period - 1n, max, { fundingEpoch: 2n });
+  }
+}
 if (epochsOnly) {
   // Reconstruct the window from signed refreshes and samples. The test
   // oracle and reported depth remain inputs supplied by the fixture.
@@ -4193,6 +4317,10 @@ for (const side of [-1n, 1n]) {
   });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
+if (fundingCodesOnly) {
+  assert.equal(fundingRows.length, 42);
+  assert.equal(results.length, 42);
+}
 if (samplesOnly) {
   assert.equal(fundingRows.length, 144);
   assert.equal(results.length, 144);
@@ -4226,7 +4354,7 @@ for (const [model, rows] of [
   ["create_receipts", creationRows],
 ] as const) {
   if (
-    (samplesOnly && model !== "funding_receipts") ||
+    (fundOnly && model !== "funding_receipts") ||
     (observeAndFund &&
       model !== "observation" &&
       model !== "funding_receipts") ||

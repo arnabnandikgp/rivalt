@@ -132,6 +132,7 @@ def receipt(bank):
         usable = price > 0 and 0 <= published <= received <= stop and stop - published <= 600
         reason = 1 if Fraction(covered, period) < Fraction(4, 5) else (0 if usable else 2)
         if reason:
+            require(stop + grace < 2**63, 6010)
             require(now >= stop + grace, 6032)
             ticks, remainder, denominator = 0, 0, 1
         else:
