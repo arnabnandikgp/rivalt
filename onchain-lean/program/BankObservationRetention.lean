@@ -15,12 +15,12 @@ open BankTrace BankAdminAttempt BankObservationComplete
 
 /-! Reconstruct the funding read and its separation using the prefix
 only. In particular this premise does not include a successful retain. -/
-theorem afterPublish (h : Runtime s p xs 8 e keys lookup)
-    (count : xs.length = 6) (tag : message s p xs 8 = sixTag)
-    (first : auth (slots p xs 5) 2 (start s) = .ok () t)
-    (cfg : fund (slots p xs 5) t = .ok () u)
-    (mark : refresh (slots p xs 5) (ptr s) u = .ok () v) :
-    ∃ post, retain (slots p xs 5) (ptr s) v = .ok () post := by
+theorem afterPublish (h : Runtime s p xs len e keys lookup)
+    (count : xs.length = 6) (tag : (message s p xs len).take 8 = sixTag)
+    (first : auth (slots p xs 5 len) 2 (start s) = .ok () t)
+    (cfg : fund (slots p xs 5 len) t = .ok () u)
+    (mark : refresh (slots p xs 5 len) (ptr s) u = .ok () v) :
+    ∃ post, retain (slots p xs 5 len) (ptr s) v = .ok () post := by
   have body := prefixBody h.serialized (by have := h.room;omega) count first cfg mark
   rcases links h (.inr ⟨count,tag⟩) body with small|large
   · have := small.count
@@ -34,11 +34,11 @@ theorem afterPublish (h : Runtime s p xs 8 e keys lookup)
     (ObserveRefresh.nonnegative yes) (by have := src.stateHigh;have := src.layout.state;omega) linked.sep
   exact ⟨post,step⟩
 
-theorem funded (h : Runtime s p xs 8 e keys lookup)
-    (count : xs.length = 6) (tag : message s p xs 8 = sixTag)
-    (err : sixSteps (slots p xs 5) (ptr s) (start s) = .err code t) :
+theorem funded (h : Runtime s p xs len e keys lookup)
+    (count : xs.length = 6) (tag : (message s p xs len).take 8 = sixTag)
+    (err : sixSteps (slots p xs 5 len) (ptr s) (start s) = .err code t) :
     traceOf t = traceOf s := by
-  let x := slots p xs 5
+  let x := slots p xs 5 len
   have one := BankObservationQuiet.inputs x 2 (start s)
   change sixSteps x _ _ = _ at err
   simp only [sixSteps,Bind.bind,SolanaM.bind] at err

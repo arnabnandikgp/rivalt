@@ -29,54 +29,56 @@ theorem other (wire : ValidSerializedInput s p xs len) (route : Route xs)
   rfl
 
 theorem bad5 (wire : ValidSerializedInput s p xs len) (count : xs.length = 5)
-    (bad : ¬ (len = 8 ∧ s.readU64 (OwnerPair.message p xs) = 0x0869fde3bedaff60)) :
+    (bad : ¬ (8 ≤ len ∧ s.readU64 (OwnerPair.message p xs) = 0x0869fde3bedaff60)) :
     Observe.entry p s = .err Err.invalidAccountData (start s) := by
   have num : Input.numAccounts p s = .ok 5 s := by
     simp only [Input.numAccounts,rawLoadU64,wire.numAccsEq,count]
     rfl
   have alloc : stackAlloc 40 s = .ok (ptr s) (start s) := rfl
   have parse := (valid wire).parse5_valid (by omega)
-  by_cases size : len = 8
+  by_cases size : 8 ≤ len
   · have tag : (start s).readU64 (OwnerPair.message p xs) ≠ 0x0869fde3bedaff60 := fun yes => bad ⟨size,yes⟩
     unfold OwnerPair.message at tag
     simp [Observe.entry,Bind.bind,SolanaM.bind,num,alloc,parse,Owner.check,SolanaM.require,
-      SolanaM.pure,SolanaM.fail,size,loadU64,rawLoadU64,ite_eq_right tag]
+      SolanaM.pure,SolanaM.fail,decide_eq_true size,loadU64,rawLoadU64,ite_eq_right tag]
   simp [Observe.entry,Bind.bind,SolanaM.bind,num,alloc,parse,Owner.check,SolanaM.require,
-    SolanaM.pure,SolanaM.fail,size]
+    SolanaM.pure,SolanaM.fail,decide_eq_false size]
 
 theorem bad6 (wire : ValidSerializedInput s p xs len) (count : xs.length = 6)
-    (bad : ¬ (len = 8 ∧ s.readU64 (OwnerPair.message p xs) = 0xcc93e21ed8f19916)) :
+    (bad : ¬ (8 ≤ len ∧ s.readU64 (OwnerPair.message p xs) = 0xcc93e21ed8f19916)) :
     Observe.entry p s = .err Err.invalidAccountData (start s) := by
   have num : Input.numAccounts p s = .ok 6 s := by
     simp only [Input.numAccounts,rawLoadU64,wire.numAccsEq,count]
     rfl
   have alloc : stackAlloc 40 s = .ok (ptr s) (start s) := rfl
   have parse := (valid wire).parse6_valid (by omega)
-  by_cases size : len = 8
+  by_cases size : 8 ≤ len
   · have tag : (start s).readU64 (OwnerPair.message p xs) ≠ 0xcc93e21ed8f19916 := fun yes => bad ⟨size,yes⟩
     unfold OwnerPair.message at tag
     simp [Observe.entry,Bind.bind,SolanaM.bind,num,alloc,parse,Owner.check,SolanaM.require,
-      SolanaM.pure,SolanaM.fail,size,loadU64,rawLoadU64,ite_eq_right tag]
+      SolanaM.pure,SolanaM.fail,decide_eq_true size,loadU64,rawLoadU64,ite_eq_right tag]
   simp [Observe.entry,Bind.bind,SolanaM.bind,num,alloc,parse,Owner.check,SolanaM.require,
-    SolanaM.fail,size]
+    SolanaM.fail,decide_eq_false size]
 
 theorem malformed (h : BankObserved.Input s p xs len) (route : Route xs)
-    (no : ¬ (len = 8 ∧ Selected xs (message s p xs len))) :
+    (no : ¬ (8 ≤ len ∧ Selected xs (message s p xs len))) :
     Observe.entry p s = .err Err.invalidAccountData (start s) := by
   by_cases five : xs.length = 5
   · apply bad5 h.wire five
-    rintro ⟨rfl,tag⟩
-    have size : (message s p xs 8).length = 8 := BankWire.length ..
-    have eq : (message s p xs 8).take 8 = fiveTag :=
+    rintro ⟨wide,tag⟩
+    have size : (message s p xs len).length = len.toNat := BankWire.length ..
+    have enough : 8 ≤ len.toNat := UInt64.le_iff_toNat_le.mp wide
+    have eq : (message s p xs len).take 8 = fiveTag :=
       (AccountImage.tagEq (BankLayout.instruction h.wire h.low).2.1 (by omega) _).mp tag
-    exact no ⟨rfl,.inl ⟨five,by rwa [List.take_of_length_le (by omega)] at eq⟩⟩
+    exact no ⟨wide,.inl ⟨five,eq⟩⟩
   by_cases six : xs.length = 6
   · apply bad6 h.wire six
-    rintro ⟨rfl,tag⟩
-    have size : (message s p xs 8).length = 8 := BankWire.length ..
-    have eq : (message s p xs 8).take 8 = sixTag :=
+    rintro ⟨wide,tag⟩
+    have size : (message s p xs len).length = len.toNat := BankWire.length ..
+    have enough : 8 ≤ len.toNat := UInt64.le_iff_toNat_le.mp wide
+    have eq : (message s p xs len).take 8 = sixTag :=
       (AccountImage.tagEq (BankLayout.instruction h.wire h.low).2.1 (by omega) _).mp tag
-    exact no ⟨rfl,.inr ⟨six,by rwa [List.take_of_length_le (by omega)] at eq⟩⟩
+    exact no ⟨wide,.inr ⟨six,eq⟩⟩
   exact other h.wire route five six
 
 end Program.BankObservationRoute

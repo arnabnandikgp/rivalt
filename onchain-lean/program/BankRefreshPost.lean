@@ -3,19 +3,19 @@ import BankRefresh
 namespace Program.BankRefreshPost
 open LeanSVM LeanSVM.Verify Venue Wire CashAccounts CashWire OwnerImage
 open Governance OwnerEvents BankWire BankAuthority
-variable {s t : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
+variable {s t : SvmState} {p len : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {lookup : Derive} {d m st a b f r : Raw} {ev : Bytes} {profile : UInt8}
 open BankTable BankRetain BankRegion GovernRoute BankRefreshFields
 
 /-! The signed account positions differ between activation and refresh.
 Bind the risk image to row three and the retained funding record to row
 four on the six-account path only. -/
-def Plain (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env) (lookup : Derive) :=
-  ObserveMarkEntry.Linked s p xs (ObserveMarkRoute.slots p xs 4) e lookup (row s p xs 0)
+def Plain (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (e : Env) (lookup : Derive) :=
+  ObserveMarkEntry.Linked s p xs len (ObserveMarkRoute.slots p xs 4 len) e lookup (row s p xs 0)
     (row s p xs 1) (row s p xs 2) (row s p xs 3) (row s p xs 4)
 
-def Funded (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env) (lookup : Derive) :=
-  ObserveFundedEntry.Linked s p xs (ObserveMarkRoute.slots p xs 5) e lookup (row s p xs 0)
+def Funded (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (e : Env) (lookup : Derive) :=
+  ObserveFundedEntry.Linked s p xs len (ObserveMarkRoute.slots p xs 5 len) e lookup (row s p xs 0)
     (row s p xs 1) (row s p xs 2) (row s p xs 3) (row s p xs 4) (row s p xs 5)
 
 def writes (count i : Nat) := i = 3 ∨ (count = 6 ∧ i = 4)
@@ -57,22 +57,22 @@ theorem retain (e : Env) (f a : Raw) (size : f.data.length = 283) (sz : a.data.l
   have ly : ys.length = f.data.length := by unfold ys;split <;> first | exact len | rfl
   exact (overwrite ys stamp (k+72) (by omega)).1.trans ly
 
-def Result (s t : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env) (lookup : Derive) :=
+def Result (s t : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (e : Env) (lookup : Derive) :=
   let m := row s p xs 1
   let st := row s p xs 2
   let a := row s p xs 3
   let f := row s p xs (xs.length-1)
   let r := row t p xs 3
-  Preserved s t p xs 8 (writes xs.length) ∧ Updated m st a f r ∧
+  Preserved s t p xs len (writes xs.length) ∧ Updated m st a f r ∧
     (∃ ev, Observation.refresh e ObserveFeed.oracle lookup m st a f = some (r,ev) ∧
       traceOf t = traceOf (OwnerTriple.logged s [ev])) ∧
     (xs.length = 5 ∨ xs.length = 6) ∧
     (xs.length = 6 → row t p xs 4 = Observation.retain e r (row s p xs 4))
 
-variable (tab : Table s p xs 8) (room : 40 ≤ s.stackSp.toNat) (ok : Observe.entry p s = .ok () t)
+variable (tab : Table s p xs len) (room : 40 ≤ s.stackSp.toNat) (ok : Observe.entry p s = .ok () t)
 include tab room ok
 
-theorem plain (h : Plain s p xs e lookup) : Result s t p xs e lookup := by
+theorem plain (h : Plain s p xs len e lookup) : Result s t p xs len e lookup := by
   obtain ⟨r,ev,host,out⟩ := ObserveMarkEntry.committed h ok
   obtain ⟨admit,yes⟩ := (ObserveMarkEntry.host ..).mp host
   have readback := risk admit yes out.snap
@@ -88,7 +88,7 @@ theorem plain (h : Plain s p xs e lookup) : Result s t p xs e lookup := by
   rw [BankTable.size.symm.trans sz] at f
   exact out.frame k (by rw [clock room];exact hi) f
 
-theorem funded (h : Funded s p xs e lookup) : Result s t p xs e lookup := by
+theorem funded (h : Funded s p xs len e lookup) : Result s t p xs len e lookup := by
   obtain ⟨r,ev,host,out⟩ := ObserveFundedEntry.committed h ok
   obtain ⟨admit,⟨fund,_⟩,yes⟩ := (ObserveFundedEntry.host ..).mp host
   have readback := risk admit yes out.risk
@@ -115,8 +115,8 @@ theorem funded (h : Funded s p xs e lookup) : Result s t p xs e lookup := by
   · exact congrArg (fun bs => {row s p xs 4 with data := bs})
       (BankActivePost.atRow out.record (len.trans BankTable.size))
 
-theorem committed (h : Plain s p xs e lookup ∨ Funded s p xs e lookup) :
-    Result s t p xs e lookup :=
+theorem committed (h : Plain s p xs len e lookup ∨ Funded s p xs len e lookup) :
+    Result s t p xs len e lookup :=
   h.elim (plain tab room ok) (funded tab room ok)
 
 end Program.BankRefreshPost

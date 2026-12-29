@@ -31,29 +31,29 @@ theorem last {run save : SolanaM Unit} {result : Option Ptr}
     simp only [done]
     exact test
 
-theorem plain (bank : Plain s p xs e lookup)
+theorem plain (bank : Plain s p xs len e lookup)
     (admit : ObserveAccess.Readable e (row s p xs 0) (row s p xs 1) (row s p xs 2) (row s p xs 3) 1)
     (trusted : ObserveFeed.Trusted lookup (row s p xs 1) (row s p xs 4)) :
     outcome (Observe.entry p s) = expected e.clock (row s p xs 1) (row s p xs 2) (row s p xs 3)
       (row s p xs 4) := by
   have link := BankObservationBank.plain bank
   obtain ⟨t,ok⟩ := (ObserveAccess.readable link.read 1).iff.mpr admit
-  rw [five link.serialized link.count link.bytes]
-  exact first (check := auth (slots p xs 4) 1) (run := refresh (slots p xs 4) (ptr s)) ok
+  rw [five link.serialized link.wide link.count link.bytes]
+  exact first (check := auth (slots p xs 4 len) 1) (run := refresh (slots p xs 4 len) (ptr s)) ok
     (BankObservationMark.classification (link.source t ok) trusted (sameId admit))
 
-theorem funded (h : Runtime s p xs 8 e keys lookup) (bank : Funded s p xs e lookup)
+theorem funded (h : Runtime s p xs len e keys lookup) (bank : Funded s p xs len e lookup)
     (admit : ObserveAccess.Readable e (row s p xs 0) (row s p xs 1) (row s p xs 2) (row s p xs 3) 2)
     (valid : Observation.funding e (row s p xs 1) (row s p xs 4) ∧ (row s p xs 4).account.writable = true)
     (trusted : ObserveFeed.Trusted lookup (row s p xs 1) (row s p xs 5)) :
     outcome (Observe.entry p s) = expected e.clock (row s p xs 1) (row s p xs 2) (row s p xs 3)
       (row s p xs 5) := by
-  let x := slots p xs 5
+  let x := slots p xs 5 len
   have link := BankObservationBank.funded bank
   obtain ⟨t,ok⟩ := (ObserveAccess.readable link.read 2).iff.mpr admit
   obtain ⟨u,cfg⟩ := (ObserveFundRead.checked (link.funding t ok)).iff.mpr valid
   have result := BankObservationMark.classification (link.source t u ok cfg) trusted (sameId admit)
-  rw [six link.serialized link.count link.bytes]
+  rw [six link.serialized link.wide link.count link.bytes]
   have endStep := last (run := refresh x (ptr s)) (save := retain x (ptr s)) (s := u) result
     (fun _ => BankObservationRetention.afterPublish h bank.count bank.tag ok cfg)
   exact first (check := auth x 2) (run := do fund x; refresh x (ptr s); retain x (ptr s); return ()) ok

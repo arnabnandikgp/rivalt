@@ -255,7 +255,7 @@ def entry (input : Ptr) : SolanaM Unit := do
   let clock ← stackAlloc 40
   if n == 6 then
     let (d,m,st,a,f,feed,ix,pid) ← Input.parse6 input
-    check (ix.len == 8)
+    check (ix.len >= 8)
     check ((← loadU64 ix.ptr 0) == 0xcc93e21ed8f19916)
     inputs d m st a pid 2
     funding m f pid
@@ -264,7 +264,7 @@ def entry (input : Ptr) : SolanaM Unit := do
     return ()
   check (n == 5)
   let (d,m,st,a,feed,ix,pid) ← Input.parse5 input
-  check (ix.len == 8)
+  check (ix.len >= 8)
   check ((← loadU64 ix.ptr 0) == 0x0869fde3bedaff60)
   inputs d m st a pid 1
   refresh (AccountView.dataPtr m) (AccountView.dataPtr st) (AccountView.dataPtr a) feed clock

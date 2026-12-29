@@ -308,7 +308,8 @@ run_cmd do
             `BankGovFrame,`BankGovSigned,`BankGovSpec,
             `BankGovUse,
             `ActivateWire,`BankActiveShort,`BankActiveProbe,
-            `BankActiveWire,`BankActiveSigned].contains mod do continue
+            `BankActiveWire,`BankActiveSigned,
+            `ObserveWire,`BankRefreshWire,`BankRefreshSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1599,7 +1600,8 @@ run_cmd do
       ``Program.BankObservationFunding.fundKeyFrame,``Program.BankObservationFunding.checked,
       ``Program.BankObservationFeed.inspected,``Program.BankObservationFeed.feed,
       ``Program.BankObservationRequired.distinct,``Program.BankObservationRequired.valid,
-      ``Program.BankObservationRequired.prefixBody,``Program.BankObservationRequired.required,
+      ``Program.BankObservationRequired.prefixBody,``Program.BankObservationRequired.width,
+      ``Program.BankObservationRequired.required,
       ``Program.BankObservationBody.records,``Program.BankObservationBody.body,
       ``Program.BankObservationRoute.other,``Program.BankObservationRoute.bad5,
       ``Program.BankObservationRoute.bad6,``Program.BankObservationRoute.malformed,
@@ -1921,5 +1923,14 @@ run_cmd do
       ``Program.BankActiveSigned.quiet,``Program.BankActiveSigned.inner,
       ``Program.BankActiveSigned.success,``Program.BankActiveSigned.decision,
       ``Program.BankActiveSigned.complete,``Program.BankActiveSigned.refused,
-      ``Program.BankActiveSigned.counters,``Program.BankActiveSigned.classification] do
+      ``Program.BankActiveSigned.counters,``Program.BankActiveSigned.classification,
+      ``Program.BankRefreshWire.reader,``Program.BankRefreshWire.extraFund,
+      ``Program.BankRefreshWire.quiet,``Program.BankRefreshWire.rejected,
+      ``Program.BankRefreshWire.advance,``Program.BankRefreshWire.finish,
+      ``Program.BankRefreshWire.dispatch,``Program.BankRefreshWire.route,
+      ``Program.BankRefreshWire.setup,``Program.BankRefreshSigned.width,
+      ``Program.BankRefreshSigned.chosen,``Program.BankRefreshSigned.correct,
+      ``Program.BankRefreshSigned.complete,``Program.BankRefreshSigned.decision,
+      ``Program.BankRefreshSigned.refused,``Program.BankRefreshSigned.readback,
+      ``Program.BankRefreshSigned.classification,``Program.BankRefreshSigned.host] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -5,11 +5,12 @@ open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerIma
 
 /-! A signed funded refresh writes both the snapshot and the funding record. -/
 
-structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (x : Slots)
+structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (x : Slots)
     (e : Env) (lookup : Derive) (d m st a b f : Raw) : Prop where
-  serialized : ValidSerializedInput (start s) i xs 8
+  serialized : ValidSerializedInput (start s) i xs len
+  wide : 8 ≤ len
   count : xs.length = 6
-  eq : slots i xs 5 = x
+  eq : slots i xs 5 len = x
   bytes : BytesAt s (OwnerPair.message i xs) sixTag
   read : ObserveAccess.Reader (start s) x.d x.m x.st x.a x.pid e d m st a
   funding : ∀ t, auth x 2 (start s) = .ok () t → ObserveFundRead.View t x.m x.fund x.pid e m b
@@ -33,16 +34,16 @@ theorem host (e : Env) (lookup : Derive) (d m st a b f r : Raw) (ev : Bytes) :
   · rintro ⟨_,_,ok,rfl,_,rfl⟩;exact ok
   · intro ok;exact ⟨_,_,ok,rfl,rfl,rfl⟩
 
-variable {s post : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {x : Slots}
+variable {s post : SvmState} {i len : Ptr} {xs : List SerializedAccSpec} {x : Slots}
     {e : Env} {lookup : Derive} {d m st a b f : Raw}
 
 def Effects (s post : SvmState) (x : Slots) (e : Env) (lookup : Derive) (d m st a b f : Raw) :=
   ∃ r ev, Host e lookup d m st a b f r ev ∧ ObserveMarkFinish.Effects s post
     (AccountView.dataPtr x.a) (AccountView.dataPtr x.fund) (ptr s) r (Observation.retain e r b) ev
 
-theorem committed (h : Linked s i xs x e lookup d m st a b f)
+theorem committed (h : Linked s i xs len x e lookup d m st a b f)
     (ok : Observe.entry i s = .ok () post) : Effects s post x e lookup d m st a b f := by
-  rw [six h.serialized h.count h.bytes,h.eq,sixRun] at ok
+  rw [six h.serialized h.wide h.count h.bytes,h.eq,sixRun] at ok
   obtain ⟨t,u,v,pre,cfg,mark,last⟩ := ok
   have rule := ObserveAccess.readable h.read 2
   have adm := rule.iff.mp ⟨t,pre⟩
@@ -56,7 +57,7 @@ theorem committed (h : Linked s i xs x e lookup d m st a b f)
   cases step
   exact ⟨r,ev,(host ..).mpr ⟨adm,valid,yes⟩,result⟩
 
-theorem accepted (h : Linked s i xs x e lookup d m st a b f) :
+theorem accepted (h : Linked s i xs len x e lookup d m st a b f) :
     (∃ post, Observe.entry i s = .ok () post) ↔ ∃ r ev, Host e lookup d m st a b f r ev := by
   constructor
   · rintro ⟨post,ok⟩
@@ -73,7 +74,7 @@ theorem accepted (h : Linked s i xs x e lookup d m st a b f) :
     obtain ⟨post,last,_⟩ := ObserveMarkFinish.complete (rule.frame t pre) info cfg out
       (ObserveRefresh.nonnegative decision) (by have := src.stateHigh;have := src.layout.state;omega) h.sep
     refine ⟨post,?_⟩
-    rw [six h.serialized h.count h.bytes,h.eq,sixRun]
+    rw [six h.serialized h.wide h.count h.bytes,h.eq,sixRun]
     exact ⟨t,u,v,pre,cfg,mark,last⟩
 
 def Receipt (s : SvmState) (x : Slots) (e : Env) (lookup : Derive) (d m st a b f : Raw)
@@ -82,7 +83,7 @@ def Receipt (s : SvmState) (x : Slots) (e : Env) (lookup : Derive) (d m st a b f
   | .err _ _ => (¬ ∃ r ev, Host e lookup d m st a b f r ev) ∧ OwnerReceipt.visible s step = s
   | .ok _ post => Effects s post x e lookup d m st a b f
 
-theorem receipt (link : Linked s i xs x e lookup d m st a b f) :
+theorem receipt (link : Linked s i xs len x e lookup d m st a b f) :
     Receipt s x e lookup d m st a b f (Observe.entry i s) := by
   cases step : Observe.entry i s with
   | ok v post => cases v;exact committed link step

@@ -133,11 +133,11 @@ def dispatch (e : Env) (oracle : Key) (lookup : Derive) (ix : Bytes) (xs : List 
     guard (domain e d && market e d m && state e m st && risk e d m a && a.account.writable)
     match rest with
     | [f] =>
-      guard (ix == [96,255,218,190,227,253,105,8] && byte a 10 == 1)
+      guard (ix.take 8 == [96,255,218,190,227,253,105,8] && byte a 10 == 1)
       let (r,ev) ← refresh e oracle lookup m st a f
       return ([d,m,st,r,f],[ev])
     | [fund,f] =>
-      guard (ix == [22,153,241,216,30,226,147,204] && byte a 10 == 2 &&
+      guard (ix.take 8 == [22,153,241,216,30,226,147,204] && byte a 10 == 2 &&
         funding e m fund && fund.account.writable)
       let (r,ev) ← refresh e oracle lookup m st a f
       return ([d,m,st,r,retain e r fund,f],[ev])

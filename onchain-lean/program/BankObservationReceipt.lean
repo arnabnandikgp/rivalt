@@ -18,21 +18,21 @@ def Receipt (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr)
   match step with
   | .err _ scratch => ¬ Request s p xs len e keys lookup ∧ traceOf scratch = traceOf s ∧
       OwnerReceipt.visible s step = s
-  | .ok _ t => Request s p xs len e keys lookup ∧ BankRefreshPost.Result s t p xs e lookup
+  | .ok _ t => Request s p xs len e keys lookup ∧ BankRefreshPost.Result s t p xs len e lookup
 
 variable (h : Runtime s p xs len e keys lookup) (route : Route xs)
 include h route
 
 theorem quiet (err : Observe.entry p s = .err code t) : traceOf t = traceOf s := by
-  by_cases form : len = 8 ∧ Selected xs (message s p xs len)
-  · obtain ⟨rfl,sel⟩ := form
-    have bytes := (BankLayout.instruction h.serialized.wire h.serialized.low).2.1
+  by_cases form : 8 ≤ len ∧ Selected xs (message s p xs len)
+  · obtain ⟨wide,sel⟩ := form
+    have bytes := BankWirePair.take (BankLayout.instruction h.serialized.wire h.serialized.low).2.1 8
     rcases sel with ⟨n,tag⟩|⟨n,tag⟩
     · rw [tag] at bytes
-      rw [five (valid h.serialized.wire) n bytes] at err
+      rw [five (valid h.serialized.wire) wide n bytes] at err
       exact BankObservationPublish.plain _ _ (start s) _ _ err
     · rw [tag] at bytes
-      rw [six (valid h.serialized.wire) n bytes] at err
+      rw [six (valid h.serialized.wire) wide n bytes] at err
       exact BankObservationRetention.funded h n tag err
   rw [malformed h.serialized route form] at err
   cases err

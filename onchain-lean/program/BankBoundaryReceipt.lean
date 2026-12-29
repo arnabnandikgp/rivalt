@@ -13,7 +13,7 @@ theorem committed (h : Runtime s p xs len e keys lookup) (count : xs.length = 6)
     (ok : Observe.entry p s = .ok () t) :
     Stored e (row s p xs 3) (row t p xs 3) (row s p xs 4) (row t p xs 4) := by
   have route : BankObservationRoute.Route xs := ⟨by omega,by omega⟩
-  obtain ⟨⟨rfl,sel,_,rule⟩,_,update,_,_,retained⟩ := accepted h route ok
+  obtain ⟨⟨_,sel,_,rule⟩,_,update,_,_,retained⟩ := accepted h route ok
   have b := BankObservationRequired.required h.serialized (by have := h.room;omega) sel ok
   obtain ⟨pre,_⟩ := rule
   simp only [count,show ¬ (6:Nat) = 5 by decide,ite_false] at pre

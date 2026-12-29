@@ -25,11 +25,11 @@ def Admitted (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env) (l
       (Observation.funding e m b ∧ b.account.writable = true)) ∧
     ObserveFeed.Trusted lookup m (row s p xs (xs.length-1))
 
-variable (h : Runtime s p xs 8 e keys lookup) (sel : Selected xs (message s p xs 8))
+variable (h : Runtime s p xs len e keys lookup) (sel : Selected xs (message s p xs len))
     (distinct : BankAlias.Distinct keys xs.length) (admit : Admitted s p xs e lookup)
 include h sel distinct admit
 
-theorem accounts : Body xs (BankObserved.receiver s p xs 8) := by
+theorem accounts : Body xs (BankObserved.receiver s p xs len) := by
   have orig := (BankAlias.distinct h.canonical).mpr distinct
   have n : xs.length = 5 ∨ xs.length = 6 := sel.imp And.left And.left
   obtain ⟨inputs,feed⟩ := admit

@@ -19,8 +19,8 @@ structure Feed (xs : List SerializedAccSpec) (i : Nat) : Prop where
   original : (descriptor xs i).isDup = false
   width : (descriptor xs i).dataLen.toNat = 102
 
-theorem feed (h : BankObserved.Input s p xs 8) (idx : i < xs.length) (f : Frame s t used)
-    (ok : refresh (slots p xs i) (ptr s) t = .ok () u) : Feed xs i := by
+theorem feed (h : BankObserved.Input s p xs len) (idx : i < xs.length) (f : Frame s t used)
+    (ok : refresh (slots p xs i len) (ptr s) t = .ok () u) : Feed xs i := by
   unfold refresh at ok
   rw [ObserveRefresh.parts,bind_ok_iff,OwnerContext.one] at ok
   obtain ⟨_,front,_⟩ := ok

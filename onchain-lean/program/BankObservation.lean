@@ -8,9 +8,9 @@ variable {s t u v : SvmState} {p len : Ptr} {xs : List SerializedAccSpec}
 
 /-! The last account is owned by the test oracle. Do not impose the
 clearing ownership or non-executable premise on its header flags. -/
-structure Common (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env) : Prop where
-  table : Table s p xs 8
-  receiver : BankWire.program s p xs 8 = e.runtime.clearing
+structure Common (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (e : Env) : Prop where
+  table : Table s p xs len
+  receiver : BankWire.program s p xs len = e.runtime.clearing
   domain : Data xs 0 82
   market : Data xs 1 83
   state : Data xs 2 51
@@ -20,18 +20,18 @@ structure Common (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env
   slot : s.slot.toNat = e.clock.slot
   time : s.unixTimestamp.toBitVec.toInt = e.clock.time
 
-variable (h : Common s p xs e)
+variable (h : Common s p xs len e)
 include h
 
 theorem beginFrame : Frame s (start s) 40 :=
   ⟨BankRefreshPost.clock (by have := h.room;omega),fun _ _ => rfl,rfl⟩
 
-theorem valid : ValidSerializedInput (start s) p xs 8 := by
+theorem valid : ValidSerializedInput (start s) p xs len := by
   have w := h.table.wire
   exact ⟨w.aboveAccLo,w.noWrap,w.lenLt64,w.numAccsEq,w.slotsValid,w.ixLenEq⟩
 
 theorem pid (frame : Frame s t used) :
-    Address.Stored t (OwnerPair.program p xs 8) e.runtime.clearing := by
+    Address.Stored t (OwnerPair.program p xs len) e.runtime.clearing := by
   rw [← h.receiver]
   exact keyAfter (BankLayout.instruction h.table.wire h.table.below).2.2 frame
 

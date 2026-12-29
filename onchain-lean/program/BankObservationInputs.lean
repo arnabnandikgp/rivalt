@@ -22,9 +22,9 @@ theorem domain (room : 88 ≤ s.stackSp.toNat) (ok : Create.domainRecord d pid s
   obtain ⟨check,rfl⟩ := BankObserved.header head
   exact ⟨check,BankLookup.domain room key⟩
 
-theorem checks (h : BankObserved.Input s p xs 8) (room : 416 ≤ s.stackSp.toNat)
-    (count : 4 ≤ xs.length) (ok : auth (slots p xs i) profile (start s) = .ok () t) :
-    Records xs (receiver s p xs 8) ∧ Frame s t 416 := by
+theorem checks (h : BankObserved.Input s p xs len) (room : 416 ≤ s.stackSp.toNat)
+    (count : 4 ≤ xs.length) (ok : auth (slots p xs i len) profile (start s) = .ok () t) :
+    Records xs (receiver s p xs len) ∧ Frame s t 416 := by
   have beginFrame : Frame s (start s) 40 :=
     ⟨BankRefreshPost.clock (by omega),fun _ _ => rfl,rfl⟩
   simp only [auth,Observe.inputs,bind_ok_iff,OwnerContext.one] at ok

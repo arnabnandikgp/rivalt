@@ -45,7 +45,8 @@ const closingOnly = process.argv[4] === "--closing";
 const epochsOnly = process.argv[4] === "--epochs";
 const observeAndFund = closingOnly || epochsOnly;
 if (observeAndFund) assert.equal(process.argv.length, 6);
-const refreshOnly = process.argv[4] === "--refresh";
+const refreshLayouts = process.argv[4] === "--refresh-layouts";
+const refreshOnly = refreshLayouts || process.argv[4] === "--refresh";
 if (refreshOnly) assert.equal(process.argv.length, 5);
 const refreshSelectors = ["60ffdabee3fd6908", "1699f1d81ee293cc"];
 const activationLayouts = process.argv[4] === "--activation-layouts";
@@ -423,6 +424,7 @@ type Options = {
 async function compare(name: string, ix: Instruction, o: Options = {}) {
   if (prefixesOnly && !name.startsWith("prefix-")) return;
   if (layoutsOnly && !name.startsWith("layout-")) return;
+  if (refreshLayouts && !name.startsWith("refresh-layout-")) return;
   if (activationLayouts && !name.startsWith("activation-layout-")) return;
   if (fundingCodesOnly && !name.startsWith("funding-code-")) return;
   if (
@@ -2462,6 +2464,35 @@ if (refreshOnly) {
       profile === 1
         ? c.getRefreshRiskSnapshotInstruction(input)
         : c.getRefreshFundingMarkInstruction({ ...input, funding });
+    if (refreshLayouts) {
+      const good: Instruction = ix;
+      const { accounts: base, data: selector } = good;
+      assert(base && selector?.length === 8 && base.length === profile + 4);
+      const snapshot = { profile, publishSlot: 45900n, publishTime: 9300n, sequence: 4n };
+      const initial = { clock, snapshot, mark: { slot: 50000n } };
+      const label = "refresh-layout-" + profile + "-";
+      const extra = { address: key(57), role: 0 } as const;
+      for (const n of [8, 9, 16, 32, 1032]) {
+        const data = new Uint8Array(n);
+        data.set(selector);
+        data.fill(0xa5, 8);
+        for (let i = 0; i <= base.length; i++)
+          await compare(label + n + "-count-" + i,
+            { ...good, data, accounts: base.slice(0, i) },
+            { ...initial, error: i < base.length ? "NotEnoughAccountKeys" : undefined });
+        await compare(label + n + "-extra",
+          { ...good, data, accounts: [...base, extra] }, { ...initial, error: 6000 });
+        await compare(label + n + "-repeat",
+          { ...good, data, accounts: [...base, base[0]] }, { ...initial, error: 6000 });
+      }
+      // Declared constraints run before the surplus account refusal.
+      await compare(label + "wrong-profile", { ...good, accounts: [...base, extra] },
+        { ...initial, snapshot: { ...snapshot, profile: 3 - profile }, error: 6004 });
+      await compare(label + "wrong-feed",
+        { ...good, accounts: [...base.slice(0, -1), { address: key(58), role: 0 }, extra] },
+        { ...initial, error: 6016 });
+      continue;
+    }
     const edges: Options[] = [
       { mark: { slot: 46000n, time: 9400n } },
       { mark: { slot: 45999n }, error: 6018 },
@@ -2487,7 +2518,11 @@ if (refreshOnly) {
       });
     }
   }
+}
 
+if (refreshOnly && !refreshLayouts) {
+  const input = { domain, market, marketState, risk, feed };
+  const clock = { slot: 50000, unixTime: now };
   // Carry both images across a boundary. Each step uses fresh signed banks.
   const ix = c.getRefreshFundingMarkInstruction({ ...input, funding });
   for (const count of [1, 16, 32]) {
@@ -4493,7 +4528,8 @@ if (closingOnly) {
   assert.equal(fundingRows.length, 64);
   assert.equal(results.length, 112);
 }
-if (refreshOnly) assert.equal(observationRows.length, 58 + 157 + 2 * 8 + 3 * 6);
+if (refreshLayouts) assert.equal(observationRows.length, 89);
+else if (refreshOnly) assert.equal(observationRows.length, 58 + 157 + 2 * 8 + 3 * 6);
 if (activationLayouts) assert.equal(activationRows.length, 58);
 else if (activationOnly) assert.equal(activationRows.length, 74 + 6 + 8 + 10);
 if (layoutsOnly) {

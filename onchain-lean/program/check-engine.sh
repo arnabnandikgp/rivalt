@@ -49,7 +49,7 @@ fi
   "$bin/lean-svm" build GovernWire Program.GovernWire.entry --certify -o "$out/govern.so"
   "$bin/lean-svm" build Create Program.Create.entry --certify -o "$out/create.so"
   "$bin/lean-svm" build Register Program.Register.entry --certify -o "$out/register.so"
-  "$bin/lean-svm" build Observe Program.Observe.entry --certify -o "$out/observe.so"
+  "$bin/lean-svm" build ObserveWire Program.ObserveWire.entry --certify -o "$out/observe.so"
   "$bin/lean-svm" build ActivateWire Program.ActivateWire.entry --certify -o "$out/activate.so"
   "$bin/lean-svm" build Fund Program.Fund.entry --certify -o "$out/fund.so"
   "$bin/lean-svm" build Cash Program.Cash.entry --certify -o "$out/cash.so"
@@ -85,6 +85,8 @@ node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so
   | tee "$out/activation-layouts.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/observe.so" --refresh \
   | tee "$out/refresh.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/observe.so" --refresh-layouts \
+  | tee "$out/refresh-layouts.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/observe.so" \
   --closing "$out/fund.so" | tee "$out/closing.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/fund.so" --samples \
@@ -95,10 +97,11 @@ if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
   failed=0
-  for mod in OwnerWire GovernWire Create Register Observe ActivateWire Fund Cash Release; do
+  for mod in OwnerWire GovernWire Create Register ObserveWire ActivateWire Fund Cash Release; do
     name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
     if [[ $mod == OwnerWire ]]; then name=owner; fi
     if [[ $mod == GovernWire ]]; then name=govern; fi
+    if [[ $mod == ObserveWire ]]; then name=observe; fi
     if [[ $mod == ActivateWire ]]; then name=activate; fi
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
       >"$out/$name.diag" 2>&1 || failed=1

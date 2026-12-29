@@ -22,7 +22,7 @@ structure Facts (e : Env) (a r : Raw) : Prop where
 
 theorem facts (h : Runtime s p xs len e keys lookup) (route : BankObservationRoute.Route xs)
     (ok : Observe.entry p s = .ok () t) : Facts e (row s p xs 3) (row t p xs 3) := by
-  obtain ⟨⟨rfl,sel,_,_,feed,price,current,_⟩,_,update,_⟩ := BankObservationComplete.accepted h route ok
+  obtain ⟨⟨_,sel,_,_,feed,price,current,_⟩,_,update,_⟩ := BankObservationComplete.accepted h route ok
   have b := BankObservationRequired.required h.serialized (by have := h.room;omega) sel ok
   have pub := published update feed.1.2.2.2.2.1
   have bounds := price.2.2.2

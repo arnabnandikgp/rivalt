@@ -9892,11 +9892,11 @@ fun s =>
     secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
     callerSlots := s.callerSlots }
 def Program.ObserveMarkRoute.slots : LeanSVM.Ptr →
-  List LeanSVM.Verify.SerializedAccSpec → Nat → Program.ObserveMarkRoute.Slots :=
-fun i xs last =>
+  List LeanSVM.Verify.SerializedAccSpec → Nat → LeanSVM.Ptr → Program.ObserveMarkRoute.Slots :=
+fun i xs last len =>
   { d := LeanSVM.Verify.accPtr i xs 0, m := LeanSVM.Verify.accPtr i xs 1, st := LeanSVM.Verify.accPtr i xs 2,
     a := LeanSVM.Verify.accPtr i xs 3, fund := LeanSVM.Verify.accPtr i xs 4, feed := LeanSVM.Verify.accPtr i xs last,
-    pid := Program.OwnerPair.program i xs 8 }
+    pid := Program.OwnerPair.program i xs len }
 @[reducible] def Program.ObserveMarkRoute.fiveTag : Venue.Wire.Bytes :=
 [96, 255, 218, 190, 227, 253, 105, 8]
 @[reducible] def Program.ObserveMarkRoute.sixTag : Venue.Wire.Bytes :=
@@ -9924,21 +9924,24 @@ fun x clock => do
   Program.ObserveMarkRoute.refresh x clock
   Program.ObserveMarkRoute.retain x clock
   pure ()
-@Program.ObserveMarkRoute.five : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+@Program.ObserveMarkRoute.five : ∀ {s : LeanSVM.SvmState} {i len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec},
-  LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) i xs 8 →
-    xs.length = 5 →
-      Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) Program.ObserveMarkRoute.fiveTag →
-        Program.Observe.entry i s =
-          Program.ObserveMarkRoute.fiveSteps (Program.ObserveMarkRoute.slots i xs 4) (Program.ObserveMarkRoute.ptr s)
-            (Program.ObserveMarkRoute.start s)
-@Program.ObserveMarkRoute.six : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
-  LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) i xs 8 →
-    xs.length = 6 →
-      Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) Program.ObserveMarkRoute.sixTag →
-        Program.Observe.entry i s =
-          Program.ObserveMarkRoute.sixSteps (Program.ObserveMarkRoute.slots i xs 5) (Program.ObserveMarkRoute.ptr s)
-            (Program.ObserveMarkRoute.start s)
+  LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) i xs len →
+    8 ≤ len →
+      xs.length = 5 →
+        Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) Program.ObserveMarkRoute.fiveTag →
+          Program.Observe.entry i s =
+            Program.ObserveMarkRoute.fiveSteps (Program.ObserveMarkRoute.slots i xs 4 len)
+              (Program.ObserveMarkRoute.ptr s) (Program.ObserveMarkRoute.start s)
+@Program.ObserveMarkRoute.six : ∀ {s : LeanSVM.SvmState} {i len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) i xs len →
+    8 ≤ len →
+      xs.length = 6 →
+        Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) Program.ObserveMarkRoute.sixTag →
+          Program.Observe.entry i s =
+            Program.ObserveMarkRoute.sixSteps (Program.ObserveMarkRoute.slots i xs 5 len)
+              (Program.ObserveMarkRoute.ptr s) (Program.ObserveMarkRoute.start s)
 @Program.ObserveMarkRoute.sameId : ∀ {e : Venue.Governance.Env} {d m st a : Venue.CashWire.Raw} {profile : UInt8},
   Program.ObserveAccess.Readable e d m st a profile → Venue.Governance.field a 75 4 = Venue.Governance.field m 42 4
 @Program.ObserveMarkRoute.lifted : ∀ {s t post : LeanSVM.SvmState} {k : Nat} {ap : LeanSVM.Ptr}
@@ -9961,14 +9964,15 @@ Program.ObserveMarkRoute.sixRun : ∀ (x : Program.ObserveMarkRoute.Slots) (cloc
           Program.ObserveMarkRoute.refresh x clock u = LeanSVM.SvmStep.ok () v ∧
             Program.ObserveMarkRoute.retain x clock v = LeanSVM.SvmStep.ok () post
 structure Program.ObserveMarkEntry.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
-  (xs : List LeanSVM.Verify.SerializedAccSpec) (x : Program.ObserveMarkRoute.Slots) (e : Venue.Governance.Env)
-  (lookup : Venue.Governance.Derive) (d m st a f : Venue.CashWire.Raw) : Prop
-number of parameters: 11
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (x : Program.ObserveMarkRoute.Slots)
+  (e : Venue.Governance.Env) (lookup : Venue.Governance.Derive) (d m st a f : Venue.CashWire.Raw) : Prop
+number of parameters: 12
 fields:
   Program.ObserveMarkEntry.Linked.serialized : LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) i
-      xs 8
+      xs len
+  Program.ObserveMarkEntry.Linked.wide : 8 ≤ len
   Program.ObserveMarkEntry.Linked.count : xs.length = 5
-  Program.ObserveMarkEntry.Linked.eq : Program.ObserveMarkRoute.slots i xs 4 = x
+  Program.ObserveMarkEntry.Linked.eq : Program.ObserveMarkRoute.slots i xs 4 len = x
   Program.ObserveMarkEntry.Linked.bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs)
       Program.ObserveMarkRoute.fiveTag
   Program.ObserveMarkEntry.Linked.read : Program.ObserveAccess.Reader (Program.ObserveMarkRoute.start s) x.d x.m x.st
@@ -9979,10 +9983,10 @@ fields:
           (LeanSVM.AccountView.dataPtr x.a) x.feed (Program.ObserveMarkRoute.ptr s) e lookup m st a f
 constructor:
   Program.ObserveMarkEntry.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
-    {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.ObserveMarkRoute.Slots} {e : Venue.Governance.Env}
-    {lookup : Venue.Governance.Derive} {d m st a f : Venue.CashWire.Raw}
-    (serialized : LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) i xs 8) (count : xs.length = 5)
-    (eq : Program.ObserveMarkRoute.slots i xs 4 = x)
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {x : Program.ObserveMarkRoute.Slots}
+    {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive} {d m st a f : Venue.CashWire.Raw}
+    (serialized : LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) i xs len) (wide : 8 ≤ len)
+    (count : xs.length = 5) (eq : Program.ObserveMarkRoute.slots i xs 4 len = x)
     (bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) Program.ObserveMarkRoute.fiveTag)
     (read : Program.ObserveAccess.Reader (Program.ObserveMarkRoute.start s) x.d x.m x.st x.a x.pid e d m st a)
     (source :
@@ -9990,7 +9994,7 @@ constructor:
         Program.ObserveMarkRoute.auth x 1 (Program.ObserveMarkRoute.start s) = LeanSVM.SvmStep.ok () t →
           Program.ObserveRefresh.Linked t (LeanSVM.AccountView.dataPtr x.m) (LeanSVM.AccountView.dataPtr x.st)
             (LeanSVM.AccountView.dataPtr x.a) x.feed (Program.ObserveMarkRoute.ptr s) e lookup m st a f) :
-    Program.ObserveMarkEntry.Linked s i xs x e lookup d m st a f
+    Program.ObserveMarkEntry.Linked s i xs len x e lookup d m st a f
 def Program.ObserveMarkEntry.Host : Venue.Governance.Env →
   Venue.Governance.Derive →
     Venue.CashWire.Raw →
@@ -10016,16 +10020,16 @@ fun s post x e lookup d m st a f =>
     Program.ObserveMarkEntry.Host e lookup d m st a f r ev ∧
       Program.ObservePublish.Effect s post (LeanSVM.AccountView.dataPtr x.a) (Program.ObserveMarkRoute.ptr s) e.clock r
         ev
-@Program.ObserveMarkEntry.committed : ∀ {s post : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+@Program.ObserveMarkEntry.committed : ∀ {s post : LeanSVM.SvmState} {i len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.ObserveMarkRoute.Slots} {e : Venue.Governance.Env}
   {lookup : Venue.Governance.Derive} {d m st a f : Venue.CashWire.Raw},
-  Program.ObserveMarkEntry.Linked s i xs x e lookup d m st a f →
+  Program.ObserveMarkEntry.Linked s i xs len x e lookup d m st a f →
     Program.Observe.entry i s = LeanSVM.SvmStep.ok () post →
       Program.ObserveMarkEntry.Effects s post x e lookup d m st a f
-@Program.ObserveMarkEntry.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+@Program.ObserveMarkEntry.accepted : ∀ {s : LeanSVM.SvmState} {i len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.ObserveMarkRoute.Slots} {e : Venue.Governance.Env}
   {lookup : Venue.Governance.Derive} {d m st a f : Venue.CashWire.Raw},
-  Program.ObserveMarkEntry.Linked s i xs x e lookup d m st a f →
+  Program.ObserveMarkEntry.Linked s i xs len x e lookup d m st a f →
     ((∃ post, Program.Observe.entry i s = LeanSVM.SvmStep.ok () post) ↔
       ∃ r ev, Program.ObserveMarkEntry.Host e lookup d m st a f r ev)
 def Program.ObserveMarkEntry.Receipt : LeanSVM.SvmState →
@@ -10040,10 +10044,10 @@ fun s x e lookup d m st a f step =>
   | LeanSVM.SvmStep.err code st_1 =>
     (¬∃ r ev, Program.ObserveMarkEntry.Host e lookup d m st a f r ev) ∧ Program.OwnerReceipt.visible s step = s
   | LeanSVM.SvmStep.ok val post => Program.ObserveMarkEntry.Effects s post x e lookup d m st a f
-@Program.ObserveMarkEntry.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+@Program.ObserveMarkEntry.receipt : ∀ {s : LeanSVM.SvmState} {i len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.ObserveMarkRoute.Slots} {e : Venue.Governance.Env}
   {lookup : Venue.Governance.Derive} {d m st a f : Venue.CashWire.Raw},
-  Program.ObserveMarkEntry.Linked s i xs x e lookup d m st a f →
+  Program.ObserveMarkEntry.Linked s i xs len x e lookup d m st a f →
     Program.ObserveMarkEntry.Receipt s x e lookup d m st a f (Program.Observe.entry i s)
 def Program.ObserveFundRead.fundArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
 fun s m p =>
@@ -10270,14 +10274,15 @@ constructor:
                       (LeanSVM.AccountView.dataPtr x.fund) (Program.ObserveMarkRoute.ptr s) r
                       (Venue.Observation.retain e r b) ev
 structure Program.ObserveFundedEntry.Linked (s : LeanSVM.SvmState) (i : LeanSVM.Ptr)
-  (xs : List LeanSVM.Verify.SerializedAccSpec) (x : Program.ObserveMarkRoute.Slots) (e : Venue.Governance.Env)
-  (lookup : Venue.Governance.Derive) (d m st a b f : Venue.CashWire.Raw) : Prop
-number of parameters: 12
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (x : Program.ObserveMarkRoute.Slots)
+  (e : Venue.Governance.Env) (lookup : Venue.Governance.Derive) (d m st a b f : Venue.CashWire.Raw) : Prop
+number of parameters: 13
 fields:
   Program.ObserveFundedEntry.Linked.serialized : LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s)
-      i xs 8
+      i xs len
+  Program.ObserveFundedEntry.Linked.wide : 8 ≤ len
   Program.ObserveFundedEntry.Linked.count : xs.length = 6
-  Program.ObserveFundedEntry.Linked.eq : Program.ObserveMarkRoute.slots i xs 5 = x
+  Program.ObserveFundedEntry.Linked.eq : Program.ObserveMarkRoute.slots i xs 5 len = x
   Program.ObserveFundedEntry.Linked.bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs)
       Program.ObserveMarkRoute.sixTag
   Program.ObserveFundedEntry.Linked.read : Program.ObserveAccess.Reader (Program.ObserveMarkRoute.start s) x.d x.m x.st
@@ -10294,10 +10299,10 @@ fields:
       UInt64.toNat (LeanSVM.AccountView.dataPtr x.fund)
 constructor:
   Program.ObserveFundedEntry.Linked.mk {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
-    {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.ObserveMarkRoute.Slots} {e : Venue.Governance.Env}
-    {lookup : Venue.Governance.Derive} {d m st a b f : Venue.CashWire.Raw}
-    (serialized : LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) i xs 8) (count : xs.length = 6)
-    (eq : Program.ObserveMarkRoute.slots i xs 5 = x)
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {x : Program.ObserveMarkRoute.Slots}
+    {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive} {d m st a b f : Venue.CashWire.Raw}
+    (serialized : LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) i xs len) (wide : 8 ≤ len)
+    (count : xs.length = 6) (eq : Program.ObserveMarkRoute.slots i xs 5 len = x)
     (bytes : Program.OwnerImage.BytesAt s (Program.OwnerPair.message i xs) Program.ObserveMarkRoute.sixTag)
     (read : Program.ObserveAccess.Reader (Program.ObserveMarkRoute.start s) x.d x.m x.st x.a x.pid e d m st a)
     (funding :
@@ -10311,7 +10316,7 @@ constructor:
             Program.ObserveRefresh.Linked u (LeanSVM.AccountView.dataPtr x.m) (LeanSVM.AccountView.dataPtr x.st)
               (LeanSVM.AccountView.dataPtr x.a) x.feed (Program.ObserveMarkRoute.ptr s) e lookup m st a f)
     (sep : UInt64.toNat (LeanSVM.AccountView.dataPtr x.a) + 243 ≤ UInt64.toNat (LeanSVM.AccountView.dataPtr x.fund)) :
-    Program.ObserveFundedEntry.Linked s i xs x e lookup d m st a b f
+    Program.ObserveFundedEntry.Linked s i xs len x e lookup d m st a b f
 def Program.ObserveFundedEntry.Host : Venue.Governance.Env →
   Venue.Governance.Derive →
     Venue.CashWire.Raw →
@@ -10340,16 +10345,16 @@ fun s post x e lookup d m st a b f =>
     Program.ObserveFundedEntry.Host e lookup d m st a b f r ev ∧
       Program.ObserveMarkFinish.Effects s post (LeanSVM.AccountView.dataPtr x.a) (LeanSVM.AccountView.dataPtr x.fund)
         (Program.ObserveMarkRoute.ptr s) r (Venue.Observation.retain e r b) ev
-@Program.ObserveFundedEntry.committed : ∀ {s post : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+@Program.ObserveFundedEntry.committed : ∀ {s post : LeanSVM.SvmState} {i len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.ObserveMarkRoute.Slots} {e : Venue.Governance.Env}
   {lookup : Venue.Governance.Derive} {d m st a b f : Venue.CashWire.Raw},
-  Program.ObserveFundedEntry.Linked s i xs x e lookup d m st a b f →
+  Program.ObserveFundedEntry.Linked s i xs len x e lookup d m st a b f →
     Program.Observe.entry i s = LeanSVM.SvmStep.ok () post →
       Program.ObserveFundedEntry.Effects s post x e lookup d m st a b f
-@Program.ObserveFundedEntry.accepted : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+@Program.ObserveFundedEntry.accepted : ∀ {s : LeanSVM.SvmState} {i len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.ObserveMarkRoute.Slots} {e : Venue.Governance.Env}
   {lookup : Venue.Governance.Derive} {d m st a b f : Venue.CashWire.Raw},
-  Program.ObserveFundedEntry.Linked s i xs x e lookup d m st a b f →
+  Program.ObserveFundedEntry.Linked s i xs len x e lookup d m st a b f →
     ((∃ post, Program.Observe.entry i s = LeanSVM.SvmStep.ok () post) ↔
       ∃ r ev, Program.ObserveFundedEntry.Host e lookup d m st a b f r ev)
 def Program.ObserveFundedEntry.Receipt : LeanSVM.SvmState →
@@ -10365,10 +10370,10 @@ fun s x e lookup d m st a b f step =>
   | LeanSVM.SvmStep.err code st_1 =>
     (¬∃ r ev, Program.ObserveFundedEntry.Host e lookup d m st a b f r ev) ∧ Program.OwnerReceipt.visible s step = s
   | LeanSVM.SvmStep.ok val post => Program.ObserveFundedEntry.Effects s post x e lookup d m st a b f
-@Program.ObserveFundedEntry.receipt : ∀ {s : LeanSVM.SvmState} {i : LeanSVM.Ptr}
+@Program.ObserveFundedEntry.receipt : ∀ {s : LeanSVM.SvmState} {i len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {x : Program.ObserveMarkRoute.Slots} {e : Venue.Governance.Env}
   {lookup : Venue.Governance.Derive} {d m st a b f : Venue.CashWire.Raw},
-  Program.ObserveFundedEntry.Linked s i xs x e lookup d m st a b f →
+  Program.ObserveFundedEntry.Linked s i xs len x e lookup d m st a b f →
     Program.ObserveFundedEntry.Receipt s x e lookup d m st a b f (Program.Observe.entry i s)
 def Program.ActivateProof.pair : UInt64 → UInt64 → Int :=
 fun lo hi =>
@@ -34232,16 +34237,16 @@ fun e lookup m st a f =>
   {m st a f : Venue.CashWire.Raw},
   (∃ r ev, Venue.Observation.refresh e Program.ObserveFeed.oracle lookup m st a f = some (r, ev)) ↔
     Program.BankRefresh.Rule e lookup m st a f
-@Program.BankRefresh.plain : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+@Program.BankRefresh.plain : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
   {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive} {d m st a f : Venue.CashWire.Raw}
   {x : Program.ObserveMarkRoute.Slots},
-  Program.ObserveMarkEntry.Linked s p xs x e lookup d m st a f →
+  Program.ObserveMarkEntry.Linked s p xs len x e lookup d m st a f →
     (Program.GovernProof.Success (Program.Observe.entry p s) ↔
       Program.ObserveAccess.Readable e d m st a 1 ∧ Program.BankRefresh.Rule e lookup m st a f)
-@Program.BankRefresh.funded : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
-  {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive} {d m st a b f : Venue.CashWire.Raw}
-  {x : Program.ObserveMarkRoute.Slots},
-  Program.ObserveFundedEntry.Linked s p xs x e lookup d m st a b f →
+@Program.BankRefresh.funded : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
+  {d m st a b f : Venue.CashWire.Raw} {x : Program.ObserveMarkRoute.Slots},
+  Program.ObserveFundedEntry.Linked s p xs len x e lookup d m st a b f →
     (Program.GovernProof.Success (Program.Observe.entry p s) ↔
       Program.ObserveAccess.Readable e d m st a 2 ∧
         (Venue.Observation.funding e m b = true ∧ b.account.writable = true) ∧
@@ -34249,55 +34254,58 @@ fun e lookup m st a f =>
 def Program.BankRefresh.Linked : LeanSVM.SvmState →
   LeanSVM.Ptr →
     List LeanSVM.Verify.SerializedAccSpec →
-      Program.ObserveMarkRoute.Slots →
-        Venue.Governance.Env →
-          Venue.Governance.Derive →
-            Venue.CashWire.Raw →
-              Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
-fun s p xs x e lookup d m st a f =>
-  Program.ObserveMarkEntry.Linked s p xs x e lookup d m st a f ∨
-    ∃ b, Program.ObserveFundedEntry.Linked s p xs x e lookup d m st a b f
-@Program.BankRefresh.requires : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+      LeanSVM.Ptr →
+        Program.ObserveMarkRoute.Slots →
+          Venue.Governance.Env →
+            Venue.Governance.Derive →
+              Venue.CashWire.Raw →
+                Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun s p xs len x e lookup d m st a f =>
+  Program.ObserveMarkEntry.Linked s p xs len x e lookup d m st a f ∨
+    ∃ b, Program.ObserveFundedEntry.Linked s p xs len x e lookup d m st a b f
+@Program.BankRefresh.requires : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {d m st a f : Venue.CashWire.Raw} {x : Program.ObserveMarkRoute.Slots},
-  Program.BankRefresh.Linked s p xs x e lookup d m st a f →
+  Program.BankRefresh.Linked s p xs len x e lookup d m st a f →
     Program.Observe.entry p s = LeanSVM.SvmStep.ok () t → Program.BankRefresh.Rule e lookup m st a f
-@Program.BankRefresh.refused : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
-  {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive} {d m st a f : Venue.CashWire.Raw}
-  {x : Program.ObserveMarkRoute.Slots},
-  Program.BankRefresh.Linked s p xs x e lookup d m st a f →
+@Program.BankRefresh.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
+  {d m st a f : Venue.CashWire.Raw} {x : Program.ObserveMarkRoute.Slots},
+  Program.BankRefresh.Linked s p xs len x e lookup d m st a f →
     ¬Program.BankRefresh.Rule e lookup m st a f →
       ∃ code post,
         Program.Observe.entry p s = LeanSVM.SvmStep.err code post ∧
           Program.OwnerReceipt.visible s (Program.Observe.entry p s) = s
-@Program.BankRefresh.replay : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
-  {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive} {d m st a f : Venue.CashWire.Raw}
-  {x : Program.ObserveMarkRoute.Slots},
-  Program.BankRefresh.Linked s p xs x e lookup d m st a f →
+@Program.BankRefresh.replay : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
+  {d m st a f : Venue.CashWire.Raw} {x : Program.ObserveMarkRoute.Slots},
+  Program.BankRefresh.Linked s p xs len x e lookup d m st a f →
     Venue.CashWire.word a 111 ≠ 0 →
       Venue.CashWire.key a 79 = f.account.key ∧ Venue.CashWire.word f 46 ≤ Venue.CashWire.word a 111 ∨
           Venue.CashWire.key a 79 ≠ f.account.key ∧ Venue.CashWire.word st 42 ≤ Venue.CashWire.word a 169 →
         ∃ code post,
           Program.Observe.entry p s = LeanSVM.SvmStep.err code post ∧
             Program.OwnerReceipt.visible s (Program.Observe.entry p s) = s
-@Program.BankRefresh.exhausted : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
-  {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive} {d m st a f : Venue.CashWire.Raw}
-  {x : Program.ObserveMarkRoute.Slots},
-  Program.BankRefresh.Linked s p xs x e lookup d m st a f →
+@Program.BankRefresh.exhausted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
+  {d m st a f : Venue.CashWire.Raw} {x : Program.ObserveMarkRoute.Slots},
+  Program.BankRefresh.Linked s p xs len x e lookup d m st a f →
     2 ^ 64 ≤ (Venue.CashWire.word a 230).toNat + 1 →
       ∃ code post,
         Program.Observe.entry p s = LeanSVM.SvmStep.err code post ∧
           Program.OwnerReceipt.visible s (Program.Observe.entry p s) = s
 def Program.BankRefreshPost.Plain : LeanSVM.SvmState →
-  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Venue.Governance.Derive → Prop :=
-fun s p xs e lookup =>
-  Program.ObserveMarkEntry.Linked s p xs (Program.ObserveMarkRoute.slots p xs 4) e lookup
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Venue.Governance.Derive → Prop :=
+fun s p xs len e lookup =>
+  Program.ObserveMarkEntry.Linked s p xs len (Program.ObserveMarkRoute.slots p xs 4 len) e lookup
     (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 2)
     (Program.BankAuthority.row s p xs 3) (Program.BankAuthority.row s p xs 4)
 def Program.BankRefreshPost.Funded : LeanSVM.SvmState →
-  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Venue.Governance.Derive → Prop :=
-fun s p xs e lookup =>
-  Program.ObserveFundedEntry.Linked s p xs (Program.ObserveMarkRoute.slots p xs 5) e lookup
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Venue.Governance.Derive → Prop :=
+fun s p xs len e lookup =>
+  Program.ObserveFundedEntry.Linked s p xs len (Program.ObserveMarkRoute.slots p xs 5 len) e lookup
     (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 2)
     (Program.BankAuthority.row s p xs 3) (Program.BankAuthority.row s p xs 4) (Program.BankAuthority.row s p xs 5)
 def Program.BankRefreshPost.writes : Nat → Nat → Prop :=
@@ -34323,14 +34331,15 @@ Program.BankRefreshPost.retain : ∀ (e : Venue.Governance.Env) (f a : Venue.Cas
       Venue.Wire.read f.data 63 4 ≤ 32 → List.length (Venue.Observation.retain e a f).data = List.length f.data
 def Program.BankRefreshPost.Result : LeanSVM.SvmState →
   LeanSVM.SvmState →
-    LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Venue.Governance.Derive → Prop :=
-fun s t p xs e lookup =>
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Venue.Governance.Derive → Prop :=
+fun s t p xs len e lookup =>
   have m := Program.BankAuthority.row s p xs 1;
   have st := Program.BankAuthority.row s p xs 2;
   have a := Program.BankAuthority.row s p xs 3;
   have f := Program.BankAuthority.row s p xs (xs.length - 1);
   have r := Program.BankAuthority.row t p xs 3;
-  Program.BankRetain.Preserved s t p xs 8 (Program.BankRefreshPost.writes xs.length) ∧
+  Program.BankRetain.Preserved s t p xs len (Program.BankRefreshPost.writes xs.length) ∧
     Program.BankRefreshFields.Updated m st a f r ∧
       (∃ ev,
           Venue.Observation.refresh e Program.ObserveFeed.oracle lookup m st a f = some (r, ev) ∧
@@ -34338,80 +34347,80 @@ fun s t p xs e lookup =>
         (xs.length = 5 ∨ xs.length = 6) ∧
           (xs.length = 6 →
             Program.BankAuthority.row t p xs 4 = Venue.Observation.retain e r (Program.BankAuthority.row s p xs 4))
-@Program.BankRefreshPost.plain : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankRefreshPost.plain : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankTable.Table s p xs 8 →
+  Program.BankTable.Table s p xs len →
     40 ≤ s.stackSp.toNat →
       Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
-        Program.BankRefreshPost.Plain s p xs e lookup → Program.BankRefreshPost.Result s t p xs e lookup
-@Program.BankRefreshPost.funded : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+        Program.BankRefreshPost.Plain s p xs len e lookup → Program.BankRefreshPost.Result s t p xs len e lookup
+@Program.BankRefreshPost.funded : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankTable.Table s p xs 8 →
+  Program.BankTable.Table s p xs len →
     40 ≤ s.stackSp.toNat →
       Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
-        Program.BankRefreshPost.Funded s p xs e lookup → Program.BankRefreshPost.Result s t p xs e lookup
-@Program.BankRefreshPost.committed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+        Program.BankRefreshPost.Funded s p xs len e lookup → Program.BankRefreshPost.Result s t p xs len e lookup
+@Program.BankRefreshPost.committed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankTable.Table s p xs 8 →
+  Program.BankTable.Table s p xs len →
     40 ≤ s.stackSp.toNat →
       Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
-        Program.BankRefreshPost.Plain s p xs e lookup ∨ Program.BankRefreshPost.Funded s p xs e lookup →
-          Program.BankRefreshPost.Result s t p xs e lookup
+        Program.BankRefreshPost.Plain s p xs len e lookup ∨ Program.BankRefreshPost.Funded s p xs len e lookup →
+          Program.BankRefreshPost.Result s t p xs len e lookup
 def Program.BankReopen.Carried : LeanSVM.SvmState →
   LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.ActivateAdmission.Rows → Prop :=
 fun t p xs r =>
   r.st.data = (Program.BankAuthority.row t p xs 2).data ∧ r.a.data = (Program.BankAuthority.row t p xs 3).data
 @Program.BankReopen.inputs : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
-  {e : Venue.Governance.Env} {r : Program.ActivateAdmission.Rows} {lookup : Venue.Governance.Derive},
-  Program.BankRefreshPost.Result s t p xs e lookup →
-    Program.BankReopen.Carried t p xs r →
-      Venue.CashWire.word r.a 169 = Venue.CashWire.word r.st 42 ∧
-        Venue.CashWire.word r.st 42 = Venue.CashWire.word (Program.BankAuthority.row s p xs 2) 42 ∧
-          Venue.CashWire.byte r.a 213 = Venue.CashWire.byte (Program.BankAuthority.row s p xs 3) 213 ∧
-            (Venue.CashWire.word r.a 230).toNat =
-                (Venue.CashWire.word (Program.BankAuthority.row s p xs 3) 230).toNat + 1 ∧
-              Venue.Governance.field r.a 181 49 = Venue.Governance.field (Program.BankAuthority.row s p xs 3) 181 49 ∧
-                Venue.Governance.field r.a 238 5 = Venue.Governance.field (Program.BankAuthority.row s p xs 3) 238 5
+  {e : Venue.Governance.Env} {r : Program.ActivateAdmission.Rows} {lookup : Venue.Governance.Derive}
+  (post : Program.BankRefreshPost.Result s t p xs e lookup),
+  Program.BankReopen.Carried t p xs r →
+    Venue.CashWire.word r.a 169 = Venue.CashWire.word r.st 42 ∧
+      Venue.CashWire.word r.st 42 = Venue.CashWire.word (Program.BankAuthority.row s p xs 2) 42 ∧
+        Venue.CashWire.byte r.a 213 = Venue.CashWire.byte (Program.BankAuthority.row s p xs 3) 213 ∧
+          (Venue.CashWire.word r.a 230).toNat =
+              (Venue.CashWire.word (Program.BankAuthority.row s p xs 3) 230).toNat + 1 ∧
+            Venue.Governance.field r.a 181 49 = Venue.Governance.field (Program.BankAuthority.row s p xs 3) 181 49 ∧
+              Venue.Governance.field r.a 238 5 = Venue.Governance.field (Program.BankAuthority.row s p xs 3) 238 5
 @Program.BankReopen.blocked : ∀ {s t u : LeanSVM.SvmState} {p len q : LeanSVM.Ptr}
   {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e env : Venue.Governance.Env} {x : Program.ActivateAdmission.Slots}
-  {r : Program.ActivateAdmission.Rows} {ix : Venue.Wire.Bytes} {lookup : Venue.Governance.Derive},
-  Program.BankRefreshPost.Result s t p xs e lookup →
-    Program.BankReopen.Carried t p xs r →
-      Program.ActivateInput.Linked u q ys len x env r ix →
-        Venue.CashWire.byte (Program.BankAuthority.row s p xs 3) 213 ≠ 0 ∨
-            2 ^ 64 ≤ (Venue.CashWire.word (Program.BankAuthority.row s p xs 3) 230).toNat + 2 →
-          ∃ code scratch,
-            Program.Activate.entry q u = LeanSVM.SvmStep.err code scratch ∧
-              Program.OwnerReceipt.visible u (Program.Activate.entry q u) = u
+  {r : Program.ActivateAdmission.Rows} {ix : Venue.Wire.Bytes} {lookup : Venue.Governance.Derive}
+  (post : Program.BankRefreshPost.Result s t p xs e lookup),
+  Program.BankReopen.Carried t p xs r →
+    Program.ActivateInput.Linked u q ys len x env r ix →
+      Venue.CashWire.byte (Program.BankAuthority.row s p xs 3) 213 ≠ 0 ∨
+          2 ^ 64 ≤ (Venue.CashWire.word (Program.BankAuthority.row s p xs 3) 230).toNat + 2 →
+        ∃ code scratch,
+          Program.Activate.entry q u = LeanSVM.SvmStep.err code scratch ∧
+            Program.OwnerReceipt.visible u (Program.Activate.entry q u) = u
 @Program.BankReopen.old : ∀ {s t u : LeanSVM.SvmState} {p len q : LeanSVM.Ptr}
   {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e env : Venue.Governance.Env} {x : Program.ActivateAdmission.Slots}
-  {r : Program.ActivateAdmission.Rows} {ix : Venue.Wire.Bytes} {lookup : Venue.Governance.Derive},
-  Program.BankRefreshPost.Result s t p xs e lookup →
-    Program.BankReopen.Carried t p xs r →
-      Program.ActivateInput.Linked u q ys len x env r ix →
-        Program.ActivateInput.rev ix ≠ Venue.CashWire.word (Program.BankAuthority.row s p xs 2) 42 →
-          ∃ code scratch,
-            Program.Activate.entry q u = LeanSVM.SvmStep.err code scratch ∧
-              Program.OwnerReceipt.visible u (Program.Activate.entry q u) = u
+  {r : Program.ActivateAdmission.Rows} {ix : Venue.Wire.Bytes} {lookup : Venue.Governance.Derive}
+  (post : Program.BankRefreshPost.Result s t p xs e lookup),
+  Program.BankReopen.Carried t p xs r →
+    Program.ActivateInput.Linked u q ys len x env r ix →
+      Program.ActivateInput.rev ix ≠ Venue.CashWire.word (Program.BankAuthority.row s p xs 2) 42 →
+        ∃ code scratch,
+          Program.Activate.entry q u = LeanSVM.SvmStep.err code scratch ∧
+            Program.OwnerReceipt.visible u (Program.Activate.entry q u) = u
 @Program.BankReopen.reopened : ∀ {s t u v : LeanSVM.SvmState} {p len q : LeanSVM.Ptr}
-  {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e env : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankRefreshPost.Result s t p xs e lookup →
-    Program.BankTable.Table u q ys len →
-      Program.ActivateInput.Linked u q ys len (Program.ActivateRoute.slots q ys len) env
-          (Program.BankActivePost.rows u q ys) (Program.BankWire.message u q ys len) →
-        Program.BankReopen.Carried t p xs (Program.BankActivePost.rows u q ys) →
-          Program.Activate.entry q u = LeanSVM.SvmStep.ok () v →
-            Venue.CashWire.byte (Program.BankAuthority.row v q ys 4) 50 = 2 ∧
-              (Venue.CashWire.word (Program.BankAuthority.row v q ys 4) 42).toNat =
-                  (Venue.CashWire.word (Program.BankAuthority.row s p xs 2) 42).toNat + 1 ∧
-                Venue.CashWire.word (Program.BankAuthority.row v q ys 5) 169 =
-                    Venue.CashWire.word (Program.BankAuthority.row v q ys 4) 42 ∧
-                  (Venue.CashWire.word (Program.BankAuthority.row v q ys 5) 230).toNat =
-                      (Venue.CashWire.word (Program.BankAuthority.row s p xs 3) 230).toNat + 2 ∧
-                    Venue.Governance.field (Program.BankAuthority.row v q ys 5) 181 49 =
-                        Venue.Governance.field (Program.BankAuthority.row s p xs 3) 181 49 ∧
-                      Venue.Governance.field (Program.BankAuthority.row v q ys 5) 238 5 =
-                        Venue.Governance.field (Program.BankAuthority.row s p xs 3) 238 5
+  {xs ys : List LeanSVM.Verify.SerializedAccSpec} {e env : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
+  (post : Program.BankRefreshPost.Result s t p xs e lookup),
+  Program.BankTable.Table u q ys len →
+    Program.ActivateInput.Linked u q ys len (Program.ActivateRoute.slots q ys len) env
+        (Program.BankActivePost.rows u q ys) (Program.BankWire.message u q ys len) →
+      Program.BankReopen.Carried t p xs (Program.BankActivePost.rows u q ys) →
+        Program.Activate.entry q u = LeanSVM.SvmStep.ok () v →
+          Venue.CashWire.byte (Program.BankAuthority.row v q ys 4) 50 = 2 ∧
+            (Venue.CashWire.word (Program.BankAuthority.row v q ys 4) 42).toNat =
+                (Venue.CashWire.word (Program.BankAuthority.row s p xs 2) 42).toNat + 1 ∧
+              Venue.CashWire.word (Program.BankAuthority.row v q ys 5) 169 =
+                  Venue.CashWire.word (Program.BankAuthority.row v q ys 4) 42 ∧
+                (Venue.CashWire.word (Program.BankAuthority.row v q ys 5) 230).toNat =
+                    (Venue.CashWire.word (Program.BankAuthority.row s p xs 3) 230).toNat + 2 ∧
+                  Venue.Governance.field (Program.BankAuthority.row v q ys 5) 181 49 =
+                      Venue.Governance.field (Program.BankAuthority.row s p xs 3) 181 49 ∧
+                    Venue.Governance.field (Program.BankAuthority.row v q ys 5) 238 5 =
+                      Venue.Governance.field (Program.BankAuthority.row s p xs 3) 238 5
 @Program.BankActiveInput.originals : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat},
   LeanSVM.Verify.ValidSerializedInput s p xs len →
@@ -35307,11 +35316,11 @@ fun c st a rev =>
   96 ≤ s.stackSp.toNat →
     Program.ObserveFeed.search s mp feed = LeanSVM.SvmStep.ok 0 t → Program.GovernInput.Frame s t 96
 structure Program.BankObservation.Common (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
-  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) : Prop
-number of parameters: 4
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env) : Prop
+number of parameters: 5
 fields:
-  Program.BankObservation.Common.table : Program.BankTable.Table s p xs 8
-  Program.BankObservation.Common.receiver : Program.BankWire.program s p xs 8 = e.runtime.clearing
+  Program.BankObservation.Common.table : Program.BankTable.Table s p xs len
+  Program.BankObservation.Common.receiver : Program.BankWire.program s p xs len = e.runtime.clearing
   Program.BankObservation.Common.domain : Program.BankTable.Data xs 0 82
   Program.BankObservation.Common.market : Program.BankTable.Data xs 1 83
   Program.BankObservation.Common.state : Program.BankTable.Data xs 2 51
@@ -35322,46 +35331,47 @@ fields:
   Program.BankObservation.Common.time : s.unixTimestamp.toBitVec.toInt = e.clock.time
 constructor:
   Program.BankObservation.Common.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
-    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} (table : Program.BankTable.Table s p xs 8)
-    (receiver : Program.BankWire.program s p xs 8 = e.runtime.clearing) (domain : Program.BankTable.Data xs 0 82)
-    (market : Program.BankTable.Data xs 1 83) (state : Program.BankTable.Data xs 2 51)
-    (risk : Program.BankTable.Data xs 3 243) (room : 784 ≤ s.stackSp.toNat) (aligned : s.stackSp.toNat % 8 = 0)
-    (slot : s.slot.toNat = e.clock.slot) (time : s.unixTimestamp.toBitVec.toInt = e.clock.time) :
-    Program.BankObservation.Common s p xs e
-@Program.BankObservation.beginFrame : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    (table : Program.BankTable.Table s p xs len) (receiver : Program.BankWire.program s p xs len = e.runtime.clearing)
+    (domain : Program.BankTable.Data xs 0 82) (market : Program.BankTable.Data xs 1 83)
+    (state : Program.BankTable.Data xs 2 51) (risk : Program.BankTable.Data xs 3 243) (room : 784 ≤ s.stackSp.toNat)
+    (aligned : s.stackSp.toNat % 8 = 0) (slot : s.slot.toNat = e.clock.slot)
+    (time : s.unixTimestamp.toBitVec.toInt = e.clock.time) : Program.BankObservation.Common s p xs len e
+@Program.BankObservation.beginFrame : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
-  Program.BankObservation.Common s p xs e → Program.GovernInput.Frame s (Program.ObserveMarkRoute.start s) 40
-@Program.BankObservation.valid : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
-  {e : Venue.Governance.Env},
-  Program.BankObservation.Common s p xs e →
-    LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) p xs 8
-@Program.BankObservation.pid : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
-  {e : Venue.Governance.Env} {used : Nat},
-  Program.BankObservation.Common s p xs e →
-    Program.GovernInput.Frame s t used → Program.Address.Stored t (Program.OwnerPair.program p xs 8) e.runtime.clearing
-@Program.BankObservation.address : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  Program.BankObservation.Common s p xs len e → Program.GovernInput.Frame s (Program.ObserveMarkRoute.start s) 40
+@Program.BankObservation.valid : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
+  Program.BankObservation.Common s p xs len e →
+    LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) p xs len
+@Program.BankObservation.pid : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {used : Nat},
+  Program.BankObservation.Common s p xs len e →
+    Program.GovernInput.Frame s t used →
+      Program.Address.Stored t (Program.OwnerPair.program p xs len) e.runtime.clearing
+@Program.BankObservation.address : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i used : Nat},
-  Program.BankObservation.Common s p xs e →
+  Program.BankObservation.Common s p xs len e →
     Program.GovernInput.Frame s t used →
       i < xs.length →
         Program.Address.Stored t (LeanSVM.AccountView.keyPtr (LeanSVM.Verify.accPtr p xs i))
           (Program.BankAuthority.row s p xs i).account.key
-@Program.BankObservation.account : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservation.account : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i n used : Nat},
-  Program.BankObservation.Common s p xs e →
+  Program.BankObservation.Common s p xs len e →
     Program.GovernInput.Frame s t used →
       Program.BankTable.Data xs i n →
         Program.GovernInput.Image t (LeanSVM.Verify.accPtr p xs i) (Program.BankAuthority.row s p xs i)
-@Program.BankObservation.layout : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservation.layout : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i : Nat},
-  Program.BankObservation.Common s p xs e →
+  Program.BankObservation.Common s p xs len e →
     3 < i →
       i < xs.length →
         Program.ObserveWrite.Layout (Program.GovernRoute.data p xs 1) (Program.GovernRoute.data p xs 2)
           (Program.GovernRoute.data p xs 3) (LeanSVM.Verify.accPtr p xs i)
-@Program.BankObservation.feed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservation.feed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {i used : Nat},
-  Program.BankObservation.Common s p xs e →
+  Program.BankObservation.Common s p xs len e →
     Program.GovernInput.Frame s t used →
       i < xs.length →
         (Program.BankTable.descriptor xs i).dataLen.toNat = 102 →
@@ -35413,25 +35423,25 @@ constructor:
               (Program.GovernLookup.riskResult u x.d x.m x.a x.pid)) :
     Program.BankObservationReader.Services s x e d m st a
 def Program.BankObservationReader.Reader : LeanSVM.SvmState →
-  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Prop :=
-fun s p xs e =>
-  Program.BankObservationReader.Services s (Program.ObserveMarkRoute.slots p xs 4) e
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Prop :=
+fun s p xs len e =>
+  Program.BankObservationReader.Services s (Program.ObserveMarkRoute.slots p xs 4 len) e
     (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 2)
     (Program.BankAuthority.row s p xs 3)
-@Program.BankObservationReader.read : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationReader.read : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
-  Program.BankObservation.Common s p xs e →
-    Program.BankObservationReader.Reader s p xs e →
+  Program.BankObservation.Common s p xs len e →
+    Program.BankObservationReader.Reader s p xs len e →
       Program.ObserveAccess.Reader (Program.ObserveMarkRoute.start s) (LeanSVM.Verify.accPtr p xs 0)
         (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3)
-        (Program.OwnerPair.program p xs 8) e (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1)
+        (Program.OwnerPair.program p xs len) e (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1)
         (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3)
-@Program.BankObservationReader.beforeFeed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationReader.beforeFeed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
-  Program.BankObservation.Common s p xs e →
-    Program.BankObservationReader.Reader s p xs e →
+  Program.BankObservation.Common s p xs len e →
+    Program.BankObservationReader.Reader s p xs len e →
       ∀ (i : Nat) (profile : UInt8),
-        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs i) profile
+        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs i len) profile
               (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.ok () t →
           Program.GovernInput.Frame s t 416
@@ -35440,13 +35450,13 @@ def Program.BankObservationSource.Matches : Venue.Governance.Derive →
 fun lookup m f t mp feed =>
   lookup (Program.ObserveFeed.seeds m f) =
     Program.ObserveFeed.result (Program.ObserveFeed.buf t) (Program.ObserveFeed.search t mp feed)
-@Program.BankObservationSource.place : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationSource.place : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
-  Program.BankObservation.Common s p xs e → Program.ObserveTime.Place (Program.ObserveMarkRoute.ptr s)
-@Program.BankObservationSource.source : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  Program.BankObservation.Common s p xs len e → Program.ObserveTime.Place (Program.ObserveMarkRoute.ptr s)
+@Program.BankObservationSource.source : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {i used : Nat},
-  Program.BankObservation.Common s p xs e →
+  Program.BankObservation.Common s p xs len e →
     Program.GovernInput.Frame s t used →
       40 ≤ used →
         used ≤ 504 →
@@ -35460,109 +35470,116 @@ fun lookup m f t mp feed =>
                     (Program.GovernRoute.data p xs 3) (LeanSVM.Verify.accPtr p xs i) (Program.ObserveMarkRoute.ptr s) e
                     lookup (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 2)
                     (Program.BankAuthority.row s p xs 3) (Program.BankAuthority.row s p xs i)
-@Program.BankObservationSource.funding : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationSource.funding : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
-  Program.BankObservation.Common s p xs e →
+  Program.BankObservation.Common s p xs len e →
     Program.GovernInput.Frame s t 416 →
       Program.BankTable.Data xs 4 283 →
         Program.GovernCheck.Derives e (Program.BankAuthority.row s p xs 4)
             [Venue.Creation.seed "fund", Venue.Governance.field (Program.BankAuthority.row s p xs 1) 42 4]
             (Program.ObserveFundRead.fundResult t (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 4)
-              (Program.OwnerPair.program p xs 8)) →
+              (Program.OwnerPair.program p xs len)) →
           Program.ObserveFundRead.View t (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 4)
-            (Program.OwnerPair.program p xs 8) e (Program.BankAuthority.row s p xs 1)
+            (Program.OwnerPair.program p xs len) e (Program.BankAuthority.row s p xs 1)
             (Program.BankAuthority.row s p xs 4)
-@Program.BankObservationSource.instruction : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationSource.instruction : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env},
-  Program.BankObservation.Common s p xs e →
+  Program.BankObservation.Common s p xs len e →
     ∀ {tag : Venue.Wire.Bytes},
-      Program.BankWire.message s p xs 8 = tag → Program.OwnerImage.BytesAt s (Program.OwnerPair.message p xs) tag
+      List.take 8 (Program.BankWire.message s p xs len) = tag →
+        Program.OwnerImage.BytesAt s (Program.OwnerPair.message p xs) tag
 def Program.BankObservationBank.Source : LeanSVM.SvmState →
   LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Derive → Nat → Prop :=
 fun s t p xs lookup i =>
   Program.BankObservationSource.Matches lookup (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs i)
     t (Program.GovernRoute.data p xs 1) (LeanSVM.Verify.accPtr p xs i)
 def Program.BankObservationBank.Fund : LeanSVM.SvmState →
-  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Prop :=
-fun s t p xs e =>
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Prop :=
+fun s t p xs len e =>
   Program.GovernCheck.Derives e (Program.BankAuthority.row s p xs 4)
     [Venue.Creation.seed "fund", Venue.Governance.field (Program.BankAuthority.row s p xs 1) 42 4]
     (Program.ObserveFundRead.fundResult t (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 4)
-      (Program.OwnerPair.program p xs 8))
+      (Program.OwnerPair.program p xs len))
 structure Program.BankObservationBank.Plain (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
-  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (lookup : Venue.Governance.Derive) : Prop
-number of parameters: 5
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (lookup : Venue.Governance.Derive) : Prop
+number of parameters: 6
 fields:
-  Program.BankObservationBank.Plain.shared : Program.BankObservation.Common s p xs e
+  Program.BankObservationBank.Plain.shared : Program.BankObservation.Common s p xs len e
   Program.BankObservationBank.Plain.count : xs.length = 5
-  Program.BankObservationBank.Plain.tag : Program.BankWire.message s p xs 8 = Program.ObserveMarkRoute.fiveTag
+  Program.BankObservationBank.Plain.wide : 8 ≤ len
+  Program.BankObservationBank.Plain.tag : List.take 8 (Program.BankWire.message s p xs len) =
+      Program.ObserveMarkRoute.fiveTag
   Program.BankObservationBank.Plain.size : (Program.BankTable.descriptor xs 4).dataLen.toNat = 102
-  Program.BankObservationBank.Plain.reader : Program.BankObservationReader.Reader s p xs e
+  Program.BankObservationBank.Plain.reader : Program.BankObservationReader.Reader s p xs len e
   Program.BankObservationBank.Plain.service : ∀ (t : LeanSVM.SvmState),
-      Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 4) 1 (Program.ObserveMarkRoute.start s) =
+      Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 4 len) 1 (Program.ObserveMarkRoute.start s) =
           LeanSVM.SvmStep.ok () t →
         Program.BankObservationBank.Source s t p xs lookup 4
 constructor:
   Program.BankObservationBank.Plain.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
-    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
-    (shared : Program.BankObservation.Common s p xs e) (count : xs.length = 5)
-    (tag : Program.BankWire.message s p xs 8 = Program.ObserveMarkRoute.fiveTag)
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {lookup : Venue.Governance.Derive} (shared : Program.BankObservation.Common s p xs len e) (count : xs.length = 5)
+    (wide : 8 ≤ len) (tag : List.take 8 (Program.BankWire.message s p xs len) = Program.ObserveMarkRoute.fiveTag)
     (size : (Program.BankTable.descriptor xs 4).dataLen.toNat = 102)
-    (reader : Program.BankObservationReader.Reader s p xs e)
+    (reader : Program.BankObservationReader.Reader s p xs len e)
     (service :
       ∀ (t : LeanSVM.SvmState),
-        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 4) 1 (Program.ObserveMarkRoute.start s) =
+        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 4 len) 1 (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.ok () t →
           Program.BankObservationBank.Source s t p xs lookup 4) :
-    Program.BankObservationBank.Plain s p xs e lookup
+    Program.BankObservationBank.Plain s p xs len e lookup
 structure Program.BankObservationBank.Funded (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
-  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (lookup : Venue.Governance.Derive) : Prop
-number of parameters: 5
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (lookup : Venue.Governance.Derive) : Prop
+number of parameters: 6
 fields:
-  Program.BankObservationBank.Funded.shared : Program.BankObservation.Common s p xs e
+  Program.BankObservationBank.Funded.shared : Program.BankObservation.Common s p xs len e
   Program.BankObservationBank.Funded.count : xs.length = 6
-  Program.BankObservationBank.Funded.tag : Program.BankWire.message s p xs 8 = Program.ObserveMarkRoute.sixTag
+  Program.BankObservationBank.Funded.wide : 8 ≤ len
+  Program.BankObservationBank.Funded.tag : List.take 8 (Program.BankWire.message s p xs len) =
+      Program.ObserveMarkRoute.sixTag
   Program.BankObservationBank.Funded.size : (Program.BankTable.descriptor xs 5).dataLen.toNat = 102
   Program.BankObservationBank.Funded.data : Program.BankTable.Data xs 4 283
-  Program.BankObservationBank.Funded.reader : Program.BankObservationReader.Reader s p xs e
+  Program.BankObservationBank.Funded.reader : Program.BankObservationReader.Reader s p xs len e
   Program.BankObservationBank.Funded.funding : ∀ (t : LeanSVM.SvmState),
-      Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5) 2 (Program.ObserveMarkRoute.start s) =
+      Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5 len) 2 (Program.ObserveMarkRoute.start s) =
           LeanSVM.SvmStep.ok () t →
-        Program.BankObservationBank.Fund s t p xs e
+        Program.BankObservationBank.Fund s t p xs len e
   Program.BankObservationBank.Funded.service : ∀ (t u : LeanSVM.SvmState),
-      Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5) 2 (Program.ObserveMarkRoute.start s) =
+      Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5 len) 2 (Program.ObserveMarkRoute.start s) =
           LeanSVM.SvmStep.ok () t →
-        Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5) t = LeanSVM.SvmStep.ok () u →
+        Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5 len) t = LeanSVM.SvmStep.ok () u →
           Program.BankObservationBank.Source s u p xs lookup 5
 constructor:
   Program.BankObservationBank.Funded.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
-    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
-    (shared : Program.BankObservation.Common s p xs e) (count : xs.length = 6)
-    (tag : Program.BankWire.message s p xs 8 = Program.ObserveMarkRoute.sixTag)
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {lookup : Venue.Governance.Derive} (shared : Program.BankObservation.Common s p xs len e) (count : xs.length = 6)
+    (wide : 8 ≤ len) (tag : List.take 8 (Program.BankWire.message s p xs len) = Program.ObserveMarkRoute.sixTag)
     (size : (Program.BankTable.descriptor xs 5).dataLen.toNat = 102) (data : Program.BankTable.Data xs 4 283)
-    (reader : Program.BankObservationReader.Reader s p xs e)
+    (reader : Program.BankObservationReader.Reader s p xs len e)
     (funding :
       ∀ (t : LeanSVM.SvmState),
-        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5) 2 (Program.ObserveMarkRoute.start s) =
+        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5 len) 2 (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.ok () t →
-          Program.BankObservationBank.Fund s t p xs e)
+          Program.BankObservationBank.Fund s t p xs len e)
     (service :
       ∀ (t u : LeanSVM.SvmState),
-        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5) 2 (Program.ObserveMarkRoute.start s) =
+        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5 len) 2 (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.ok () t →
-          Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5) t = LeanSVM.SvmStep.ok () u →
+          Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5 len) t = LeanSVM.SvmStep.ok () u →
             Program.BankObservationBank.Source s u p xs lookup 5) :
-    Program.BankObservationBank.Funded s p xs e lookup
-@Program.BankObservationBank.plain : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    Program.BankObservationBank.Funded s p xs len e lookup
+@Program.BankObservationBank.plain : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankObservationBank.Plain s p xs e lookup → Program.BankRefreshPost.Plain s p xs e lookup
-@Program.BankObservationBank.funded : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  Program.BankObservationBank.Plain s p xs len e lookup → Program.BankRefreshPost.Plain s p xs len e lookup
+@Program.BankObservationBank.funded : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankObservationBank.Funded s p xs e lookup → Program.BankRefreshPost.Funded s p xs e lookup
-@Program.BankObservationBank.committed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  Program.BankObservationBank.Funded s p xs len e lookup → Program.BankRefreshPost.Funded s p xs len e lookup
+@Program.BankObservationBank.committed : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankObservationBank.Plain s p xs e lookup ∨ Program.BankObservationBank.Funded s p xs e lookup →
-    Program.Observe.entry p s = LeanSVM.SvmStep.ok () t → Program.BankRefreshPost.Result s t p xs e lookup
+  Program.BankObservationBank.Plain s p xs len e lookup ∨ Program.BankObservationBank.Funded s p xs len e lookup →
+    Program.Observe.entry p s = LeanSVM.SvmStep.ok () t → Program.BankRefreshPost.Result s t p xs len e lookup
 def Program.BankObservationDecision.Rule : LeanSVM.SvmState →
   LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Venue.Governance.Derive → Prop :=
 fun s p xs e lookup =>
@@ -35576,21 +35593,21 @@ fun s p xs e lookup =>
       Program.ObserveAccess.Readable e d m st a 2 ∧
         Venue.Observation.funding e m b = true ∧ b.account.writable = true) ∧
     Program.BankRefresh.Rule e lookup m st a (Program.BankAuthority.row s p xs (xs.length - 1))
-@Program.BankObservationDecision.decision : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationDecision.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankObservationBank.Plain s p xs e lookup ∨ Program.BankObservationBank.Funded s p xs e lookup →
+  Program.BankObservationBank.Plain s p xs len e lookup ∨ Program.BankObservationBank.Funded s p xs len e lookup →
     ((∃ t, Program.Observe.entry p s = LeanSVM.SvmStep.ok () t) ↔ Program.BankObservationDecision.Rule s p xs e lookup)
-@Program.BankObservationDecision.refused : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationDecision.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankObservationBank.Plain s p xs e lookup ∨ Program.BankObservationBank.Funded s p xs e lookup →
+  Program.BankObservationBank.Plain s p xs len e lookup ∨ Program.BankObservationBank.Funded s p xs len e lookup →
     ¬Program.BankObservationDecision.Rule s p xs e lookup →
       ∃ code post,
         Program.Observe.entry p s = LeanSVM.SvmStep.err code post ∧
           Program.OwnerReceipt.visible s (Program.Observe.entry p s) = s
-@Program.BankObservationDecision.receipt : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationDecision.receipt : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankObservationBank.Plain s p xs e lookup ∨ Program.BankObservationBank.Funded s p xs e lookup →
-    ((∃ t, Program.Observe.entry p s = LeanSVM.SvmStep.ok () t ∧ Program.BankRefreshPost.Result s t p xs e lookup) ↔
+  Program.BankObservationBank.Plain s p xs len e lookup ∨ Program.BankObservationBank.Funded s p xs len e lookup →
+    ((∃ t, Program.Observe.entry p s = LeanSVM.SvmStep.ok () t ∧ Program.BankRefreshPost.Result s t p xs len e lookup) ↔
       Program.BankObservationDecision.Rule s p xs e lookup)
 structure Program.BankObservationInputs.Records (xs : List LeanSVM.Verify.SerializedAccSpec)
   (id : LeanSVM.Verify.Pubkey) : Prop
@@ -35609,15 +35626,15 @@ constructor:
   88 ≤ s.stackSp.toNat →
     Program.Create.domainRecord d pid s = LeanSVM.SvmStep.ok () t →
       Program.BankObserved.Checked s d pid 82 ∧ Program.GovernInput.Frame s t 88
-@Program.BankObservationInputs.checks : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationInputs.checks : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {profile : UInt8},
-  Program.BankObserved.Input s p xs 8 →
+  Program.BankObserved.Input s p xs len →
     416 ≤ s.stackSp.toNat →
       4 ≤ xs.length →
-        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs i) profile
+        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs i len) profile
               (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.ok () t →
-          Program.BankObservationInputs.Records xs (Program.BankObserved.receiver s p xs 8) ∧
+          Program.BankObservationInputs.Records xs (Program.BankObserved.receiver s p xs len) ∧
             Program.GovernInput.Frame s t 416
 @Program.BankObservationFunding.fundKeyFrame : ∀ {s t : LeanSVM.SvmState} {p pid m : LeanSVM.Ptr},
   88 ≤ s.stackSp.toNat →
@@ -35638,12 +35655,13 @@ constructor:
   Program.BankObservationFeed.Feed.mk {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat}
     (original : (Program.BankTable.descriptor xs i).isDup = false)
     (width : (Program.BankTable.descriptor xs i).dataLen.toNat = 102) : Program.BankObservationFeed.Feed xs i
-@Program.BankObservationFeed.feed : ∀ {s t u : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationFeed.feed : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {i used : Nat},
-  Program.BankObserved.Input s p xs 8 →
+  Program.BankObserved.Input s p xs len →
     i < xs.length →
       Program.GovernInput.Frame s t used →
-        Program.ObserveMarkRoute.refresh (Program.ObserveMarkRoute.slots p xs i) (Program.ObserveMarkRoute.ptr s) t =
+        Program.ObserveMarkRoute.refresh (Program.ObserveMarkRoute.slots p xs i len) (Program.ObserveMarkRoute.ptr s)
+              t =
             LeanSVM.SvmStep.ok () u →
           Program.BankObservationFeed.Feed xs i
 structure Program.BankObservationRequired.Body (xs : List LeanSVM.Verify.SerializedAccSpec)
@@ -35659,47 +35677,51 @@ constructor:
     (funding : xs.length = 6 → Program.BankObserved.Field xs 4 283 id) : Program.BankObservationRequired.Body xs id
 def Program.BankObservationRequired.Selected : List LeanSVM.Verify.SerializedAccSpec → Venue.Wire.Bytes → Prop :=
 fun xs bs =>
-  xs.length = 5 ∧ bs = Program.ObserveMarkRoute.fiveTag ∨ xs.length = 6 ∧ bs = Program.ObserveMarkRoute.sixTag
+  xs.length = 5 ∧ List.take 8 bs = Program.ObserveMarkRoute.fiveTag ∨
+    xs.length = 6 ∧ List.take 8 bs = Program.ObserveMarkRoute.sixTag
 @Program.BankObservationRequired.distinct : ∀ {xs : List LeanSVM.Verify.SerializedAccSpec} {id : LeanSVM.Verify.Pubkey},
   xs.length = 5 ∨ xs.length = 6 → Program.BankObservationRequired.Body xs id → Program.BankOriginal.Unique xs
 @Program.BankObservationRequired.valid : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec},
   LeanSVM.Verify.ValidSerializedInput s p xs len →
     LeanSVM.Verify.ValidSerializedInput (Program.ObserveMarkRoute.start s) p xs len
-@Program.BankObservationRequired.prefixBody : ∀ {s t u v : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationRequired.prefixBody : ∀ {s t u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec},
-  Program.BankObserved.Input s p xs 8 →
+  Program.BankObserved.Input s p xs len →
     504 ≤ s.stackSp.toNat →
       xs.length = 6 →
-        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5) 2 (Program.ObserveMarkRoute.start s) =
+        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5 len) 2 (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.ok () t →
-          Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5) t = LeanSVM.SvmStep.ok () u →
-            Program.ObserveMarkRoute.refresh (Program.ObserveMarkRoute.slots p xs 5) (Program.ObserveMarkRoute.ptr s)
-                  u =
+          Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5 len) t = LeanSVM.SvmStep.ok () u →
+            Program.ObserveMarkRoute.refresh (Program.ObserveMarkRoute.slots p xs 5 len)
+                  (Program.ObserveMarkRoute.ptr s) u =
                 LeanSVM.SvmStep.ok () v →
-              Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs 8)
-@Program.BankObservationRequired.required : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+              Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs len)
+@Program.BankObservationRequired.width : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec},
-  Program.BankObserved.Input s p xs 8 →
+  Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) → 8 ≤ len
+@Program.BankObservationRequired.required : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
     504 ≤ s.stackSp.toNat →
-      Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs 8) →
+      Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) →
         Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
-          Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs 8)
-@Program.BankObservationBody.records : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+          Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs len)
+@Program.BankObservationBody.records : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {profile : UInt8},
-  Program.BankWire.program s p xs 8 = e.runtime.clearing →
+  Program.BankWire.program s p xs len = e.runtime.clearing →
     Program.BankOriginal.Unique xs →
       4 ≤ xs.length →
         Program.ObserveAccess.Readable e (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1)
             (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3) profile →
-          Program.BankObservationInputs.Records xs (Program.BankObserved.receiver s p xs 8)
-@Program.BankObservationBody.body : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+          Program.BankObservationInputs.Records xs (Program.BankObserved.receiver s p xs len)
+@Program.BankObservationBody.body : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankWire.program s p xs 8 = e.runtime.clearing →
+  Program.BankWire.program s p xs len = e.runtime.clearing →
     Program.BankOriginal.Unique xs →
       xs.length = 5 ∨ xs.length = 6 →
         Program.BankObservationDecision.Rule s p xs e lookup →
-          Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs 8)
+          Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs len)
 def Program.BankObservationRoute.Route : List LeanSVM.Verify.SerializedAccSpec → Prop :=
 fun xs => xs.length ≠ 7 ∧ xs.length ≠ 9
 @Program.BankObservationRoute.other : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
@@ -35714,68 +35736,72 @@ fun xs => xs.length ≠ 7 ∧ xs.length ≠ 9
   {xs : List LeanSVM.Verify.SerializedAccSpec},
   LeanSVM.Verify.ValidSerializedInput s p xs len →
     xs.length = 5 →
-      ¬(len = 8 ∧ s.readU64 (Program.OwnerPair.message p xs) = 606294779459469152) →
+      ¬(8 ≤ len ∧ s.readU64 (Program.OwnerPair.message p xs) = 606294779459469152) →
         Program.Observe.entry p s =
           LeanSVM.SvmStep.err LeanSVM.Err.invalidAccountData (Program.ObserveMarkRoute.start s)
 @Program.BankObservationRoute.bad6 : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec},
   LeanSVM.Verify.ValidSerializedInput s p xs len →
     xs.length = 6 →
-      ¬(len = 8 ∧ s.readU64 (Program.OwnerPair.message p xs) = 14741374627430373654) →
+      ¬(8 ≤ len ∧ s.readU64 (Program.OwnerPair.message p xs) = 14741374627430373654) →
         Program.Observe.entry p s =
           LeanSVM.SvmStep.err LeanSVM.Err.invalidAccountData (Program.ObserveMarkRoute.start s)
 @Program.BankObservationRoute.malformed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec},
   Program.BankObserved.Input s p xs len →
     Program.BankObservationRoute.Route xs →
-      ¬(len = 8 ∧ Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len)) →
+      ¬(8 ≤ len ∧ Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len)) →
         Program.Observe.entry p s =
           LeanSVM.SvmStep.err LeanSVM.Err.invalidAccountData (Program.ObserveMarkRoute.start s)
 structure Program.BankObservationRuntime.Services (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
-  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) (lookup : Venue.Governance.Derive) : Prop
-number of parameters: 5
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (lookup : Venue.Governance.Derive) : Prop
+number of parameters: 6
 fields:
-  Program.BankObservationRuntime.Services.reader : Program.BankObservationReader.Reader s p xs e
+  Program.BankObservationRuntime.Services.reader : Program.BankObservationReader.Reader s p xs len e
   Program.BankObservationRuntime.Services.plain : xs.length = 5 →
       ∀ (t : LeanSVM.SvmState),
-        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 4) 1 (Program.ObserveMarkRoute.start s) =
+        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 4 len) 1 (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.ok () t →
           Program.BankObservationBank.Source s t p xs lookup 4
   Program.BankObservationRuntime.Services.funding : xs.length = 6 →
       ∀ (t : LeanSVM.SvmState),
-        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5) 2 (Program.ObserveMarkRoute.start s) =
+        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5 len) 2 (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.ok () t →
-          Program.BankObservationBank.Fund s t p xs e
+          Program.BankObservationBank.Fund s t p xs len e
   Program.BankObservationRuntime.Services.funded : xs.length = 6 →
       ∀ (t u : LeanSVM.SvmState),
-        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5) 2 (Program.ObserveMarkRoute.start s) =
+        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5 len) 2 (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.ok () t →
-          Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5) t = LeanSVM.SvmStep.ok () u →
+          Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5 len) t = LeanSVM.SvmStep.ok () u →
             Program.BankObservationBank.Source s u p xs lookup 5
 constructor:
   Program.BankObservationRuntime.Services.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
-    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
-    (reader : Program.BankObservationReader.Reader s p xs e)
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {lookup : Venue.Governance.Derive} (reader : Program.BankObservationReader.Reader s p xs len e)
     (plain :
       xs.length = 5 →
         ∀ (t : LeanSVM.SvmState),
-          Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 4) 1 (Program.ObserveMarkRoute.start s) =
+          Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 4 len) 1
+                (Program.ObserveMarkRoute.start s) =
               LeanSVM.SvmStep.ok () t →
             Program.BankObservationBank.Source s t p xs lookup 4)
     (funding :
       xs.length = 6 →
         ∀ (t : LeanSVM.SvmState),
-          Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5) 2 (Program.ObserveMarkRoute.start s) =
+          Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5 len) 2
+                (Program.ObserveMarkRoute.start s) =
               LeanSVM.SvmStep.ok () t →
-            Program.BankObservationBank.Fund s t p xs e)
+            Program.BankObservationBank.Fund s t p xs len e)
     (funded :
       xs.length = 6 →
         ∀ (t u : LeanSVM.SvmState),
-          Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5) 2 (Program.ObserveMarkRoute.start s) =
+          Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5 len) 2
+                (Program.ObserveMarkRoute.start s) =
               LeanSVM.SvmStep.ok () t →
-            Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5) t = LeanSVM.SvmStep.ok () u →
+            Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5 len) t = LeanSVM.SvmStep.ok () u →
               Program.BankObservationBank.Source s u p xs lookup 5) :
-    Program.BankObservationRuntime.Services s p xs e lookup
+    Program.BankObservationRuntime.Services s p xs len e lookup
 structure Program.BankObservationRuntime.Runtime (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
   (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
   (keys : Nat → Venue.CashAccounts.Key) (lookup : Venue.Governance.Derive) : Prop
@@ -35793,10 +35819,10 @@ fields:
   Program.BankObservationRuntime.Runtime.aligned : s.stackSp.toNat % 8 = 0
   Program.BankObservationRuntime.Runtime.slot : s.slot.toNat = e.clock.slot
   Program.BankObservationRuntime.Runtime.now : s.unixTimestamp.toBitVec.toInt = e.clock.time
-  Program.BankObservationRuntime.Runtime.service : len = 8 →
+  Program.BankObservationRuntime.Runtime.service : 8 ≤ len →
       Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) →
         Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs len) →
-          Program.BankObservationRuntime.Services s p xs e lookup
+          Program.BankObservationRuntime.Services s p xs len e lookup
 constructor:
   Program.BankObservationRuntime.Runtime.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
     {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
@@ -35812,24 +35838,24 @@ constructor:
     (room : 784 ≤ s.stackSp.toNat) (aligned : s.stackSp.toNat % 8 = 0) (slot : s.slot.toNat = e.clock.slot)
     (now : s.unixTimestamp.toBitVec.toInt = e.clock.time)
     (service :
-      len = 8 →
+      8 ≤ len →
         Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) →
           Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs len) →
-            Program.BankObservationRuntime.Services s p xs e lookup) :
+            Program.BankObservationRuntime.Services s p xs len e lookup) :
     Program.BankObservationRuntime.Runtime s p xs len e keys lookup
-@Program.BankObservationRuntime.links : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationRuntime.links : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {keys : Nat → Venue.CashAccounts.Key},
-  Program.BankObservationRuntime.Runtime s p xs 8 e keys lookup →
-    Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs 8) →
-      Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs 8) →
-        Program.BankObservationBank.Plain s p xs e lookup ∨ Program.BankObservationBank.Funded s p xs e lookup
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) →
+      Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs len) →
+        Program.BankObservationBank.Plain s p xs len e lookup ∨ Program.BankObservationBank.Funded s p xs len e lookup
 def Program.BankObservationComplete.Request : LeanSVM.SvmState →
   LeanSVM.Ptr →
     List LeanSVM.Verify.SerializedAccSpec →
       LeanSVM.Ptr → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → Venue.Governance.Derive → Prop :=
 fun s p xs len e keys lookup =>
-  len = 8 ∧
+  8 ≤ len ∧
     Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) ∧
       Program.BankAlias.Distinct keys xs.length ∧ Program.BankObservationDecision.Rule s p xs e lookup
 @Program.BankObservationComplete.accepted : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
@@ -35839,7 +35865,7 @@ fun s p xs len e keys lookup =>
     Program.BankObservationRoute.Route xs →
       Program.Observe.entry p s = LeanSVM.SvmStep.ok () t →
         Program.BankObservationComplete.Request s p xs len e keys lookup ∧
-          Program.BankRefreshPost.Result s t p xs e lookup
+          Program.BankRefreshPost.Result s t p xs len e lookup
 @Program.BankObservationComplete.iff_request : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {keys : Nat → Venue.CashAccounts.Key},
@@ -35884,29 +35910,29 @@ Program.BankObservationPublish.quiet : ∀ (x : Program.ObserveMarkRoute.Slots) 
   Program.BankAdminAttempt.QuietError (Program.ObserveMarkRoute.refresh x clock)
 Program.BankObservationPublish.plain : ∀ (x : Program.ObserveMarkRoute.Slots) (clock : LeanSVM.Ptr),
   Program.BankAdminAttempt.QuietError (Program.ObserveMarkRoute.fiveSteps x clock)
-@Program.BankObservationRetention.afterPublish : ∀ {s t u v : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationRetention.afterPublish : ∀ {s t u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {keys : Nat → Venue.CashAccounts.Key},
-  Program.BankObservationRuntime.Runtime s p xs 8 e keys lookup →
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
     xs.length = 6 →
-      Program.BankWire.message s p xs 8 = Program.ObserveMarkRoute.sixTag →
-        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5) 2 (Program.ObserveMarkRoute.start s) =
+      List.take 8 (Program.BankWire.message s p xs len) = Program.ObserveMarkRoute.sixTag →
+        Program.ObserveMarkRoute.auth (Program.ObserveMarkRoute.slots p xs 5 len) 2 (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.ok () t →
-          Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5) t = LeanSVM.SvmStep.ok () u →
-            Program.ObserveMarkRoute.refresh (Program.ObserveMarkRoute.slots p xs 5) (Program.ObserveMarkRoute.ptr s)
-                  u =
+          Program.ObserveMarkRoute.fund (Program.ObserveMarkRoute.slots p xs 5 len) t = LeanSVM.SvmStep.ok () u →
+            Program.ObserveMarkRoute.refresh (Program.ObserveMarkRoute.slots p xs 5 len)
+                  (Program.ObserveMarkRoute.ptr s) u =
                 LeanSVM.SvmStep.ok () v →
               ∃ post,
-                Program.ObserveMarkRoute.retain (Program.ObserveMarkRoute.slots p xs 5) (Program.ObserveMarkRoute.ptr s)
-                    v =
+                Program.ObserveMarkRoute.retain (Program.ObserveMarkRoute.slots p xs 5 len)
+                    (Program.ObserveMarkRoute.ptr s) v =
                   LeanSVM.SvmStep.ok () post
-@Program.BankObservationRetention.funded : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationRetention.funded : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {code : LeanSVM.Ptr} {keys : Nat → Venue.CashAccounts.Key},
-  Program.BankObservationRuntime.Runtime s p xs 8 e keys lookup →
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
     xs.length = 6 →
-      Program.BankWire.message s p xs 8 = Program.ObserveMarkRoute.sixTag →
-        Program.ObserveMarkRoute.sixSteps (Program.ObserveMarkRoute.slots p xs 5) (Program.ObserveMarkRoute.ptr s)
+      List.take 8 (Program.BankWire.message s p xs len) = Program.ObserveMarkRoute.sixTag →
+        Program.ObserveMarkRoute.sixSteps (Program.ObserveMarkRoute.slots p xs 5 len) (Program.ObserveMarkRoute.ptr s)
               (Program.ObserveMarkRoute.start s) =
             LeanSVM.SvmStep.err code t →
           Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
@@ -35921,7 +35947,8 @@ fun s p xs len e keys lookup step =>
     ¬Program.BankObservationComplete.Request s p xs len e keys lookup ∧
       Program.OwnerEvents.traceOf scratch = Program.OwnerEvents.traceOf s ∧ Program.OwnerReceipt.visible s step = s
   | LeanSVM.SvmStep.ok val t =>
-    Program.BankObservationComplete.Request s p xs len e keys lookup ∧ Program.BankRefreshPost.Result s t p xs e lookup
+    Program.BankObservationComplete.Request s p xs len e keys lookup ∧
+      Program.BankRefreshPost.Result s t p xs len e lookup
 @Program.BankObservationReceipt.quiet : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {code : LeanSVM.Ptr} {keys : Nat → Venue.CashAccounts.Key},
@@ -36180,9 +36207,9 @@ fun c m st a f => (Program.BankObservationResult.approval c m st a f).or (Progra
               pure ())
             s) =
         result
-@Program.BankObservationOutcome.plain : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationOutcome.plain : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive},
-  Program.BankObservationBank.Plain s p xs e lookup →
+  Program.BankObservationBank.Plain s p xs len e lookup →
     Program.ObserveAccess.Readable e (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1)
         (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3) 1 →
       Program.ObserveFeed.Trusted lookup (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 4) →
@@ -36190,11 +36217,11 @@ fun c m st a f => (Program.BankObservationResult.approval c m st a f).or (Progra
           Program.BankObservationResult.expected e.clock (Program.BankAuthority.row s p xs 1)
             (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3)
             (Program.BankAuthority.row s p xs 4)
-@Program.BankObservationOutcome.funded : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationOutcome.funded : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {keys : Nat → Venue.CashAccounts.Key},
-  Program.BankObservationRuntime.Runtime s p xs 8 e keys lookup →
-    Program.BankObservationBank.Funded s p xs e lookup →
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankObservationBank.Funded s p xs len e lookup →
       Program.ObserveAccess.Readable e (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1)
           (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3) 2 →
         Venue.Observation.funding e (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 4) = true ∧
@@ -36217,30 +36244,30 @@ fun s p xs e lookup =>
       Program.ObserveAccess.Readable e d m st a 2 ∧
         Venue.Observation.funding e m b = true ∧ b.account.writable = true) ∧
     Program.ObserveFeed.Trusted lookup m (Program.BankAuthority.row s p xs (xs.length - 1))
-@Program.BankObservationCodes.accounts : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+@Program.BankObservationCodes.accounts : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {keys : Nat → Venue.CashAccounts.Key},
-  Program.BankObservationRuntime.Runtime s p xs 8 e keys lookup →
-    Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs 8) →
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) →
       Program.BankAlias.Distinct keys xs.length →
         Program.BankObservationCodes.Admitted s p xs e lookup →
-          Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs 8)
-@Program.BankObservationCodes.classification : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+          Program.BankObservationRequired.Body xs (Program.BankObserved.receiver s p xs len)
+@Program.BankObservationCodes.classification : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {keys : Nat → Venue.CashAccounts.Key},
-  Program.BankObservationRuntime.Runtime s p xs 8 e keys lookup →
-    Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs 8) →
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) →
       Program.BankAlias.Distinct keys xs.length →
         Program.BankObservationCodes.Admitted s p xs e lookup →
           Program.BankActivationResult.outcome (Program.Observe.entry p s) =
             Program.BankObservationResult.expected e.clock (Program.BankAuthority.row s p xs 1)
               (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3)
               (Program.BankAuthority.row s p xs (xs.length - 1))
-@Program.BankObservationCodes.refused : ∀ {s : LeanSVM.SvmState} {p code : LeanSVM.Ptr}
+@Program.BankObservationCodes.refused : ∀ {s : LeanSVM.SvmState} {p len code : LeanSVM.Ptr}
   {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {lookup : Venue.Governance.Derive}
   {keys : Nat → Venue.CashAccounts.Key},
-  Program.BankObservationRuntime.Runtime s p xs 8 e keys lookup →
-    Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs 8) →
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) →
       Program.BankAlias.Distinct keys xs.length →
         Program.BankObservationCodes.Admitted s p xs e lookup →
           Program.BankObservationResult.expected e.clock (Program.BankAuthority.row s p xs 1)
@@ -43308,3 +43335,222 @@ Program.BankActiveProbe.unchanged : ∀ (q : LeanSVM.Ptr), Program.BankActivePro
                 Program.BankActivationResult.error e.clock (Program.BankActivePost.rows s p xs).st
                   (Program.BankActivePost.rows s p xs).a
                   (Program.ActivateInput.rev (Program.BankWire.message s p xs len))
+def Program.Observe.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let n ← LeanSVM.Input.numAccounts input
+  if (n == 9) = true then do
+      Program.Observe.initFunding input
+      pure ()
+    else
+      if (n == 7) = true then do
+        Program.Observe.initRisk input
+        pure ()
+      else do
+        let clock ← LeanSVM.stackAlloc 40
+        if (n == 6) = true then do
+            let __x ← LeanSVM.Input.parse6 input
+            match __x with
+              | (d, m, st, a, f, feed, ix, pid) => do
+                Program.Owner.check (decide (ix.len ≥ 8))
+                let __do_lift ← LeanSVM.loadU64 ix.ptr
+                Program.Owner.check (__do_lift == 14741374627430373654)
+                Program.Observe.inputs d m st a pid 2
+                Program.Observe.funding m f pid
+                Program.Observe.refresh m.dataPtr st.dataPtr a.dataPtr feed clock
+                Program.Observe.retain a.dataPtr f.dataPtr clock
+                pure ()
+          else do
+            Program.Owner.check (n == 5)
+            let __x ← LeanSVM.Input.parse5 input
+            match __x with
+              | (d, m, st, a, feed, ix, pid) => do
+                Program.Owner.check (decide (ix.len ≥ 8))
+                let __do_lift ← LeanSVM.loadU64 ix.ptr
+                Program.Owner.check (__do_lift == 606294779459469152)
+                Program.Observe.inputs d m st a pid 1
+                Program.Observe.refresh m.dataPtr st.dataPtr a.dataPtr feed clock
+def Program.ObserveWire.count : LeanSVM.Ptr → LeanSVM.Ptr :=
+fun tag => if (tag == 606294779459469152) = true then 5 else if (tag == 14741374627430373654) = true then 6 else 0
+def Program.ObserveWire.surplus : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input pid n =>
+  have d := LeanSVM.Input.firstAccount input;
+  do
+  let m ← d.nextCursor
+  let st ← LeanSVM.AccountView.nextCursor m
+  let a ← LeanSVM.AccountView.nextCursor st
+  let b ← LeanSVM.AccountView.nextCursor a
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => LeanSVM.SolanaM.fail 6000
+  if (n == 5) = true then do
+      Program.Observe.inputs d m st a pid 1
+      let __r ← LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr m + 47) (LeanSVM.AccountView.keyPtr b) 6016
+      __do_jp __r
+    else do
+      let feed ← LeanSVM.AccountView.nextCursor b
+      Program.Observe.inputs d m st a pid 2
+      Program.Observe.funding m b pid
+      let __r ← LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr m + 47) (LeanSVM.AccountView.keyPtr feed) 6016
+      __do_jp __r
+def Program.ObserveWire.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let n ← LeanSVM.Input.numAccounts input
+  let after ← LeanSVM.Input.skipAccounts (LeanSVM.Input.firstAccount input) n
+  let len ← LeanSVM.rawLoadU64 after
+  LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData
+  let __do_lift ← LeanSVM.rawLoadU64 (after + 8)
+  have required : LeanSVM.Ptr := Program.ObserveWire.count __do_lift
+  if (required == 0 || n == required) = true then Program.Observe.entry input
+    else do
+      LeanSVM.SolanaM.require (decide (n ≥ required)) LeanSVM.Err.notEnoughAccountKeys
+      Program.ObserveWire.surplus input (after + 8 + len) required
+Program.BankRefreshWire.reader : ∀ (d m st a pid : LeanSVM.Ptr) (k : UInt8),
+  Program.BankTrace.Silent (Program.Observe.inputs d m st a pid k)
+Program.BankRefreshWire.extraFund : ∀ (m b pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.Observe.funding m b pid)
+Program.BankRefreshWire.quiet : ∀ (p pid n : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.ObserveWire.surplus p pid n)
+Program.BankRefreshWire.rejected : ∀ (p pid n : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  ∃ code v,
+    Program.ObserveWire.surplus p pid n s = LeanSVM.SvmStep.err code v ∧
+      Program.OwnerEvents.traceOf v = Program.OwnerEvents.traceOf s
+@[reducible] def Program.BankRefreshWire.required : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun s p xs => Program.ObserveWire.count (s.readU64 (Program.OwnerPair.message p xs))
+@Program.BankRefreshWire.advance : ∀ {s : LeanSVM.SvmState} {α β : Type} {op : LeanSVM.SolanaM α} {v : α}
+  (f : α → LeanSVM.SolanaM β), op s = LeanSVM.SvmStep.ok v s → (op >>= f) s = f v s
+Program.BankRefreshWire.finish : ∀ (p pid n k : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  (if (k == 0 || n == k) = true then Program.Observe.entry p
+      else do
+        LeanSVM.SolanaM.require (decide (n ≥ k)) LeanSVM.Err.notEnoughAccountKeys
+        Program.ObserveWire.surplus p pid k)
+      s =
+    if k = 0 ∨ n = k then Program.Observe.entry p s
+    else if k ≤ n then Program.ObserveWire.surplus p pid k s else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+Program.BankRefreshWire.dispatch : ∀ (p q n len : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  (LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData >>= fun __r => do
+        let __do_lift ← LeanSVM.rawLoadU64 (q + 8)
+        have k : LeanSVM.Ptr := Program.ObserveWire.count __do_lift
+        if (k == 0 || n == k) = true then Program.Observe.entry p
+          else do
+            LeanSVM.SolanaM.require (decide (n ≥ k)) LeanSVM.Err.notEnoughAccountKeys
+            Program.ObserveWire.surplus p (q + 8 + len) k)
+      s =
+    have k := Program.ObserveWire.count (s.readU64 (q + 8));
+    if 8 ≤ len then
+      if k = 0 ∨ n = k then Program.Observe.entry p s
+      else
+        if k ≤ n then Program.ObserveWire.surplus p (q + 8 + len) k s
+        else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+    else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@Program.BankRefreshWire.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    Program.ObserveWire.entry p s =
+      if 8 ≤ len then
+        if
+            Program.BankRefreshWire.required s p xs = 0 ∨
+              UInt64.ofNat xs.length = Program.BankRefreshWire.required s p xs then
+          Program.Observe.entry p s
+        else
+          if Program.BankRefreshWire.required s p xs ≤ UInt64.ofNat xs.length then
+            Program.ObserveWire.surplus p (Program.OwnerPair.program p xs len) (Program.BankRefreshWire.required s p xs)
+              s
+          else LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+      else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+@Program.BankRefreshWire.setup : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    8 ≤ len → Program.BankRefreshWire.required s p xs = 0 → Program.ObserveWire.entry p s = Program.Observe.entry p s
+def Program.BankRefreshSigned.Selector : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len =>
+  8 ≤ len ∧
+    (List.take 8 (Program.BankWire.message s p xs len) = Program.ObserveMarkRoute.fiveTag ∨
+      List.take 8 (Program.BankWire.message s p xs len) = Program.ObserveMarkRoute.sixTag)
+@Program.BankRefreshSigned.width : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.BankRefreshSigned.Selector s p xs len →
+      Program.BankRefreshWire.required s p xs = 5 ∧
+          List.take 8 (Program.BankWire.message s p xs len) = Program.ObserveMarkRoute.fiveTag ∨
+        Program.BankRefreshWire.required s p xs = 6 ∧
+          List.take 8 (Program.BankWire.message s p xs len) = Program.ObserveMarkRoute.sixTag
+@Program.BankRefreshSigned.chosen : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.BankRefreshSigned.Selector s p xs len →
+      (Program.BankRefreshWire.required s p xs = 0 ∨ UInt64.ofNat xs.length = Program.BankRefreshWire.required s p xs ↔
+        Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len))
+@Program.BankRefreshSigned.correct : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankObserved.Input s p xs len →
+    Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) →
+      Program.ObserveWire.entry p s = Program.Observe.entry p s
+@Program.BankRefreshSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {lookup : Venue.Governance.Derive},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankRefreshSigned.Selector s p xs len →
+      Program.BankObservationReceipt.Receipt s p xs len e keys lookup (Program.ObserveWire.entry p s)
+@Program.BankRefreshSigned.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {lookup : Venue.Governance.Derive},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankRefreshSigned.Selector s p xs len →
+      ((∃ t, Program.ObserveWire.entry p s = LeanSVM.SvmStep.ok () t) ↔
+        Program.BankObservationComplete.Request s p xs len e keys lookup)
+@Program.BankRefreshSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {lookup : Venue.Governance.Derive},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankRefreshSigned.Selector s p xs len →
+      (¬Program.BankObservationComplete.Request s p xs len e keys lookup ↔
+        ∃ code scratch,
+          Program.ObserveWire.entry p s = LeanSVM.SvmStep.err code scratch ∧
+            Program.OwnerEvents.traceOf scratch = Program.OwnerEvents.traceOf s ∧
+              Program.OwnerReceipt.visible s (Program.ObserveWire.entry p s) = s)
+@Program.BankRefreshSigned.readback : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {lookup : Venue.Governance.Derive},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankRefreshSigned.Selector s p xs len →
+      Program.ObserveWire.entry p s = LeanSVM.SvmStep.ok () t →
+        Program.BankMarkAccepted.Facts e (Program.BankAuthority.row s p xs 3) (Program.BankAuthority.row t p xs 3) ∧
+          (xs.length = 6 →
+            Program.BankBoundary.Stored e (Program.BankAuthority.row s p xs 3) (Program.BankAuthority.row t p xs 3)
+              (Program.BankAuthority.row s p xs 4) (Program.BankAuthority.row t p xs 4))
+@Program.BankRefreshSigned.classification : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {lookup : Venue.Governance.Derive},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankObservationRequired.Selected xs (Program.BankWire.message s p xs len) →
+      Program.BankAlias.Distinct keys xs.length →
+        Program.BankObservationCodes.Admitted s p xs e lookup →
+          Program.BankActivationResult.outcome (Program.ObserveWire.entry p s) =
+            Program.BankObservationResult.expected e.clock (Program.BankAuthority.row s p xs 1)
+              (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3)
+              (Program.BankAuthority.row s p xs (xs.length - 1))
+def Program.BankRefreshSigned.HostReceipt : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Venue.Governance.Derive → Prop :=
+fun s t p xs len e lookup =>
+  have d := Program.BankAuthority.row s p xs 0;
+  have m := Program.BankAuthority.row s p xs 1;
+  have st := Program.BankAuthority.row s p xs 2;
+  have a := Program.BankAuthority.row s p xs 3;
+  have b := Program.BankAuthority.row s p xs 4;
+  have f := Program.BankAuthority.row s p xs 5;
+  have r := Program.BankAuthority.row t p xs 3;
+  have input := if xs.length = 5 then [d, m, st, a, b] else [d, m, st, a, b, f];
+  have output := if xs.length = 5 then [d, m, st, r, b] else [d, m, st, r, Program.BankAuthority.row t p xs 4, f];
+  ∃ ev,
+    Venue.Observation.dispatch e Program.ObserveFeed.oracle lookup (Program.BankWire.message s p xs len) input =
+        some (output, [ev]) ∧
+      Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [ev])
+@Program.BankRefreshSigned.host : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {lookup : Venue.Governance.Derive},
+  Program.BankObservationRuntime.Runtime s p xs len e keys lookup →
+    Program.BankRefreshSigned.Selector s p xs len →
+      Program.ObserveWire.entry p s = LeanSVM.SvmStep.ok () t →
+        Program.BankRefreshSigned.HostReceipt s t p xs len e lookup

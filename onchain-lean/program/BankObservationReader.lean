@@ -18,16 +18,16 @@ structure Services (s : SvmState) (x : Slots) (e : Env) (d m st a : Raw) : Prop 
     Observe.market x.d x.m x.st x.pid 6004 t = .ok () u →
     Derives e a (GovernRisk.seeds d m) (GovernLookup.riskResult u x.d x.m x.a x.pid)
 
-def Reader (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env) :=
-  Services s (slots p xs 4) e (row s p xs 0) (row s p xs 1) (row s p xs 2) (row s p xs 3)
+def Reader (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (e : Env) :=
+  Services s (slots p xs 4 len) e (row s p xs 0) (row s p xs 1) (row s p xs 2) (row s p xs 3)
 
-variable (h : Common s p xs e) (svc : Reader s p xs e)
+variable (h : Common s p xs len e) (svc : Reader s p xs len e)
 include h svc
 
 theorem read :
     ObserveAccess.Reader (start s) (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2) (accPtr p xs 3)
-      (OwnerPair.program p xs 8) e (row s p xs 0) (row s p xs 1) (row s p xs 2) (row s p xs 3) := by
-  let x := slots p xs 4
+      (OwnerPair.program p xs len) e (row s p xs 0) (row s p xs 1) (row s p xs 2) (row s p xs 3) := by
+  let x := slots p xs 4 len
   have first := beginFrame h
   have space := h.room
   have level := first.level
@@ -49,7 +49,7 @@ theorem read :
     BankTable.size.trans h.risk.width,BankTable.size.trans h.market.width,by omega,svc.risk t u ok valid⟩
 
 theorem beforeFeed (i : Nat) (profile : UInt8)
-    (ok : auth (slots p xs i) profile (start s) = .ok () t) : Frame s t 416 :=
+    (ok : auth (slots p xs i len) profile (start s) = .ok () t) : Frame s t 416 :=
   compose (beginFrame h) ((ObserveAccess.readable (read h svc) profile).frame t ok)
 
 end Program.BankObservationReader

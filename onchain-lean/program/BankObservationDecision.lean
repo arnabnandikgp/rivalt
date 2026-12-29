@@ -23,7 +23,7 @@ def Rule (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env) (looku
       (Observation.funding e m b ∧ b.account.writable = true)) ∧
     BankRefresh.Rule e lookup m st a (row s p xs (xs.length-1))
 
-variable (h : Plain s p xs e lookup ∨ Funded s p xs e lookup)
+variable (h : Plain s p xs len e lookup ∨ Funded s p xs len e lookup)
 include h
 
 theorem decision : (∃ t, Observe.entry p s = .ok () t) ↔ Rule s p xs e lookup := by
@@ -38,7 +38,7 @@ theorem refused (no : ¬ Rule s p xs e lookup) :
     ∃ code post, Observe.entry p s = .err code post ∧ OwnerReceipt.visible s (Observe.entry p s) = s :=
   BankShape.rollback (fun ok => no ((decision h).mp ok))
 
-theorem receipt : (∃ t, Observe.entry p s = .ok () t ∧ BankRefreshPost.Result s t p xs e lookup)
+theorem receipt : (∃ t, Observe.entry p s = .ok () t ∧ BankRefreshPost.Result s t p xs len e lookup)
     ↔ Rule s p xs e lookup := by
   rw [← decision h]
   exact ⟨fun ⟨_,ok,_⟩ => ⟨_,ok⟩,fun ⟨_,ok⟩ => ⟨_,ok,committed h ok⟩⟩

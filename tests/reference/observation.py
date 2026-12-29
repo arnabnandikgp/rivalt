@@ -31,8 +31,22 @@ def receipt(bank):
     funds = list(map(int, bank["funds"]))
     ix = bytes(bank["ix"])
     kind, count = FORMS[ix[:8]]
-    assert len(keys) == count == len(set(keys))
     init = kind in ("risk", "fund")
+    if not init and len(keys) != count:
+        if len(keys) < count:
+            error = "NotEnoughAccountKeys"
+        else:
+            # The layout suite supplies valid declared records. Verify the
+            # profile and configured feed before rejecting surplus accounts.
+            assert count == len(set(keys[:count]))
+            assert accounts[3]["writable"]
+            if kind == "retain":
+                assert accounts[4]["writable"]
+            error = (6004 if raw[3][10] != (2 if kind == "retain" else 1)
+                     else 6016 if keys[count-1] != raw[1][47:79] else 6000)
+        return dict(error=error, post=[a["data"] for a in accounts], events=[],
+                    funds=bank["funds"], owners=owners, attempts=[])
+    assert len(keys) == count == len(set(keys))
     d = 2 if init else 0
     m, st, r = d + 1, d + 2, d + 3
     market, state, risk = raw[m], raw[st], raw[r]
@@ -106,7 +120,7 @@ def receipt(bank):
 
     def refresh():
         f, src = raw[-1], keys[-1]
-        assert len(ix) == 8 and risk[10] == (2 if kind == "retain" else 1)
+        assert len(ix) >= 8 and risk[10] == (2 if kind == "retain" else 1)
         assert not accounts[-1]["executable"] and not accounts[-1]["writable"]
         assert owners[-1] == bank["oracle"] and len(f) == 102 and f[:8] == tag("account", "LocalMark")
         witness = bank["mark"]

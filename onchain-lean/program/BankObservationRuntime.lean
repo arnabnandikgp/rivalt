@@ -11,13 +11,13 @@ open BankObservationInputs BankObservationFeed BankOriginal
 open BankObservationRequired BankObservationDecision
 open BankObservationBank BankObservationRoute
 
-structure Services (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (e : Env) (lookup : Derive) : Prop where
-  reader : BankObservationReader.Reader s p xs e
-  plain : xs.length = 5 → ∀ t, auth (slots p xs 4) 1 (start s) = .ok () t →
+structure Services (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (e : Env) (lookup : Derive) : Prop where
+  reader : BankObservationReader.Reader s p xs len e
+  plain : xs.length = 5 → ∀ t, auth (slots p xs 4 len) 1 (start s) = .ok () t →
     Source s t p xs lookup 4
-  funding : xs.length = 6 → ∀ t, auth (slots p xs 5) 2 (start s) = .ok () t → Fund s t p xs e
-  funded : xs.length = 6 → ∀ t u, auth (slots p xs 5) 2 (start s) = .ok () t →
-    fund (slots p xs 5) t = .ok () u → Source s u p xs lookup 5
+  funding : xs.length = 6 → ∀ t, auth (slots p xs 5 len) 2 (start s) = .ok () t → Fund s t p xs len e
+  funded : xs.length = 6 → ∀ t u, auth (slots p xs 5 len) 2 (start s) = .ok () t →
+    fund (slots p xs 5 len) t = .ok () u → Source s u p xs lookup 5
 
 structure Runtime (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr)
     (e : Env) (keys : Nat → Key) (lookup : Derive) : Prop where
@@ -30,26 +30,27 @@ structure Runtime (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : 
   aligned : s.stackSp.toNat % 8 = 0
   slot : s.slot.toNat = e.clock.slot
   now : s.unixTimestamp.toBitVec.toInt = e.clock.time
-  service : len = 8 → Selected xs (message s p xs len) → Body xs (receiver s p xs len) →
-    Services s p xs e lookup
+  service : 8 ≤ len → Selected xs (message s p xs len) → Body xs (receiver s p xs len) →
+    Services s p xs len e lookup
 
-theorem links (h : Runtime s p xs 8 e keys lookup) (sel : Selected xs (message s p xs 8))
-    (b : Body xs (receiver s p xs 8)) : Plain s p xs e lookup ∨ Funded s p xs e lookup := by
+theorem links (h : Runtime s p xs len e keys lookup) (sel : Selected xs (message s p xs len))
+    (b : Body xs (receiver s p xs len)) : Plain s p xs len e lookup ∨ Funded s p xs len e lookup := by
   have n : xs.length = 5 ∨ xs.length = 6 := sel.imp And.left And.left
   have orig := BankObservationRequired.distinct n b
-  have calls := h.service rfl sel b
-  have data (i n : Nat) (idx : i < xs.length) (f : Field xs i n (receiver s p xs 8)) :
+  have wide := BankObservationRequired.width sel
+  have calls := h.service wide sel b
+  have data (i n : Nat) (idx : i < xs.length) (f : Field xs i n (receiver s p xs len)) :
       Data xs i n := ⟨idx,f.width,h.passive i idx f.original f.owner⟩
-  have common : BankObservation.Common s p xs e :=
+  have common : BankObservation.Common s p xs len e :=
     ⟨⟨h.serialized.wire,h.serialized.low,orig⟩,h.id,data 0 82 (by omega) b.records.domain,
       data 1 83 (by omega) b.records.market,data 2 51 (by omega) b.records.state,
       data 3 243 (by omega) b.records.risk,h.room,h.aligned,h.slot,h.now⟩
   have width := b.feed.width
   rcases sel with ⟨five,tag⟩|⟨six,tag⟩
   · rw [five] at width
-    exact .inl ⟨common,five,tag,width,calls.reader,calls.plain five⟩
+    exact .inl ⟨common,five,wide,tag,width,calls.reader,calls.plain five⟩
   · rw [six] at width
-    exact .inr ⟨common,six,tag,width,data 4 283 (by omega) (b.funding six),
+    exact .inr ⟨common,six,wide,tag,width,data 4 283 (by omega) (b.funding six),
       calls.reader,calls.funding six,calls.funded six⟩
 
 end Program.BankObservationRuntime

@@ -15,9 +15,9 @@ structure Slots where
 abbrev ptr (s : SvmState) := s.stackSp-40
 def start (s : SvmState) := {s with stackSp := ptr s}
 
-def slots (i : Ptr) (xs : List SerializedAccSpec) (last : Nat) : Slots :=
+def slots (i : Ptr) (xs : List SerializedAccSpec) (last : Nat) (len : Ptr) : Slots :=
   ⟨accPtr i xs 0,accPtr i xs 1,accPtr i xs 2,accPtr i xs 3,accPtr i xs 4,accPtr i xs last,
-    OwnerPair.program i xs 8⟩
+    OwnerPair.program i xs len⟩
 
 abbrev fiveTag : Bytes := [96,255,218,190,227,253,105,8]
 abbrev sixTag : Bytes := [22,153,241,216,30,226,147,204]
@@ -39,10 +39,10 @@ def sixSteps (x : Slots) (clock : Ptr) : SolanaM Unit := do
   retain x clock
   return ()
 
-theorem five {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
-    (hv : ValidSerializedInput (start s) i xs 8) (count : xs.length = 5)
+theorem five {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec}
+    (hv : ValidSerializedInput (start s) i xs len) (wide : 8 ≤ len) (count : xs.length = 5)
     (im : BytesAt s (OwnerPair.message i xs) (fiveTag)) :
-    Observe.entry i s = fiveSteps (slots i xs 4) (ptr s) (start s) := by
+    Observe.entry i s = fiveSteps (slots i xs 4 len) (ptr s) (start s) := by
   have num : Input.numAccounts i s = .ok 5 s := by
     have eq := hv.numAccsEq
     rw [count] at eq
@@ -58,13 +58,13 @@ theorem five {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     show ((5:UInt64) == 9) = false by decide,
     show ((5:UInt64) == 7) = false by decide,
     show ((5:UInt64) == 6) = false by decide,
-    Bool.false_eq_true,ite_false,beq_self_eq_true,ok,loadU64,rawLoadU64,UInt64.add_zero,head]
+    decide_eq_true wide,Bool.false_eq_true,ite_false,beq_self_eq_true,ok,loadU64,rawLoadU64,UInt64.add_zero,head]
   rfl
 
-theorem six {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
-    (hv : ValidSerializedInput (start s) i xs 8) (count : xs.length = 6)
+theorem six {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec}
+    (hv : ValidSerializedInput (start s) i xs len) (wide : 8 ≤ len) (count : xs.length = 6)
     (im : BytesAt s (OwnerPair.message i xs) (sixTag)) :
-    Observe.entry i s = sixSteps (slots i xs 5) (ptr s) (start s) := by
+    Observe.entry i s = sixSteps (slots i xs 5 len) (ptr s) (start s) := by
   have num : Input.numAccounts i s = .ok 6 s := by
     have eq := hv.numAccsEq
     rw [count] at eq
@@ -79,7 +79,7 @@ theorem six {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
   simp only [Observe.entry,Bind.bind,SolanaM.bind,num,alloc,parse,
     show ((6:UInt64) == 9) = false by decide,
     show ((6:UInt64) == 7) = false by decide,
-    Bool.false_eq_true,ite_false,beq_self_eq_true,ite_true,ok,loadU64,rawLoadU64,UInt64.add_zero,head]
+    decide_eq_true wide,Bool.false_eq_true,ite_false,beq_self_eq_true,ite_true,ok,loadU64,rawLoadU64,UInt64.add_zero,head]
   rfl
 
 theorem sameId {e : Env} {d m st a : Raw} {profile : UInt8}

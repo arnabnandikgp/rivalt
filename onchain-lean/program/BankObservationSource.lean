@@ -1,3 +1,4 @@
+import BankWirePair
 import BankObservationReader
 
 namespace Program.BankObservationSource
@@ -11,7 +12,7 @@ open BankObservationReader
 def Matches (lookup : Derive) (m f : Raw) (t : SvmState) (mp feed : Ptr) :=
   lookup (ObserveFeed.seeds m f) = ObserveFeed.result (ObserveFeed.buf t) (ObserveFeed.search t mp feed)
 
-variable (h : Common s p xs e)
+variable (h : Common s p xs len e)
 include h
 
 theorem place : ObserveTime.Place (ptr s) := by
@@ -42,15 +43,15 @@ theorem source (frame : Frame s t used) (below : 40 ≤ used) (above : used ≤ 
 
 theorem funding (frame : Frame s t 416) (record : Data xs 4 283)
     (matchKey : Derives e (row s p xs 4) [Creation.seed "fund",field (row s p xs 1) 42 4]
-      (ObserveFundRead.fundResult t (accPtr p xs 1) (accPtr p xs 4) (OwnerPair.program p xs 8))) :
-    ObserveFundRead.View t (accPtr p xs 1) (accPtr p xs 4) (OwnerPair.program p xs 8)
+      (ObserveFundRead.fundResult t (accPtr p xs 1) (accPtr p xs 4) (OwnerPair.program p xs len))) :
+    ObserveFundRead.View t (accPtr p xs 1) (accPtr p xs 4) (OwnerPair.program p xs len)
       e (row s p xs 1) (row s p xs 4) :=
   ⟨account h frame record,pid h frame,address h frame h.market.index,BankTable.size.trans record.width,
     by have := h.room;have := frame.level;omega,matchKey⟩
 
-theorem instruction {tag : Bytes} (eq : message s p xs 8 = tag) :
+theorem instruction {tag : Bytes} (eq : (message s p xs len).take 8 = tag) :
     BytesAt s (OwnerPair.message p xs) tag := by
   rw [← eq]
-  exact (BankLayout.instruction h.table.wire h.table.below).2.1
+  exact BankWirePair.take (BankLayout.instruction h.table.wire h.table.below).2.1 _
 
 end Program.BankObservationSource
