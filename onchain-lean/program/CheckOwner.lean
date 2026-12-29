@@ -359,7 +359,10 @@ run_cmd do
             `BankGrantStart,`BankGrantMap,`BankGrantRead,
             `BankGrantIssue,`BankGrantDecision,`BankGrantSigned,
             `BankIsoStart,`BankIsoShape,`BankIsoRead,
-            `BankIsoImage,`BankIsoDecision,`BankIsoSigned].contains mod do continue
+            `BankIsoImage,`BankIsoDecision,`BankIsoSigned,
+            `BankCreationCarry,`BankListingStart,`BankListingMap,
+            `BankListingPlace,`BankListingRead,`BankListingImage,
+            `BankListingDecision,`BankListingRent,`BankListingSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2240,5 +2243,21 @@ run_cmd do
       ``Program.BankIsoImage.store,``Program.BankIsoDecision.commit,
       ``Program.BankIsoDecision.decision,``Program.BankIsoSigned.refused,
       ``Program.BankIsoSigned.complete,``Program.BankIsoSigned.settled,
-      ``Program.BankIsoSigned.exhausted] do
+      ``Program.BankIsoSigned.exhausted,
+      ``Program.BankCreationCarry.slot,``Program.BankCreationCarry.payerFixed,
+      ``Program.BankCreationCarry.tail,``Program.BankCreationCarry.linked,
+      ``Program.BankListingStart.unique,``Program.BankListingStart.required,
+      ``Program.BankListingMap.area,``Program.BankListingMap.swapped,
+      ``Program.BankListingMap.table,``Program.BankListingMap.link,
+      ``Program.BankListingMap.frame,``Program.BankListingMap.fresh,
+      ``Program.BankListingMap.mapping,``Program.BankListingPlace.places,
+      ``Program.BankListingPlace.retained,``Program.BankListingPlace.early,
+      ``Program.BankListingPlace.setup,``Program.BankListingPlace.marketSame,
+      ``Program.BankListingRead.terms,``Program.BankListingRead.readback,
+      ``Program.BankListingImage.dest,``Program.BankListingImage.result,
+      ``Program.BankListingDecision.parsed,``Program.BankListingDecision.balance,
+      ``Program.BankListingDecision.commit,``Program.BankListingDecision.decision,
+      ``Program.BankListingRent.plan,``Program.BankListingRent.settled,
+      ``Program.BankListingRent.final,``Program.BankListingSigned.refused,
+      ``Program.BankListingSigned.complete,``Program.BankListingSigned.settled] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

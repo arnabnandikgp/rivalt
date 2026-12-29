@@ -654,6 +654,18 @@ The source proof requires valid serialization and aliases, passive clearing reco
 
 The [118 baseline cases](#isolated-position-creation) and [40 layout cases](#account-creation-across-the-signed-input) matched both schema-7 local-unified banks, the host and Python. Layouts included five commits and 35 refusals with repeated controls. Peaks were 1,457 bytes, ten keys, 4,411 Rust CU and 6,595 Lean CU.
 
+### Listing across the signed input
+
+[BankListingStart](program/BankListingStart.lean) derives six original accounts, two fresh writable destinations and the protocol and domain headers. [Admission](program/BankListingDecision.lean) requires the governance signer, writable domain, derived market and state and enough rent for both. The signed prefix contains a four-byte identifier and one eligibility byte after the discriminator. The receiver follows the full instruction. A listing covers only its specified market.
+
+[BankCreationCarry](program/BankCreationCarry.lean) preserves the second destination and System metadata after the first payment. [BankListingMap](program/BankListingMap.lean) proves that replacing the seed tag in the reused array preserves the destination key and rent schedule. The second allocation uses the remaining payer budget. The second call may reuse scratch above its current stack pointer, so the memory contract starts at the original scratch boundary. [Readback](program/BankListingRead.lean) proves that the first balance and 83 zero bytes survive the second allocation and that the signed fields and domain bytes are still available.
+
+[BankListingSigned.complete and refused](program/BankListingSigned.lean) cover the signed entry through both allocations, the 6007 flag or counter check, 6010 on overflow, and rollback. A commit increments the domain counter once, stores the two linked accounts at 83 and 51 bytes and initializes the state revision to one. [The write proof](program/BankListingImage.lean) covers all three images, both new headers, no events and unchanged memory above scratch outside the specified writes. No position, funded clearing allocation or claim changes. [Rent settlement](program/BankListingRent.lean) accounts for both charges in order and reverses both on a positive sub-exempt payer remainder.
+
+The proof assumes valid serialization, canonical aliases, passive clearing data, the clearing ID, 848 bytes of scratch, agreed address responses, System creation and memory contracts, supported rent, separate fees and an initially exempt empty System payer. The exact CPI buffers, priority among simultaneous faults, native execution and binary certification remain open.
+
+The [52 baseline cases](#market-listing) and [66 layout cases](#account-creation-across-the-signed-input) matched both schema-7 local-unified banks, host and Python. The layouts included five commits and 61 refusals with repeated controls. Peaks were 1,493 bytes, eleven keys, 5,879 Rust CU and 11,186 Lean CU.
+
 ### Registry across the signed input
 
 [BankRegWire](program/BankRegWire.lean) selects the schema-7 `local-unified` rule by the eight signed discriminator bytes. Directory root, child, page and cross registration require four accounts. The residual requires five and the position record six. [BankRegTerms](program/BankRegTerms.lean) recovers the arguments from the 11-, 17-, 16- and 8-byte prefixes including signed page bits. Every route locates the receiver after the entire instruction, including any suffix. Missing declared accounts take priority over short arguments on these selectors. Both refuse before allocation.
