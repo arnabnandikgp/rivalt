@@ -1,6 +1,6 @@
 """Independent local mark and funding setup receipts on canonical schema-7 inputs.
 
-Use the fixture's address witnesses and common slot/time. Compute all
+Use the fixture's address witnesses and separate slot and time. Compute all
 integer comparisons at full precision and emit the expected bank projection.
 """
 import json
@@ -37,7 +37,8 @@ def receipt(bank):
     m, st, r = d + 1, d + 2, d + 3
     market, state, risk = raw[m], raw[st], raw[r]
     domain, mid = raw[d][10:12], market[42:46]
-    now = int(bank["slot"])
+    current_slot = int(bank["slot"])
+    now = int(bank["unixTime"])
     revision = word(state, 42)
     attempts, events = [], []
 
@@ -117,7 +118,7 @@ def receipt(bank):
         seq, slot, time = word(f, 46), word(f, 86), signed(f, 94)
         require(f[8] == 1 and f[42:46] == mid and seq > 0 and 0 < price <= 10**15, 6016)
         require(BPS * confidence <= price * cap, 6017)
-        require(0 <= now - slot <= 4000 and 0 <= now - time <= 600 and time >= 0, 6018)
+        require(0 <= current_slot - slot <= 4000 and 0 <= now - time <= 600 and time >= 0, 6018)
         require(slot >= word(risk, 119) and time >= signed(risk, 127), 6018)
         prior = word(risk, 111)
         if prior:
@@ -128,7 +129,7 @@ def receipt(bank):
         risk[169:181] = struct.pack("<Q", revision) + market[79:83]
         struct.pack_into("<Q", risk, 230, counter + 1)
         event = tag("event", "RiskSnapshotUpdated") + bytes([7]) + keys[d] + mid + src
-        event += struct.pack("<QQqQ", seq, slot, time, now) + f[54:86]
+        event += struct.pack("<QQqQ", seq, slot, time, current_slot) + f[54:86]
         events.append(list(event + struct.pack("<QQQ", revision, counter + 1, word(risk, 214))))
         if kind == "retain":
             check(4, "MarketFunding", 283, b"fund", mid)
@@ -139,7 +140,7 @@ def receipt(bank):
             off = 67 + 4*n
             if now <= signed(risk, 205):
                 struct.pack_into("<16sqq32sQ", fund, off, f[54:70], time, now, src, seq)
-            struct.pack_into("<qQ", fund, off + 72, now, now)
+            struct.pack_into("<qQ", fund, off + 72, now, current_slot)
 
     try:
         if init:

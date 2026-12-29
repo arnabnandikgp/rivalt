@@ -37,6 +37,7 @@ structure Bank where
   hashInput : Bytes
   digest : Bytes
   slot : Nat
+  unixTime : Int
   funds : List UInt64
   base : Nat
   rate : Nat
@@ -53,7 +54,7 @@ def fixture (b : Bank) : Except String Json := do
   let r : Runtime := ⟨asKey b.clearing, asKey b.token, fun _ _ => none⟩
   let lookup : Derive := fun seeds =>
     (b.pdas.find? (fun w => w.seeds == seeds)).map (fun w => (asKey w.address,w.bump))
-  let e : Env := ⟨r,lookup,⟨b.slot,b.slot⟩⟩
+  let e : Env := ⟨r,lookup,⟨b.slot,b.unixTime⟩⟩
   let xs := b.accounts.map ofImage
   let hash : Registry.Digest := fun s =>
     if s == b.hashInput && b.digest.length == 2 then some (UInt16.ofNat (decode b.digest)) else none

@@ -80,3 +80,4 @@ import BankObsolete
 import BankActiveInput
 import BankActivationCodes
 import BankObservationDecision
+import BankObservationReceipt

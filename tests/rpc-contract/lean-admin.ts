@@ -37,6 +37,9 @@ assert(
     .split("\n")
     .includes(hash + "  rivalt_v03_clearing.so"),
 );
+const refreshOnly = process.argv[4] === "--refresh";
+if (refreshOnly) assert.equal(process.argv.length, 5);
+const refreshSelectors = ["60ffdabee3fd6908", "1699f1d81ee293cc"];
 const activationOnly = process.argv[4] === "--activation";
 if (activationOnly) assert.equal(process.argv.length, 5);
 const governanceOnly = process.argv[4] === "--governance";
@@ -82,13 +85,12 @@ const programs = [
   },
   {
     name: "observe",
-    path: revisionsOnly ? process.argv[5] : process.argv[6],
-    selectors: [
-      "3904a8751c647bec",
-      "f211ec4865fe2de8",
-      "60ffdabee3fd6908",
-      "1699f1d81ee293cc",
-    ],
+    path: refreshOnly
+      ? process.argv[3]
+      : revisionsOnly
+        ? process.argv[5]
+        : process.argv[6],
+    selectors: ["3904a8751c647bec", "f211ec4865fe2de8", ...refreshSelectors],
   },
   {
     name: "activate",
@@ -114,6 +116,7 @@ for (const { name, path, selectors } of programs) {
     assert(!routes.has(selector), "duplicate Lean selector " + selector);
     routes.set(selector, name);
   }
+  if (refreshOnly && name !== "observe") continue;
   if (activationOnly && name !== "activate") continue;
   if (governanceOnly && name !== "govern") continue;
   if (revisionsOnly && !["govern", "observe", "activate"].includes(name))
@@ -126,6 +129,7 @@ for (const { name, path, selectors } of programs) {
   );
   binaries.set(name, binary);
 }
+if (refreshOnly) assert(binaries.has("observe"));
 if (activationOnly) assert(binaries.has("activate"));
 if (governanceOnly) assert(binaries.has("govern"));
 if (revisionsOnly) assert.equal(binaries.size, 3);
@@ -368,6 +372,7 @@ const referenceRows: Partial<Record<BankName, ReferenceRow[]>> = {
   create: creationRows,
 };
 type Options = {
+  clock?: { slot: number; unixTime: number };
   carry?: Map<Address, ReadonlyUint8Array>;
   budget?: bigint;
   rentFailure?: boolean;
@@ -396,12 +401,15 @@ type Options = {
   nextMarket?: number;
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
-  if (revisionsOnly !== Boolean(o.carry)) return;
-  if (governanceOnly || activationOnly) {
+  if (!refreshOnly && revisionsOnly !== Boolean(o.carry)) return;
+  if (refreshOnly || governanceOnly || activationOnly) {
     const tag = Buffer.from(ix.data ?? [])
       .subarray(0, 8)
       .toString("hex");
-    if (routes.get(tag) !== (governanceOnly ? "govern" : "activate")) return;
+    if (refreshOnly) {
+      if (!refreshSelectors.includes(tag)) return;
+    } else if (routes.get(tag) !== (governanceOnly ? "govern" : "activate"))
+      return;
   }
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
   svm.addProgram(program, elf);
@@ -412,7 +420,9 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
       lamports(signer === gov ? (o.budget ?? 1_000_000_000n) : 1_000_000_000n),
     );
   const clock = svm.getClock();
-  clock.slot = clock.unixTimestamp = BigInt(now);
+  const { slot, unixTime } = o.clock ?? { slot: now, unixTime: now };
+  clock.slot = BigInt(slot);
+  clock.unixTimestamp = BigInt(unixTime);
   svm.setClock(clock);
   const created = o.create ?? [];
   function put(
@@ -600,7 +610,8 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
           Buffer.from(a.address).equals(Buffer.from(p.address)),
         ),
     ),
-    slot: now,
+    slot,
+    unixTime,
   };
   const initial = indices.map((i) => svm.getAccount(keys[i]));
   const selector = Buffer.from(instructionData.slice(0, 8)).toString("hex");
@@ -2291,6 +2302,105 @@ for (const profile of [1, 2])
       },
     });
   }
+if (refreshOnly) {
+  const input = { domain, market, marketState, risk, feed };
+  const clock = { slot: 50000, unixTime: now };
+  for (const profile of [1, 2]) {
+    const ix =
+      profile === 1
+        ? c.getRefreshRiskSnapshotInstruction(input)
+        : c.getRefreshFundingMarkInstruction({ ...input, funding });
+    const edges: Options[] = [
+      { mark: { slot: 46000n, time: 9400n } },
+      { mark: { slot: 45999n }, error: 6018 },
+      { mark: { time: 9399n }, error: 6018 },
+      { mark: { slot: 50001n }, error: 6018 },
+      // Multiple simultaneous failures, with a full risk sequence.
+      { mark: { price: 0n, confidence: high, time: -1n }, error: 6016 },
+      { mark: { confidence: high, time: -1n }, error: 6017 },
+      { mark: { sequence: 3n }, error: 6018 },
+      { error: 6010 },
+    ];
+    for (const [i, edge] of edges.entries()) {
+      await compare(`refresh-clock-${profile}-${i}`, ix, {
+        clock,
+        snapshot: {
+          profile,
+          publishSlot: 45900n,
+          publishTime: 9300n,
+          sequence: i < 4 ? 4n : high,
+        },
+        mark: { slot: 50000n, ...edge.mark },
+        error: edge.error,
+      });
+    }
+  }
+
+  // Carry both images across a boundary. Each step uses fresh signed banks.
+  const ix = c.getRefreshFundingMarkInstruction({ ...input, funding });
+  for (const count of [1, 16, 32]) {
+    const carry = new Map<Address, ReadonlyUint8Array>([
+      [
+        risk,
+        c.getMarketRiskEntryEncoder().encode({
+          ...riskData,
+          profile: 2,
+          publishTime: 9900n,
+          nextFundingTime: BigInt(now),
+          sequence: high - 3n,
+          settlementStatus: 1,
+          defaultEpoch: 1n,
+          isolatedDefault: true,
+        }),
+      ],
+      [
+        funding,
+        paddedFunding({
+          ...fundingData,
+          makers: Array.from({ length: count }, (_, i) => i + 1),
+        }),
+      ],
+    ]);
+    const step = async (
+      label: string,
+      offset: number,
+      sequence: bigint,
+      error?: number,
+    ) => {
+      const slot = clock.slot + offset * 3;
+      const unixTime = clock.unixTime + offset;
+      await compare(`refresh-boundary-${count}-${label}`, ix, {
+        clock: { slot, unixTime },
+        carry,
+        mark: {
+          slot: BigInt(slot - 1),
+          time: BigInt(unixTime - 1),
+          sequence,
+          price: markData.price + sequence,
+          confidence: error === 6017 ? high : markData.confidence,
+        },
+        error,
+      });
+    };
+    await step("before", -1, 4n);
+    await step("duplicate", -1, 4n, 6018);
+    await step("at", 0, 5n);
+    await step("confidence", 1, 6n, 6017);
+    await step("after", 1, 6n);
+    await step("exhausted", 2, 7n, 6010);
+    const f = c.getMarketFundingDecoder().decode(carry.get(funding)!);
+    assert.equal(f.boundarySequence, 5n);
+    assert.equal(f.boundaryPrice, markData.price + 5n);
+    assert.equal(f.boundaryPublished, BigInt(now - 1));
+    assert.equal(f.boundaryAccepted, BigInt(now));
+    assert.equal(f.latestAccepted, BigInt(now + 1));
+    assert.equal(f.latestAcceptedSlot, BigInt(clock.slot + 3));
+    const r = c.getMarketRiskEntryDecoder().decode(carry.get(risk)!);
+    assert.equal(r.sequence, high);
+    assert.equal(r.sourceSequence, 6n);
+    assert.equal(r.isolatedDefault, true);
+  }
+}
 const [insurance, ib] = await pda("ins", u32(3));
 const [fees, feesBump] = await pda("fee", u32(3), u16(0));
 const [budget, bb] = await pda("exposure_cap", u32(3), u16(0));
@@ -3704,6 +3814,7 @@ for (const side of [-1n, 1n]) {
   });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
+if (refreshOnly) assert.equal(observationRows.length, 58 + 157 + 2 * 8 + 3 * 6);
 if (activationOnly) assert.equal(activationRows.length, 74 + 6 + 8 + 10);
 if (governanceOnly) assert.equal(governanceRows.length, 89 + 6 + 16);
 if (revisionsOnly) {
@@ -3722,6 +3833,7 @@ for (const [model, rows] of [
   ["create_receipts", creationRows],
 ] as const) {
   if (
+    (refreshOnly && model !== "observation") ||
     (activationOnly && model !== "activation") ||
     (governanceOnly && model !== "governance") ||
     (revisionsOnly &&

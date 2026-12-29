@@ -233,7 +233,12 @@ run_cmd do
             `BankActiveRule,`BankActivation,`BankActivationClock,
             `BankActivationLimit,`BankActivationResult,`BankActivationCodes,
             `BankFeedFrame,`BankObservation,`BankObservationReader,
-            `BankObservationSource,`BankObservationBank,`BankObservationDecision].contains mod do continue
+            `BankObservationSource,`BankObservationBank,`BankObservationDecision,
+            `BankObservationInputs,`BankObservationFunding,`BankObservationFeed,
+            `BankObservationRequired,`BankObservationBody,`BankObservationRoute,
+            `BankObservationRuntime,`BankObservationComplete,`BankObservationQuiet,
+            `BankObservationApproval,`BankObservationPublish,`BankObservationRetention,
+            `BankObservationReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1486,6 +1491,23 @@ run_cmd do
       ``Program.BankObservationSource.instruction,``Program.BankObservationBank.plain,
       ``Program.BankObservationBank.funded,``Program.BankObservationBank.committed,
       ``Program.BankObservationDecision.decision,``Program.BankObservationDecision.refused,
-      ``Program.BankObservationDecision.receipt] do
+      ``Program.BankObservationDecision.receipt,
+      ``Program.BankObservationInputs.domain,``Program.BankObservationInputs.checks,
+      ``Program.BankObservationFunding.fundKeyFrame,``Program.BankObservationFunding.checked,
+      ``Program.BankObservationFeed.inspected,``Program.BankObservationFeed.feed,
+      ``Program.BankObservationRequired.distinct,``Program.BankObservationRequired.valid,
+      ``Program.BankObservationRequired.prefixBody,``Program.BankObservationRequired.required,
+      ``Program.BankObservationBody.records,``Program.BankObservationBody.body,
+      ``Program.BankObservationRoute.other,``Program.BankObservationRoute.bad5,
+      ``Program.BankObservationRoute.bad6,``Program.BankObservationRoute.malformed,
+      ``Program.BankObservationRuntime.links,``Program.BankObservationComplete.accepted,
+      ``Program.BankObservationComplete.iff_request,``Program.BankObservationComplete.rollback,
+      ``Program.BankObservationComplete.duplicate,``Program.BankObservationQuiet.inputs,
+      ``Program.BankObservationQuiet.funding,``Program.BankObservationQuiet.oracle,
+      ``Program.BankObservationApproval.compareKeys,``Program.BankObservationApproval.approve,
+      ``Program.BankObservationPublish.save,``Program.BankObservationPublish.emit,
+      ``Program.BankObservationPublish.quiet,``Program.BankObservationPublish.plain,
+      ``Program.BankObservationRetention.afterPublish,``Program.BankObservationRetention.funded,
+      ``Program.BankObservationReceipt.quiet,``Program.BankObservationReceipt.receipt] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
