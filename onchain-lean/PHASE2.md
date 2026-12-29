@@ -600,6 +600,8 @@ The proof assumes separated images, lookup agreement, rent and System contracts,
 
 ### Governance program
 
+**Open under [F040](audit/FINDINGS.md#f040--governance-argument-prefixes).** The current contract requires exact argument lengths. A separate signed suffix comparison found differences for all four selectors. The results below retain their original input scope.
+
 [GovernContract](Venue/GovernContract.lean) specifies authorization from governance signature through protocol, domain, role or market, state and any required risk record. The host engine commits exactly the specified revisions, writes and ordered event bytes or preserves the input images. This uses the same PDA, clock and privilege assumptions as the other host rules. `notify` remains the shared event encoder. The [program check](program/check-engine.sh) also imports the LeanSVM source used for the signed comparison. The following results are conditional on the stated memory and context assumptions.
 
 | Program decision | Source agreement | Remaining premises |

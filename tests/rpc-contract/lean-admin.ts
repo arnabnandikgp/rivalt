@@ -50,7 +50,8 @@ if (refreshOnly) assert.equal(process.argv.length, 5);
 const refreshSelectors = ["60ffdabee3fd6908", "1699f1d81ee293cc"];
 const activationOnly = process.argv[4] === "--activation";
 if (activationOnly) assert.equal(process.argv.length, 5);
-const governanceOnly = process.argv[4] === "--governance";
+const prefixesOnly = process.argv[4] === "--governance-prefixes";
+const governanceOnly = prefixesOnly || process.argv[4] === "--governance";
 if (governanceOnly) assert.equal(process.argv.length, 5);
 const revisionsOnly = process.argv[4] === "--revisions";
 if (revisionsOnly) assert.equal(process.argv.length, 7);
@@ -418,6 +419,7 @@ type Options = {
   nextMarket?: number;
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
+  if (prefixesOnly && !name.startsWith("prefix-")) return;
   if (fundingCodesOnly && !name.startsWith("funding-code-")) return;
   if (
     !refreshOnly &&
@@ -1579,7 +1581,51 @@ await compare(
   }),
   { snapshot: { marketId: 4 }, error: 6004 },
 );
-if (governanceOnly) {
+if (prefixesOnly) {
+  // A 17-byte status plus 35 bytes has the size of a configuration.
+  // Keep the original selector and full signed data on both banks.
+  const requests: [string, Instruction, Options][] = [
+    ["renew", c.getUpdateRoleInstruction({ ...authority, role, expiry: BigInt(now) + 1n }), {}],
+    ["revoke", c.getUpdateRoleInstruction({ ...authority, role, expiry: 0n }), {}],
+    ["expired", c.getUpdateRoleInstruction({ ...authority, role, expiry: BigInt(now) }), { error: 6001 }],
+    ["status", c.getSetMarketStatusInstruction({ ...terms, revision: 5n, status: 1 }), { status: 0 }],
+    ["stale", c.getSetMarketStatusInstruction({ ...terms, revision: 4n, status: 1 }), { status: 0, error: 6007 }],
+  ];
+  for (const status of [0, 1]) {
+    requests.push([
+      "configure-" + status,
+      c.getConfigureMarketInstruction({
+        ...terms,
+        revision: 5n,
+        riskFeed: key(1),
+        initialBps: 1000,
+        maintenanceBps: 500,
+      }),
+      { status, error: status === 0 ? undefined : 6007 },
+    ]);
+  }
+  for (const maintenanceBps of [600, 500]) {
+    requests.push([
+      "maintenance-" + maintenanceBps,
+      c.getReviseMarketMaintenanceInstruction({
+        ...terms,
+        risk,
+        expectedRevision: 5n,
+        maintenanceBps,
+      }),
+      { error: maintenanceBps === 500 ? 6007 : undefined },
+    ]);
+  }
+  for (const [name, ix, setup] of requests) {
+    assert(ix.data);
+    for (const size of [0, 1, 18, 35, 128, 1024]) {
+      const data = new Uint8Array(ix.data.length + size);
+      data.set(ix.data);
+      if (size > 1) data.fill(0xa5, ix.data.length);
+      await compare(`prefix-${name}-${size}`, { ...ix, data }, setup);
+    }
+  }
+} else if (governanceOnly) {
   const revise = c.getReviseMarketMaintenanceInstruction({
     ...terms,
     risk,
@@ -4337,7 +4383,10 @@ if (closingOnly) {
 }
 if (refreshOnly) assert.equal(observationRows.length, 58 + 157 + 2 * 8 + 3 * 6);
 if (activationOnly) assert.equal(activationRows.length, 74 + 6 + 8 + 10);
-if (governanceOnly) assert.equal(governanceRows.length, 89 + 6 + 16);
+if (prefixesOnly) {
+  assert.equal(governanceRows.length, 9 * 6);
+  assert.equal(governanceOutputs.size, 5 * 6);
+} else if (governanceOnly) assert.equal(governanceRows.length, 89 + 6 + 16);
 if (revisionsOnly) {
   assert.equal(governanceRows.length, 12);
   assert.equal(observationRows.length, 16);
