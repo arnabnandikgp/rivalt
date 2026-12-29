@@ -37,6 +37,8 @@ assert(
     .split("\n")
     .includes(hash + "  rivalt_v03_clearing.so"),
 );
+const samplesOnly = process.argv[4] === "--samples";
+if (samplesOnly) assert.equal(process.argv.length, 5);
 const closingOnly = process.argv[4] === "--closing";
 if (closingOnly) assert.equal(process.argv.length, 6);
 const refreshOnly = process.argv[4] === "--refresh";
@@ -105,7 +107,11 @@ const programs = [
   },
   {
     name: "fund",
-    path: closingOnly ? process.argv[5] : process.argv[8],
+    path: samplesOnly
+      ? process.argv[3]
+      : closingOnly
+        ? process.argv[5]
+        : process.argv[8],
     selectors: ["c892b17019654b2d", "8151b8bf3ae0955a"],
   },
   { name: "release", path: process.argv[9], selectors: ["f96b4c0e25a8a165"] },
@@ -118,6 +124,7 @@ for (const { name, path, selectors } of programs) {
     assert(!routes.has(selector), "duplicate Lean selector " + selector);
     routes.set(selector, name);
   }
+  if (samplesOnly && name !== "fund") continue;
   if (closingOnly && name !== "observe" && name !== "fund") continue;
   if (refreshOnly && name !== "observe") continue;
   if (activationOnly && name !== "activate") continue;
@@ -132,6 +139,7 @@ for (const { name, path, selectors } of programs) {
   );
   binaries.set(name, binary);
 }
+if (samplesOnly) assert(binaries.has("fund"));
 if (closingOnly) assert.equal(binaries.size, 2);
 if (refreshOnly) assert(binaries.has("observe"));
 if (activationOnly) assert(binaries.has("activate"));
@@ -405,7 +413,10 @@ type Options = {
   nextMarket?: number;
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
-  if (!refreshOnly && (revisionsOnly || closingOnly) !== Boolean(o.carry))
+  if (
+    !refreshOnly &&
+    (revisionsOnly || closingOnly || samplesOnly) !== Boolean(o.carry)
+  )
     return;
   if (refreshOnly || governanceOnly || activationOnly) {
     const tag = Buffer.from(ix.data ?? [])
@@ -2876,6 +2887,106 @@ const reporterData = {
   expiry: 10001n,
   enabled: 1,
 };
+if (samplesOnly) {
+  // Every attempt has its own signed bank. Only the accepted accumulator
+  // data crosses attempts. The role variants are alternate input fixtures.
+  for (const compressed of [true, false]) {
+    const hold = compressed ? 10 : 60;
+    const period = compressed ? 60 : 3600;
+    for (const count of [1, 32]) {
+      for (const gap of [hold - 1, hold, hold + 1]) {
+        const prefix = `history-${period}-${count}-${gap}`;
+        const carry = new Map<Address, ReadonlyUint8Array>([
+          [accumulator, c.getFundingAccumulatorEncoder().encode(previous)],
+        ]);
+        const cfg = paddedFunding({
+          ...fundingData,
+          compressed,
+          makers: Array.from({ length: count }, (_, i) => i + 1),
+        });
+        const read = () =>
+          c.getFundingAccumulatorDecoder().decode(carry.get(accumulator)!);
+        const attempt = async (
+          name: string,
+          sequence: bigint,
+          offset: number,
+          slotDelta: number,
+          timeDelta: number,
+          error?: number,
+          role: Partial<typeof reporterData> = {},
+        ) => {
+          const ix = c.getSamplePremiumInstruction({
+            reporter: governance,
+            domain,
+            market,
+            marketState,
+            role: reporterRole,
+            risk,
+            funding,
+            accumulator,
+            ...prices,
+            sequence,
+            observedSlot: BigInt(49998 + slotDelta),
+            observedTime: BigInt(now - 2 + timeDelta),
+          });
+          await compare(prefix + "-" + name, ix, {
+            error,
+            carry,
+            clock: { slot: 50000 + 2 * offset, unixTime: now + offset },
+            snapshot: {
+              profile: 2,
+              publishSlot: 49996n,
+              publishTime: BigInt(now - 4),
+              nextFundingTime: BigInt(now + period - 5),
+            },
+            records: [
+              [funding, cfg],
+              [
+                reporterRole,
+                c.getRoleEncoder().encode({
+                  ...reporterData,
+                  expiry: BigInt(now + gap + 2),
+                  ...role,
+                }),
+              ],
+            ],
+          });
+        };
+        await attempt("initial", 0n, 0, 0, 0);
+        const first = read();
+        assert.equal(first.sequence, 1n);
+        assert.equal(first.acceptedAt, BigInt(now));
+        assert.equal(first.coverage, 0);
+        assert.notEqual(first.lastRate, 0n);
+        await attempt("same-acceptance", 1n, 0, 1, 1, 6031);
+        await attempt("old-sequence", 0n, gap, 1, 1, 6031);
+        await attempt("same-slot", 1n, gap, 0, 1, 6031);
+        await attempt("same-time", 1n, gap, 1, 0, 6031);
+        await attempt("old-slot", 1n, gap, -1, 1, 6031);
+        await attempt("old-time", 1n, gap, 1, -1, 6031);
+        await attempt("expired", 1n, gap, 1, 1, 6001, {
+          expiry: BigInt(now + gap),
+        });
+        await attempt("disabled", 1n, gap, 1, 1, 6001, { enabled: 0 });
+        assert.deepEqual(read(), first);
+        // Identical depth and digest are allowed once both clocks advance.
+        await attempt("next", 1n, gap, 1, 1);
+        const second = read();
+        assert.equal(second.sequence, 2n);
+        assert.equal(second.coverage, Math.min(gap, hold));
+        assert.equal(second.integral, BigInt(second.coverage) * first.lastRate);
+        assert.equal(second.observedSlot, 49999n);
+        assert.equal(second.observedTime, BigInt(now - 1));
+        await attempt("old-again", 1n, gap + 1, 2, 2, 6031);
+        await attempt("third", 2n, gap + 1, 2, 2);
+        const third = read();
+        assert.equal(third.sequence, 3n);
+        assert.equal(third.coverage, second.coverage + 1);
+        assert.equal(third.integral, second.integral + second.lastRate);
+      }
+    }
+  }
+}
 // Reporter time and slot are independent. Check each comparison against
 // the clock, oracle, newest accepted mark and previous nonempty report.
 const publicationCases: {
@@ -3920,6 +4031,10 @@ for (const side of [-1n, 1n]) {
   });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
+if (samplesOnly) {
+  assert.equal(fundingRows.length, 144);
+  assert.equal(results.length, 144);
+}
 if (closingOnly) {
   assert.equal(observationRows.length, 48);
   assert.equal(fundingRows.length, 64);
@@ -3944,6 +4059,7 @@ for (const [model, rows] of [
   ["create_receipts", creationRows],
 ] as const) {
   if (
+    (samplesOnly && model !== "funding_receipts") ||
     (closingOnly && model !== "observation" && model !== "funding_receipts") ||
     (refreshOnly && model !== "observation") ||
     (activationOnly && model !== "activation") ||

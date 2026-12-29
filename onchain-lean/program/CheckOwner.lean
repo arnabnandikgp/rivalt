@@ -252,7 +252,12 @@ run_cmd do
             `BankFundRuntime,`BankFinalDecision,`BankWideTrace,
             `BankFundTrace,`BankFundIntegral,`BankFundAttempt,
             `BankFinalLog,`BankFinalClose,`BankFinalStage,
-            `BankFinalFinish,`BankFinalReceipt].contains mod do continue
+            `BankFinalFinish,`BankFinalReceipt,
+            `BankSampleScratch,`BankSampleForm,`BankSampleBody,
+            `BankSampleRuntime,`BankSampleLink,`BankSampleDecision,
+            `BankSampleTrace,`BankSamplePublish,`BankSampleReceipt,
+            `BankSampleWords,`BankSampleProgress,`BankSampleHistory,
+            `BankSamplePair,`BankFunding].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1576,6 +1581,26 @@ run_cmd do
       ``Program.BankFinalStage.wordThen,``Program.BankFinalStage.reserve,
       ``Program.BankFinalStage.run,``Program.BankFinalFinish.timed,
       ``Program.BankFinalFinish.quiet,``Program.BankFinalReceipt.selected,
-      ``Program.BankFinalReceipt.quiet,``Program.BankFinalReceipt.receipt] do
+      ``Program.BankFinalReceipt.quiet,``Program.BankFinalReceipt.receipt,
+      ``Program.BankSampleScratch.configuration,``Program.BankSampleScratch.keysFrame,
+      ``Program.BankSampleScratch.accounts,``Program.BankSampleForm.bad8,
+      ``Program.BankSampleForm.malformed,``Program.BankSampleForm.distinct,
+      ``Program.BankSampleBody.reporter,``Program.BankSampleBody.required,
+      ``Program.BankSampleBody.allowed,``Program.BankSampleRuntime.clock,
+      ``Program.BankSampleRuntime.table,``Program.BankSampleRuntime.images,
+      ``Program.BankSampleLink.order,``Program.BankSampleLink.linked,
+      ``Program.BankSampleDecision.result,``Program.BankSampleDecision.accepted,
+      ``Program.BankSampleDecision.iff_request,``Program.BankSampleDecision.rollback,
+      ``Program.BankSampleTrace.admission,``Program.BankSampleTrace.reporter,
+      ``Program.BankSampleTrace.report,``Program.BankSampleTrace.deviation,
+      ``Program.BankSampleTrace.premium,``Program.BankSamplePublish.emit,
+      ``Program.BankSamplePublish.sample,``Program.BankSamplePublish.quiet,
+      ``Program.BankSampleReceipt.quiet,``Program.BankSampleReceipt.receipt,
+      ``Program.BankSampleWords.increment,``Program.BankSampleWords.fields,
+      ``Program.BankSampleProgress.previous,``Program.BankSampleProgress.progress,
+      ``Program.BankSampleHistory.history,``Program.BankSampleHistory.words,
+      ``Program.BankSampleHistory.observed,``Program.BankSamplePair.advances,
+      ``Program.BankSamplePair.refusal,``Program.BankFunding.decision,
+      ``Program.BankFunding.receipt,``Program.BankFunding.duplicate] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
