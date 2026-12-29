@@ -238,7 +238,11 @@ run_cmd do
             `BankObservationRequired,`BankObservationBody,`BankObservationRoute,
             `BankObservationRuntime,`BankObservationComplete,`BankObservationQuiet,
             `BankObservationApproval,`BankObservationPublish,`BankObservationRetention,
-            `BankObservationReceipt].contains mod do continue
+            `BankObservationReceipt,
+            `BankBoundary,`BankBoundaryWrite,`BankBoundaryReceipt,
+            `BankBoundaryPair,`BankObservationPrice,`BankObservationTime,
+            `BankObservationResult,`BankObservationMark,`BankObservationOutcome,
+            `BankObservationCodes].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1508,6 +1512,18 @@ run_cmd do
       ``Program.BankObservationPublish.save,``Program.BankObservationPublish.emit,
       ``Program.BankObservationPublish.quiet,``Program.BankObservationPublish.plain,
       ``Program.BankObservationRetention.afterPublish,``Program.BankObservationRetention.funded,
-      ``Program.BankObservationReceipt.quiet,``Program.BankObservationReceipt.receipt] do
+      ``Program.BankObservationReceipt.quiet,``Program.BankObservationReceipt.receipt,
+      ``Program.BankBoundary.sameDeadline,``Program.BankBoundary.snapshotSize,
+      ``Program.BankBoundary.stampSize,``Program.BankBoundaryWrite.stored,
+      ``Program.BankBoundaryReceipt.committed,``Program.BankBoundaryReceipt.late,
+      ``Program.BankBoundaryReceipt.timely,``Program.BankBoundaryPair.pair,
+      ``Program.BankObservationPrice.checked,``Program.BankObservationTime.time,
+      ``Program.BankObservationTime.source,``Program.BankObservationResult.approve,
+      ``Program.BankObservationResult.publish,``Program.BankObservationMark.chain,
+      ``Program.BankObservationMark.combine,``Program.BankObservationMark.classification,
+      ``Program.BankObservationOutcome.first,``Program.BankObservationOutcome.last,
+      ``Program.BankObservationOutcome.plain,``Program.BankObservationOutcome.funded,
+      ``Program.BankObservationCodes.accounts,``Program.BankObservationCodes.classification,
+      ``Program.BankObservationCodes.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
