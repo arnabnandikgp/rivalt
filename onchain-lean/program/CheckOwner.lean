@@ -261,7 +261,8 @@ run_cmd do
             `BankSampleValue,`BankSampleInterval,`BankHeldInterval,
             `BankCloseValue,`BankClosePolicy,`BankCloseHold,
             `BankEpochBook,`BankEpochAccumulator,`BankEpochStep,
-            `BankEpochReports,`BankFundReset,`BankEpochReset].contains mod do continue
+            `BankEpochReports,`BankFundReset,`BankEpochReset,
+            `BankFundContext,`BankFinalPrefix,`BankFinalRepeat].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1622,6 +1623,11 @@ run_cmd do
       ``Program.BankEpochStep.close,``Program.BankEpochReports.represented,
       ``Program.BankEpochReports.settlement,``Program.BankFundReset.zeroWindow,
       ``Program.BankFundReset.reset,``Program.BankFundReset.schedule,
-      ``Program.BankEpochReset.signedTime,``Program.BankEpochReset.reset] do
+      ``Program.BankEpochReset.signedTime,``Program.BankEpochReset.reset,
+      ``Program.BankFundContext.check,``Program.BankFundContext.ready,
+      ``Program.BankFundContext.branch,``Program.BankFinalPrefix.input,
+      ``Program.BankFinalPrefix.enter,``Program.BankFinalPrefix.refused,
+      ``Program.BankFinalRepeat.count,``Program.BankFinalRepeat.restored,
+      ``Program.BankFinalRepeat.replay] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

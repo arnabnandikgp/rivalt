@@ -4589,3 +4589,16 @@ import ProgramProofs
 #check @Program.BankEpochReset.signedTime
 #print Program.BankEpochReset.Reset
 #check @Program.BankEpochReset.reset
+#print Program.BankFundContext.context
+#check @Program.BankFundContext.check
+#print Program.BankFundContext.expected
+#check @Program.BankFundContext.ready
+#check @Program.BankFundContext.branch
+#print Program.BankFinalPrefix.Early
+#print Program.BankFinalPrefix.Admitted
+#check @Program.BankFinalPrefix.input
+#check @Program.BankFinalPrefix.enter
+#check @Program.BankFinalPrefix.refused
+#check @Program.BankFinalRepeat.count
+#check @Program.BankFinalRepeat.restored
+#check @Program.BankFinalRepeat.replay
