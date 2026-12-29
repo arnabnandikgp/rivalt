@@ -357,7 +357,9 @@ run_cmd do
             `BankCreationParent,`BankRiskLayoutStart,`BankRiskLayoutRead,
             `BankRiskLayoutIssue,`BankRiskLayoutDecision,`BankRiskLayoutSigned,
             `BankGrantStart,`BankGrantMap,`BankGrantRead,
-            `BankGrantIssue,`BankGrantDecision,`BankGrantSigned].contains mod do continue
+            `BankGrantIssue,`BankGrantDecision,`BankGrantSigned,
+            `BankIsoStart,`BankIsoShape,`BankIsoRead,
+            `BankIsoImage,`BankIsoDecision,`BankIsoSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2228,5 +2230,15 @@ run_cmd do
       ``Program.BankGrantDecision.afterClock,``Program.BankGrantDecision.rows,
       ``Program.BankGrantDecision.commit,``Program.BankGrantDecision.decision,
       ``Program.BankGrantSigned.refused,``Program.BankGrantSigned.complete,
-      ``Program.BankGrantSigned.settled] do
+      ``Program.BankGrantSigned.settled,
+      ``Program.BankIsoStart.unique,``Program.BankIsoStart.area,
+      ``Program.BankIsoShape.header,``Program.BankIsoShape.mapping,
+      ``Program.BankIsoShape.parsed,``Program.BankIsoShape.window,
+      ``Program.BankIsoShape.required,``Program.BankIsoRead.table,
+      ``Program.BankIsoRead.view,``Program.BankIsoRead.readback,
+      ``Program.BankIsoImage.header,``Program.BankIsoImage.size,
+      ``Program.BankIsoImage.store,``Program.BankIsoDecision.commit,
+      ``Program.BankIsoDecision.decision,``Program.BankIsoSigned.refused,
+      ``Program.BankIsoSigned.complete,``Program.BankIsoSigned.settled,
+      ``Program.BankIsoSigned.exhausted] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

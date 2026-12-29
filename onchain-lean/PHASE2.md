@@ -642,6 +642,18 @@ The proof assumes valid serialization, canonical aliases, the clearing ID, passi
 
 The [300 baseline cases](#role-grants) and [102 layout cases](#account-creation-across-the-signed-input) matched both schema-7 local-unified banks, the host and Python. Layouts included five commits and 97 refusals with repeated controls. Peaks were 1,529 bytes, eleven keys, 5,172 Rust CU and 11,385 Lean CU.
 
+### Isolated creation across the signed input
+
+[BankIsoShape](program/BankIsoShape.lean) derives the five original accounts and exact margin and market headers even though the System allocation precedes authorization in the Lean entry. [Readback](program/BankIsoRead.lean) recovers the 1,698-byte parent, 83-byte market, program identity and two signed sub-ID bytes. The writable signing owner pays for a fresh derived position. The parent must be open, match the owner, have mode and kind zero and share the market domain. Its serialized membership count must fit 16 slots.
+
+[BankIsoSigned.complete and refused](program/BankIsoSigned.lean) connect the signed decision to [the host rule and exact effects](program/BankIsoDecision.lean). Success increments the parent's child count and sequence once and initializes the 157-byte position at generation one with zero exposure. [The two account writes](program/BankIsoImage.lean) leave the rest of memory above scratch unchanged outside the payer word, destination and parent data. The exact parent image preserves unrelated bytes. There are no logs, changes to funded collateral or new claims. Rent is conserved.
+
+[BankIsoSigned.exhausted](program/BankIsoSigned.lean) proves 6011 for a full child count even if the sequence is also exhausted. With count room and no next sequence, the error is 6010 after the tentative count write. Both restore the initial visible state despite provisional creation. [Settlement](program/BankCreationRent.lean) checks the single rent charge, including reversal for a positive sub-exempt payer remainder.
+
+The source proof requires valid serialization and aliases, passive clearing records, the clearing ID, 616 bytes of scratch, the System creation and memory contract including 192 bytes available on return, address agreement including the stored and canonical margin bump, supported rent, separate fees and an initially exempt empty System payer. Native rollback, exact CPI buffers, simultaneous error priority and binary certification remain open.
+
+The [118 baseline cases](#isolated-position-creation) and [40 layout cases](#account-creation-across-the-signed-input) matched both schema-7 local-unified banks, the host and Python. Layouts included five commits and 35 refusals with repeated controls. Peaks were 1,457 bytes, ten keys, 4,411 Rust CU and 6,595 Lean CU.
+
 ### Registry across the signed input
 
 [BankRegWire](program/BankRegWire.lean) selects the schema-7 `local-unified` rule by the eight signed discriminator bytes. Directory root, child, page and cross registration require four accounts. The residual requires five and the position record six. [BankRegTerms](program/BankRegTerms.lean) recovers the arguments from the 11-, 17-, 16- and 8-byte prefixes including signed page bits. Every route locates the receiver after the entire instruction, including any suffix. Missing declared accounts take priority over short arguments on these selectors. Both refuse before allocation.
