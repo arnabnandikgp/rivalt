@@ -632,6 +632,16 @@ The proof assumes valid serialization, canonical aliases, the clearing ID, passi
 
 The [245 baseline cases](#risk-layout-creation) and [56 layout cases](#account-creation-across-the-signed-input) matched the schema-7 local-unified Rust and Lean banks, host and Python. Layouts included five commits and 51 refusals with repeated controls. Peaks were 1,473 bytes, ten keys, 4,628 Rust CU and 11,139 Lean CU.
 
+### Role grant across the signed input
+
+[BankGrantStart](program/BankGrantStart.lean) and [BankGrantMap](program/BankGrantMap.lean) recover the six original slots from the signed entry. Governance must sign and fund the fresh role. The protocol names that authority, the market belongs to the domain and System is last. The address uses the domain and market identifiers, role byte and 32-byte holder. [Readback](program/BankGrantRead.lean) derives the post-call domain key, market identifier and all three signed fields from the input. The 49-byte prefix includes an eight-byte expiry interpreted as a signed integer.
+
+[BankGrantSigned.complete and refused](program/BankGrantSigned.lean) prove both directions of [admission](program/BankGrantDecision.lean). A grant requires tag 1, 2 or 3, a nonzero holder and an expiry strictly later than the agreed clock. [An invalid grant](program/BankGrantIssue.lean) after allocation returns 6001. The common failure proof covers early and late errors with visible rollback. Success enables the exact 88-byte role, with no log or write above scratch outside the payer balance and destination. Rent is conserved. No clearing balances, claims or positions change.
+
+The proof assumes valid serialization, canonical aliases, the clearing ID, passive clearing data, 712 bytes of scratch, address correspondence, System creation and a valid aligned clock read after allocation. [Settlement](program/BankCreationRent.lean) assumes a supported rent schedule, an initially exempt empty System payer and separate fees. A sub-exempt positive remainder cancels the allocation. [F048](audit/FINDINGS.md#f048--role-grant-clock-read) limits syscall comparisons. Exact CPI buffers, simultaneous error priority and binary verification remain open.
+
+The [300 baseline cases](#role-grants) and [102 layout cases](#account-creation-across-the-signed-input) matched both schema-7 local-unified banks, the host and Python. Layouts included five commits and 97 refusals with repeated controls. Peaks were 1,529 bytes, eleven keys, 5,172 Rust CU and 11,385 Lean CU.
+
 ### Registry across the signed input
 
 [BankRegWire](program/BankRegWire.lean) selects the schema-7 `local-unified` rule by the eight signed discriminator bytes. Directory root, child, page and cross registration require four accounts. The residual requires five and the position record six. [BankRegTerms](program/BankRegTerms.lean) recovers the arguments from the 11-, 17-, 16- and 8-byte prefixes including signed page bits. Every route locates the receiver after the entire instruction, including any suffix. Missing declared accounts take priority over short arguments on these selectors. Both refuse before allocation.

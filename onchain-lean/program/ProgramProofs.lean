@@ -117,3 +117,4 @@ import BankProtocolSigned
 import BankMarginSigned
 import BankGenesisSigned
 import BankRiskLayoutSigned
+import BankGrantSigned

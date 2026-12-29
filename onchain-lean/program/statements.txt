@@ -51085,3 +51085,354 @@ fun s p xs len e keys x =>
       Program.CreateRent.Supported s.rent 64 →
         Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () t →
           Program.BankCreationRent.Projected s t p xs len input Program.BankCreateWire.Op.layout 3 64
+@[reducible] def Program.BankGrantStart.role : Venue.Wire.Bytes → UInt8 :=
+fun bs => Program.BankCreateTerms.u8 bs 8
+@[reducible] def Program.BankGrantStart.holder : Venue.Wire.Bytes → Venue.CashAccounts.Key :=
+fun bs => Program.FundReportInput.key32 bs 9
+@[reducible] def Program.BankGrantStart.expiry : Venue.Wire.Bytes → UInt64 :=
+fun bs => Program.BankCreateTerms.u64 bs 41
+@[reducible] def Program.BankGrantStart.listed : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p xs len =>
+  Program.CreateGrant.belongs (Program.CreateGrant.domainPtr p xs) (Program.CreateGrant.marketPtr p xs)
+    (Program.OwnerPair.program p xs len)
+def Program.BankGrantStart.Auth : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s t u p xs len =>
+  Program.GovernRoute.root p xs len s = LeanSVM.SvmStep.ok () t ∧
+    Program.BankGrantStart.listed p xs len t = LeanSVM.SvmStep.ok () u
+@[reducible] def Program.BankGrantStart.seeds : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → List (List UInt8) :=
+fun s p xs len =>
+  have bs := Program.BankCreateTerms.args s p xs len;
+  Program.CreateGrant.seeds (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3)
+    (Program.BankGrantStart.role bs) (Program.BankGrantStart.holder bs)
+@[reducible] def Program.BankGrantStart.scratch : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SvmState :=
+fun u p xs =>
+  Program.CreateGrant.args u (Program.CreateGrant.domainPtr p xs) (Program.CreateGrant.marketPtr p xs)
+    (Program.OwnerPair.message p xs)
+@[reducible] def Program.BankGrantStart.opened : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → UInt8 → Prop :=
+fun t u w p xs len b =>
+  Program.CreateSingle.Opened t (Program.BankGrantStart.scratch u p xs) w (Program.CreateGrant.payer p xs)
+    (Program.CreateGrant.dst p xs) (Program.CreateGrant.system p xs) (Program.OwnerPair.program p xs len)
+    (Program.CreateGrant.buf u) 5 88 b
+structure Program.BankGrantStart.Shape (xs : List LeanSVM.Verify.SerializedAccSpec) (pid : LeanSVM.Verify.Pubkey)
+  (len : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.BankGrantStart.Shape.fits : Program.BankCreateExtra.Fits xs len Program.BankCreateWire.Op.grant
+  Program.BankGrantStart.Shape.fresh : Program.BankCreateFresh.Valid xs 4 5
+  Program.BankGrantStart.Shape.parent : Program.BankParents.Parents xs pid
+  Program.BankGrantStart.Shape.market : Program.BankObserved.Field xs 3 83 pid
+constructor:
+  Program.BankGrantStart.Shape.mk {xs : List LeanSVM.Verify.SerializedAccSpec} {pid : LeanSVM.Verify.Pubkey}
+    {len : LeanSVM.Ptr} (fits : Program.BankCreateExtra.Fits xs len Program.BankCreateWire.Op.grant)
+    (fresh : Program.BankCreateFresh.Valid xs 4 5) (parent : Program.BankParents.Parents xs pid)
+    (market : Program.BankObserved.Field xs 3 83 pid) : Program.BankGrantStart.Shape xs pid len
+structure Program.BankGrantStart.Runtime (u w : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Venue.Governance.Env) : Prop
+number of parameters: 5
+fields:
+  Program.BankGrantStart.Runtime.call : Program.BankSetupMap.Call u w (Program.CreateGrant.payer p xs)
+      (Program.CreateGrant.dst p xs) 88
+  Program.BankGrantStart.Runtime.room : 40 < w.stackSp.toNat
+  Program.BankGrantStart.Runtime.aligned : w.stackSp.toNat % 8 = 0
+  Program.BankGrantStart.Runtime.time : w.unixTimestamp.toBitVec.toInt = e.clock.time
+constructor:
+  Program.BankGrantStart.Runtime.mk {u w : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env}
+    (call : Program.BankSetupMap.Call u w (Program.CreateGrant.payer p xs) (Program.CreateGrant.dst p xs) 88)
+    (room : 40 < w.stackSp.toNat) (aligned : w.stackSp.toNat % 8 = 0)
+    (time : w.unixTimestamp.toBitVec.toInt = e.clock.time) : Program.BankGrantStart.Runtime u w p xs e
+structure Program.BankGrantStart.Context (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Venue.Governance.Env)
+  (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+fields:
+  Program.BankGrantStart.Context.bank : Program.BankMarginStart.BankInput s p xs len e keys
+      Program.BankCreateWire.Op.grant
+  Program.BankGrantStart.Context.room : 712 ≤ s.stackSp.toNat
+  Program.BankGrantStart.Context.authority : Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len)
+        len →
+      Program.BankCreationAccess.Parents s p xs len e
+  Program.BankGrantStart.Context.market : Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len)
+        len →
+      ∀ (t : LeanSVM.SvmState),
+        Program.GovernRoute.root p xs len s = LeanSVM.SvmStep.ok () t →
+          Program.GovernCheck.Derives e (Program.BankAuthority.row s p xs 3)
+            [Venue.Creation.seed "market", Venue.Governance.field (Program.BankAuthority.row s p xs 3) 42 4]
+            (Program.GovernLookup.marketResult t (Program.CreateGrant.marketPtr p xs)
+              (Program.OwnerPair.program p xs len))
+  Program.BankGrantStart.Context.service : Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len)
+        len →
+      ∀ (t u : LeanSVM.SvmState),
+        Program.BankGrantStart.Auth s t u p xs len →
+          Program.BankRegSearch.Service t (Program.BankGrantStart.scratch u p xs) (Program.CreateGrant.payer p xs)
+            (Program.CreateGrant.dst p xs) (Program.CreateGrant.system p xs) (Program.OwnerPair.program p xs len)
+            (Program.CreateGrant.buf u) 5 88 e (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 4)
+            (Program.BankAuthority.row s p xs 5) (Program.BankGrantStart.seeds s p xs len)
+  Program.BankGrantStart.Context.frame : Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len)
+        len →
+      ∀ (t u : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+        Program.BankGrantStart.Auth s t u p xs len →
+          Program.BankGrantStart.opened t u w p xs len b → Program.BankGrantStart.Runtime u w p xs e
+constructor:
+  Program.BankGrantStart.Context.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Venue.Governance.Env}
+    {keys : Nat → Venue.CashAccounts.Key}
+    (bank : Program.BankMarginStart.BankInput s p xs len e keys Program.BankCreateWire.Op.grant)
+    (room : 712 ≤ s.stackSp.toNat)
+    (authority :
+      Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+        Program.BankCreationAccess.Parents s p xs len e)
+    (market :
+      Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+        ∀ (t : LeanSVM.SvmState),
+          Program.GovernRoute.root p xs len s = LeanSVM.SvmStep.ok () t →
+            Program.GovernCheck.Derives e (Program.BankAuthority.row s p xs 3)
+              [Venue.Creation.seed "market", Venue.Governance.field (Program.BankAuthority.row s p xs 3) 42 4]
+              (Program.GovernLookup.marketResult t (Program.CreateGrant.marketPtr p xs)
+                (Program.OwnerPair.program p xs len)))
+    (service :
+      Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+        ∀ (t u : LeanSVM.SvmState),
+          Program.BankGrantStart.Auth s t u p xs len →
+            Program.BankRegSearch.Service t (Program.BankGrantStart.scratch u p xs) (Program.CreateGrant.payer p xs)
+              (Program.CreateGrant.dst p xs) (Program.CreateGrant.system p xs) (Program.OwnerPair.program p xs len)
+              (Program.CreateGrant.buf u) 5 88 e (Program.BankAuthority.row s p xs 0)
+              (Program.BankAuthority.row s p xs 4) (Program.BankAuthority.row s p xs 5)
+              (Program.BankGrantStart.seeds s p xs len))
+    (frame :
+      Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+        ∀ (t u : LeanSVM.SvmState) (b : UInt8) (w : LeanSVM.SvmState),
+          Program.BankGrantStart.Auth s t u p xs len →
+            Program.BankGrantStart.opened t u w p xs len b → Program.BankGrantStart.Runtime u w p xs e) :
+    Program.BankGrantStart.Context s p xs len e keys
+@Program.BankGrantStart.unique : ∀ {len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {pid : LeanSVM.Verify.Pubkey}, Program.BankGrantStart.Shape xs pid len → Program.BankOriginal.Unique xs
+@Program.BankGrantStart.checked : ∀ {t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  88 ≤ t.stackSp.toNat →
+    Program.BankGrantStart.listed p xs len t = LeanSVM.SvmStep.ok () u →
+      Program.BankObserved.Checked t (Program.CreateGrant.marketPtr p xs) (Program.OwnerPair.program p xs len) 83 ∧
+        Program.GovernInput.Frame t u 88 ∧ u.rent = t.rent
+@Program.BankGrantStart.required : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {post : LeanSVM.SvmState},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () post →
+      Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len
+@Program.BankGrantMap.area : ∀ {u : LeanSVM.SvmState},
+  160 ≤ u.stackSp.toNat →
+    ∀ (p : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec),
+      Program.BankRegSearch.Area u (Program.BankGrantStart.scratch u p xs) (Program.CreateGrant.buf u)
+@Program.BankGrantMap.table : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len → Program.BankTable.Table s p xs len
+@Program.BankGrantMap.link : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.GovernRoot.Linked s (Program.CreateGrant.payer p xs) (Program.CreateGrant.cfg p xs)
+        (Program.CreateGrant.domainPtr p xs) (Program.OwnerPair.program p xs len) e (Program.BankAuthority.row s p xs 0)
+        (Program.BankAuthority.row s p xs 1) (Program.BankAuthority.row s p xs 2)
+@Program.BankGrantMap.first : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.GovernRoute.root p xs len s = LeanSVM.SvmStep.ok () t → Program.GovernInput.Frame s t 160
+@Program.BankGrantMap.pre : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.GovernRoute.root p xs len s = LeanSVM.SvmStep.ok () t →
+        Program.CreateFresh.Linked t (Program.CreateGrant.payer p xs) (Program.CreateGrant.dst p xs)
+          (Program.CreateGrant.system p xs) (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 4)
+          (Program.BankAuthority.row s p xs 5) 0
+@Program.BankGrantMap.market : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.GovernRoute.root p xs len s = LeanSVM.SvmStep.ok () t →
+        Program.CreateLayoutGuard.Market t (Program.CreateGrant.marketPtr p xs) (Program.OwnerPair.program p xs len) e
+          (Program.BankAuthority.row s p xs 3)
+@Program.BankGrantMap.same : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.GovernRoute.root p xs len s = LeanSVM.SvmStep.ok () t →
+        Program.CreateBank.funds t (Program.CreateGrant.payer p xs) =
+            Program.CreateBank.funds s (Program.CreateGrant.payer p xs) ∧
+          Program.CreateBank.cost t 88 = Program.CreateBank.cost s 88
+@Program.BankGrantMap.second : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.BankGrantStart.Auth s t u p xs len → Program.GovernInput.Frame t u 88 ∧ u.rent = t.rent
+@Program.BankGrantMap.frame : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.BankGrantStart.Auth s t u p xs len → Program.GovernInput.Frame s u 248
+@Program.BankGrantMap.mapping : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.BankGrantStart.Auth s t u p xs len →
+        Program.CreateSingle.Mapping t (Program.BankGrantStart.scratch u p xs) (Program.CreateGrant.payer p xs)
+          (Program.CreateGrant.dst p xs) (Program.CreateGrant.system p xs) (Program.OwnerPair.program p xs len)
+          (Program.CreateGrant.buf u) 5 88 e (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 4)
+          (Program.BankAuthority.row s p xs 5) (Program.BankGrantStart.seeds s p xs len)
+@Program.BankGrantRead.chunks : ∀ {w : LeanSVM.SvmState} {msg : LeanSVM.Ptr} {r : UInt8} {k : Venue.CashAccounts.Key}
+  {x : UInt64},
+  Program.OwnerImage.BytesAt w (msg + 8) ([r] ++ Venue.Governance.asBytes k ++ Venue.Wire.encode 8 x.toNat) →
+    Program.OwnerImage.BytesAt w (msg + 8) [r] ∧
+      Program.OwnerImage.BytesAt w (msg + 9) (Venue.Governance.asBytes k) ∧
+        Program.OwnerImage.BytesAt w (msg + 41) (Venue.Wire.encode 8 x.toNat)
+@Program.BankGrantRead.readback : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {w : LeanSVM.SvmState} {b : UInt8},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.BankGrantStart.Auth s t u p xs len →
+        Program.BankGrantStart.opened t u w p xs len b →
+          have bs := Program.BankCreateTerms.args s p xs len;
+          Program.CreateGrantEntry.Readback w (Program.CreateGrant.payer p xs) (Program.CreateGrant.domainPtr p xs)
+            (Program.CreateGrant.marketPtr p xs) (Program.CreateGrant.dst p xs) (Program.OwnerPair.message p xs)
+            (Program.BankAuthority.row s p xs 2).account.key (Program.BankAuthority.row s p xs 3)
+            (Program.BankGrantStart.role bs) (Program.BankGrantStart.holder bs) (Program.BankGrantStart.expiry bs)
+            e.clock.time
+@Program.BankGrantIssue.parsed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      ∀ (post : LeanSVM.SvmState),
+        Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () post ↔
+          ∃ t u b w,
+            Program.BankGrantStart.Auth s t u p xs len ∧
+              Program.BankGrantStart.opened t u w p xs len b ∧
+                Program.CreateGrant.complete (Program.CreateGrant.domainPtr p xs) (Program.CreateGrant.marketPtr p xs)
+                    (Program.CreateGrant.dst p xs) (Program.OwnerPair.message p xs) b w =
+                  LeanSVM.SvmStep.ok () post
+@Program.BankGrantIssue.admitted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      ∀ (b : UInt8),
+        (∃ t u w, Program.BankGrantStart.Auth s t u p xs len ∧ Program.BankGrantStart.opened t u w p xs len b) ↔
+          Venue.GovernContract.Root e (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 1)
+              (Program.BankAuthority.row s p xs 2) ∧
+            Venue.Governance.market e (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row s p xs 3) = true ∧
+              Program.CreateSingle.Permitted s (Program.CreateGrant.payer p xs) 88 e
+                (Program.BankAuthority.row s p xs 0) (Program.BankAuthority.row s p xs 4)
+                (Program.BankAuthority.row s p xs 5) (Program.BankGrantStart.seeds s p xs len) b
+@Program.BankGrantIssue.finished : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {w : LeanSVM.SvmState} {b : UInt8},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len →
+      Program.BankGrantStart.Auth s t u p xs len →
+        Program.BankGrantStart.opened t u w p xs len b →
+          have bs := Program.BankCreateTerms.args s p xs len;
+          have valid :=
+            Program.CreateGrantClock.eligible (Program.BankGrantStart.role bs) (Program.BankGrantStart.holder bs)
+              (Program.BankGrantStart.expiry bs) e.clock.time;
+          have action :=
+            Program.CreateGrant.complete (Program.CreateGrant.domainPtr p xs) (Program.CreateGrant.marketPtr p xs)
+              (Program.CreateGrant.dst p xs) (Program.OwnerPair.message p xs) b w;
+          (¬valid → action = LeanSVM.SvmStep.err 6001 (Program.OwnerClock.stamp w)) ∧
+            (valid →
+              ∃ post,
+                action = LeanSVM.SvmStep.ok () post ∧
+                  Program.StoreImage.Updated (Program.OwnerClock.stamp w) post
+                    (LeanSVM.AccountView.dataPtr (Program.CreateGrant.dst p xs))
+                    (Program.CreateGrantStore.record (Program.BankAuthority.row s p xs 2).account.key
+                      (Program.BankGrantStart.holder bs)
+                      (Venue.Governance.field (Program.BankAuthority.row s p xs 3) 42 4)
+                      (Program.BankGrantStart.role bs) b (Program.BankGrantStart.expiry bs)))
+@Program.BankGrantDecision.afterClock : ∀ {w post : LeanSVM.SvmState} {d parent : LeanSVM.Ptr} {bs : Venue.Wire.Bytes},
+  Program.OwnerScratch.Below w (Program.OwnerClock.stamp w) (Program.OwnerClock.buffer w) →
+    Program.StoreImage.Updated (Program.OwnerClock.stamp w) post (LeanSVM.AccountView.dataPtr d) bs →
+      Program.BankRegWrite.Store w post parent d 0 bs []
+@Program.BankGrantDecision.rows : ∀ {xs : List LeanSVM.Verify.SerializedAccSpec} (s : LeanSVM.SvmState)
+  (p : LeanSVM.Ptr),
+  xs.length = 6 →
+    Program.BankTable.records s p xs =
+      [Program.BankAuthority.row s p xs 0, Program.BankAuthority.row s p xs 1, Program.BankAuthority.row s p xs 2,
+        Program.BankAuthority.row s p xs 3, Program.BankAuthority.row s p xs 4, Program.BankAuthority.row s p xs 5]
+def Program.BankGrantDecision.Request : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs len e keys =>
+  have a := Program.BankAuthority.row s p xs;
+  have bs := Program.BankCreateTerms.args s p xs len;
+  Program.BankGrantStart.Shape xs (Program.BankObserved.receiver s p xs len) len ∧
+    Program.BankAlias.Distinct keys xs.length ∧
+      Program.CreateGrantEntry.Allowed s p xs e (a 0) (a 1) (a 2) (a 3) (a 4) (a 5) (Program.BankGrantStart.role bs)
+        (Program.BankGrantStart.holder bs) (Program.BankGrantStart.expiry bs)
+def Program.BankGrantDecision.Output : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Prop :=
+fun s post p xs len e =>
+  have a := Program.BankAuthority.row s p xs;
+  have out := Program.BankRegWrite.image s post p xs 4 88;
+  have bs := Program.BankCreateTerms.args s p xs len;
+  Venue.Creation.dispatch e bs (Program.BankTable.records s p xs) = some [a 0, a 1, a 2, a 3, out, a 5] ∧
+    Program.BankCreateImage.Image s post p xs 4 88 e.runtime.clearing out.data ∧
+      List.length out.data = 88 ∧
+        out.account.key = (a 4).account.key ∧
+          out.account.program = e.runtime.clearing ∧
+            Program.CreateBank.funds post (Program.CreateGrant.payer p xs) =
+                Program.BankSetupLedger.cash xs 0 - Program.CreateBank.cost s 88 ∧
+              Program.CreateBank.funds post (Program.CreateGrant.dst p xs) = Program.CreateBank.cost s 88 ∧
+                Program.CreateBank.funds post (Program.CreateGrant.payer p xs) +
+                      Program.CreateBank.funds post (Program.CreateGrant.dst p xs) =
+                    Program.BankSetupLedger.cash xs 0 ∧
+                  Program.CreateGrantClock.eligible (Program.BankGrantStart.role bs) (Program.BankGrantStart.holder bs)
+                    (Program.BankGrantStart.expiry bs) e.clock.time
+@Program.BankGrantDecision.commit : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {post : LeanSVM.SvmState},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () post →
+      Program.BankGrantDecision.Request s p xs len e keys ∧ Program.BankGrantDecision.Output s post p xs len e
+@Program.BankGrantDecision.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    (Program.GovernProof.Success (Program.CreateWire.entry p s) ↔ Program.BankGrantDecision.Request s p xs len e keys)
+def Program.BankGrantSigned.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len e keys x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    Program.BankGrantDecision.Request s p xs len e keys ∧ Program.BankGrantDecision.Output s post p xs len e
+  | LeanSVM.SvmStep.err code post =>
+    ¬Program.BankGrantDecision.Request s p xs len e keys ∧
+      Program.BankCreationFailure.Failure s p xs len Program.BankCreateWire.Op.grant code post ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code post) = s
+@Program.BankGrantSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    (¬Program.BankGrantDecision.Request s p xs len e keys ↔
+      ∃ code post,
+        Program.CreateWire.entry p s = LeanSVM.SvmStep.err code post ∧
+          Program.BankCreationFailure.Failure s p xs len Program.BankCreateWire.Op.grant code post ∧
+            Program.OwnerReceipt.visible s (Program.CreateWire.entry p s) = s)
+@Program.BankGrantSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankGrantStart.Context s p xs len e keys →
+    Program.BankGrantSigned.Receipt s p xs len e keys (Program.CreateWire.entry p s)
+@Program.BankGrantSigned.settled : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} (input : Venue.Engine.Inputs),
+  Program.BankGrantStart.Context s p xs len input.env keys →
+    Program.BankSetupLedger.Profile (Program.CreateRent.schedule s.rent) input.env (Program.BankAuthority.row s p xs 0)
+        (Program.BankSetupLedger.cash xs 0) →
+      Program.CreateRent.Supported s.rent 88 →
+        Program.CreateWire.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankCreationRent.Projected s t p xs len input Program.BankCreateWire.Op.grant 4 88

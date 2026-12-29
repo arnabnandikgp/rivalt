@@ -355,7 +355,9 @@ run_cmd do
             `BankCreationAccess,`BankSignStart,`BankSignRead,
             `BankSignDecision,`BankGenesisSigned,
             `BankCreationParent,`BankRiskLayoutStart,`BankRiskLayoutRead,
-            `BankRiskLayoutIssue,`BankRiskLayoutDecision,`BankRiskLayoutSigned].contains mod do continue
+            `BankRiskLayoutIssue,`BankRiskLayoutDecision,`BankRiskLayoutSigned,
+            `BankGrantStart,`BankGrantMap,`BankGrantRead,
+            `BankGrantIssue,`BankGrantDecision,`BankGrantSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2213,5 +2215,18 @@ run_cmd do
       ``Program.BankRiskLayoutIssue.parsed,``Program.BankRiskLayoutIssue.admitted,
       ``Program.BankRiskLayoutIssue.finished,``Program.BankRiskLayoutDecision.commit,
       ``Program.BankRiskLayoutDecision.decision,``Program.BankRiskLayoutSigned.refused,
-      ``Program.BankRiskLayoutSigned.complete,``Program.BankRiskLayoutSigned.settled] do
+      ``Program.BankRiskLayoutSigned.complete,``Program.BankRiskLayoutSigned.settled,
+      ``Program.BankGrantStart.unique,``Program.BankGrantStart.checked,
+      ``Program.BankGrantStart.required,``Program.BankGrantMap.area,
+      ``Program.BankGrantMap.table,``Program.BankGrantMap.link,
+      ``Program.BankGrantMap.first,``Program.BankGrantMap.pre,
+      ``Program.BankGrantMap.market,``Program.BankGrantMap.same,
+      ``Program.BankGrantMap.second,``Program.BankGrantMap.frame,
+      ``Program.BankGrantMap.mapping,``Program.BankGrantRead.chunks,
+      ``Program.BankGrantRead.readback,``Program.BankGrantIssue.parsed,
+      ``Program.BankGrantIssue.admitted,``Program.BankGrantIssue.finished,
+      ``Program.BankGrantDecision.afterClock,``Program.BankGrantDecision.rows,
+      ``Program.BankGrantDecision.commit,``Program.BankGrantDecision.decision,
+      ``Program.BankGrantSigned.refused,``Program.BankGrantSigned.complete,
+      ``Program.BankGrantSigned.settled] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
