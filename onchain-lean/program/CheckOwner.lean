@@ -301,7 +301,9 @@ run_cmd do
             `BankMoveArgs,`BankSpend,`BankMoveEffect,
             `BankMoveReceipt,`BankMoveCanonical,
             `BankSendShape,`BankSendEffect,`BankSendReceipt,
-            `BankSendCanonical,`BankSendOrder].contains mod do continue
+            `BankSendCanonical,`BankSendOrder,
+            `BankAttachOrder,`BankAttachShape,`BankAttachEffect,
+            `BankAttachCanonical].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1872,5 +1874,17 @@ run_cmd do
       ``Program.BankWireThree.surplus,``Program.OwnerSend.countBytes,
       ``Program.OwnerSend.image,``Program.OwnerSend.view,
       ``Program.OwnerSend.route,``Program.OwnerSend.fromProgram,
-      ``Program.OwnerSend.execute,``Program.OwnerSend.trace] do
+      ``Program.OwnerSend.execute,``Program.OwnerSend.trace,
+      ``Program.BankAttachOrder.short,``Program.BankAttachOrder.route,
+      ``Program.BankAttachShape.shift,``Program.BankAttachShape.scan,
+      ``Program.BankAttachShape.silent,``Program.BankAttachShape.trace,
+      ``Program.BankAttachShape.headers,``Program.BankAttachEffect.specification,
+      ``Program.BankAttachEffect.effect,``Program.BankAttachEffect.book,
+      ``Program.BankAttachEffect.decision,``Program.BankAttachEffect.arguments,
+      ``Program.BankAttachEffect.committed,``Program.BankAttachCanonical.linked,
+      ``Program.BankAttachCanonical.committed,``Program.BankAttachCanonical.decision,
+      ``Program.BankAttachCanonical.refused,``Program.BankAttachCanonical.complete,
+      ``Program.OwnerContext.contextCheck,``Program.OwnerEntry.entryStep,
+      ``Program.BankWireThree.market,``Program.BankWireThree.surplusMarket,
+      ``Program.BankChildShape.base] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -90,21 +90,7 @@ theorem refused {s start : SvmState} {m n market pid : Ptr} {raw : Raw} {id : UI
 
 open Program.Owner
 
-def context (m market pid : Ptr) : SolanaM Unit := do
-  requireNonDup market
-  requireKeyEq (AccountView.ownerPtr market) pid
-  check ((← AccountView.dataLen market) == 83)
-  let a := AccountView.dataPtr market
-  check ((← loadU64 a 0) == 0x9ac6e30037d5bedb)
-  let buf ← stackAlloc 88
-  storeU64 buf 48 0x74656b72616d
-  seed buf 0 (buf + 48) 6
-  seed buf 16 (a + 42) 4
-  seed buf 32 (a + 9) 1
-  check ((← createProgramAddress buf 3 pid (buf + 56)) == 0)
-  requireKeyEq (buf + 56) (AccountView.keyPtr market)
-  SolanaM.require ((← loadU8 m 78) == 1 && (← loadU8 a 8) == 7 && (← loadU8 a 46) == 1) 6006
-  requireKeyEq (a + 10) (m + 10) 6006
+abbrev context := Owner.marketContext
 
 def readInputs (m a : Ptr) : SolanaM (Ptr × Ptr × Ptr) := do
   let n := (← loadU32 m 150).toUInt64
@@ -118,7 +104,6 @@ def readInputs (m a : Ptr) : SolanaM (Ptr × Ptr × Ptr) := do
 theorem prepareEq (m market pid : Ptr) :
     prepare m market pid =
       (context m market pid >>= fun _ => readInputs m (AccountView.dataPtr market)) := by
-  simp only [context,GovernRole.assoc]
   rfl
 
 theorem inputs (s : SvmState) (m a : Ptr) :

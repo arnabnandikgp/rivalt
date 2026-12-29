@@ -44,6 +44,9 @@ theorem route (count : 2 < xs.length) :
         else if s.readU64 (afterAccsPtr p xs+8) == 0x286f73997f1625a5 then
           OwnerWire.extraTransfer (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
             (OwnerPair.program p xs len) len s
+        else if s.readU64 (afterAccsPtr p xs+8) == 0x5a17523f48bfdf74 then
+          OwnerWire.extraAttach (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
+            (OwnerPair.program p xs len) s
         else Owner.entry p s
       else Owner.entry p s := by
   have first : Input.firstAccount p = accPtr p xs 0 := by
@@ -73,7 +76,11 @@ theorem route (count : 2 < xs.length) :
       · simp only [SolanaM.bind,next,last,Nat.reduceAdd]
         cases OwnerWire.extraTransfer (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
             (afterAccsPtr p xs+8+len) len s <;> rfl
-      · rfl
+      · split
+        · simp only [SolanaM.bind,next,last,Nat.reduceAdd]
+          cases OwnerWire.extraAttach (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
+              (afterAccsPtr p xs+8+len) s <;> rfl
+        · rfl
   · rfl
 
 theorem forwarded (count : xs.length = 3) : OwnerWire.entry p s = Owner.entry p s := by

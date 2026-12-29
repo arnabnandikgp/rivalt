@@ -84,7 +84,8 @@ theorem readable (s : SvmState) (m market : Ptr) (raw listed : Raw)
     rfl
 
 theorem entry {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
-    (hv : ValidSerializedInput s input specs 8) (len : specs.length = 3)
+    (hv : ValidSerializedInput s input specs (OwnerEntry.wireLength s input specs))
+    (sizeIx : 8 ≤ OwnerEntry.wireLength s input specs) (len : specs.length = 3)
     (ix : BytesAt s (afterAccsPtr input specs + 8) [116,223,191,72,63,82,23,90])
     (raw listed : Raw) (size : raw.data.length = 1698) (terms : listed.data.length = 83)
     (sorted : (Membership.slots raw).Pairwise Membership.before)
@@ -99,7 +100,7 @@ theorem entry {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
     rw [← UInt64.toNat_inj]
     rw [show UInt64.ofNat 0 = 0 by rfl,UInt64.add_zero] at wire
     exact wire.trans (by decide)
-  apply OwnerEntry.route hv len tag sorted
+  apply OwnerEntry.route hv sizeIx len tag sorted
   intro t u valid
   obtain ⟨ma,a⟩ := images t u valid
   exact readable _ _ _ _ _ ma a size terms

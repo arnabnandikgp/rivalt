@@ -19,14 +19,13 @@ structure Context (s : SvmState) (p : Ptr) (a b d : SerializedAccSpec) (len : Pt
 variable (h : Context s p a b d len r)
 include h
 
-theorem records {fault bytes : Ptr} (ok : Owner.requireMargin (signer p [a,b,d]) (acc p [a,b,d])
+theorem base {fault bytes : Ptr} (ok : Owner.requireMargin (signer p [a,b,d]) (acc p [a,b,d])
       (OwnerPair.program p [a,b,d] len) fault s = .ok () t)
     (mark : t.mem (OwnerThree.other p [a,b,d]) = ABI.nonDupMarker)
-    (flag : t.readU8 (OwnerThree.other p [a,b,d]+ABI.accIsWritableOffset) ≠ 0)
     (size : t.readU64 (OwnerThree.other p [a,b,d]+ABI.accDataLenOffset) = bytes)
     (sign : s.mem (accPtr p [a,b,d] 0) = ABI.nonDupMarker) :
     BankTriple.Input s p a b d len r ∧ d.dataLen.toNat = bytes.toNat ∧
-      b.isWritable ≠ 0 ∧ d.isWritable ≠ 0 := by
+      b.isWritable ≠ 0 := by
   obtain ⟨auth,checked,_⟩ := (OwnerEntry.marginCheck ..).mp ok
   obtain ⟨unique,write,_,width,_⟩ := auth
   have sa : ValidAccSlot s (accPtr p [a,b,d] 0) a := h.wire.slotsValid 0 (by simp)
@@ -49,9 +48,20 @@ theorem records {fault bytes : Ptr} (ok : Owner.requireMargin (signer p [a,b,d])
     ⟨h.wire,one,two,three,bw,h.receiver,room,h.below,h.service one two three bw⟩
   have after := OwnerThree.after (BankTriple.view input) checked
   have lenEq := (readLength after.info d.dataLen (BankWire.length ..)).symm.trans size
-  have writes := after.writable.mp flag
-  exact ⟨input,by rw [lenEq],fun z => write (sb.2.2.1.trans z),
-    by simpa [BankTriple.target,raw] using writes⟩
+  exact ⟨input,by rw [lenEq],fun z => write (sb.2.2.1.trans z)⟩
+
+theorem records {fault bytes : Ptr} (ok : Owner.requireMargin (signer p [a,b,d]) (acc p [a,b,d])
+      (OwnerPair.program p [a,b,d] len) fault s = .ok () t)
+    (mark : t.mem (OwnerThree.other p [a,b,d]) = ABI.nonDupMarker)
+    (flag : t.readU8 (OwnerThree.other p [a,b,d]+ABI.accIsWritableOffset) ≠ 0)
+    (size : t.readU64 (OwnerThree.other p [a,b,d]+ABI.accDataLenOffset) = bytes)
+    (sign : s.mem (accPtr p [a,b,d] 0) = ABI.nonDupMarker) :
+    BankTriple.Input s p a b d len r ∧ d.dataLen.toNat = bytes.toNat ∧
+      b.isWritable ≠ 0 ∧ d.isWritable ≠ 0 := by
+  obtain ⟨input,width,w⟩ := base h ok mark size sign
+  have checked := ((OwnerEntry.marginCheck ..).mp ok).2.1
+  have writes := (OwnerThree.after (BankTriple.view input) checked).writable.mp flag
+  exact ⟨input,width,w,by simpa [BankTriple.target,raw] using writes⟩
 
 theorem layout (ok : Owner.requireMargin (signer p [a,b,d]) (acc p [a,b,d])
       (OwnerPair.program p [a,b,d] len) 6006 s = .ok () t)

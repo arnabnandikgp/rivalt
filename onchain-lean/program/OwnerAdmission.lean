@@ -8,7 +8,8 @@ namespace Program.OwnerAdmission
 open LeanSVM LeanSVM.Verify Venue Venue.CashWire Venue.CashAccounts Wire
 open OwnerEntry OwnerOutput AccountImage OwnerScratch
 
-abbrev pid (p : Ptr) (xs : List SerializedAccSpec) := afterAccsPtr p xs + 8 + 8
+abbrev pid (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) :=
+  afterAccsPtr p xs + 8 + wireLength s p xs
 abbrev acc (p : Ptr) (xs : List SerializedAccSpec) := accPtr p xs 1
 abbrev marketAcc (p : Ptr) (xs : List SerializedAccSpec) := accPtr p xs 2
 abbrev signer (p : Ptr) (xs : List SerializedAccSpec) := accPtr p xs 0
@@ -29,16 +30,16 @@ structure Linked (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec)
   first : s.mem (signer p xs) = ABI.nonDupMarker
   signed : s.readU8 (signer p xs+ABI.accIsSignerOffset) ≠ 0 ↔ owner.signer = true
   writable : s.readU8 (acc p xs+ABI.accIsWritableOffset) ≠ 0 ↔ raw.account.writable = true
-  program : Address.Stored s (pid p xs) r.clearing
+  program : Address.Stored s (pid s p xs) r.clearing
   key : KeyAt s (AccountView.keyPtr (signer p xs)) owner.account.key
   ma : Meta s (acc p xs) raw
   termsMeta : Meta s (marketAcc p xs) listed
   dataAccount : listed.executable = false
   marginResult : r.derive (parentSeed owner raw) (byte raw 9) =
-    Address.margin s (signer p xs) (acc p xs) (pid p xs)
-  marketResult : ∀ t, marginAddress (signer p xs) (acc p xs) (pid p xs) s = .ok () t →
+    Address.margin s (signer p xs) (acc p xs) (pid s p xs)
+  marketResult : ∀ t, marginAddress (signer p xs) (acc p xs) (pid s p xs) s = .ok () t →
     r.derive (.market (target listed)) (byte listed 9) =
-      Address.market t (marketAcc p xs) (pid p xs)
+      Address.market t (marketAcc p xs) (pid s p xs)
 
 theorem storedAfter {s t : SvmState} {buf p : Ptr} {k : Key}
     (x : Address.Stored s p k) (frame : Below s t buf)
@@ -62,13 +63,13 @@ theorem readLength {s : SvmState} {p : Ptr} {a : Raw} (x : Meta s p a)
 
 theorem authorized {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {owner raw listed : Raw} (link : Linked s p xs r owner raw listed) :
-    Authorized s (signer p xs) (acc p xs) (pid p xs) ↔
+    Authorized s (signer p xs) (acc p xs) (pid s p xs) ↔
       raw.account.writable = true ∧ raw.account.program = r.clearing ∧
       raw.data.take 8 = [152,17,142,195,80,196,161,48] ∧ key raw 42 = owner.account.key := by
   have size := link.size
   have prog : KeyAt s (AccountView.ownerPtr (acc p xs)) raw.account.program :=
     link.ma.program.bytes.data
-  have id : KeyAt s (pid p xs) r.clearing := link.program.bytes.data
+  have id : KeyAt s (pid s p xs) r.clearing := link.program.bytes.data
   have tag := tagEq link.margin (by omega) 0x30a1c450c38e1198
   have own := keyEq (asKey link.margin 42 (by omega)) link.key
   simp only [Authorized,link.ma.marker,link.writable,keyEq prog id,
@@ -87,10 +88,10 @@ theorem authority {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {owner raw listed : Raw} (link : Linked s p xs r owner raw listed) :
     (∃ t, Authority s p xs t) ↔ Venue.Owner.margin r owner raw = true := by
   have space := link.space
-  have address := Address.marginCheck s (signer p xs) (acc p xs) (pid p xs) _
+  have address := Address.marginCheck s (signer p xs) (acc p xs) (pid s p xs) _
     link.ma.address (by omega)
   rw [← link.marginResult] at address
-  have after (t : SvmState) (ok : marginAddress (signer p xs) (acc p xs) (pid p xs) s = .ok () t) :=
+  have after (t : SvmState) (ok : marginAddress (signer p xs) (acc p xs) (pid s p xs) s = .ok () t) :=
     live (keepInput link.margin link.aboveM (marginFrame s t _ _ _ (by omega) ok)) link.size
   simp only [Venue.Owner.margin,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq,link.size,
     and_true,and_assoc]
@@ -105,12 +106,13 @@ theorem authority {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     exact ⟨t,link.first,link.signed.mpr signed,(authorized link).mpr ⟨w,prog,disc,key⟩,ok,
       (after t ok).mpr ⟨version,closed,count⟩⟩
 
-theorem eligible {s : SvmState} {m a : Ptr} {raw listed : Raw}
+theorem eligible {start s : SvmState} {m a : Ptr} {raw listed : Raw}
+    (startMa : OwnerImage.BytesAt start m raw.data)
     (ma : OwnerImage.BytesAt s m raw.data) (terms : OwnerImage.BytesAt s a listed.data)
     (size : raw.data.length = 1698) (len : listed.data.length = 83) :
-    OwnerContext.Eligible s m a ↔ byte raw 78 = 1 ∧ byte listed 8 = 7 ∧
+    OwnerContext.Eligible start s m a ↔ byte raw 78 = 1 ∧ byte listed 8 = 7 ∧
       byte listed 46 = 1 ∧ key listed 10 = key raw 10 := by
-  rw [OwnerContext.Eligible,← asByte ma 78 (by omega),← asByte terms 8 (by omega),
+  rw [OwnerContext.Eligible,← asByte startMa 78 (by omega),← asByte terms 8 (by omega),
     ← asByte terms 46 (by omega),← keyEq (asKey terms 10 (by omega)) (asKey ma 10 (by omega))]
   rfl
 
@@ -149,11 +151,11 @@ theorem accounts {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     have ma := keepInput link.margin link.aboveM frame
     have listedMeta := metaAfter link.termsMeta frame le
     have hdr := header listedMeta (storedAfter link.program frame le) terms link.terms
-    have addr := Address.marketCheck t (marketAcc p xs) (pid p xs) _
+    have addr := Address.marketCheck t (marketAcc p xs) (pid s p xs) _
       listedMeta.address (by omega)
     rw [← link.marketResult t valid] at addr
-    have enabled (u : SvmState) (ok : OwnerContext.address (marketAcc p xs) (pid p xs) t = .ok () u) :=
-      eligible (keepInput ma (Nat.le_trans le link.aboveM) (marketFrame t u _ _ (by omega) ok))
+    have enabled (u : SvmState) (ok : OwnerContext.address (marketAcc p xs) (pid s p xs) t = .ok () u) :=
+      eligible ma (keepInput ma (Nat.le_trans le link.aboveM) (marketFrame t u _ _ (by omega) ok))
         (keepInput terms (Nat.le_trans le link.aboveA) (marketFrame t u _ _ (by omega) ok))
         link.size link.terms
     simp only [Admitted,RiskWire.schema,link.dataAccount,link.terms,Bool.and_eq_true,beq_iff_eq,

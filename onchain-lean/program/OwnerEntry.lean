@@ -7,14 +7,19 @@ open LeanSVM LeanSVM.Verify Venue Program.Owner
 
 abbrev tag : UInt64 := 0x5a17523f48bfdf74
 
+/-- The receiver follows the full signed input, including any ignored suffix. -/
+abbrev wireLength (s : SvmState) (input : Ptr) (specs : List SerializedAccSpec) :=
+  s.readU64 (afterAccsPtr input specs)
+
 theorem entryStep {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
-    (hv : ValidSerializedInput s input specs 8) (len : specs.length = 3)
+    (hv : ValidSerializedInput s input specs (wireLength s input specs))
+    (sizeIx : 8 ≤ wireLength s input specs) (len : specs.length = 3)
     (ix : s.readU64 (afterAccsPtr input specs + 8) = tag)
     (owner : s.mem (accPtr input specs 0) = ABI.nonDupMarker)
     (signer : s.readU8 (accPtr input specs 0 + ABI.accIsSignerOffset) ≠ 0) :
     Owner.entry input s =
       let m := accPtr input specs 1
-      let pid := afterAccsPtr input specs + 8 + 8
+      let pid := afterAccsPtr input specs + 8 + wireLength s input specs
       match Owner.requireMargin (accPtr input specs 0) m pid 6006 s with
       | .err code u => .err code u
       | .ok _ u => Owner.attach (AccountView.dataPtr m) (accPtr input specs 2) pid u := by
@@ -28,15 +33,15 @@ theorem entryStep {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
   simp only [Owner.entry,Bind.bind,SolanaM.bind,num,
     show ((3 : UInt64) == 2) = false by decide,beq_self_eq_true,
     Bool.false_eq_true,ite_false,ite_true,ok,parse,unique,auth,
-    show decide ((8 : UInt64) ≥ 8) = true by decide,loadU64,rawLoadU64,
+    decide_eq_true sizeIx,loadU64,rawLoadU64,
     UInt64.add_zero,ix,show (tag == 0x286f73997f1625a5) = false by decide]
   cases Owner.requireMargin (accPtr input specs 0) (accPtr input specs 1)
-    (afterAccsPtr input specs + 8 + 8) 6006 s with
+    (afterAccsPtr input specs + 8 + wireLength s input specs) 6006 s with
   | err => rfl
   | ok _ u =>
     simp only
     cases Owner.attach (AccountView.dataPtr (accPtr input specs 1))
-      (accPtr input specs 2) (afterAccsPtr input specs + 8 + 8) u <;> rfl
+      (accPtr input specs 2) (afterAccsPtr input specs + 8 + wireLength s input specs) u <;> rfl
 
 theorem ownerSigned {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec} {len : UInt64}
     (hv : ValidSerializedInput s input specs len) (three : specs.length = 3)
@@ -129,20 +134,21 @@ theorem marginCheck (s t : SvmState) (owner acc pid fault : Ptr) :
 def Authority (s : SvmState) (input : Ptr) (specs : List SerializedAccSpec) (t : SvmState) : Prop :=
   let owner := accPtr input specs 0
   let m := accPtr input specs 1
-  let pid := afterAccsPtr input specs + 8 + 8
+  let pid := afterAccsPtr input specs + 8 + wireLength s input specs
   s.mem owner = ABI.nonDupMarker ∧ s.readU8 (owner+ABI.accIsSignerOffset) ≠ 0 ∧
   Authorized s owner m pid ∧ marginAddress owner m pid s = .ok () t ∧ Live t (AccountView.dataPtr m)
 
 theorem accepted {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
-    (hv : ValidSerializedInput s input specs 8) (len : specs.length = 3)
+    (hv : ValidSerializedInput s input specs (wireLength s input specs))
+    (sizeIx : 8 ≤ wireLength s input specs) (len : specs.length = 3)
     (ix : s.readU64 (afterAccsPtr input specs + 8) = tag) (post : SvmState) :
     Owner.entry input s = .ok () post ↔ ∃ t, Authority s input specs t ∧
       Owner.attach (AccountView.dataPtr (accPtr input specs 1)) (accPtr input specs 2)
-        (afterAccsPtr input specs + 8 + 8) t = .ok () post := by
+        (afterAccsPtr input specs + 8 + wireLength s input specs) t = .ok () post := by
   constructor
   · intro ok
     obtain ⟨unique,signer⟩ := ownerSigned hv len _ ok
-    rw [entryStep hv len ix unique signer] at ok
+    rw [entryStep hv sizeIx len ix unique signer] at ok
     dsimp only at ok
     split at ok
     · contradiction
@@ -150,7 +156,7 @@ theorem accepted {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
       exact ⟨t,⟨unique,signer,(marginCheck ..).mp margin⟩,ok⟩
   · rintro ⟨t,⟨unique,signer,auth⟩,ok⟩
     have margin := (marginCheck s t _ _ _ 6006).mpr auth
-    rw [entryStep hv len ix unique signer]
+    rw [entryStep hv sizeIx len ix unique signer]
     dsimp only
     rw [margin]
     exact ok
@@ -160,13 +166,14 @@ abbrev parent (input : Ptr) (specs : List SerializedAccSpec) :=
 
 def Accounts (s : SvmState) (input : Ptr) (specs : List SerializedAccSpec) (t u : SvmState) : Prop :=
   let market := accPtr input specs 2
-  let pid := afterAccsPtr input specs + 8 + 8
+  let pid := afterAccsPtr input specs + 8 + wireLength s input specs
   Authority s input specs t ∧ OwnerContext.Header t market pid ∧
     OwnerContext.address market pid t = .ok () u ∧
-    OwnerContext.Eligible u (parent input specs) (AccountView.dataPtr market)
+    OwnerContext.Eligible t u (parent input specs) (AccountView.dataPtr market)
 
 theorem route {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
-    (hv : ValidSerializedInput s input specs 8) (len : specs.length = 3)
+    (hv : ValidSerializedInput s input specs (wireLength s input specs))
+    (sizeIx : 8 ≤ wireLength s input specs) (len : specs.length = 3)
     (ix : s.readU64 (afterAccsPtr input specs + 8) = tag)
     {raw : CashWire.Raw} {id : UInt32} (sorted : (Membership.slots raw).Pairwise Membership.before)
     (image : ∀ t u, Accounts s input specs t u →
@@ -175,7 +182,7 @@ theorem route {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
       (∃ t u, Accounts s input specs t u) ∧ (∃ out, Membership.update raw id = some out) := by
   constructor
   · rintro ⟨post,ok⟩
-    obtain ⟨t,auth,attachOK⟩ := (accepted hv len ix post).mp ok
+    obtain ⟨t,auth,attachOK⟩ := (accepted hv sizeIx len ix post).mp ok
     have branch := attachOK
     rw [OwnerScan.attachEq] at branch
     obtain ⟨_,_,prep,_⟩ := (bind_ok_iff ..).mp branch
@@ -186,8 +193,8 @@ theorem route {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
       ⟨post,attachOK⟩⟩
   · rintro ⟨⟨t,u,valid⟩,host⟩
     have ctx := (OwnerContext.contextCheck t u (parent input specs) (accPtr input specs 2)
-      (afterAccsPtr input specs + 8 + 8)).mpr valid.2
+      (afterAccsPtr input specs + 8 + wireLength s input specs)).mpr valid.2
     obtain ⟨post,attachOK⟩ := (OwnerIndex.agreement _ _ _ _ _ _ _ ctx (image _ _ valid) sorted).mpr host
-    exact ⟨post,(accepted hv len ix post).mpr ⟨t,valid.1,attachOK⟩⟩
+    exact ⟨post,(accepted hv sizeIx len ix post).mpr ⟨t,valid.1,attachOK⟩⟩
 
 end Program.OwnerEntry

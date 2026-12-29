@@ -2,7 +2,7 @@
 
 Only the original signed bank projection enters here. The fixture supplies
 addresses, privileges and the local clock. This is a model of the six
-instructions on initialized accounts. The two fixed owner tuples allow
+instructions on initialized accounts. All six fixed argument tuples allow
 trailing signed bytes, matching the local Rust decoder.
 """
 import json
@@ -111,28 +111,22 @@ def execute(bank, images):
     addresses = [bytes(a["address"]) for a in accounts]
     ix = bytes(bank["ix"])
     name = next(n for n in OPERATIONS if tag("global", n) == ix[:8])
-    payload = ix[8:]
+    payload = ix[8:8 + OPERATIONS[name]]
     transfer = name == "transfer_internal_cash"
-    if transfer or name in ("close_empty_margin", "set_delegate", "close_isolated_position", "move_isolated_cash"):
-        payload = payload[:OPERATIONS[name]]
-    if not transfer and name not in ("set_delegate", "move_isolated_cash") and len(payload) != OPERATIONS[name]:
-        raise ValueError("unexpected instruction length")
+    attachment = name == "attach_cross_market"
     isolated = name in ("move_isolated_cash", "close_isolated_position")
     simple = name in ("set_delegate", "close_empty_margin")
-    if simple or isolated or transfer:
-        require(len(images) >= (2 if simple else 3), "NotEnoughAccountKeys")
-        require(accounts[0]["signer"], "MissingRequiredSignature")
-        require(addresses[0] != addresses[1], 2040)
-        require(accounts[1]["writable"], 2000)
-        require(accounts[1]["program"] == bank["clearing"], "IllegalOwner")
-        require(len(images[1]) == 1698 and images[1][:8] == tag("account", "Margin"),
-                "InvalidAccountData")
-        require(images[1][42:74] == addresses[0], "InvalidSeeds")
-        require(images[1][8] == 7 and not images[1][82], 6006 if isolated else 6005)
-        if simple:
-            require(len(payload) == OPERATIONS[name], "InvalidInstructionData")
-    elif len(images) != 3 or len(set(addresses)) != 3:
-        raise ValueError("expected canonical accounts")
+    require(len(images) >= (2 if simple else 3), "NotEnoughAccountKeys")
+    require(accounts[0]["signer"], "MissingRequiredSignature")
+    require(addresses[0] != addresses[1], 2040)
+    require(accounts[1]["writable"], 2000)
+    require(accounts[1]["program"] == bank["clearing"], "IllegalOwner")
+    require(len(images[1]) == 1698 and images[1][:8] == tag("account", "Margin"),
+            "InvalidAccountData")
+    require(images[1][42:74] == addresses[0], "InvalidSeeds")
+    require(images[1][8] == 7 and not images[1][82], 6006 if isolated or attachment else 6005)
+    if simple:
+        require(len(payload) == OPERATIONS[name], "InvalidInstructionData")
     if not accounts[0]["signer"] or accounts[0]["address"] != bank["owner"]:
         raise ValueError("missing fixture owner")
 
@@ -151,7 +145,6 @@ def execute(bank, images):
     entries, session = portfolio(m)
     free = not session and not word(m, 91) and all(map(clear, entries.values()))
     children = struct.unpack_from("<H", m, 99)[0]
-    require(not m[82], 6006 if isolated or name == "attach_cross_market" else 6005)
     if simple:
         require(len(images) == 2, 6000)
     if isolated:
@@ -170,8 +163,15 @@ def execute(bank, images):
         flat = clear(holding(child, 53)[1])
 
     now = int(bank["slot"])  # Fixtures set slot and Unix timestamp to the same integer.
-    if name == "attach_cross_market":
+    if attachment:
+        market = images[2]
+        require(m[78] == 1, 6006)
+        require(addresses[2] != addresses[1], 2040)
+        require(accounts[2]["program"] == bank["clearing"], "IllegalOwner")
+        require(len(market) == 83 and market[:8] == tag("account", "Market"), "InvalidAccountData")
+        require(market[8] == 7 and market[10:42] == m[10:42] and market[46] == 1, 6006)
         check_record(2, "Market", 83, 7)
+        require(len(images) == 3, 6000)
         attach(m, images[2], entries, session)
     elif name == "set_delegate":
         delegate(m, payload, now)

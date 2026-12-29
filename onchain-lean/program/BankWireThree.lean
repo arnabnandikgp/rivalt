@@ -99,6 +99,60 @@ theorem surplus (o m d pid len : Ptr) : BankExtra.Denied (OwnerWire.extraTransfe
   apply BankExtra.thenDenied (BankTrace.require _ _)
   exact fun _ state => ⟨_,state,rfl,rfl⟩
 
+theorem market (m a pid : Ptr) : BankTrace.Silent (Owner.marketContext m a pid) := by
+  have header : BankTrace.Silent (OwnerContext.header a pid) := by
+    unfold OwnerContext.header Owner.marketRecord
+    apply BankTrace.bind
+    · apply BankTrace.bind (fun _ => rfl)
+      intro
+      apply BankTrace.bind (BankTrace.original _ _)
+      exact fun _ => BankTrace.key _ _ _
+    intro
+    apply BankTrace.bind (fun _ => rfl)
+    intro
+    apply BankTrace.bind (BankTrace.require _ _)
+    intro
+    apply BankTrace.bind (fun _ => rfl)
+    exact fun _ => BankTrace.require _ _
+  have addr : BankTrace.Silent (OwnerContext.address a pid) := by
+    intro state
+    have quiet : BankTrace.Silent (OwnerScratch.checkKey (state.stackSp-88) 3 pid 56
+        (AccountView.keyPtr a)) := by
+      unfold OwnerScratch.checkKey
+      apply BankTrace.bind (BankTrace.response _ _ _ _)
+      intro
+      apply BankTrace.bind (BankTrace.require _ _)
+      exact fun _ => BankTrace.key _ _ _
+    exact quiet (OwnerScratch.marketArgs state a)
+  change BankTrace.Silent (OwnerIndex.context m a pid)
+  rw [OwnerContext.components]
+  apply BankTrace.bind (fun _ => rfl)
+  intro
+  apply BankTrace.bind (BankTrace.require _ _)
+  intro
+  apply BankTrace.bind header
+  intro
+  apply BankTrace.bind addr
+  intro
+  unfold OwnerContext.eligible
+  apply BankTrace.bind (fun _ => rfl)
+  intro
+  apply BankTrace.bind (fun _ => rfl)
+  intro
+  apply BankTrace.bind (BankTrace.require _ _)
+  exact fun _ => BankTrace.key _ _ _
+
+theorem surplusMarket (o m a pid : Ptr) : BankExtra.Denied (OwnerWire.extraAttach o m a pid) := by
+  unfold OwnerWire.extraAttach
+  apply BankExtra.thenDenied (BankTrace.original _ _)
+  intro
+  apply BankExtra.thenDenied (BankTrace.signature _ _)
+  intro
+  apply BankExtra.thenDenied (BankChecks.margin _ _ _ _)
+  intro
+  apply BankExtra.thenDenied (market _ _ _)
+  exact fun _ state => ⟨_,state,rfl,rfl⟩
+
 theorem denied (env : BankOwner.Environment s p xs len r)
     (size : 8 ≤ len) (tag : triple ((message s p xs len).take 8)) (wrong : xs.length ≠ 3) :
     Refused s p := by
@@ -122,6 +176,10 @@ theorem denied (env : BankOwner.Environment s p xs len r)
   split
   · obtain ⟨code,u,err,quiet⟩ := surplus (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
       (OwnerPair.program p xs len) len s
+    exact ⟨_,_,err,quiet,by rw [err];rfl⟩
+  split
+  · obtain ⟨code,u,err,quiet⟩ := surplusMarket (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
+      (OwnerPair.program p xs len) s
     exact ⟨_,_,err,quiet,by rw [err];rfl⟩
   rw [BankCount.other env.wire n wrong]
   exact ⟨_,_,rfl,rfl,rfl⟩

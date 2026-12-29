@@ -1,7 +1,7 @@
 import OwnerPairSpec
 
 /-! Factor the three-account path of the program, including the four
-canonical lengths and the direction byte of an isolated movement. -/
+argument prefixes and the direction byte of an isolated movement. -/
 namespace Program.OwnerRoutes
 open LeanSVM LeanSVM.Verify Program.Owner
 
@@ -59,7 +59,6 @@ def select (o ma other ix pid tag len : Ptr) : SolanaM Unit := do
     return ()
   requireMargin o ma pid 6006
   if tag == 0x5a17523f48bfdf74 then
-    check (len == 8)
     attach (AccountView.dataPtr ma) other pid
     return ()
   child ma other ix pid tag len

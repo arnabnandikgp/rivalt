@@ -236,7 +236,8 @@ open OwnerEntry
 
 structure Input (s : SvmState) (input : Ptr) (specs : List SerializedAccSpec)
     (raw listed : Raw) : Prop where
-  serialized : ValidSerializedInput s input specs 8
+  serialized : ValidSerializedInput s input specs (OwnerEntry.wireLength s input specs)
+  sizeIx : 8 ≤ OwnerEntry.wireLength s input specs
   count : specs.length = 3
   ix : OwnerImage.BytesAt s (afterAccsPtr input specs + 8) [116,223,191,72,63,82,23,90]
   size : raw.data.length = 1698
@@ -271,14 +272,14 @@ theorem execute {s t u : SvmState} {input : Ptr} {specs : List SerializedAccSpec
     (by have := h.aboveA; omega) a
   have im := OwnerImage.readable _ _ _ _ _ margin market h.size h.terms
   have ctx := (OwnerContext.contextCheck t u (parent input specs) (accPtr input specs 2)
-    (afterAccsPtr input specs + 8 + 8)).mpr valid.2
+    (afterAccsPtr input specs + 8 + OwnerEntry.wireLength s input specs)).mpr valid.2
   obtain ⟨post,ok,data,rest⟩ := afterContext ctx im margin h.sorted yes
   have wire := OwnerImage.read64 h.ix 0 (by decide)
   have ix : s.readU64 (afterAccsPtr input specs+8) = tag := by
     rw [← UInt64.toNat_inj]
     rw [show UInt64.ofNat 0 = 0 by rfl,UInt64.add_zero] at wire
     exact wire.trans (by decide)
-  exact ⟨post,(accepted h.serialized h.count ix post).mpr ⟨t,valid.1,ok⟩,
+  exact ⟨post,(accepted h.serialized h.sizeIx h.count ix post).mpr ⟨t,valid.1,ok⟩,
     data,fun x hi no => (rest x no).trans (keep x hi)⟩
 
 theorem exactOutput {s post : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
@@ -287,7 +288,7 @@ theorem exactOutput {s post : SvmState} {input : Ptr} {specs : List SerializedAc
     (∃ t u, Accounts s input specs t u) ∧ ∃ out,
       update raw (UInt32.ofNat (Wire.read listed.data 42 4)) = some out ∧
       Effects s post (parent input specs) out := by
-  obtain ⟨⟨t,u,valid⟩,out,yes⟩ := (OwnerScratch.entry h.serialized h.count h.ix raw listed
+  obtain ⟨⟨t,u,valid⟩,out,yes⟩ := (OwnerScratch.entry h.serialized h.sizeIx h.count h.ix raw listed
     h.size h.terms h.sorted h.space h.aboveM h.aboveA h.margin h.market).mp ⟨post,ok⟩
   obtain ⟨actual,run,eff⟩ := execute h valid yes
   rw [ok] at run

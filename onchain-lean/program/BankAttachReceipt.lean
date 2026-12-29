@@ -10,13 +10,13 @@ open BankTriple (owner margin)
 open BankAttach
 open Venue.AttachmentRisk
 
-variable (h : Request s p a b d r)
+variable (h : Request s p a b d len r)
 include h
 
 theorem committed (op : Owner.entry p s = .ok () t) :
     let original := margin s p a b d
     let out := margin t p a b d
-    BankStable.Preserved s t p a b d 8 ∧
+    BankStable.Preserved s t p a b d len ∧
     market t p a b d = market s p a b d ∧
     OwnerEvents.traceOf t = OwnerEvents.traceOf s ∧
     OwnerContract.Attached r (owner s p a b d) original (market s p a b d)
@@ -48,7 +48,7 @@ theorem diagnostic {code : Ptr}
     (init : OwnerProfile.Initialized r (owner s p a b d) (margin s p a b d) (market s p a b d))
     (err : Owner.entry p s = .err code t) :
     OwnerFault.first (OwnerFault.checks r ⟨s.slot.toNat,s.unixTimestamp.toBitVec.toInt⟩
-      (message s p [a,b,d] 8) [owner s p a b d,margin s p a b d,market s p a b d]) =
+      ((message s p [a,b,d] len).take 8) [owner s p a b d,margin s p a b d,market s p a b d]) =
         some (.custom code.toNat) ∧ OwnerEvents.traceOf t = OwnerEvents.traceOf s := by
   have full := OwnerProfile.receipt (link h) init ⟨s.slot.toNat,s.unixTimestamp.toBitVec.toInt⟩
   rw [err] at full

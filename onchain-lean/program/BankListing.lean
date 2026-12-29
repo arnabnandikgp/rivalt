@@ -26,14 +26,14 @@ theorem unchanged {q : Ptr} {data : Bytes} (im : BytesAt s q data)
     u64_add_ofNat_toNat_noWrap (by omega)
   rw [eff.2 _ (by omega) (by unfold inSpanNat;omega),im.data]
 
-variable (h : Request s p a b d r)
+variable (h : Request s p a b d len r)
     (op : Owner.entry p s = .ok () t)
 include h op
 
 theorem images (spec : OwnerContract.Attached r (owner s p a b d) (margin s p a b d)
     (market s p a b d) ([owner s p a b d,x,market s p a b d],[]))
     (eff : OwnerOutput.Effects s t (parent p [a,b,d]) x) :
-    BankStable.Preserved s t p a b d 8 ∧ margin t p a b d = x ∧
+    BankStable.Preserved s t p a b d len ∧ margin t p a b d = x ∧
       market t p a b d = market s p a b d ∧ OwnerEvents.traceOf t = OwnerEvents.traceOf s := by
   have check := OwnerProfile.receipt (link h) (initialized spec) ⟨s.slot.toNat,s.unixTimestamp.toBitVec.toInt⟩
   rw [op] at check

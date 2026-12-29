@@ -50,6 +50,13 @@ def extraTransfer (owner ma other : AccountView) (pid len : Ptr) : SolanaM Unit 
   Owner.transferCheck owner ma other pid len
   SolanaM.fail 6000
 
+def extraAttach (owner ma market : AccountView) (pid : Ptr) : SolanaM Unit := do
+  requireNonDup owner
+  requireSigner owner
+  Owner.requireMargin owner ma pid 6006
+  Owner.marketContext (AccountView.dataPtr ma) market pid
+  SolanaM.fail 6000
+
 def many (input n : Ptr) : SolanaM Unit := do
   let owner := Input.firstAccount input
   let after ← Input.skipAccounts owner n
@@ -70,6 +77,11 @@ def many (input n : Ptr) : SolanaM Unit := do
         let ma ← AccountView.nextCursor owner
         let other ← AccountView.nextCursor ma
         extraTransfer owner ma other (after+8+len) len
+        return ()
+      if tag == 0x5a17523f48bfdf74 then
+        let ma ← AccountView.nextCursor owner
+        let market ← AccountView.nextCursor ma
+        extraAttach owner ma market (after+8+len)
         return ()
   Owner.entry input
 

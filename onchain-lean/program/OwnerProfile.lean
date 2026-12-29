@@ -24,7 +24,7 @@ theorem prepare {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {o m a : Raw} (link : Linked s p xs r o m a)
     (init : Initialized r o m a) : ∃ t u, Canonical s t u p xs := by
   have space := link.space
-  have addr := (Address.marginCheck s (signer p xs) (acc p xs) (pid p xs) _
+  have addr := (Address.marginCheck s (signer p xs) (acc p xs) (pid s p xs) _
     link.ma.address (by omega)).mpr (link.marginResult.symm.trans init.margin)
   obtain ⟨t,margin⟩ := addr
   have frame := OwnerScratch.marginFrame s t _ _ _ (by omega) margin
@@ -36,7 +36,7 @@ theorem prepare {s : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
   have ma := OwnerScratch.keepInput link.margin link.aboveM frame
   have listed := metaAfter link.termsMeta frame le
   have hdr := header listed (storedAfter link.program frame le) terms link.terms
-  have market := (Address.marketCheck t (marketAcc p xs) (pid p xs) _
+  have market := (Address.marketCheck t (marketAcc p xs) (pid s p xs) _
     listed.address (by omega)).mpr ((link.marketResult t margin).symm.trans init.market)
   obtain ⟨u,listedKey⟩ := market
   refine ⟨t,u,link.signed.mpr init.signed,(authorized link).mpr

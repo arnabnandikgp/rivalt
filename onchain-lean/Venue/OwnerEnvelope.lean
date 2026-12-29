@@ -8,6 +8,8 @@ open Wire CashWire
 
 def transfer (ix : Bytes) : Bool := ix.take 8 == [165,37,22,127,153,115,111,40]
 
+def attach (ix : Bytes) : Bool := ix.take 8 == [116,223,191,72,63,82,23,90]
+
 def arguments (xs : List Raw) (ix : Bytes) : Bytes :=
   if xs.length = 2 then
     if ix.take 8 = [235,101,189,179,81,132,201,101] then ix.take 8
@@ -17,6 +19,7 @@ def arguments (xs : List Raw) (ix : Bytes) : Bytes :=
     if ix.take 8 = [59,143,135,241,48,167,78,170] then ix.take 8
     else if ix.take 8 = [32,128,119,131,82,186,232,187] then ix.take 17
     else if transfer ix then ix.take 16
+    else if attach ix then ix.take 8
     else ix
   else ix
 
@@ -40,8 +43,8 @@ def diagnostic (r : CashAccounts.Runtime) (now : RiskWire.Clock) (ix : Bytes)
     (xs : List Raw) : Option (String ⊕ Nat) := Id.run do
   let grant := ix.take 8 == [242,30,46,76,108,235,128,181]
   let isolated := child ix
-  if (isolated || transfer ix) && xs.length < 3 then return some (.inl "NotEnoughAccountKeys")
-  if isolated || transfer ix || grant || ix.take 8 == [235,101,189,179,81,132,201,101] then
+  if (isolated || transfer ix || attach ix) && xs.length < 3 then return some (.inl "NotEnoughAccountKeys")
+  if isolated || transfer ix || attach ix || grant || ix.take 8 == [235,101,189,179,81,132,201,101] then
     let o::m::_ := xs | return some (.inl "NotEnoughAccountKeys")
     if !o.signer then return some (.inl "MissingRequiredSignature")
     if o.account.key == m.account.key then return some (.inr 2040)
@@ -50,7 +53,16 @@ def diagnostic (r : CashAccounts.Runtime) (now : RiskWire.Clock) (ix : Bytes)
     if m.data.length != 1698 || m.data.take 8 != [152,17,142,195,80,196,161,48] then
       return some (.inl "InvalidAccountData")
     if key m 42 != o.account.key then return some (.inl "InvalidSeeds")
-    if isolated then
+    if attach ix then
+      let _::_::a::tail := xs | return some (.inl "NotEnoughAccountKeys")
+      if !Owner.margin r o m || byte m 78 != 1 then return some (.inr 6006)
+      if a.account.key == m.account.key then return some (.inr 2040)
+      if a.account.program != r.clearing then return some (.inl "IllegalOwner")
+      if a.data.length != 83 || a.data.take 8 != [219,190,213,55,0,227,198,154] then
+        return some (.inl "InvalidAccountData")
+      if byte a 8 != 7 || key a 10 != key m 10 || byte a 46 != 1 then return some (.inr 6006)
+      if !tail.isEmpty then return some (.inr 6000)
+    else if isolated then
       let _::_::p::_ := xs | return some (.inl "NotEnoughAccountKeys")
       if !Owner.margin r o m || byte m 78 != 0 || byte m 79 != 0 then return some (.inr 6006)
       if p.account.key == o.account.key || p.account.key == m.account.key then return some (.inr 2040)

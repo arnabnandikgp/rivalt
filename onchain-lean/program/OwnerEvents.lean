@@ -43,9 +43,9 @@ theorem shortTrace (s : SvmState) (p : Ptr) (v : UInt32) :
 
 theorem prepared {s t u : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     (base : Canonical s t u p xs) : traceOf t = traceOf s ∧ traceOf u = traceOf t := by
-  have m : checkKey (s.stackSp-104) 4 (pid p xs) 72 (AccountView.keyPtr (acc p xs))
+  have m : checkKey (s.stackSp-104) 4 (pid s p xs) 72 (AccountView.keyPtr (acc p xs))
       (marginArgs s (signer p xs) (acc p xs)) = .ok () t := base.marginKey
-  have a : checkKey (t.stackSp-88) 3 (pid p xs) 56 (AccountView.keyPtr (marketAcc p xs))
+  have a : checkKey (t.stackSp-88) 3 (pid s p xs) 56 (AccountView.keyPtr (marketAcc p xs))
       (marketArgs t (marketAcc p xs)) = .ok () u := base.marketKey
   constructor
   · rw [checkedAddress m]
@@ -127,21 +127,23 @@ theorem silent {s t u : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     rw [← UInt64.toNat_inj]
     rw [show UInt64.ofNat 0 = 0 by rfl,UInt64.add_zero] at wire
     exact wire.trans (by decide)
-  rw [entryStep link.serialized link.count ixTag link.first base.signed]
+  rw [entryStep link.serialized link.sizeIx link.count ixTag link.first base.signed]
   dsimp only
   by_cases live : Live t (parent p xs)
-  · have ma := (marginCheck s t (signer p xs) (acc p xs) (pid p xs) 6006).mpr
+  · have ma := (marginCheck s t (signer p xs) (acc p xs) (pid s p xs) 6006).mpr
       ⟨base.header,base.marginKey,live⟩
     rw [ma]
-    change observed (Owner.attach (parent p xs) (marketAcc p xs) (pid p xs) t) = traceOf s
-    by_cases enabled : OwnerContext.Eligible u (parent p xs) (AccountView.dataPtr (marketAcc p xs))
-    · have ok := (OwnerContext.contextCheck t u (parent p xs) (marketAcc p xs) (pid p xs)).mpr
+    change observed (Owner.attach (parent p xs) (marketAcc p xs) (pid s p xs) t) = traceOf s
+    by_cases enabled : OwnerContext.Eligible t u (parent p xs) (AccountView.dataPtr (marketAcc p xs))
+    · have ok := (OwnerContext.contextCheck t u (parent p xs) (marketAcc p xs) (pid s p xs)).mpr
         ⟨base.marketHeader,base.marketKey,enabled⟩
       have fits := link.margin.fits
       rw [link.size] at fits
       exact (attachment _ _ _ _ _ fits ok).trans (ut.trans mt)
     rw [unlisted base.marketHeader base.marketKey enabled]
-    exact ut.trans mt
+    split
+    · exact ut.trans mt
+    exact mt
   rw [inactive base.header base.marginKey base.bound live]
   exact mt
 

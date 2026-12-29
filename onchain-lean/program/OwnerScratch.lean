@@ -171,7 +171,8 @@ theorem keepInput {s t : SvmState} {p buf : Ptr} {data : Bytes}
   omega
 
 theorem entry {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
-    (hv : ValidSerializedInput s input specs 8) (len : specs.length = 3)
+    (hv : ValidSerializedInput s input specs (OwnerEntry.wireLength s input specs))
+    (sizeIx : 8 ≤ OwnerEntry.wireLength s input specs) (len : specs.length = 3)
     (ix : OwnerImage.BytesAt s (afterAccsPtr input specs + 8) [116,223,191,72,63,82,23,90])
     (raw listed : Raw) (size : raw.data.length = 1698) (terms : listed.data.length = 83)
     (sorted : (Membership.slots raw).Pairwise Membership.before)
@@ -183,7 +184,7 @@ theorem entry {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec}
     GovernProof.Success (Owner.entry input s) ↔
       (∃ t u, OwnerEntry.Accounts s input specs t u) ∧
       ∃ out, Membership.update raw (UInt32.ofNat (Wire.read listed.data 42 4)) = some out := by
-  apply OwnerImage.entry hv len ix raw listed size terms sorted
+  apply OwnerImage.entry hv sizeIx len ix raw listed size terms sorted
   intro t u acc
   have m := marginFrame s t _ _ _ (by omega) acc.1.2.2.2.1
   have offset : t.stackSp.toNat + 104 = s.stackSp.toNat := by

@@ -98,8 +98,13 @@ theorem inactive {s t : SvmState} {o m id : Ptr}
 
 theorem unlisted {s t : SvmState} {m a id : Ptr}
     (hdr : OwnerContext.Header s a id) (addr : OwnerContext.address a id s = .ok () t)
-    (no : ¬ OwnerContext.Eligible t m (AccountView.dataPtr a)) :
-    Owner.attach m a id s = .err 6006 t := by
+    (no : ¬ OwnerContext.Eligible s t m (AccountView.dataPtr a)) :
+    Owner.attach m a id s = .err 6006 (if s.readU8 (m+78) = 1 then t else s) := by
+  rw [OwnerScan.attachEq,prepareEq,OwnerContext.components]
+  by_cases cross : s.readU8 (m+78) = 1
+  case neg =>
+    simp only [Bind.bind,SolanaM.bind,loadU8,rawLoadU8,SolanaM.require,beq_iff_eq,cross,ite_false]
+    rfl
   have header := (OwnerContext.headerCheck s s a id).mpr ⟨hdr,rfl⟩
   let x := AccountView.dataPtr a
   have keys := (pubkeyEq_ok_iff (x+10) (m+10)
@@ -107,14 +112,15 @@ theorem unlisted {s t : SvmState} {m a id : Ptr}
   have failed : OwnerContext.eligible m x t = .err 6006 t := by
     simp only [OwnerContext.eligible,Bind.bind,SolanaM.bind,loadU8,rawLoadU8,
       SolanaM.require,Bool.and_eq_true,beq_iff_eq,requireKeyEq]
-    by_cases ok : (t.readU8 (m+78) = 1 ∧ t.readU8 (x+8) = 7) ∧ t.readU8 (x+46) = 1
+    by_cases ok : t.readU8 (x+8) = 7 ∧ t.readU8 (x+46) = 1
     · have bad : readPubkey t (x+10) ≠ readPubkey t (m+10) :=
-        fun eq => no ⟨ok.1.1,ok.1.2,ok.2,eq⟩
+        fun eq => no ⟨cross,ok.1,ok.2,eq⟩
       simp only [ok,true_and,ite_true,SolanaM.pure,keys,decide_eq_true_eq,bad,ite_false,SolanaM.fail]
     · simp only [ok,ite_false,SolanaM.fail]
-  rw [OwnerScan.attachEq,prepareEq,OwnerContext.components]
   unfold x at failed
-  simp only [Bind.bind,SolanaM.bind,header,addr,failed]
+  rw [ite_eq_left cross]
+  simp only [Bind.bind,SolanaM.bind,loadU8,rawLoadU8,SolanaM.require,beq_iff_eq,cross,
+    ite_true,SolanaM.pure,header,addr,failed]
 
 open scoped Classical in
 theorem ordered (r : Runtime) (o m a : Raw) :
@@ -128,11 +134,11 @@ theorem ordered (r : Runtime) (o m a : Raw) :
 
 structure Canonical (s t u : SvmState) (p : Ptr) (xs : List SerializedAccSpec) : Prop where
   signed : s.readU8 (signer p xs+ABI.accIsSignerOffset) ≠ 0
-  header : Authorized s (signer p xs) (acc p xs) (pid p xs)
-  marginKey : marginAddress (signer p xs) (acc p xs) (pid p xs) s = .ok () t
+  header : Authorized s (signer p xs) (acc p xs) (pid s p xs)
+  marginKey : marginAddress (signer p xs) (acc p xs) (pid s p xs) s = .ok () t
   bound : t.readU32 (parent p xs+150) ≤ 16
-  marketHeader : OwnerContext.Header t (marketAcc p xs) (pid p xs)
-  marketKey : OwnerContext.address (marketAcc p xs) (pid p xs) t = .ok () u
+  marketHeader : OwnerContext.Header t (marketAcc p xs) (pid s p xs)
+  marketKey : OwnerContext.address (marketAcc p xs) (pid s p xs) t = .ok () u
 
 theorem run {s t u : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {o m a : Raw} (link : Linked s p xs r o m a)
@@ -147,13 +153,13 @@ theorem run {s t u : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
   by_cases live : Live t (parent p xs)
   · have auth : Authority s p xs t :=
       ⟨link.first,base.signed,base.header,base.marginKey,live⟩
-    have ma := (marginCheck s t (signer p xs) (acc p xs) (pid p xs) 6006).mpr auth.2.2
-    have step : Owner.entry p s = Owner.attach (parent p xs) (marketAcc p xs) (pid p xs) t := by
-      rw [entryStep link.serialized link.count ix link.first base.signed]
+    have ma := (marginCheck s t (signer p xs) (acc p xs) (pid s p xs) 6006).mpr auth.2.2
+    have step : Owner.entry p s = Owner.attach (parent p xs) (marketAcc p xs) (pid s p xs) t := by
+      rw [entryStep link.serialized link.sizeIx link.count ix link.first base.signed]
       dsimp only
       rw [ma]
     rw [step]
-    by_cases enabled : OwnerContext.Eligible u (parent p xs) (AccountView.dataPtr (marketAcc p xs))
+    by_cases enabled : OwnerContext.Eligible t u (parent p xs) (AccountView.dataPtr (marketAcc p xs))
     · have all : Accounts s p xs t u := ⟨auth,base.marketHeader,base.marketKey,enabled⟩
       have good := (accounts link).mp ⟨t,u,all⟩
       rw [ite_eq_left good]
@@ -169,7 +175,7 @@ theorem run {s t u : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
         (OwnerScratch.keepInput margin (by have := link.aboveM; omega) second)
         (OwnerScratch.keepInput market (by have := link.aboveA; omega) second)
         link.size link.terms
-      have ok := (OwnerContext.contextCheck t u (parent p xs) (marketAcc p xs) (pid p xs)).mpr all.2
+      have ok := (OwnerContext.contextCheck t u (parent p xs) (marketAcc p xs) (pid s p xs)).mpr all.2
       exact afterChecks ok im link.sorted ((OwnerAdmission.live margin link.size).mp live).2.2
     · have bad : ¬ Admitted r o m a := by
         intro yes
@@ -187,7 +193,7 @@ theorem run {s t u : SvmState} {p : Ptr} {xs : List SerializedAccSpec}
       have x := base.marginKey.symm.trans auth.2.2.2.1
       cases x
       exact live auth.2.2.2.2
-    rw [ite_eq_right bad,entryStep link.serialized link.count ix link.first base.signed]
+    rw [ite_eq_right bad,entryStep link.serialized link.sizeIx link.count ix link.first base.signed]
     dsimp only
     rw [inactive base.header base.marginKey base.bound live]
     rfl

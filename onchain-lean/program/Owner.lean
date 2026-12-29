@@ -148,9 +148,17 @@ Borsh puts the session just beyond the last slot. It must be zero before moving.
   memcpy (x + 96) x 96
   return i
 
-@[noinline] def attach (m market pid : Ptr) : SolanaM Unit := do
-  requireNonDup market
-  requireKeyEq (AccountView.ownerPtr market) pid
+/-- The first two records are an ordinary signer wallet and a writable
+margin. A read-only market may refer back to the signer, but it has the
+wrong owner. Reusing the writable margin is a duplicate-account error. -/
+@[inline] def marketRecord (market pid : Ptr) : SolanaM Unit := do
+  let marker ← rawLoadU8 market
+  requireNonDup market (if marker == 0 then Err.illegalOwner else 2040)
+  requireKeyEq (AccountView.ownerPtr market) pid Err.illegalOwner
+
+@[noinline] def marketContext (m market pid : Ptr) : SolanaM Unit := do
+  SolanaM.require ((← loadU8 m 78) == 1) 6006
+  marketRecord market pid
   check ((← AccountView.dataLen market) == 83)
   let a := AccountView.dataPtr market
   check ((← loadU64 a 0) == 0x9ac6e30037d5bedb)
@@ -161,8 +169,12 @@ Borsh puts the session just beyond the last slot. It must be zero before moving.
   seed buf 32 (a + 9) 1
   check ((← createProgramAddress buf 3 pid (buf + 56)) == 0)
   requireKeyEq (buf + 56) (AccountView.keyPtr market)
-  SolanaM.require ((← loadU8 m 78) == 1 && (← loadU8 a 8) == 7 && (← loadU8 a 46) == 1) 6006
+  SolanaM.require ((← loadU8 a 8) == 7 && (← loadU8 a 46) == 1) 6006
   requireKeyEq (a + 10) (m + 10) 6006
+
+@[noinline] def attach (m market pid : Ptr) : SolanaM Unit := do
+  marketContext m market pid
+  let a := AccountView.dataPtr market
   let n := (← loadU32 m 150).toUInt64
   check (n <= 16)
   let base := m + 154
@@ -249,7 +261,6 @@ def entry (input : Ptr) : SolanaM Unit := do
     return ()
   requireMargin owner ma pid 6006
   if tag == 0x5a17523f48bfdf74 then
-    check (ix.len == 8)
     attach m other pid
     return ()
   requirePosition ma other pid

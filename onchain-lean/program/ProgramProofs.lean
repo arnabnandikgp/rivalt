@@ -101,3 +101,4 @@ import BankChildCanonical
 import BankChildFramework
 import BankMoveCanonical
 import BankSendOrder
+import BankAttachCanonical
