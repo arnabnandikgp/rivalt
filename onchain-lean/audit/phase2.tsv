@@ -24,3 +24,4 @@ clearing	prepare_position_record	pending	BankExecPositionSigned.complete	BankExe
 clearing	prepare_trader_residual	pending	BankResidualSigned.complete	BankResidualSigned.refused	Cross, position and residual registration across the signed input	d179e028	-	-
 clearing	initialize_protocol	pending	BankProtocolSigned.complete	BankProtocolSigned.refused	Protocol initialization across the signed input	c2e84616	-	-
 clearing	create_margin	pending	BankMarginSigned.complete	BankMarginSigned.refused	Margin creation across the signed input	910bbd36	-	-
+clearing	initialize_signing_domain	pending	BankGenesisSigned.complete	BankGenesisSigned.refused	Signing domain creation across the signed input	05a8d2c5	-	-
