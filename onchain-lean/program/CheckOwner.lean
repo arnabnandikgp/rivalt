@@ -272,7 +272,10 @@ run_cmd do
             `BankDepthBook,`BankDepthMin,`BankPremiumCode,
             `BankReportWrite,`BankSamplePlan,`BankSamplePrice,
             `BankSampleStep,`BankReportIdentity,`BankReportRole,
-            `BankSampleAuth,`BankSampleCodes].contains mod do continue
+            `BankSampleAuth,`BankSampleCodes,
+            `BankIndexRow,`BankIndexLeg,`BankIndexTotals,
+            `BankIndexRoom,`BankIndexRange,`BankIndexSettlement,
+            `BankIndexLimits,`BankIndexEntry,`BankIndexReady].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1666,6 +1669,22 @@ run_cmd do
       ``Program.BankReportIdentity.record,``Program.BankReportIdentity.check,
       ``Program.BankReportRole.checked,``Program.BankSampleAuth.signerCode,
       ``Program.BankSampleAuth.run,``Program.BankSampleCodes.classification,
-      ``Program.BankSampleCodes.refusal] do
+      ``Program.BankSampleCodes.refusal,
+      ``Program.BankIndexRow.load,``Program.BankIndexRow.fieldEq,
+      ``Program.BankIndexRow.shifted,``Program.BankIndexRow.move,
+      ``Program.BankIndexLeg.funding,``Program.BankIndexLeg.change,
+      ``Program.BankIndexLeg.healthShift,``Program.BankIndexLeg.coordinateShift,
+      ``Program.BankIndexLeg.exactBreach,``Program.BankIndexTotals.sumShift,
+      ``Program.BankIndexTotals.changes,``Program.BankIndexTotals.conserved,
+      ``Program.BankIndexTotals.grouped,``Program.BankIndexRoom.bound,
+      ``Program.BankIndexRoom.valid,``Program.BankIndexRoom.exactRoom,
+      ``Program.BankIndexRoom.magnitude,``Program.BankIndexRoom.room,
+      ``Program.BankIndexRange.allIndices,``Program.BankIndexRange.fits,
+      ``Program.BankIndexRange.realize,``Program.BankIndexSettlement.settleRow,
+      ``Program.BankIndexSettlement.terms,``Program.BankIndexLimits.checkpoint,
+      ``Program.BankIndexLimits.valid,``Program.BankIndexEntry.impact,
+      ``Program.BankIndexEntry.neutral,``Program.BankIndexEntry.account,
+      ``Program.BankIndexReady.realized,``Program.BankIndexReady.funded,
+      ``Program.BankIndexReady.aggregate] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

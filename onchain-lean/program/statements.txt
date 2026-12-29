@@ -38518,3 +38518,298 @@ fun s p xs e =>
             Program.Fund.entry p s = LeanSVM.SvmStep.err code t ∧
               Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
                 Program.OwnerReceipt.visible s (Program.Fund.entry p s) = s)
+def Program.BankIndexRow.value : Venue.CashWire.Raw → UInt32 → Rivalt.Risk.Leg → Venue.Portfolio.Row :=
+fun r mid leg =>
+  { market := mid, leg := leg, price := Venue.FundingWire.int r 135 16 * Venue.Portfolio.quantum,
+    index := Venue.FundingWire.int r 181 16, initial := ↑(Venue.Wire.read r.data 177 2),
+    maintenance := ↑(Venue.Wire.read r.data 179 2) }
+@Program.BankIndexRow.load : ∀ {a : Venue.CashWire.Raw} {c : Venue.RiskWire.Clock} {leg : Rivalt.Risk.Leg}
+  {mid : UInt32} {runtime : Venue.CashAccounts.Runtime} {domain : Venue.CashAccounts.Key}
+  {records : List Venue.CashWire.Raw} {addresses : Venue.RiskWire.Keys} {out : Venue.Portfolio.Row},
+  Venue.RiskWire.lookup records addresses.risk = some a →
+    Venue.RiskWire.load runtime c domain records addresses mid leg = some out →
+      out = Program.BankIndexRow.value a mid leg
+@Program.BankIndexRow.fieldEq : ∀ {before after : Venue.CashWire.Raw} {i n width : Nat},
+  List.take width after.data = List.take width before.data →
+    i + n ≤ width → Venue.Wire.read after.data i n = Venue.Wire.read before.data i n
+structure Program.BankIndexRow.Move (before after : Venue.CashWire.Raw) (delta : Int) : Prop
+number of parameters: 3
+fields:
+  Program.BankIndexRow.Move.price : Venue.FundingWire.int after 135 16 = Venue.FundingWire.int before 135 16
+  Program.BankIndexRow.Move.initial : Venue.Wire.read after.data 177 2 = Venue.Wire.read before.data 177 2
+  Program.BankIndexRow.Move.maintenance : Venue.Wire.read after.data 179 2 = Venue.Wire.read before.data 179 2
+  Program.BankIndexRow.Move.index : Venue.FundingWire.int after 181 16 = Venue.FundingWire.int before 181 16 + delta
+constructor:
+  Program.BankIndexRow.Move.mk {before after : Venue.CashWire.Raw} {delta : Int}
+    (price : Venue.FundingWire.int after 135 16 = Venue.FundingWire.int before 135 16)
+    (initial : Venue.Wire.read after.data 177 2 = Venue.Wire.read before.data 177 2)
+    (maintenance : Venue.Wire.read after.data 179 2 = Venue.Wire.read before.data 179 2)
+    (index : Venue.FundingWire.int after 181 16 = Venue.FundingWire.int before 181 16 + delta) :
+    Program.BankIndexRow.Move before after delta
+@Program.BankIndexRow.shifted : ∀ {before after : Venue.CashWire.Raw} {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    ∀ (mid : UInt32) (leg : Rivalt.Risk.Leg),
+      Program.BankIndexRow.value after mid leg =
+        have __src := Program.BankIndexRow.value before mid leg;
+        { market := __src.market, leg := __src.leg, price := __src.price,
+          index := (Program.BankIndexRow.value before mid leg).index + delta, initial := __src.initial,
+          maintenance := __src.maintenance }
+@Program.BankIndexRow.move : ∀ {before after : Venue.CashWire.Raw} {delta : Int},
+  List.take 181 after.data = List.take 181 before.data →
+    Venue.FundingWire.int after 181 16 = Venue.FundingWire.int before 181 16 + delta →
+      Program.BankIndexRow.Move before after delta
+def Program.BankIndexLeg.marked : Venue.CashWire.Raw → Rivalt.Risk.Leg → Int :=
+fun r l =>
+  Rivalt.Risk.claim l (Venue.FundingWire.int r 135 16 * Venue.Portfolio.quantum) (Venue.FundingWire.int r 181 16)
+def Program.BankIndexLeg.normal : Venue.CashWire.Raw → Rivalt.Risk.Leg → Int → Int :=
+fun r l cash =>
+  Rivalt.Risk.health l cash (Venue.FundingWire.int r 135 16 * Venue.Portfolio.quantum) (Venue.FundingWire.int r 181 16)
+    ↑(Venue.Wire.read r.data 179 2)
+def Program.BankIndexLeg.point : Venue.CashWire.Raw → Rivalt.Risk.Leg → Int :=
+fun r l =>
+  Rivalt.Risk.coordinate (Rivalt.Risk.side l.q) (Venue.FundingWire.int r 135 16 * Venue.Portfolio.quantum)
+    (Venue.FundingWire.int r 181 16) ↑(Venue.Wire.read r.data 179 2)
+@Program.BankIndexLeg.funding : ∀ {before after : Venue.CashWire.Raw} {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    ∀ (mid : UInt32) (l : Rivalt.Risk.Leg),
+      Venue.Portfolio.pending (Program.BankIndexRow.value after mid l) =
+        Venue.Portfolio.pending (Program.BankIndexRow.value before mid l) - l.q * delta
+@Program.BankIndexLeg.change : ∀ {before after : Venue.CashWire.Raw} {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    ∀ (l : Rivalt.Risk.Leg), Program.BankIndexLeg.marked after l = Program.BankIndexLeg.marked before l - l.q * delta
+@Program.BankIndexLeg.healthShift : ∀ {before after : Venue.CashWire.Raw} {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    ∀ (l : Rivalt.Risk.Leg) (cash : Int),
+      Program.BankIndexLeg.normal after l cash = Program.BankIndexLeg.normal before l cash - l.q * delta * 10000
+@Program.BankIndexLeg.coordinateShift : ∀ {before after : Venue.CashWire.Raw} {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    ∀ (l : Rivalt.Risk.Leg), Program.BankIndexLeg.point after l = Program.BankIndexLeg.point before l - 10000 * delta
+@Program.BankIndexLeg.exactBreach : ∀ {before after : Venue.CashWire.Raw} {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    ∀ (l : Rivalt.Risk.Leg) (cash : Int),
+      Program.BankIndexLeg.normal after l cash ≤ 0 ↔
+        l.q * (Program.BankIndexLeg.point before l - 10000 * delta) ≤ Rivalt.Risk.key l cash * 10000
+def Program.BankIndexTotals.net : List Rivalt.Risk.Leg → Int :=
+fun book => (List.map Rivalt.Risk.Leg.q book).sum
+def Program.BankIndexTotals.pendingFunding : Venue.CashWire.Raw → UInt32 → List Rivalt.Risk.Leg → Int :=
+fun r mid book => (List.map (fun l => Venue.Portfolio.pending (Program.BankIndexRow.value r mid l)) book).sum
+def Program.BankIndexTotals.claims : Venue.CashWire.Raw → List Rivalt.Risk.Leg → Int :=
+fun r book => (List.map (Program.BankIndexLeg.marked r) book).sum
+@Program.BankIndexTotals.sumShift : ∀ {delta : Int} {new old : Rivalt.Risk.Leg → Int},
+  (∀ (l : Rivalt.Risk.Leg), new l = old l - l.q * delta) →
+    ∀ (book : List Rivalt.Risk.Leg),
+      (List.map new book).sum = (List.map old book).sum - Program.BankIndexTotals.net book * delta
+@Program.BankIndexTotals.changes : ∀ {before after : Venue.CashWire.Raw} {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    ∀ (book : List Rivalt.Risk.Leg) (mid : UInt32),
+      Program.BankIndexTotals.pendingFunding after mid book =
+          Program.BankIndexTotals.pendingFunding before mid book - Program.BankIndexTotals.net book * delta ∧
+        Program.BankIndexTotals.claims after book =
+          Program.BankIndexTotals.claims before book - Program.BankIndexTotals.net book * delta
+@Program.BankIndexTotals.conserved : ∀ {before after : Venue.CashWire.Raw} {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    ∀ (book : List Rivalt.Risk.Leg) (mid : UInt32),
+      Program.BankIndexTotals.net book = 0 →
+        Program.BankIndexTotals.pendingFunding after mid book = Program.BankIndexTotals.pendingFunding before mid book ∧
+          Program.BankIndexTotals.claims after book = Program.BankIndexTotals.claims before book
+@Program.BankIndexTotals.grouped : ∀ {before after : Venue.CashWire.Raw} {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    ∀ (groups : List (List Rivalt.Risk.Leg)) (mid : UInt32),
+      (List.map Program.BankIndexTotals.net groups).sum = 0 →
+        (List.map (Program.BankIndexTotals.pendingFunding after mid) groups).sum =
+            (List.map (Program.BankIndexTotals.pendingFunding before mid) groups).sum ∧
+          (List.map (Program.BankIndexTotals.claims after) groups).sum =
+            (List.map (Program.BankIndexTotals.claims before) groups).sum
+@Program.BankIndexRoom.bound : ∀ {x limit : Int}, Venue.Portfolio.within x limit = true ↔ ↑x.natAbs ≤ limit ∧ 0 ≤ limit
+@Program.BankIndexRoom.valid : ∀ {delta : Int} {r : Venue.Portfolio.Row},
+  Venue.Portfolio.valid r = true →
+    Venue.Portfolio.within (r.index + delta) Venue.Portfolio.priceLimit = true →
+      (Venue.Portfolio.valid
+            { market := r.market, leg := r.leg, price := r.price, index := r.index + delta, initial := r.initial,
+              maintenance := r.maintenance } =
+          true ↔
+        Venue.Portfolio.within (Venue.Portfolio.pending r - r.leg.q * delta) Venue.Portfolio.coefficientLimit = true)
+@Program.BankIndexRoom.exactRoom : ∀ {before after : Venue.CashWire.Raw} {leg : Rivalt.Risk.Leg} {mid : UInt32}
+  {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    Venue.Portfolio.valid (Program.BankIndexRow.value before mid leg) = true →
+      (Venue.FundingWire.int after 181 16).natAbs ≤ 10 ^ 21 →
+        (Venue.Portfolio.valid (Program.BankIndexRow.value after mid leg) = true ↔
+          Venue.Portfolio.within (Venue.Portfolio.pending (Program.BankIndexRow.value before mid leg) - leg.q * delta)
+              Venue.Portfolio.coefficientLimit =
+            true)
+@Program.BankIndexRoom.magnitude : ∀ {leg : Rivalt.Risk.Leg} {delta : Int},
+  leg.q.natAbs ≤ 100000000 → delta.natAbs ≤ 10 ^ 21 → (leg.q * delta).natAbs ≤ 10 ^ 29
+@Program.BankIndexRoom.room : ∀ {before after : Venue.CashWire.Raw} {leg : Rivalt.Risk.Leg} {mid : UInt32}
+  {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    Venue.Portfolio.valid (Program.BankIndexRow.value before mid leg) = true →
+      (Venue.FundingWire.int after 181 16).natAbs ≤ 10 ^ 21 →
+        delta.natAbs ≤ 10 ^ 21 →
+          (Venue.Portfolio.pending (Program.BankIndexRow.value before mid leg)).natAbs + 10 ^ 29 ≤ 10 ^ 32 →
+            Venue.Portfolio.valid (Program.BankIndexRow.value after mid leg) = true
+def Program.BankIndexRange.Covers : Rivalt.Risk.Leg → Prop :=
+fun l => (l.funding + l.checkpoint).natAbs + l.q.natAbs * 10 ^ 21 ≤ 10 ^ 32
+Program.BankIndexRange.allIndices : ∀ (l : Rivalt.Risk.Leg),
+  Program.BankIndexRange.Covers l ↔
+    ∀ (idx : Int), idx.natAbs ≤ 10 ^ 21 → (l.funding + l.checkpoint - l.q * idx).natAbs ≤ 10 ^ 32
+@Program.BankIndexRange.fits : ∀ {before after : Venue.CashWire.Raw} {leg : Rivalt.Risk.Leg} {mid : UInt32}
+  {delta : Int},
+  Program.BankIndexRow.Move before after delta →
+    Venue.Portfolio.valid (Program.BankIndexRow.value before mid leg) = true →
+      (Venue.FundingWire.int after 181 16).natAbs ≤ 10 ^ 21 →
+        Program.BankIndexRange.Covers leg → Venue.Portfolio.valid (Program.BankIndexRow.value after mid leg) = true
+Program.BankIndexRange.realize : ∀ (l : Rivalt.Risk.Leg) (idx : Int),
+  Program.BankIndexRange.Covers (Rivalt.Risk.settle l idx 0) ↔ Program.BankIndexRange.Covers l
+Program.BankIndexSettlement.settleRow : ∀ (r : Venue.Portfolio.Row) (cash : Int),
+  Venue.Portfolio.due r ≤ cash →
+    0 ≤ cash - Venue.Portfolio.due r ∧
+      Rivalt.Risk.key (Venue.Portfolio.settled r) (cash - Venue.Portfolio.due r) = Rivalt.Risk.key r.leg cash ∧
+        Rivalt.Risk.health (Venue.Portfolio.settled r) (cash - Venue.Portfolio.due r) r.price r.index r.maintenance =
+            Rivalt.Risk.health r.leg cash r.price r.index r.maintenance ∧
+          Venue.Portfolio.pending
+                { market := r.market, leg := Venue.Portfolio.settled r, price := r.price, index := r.index,
+                  initial := r.initial, maintenance := r.maintenance } =
+              (Venue.Portfolio.settled r).funding ∧
+            Venue.Portfolio.due
+                { market := r.market, leg := Venue.Portfolio.settled r, price := r.price, index := r.index,
+                  initial := r.initial, maintenance := r.maintenance } =
+              0
+Program.BankIndexSettlement.terms : ∀ (r : Venue.Portfolio.Row),
+  (Venue.Portfolio.settled r).trading ≤ max 0 r.leg.trading ∧
+    (Venue.Portfolio.settled r).funding ≤ max 0 (Venue.Portfolio.pending r)
+Program.BankIndexLimits.checkpoint : ∀ (l : Rivalt.Risk.Leg),
+  Venue.Portfolio.within l.q 100000000 = true →
+    ∀ {idx : Int},
+      Venue.Portfolio.within idx Venue.Portfolio.priceLimit = true →
+        Venue.Portfolio.within (l.q * idx) Venue.Portfolio.coefficientLimit = true ∧
+          Venue.Portfolio.within (l.q * idx) (↑l.q.natAbs * Venue.Portfolio.priceLimit) = true
+Program.BankIndexLimits.valid : ∀ (r : Venue.Portfolio.Row),
+  Venue.Portfolio.valid r = true → Venue.Portfolio.validLeg (Venue.Portfolio.settled r) = true
+def Program.BankIndexEntry.applied : LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Int :=
+fun s p xs =>
+  have risk := Program.BankAuthority.row s p xs 2;
+  have fund := Program.BankAuthority.row s p xs 3;
+  (Program.FundFinalPlan.delta risk fund (Program.FundEpoch.total risk fund (Program.BankAuthority.row s p xs 4))).ticks
+structure Program.BankIndexEntry.Impact (before after : Venue.CashWire.Raw) (delta : Int) : Prop
+number of parameters: 3
+fields:
+  Program.BankIndexEntry.Impact.move : Program.BankIndexRow.Move before after delta
+  Program.BankIndexEntry.Impact.index : (Venue.FundingWire.int after 181 16).natAbs ≤ 10 ^ 21
+  Program.BankIndexEntry.Impact.step : delta.natAbs ≤ 10 ^ 21
+  Program.BankIndexEntry.Impact.sequence : (Venue.CashWire.word after 230).toNat =
+      (Venue.CashWire.word before 230).toNat + 1
+  Program.BankIndexEntry.Impact.policy : Venue.Wire.read after.data 213 17 = Venue.Wire.read before.data 213 17
+  Program.BankIndexEntry.Impact.holds : List.drop 238 after.data = List.drop 238 before.data
+constructor:
+  Program.BankIndexEntry.Impact.mk {before after : Venue.CashWire.Raw} {delta : Int}
+    (move : Program.BankIndexRow.Move before after delta)
+    (index : (Venue.FundingWire.int after 181 16).natAbs ≤ 10 ^ 21) (step : delta.natAbs ≤ 10 ^ 21)
+    (sequence : (Venue.CashWire.word after 230).toNat = (Venue.CashWire.word before 230).toNat + 1)
+    (policy : Venue.Wire.read after.data 213 17 = Venue.Wire.read before.data 213 17)
+    (holds : List.drop 238 after.data = List.drop 238 before.data) : Program.BankIndexEntry.Impact before after delta
+@Program.BankIndexEntry.impact : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankIndexEntry.Impact (Program.BankAuthority.row s p xs 2) (Program.BankAuthority.row t p xs 2)
+            (Program.BankIndexEntry.applied s p xs)
+@Program.BankIndexEntry.neutral : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          ∀ (mid : UInt32) (book : List Rivalt.Risk.Leg),
+            Program.BankIndexTotals.net book = 0 →
+              Program.BankIndexTotals.pendingFunding (Program.BankAuthority.row t p xs 2) mid book =
+                  Program.BankIndexTotals.pendingFunding (Program.BankAuthority.row s p xs 2) mid book ∧
+                Program.BankIndexTotals.claims (Program.BankAuthority.row t p xs 2) book =
+                  Program.BankIndexTotals.claims (Program.BankAuthority.row s p xs 2) book
+@Program.BankIndexEntry.account : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          ∀ (mid : UInt32) (l : Rivalt.Risk.Leg) (cash : Int),
+            have r := Program.BankIndexRow.value (Program.BankAuthority.row s p xs 2) mid l;
+            have u := Program.BankIndexRow.value (Program.BankAuthority.row t p xs 2) mid l;
+            Venue.Portfolio.pending u = Venue.Portfolio.pending r - l.q * Program.BankIndexEntry.applied s p xs ∧
+              (Program.BankIndexLeg.normal (Program.BankAuthority.row t p xs 2) l cash ≤ 0 ↔
+                  l.q *
+                      (Program.BankIndexLeg.point (Program.BankAuthority.row s p xs 2) l -
+                        10000 * Program.BankIndexEntry.applied s p xs) ≤
+                    Rivalt.Risk.key l cash * 10000) ∧
+                (Venue.Portfolio.valid r = true →
+                  (Venue.Portfolio.valid u = true ↔
+                    Venue.Portfolio.within (Venue.Portfolio.pending r - l.q * Program.BankIndexEntry.applied s p xs)
+                        Venue.Portfolio.coefficientLimit =
+                      true))
+structure Program.BankIndexReady.Realized (r : Venue.Portfolio.Row) (cash : Int) : Prop
+number of parameters: 2
+fields:
+  Program.BankIndexReady.Realized.row : Venue.Portfolio.valid r = true
+  Program.BankIndexReady.Realized.withinLimits : Venue.Portfolio.validLeg (Venue.Portfolio.settled r) = true
+  Program.BankIndexReady.Realized.backed : 0 ≤ cash - Venue.Portfolio.due r
+  Program.BankIndexReady.Realized.key : Rivalt.Risk.key (Venue.Portfolio.settled r) (cash - Venue.Portfolio.due r) =
+      Rivalt.Risk.key r.leg cash
+  Program.BankIndexReady.Realized.maintenance : Rivalt.Risk.health (Venue.Portfolio.settled r)
+        (cash - Venue.Portfolio.due r) r.price r.index r.maintenance =
+      Rivalt.Risk.health r.leg cash r.price r.index r.maintenance
+  Program.BankIndexReady.Realized.posted : Venue.Portfolio.pending
+        { market := r.market, leg := Venue.Portfolio.settled r, price := r.price, index := r.index,
+          initial := r.initial, maintenance := r.maintenance } =
+      (Venue.Portfolio.settled r).funding
+  Program.BankIndexReady.Realized.clear : Venue.Portfolio.due
+        { market := r.market, leg := Venue.Portfolio.settled r, price := r.price, index := r.index,
+          initial := r.initial, maintenance := r.maintenance } =
+      0
+constructor:
+  Program.BankIndexReady.Realized.mk {r : Venue.Portfolio.Row} {cash : Int} (row : Venue.Portfolio.valid r = true)
+    (withinLimits : Venue.Portfolio.validLeg (Venue.Portfolio.settled r) = true)
+    (backed : 0 ≤ cash - Venue.Portfolio.due r)
+    (key : Rivalt.Risk.key (Venue.Portfolio.settled r) (cash - Venue.Portfolio.due r) = Rivalt.Risk.key r.leg cash)
+    (maintenance :
+      Rivalt.Risk.health (Venue.Portfolio.settled r) (cash - Venue.Portfolio.due r) r.price r.index r.maintenance =
+        Rivalt.Risk.health r.leg cash r.price r.index r.maintenance)
+    (posted :
+      Venue.Portfolio.pending
+          { market := r.market, leg := Venue.Portfolio.settled r, price := r.price, index := r.index,
+            initial := r.initial, maintenance := r.maintenance } =
+        (Venue.Portfolio.settled r).funding)
+    (clear :
+      Venue.Portfolio.due
+          { market := r.market, leg := Venue.Portfolio.settled r, price := r.price, index := r.index,
+            initial := r.initial, maintenance := r.maintenance } =
+        0) :
+    Program.BankIndexReady.Realized r cash
+@Program.BankIndexReady.realized : ∀ {r : Venue.Portfolio.Row} {cash : Int},
+  Venue.Portfolio.valid r = true → Venue.Portfolio.due r ≤ cash → Program.BankIndexReady.Realized r cash
+@Program.BankIndexReady.funded : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          ∀ (mid : UInt32) (l : Rivalt.Risk.Leg) (cash : Int),
+            Venue.Portfolio.valid (Program.BankIndexRow.value (Program.BankAuthority.row s p xs 2) mid l) = true →
+              Program.BankIndexRange.Covers l →
+                Venue.Portfolio.due (Program.BankIndexRow.value (Program.BankAuthority.row t p xs 2) mid l) ≤ cash →
+                  Program.BankIndexReady.Realized
+                    (Program.BankIndexRow.value (Program.BankAuthority.row t p xs 2) mid l) cash
+@Program.BankIndexReady.aggregate : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankFundRuntime.Finalizer s p xs len e keys →
+    Program.BankFundRuntime.Configured s p xs len →
+      xs.length ≠ 8 →
+        Program.Fund.entry p s = LeanSVM.SvmStep.ok () t →
+          ∀ (mid : UInt32) (groups : List (List Rivalt.Risk.Leg)),
+            (List.map Program.BankIndexTotals.net groups).sum = 0 →
+              (List.map (Program.BankIndexTotals.pendingFunding (Program.BankAuthority.row t p xs 2) mid) groups).sum =
+                  (List.map (Program.BankIndexTotals.pendingFunding (Program.BankAuthority.row s p xs 2) mid)
+                      groups).sum ∧
+                (List.map (Program.BankIndexTotals.claims (Program.BankAuthority.row t p xs 2)) groups).sum =
+                  (List.map (Program.BankIndexTotals.claims (Program.BankAuthority.row s p xs 2)) groups).sum
