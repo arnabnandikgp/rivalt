@@ -293,7 +293,9 @@ run_cmd do
             `BankWireReentry,`BankWireFinancial,`BankWireWrongCode,
             `BankWireFramework,
             `BankGrantShort,`BankGrantReceipt,`BankGrantComplete,
-            `BankGrantCodes,`BankGrantAuthority].contains mod do continue
+            `BankGrantCodes,`BankGrantAuthority,
+            `BankWireMany,`BankWireThree,`BankWireTriple,
+            `BankChildExit,`BankChildReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1810,5 +1812,15 @@ run_cmd do
       ``Program.BankGrantComplete.complete,``Program.BankGrantCodes.earlyCode,
       ``Program.BankGrantCodes.shortPair,``Program.BankGrantCodes.shortExtra,
       ``Program.BankGrantCodes.shortMany,``Program.BankGrantAuthority.replacement,
-      ``Program.BankGrantAuthority.revoked,``Program.BankGrantAuthority.cancellation] do
+      ``Program.BankGrantAuthority.revoked,``Program.BankGrantAuthority.cancellation,
+      ``Program.BankWireMany.distinct,``Program.BankWireMany.forwarded,
+      ``Program.BankWireThree.selector,``Program.BankWireThree.pair,
+      ``Program.BankWireThree.denied,``Program.BankWireTriple.original,
+      ``Program.BankWireTriple.names,``Program.BankWireTriple.rent,
+      ``Program.BankWireTriple.receipt,``Program.BankWireTriple.decision,
+      ``Program.BankWireTriple.diagnostic,``Program.BankChildExit.flat,
+      ``Program.BankChildExit.effect,``Program.BankChildExit.directory,
+      ``Program.BankChildReceipt.specification,``Program.BankChildReceipt.childTag,
+      ``Program.BankChildReceipt.decision,``Program.BankChildReceipt.committed,
+      ``Program.BankChildReceipt.refusal] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

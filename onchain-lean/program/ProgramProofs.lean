@@ -96,3 +96,4 @@ import BankFundingRefusal
 import BankWireWrongCode
 import BankWireFramework
 import BankGrantAuthority
+import BankChildReceipt

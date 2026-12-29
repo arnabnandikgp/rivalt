@@ -42,11 +42,15 @@ if (ownerElf)
 const retirementsOnly = process.argv[4] === "--retirements";
 const countsOnly = process.argv[4] === "--owner-counts";
 const layoutsOnly = process.argv[4] === "--owner-layouts";
+const childOnly = process.argv[4] === "--children";
 const pairsOnly =
   process.argv[4] === "--pairs" || retirementsOnly || countsOnly || layoutsOnly;
-if (pairsOnly) assert(ownerElf, "The two-account replay needs the owner ELF");
+if (pairsOnly || childOnly)
+  assert(ownerElf, "The owner replay needs the owner ELF");
 const cashElf =
-  !pairsOnly && process.argv[4] ? readFileSync(process.argv[4]) : undefined;
+  !pairsOnly && !childOnly && process.argv[4]
+    ? readFileSync(process.argv[4])
+    : undefined;
 if (cashElf)
   assert.equal(
     readFileSync("onchain-lean/program/cash.sha256", "utf8").trim(),
@@ -144,6 +148,8 @@ type Case = {
   flags?: number;
   expiry?: bigint;
   positionClaim?: bigint;
+  childField?: (typeof obligations)[number];
+  childStep?: "save" | "reuse";
   count?: number;
   held?: bigint;
   rolledBack?: number;
@@ -1081,15 +1087,88 @@ if (layoutsOnly) {
     error: "InvalidInstructionData",
   });
 }
-const cases = layoutsOnly
-  ? layouts
-  : countsOnly
-    ? counts
-    : retirementsOnly
-      ? retirements
-      : pairsOnly
-        ? pairs
-        : baseline;
+const childCases: Case[] = [];
+const returned = new Map<Address, [Uint8Array, Uint8Array]>();
+if (childOnly) {
+  const close = {
+    operation: "closePosition",
+    amount: 0n,
+    positionCash: 0n,
+    marginSeq: high - 1n,
+    generation: high - 1n,
+    replaceDelegate: true,
+  } as const;
+  for (const children of [1, 2, 65535]) {
+    const state = { ...close, children, id: children };
+    childCases.push(
+      { ...state, name: "child-close-" + children, childStep: "save" },
+      {
+        ...state,
+        name: "child-retry-" + children,
+        childStep: "reuse",
+        error: 6005,
+      },
+      {
+        ...state,
+        name: "child-fund-" + children,
+        childStep: "reuse",
+        operation: "allocate",
+        amount: 1n,
+        error: 6005,
+      },
+    );
+  }
+  for (const childField of obligations)
+    childCases.push({
+      ...close,
+      name: "child-held-" + childField,
+      childField,
+      marginSeq: high,
+      generation: high,
+      error: 6012,
+    });
+  childCases.push(
+    { ...close, name: "child-zero-count", children: 0, error: 6010 },
+    { ...close, name: "child-parent-limit", marginSeq: high, error: 6010 },
+    { ...close, name: "child-generation-limit", generation: high, error: 6010 },
+    {
+      ...close,
+      name: "child-both-limits",
+      marginSeq: high,
+      generation: high,
+      error: 6010,
+    },
+    {
+      ...close,
+      name: "child-inactive",
+      closed: true,
+      positionCash: 1n,
+      error: 6006,
+    },
+    { ...close, name: "child-parent-mode", mode: 1, error: 6006 },
+    { ...close, name: "child-parent-kind", maker: true, error: 6006 },
+    {
+      ...close,
+      name: "child-cash",
+      positionCash: 1n,
+      children: 0,
+      error: 6012,
+    },
+    { ...close, name: "child-credit", positionClaim: 1n, error: 6012 },
+    { ...close, name: "child-debt", positionClaim: -1n, error: 6012 },
+  );
+}
+const cases = childOnly
+  ? childCases
+  : layoutsOnly
+    ? layouts
+    : countsOnly
+      ? counts
+      : retirementsOnly
+        ? retirements
+        : pairsOnly
+          ? pairs
+          : baseline;
 
 async function compare(t: Case) {
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
@@ -1216,7 +1295,7 @@ async function compare(t: Case) {
   const existingDelegate = t.replaceDelegate || t.flags === 0;
   const marginBytes = Buffer.alloc(
     1698,
-    t.operation === "attach" || retirementsOnly ? 0xa5 : 0,
+    t.operation === "attach" || retirementsOnly || childOnly ? 0xa5 : 0,
   );
   marginBytes.set(
     c.getMarginEncoder().encode({
@@ -1275,18 +1354,24 @@ async function compare(t: Case) {
         cash: t.positionCash ?? 0n,
         core: {
           market: 3,
-          q: 0n,
-          basis: 0n,
-          checkpoint: 0n,
-          trading: t.positionClaim ?? 0n,
-          funding: 0n,
+          q: t.childField === "q" ? -1n : 0n,
+          basis: t.childField === "basis" ? 1n : 0n,
+          checkpoint: t.childField === "checkpoint" ? -1n : 0n,
+          trading: t.childField === "trading" ? 1n : (t.positionClaim ?? 0n),
+          funding: t.childField === "funding" ? -1n : 0n,
           generation: t.generation ?? 1n,
-          reservations: 0n,
-          openOrders: 0,
+          reservations: t.childField === "reservations" ? 1n : 0n,
+          openOrders: Number(t.childField === "openOrders"),
         },
         fundedRemainder: 0n,
       }),
     );
+  if (t.childStep === "reuse") {
+    const pair = returned.get(position);
+    assert(pair);
+    put(margin, pair[0]);
+    put(position, pair[1]);
+  }
   put(
     ledger,
     c.getCashLedgerEncoder().encode({
@@ -1617,6 +1702,7 @@ async function compare(t: Case) {
   }
   const beforeMargin = svm.getAccount(margin);
   const beforeOwner = svm.getAccount(owner.address);
+  const beforeChild = childOnly ? svm.getAccount(position) : undefined;
   const out = svm.sendTransaction(tx);
   const meta = out instanceof FailedTransactionMetadata ? out.meta() : out;
   const error =
@@ -1682,6 +1768,33 @@ async function compare(t: Case) {
   }
   const cu = Number(meta.computeUnitsConsumed());
   assert(cu > 0 && cu <= 1_400_000);
+  if (childOnly) {
+    assert(beforeMargin.exists && beforeChild?.exists);
+    assert.deepEqual(svm.getAccount(owner.address), beforeOwner, t.name);
+    const parent = Buffer.from(beforeMargin.data),
+      child = Buffer.from(beforeChild.data);
+    if (t.childStep === "save") {
+      assert(!error && !returned.has(position));
+      parent.writeUInt16LE(parent.readUInt16LE(99) - 1, 99);
+      parent.writeBigUInt64LE(parent.readBigUInt64LE(101) + 1n, 101);
+      child[44] = 1;
+      child.writeBigUInt64LE(child.readBigUInt64LE(129) + 1n, 129);
+      returned.set(position, [
+        Uint8Array.from(post[1]),
+        Uint8Array.from(post[2]),
+      ]);
+    }
+    assert.deepEqual(
+      svm.getAccount(margin),
+      { ...beforeMargin, data: Uint8Array.from(parent) },
+      t.name,
+    );
+    assert.deepEqual(
+      svm.getAccount(position),
+      { ...beforeChild, data: Uint8Array.from(child) },
+      t.name,
+    );
+  }
   if (retirementsOnly || countsOnly || layoutsOnly) {
     assert.deepEqual(svm.getAccount(owner.address), beforeOwner, t.name);
     assert(beforeMargin.exists);
@@ -1755,7 +1868,7 @@ async function compare(t: Case) {
       const ip = c.getIsolatedDecoder().decode(Buffer.from(post[2]));
       assert.deepEqual(
         [ip.closed, ip.core.generation, after.children],
-        [1, 2n, 0],
+        [1, (t.generation ?? 1n) + 1n, (t.children ?? 1) - 1],
       );
     }
     if (t.operation === "delegate") {
@@ -1843,7 +1956,11 @@ const external = results.filter(
   (r) => !countsOnly && r.bank.accounts.length >= 9,
 );
 assert.equal(external.length + ownerResults.length, results.length);
-if (layoutsOnly) {
+if (childOnly) {
+  assert.equal(results.length, 26);
+  assert.equal(returned.size, 3);
+  assert(results.every((r) => r.bank.accounts.length === 3 && r.leanCu > 0));
+} else if (layoutsOnly) {
   assert.equal(results.length, 80);
   assert(results.every((r) => r.error !== undefined && r.leanCu > 0));
 } else if (countsOnly) {
