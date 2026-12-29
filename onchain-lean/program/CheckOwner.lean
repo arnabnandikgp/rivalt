@@ -338,7 +338,13 @@ run_cmd do
             `BankRegService,`BankRegBank,`BankRegDecision,
             `BankRegWrite,`BankRegOutput,`BankRegMark,
             `BankRegTrial,`BankRegPrefix,`BankRegLate,
-            `BankRegSigned].contains mod do continue
+            `BankRegSigned,
+            `BankRegWindow,`BankRegMiddle,`BankRegSearch,
+            `BankExecWindow,`BankExecStart,`BankExecCross,
+            `BankExecReport,`BankExecOutcome,`BankExecFailure,
+            `BankExecCrossSigned,`BankExecPosition,`BankExecFields,
+            `BankExecPositionSigned,`BankResidualArea,`BankResidualInput,
+            `BankResidualLink,`BankResidualFailure,`BankResidualSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2114,5 +2120,36 @@ run_cmd do
       ``Program.BankRegPrefix.initial,``Program.BankRegPrefix.required,
       ``Program.BankRegPrefix.scan,``Program.BankRegLate.invalid,
       ``Program.BankRegSigned.extraCases,``Program.BankRegSigned.failed,
-      ``Program.BankRegSigned.complete] do
+      ``Program.BankRegSigned.complete,
+      ``Program.BankRegWindow.order,``Program.BankRegWindow.stride,
+      ``Program.BankRegWindow.afterCall,``Program.BankRegWindow.afterSave,
+      ``Program.BankRegMiddle.next,``Program.BankRegMiddle.copy,
+      ``Program.BankRegMiddle.marker,``Program.BankRegMiddle.full,
+      ``Program.BankRegMiddle.fieldAt,``Program.BankRegMiddle.view,
+      ``Program.BankRegSearch.execution,``Program.BankRegSearch.preserved,
+      ``Program.BankRegSearch.mapping,``Program.BankExecWindow.keyGap,
+      ``Program.BankExecWindow.window,``Program.BankExecWindow.readUser,
+      ``Program.BankExecWindow.readLayout,``Program.BankExecStart.start,
+      ``Program.BankExecStart.fresh,``Program.BankExecStart.user,
+      ``Program.BankExecStart.layout,``Program.BankExecStart.prepared,
+      ``Program.BankExecStart.mapping,``Program.BankExecCross.unique,
+      ``Program.BankExecCross.required,``Program.BankExecCross.link,
+      ``Program.BankExecReport.write,``Program.BankExecReport.settled,
+      ``Program.BankExecOutcome.decision,``Program.BankExecOutcome.refused,
+      ``Program.BankExecOutcome.complete,``Program.BankExecOutcome.settled,
+      ``Program.BankExecFailure.beginStep,``Program.BankExecFailure.failed,
+      ``Program.BankExecCrossSigned.contract,``Program.BankExecCrossSigned.output,
+      ``Program.BankExecCrossSigned.refused,``Program.BankExecCrossSigned.complete,
+      ``Program.BankExecPosition.unique,``Program.BankExecPosition.layoutView,
+      ``Program.BankExecPosition.marginView,``Program.BankExecFields.required,
+      ``Program.BankExecFields.positionView,``Program.BankExecPositionSigned.link,
+      ``Program.BankExecPositionSigned.contract,``Program.BankExecPositionSigned.output,
+      ``Program.BankExecPositionSigned.refused,``Program.BankExecPositionSigned.complete,
+      ``Program.BankResidualArea.limit,``Program.BankResidualArea.area,
+      ``Program.BankResidualArea.before,``Program.BankResidualInput.unique,
+      ``Program.BankResidualInput.window,``Program.BankResidualInput.required,
+      ``Program.BankResidualLink.link,``Program.BankResidualLink.contract,
+      ``Program.BankResidualFailure.beginStep,``Program.BankResidualFailure.failed,
+      ``Program.BankResidualSigned.output,``Program.BankResidualSigned.refused,
+      ``Program.BankResidualSigned.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

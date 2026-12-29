@@ -579,7 +579,7 @@ The [22,504-byte program](program/register.sha256) passed lowering, 102 optimize
 
 [BankRegAllocation](program/BankRegAllocation.lean) gives the exact debit and credit and proves their sum is unchanged on success. [BankRegProduced](program/BankRegProduced.lean) checks the output size, key, owner and unchanged ownership of existing accounts, including a modified directory. [BankRegSettlement](program/BankRegSettlement.lean) identifies the host dispatcher result and [rent plan](program/BankSingleRent.lean) on success. The payer is an initially exempt empty System account distinct from the fresh destination. With separate fees, supported rent and original slots, a zero or exempt remainder commits. A positive sub-exempt remainder restores all balances and accounts. The attempted creation remains visible. The earlier page event is still an attempt in that case.
 
-Run `node --import tsx tests/rpc-contract/lean-admin.ts RUST_SO REGISTER_SO --registry-layouts`. The Rust and Lean LiteSVM banks, host and Python agreed on 185 signed v1 messages including repeated controls. These yielded 30 commits, 39 missing-account errors, 53 argument errors, 26 duplicate writable errors and 37 profile refusals. Peaks were 1,488 bytes, 11 keys, 5,021 Rust CU and 8,395 Lean CU. The banks compare exact refusal codes, accounts, balances, CPI attempts, events and rollback. The host compares decisions and effects. [F046](audit/FINDINGS.md#f046--registry-argument-width-and-surplus-accounts) records the original differences. [Directory root, child and tick page](#directory-and-tick-page-creation-across-the-signed-input) now derive those links. Cross, residual and position registration still need the initial-bank derivation.
+Run `node --import tsx tests/rpc-contract/lean-admin.ts RUST_SO REGISTER_SO --registry-layouts`. The Rust and Lean LiteSVM banks, host and Python agreed on 185 signed v1 messages including repeated controls. These yielded 30 commits, 39 missing-account errors, 53 argument errors, 26 duplicate writable errors and 37 profile refusals. Peaks were 1,488 bytes, 11 keys, 5,021 Rust CU and 8,395 Lean CU. The banks compare exact refusal codes, accounts, balances, CPI attempts, events and rollback. The host compares decisions and effects. [F046](audit/FINDINGS.md#f046--registry-argument-width-and-surplus-accounts) records the original differences. [Directory root, child and tick page](#directory-and-tick-page-creation-across-the-signed-input) now derive those links. [Cross, position and residual registration](#cross-position-and-residual-registration-across-the-signed-input) do so after provisional creation.
 
 #### Registry receipts
 
@@ -612,6 +612,28 @@ The runtime supplies a valid serialized input with canonical keys and aliases, t
 | Page | 75 / 12 | 5 / 37 | 1,430 / 9 | 5,841 / 15,752 |
 
 The [baseline](audit/engine.tsv) and [layout comparisons](#registry-across-the-signed-input) include repeated controls. These are separate runs on the Rust and Lean LiteSVM banks, the host and the Python reference with the same `5ea21581` experimental Lean binary. [F046](audit/FINDINGS.md#f046--registry-argument-width-and-surplus-accounts) records the decoder changes.
+
+### Cross, position and residual registration across the signed input
+
+The [common decision](program/BankExecOutcome.lean) requires a complete signed layout, distinct original slots, a zero-lamport destination, enough payer lamports and the corresponding [host rule](../Venue/Registry.lean) on the actual records. [The initial checks](program/BankExecStart.lean) identify a writable signer and a fresh writable System-owned destination. The payer may prepare the records without the trader's signature. They do not authorize a trade or debit a trader's clearing balance.
+
+- [Cross registration](program/BankExecCrossSigned.lean) takes payer, margin, destination and System. Creation precedes the margin check. On success the active cross margin is flat in every occupied slot. [The input proof](program/BankExecCross.lean) derives the entire 1,698-byte margin image after provisional creation.
+- [Position registration](program/BankExecPositionSigned.lean) takes payer, risk layout, margin, isolated position, destination and System. [The three checks](program/BankExecFields.lean) recover the respective 64-, 1,698- and 157-byte inputs in order. The position is open, linked and flat. The calculated shard lies below the validated count and the new sequence is one. The model assumes the same digest prefix for this placement message.
+- [Residual registration](program/BankResidualSigned.lean) takes payer, domain, margin, destination and System. The [domain check](program/BankResidualArea.lean) precedes the creation. The [full margin check](program/BankResidualLink.lean) follows it. The margin must belong to the domain. The initialized residual copies the margin owner's key and has zero home shard, units and sequence.
+
+The [preservation proof](program/BankRegWindow.lean) bounds the intervening account region without assuming original financial records. [Successful checks](program/BankRegMiddle.lean) establish that each required header survived and gives the signed account's actual owner and size. The [output proof](program/BankExecReport.lean) reads back owner, length and final data. Only the payer's lamports and the destination from owner through allocated data can change above scratch. No event, fee, exposure or clearing journal entry is created. The [rent settlement](program/BankExecOutcome.lean) has the same separate payer assumptions and late rollback as [directory creation](#registry-across-the-signed-input).
+
+[Execution record refusals](program/BankExecFailure.lean) and [residual refusals](program/BankResidualFailure.lean) distinguish too few accounts, failure in the allocation path and errors after it succeeds. An extra account after successful preparation yields 2040 or 6000. On the exact count, the proof identifies the failing validation or final write. Refusal restores the pre-instruction visible bank. The phase distinction does not classify every System error or rank simultaneous malformed inputs.
+
+The [runtime contract](program/BankExecStart.lean) assumes valid serialization, receiver identity, canonical aliases, passive clearing data and an aligned stack with more than 816 bytes available. [Address and System services](program/BankRegSearch.lean) apply to the prepared buffers. A successful provisional call must preserve other accounts, logs and rent with the specified stack use even if a later user check fails. [The execution prefix](program/BankExecWindow.lean) also assumes System zeroes new data on a successful allocation before a potential duplicate financial record is rejected. Runtime CPI certification remains open.
+
+| Selector | Baseline commits / refusals | Layout commits / refusals | Max signed bytes / keys | Max Rust / Lean CU |
+|---|---:|---:|---:|---:|
+| Cross record | 19 / 76 | 5 / 14 | 1,422 / 9 | 4,720 / 8,037 |
+| Position record | 56 / 43 | 5 / 18 | 1,488 / 11 | 5,347 / 9,895 |
+| Trader residual | 5 / 12 | 5 / 16 | 1,455 / 10 | 4,183 / 6,579 |
+
+[Baseline](audit/engine.tsv) and [layout](#registry-across-the-signed-input) results include repeated controls. The two LiteSVM banks, host and Python comparisons used the same schema-7 `local-unified` profile and experimental registry `5ea21581` after [F046](audit/FINDINGS.md#f046--registry-argument-width-and-surplus-accounts).
 
 ### Account creation program
 
