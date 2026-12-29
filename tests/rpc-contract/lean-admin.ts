@@ -37,6 +37,8 @@ assert(
     .split("\n")
     .includes(hash + "  rivalt_v03_clearing.so"),
 );
+const releaseLayouts = process.argv[4] === "--release-layouts";
+if (releaseLayouts) assert.equal(process.argv.length, 5);
 const creationLayouts = process.argv[4] === "--creation-layouts";
 if (creationLayouts) assert.equal(process.argv.length, 5);
 const registryLayouts = process.argv[4] === "--registry-layouts";
@@ -130,7 +132,11 @@ const programs = [
         : process.argv[8],
     selectors: ["c892b17019654b2d", "8151b8bf3ae0955a"],
   },
-  { name: "release", path: process.argv[9], selectors: ["f96b4c0e25a8a165"] },
+  {
+    name: "release",
+    path: releaseLayouts ? process.argv[3] : process.argv[9],
+    selectors: ["f96b4c0e25a8a165"],
+  },
 ] as const;
 type BankName = (typeof programs)[number]["name"];
 const routes = new Map<string, BankName>();
@@ -140,6 +146,7 @@ for (const { name, path, selectors } of programs) {
     assert(!routes.has(selector), "duplicate Lean selector " + selector);
     routes.set(selector, name);
   }
+  if (releaseLayouts && name !== "release") continue;
   if (creationLayouts && name !== "create") continue;
   if (registryLayouts && name !== "register") continue;
   if (fundOnly && name !== "fund") continue;
@@ -157,6 +164,7 @@ for (const { name, path, selectors } of programs) {
   );
   binaries.set(name, binary);
 }
+if (releaseLayouts) assert(binaries.has("release"));
 if (creationLayouts) assert(binaries.has("create"));
 if (registryLayouts) assert(binaries.has("register"));
 if (fundOnly) assert(binaries.has("fund"));
@@ -433,6 +441,7 @@ type Options = {
   nextMarket?: number;
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
+  if (releaseLayouts && !name.startsWith("release-layout-")) return;
   if (creationLayouts && !name.startsWith("creation-layout-")) return;
   if (registryLayouts && !name.startsWith("registry-layout-")) return;
   if (prefixesOnly && !name.startsWith("prefix-")) return;
@@ -4637,6 +4646,73 @@ async function release(title: string, t: ReleaseCase) {
     readonlyWitnesses: [marketState, risk],
     writableWitnesses,
   });
+  if (releaseLayouts) {
+    if (!title.startsWith("layout-")) return;
+    const original = ix.accounts!;
+    const inspect = async (
+      label: string,
+      accounts: NonNullable<Instruction["accounts"]>,
+      error?: Options["error"],
+      length = 16,
+    ) => {
+      const data = new Uint8Array(length).fill(0x45);
+      data.set(ix.data!.slice(0, length));
+      await compare(
+        ["release", title, label].join("-"),
+        { ...ix, accounts, data },
+        {
+          records,
+          error,
+          rolledBack:
+            t.claim && error === 6028
+              ? [[176, 77, 24, 187, 13, 42, 218, 229]]
+              : [],
+          children: 1,
+          snapshot: { fundingIndex: 0n, configRevision: 5n },
+        },
+      );
+    };
+    for (const length of [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 32, 1040])
+      await inspect(
+        "bytes-" + length,
+        original,
+        length < 16 ? "InvalidInstructionData" : undefined,
+        length,
+      );
+    for (let count = 0; count < 7; count++)
+      for (const length of [8, 16, 17])
+        await inspect(
+          ["missing", count, length].join("-"),
+          original.slice(0, count),
+          "NotEnoughAccountKeys",
+          length,
+        );
+    const writers = [2, 3, 5, 6];
+    for (let repeat = 0; repeat < original.length; repeat++)
+      for (const at of [7, original.length])
+        await inspect(
+          ["insert", repeat, at].join("-"),
+          [...original.slice(0, at), original[repeat], ...original.slice(at)],
+          writers.includes(repeat) ? 2040 : repeat < 7 ? 6028 : 6008,
+        );
+    for (const width of [2, 64, 65, 248])
+      for (const repeat of [1, 2, 4, 5])
+        await inspect(
+          ["tail", repeat, width].join("-"),
+          [
+            ...original.slice(0, 7),
+            ...Array.from({ length: width }, () => original[repeat]),
+          ],
+          writers.includes(repeat) ? 2040 : width > 64 ? 6011 : 6008,
+        );
+    for (let count = 7; count <= original.length; count++)
+      await inspect(
+        "take-" + count,
+        original.slice(0, count),
+        count === original.length ? undefined : count < 9 || t.claim ? 6027 : 6022,
+      );
+    return;
+  }
   await compare("release-" + title, ix, {
     records,
     error: t.error,
@@ -4650,6 +4726,12 @@ async function release(title: string, t: ReleaseCase) {
     children: 1,
     snapshot: { fundingIndex: 0n, configRevision: t.stale ? 4n : 5n },
   });
+}
+if (releaseLayouts) {
+  await release("layout-flat", {});
+  await release("layout-debit", { claim: -unit });
+  await release("layout-page", { q: 1n, cash: 201n, n: 70n });
+  assert.equal(releaseRows.length, 219);
 }
 const releaseCases: Record<string, ReleaseCase> = {
   flat: {},
@@ -4785,6 +4867,7 @@ for (const [model, rows] of [
   ["create_receipts", creationRows],
 ] as const) {
   if (
+    (releaseLayouts && model !== "release_receipts") ||
     (creationLayouts && model !== "create_receipts") ||
     (registryLayouts && model !== "registry") ||
     (fundOnly && model !== "funding_receipts") ||
@@ -4835,5 +4918,6 @@ const reports = output
   .split("\n")
   .map((s) => JSON.parse(s));
 assert.equal(reports.length, results.length);
+if (releaseLayouts) assert.equal(reports.filter((r) => r.accepted).length, 15);
 for (const [i, { name, expected }] of results.entries())
   assert.deepEqual(reports[i], expected, name);

@@ -54,17 +54,27 @@ def update(page, offset, remove, add, cap):
 
 def receipt(bank):
     ix = bytes(bank["ix"])
-    assert ix[:8] == tag("global", "release_position_cash") and len(ix) == 16
-    amount = word(ix, 8)
+    assert ix[:8] == tag("global", "release_position_cash")
     accounts = bank["accounts"]
     keys = [bytes(a["address"]) for a in accounts]
     original = [a["data"] for a in accounts]
     data = list(map(bytearray, original))
+    try:
+        require(len(accounts) >= 7, "NotEnoughAccountKeys")
+        require(len(ix) >= 16, "InvalidInstructionData")
+        writers = {keys[i] for i in (2, 3, 5, 6)}
+        require(writers.isdisjoint(keys[7:]), 2040)
+        require(len(keys) - 7 <= 64, 6011)
+        require(len(set(keys[7:])) == len(keys) - 7, 6008)
+    except Rejected as exc:
+        return dict(error=exc.args[0], post=original, events=[], funds=bank["funds"],
+                    owners=[a["program"] for a in accounts], attempts=[])
+    amount = word(ix, 8)
     _, d, m, p, layout, rec, ledger = data[:7]
     market = bytes(p[53:57])
     now = int(bank["slot"])
     extras = set(range(7, len(data)))
-    assert len(set(keys)) == len(keys)
+    assert len(set(keys[:7])) == 7
     assert accounts[0]["signer"] and m[42:74] == keys[0] and m[10:42] == keys[1]
     assert p[10:42] == keys[2] and rec[10:42] == keys[3] and layout[42:46] == market
     assert all(accounts[i]["writable"] for i in (2, 3, 5, 6))
@@ -73,8 +83,8 @@ def receipt(bank):
     def fetch(fault, *seeds):
         address = next((bytes(a["address"]) for a in bank["pdas"]
                         if list(map(bytes, a["seeds"])) == list(seeds)), None)
-        require(address in keys, fault)
-        i = keys.index(address)
+        require(address in keys[7:], fault)
+        i = keys.index(address, 7)
         extras.discard(i)
         assert accounts[i]["program"] == bank["clearing"]
         return data[i]

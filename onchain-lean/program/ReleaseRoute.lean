@@ -123,7 +123,7 @@ theorem route {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {ix : Bytes
   rw [Release.entry,CollectSequence.bind num,CollectSequence.bind go,CollectSequence.bind parse]
   dsimp only
   rewrite [CollectSequence.bind tag,CollectSequence.bind (ok s),CollectSequence.bind word]
-  simp only [execute,paid,setup]
+  simp only [execute,paid,setup,Release.accounts,Release.run,beq_self_eq_true,ite_true,GovernRole.assoc]
   rfl
 
 end Program.ReleaseRoute

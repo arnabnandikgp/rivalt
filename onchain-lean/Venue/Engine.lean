@@ -130,7 +130,7 @@ def run (f : Family) (i : Inputs) (ix : Bytes) (xs : List Raw) : Report :=
   | .activation => finish xs (Activation.dispatch e ix xs)
   | .observation => finish xs (Observation.dispatch e i.oracle i.feed (Observation.arguments ix) xs)
   | .epoch => finish xs (FundingWire.dispatch e (FundingWire.arguments ix) xs)
-  | .release => finish xs (Release.dispatch e ix xs)
+  | .release => finish xs (Release.dispatch e (ix.take 16) xs)
 
 def dispatch (i : Inputs) (ix : Bytes) (xs : List Raw) : Report :=
   match lookup ix with

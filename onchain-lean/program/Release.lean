@@ -55,12 +55,7 @@ open LeanSVM Owner
   Tick.after ctx r p a left
   return left
 
-def entry (input : Ptr) : SolanaM Unit := do
-  let count ← Input.numAccounts input
-  SolanaM.require (7 <= count && count <= 71) 6011
-  let (owner,domain,margin,position,layout,rec,ledger,ix,pid) ← Input.parse7 input
-  check (ix.len == 16 && (← loadU64 ix.ptr 0) == 0x65a1a8250e4c6bf9)
-  let n ← loadU64 ix.ptr 8
+@[inline] def accounts (owner domain margin position layout rec ledger pid : Ptr) : SolanaM Unit := do
   requireNonDup owner
   requireSigner owner
   Create.domainRecord domain pid
@@ -70,6 +65,9 @@ def entry (input : Ptr) : SolanaM Unit := do
   requirePosition margin position pid
   records position layout rec domain pid
   Cash.ledgerRecord ledger domain pid
+
+@[inline] def run (domain margin position layout rec ledger pid n count extra : Ptr) : SolanaM Unit := do
+  let m := AccountView.dataPtr margin
   let p := AccountView.dataPtr position
   let a := AccountView.dataPtr layout
   let r := AccountView.dataPtr rec
@@ -84,13 +82,26 @@ def entry (input : Ptr) : SolanaM Unit := do
   SolanaM.require (dest <= 1000000000000000-n) 6009
   Collect.applyRow ctx (p+53) (ctx+160) l
   Collect.finish ctx
-  Tick.migrate ctx a r
-  bump r 108
-  changed ctx r
-  storeU64 p 45 left
-  storeU64 m 83 (dest+n)
-  bump m 101
-  if (← loadU64 ctx 144) != 0 then bump l 68
-  Owner.emit margin position margin n 2
+  if extra == 0 then
+    Tick.migrate ctx a r
+    bump r 108
+    changed ctx r
+    storeU64 p 45 left
+    storeU64 m 83 (dest+n)
+    bump m 101
+    if (← loadU64 ctx 144) != 0 then bump l 68
+    Owner.emit margin position margin n 2
+  else
+    SolanaM.require false 6028
+
+/-- Exact-width component used by the collection and tick proofs. -/
+def entry (input : Ptr) : SolanaM Unit := do
+  let count ← Input.numAccounts input
+  SolanaM.require (7 <= count && count <= 71) 6011
+  let (owner,domain,margin,position,layout,rec,ledger,ix,pid) ← Input.parse7 input
+  check (ix.len == 16 && (← loadU64 ix.ptr 0) == 0x65a1a8250e4c6bf9)
+  let n ← loadU64 ix.ptr 8
+  accounts owner domain margin position layout rec ledger pid
+  run domain margin position layout rec ledger pid n count 0
 
 end Program.Release

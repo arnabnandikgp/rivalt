@@ -53,12 +53,14 @@ fi
   "$bin/lean-svm" build ActivateWire Program.ActivateWire.entry --certify -o "$out/activate.so"
   "$bin/lean-svm" build FundWire Program.FundWire.entry --certify -o "$out/fund.so"
   "$bin/lean-svm" build CashSigned Program.CashSigned.entry --certify -o "$out/cash.so"
-  "$bin/lean-svm" build Release Program.Release.entry --certify -o "$out/release.so"
+  "$bin/lean-svm" build ReleaseSigned Program.ReleaseSigned.entry --certify -o "$out/release.so"
   (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
 )
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
 node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" "$out/cash.so" --cash-layouts \
   | tee "$out/cash-layouts.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/release.so" --release-layouts \
+  | tee "$out/release-layouts.log"
 node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --pairs \
   | tee "$out/pairs.log"
 node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --retirements \
@@ -109,7 +111,7 @@ if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
   failed=0
-  for mod in OwnerWire GovernWire CreateWire RegisterWire ObserveSetup ActivateWire FundWire CashSigned Release; do
+  for mod in OwnerWire GovernWire CreateWire RegisterWire ObserveSetup ActivateWire FundWire CashSigned ReleaseSigned; do
     name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
     if [[ $mod == OwnerWire ]]; then name=owner; fi
     if [[ $mod == GovernWire ]]; then name=govern; fi
@@ -119,6 +121,7 @@ if [[ ${3:-} == --kernel ]]; then
     if [[ $mod == RegisterWire ]]; then name=register; fi
     if [[ $mod == FundWire ]]; then name=fund; fi
     if [[ $mod == CashSigned ]]; then name=cash; fi
+    if [[ $mod == ReleaseSigned ]]; then name=release; fi
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
       >"$out/$name.diag" 2>&1 || failed=1
     "$bin/lean-svm" certify "$mod" "Program.$mod.entry" --so "$out/$name.so" --kernel-proof \

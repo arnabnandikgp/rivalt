@@ -83,7 +83,7 @@ def fixture (b : Bank) : Except String Json := do
     (xs.length < count ∨ b.ix.length < seedWidth)
   let receipt : Rent.Result ←
     if shortCreation ∨ shortSetup ∨ shortRegistry ∨ ((op.family = .governance ∨ op.family = .activation ∨ op.family = .observation ∨
-        op.family = .epoch) ∧
+        op.family = .epoch ∨ op.family = .release) ∧
         xs.isEmpty ∧ funds.isEmpty) then
       pure ⟨report,funds,[],[]⟩
     else do
