@@ -3,7 +3,7 @@ import BankRefreshPost
 namespace Program.BankReopen
 open LeanSVM LeanSVM.Verify Venue Wire CashAccounts CashWire OwnerImage
 open Governance OwnerEvents BankWire BankAuthority BankServices
-variable {s t u v : SvmState} {p len q : Ptr} {xs ys : List SerializedAccSpec}
+variable {s t u v : SvmState} {p previous len q : Ptr} {xs ys : List SerializedAccSpec}
     {e env : Governance.Env} {x : ActivateAdmission.Slots} {r : ActivateAdmission.Rows} {ix : Bytes}
 open BankRefreshPost BankRefreshFields BankActivePost BankTable
 variable {lookup : Derive}
@@ -13,7 +13,7 @@ The caller supplies continuity only for the state and snapshot bytes. -/
 def Carried (t : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (r : ActivateAdmission.Rows) :=
   r.st.data = (row t p xs 2).data ∧ r.a.data = (row t p xs 3).data
 
-variable (post : Result s t p xs e lookup)
+variable (post : Result s t p xs previous e lookup)
     (carry : Carried t p xs r)
     (activate : ActivateInput.Linked u q ys len x env r ix)
 include post carry
