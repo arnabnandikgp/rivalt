@@ -275,7 +275,11 @@ run_cmd do
             `BankSampleAuth,`BankSampleCodes,
             `BankIndexRow,`BankIndexLeg,`BankIndexTotals,
             `BankIndexRoom,`BankIndexRange,`BankIndexSettlement,
-            `BankIndexLimits,`BankIndexEntry,`BankIndexReady].contains mod do continue
+            `BankIndexLimits,`BankIndexEntry,`BankIndexReady,
+            `BankSetupTerms,`BankSetupWindow,`BankSetupState,
+            `BankSetupReady,`BankSetupOutput,`BankSignedTerms,
+            `BankTermsOrigin,`BankTermsWriters,`BankTermsReceipt,
+            `BankTermsHandoff].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1685,6 +1689,20 @@ run_cmd do
       ``Program.BankIndexLimits.valid,``Program.BankIndexEntry.impact,
       ``Program.BankIndexEntry.neutral,``Program.BankIndexEntry.account,
       ``Program.BankIndexReady.realized,``Program.BankIndexReady.funded,
-      ``Program.BankIndexReady.aggregate] do
+      ``Program.BankIndexReady.aggregate,
+      ``Program.BankSetupTerms.size,``Program.BankSetupTerms.parameter,
+      ``Program.BankSetupTerms.schedule,``Program.BankSetupTerms.count,
+      ``Program.BankSetupWindow.accumulator,``Program.BankSetupWindow.snapshot,
+      ``Program.BankSetupState.initial,``Program.BankSetupReady.duration,
+      ``Program.BankSetupReady.window,``Program.BankSetupReady.ready,
+      ``Program.BankSetupReady.first,``Program.BankSetupOutput.read,
+      ``Program.BankSetupOutput.transfer,``Program.BankSetupOutput.initialized,
+      ``Program.BankSignedTerms.fromImage,``Program.BankSignedTerms.prefixEq,
+      ``Program.BankTermsOrigin.instruction,``Program.BankTermsOrigin.originated,
+      ``Program.BankTermsWriters.same,``Program.BankTermsWriters.refresh,
+      ``Program.BankTermsWriters.sample,``Program.BankTermsWriters.carry,
+      ``Program.BankTermsWriters.finalize,``Program.BankTermsReceipt.refresh,
+      ``Program.BankTermsReceipt.funding,``Program.BankTermsHandoff.refresh,
+      ``Program.BankTermsHandoff.funding] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
