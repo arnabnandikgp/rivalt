@@ -115,3 +115,4 @@ import BankRegSigned
 import BankResidualSigned
 import BankProtocolSigned
 import BankMarginSigned
+import BankGenesisSigned

@@ -351,7 +351,9 @@ run_cmd do
             `BankProtocolTrial,`BankProtocolSettle,`BankProtocolSigned,
             `BankCreateTerms,`BankMarginStart,`BankMarginRead,
             `BankMarginDecision,`BankCreationRent,`BankCreationTrial,
-            `BankCreationOrder,`BankCreationFailure,`BankMarginSigned].contains mod do continue
+            `BankCreationOrder,`BankCreationFailure,`BankMarginSigned,
+            `BankCreationAccess,`BankSignStart,`BankSignRead,
+            `BankSignDecision,`BankGenesisSigned].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2189,5 +2191,14 @@ run_cmd do
       ``Program.BankCreationOrder.order,``Program.BankCreationOrder.stop,
       ``Program.BankCreationFailure.failed,``Program.BankCreationFailure.refused,
       ``Program.BankMarginSigned.refused,``Program.BankMarginSigned.complete,
-      ``Program.BankMarginSigned.settled] do
+      ``Program.BankMarginSigned.settled,
+      ``Program.BankCreationAccess.authority,``Program.BankCreationAccess.preserved,
+      ``Program.BankCreationAccess.bodyBytes,``Program.BankSignStart.unique,
+      ``Program.BankSignStart.area,``Program.BankSignStart.required,
+      ``Program.BankSignRead.table,``Program.BankSignRead.link,
+      ``Program.BankSignRead.frame,``Program.BankSignRead.mapping,
+      ``Program.BankSignRead.readback,``Program.BankSignDecision.rows,
+      ``Program.BankSignDecision.same,``Program.BankSignDecision.commit,
+      ``Program.BankSignDecision.decision,``Program.BankGenesisSigned.refused,
+      ``Program.BankGenesisSigned.complete,``Program.BankGenesisSigned.settled] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
