@@ -97,3 +97,4 @@ import BankWireWrongCode
 import BankWireFramework
 import BankGrantAuthority
 import BankChildReceipt
+import BankChildCanonical

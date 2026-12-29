@@ -4912,3 +4912,16 @@ import ProgramProofs
 #check @Program.BankChildReceipt.decision
 #check @Program.BankChildReceipt.committed
 #check @Program.BankChildReceipt.refusal
+#print Program.BankChildShape.Context
+#check @Program.BankChildShape.layout
+#check @Program.BankChildShape.headers
+#check @Program.BankChildAttempt.retire
+#check @Program.BankChildAttempt.route
+#check @Program.BankChildAttempt.silent
+#print Program.BankChildCanonical.Environment
+#print Program.BankChildCanonical.Request
+#print Program.BankChildCanonical.Effect
+#check @Program.BankChildCanonical.three
+#check @Program.BankChildCanonical.committed
+#check @Program.BankChildCanonical.decision
+#check @Program.BankChildCanonical.refused

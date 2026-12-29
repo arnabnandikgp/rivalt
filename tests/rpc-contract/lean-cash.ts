@@ -42,7 +42,10 @@ if (ownerElf)
 const retirementsOnly = process.argv[4] === "--retirements";
 const countsOnly = process.argv[4] === "--owner-counts";
 const layoutsOnly = process.argv[4] === "--owner-layouts";
-const childOnly = process.argv[4] === "--children";
+// F036 reproducers run separately until the signed programs agree.
+const childSuffix = process.argv[4] === "--child-suffix";
+const childExtra = process.argv[4] === "--child-extra";
+const childOnly = process.argv[4] === "--children" || childSuffix || childExtra;
 const pairsOnly =
   process.argv[4] === "--pairs" || retirementsOnly || countsOnly || layoutsOnly;
 if (pairsOnly || childOnly)
@@ -149,7 +152,7 @@ type Case = {
   expiry?: bigint;
   positionClaim?: bigint;
   childField?: (typeof obligations)[number];
-  childStep?: "save" | "reuse";
+  childStep?: "save" | "reuse" | "check";
   count?: number;
   held?: bigint;
   rolledBack?: number;
@@ -694,7 +697,13 @@ const baseline: Case[] = [
     ledgerSeq: high - 1n,
   },
   // The local profile accepts no witnesses for a clear portfolio or a deposit.
-  { name: "clear-extra", amount: 1n, withdraw: true, fault: "extra", error: 6000 },
+  {
+    name: "clear-extra",
+    amount: 1n,
+    withdraw: true,
+    fault: "extra",
+    error: 6000,
+  },
   { name: "deposit-extra", amount: 1n, fault: "extra", error: 6000 },
   ...[false, true].map((extra) => ({
     name: extra ? "clear-full-extra" : "clear-full",
@@ -1089,15 +1098,35 @@ if (layoutsOnly) {
 }
 const childCases: Case[] = [];
 const returned = new Map<Address, [Uint8Array, Uint8Array]>();
-if (childOnly) {
-  const close = {
-    operation: "closePosition",
-    amount: 0n,
-    positionCash: 0n,
-    marginSeq: high - 1n,
-    generation: high - 1n,
-    replaceDelegate: true,
-  } as const;
+const childClose = {
+  operation: "closePosition",
+  amount: 0n,
+  positionCash: 0n,
+  marginSeq: high - 1n,
+  generation: high - 1n,
+  replaceDelegate: true,
+} as const;
+if (childSuffix || childExtra) {
+  const close = childClose;
+  const variant = childSuffix ? { suffix: 1 } : { extraAccounts: 1 };
+  childCases.push(
+    { ...close, name: "child-layout-control", childStep: "check" },
+    {
+      ...close,
+      ...variant,
+      name: "child-layout-empty",
+      ...(childSuffix ? { childStep: "save" as const } : { error: 6000 }),
+    },
+    {
+      ...close,
+      ...variant,
+      name: "child-layout-funded",
+      positionCash: 1n,
+      error: childSuffix ? 6012 : 6000,
+    },
+  );
+} else if (childOnly) {
+  const close = childClose;
   for (const children of [1, 2, 65535]) {
     const state = { ...close, children, id: children };
     childCases.push(
@@ -1773,16 +1802,17 @@ async function compare(t: Case) {
     assert.deepEqual(svm.getAccount(owner.address), beforeOwner, t.name);
     const parent = Buffer.from(beforeMargin.data),
       child = Buffer.from(beforeChild.data);
-    if (t.childStep === "save") {
+    if (t.childStep === "save" || t.childStep === "check") {
       assert(!error && !returned.has(position));
       parent.writeUInt16LE(parent.readUInt16LE(99) - 1, 99);
       parent.writeBigUInt64LE(parent.readBigUInt64LE(101) + 1n, 101);
       child[44] = 1;
       child.writeBigUInt64LE(child.readBigUInt64LE(129) + 1n, 129);
-      returned.set(position, [
-        Uint8Array.from(post[1]),
-        Uint8Array.from(post[2]),
-      ]);
+      if (t.childStep === "save")
+        returned.set(position, [
+          Uint8Array.from(post[1]),
+          Uint8Array.from(post[2]),
+        ]);
     }
     assert.deepEqual(
       svm.getAccount(margin),
@@ -1932,7 +1962,7 @@ assert.equal(
   cases.filter((t) => (t.operation ? !!ownerElf : !!cashElf)).length,
 );
 const ownerResults = results.filter(
-  (r) => countsOnly || r.bank.accounts.length <= 3,
+  (r) => countsOnly || childOnly || r.bank.accounts.length <= 3,
 );
 assert.equal(ownerResults.length, cases.filter((t) => t.operation).length);
 const reference = execFileSync("python3", ["-B", "tests/reference/owner.py"], {
@@ -1956,7 +1986,11 @@ const external = results.filter(
   (r) => !countsOnly && r.bank.accounts.length >= 9,
 );
 assert.equal(external.length + ownerResults.length, results.length);
-if (childOnly) {
+if (childSuffix || childExtra) {
+  assert.equal(results.length, 3);
+  assert.equal(returned.size, childSuffix ? 1 : 0);
+  assert(results.every((r) => r.leanCu > 0));
+} else if (childOnly) {
   assert.equal(results.length, 26);
   assert.equal(returned.size, 3);
   assert(results.every((r) => r.bank.accounts.length === 3 && r.leanCu > 0));
@@ -2016,7 +2050,7 @@ const reports = lean
   .map((x) => JSON.parse(x));
 assert.equal(reports.length, results.length);
 for (const [i, r] of results.entries()) {
-  if (countsOnly || r.bank.accounts.length <= 3)
+  if (countsOnly || childOnly || r.bank.accounts.length <= 3)
     assert.deepEqual(reports[i].error, r.error ?? null, r.name + " reason");
   for (const k of ["accepted", "events", "calls", "post"] as const)
     assert.deepEqual(reports[i][k], r.report[k], r.name + " " + k);

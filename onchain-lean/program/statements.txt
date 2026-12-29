@@ -40509,3 +40509,153 @@ fun r o m c =>
                             [Program.BankTriple.owner s p a b d, Program.BankTriple.margin s p a b d,
                               Program.BankTriple.target s p a b d]) =
                         some (Venue.OwnerFault.Fault.custom code.toNat)
+structure Program.BankChildShape.Context (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (a b d : LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (r : Venue.CashAccounts.Runtime) : Prop
+number of parameters: 7
+fields:
+  Program.BankChildShape.Context.wire : LeanSVM.Verify.ValidSerializedInput s p [a, b, d] len
+  Program.BankChildShape.Context.receiver : Program.BankWire.program s p [a, b, d] len = r.clearing
+  Program.BankChildShape.Context.space : 224 ≤ s.stackSp.toNat
+  Program.BankChildShape.Context.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.BankChildShape.Context.service : a.isDup = false →
+      b.isDup = false →
+        d.isDup = false →
+          b.dataLen.toNat = 1698 →
+            r.derive
+                (Program.OwnerAdmission.parentSeed (Program.BankTriple.owner s p a b d)
+                  (Program.BankTriple.margin s p a b d))
+                (Venue.CashWire.byte (Program.BankTriple.margin s p a b d) 9) =
+              Program.Address.margin s (Program.OwnerAdmission.signer p [a, b, d])
+                (Program.OwnerAdmission.acc p [a, b, d]) (Program.OwnerPair.program p [a, b, d] len)
+constructor:
+  Program.BankChildShape.Context.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {a b d : LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime} (wire : LeanSVM.Verify.ValidSerializedInput s p [a, b, d] len)
+    (receiver : Program.BankWire.program s p [a, b, d] len = r.clearing) (space : 224 ≤ s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat)
+    (service :
+      a.isDup = false →
+        b.isDup = false →
+          d.isDup = false →
+            b.dataLen.toNat = 1698 →
+              r.derive
+                  (Program.OwnerAdmission.parentSeed (Program.BankTriple.owner s p a b d)
+                    (Program.BankTriple.margin s p a b d))
+                  (Venue.CashWire.byte (Program.BankTriple.margin s p a b d) 9) =
+                Program.Address.margin s (Program.OwnerAdmission.signer p [a, b, d])
+                  (Program.OwnerAdmission.acc p [a, b, d]) (Program.OwnerPair.program p [a, b, d] len)) :
+    Program.BankChildShape.Context s p a b d len r
+@Program.BankChildShape.layout : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime}
+  {a b d : LeanSVM.Verify.SerializedAccSpec},
+  Program.BankChildShape.Context s p a b d len r →
+    Program.Owner.requireMargin (Program.OwnerAdmission.signer p [a, b, d]) (Program.OwnerAdmission.acc p [a, b, d])
+          (Program.OwnerPair.program p [a, b, d] len) 6006 s =
+        LeanSVM.SvmStep.ok () t →
+      Program.Owner.requirePosition (Program.OwnerAdmission.acc p [a, b, d]) (Program.OwnerThree.other p [a, b, d])
+            (Program.OwnerPair.program p [a, b, d] len) t =
+          LeanSVM.SvmStep.ok () u →
+        s.mem (LeanSVM.Verify.accPtr p [a, b, d] 0) = LeanSVM.ABI.nonDupMarker →
+          Program.BankTriple.Input s p a b d len r ∧ d.dataLen.toNat = 157 ∧ b.isWritable ≠ 0 ∧ d.isWritable ≠ 0
+@Program.BankChildShape.headers : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {r : Venue.CashAccounts.Runtime}
+  {a b d : LeanSVM.Verify.SerializedAccSpec},
+  Program.BankChildShape.Context s p a b d len r →
+    ∀ {disc : LeanSVM.Ptr},
+      Program.OwnerThree.Request (Program.BankWire.message s p [a, b, d] len) len disc →
+        Program.BankWireMany.triple (List.take 8 (Program.BankWire.message s p [a, b, d] len)) →
+          Program.OwnerWire.entry p s = LeanSVM.SvmStep.ok () t →
+            Program.BankTriple.Input s p a b d len r ∧
+              d.dataLen.toNat = 157 ∧ a.isSigner ≠ 0 ∧ b.isWritable ≠ 0 ∧ d.isWritable ≠ 0
+Program.BankChildAttempt.retire : ∀ (m c : LeanSVM.Ptr), Program.BankTrace.Silent (Program.OwnerRoutes.retire m c)
+Program.BankChildAttempt.route : ∀ (o ma other ix pid n : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.OwnerRoutes.select o ma other ix pid Program.OwnerCloseSpec.disc n)
+@Program.BankChildAttempt.silent : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      xs.length = 3 →
+        8 ≤ len →
+          List.take 8 (Program.BankWire.message s p xs len) = Program.OwnerClose.tag →
+            Program.OwnerEvents.observed (Program.OwnerWire.entry p s) = Program.OwnerEvents.traceOf s
+structure Program.BankChildCanonical.Environment (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (r : Venue.CashAccounts.Runtime) : Prop
+number of parameters: 4
+fields:
+  Program.BankChildCanonical.Environment.ownerEnv : Program.BankOwner.Environment s p xs 8 r
+  Program.BankChildCanonical.Environment.context : ∀ (a b d : LeanSVM.Verify.SerializedAccSpec),
+      xs = [a, b, d] → Program.BankChildShape.Context s p a b d 8 r
+  Program.BankChildCanonical.Environment.service : ∀ (a b d : LeanSVM.Verify.SerializedAccSpec),
+      xs = [a, b, d] →
+        Program.BankTriple.Input s p a b d 8 r → d.dataLen.toNat = 157 → Program.BankLinked.ChildService s p a b d 8 r
+constructor:
+  Program.BankChildCanonical.Environment.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime}
+    (ownerEnv : Program.BankOwner.Environment s p xs 8 r)
+    (context :
+      ∀ (a b d : LeanSVM.Verify.SerializedAccSpec), xs = [a, b, d] → Program.BankChildShape.Context s p a b d 8 r)
+    (service :
+      ∀ (a b d : LeanSVM.Verify.SerializedAccSpec),
+        xs = [a, b, d] →
+          Program.BankTriple.Input s p a b d 8 r →
+            d.dataLen.toNat = 157 → Program.BankLinked.ChildService s p a b d 8 r) :
+    Program.BankChildCanonical.Environment s p xs r
+def Program.BankChildCanonical.Request : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec → Venue.CashAccounts.Runtime → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs r keys =>
+  Program.BankAlias.Distinct keys 3 ∧
+    ∃ a b d,
+      xs = [a, b, d] ∧
+        b.dataLen.toNat = 1698 ∧
+          d.dataLen.toNat = 157 ∧
+            (Program.BankTriple.owner s p a b d).account.key = keys 0 ∧
+              (Program.BankTriple.margin s p a b d).account.key = keys 1 ∧
+                (Program.BankTriple.target s p a b d).account.key = keys 2 ∧
+                  Program.BankChildReceipt.allowed r (Program.BankTriple.owner s p a b d)
+                    (Program.BankTriple.margin s p a b d) (Program.BankTriple.target s p a b d)
+structure Program.BankChildCanonical.Effect (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (a b d : LeanSVM.Verify.SerializedAccSpec) (r : Venue.CashAccounts.Runtime) : Prop
+number of parameters: 7
+fields:
+  Program.BankChildCanonical.Effect.signer : a.isSigner ≠ 0
+  Program.BankChildCanonical.Effect.writable : b.isWritable ≠ 0 ∧ d.isWritable ≠ 0
+  Program.BankChildCanonical.Effect.receipt : Program.BankTripleReceipt.Receipt s t p a b d 8 r []
+  Program.BankChildCanonical.Effect.rent : ∀ (i : Nat),
+      i < 3 →
+        s.readU64 (LeanSVM.Verify.accPtr p [a, b, d] i + LeanSVM.ABI.accLamportsOffset) =
+          t.readU64 (LeanSVM.Verify.accPtr p [a, b, d] i + LeanSVM.ABI.accLamportsOffset)
+  Program.BankChildCanonical.Effect.exit : Program.BankChildExit.Effect (Program.BankTriple.margin s p a b d)
+      (Program.BankTriple.target s p a b d) (Program.BankTriple.margin t p a b d) (Program.BankTriple.target t p a b d)
+constructor:
+  Program.BankChildCanonical.Effect.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {a b d : LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime} (signer : a.isSigner ≠ 0)
+    (writable : b.isWritable ≠ 0 ∧ d.isWritable ≠ 0) (receipt : Program.BankTripleReceipt.Receipt s t p a b d 8 r [])
+    (rent :
+      ∀ (i : Nat),
+        i < 3 →
+          s.readU64 (LeanSVM.Verify.accPtr p [a, b, d] i + LeanSVM.ABI.accLamportsOffset) =
+            t.readU64 (LeanSVM.Verify.accPtr p [a, b, d] i + LeanSVM.ABI.accLamportsOffset))
+    (exit :
+      Program.BankChildExit.Effect (Program.BankTriple.margin s p a b d) (Program.BankTriple.target s p a b d)
+        (Program.BankTriple.margin t p a b d) (Program.BankTriple.target t p a b d)) :
+    Program.BankChildCanonical.Effect s t p a b d r
+@Program.BankChildCanonical.three : ∀ {xs : List LeanSVM.Verify.SerializedAccSpec},
+  xs.length = 3 → ∃ a b d, xs = [a, b, d]
+@Program.BankChildCanonical.committed : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankChildCanonical.Environment s p xs r →
+    Program.BankAlias.Canonical xs keys →
+      Program.BankWire.message s p xs 8 = Program.OwnerClose.tag →
+        Program.OwnerWire.entry p s = LeanSVM.SvmStep.ok () t →
+          Program.BankChildCanonical.Request s p xs r keys ∧
+            ∃ a b d, xs = [a, b, d] ∧ Program.BankChildCanonical.Effect s t p a b d r
+@Program.BankChildCanonical.decision : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankChildCanonical.Environment s p xs r →
+    Program.BankAlias.Canonical xs keys →
+      Program.BankWire.message s p xs 8 = Program.OwnerClose.tag →
+        (Program.GovernProof.Success (Program.OwnerWire.entry p s) ↔ Program.BankChildCanonical.Request s p xs r keys)
+@Program.BankChildCanonical.refused : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {r : Venue.CashAccounts.Runtime} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankChildCanonical.Environment s p xs r →
+    Program.BankAlias.Canonical xs keys →
+      Program.BankWire.message s p xs 8 = Program.OwnerClose.tag →
+        (¬Program.BankChildCanonical.Request s p xs r keys ↔ Program.BankWireSupport.Refused s p)
