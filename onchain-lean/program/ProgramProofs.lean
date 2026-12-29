@@ -98,3 +98,4 @@ import BankWireFramework
 import BankGrantAuthority
 import BankChildReceipt
 import BankChildCanonical
+import BankChildFramework

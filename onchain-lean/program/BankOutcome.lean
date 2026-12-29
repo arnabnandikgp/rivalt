@@ -30,7 +30,7 @@ theorem close (h : Input s p a b d 8 r) (size : d.dataLen.toNat = 157)
   intro init
   have link := child h size room service
   rw [tag] at link ⊢
-  exact OwnerCloseSpec.receipt link init _
+  exact OwnerCloseSpec.receipt link OwnerCloseSpec.request init _
 
 theorem move (h : Input s p a b d 17 r) (size : d.dataLen.toNat = 157)
     (room : 240+224 < s.stackSp.toNat) (aligned : s.stackSp.toNat % 8 = 0)

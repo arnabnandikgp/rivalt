@@ -42,10 +42,11 @@ if (ownerElf)
 const retirementsOnly = process.argv[4] === "--retirements";
 const countsOnly = process.argv[4] === "--owner-counts";
 const layoutsOnly = process.argv[4] === "--owner-layouts";
-// F036 reproducers run separately until the signed programs agree.
+const childLayouts = process.argv[4] === "--child-layouts";
 const childSuffix = process.argv[4] === "--child-suffix";
 const childExtra = process.argv[4] === "--child-extra";
-const childOnly = process.argv[4] === "--children" || childSuffix || childExtra;
+const childOnly =
+  process.argv[4] === "--children" || childSuffix || childExtra || childLayouts;
 const pairsOnly =
   process.argv[4] === "--pairs" || retirementsOnly || countsOnly || layoutsOnly;
 if (pairsOnly || childOnly)
@@ -145,7 +146,7 @@ type Case = {
   obligationIndex?: number;
   suffix?: number;
   extraAccounts?: number;
-  layout?: keyof typeof layoutErrors;
+  layout?: keyof typeof childLayoutErrors;
   grantLength?: number;
   carryRetirement?: "save" | "read";
   flags?: number;
@@ -1042,6 +1043,15 @@ const layoutErrors = {
   record: "InvalidAccountData",
   authority: "InvalidSeeds",
 } as const;
+const childLayoutErrors = {
+  ...layoutErrors,
+  two: "NotEnoughAccountKeys",
+  childReadonly: 2000,
+  childOwner: 2040,
+  childMargin: 2040,
+  childRecord: "InvalidAccountData",
+  childAccount: "IllegalOwner",
+} as const;
 const layouts: Case[] = [];
 if (layoutsOnly) {
   for (const layout of Object.keys(
@@ -1125,6 +1135,58 @@ if (childSuffix || childExtra) {
       error: childSuffix ? 6012 : 6000,
     },
   );
+} else if (childLayouts) {
+  for (const operation of ["closePosition", "allocate", "release"] as const) {
+    const sample = {
+      ...childClose,
+      operation,
+      amount: operation === "closePosition" ? 0n : 1n,
+      positionCash: operation === "release" ? 1n : 0n,
+    };
+    for (const suffix of [0, 1]) {
+      for (const layout of Object.keys(
+        childLayoutErrors,
+      ) as (keyof typeof childLayoutErrors)[])
+        childCases.push({
+          ...sample,
+          name: [operation, layout, suffix].join("-"),
+          layout,
+          suffix,
+          error: childLayoutErrors[layout],
+        });
+    }
+    for (const extraAccounts of [1, 2, 17, 59]) {
+      for (const suffix of [0, 1]) {
+        const name = [operation, "extra", extraAccounts, suffix].join("-");
+        childCases.push(
+          { ...sample, name, extraAccounts, suffix, error: 6000 },
+          {
+            ...sample,
+            name: name + "-mode",
+            extraAccounts,
+            suffix,
+            mode: 1,
+            error: 6006,
+          },
+          {
+            ...sample,
+            name: name + "-held",
+            extraAccounts,
+            suffix,
+            childField: "q",
+            error: 6000,
+          },
+        );
+      }
+    }
+    for (const suffix of [0, 1, 9, 41, 256])
+      childCases.push({
+        ...sample,
+        name: [operation, "trailing", suffix].join("-"),
+        suffix,
+        childStep: operation === "closePosition" ? "check" : undefined,
+      });
+  }
 } else if (childOnly) {
   const close = childClose;
   for (const children of [1, 2, 65535]) {
@@ -1612,25 +1674,38 @@ async function compare(t: Case) {
     : payload;
   const ix = (() => {
     if (!t.layout) return expanded;
-    const [o, m] = payload.accounts!;
+    const [o, m, ip] = payload.accounts!;
+    const tail = childOnly ? [ip] : [];
     const accounts = (() => {
       switch (t.layout) {
         case "none":
           return [];
         case "one":
           return [o];
+        case "two":
+          return [o, m];
+        case "childOwner":
+          return [o, m, { address: o.address, role: 1 as const }];
+        case "childMargin":
+          return [o, m, m];
+        case "childAccount":
+          return [o, m, { address: wallet, role: 1 as const }];
+        case "childRecord":
+          return [o, m, { address: domain, role: 1 as const }];
+        case "childReadonly":
+          return [o, m, { address: ip.address, role: 0 as const }];
         case "unsigned":
-          return [{ address: owner.address, role: 0 as const }, m];
+          return [{ address: owner.address, role: 0 as const }, m, ...tail];
         case "readonly":
-          return [o, { address: margin, role: 0 as const }];
+          return [o, { address: margin, role: 0 as const }, ...tail];
         case "alias":
-          return [o, { address: owner.address, role: 1 as const }];
+          return [o, { address: owner.address, role: 1 as const }, ...tail];
         case "account":
-          return [o, { address: wallet, role: 1 as const }];
+          return [o, { address: wallet, role: 1 as const }, ...tail];
         case "record":
-          return [o, { address: domain, role: 1 as const }];
+          return [o, { address: domain, role: 1 as const }, ...tail];
         case "authority":
-          return [{ address: payer.address, role: 2 as const }, m];
+          return [{ address: payer.address, role: 2 as const }, m, ...tail];
       }
     })();
     return { ...payload, accounts };
@@ -1802,7 +1877,12 @@ async function compare(t: Case) {
     assert.deepEqual(svm.getAccount(owner.address), beforeOwner, t.name);
     const parent = Buffer.from(beforeMargin.data),
       child = Buffer.from(beforeChild.data);
-    if (t.childStep === "save" || t.childStep === "check") {
+    if (!error && (t.operation === "allocate" || t.operation === "release")) {
+      const delta = t.operation === "allocate" ? t.amount : -t.amount;
+      parent.writeBigUInt64LE(parent.readBigUInt64LE(83) - delta, 83);
+      parent.writeBigUInt64LE(parent.readBigUInt64LE(101) + 1n, 101);
+      child.writeBigUInt64LE(child.readBigUInt64LE(45) + delta, 45);
+    } else if (t.childStep === "save" || t.childStep === "check") {
       assert(!error && !returned.has(position));
       parent.writeUInt16LE(parent.readUInt16LE(99) - 1, 99);
       parent.writeBigUInt64LE(parent.readBigUInt64LE(101) + 1n, 101);
@@ -1983,12 +2063,16 @@ for (const [i, r] of ownerResults.entries()) {
   assert.equal(r.report.calls.length, 0);
 }
 const external = results.filter(
-  (r) => !countsOnly && r.bank.accounts.length >= 9,
+  (r) => !countsOnly && !childOnly && r.bank.accounts.length >= 9,
 );
 assert.equal(external.length + ownerResults.length, results.length);
 if (childSuffix || childExtra) {
   assert.equal(results.length, 3);
   assert.equal(returned.size, childSuffix ? 1 : 0);
+  assert(results.every((r) => r.leanCu > 0));
+} else if (childLayouts) {
+  assert.equal(results.length, 3 * (14 * 2 + 4 * 2 * 3 + 5));
+  assert.equal(results.filter((r) => !r.error).length, 15);
   assert(results.every((r) => r.leanCu > 0));
 } else if (childOnly) {
   assert.equal(results.length, 26);

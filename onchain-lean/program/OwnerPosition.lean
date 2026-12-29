@@ -8,13 +8,13 @@ def kind (ma : Ptr) : SolanaM Unit := do
   SolanaM.require ((← loadU8 m 78) == 0 && (← loadU8 m 79) == 0) 6006
 
 def header (ma ip pid : Ptr) : SolanaM Unit := do
-  requireNonDup ip
-  requireWritable ip
-  requireKeyEq (AccountView.ownerPtr ip) pid
+  requireNonDup ip 2040
+  requireWritable ip 2000
+  requireKeyEq (AccountView.ownerPtr ip) pid Err.illegalOwner
   check ((← AccountView.dataLen ip) == 157)
   let p := AccountView.dataPtr ip
   check ((← loadU64 p 0) == 0x3e53b672c047a967)
-  requireKeyEq (p + 10) (AccountView.keyPtr ma)
+  requireKeyEq (p + 10) (AccountView.keyPtr ma) Err.invalidSeeds
 
 def address (ma ip pid : Ptr) : SolanaM Unit := do
   let p := AccountView.dataPtr ip

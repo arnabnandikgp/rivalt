@@ -25,7 +25,8 @@ theorem selector {m q width : Ptr} (ok : OwnerPair.select m q width s = .ok () t
 
 theorem pair (h : BankCalls.Context s p a d len r) (size : 8 ≤ len)
     (tag : triple ((message s p [a,d] len).take 8)) : Refused s p := by
-  obtain ⟨w,path⟩ := BankWireReentry.decode h.wire
+  rcases BankWireReentry.decode h.wire with err | ⟨w,path⟩
+  · exact ⟨_,_,err,rfl,by rw [err];rfl⟩
   have no : ¬ GovernProof.Success (OwnerWire.entry p s) := by
     rintro ⟨t,ok⟩
     rw [path] at ok
@@ -53,6 +54,17 @@ theorem pair (h : BankCalls.Context s p a d len r) (size : 8 ≤ len)
   rw [err] at trace
   exact ⟨code,u,err,trace,visible⟩
 
+theorem extra (o m ip pid : Ptr) : BankExtra.Denied (OwnerWire.extraChild o m ip pid) := by
+  unfold OwnerWire.extraChild
+  apply BankExtra.thenDenied (BankTrace.original _ _)
+  intro
+  apply BankExtra.thenDenied (BankTrace.signature _ _)
+  intro
+  apply BankExtra.thenDenied (BankChecks.margin _ _ _ _)
+  intro
+  apply BankExtra.thenDenied (BankChildTrace.position _ _ _)
+  exact fun _ state => ⟨_,state,rfl,rfl⟩
+
 theorem denied (env : BankOwner.Environment s p xs len r)
     (size : 8 ≤ len) (tag : triple ((message s p xs len).take 8)) (wrong : xs.length ≠ 3) :
     Refused s p := by
@@ -64,7 +76,16 @@ theorem denied (env : BankOwner.Environment s p xs len r)
   · obtain ⟨a,d,rfl⟩ := BankOwner.two n
     exact pair (env.runtime a d rfl) size tag
   unfold Refused
-  rw [forwarded env.wire size tag (by omega),BankCount.other env.wire n wrong]
+  have large : UInt64.ofNat xs.length > 3 := by
+    rw [gt_iff_lt,UInt64.lt_iff_toNat_lt,UInt64.toNat_ofNat',Nat.mod_eq_of_lt env.wire.lenLt64]
+    change 3 < xs.length
+    omega
+  rw [route env.wire size tag (by omega),ite_eq_left large]
+  split
+  · obtain ⟨code,u,err,quiet⟩ := extra (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
+      (OwnerPair.program p xs len) s
+    exact ⟨_,_,err,quiet,by rw [err];rfl⟩
+  rw [BankCount.other env.wire n wrong]
   exact ⟨_,_,rfl,rfl,rfl⟩
 
 end Program.BankWireThree

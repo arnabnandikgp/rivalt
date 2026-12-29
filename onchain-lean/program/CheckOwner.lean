@@ -296,7 +296,8 @@ run_cmd do
             `BankGrantCodes,`BankGrantAuthority,
             `BankWireMany,`BankWireThree,`BankWireTriple,
             `BankChildExit,`BankChildReceipt,
-            `BankChildShape,`BankChildAttempt,`BankChildCanonical].contains mod do continue
+            `BankChildShape,`BankChildAttempt,`BankChildCanonical,
+            `BankChildSelect,`BankChildFramework].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1828,5 +1829,13 @@ run_cmd do
       ``Program.BankChildAttempt.retire,``Program.BankChildAttempt.route,
       ``Program.BankChildAttempt.silent,``Program.BankChildCanonical.three,
       ``Program.BankChildCanonical.committed,``Program.BankChildCanonical.decision,
-      ``Program.BankChildCanonical.refused] do
+      ``Program.BankChildCanonical.refused,
+      ``Program.BankChildSelect.selector,``Program.BankChildSelect.short,
+      ``Program.BankChildSelect.route,``Program.BankChildFramework.parent,
+      ``Program.BankChildFramework.child,``Program.BankChildFramework.extra,
+      ``Program.BankTripleReceipt.project,``Program.BankWireFramework.result,
+      ``Program.BankWireFramework.position,``Program.BankWireMany.route,
+      ``Program.BankWireThree.extra,``Program.BankChildReceipt.request,
+      ``Program.BankChildReceipt.arguments,``Program.BankChildReceipt.agreement,
+      ``Program.BankChildCanonical.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

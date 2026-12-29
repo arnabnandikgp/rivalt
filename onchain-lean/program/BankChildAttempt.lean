@@ -33,8 +33,6 @@ theorem route (o ma other ix pid n : Ptr) :
   intro
   apply BankTrace.bind (BankChildTrace.leg _)
   intro
-  apply BankTrace.bind (require _ _)
-  intro
   apply BankTrace.bind (retire _ _)
   exact fun _ _ => rfl
 
@@ -42,7 +40,7 @@ theorem silent {xs : List SerializedAccSpec} (wire : ValidSerializedInput s p xs
     (low : s.stackSp.toNat ≤ ACC_MEM_LO.toNat) (three : xs.length = 3)
     (size : 8 ≤ len) (tag : (message s p xs len).take 8 = OwnerClose.tag) :
     observed (OwnerWire.entry p s) = traceOf s := by
-  rw [BankWireMany.forwarded wire size (.inl tag) (by omega)]
+  rw [BankWireMany.forwarded wire size (.inl tag) three]
   by_cases signed : s.mem (accPtr p xs 0) = ABI.nonDupMarker ∧
       s.readU8 (accPtr p xs 0 + ABI.accIsSignerOffset) ≠ 0
   · have info := (BankLayout.instruction wire low).2.1

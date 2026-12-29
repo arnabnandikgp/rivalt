@@ -37,7 +37,7 @@ theorem close (h : Input s p a b d 8 r) (size : d.dataLen.toNat = 157)
   rw [tag] at link
   unfold Agrees
   rw [tag]
-  exact OwnerCloseSpec.decisions link _
+  exact OwnerCloseSpec.decisions link OwnerCloseSpec.request _
 
 theorem move (h : Input s p a b d 17 r) (size : d.dataLen.toNat = 157)
     (room : 240+224 < s.stackSp.toNat) (aligned : s.stackSp.toNat % 8 = 0)

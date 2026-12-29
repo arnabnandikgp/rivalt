@@ -67,14 +67,14 @@ theorem ownerSigned {s : SvmState} {input : Ptr} {specs : List SerializedAccSpec
   exact ⟨unique,((requireSigner_ok_iff ..).mp signer).1⟩
 
 def marginHeader (owner acc pid : Ptr) : SolanaM Unit := do
-  requireNonDup acc
-  requireWritable acc
-  requireKeyEq (AccountView.ownerPtr acc) pid
+  requireNonDup acc 2040
+  requireWritable acc 2000
+  requireKeyEq (AccountView.ownerPtr acc) pid Err.illegalOwner
   check ((← AccountView.dataLen acc) == 1698)
   let m := AccountView.dataPtr acc
   check ((← loadU64 m 0) == 0x30a1c450c38e1198)
   let k := AccountView.keyPtr owner
-  requireKeyEq (m + 42) k
+  requireKeyEq (m + 42) k Err.invalidSeeds
 
 def marginAddress (owner acc pid : Ptr) : SolanaM Unit := do
   let m := AccountView.dataPtr acc

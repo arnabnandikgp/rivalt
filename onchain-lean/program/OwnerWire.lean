@@ -1,7 +1,7 @@
 import OwnerPair
 
 /-! The local Rust handler reads a selector and a fixed argument prefix.
-Only the length passed to the two-account operation is normalized.
+Only argument decoding ignores trailing bytes.
 The full signed length still locates the actual receiver program ID. -/
 namespace Program.OwnerWire
 open LeanSVM
@@ -36,6 +36,13 @@ def extra (owner ma : AccountView) (pid : Ptr) (full : Bool) : SolanaM Unit := d
   SolanaM.require full Err.invalidInstructionData
   SolanaM.fail 6000
 
+def extraChild (owner ma other : AccountView) (pid : Ptr) : SolanaM Unit := do
+  requireNonDup owner
+  requireSigner owner
+  Owner.requireMargin owner ma pid 6006
+  Owner.requirePosition ma other pid
+  SolanaM.fail 6000
+
 def many (input n : Ptr) : SolanaM Unit := do
   let owner := Input.firstAccount input
   let after ← Input.skipAccounts owner n
@@ -46,6 +53,12 @@ def many (input n : Ptr) : SolanaM Unit := do
       let ma ← AccountView.nextCursor owner
       extra owner ma (after+8+len) (tag == 0x65c98451b3bd65eb || len >= 49)
       return ()
+    if n > 3 then
+      if tag == 0xaa4ea730f1878f3b || tag == 0xbbe8ba5283778020 then
+        let ma ← AccountView.nextCursor owner
+        let other ← AccountView.nextCursor ma
+        extraChild owner ma other (after+8+len)
+        return ()
   Owner.entry input
 
 def entry (input : Ptr) : SolanaM Unit := do
@@ -64,6 +77,8 @@ def entry (input : Ptr) : SolanaM Unit := do
       if tag == 0xb580eb6c4c2e1ef2 then
         pair owner ma pid ix.ptr (if ix.len >= 49 then 49 else 0)
         return ()
+      SolanaM.fail Err.notEnoughAccountKeys
+      return ()
     pair owner ma pid ix.ptr ix.len
     return ()
   Owner.entry input

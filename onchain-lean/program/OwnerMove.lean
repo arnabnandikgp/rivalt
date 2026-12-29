@@ -59,7 +59,7 @@ theorem route {s t : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {a c : Ra
   have ok : ∀ u, Owner.check true u = .ok () u := fun _ => rfl
   simp only [OwnerThree.run,show (disc == 0xaa4ea730f1878f3b) = false by decide,
     show (disc == 0xbbe8ba5283778020) = true by decide,Bool.false_eq_true,ite_false,
-    beq_self_eq_true,Bool.and_self,Bind.bind,SolanaM.bind,ok,OwnerRoutes.isolated,
+    decide_eq_true (show (17:Ptr) >= 17 by decide),Bool.and_self,Bind.bind,SolanaM.bind,ok,OwnerRoutes.isolated,
     show Owner.clear (AccountView.dataPtr (acc i xs)) t = _ from clear]
   cases Venue.Owner.clear a
   · rfl

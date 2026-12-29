@@ -50,10 +50,9 @@ def child (ma other ix pid tag len : Ptr) : SolanaM Unit := do
   requirePosition ma other pid
   clearLeg (p + 53)
   if tag == 0xaa4ea730f1878f3b then
-    check (len == 8)
     retire m p
     return ()
-  check (len == 17 && tag == 0xbbe8ba5283778020)
+  check (len >= 17 && tag == 0xbbe8ba5283778020)
   isolated ma other ix
 
 def select (o ma other ix pid tag len : Ptr) : SolanaM Unit := do

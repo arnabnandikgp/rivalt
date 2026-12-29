@@ -34,7 +34,15 @@ theorem distinct : ¬ BankExtra.two (s.readU64 (OwnerPair.message p xs)) := by
   rw [(AccountImage.tagEq im le _).mp grant] at tag
   exact (by unfold triple;decide : ¬ triple OwnerGrant.tag) tag
 
-theorem forwarded (count : 2 < xs.length) : OwnerWire.entry p s = Owner.entry p s := by
+theorem route (count : 2 < xs.length) :
+    OwnerWire.entry p s =
+      if UInt64.ofNat xs.length > 3 then
+        if s.readU64 (afterAccsPtr p xs+8) == 0xaa4ea730f1878f3b ||
+            s.readU64 (afterAccsPtr p xs+8) == 0xbbe8ba5283778020 then
+          OwnerWire.extraChild (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
+            (OwnerPair.program p xs len) s
+        else Owner.entry p s
+      else Owner.entry p s := by
   have first : Input.firstAccount p = accPtr p xs 0 := by
     unfold accPtr Input.firstAccount
     have offset : accOffsetNat xs 0 = 0 := by cases xs <;> rfl
@@ -48,8 +56,21 @@ theorem forwarded (count : 2 < xs.length) : OwnerWire.entry p s = Owner.entry p 
     intro yes
     simp only [Bool.or_eq_true,beq_iff_eq] at yes
     exact no yes
+  have next := wire.nextCursor_at (k := 0) (by omega)
+  have last := wire.nextCursor_at (k := 1) (by omega)
   rw [BankWireExtra.select wire count]
   simp only [OwnerWire.many,Bind.bind,SolanaM.bind,first,after,rawLoadU64,wire.ixLenEq,size,
     ite_true,loadU64,UInt64.add_zero,skip,Bool.false_eq_true,ite_false]
+  split
+  · split
+    · simp only [SolanaM.bind,next,last,Nat.reduceAdd]
+      cases eq : OwnerWire.extraChild (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
+          (afterAccsPtr p xs+8+len) s <;> rfl
+    · rfl
+  · rfl
+
+theorem forwarded (count : xs.length = 3) : OwnerWire.entry p s = Owner.entry p s := by
+  rw [route wire size tag (by omega),count]
+  rfl
 
 end Program.BankWireMany

@@ -203,11 +203,10 @@ theorem fromHost {r : Runtime} {o a c : Raw} (ok : Venue.Owner.isolated r o a c 
 
 def run (i len tag : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit :=
   if tag == 0xaa4ea730f1878f3b then
-    ((do Owner.check (len == 8)
-         OwnerRoutes.retire (parent i xs) (second i xs)
+    ((do OwnerRoutes.retire (parent i xs) (second i xs)
          return ()) : SolanaM Unit)
   else
-    ((do Owner.check (len == 17 && tag == 0xbbe8ba5283778020)
+    ((do Owner.check (len >= 17 && tag == 0xbbe8ba5283778020)
          OwnerRoutes.isolated (acc i xs) (other i xs) (message i xs)) : SolanaM Unit)
 
 def call (i len tag : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do

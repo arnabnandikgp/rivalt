@@ -112,14 +112,14 @@ def execute(bank, images):
     ix = bytes(bank["ix"])
     name = next(n for n in OPERATIONS if tag("global", n) == ix[:8])
     payload = ix[8:]
-    if name in ("close_empty_margin", "set_delegate"):
+    if name in ("close_empty_margin", "set_delegate", "close_isolated_position", "move_isolated_cash"):
         payload = payload[:OPERATIONS[name]]
     if name != "set_delegate" and len(payload) != OPERATIONS[name]:
         raise ValueError("unexpected instruction length")
     isolated = name in ("move_isolated_cash", "close_isolated_position")
     simple = name in ("set_delegate", "close_empty_margin")
-    if simple:
-        require(len(images) >= 2, "NotEnoughAccountKeys")
+    if simple or isolated:
+        require(len(images) >= (3 if isolated else 2), "NotEnoughAccountKeys")
         require(accounts[0]["signer"], "MissingRequiredSignature")
         require(addresses[0] != addresses[1], 2040)
         require(accounts[1]["writable"], 2000)
@@ -127,7 +127,7 @@ def execute(bank, images):
         require(len(images[1]) == 1698 and images[1][:8] == tag("account", "Margin"),
                 "InvalidAccountData")
         require(images[1][42:74] == addresses[0], "InvalidSeeds")
-        require(images[1][8] == 7 and not images[1][82], 6005)
+        require(images[1][8] == 7 and not images[1][82], 6006 if isolated else 6005)
         require(len(payload) == OPERATIONS[name], "InvalidInstructionData")
     elif len(images) != 3 or len(set(addresses)) != 3:
         raise ValueError("expected canonical accounts")
@@ -153,10 +153,16 @@ def execute(bank, images):
     if simple:
         require(len(images) == 2, 6000)
     if isolated:
-        check_record(2, "Isolated", 157, 6)
         require(m[78] == m[79] == 0, 6006)
         child = images[2]
-        require(not child[44] and child[10:42] == addresses[1], 6005)
+        require(addresses[2] not in addresses[:2], 2040)
+        require(accounts[2]["writable"], 2000)
+        require(accounts[2]["program"] == bank["clearing"], "IllegalOwner")
+        require(len(child) == 157 and child[:8] == tag("account", "Isolated"), "InvalidAccountData")
+        require(child[10:42] == addresses[1], "InvalidSeeds")
+        require(child[8] == 7 and not child[44], 6005)
+        check_record(2, "Isolated", 157, 6)
+        require(len(images) == 3, 6000)
         flat = clear(holding(child, 53)[1])
 
     now = int(bank["slot"])  # Fixtures set slot and Unix timestamp to the same integer.

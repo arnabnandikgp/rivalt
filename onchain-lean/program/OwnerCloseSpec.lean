@@ -9,10 +9,9 @@ abbrev disc : UInt64 := 0xaa4ea730f1878f3b
 theorem request : Request OwnerClose.tag 8 disc := by
   constructor <;> decide
 
-theorem route (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) :
-    OwnerThree.run i 8 disc xs s = OwnerRoutes.retire (parent i xs) (second i xs) s := by
-  simp only [OwnerThree.run,disc,beq_self_eq_true,ite_true,Owner.check,SolanaM.require,
-    Bind.bind,SolanaM.bind,SolanaM.pure]
+theorem route (s : SvmState) (i len : Ptr) (xs : List SerializedAccSpec) :
+    OwnerThree.run i len disc xs s = OwnerRoutes.retire (parent i xs) (second i xs) s := by
+  simp only [OwnerThree.run,disc,beq_self_eq_true,ite_true,Bind.bind,SolanaM.bind]
   cases OwnerRoutes.retire (parent i xs) (second i xs) s <;> rfl
 
 theorem trace (r : Runtime) (now : RiskWire.Clock) (o a c : Raw) :
@@ -28,9 +27,10 @@ theorem trace (r : Runtime) (now : RiskWire.Clock) (o a c : Raw) :
 
 theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {o a c : Raw}
-    (link : Linked s i xs r o a c 8 OwnerClose.tag) (init : Initialized r o a c) (now : RiskWire.Clock) :
+    {len : Ptr} {data : Bytes} (link : Linked s i xs r o a c len data)
+    (req : Request data len disc) (init : Initialized r o a c) (now : RiskWire.Clock) :
     Matches s i xs r now o a c OwnerClose.tag (Owner.entry i s) := by
-  obtain ⟨t,u,ready,silent,step⟩ := execute link request init
+  obtain ⟨t,u,ready,silent,step⟩ := execute link req init
   have reasonEq := trace r now o a c
   rw [step]
   cases kind : parentOK r o a
@@ -64,10 +64,11 @@ theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
 
 theorem decisions {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {o a c : Raw}
-    (link : Linked s i xs r o a c 8 OwnerClose.tag) (now : RiskWire.Clock) :
+    {len : Ptr} {data : Bytes} (link : Linked s i xs r o a c len data)
+    (req : Request data len disc) (now : RiskWire.Clock) :
     Agrees s i xs r now o a c OwnerClose.tag := by
   apply OwnerTriple.decisions (P := Initialized r o a c)
-    (fun _ ok => fromProgram link request ok) _ (fun init => receipt link init now)
+    (fun _ ok => fromProgram link req ok) _ (fun init => receipt link req init now)
   intro z ok
   have spec := (OwnerContract.close_iff ..).mp ok
   exact fromHost ((OwnerContract.child_iff ..).mpr spec.1)

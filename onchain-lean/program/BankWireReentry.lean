@@ -15,7 +15,8 @@ variable (h : Context s p a d len r) (link : Invocation s p a d len r)
 open BankWirePair BankWireSupport
 
 include wire in
-theorem decode : ∃ width, OwnerWire.entry p s = call p a d len width s := by
+theorem decode : OwnerWire.entry p s = .err Err.notEnoughAccountKeys s ∨
+    ∃ width, OwnerWire.entry p s = call p a d len width s := by
   have num : Input.numAccounts p s = .ok 2 s := by
     simp only [Input.numAccounts,rawLoadU64,wire.numAccsEq];rfl
   have parse := wire.parse2_valid (by simp)
@@ -29,16 +30,17 @@ theorem decode : ∃ width, OwnerWire.entry p s = call p a d len width s := by
   split
   · simp only [SolanaM.bind,rawLoadU64]
     split
-    · exact ⟨8,ret 8⟩
+    · exact .inr ⟨8,ret 8⟩
     split
-    · exact ⟨_,ret (if len >= 49 then 49 else 0)⟩
-    exact ⟨len,ret len⟩
-  exact ⟨len,ret len⟩
+    · exact .inr ⟨_,ret (if len >= 49 then 49 else 0)⟩
+    exact .inl rfl
+  exact .inr ⟨len,ret len⟩
 
 include h in
 theorem inactive (dead : ∀ r o, Venue.Owner.margin r o (second s p a d) = false) :
     Refused s p := by
-  obtain ⟨width,step⟩ := decode h.wire
+  rcases decode h.wire with err | ⟨width,step⟩
+  · exact ⟨_,_,err,rfl,by rw [err]; rfl⟩
   have no : ¬ GovernProof.Success (OwnerWire.entry p s) := by
     rintro ⟨t,ok⟩
     rw [step] at ok

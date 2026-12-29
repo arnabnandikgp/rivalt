@@ -25,33 +25,48 @@ theorem specification : (∃ z, OwnerContract.Closed r o m c z) ↔ allowed r o 
     q,?_,seq,rfl⟩
   rw [UInt64.toNat_ofNat',Nat.mod_eq_of_lt fit]
 
-variable (h : BankTriple.Input s p a b d 8 r) (width : d.dataLen.toNat = 157)
-    (room : 224 ≤ s.stackSp.toNat) (service : BankLinked.ChildService s p a b d 8 r)
-    (tag : message s p [a,b,d] 8 = OwnerClose.tag)
+variable (h : BankTriple.Input s p a b d len r) (width : d.dataLen.toNat = 157)
+    (room : 224 ≤ s.stackSp.toNat) (service : BankLinked.ChildService s p a b d len r)
+    (tag : (message s p [a,b,d] len).take 8 = OwnerClose.tag)
 
 include tag in
-theorem childTag : triple ((message s p [a,b,d] 8).take 8) :=
-  .inl (by rw [tag];rfl)
+theorem childTag : triple ((message s p [a,b,d] len).take 8) := .inl tag
 
-include h width room service tag
+include size tag in
+theorem request : OwnerThree.Request (message s p [a,b,d] len) len OwnerCloseSpec.disc :=
+  ⟨size,tag,by decide,by decide⟩
+
+include tag in
+theorem arguments :
+    OwnerEnvelope.arguments [owner s p a b d,margin s p a b d,target s p a b d]
+      (message s p [a,b,d] len) = OwnerClose.tag := by
+  simp [OwnerEnvelope.arguments,tag,OwnerClose.tag]
+
+include h width room service size tag
+
+theorem agreement :
+    OwnerTriple.Agrees s p [a,b,d] r (clock s) (owner s p a b d) (margin s p a b d)
+      (target s p a b d) OwnerClose.tag :=
+  OwnerCloseSpec.decisions (BankLinked.child h width room service) (request size tag) _
 
 theorem decision :
     GovernProof.Success (OwnerWire.entry p s) ↔
       allowed r (owner s p a b d) (margin s p a b d) (target s p a b d) := by
-  rw [BankWireTriple.decision (by decide) h (childTag tag)
-    (BankOutcome.close h width room service tag),tag,← specification]
-  exact exists_congr (fun _ => OwnerContract.close_iff ..)
+  rw [forwarded h.wire size (childTag tag) rfl,(agreement size h width room service tag).1,
+    ← specification]
+  exact exists_congr (fun _ => (OwnerContract.dispatch_iff ..).symm.trans (OwnerContract.close_iff ..))
 
 theorem committed (ok : OwnerWire.entry p s = .ok () t) :
-    BankTripleReceipt.Receipt s t p a b d 8 r [] ∧
+    BankTripleReceipt.Decoded OwnerClose.tag s t p a b d len r [] ∧
     (∀ i, i < 3 → s.readU64 (accPtr p [a,b,d] i+ABI.accLamportsOffset) =
       t.readU64 (accPtr p [a,b,d] i+ABI.accLamportsOffset)) ∧
     BankChildExit.Effect (margin s p a b d) (target s p a b d)
       (margin t p a b d) (target t p a b d) := by
-  obtain ⟨es,receipt,rent⟩ := BankWireTriple.receipt (by decide) h (childTag tag)
-    (BankOutcome.close h width room service tag) ok
+  rw [forwarded h.wire size (childTag tag) rfl] at ok
+  obtain ⟨es,receipt⟩ := BankTripleReceipt.project h (agreement size h width room service tag) ok
+  have rent := BankWireTriple.rent h receipt.stable
   have host := receipt.host
-  rw [tag,receipt.stable.owner] at host
+  rw [receipt.stable.owner] at host
   have rule := (OwnerContract.close_iff ..).mp host
   obtain ⟨_,_,_,_,_,_,_,_,images⟩ := rule
   have log := (Prod.mk.inj images).2
@@ -64,10 +79,10 @@ theorem refusal (init : Child s p a b d r)
       OwnerFault.first (OwnerFault.checks r (clock s) OwnerClose.tag
         [owner s p a b d,margin s p a b d,target s p a b d]) = some (.custom code.toNat) := by
   obtain ⟨code,u,err,visible⟩ := BankShape.rollback (s := s)
-    (mt (decision h width room service tag).mp no)
-  have report := BankWireTriple.diagnostic (by decide) h (childTag tag)
-    (BankOutcome.close h width room service tag) init err
-  rw [tag] at report
-  exact ⟨⟨_,_,err,report.2.1,visible⟩,code,u,err,report.1⟩
+    (mt (decision size h width room service tag).mp no)
+  have report := OwnerCloseSpec.receipt (BankLinked.child h width room service)
+    (request size tag) init (clock s)
+  rw [← forwarded h.wire size (childTag tag) rfl,err] at report
+  exact ⟨⟨_,_,err,report.2.2.2,visible⟩,code,u,err,report.1.symm⟩
 
 end Program.BankChildReceipt

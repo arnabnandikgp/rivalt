@@ -19,14 +19,14 @@ open LeanSVM
   storeU64 buf (off + 8) len
 
 @[noinline] def requireMargin (owner acc : AccountView) (pid fault : Ptr) : SolanaM Unit := do
-  requireNonDup acc
-  requireWritable acc
-  requireKeyEq (AccountView.ownerPtr acc) pid
+  requireNonDup acc 2040
+  requireWritable acc 2000
+  requireKeyEq (AccountView.ownerPtr acc) pid Err.illegalOwner
   check ((← AccountView.dataLen acc) == 1698)
   let m := AccountView.dataPtr acc
   check ((← loadU64 m 0) == 0x30a1c450c38e1198)
   let k := AccountView.keyPtr owner
-  requireKeyEq (m + 42) k
+  requireKeyEq (m + 42) k Err.invalidSeeds
   let buf ← stackAlloc 104
   storeU64 buf 64 0x6e696772616d
   seed buf 0 (buf + 64) 6
@@ -41,13 +41,13 @@ open LeanSVM
 @[noinline] def requirePosition (ma ip : AccountView) (pid : Ptr) : SolanaM Unit := do
   let m := AccountView.dataPtr ma
   SolanaM.require ((← loadU8 m 78) == 0 && (← loadU8 m 79) == 0) 6006
-  requireNonDup ip
-  requireWritable ip
-  requireKeyEq (AccountView.ownerPtr ip) pid
+  requireNonDup ip 2040
+  requireWritable ip 2000
+  requireKeyEq (AccountView.ownerPtr ip) pid Err.illegalOwner
   check ((← AccountView.dataLen ip) == 157)
   let p := AccountView.dataPtr ip
   check ((← loadU64 p 0) == 0x3e53b672c047a967)
-  requireKeyEq (p + 10) (AccountView.keyPtr ma)
+  requireKeyEq (p + 10) (AccountView.keyPtr ma) Err.invalidSeeds
   let buf ← stackAlloc 120
   storeU64 buf 80 0x6f7369
   seed buf 0 (buf + 80) 3
@@ -244,7 +244,6 @@ def entry (input : Ptr) : SolanaM Unit := do
   requirePosition ma other pid
   clearLeg (p + 53)
   if tag == 0xaa4ea730f1878f3b then
-    check (ix.len == 8)
     SolanaM.require ((← loadU64 p 45) == 0) 6012
     let children ← loadU16 m 99
     SolanaM.require (children > 0) 6010
@@ -253,7 +252,7 @@ def entry (input : Ptr) : SolanaM Unit := do
     bump p 129
     bump m 101
     return ()
-  check (ix.len == 17 && tag == 0xbbe8ba5283778020)
+  check (ix.len >= 17 && tag == 0xbbe8ba5283778020)
   clear m
   let amount ← loadU64 ix.ptr 8
   let into ← loadU8 ix.ptr 16

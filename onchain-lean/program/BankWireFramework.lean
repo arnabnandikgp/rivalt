@@ -6,19 +6,28 @@ variable {s t u : SvmState} {p len : Ptr}
 
 variable {x y id code : Ptr}
 
-def problem (s : SvmState) (x y id : Ptr) : Option Ptr :=
+def record (s : SvmState) (x y id width kind offset : Ptr) : Option Ptr :=
   let m := AccountView.dataPtr y
   if s.mem y ≠ ABI.nonDupMarker then some 2040
   else if s.readU8 (y+ABI.accIsWritableOffset) = 0 then some 2000
   else if readPubkey s (AccountView.ownerPtr y) ≠ readPubkey s id then some Err.illegalOwner
-  else if s.readU64 (y+ABI.accDataLenOffset) ≠ 1698 then some Err.invalidAccountData
-  else if s.readU64 m ≠ 0x30a1c450c38e1198 then some Err.invalidAccountData
-  else if readPubkey s (m+42) ≠ readPubkey s (AccountView.keyPtr x) then some Err.invalidSeeds
+  else if s.readU64 (y+ABI.accDataLenOffset) ≠ width then some Err.invalidAccountData
+  else if s.readU64 m ≠ kind then some Err.invalidAccountData
+  else if readPubkey s (m+offset) ≠ readPubkey s (AccountView.keyPtr x) then some Err.invalidSeeds
   else none
 
-theorem header (s : SvmState) (x y id : Ptr) :
-    OwnerWire.header x y id s =
-      match problem s x y id with
+def inspect (x y id width kind offset : Ptr) : SolanaM Unit := do
+  requireNonDup y 2040
+  requireWritable y 2000
+  requireKeyEq (AccountView.ownerPtr y) id Err.illegalOwner
+  Owner.check ((← AccountView.dataLen y) == width)
+  let m := AccountView.dataPtr y
+  Owner.check ((← loadU64 m 0) == kind)
+  requireKeyEq (m+offset) (AccountView.keyPtr x) Err.invalidSeeds
+
+theorem result (s : SvmState) (x y id width kind offset : Ptr) :
+    inspect x y id width kind offset s =
+      match record s x y id width kind offset with
       | none => .ok () s
       | some e => .err e s := by
   have test (u v : Ptr) (s : SvmState) : pubkeyEq u v s = .ok (decide (readPubkey s u = readPubkey s v)) s :=
@@ -29,16 +38,33 @@ theorem header (s : SvmState) (x y id : Ptr) :
       SolanaM.require (s.readU8 (y+ABI.accIsWritableOffset) != 0) 2000 s := rfl
   have guard (b : Bool) (e : Ptr) (s : SvmState) : SolanaM.require b e s =
       (if b then .ok () s else .err e s) := by cases b <;> rfl
-  simp only [OwnerWire.header,Bind.bind,SolanaM.bind,dup,writable,problem,Owner.check,
+  simp only [inspect,Bind.bind,SolanaM.bind,dup,writable,record,Owner.check,
     AccountView.dataLen,loadU64,rawLoadU64,UInt64.add_zero,requireKeyEq,test,guard,
     beq_iff_eq,bne_iff_ne,decide_eq_true_eq]
   by_cases m : s.mem y = ABI.nonDupMarker <;> simp [m]
   by_cases w : s.mem (y+ABI.accIsWritableOffset) = 0 <;> simp [w]
   by_cases key : readPubkey s (AccountView.ownerPtr y) = readPubkey s id <;> simp [key]
-  by_cases sz : s.readU64 (y+ABI.accDataLenOffset) = 1698 <;> simp [sz]
-  by_cases tag : s.readU64 (AccountView.dataPtr y) = 0x30a1c450c38e1198 <;> simp [tag]
-  by_cases addr : readPubkey s (AccountView.dataPtr y+42) = readPubkey s (AccountView.keyPtr x) <;>
+  by_cases sz : s.readU64 (y+ABI.accDataLenOffset) = width <;> simp [sz]
+  by_cases tag : s.readU64 (AccountView.dataPtr y) = kind <;> simp [tag]
+  by_cases addr : readPubkey s (AccountView.dataPtr y+offset) = readPubkey s (AccountView.keyPtr x) <;>
     simp [addr]
+
+def problem (s : SvmState) (x y id : Ptr) : Option Ptr :=
+  record s x y id 1698 0x30a1c450c38e1198 42
+
+theorem header (s : SvmState) (x y id : Ptr) :
+    OwnerWire.header x y id s =
+      match problem s x y id with
+      | none => .ok () s
+      | some e => .err e s :=
+  result s x y id 1698 0x30a1c450c38e1198 42
+
+theorem position (s : SvmState) (ma ip id : Ptr) :
+    OwnerPosition.header ma ip id s =
+      match record s ma ip id 157 0x3e53b672c047a967 10 with
+      | none => .ok () s
+      | some e => .err e s :=
+  result s ma ip id 157 0x3e53b672c047a967 10
 
 def firstError (s : SvmState) (x y id : Ptr) : Option Ptr :=
   if s.mem x ≠ ABI.nonDupMarker then some Err.invalidAccountData
