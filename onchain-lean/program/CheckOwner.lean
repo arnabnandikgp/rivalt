@@ -279,7 +279,12 @@ run_cmd do
             `BankSetupTerms,`BankSetupWindow,`BankSetupState,
             `BankSetupReady,`BankSetupOutput,`BankSignedTerms,
             `BankTermsOrigin,`BankTermsWriters,`BankTermsReceipt,
-            `BankTermsHandoff].contains mod do continue
+            `BankTermsHandoff,
+            `BankSetupForm,`BankSetupParse,`BankSetupReject,
+            `BankSetupHost,`BankCreateAttempt,`BankCreateReturn,
+            `BankCreateStop,`BankSetupStop,`BankRiskPrefix,
+            `BankRiskRefusal,`BankFundingPrefix,`BankFundingStop,
+            `BankFundingLate,`BankFundingRefusal].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1703,6 +1708,20 @@ run_cmd do
       ``Program.BankTermsWriters.sample,``Program.BankTermsWriters.carry,
       ``Program.BankTermsWriters.finalize,``Program.BankTermsReceipt.refresh,
       ``Program.BankTermsReceipt.funding,``Program.BankTermsHandoff.refresh,
-      ``Program.BankTermsHandoff.funding] do
+      ``Program.BankTermsHandoff.funding,
+      ``Program.BankSetupForm.risk,``Program.BankSetupForm.unique,
+      ``Program.BankSetupForm.compressed,``Program.BankSetupParse.funding,
+      ``Program.BankSetupParse.risk,``Program.BankSetupReject.invalid,
+      ``Program.BankSetupReject.malformed,``Program.BankSetupHost.risk,
+      ``Program.BankSetupHost.funding,``Program.BankCreateAttempt.reaches,
+      ``Program.BankCreateReturn.failed,``Program.BankCreateReturn.accepted,
+      ``Program.BankCreateStop.stopped,``Program.BankSetupStop.fund,
+      ``Program.BankSetupStop.risk,``Program.BankRiskPrefix.authorized,
+      ``Program.BankRiskPrefix.openedCall,``Program.BankRiskPrefix.permitted,
+      ``Program.BankRiskRefusal.refused,``Program.BankFundingPrefix.openRecord,
+      ``Program.BankFundingPrefix.first,``Program.BankFundingPrefix.second,
+      ``Program.BankFundingStop.stopFirst,``Program.BankFundingStop.stopSecond,
+      ``Program.BankFundingStop.both,``Program.BankFundingLate.afterBoth,
+      ``Program.BankFundingRefusal.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

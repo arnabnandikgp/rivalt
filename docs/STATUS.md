@@ -36,6 +36,8 @@ The [two-account owner proofs](../onchain-lean/PHASE2.md#two-account-bank-projec
 
 [Activation and refresh](../onchain-lean/PHASE2.md#revisions-across-activation-and-refresh) now read the changed records back from the serialized bank under linked inputs. Both refresh paths preserve settlement holds and require a newer publication from the same established source. A successful refresh followed by activation consumes two risk sequence increments. Eight additional signed sequences matched in both banks, the host and Python (24 commits, 36 refusals).
 
+The [setup proofs](../onchain-lean/PHASE2.md#observation-program) distinguish pre-call refusal, insufficient System rent and rollback after one or two successful creates. They assume the stated System contract and exclude the bank's final rent check.
+
 The [activation bank contract](../onchain-lean/PHASE2.md#activation-bank-projection) now derives the full admission view and both decision directions. Exact financial error codes after account admission and silence before rollback hold under the listed runtime premises. All 98 signed activation cases matched, including ten with competing errors.
 
 The [refresh bank projection](../onchain-lean/PHASE2.md#refresh-bank-projection) covers every serialized length and count outside the two setup routes. It derives account sizes and separation, including successful retention after the funded event. After record and feed admission the source checks the exact financial error priority. The [deadline proof](../onchain-lean/program/BankBoundaryPair.lean) preserves the earlier boundary across a late refresh while updating the latest acceptance. Both banks, host and Python matched on 249 signed refreshes including 34 with distinct clock slots and Unix times.
