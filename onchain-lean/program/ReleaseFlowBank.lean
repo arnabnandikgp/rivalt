@@ -23,7 +23,7 @@ theorem lookup (st : Cross.Stage) (domain account k : Key) (keys : RiskWire.Keys
 
 theorem unchanged {st : Cross.Stage} (row : RowPost s t b ctx z p l keys x st out)
     (k : Key) (ne : k ≠ keys.settlement) : RiskWire.lookup out.remaining k = RiskWire.lookup st.remaining k := by
-  rcases row.effects with ⟨_,rfl,_⟩ | ⟨_,pool,seq,_,_,_,_,rfl,_⟩
+  rcases row.effects with ⟨_,rfl,_⟩ | ⟨_,pool,seq,_,_,_,_,_,rfl,_⟩
   · rfl
   · rw [lookup]
     cases hit : RiskWire.lookup st.remaining k with

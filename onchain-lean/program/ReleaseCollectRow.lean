@@ -34,12 +34,14 @@ def untouched (s y : SvmState) (pp row lp : Ptr) (q : Ptr) : Prop :=
   ∀ j : Ptr, row.toNat+80 ≤ j.toNat → ¬ inSpanNat pp 157 j → CollectLedgerFrame.Outside lp j →
     (j.toNat < q.toNat+48 ∨ q.toNat+88 ≤ j.toNat) → y.mem j = s.mem j
 
-def changes (s y : SvmState) (pp row lp : Ptr) (domain : Key) (p : Raw)
+def changes (s y : SvmState) (ctx pp row lp : Ptr) (domain : Key) (p : Raw)
     (xs : List Raw) (keys : RiskWire.Keys) (x : Row) (st out : Cross.Stage) : Prop :=
   (due x = 0 ∧ out = {st with used := riskKeys keys st.used} ∧
     ∀ j : Ptr, ¬ inSpanNat pp 157 j → y.mem j = s.mem j) ∨
   (0 < due x ∧ ∃ pool seq acc, RiskWire.lookup xs keys.settlement = some pool ∧
-    GovernInput.Image (input s) acc pool ∧ lp.toNat+76 ≤ (AccountView.dataPtr acc).toNat ∧
+    GovernInput.Image (input s) acc pool ∧
+    (∃ t, Collect.shard ctx (pp+53) s = .ok (AccountView.dataPtr acc) t) ∧
+    lp.toNat+76 ≤ (AccountView.dataPtr acc).toNat ∧
     out = stage domain p.account.key st keys x (ReleasePayment.credit x) pool seq ∧
     BytesAt y (AccountView.dataPtr acc) (updated pool (ReleasePayment.credit x) seq) ∧
     untouched s y pp row lp (AccountView.dataPtr acc))
@@ -48,7 +50,7 @@ structure Post (s y : SvmState) (ctx pp row lp : Ptr) (domain : Key) (p l : Raw)
     (xs : List Raw) (keys : RiskWire.Keys) (x : Row) (st out : Cross.Stage) : Prop where
   position : BytesAt y pp (settledPosition p x).data
   ledger : ReleaseLedger.Input y ctx lp l (ReleasePayment.credit x).atoms.toNat
-  effects : changes s y pp row lp domain p xs keys x st out
+  effects : changes s y ctx pp row lp domain p xs keys x st out
   trace : traceOf y = traceOf (OwnerTriple.logged s out.logs)
   level : y.stackSp.toNat + 368*out.logs.length = s.stackSp.toNat
   mask : ∀ z, Collect.finish ctx y = .ok () z ↔ Cross.accountSet xs out.used = true ∧ z = y

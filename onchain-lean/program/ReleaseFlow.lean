@@ -31,8 +31,8 @@ structure Input (s : SvmState) (b : Slots) (ctx : Ptr) (z : Plan) (mode : Mode)
   capLo : (AccountView.dataPtr b.pos).toNat+157 ≤ (AccountView.dataPtr b.layout+56).toNat
   capHi : (AccountView.dataPtr b.layout+56).toNat+8 ≤ (AccountView.dataPtr b.record).toNat
   distinct : different keys.settlement mode
-  separate : ∀ pool acc, RiskWire.lookup z.xs keys.settlement = some pool →
-    GovernInput.Image (CollectTable.input s) acc pool → clear (AccountView.dataPtr acc) mode
+  separate : 0 < due x → ∀ pool q t, RiskWire.lookup z.xs keys.settlement = some pool →
+    Collect.shard ctx (AccountView.dataPtr b.pos+53) s = .ok q t → clear q mode
 
 abbrev RowPost (s t : SvmState) (b : Slots) (ctx : Ptr) (z : Plan) (p l : Raw)
     (keys : RiskWire.Keys) (x : Row) (st out : Cross.Stage) :=
@@ -65,7 +65,7 @@ theorem frame (h : Input s b ctx z mode o m p l keys x)
   have pos := h.record
   have last := h.ledger
   have row : (ctx+160).toNat = ctx.toNat+160 := u64_add_ofNat_toNat_noWrap (k := 160) (by omega)
-  rcases r.effects with ⟨_,rfl,keep⟩ | ⟨_,pool,seq,acc,sel,im,ord,rfl,_,keep⟩
+  rcases r.effects with ⟨_,rfl,keep⟩ | ⟨pos,pool,seq,acc,sel,_,⟨w,hit⟩,ord,rfl,_,keep⟩
   · simp only [start,List.length_nil,Nat.mul_zero,Nat.add_zero] at level
     exact ⟨by omega,by omega,by omega,clock,fun j _ lt => keep j (by unfold inSpanNat;omega),
       fun j ge _ => keep j (by unfold inSpanNat;omega),fun j ge _ => keep j (by unfold inSpanNat;omega)⟩
@@ -77,6 +77,6 @@ theorem frame (h : Input s b ctx z mode o m p l keys x)
       exact keep j (by omega) (by unfold inSpanNat;omega) (by unfold CollectLedgerFrame.Outside;omega) (by omega)
     · intro j ge ex
       exact keep j (by omega) (by unfold inSpanNat;omega) (by unfold CollectLedgerFrame.Outside;omega)
-        (ex _ (h.separate pool acc sel im) ord)
+        (ex _ (h.separate pos pool _ w sel hit) ord)
 
 end Program.ReleaseFlow

@@ -14,8 +14,8 @@ structure Input (s : SvmState) (ctx pp row lp : Ptr) (e : Env) (domain : Key) (p
   links : Links s ctx (pp+53) e domain x.market
   address : CollectShard.Derived s ctx (pp+53) keys.settlement
   size : ∀ pool, RiskWire.lookup xs keys.settlement = some pool → pool.data.length = 88
-  order : ∀ acc pool, GovernInput.Image (input s) acc pool → pool ∈ xs →
-    lp.toNat+76 ≤ (AccountView.dataPtr acc).toNat
+  order : ∀ pool q t, RiskWire.lookup xs keys.settlement = some pool →
+    Collect.shard ctx (pp+53) s = .ok q t → lp.toNat+76 ≤ q.toNat
 
 variable {s t : SvmState} {ctx pp row lp acc seq : Ptr} {p pool : Raw} {x : Row}
     {f : Custody.State} {e : Env} {domain : Key} {xs : List Raw} {keys : RiskWire.Keys}
@@ -60,12 +60,13 @@ theorem resolve (h : Input s ctx pp row lp e domain p xs keys used x f)
   have space := h.before.space
   have sz := h.size pool sel
   obtain ⟨acc,t,im,next,fr,ok⟩ := selected h.table h.links (by omega) h.address sel sz
-  obtain ⟨member,key⟩ := RiskWire.lookup_bound sel
-  have ord := h.order acc pool (moved (fun j ge => (fr.above h.table.lo h.table.hi j ge).symm) im) member
+  have key := (RiskWire.lookup_bound sel).2
+  have hit := (ok (AccountView.dataPtr acc) t).mpr ⟨yes,rfl,rfl⟩
+  have ord := h.order pool _ t sel hit
   have cap := im.bytes.fits
   rw [sz] at cap
   have carried := ReleaseQuote.move h.before fr (by omega)
-  exact ⟨acc,t,im,by rw [key];exact next,fr,(ok _ _).mpr ⟨yes,rfl,rfl⟩,carried,
+  exact ⟨acc,t,im,by rw [key];exact next,fr,hit,carried,
     position carried im sz yes ord,sz,ord⟩
 
 theorem necessary (h : Input s ctx pp row lp e domain p xs keys used x f)

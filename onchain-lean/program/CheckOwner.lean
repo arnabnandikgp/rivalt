@@ -415,7 +415,12 @@ run_cmd do
             `BankReleaseAt,`BankReleaseSnapshot,`BankReleaseOldView,
             `BankReleaseUpdated,`BankReleaseNewVisit,`BankReleaseLanding,
             `BankReleaseArrive,`BankReleaseRemain,`BankReleasePaid,
-            `BankReleaseFunded].contains mod do continue
+            `BankReleaseFunded,
+            `BankReleaseFrame,`BankReleaseRegisters,`BankReleaseLocator,
+            `BankReleaseCursor,`BankReleaseDebit,`BankReleaseCharge,
+            `BankReleaseCollection,`BankReleasePlacement,`BankReleaseReady,
+            `BankReleaseNoPage,`BankReleaseFixed,`BankReleasePoolWrite,
+            `BankReleaseEffects,`BankReleaseDecision].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2521,5 +2526,30 @@ run_cmd do
       ``Program.BankReleasePaid.entry,``Program.BankReleaseFunded.Start.admitted,
       ``Program.BankReleaseFunded.Start.funded,``Program.BankReleaseFunded.reachable,
       ``Program.BankReleaseFunded.entry,``Program.BankReleaseFunded.funded,
-      ``Program.BankReleaseFunded.refused] do
+      ``Program.BankReleaseFunded.refused,
+      ``Program.BankReleaseFrame.inactive,``Program.BankReleaseFrame.kept,
+      ``Program.BankReleaseFrame.bank,``Program.BankReleaseFrame.bounds,
+      ``Program.BankReleaseRegisters.retained,``Program.BankReleaseRegisters.registers,
+      ``Program.BankReleaseRegisters.original,``Program.BankReleaseRegisters.high,
+      ``Program.BankReleaseLocator.index,``Program.BankReleaseLocator.identity,
+      ``Program.BankReleaseLocator.located,``Program.BankReleaseLocator.lookup,
+      ``Program.BankReleaseLocator.afterLedger,``Program.BankReleaseLocator.apart,
+      ``Program.BankReleaseCursor.names,``Program.BankReleaseCursor.located,
+      ``Program.BankReleaseCursor.inactive,``Program.BankReleaseCursor.active,
+      ``Program.BankReleaseDebit.market,``Program.BankReleaseDebit.allocation,
+      ``Program.BankReleaseDebit.exactDebt,``Program.BankReleaseDebit.position,
+      ``Program.BankReleaseDebit.quote,``Program.BankReleaseCharge.links,
+      ``Program.BankReleaseCharge.owner,``Program.BankReleaseCharge.before,
+      ``Program.BankReleaseCharge.free,``Program.BankReleaseCollection.room,
+      ``Program.BankReleaseCollection.pool,``Program.BankReleaseCollection.charged,
+      ``Program.BankReleaseCollection.ready,``Program.BankReleasePlacement.place,
+      ``Program.BankReleasePlacement.headers,``Program.BankReleasePlacement.cash,
+      ``Program.BankReleaseReady.metadata,``Program.BankReleaseReady.build,
+      ``Program.BankReleaseNoPage.empty,``Program.BankReleaseNoPage.members,
+      ``Program.BankReleaseNoPage.input,``Program.BankReleaseFixed.table,
+      ``Program.BankReleaseFixed.fixed,``Program.BankReleasePoolWrite.selected,
+      ``Program.BankReleasePoolWrite.pool,``Program.BankReleaseEffects.requestBytes,
+      ``Program.BankReleaseEffects.projected,``Program.BankReleaseEffects.final,
+      ``Program.BankReleaseDecision.inactive,``Program.BankReleaseDecision.decision,
+      ``Program.BankReleaseDecision.refused,``Program.BankReleaseDecision.completeInactive] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

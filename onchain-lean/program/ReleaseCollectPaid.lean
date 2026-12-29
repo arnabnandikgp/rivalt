@@ -40,7 +40,7 @@ theorem result (im : BytesAt s lp l.data) (sz : l.data.length = 76) (init : st.l
   obtain ⟨poolOut,data,_,_,log,depth⟩ := ReleaseChargeImage.images found a
   have incoming := moved (fun j ge => (found.effect.above h.table.lo h.table.hi j ge).symm) found.image
   refine ⟨data,ReleaseChargeLedger.ledger h found a im sz,
-    .inr ⟨pos,pool,seq,acc,sel,incoming,found.order,rfl,poolOut,ReleaseChargeFrame.fixed found a⟩,?_,?_,?_⟩
+    .inr ⟨pos,pool,seq,acc,sel,incoming,⟨t,found.hit⟩,found.order,rfl,poolOut,ReleaseChargeFrame.fixed found a⟩,?_,?_,?_⟩
   · simpa only [stage,init,List.nil_append,ReleaseChargeImage.event] using log
   · simpa [stage,init] using depth
   · intro z

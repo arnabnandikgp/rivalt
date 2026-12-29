@@ -56,7 +56,7 @@ theorem fixed (j : Ptr) (above : ctx.toNat+432 ≤ j.toNat) (page : mode.outside
   obtain ⟨t,row,last⟩ := r.progress
   obtain ⟨rec,ma,ip,cash,pool⟩ := ex
   apply (keep h row last j above page rec ma ip cash).trans
-  rcases row.effects with ⟨_,_,k⟩ | ⟨pos,raw,_,acc,sel,im,_,_,_,k⟩
+  rcases row.effects with ⟨_,_,k⟩ | ⟨pos,raw,_,acc,sel,im,_,_,_,_,k⟩
   · exact k j ip
   · have bound := j.toNat_lt
     have ptr : (ctx+160).toNat = ctx.toNat+160 := u64_add_ofNat_toNat_noWrap (k := 160) (by omega)
@@ -73,9 +73,9 @@ theorem poolImage : poolChange s u b z mode keys x out := by
   have led := h.ledger
   have prev := row
   unfold poolChange
-  rcases row.effects with ⟨zero,rfl,_⟩ | ⟨pos,raw,k,acc,sel,im,ord,rfl,data,_⟩
+  rcases row.effects with ⟨zero,rfl,_⟩ | ⟨pos,raw,k,acc,sel,im,⟨w,hit⟩,ord,rfl,data,_⟩
   · rw [ite_eq_left zero];exact same
-  · have apart := h.separate raw acc sel im
+  · have apart := h.separate pos raw _ w sel hit
     rw [ite_eq_right (by omega)]
     refine ⟨raw,acc,k,sel,im,ord,apart,?_,FundEvent.move data ?_⟩
     · rw [lookup]
