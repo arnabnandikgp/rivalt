@@ -22,3 +22,4 @@ clearing	prepare_tick_page	pending	BankRegSigned.complete	BankRegDecision.refuse
 clearing	prepare_cross_record	pending	BankExecCrossSigned.complete	BankExecCrossSigned.refused	Cross, position and residual registration across the signed input	d179e028	-	-
 clearing	prepare_position_record	pending	BankExecPositionSigned.complete	BankExecPositionSigned.refused	Cross, position and residual registration across the signed input	d179e028	-	-
 clearing	prepare_trader_residual	pending	BankResidualSigned.complete	BankResidualSigned.refused	Cross, position and residual registration across the signed input	d179e028	-	-
+clearing	initialize_protocol	pending	BankProtocolSigned.complete	BankProtocolSigned.refused	Protocol initialization across the signed input	c2e84616	-	-
