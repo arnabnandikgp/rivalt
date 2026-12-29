@@ -288,8 +288,9 @@ run_cmd do
             `BankOwnerNames,`BankRetireRequest,`BankRetireLedger,
             `BankRetireReuse,`OwnerWire,`BankWirePair,
             `BankWirePrepared,`BankWireAction,`BankWireResult,
-            `BankWireSupport,`BankRetireEffect,`BankRetireComplete,
-            `BankWireReentry,`BankWireFinancial].contains mod do continue
+            `BankWireSupport,`BankRetireEffect,`BankWireExtra,
+            `BankWireWrong,`BankRetireComplete,`BankWireReentry,
+            `BankWireFinancial,`BankWireWrongCode].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1742,11 +1743,14 @@ run_cmd do
       ``Program.BankWireSupport.closePath,``Program.BankWireSupport.grantPath,
       ``Program.BankWireSupport.refused,``Program.BankWireSupport.envelope,
       ``Program.BankWireSupport.mandate,``Program.BankRetireEffect.effect,
+      ``Program.BankWireExtra.select,``Program.BankWireExtra.route,
+      ``Program.BankWireWrong.silent,``Program.BankWireWrong.denied,
       ``Program.BankRetireComplete.committed,``Program.BankRetireComplete.decision,
       ``Program.BankRetireComplete.refused,``Program.BankRetireComplete.complete,
       ``Program.BankWireReentry.decode,``Program.BankWireReentry.inactive,
       ``Program.BankWireFinancial.retirement,``Program.BankWireFinancial.delegation,
-      ``Program.BankWireFinancial.next,``Program.OwnerRetire.preparedResult,
+      ``Program.BankWireFinancial.next,``Program.BankWireWrongCode.order,
+      ``Program.BankWireWrongCode.code,``Program.OwnerRetire.preparedResult,
       ``Program.OwnerGrant.fromPrefix,``Program.OwnerGrant.preparedResult] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."

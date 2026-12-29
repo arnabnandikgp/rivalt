@@ -1,4 +1,5 @@
 import BankRetireEffect
+import BankWireWrong
 
 namespace Program.BankRetireComplete
 open LeanSVM LeanSVM.Verify Venue Wire CashAccounts CashWire OwnerImage OwnerEvents
@@ -23,8 +24,7 @@ theorem committed (ok : OwnerWire.entry p s = .ok () t) :
     have named := accounts (s := s) (p := p) serial diff
     have active := (BankPolicy.retiring.mp ⟨_,out.output⟩)
     exact ⟨⟨size,diff,a,d,rfl,tag,named.1,named.2,active⟩,a,d,rfl,out⟩
-  rw [BankWirePair.other env.wire n] at ok
-  obtain ⟨_,_,err,_⟩ := BankArity.refused env.wire n size (.inl tag)
+  obtain ⟨_,_,err,_⟩ := BankWireWrong.denied env.wire size (.inl tag) n
   rw [ok] at err
   contradiction
 
@@ -46,9 +46,7 @@ theorem refused : ¬ Request s p xs len r keys ↔ Refused s p := by
     by_cases n : xs.length = 2
     · obtain ⟨a,d,rfl⟩ := BankOwner.two n
       exact BankWireSupport.refused (closePath (env.runtime a d rfl) size tag) no
-    unfold Refused
-    rw [BankWirePair.other env.wire n]
-    exact BankArity.refused env.wire n size (.inl tag)
+    exact BankWireWrong.denied env.wire size (.inl tag) n
   rintro ⟨_,_,err,_⟩ ⟨_,ok⟩
   rw [err] at ok
   contradiction

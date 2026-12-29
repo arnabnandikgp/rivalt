@@ -16,14 +16,17 @@ abbrev call (p : Ptr) (a d : SerializedAccSpec) (len width : Ptr) :=
   OwnerWire.pair (accPtr p [a,d] 0) (accPtr p [a,d] 1)
     (OwnerPair.program p [a,d] len) (OwnerPair.message p [a,d]) width
 
-theorem other (valid : ValidSerializedInput s p xs len) (notPair : xs.length ≠ 2) :
+theorem other (valid : ValidSerializedInput s p xs len) (short : xs.length < 2) :
     OwnerWire.entry p s = Owner.entry p s := by
   have num : Input.numAccounts p s = .ok (UInt64.ofNat xs.length) s := by
     simp only [Input.numAccounts,rawLoadU64,valid.numAccsEq]
   have ne : UInt64.ofNat xs.length ≠ 2 := by
     rw [Ne,← UInt64.toNat_inj,UInt64.toNat_ofNat',Nat.mod_eq_of_lt valid.lenLt64]
-    exact notPair
-  simp only [OwnerWire.entry,Bind.bind,SolanaM.bind,num,beq_eq_false_iff_ne.mpr ne,
+    exact Nat.ne_of_lt short
+  have small : ¬ UInt64.ofNat xs.length > 2 := by
+    rw [gt_iff_lt,UInt64.lt_iff_toNat_lt,UInt64.toNat_ofNat',Nat.mod_eq_of_lt valid.lenLt64]
+    exact Nat.not_lt.mpr (Nat.le_of_lt short)
+  simp only [OwnerWire.entry,Bind.bind,SolanaM.bind,num,small,beq_eq_false_iff_ne.mpr ne,
     Bool.false_eq_true,ite_false]
 
 theorem take (im : BytesAt s q data) (n : Nat) : BytesAt s q (data.take n) := by
@@ -44,7 +47,7 @@ theorem close (size : 8 ≤ len)
   have word : s.readU64 (OwnerPair.message p [a,d]) = 0x65c98451b3bd65eb :=
     (AccountImage.tagEq image (by rw [message,length];exact UInt64.le_iff_toNat_le.mp size) _).mpr tag
   unfold OwnerPair.message at word
-  simp only [OwnerWire.entry,Bind.bind,SolanaM.bind,num,beq_self_eq_true,ite_true,parse,
+  simp only [OwnerWire.entry,Bind.bind,SolanaM.bind,num,show ¬ ((2:Ptr) > 2) by decide,ite_false,beq_self_eq_true,ite_true,parse,
     size,loadU64,rawLoadU64,UInt64.add_zero,word]
   cases eq : call p a d len 8 s <;> unfold call OwnerPair.program OwnerPair.message at eq <;>
     rw [eq] <;> rfl
@@ -61,7 +64,7 @@ theorem grant (size : 49 ≤ len)
   have word : s.readU64 (OwnerPair.message p [a,d]) = 0xb580eb6c4c2e1ef2 :=
     (AccountImage.tagEq image (by rw [message,length];exact UInt64.le_iff_toNat_le.mp big) _).mpr tag
   unfold OwnerPair.message at word
-  simp only [OwnerWire.entry,Bind.bind,SolanaM.bind,num,beq_self_eq_true,ite_true,parse,
+  simp only [OwnerWire.entry,Bind.bind,SolanaM.bind,num,show ¬ ((2:Ptr) > 2) by decide,ite_false,beq_self_eq_true,ite_true,parse,
     big,size,loadU64,rawLoadU64,UInt64.add_zero,word,
     show ((0xb580eb6c4c2e1ef2 : Ptr) == 0x65c98451b3bd65eb) = false by decide,
     Bool.false_eq_true,ite_false,decide_true,Bool.and_self]

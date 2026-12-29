@@ -65,7 +65,7 @@ def fixture (b : Bank) : Except String Json := do
   let mut reason := Json.null
   match op.family with
   | .owner =>
-    reason := match OwnerFault.first (OwnerFault.checks r now (OwnerEnvelope.arguments accounts b.ix) accounts) with
+    reason := match OwnerFault.first (OwnerEnvelope.checks r now b.ix accounts) with
       | none => Json.null
       | some .framework => toJson "framework"
       | some (.custom n) => toJson n

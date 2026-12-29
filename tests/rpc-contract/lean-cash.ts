@@ -37,7 +37,9 @@ if (ownerElf)
     createHash("sha256").update(ownerElf).digest("hex") + "  owner.so",
   );
 const retirementsOnly = process.argv[4] === "--retirements";
-const pairsOnly = process.argv[4] === "--pairs" || retirementsOnly;
+const countsOnly = process.argv[4] === "--owner-counts";
+const pairsOnly =
+  process.argv[4] === "--pairs" || retirementsOnly || countsOnly;
 if (pairsOnly) assert(ownerElf, "The two-account replay needs the owner ELF");
 const cashElf =
   !pairsOnly && process.argv[4] ? readFileSync(process.argv[4]) : undefined;
@@ -131,6 +133,7 @@ type Case = {
   finalObligation?: (typeof obligations)[number];
   obligationIndex?: number;
   suffix?: number;
+  extraAccounts?: number;
   carryRetirement?: "save" | "read";
   flags?: number;
   expiry?: bigint;
@@ -984,7 +987,37 @@ if (retirementsOnly) {
   }
 }
 const closedAccounts = new Map<Address, Uint8Array>();
-const cases = retirementsOnly ? retirements : pairsOnly ? pairs : baseline;
+const counts: Case[] = [];
+if (countsOnly) {
+  for (const extraAccounts of [1, 2, 17, 60])
+    for (const closed of [false, true])
+      for (const suffix of [0, 1])
+        for (const input of [filled, change]) {
+          counts.push({
+            ...input,
+            name: [
+              input.operation,
+              "extra",
+              extraAccounts,
+              closed,
+              suffix,
+            ].join("-"),
+            extraAccounts,
+            suffix,
+            closed,
+            cash: 1n,
+            expiry: 0n,
+            error: closed ? 6005 : 6000,
+          });
+        }
+}
+const cases = countsOnly
+  ? counts
+  : retirementsOnly
+    ? retirements
+    : pairsOnly
+      ? pairs
+      : baseline;
 
 async function compare(t: Case) {
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
@@ -1368,7 +1401,7 @@ async function compare(t: Case) {
         return cashIx;
     }
   })();
-  const ix = t.suffix
+  const payload = t.suffix
     ? {
         ...core,
         data: Uint8Array.from([
@@ -1377,6 +1410,18 @@ async function compare(t: Case) {
         ]),
       }
     : core;
+  const ix = t.extraAccounts
+    ? {
+        ...payload,
+        accounts: [
+          ...payload.accounts!,
+          ...Array.from({ length: t.extraAccounts }, (_, i) => ({
+            address: key(120 + i),
+            role: 0 as const,
+          })),
+        ],
+      }
+    : payload;
   const signed = await signCanonicalInstructions(
     {
       async getLatestBlockhash() {
@@ -1536,7 +1581,7 @@ async function compare(t: Case) {
   }
   const cu = Number(meta.computeUnitsConsumed());
   assert(cu > 0 && cu <= 1_400_000);
-  if (retirementsOnly) {
+  if (retirementsOnly || countsOnly) {
     assert.deepEqual(svm.getAccount(owner.address), beforeOwner, t.name);
     assert(beforeMargin.exists);
     const image = Buffer.from(beforeMargin.data);
@@ -1672,7 +1717,9 @@ assert.equal(
   results.filter((r) => r.leanCu > 0).length,
   cases.filter((t) => (t.operation ? !!ownerElf : !!cashElf)).length,
 );
-const ownerResults = results.filter((r) => r.bank.accounts.length <= 3);
+const ownerResults = results.filter(
+  (r) => countsOnly || r.bank.accounts.length <= 3,
+);
 assert.equal(ownerResults.length, cases.filter((t) => t.operation).length);
 const reference = execFileSync("python3", ["-B", "tests/reference/owner.py"], {
   input: ownerResults.map((r) => JSON.stringify(r.bank) + "\n").join(""),
@@ -1691,9 +1738,14 @@ for (const [i, r] of ownerResults.entries()) {
   );
   assert.equal(r.report.calls.length, 0);
 }
-const external = results.filter((r) => r.bank.accounts.length >= 9);
+const external = results.filter(
+  (r) => !countsOnly && r.bank.accounts.length >= 9,
+);
 assert.equal(external.length + ownerResults.length, results.length);
-if (pairsOnly) {
+if (countsOnly) {
+  assert.equal(results.length, 32);
+  assert(results.every((r) => r.bank.accounts.length > 2 && r.leanCu > 0));
+} else if (pairsOnly) {
   if (retirementsOnly) {
     assert.equal(closedAccounts.size, 17 + 4);
     assert.equal(results.length, 17 * 3 + 16 * 7 + 4 * 4);
@@ -1743,7 +1795,7 @@ const reports = lean
   .map((x) => JSON.parse(x));
 assert.equal(reports.length, results.length);
 for (const [i, r] of results.entries()) {
-  if (r.bank.accounts.length <= 3)
+  if (countsOnly || r.bank.accounts.length <= 3)
     assert.deepEqual(reports[i].error, r.error ?? null, r.name + " reason");
   for (const k of ["accepted", "events", "calls", "post"] as const)
     assert.deepEqual(reports[i][k], r.report[k], r.name + " " + k);

@@ -4809,6 +4809,8 @@ import ProgramProofs
 #check @Program.BankRetireReuse.disabled
 #check @Program.BankRetireReuse.stale
 #print Program.OwnerWire.pair
+#print Program.OwnerWire.extra
+#print Program.OwnerWire.many
 #print Program.OwnerWire.entry
 #print Program.BankWirePair.call
 #check @Program.BankWirePair.other
@@ -4833,6 +4835,11 @@ import ProgramProofs
 #check @Program.BankWireSupport.mandate
 #print Program.BankRetireEffect.Effect
 #check @Program.BankRetireEffect.effect
+#print Program.BankWireExtra.check
+#check @Program.BankWireExtra.select
+#check @Program.BankWireExtra.route
+#check @Program.BankWireWrong.silent
+#check @Program.BankWireWrong.denied
 #check @Program.BankRetireComplete.committed
 #check @Program.BankRetireComplete.decision
 #check @Program.BankRetireComplete.refused
@@ -4842,6 +4849,8 @@ import ProgramProofs
 #check @Program.BankWireFinancial.retirement
 #check @Program.BankWireFinancial.delegation
 #check @Program.BankWireFinancial.next
+#check @Program.BankWireWrongCode.order
+#check @Program.BankWireWrongCode.code
 #check @Program.OwnerRetire.preparedResult
 #check @Program.OwnerGrant.fromPrefix
 #check @Program.OwnerGrant.preparedResult

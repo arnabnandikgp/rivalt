@@ -24,7 +24,8 @@ theorem decode : ∃ width, OwnerWire.entry p s = call p a d len width s := by
       (call p a d len w >>= fun _ => pure ()) s = call p a d len w s := by
     simp only [Bind.bind,SolanaM.bind]
     cases call p a d len w s <;> rfl
-  simp only [OwnerWire.entry,Bind.bind,SolanaM.bind,num,beq_self_eq_true,ite_true,parse,
+  simp only [OwnerWire.entry,Bind.bind,SolanaM.bind,num,show ¬ ((2:Ptr) > 2) by decide,
+    ite_false,beq_self_eq_true,ite_true,parse,
     loadU64,UInt64.add_zero]
   split
   · simp only [SolanaM.bind,rawLoadU64]

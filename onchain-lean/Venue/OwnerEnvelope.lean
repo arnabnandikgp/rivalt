@@ -13,6 +13,16 @@ def arguments (xs : List Raw) (ix : Bytes) : Bytes :=
     else ix
   else ix
 
+def checks (r : CashAccounts.Runtime) (now : RiskWire.Clock) (ix : Bytes)
+    (xs : List Raw) : List OwnerFault.Rule :=
+  match xs with
+  | o :: m :: _ :: _ =>
+    if ix.take 8 = [235,101,189,179,81,132,201,101] ∨
+        (ix.take 8 = [242,30,46,76,108,235,128,181] ∧ 49 ≤ ix.length) then
+      [(Owner.margin r o m,.custom 6005),(false,.custom 6000)]
+    else OwnerFault.checks r now ix xs
+  | _ => OwnerFault.checks r now (arguments xs ix) xs
+
 def dispatch (input : Engine.Inputs) (ix : Bytes) (xs : List Raw) :=
   Engine.dispatch input (arguments xs ix) xs
 

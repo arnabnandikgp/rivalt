@@ -118,7 +118,10 @@ def execute(bank, images):
         raise ValueError("unexpected instruction length")
     isolated = name in ("move_isolated_cash", "close_isolated_position")
     simple = name in ("set_delegate", "close_empty_margin")
-    if len(images) != (2 if simple else 3) or len(set(addresses)) != len(images):
+    if simple:
+        if len(images) < 2 or addresses[0] == addresses[1]:
+            raise ValueError("expected distinct owner and margin")
+    elif len(images) != 3 or len(set(addresses)) != 3:
         raise ValueError("expected canonical accounts")
     if not accounts[0]["signer"] or accounts[0]["address"] != bank["owner"]:
         raise ValueError("missing fixture owner")
@@ -139,6 +142,8 @@ def execute(bank, images):
     free = not session and not word(m, 91) and all(map(clear, entries.values()))
     children = struct.unpack_from("<H", m, 99)[0]
     require(not m[82], 6006 if isolated or name == "attach_cross_market" else 6005)
+    if simple:
+        require(len(images) == 2, 6000)
     if isolated:
         check_record(2, "Isolated", 157, 6)
         require(m[78] == m[79] == 0, 6006)
