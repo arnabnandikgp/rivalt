@@ -374,7 +374,15 @@ run_cmd do
             `BankCashDirect,`BankCashImage,`BankCashTerms,
             `BankCashDecision,`BankCashHost,`BankCashLate,
             `BankCashStop,`BankDepositStop,`BankDepositFailure,
-            `BankDepositSigned].contains mod do continue
+            `BankDepositSigned,
+            `BankWithdrawalStart,`BankWithdrawalRoute,`BankWithdrawalPrefix,
+            `BankWithdrawalFlat,`BankWithdrawalCursor,`BankCashMarkers,
+            `BankCashRemaining,`BankCashAliases,`BankWithdrawalLimit,
+            `BankWithdrawalSlot,`BankWithdrawalTable,`BankWithdrawalBook,
+            `BankWithdrawalIndex,`BankWithdrawalLayout,`BankWithdrawalBuffers,
+            `BankWithdrawalSafe,`BankWithdrawalOrder,`BankWithdrawalAlign,
+            `BankWithdrawalPass,`BankWithdrawalLogs,`BankWithdrawalDepth,
+            `BankWithdrawalSpace].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2323,5 +2331,34 @@ run_cmd do
       ``Program.BankDepositStop.scalar,``Program.BankDepositStop.extra,
       ``Program.BankDepositFailure.failed,``Program.BankDepositSigned.committed,
       ``Program.BankDepositSigned.decision,``Program.BankDepositSigned.refused,
-      ``Program.BankDepositSigned.complete,``Program.BankDepositSigned.settled] do
+      ``Program.BankDepositSigned.complete,``Program.BankDepositSigned.settled,
+      ``Program.BankWithdrawalStart.active,``Program.BankWithdrawalStart.scan,
+      ``Program.BankWithdrawalStart.clear,``Program.BankWithdrawalRoute.sequence,
+      ``Program.BankWithdrawalRoute.margin,``Program.BankWithdrawalRoute.route,
+      ``Program.BankWithdrawalRoute.session,``Program.BankWithdrawalRoute.countClear,
+      ``Program.BankWithdrawalPrefix.prefixResult,``Program.BankWithdrawalPrefix.active,
+      ``Program.BankWithdrawalFlat.failed,``Program.BankWithdrawalFlat.committed,
+      ``Program.BankWithdrawalFlat.decision,``Program.BankWithdrawalFlat.refused,
+      ``Program.BankWithdrawalCursor.read,``Program.BankWithdrawalCursor.next,
+      ``Program.BankWithdrawalCursor.successor,``Program.BankCashMarkers.tail,
+      ``Program.BankCashRemaining.original,``Program.BankCashRemaining.scanned,
+      ``Program.BankCashRemaining.result,``Program.BankCashAliases.writer,
+      ``Program.BankCashAliases.clean,``Program.BankWithdrawalLimit.tooMany,
+      ``Program.BankWithdrawalLimit.occupied,``Program.BankWithdrawalSlot.input,
+      ``Program.BankWithdrawalSlot.stable,``Program.BankWithdrawalSlot.limit,
+      ``Program.BankWithdrawalSlot.image,``Program.BankWithdrawalSlot.entry,
+      ``Program.BankWithdrawalSlot.following,``Program.BankWithdrawalTable.full,
+      ``Program.BankWithdrawalTable.length,``Program.BankWithdrawalTable.nodup,
+      ``Program.BankWithdrawalTable.table,``Program.BankWithdrawalBook.inputs,
+      ``Program.BankWithdrawalIndex.found,``Program.BankWithdrawalIndex.exactIndex,
+      ``Program.BankWithdrawalIndex.assigned,``Program.BankWithdrawalLayout.identity,
+      ``Program.BankWithdrawalLayout.sized,``Program.BankWithdrawalBuffers.located,
+      ``Program.BankWithdrawalBuffers.buffers,``Program.BankWithdrawalSafe.safe,
+      ``Program.BankWithdrawalSafe.header,``Program.BankWithdrawalSafe.body,
+      ``Program.BankWithdrawalOrder.program,``Program.BankWithdrawalOrder.order,
+      ``Program.BankWithdrawalAlign.one,``Program.BankWithdrawalAlign.segment,
+      ``Program.BankWithdrawalPass.batch,``Program.BankWithdrawalPass.checked,
+      ``Program.BankWithdrawalPass.first,``Program.BankWithdrawalLogs.single,
+      ``Program.BankWithdrawalLogs.sweep,``Program.BankWithdrawalDepth.budget,
+      ``Program.BankWithdrawalSpace.payout] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
