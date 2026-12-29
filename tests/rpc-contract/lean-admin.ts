@@ -37,6 +37,8 @@ assert(
     .split("\n")
     .includes(hash + "  rivalt_v03_clearing.so"),
 );
+const activationOnly = process.argv[4] === "--activation";
+if (activationOnly) assert.equal(process.argv.length, 5);
 const governanceOnly = process.argv[4] === "--governance";
 if (governanceOnly) assert.equal(process.argv.length, 5);
 const revisionsOnly = process.argv[4] === "--revisions";
@@ -90,7 +92,11 @@ const programs = [
   },
   {
     name: "activate",
-    path: revisionsOnly ? process.argv[6] : process.argv[7],
+    path: activationOnly
+      ? process.argv[3]
+      : revisionsOnly
+        ? process.argv[6]
+        : process.argv[7],
     selectors: ["aac28c7b7be48218"],
   },
   {
@@ -108,6 +114,7 @@ for (const { name, path, selectors } of programs) {
     assert(!routes.has(selector), "duplicate Lean selector " + selector);
     routes.set(selector, name);
   }
+  if (activationOnly && name !== "activate") continue;
   if (governanceOnly && name !== "govern") continue;
   if (revisionsOnly && !["govern", "observe", "activate"].includes(name))
     continue;
@@ -119,6 +126,7 @@ for (const { name, path, selectors } of programs) {
   );
   binaries.set(name, binary);
 }
+if (activationOnly) assert(binaries.has("activate"));
 if (governanceOnly) assert(binaries.has("govern"));
 if (revisionsOnly) assert.equal(binaries.size, 3);
 const bytes = (k: Address) => Array.from(getAddressEncoder().encode(k));
@@ -389,12 +397,12 @@ type Options = {
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
   if (revisionsOnly !== Boolean(o.carry)) return;
-  if (
-    governanceOnly &&
-    routes.get(Buffer.from(ix.data ?? []).subarray(0, 8).toString("hex")) !==
-      "govern"
-  )
-    return;
+  if (governanceOnly || activationOnly) {
+    const tag = Buffer.from(ix.data ?? [])
+      .subarray(0, 8)
+      .toString("hex");
+    if (routes.get(tag) !== (governanceOnly ? "govern" : "activate")) return;
+  }
   const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
   svm.addProgram(program, elf);
   for (const signer of [payer, gov, other])
@@ -2538,6 +2546,84 @@ for (const [status, revision, funded, assigned, missing, error] of [
     await compare("activate-order-" + i, activate(order), { status, records });
   }
   const scaleLimit = ((1n << 127n) - 1n) / 1000000n;
+  if (activationOnly) {
+    // Keep the four slots but repeat an earlier counter in every possible pair.
+    for (let i = 1; i < counters.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const order = [...counters];
+        order[i] = order[j];
+        await compare(`activate-repeat-${j}-${i}`, activate(order), {
+          status,
+          records,
+          error: 6008,
+        });
+      }
+    }
+    for (const [shard, [addr, bump]] of counterKeys.entries()) {
+      for (const valid of [true, false]) {
+        const witness = c.getFeeCounterEncoder().encode({
+          version: 7,
+          bump,
+          market,
+          shard,
+          pendingAtoms: high - 1n,
+          pendingFills: valid ? 1n : high,
+        });
+        await compare(`activate-fees-${shard}-${valid}`, activate(counters), {
+          status,
+          records: [...records.filter(([k]) => k !== addr), [addr, witness]],
+          error: valid ? undefined : 6013,
+        });
+      }
+    }
+    // Hold the account schema fixed while two economic guards disagree.
+    const priority: [string, number, Options][] = [
+      ["status-hold", 6007, { status: 2, snapshot: { settlementStatus: 1 } }],
+      ["hold-stale", 6020, { snapshot: { settlementStatus: 1, sequence: 0n } }],
+      [
+        "revision-due",
+        6018,
+        { snapshot: { configRevision: 4n, nextFundingTime: 0n } },
+      ],
+      [
+        "publication-due",
+        6018,
+        { snapshot: { publishTime: -1n, nextFundingTime: 0n } },
+      ],
+      [
+        "deadline-policy",
+        6019,
+        { snapshot: { nextFundingTime: 0n, riskPolicyVersion: 0n } },
+      ],
+      [
+        "policy-scale",
+        6020,
+        { snapshot: { riskPolicyVersion: 0n, price: scaleLimit + 1n } },
+      ],
+      [
+        "scale-margin",
+        6010,
+        { snapshot: { price: scaleLimit + 1n, initialBps: 10001 } },
+      ],
+      ["price-counter", 6007, { snapshot: { price: 0n, sequence: high } }],
+      [
+        "margin-counter",
+        6007,
+        { snapshot: { maintenanceBps: 10001, sequence: high } },
+      ],
+      [
+        "both-counters",
+        6010,
+        { revision: high, snapshot: { configRevision: high, sequence: high } },
+      ],
+    ];
+    for (const [label, error, values] of priority)
+      await compare(
+        "activate-priority-" + label,
+        activate(counters, values.revision),
+        { status, records, ...values, error },
+      );
+  }
   for (const sign of [1n, -1n]) {
     for (const extra of [0n, 1n]) {
       await compare(`activate-index-${sign}-${extra}`, activate(counters), {
@@ -3618,6 +3704,7 @@ for (const side of [-1n, 1n]) {
   });
 }
 assert.equal(new Set(results.map((r) => r.name)).size, results.length);
+if (activationOnly) assert.equal(activationRows.length, 74 + 6 + 8 + 10);
 if (governanceOnly) assert.equal(governanceRows.length, 89 + 6 + 16);
 if (revisionsOnly) {
   assert.equal(governanceRows.length, 12);
@@ -3635,6 +3722,7 @@ for (const [model, rows] of [
   ["create_receipts", creationRows],
 ] as const) {
   if (
+    (activationOnly && model !== "activation") ||
     (governanceOnly && model !== "governance") ||
     (revisionsOnly &&
       !["governance", "observation", "activation"].includes(model))
