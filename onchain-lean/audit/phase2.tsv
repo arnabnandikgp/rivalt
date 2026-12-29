@@ -31,4 +31,4 @@ clearing	create_isolated_position	accepted	BankIsoSigned.complete	BankIsoSigned.
 clearing	list_market	accepted	BankListingSigned.complete	BankListingSigned.refused	Listing across the signed input	cf82d316	52613478452	-
 clearing	initialize_domain	accepted	BankDomainSigned.complete	BankDomainSigned.refused	Collateral domain across the signed input	cf82d316	52613478452	-
 clearing	deposit	accepted	BankDepositSigned.complete	BankDepositSigned.refused	Deposit across the signed input	cefaa115	52619139291	-
-clearing	withdraw	pending	BankWithdrawalSigned.complete	BankWithdrawalDecision.refused	Withdrawal across the signed input	385cafc0	-	-
+clearing	withdraw	accepted	BankWithdrawalSigned.complete	BankWithdrawalDecision.refused	Withdrawal across the signed input	afaebc13	52626109658	-
