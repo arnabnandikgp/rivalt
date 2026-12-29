@@ -34,6 +34,8 @@ theorem child (ma other ix pid tag n : Ptr) (pair : two tag) :
   unfold OwnerRoutes.child
   apply thenDenied (BankChildTrace.position _ _ _)
   intro
+  apply thenDenied (BankChildTrace.arguments _ _ _)
+  intro
   apply thenDenied (BankChildTrace.leg _)
   intro
   intro state

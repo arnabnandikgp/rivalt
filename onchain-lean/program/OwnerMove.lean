@@ -27,9 +27,8 @@ theorem arg {s : SvmState} {ix : Ptr} {data : Bytes} (im : OwnerImage.BytesAt s 
   have h : (s.readU64 (ix+8)).toNat = read data 8 8 := OwnerImage.read64 im 8 fit
   rw [amount,← h,UInt64.ofNat_toNat]
 
-theorem flag {s : SvmState} {ix : Ptr} {data : Bytes} (im : OwnerImage.BytesAt s ix data)
-    (wire : WireForm data) : (s.readU8 (ix+16)).toNat = read data 16 1 := by
-  have len := wire.length
+theorem field {s : SvmState} {ix : Ptr} {data : Bytes} (im : OwnerImage.BytesAt s ix data)
+    (len : data.length = 17) : (s.readU8 (ix+16)).toNat = read data 16 1 := by
   have one : (data.drop 16).take 1 = [data[16]'(by omega)] := by
     apply List.ext_getElem (by simp [len])
     intro i hi hi'
@@ -40,10 +39,31 @@ theorem flag {s : SvmState} {ix : Ptr} {data : Bytes} (im : OwnerImage.BytesAt s
   rw [Wire.read,one,SvmState.readU8,show s.mem (ix+16) = data[16]'(by omega) from im.data 16 (by omega)]
   simp [decode]
 
-theorem route {s t : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {a c : Raw} {data : Bytes}
+theorem flag {s : SvmState} {ix : Ptr} {data : Bytes} (im : OwnerImage.BytesAt s ix data)
+    (wire : WireForm data) : (s.readU8 (ix+16)).toNat = read data 16 1 :=
+  field im wire.length
+
+theorem decoded {s : SvmState} {ix len : Ptr} {data : Bytes}
+    (im : OwnerImage.BytesAt s ix data) (n : 17 ≤ len) (wire : WireForm data) :
+    Owner.movementArgs ix len disc s = .ok () s := by
+  have good : s.readU8 (ix+16) ≤ 1 :=
+    UInt8.le_iff_toNat_le.mpr (by rw [flag im wire];exact wire.direction)
+  simp only [Owner.movementArgs,disc,beq_self_eq_true,ite_true,SolanaM.require,
+    Bind.bind,SolanaM.bind,decide_eq_true n,SolanaM.pure,loadU8,rawLoadU8,decide_eq_true good]
+
+theorem restrict {s t : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {a c : Raw} {raw data : Bytes}
+    (ready : Ready s t i xs a c raw) (args : raw.take 17 = data) : Ready s t i xs a c data := by
+  subst data
+  refine ⟨ready.images,⟨?_,?_⟩,ready.keep,ready.trace,ready.level⟩
+  · have bound := ready.ix.fits;rw [List.length_take];omega
+  intro j hj
+  rw [List.getElem_take]
+  exact ready.ix.data j (by rw [List.length_take] at hj;omega)
+
+theorem route {s t : SvmState} {len : Ptr} (nbytes : 17 ≤ len) {i : Ptr} {xs : List SerializedAccSpec} {a c : Raw} {data : Bytes}
     (ready : Ready s t i xs a c data) (ms : a.data.length = 1698)
     (count : read a.data 150 4 ≤ 16) (wire : WireForm data) :
-    OwnerThree.run i 17 disc xs t =
+    OwnerThree.run i len disc xs t =
       if Venue.Owner.clear a then
         OwnerFlow.run (acc i xs) (other i xs) (amount data) false (into data) t
       else .err 6012 t := by
@@ -59,7 +79,7 @@ theorem route {s t : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {a c : Ra
   have ok : ∀ u, Owner.check true u = .ok () u := fun _ => rfl
   simp only [OwnerThree.run,show (disc == 0xaa4ea730f1878f3b) = false by decide,
     show (disc == 0xbbe8ba5283778020) = true by decide,Bool.false_eq_true,ite_false,
-    decide_eq_true (show (17:Ptr) >= 17 by decide),Bool.and_self,Bind.bind,SolanaM.bind,ok,OwnerRoutes.isolated,
+    decide_eq_true nbytes,Bool.and_self,Bind.bind,SolanaM.bind,ok,OwnerRoutes.isolated,
     show Owner.clear (AccountView.dataPtr (acc i xs)) t = _ from clear]
   cases Venue.Owner.clear a
   · rfl
@@ -99,12 +119,17 @@ theorem headers {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec}
   ⟨layout.room,layout.below,layout.align,by rw [layout.clock,UInt64.ofNat_toNat],
     link.first.info.address,link.info.address,layout.firstEnd,layout.middle,layout.secondEnd⟩
 
-theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
+theorem receiptFor {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {o a c : Raw} {data : Bytes} {now : RiskWire.Clock}
-    (link : Linked s i xs r o a c 17 data) (wire : WireForm data) (layout : Layout s i xs now 224)
+    {len : Ptr} {raw : Bytes}
+    (link : Linked s i xs r o a c len raw) (req : Request raw len disc)
+    (n : 17 ≤ len) (args : raw.take 17 = data)
+    (wire : WireForm data) (layout : Layout s i xs now 224)
     (init : Initialized r o a c) :
     Matches s i xs r now o a c data (Owner.entry i s) := by
-  obtain ⟨t,u,ready,silent,step⟩ := execute link (request wire) init
+  obtain ⟨t,u,ready,silent,step⟩ := execute link req init
+    (fun _ h => decoded (restrict h args).ix n wire)
+  have ready := restrict ready args
   have reasonEq := trace wire r now o a c
   rw [step]
   cases mode : parentOK r o a
@@ -118,7 +143,7 @@ theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
   cases empty : Venue.Owner.flat c
   · apply failure ready.trace
     rw [reasonEq,mode,active,empty]; rfl
-  rw [ite_eq_left rfl,route ready link.first.size init.first.count wire]
+  rw [ite_eq_left rfl,route n ready link.first.size init.first.count wire]
   cases clear : Venue.Owner.clear a
   · apply failure ready.trace
     rw [reasonEq,mode,active,empty,clear]; rfl
@@ -142,14 +167,30 @@ theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
       guard,empty,clear,pay,rev,OwnerPay.event,OwnerFlow.update,OwnerFlow.revise,
       OwnerFlow.kind,amount,into]
 
-theorem decisions {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
+theorem decisionsFor {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {o a c : Raw} {data : Bytes} {now : RiskWire.Clock}
-    (link : Linked s i xs r o a c 17 data) (wire : WireForm data) (layout : Layout s i xs now 224) :
+    {len : Ptr} {raw : Bytes}
+    (link : Linked s i xs r o a c len raw) (req : Request raw len disc)
+    (n : 17 ≤ len) (args : raw.take 17 = data)
+    (wire : WireForm data) (layout : Layout s i xs now 224) :
     Agrees s i xs r now o a c data := by
   apply OwnerTriple.decisions (P := Initialized r o a c)
-    (fun _ ok => fromProgram link (request wire) ok) _ (receipt link wire layout)
+    (fun _ ok => fromProgram link req ok) _ (receiptFor link req n args wire layout)
   intro z ok
   have spec := (OwnerContract.move_iff _ _ _ _ _ _ _ wire.tag wire.length).mp ok
   exact fromHost ((OwnerContract.child_iff ..).mpr spec.2.1)
+
+theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
+    {r : Runtime} {o a c : Raw} {data : Bytes} {now : RiskWire.Clock}
+    (link : Linked s i xs r o a c 17 data) (wire : WireForm data) (layout : Layout s i xs now 224)
+    (init : Initialized r o a c) :
+    Matches s i xs r now o a c data (Owner.entry i s) :=
+  receiptFor link (request wire) (by decide) (List.take_of_length_le (by rw [wire.length]; decide)) wire layout init
+
+theorem decisions {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
+    {r : Runtime} {o a c : Raw} {data : Bytes} {now : RiskWire.Clock}
+    (link : Linked s i xs r o a c 17 data) (wire : WireForm data) (layout : Layout s i xs now 224) :
+    Agrees s i xs r now o a c data :=
+  decisionsFor link (request wire) (by decide) (List.take_of_length_le (by rw [wire.length]; decide)) wire layout
 
 end Program.OwnerMove

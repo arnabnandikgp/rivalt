@@ -30,7 +30,7 @@ theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {len : Ptr} {data : Bytes} (link : Linked s i xs r o a c len data)
     (req : Request data len disc) (init : Initialized r o a c) (now : RiskWire.Clock) :
     Matches s i xs r now o a c OwnerClose.tag (Owner.entry i s) := by
-  obtain ⟨t,u,ready,silent,step⟩ := execute link req init
+  obtain ⟨t,u,ready,silent,step⟩ := execute link req init (fun _ _ => rfl)
   have reasonEq := trace r now o a c
   rw [step]
   cases kind : parentOK r o a

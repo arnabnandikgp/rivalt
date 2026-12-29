@@ -99,3 +99,4 @@ import BankGrantAuthority
 import BankChildReceipt
 import BankChildCanonical
 import BankChildFramework
+import BankMoveCanonical

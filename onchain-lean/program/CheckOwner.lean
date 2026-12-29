@@ -297,7 +297,9 @@ run_cmd do
             `BankWireMany,`BankWireThree,`BankWireTriple,
             `BankChildExit,`BankChildReceipt,
             `BankChildShape,`BankChildAttempt,`BankChildCanonical,
-            `BankChildSelect,`BankChildFramework].contains mod do continue
+            `BankChildSelect,`BankChildFramework,
+            `BankMoveArgs,`BankSpend,`BankMoveEffect,
+            `BankMoveReceipt,`BankMoveCanonical].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1837,5 +1839,20 @@ run_cmd do
       ``Program.BankWireFramework.position,``Program.BankWireMany.route,
       ``Program.BankWireThree.extra,``Program.BankChildReceipt.request,
       ``Program.BankChildReceipt.arguments,``Program.BankChildReceipt.agreement,
-      ``Program.BankChildCanonical.complete] do
+      ``Program.BankChildCanonical.complete,
+      ``Program.BankMoveArgs.decode,``Program.BankMoveArgs.afterChecks,
+      ``Program.BankMoveArgs.malformed,``Program.BankMoveArgs.resolved,
+      ``Program.BankSpend.leg,``Program.BankSpend.markets,
+      ``Program.BankSpend.flat,``Program.BankSpend.fits,
+      ``Program.BankSpend.frame,``Program.BankSpend.staysClear,
+      ``Program.BankMoveEffect.specification,``Program.BankMoveEffect.risk,
+      ``Program.BankMoveEffect.effect,``Program.BankMoveReceipt.request,
+      ``Program.BankMoveReceipt.arguments,``Program.BankMoveReceipt.enough,
+      ``Program.BankMoveReceipt.agreement,``Program.BankMoveReceipt.decision,
+      ``Program.BankMoveReceipt.committed,``Program.BankMoveReceipt.refusal,
+      ``Program.BankMoveCanonical.committed,``Program.BankMoveCanonical.decision,
+      ``Program.BankMoveCanonical.refused,``Program.BankMoveCanonical.complete,
+      ``Program.OwnerMove.field,``Program.OwnerMove.decoded,
+      ``Program.OwnerMove.restrict,``Program.OwnerMove.receiptFor,
+      ``Program.OwnerMove.decisionsFor,``Program.BankChildTrace.arguments] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

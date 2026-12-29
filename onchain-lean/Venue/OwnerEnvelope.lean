@@ -56,6 +56,9 @@ def diagnostic (r : CashAccounts.Runtime) (now : RiskWire.Clock) (ix : Bytes)
       if p.data.length != 157 || p.data.take 8 != [103,169,71,192,114,182,83,62] then
         return some (.inl "InvalidAccountData")
       if key p 10 != m.account.key then return some (.inl "InvalidSeeds")
+      if !Owner.isolated r o m p then return some (.inr 6005)
+      if ix.take 8 == [32,128,119,131,82,186,232,187] then
+        if ix.length < 17 || read ix 16 1 > 1 then return some (.inl "InvalidInstructionData")
     else if !Owner.margin r o m then return some (.inr 6005)
     if grant && ix.length < 49 then return some (.inl "InvalidInstructionData")
   return match OwnerFault.first (checks r now ix xs) with

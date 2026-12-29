@@ -45,8 +45,13 @@ const layoutsOnly = process.argv[4] === "--owner-layouts";
 const childLayouts = process.argv[4] === "--child-layouts";
 const childSuffix = process.argv[4] === "--child-suffix";
 const childExtra = process.argv[4] === "--child-extra";
+const movementArgs = process.argv[4] === "--movement-arguments";
 const childOnly =
-  process.argv[4] === "--children" || childSuffix || childExtra || childLayouts;
+  movementArgs ||
+  process.argv[4] === "--children" ||
+  childSuffix ||
+  childExtra ||
+  childLayouts;
 const pairsOnly =
   process.argv[4] === "--pairs" || retirementsOnly || countsOnly || layoutsOnly;
 if (pairsOnly || childOnly)
@@ -148,6 +153,8 @@ type Case = {
   extraAccounts?: number;
   layout?: keyof typeof childLayoutErrors;
   grantLength?: number;
+  moveLength?: number;
+  direction?: number;
   carryRetirement?: "save" | "read";
   flags?: number;
   expiry?: bigint;
@@ -1116,7 +1123,36 @@ const childClose = {
   generation: high - 1n,
   replaceDelegate: true,
 } as const;
-if (childSuffix || childExtra) {
+if (movementArgs) {
+  // Account validation precedes Borsh decoding. Only a decoded movement
+  // can reach the extra-account, obligation, cash and revision checks.
+  const variants: [string, Partial<Case>, ExpectedInstructionError?][] = [
+    ["valid", {}],
+    ["held", { childField: "q" }, 6012],
+    ["reserve", { held: 2n }, 6012],
+    ["mode", { mode: 1 }, 6006],
+    ["extra", { extraAccounts: 1 }, 6000],
+    ["cash", { cash: 0n }, 6009],
+    ["limit", { marginSeq: high }, 6010],
+    ["zero", { amount: 0n }, 6009],
+  ];
+  for (const [kind, change, error] of variants)
+    for (let moveLength = 8; moveLength <= 18; moveLength++)
+      for (const direction of moveLength < 17 ? [1] : [1, 2, 255]) {
+        const malformed = moveLength < 17 || direction > 1;
+        childCases.push({
+          ...childClose,
+          operation: "allocate",
+          amount: 1n,
+          ...change,
+          name: [kind, moveLength, direction].join("-"),
+          moveLength,
+          direction,
+          error:
+            malformed && kind !== "mode" ? "InvalidInstructionData" : error,
+        });
+      }
+} else if (childSuffix || childExtra) {
   const close = childClose;
   const variant = childSuffix ? { suffix: 1 } : { extraAccounts: 1 };
   childCases.push(
@@ -1649,17 +1685,27 @@ async function compare(t: Case) {
         return cashIx;
     }
   })();
-  const payload = t.suffix
-    ? {
-        ...core,
-        data: Uint8Array.from([
-          ...core.data!,
-          ...new Uint8Array(t.suffix).fill(t.suffix === 1 ? 0 : 0xa5),
-        ]),
-      }
-    : t.grantLength
-      ? { ...core, data: core.data!.slice(0, t.grantLength) }
-      : core;
+  const payload =
+    t.moveLength !== undefined
+      ? {
+          ...core,
+          data: Uint8Array.from([
+            ...core.data!.slice(0, 16),
+            t.direction!,
+            0,
+          ]).slice(0, t.moveLength),
+        }
+      : t.suffix
+        ? {
+            ...core,
+            data: Uint8Array.from([
+              ...core.data!,
+              ...new Uint8Array(t.suffix).fill(t.suffix === 1 ? 0 : 0xa5),
+            ]),
+          }
+        : t.grantLength
+          ? { ...core, data: core.data!.slice(0, t.grantLength) }
+          : core;
   const expanded = t.extraAccounts
     ? {
         ...payload,
@@ -2066,7 +2112,11 @@ const external = results.filter(
   (r) => !countsOnly && !childOnly && r.bank.accounts.length >= 9,
 );
 assert.equal(external.length + ownerResults.length, results.length);
-if (childSuffix || childExtra) {
+if (movementArgs) {
+  assert.equal(results.length, 8 * (9 + 2 * 3));
+  assert.equal(results.filter((r) => !r.error).length, 2);
+  assert(results.every((r) => r.leanCu > 0));
+} else if (childSuffix || childExtra) {
   assert.equal(results.length, 3);
   assert.equal(returned.size, childSuffix ? 1 : 0);
   assert(results.every((r) => r.leanCu > 0));

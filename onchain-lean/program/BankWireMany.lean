@@ -40,7 +40,7 @@ theorem route (count : 2 < xs.length) :
         if s.readU64 (afterAccsPtr p xs+8) == 0xaa4ea730f1878f3b ||
             s.readU64 (afterAccsPtr p xs+8) == 0xbbe8ba5283778020 then
           OwnerWire.extraChild (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
-            (OwnerPair.program p xs len) s
+            (OwnerPair.program p xs len) (afterAccsPtr p xs+8) len (s.readU64 (afterAccsPtr p xs+8)) s
         else Owner.entry p s
       else Owner.entry p s := by
   have first : Input.firstAccount p = accPtr p xs 0 := by
@@ -65,7 +65,7 @@ theorem route (count : 2 < xs.length) :
   · split
     · simp only [SolanaM.bind,next,last,Nat.reduceAdd]
       cases eq : OwnerWire.extraChild (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
-          (afterAccsPtr p xs+8+len) s <;> rfl
+          (afterAccsPtr p xs+8+len) (afterAccsPtr p xs+8) len (s.readU64 (afterAccsPtr p xs+8)) s <;> rfl
     · rfl
   · rfl
 

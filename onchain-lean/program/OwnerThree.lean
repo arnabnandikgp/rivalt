@@ -212,6 +212,7 @@ def run (i len tag : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit :=
 def call (i len tag : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
   Owner.requireMargin (signer i xs) (acc i xs) (program i xs len) 6006
   Owner.requirePosition (acc i xs) (other i xs) (program i xs len)
+  Owner.movementArgs (message i xs) len tag
   Owner.clearLeg (second i xs + 53)
   run i len tag xs
 
@@ -244,7 +245,8 @@ theorem fromProgram {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec}
 theorem execute {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec}
     {r : Runtime} {o a c : Raw} {data : Bytes} {disc : Ptr}
     (link : Linked s i xs r o a c len data) (req : Request data len disc)
-    (init : Initialized r o a c) :
+    (init : Initialized r o a c)
+    (decode : ∀ u, Ready s u i xs a c data → Owner.movementArgs (message i xs) len disc u = .ok () u) :
     ∃ t u, Ready s u i xs a c data ∧ OwnerEvents.traceOf t = OwnerEvents.traceOf s ∧
       Owner.entry i s =
         if parentOK r o a then
@@ -265,7 +267,7 @@ theorem execute {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec}
   simp only [kind,ite_true,true_and]
   by_cases active : (byte c 8 == 7) = true ∧ (byte c 44 == 0) = true
   case neg => simp only [active,ite_false]
-  simp only [active,true_and,ite_true,leg]
+  simp only [active,true_and,ite_true,decode u ready,leg]
   cases Venue.Owner.flat c <;> rfl
 
 end Program.OwnerThree

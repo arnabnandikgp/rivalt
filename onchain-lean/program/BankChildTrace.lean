@@ -55,6 +55,15 @@ theorem position (ma acc pid : Ptr) : Silent (Owner.requirePosition ma acc pid) 
   apply BankTrace.bind (fun _ => rfl)
   exact fun _ => require _ _
 
+theorem arguments (ix len tag : Ptr) : Silent (Owner.movementArgs ix len tag) := by
+  unfold Owner.movementArgs
+  split
+  · apply BankTrace.bind (require _ _)
+    intro
+    apply BankTrace.bind (fun _ => rfl)
+    exact fun _ => require _ _
+  exact fun _ => rfl
+
 theorem leg (p : Ptr) : Silent (Owner.clearLeg p) := by
   intro state
   rw [OwnerProof.checkLeg]

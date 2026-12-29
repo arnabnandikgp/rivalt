@@ -31,6 +31,8 @@ theorem route (o ma other ix pid n : Ptr) :
   intro
   apply BankTrace.bind (BankChildTrace.position _ _ _)
   intro
+  apply BankTrace.bind (BankChildTrace.arguments _ _ _)
+  intro
   apply BankTrace.bind (BankChildTrace.leg _)
   intro
   apply BankTrace.bind (retire _ _)

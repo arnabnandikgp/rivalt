@@ -48,6 +48,7 @@ def child (ma other ix pid tag len : Ptr) : SolanaM Unit := do
   let m := AccountView.dataPtr ma
   let p := AccountView.dataPtr other
   requirePosition ma other pid
+  movementArgs ix len tag
   clearLeg (p + 53)
   if tag == 0xaa4ea730f1878f3b then
     retire m p

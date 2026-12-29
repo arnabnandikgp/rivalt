@@ -114,7 +114,7 @@ def execute(bank, images):
     payload = ix[8:]
     if name in ("close_empty_margin", "set_delegate", "close_isolated_position", "move_isolated_cash"):
         payload = payload[:OPERATIONS[name]]
-    if name != "set_delegate" and len(payload) != OPERATIONS[name]:
+    if name not in ("set_delegate", "move_isolated_cash") and len(payload) != OPERATIONS[name]:
         raise ValueError("unexpected instruction length")
     isolated = name in ("move_isolated_cash", "close_isolated_position")
     simple = name in ("set_delegate", "close_empty_margin")
@@ -128,7 +128,8 @@ def execute(bank, images):
                 "InvalidAccountData")
         require(images[1][42:74] == addresses[0], "InvalidSeeds")
         require(images[1][8] == 7 and not images[1][82], 6006 if isolated else 6005)
-        require(len(payload) == OPERATIONS[name], "InvalidInstructionData")
+        if simple:
+            require(len(payload) == OPERATIONS[name], "InvalidInstructionData")
     elif len(images) != 3 or len(set(addresses)) != 3:
         raise ValueError("expected canonical accounts")
     if not accounts[0]["signer"] or accounts[0]["address"] != bank["owner"]:
@@ -162,6 +163,8 @@ def execute(bank, images):
         require(child[10:42] == addresses[1], "InvalidSeeds")
         require(child[8] == 7 and not child[44], 6005)
         check_record(2, "Isolated", 157, 6)
+        if name == "move_isolated_cash":
+            require(len(payload) == 9 and payload[8] in (0, 1), "InvalidInstructionData")
         require(len(images) == 3, 6000)
         flat = clear(holding(child, 53)[1])
 

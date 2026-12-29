@@ -87,13 +87,14 @@ theorem child (error : second t p xs len = some code) :
   simp only [BankChildSelect.run,Bind.bind,SolanaM.bind,valid,passed,checked,failed]
 
 theorem extra (more : 3 < xs.length)
+    (args : Owner.movementArgs (OwnerPair.message p xs) len disc u = .ok () u)
     (pos : Owner.requirePosition (acc p xs) (OwnerThree.other p xs)
       (OwnerPair.program p xs len) t = .ok () u) :
     OwnerWire.entry p s = .err 6000 u := by
   have valid := (requireNonDup_ok_iff _ Err.invalidAccountData s s).mpr ⟨orig,rfl⟩
   have passed := (requireSigner_ok_iff _ Err.missingRequiredSignature s s).mpr ⟨sign,rfl⟩
   rw [route wire size op tag count]
-  simp only [BankChildSelect.run,Bind.bind,SolanaM.bind,valid,passed,checked,pos,show xs.length > 3 from more,ite_true]
+  simp only [BankChildSelect.run,Bind.bind,SolanaM.bind,valid,passed,checked,pos,args,show xs.length > 3 from more,ite_true]
   rfl
 
 end Program.BankChildFramework

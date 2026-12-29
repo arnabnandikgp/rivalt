@@ -36,11 +36,12 @@ def extra (owner ma : AccountView) (pid : Ptr) (full : Bool) : SolanaM Unit := d
   SolanaM.require full Err.invalidInstructionData
   SolanaM.fail 6000
 
-def extraChild (owner ma other : AccountView) (pid : Ptr) : SolanaM Unit := do
+def extraChild (owner ma other : AccountView) (pid msg len tag : Ptr) : SolanaM Unit := do
   requireNonDup owner
   requireSigner owner
   Owner.requireMargin owner ma pid 6006
   Owner.requirePosition ma other pid
+  Owner.movementArgs msg len tag
   SolanaM.fail 6000
 
 def many (input n : Ptr) : SolanaM Unit := do
@@ -57,7 +58,7 @@ def many (input n : Ptr) : SolanaM Unit := do
       if tag == 0xaa4ea730f1878f3b || tag == 0xbbe8ba5283778020 then
         let ma ← AccountView.nextCursor owner
         let other ← AccountView.nextCursor ma
-        extraChild owner ma other (after+8+len)
+        extraChild owner ma other (after+8+len) (after+8) len tag
         return ()
   Owner.entry input
 

@@ -59,6 +59,13 @@ open LeanSVM
   requireKeyEq (buf + 88) (AccountView.keyPtr ip)
   SolanaM.require ((← loadU8 p 8) == 7 && (← loadU8 p 44) == 0) 6005
 
+/- The isolated movement tuple is a u64 and one Borsh bool. Deserialize
+after validating the account context and before handler checks. -/
+@[inline] def movementArgs (ix len tag : Ptr) : SolanaM Unit := do
+  if tag == 0xbbe8ba5283778020 then
+    SolanaM.require (len >= 17) Err.invalidInstructionData
+    SolanaM.require ((← loadU8 ix 16) <= 1) Err.invalidInstructionData
+
 @[noinline] def clearLeg (p : Ptr) : SolanaM Unit := do
   SolanaM.require ((← loadU64 p 4) == 0 && (← loadU64 p 12) == 0 &&
     (← loadU64 p 20) == 0 && (← loadU64 p 28) == 0 && (← loadU64 p 36) == 0 &&
@@ -242,6 +249,7 @@ def entry (input : Ptr) : SolanaM Unit := do
     attach m other pid
     return ()
   requirePosition ma other pid
+  movementArgs ix.ptr ix.len tag
   clearLeg (p + 53)
   if tag == 0xaa4ea730f1878f3b then
     SolanaM.require ((← loadU64 p 45) == 0) 6012

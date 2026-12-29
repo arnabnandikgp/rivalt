@@ -54,7 +54,7 @@ theorem pair (h : BankCalls.Context s p a d len r) (size : 8 ≤ len)
   rw [err] at trace
   exact ⟨code,u,err,trace,visible⟩
 
-theorem extra (o m ip pid : Ptr) : BankExtra.Denied (OwnerWire.extraChild o m ip pid) := by
+theorem extra (o m ip pid ix len tag : Ptr) : BankExtra.Denied (OwnerWire.extraChild o m ip pid ix len tag) := by
   unfold OwnerWire.extraChild
   apply BankExtra.thenDenied (BankTrace.original _ _)
   intro
@@ -63,6 +63,8 @@ theorem extra (o m ip pid : Ptr) : BankExtra.Denied (OwnerWire.extraChild o m ip
   apply BankExtra.thenDenied (BankChecks.margin _ _ _ _)
   intro
   apply BankExtra.thenDenied (BankChildTrace.position _ _ _)
+  intro
+  apply BankExtra.thenDenied (BankChildTrace.arguments _ _ _)
   exact fun _ state => ⟨_,state,rfl,rfl⟩
 
 theorem denied (env : BankOwner.Environment s p xs len r)
@@ -83,7 +85,7 @@ theorem denied (env : BankOwner.Environment s p xs len r)
   rw [route env.wire size tag (by omega),ite_eq_left large]
   split
   · obtain ⟨code,u,err,quiet⟩ := extra (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
-      (OwnerPair.program p xs len) s
+      (OwnerPair.program p xs len) (afterAccsPtr p xs+8) len (s.readU64 (afterAccsPtr p xs+8)) s
     exact ⟨_,_,err,quiet,by rw [err];rfl⟩
   rw [BankCount.other env.wire n wrong]
   exact ⟨_,_,rfl,rfl,rfl⟩

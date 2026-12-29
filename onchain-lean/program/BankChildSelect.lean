@@ -16,6 +16,7 @@ def run (p len disc : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
   requireSigner (signer p xs)
   Owner.requireMargin (signer p xs) (acc p xs) (OwnerPair.program p xs len) 6006
   Owner.requirePosition (acc p xs) (OwnerThree.other p xs) (OwnerPair.program p xs len)
+  Owner.movementArgs (OwnerPair.message p xs) len disc
   if xs.length > 3 then SolanaM.fail 6000
   else
     Owner.clearLeg (OwnerThree.second p xs + 53)
