@@ -38266,3 +38266,255 @@ fun s p xs e =>
             Program.Fund.entry p s = LeanSVM.SvmStep.err code t ∧
               Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
                 Program.OwnerReceipt.visible s (Program.Fund.entry p s) = s)
+@Program.BankReportGate.single : ∀ {s : LeanSVM.SvmState} {code : LeanSVM.Ptr} {P : Prop} [inst : Decidable P]
+  {op : LeanSVM.SolanaM Unit},
+  (op s = LeanSVM.SvmStep.ok () s ↔ P ∧ s = s) →
+    (∃ b, op s = LeanSVM.SolanaM.require b code s) →
+      op s = Program.BankActivationClock.response s (if P then none else some code)
+@Program.BankReportGate.combine : ∀ {s : LeanSVM.SvmState} {op : LeanSVM.SolanaM Unit}
+  {next : Unit → LeanSVM.SolanaM Unit} {a b : Option LeanSVM.Ptr},
+  op s = Program.BankActivationClock.response s a →
+    (a = none → next () s = Program.BankActivationClock.response s b) →
+      (op >>= next) s = Program.BankActivationClock.response s (a.or b)
+def Program.BankReportMeta.expected : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Option LeanSVM.Ptr :=
+fun market state risk fund ix =>
+  if Program.FundReportInput.Current market state risk then
+    if Program.FundReportInput.Metadata risk fund ix then none else some 6029
+  else some 6018
+@Program.BankReportMeta.check : ∀ {s : LeanSVM.SvmState} {mp ap fp xp : LeanSVM.Ptr} {c : Venue.RiskWire.Clock}
+  {market state risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {st i clk : LeanSVM.Ptr},
+  Program.FundReportInput.Inputs s mp st ap fp xp i clk market state risk fund prev ix c →
+    Program.FundReportInput.metadata mp st ap fp i (s.readU64 (ap + 111)) s =
+      Program.BankActivationClock.response s (Program.BankReportMeta.expected market state risk fund ix)
+def Program.BankReportTimes.recent : Venue.RiskWire.Clock →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Option LeanSVM.Ptr :=
+fun c risk fund ix => if Program.FundReportTime.Recent c risk fund ix then none else some 6030
+def Program.BankReportTimes.ordered : Venue.CashWire.Raw → Venue.Wire.Bytes → Option LeanSVM.Ptr :=
+fun prev ix => if Program.FundReportOrder.Ordered prev ix then none else some 6031
+@Program.BankReportTimes.fresh : ∀ {s : LeanSVM.SvmState} {mp ap fp xp : LeanSVM.Ptr} {c : Venue.RiskWire.Clock}
+  {market state risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {st i clk : LeanSVM.Ptr},
+  Program.FundReportInput.Inputs s mp st ap fp xp i clk market state risk fund prev ix c →
+    Program.FundContext.Ready risk fund prev →
+      Program.FundReportTime.times ap fp i (s.readU64 (clk + 32)) (s.readU64 clk) (Program.FundContext.stop s ap) s =
+        Program.BankActivationClock.response s (Program.BankReportTimes.recent c risk fund ix)
+@Program.BankReportTimes.sequence : ∀ {s : LeanSVM.SvmState} {mp ap fp xp : LeanSVM.Ptr} {c : Venue.RiskWire.Clock}
+  {market state risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {st i clk : LeanSVM.Ptr},
+  Program.FundReportInput.Inputs s mp st ap fp xp i clk market state risk fund prev ix c →
+    Program.FundReportOrder.order i xp (s.readU64 (i + 24)) (s.readU64 (i + 32)) s =
+      Program.BankActivationClock.response s (Program.BankReportTimes.ordered prev ix)
+def Program.BankReportCode.expected : Venue.RiskWire.Clock →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Option LeanSVM.Ptr :=
+fun c market state risk fund prev ix =>
+  (Program.BankReportMeta.expected market state risk fund ix).or
+    ((if c.time < Venue.FundingWire.int risk 205 8 then none else some 6019).or
+      ((Program.BankFundContext.context risk fund prev).or
+        ((Program.BankReportTimes.recent c risk fund ix).or (Program.BankReportTimes.ordered prev ix))))
+@Program.BankReportCode.report : ∀ {s : LeanSVM.SvmState} {mp ap fp xp : LeanSVM.Ptr} {c : Venue.RiskWire.Clock}
+  {market state risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes} {st i clk : LeanSVM.Ptr},
+  Program.FundReportInput.Inputs s mp st ap fp xp i clk market state risk fund prev ix c →
+    Program.Fund.report mp st ap fp xp i clk s =
+      Program.BankActivationClock.response s (Program.BankReportCode.expected c market state risk fund prev ix)
+def Program.BankGuarded.AtState : LeanSVM.SvmState → LeanSVM.SolanaM Unit → LeanSVM.Ptr → Prop :=
+fun s op code => ∀ (err : UInt64) (t : LeanSVM.SvmState), op s = LeanSVM.SvmStep.err err t → err = code
+@Program.BankGuarded.afterRead : ∀ {s t : LeanSVM.SvmState} {code : LeanSVM.Ptr} {α : Type} {load : LeanSVM.SolanaM α}
+  {x : α} {k : α → LeanSVM.SolanaM Unit},
+  load s = LeanSVM.SvmStep.ok x t →
+    Program.BankGuarded.AtState t (k x) code → Program.BankGuarded.AtState s (load >>= k) code
+@Program.BankGuarded.afterWord : ∀ {s : LeanSVM.SvmState} {code p i : LeanSVM.Ptr}
+  {k : LeanSVM.Ptr → LeanSVM.SolanaM Unit},
+  Program.BankGuarded.AtState s (k (s.readU64 (p + i))) code →
+    Program.BankGuarded.AtState s (LeanSVM.loadU64 p i >>= k) code
+@Program.BankGuarded.afterGuard : ∀ {s : LeanSVM.SvmState} {code : LeanSVM.Ptr} {op : LeanSVM.SolanaM Unit}
+  {next : Unit → LeanSVM.SolanaM Unit} {P : Prop} {F : LeanSVM.SvmState → Prop},
+  Program.FundSpec.Spec s op P F →
+    Program.BankFundOutcome.Only code op →
+      (∀ (t : LeanSVM.SvmState), P → F t → Program.BankGuarded.AtState t (next ()) code) →
+        Program.BankGuarded.AtState s (op >>= next) code
+@Program.BankGuarded.success : ∀ {s t : LeanSVM.SvmState} {code : LeanSVM.Ptr} {op : LeanSVM.SolanaM Unit},
+  op s = LeanSVM.SvmStep.ok () t → Program.BankGuarded.AtState s op code
+Program.BankDepthLimits.deviation : ∀ (tmp mid amount cap : LeanSVM.Ptr),
+  Program.BankFundOutcome.Only 6029 (Program.Fund.deviation tmp mid amount cap)
+@Program.BankDepthLimits.run : ∀ {s : LeanSVM.SvmState} {p q bps : LeanSVM.Ptr} {bookData : Venue.Epoch.Depth},
+  Program.FundScratch.Layout p q →
+    Program.FundLimits.Prices s p q bookData →
+      UInt64.toNat bps = bookData.deviation →
+        Program.FundDepth.Fields bookData →
+          Program.FundDepth.Minimal bookData →
+            Program.FundDepth.Ordered bookData → Program.BankGuarded.AtState s (Program.FundLimits.limits p q bps) 6029
+Program.BankDepthBook.guard : ∀ (p : LeanSVM.Ptr), Program.BankFundOutcome.Only 6029 (Program.FundBook.ordered p)
+@Program.BankDepthBook.run : ∀ {s : LeanSVM.SvmState} {p q ix lots bps : LeanSVM.Ptr} {bookData : Venue.Epoch.Depth},
+  Program.FundScratch.Layout p q →
+    Program.FundBook.Quotes s ix bookData →
+      UInt64.toNat q + 48 ≤ UInt64.toNat ix →
+        Program.WideMemory.value s (q + 32) = Program.FundDepth.mid bookData →
+          UInt64.toNat lots = bookData.lots →
+            UInt64.toNat bps = bookData.deviation →
+              Program.FundDepth.Fields bookData →
+                Program.FundDepth.Minimal bookData →
+                  Program.BankGuarded.AtState s (Program.FundBook.book p q ix lots bps) 6029
+Program.BankDepthMin.guard : ∀ (p q : LeanSVM.Ptr), Program.BankFundOutcome.Only 6029 (Program.FundMinimum.minimal p q)
+@Program.BankDepthMin.run : ∀ {s : LeanSVM.SvmState} {p q ix target price lots bps : LeanSVM.Ptr}
+  {bookData : Venue.Epoch.Depth},
+  Program.FundScratch.Layout p q →
+    Program.FundBook.Quotes s ix bookData →
+      UInt64.toNat q + 48 ≤ UInt64.toNat ix →
+        Program.FundDepth.Fields bookData →
+          UInt64.toNat target = bookData.target →
+            UInt64.toNat price = bookData.price →
+              UInt64.toNat lots = bookData.lots →
+                UInt64.toNat bps = bookData.deviation →
+                  Program.BankGuarded.AtState s (Program.FundMinimum.depth p q ix target price lots bps) 6029
+@Program.BankPremiumCode.run : ∀ {s : LeanSVM.SvmState} {q ap fp : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes} {i : LeanSVM.Ptr},
+  Program.FundFields.Read s ap fp i a f ix →
+    Program.FundPremium.Layout s q i → Program.BankGuarded.AtState s (Program.Fund.premium ap fp i q) 6029
+@Program.BankPremiumCode.refused : ∀ {s : LeanSVM.SvmState} {q ap fp : LeanSVM.Ptr} {a f : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes} {i : LeanSVM.Ptr},
+  Program.FundFields.Read s ap fp i a f ix →
+    Program.FundPremium.Layout s q i →
+      Venue.Epoch.premium (Program.FundFields.decodeDepth a f ix) = none →
+        ∃ t, Program.Fund.premium ap fp i q s = LeanSVM.SvmStep.err 6029 t
+Program.BankReportWrite.guard : ∀ (start now seq x : LeanSVM.Ptr),
+  Program.BankFundOutcome.Only 6031 (Program.FundSampleGuard.check start now seq x)
+@Program.BankReportWrite.core : ∀ {s t : LeanSVM.SvmState} {mp ap fp xp now : LeanSVM.Ptr} {m : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock} {rp i clk : LeanSVM.Ptr} {rep risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes}
+  {price : Venue.Epoch.Quotient},
+  Program.FundSampleSpace.Input s rp mp ap fp xp i clk rep m risk fund prev ix c →
+    Program.FundSampleStage.Stage s t (Program.FundSampleSpace.buf s) c price →
+      now.toBitVec.toInt = c.time →
+        Program.BankGuarded.AtState t (Program.FundSampleCore.core rp mp ap fp xp i (Program.FundSampleSpace.buf s) now)
+          6031
+def Program.BankSamplePlan.expected : Venue.RiskWire.Clock →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Option LeanSVM.Ptr :=
+fun c risk fund prev =>
+  if
+      Program.FundSampleHost.Guard c risk fund prev ∧
+        (Venue.Epoch.through (Venue.FundingWire.config fund) (Program.FundContext.start risk fund) c.time
+                (Venue.FundingWire.acc prev)).isSome =
+            true ∧
+          (Venue.Transfer.next (Venue.FundingWire.acc prev).seq).isSome = true then
+    none
+  else some 6031
+@Program.BankSamplePlan.admitted : ∀ {c : Venue.RiskWire.Clock} {risk fund prev : Venue.CashWire.Raw}
+  {ix : Venue.Wire.Bytes} {price : Venue.Epoch.Quotient},
+  Venue.Epoch.premium (Program.FundFields.decodeDepth risk fund ix) = some price →
+    (Program.BankSamplePlan.expected c risk fund prev = none ↔
+      ∃ y seq, Program.FundSampleHost.Plan c risk fund prev ix price y seq)
+@Program.BankSamplePlan.run : ∀ {s t : LeanSVM.SvmState} {mp ap fp xp now : LeanSVM.Ptr} {m : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock} {rp i clk : LeanSVM.Ptr} {rep risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes}
+  {price : Venue.Epoch.Quotient},
+  Program.FundSampleSpace.Input s rp mp ap fp xp i clk rep m risk fund prev ix c →
+    Program.FundSampleStage.Stage s t (Program.FundSampleSpace.buf s) c price →
+      now.toBitVec.toInt = c.time →
+        Venue.Epoch.premium (Program.FundFields.decodeDepth risk fund ix) = some price →
+          Program.BankActivationResult.outcome
+              (Program.FundSampleCore.core rp mp ap fp xp i (Program.FundSampleSpace.buf s) now t) =
+            Program.BankSamplePlan.expected c risk fund prev
+def Program.BankSamplePrice.expected : Venue.RiskWire.Clock →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Option LeanSVM.Ptr :=
+fun c risk fund prev ix =>
+  match Venue.Epoch.premium (Program.FundFields.decodeDepth risk fund ix) with
+  | none => some 6029
+  | some val => Program.BankSamplePlan.expected c risk fund prev
+@Program.BankSamplePrice.run : ∀ {s : LeanSVM.SvmState} {mp ap fp xp : LeanSVM.Ptr} {m : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock} {rp i clk : LeanSVM.Ptr} {rep risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes},
+  Program.FundSampleSpace.Input s rp mp ap fp xp i clk rep m risk fund prev ix c →
+    Program.BankActivationResult.outcome (Program.Fund.sample rp mp ap fp xp i clk s) =
+      Program.BankSamplePrice.expected c risk fund prev ix
+def Program.BankSampleStep.expected : Venue.RiskWire.Clock →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Option LeanSVM.Ptr :=
+fun c m state risk fund prev ix =>
+  (Program.BankReportCode.expected c m state risk fund prev ix).or
+    (Program.BankSamplePrice.expected c risk fund prev ix)
+@Program.BankSampleStep.run : ∀ {s : LeanSVM.SvmState} {mp ap fp xp : LeanSVM.Ptr} {m : Venue.CashWire.Raw}
+  {c : Venue.RiskWire.Clock} {rp i clk : LeanSVM.Ptr} {rep risk fund prev : Venue.CashWire.Raw} {ix : Venue.Wire.Bytes}
+  {state : Venue.CashWire.Raw} {st : LeanSVM.Ptr},
+  Program.FundSampleTransition.Inputs s rp mp st ap fp xp i clk rep m state risk fund prev ix c →
+    Program.BankActivationResult.outcome (Program.FundSampleTransition.step rp mp st ap fp xp i clk s) =
+      Program.BankSampleStep.expected c m state risk fund prev ix
+@Program.BankReportIdentity.record : ∀ {e : Venue.Governance.Env} {dom auth : Venue.CashWire.Raw},
+  Venue.Governance.role e dom auth = true →
+    Program.GovernInput.Header e auth 88 11168357430487014190 ∧
+      Venue.CashWire.key auth 10 = dom.account.key ∧
+        e.derive (Program.GovernAccess.seeds dom auth) = some (auth.account.key, Venue.CashWire.byte auth 9)
+def Program.BankReportIdentity.identity : Venue.CashWire.Raw → Venue.CashWire.Raw → Option LeanSVM.Ptr :=
+fun rep auth =>
+  if rep.signer = true then if Venue.CashWire.key auth 42 = rep.account.key then none else some 6001
+  else some LeanSVM.Err.missingRequiredSignature
+@Program.BankReportIdentity.check : ∀ {s : LeanSVM.SvmState} {mp : LeanSVM.Ptr} {m : Venue.CashWire.Raw}
+  {r d b pid clk : LeanSVM.Ptr} {e : Venue.Governance.Env} {rep dom auth : Venue.CashWire.Raw},
+  Program.FundReporter.View s r d mp b pid clk e rep dom m auth →
+    Venue.Governance.role e dom auth = true →
+      Program.FundReporter.inspect r d b pid s =
+        Program.BankActivationClock.response s (Program.BankReportIdentity.identity rep auth)
+def Program.BankReportRole.entitled : Venue.RiskWire.Clock → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun c m auth =>
+  Venue.Governance.field auth 74 4 = Venue.Governance.field m 42 4 ∧
+    Venue.CashWire.byte auth 78 = 1 ∧ Venue.CashWire.byte auth 87 = 1 ∧ c.time < Venue.FundingWire.int auth 79 8
+def Program.BankReportRole.expected : Venue.RiskWire.Clock →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Option LeanSVM.Ptr :=
+fun c rep m auth =>
+  (Program.BankReportIdentity.identity rep auth).or
+    (if Program.BankReportRole.entitled c m auth then none else some 6001)
+@Program.BankReportRole.checked : ∀ {s : LeanSVM.SvmState} {mp : LeanSVM.Ptr} {m : Venue.CashWire.Raw}
+  {r d b pid clk : LeanSVM.Ptr} {e : Venue.Governance.Env} {rep dom auth : Venue.CashWire.Raw},
+  Program.FundReporter.View s r d mp b pid clk e rep dom m auth →
+    Venue.Governance.role e dom auth = true →
+      Program.BankActivationResult.outcome (Program.Fund.reporter r d mp b pid clk s) =
+        Program.BankReportRole.expected e.clock rep m auth
+@Program.BankSampleAuth.signerCode : ∀ {s t : LeanSVM.SvmState} {e : Venue.Governance.Env}
+  {p : Program.FundSampleAdmission.Slots} {y : Program.FundSampleAdmission.Rows},
+  Program.FundSampleAdmission.Images s p e y →
+    Program.FundSampleClock.Runtime s e →
+      Program.FundSampleClock.Read s t e →
+        Program.FundSampleClock.Answer t p e y →
+          Venue.Governance.role e y.d y.b = true →
+            Program.BankActivationResult.outcome
+                (Program.FundSampleAdmission.signer p (Program.FundSampleRoute.ptr t)
+                  (Program.FundSampleRoute.stamped t)) =
+              Program.BankReportRole.expected e.clock y.r y.m y.b
+def Program.BankSampleAuth.expected : Venue.Governance.Env →
+  Program.FundSampleAdmission.Rows → Venue.Wire.Bytes → Option LeanSVM.Ptr :=
+fun e y ix =>
+  (Program.BankReportRole.expected e.clock y.r y.m y.b).or
+    (Program.BankSampleStep.expected e.clock y.m y.st y.a y.f y.x ix)
+@Program.BankSampleAuth.run : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Venue.Governance.Env} {a : Program.FundSampleAdmission.Slots} {y : Program.FundSampleAdmission.Rows}
+  {ix : Venue.Wire.Bytes},
+  Program.FundSampleInput.Linked s p xs a e y ix →
+    Program.FundSampleAdmission.Allowed e y →
+      Venue.Governance.role e y.d y.b = true →
+        Program.BankActivationResult.outcome (Program.Fund.entry p s) = Program.BankSampleAuth.expected e y ix
+def Program.BankSampleCodes.Admitted : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → (Nat → Venue.CashAccounts.Key) → Prop :=
+fun s p xs e keys =>
+  have y := Program.BankSampleForm.inputRows s p xs;
+  xs.length = 8 ∧
+    Program.BankSampleForm.Selected 168 (Program.BankWire.message s p xs 168) ∧
+      Program.BankAlias.Distinct keys xs.length ∧
+        Program.FundSampleAdmission.Allowed e y ∧ Venue.Governance.role e y.d y.b = true
+def Program.BankSampleCodes.expected : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → Option LeanSVM.Ptr :=
+fun s p xs e =>
+  Program.BankSampleAuth.expected e (Program.BankSampleForm.inputRows s p xs) (Program.BankWire.message s p xs 168)
+@Program.BankSampleCodes.classification : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankSampleRuntime.Sampler s p xs 168 e keys →
+    Program.BankSampleRuntime.Configured s p xs 168 →
+      Program.BankSampleCodes.Admitted s p xs e keys →
+        Program.BankActivationResult.outcome (Program.Fund.entry p s) = Program.BankSampleCodes.expected s p xs e
+@Program.BankSampleCodes.refusal : ∀ {s : LeanSVM.SvmState} {p code : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Venue.Governance.Env} {keys : Nat → Venue.CashAccounts.Key},
+  Program.BankSampleRuntime.Sampler s p xs 168 e keys →
+    Program.BankSampleRuntime.Configured s p xs 168 →
+      Program.BankSampleCodes.Admitted s p xs e keys →
+        (Program.BankSampleCodes.expected s p xs e = some code ↔
+          ∃ t,
+            Program.Fund.entry p s = LeanSVM.SvmStep.err code t ∧
+              Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+                Program.OwnerReceipt.visible s (Program.Fund.entry p s) = s)

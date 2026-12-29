@@ -266,7 +266,13 @@ run_cmd do
             `BankFundOutcome,`BankIntegralCode,`BankPaidCode,
             `BankGateCode,`BankDecisionCode,`BankEpochCode,
             `BankEpochGuard,`BankRollCode,`BankCloseCode,
-            `BankStageCode,`BankFinalCodes].contains mod do continue
+            `BankStageCode,`BankFinalCodes,
+            `BankReportGate,`BankReportMeta,`BankReportTimes,
+            `BankReportCode,`BankGuarded,`BankDepthLimits,
+            `BankDepthBook,`BankDepthMin,`BankPremiumCode,
+            `BankReportWrite,`BankSamplePlan,`BankSamplePrice,
+            `BankSampleStep,`BankReportIdentity,`BankReportRole,
+            `BankSampleAuth,`BankSampleCodes].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1644,6 +1650,22 @@ run_cmd do
       ``Program.BankRollCode.save,``Program.BankRollCode.roll,
       ``Program.BankCloseCode.run,``Program.BankStageCode.afterClock,
       ``Program.BankStageCode.run,``Program.BankFinalCodes.classification,
-      ``Program.BankFinalCodes.refusal] do
+      ``Program.BankFinalCodes.refusal,
+      ``Program.BankReportGate.single,``Program.BankReportGate.combine,
+      ``Program.BankReportMeta.check,``Program.BankReportTimes.fresh,
+      ``Program.BankReportTimes.sequence,``Program.BankReportCode.report,
+      ``Program.BankGuarded.afterRead,``Program.BankGuarded.afterWord,
+      ``Program.BankGuarded.afterGuard,``Program.BankGuarded.success,
+      ``Program.BankDepthLimits.deviation,``Program.BankDepthLimits.run,
+      ``Program.BankDepthBook.guard,``Program.BankDepthBook.run,
+      ``Program.BankDepthMin.guard,``Program.BankDepthMin.run,
+      ``Program.BankPremiumCode.run,``Program.BankPremiumCode.refused,
+      ``Program.BankReportWrite.guard,``Program.BankReportWrite.core,
+      ``Program.BankSamplePlan.admitted,``Program.BankSamplePlan.run,
+      ``Program.BankSamplePrice.run,``Program.BankSampleStep.run,
+      ``Program.BankReportIdentity.record,``Program.BankReportIdentity.check,
+      ``Program.BankReportRole.checked,``Program.BankSampleAuth.signerCode,
+      ``Program.BankSampleAuth.run,``Program.BankSampleCodes.classification,
+      ``Program.BankSampleCodes.refusal] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
   logInfo m!"Checked dependencies of {count} program and proof declarations."
