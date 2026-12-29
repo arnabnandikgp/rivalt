@@ -30,3 +30,4 @@ clearing	grant_role	pending	BankGrantSigned.complete	BankGrantSigned.refused	Rol
 clearing	create_isolated_position	pending	BankIsoSigned.complete	BankIsoSigned.refused	Isolated creation across the signed input	7104706b	-	-
 clearing	list_market	pending	BankListingSigned.complete	BankListingSigned.refused	Listing across the signed input	6da01f51	-	-
 clearing	initialize_domain	pending	BankDomainSigned.complete	BankDomainSigned.refused	Collateral domain across the signed input	48745f98	-	-
+clearing	deposit	pending	BankDepositSigned.complete	BankDepositSigned.refused	Deposit across the signed input	e3ac9d64	-	-
