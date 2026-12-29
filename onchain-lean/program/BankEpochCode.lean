@@ -43,7 +43,7 @@ theorem step (time : int a 205 8 ≤ c.time) (observed : Integrated a f x y)
   have nowEq : now.toNat = c.time.toNat := by omega
   have check := FundReason.checked im h.fs h.count stop (FundContext.period f)
     (t.readU32 (FundEpochContext.tmp s+16)).toUInt64 h.window.range (by omega) (by omega)
-  rw [cov,p.1,closing h] at check
+  rw [cov,p.1,FundEpochContext.closing h] at check
   have read : loadU32 (FundEpochContext.tmp s) 16 t = .ok (t.readU32 (FundEpochContext.tmp s+16)) t := rfl
   unfold FundEpoch.last
   apply BankGateCode.read read
