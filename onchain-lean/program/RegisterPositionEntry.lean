@@ -17,18 +17,18 @@ theorem readback (a p : Raw) (b : UInt8) (len : a.data.length = 64) :
   exact ⟨rfl,by decide⟩
 
 structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (e : Env)
-    (o l m p a y : Raw) : Prop where
-  serialized : ValidSerializedInput s i xs 8
+    (o l m p a y : Raw) (size : Ptr := 8) : Prop where
+  serialized : ValidSerializedInput s i xs size
   count : xs.length = 6
   bytes : BytesAt s (OwnerPair.message i xs) ix
   mapping : CreateSingle.Mapping s (args s (ip i xs)) (payer i xs) (dst i xs) (system i xs)
-    (program i xs) (buf s) 2 124 e o a y (seeds p)
-  key : ∀ b w, Open s w (payer i xs) (ip i xs) (dst i xs) (system i xs) (program i xs) b →
+    (OwnerPair.program i xs size) (buf s) 2 124 e o a y (seeds p)
+  key : ∀ b w, Open s w (payer i xs) (ip i xs) (dst i xs) (system i xs) (OwnerPair.program i xs size) b →
     BytesAt w (AccountView.keyPtr (ip i xs)) (asBytes p.account.key)
   apart : (AccountView.keyPtr (ip i xs)).toNat+32 ≤ (AccountView.dataPtr (dst i xs)).toNat
-  inputs : ∀ b w t, Open s w (payer i xs) (ip i xs) (dst i xs) (system i xs) (program i xs) b →
+  inputs : ∀ b w t, Open s w (payer i xs) (ip i xs) (dst i xs) (system i xs) (OwnerPair.program i xs size) b →
     save (ip i xs) (dst i xs) b w = .ok () t →
-    Context t (payer i xs) (layout i xs) (margin i xs) (ip i xs) (dst i xs) (program i xs) e l m p
+    Context t (payer i xs) (layout i xs) (margin i xs) (ip i xs) (dst i xs) (OwnerPair.program i xs size) e l m p
 
 def Allowed (s : SvmState) (g : Ptr) (e : Env) (hash : Registry.Digest) (o l m p a y : Raw) :=
   cost s 124 ≤ funds s g ∧ ∃ out, Registry.dispatch e hash ix [o,l,m,p,a,y] = some ([o,l,m,p,out,y],[])
@@ -44,11 +44,12 @@ def Effects (s post : SvmState) (g d pid : Ptr) (e : Env) (hash : Registry.Diges
 
 variable {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {e : Env} {o l m p a y : Raw}
 
-theorem committed (link : Linked s i xs e o l m p a y) (hash : Registry.Digest)
+theorem committedAt {size : Ptr} (link : Linked s i xs e o l m p a y size) (hash : Registry.Digest)
     (bind : agrees hash l p) {post : SvmState}
-    (ok : Register.entry i s = .ok () post) :
-    Effects s post (payer i xs) (dst i xs) (program i xs) e hash o l m p a y := by
-  rw [route link.serialized link.count link.bytes,issue,RegisterPosition.run link.mapping.input] at ok
+    (ok : Register.position (payer i xs) (layout i xs) (margin i xs) (ip i xs)
+      (dst i xs) (system i xs) (OwnerPair.program i xs size) s = .ok () post) :
+    Effects s post (payer i xs) (dst i xs) (OwnerPair.program i xs size) e hash o l m p a y := by
+  rw [RegisterPosition.run link.mapping.input] at ok
   obtain ⟨b,w,t,u,op,saveOk,guardOk,last⟩ := ok
   obtain ⟨⟨ready,addr,paid⟩,alloc⟩ := CreateSingle.allocation link.mapping op
   obtain ⟨r,first,hdr,level⟩ := initial (e := e) (o := o) (m := p) alloc
@@ -73,12 +74,13 @@ theorem committed (link : Linked s i xs e o l m p a y) (hash : Registry.Digest)
     w,initialized e l p a b,(host _ _ _ _ _ _ _ _ _ bind).mpr ⟨ready,good,valid,b,addr,rfl⟩,
     alloc,saved,readback l p b h.checks.layout.size⟩
 
-theorem accepted (link : Linked s i xs e o l m p a y) (hash : Registry.Digest)
+theorem acceptedAt {size : Ptr} (link : Linked s i xs e o l m p a y size) (hash : Registry.Digest)
     (bind : agrees hash l p) :
-    (∃ post, Register.entry i s = .ok () post) ↔ Allowed s (payer i xs) e hash o l m p a y := by
+    (∃ post, Register.position (payer i xs) (layout i xs) (margin i xs) (ip i xs)
+      (dst i xs) (system i xs) (OwnerPair.program i xs size) s = .ok () post) ↔ Allowed s (payer i xs) e hash o l m p a y := by
   constructor
   · rintro ⟨post,ok⟩
-    obtain ⟨paid,_,_,_,_,_,_,out,call,_⟩ := committed link hash bind ok
+    obtain ⟨paid,_,_,_,_,_,_,out,call,_⟩ := committedAt link hash bind ok
     exact ⟨paid,out,call⟩
   · rintro ⟨paid,out,call⟩
     obtain ⟨ready,good,valid,b,addr,_⟩ := (host _ _ _ _ _ _ _ _ _ bind).mp call
@@ -90,8 +92,21 @@ theorem accepted (link : Linked s i xs e o l m p a y) (hash : Registry.Digest)
     obtain ⟨u,ok⟩ := (RegisterPositionGuard.checked h.checks).iff.mpr good
     obtain ⟨post,last,_⟩ := (result h level hdr ok).2 valid
     refine ⟨post,?_⟩
-    rw [route link.serialized link.count link.bytes,issue,RegisterPosition.run link.mapping.input]
+    rw [RegisterPosition.run link.mapping.input]
     exact ⟨b,w,t,u,op,first,ok,last⟩
+
+theorem committed (link : Linked s i xs e o l m p a y) (hash : Registry.Digest)
+    (bind : agrees hash l p) {post : SvmState}
+    (ok : Register.entry i s = .ok () post) :
+    Effects s post (payer i xs) (dst i xs) (program i xs) e hash o l m p a y := by
+  rw [route link.serialized link.count link.bytes] at ok
+  exact committedAt link hash bind ok
+
+theorem accepted (link : Linked s i xs e o l m p a y) (hash : Registry.Digest)
+    (bind : agrees hash l p) :
+    (∃ post, Register.entry i s = .ok () post) ↔ Allowed s (payer i xs) e hash o l m p a y := by
+  rw [route link.serialized link.count link.bytes]
+  exact acceptedAt link hash bind
 
 def Receipt (s : SvmState) (g d pid : Ptr) (e : Env) (hash : Registry.Digest)
     (o l m p a y : Raw) (step : SvmStep Unit) : Prop :=

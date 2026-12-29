@@ -110,3 +110,4 @@ import BankRiskSigned
 import BankSetupOrder
 import BankFundCodes
 import BankEpochEffects
+import BankRegSettlement

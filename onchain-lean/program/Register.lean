@@ -42,7 +42,7 @@ open LeanSVM Owner
   Create.invoke g dst sys pid 34 (buf+16)
   Create.init dst 0x8c8c9b403a5a808b (← loadU8 buf 160)
 
-@[noinline] def root (g l dst sys pid ix : Ptr) : SolanaM Unit := do
+@[inline] def prepareRoot (g l dst sys pid ix : Ptr) (finish : SolanaM Unit) : SolanaM Unit := do
   Create.fresh g dst sys
   layout l pid
   let a := AccountView.dataPtr l
@@ -51,32 +51,42 @@ open LeanSVM Owner
   storeU64 buf 176 0
   directorySeeds buf (a+42) (ix+8) (ix+9) (buf+168) (buf+176)
   allocate g dst sys pid buf
-  SolanaM.require ((← loadU8 ix 8) <= 1 && (← loadU16 ix 9) < (← loadU16 a 54)) 6021
-  let out := AccountView.dataPtr dst
-  storeU32 out 10 (← loadU32 a 42)
-  memcpy (out+14) (ix+8) 3
-  storeU8 out 17 10
+  finish
+
+@[noinline] def root (g l dst sys pid ix : Ptr) : SolanaM Unit :=
+  prepareRoot g l dst sys pid ix <| do
+    let a := AccountView.dataPtr l
+    SolanaM.require ((← loadU8 ix 8) <= 1 && (← loadU16 ix 9) < (← loadU16 a 54)) 6021
+    let out := AccountView.dataPtr dst
+    storeU32 out 10 (← loadU32 a 42)
+    memcpy (out+14) (ix+8) 3
+    storeU8 out 17 10
 
 @[inline] def mark (a path : Ptr) : SolanaM Unit := do
   let old ← loadU64 a 26
   storeU64 a 26 (old ||| (1 <<< (path &&& 63)))
 
-@[noinline] def child (g p dst sys pid ix : Ptr) : SolanaM Unit := do
+@[inline] def prepareChild (g p dst sys pid ix : Ptr) (finish : SolanaM Unit) : SolanaM Unit := do
   Create.fresh g dst sys
   directory p pid
   let a := AccountView.dataPtr p
   let buf ← stackAlloc 168
   directorySeeds buf (a+10) (a+14) (a+15) (ix+8) (ix+9)
   allocate g dst sys pid buf
-  let level ← loadU8 ix 8
-  let path ← loadU64 ix 9
-  let parent ← loadU8 a 17
-  SolanaM.require (level < 10 && level+1 == parent && (path >>> 6) == (← loadU64 a 18) &&
-    (parent != 10 || path < 16)) 6021
-  mark a path
-  let out := AccountView.dataPtr dst
-  memcpy (out+10) (a+10) 7
-  memcpy (out+17) (ix+8) 9
+  finish
+
+@[noinline] def child (g p dst sys pid ix : Ptr) : SolanaM Unit :=
+  prepareChild g p dst sys pid ix <| do
+    let a := AccountView.dataPtr p
+    let level ← loadU8 ix 8
+    let path ← loadU64 ix 9
+    let parent ← loadU8 a 17
+    SolanaM.require (level < 10 && level+1 == parent && (path >>> 6) == (← loadU64 a 18) &&
+      (parent != 10 || path < 16)) 6021
+    mark a path
+    let out := AccountView.dataPtr dst
+    memcpy (out+10) (a+10) 7
+    memcpy (out+17) (ix+8) 9
 
 @[noinline] def emitPage (dst : Ptr) : SolanaM Unit := do
   let buf ← stackAlloc 80
@@ -88,7 +98,7 @@ open LeanSVM Owner
   memcpy (e+32) (AccountView.keyPtr dst) 32
   sysLogData buf 1
 
-@[noinline] def page (g p dst sys pid ix : Ptr) : SolanaM Unit := do
+@[inline] def preparePage (g p dst sys pid ix : Ptr) (finish : UInt8 → SolanaM Unit) : SolanaM Unit := do
   Create.fresh g dst sys
   directory p pid
   let a := AccountView.dataPtr p
@@ -101,16 +111,21 @@ open LeanSVM Owner
   seed seeds 64 (ix+8) 8
   let bump ← Create.find dst pid seeds 5
   Create.invoke g dst sys pid 4393 seeds
-  let id ← loadU64 ix 8
-  let path := id ^^^ 0x8000000000000000
-  SolanaM.require ((← loadU8 a 17) == 0 && (path >>> 6) == (← loadU64 a 18)) 6021
-  mark a path
-  Create.init dst 0x8340c5cf9cc3b1ee bump
-  let out := AccountView.dataPtr dst
-  memcpy (out+10) (a+10) 7
-  storeU64 out 17 id
-  storeU64 out 25 1
-  emitPage dst
+  finish bump
+
+@[noinline] def page (g p dst sys pid ix : Ptr) : SolanaM Unit :=
+  preparePage g p dst sys pid ix fun bump => do
+    let a := AccountView.dataPtr p
+    let id ← loadU64 ix 8
+    let path := id ^^^ 0x8000000000000000
+    SolanaM.require ((← loadU8 a 17) == 0 && (path >>> 6) == (← loadU64 a 18)) 6021
+    mark a path
+    Create.init dst 0x8340c5cf9cc3b1ee bump
+    let out := AccountView.dataPtr dst
+    memcpy (out+10) (a+10) 7
+    storeU64 out 17 id
+    storeU64 out 25 1
+    emitPage dst
 
 @[noinline] def user (m pid : Ptr) (mode : UInt8) (fault : Ptr) : SolanaM Unit := do
   Govern.record m pid 1698 0x30a1c450c38e1198 fault
@@ -125,7 +140,7 @@ open LeanSVM Owner
   SolanaM.require ((← loadU8 a 82) == 0 && (← loadU8 a 78) == mode) fault
   check ((← loadU32 a 150) <= 16)
 
-@[noinline] def residual (g d m dst sys pid : Ptr) : SolanaM Unit := do
+@[inline] def prepareResidual (g d m dst sys pid : Ptr) (finish : UInt8 → SolanaM Unit) : SolanaM Unit := do
   Create.fresh g dst sys
   Create.domainRecord d pid
   let a := AccountView.dataPtr m
@@ -140,13 +155,18 @@ open LeanSVM Owner
   seed buf 48 (buf+162) 2
   let bump ← Create.find dst pid buf 4
   Create.invoke g dst sys pid 100 buf
-  user m pid 0 6006
-  requireKeyEq (a+10) (AccountView.keyPtr d)
-  SolanaM.require ((← loadU16 a 80) == 0 && (← loadU8 a 79) <= 2) 6006
-  Create.init dst 0x0e0fb2e4ecaecd73 bump
-  let out := AccountView.dataPtr dst
-  memcpy (out+10) (AccountView.keyPtr d) 32
-  memcpy (out+42) (a+42) 32
+  finish bump
+
+@[noinline] def residual (g d m dst sys pid : Ptr) : SolanaM Unit :=
+  prepareResidual g d m dst sys pid fun bump => do
+    let a := AccountView.dataPtr m
+    user m pid 0 6006
+    requireKeyEq (a+10) (AccountView.keyPtr d)
+    SolanaM.require ((← loadU16 a 80) == 0 && (← loadU8 a 79) <= 2) 6006
+    Create.init dst 0x0e0fb2e4ecaecd73 bump
+    let out := AccountView.dataPtr dst
+    memcpy (out+10) (AccountView.keyPtr d) 32
+    memcpy (out+42) (a+42) 32
 
 @[noinline] def execution (g financial dst sys pid : Ptr) : SolanaM Unit := do
   Create.fresh g dst sys

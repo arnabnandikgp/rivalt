@@ -151,7 +151,9 @@ Reproduce with [the engine check](../program/check-engine.sh) and `--kernel`. Pr
 
 ## F019 · Registry binary bounds
 
-[Register](../program/register.sha256) on compiler `bfc8ff5a` passed lowering and refinement. The [kernel run](../program/check-engine.sh) with `--kernel` stopped at the buffer and stack cell check. Diagnostics rejected `cell.spill`, `emitted.spill`, `emitted.host` and `emitted.buffers`. The first reported spill was a byte store in function 10, block 15, step 7. The diagnostics also report 32-byte copies. No read-bounds certificate was available.
+The original registry binary `a05e1558` on compiler `bfc8ff5a` passed lowering and refinement. The [kernel run](../program/check-engine.sh) with `--kernel` stopped at the buffer and stack cell check. Diagnostics rejected `cell.spill`, `emitted.spill`, `emitted.host` and `emitted.buffers`. The first reported spill was a byte store in function 10, block 15, step 7. The diagnostics also report 32-byte copies. No read-bounds certificate was available.
+
+The [signed entry](../program/register.sha256) at `5ea21581` passed lowering and refinement with the same compiler. The kernel again stopped at stack cell separation. Diagnostics rejected spill, host, log field and buffer checks, including two emitted memory copies. Read bounds remain uncertified.
 
 The [source scan](../program/RegisterFlat.lean) and [directory update](../program/RegisterProof.lean) require specified input images. Neither establishes the emitted program's buffer bounds. Keep the binary claim open pending evidence for the same file. No change to the compiler pin or clearing.
 
@@ -354,3 +356,9 @@ The extra-account diagnosis distinguishes a single repeated mandatory writable k
 [FundWire](../program/FundWire.lean) selects by discriminator, checks the minimum count before the tuple width and locates the receiver after the full message. [The host](../Venue/FundingWire.lean) reads the declared prefix. The [independent calculation](../../tests/reference/funding_receipts.py) checks missing accounts, truncation and surplus accounts on these fixtures. All [244 comparisons](../PHASE2.md#funding-reports-and-finalization-across-the-signed-input) agreed with `0124a0e1`. The 676 baseline funding messages also agreed. Sample and finalization peak costs on the Lean bank rose by 140 and 104 CU respectively.
 
 Surplus records always refuse. The experimental entry inspects the first extra marker for repeated writable destinations. Exact priority across multiple extras or simultaneous account faults remains open. On this revision the [separate binary check](#f023--funding-program-certification) still refused stack separation. Diagnostics rejected spill, host and log fields. Emitted buffers passed diagnostics. Read bounds remain uncertified.
+
+## F046 · Registry argument width and surplus accounts
+
+**Resolved for the tested layouts.** On the schema-7 local-unified bank, append one byte to a valid eight-byte cross-record request with four declared accounts. Rust `7a650df2` committed. Lean `a05e1558` selected by count and exact length and returned `InvalidAccountData`. The first 158 comparisons had 12 matching commits, 18 missed commits and 128 refusal code differences. The first revision `2444d3fb` matched all 158. Extending the comparison to a fresh extra followed by a repeated payer or a read-only repeat followed by a repeated destination caught 12 more differences. Rust returned 2040 after one attempted System call. The first revision checked only the first extra and returned 6000.
+
+[RegisterWire](../program/RegisterWire.lean) reads the prefix for each selector, rejects a short context before allocation and checks all surplus markers after allocation. A repeated required writable slot differs from a duplicate confined to the surplus list. The [185 comparisons](../PHASE2.md#registry-across-the-signed-input) with `5ea21581` all matched, as did the 473 original signed registry fixtures. Exact priority under simultaneous malformed account faults, general runtime equivalence and [binary certification](#f019--registry-binary-bounds) remain open. Neither production nor financial rules changed.

@@ -2,7 +2,8 @@
 
 Derive the destination, header, rent debit, System call, event, parent bit
 and position shard from inputs. Address derivation uses supplied witnesses.
-The fixtures have distinct addresses, fresh destinations and separate fee payers.
+The declared slots have distinct addresses, fresh destinations and separate fee
+payers. Layout fixtures may append aliases of those slots.
 """
 import json
 import struct
@@ -30,19 +31,37 @@ def receipt(bank):
     accounts = bank["accounts"]
     ix = bytes(bank["ix"])
     kind, name, size, count = FORMS[ix[:8]]
-    assert len(accounts) == count
-    keys = [bytes(a["address"]) for a in accounts]
+    width = {"directory_root": 11, "directory_child": 17, "tick_page": 16}.get(kind, 8)
+
+    def refuse(error, attempts=()):
+        return dict(error=error, post=[a["data"] for a in accounts], events=[],
+                    funds=bank["funds"], owners=[a["program"] for a in accounts],
+                    attempts=list(attempts))
+
+    if len(accounts) < count:
+        return refuse("NotEnoughAccountKeys")
+    if len(ix) < width:
+        return refuse("InvalidInstructionData")
+    ix = ix[:width]
+    keys = [bytes(a["address"]) for a in accounts[:count]]
     assert len(set(keys)) == count and keys[-1] == bytes(32)
-    assert accounts[-1]["executable"] and accounts[0]["signer"] and accounts[0]["writable"]
+    assert accounts[count-1]["executable"] and accounts[0]["signer"] and accounts[0]["writable"]
     data = [bytearray(a["data"]) for a in accounts]
     owners = [a["program"] for a in accounts]
     funds = list(map(int, bank["funds"]))
-    assert accounts[-2]["writable"] and not data[-2] and not funds[-2]
-    assert bytes(owners[-2]) == bytes(32)
+    dest = count - 2
+    assert accounts[dest]["writable"] and not data[dest] and not funds[dest]
+    assert bytes(owners[dest]) == bytes(32)
     rent = bank["base"] + bank["rate"] * size
     assert funds[0] >= bank["base"]
     create = dict(program=list(keys[-1]), accounts=[list(keys[0]), list(keys[-2])],
                   data=list(struct.pack("<IQQ32s", 0, rent, size, bytes(bank["clearing"]))))
+    if len(accounts) > count:
+        if funds[0] < rent:
+            return refuse(1, [create])
+        writers = {key for key, account in zip(keys, accounts) if account["writable"]}
+        repeated = any(bytes(a["address"]) in writers for a in accounts[count:])
+        return refuse(2040 if repeated else 6000, [create])
     events = []
 
     def bump(i, *seeds):

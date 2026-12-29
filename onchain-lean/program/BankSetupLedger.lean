@@ -1,12 +1,14 @@
-import BankRiskSigned
+import CreateBank
+import CreateFresh
+import BankTable
 
 namespace Program.BankSetupLedger
 open LeanSVM LeanSVM.Verify Venue Wire CashAccounts CashWire OwnerImage OwnerEvents
 variable {s t u : SvmState} {p len : Ptr}
 
-open BankTable BankAuthority BankObserved Governance GovernInput GovernCheck
+open BankTable Governance
 variable {xs : List SerializedAccSpec} {e : Env} {i j n used : Nat} {code : Ptr}
-open CreateBank BankSetupWire
+open CreateBank
 variable {o a sys out : Raw} {r : Rent.Schedule} {width : Nat}
 
 abbrev cash (xs : List SerializedAccSpec) (i : Nat) := (descriptor xs i).lamports.toNat

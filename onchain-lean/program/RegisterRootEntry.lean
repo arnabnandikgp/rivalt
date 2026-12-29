@@ -33,10 +33,10 @@ theorem finish {w : SvmState} {x : Slots} {a : Raw} {side : UInt8} {shard : UInt
   exact written (l := AccountView.dataPtr x.src) zero mid size h.terms (.inr (by omega)) (.inl h.right) b
 
 structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (x : Slots) (e : Env)
-    (o a d y : Raw) (side : UInt8) (shard : UInt16) : Prop where
-  serialized : ValidSerializedInput s i xs 11
+    (o a d y : Raw) (side : UInt8) (shard : UInt16) (size : Ptr := 11) : Prop where
+  serialized : ValidSerializedInput s i xs size
   count : xs.length = 4
-  slotsEq : slots i xs 11 = x
+  slotsEq : slots i xs size = x
   bytes : BytesAt s (OwnerPair.message i xs) (ix side shard)
   view : View s x (root x) e o d y (seeds a side shard)
   layout : RegisterGuard.Layout s x.src x.pid e a
@@ -75,11 +75,10 @@ def Effects (s post : SvmState) (x : Slots) (e : Env) (hash : Registry.Digest) (
 variable {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {x : Slots} {e : Env}
     {o a d y : Raw} {side : UInt8} {shard : UInt16}
 
-theorem committed (link : Linked s i xs x e o a d y side shard) (hash : Registry.Digest)
-    {post : SvmState} (ok : Register.entry i s = .ok () post) :
+theorem committedAt {size : Ptr} (link : Linked s i xs x e o a d y side shard size) (hash : Registry.Digest)
+    {post : SvmState} (ok : RegisterTree.issue x (root x) s = .ok () post) :
     Effects s post x e hash o a d y side shard := by
-  rw [rootRoute link.serialized link.count side shard link.bytes,link.slotsEq,
-    RegisterTree.run link.view] at ok
+  rw [RegisterTree.run link.view] at ok
   obtain ⟨ready,t,b,w,auth,op,last⟩ := ok
   have cfg := (RegisterGuard.layout link.layout).iff.mp ⟨t,auth⟩
   obtain ⟨addr,paid,alloc⟩ := RegisterNode.paid (link.view.mapping t auth) ready op
@@ -98,11 +97,11 @@ theorem committed (link : Linked s i xs x e o a d y side shard) (hash : Registry
     initialized e a d side shard b,(host ..).mpr ⟨ready,cfg,good,b,addr,rfl⟩,alloc,saved,
     initial _ _ _ _ (by simp [field,link.layout.size])⟩
 
-theorem accepted (link : Linked s i xs x e o a d y side shard) (hash : Registry.Digest) :
-    (∃ post, Register.entry i s = .ok () post) ↔ Allowed s x e hash o a d y side shard := by
+theorem acceptedAt {size : Ptr} (link : Linked s i xs x e o a d y side shard size) (hash : Registry.Digest) :
+    (∃ post, RegisterTree.issue x (root x) s = .ok () post) ↔ Allowed s x e hash o a d y side shard := by
   constructor
   · rintro ⟨post,ok⟩
-    obtain ⟨paid,_,_,_,_,_,out,call,_⟩ := committed link hash ok
+    obtain ⟨paid,_,_,_,_,_,out,call,_⟩ := committedAt link hash ok
     exact ⟨paid,out,call⟩
   · rintro ⟨paid,out,call⟩
     obtain ⟨ready,cfg,good,b,addr,_⟩ := (host ..).mp call
@@ -112,8 +111,19 @@ theorem accepted (link : Linked s i xs x e o a d y side shard) (hash : Registry.
     have alloc := (RegisterNode.paid mapping ready op).2.2
     obtain ⟨post,last,_⟩ := (finish (link.inputs t b w auth op) link.layout.size alloc.zero b).2 good
     refine ⟨post,?_⟩
-    rw [rootRoute link.serialized link.count side shard link.bytes,link.slotsEq,RegisterTree.run link.view]
+    rw [RegisterTree.run link.view]
     exact ⟨ready,t,b,w,auth,op,last⟩
+
+theorem committed (link : Linked s i xs x e o a d y side shard) (hash : Registry.Digest)
+    {post : SvmState} (ok : Register.entry i s = .ok () post) :
+    Effects s post x e hash o a d y side shard := by
+  rw [rootRoute link.serialized link.count side shard link.bytes,link.slotsEq] at ok
+  exact committedAt link hash ok
+
+theorem accepted (link : Linked s i xs x e o a d y side shard) (hash : Registry.Digest) :
+    (∃ post, Register.entry i s = .ok () post) ↔ Allowed s x e hash o a d y side shard := by
+  rw [rootRoute link.serialized link.count side shard link.bytes,link.slotsEq]
+  exact acceptedAt link hash
 
 def Receipt (s : SvmState) (x : Slots) (e : Env) (hash : Registry.Digest) (o a d y : Raw)
     (side : UInt8) (shard : UInt16) (step : SvmStep Unit) : Prop :=

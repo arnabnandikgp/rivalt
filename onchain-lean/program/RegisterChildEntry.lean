@@ -4,10 +4,10 @@ namespace Program.RegisterChildEntry
 open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerImage CreateBank RegisterChild RegisterTree RegisterChildWrite
 
 structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (x : Slots) (e : Env)
-    (o a d y : Raw) (level : UInt8) (path : UInt64) : Prop where
-  serialized : ValidSerializedInput s i xs 17
+    (o a d y : Raw) (level : UInt8) (path : UInt64) (size : Ptr := 17) : Prop where
+  serialized : ValidSerializedInput s i xs size
   count : xs.length = 4
-  slotsEq : slots i xs 17 = x
+  slotsEq : slots i xs size = x
   bytes : BytesAt s (OwnerPair.message i xs) (ix level path)
   view : View s x (child x) e o d y (seeds a level path)
   directory : RegisterGuard.Directory s x.src x.pid e a
@@ -37,11 +37,10 @@ def Effects (s post : SvmState) (x : Slots) (e : Env) (hash : Registry.Digest) (
 variable {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {x : Slots} {e : Env}
     {o a d y : Raw} {level : UInt8} {path : UInt64}
 
-theorem committed (link : Linked s i xs x e o a d y level path) (hash : Registry.Digest)
-    {post : SvmState} (ok : Register.entry i s = .ok () post) :
+theorem committedAt {size : Ptr} (link : Linked s i xs x e o a d y level path size) (hash : Registry.Digest)
+    {post : SvmState} (ok : RegisterTree.issue x (child x) s = .ok () post) :
     Effects s post x e hash o a d y level path := by
-  rw [childRoute link.serialized link.count level path link.bytes,link.slotsEq,
-    RegisterTree.run link.view] at ok
+  rw [RegisterTree.run link.view] at ok
   obtain ⟨ready,t,b,w,auth,op,last⟩ := ok
   have cfg := (RegisterGuard.directory link.directory).iff.mp ⟨t,auth⟩
   obtain ⟨addr,paid,alloc⟩ := RegisterNode.paid (link.view.mapping t auth) ready op
@@ -61,11 +60,11 @@ theorem committed (link : Linked s i xs x e o a d y level path) (hash : Registry
       ⟨ready,cfg,good,rfl,b,addr,rfl⟩,alloc,saved,Registry.marked a path.toNat link.directory.size,
     empty a level b path link.directory.size⟩
 
-theorem accepted (link : Linked s i xs x e o a d y level path) (hash : Registry.Digest) :
-    (∃ post, Register.entry i s = .ok () post) ↔ Allowed s x e hash o a d y level path := by
+theorem acceptedAt {size : Ptr} (link : Linked s i xs x e o a d y level path size) (hash : Registry.Digest) :
+    (∃ post, RegisterTree.issue x (child x) s = .ok () post) ↔ Allowed s x e hash o a d y level path := by
   constructor
   · rintro ⟨post,ok⟩
-    obtain ⟨paid,_,_,_,_,_,par,out,call,_⟩ := committed link hash ok
+    obtain ⟨paid,_,_,_,_,_,par,out,call,_⟩ := committedAt link hash ok
     exact ⟨paid,par,out,call⟩
   · rintro ⟨paid,par,out,call⟩
     obtain ⟨ready,cfg,good,_,b,addr,_⟩ := (host _ _ _ _ _ _ _ _ _ _ link.directory.size).mp call
@@ -75,8 +74,19 @@ theorem accepted (link : Linked s i xs x e o a d y level path) (hash : Registry.
     have alloc := (RegisterNode.paid mapping ready op).2.2
     obtain ⟨post,last,_⟩ := (RegisterChildWrite.finish (link.inputs t b w auth op) link.directory.size alloc.zero b).2 good
     refine ⟨post,?_⟩
-    rw [childRoute link.serialized link.count level path link.bytes,link.slotsEq,RegisterTree.run link.view]
+    rw [RegisterTree.run link.view]
     exact ⟨ready,t,b,w,auth,op,last⟩
+
+theorem committed (link : Linked s i xs x e o a d y level path) (hash : Registry.Digest)
+    {post : SvmState} (ok : Register.entry i s = .ok () post) :
+    Effects s post x e hash o a d y level path := by
+  rw [childRoute link.serialized link.count level path link.bytes,link.slotsEq] at ok
+  exact committedAt link hash ok
+
+theorem accepted (link : Linked s i xs x e o a d y level path) (hash : Registry.Digest) :
+    (∃ post, Register.entry i s = .ok () post) ↔ Allowed s x e hash o a d y level path := by
+  rw [childRoute link.serialized link.count level path link.bytes,link.slotsEq]
+  exact acceptedAt link hash
 
 def Receipt (s : SvmState) (x : Slots) (e : Env) (hash : Registry.Digest) (o a d y : Raw)
     (level : UInt8) (path : UInt64) (step : SvmStep Unit) : Prop :=

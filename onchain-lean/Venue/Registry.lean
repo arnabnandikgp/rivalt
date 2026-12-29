@@ -126,6 +126,17 @@ theorem shardRange (h n : Nat) (ok : [1,2,4,8,16,32].contains n) :
   simp at ok
   omega
 
+/-- Signed arguments can be followed by uninterpreted bytes. The caller
+has already identified one of the six registry discriminators. -/
+def width (ix : Bytes) : Nat :=
+  let tag := ix.take 8
+  if tag == [245,184,120,68,48,199,119,65] then 11
+  else if tag == [54,176,45,16,14,53,132,255] then 17
+  else if tag == [20,97,74,161,90,250,122,198] then 16
+  else 8
+
+def arguments (ix : Bytes) := ix.take (width ix)
+
 def dispatch (e : Env) (hash : Digest) (ix : Bytes) (xs : List Raw) :
     Option (List Raw × List Bytes) := do
   let tag := ix.take 8

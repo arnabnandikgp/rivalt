@@ -71,8 +71,14 @@ def fixture (b : Bank) : Except String Json := do
   -- would still fail the comparison.
   let shortSetup := (op.name = "initialize_local_risk" ∧ xs.length < 7) ∨
     (op.name = "initialize_funding" ∧ xs.length < 9)
+  -- Registry arguments decode before allocation. Surplus accounts are
+  -- rejected later, after the declared System call has been attempted.
+  let registryCount := if op.name = "prepare_position_record" then 6
+    else if op.name = "prepare_trader_residual" then 5 else 4
+  let shortRegistry := op.family = .registry ∧
+    (xs.length < registryCount ∨ b.ix.length < Registry.width b.ix)
   let receipt : Rent.Result ←
-    if shortSetup ∨ ((op.family = .governance ∨ op.family = .activation ∨ op.family = .observation ∨
+    if shortSetup ∨ shortRegistry ∨ ((op.family = .governance ∨ op.family = .activation ∨ op.family = .observation ∨
         op.family = .epoch) ∧
         xs.isEmpty ∧ funds.isEmpty) then
       pure ⟨report,funds,[],[]⟩

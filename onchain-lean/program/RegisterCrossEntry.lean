@@ -24,18 +24,18 @@ theorem complete {w t u : SvmState} {g p d pid : Ptr} {e : Env} {m : Raw} {b : U
   simp [base,RegisterExec.record,Creation.zeros,width,len]
 
 structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (e : Env)
-    (o m a y : Raw) : Prop where
-  serialized : ValidSerializedInput s i xs 8
+    (o m a y : Raw) (size : Ptr := 8) : Prop where
+  serialized : ValidSerializedInput s i xs size
   count : xs.length = 4
   bytes : BytesAt s (OwnerPair.message i xs) ix
   mapping : CreateSingle.Mapping s (args s (margin i xs)) (payer i xs) (dst i xs) (system i xs)
-    (program i xs) (buf s) 2 124 e o a y (seeds m)
-  key : ∀ b w, Open s w (payer i xs) (margin i xs) (dst i xs) (system i xs) (program i xs) b →
+    (OwnerPair.program i xs size) (buf s) 2 124 e o a y (seeds m)
+  key : ∀ b w, Open s w (payer i xs) (margin i xs) (dst i xs) (system i xs) (OwnerPair.program i xs size) b →
     BytesAt w (AccountView.keyPtr (margin i xs)) (asBytes m.account.key)
   apart : (AccountView.keyPtr (margin i xs)).toNat+32 ≤ (AccountView.dataPtr (dst i xs)).toNat
-  inputs : ∀ b w t, Open s w (payer i xs) (margin i xs) (dst i xs) (system i xs) (program i xs) b →
+  inputs : ∀ b w t, Open s w (payer i xs) (margin i xs) (dst i xs) (system i xs) (OwnerPair.program i xs size) b →
     save (margin i xs) (dst i xs) b w = .ok () t →
-    View t (payer i xs) (margin i xs) (dst i xs) (program i xs) e m
+    View t (payer i xs) (margin i xs) (dst i xs) (OwnerPair.program i xs size) e m
 
 def Allowed (s : SvmState) (g : Ptr) (e : Env) (hash : Registry.Digest) (o m a y : Raw) :=
   cost s 124 ≤ funds s g ∧ ∃ out, Registry.dispatch e hash ix [o,m,a,y] = some ([o,m,out,y],[])
@@ -50,10 +50,11 @@ def Effects (s post : SvmState) (g d pid : Ptr) (e : Env) (hash : Registry.Diges
 
 variable {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {e : Env} {o m a y : Raw}
 
-theorem committed (link : Linked s i xs e o m a y) (hash : Registry.Digest) {post : SvmState}
-    (ok : Register.entry i s = .ok () post) :
-    Effects s post (payer i xs) (dst i xs) (program i xs) e hash o m a y := by
-  rw [route link.serialized link.count link.bytes,RegisterCross.run link.mapping.input] at ok
+theorem committedAt {size : Ptr} (link : Linked s i xs e o m a y size) (hash : Registry.Digest) {post : SvmState}
+    (ok : Register.cross (payer i xs) (margin i xs)
+      (dst i xs) (system i xs) (OwnerPair.program i xs size) s = .ok () post) :
+    Effects s post (payer i xs) (dst i xs) (OwnerPair.program i xs size) e hash o m a y := by
+  rw [RegisterCross.run link.mapping.input] at ok
   obtain ⟨b,w,t,u,op,saveOk,guardOk,last⟩ := ok
   obtain ⟨⟨ready,addr,paid⟩,alloc⟩ := CreateSingle.allocation link.mapping op
   obtain ⟨r,first,hdr,level⟩ := initial (e := e) (o := o) (m := m) alloc
@@ -70,11 +71,12 @@ theorem committed (link : Linked s i xs e o m a y) (hash : Registry.Digest) {pos
   exact ⟨paid,g,d,by rw [g,d,Nat.sub_add_cancel paid],(Registry.flat_iff m).mp good.2.2,
     w,initialized e m a b,(host ..).mpr ⟨ready,good,b,addr,rfl⟩,alloc,saved⟩
 
-theorem accepted (link : Linked s i xs e o m a y) (hash : Registry.Digest) :
-    (∃ post, Register.entry i s = .ok () post) ↔ Allowed s (payer i xs) e hash o m a y := by
+theorem acceptedAt {size : Ptr} (link : Linked s i xs e o m a y size) (hash : Registry.Digest) :
+    (∃ post, Register.cross (payer i xs) (margin i xs)
+      (dst i xs) (system i xs) (OwnerPair.program i xs size) s = .ok () post) ↔ Allowed s (payer i xs) e hash o m a y := by
   constructor
   · rintro ⟨post,ok⟩
-    obtain ⟨paid,_,_,_,_,_,out,call,_⟩ := committed link hash ok
+    obtain ⟨paid,_,_,_,_,_,out,call,_⟩ := committedAt link hash ok
     exact ⟨paid,out,call⟩
   · rintro ⟨paid,out,call⟩
     obtain ⟨ready,good,b,addr,_⟩ := (host ..).mp call
@@ -86,8 +88,19 @@ theorem accepted (link : Linked s i xs e o m a y) (hash : Registry.Digest) :
     obtain ⟨u,ok⟩ := (checked h.user).iff.mpr good
     obtain ⟨post,last,_⟩ := complete h level hdr ok
     refine ⟨post,?_⟩
-    rw [route link.serialized link.count link.bytes,RegisterCross.run link.mapping.input]
+    rw [RegisterCross.run link.mapping.input]
     exact ⟨b,w,t,u,op,first,ok,last⟩
+
+theorem committed (link : Linked s i xs e o m a y) (hash : Registry.Digest) {post : SvmState}
+    (ok : Register.entry i s = .ok () post) :
+    Effects s post (payer i xs) (dst i xs) (program i xs) e hash o m a y := by
+  rw [route link.serialized link.count link.bytes] at ok
+  exact committedAt link hash ok
+
+theorem accepted (link : Linked s i xs e o m a y) (hash : Registry.Digest) :
+    (∃ post, Register.entry i s = .ok () post) ↔ Allowed s (payer i xs) e hash o m a y := by
+  rw [route link.serialized link.count link.bytes]
+  exact acceptedAt link hash
 
 def Receipt (s : SvmState) (g d pid : Ptr) (e : Env) (hash : Registry.Digest)
     (o m a y : Raw) (step : SvmStep Unit) : Prop :=

@@ -328,7 +328,11 @@ run_cmd do
             `FundWire,`BankEpochWire,`BankEpochRoute,
             `BankSampleLayout,`BankFinalLayout,`BankSampleAccess,
             `BankFinalAccess,`BankSampleSigned,`BankFinalSigned,
-            `BankEpochEffects].contains mod do continue
+            `BankEpochEffects,
+            `RegisterWire,`BankRegWire,`BankRegExtra,
+            `BankRegTerms,`BankRegRoute,`BankRegRule,
+            `BankRegReceipt,`BankSingleRent,`BankRegAllocation,
+            `BankRegProduced,`BankRegSettlement].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2051,5 +2055,29 @@ run_cmd do
       ``Program.BankFinalSigned.accepted,``Program.BankFinalSigned.decision,
       ``Program.BankFinalSigned.quiet,``Program.BankFinalSigned.refused,
       ``Program.BankFinalSigned.complete,``Program.BankEpochEffects.sample,
-      ``Program.BankEpochEffects.sampleCode,``Program.BankEpochEffects.finalCode] do
+      ``Program.BankEpochEffects.sampleCode,``Program.BankEpochEffects.finalCode,
+      ``Program.BankRegWire.route,``Program.BankRegWire.gate,
+      ``Program.BankRegWire.selected,``Program.BankRegWire.argument,
+      ``Program.BankRegWire.decode,``Program.BankRegExtra.scan,
+      ``Program.BankRegExtra.surplus,``Program.BankRegExtra.required,
+      ``Program.BankRegExtra.refused,``Program.BankRegTerms.byteAt,
+      ``Program.BankRegTerms.tail64,``Program.BankRegTerms.split,
+      ``Program.BankRegTerms.form,``Program.BankRegTerms.canonical,
+      ``Program.BankRegTerms.payload,``Program.BankRegRoute.route,
+      ``Program.BankRegRoute.iff_body,``Program.BankRegRule.allowed,
+      ``Program.BankRegRule.effects,``Program.BankRegReceipt.decision,
+      ``Program.BankRegReceipt.refused,``Program.BankRegReceipt.complete,
+      ``Program.BankSingleRent.lengths,``Program.BankSingleRent.keep,
+      ``Program.BankSingleRent.plan,``Program.BankSingleRent.settled,
+      ``Program.BankSingleRent.final,``Program.BankRegAllocation.inventory,
+      ``Program.BankRegAllocation.planSize,``Program.BankRegAllocation.allRows,
+      ``Program.BankRegAllocation.rentMoved,``Program.BankRegProduced.marginSize,
+      ``Program.BankRegProduced.layoutSize,``Program.BankRegProduced.created,
+      ``Program.BankRegSettlement.zero,``Program.BankRegSettlement.settled,
+      ``Program.RegisterRootEntry.committedAt,``Program.RegisterRootEntry.acceptedAt,
+      ``Program.RegisterChildEntry.committedAt,``Program.RegisterChildEntry.acceptedAt,
+      ``Program.RegisterPageEntry.committedAt,``Program.RegisterPageEntry.acceptedAt,
+      ``Program.RegisterCrossEntry.committedAt,``Program.RegisterCrossEntry.acceptedAt,
+      ``Program.RegisterResidualEntry.committedAt,``Program.RegisterResidualEntry.acceptedAt,
+      ``Program.RegisterPositionEntry.committedAt,``Program.RegisterPositionEntry.acceptedAt] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
