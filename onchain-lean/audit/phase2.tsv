@@ -26,3 +26,4 @@ clearing	initialize_protocol	pending	BankProtocolSigned.complete	BankProtocolSig
 clearing	create_margin	pending	BankMarginSigned.complete	BankMarginSigned.refused	Margin creation across the signed input	910bbd36	-	-
 clearing	initialize_signing_domain	pending	BankGenesisSigned.complete	BankGenesisSigned.refused	Signing domain creation across the signed input	05a8d2c5	-	-
 clearing	configure_risk_layout	pending	BankRiskLayoutSigned.complete	BankRiskLayoutSigned.refused	Risk layout across the signed input	b61e51e8	-	-
+clearing	grant_role	pending	BankGrantSigned.complete	BankGrantSigned.refused	Role grant across the signed input	41736ad8	-	-
