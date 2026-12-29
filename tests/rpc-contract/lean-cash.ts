@@ -46,7 +46,9 @@ const childLayouts = process.argv[4] === "--child-layouts";
 const childSuffix = process.argv[4] === "--child-suffix";
 const childExtra = process.argv[4] === "--child-extra";
 const movementArgs = process.argv[4] === "--movement-arguments";
+const transferOnly = process.argv[4] === "--transfer-layouts";
 const childOnly =
+  transferOnly ||
   movementArgs ||
   process.argv[4] === "--children" ||
   childSuffix ||
@@ -137,6 +139,7 @@ type Case = {
   destSeq?: bigint;
   destClosed?: boolean;
   foreignDomain?: boolean;
+  occupiedDestination?: boolean;
   maker?: boolean;
   mode?: 0 | 1;
   targetMode?: 0 | 1;
@@ -153,6 +156,7 @@ type Case = {
   extraAccounts?: number;
   layout?: keyof typeof childLayoutErrors;
   grantLength?: number;
+  transferLength?: number;
   moveLength?: number;
   direction?: number;
   carryRetirement?: "save" | "read";
@@ -1123,7 +1127,89 @@ const childClose = {
   generation: high - 1n,
   replaceDelegate: true,
 } as const;
-if (movementArgs) {
+if (transferOnly) {
+  // Account validation, then the amount, surplus keys, obligations and payment.
+  const variants: [
+    string,
+    Partial<Case>,
+    ExpectedInstructionError?,
+    boolean?,
+  ][] = [
+    ["valid", {}],
+    ["held", { held: 1n }, 6012],
+    ["source-closed", { closed: true }, 6005, true],
+    ["dest-closed", { destClosed: true }, 6008, true],
+    ["domain", { foreignDomain: true }, 6008, true],
+    ["cash", { cash: 0n }, 6009],
+    ["late", { destSeq: high }, 6010],
+    ["zero", { amount: 0n }, 6009],
+  ];
+  for (const extraAccounts of [1, 2, 17, 59]) {
+    variants.push(
+      ["extra-" + extraAccounts, { extraAccounts }, 6000],
+      ["extra-held-" + extraAccounts, { extraAccounts, held: 1n }, 6000],
+      [
+        "extra-closed-" + extraAccounts,
+        { extraAccounts, destClosed: true },
+        6008,
+        true,
+      ],
+    );
+  }
+  for (const layout of Object.keys(
+    childLayoutErrors,
+  ) as (keyof typeof childLayoutErrors)[])
+    variants.push([layout, { layout }, childLayoutErrors[layout], true]);
+  for (const [kind, change, error, accountFailure] of variants)
+    for (const transferLength of [8, 15, 16, 17])
+      childCases.push({
+        operation: "transfer",
+        amount: 1n,
+        marginSeq: high - 1n,
+        destSeq: high - 1n,
+        replaceDelegate: true,
+        ...change,
+        name: [kind, transferLength].join("-"),
+        transferLength,
+        error:
+          transferLength < 16 && !accountFailure
+            ? "InvalidInstructionData"
+            : error,
+      });
+  for (let transferLength = 9; transferLength < 15; transferLength++)
+    childCases.push({
+      operation: "transfer",
+      amount: 1n,
+      name: "short-" + transferLength,
+      transferLength,
+      error: "InvalidInstructionData",
+    });
+  // A recipient can have live risk. Its holds, session and all sixteen
+  // slots must survive both credit and rollback of a late revision failure.
+  for (const mode of [0, 1] as const)
+    for (const late of [false, true])
+      for (const suffix of [0, 1])
+        childCases.push({
+          name: ["occupied-destination", mode, late, suffix].join("-"),
+          operation: "transfer",
+          amount: 7n,
+          mode,
+          targetMode: 1,
+          occupiedDestination: true,
+          count: 16,
+          clearSlots: true,
+          destSeq: late ? high : high - 1n,
+          suffix,
+          error: late ? 6010 : undefined,
+        });
+  for (const suffix of [2, 17, 255, 1024])
+    childCases.push({
+      operation: "transfer",
+      amount: 1n,
+      name: "tail-" + suffix,
+      suffix,
+    });
+} else if (movementArgs) {
   // Account validation precedes Borsh decoding. Only a decoded movement
   // can reach the extra-account, obligation, cash and revision checks.
   const variants: [string, Partial<Case>, ExpectedInstructionError?][] = [
@@ -1464,7 +1550,22 @@ async function compare(t: Case) {
         id: id + 1,
         cash: t.destCash ?? 4n,
         sequence: t.destSeq ?? 10n,
-        reserved: 0n,
+        reserved: t.occupiedDestination ? 3n : 0n,
+        ...(t.occupiedDestination
+          ? {
+              liquidationSession: 9n,
+              slots: slots.map((slot, i) => ({
+                ...slot,
+                q: i % 2 === 0 ? 1n : -1n,
+                basis: i % 2 === 0 ? 100n * unit : -100n * unit,
+                trading: BigInt(i) - 7n,
+                funding: -BigInt(i),
+                generation: BigInt(i) + 1n,
+                reservations: i === 15 ? 3n : 0n,
+                openOrders: i === 15 ? 1 : 0,
+              })),
+            }
+          : {}),
       }),
     );
     put(destination, dest);
@@ -1686,26 +1787,31 @@ async function compare(t: Case) {
     }
   })();
   const payload =
-    t.moveLength !== undefined
+    t.transferLength !== undefined
       ? {
           ...core,
-          data: Uint8Array.from([
-            ...core.data!.slice(0, 16),
-            t.direction!,
-            0,
-          ]).slice(0, t.moveLength),
+          data: Uint8Array.from([...core.data!, 0]).slice(0, t.transferLength),
         }
-      : t.suffix
+      : t.moveLength !== undefined
         ? {
             ...core,
             data: Uint8Array.from([
-              ...core.data!,
-              ...new Uint8Array(t.suffix).fill(t.suffix === 1 ? 0 : 0xa5),
-            ]),
+              ...core.data!.slice(0, 16),
+              t.direction!,
+              0,
+            ]).slice(0, t.moveLength),
           }
-        : t.grantLength
-          ? { ...core, data: core.data!.slice(0, t.grantLength) }
-          : core;
+        : t.suffix
+          ? {
+              ...core,
+              data: Uint8Array.from([
+                ...core.data!,
+                ...new Uint8Array(t.suffix).fill(t.suffix === 1 ? 0 : 0xa5),
+              ]),
+            }
+          : t.grantLength
+            ? { ...core, data: core.data!.slice(0, t.grantLength) }
+            : core;
   const expanded = t.extraAccounts
     ? {
         ...payload,
@@ -1852,7 +1958,8 @@ async function compare(t: Case) {
   }
   const beforeMargin = svm.getAccount(margin);
   const beforeOwner = svm.getAccount(owner.address);
-  const beforeChild = childOnly ? svm.getAccount(position) : undefined;
+  const sibling = transferOnly ? destination : position;
+  const beforeChild = childOnly ? svm.getAccount(sibling) : undefined;
   const out = svm.sendTransaction(tx);
   const meta = out instanceof FailedTransactionMetadata ? out.meta() : out;
   const error =
@@ -1923,7 +2030,15 @@ async function compare(t: Case) {
     assert.deepEqual(svm.getAccount(owner.address), beforeOwner, t.name);
     const parent = Buffer.from(beforeMargin.data),
       child = Buffer.from(beforeChild.data);
-    if (!error && (t.operation === "allocate" || t.operation === "release")) {
+    if (!error && transferOnly) {
+      for (const image of [parent, child])
+        image.writeBigUInt64LE(image.readBigUInt64LE(101) + 1n, 101);
+      parent.writeBigUInt64LE(parent.readBigUInt64LE(83) - t.amount, 83);
+      child.writeBigUInt64LE(child.readBigUInt64LE(83) + t.amount, 83);
+    } else if (
+      !error &&
+      (t.operation === "allocate" || t.operation === "release")
+    ) {
       const delta = t.operation === "allocate" ? t.amount : -t.amount;
       parent.writeBigUInt64LE(parent.readBigUInt64LE(83) - delta, 83);
       parent.writeBigUInt64LE(parent.readBigUInt64LE(101) + 1n, 101);
@@ -1946,7 +2061,7 @@ async function compare(t: Case) {
       t.name,
     );
     assert.deepEqual(
-      svm.getAccount(position),
+      svm.getAccount(sibling),
       { ...beforeChild, data: Uint8Array.from(child) },
       t.name,
     );
@@ -2112,7 +2227,11 @@ const external = results.filter(
   (r) => !countsOnly && !childOnly && r.bank.accounts.length >= 9,
 );
 assert.equal(external.length + ownerResults.length, results.length);
-if (movementArgs) {
+if (transferOnly) {
+  assert.equal(results.length, (8 + 4 * 3 + 14) * 4 + 6 + 4 + 8);
+  assert.equal(results.filter((r) => !r.error).length, 10);
+  assert(results.every((r) => r.leanCu > 0));
+} else if (movementArgs) {
   assert.equal(results.length, 8 * (9 + 2 * 3));
   assert.equal(results.filter((r) => !r.error).length, 2);
   assert(results.every((r) => r.leanCu > 0));

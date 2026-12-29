@@ -19,16 +19,16 @@ structure Context (s : SvmState) (p : Ptr) (a b d : SerializedAccSpec) (len : Pt
 variable (h : Context s p a b d len r)
 include h
 
-theorem layout (ok : Owner.requireMargin (signer p [a,b,d]) (acc p [a,b,d])
-      (OwnerPair.program p [a,b,d] len) 6006 s = .ok () t)
-    (pos : Owner.requirePosition (acc p [a,b,d]) (OwnerThree.other p [a,b,d])
-      (OwnerPair.program p [a,b,d] len) t = .ok () u)
+theorem records {fault bytes : Ptr} (ok : Owner.requireMargin (signer p [a,b,d]) (acc p [a,b,d])
+      (OwnerPair.program p [a,b,d] len) fault s = .ok () t)
+    (mark : t.mem (OwnerThree.other p [a,b,d]) = ABI.nonDupMarker)
+    (flag : t.readU8 (OwnerThree.other p [a,b,d]+ABI.accIsWritableOffset) ≠ 0)
+    (size : t.readU64 (OwnerThree.other p [a,b,d]+ABI.accDataLenOffset) = bytes)
     (sign : s.mem (accPtr p [a,b,d] 0) = ABI.nonDupMarker) :
-    BankTriple.Input s p a b d len r ∧ d.dataLen.toNat = 157 ∧
+    BankTriple.Input s p a b d len r ∧ d.dataLen.toNat = bytes.toNat ∧
       b.isWritable ≠ 0 ∧ d.isWritable ≠ 0 := by
   obtain ⟨auth,checked,_⟩ := (OwnerEntry.marginCheck ..).mp ok
   obtain ⟨unique,write,_,width,_⟩ := auth
-  obtain ⟨⟨mark,flag,_,size,_⟩,_⟩ := OwnerPosition.accepted _ _ _ _ _ pos
   have sa : ValidAccSlot s (accPtr p [a,b,d] 0) a := h.wire.slotsValid 0 (by simp)
   have sb : ValidAccSlot s (accPtr p [a,b,d] 1) b := h.wire.slotsValid 1 (by simp)
   have sd : ValidAccSlot s (accPtr p [a,b,d] 2) d := h.wire.slotsValid 2 (by simp)
@@ -50,8 +50,18 @@ theorem layout (ok : Owner.requireMargin (signer p [a,b,d]) (acc p [a,b,d])
   have after := OwnerThree.after (BankTriple.view input) checked
   have lenEq := (readLength after.info d.dataLen (BankWire.length ..)).symm.trans size
   have writes := after.writable.mp flag
-  exact ⟨input,by rw [lenEq];rfl,fun z => write (sb.2.2.1.trans z),
+  exact ⟨input,by rw [lenEq],fun z => write (sb.2.2.1.trans z),
     by simpa [BankTriple.target,raw] using writes⟩
+
+theorem layout (ok : Owner.requireMargin (signer p [a,b,d]) (acc p [a,b,d])
+      (OwnerPair.program p [a,b,d] len) 6006 s = .ok () t)
+    (pos : Owner.requirePosition (acc p [a,b,d]) (OwnerThree.other p [a,b,d])
+      (OwnerPair.program p [a,b,d] len) t = .ok () u)
+    (sign : s.mem (accPtr p [a,b,d] 0) = ABI.nonDupMarker) :
+    BankTriple.Input s p a b d len r ∧ d.dataLen.toNat = 157 ∧
+      b.isWritable ≠ 0 ∧ d.isWritable ≠ 0 := by
+  obtain ⟨⟨mark,flag,_,size,_⟩,_⟩ := OwnerPosition.accepted _ _ _ _ _ pos
+  exact records h ok mark flag size sign
 
 theorem headers {disc : Ptr}
     (req : OwnerThree.Request (message s p [a,b,d] len) len disc)

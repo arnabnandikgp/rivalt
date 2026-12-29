@@ -5,13 +5,10 @@ canonical lengths and the direction byte of an isolated movement. -/
 namespace Program.OwnerRoutes
 open LeanSVM LeanSVM.Verify Program.Owner
 
-def send (o ma other ix pid : Ptr) : SolanaM Unit := do
+def send (o ma other ix pid len : Ptr) : SolanaM Unit := do
   let m := AccountView.dataPtr ma
   let p := AccountView.dataPtr other
-  requireMargin o ma pid 6005
-  requireMargin o other pid 6008
-  requireKeyNe (AccountView.keyPtr ma) (AccountView.keyPtr other) 6008
-  requireKeyEq (m + 10) (p + 10) 6008
+  transferCheck o ma other pid len
   clear m
   let amount ← loadU64 ix 8
   move (m + 83) (p + 83) amount
@@ -58,8 +55,7 @@ def child (ma other ix pid tag len : Ptr) : SolanaM Unit := do
 
 def select (o ma other ix pid tag len : Ptr) : SolanaM Unit := do
   if tag == 0x286f73997f1625a5 then
-    check (len == 16)
-    send o ma other ix pid
+    send o ma other ix pid len
     return ()
   requireMargin o ma pid 6006
   if tag == 0x5a17523f48bfdf74 then

@@ -44,6 +44,12 @@ def extraChild (owner ma other : AccountView) (pid msg len tag : Ptr) : SolanaM 
   Owner.movementArgs msg len tag
   SolanaM.fail 6000
 
+def extraTransfer (owner ma other : AccountView) (pid len : Ptr) : SolanaM Unit := do
+  requireNonDup owner
+  requireSigner owner
+  Owner.transferCheck owner ma other pid len
+  SolanaM.fail 6000
+
 def many (input n : Ptr) : SolanaM Unit := do
   let owner := Input.firstAccount input
   let after ← Input.skipAccounts owner n
@@ -59,6 +65,11 @@ def many (input n : Ptr) : SolanaM Unit := do
         let ma ← AccountView.nextCursor owner
         let other ← AccountView.nextCursor ma
         extraChild owner ma other (after+8+len) (after+8) len tag
+        return ()
+      if tag == 0x286f73997f1625a5 then
+        let ma ← AccountView.nextCursor owner
+        let other ← AccountView.nextCursor ma
+        extraTransfer owner ma other (after+8+len) len
         return ()
   Owner.entry input
 

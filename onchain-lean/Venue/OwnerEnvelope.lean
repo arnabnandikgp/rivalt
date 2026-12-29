@@ -6,6 +6,8 @@ receives exactly the bytes of the selected argument tuple. -/
 namespace Venue.OwnerEnvelope
 open Wire CashWire
 
+def transfer (ix : Bytes) : Bool := ix.take 8 == [165,37,22,127,153,115,111,40]
+
 def arguments (xs : List Raw) (ix : Bytes) : Bytes :=
   if xs.length = 2 then
     if ix.take 8 = [235,101,189,179,81,132,201,101] then ix.take 8
@@ -14,6 +16,7 @@ def arguments (xs : List Raw) (ix : Bytes) : Bytes :=
   else if xs.length = 3 then
     if ix.take 8 = [59,143,135,241,48,167,78,170] then ix.take 8
     else if ix.take 8 = [32,128,119,131,82,186,232,187] then ix.take 17
+    else if transfer ix then ix.take 16
     else ix
   else ix
 
@@ -37,8 +40,8 @@ def diagnostic (r : CashAccounts.Runtime) (now : RiskWire.Clock) (ix : Bytes)
     (xs : List Raw) : Option (String ⊕ Nat) := Id.run do
   let grant := ix.take 8 == [242,30,46,76,108,235,128,181]
   let isolated := child ix
-  if isolated && xs.length < 3 then return some (.inl "NotEnoughAccountKeys")
-  if isolated || grant || ix.take 8 == [235,101,189,179,81,132,201,101] then
+  if (isolated || transfer ix) && xs.length < 3 then return some (.inl "NotEnoughAccountKeys")
+  if isolated || transfer ix || grant || ix.take 8 == [235,101,189,179,81,132,201,101] then
     let o::m::_ := xs | return some (.inl "NotEnoughAccountKeys")
     if !o.signer then return some (.inl "MissingRequiredSignature")
     if o.account.key == m.account.key then return some (.inr 2040)
@@ -60,6 +63,17 @@ def diagnostic (r : CashAccounts.Runtime) (now : RiskWire.Clock) (ix : Bytes)
       if ix.take 8 == [32,128,119,131,82,186,232,187] then
         if ix.length < 17 || read ix 16 1 > 1 then return some (.inl "InvalidInstructionData")
     else if !Owner.margin r o m then return some (.inr 6005)
+    if transfer ix then
+      let _::_::d::tail := xs | return some (.inl "NotEnoughAccountKeys")
+      if d.account.key == o.account.key || d.account.key == m.account.key then return some (.inr 2040)
+      if !d.account.writable then return some (.inr 2000)
+      if d.account.program != r.clearing then return some (.inl "IllegalOwner")
+      if d.data.length != 1698 || d.data.take 8 != [152,17,142,195,80,196,161,48] then
+        return some (.inl "InvalidAccountData")
+      if key d 42 != o.account.key then return some (.inl "InvalidSeeds")
+      if !Owner.margin r o d || key m 10 != key d 10 then return some (.inr 6008)
+      if ix.length < 16 then return some (.inl "InvalidInstructionData")
+      if !tail.isEmpty then return some (.inr 6000)
     if grant && ix.length < 49 then return some (.inl "InvalidInstructionData")
   return match OwnerFault.first (checks r now ix xs) with
     | none => none

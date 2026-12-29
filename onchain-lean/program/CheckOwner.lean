@@ -299,7 +299,9 @@ run_cmd do
             `BankChildShape,`BankChildAttempt,`BankChildCanonical,
             `BankChildSelect,`BankChildFramework,
             `BankMoveArgs,`BankSpend,`BankMoveEffect,
-            `BankMoveReceipt,`BankMoveCanonical].contains mod do continue
+            `BankMoveReceipt,`BankMoveCanonical,
+            `BankSendShape,`BankSendEffect,`BankSendReceipt,
+            `BankSendCanonical,`BankSendOrder].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1854,5 +1856,21 @@ run_cmd do
       ``Program.BankMoveCanonical.refused,``Program.BankMoveCanonical.complete,
       ``Program.OwnerMove.field,``Program.OwnerMove.decoded,
       ``Program.OwnerMove.restrict,``Program.OwnerMove.receiptFor,
-      ``Program.OwnerMove.decisionsFor,``Program.BankChildTrace.arguments] do
+      ``Program.OwnerMove.decisionsFor,``Program.BankChildTrace.arguments,
+      ``Program.BankSendShape.linked,``Program.BankSendShape.arguments,
+      ``Program.BankSendShape.short,``Program.BankSendShape.path,
+      ``Program.BankSendShape.resolved,``Program.BankSendEffect.specification,
+      ``Program.BankSendEffect.side,``Program.BankSendEffect.effect,
+      ``Program.BankSendReceipt.agreement,``Program.BankSendReceipt.decision,
+      ``Program.BankSendReceipt.committed,``Program.BankSendReceipt.refusal,
+      ``Program.BankSendCanonical.committed,``Program.BankSendCanonical.decision,
+      ``Program.BankSendCanonical.refused,``Program.BankSendCanonical.complete,
+      ``Program.BankSendOrder.short,``Program.BankSendOrder.route,
+      ``Program.BankSendOrder.parent,``Program.BankSendOrder.receiver,
+      ``Program.BankSendOrder.rejected,
+      ``Program.BankChildShape.records,``Program.BankWireThree.different,
+      ``Program.BankWireThree.surplus,``Program.OwnerSend.countBytes,
+      ``Program.OwnerSend.image,``Program.OwnerSend.view,
+      ``Program.OwnerSend.route,``Program.OwnerSend.fromProgram,
+      ``Program.OwnerSend.execute,``Program.OwnerSend.trace] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

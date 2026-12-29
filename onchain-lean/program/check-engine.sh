@@ -67,7 +67,7 @@ node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so"
   | tee "$out/owner-layouts.log"
 node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --children \
   | tee "$out/children.log"
-for suite in child-suffix child-extra child-layouts movement-arguments; do
+for suite in child-suffix child-extra child-layouts movement-arguments transfer-layouts; do
   node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" "--$suite" \
     | tee "$out/$suite.log"
 done

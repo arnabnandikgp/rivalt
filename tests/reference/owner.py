@@ -112,14 +112,15 @@ def execute(bank, images):
     ix = bytes(bank["ix"])
     name = next(n for n in OPERATIONS if tag("global", n) == ix[:8])
     payload = ix[8:]
-    if name in ("close_empty_margin", "set_delegate", "close_isolated_position", "move_isolated_cash"):
+    transfer = name == "transfer_internal_cash"
+    if transfer or name in ("close_empty_margin", "set_delegate", "close_isolated_position", "move_isolated_cash"):
         payload = payload[:OPERATIONS[name]]
-    if name not in ("set_delegate", "move_isolated_cash") and len(payload) != OPERATIONS[name]:
+    if not transfer and name not in ("set_delegate", "move_isolated_cash") and len(payload) != OPERATIONS[name]:
         raise ValueError("unexpected instruction length")
     isolated = name in ("move_isolated_cash", "close_isolated_position")
     simple = name in ("set_delegate", "close_empty_margin")
-    if simple or isolated:
-        require(len(images) >= (3 if isolated else 2), "NotEnoughAccountKeys")
+    if simple or isolated or transfer:
+        require(len(images) >= (2 if simple else 3), "NotEnoughAccountKeys")
         require(accounts[0]["signer"], "MissingRequiredSignature")
         require(addresses[0] != addresses[1], 2040)
         require(accounts[1]["writable"], 2000)
@@ -184,9 +185,17 @@ def execute(bank, images):
         child[44] = 1
         advance(child, 129)
     else:
-        if not isolated:
+        if transfer:
+            dst = images[2]
+            require(addresses[2] not in addresses[:2], 2040)
+            require(accounts[2]["writable"], 2000)
+            require(accounts[2]["program"] == bank["clearing"], "IllegalOwner")
+            require(len(dst) == 1698 and dst[:8] == tag("account", "Margin"), "InvalidAccountData")
+            require(dst[42:74] == addresses[0], "InvalidSeeds")
+            require(dst[8] == 7 and not dst[82] and dst[10:42] == m[10:42], 6008)
             check_record(2, "Margin", 1698, 5)
-            require(not images[2][82] and images[2][10:42] == m[10:42], 6008)
+            require(len(payload) == 8, "InvalidInstructionData")
+            require(len(images) == 3, 6000)
         require(free and (not isolated or flat), 6012)
         return [list(move(images, addresses, payload, now, isolated))]
     advance(m, 101)

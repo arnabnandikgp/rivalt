@@ -202,6 +202,14 @@ Borsh puts the session just beyond the last slot. It must be zero before moving.
   storeU32 m 150 (n+1).toUInt32
   bump m 101
 
+/- Both margin constraints precede decoding the transfer amount. -/
+@[inline] def transferCheck (owner ma other : AccountView) (pid len : Ptr) : SolanaM Unit := do
+  requireMargin owner ma pid 6005
+  requireMargin owner other pid 6008
+  requireKeyNe (AccountView.keyPtr ma) (AccountView.keyPtr other) 6008
+  requireKeyEq (AccountView.dataPtr ma + 10) (AccountView.dataPtr other + 10) 6008
+  SolanaM.require (len >= 16) Err.invalidInstructionData
+
 def entry (input : Ptr) : SolanaM Unit := do
   let n ← Input.numAccounts input
   if n == 2 then
@@ -231,11 +239,7 @@ def entry (input : Ptr) : SolanaM Unit := do
   check (ix.len >= 8)
   let tag ← loadU64 ix.ptr 0
   if tag == 0x286f73997f1625a5 then
-    check (ix.len == 16)
-    requireMargin owner ma pid 6005
-    requireMargin owner other pid 6008
-    requireKeyNe (AccountView.keyPtr ma) (AccountView.keyPtr other) 6008
-    requireKeyEq (m + 10) (p + 10) 6008
+    transferCheck owner ma other pid ix.len
     clear m
     let amount ← loadU64 ix.ptr 8
     move (m + 83) (p + 83) amount

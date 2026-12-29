@@ -48,7 +48,8 @@ theorem send (h : Input s p a b d 16 r) (size : d.dataLen.toNat = 1698)
     (tag : (message s p [a,b,d] 16).take 8 = [165,37,22,127,153,115,111,40]) :
     Agreed s p a b d 16 r (Send s p a b d r) :=
   ⟨BankLinked.send h size room aligned service tag,
-    OwnerSend.receipt ⟨view h,tag,(length ..).trans size,by omega,signerKey h,service⟩
+    OwnerSend.receipt ⟨view h,List.take_of_length_le (by rw [(view h).length];decide),
+      by decide,tag,(length ..).trans size,by omega,signerKey h,service⟩
       (layout h room aligned)⟩
 
 variable {initialized : Prop} (agreement : Agreed s p a b d len r initialized)

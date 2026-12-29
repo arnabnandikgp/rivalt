@@ -52,7 +52,8 @@ theorem send (h : Input s p a b d 16 r) (size : d.dataLen.toNat = 1698)
     (service : MarginService s p a b d 16 r)
     (tag : (message s p [a,b,d] 16).take 8 = [165,37,22,127,153,115,111,40]) :
     Agrees s p a b d 16 r :=
-  OwnerSend.decisions ⟨view h,tag,(length ..).trans size,by omega,signerKey h,service⟩
+  OwnerSend.decisions ⟨view h,List.take_of_length_le (by rw [(view h).length];decide),
+      by decide,tag,(length ..).trans size,by omega,signerKey h,service⟩
     (layout h room aligned)
 
 end Program.BankLinked

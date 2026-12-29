@@ -67,6 +67,38 @@ theorem extra (o m ip pid ix len tag : Ptr) : BankExtra.Denied (OwnerWire.extraC
   apply BankExtra.thenDenied (BankChildTrace.arguments _ _ _)
   exact fun _ state => ⟨_,state,rfl,rfl⟩
 
+theorem different (p q code : Ptr) : BankTrace.Silent (requireKeyNe p q code) := by
+  unfold requireKeyNe
+  apply BankTrace.bind
+  · intro s
+    unfold pubkeyEq
+    simp only [Bind.bind,SolanaM.bind,rawLoadU64]
+    split
+    · rfl
+    simp only [SolanaM.bind,rawLoadU64]
+    split
+    · rfl
+    simp only [SolanaM.bind,rawLoadU64]
+    split <;> rfl
+  exact fun _ => BankTrace.require _ _
+
+theorem surplus (o m d pid len : Ptr) : BankExtra.Denied (OwnerWire.extraTransfer o m d pid len) := by
+  simp only [OwnerWire.extraTransfer,Owner.transferCheck,GovernRole.assoc]
+  apply BankExtra.thenDenied (BankTrace.original _ _)
+  intro
+  apply BankExtra.thenDenied (BankTrace.signature _ _)
+  intro
+  apply BankExtra.thenDenied (BankChecks.margin _ _ _ _)
+  intro
+  apply BankExtra.thenDenied (BankChecks.margin _ _ _ _)
+  intro
+  apply BankExtra.thenDenied (different _ _ _)
+  intro
+  apply BankExtra.thenDenied (BankTrace.key _ _ _)
+  intro
+  apply BankExtra.thenDenied (BankTrace.require _ _)
+  exact fun _ state => ⟨_,state,rfl,rfl⟩
+
 theorem denied (env : BankOwner.Environment s p xs len r)
     (size : 8 ≤ len) (tag : triple ((message s p xs len).take 8)) (wrong : xs.length ≠ 3) :
     Refused s p := by
@@ -86,6 +118,10 @@ theorem denied (env : BankOwner.Environment s p xs len r)
   split
   · obtain ⟨code,u,err,quiet⟩ := extra (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
       (OwnerPair.program p xs len) (afterAccsPtr p xs+8) len (s.readU64 (afterAccsPtr p xs+8)) s
+    exact ⟨_,_,err,quiet,by rw [err];rfl⟩
+  split
+  · obtain ⟨code,u,err,quiet⟩ := surplus (accPtr p xs 0) (accPtr p xs 1) (accPtr p xs 2)
+      (OwnerPair.program p xs len) len s
     exact ⟨_,_,err,quiet,by rw [err];rfl⟩
   rw [BankCount.other env.wire n wrong]
   exact ⟨_,_,rfl,rfl,rfl⟩
