@@ -38,7 +38,7 @@ decreasing_by
 
 theorem deposit (x : Slots) (n : Ptr) (s : SvmState) :
     CashSigned.remaining x.m x.tok n false s = .err 2040 s ∨
-    CashSigned.remaining x.m x.tok n false s = .ok () s := by
+    CashSigned.remaining x.m x.tok n false s = .ok 0 s := by
   rw [CashSigned.remaining]
   by_cases nine : n = 9
   · subst n;exact .inr rfl
@@ -48,17 +48,17 @@ theorem deposit (x : Slots) (n : Ptr) (s : SvmState) :
   · rw [bad];exact .inl rfl
   · rw [good];exact .inr rfl
 
-theorem move (x : Slots) (amount count : Ptr) (w : Bool) :
-    Cash.move x.o x.d x.m x.l x.mint x.auth x.v x.w x.tok x.pid amount count w =
+theorem move (x : Slots) (amount count : Ptr) (w : Bool) (extra : Ptr) :
+    Cash.move x.o x.d x.m x.l x.mint x.auth x.v x.w x.tok x.pid amount count w extra =
     (do
       CashWitness.choose x amount count w
-      CashRoute.scalar x amount w : SolanaM Unit) := by
+      if extra == 0 then CashRoute.scalar x amount w else SolanaM.require false 6028 : SolanaM Unit) := by
   have branch (test : Prop) [Decidable test] (a b : SolanaM Unit) (k : Unit → SolanaM Unit) :
       ((if test then a else b) >>= k) = (if test then a >>= k else b >>= k) := by
     by_cases h : test <;> simp [h]
-  cases w <;> simp only [Cash.move,CashWitness.choose,CashRoute.portfolio,branch,CashRoute.scalar,
+  cases w <;> by_cases eq : extra = 0 <;> simp only [Cash.move,CashWitness.choose,CashRoute.portfolio,branch,CashRoute.scalar,
     checkTokens,CashRoute.complete,CashTail.tail,CashFields.movement,CashPlan.delta,CashPlan.expected,
-    CashRoute.transfer,Bool.false_eq_true,ite_false,ite_true,GovernRole.assoc] <;> rfl
+    CashRoute.transfer,beq_iff_eq,eq,beq_self_eq_true,Bool.false_eq_true,ite_false,ite_true,GovernRole.assoc] <;> rfl
 
 theorem amount (h : BankObserved.Input s p xs len) (wide : 16 ≤ len.toNat)
     (f : Frame s t used) :

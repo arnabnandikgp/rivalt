@@ -162,6 +162,7 @@ type Case = {
   cashCount?: number;
   repeat?: number;
   repeatCount?: number;
+  insertAt?: number;
   moveLength?: number;
   direction?: number;
   carryRetirement?: "save" | "read";
@@ -1506,6 +1507,17 @@ if (cashLayouts) {
             contextExtra ? 6028 : repeat < 9 ? 2040 : 6008,
           );
         }
+        // Move each single surplus read-only prefix key across the tail.
+        // The cases above already cover the gap after the last witness.
+        for (const repeat of [0, 1, 4, 5, 8]) {
+          for (let insertAt = 9; insertAt < 9 + 3 * count; insertAt++) {
+            add(
+              ["occupied", count, "insert", repeat, insertAt].join("-"),
+              { count, repeat, insertAt, rolledBack: count },
+              6028,
+            );
+          }
+        }
         // Each active position contributes three distinct witnesses.
         for (const repeatCount of [2, 58, 59, 62, 65]) {
           add(
@@ -1981,12 +1993,14 @@ async function compare(t: Case) {
       return { ...expanded, accounts: expanded.accounts!.slice(0, t.cashCount) };
     if (t.repeat !== undefined) {
       const accounts = expanded.accounts!;
+      const at = t.insertAt ?? accounts.length;
       return {
         ...expanded,
         accounts: [
-          ...accounts,
+          ...accounts.slice(0, at),
           ...Array.from({ length: (t.repeatCount ?? 1) - 1 }, () => accounts[1]),
           accounts[t.repeat],
+          ...accounts.slice(at),
         ],
       };
     }
@@ -2403,7 +2417,7 @@ const external = results.filter(
 );
 assert.equal(external.length + ownerResults.length, results.length);
 if (cashLayouts) {
-  assert.equal(results.length, 193);
+  assert.equal(results.length, 238);
   assert.equal(results.filter((r) => !r.error).length, 10);
   assert(results.every((r) => r.leanCu > 0));
 } else if (attachmentOnly) {

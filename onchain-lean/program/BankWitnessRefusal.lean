@@ -31,7 +31,7 @@ include h first busy
 
 theorem necessary (ok : CashSigned.entry p s = .ok () post) :
     NoWriter keys xs.length ∧ BankWitnessKeys.Distinct keys xs.length := by
-  obtain ⟨clean,_,distinct,t,_,⟨fit,_,pre⟩,_⟩ := BankWithdrawalLimit.occupied h busy ok
+  obtain ⟨clean,_,distinct,_,t,_,⟨fit,_,pre⟩,_⟩ := BankWithdrawalLimit.occupied h busy ok
   have sh := checked h.wire (by have := h.room;omega) fit.1 pre
   exact ⟨(BankCashAliases.clean first h.canonical fit sh).mp clean,
     (BankWitnessKeys.keysMatch first h.canonical fit.2).mp distinct⟩

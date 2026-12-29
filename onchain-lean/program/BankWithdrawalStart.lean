@@ -19,9 +19,9 @@ variable {a : Raw} {count : Ptr}
 def idle (a : Raw) := word a (154+96*Wire.read a.data 150 4) = 0
 
 def run (x : Slots) (n count : Ptr) : SolanaM Unit := do
-  CashSigned.remaining x.m x.tok count true
+  let extra ← CashSigned.remaining x.m x.tok count true
   portfolio x n count
-  scalar x n true
+  if extra == 0 then scalar x n true else SolanaM.require false 6028
 
 theorem active (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
     (busy : ¬ idle a) (count n : Ptr) : run x n count t = .err 6042 t := by
@@ -31,7 +31,7 @@ theorem active (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
     simp [SolanaM.require,busy];rfl
   by_cases nine : count = 9
   · subst count
-    have zero : CashSigned.remaining x.m x.tok 9 true t = .ok () t := rfl
+    have zero : CashSigned.remaining x.m x.tok 9 true t = .ok 0 t := rfl
     rw [run,SetupDispatch.advance _ zero]
     simp only [portfolio,Bind.bind,SolanaM.bind,loadU32,rawLoadU32,loadU64,rawLoadU64,
       UInt64.mul_comm _ 96,im.session,no]
@@ -41,7 +41,7 @@ theorem active (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
 theorem scan (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
     (free : idle a) (empty : Clear a) (many : count ≠ 9) :
     CashSigned.remaining x.m x.tok count true t = .err 2040 t ∨
-    CashSigned.remaining x.m x.tok count true t = .ok () t := by
+    CashSigned.remaining x.m x.tok count true t = .ok 0 t := by
   have eq := im.session.trans free
   simp only [CashSigned.remaining,bne_iff_ne.mpr many,ite_true,Bind.bind,SolanaM.bind,
     loadU32,rawLoadU32,loadU64,rawLoadU64,UInt64.mul_comm _ 96,eq,beq_self_eq_true,
@@ -50,14 +50,14 @@ theorem scan (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
   · rw [bad];exact .inl rfl
   · have flat := CashFlat.decision im free
     rw [(CashFlat.clear _).mpr empty] at flat
-    have pass : CashSigned.witnesses x.m x.tok count t = .ok () t := by
+    have pass : CashSigned.witnesses x.m x.tok count t = .ok 0 t := by
       unfold CashSigned.witnesses
       split
       · simp only [Bind.bind,SolanaM.bind,loadU32,rawLoadU32,flat]
         rfl
       · rfl
     simp only [good,pass]
-    exact .inr rfl
+    exact .inr trivial
 
 theorem clear (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
     (empty : Clear a) (many : count ≠ 9) (n : Ptr) :

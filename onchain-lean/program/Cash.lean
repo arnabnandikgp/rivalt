@@ -176,7 +176,7 @@ remaining accounts. A supplied witness cannot select the portfolio path. -/
   vaultKeys auth vault mint pid d
 
 @[inline] def move (owner domain margin ledger mint auth vault wallet token pid n count : Ptr)
-    (withdraw : Bool) : SolanaM Unit := do
+    (withdraw : Bool) (extra : Ptr := 0) : SolanaM Unit := do
   let d := AccountView.dataPtr domain
   let m := AccountView.dataPtr margin
   let l := AccountView.dataPtr ledger
@@ -195,20 +195,25 @@ remaining accounts. A supplied witness cannot select the portfolio path. -/
       Collect.cross ctx m l n slots
   else
     SolanaM.require (count == 9) 6000
-  admit m l v n withdraw
-  let old ← loadU64 v 64
-  if withdraw then
-    pay token vault mint wallet auth n d
+  -- Prefix aliases are surplus. Preserve provisional collection events
+  -- before refusing, and never include them in the token call.
+  if extra == 0 then
+    admit m l v n withdraw
+    let old ← loadU64 v 64
+    if withdraw then
+      pay token vault mint wallet auth n d
+    else
+      issue token wallet mint vault owner n 0 0
+    tokenRecord vault token mint auth
+    tokenRecord wallet token mint owner
+    if withdraw then
+      commit margin l v (0 - n) (old - n)
+      movement margin margin wallet n 1
+    else
+      commit margin l v n (old + n)
+      movement margin wallet margin n 0
   else
-    issue token wallet mint vault owner n 0 0
-  tokenRecord vault token mint auth
-  tokenRecord wallet token mint owner
-  if withdraw then
-    commit margin l v (0 - n) (old - n)
-    movement margin margin wallet n 1
-  else
-    commit margin l v n (old + n)
-    movement margin wallet margin n 0
+    SolanaM.require false 6028
 
 /-- The original exact-width component is retained for the direct and
 occupied receipts. CashSigned selects the complete signed entry. -/

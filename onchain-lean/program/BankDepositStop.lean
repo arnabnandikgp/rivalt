@@ -41,9 +41,9 @@ def Failure (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len code : P
 
 theorem extra (x : Slots) (many : 9 < xs.length) (bound : xs.length < 2^64)
     (bad : (do
-      CashSigned.remaining x.m x.tok (UInt64.ofNat xs.length) false
+      let extra ← CashSigned.remaining x.m x.tok (UInt64.ofNat xs.length) false
       CashWitness.choose x n (UInt64.ofNat xs.length) false
-      CashRoute.scalar x n false : SolanaM Unit) t = .err code post) :
+      if extra == 0 then CashRoute.scalar x n false else SolanaM.require false 6028 : SolanaM Unit) t = .err code post) :
     (code = 2040 ∨ code = 6000) ∧ post = t := by
   have ne : UInt64.ofNat xs.length ≠ 9 := by
     intro eq

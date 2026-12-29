@@ -392,7 +392,11 @@ run_cmd do
             `BankWithdrawalReady,`BankWithdrawalTerms,`BankWithdrawalAccept,
             `BankWithdrawalStop,`BankWithdrawalRefusal,`BankWithdrawalOccupied,
             `BankCashUnique,`BankCashUniqueScan,`BankCashUniquePass,
-            `BankWitnessKeys,`BankWitnessRefusal].contains mod do continue
+            `BankWitnessKeys,`BankWitnessRefusal,
+            `BankWitnessFlag,`BankWitnessOriginal,`BankWitnessFailure,
+            `BankWithdrawalDecision,`BankWithdrawalMeta,`BankWithdrawalTail,
+            `BankWithdrawalFrame,`BankWithdrawalFront,`BankWithdrawalReadback,
+            `BankWithdrawalSigned,`BankWithdrawalDispatch].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2398,8 +2402,20 @@ run_cmd do
       ``Program.BankCashUnique.shifted,``Program.BankCashUnique.unused,
       ``Program.BankCashUnique.skip,``Program.BankCashUnique.record,
       ``Program.BankCashUniqueScan.outcome,``Program.BankCashUniqueScan.original,
+      ``Program.BankCashUniquePass.none,``Program.BankCashUniquePass.required,
       ``Program.BankCashUniquePass.pass,``Program.BankWitnessKeys.earliest,
       ``Program.BankWitnessKeys.referenced,``Program.BankWitnessKeys.keysMatch,
       ``Program.BankWitnessRefusal.necessary,``Program.BankWitnessRefusal.refused,
-      ``Program.BankWitnessRefusal.early] do
+      ``Program.BankWitnessRefusal.early,
+      ``Program.BankWitnessFlag.nil,``Program.BankWitnessFlag.skip,
+      ``Program.BankWitnessFlag.marked,``Program.BankWitnessOriginal.distinct,
+      ``Program.BankWitnessOriginal.required,``Program.BankWitnessOriginal.refused,
+      ``Program.BankWitnessFailure.failed,``Program.BankWithdrawalDecision.occupied,
+      ``Program.BankWithdrawalDecision.decision,``Program.BankWithdrawalDecision.failed,
+      ``Program.BankWithdrawalDecision.refused,``Program.BankWithdrawalMeta.credit,
+      ``Program.BankWithdrawalMeta.loop,``Program.BankWithdrawalMeta.prepare,
+      ``Program.BankWithdrawalTail.segmentRead,``Program.BankWithdrawalFrame.preserved,
+      ``Program.BankWithdrawalFront.front,``Program.BankWithdrawalReadback.readback,
+      ``Program.BankWithdrawalSigned.committed,``Program.BankWithdrawalSigned.complete,
+      ``Program.BankWithdrawalDispatch.settled] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

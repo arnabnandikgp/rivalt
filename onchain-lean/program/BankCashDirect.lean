@@ -39,18 +39,18 @@ theorem route :
     have eq := BankCashScan.amount h.wire wide ((admission h (by omega) sh).frame _ pre)
     exact congrArg (fun a => SvmStep.ok a t) eq
   have skip : CashSigned.remaining (layout p xs len).m (layout p xs len).tok 9 w =
-      (pure () : SolanaM Unit) := rfl
+      (pure 0 : SolanaM Ptr) := rfl
   rw [BankCashWire.route h.wire h.selector (by constructor <;> omega),cnt,
     show UInt64.ofNat 9 = 9 by rfl,body,good,skip]
   simp only [BankCashScan.move (layout p xs len),bind_ok_iff,OwnerContext.one,pure_ok_iff,true_and,exists_eq_left]
   constructor
-  · rintro ⟨u,pre,z,t,read,v,path,rest⟩
+  · rintro ⟨u,pre,z,t,read,_,_,⟨rfl,rfl⟩,v,path,rest⟩
     rw [last u pre] at read
     cases read
     rw [pass _ pre] at path
     cases path
     exact ⟨_,pre,rest⟩
   · rintro ⟨u,pre,rest⟩
-    exact ⟨u,pre,_,_,last u pre,_,pass _ pre,rest⟩
+    exact ⟨u,pre,_,_,last u pre,0,u,⟨rfl,rfl⟩,_,pass _ pre,rest⟩
 
 end Program.BankCashDirect

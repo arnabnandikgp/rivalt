@@ -16,8 +16,10 @@ def seek (cursor key n : Ptr) : SolanaM Ptr := do
     return 0
   else
     let p ← inputAddr cursor 88
-    requireNonDup p 6008
-    if ← pubkeyEq (AccountView.keyPtr p) key then return n
+    -- An eight-byte alias of a prefix account has no key of its own.
+    -- Advance past it without setting a bit in the witness mask.
+    if (← rawLoadU8 p) == ABI.nonDupMarker then
+      if ← pubkeyEq (AccountView.keyPtr p) key then return n
     let next ← AccountView.nextPassed p
     seek next key (n-1)
 termination_by n.toNat

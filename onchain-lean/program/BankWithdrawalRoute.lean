@@ -20,10 +20,10 @@ variable (h : Profile s p xs len r keys true)
 
 theorem sequence (x : Slots) (n count : Ptr) :
     (do
-      CashSigned.remaining x.m x.tok count true
-      Cash.move x.o x.d x.m x.l x.mint x.auth x.v x.w x.tok x.pid n count true : SolanaM Unit) =
+      let extra ← CashSigned.remaining x.m x.tok count true
+      Cash.move x.o x.d x.m x.l x.mint x.auth x.v x.w x.tok x.pid n count true extra : SolanaM Unit) =
     BankWithdrawalStart.run x n count := by
-  rw [BankCashScan.move x]
+  simp only [BankCashScan.move x]
   rfl
 
 include h

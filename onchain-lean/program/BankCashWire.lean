@@ -65,8 +65,8 @@ def body (x : Slots) (len count : Ptr) (w : Bool) : SolanaM Unit := do
   inspect x
   SolanaM.require (len >= 16) Err.invalidInstructionData
   let n ← loadU64 x.msg 8
-  CashSigned.remaining x.m x.tok count w
-  Cash.move x.o x.d x.m x.l x.mint x.auth x.v x.w x.tok x.pid n count w
+  let extra ← CashSigned.remaining x.m x.tok count w
+  Cash.move x.o x.d x.m x.l x.mint x.auth x.v x.w x.tok x.pid n count w extra
 
 theorem accounts (x : Slots) :
     Cash.accounts x.o x.d x.m x.l x.mint x.auth x.v x.w x.tok x.pid = inspect x := by

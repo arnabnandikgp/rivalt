@@ -38,7 +38,7 @@ theorem failed (err : CashSigned.entry p s = .err code post) : Failure s p xs le
   rw [BankWithdrawalRoute.route c.toProfile fit wide pre] at err
   have view := BankWithdrawalRoute.margin c.toProfile fit.1 pre
   by_cases nine : xs.length = 9
-  · have one : CashSigned.remaining (layout p xs len).m (layout p xs len).tok 9 true t = .ok () t := rfl
+  · have one : CashSigned.remaining (layout p xs len).m (layout p xs len).tok 9 true t = .ok 0 t := rfl
     have two : portfolio (layout p xs len) (units s p xs len) 9 t = .ok () t := by
       rw [CashWitness.portfolioClear view empty];rfl
     rw [nine,show UInt64.ofNat 9 = 9 by rfl,BankWithdrawalStart.run,

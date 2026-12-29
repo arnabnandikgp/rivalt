@@ -25,11 +25,22 @@ open BankCashUniqueScan
 def ValidTail (a : Raw) (xs : List SerializedAccSpec) :=
   Clear a ∨ 73 < xs.length ∨ BankCashUniqueScan.Distinct xs
 
+noncomputable def flag (a : Raw) (xs : List SerializedAccSpec) : Ptr :=
+  if Clear a ∨ 73 < xs.length then 0 else BankWitnessFlag.extra xs 8 (xs.length-9) 0
+
+theorem none (a : Raw) (full : BankWitnessFlag.Full xs 8 (xs.length-9)) :
+    flag a xs = 0 := by
+  simp [flag,BankWitnessFlag.extra,full]
+
+theorem required (busy : ¬ Clear a) (cap : xs.length ≤ 73) :
+    flag a xs = 0 ↔ BankWitnessFlag.Full xs 8 (xs.length-9) := by
+  simp [flag,busy,Nat.not_lt.mpr cap,BankWitnessFlag.extra]
+
 theorem pass (h : BankObserved.Input s p xs len) (f : Frame s t used)
     (lo : 9 ≤ xs.length) (im : OwnerProof.MarginImage t (AccountView.dataPtr x.m) a)
     (tok : x.tok = accPtr p xs 8) (free : BankWithdrawalStart.idle a) :
     CashSigned.witnesses x.m x.tok (UInt64.ofNat xs.length) t =
-      if _ : ValidTail a xs then .ok () t else .err 6008 t := by
+      if _ : ValidTail a xs then .ok (flag a xs) t else .err 6008 t := by
   have exactLen : (UInt64.ofNat xs.length).toNat = xs.length := by
     rw [UInt64.toNat_ofNat',Nat.mod_eq_of_lt h.wire.lenLt64]
   have good : (UInt64.ofNat xs.length ≤ 73) ↔ xs.length ≤ 73 := by
@@ -40,7 +51,7 @@ theorem pass (h : BankObserved.Input s p xs len) (f : Frame s t used)
   · rw [ite_eq_left (good.mpr cap)]
     simp only [Bind.bind,SolanaM.bind,loadU32,rawLoadU32,CashFlat.decision im free]
     by_cases flat : Clear a
-    · rw [dite_eq_left (show ValidTail a xs from .inl flat),(CashFlat.clear a).mpr flat]
+    · rw [dite_eq_left (show ValidTail a xs from .inl flat),(CashFlat.clear a).mpr flat,flag,ite_eq_left (show Clear a ∨ 73 < xs.length from .inl flat)]
       rfl
     have off : Venue.Owner.clear a = false :=
       Bool.eq_false_iff.mpr (fun t => flat ((CashFlat.clear _).mp t))
@@ -56,6 +67,7 @@ theorem pass (h : BankObserved.Input s p xs len) (f : Frame s t used)
       have done := outcome (seen := 0) h f bound
       unfold BankCashUniqueScan.Distinct at d
       rw [dite_eq_left d] at done
+      rw [flag,ite_eq_right (not_or.mpr ⟨flat,Nat.not_lt.mpr cap⟩)]
       exact done
     · rw [dite_eq_right (fun a => d (eq.mp a))]
       have done := outcome (seen := 0) h f bound
@@ -63,7 +75,7 @@ theorem pass (h : BankObserved.Input s p xs len) (f : Frame s t used)
       rw [dite_eq_right d] at done
       exact done
   rw [ite_eq_right (fun le => cap (good.mp le)),dite_eq_left (show ValidTail a xs from
-    .inr (.inl (Nat.lt_of_not_ge cap)))]
+    .inr (.inl (Nat.lt_of_not_ge cap))),flag,ite_eq_left (show Clear a ∨ 73 < xs.length from .inr (Nat.lt_of_not_ge cap))]
   rfl
 
 end Program.BankCashUniquePass

@@ -27,9 +27,9 @@ decreasing_by
 For witness slots an index of nine or more points into the witness
 list. Earlier indices need a mask because a prefix key may appear
 once in the list. The writer check takes precedence over this pass. -/
-def unique (cursor remaining seen : Ptr) : SolanaM Unit := do
+def unique (cursor remaining seen : Ptr) : SolanaM Ptr := do
   if h : remaining = 0 then
-    return ()
+    return if seen == 0 then 0 else 1
   else
     let next ← AccountView.nextCursor cursor
     let i ← rawLoadU8 next
@@ -48,21 +48,22 @@ decreasing_by
   · omega
   · exact UInt64.le_iff_toNat_le.mpr (by rw [one]; omega)
 
-@[noinline] def witnesses (margin token count : Ptr) : SolanaM Unit := do
+@[noinline] def witnesses (margin token count : Ptr) : SolanaM Ptr := do
   if count <= 73 then
     let m := AccountView.dataPtr margin
     if (← Cash.flat m (← loadU32 m 150).toUInt64) == 0 then
-      unique token (count-9) 0
+      return ← unique token (count-9) 0
+  return 0
 
-@[noinline] def remaining (margin token count : Ptr) (withdraw : Bool) : SolanaM Unit := do
+@[noinline] def remaining (margin token count : Ptr) (withdraw : Bool) : SolanaM Ptr := do
   if count != 9 then
     if withdraw then
       let m := AccountView.dataPtr margin
       let slots := (← loadU32 m 150).toUInt64
       SolanaM.require ((← loadU64 m (154 + slots * 96)) == 0) 6042
     let _ ← scan token (count-9)
-    if withdraw then witnesses margin token count
-    return ()
+    if withdraw then return ← witnesses margin token count
+  return 0
 
 def entry (input : Ptr) : SolanaM Unit := do
   let count ← Input.numAccounts input
@@ -76,7 +77,7 @@ def entry (input : Ptr) : SolanaM Unit := do
   Cash.accounts owner domain margin ledger mint auth vault wallet token pid
   SolanaM.require (ix.len >= 16) Err.invalidInstructionData
   let n ← loadU64 ix.ptr 8
-  remaining margin token count withdraw
-  Cash.move owner domain margin ledger mint auth vault wallet token pid n count withdraw
+  let extra ← remaining margin token count withdraw
+  Cash.move owner domain margin ledger mint auth vault wallet token pid n count withdraw extra
 
 end Program.CashSigned

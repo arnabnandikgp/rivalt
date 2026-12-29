@@ -68,7 +68,7 @@ theorem failed (wide : 16 ≤ len.toNat) (err : CashSigned.entry p s = .err code
   rw [dite_eq_left (BankCashRemaining.original c.witnesses.original)] at scan
   have fit' : Fits xs := ⟨fit.1,by have := fit.2;omega⟩
   rw [BankWithdrawalRoute.route c.toProfile fit' wide pre,BankWithdrawalStart.run,
-    SetupDispatch.advance _ scan] at err
+    SetupDispatch.advance _ scan,ite_eq_left (by rfl)] at err
   cases op : portfolio (layout p xs len) (units s p xs len) (UInt64.ofNat xs.length) t with
   | err q z =>
     simp only [Bind.bind,SolanaM.bind,op] at err

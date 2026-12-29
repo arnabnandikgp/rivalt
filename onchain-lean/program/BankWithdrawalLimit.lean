@@ -40,6 +40,7 @@ theorem tooMany (a : Raw) (im : OwnerProof.MarginImage t (AccountView.dataPtr x.
 theorem occupied (h : Profile s p xs len r keys true)
     (busy : ¬ Clear (dataRows s p xs).m) (ok : CashSigned.entry p s = .ok () post) :
     Clean xs ∧ xs.length ≤ 73 ∧ BankCashUniqueScan.Distinct xs ∧
+    BankWitnessFlag.Full xs 8 (xs.length-9) ∧
     ∃ t u, BankWithdrawalPrefix.Reached s p xs len t ∧
       portfolio (layout p xs len) (units s p xs len) (UInt64.ofNat xs.length) t = .ok () u ∧
       scalar (layout p xs len) (units s p xs len) true u = .ok () post := by
@@ -58,12 +59,17 @@ theorem occupied (h : Profile s p xs len r keys true)
       rw [dite_eq_right (fun h => invalid (h rfl))] at scan
       simp only [Bind.bind,SolanaM.bind,scan] at ok
       contradiction
-    rw [dite_eq_left (fun _ => valid)] at scan
+    rw [dite_eq_left (fun _ => valid),ite_eq_left rfl] at scan
     rw [SetupDispatch.advance _ scan,bind_ok_iff,OwnerContext.one] at ok
     obtain ⟨u,op,tail⟩ := ok
     suffices limit : xs.length ≤ 73 by
       have fresh := (valid.resolve_left busy).resolve_left (Nat.not_lt.mpr limit)
-      exact ⟨clean,limit,fresh,t,u,⟨fit,wide,pre⟩,op,tail⟩
+      by_cases flag : BankCashUniquePass.flag (dataRows s p xs).m xs = 0
+      · rw [ite_eq_left (beq_iff_eq.mpr flag)] at tail
+        exact ⟨clean,limit,fresh,(BankCashUniquePass.required busy limit).mp flag,t,u,
+          ⟨fit,wide,pre⟩,op,tail⟩
+      · rw [ite_eq_right (by simp [flag])] at tail
+        contradiction
     apply Nat.le_of_not_gt
     intro too
     have high : 64 < (UInt64.ofNat xs.length-9).toNat := by

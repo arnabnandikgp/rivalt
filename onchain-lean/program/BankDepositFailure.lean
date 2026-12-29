@@ -49,8 +49,8 @@ theorem failed (h : Contract s p xs len r keys false)
       have read : loadU64 (layout p xs len).msg 8 t = .ok (units s p xs len) t :=
         congrArg (fun a => SvmStep.ok a t)
           (BankCashScan.amount h.wire wide ((admission h.toProfile fit.1 sh).frame _ step))
-      rw [SetupDispatch.advance _ length,SetupDispatch.advance _ read,
-        BankCashScan.move (layout p xs len)] at err
+      rw [SetupDispatch.advance _ length,SetupDispatch.advance _ read] at err
+      simp only [BankCashScan.move (layout p xs len)] at err
       refine .inr ⟨wide,?_⟩
       by_cases cnt : xs.length = 9
       · rw [cnt] at err

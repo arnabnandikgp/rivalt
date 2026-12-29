@@ -31,8 +31,8 @@ theorem single (h : Entry s p x) (key : AccountImage.KeyAt s q k) (pos : n ≠ 0
       else Collect.seek (following p x) q (n-1) s := by
   have valid : inputAddr p 88 s = .ok p s := inputAddr_ok h.low
     (by have := h.high;rw [show (88:Ptr).toNat = 88 by rfl];omega) s
-  have marker : requireNonDup p 6008 s = .ok () s :=
-    (requireNonDup_ok_iff ..).mpr ⟨h.marker,rfl⟩
+  have marker : rawLoadU8 p s = .ok ABI.nonDupMarker s :=
+    congrArg (fun a => SvmStep.ok a s) h.marker
   have same : pubkeyEq (AccountView.keyPtr p) q s = .ok (x.account.key == k) s := by
     apply (pubkeyEq_ok_iff ..).mpr
     refine ⟨?_,rfl⟩
@@ -41,7 +41,7 @@ theorem single (h : Entry s p x) (key : AccountImage.KeyAt s q k) (pos : n ≠ 0
     rw [AccountView.nextPassed_bind]
     simp only [Bind.bind,SolanaM.bind,valid,advance h]
   rw [Collect.seek,dite_eq_right pos]
-  simp only [Bind.bind,SolanaM.bind,valid,marker,same]
+  simp only [Bind.bind,SolanaM.bind,valid,marker,beq_self_eq_true,ite_true,same]
   split
   · rfl
   · simp only [SolanaM.bind,step]

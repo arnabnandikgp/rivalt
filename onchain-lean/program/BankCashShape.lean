@@ -68,7 +68,7 @@ theorem nine (h : BankObserved.Input s p xs len) (tag : Selector s p xs len fals
   simp only [route h tag cnt,body,BankCashScan.move (layout p xs len)] at ok
   simp only [CashWitness.choose,Bool.false_eq_true,ite_false,bind_ok_iff,OwnerContext.one,
     require_ok_iff,beq_iff_eq] at ok
-  obtain ⟨_,_,_,_,_,_,_,_,_,_,⟨num,_⟩,_⟩ := ok
+  obtain ⟨_,_,_,_,_,_,_,_,_,_,_,⟨num,_⟩,_⟩ := ok
   have eq := congrArg UInt64.toNat num
   rw [UInt64.toNat_ofNat',Nat.mod_eq_of_lt h.wire.lenLt64] at eq
   exact eq
