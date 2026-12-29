@@ -46,7 +46,7 @@ fi
 (
   export LEAN_PATH="$build_path"
   "$bin/lean-svm" build OwnerWire Program.OwnerWire.entry --certify -o "$out/owner.so"
-  "$bin/lean-svm" build Govern Program.Govern.entry --certify -o "$out/govern.so"
+  "$bin/lean-svm" build GovernWire Program.GovernWire.entry --certify -o "$out/govern.so"
   "$bin/lean-svm" build Create Program.Create.entry --certify -o "$out/create.so"
   "$bin/lean-svm" build Register Program.Register.entry --certify -o "$out/register.so"
   "$bin/lean-svm" build Observe Program.Observe.entry --certify -o "$out/observe.so"
@@ -73,6 +73,10 @@ for suite in child-suffix child-extra child-layouts movement-arguments transfer-
 done
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" --governance \
   | tee "$out/governance.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" --governance-prefixes \
+  | tee "$out/governance-prefixes.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" --governance-layouts \
+  | tee "$out/governance-layouts.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" \
   --revisions "$out/observe.so" "$out/activate.so" | tee "$out/revisions.log"
 node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/activate.so" --activation \
@@ -89,9 +93,10 @@ if [[ ${3:-} == --kernel ]]; then
   cd "$compiler"
   export LEAN_PATH="$build_path"
   failed=0
-  for mod in OwnerWire Govern Create Register Observe Activate Fund Cash Release; do
+  for mod in OwnerWire GovernWire Create Register Observe Activate Fund Cash Release; do
     name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
     if [[ $mod == OwnerWire ]]; then name=owner; fi
+    if [[ $mod == GovernWire ]]; then name=govern; fi
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
       >"$out/$name.diag" 2>&1 || failed=1
     "$bin/lean-svm" certify "$mod" "Program.$mod.entry" --so "$out/$name.so" --kernel-proof \

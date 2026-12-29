@@ -1,4 +1,5 @@
 import Venue.Activation
+import Venue.GovernArgs
 import Venue.Release
 import Venue.FundingWire
 import Venue.OwnerFault
@@ -123,7 +124,7 @@ def run (f : Family) (i : Inputs) (ix : Bytes) (xs : List Raw) : Report :=
   | .owner =>
     let (ok,post,events) := OwnerContract.receipt e.runtime e.clock ix xs
     ⟨ok,post,events,none⟩
-  | .governance => finish xs (Governance.dispatch e ix xs)
+  | .governance => finish xs (Governance.dispatch e (GovernArgs.arguments ix) xs)
   | .creation => finish xs ((Creation.dispatch e ix xs).map fun post => (post,[]))
   | .registry => finish xs (Registry.dispatch e i.digest ix xs)
   | .activation => finish xs (Activation.dispatch e ix xs)

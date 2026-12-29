@@ -12,9 +12,14 @@ open BankRetain BankRegion BankWidth OwnerEvents
 variable {x y z : Raw} {event : Bytes} {writes : Nat → Prop}
 open BankGovern
 
-theorem role (h : BankAccess.Role s p xs e) :
-    Result s p xs 16 e (Govern.entry p s) := by
+theorem role (h : BankAccess.Role s p xs len e) :
+    Result s p xs len e (Govern.entry p s) := by
   have agree := GovernRenew.receipt (BankAccess.link h)
+  have payload : GovernArgs.arguments (message s p xs len) = (message s p xs len).take 16 := by
+    unfold GovernArgs.arguments
+    rw [h.tag]
+    rfl
+  rw [← payload] at agree
   cases step : Govern.entry p s with
   | err code t =>
     rw [step] at agree

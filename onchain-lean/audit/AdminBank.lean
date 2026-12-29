@@ -65,9 +65,16 @@ def fixture (b : Bank) : Except String Json := do
   let input : Engine.Inputs := ⟨e,fun _ _ => none,fun _ _ => ⟨none,none⟩,asKey b.oracle,feed,hash⟩
   let rent : Rent.Schedule := ⟨b.base,b.rate⟩
   let funds := b.funds.map (·.toNat)
-  let some plan := Rent.steps rent r op xs funds | throw "unsupported account context"
-  let some receipt := Rent.finalize rent r xs funds plan (Engine.dispatch input b.ix xs)
-    | throw "rent projection failed"
+  let report := Engine.dispatch input b.ix xs
+  -- No accounts means no rent payer. Preserve the actual governance
+  -- decision so a mistaken acceptance would still fail the comparison.
+  let receipt : Rent.Result ←
+    if op.family = .governance ∧ xs.isEmpty ∧ funds.isEmpty then
+      pure ⟨report,funds,[],[]⟩
+    else do
+      let some plan := Rent.steps rent r op xs funds | throw "unsupported account context"
+      let some projected := Rent.finalize rent r xs funds plan report | throw "rent projection failed"
+      pure projected
   let out := receipt.report
   let post := out.post
   let effects (calls : List Rent.Invocation) := calls.map fun c =>

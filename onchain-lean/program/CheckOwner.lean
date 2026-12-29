@@ -303,7 +303,10 @@ run_cmd do
             `BankSendShape,`BankSendEffect,`BankSendReceipt,
             `BankSendCanonical,`BankSendOrder,
             `BankAttachOrder,`BankAttachShape,`BankAttachEffect,
-            `BankAttachCanonical].contains mod do continue
+            `BankAttachCanonical,
+            `GovernWire,`BankGovWire,`BankGovReject,
+            `BankGovFrame,`BankGovSigned,`BankGovSpec,
+            `BankGovUse].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -1886,5 +1889,24 @@ run_cmd do
       ``Program.BankAttachCanonical.refused,``Program.BankAttachCanonical.complete,
       ``Program.OwnerContext.contextCheck,``Program.OwnerEntry.entryStep,
       ``Program.BankWireThree.market,``Program.BankWireThree.surplusMarket,
-      ``Program.BankChildShape.base] do
+      ``Program.BankChildShape.base,
+      ``Program.BankGovWire.route,``Program.BankGovReject.next,
+      ``Program.BankGovReject.role,``Program.BankGovReject.validation,
+      ``Program.BankGovReject.failure,``Program.BankGovFrame.framed,
+      ``Program.BankGovFrame.pass,``Program.BankGovFrame.success,
+      ``Program.BankGovSigned.quiet,``Program.BankGovSigned.decision,
+      ``Program.BankGovSigned.committed,``Program.BankGovSigned.refused,
+      ``Program.BankGovSigned.complete,``Program.BankGovSpec.payload,
+      ``Program.BankGovSpec.decoded,``Program.BankGovSpec.ordered,
+      ``Program.BankGovSpec.refused,``Program.BankGovSpec.complete,
+      ``Program.BankGovUse.role,``Program.BankGovUse.current,
+      ``Program.BankGovUse.market,``Program.BankGovUse.maintenance,
+      ``Program.BankGovUse.stale,``Program.BankGovUse.activation,
+      ``Program.BankGovUse.repeatEdit,
+      ``Program.GovernGate.takeBytes,
+      ``Program.GovernGate.trim,
+      ``Program.GovernRoute.roleEntry,
+      ``Program.GovernRoute.revisionEntry,
+      ``Program.GovernRoute.marketReady,
+      ``Program.GovernRoute.marketEntry] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

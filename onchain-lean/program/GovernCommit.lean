@@ -1,6 +1,7 @@
 import GovernEmit
 
 namespace Program.GovernCommit
+variable {full : LeanSVM.Ptr}
 open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerImage OwnerScratch OwnerEvents
 open OwnerAdmission (Meta storedAfter metaAfter)
 open GovernInput GovernRoute GovernCheck
@@ -61,11 +62,11 @@ def output (e : Env) (ix : Bytes) (g p d m st a : Raw) (n q : UInt64) : GovernCo
 
 theorem request {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d m st a ix) (z : GovernContract.Result) :
+    (link : Linked s i xs full e g p d m st a ix) (z : GovernContract.Result) :
     GovernContract.Contract e ix [g,p,d,m,st,a] z ↔ Authorized e g p d m st a ∧ Allowed m st a ix ∧
       ∃ n q, Transfer.next (OwnerMove.amount ix) = some n ∧ Transfer.next (word a 230) = some q ∧
       z = output e ix g p d m st a n q := by
-  have len : ix.length = 18 := link.shared.length
+  have len : ix.length = 18 := link.length
   simp only [GovernContract.Contract,GovernContract.Maintenance,link.tag,len,Authorized,Snapshot,seeds,
     Allowed,output,marketBytes,stateBytes,riskBytes,OwnerMove.amount,true_and,and_assoc,Transfer.next_iff]
 
@@ -81,10 +82,10 @@ def Agrees (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (e : Env)
 
 theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d m st a ix) :
+    (link : Linked s i xs full e g p d m st a ix) :
     Agrees s i xs e g p d m st a ix (Govern.entry i s) := by
   rw [route link]
-  cases ok : admit i xs s with
+  cases ok : admit i xs full s with
   | err code t =>
     have no : Authorized e g p d m st a → byte st 50 ≠ 2 := by
       intro auth active
@@ -149,7 +150,7 @@ theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
 
 theorem accepted {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d m st a ix) :
+    (link : Linked s i xs full e g p d m st a ix) :
     GovernProof.Success (Govern.entry i s) ↔ ∃ z, GovernContract.Contract e ix [g,p,d,m,st,a] z := by
   have result := receipt link
   cases step : Govern.entry i s with

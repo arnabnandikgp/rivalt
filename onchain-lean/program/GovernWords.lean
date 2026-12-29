@@ -1,6 +1,7 @@
 import GovernRisk
 
 namespace Program.GovernWords
+variable {full : LeanSVM.Ptr}
 open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerImage OwnerScratch OwnerEvents
 open OwnerAdmission (Meta storedAfter metaAfter)
 open GovernInput GovernRoute GovernCheck
@@ -28,7 +29,7 @@ structure Views (s : SvmState) (mp sp ap ip : Ptr) (m st a : Raw) (ix : Bytes) :
 
 theorem views {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes} {t : SvmState}
-    (link : Linked s i xs e g p d m st a ix) (f : Frame s t 360) :
+    (link : Linked s i xs full e g p d m st a ix) (f : Frame s t 360) :
     Views t (data i xs 3) (data i xs 4) (data i xs 5) (message i xs) m st a ix := by
   have level := f.level
   have above : s.stackSp.toNat ≤ (data i xs 3).toNat := link.shared.market.above
@@ -40,7 +41,7 @@ theorem views {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
   have align := link.aligned
   exact ⟨(after link.shared.market f).bytes,(after link.shared.status f).bytes,
     (after link.account f).bytes,keepInput link.shared.input (by omega) (below f),
-    link.shared.ms,link.shared.ss,link.size,link.shared.length,first,last,
+    link.shared.ms,link.shared.ss,link.size,link.length,first,last,
     by omega,by omega,by omega,by omega⟩
 
 variable {s : SvmState} {mp sp ap ip : Ptr} {m st a : Raw} {ix : Bytes}

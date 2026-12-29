@@ -68,9 +68,14 @@ def context(bank, records, kind):
 def apply(bank, records):
     request = bytes(bank["ix"])
     kind, count, fmt = FORMS[request[:8]]
-    assert len(records) == count
-    args = struct.unpack(fmt, request[8:])
-    context(bank, records, kind)
+    # Account constraints precede argument decoding and the profile guard.
+    require(len(records) >= count, "NotEnoughAccountKeys")
+    declared = dict(bank, accounts=bank["accounts"][:count])
+    context(declared, records[:count], kind)
+    require(len(request) >= 8 + struct.calcsize(fmt), "InvalidInstructionData")
+    require(len(records) == count, 6000)
+    # The signed message can carry a suffix after the selected Borsh tuple.
+    args = struct.unpack_from(fmt, request, 8)
     # The signed fixture uses the same value for the slot and Unix time.
     slot = int(bank["slot"])
     if kind == "role":

@@ -40,7 +40,7 @@ theorem changed {g c d m u : Raw} {ix : Bytes} {logs : List Bytes}
 theorem readback (count : xs.length = 5) (agree : Result s p xs len e (Govern.entry p s))
     (ok : Govern.entry p s = .ok () t) :
     traceOf t = traceOf s ∧
-    Fields (message s p xs len) (row s p xs 3) (row s p xs 4) (row t p xs 3) (row t p xs 4) := by
+    Fields (GovernArgs.arguments (message s p xs len)) (row s p xs 3) (row s p xs 4) (row t p xs 3) (row t p xs 4) := by
   obtain ⟨g,c,d,logs,rule,trace⟩ := BankGovernPost.post agree ok (by omega)
   rw [five count,five count,g,c,d] at rule
   obtain ⟨rfl,fields⟩ := changed rule

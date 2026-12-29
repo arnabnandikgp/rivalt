@@ -70,7 +70,7 @@ theorem revise (m st a ix : Ptr) : QuietError (Govern.revise m st a ix) := by
   apply before (BankQuiet.bump _ _)
   exact fun _ => event _ _ _ _ _
 
-theorem six (p : Ptr) (xs : List SerializedAccSpec) : QuietError (GovernRoute.six p xs) := by
+theorem six (p len : Ptr) (xs : List SerializedAccSpec) : QuietError (GovernRoute.six p len xs) := by
   unfold GovernRoute.six
   apply before (authority _ _ _ _)
   intro

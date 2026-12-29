@@ -12,9 +12,14 @@ open BankRetain BankRegion BankWidth OwnerEvents
 variable {x y z : Raw} {event : Bytes} {writes : Nat → Prop}
 open BankGovern
 
-theorem maintenance (h : BankRisk.Risk s p xs e) :
-    Result s p xs 18 e (Govern.entry p s) := by
+theorem maintenance (h : BankRisk.Risk s p xs len e) :
+    Result s p xs len e (Govern.entry p s) := by
   have agree := GovernCommit.receipt (BankRisk.link h)
+  have payload : GovernArgs.arguments (message s p xs len) = (message s p xs len).take 18 := by
+    unfold GovernArgs.arguments
+    rw [h.tag]
+    rfl
+  rw [← payload] at agree
   cases step : Govern.entry p s with
   | err code t =>
     rw [step] at agree

@@ -35,7 +35,7 @@ theorem pair (many : 5 ≤ xs.length)
     Markets xs (receiver s p xs len) :=
   ⟨field id unique (by omega) r.2.2.2.2.1,field id unique (by omega) r.2.2.2.2.2⟩
 
-theorem body (rule : GovernContract.Contract e (message s p xs len) (records s p xs) out) :
+theorem body (rule : GovernContract.Contract e (GovernArgs.arguments (message s p xs len)) (records s p xs) out) :
     Body xs (receiver s p xs len) := by
   have form := BankAdminForm.contract (len := len) (length ..) rule
   rw [BankTable.count] at form

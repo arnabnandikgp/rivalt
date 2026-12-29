@@ -19,7 +19,7 @@ structure Known (e : Env) (d m a : Raw) : Prop where
 
 def Ready (m a : Raw) := byte a 8 = 7 ∧ field a 75 4 = field m 42 4
 
-variable (h : GovernRisk.Linked s p xs e g c d m u a ix)
+variable (h : GovernRisk.Linked s p xs len e g c d m u a ix)
     (known : Known e d m a)
 include h known
 
@@ -27,9 +27,9 @@ theorem snapshot (yes : Ready m a) : GovernRisk.Snapshot e d m a :=
   ⟨BankSchema.record (width := 243) h.account h.size known.risk yes.1,
     known.domain,known.parent,yes.2,known.boolean,known.writable⟩
 
-theorem inspect (ok : GovernGate.admitted s p xs 18 t) (no : ¬ Ready m a) :
+theorem inspect (ok : GovernGate.admitted s p xs len t) (no : ¬ Ready m a) :
     GovernRisk.inspect (accPtr p xs 2) (accPtr p xs 3) (accPtr p xs 5)
-      (OwnerPair.program p xs 18) t = .err 6004 t := by
+      (OwnerPair.program p xs len) t = .err 6004 t := by
   have f := (GovernGate.images h.shared ok).frame
   have im := after h.account f
   have mi := after h.shared.market f

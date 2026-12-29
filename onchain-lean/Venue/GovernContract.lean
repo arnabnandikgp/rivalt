@@ -128,16 +128,16 @@ theorem all (e : Env) (ix : Bytes) (xs : List Raw) (z : Result) :
 
 theorem committed (i : Engine.Inputs) (ix : Bytes) (xs : List Raw) (z : Result) (op : Engine.Entry)
     (found : Engine.lookup ix = some op) (family : op.family = .governance) :
-    Engine.dispatch i ix xs = ⟨true,z.1,z.2,none⟩ ↔ Contract i.env ix xs z := by
+    Engine.dispatch i ix xs = ⟨true,z.1,z.2,none⟩ ↔ Contract i.env (GovernArgs.arguments ix) xs z := by
   rw [← all]
   simp only [Engine.dispatch,found,Engine.run,family]
-  cases h : dispatch i.env ix xs <;> simp [Engine.finish,Engine.stop]
+  cases h : dispatch i.env (GovernArgs.arguments ix) xs <;> simp [Engine.finish,Engine.stop]
   grind
 
 theorem refused (i : Engine.Inputs) (ix : Bytes) (xs : List Raw) (op : Engine.Entry)
     (found : Engine.lookup ix = some op) (family : op.family = .governance) :
-    Engine.dispatch i ix xs = Engine.stop xs ↔ ¬ ∃ z, Contract i.env ix xs z := by
+    Engine.dispatch i ix xs = Engine.stop xs ↔ ¬ ∃ z, Contract i.env (GovernArgs.arguments ix) xs z := by
   simp only [← all,Engine.dispatch,found,Engine.run,family]
-  cases h : dispatch i.env ix xs <;> simp [Engine.finish,Engine.stop]
+  cases h : dispatch i.env (GovernArgs.arguments ix) xs <;> simp [Engine.finish,Engine.stop]
 
 end Venue.GovernContract

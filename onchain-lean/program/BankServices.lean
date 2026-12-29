@@ -23,9 +23,9 @@ structure Lookups (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : 
   domain : ∀ t, protocolKey (accPtr p xs 1) (OwnerPair.program p xs len) s = .ok () t →
     Derives e (row s p xs 2) [[100,111,109,97,105,110],field (row s p xs 2) 10 2]
       (domainResult t (accPtr p xs 2) (OwnerPair.program p xs len))
-  role : xs.length = 4 → len = 16 → ∀ t, root p xs 16 s = .ok () t →
+  role : xs.length = 4 → 16 ≤ len → ∀ t, root p xs len s = .ok () t →
     Derives e (row s p xs 3) (GovernAccess.seeds (row s p xs 2) (row s p xs 3))
-      (roleResult t (accPtr p xs 2) (accPtr p xs 3) (OwnerPair.program p xs 16))
+      (roleResult t (accPtr p xs 2) (accPtr p xs 3) (OwnerPair.program p xs len))
   market : 5 ≤ xs.length → ∀ t, root p xs len s = .ok () t →
     Derives e (row s p xs 3) [[109,97,114,107,101,116],field (row s p xs 3) 42 4]
       (marketResult t (accPtr p xs 3) (OwnerPair.program p xs len))
@@ -33,9 +33,9 @@ structure Lookups (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : 
     marketKey (accPtr p xs 3) (OwnerPair.program p xs len) t = .ok () u →
     Derives e (row s p xs 4) [[109,115,116,97,116,101],field (row s p xs 3) 42 4]
       (GovernMarket.stateResult u (t.stackSp-88) (accPtr p xs 4) (OwnerPair.program p xs len))
-  risk : xs.length = 6 → len = 18 → ∀ u, GovernGate.admitted s p xs 18 u →
+  risk : xs.length = 6 → 18 ≤ len → ∀ u, GovernGate.admitted s p xs len u →
     Derives e (row s p xs 5) (GovernRisk.seeds (row s p xs 2) (row s p xs 3))
-      (riskResult u (accPtr p xs 2) (accPtr p xs 3) (accPtr p xs 5) (OwnerPair.program p xs 18))
+      (riskResult u (accPtr p xs 2) (accPtr p xs 3) (accPtr p xs 5) (OwnerPair.program p xs len))
 
 structure RuntimeInput (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr)
     (e : Env) : Prop where

@@ -19,7 +19,7 @@ open BankServices
 interpret bytes beyond a duplicate as a second copy of a record. -/
 def Rule (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (e : Env)
     (out : GovernContract.Result) :=
-  Unique xs ∧ GovernContract.Contract e (message s p xs len) (records s p xs) out
+  Unique xs ∧ GovernContract.Contract e (GovernArgs.arguments (message s p xs len)) (records s p xs) out
 
 variable (runtime : RuntimeInput s p xs len e)
 include runtime

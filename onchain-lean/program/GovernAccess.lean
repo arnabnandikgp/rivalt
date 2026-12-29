@@ -1,6 +1,7 @@
 import GovernFive
 
 namespace Program.GovernAccess
+variable {full : LeanSVM.Ptr}
 open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerImage OwnerScratch OwnerEvents
 open OwnerAdmission (Meta storedAfter metaAfter)
 open GovernInput
@@ -22,36 +23,37 @@ theorem parts (dom acc pid : Ptr) :
   simp only [GovernMarket.head,GovernRole.assoc]
   rfl
 
-structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec)
+structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (full : Ptr)
     (e : Env) (g p d a : Raw) (ix : Bytes) : Prop where
-  serialized : ValidSerializedInput s i xs 16
+  serialized : ValidSerializedInput s i xs full
+  wide : 16 ≤ full
   count : xs.length = 4
   length : ix.length = 16
   tag : ix.take 8 = [36,223,162,98,168,209,75,151]
   input : BytesAt s (message i xs) ix
   above : s.stackSp.toNat ≤ (message i xs).toNat
   authority : GovernRoot.Linked s (accPtr i xs 0) (accPtr i xs 1) (accPtr i xs 2)
-    (program i xs 16) e g p d
+    (program i xs full) e g p d
   account : Image s (accPtr i xs 3) a
   size : a.data.length = 88
-  role : ∀ t, root i xs 16 s = .ok () t → Derives e a (seeds d a)
-    (GovernLookup.roleResult t (accPtr i xs 2) (accPtr i xs 3) (program i xs 16))
+  role : ∀ t, root i xs full s = .ok () t → Derives e a (seeds d a)
+    (GovernLookup.roleResult t (accPtr i xs 2) (accPtr i xs 3) (program i xs full))
   room : 336 < s.stackSp.toNat
   below : s.stackSp.toNat ≤ ACC_MEM_LO.toNat
   aligned : s.stackSp.toNat % 8 = 0
   now : s.unixTimestamp.toBitVec.toInt = e.clock.time
 
-abbrev check (i : Ptr) (xs : List SerializedAccSpec) :=
-  GovernRole.context (accPtr i xs 2) (accPtr i xs 3) (program i xs 16)
+abbrev check (i : Ptr) (xs : List SerializedAccSpec) (full : Ptr) :=
+  GovernRole.context (accPtr i xs 2) (accPtr i xs 3) (program i xs full)
 
-def admit (i : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
-  root i xs 16
-  check i xs
+def admit (i : Ptr) (xs : List SerializedAccSpec) (full : Ptr) : SolanaM Unit := do
+  root i xs full
+  check i xs full
 
 theorem checked {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d a : Raw} {ix : Bytes} {t : SvmState}
-    (link : Linked s i xs e g p d a ix) (ok : root i xs 16 s = .ok () t) :
-    Spec t (check i xs t) 136 (Active e d a) := by
+    (link : Linked s i xs full e g p d a ix) (ok : root i xs full s = .ok () t) :
+    Spec t (check i xs full t) 136 (Active e d a) := by
   have f := (GovernRoot.authority link.authority).frame _ ok
   have im := after link.account f
   have h := GovernMarket.checked 6004 (e := e) (n := 88) (tag := 0x9afdf9e918c5db2e)
@@ -71,26 +73,26 @@ theorem checked {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
 
 theorem decision {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d a ix) :
-    Spec s (admit i xs s) 296 (GovernContract.Root e g p d ∧ Active e d a) :=
-  combine (f := root i xs 16) (g := check i xs) (GovernRoot.authority link.authority)
+    (link : Linked s i xs full e g p d a ix) :
+    Spec s (admit i xs full s) 296 (GovernContract.Root e g p d ∧ Active e d a) :=
+  combine (f := root i xs full) (g := check i xs full) (GovernRoot.authority link.authority)
     (fun _ h _ => checked link h)
 
 theorem route {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d a ix) :
+    (link : Linked s i xs full e g p d a ix) :
     Govern.entry i s =
-      match admit i xs s with
+      match admit i xs full s with
       | .err code t => .err code t
       | .ok _ t => GovernRole.change (data i xs 3) (message i xs) t := by
   have tag : s.readU64 (message i xs) = 0x974bd1a862a2df24 :=
     (AccountImage.tagEq link.input (by rw [link.length];decide) _).mpr link.tag
-  rw [roleEntry link.serialized link.count tag]
+  rw [roleEntry link.serialized link.wide link.count tag]
   simp only [admit,GovernRole.splitRole,Bind.bind,SolanaM.bind,check]
-  cases root i xs 16 s with
+  cases root i xs full s with
   | err => rfl
   | ok _ t =>
     simp only
-    cases GovernRole.context (accPtr i xs 2) (accPtr i xs 3) (program i xs 16) t <;> rfl
+    cases GovernRole.context (accPtr i xs 2) (accPtr i xs 3) (program i xs full) t <;> rfl
 
 end Program.GovernAccess

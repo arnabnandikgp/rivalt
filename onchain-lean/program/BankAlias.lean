@@ -52,7 +52,7 @@ theorem named (ok : Unique xs) (idx : i < xs.length) :
 
 theorem decision (runtime : RuntimeInput s p xs len e) :
     GovernProof.Success (Govern.entry p s) ↔ Distinct keys xs.length ∧
-      ∃ out, GovernContract.Contract e (message s p xs len) (records s p xs) out := by
+      ∃ out, GovernContract.Contract e (GovernArgs.arguments (message s p xs len)) (records s p xs) out := by
   rw [BankAdminBank.decision runtime,← distinct canonical]
   exact ⟨fun ⟨z,orig,rule⟩ => ⟨orig,z,rule⟩,fun ⟨orig,z,rule⟩ => ⟨z,orig,rule⟩⟩
 

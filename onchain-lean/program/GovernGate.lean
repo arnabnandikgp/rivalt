@@ -13,7 +13,7 @@ agreement is required even when a lookup would refuse the input. -/
 structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (len : Ptr)
     (e : Env) (g p d m st : Raw) (ix : Bytes) : Prop where
   serialized : ValidSerializedInput s i xs len
-  length : ix.length = len.toNat
+  length : ix.length ≤ len.toNat
   input : BytesAt s (message i xs) ix
   space : 248 ≤ s.stackSp.toNat
   authority : GovernRoot.Linked s (accPtr i xs 0) (accPtr i xs 1) (accPtr i xs 2)
@@ -31,6 +31,22 @@ structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (len : P
     GovernLookup.marketKey (accPtr i xs 3) (program i xs len) t = .ok () u →
     GovernCheck.Derives e st [[109,115,116,97,116,101],field m 42 4]
       (GovernMarket.stateResult u (t.stackSp-88) (accPtr i xs 4) (program i xs len))
+
+theorem takeBytes {s : SvmState} {q : Ptr} {data : Bytes}
+    (im : BytesAt s q data) (n : Nat) : BytesAt s q (data.take n) := by
+  have bound := im.fits
+  refine ⟨by rw [List.length_take];omega,?_⟩
+  intro i hi
+  rw [List.getElem_take]
+  exact im.data i (by rw [List.length_take] at hi;omega)
+
+/-- The program ID follows the full message, even when decoding a shorter tuple. -/
+theorem trim {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec} {e : Env}
+    {g p d m st : Raw} {ix : Bytes}
+    (link : Linked s i xs len e g p d m st ix) (n : Nat) :
+    Linked s i xs len e g p d m st (ix.take n) :=
+  { link with input := takeBytes link.input n
+              length := by have := link.length;rw [List.length_take];omega }
 
 theorem terms {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec} {e : Env}
     {g p d m st : Raw} {ix : Bytes} {t : SvmState}

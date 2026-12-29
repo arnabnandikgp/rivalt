@@ -41,19 +41,19 @@ theorem market (many : 5 ≤ xs.length) : BankGate.Market s p xs len e := by
 
 theorem input : BankAdminResult.Input s p xs len e := by
   refine ⟨runtime.serialized.wire,runtime.serialized.low,?_,?_,?_⟩
-  · rintro count rfl tag
+  · intro count wide tag
     rcases shape.2 with ⟨_,role⟩|⟨_,n|⟨n,_⟩⟩
-    · exact ⟨core runtime shape,count,tag,data runtime (by omega) role,
-        (runtime.service shape).role count rfl,by have := runtime.room;omega,runtime.aligned,runtime.now⟩
+    · exact ⟨core runtime shape,wide,count,tag,data runtime (by omega) role,
+        (runtime.service shape).role count wide,by have := runtime.room;omega,runtime.aligned,runtime.now⟩
     · omega
     · omega
   · intro count
     exact market runtime shape (by omega)
-  · rintro count rfl tag
+  · intro count wide tag
     rcases shape.2 with ⟨n,_⟩|⟨_,n|⟨_,snap⟩⟩
     · omega
     · omega
-    exact ⟨market runtime shape (by omega),count,tag,data runtime (by omega) snap,
-      (runtime.service shape).risk count rfl,runtime.room,runtime.aligned,runtime.slot⟩
+    exact ⟨market runtime shape (by omega),wide,count,tag,data runtime (by omega) snap,
+      (runtime.service shape).risk count wide,runtime.room,runtime.aligned,runtime.slot⟩
 
 end Program.BankAdminInput

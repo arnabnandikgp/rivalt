@@ -764,6 +764,10 @@ Venue.Epoch.exactFraction : ∀ (x : Int) (d : Nat),
               List.drop 238 out.risk.data = List.drop 238 a.data ∧
                 List.drop 102 out.accumulator.data = List.drop 102 x.data ∧
                   Venue.Wire.read out.accumulator.data 42 8 = epoch + 1 ∧ Venue.Wire.read out.accumulator.data 50 52 = 0
+Venue.GovernArgs.bounded : ∀ (ix : Venue.Wire.Bytes), (Venue.GovernArgs.arguments ix).length ≤ List.length ix
+Venue.GovernArgs.firstWord : ∀ (ix : Venue.Wire.Bytes),
+  Venue.Wire.read (Venue.GovernArgs.arguments ix) 8 8 = Venue.Wire.read ix 8 8
+Venue.GovernArgs.selector : ∀ (ix : Venue.Wire.Bytes), List.take 8 (Venue.GovernArgs.arguments ix) = List.take 8 ix
 Venue.GovernContract.all : ∀ (e : Venue.Governance.Env) (ix : Venue.Wire.Bytes) (xs : List Venue.CashWire.Raw)
   (z : Venue.GovernContract.Result),
   Venue.Governance.dispatch e ix xs = some z ↔ Venue.GovernContract.Contract e ix xs z
@@ -781,7 +785,7 @@ Venue.GovernContract.committed : ∀ (i : Venue.Engine.Inputs) (ix : Venue.Wire.
   Venue.Engine.lookup ix = some op →
     op.family = Venue.Engine.Family.governance →
       (Venue.Engine.dispatch i ix xs = { accepted := true, post := z.fst, events := z.snd, transfer := none } ↔
-        Venue.GovernContract.Contract i.env ix xs z)
+        Venue.GovernContract.Contract i.env (Venue.GovernArgs.arguments ix) xs z)
 Venue.GovernContract.pair_iff : ∀ (e : Venue.Governance.Env) (d m st : Venue.CashWire.Raw),
   (Venue.Governance.market e d m && Venue.Governance.state e m st && m.account.writable && st.account.writable) = true ↔
     Venue.GovernContract.Pair e d m st
@@ -792,7 +796,8 @@ Venue.GovernContract.refused : ∀ (i : Venue.Engine.Inputs) (ix : Venue.Wire.By
   (op : Venue.Engine.Entry),
   Venue.Engine.lookup ix = some op →
     op.family = Venue.Engine.Family.governance →
-      (Venue.Engine.dispatch i ix xs = Venue.Engine.stop xs ↔ ¬∃ z, Venue.GovernContract.Contract i.env ix xs z)
+      (Venue.Engine.dispatch i ix xs = Venue.Engine.stop xs ↔
+        ¬∃ z, Venue.GovernContract.Contract i.env (Venue.GovernArgs.arguments ix) xs z)
 Venue.GovernContract.root_iff : ∀ (e : Venue.Governance.Env) (g p d : Venue.CashWire.Raw),
   (Venue.Governance.authority e g p && Venue.Governance.domain e d) = true ↔ Venue.GovernContract.Root e g p d
 Venue.Governance.authority_iff : ∀ (e : Venue.Governance.Env) (g p : Venue.CashWire.Raw),

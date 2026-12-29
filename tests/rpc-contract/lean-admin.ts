@@ -51,7 +51,8 @@ const refreshSelectors = ["60ffdabee3fd6908", "1699f1d81ee293cc"];
 const activationOnly = process.argv[4] === "--activation";
 if (activationOnly) assert.equal(process.argv.length, 5);
 const prefixesOnly = process.argv[4] === "--governance-prefixes";
-const governanceOnly = prefixesOnly || process.argv[4] === "--governance";
+const layoutsOnly = process.argv[4] === "--governance-layouts";
+const governanceOnly = layoutsOnly || prefixesOnly || process.argv[4] === "--governance";
 if (governanceOnly) assert.equal(process.argv.length, 5);
 const revisionsOnly = process.argv[4] === "--revisions";
 if (revisionsOnly) assert.equal(process.argv.length, 7);
@@ -396,7 +397,7 @@ type Options = {
   rentFailure?: boolean;
   rolledBack?: number[][];
   create?: Address[];
-  error?: number;
+  error?: number | "NotEnoughAccountKeys" | "InvalidInstructionData";
   status?: number;
   revision?: bigint;
   snapshot?: Partial<typeof riskData>;
@@ -420,6 +421,7 @@ type Options = {
 };
 async function compare(name: string, ix: Instruction, o: Options = {}) {
   if (prefixesOnly && !name.startsWith("prefix-")) return;
+  if (layoutsOnly && !name.startsWith("layout-")) return;
   if (fundingCodesOnly && !name.startsWith("funding-code-")) return;
   if (
     !refreshOnly &&
@@ -676,7 +678,7 @@ async function compare(name: string, ix: Instruction, o: Options = {}) {
   } else
     assert.deepEqual(
       failed ? svmInstructionError(out) : null,
-      o.error === undefined ? null : { Custom: o.error },
+      typeof o.error === "number" ? { Custom: o.error } : (o.error ?? null),
       name + " " + meta.logs().join(" "),
     );
   const events = meta
@@ -1581,7 +1583,7 @@ await compare(
   }),
   { snapshot: { marketId: 4 }, error: 6004 },
 );
-if (prefixesOnly) {
+if (prefixesOnly || layoutsOnly) {
   // A 17-byte status plus 35 bytes has the size of a configuration.
   // Keep the original selector and full signed data on both banks.
   const requests: [string, Instruction, Options][] = [
@@ -1616,8 +1618,82 @@ if (prefixesOnly) {
       { error: maintenanceBps === 500 ? 6007 : undefined },
     ]);
   }
+  if (layoutsOnly) {
+    // Reuse each bank's committed role as the next request's input.
+    // Renew after revocation, then repeat the same authorized update.
+    for (const tag of [1, 2, 3]) {
+      const [target, bump] = await pda(
+        "role",
+        u16(0),
+        u32(3),
+        Uint8Array.of(tag),
+        Uint8Array.from(bytes(delegate)),
+      );
+      let records: [Address, ReadonlyUint8Array][] = [[target,
+        c.getRoleEncoder().encode({
+          version: 7, bump, domain, key: delegate, market: 3, tag,
+          expiry: 20000n, enabled: 1,
+        }),
+      ]];
+      const future = BigInt(now + 1);
+      for (const [i, expiry] of [0n, future, future, BigInt(now)].entries()) {
+        const label = `layout-role-${tag}-${i}`;
+        await compare(label, c.getUpdateRoleInstruction({ ...authority, role: target, expiry }),
+          { records, error: i === 3 ? 6001 : undefined });
+        if (i === 3) continue;
+        const next = governanceOutputs.get(label);
+        assert(next, label);
+        if (i === 2) assert.deepEqual(next, records, label);
+        records = next;
+      }
+    }
+  }
   for (const [name, ix, setup] of requests) {
     assert(ix.data);
+    if (layoutsOnly) {
+      if (!["renew", "status", "configure-0", "maintenance-600"].includes(name))
+        continue;
+      const { accounts, data } = ix;
+      assert(accounts && data);
+      const short = data.slice(0, -1);
+      const missing = accounts.slice(0, -1);
+      const label = "layout-" + name;
+      const wrong: Options = {
+        ...setup,
+        records: [[protocol, c.getProtocolEncoder().encode({
+          version: 6, bump: pb, governance: gov.address,
+        })]],
+        error: 6004,
+      };
+      await compare(label + "-version-missing", { ...ix, accounts: missing },
+        { ...wrong, error: "NotEnoughAccountKeys" });
+      const conflicts: [string, Options][] = [["version", wrong]];
+      if (name === "maintenance-600")
+        conflicts.push(
+          ["inactive", { status: 1, error: 6007 }],
+          ["snapshot", { snapshot: { version: 6 }, error: 6004 }],
+        );
+      for (const [field, incompatible] of conflicts) {
+        await compare(`${label}-${field}-short`, { ...ix, data: short }, incompatible);
+        await compare(`${label}-${field}-extra`,
+          { ...ix, accounts: [...accounts, accounts[0]] }, incompatible);
+      }
+      for (let n = 8; n < data.length; n++)
+        await compare(label + "-bytes-" + n, { ...ix, data: data.slice(0, n) },
+          { ...setup, error: "InvalidInstructionData" });
+      for (let n = 0; n <= accounts.length; n++)
+        await compare(label + "-accounts-" + n, { ...ix, accounts: accounts.slice(0, n) },
+          { ...setup, error: n === accounts.length ? undefined : "NotEnoughAccountKeys" });
+      for (const n of [1, 2, 3])
+        await compare(label + "-extra-" + n,
+          { ...ix, accounts: [...accounts, ...accounts.slice(0, n)] }, { ...setup, error: 6000 });
+      await compare(label + "-missing-short",
+        { ...ix, data: short, accounts: missing }, { ...setup, error: "NotEnoughAccountKeys" });
+      await compare(label + "-extra-short",
+        { ...ix, data: short, accounts: [...accounts, accounts[0]] },
+        { ...setup, error: "InvalidInstructionData" });
+      continue;
+    }
     for (const size of [0, 1, 18, 35, 128, 1024]) {
       const data = new Uint8Array(ix.data.length + size);
       data.set(ix.data);
@@ -4383,7 +4459,10 @@ if (closingOnly) {
 }
 if (refreshOnly) assert.equal(observationRows.length, 58 + 157 + 2 * 8 + 3 * 6);
 if (activationOnly) assert.equal(activationRows.length, 74 + 6 + 8 + 10);
-if (prefixesOnly) {
+if (layoutsOnly) {
+  assert.equal(governanceRows.length, 115 + 3 * 4 + 16);
+  assert.equal(governanceOutputs.size, 4 + 3 * 3);
+} else if (prefixesOnly) {
   assert.equal(governanceRows.length, 9 * 6);
   assert.equal(governanceOutputs.size, 5 * 6);
 } else if (governanceOnly) assert.equal(governanceRows.length, 89 + 6 + 16);

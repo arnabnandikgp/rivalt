@@ -27,9 +27,9 @@ theorem role (count : xs.length = 4) (ok : Govern.entry p s = .ok () t) :
     Body xs (receiver s p xs len) := by
   by_cases form : roleForm s p xs len
   case neg => rw [badRole h.wire count form] at ok;contradiction
-  obtain ⟨rfl,tag⟩ := form
-  rw [roleEntry h.wire count tag] at ok
-  cases auth : root p xs 16 s with
+  obtain ⟨wide,tag⟩ := form
+  rw [roleEntry h.wire wide count tag] at ok
+  cases auth : root p xs len s with
   | err => rw [auth] at ok;contradiction
   | ok val u =>
     cases val
@@ -43,8 +43,8 @@ theorem maintenance (count : xs.length = 6) (ok : Govern.entry p s = .ok () t) :
     Body xs (receiver s p xs len) := by
   by_cases form : revisionForm s p xs len
   case neg => rw [badRevision h.wire count form] at ok;contradiction
-  obtain ⟨rfl,tag⟩ := form
-  rw [revisionEntry h.wire count tag] at ok
+  obtain ⟨wide,tag⟩ := form
+  rw [revisionEntry h.wire wide count tag] at ok
   simp only [GovernRoute.six,bind_ok_iff,OwnerContext.one] at ok
   obtain ⟨u,auth,v,terms,_,active,_,snap,_⟩ := ok
   have same : ∀ z, Govern.live (data p xs 4) v = .ok () z → z = v := by

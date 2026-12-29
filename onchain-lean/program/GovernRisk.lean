@@ -1,6 +1,7 @@
 import GovernRenew
 
 namespace Program.GovernRisk
+variable {full : LeanSVM.Ptr}
 open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerImage OwnerScratch OwnerEvents
 open OwnerAdmission (Meta storedAfter metaAfter)
 open GovernInput GovernRoute GovernCheck
@@ -68,29 +69,30 @@ theorem inspected {s : SvmState} {dom market acc pid : Ptr} {e : Env} {d m a : R
   simp [inspect,bind_ok_iff,OwnerContext.one,header,requireWritable_ok_iff,requireKeyEq_ok_iff,
     w,x,y,Owner.check,loadU32,rawLoadU32,loadU8,rawLoadU8,require_ok_iff,index,flag,and_assoc]
 
-structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec)
+structure Linked (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec) (full : Ptr)
     (e : Env) (g p d m st a : Raw) (ix : Bytes) : Prop where
-  shared : GovernGate.Linked s i xs 18 e g p d m st ix
+  shared : GovernGate.Linked s i xs full e g p d m st ix
+  length : ix.length = 18
   count : xs.length = 6
   tag : ix.take 8 = [82,251,31,123,11,149,198,159]
   account : Image s (accPtr i xs 5) a
   size : a.data.length = 243
   beforeRisk : (data i xs 4).toNat + 51 ≤ (data i xs 5).toNat
   beforeIx : (data i xs 5).toNat + 243 ≤ (message i xs).toNat
-  risk : ∀ u, GovernGate.admitted s i xs 18 u → Derives e a (seeds d m)
-    (GovernLookup.riskResult u (accPtr i xs 2) (accPtr i xs 3) (accPtr i xs 5) (program i xs 18))
+  risk : ∀ u, GovernGate.admitted s i xs full u → Derives e a (seeds d m)
+    (GovernLookup.riskResult u (accPtr i xs 2) (accPtr i xs 3) (accPtr i xs 5) (program i xs full))
   room : 504 < s.stackSp.toNat
   below : s.stackSp.toNat ≤ ACC_MEM_LO.toNat
   aligned : s.stackSp.toNat % 8 = 0
   slot : s.slot.toNat = e.clock.slot
 
-abbrev inspectRisk (i : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
+abbrev inspectRisk (i : Ptr) (xs : List SerializedAccSpec) (full : Ptr) : SolanaM Unit := do
   Govern.live (data i xs 4)
-  Govern.risk (accPtr i xs 2) (accPtr i xs 3) (accPtr i xs 5) (program i xs 18)
+  Govern.risk (accPtr i xs 2) (accPtr i xs 3) (accPtr i xs 5) (program i xs full)
 
 theorem live {s u : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d m st a ix) (ok : GovernGate.admitted s i xs 18 u) :
+    (link : Linked s i xs full e g p d m st a ix) (ok : GovernGate.admitted s i xs full u) :
     Govern.live (data i xs 4) u =
       if byte st 50 = 2 then .ok () u else .err 6007 u := by
   have flag : u.mem (data i xs 4+50) = byte st 50 :=
@@ -100,8 +102,8 @@ theorem live {s u : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
 
 theorem checked {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes} {u : SvmState}
-    (link : Linked s i xs e g p d m st a ix) (ok : GovernGate.admitted s i xs 18 u) :
-    Spec u (inspectRisk i xs u) 112 (byte st 50 = 2 ∧ Snapshot e d m a) := by
+    (link : Linked s i xs full e g p d m st a ix) (ok : GovernGate.admitted s i xs full u) :
+    Spec u (inspectRisk i xs full u) 112 (byte st 50 = 2 ∧ Snapshot e d m a) := by
   have f := (GovernGate.images link.shared ok).frame
   have im := after link.account f
   have h := inspected (e := e) (d := d) im (after link.shared.market f)
@@ -126,29 +128,29 @@ theorem checked {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
 def Authorized (e : Env) (g p d m st a : Raw) :=
   GovernContract.Root e g p d ∧ GovernContract.Pair e d m st ∧ Snapshot e d m a
 
-def admit (i : Ptr) (xs : List SerializedAccSpec) : SolanaM Unit := do
-  root i xs 18
-  GovernRoute.terms i xs 18
-  inspectRisk i xs
+def admit (i : Ptr) (xs : List SerializedAccSpec) (full : Ptr) : SolanaM Unit := do
+  root i xs full
+  GovernRoute.terms i xs full
+  inspectRisk i xs full
 
 theorem decision {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d m st a ix) :
-    Spec s (admit i xs s) 360 (Authorized e g p d m st a ∧ byte st 50 = 2) := by
+    (link : Linked s i xs full e g p d m st a ix) :
+    Spec s (admit i xs full s) 360 (Authorized e g p d m st a ∧ byte st 50 = 2) := by
   refine GovernCheck.change (P := GovernContract.Root e g p d ∧ GovernContract.Pair e d m st ∧
     byte st 50 = 2 ∧ Snapshot e d m a) ?_
     ⟨fun ⟨r,pair,yes,snap⟩ => ⟨⟨r,pair,snap⟩,yes⟩,fun ⟨⟨r,pair,snap⟩,yes⟩ => ⟨r,pair,yes,snap⟩⟩
-  apply combine (b := 200) (Q := GovernContract.Pair e d m st ∧ byte st 50 = 2 ∧ Snapshot e d m a) (f := root i xs 18)
-    (g := GovernRoute.terms i xs 18 >>= fun _ => inspectRisk i xs)
+  apply combine (b := 200) (Q := GovernContract.Pair e d m st ∧ byte st 50 = 2 ∧ Snapshot e d m a) (f := root i xs full)
+    (g := GovernRoute.terms i xs full >>= fun _ => inspectRisk i xs full)
     (GovernRoot.authority link.shared.authority)
   intro t ok _
-  exact combine (b := 112) (f := GovernRoute.terms i xs 18) (g := inspectRisk i xs)
+  exact combine (b := 112) (f := GovernRoute.terms i xs full) (g := inspectRisk i xs full)
     (GovernGate.terms link.shared ok) (fun u pair _ => checked link ⟨t,ok,pair⟩)
 
 theorem inactive {s u : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d m st a ix) (ok : GovernGate.admitted s i xs 18 u)
-    (no : byte st 50 ≠ 2) : admit i xs s = .err 6007 u := by
+    (link : Linked s i xs full e g p d m st a ix) (ok : GovernGate.admitted s i xs full u)
+    (no : byte st 50 ≠ 2) : admit i xs full s = .err 6007 u := by
   have fail := live link ok
   rw [ite_eq_right no] at fail
   obtain ⟨t,auth,pair⟩ := ok
@@ -156,20 +158,20 @@ theorem inactive {s u : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
 
 theorem route {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d m st a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d m st a ix) :
+    (link : Linked s i xs full e g p d m st a ix) :
     Govern.entry i s =
-      match admit i xs s with
+      match admit i xs full s with
       | .err code t => .err code t
       | .ok _ t => Govern.revise (data i xs 3) (data i xs 4) (data i xs 5) (message i xs) t := by
-  have len : ix.length = 18 := link.shared.length
+  have len : ix.length = 18 := link.length
   have tag : s.readU64 (message i xs) = 0x9fc6950b7b1ffb52 :=
     (AccountImage.tagEq link.shared.input (by omega) _).mpr link.tag
-  rw [revisionEntry link.shared.serialized link.count tag]
-  have ids : six i xs = (admit i xs >>= fun _ =>
+  rw [revisionEntry link.shared.serialized (by have := link.shared.length;rw [UInt64.le_iff_toNat_le];change 18 ≤ full.toNat;omega) link.count tag]
+  have ids : six i full xs = (admit i xs full >>= fun _ =>
       Govern.revise (data i xs 3) (data i xs 4) (data i xs 5) (message i xs)) := by
     simp only [admit,inspectRisk,GovernRole.assoc]
     rfl
   simp only [ids,Bind.bind,SolanaM.bind]
-  cases admit i xs s <;> rfl
+  cases admit i xs full s <;> rfl
 
 end Program.GovernRisk

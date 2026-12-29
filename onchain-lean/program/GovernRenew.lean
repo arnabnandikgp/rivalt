@@ -1,6 +1,7 @@
 import GovernAccess
 
 namespace Program.GovernRenew
+variable {full : LeanSVM.Ptr}
 open LeanSVM LeanSVM.Verify Venue Wire CashWire CashAccounts Governance OwnerImage OwnerScratch OwnerEvents
 open OwnerAdmission (Meta storedAfter metaAfter)
 open GovernInput
@@ -39,7 +40,7 @@ theorem written {s : SvmState} {p : Ptr} {a : Raw}
 
 theorem clock {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d a : Raw} {ix : Bytes} {u : SvmState}
-    (link : Linked s i xs e g p d a ix) (f : Frame s u 296) :
+    (link : Linked s i xs full e g p d a ix) (f : Frame s u 296) :
     getClock (OwnerClock.buffer u) {u with stackSp := OwnerClock.buffer u} = .ok 0 (OwnerClock.stamp u) ∧
     Frame s (OwnerClock.stamp u) 336 ∧
     ((OwnerClock.stamp u).readU64 (OwnerClock.buffer u+32)).toBitVec.toInt = e.clock.time := by
@@ -67,7 +68,7 @@ structure Effects (s u : SvmState) (p : Ptr) (out : Raw) : Prop where
 
 theorem writes {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d a : Raw} {ix : Bytes} {u : SvmState} {used : Nat} (v : UInt64)
-    (link : Linked s i xs e g p d a ix) (f : Frame s u used) :
+    (link : Linked s i xs full e g p d a ix) (f : Frame s u used) :
     let q := data i xs 3
     Effects s ((u.writeU64 (q+79) v).writeU8 (q+87) (if v = 0 then 0 else 1)) q
       (updated a v.toBitVec.toInt) := by
@@ -76,7 +77,7 @@ theorem writes {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
 
 theorem change {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d a : Raw} {ix : Bytes} {u : SvmState}
-    (link : Linked s i xs e g p d a ix) (f : Frame s u 296) :
+    (link : Linked s i xs full e g p d a ix) (f : Frame s u 296) :
     let step := GovernRole.change (data i xs 3) (message i xs) u
     if expiry ix = 0 ∨ e.clock.time < expiry ix then
       ∃ post, step = .ok () post ∧ Effects s post (data i xs 3) (updated a (expiry ix))
@@ -110,7 +111,7 @@ theorem change {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
 
 theorem request {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d a ix) (z : GovernContract.Result) :
+    (link : Linked s i xs full e g p d a ix) (z : GovernContract.Result) :
     GovernContract.Contract e ix [g,p,d,a] z ↔
       (GovernContract.Root e g p d ∧ Active e d a) ∧
       (expiry ix = 0 ∨ e.clock.time < expiry ix) ∧ z = ([g,p,d,updated a (expiry ix)],[]) := by
@@ -129,10 +130,10 @@ def Agrees (s : SvmState) (i : Ptr) (xs : List SerializedAccSpec)
 
 theorem receipt {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec}
     {e : Env} {g p d a : Raw} {ix : Bytes}
-    (link : Linked s i xs e g p d a ix) :
+    (link : Linked s i xs full e g p d a ix) :
     Agrees s i xs e g p d a ix (Govern.entry i s) := by
   rw [route link]
-  cases ok : admit i xs s with
+  cases ok : admit i xs full s with
   | err code t =>
     have no : ¬ (GovernContract.Root e g p d ∧ Active e d a) := by
       intro auth

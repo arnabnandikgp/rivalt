@@ -18,16 +18,16 @@ structure Known (e : Env) (d a : Raw) : Prop where
 def expected (c d a : Raw) : Ptr :=
   if byte c 8 = 7 ∧ byte d 8 = 7 ∧ byte a 8 = 7 then 6001 else 6004
 
-variable (h : GovernAccess.Linked s p xs e g c d a ix)
+variable (h : GovernAccess.Linked s p xs len e g c d a ix)
 include h
 
-theorem propagate (failure : Error (GovernAccess.admit p xs s) code) :
+theorem propagate (failure : Error (GovernAccess.admit p xs len s) code) :
     Error (Govern.entry p s) code := by
   obtain ⟨v,err⟩ := failure
   rw [GovernAccess.route h,err]
   exact ⟨v,rfl⟩
 
-theorem role (ok : root p xs 16 s = .ok () t)
+theorem role (ok : root p xs len s = .ok () t)
     (known : Known e d a) (old : byte a 8 ≠ 7) :
     Error (Govern.entry p s) 6004 := by
   have f := (GovernRoot.authority h.authority).frame _ ok

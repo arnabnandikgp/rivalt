@@ -160,7 +160,7 @@ def entry (input : Ptr) : SolanaM Unit := do
   let n ← Input.numAccounts input
   if n == 4 then
     let (g,p,d,r,ix,pid) ← Input.parse4 input
-    check (ix.len == 16)
+    check (ix.len >= 16)
     check ((← loadU64 ix.ptr 0) == 0x974bd1a862a2df24)
     authority g p d pid
     role d r pid ix.ptr
@@ -169,17 +169,17 @@ def entry (input : Ptr) : SolanaM Unit := do
     let (g,p,d,m,st,ix,pid) ← Input.parse5 input
     authority g p d pid
     marketState d m st pid 6004
-    if ix.len == 17 then
-      check ((← loadU64 ix.ptr 0) == 0xb69b8dc86b53af65)
+    check (ix.len >= 17)
+    let tag ← loadU64 ix.ptr 0
+    if tag == 0xb69b8dc86b53af65 then
       setStatus (AccountView.dataPtr st) ix.ptr
       return ()
-    check (ix.len == 52)
-    check ((← loadU64 ix.ptr 0) == 0xfc05c976c8bdfceb)
+    check (ix.len >= 52 && tag == 0xfc05c976c8bdfceb)
     configure (AccountView.dataPtr m) (AccountView.dataPtr st) ix.ptr
     return ()
   check (n == 6)
   let (g,p,d,m,st,a,ix,pid) ← Input.parse6 input
-  check (ix.len == 18)
+  check (ix.len >= 18)
   check ((← loadU64 ix.ptr 0) == 0x9fc6950b7b1ffb52)
   authority g p d pid
   marketState d m st pid 6007

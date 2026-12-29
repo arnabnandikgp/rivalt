@@ -91,32 +91,33 @@ theorem receipt {s : SvmState} {i len : Ptr} {xs : List SerializedAccSpec} {e : 
       (writes.frame k a b).trans (views.frame.keep k le),
       by rw [OwnerTriple.noneLogged];exact writes.quiet.trans views.frame.trace⟩
 
-theorem status {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {e : Env}
+theorem status {s : SvmState} {i full : Ptr} {xs : List SerializedAccSpec} {e : Env}
     {g p d m st : Raw} {ix : Bytes}
-    (link : Linked s i xs 17 e g p d m st ix) (count : xs.length = 5)
+    (link : Linked s i xs full e g p d m st ix) (count : xs.length = 5) (len : ix.length = 17)
     (tag : ix.take 8 = [101,175,83,107,200,141,155,182]) :
     Agrees s i xs e g p d m st ix (statusAllowed st ix) (Govern.entry i s) := by
-  have len : ix.length = 17 := link.length
+  have wide : 17 ≤ full := by have := link.length;rw [UInt64.le_iff_toNat_le];change 17 ≤ full.toNat;omega
   apply receipt link count (statusRequest e g p d m st ix tag len)
   rintro u ⟨t,a,b⟩ views
   have disc : u.readU64 (message i xs) = 0xb69b8dc86b53af65 :=
     (AccountImage.tagEq views.input (by omega) _).mpr tag
-  rw [marketReady link.serialized count a b,disc,beq_self_eq_true,ite_eq_left rfl,
-    beq_self_eq_true,ite_eq_left rfl]
+  rw [marketReady link.serialized count a b,ite_eq_left wide,disc,ite_eq_left rfl]
   exact GovernEdit.status views.market views.status views.input link.ms link.ss len link.apart
 
-theorem configure {s : SvmState} {i : Ptr} {xs : List SerializedAccSpec} {e : Env}
+theorem configure {s : SvmState} {i full : Ptr} {xs : List SerializedAccSpec} {e : Env}
     {g p d m st : Raw} {ix : Bytes}
-    (link : Linked s i xs 52 e g p d m st ix) (count : xs.length = 5)
+    (link : Linked s i xs full e g p d m st ix) (count : xs.length = 5) (len : ix.length = 52)
     (tag : ix.take 8 = [235,252,189,200,118,201,5,252]) :
     Agrees s i xs e g p d m st ix (configAllowed st ix) (Govern.entry i s) := by
-  have len : ix.length = 52 := link.length
+  have wide : 17 ≤ full := by have := link.length;rw [UInt64.le_iff_toNat_le];change 17 ≤ full.toNat;omega
   apply receipt link count (configRequest e g p d m st ix tag len)
   rintro u ⟨t,a,b⟩ views
   have disc : u.readU64 (message i xs) = 0xfc05c976c8bdfceb :=
     (AccountImage.tagEq views.input (by omega) _).mpr tag
-  rw [marketReady link.serialized count a b,disc,ite_eq_right (by decide : ¬((52:Ptr) == 17) = true),
-    ite_eq_left (by decide)]
+  have long : 52 ≤ full := by have := link.length;rw [UInt64.le_iff_toNat_le];change 52 ≤ full.toNat;omega
+  rw [marketReady link.serialized count a b,ite_eq_left wide,disc,
+    ite_eq_right (by decide : ¬(0xfc05c976c8bdfceb:Ptr) = 0xb69b8dc86b53af65),
+    ite_eq_left ⟨long,rfl⟩]
   exact GovernEdit.configuration views.market views.status views.input link.ms link.ss len
     link.apart link.tail
 

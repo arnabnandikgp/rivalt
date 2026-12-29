@@ -16,7 +16,7 @@ open BankWindows
 of the observed bank. Rollback is a boundary of this model. -/
 def Result (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (e : Env)
     (step : SvmStep Unit) : Prop :=
-  let host := Governance.dispatch e (message s p xs len) (records s p xs)
+  let host := Governance.dispatch e (GovernArgs.arguments (message s p xs len)) (records s p xs)
   match step with
   | .err _ _ => host = none ∧ OwnerReceipt.visible s step = s
   | .ok _ post => Preserved s post p xs len (targets xs.length) ∧
@@ -24,7 +24,7 @@ def Result (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) (e
 
 theorem accepted (agree : Result s p xs len e (Govern.entry p s)) :
     GovernProof.Success (Govern.entry p s) ↔
-      ∃ out, GovernContract.Contract e (message s p xs len) (records s p xs) out := by
+      ∃ out, GovernContract.Contract e (GovernArgs.arguments (message s p xs len)) (records s p xs) out := by
   simp only [← GovernContract.all]
   cases step : Govern.entry p s with
   | err c t =>

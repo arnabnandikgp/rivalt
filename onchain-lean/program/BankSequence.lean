@@ -21,6 +21,8 @@ market-state revision. The independent contract identifies the word. -/
 theorem expected {out : GovernContract.Result} (many : 5 ≤ xs.length)
     (rule : Rule s p xs len e out) :
     word (row s p xs 4) 42 = OwnerMove.amount (message s p xs len) := by
+  unfold OwnerMove.amount
+  rw [← GovernArgs.firstWord]
   have form := BankAdminForm.contract (len := len) (length ..) rule.2
   rw [BankTable.count] at form
   have contract := rule.2
@@ -50,12 +52,12 @@ theorem advances :
   by_cases five : xs.length = 5
   · exact (BankMarketRead.readback five (BankAdminResult.complete input) ok).2.1
   have form := BankAdminResult.selected input ok
-  rcases form with ⟨n,_⟩ | ⟨n,_⟩ | ⟨n,_⟩ | ⟨n,rfl,tag⟩
+  rcases form with ⟨n,_⟩ | ⟨n,_⟩ | ⟨n,_⟩ | ⟨n,wide,tag⟩
   · omega
   · contradiction
   · contradiction
   rw [before]
-  exact (BankRevision.counters (input.risk n rfl tag) ok).1
+  simpa only [OwnerMove.amount,GovernArgs.firstWord] using (BankRevision.counters (input.risk n wide tag) ok).1
 
 theorem invalidates : word (row s p xs 4) 42 ≠ word (row t p xs 4) 42 := by
   have next := (advances runtime many ok).2

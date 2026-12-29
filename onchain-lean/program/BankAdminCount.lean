@@ -23,10 +23,10 @@ theorem other (wire : ValidSerializedInput s p xs len)
   rfl
 
 def roleForm (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) :=
-  len = 16 ∧ s.readU64 (OwnerPair.message p xs) = 0x974bd1a862a2df24
+  16 ≤ len ∧ s.readU64 (OwnerPair.message p xs) = 0x974bd1a862a2df24
 
 def revisionForm (s : SvmState) (p : Ptr) (xs : List SerializedAccSpec) (len : Ptr) :=
-  len = 18 ∧ s.readU64 (OwnerPair.message p xs) = 0x9fc6950b7b1ffb52
+  18 ≤ len ∧ s.readU64 (OwnerPair.message p xs) = 0x9fc6950b7b1ffb52
 
 theorem badRole (wire : ValidSerializedInput s p xs len) (count : xs.length = 4)
     (bad : ¬ roleForm s p xs len) : Govern.entry p s = .err Err.invalidAccountData s := by
@@ -34,7 +34,7 @@ theorem badRole (wire : ValidSerializedInput s p xs len) (count : xs.length = 4)
     simp only [Input.numAccounts,rawLoadU64,wire.numAccsEq,count]
     rfl
   have parse := wire.parse4_valid (by omega)
-  by_cases size : len = 16
+  by_cases size : 16 ≤ len
   · have tag := fun yes => bad ⟨size,yes⟩
     unfold OwnerPair.message at tag
     simp [Govern.entry,Bind.bind,SolanaM.bind,num,parse,Owner.check,SolanaM.require,
@@ -47,7 +47,7 @@ theorem badRevision (wire : ValidSerializedInput s p xs len) (count : xs.length 
     simp only [Input.numAccounts,rawLoadU64,wire.numAccsEq,count]
     rfl
   have parse := wire.parse6_valid (by omega)
-  by_cases size : len = 18
+  by_cases size : 18 ≤ len
   · have tag := fun yes => bad ⟨size,yes⟩
     unfold OwnerPair.message at tag
     simp [Govern.entry,Bind.bind,SolanaM.bind,num,parse,Owner.check,SolanaM.require,

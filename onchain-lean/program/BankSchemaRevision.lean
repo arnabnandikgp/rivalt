@@ -19,22 +19,22 @@ def expected (c d m u a : Raw) (ix : Bytes) : Ptr := by
     (if byte u 50 ≠ 2 then 6007 else
      if Ready m a then if GovernWords.Allowed m u a ix then 6010 else 6007 else 6004)
 
-theorem split (p : Ptr) (xs : List SerializedAccSpec) :
-    GovernRisk.admit p xs =
-      (start p xs 18 >>= fun _ => GovernRisk.inspectRisk p xs) := by
+theorem split (p len : Ptr) (xs : List SerializedAccSpec) :
+    GovernRisk.admit p xs len =
+      (start p xs len >>= fun _ => GovernRisk.inspectRisk p xs len) := by
   rw [start,GovernRole.assoc]
   rfl
 
-variable (h : GovernRisk.Linked s p xs e g c d m u a ix)
+variable (h : GovernRisk.Linked s p xs len e g c d m u a ix)
 include h
 
-theorem propagate (bad : Error (GovernRisk.admit p xs s) code) :
+theorem propagate (bad : Error (GovernRisk.admit p xs len s) code) :
     Error (Govern.entry p s) code := by
   obtain ⟨v,err⟩ := bad
   rw [GovernRisk.route h,err]
   exact ⟨v,rfl⟩
 
-theorem wrong (known : Known e d m a) (admit : GovernGate.admitted s p xs 18 t)
+theorem wrong (known : Known e d m a) (admit : GovernGate.admitted s p xs len t)
     (active : byte u 50 = 2) (no : ¬ Ready m a) : Error (Govern.entry p s) 6004 := by
   have pass := GovernRisk.live h admit
   rw [ite_eq_left active] at pass
