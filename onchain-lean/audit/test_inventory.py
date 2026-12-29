@@ -55,7 +55,7 @@ class InventoryTests(unittest.TestCase):
         self.mutate(path, row, row.rsplit("\t", 1)[0] + "\t ", "Missing proof obligation for quote")
 
     def test_review_links(self):
-        for name in ("audit/phase2.tsv", "audit/engine.tsv", "audit/FINDINGS.md", "PHASE2.md",
+        for name in ("audit/phase2.tsv", "audit/engine.tsv", "audit/makers.tsv", "audit/FINDINGS.md", "PHASE2.md",
                      "program/CheckOwner.lean", "program/Statements.lean"):
             dest = self.audit.parent / name
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -80,6 +80,24 @@ class InventoryTests(unittest.TestCase):
         ]:
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, reason):
                 edit(**change)
+                progress(records, self.audit)
+
+    def test_both_maker_identities(self):
+        for name in ("engine.tsv", "makers.tsv"):
+            shutil.copyfile(AUDIT / name, self.audit / name)
+        records = inventory(self.root, self.audit)
+        table = self.audit / "makers.tsv"
+        original = table.read_text()
+        lines = original.splitlines()
+        b = next(row for row in lines if row.startswith("maker-b\tpublish\t"))
+        fields = b.split("\t")
+        for replacement, reason in [
+            ("", "Maker identities"),
+            ("\t".join(fields[:2] + ["bad"] + fields[3:]), "Signed selector"),
+            ("\t".join(fields[:3] + ["0", fields[5]] + fields[5:]), "Incomplete signed comparison"),
+        ]:
+            table.write_text(original.replace(b, replacement))
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 progress(records, self.audit)
 
     def test_missing_import(self):

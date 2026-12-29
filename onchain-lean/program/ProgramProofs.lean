@@ -132,3 +132,4 @@ import BankReleaseFunded
 import BankReleaseDecision
 import BankReleaseSigned
 import BankReleaseComplete
+import MakerCommit

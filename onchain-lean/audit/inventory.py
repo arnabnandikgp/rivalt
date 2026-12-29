@@ -123,11 +123,26 @@ def progress(records, audit=AUDIT):
     with (audit / "engine.tsv").open() as f:
         signed = unique(((("clearing", row["instruction"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "signed case group")
-    for key, row in signed.items():
+    with (audit / "makers.tsv").open() as f:
+        makers = unique((((row["identity"], row["instruction"]), row)
+                         for row in csv.DictReader(f, delimiter="\t")), "maker comparison")
+
+    def check_signed(key, row):
         require(key in records and row["selector"] == records[key]["selector"], f"Signed selector {key}")
         commits, refusals, compared = (int(row[k]) for k in ("commits", "refusals", "second_bank"))
         require(commits > 0 and refusals > 0 and commits + refusals == compared,
                 f"Incomplete signed comparison {key}")
+
+    for key, row in signed.items():
+        check_signed(key, row)
+    # Count an instruction once, only after each identity has both outcomes.
+    for name in {"publish"} | {name for _, name in makers}:
+        identities = {pid for pid, ix in makers if ix == name}
+        equal(identities, {"maker-a", "maker-b"}, f"Maker identities for {name}")
+        key = ("maker", name)
+        for pid in identities:
+            check_signed(key, makers[pid, name])
+        signed[key] = makers["maker-a", name]
 
     with (audit / "phase2.tsv").open() as f:
         reviews = unique((((row["program"], row["instruction"]), row)

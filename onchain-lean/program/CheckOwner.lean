@@ -428,7 +428,9 @@ run_cmd do
             `BankReleasePreserved,`BankReleaseOrder,`BankReleaseStore,
             `BankReleaseResults,`BankReleaseReadback,`BankReleaseConservation,
             `BankReleaseHalt,`BankReleaseFailure,`BankReleaseAttempt,
-            `BankReleaseComplete].contains mod do continue
+            `BankReleaseComplete,
+            `MakerPublish,`MakerRule,`MakerEmit,
+            `MakerStore,`MakerCommit].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2602,5 +2604,9 @@ run_cmd do
       ``Program.BankReleaseHalt.stopped,``Program.BankReleaseFailure.failed,
       ``Program.BankReleaseAttempt.tail,``Program.BankReleaseAttempt.unused,
       ``Program.BankReleaseAttempt.late,``Program.BankReleaseComplete.committed,
-      ``Program.BankReleaseComplete.refused,``Program.BankReleaseComplete.complete] do
+      ``Program.BankReleaseComplete.refused,``Program.BankReleaseComplete.complete,
+      ``Program.MakerRule.exact,``Program.MakerRule.lengths,
+      ``Program.MakerRule.stored,``Program.MakerEmit.emitted,
+      ``Program.MakerStore.append,``Program.MakerStore.stored,
+      ``Program.MakerStore.payload,``Program.MakerCommit.committed] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

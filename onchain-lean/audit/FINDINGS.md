@@ -418,3 +418,13 @@ Release `4d34e504` matched all [219 layouts](../PHASE2.md#signed-isolated-releas
 **Narrowed proof premise.** The earlier [collection proof](../program/ReleasePool.lean) required every memory image matching a witness record to follow the ledger. That property does not follow from a unique list of account keys. For example, copying a settlement header and its 88 data bytes to a separate buffer could give two matching images even with one serialized settlement slot. The program follows a cursor through the serialized accounts.
 
 The updated [row receipt](../program/ReleaseCollectRow.lean) retains the actual shard call. [The locator](../program/BankReleaseLocator.lean) maps the key to its unique original slot after the seven fixed accounts. The [settlement write](../program/BankReleasePoolWrite.lean) and [unchanged bytes](../program/BankReleaseFixed.lean) use that slot. Positive debt requires separation from live pages at the selected address. Zero debt requires no shard call. This is a change to the proof and its assumptions. It adds no signed cases or executable change.
+
+## F054 · Publication account widths
+
+**Corrected the comparison program.** The initial Lean maker publication `56a57f77` required exactly 619 book bytes and 82 price bytes. Append a single 0xa5 byte to either record on an otherwise valid publication. Rust accepts and preserves it. The initial Lean entry returned invalid account data. With one and eight trailing bytes on each account, both maker identities disagreed on eight of 114 messages. A one-byte truncation refused on both banks.
+
+[MakerPublish.record](../program/MakerPublish.lean) now checks a lower bound for each decoded prefix. [The write rule](../program/MakerRule.lean) keeps bytes before offset 42 and after offset 81 in the price record. The corrected ELF `d570eaf2` matched all 114 messages, including the eight longer records. This is specific to the maker Borsh records. No account layout or production behavior changed.
+
+## F055 · Maker publication binary
+
+**Open.** For [publication](../program/publish.sha256), compiler `bfc8ff5a` emitted 4,008 bytes with a 32-byte frame and no heap allocation. Lowering, 19 optimizer steps and refinement passed. The kernel certificate stopped because separation of a buffer access from the compiler stack cell was not shown. Data-length read bounds are uncertified. [Signed comparison](../PHASE2.md#maker-publication) is finite evidence.

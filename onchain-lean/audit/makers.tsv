@@ -1,0 +1,3 @@
+identity	instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+maker-a	publish	81b1b6a0b8e0db05	22	35	57	3898	2451	1397	6
+maker-b	publish	81b1b6a0b8e0db05	22	35	57	3898	2451	1397	6

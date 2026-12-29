@@ -60651,3 +60651,305 @@ fun s p xs len e keys addr x =>
   {addr : Venue.RiskWire.Keys},
   Program.BankReleaseSigned.Service s p xs len e keys addr →
     Program.BankReleaseComplete.Receipt s p xs len e keys addr (Program.ReleaseSigned.entry p s)
+def Program.MakerPublish.record : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc pid size tag => do
+  LeanSVM.requireNonDup acc
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr acc) pid LeanSVM.Err.illegalOwner
+  let __do_lift ← LeanSVM.AccountView.dataLen acc
+  Program.Owner.check (decide (__do_lift ≥ size))
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr acc)
+  Program.Owner.check (__do_lift == tag)
+def Program.MakerPublish.book : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc pid => do
+  Program.MakerPublish.record acc pid 619 16020779810598494841
+  have b : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  let buf ← LeanSVM.stackAlloc 104
+  LeanSVM.storeU64 buf 64 1802465122
+  Program.Owner.seed buf 0 (buf + 64) 4
+  Program.Owner.seed buf 16 (b + 10) 32
+  Program.Owner.seed buf 32 (b + 106) 32
+  Program.Owner.seed buf 48 (b + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 4 pid (buf + 72)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.requireKeyEq (buf + 72) (LeanSVM.AccountView.keyPtr acc) LeanSVM.Err.invalidSeeds
+  let __do_lift ← LeanSVM.loadU8 b 8
+  LeanSVM.SolanaM.require (__do_lift == 1) 6001
+def Program.MakerPublish.price : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc bound pid => do
+  Program.MakerPublish.record acc pid 82 5415337016868956978
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr acc
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 435459551856
+  Program.Owner.seed buf 0 (buf + 48) 5
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr bound) 32
+  Program.Owner.seed buf 32 (a + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 3 pid (buf + 56)
+  Program.Owner.check (__do_lift == 0)
+  LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr acc) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr bound) 2001
+  let __do_lift ← LeanSVM.loadU8 a 8
+  LeanSVM.SolanaM.require (__do_lift == 1) 6001
+def Program.MakerPublish.emit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun bound a => do
+  let buf ← LeanSVM.stackAlloc 104
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 81
+  LeanSVM.storeU64 e 0 10138658401982592673
+  LeanSVM.storeU8 e 8 1
+  LeanSVM.memcpy (e + 9) (LeanSVM.AccountView.keyPtr bound) 32
+  LeanSVM.memcpy (e + 41) (a + 42) 40
+  LeanSVM.sysLogData buf 1
+def Program.MakerPublish.update : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun actor bound acc ix =>
+  have b := LeanSVM.AccountView.dataPtr bound;
+  have a := LeanSVM.AccountView.dataPtr acc;
+  do
+  let clock ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clock
+  Program.Owner.check (__do_lift == 0)
+  let slot ← LeanSVM.loadU64 clock
+  let time ← LeanSVM.loadU64 clock 32
+  let owner ← LeanSVM.pubkeyEq (LeanSVM.AccountView.keyPtr actor) (b + 10)
+  let updater ← LeanSVM.pubkeyEq (LeanSVM.AccountView.keyPtr actor) (b + 142)
+  let expiry ← LeanSVM.loadU64 b 174
+  LeanSVM.SolanaM.require (owner || updater && decide (slot < expiry)) 6002
+  let epoch ← LeanSVM.loadU64 b 182
+  let seq ← LeanSVM.loadU64 a 50
+  let expected ← LeanSVM.loadU64 ix 8
+  let previous ← LeanSVM.loadU64 ix 16
+  LeanSVM.SolanaM.require (epoch == expected && seq == previous) 6003
+  let anchor ← LeanSVM.loadU64 ix 24
+  LeanSVM.SolanaM.require (decide (time < 9223372036854775808) && decide (0 < anchor) && decide (anchor ≤ 1000000)) 6004
+  LeanSVM.SolanaM.require (seq != 18446744073709551615) 6003
+  LeanSVM.storeU64 a 42 epoch
+  LeanSVM.storeU64 a 50 (seq + 1)
+  LeanSVM.storeU64 a 58 anchor
+  LeanSVM.storeU64 a 66 slot
+  LeanSVM.storeU64 a 74 time
+  Program.MakerPublish.emit bound a
+def Program.MakerPublish.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (count ≥ 3)) LeanSVM.Err.notEnoughAccountKeys
+  let __x ← LeanSVM.Input.parse3 input
+  match __x with
+    | (actor, b, a, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 422178073664205185)
+      LeanSVM.requireSigner actor
+      Program.MakerPublish.book b pid
+      LeanSVM.requireWritable a 2000
+      Program.MakerPublish.price a b pid
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 32)) LeanSVM.Err.invalidInstructionData
+      LeanSVM.SolanaM.require (count == 3) 6000
+      Program.MakerPublish.update actor b a ix.ptr
+structure Program.MakerRule.Env : Type
+number of parameters: 0
+fields:
+  Program.MakerRule.Env.program : Venue.CashAccounts.Key
+  Program.MakerRule.Env.address : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key
+  Program.MakerRule.Env.slot : UInt64
+  Program.MakerRule.Env.unix : Int
+constructor:
+  Program.MakerRule.Env.mk (program : Venue.CashAccounts.Key)
+    (address : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (slot : UInt64) (unix : Int) :
+    Program.MakerRule.Env
+structure Program.MakerRule.Terms : Type
+number of parameters: 0
+fields:
+  Program.MakerRule.Terms.epoch : Nat
+  Program.MakerRule.Terms.previous : Nat
+  Program.MakerRule.Terms.anchor : Nat
+constructor:
+  Program.MakerRule.Terms.mk (epoch previous anchor : Nat) : Program.MakerRule.Terms
+def Program.MakerRule.selector : Venue.Wire.Bytes :=
+[129, 177, 182, 160, 184, 224, 219, 5]
+def Program.MakerRule.bookTag : Venue.Wire.Bytes :=
+[121, 34, 121, 35, 91, 62, 85, 222]
+def Program.MakerRule.priceTag : Venue.Wire.Bytes :=
+[50, 107, 127, 61, 83, 36, 39, 75]
+def Program.MakerRule.eventTag : Venue.Wire.Bytes :=
+[161, 182, 51, 133, 25, 192, 179, 140]
+def Program.MakerRule.bookSeeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun b =>
+  [[98, 111, 111, 107], Venue.Governance.field b 10 32, Venue.Governance.field b 106 32, [Venue.CashWire.byte b 9]]
+def Program.MakerRule.priceSeeds : Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun b a => [[112, 114, 105, 99, 101], Venue.Governance.asBytes b.account.key, [Venue.CashWire.byte a 9]]
+def Program.MakerRule.terms : Venue.Wire.Bytes → Program.MakerRule.Terms :=
+fun ix => { epoch := Venue.Wire.read ix 8 8, previous := Venue.Wire.read ix 16 8, anchor := Venue.Wire.read ix 24 8 }
+def Program.MakerRule.bound : Program.MakerRule.Env →
+  Venue.CashWire.Raw → Nat → Venue.Wire.Bytes → List Venue.Wire.Bytes → Bool :=
+fun e r size tag seeds =>
+  r.account.program == e.program && decide (size ≤ List.length r.data) && List.take 8 r.data == tag &&
+      e.address seeds == some r.account.key &&
+    Venue.CashWire.byte r 8 == 1
+def Program.MakerRule.authorized : Program.MakerRule.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e actor b =>
+  actor.signer &&
+    (actor.account.key == Venue.CashWire.key b 10 ||
+      actor.account.key == Venue.CashWire.key b 142 && decide (e.slot.toNat < Venue.Wire.read b.data 174 8))
+def Program.MakerRule.current : Program.MakerRule.Env →
+  Program.MakerRule.Terms → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e q b a =>
+  q.epoch == Venue.Wire.read b.data 182 8 && q.previous == Venue.Wire.read a.data 50 8 &&
+            decide (q.previous < 2 ^ 64 - 1) &&
+          decide (0 ≤ e.unix) &&
+        decide (e.unix < 2 ^ 63) &&
+      decide (1 ≤ q.anchor) &&
+    decide (q.anchor ≤ 1000000)
+def Program.MakerRule.valid : Program.MakerRule.Env →
+  Venue.Wire.Bytes → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e ix actor b a =>
+  List.take 8 ix == Program.MakerRule.selector && decide (32 ≤ List.length ix) &&
+              Program.MakerRule.bound e b 619 Program.MakerRule.bookTag (Program.MakerRule.bookSeeds b) &&
+            Program.MakerRule.bound e a 82 Program.MakerRule.priceTag (Program.MakerRule.priceSeeds b a) &&
+          Venue.CashWire.key a 10 == b.account.key &&
+        a.account.writable &&
+      Program.MakerRule.authorized e actor b &&
+    Program.MakerRule.current e (Program.MakerRule.terms ix) b a
+def Program.MakerRule.body : Program.MakerRule.Env → Program.MakerRule.Terms → Venue.Wire.Bytes :=
+fun e q =>
+  Venue.Wire.encode 8 q.epoch ++ Venue.Wire.encode 8 (q.previous + 1) ++ Venue.Wire.encode 8 q.anchor ++
+      Venue.Wire.encode 8 e.slot.toNat ++
+    Venue.Wire.encode 8 e.unix.toNat
+def Program.MakerRule.revised : Program.MakerRule.Env →
+  Program.MakerRule.Terms → Venue.CashWire.Raw → Venue.CashWire.Raw :=
+fun e q a =>
+  { account := a.account, signer := a.signer, executable := a.executable,
+    data := Venue.Wire.put a.data 42 (Program.MakerRule.body e q) }
+def Program.MakerRule.event : Program.MakerRule.Env → Program.MakerRule.Terms → Venue.CashWire.Raw → Venue.Wire.Bytes :=
+fun e q b => Program.MakerRule.eventTag ++ [1] ++ Venue.Governance.asBytes b.account.key ++ Program.MakerRule.body e q
+def Program.MakerRule.result : Program.MakerRule.Env →
+  Venue.Wire.Bytes →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.CashWire.Raw × List Venue.Wire.Bytes :=
+fun e ix actor b a =>
+  ([actor, b, Program.MakerRule.revised e (Program.MakerRule.terms ix) a],
+    [Program.MakerRule.event e (Program.MakerRule.terms ix) b])
+def Program.MakerRule.publish : Program.MakerRule.Env →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → Option (List Venue.CashWire.Raw × List Venue.Wire.Bytes) :=
+fun e ix x =>
+  match x with
+  | [actor, b, a] =>
+    if Program.MakerRule.valid e ix actor b a = true then some (Program.MakerRule.result e ix actor b a) else none
+  | x => none
+@Program.MakerRule.exact : ∀ {e : Program.MakerRule.Env} {ix : Venue.Wire.Bytes} {xs : List Venue.CashWire.Raw}
+  {out : List Venue.CashWire.Raw × List Venue.Wire.Bytes},
+  Program.MakerRule.publish e ix xs = some out ↔
+    ∃ actor b a,
+      xs = [actor, b, a] ∧ Program.MakerRule.valid e ix actor b a = true ∧ Program.MakerRule.result e ix actor b a = out
+Program.MakerRule.lengths : ∀ (e : Program.MakerRule.Env) (q : Program.MakerRule.Terms) (b : Venue.CashWire.Raw),
+  List.length (Program.MakerRule.body e q) = 40 ∧ List.length (Program.MakerRule.event e q b) = 81
+Program.MakerRule.stored : ∀ (e : Program.MakerRule.Env) (q : Program.MakerRule.Terms) (a : Venue.CashWire.Raw),
+  82 ≤ List.length a.data →
+    List.length (Program.MakerRule.revised e q a).data = List.length a.data ∧
+      List.take 42 (Program.MakerRule.revised e q a).data = List.take 42 a.data ∧
+        List.take 40 (List.drop 42 (Program.MakerRule.revised e q a).data) = Program.MakerRule.body e q ∧
+          List.drop 82 (Program.MakerRule.revised e q a).data = List.drop 82 a.data
+structure Program.MakerEmit.Input (s : LeanSVM.SvmState) (book price : LeanSVM.Ptr) (e : Program.MakerRule.Env)
+  (q : Program.MakerRule.Terms) (b : Venue.CashWire.Raw) : Prop
+number of parameters: 6
+fields:
+  Program.MakerEmit.Input.room : 104 ≤ s.stackSp.toNat
+  Program.MakerEmit.Input.name : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr book)
+      (Venue.Governance.asBytes b.account.key)
+  Program.MakerEmit.Input.payload : Program.OwnerImage.BytesAt s (price + 42) (Program.MakerRule.body e q)
+  Program.MakerEmit.Input.keyLow : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr book)
+  Program.MakerEmit.Input.dataLow : s.stackSp.toNat ≤ UInt64.toNat (price + 42)
+constructor:
+  Program.MakerEmit.Input.mk {s : LeanSVM.SvmState} {book price : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+    {q : Program.MakerRule.Terms} {b : Venue.CashWire.Raw} (room : 104 ≤ s.stackSp.toNat)
+    (name : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr book) (Venue.Governance.asBytes b.account.key))
+    (payload : Program.OwnerImage.BytesAt s (price + 42) (Program.MakerRule.body e q))
+    (keyLow : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr book))
+    (dataLow : s.stackSp.toNat ≤ UInt64.toNat (price + 42)) : Program.MakerEmit.Input s book price e q b
+@Program.MakerEmit.emitted : ∀ {s : LeanSVM.SvmState} {book price : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {q : Program.MakerRule.Terms} {b : Venue.CashWire.Raw},
+  Program.MakerEmit.Input s book price e q b →
+    ∃ post,
+      Program.MakerPublish.emit book price s = LeanSVM.SvmStep.ok () post ∧
+        Program.GovernEmit.Emits s post (Program.MakerRule.event e q b)
+def Program.MakerStore.bytes : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun epoch next anchor slot time =>
+  Venue.Wire.encode 8 (UInt64.toNat epoch) ++ Venue.Wire.encode 8 (UInt64.toNat next) ++
+        Venue.Wire.encode 8 (UInt64.toNat anchor) ++
+      Venue.Wire.encode 8 (UInt64.toNat slot) ++
+    Venue.Wire.encode 8 (UInt64.toNat time)
+def Program.MakerStore.write : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p epoch next anchor slot time =>
+  have t := s.writeU64 (p + 42) epoch;
+  have t := t.writeU64 (p + 50) next;
+  have t := t.writeU64 (p + 58) anchor;
+  have t := t.writeU64 (p + 66) slot;
+  t.writeU64 (p + 74) time
+@Program.MakerStore.append : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs ys : Venue.Wire.Bytes},
+  Program.StoreImage.Updated s t p (Venue.Wire.put xs 42 ys) →
+    ∀ (j : Nat) (n : LeanSVM.Ptr),
+      42 + List.length ys = j →
+        j + 8 ≤ List.length xs →
+          Program.StoreImage.Updated s (t.writeU64 (p + UInt64.ofNat j) n) p
+            (Venue.Wire.put xs 42 (ys ++ Venue.Wire.encode 8 (UInt64.toNat n)))
+@Program.MakerStore.stored : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    82 ≤ List.length xs →
+      ∀ (epoch next anchor slot time : LeanSVM.Ptr),
+        Program.StoreImage.Updated s (Program.MakerStore.write s p epoch next anchor slot time) p
+          (Venue.Wire.put xs 42 (Program.MakerStore.bytes epoch next anchor slot time))
+@Program.MakerStore.payload : ∀ {t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs ys : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt t p (Venue.Wire.put xs 42 ys) →
+    82 ≤ List.length xs → List.length ys = 40 → Program.OwnerImage.BytesAt t (p + 42) ys
+def Program.MakerCommit.finish : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun book p epoch prev anchor slot time => do
+  LeanSVM.storeU64 p 42 epoch
+  LeanSVM.storeU64 p 50 (prev + 1)
+  LeanSVM.storeU64 p 58 anchor
+  LeanSVM.storeU64 p 66 slot
+  LeanSVM.storeU64 p 74 time
+  Program.MakerPublish.emit book p
+structure Program.MakerCommit.Input (s : LeanSVM.SvmState) (book p : LeanSVM.Ptr) (b a : Venue.CashWire.Raw) : Prop
+number of parameters: 5
+fields:
+  Program.MakerCommit.Input.name : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr book)
+      (Venue.Governance.asBytes b.account.key)
+  Program.MakerCommit.Input.data : Program.OwnerImage.BytesAt s p a.data
+  Program.MakerCommit.Input.size : 82 ≤ List.length a.data
+  Program.MakerCommit.Input.room : 104 ≤ s.stackSp.toNat
+  Program.MakerCommit.Input.above : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr book)
+  Program.MakerCommit.Input.order : UInt64.toNat (LeanSVM.AccountView.keyPtr book) + 32 ≤ UInt64.toNat p
+constructor:
+  Program.MakerCommit.Input.mk {s : LeanSVM.SvmState} {book p : LeanSVM.Ptr} {b a : Venue.CashWire.Raw}
+    (name : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr book) (Venue.Governance.asBytes b.account.key))
+    (data : Program.OwnerImage.BytesAt s p a.data) (size : 82 ≤ List.length a.data) (room : 104 ≤ s.stackSp.toNat)
+    (above : s.stackSp.toNat ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr book))
+    (order : UInt64.toNat (LeanSVM.AccountView.keyPtr book) + 32 ≤ UInt64.toNat p) :
+    Program.MakerCommit.Input s book p b a
+structure Program.MakerCommit.Result (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr) (e : Program.MakerRule.Env)
+  (q : Program.MakerRule.Terms) (b a : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.MakerCommit.Result.image : Program.OwnerImage.BytesAt t p (Program.MakerRule.revised e q a).data
+  Program.MakerCommit.Result.eventLog : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.MakerRule.event e q b])
+  Program.MakerCommit.Result.frame : ∀ (j : UInt64),
+      s.stackSp.toNat ≤ j.toNat → ¬LeanSVM.Verify.inSpanNat p (List.length a.data) j → t.mem j = s.mem j
+constructor:
+  Program.MakerCommit.Result.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+    {q : Program.MakerRule.Terms} {b a : Venue.CashWire.Raw}
+    (image : Program.OwnerImage.BytesAt t p (Program.MakerRule.revised e q a).data)
+    (eventLog :
+      Program.OwnerEvents.traceOf t =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.MakerRule.event e q b]))
+    (frame :
+      ∀ (j : UInt64),
+        s.stackSp.toNat ≤ j.toNat → ¬LeanSVM.Verify.inSpanNat p (List.length a.data) j → t.mem j = s.mem j) :
+    Program.MakerCommit.Result s t p e q b a
+@Program.MakerCommit.committed : ∀ {s : LeanSVM.SvmState} {p book : LeanSVM.Ptr} {e : Program.MakerRule.Env}
+  {q : Program.MakerRule.Terms} {a b : Venue.CashWire.Raw} {epoch prev anchor slot time : LeanSVM.Ptr},
+  Program.MakerCommit.Input s book p b a →
+    Program.MakerStore.bytes epoch (prev + 1) anchor slot time = Program.MakerRule.body e q →
+      ∃ t,
+        Program.MakerCommit.finish book p epoch prev anchor slot time s = LeanSVM.SvmStep.ok () t ∧
+          Program.MakerCommit.Result s t p e q b a
