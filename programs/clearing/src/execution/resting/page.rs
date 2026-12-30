@@ -47,7 +47,7 @@ pub(crate) fn initialize_page(ctx: &mut Context<InitializeOrderPage>, number: u8
     let c = &mut ctx.accounts;
     require!(number < PAGES, Fault::Capacity);
     require!(
-        authorized(&c.margin, *c.signer.address(), orders::now()?.time),
+        authorized(&c.margin, *c.signer.address(), orders::now()?.time, TRADE),
         Fault::Authority
     );
     // The first page requires a drained legacy book. Any live obligations when

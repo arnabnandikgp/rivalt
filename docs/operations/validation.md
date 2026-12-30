@@ -8,6 +8,7 @@
 | Generated contract and app consumers | `pnpm idl:check`, `pnpm generate:check`, `pnpm typecheck`, `pnpm test`, `pnpm build:trader` |
 | Bounded symbolic proofs | `python3 ops/v03-proof-inventory.py --run "$RIVALT_RUN_DIR"` with the Kani 0.68.0 toolchain and solvers described in the [proof report](../verification/verification.md) |
 | Signed in-process SVM and release guards | `tests/rpc-contract/v03-custody.ts svm` with the default ELF and schema-1 funded control, as documented in the [release verification](../verification/verification.md) |
+| Direct cancellation and keeper authority | Build the schema-7 clearing ELF with `bash ops/build-unified.sh`, then run `node --import tsx tests/rpc-contract/cancellation-mandate.ts`. To compare the previous trade-mask rule, pass the candidate and previous clearing ELF paths in that order. |
 | Signed RPC, WS and PostgreSQL | `pnpm qualify:local` after `pnpm build:programs`. Set `RIVALT_V03_SETTLEMENT=1` for default containment and `RIVALT_V03_FUNDING=1` for the reporter/restart workloads. |
 | Signed BTC/ETH browser lifecycle | `pnpm demo` and, in a second terminal, `pnpm test:browser` |
 | Actual writable-account scheduling | `ops/v03-native-pages.sh` with a fresh `RIVALT_RUN_DIR`, `RIVALT_V03_ELF` and the instrumented Agave 4.2.2 validator in `RIVALT_AGAVE_VALIDATOR` |

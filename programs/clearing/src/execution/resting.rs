@@ -212,10 +212,13 @@ pub struct InitializeRestingOrder {
     pub order: BorshAccount<RestingOrder>,
     pub system_program: Program<System>,
 }
-fn authorized(margin: &Margin, signer: Address, time: i64) -> bool {
+const TRADE: u8 = 1;
+const CANCEL: u8 = 2;
+
+fn authorized(margin: &Margin, signer: Address, time: i64, permission: u8) -> bool {
     signer == margin.owner
         || (signer == margin.delegate
-            && margin.delegate_flags & 1 != 0
+            && margin.delegate_flags & permission != 0
             && time < margin.delegate_expiry)
 }
 fn top_level() -> Result<()> {
@@ -229,7 +232,7 @@ pub(crate) fn initialize(ctx: &mut Context<InitializeRestingOrder>, id: u64) -> 
     top_level()?;
     let c = &mut ctx.accounts;
     require!(
-        authorized(&c.margin, *c.signer.address(), orders::now()?.time),
+        authorized(&c.margin, *c.signer.address(), orders::now()?.time, TRADE),
         Fault::Authority
     );
     require!(
@@ -554,7 +557,7 @@ pub(crate) fn cancel(
         (c.margin.slots[i], c.margin.reserved)
     };
     let old = o.active()?;
-    if !authorized(&c.margin, *c.signer.address(), now.time) && !expired {
+    if !authorized(&c.margin, *c.signer.address(), now.time, CANCEL) && !expired {
         // A keeper proves a current normal maintenance breach before cancelling a
         // live order. A cross session alone cannot authorize this after recovery.
         let cash = isolated
