@@ -8,6 +8,7 @@ import sys
 
 from cross_request import check_cross
 from packed_selection import check_selection
+from page_placement import check_pages
 from placement_position import check_positions
 
 HERE = Path(__file__).resolve().parent
@@ -25,6 +26,7 @@ def main(rust):
     banks = [json.loads(line) for line in result.stdout.splitlines()]
     check_selection([tx for tx in banks if tx["packed"]])
     check_positions(banks, snapshot_error)
+    check_pages([tx for tx in banks if tx["packed"]], snapshot_error)
     check_cross([tx for tx in banks if not tx["packed"]], snapshot_error)
     for tx in banks:
         context = tx["packed"], tx["label"], tx["round"]

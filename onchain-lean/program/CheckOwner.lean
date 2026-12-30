@@ -741,7 +741,10 @@ run_cmd do
             `TradeAdmission,
             `Individual,`IndividualRead,`IndividualIdentity,
             `RestingBalance,`IndividualPrior,`CrossRequest,
-            `CrossApproval].contains mod do continue
+            `CrossApproval,
+            `PackedWitness,`LegacySearch,`LegacyUse,
+            `PageOrderRequest,`PackedArguments,`PackedIdentity,
+            `PackedPrior,`PackedApproval].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4399,5 +4402,11 @@ run_cmd do
       ``Program.RestingBalance.readWord,``Program.RestingBalance.status,
       ``Program.RestingBalance.decode,``Program.RestingBalance.complete,
       ``Program.IndividualPrior.prior,``Program.IndividualPrior.remaining,
-      ``Program.CrossApproval.check] do
+      ``Program.CrossApproval.check,
+      ``Program.LegacySearch.found,``Program.LegacyUse.unique,
+      ``Program.LegacyUse.epoch,``Program.LegacyUse.classify,
+      ``Program.LegacyUse.creation,``Program.PackedArguments.words,
+      ``Program.PackedArguments.witness,``Program.PackedIdentity.header,
+      ``Program.PackedPrior.prior,``Program.PackedPrior.remaining,
+      ``Program.PackedApproval.check,``Program.PackedApproval.withWitness] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

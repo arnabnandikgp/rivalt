@@ -101862,3 +101862,332 @@ fun rt msg signing market ma rec risk st row actor slot now out =>
                                   Program.CrossApproval.Request rt msg signing market ma rec risk st row actor slot now
                                       out ∧
                                     t = s)
+def Program.PackedWitness.seek : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun first n key pid used => do
+  let left ← Program.Collect.seek first key n
+  LeanSVM.SolanaM.require (left != 0 && decide (left ≤ n)) 6025
+  have i : LeanSVM.Ptr := n - left
+  let acc ← LeanSVM.Input.skipAccounts first i
+  let __do_lift ← LeanSVM.pubkeyEq (LeanSVM.AccountView.ownerPtr acc) pid
+  LeanSVM.SolanaM.require (!__do_lift) 6025
+  pure (used ||| 1 <<< i)
+def Program.PackedWitness.creation : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ma id first n key pid used => do
+  let seq ← LeanSVM.loadU64 ma 101
+  LeanSVM.SolanaM.require (seq != 0 && id >>> 6 == seq) 6025
+  Program.PackedWitness.seek first n key pid used
+@Program.LegacySearch.found : ∀ {s : LeanSVM.SvmState} {first n q pid used : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {legacy owner : Venue.CashAccounts.Key},
+  Program.CollectTable.Table s first xs →
+    UInt64.toNat n = xs.length →
+      Program.AccountImage.KeyAt s q legacy →
+        Program.AccountImage.KeyAt s pid owner →
+          match Venue.RiskWire.lookup xs legacy with
+          | none => Program.PackedWitness.seek first n q pid used s = LeanSVM.SvmStep.err 6025 s
+          | some x =>
+            ∃ i,
+              UInt64.toNat i < xs.length ∧
+                xs[UInt64.toNat i]? = some x ∧
+                  Program.PackedWitness.seek first n q pid used s =
+                    if x.account.program = owner then LeanSVM.SvmStep.err 6025 s
+                    else LeanSVM.SvmStep.ok (used ||| 1 <<< i) s
+def Program.LegacyUse.Absent : List Venue.CashWire.Raw → Venue.CashAccounts.Key → Venue.CashAccounts.Key → Prop :=
+fun xs legacy owner => ∃ x, Venue.RiskWire.lookup xs legacy = some x ∧ x.account.program ≠ owner
+def Program.LegacyUse.Epoch : Venue.CashWire.Raw → LeanSVM.Ptr → Prop :=
+fun ma id => 0 < (Venue.CashWire.word ma 101).toNat ∧ UInt64.toNat id / 64 = (Venue.CashWire.word ma 101).toNat
+@Program.LegacyUse.unique : ∀ {xs : List Venue.CashWire.Raw} {prior : List Venue.CashAccounts.Key} {a b : LeanSVM.Ptr},
+  Program.CollectMask.Tracked a xs prior → Program.CollectMask.Tracked b xs prior → a = b
+@Program.LegacyUse.epoch : ∀ {id : LeanSVM.Ptr} {ma : Venue.CashWire.Raw},
+  (Venue.CashWire.word ma 101 != 0 && id >>> 6 == Venue.CashWire.word ma 101) = true ↔ Program.LegacyUse.Epoch ma id
+structure Program.LegacyUse.Inputs (s : LeanSVM.SvmState) (first n q pid used : LeanSVM.Ptr)
+  (xs : List Venue.CashWire.Raw) (legacy owner : Venue.CashAccounts.Key) (prior : List Venue.CashAccounts.Key) : Prop
+number of parameters: 10
+fields:
+  Program.LegacyUse.Inputs.tab : Program.CollectTable.Table s first xs
+  Program.LegacyUse.Inputs.size : UInt64.toNat n = xs.length
+  Program.LegacyUse.Inputs.target : Program.AccountImage.KeyAt s q legacy
+  Program.LegacyUse.Inputs.program : Program.AccountImage.KeyAt s pid owner
+  Program.LegacyUse.Inputs.bound : xs.length ≤ 64
+  Program.LegacyUse.Inputs.distinct : (List.map (fun x => x.account.key) xs).Nodup
+  Program.LegacyUse.Inputs.tracked : Program.CollectMask.Tracked used xs prior
+constructor:
+  Program.LegacyUse.Inputs.mk {s : LeanSVM.SvmState} {first n q pid used : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+    {legacy owner : Venue.CashAccounts.Key} {prior : List Venue.CashAccounts.Key}
+    (tab : Program.CollectTable.Table s first xs) (size : UInt64.toNat n = xs.length)
+    (target : Program.AccountImage.KeyAt s q legacy) (program : Program.AccountImage.KeyAt s pid owner)
+    (bound : xs.length ≤ 64) (distinct : (List.map (fun x => x.account.key) xs).Nodup)
+    (tracked : Program.CollectMask.Tracked used xs prior) :
+    Program.LegacyUse.Inputs s first n q pid used xs legacy owner prior
+@Program.LegacyUse.classify : ∀ {s : LeanSVM.SvmState} {first n q pid used : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw}
+  {legacy owner : Venue.CashAccounts.Key} {prior : List Venue.CashAccounts.Key},
+  Program.LegacyUse.Inputs s first n q pid used xs legacy owner prior →
+    (Program.LegacyUse.Absent xs legacy owner ∧
+        ∃ bits,
+          Program.PackedWitness.seek first n q pid used s = LeanSVM.SvmStep.ok bits s ∧
+            Program.CollectMask.Tracked bits xs (legacy :: prior)) ∨
+      ¬Program.LegacyUse.Absent xs legacy owner ∧
+        Program.PackedWitness.seek first n q pid used s = LeanSVM.SvmStep.err 6025 s
+@Program.LegacyUse.creation : ∀ {s t : LeanSVM.SvmState} {first n q pid used m id out : LeanSVM.Ptr}
+  {ma : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw} {legacy owner : Venue.CashAccounts.Key}
+  {prior : List Venue.CashAccounts.Key},
+  Program.LegacyUse.Inputs s first n q pid used xs legacy owner prior →
+    Program.OwnerImage.BytesAt s m ma.data →
+      List.length ma.data = 1698 →
+        (Program.PackedWitness.creation m id first n q pid used s = LeanSVM.SvmStep.ok out t ↔
+          Program.LegacyUse.Epoch ma id ∧
+            Program.LegacyUse.Absent xs legacy owner ∧ Program.CollectMask.Tracked out xs (legacy :: prior) ∧ t = s)
+def Program.PageOrderRequest.witness : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ix len ma first n key pid used => do
+  let endArgs ← Program.PlaceWire.decode ix len true
+  let rev ← LeanSVM.loadU64 endArgs
+  if (rev == 0) = true then do
+      let __do_lift ← LeanSVM.loadU64 endArgs 8
+      Program.PackedWitness.creation ma __do_lift first n key pid used
+    else pure used
+def Program.PageOrderRequest.header : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun page margin position account derived bump => do
+  let __do_lift ← LeanSVM.loadU64 page
+  LeanSVM.SolanaM.require (__do_lift == 14635533020025196654) 6004
+  let __do_lift ← LeanSVM.loadU8 page 8
+  let __do_lift_1 ← LeanSVM.loadU8 page 9
+  let __do_lift_2 ← LeanSVM.loadU8 page 106
+  LeanSVM.SolanaM.require (__do_lift == 1 && __do_lift_1 == bump && decide (__do_lift_2 < 2)) 6025
+  LeanSVM.requireKeyEq account derived 6025
+  LeanSVM.requireKeyEq (page + 10) margin 6025
+  LeanSVM.requireKeyEq (page + 42) position 6025
+def Program.PageOrderRequest.prior : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun page tail record market id rev =>
+  if (rev == 0) = true then pure ()
+  else
+    have row := page + 109 + id % 16 * 390;
+    Program.Individual.prior row tail record market rev
+def Program.PageOrderRequest.available : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun tail ip gen rev => do
+  let reserved ← LeanSVM.loadU64 ip 137
+  if (rev == 0) = true then do
+      let __do_lift ← LeanSVM.loadU32 ip 145
+      LeanSVM.SolanaM.require (decide (__do_lift < 32)) 6011
+      pure reserved
+    else Program.PlaceReplace.available tail rev gen reserved
+def Program.PageOrderRequest.check : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr →
+                LeanSVM.Ptr →
+                  LeanSVM.Ptr →
+                    LeanSVM.Ptr →
+                      LeanSVM.Ptr →
+                        LeanSVM.Ptr →
+                          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ix len page maKey posKey ip account derived signing listing actor ma rec risk st slot now bump => do
+  let endArgs ← Program.PlaceWire.decode ix len true
+  let rev ← LeanSVM.loadU64 endArgs
+  let id ← LeanSVM.loadU64 endArgs 8
+  Program.PageOrderRequest.header page maKey posKey account derived bump
+  let tail ← Program.PackedPick.pick page (id % 16) id (rev == 0)
+  Program.PageOrderRequest.prior page tail rec listing id rev
+  Program.PlacePosition.check ix signing listing actor ma rec risk slot now true do
+      Program.TradeSnapshot.verify st risk slot now
+      Program.PlacePosition.isolated maKey posKey ip rec listing
+  let __do_lift ← LeanSVM.loadU64 ix 108
+  Program.PageOrderRequest.available tail ip __do_lift rev
+def Program.PackedArguments.id : Venue.Wire.Bytes → UInt64 :=
+fun msg => Program.PlaceTerms.word msg (Program.PlaceShape.revision msg + 8)
+def Program.PackedArguments.seeds : Venue.CashWire.Raw → Venue.Wire.Bytes → List Venue.Wire.Bytes :=
+fun ma msg =>
+  [[114, 101, 115, 116, 105, 110, 103], Venue.Governance.asBytes ma.account.key,
+    List.take 8 (List.drop (Program.PlaceShape.revision msg + 8) msg)]
+def Program.PackedArguments.Allowed : Venue.CashWire.Raw →
+  Venue.Wire.Bytes →
+    List Venue.CashWire.Raw →
+      Venue.CashAccounts.Key → Venue.CashAccounts.Key → List Venue.CashAccounts.Key → LeanSVM.Ptr → Prop :=
+fun ma msg xs legacy owner prior bits =>
+  if Program.CrossApproval.revision msg = 0 then
+    Program.LegacyUse.Epoch ma (Program.PackedArguments.id msg) ∧
+      Program.LegacyUse.Absent xs legacy owner ∧ Program.CollectMask.Tracked bits xs (legacy :: prior)
+  else Program.CollectMask.Tracked bits xs prior
+@Program.PackedArguments.words : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.PlaceShape.Format msg true →
+      LeanSVM.loadU64 (Program.PackedBytes.atOffset p (Program.PlaceShape.revision msg)) 0 s =
+          LeanSVM.SvmStep.ok (Program.CrossApproval.revision msg) s ∧
+        LeanSVM.loadU64 (Program.PackedBytes.atOffset p (Program.PlaceShape.revision msg)) 8 s =
+          LeanSVM.SvmStep.ok (Program.PackedArguments.id msg) s
+@Program.PackedArguments.witness : ∀ {s t : LeanSVM.SvmState} {p len m first n q pid used out : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {ma : Venue.CashWire.Raw} {xs : List Venue.CashWire.Raw}
+  {legacy owner : Venue.CashAccounts.Key} {prior : List Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s p msg →
+    UInt64.toNat len = List.length msg →
+      Program.OwnerImage.BytesAt s m ma.data →
+        List.length ma.data = 1698 →
+          Program.LegacyUse.Inputs s first n q pid used xs legacy owner prior →
+            (Program.PageOrderRequest.witness p len m first n q pid used s = LeanSVM.SvmStep.ok out t ↔
+              Program.PlaceShape.Format msg true ∧
+                Program.PackedArguments.Allowed ma msg xs legacy owner prior out ∧ t = s)
+def Program.PackedIdentity.Bound : Program.StartRule.Runtime →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun rt page ma ip =>
+  List.take 8 page.data = [110, 16, 26, 69, 189, 219, 27, 203] ∧
+    Venue.CashWire.byte page 8 = 1 ∧
+      Venue.CashWire.byte page 106 < 2 ∧
+        Venue.CashWire.key page 10 = ma.account.key ∧
+          Venue.CashWire.key page 42 = ip.account.key ∧
+            rt.find (Program.PackedRule.pageSeeds ma ip (Venue.CashWire.byte page 106)) =
+              some (page.account.key, Venue.CashWire.byte page 9)
+@Program.PackedIdentity.header : ∀ {s t : LeanSVM.SvmState} {p m k name derived : LeanSVM.Ptr}
+  {page ma ip : Venue.CashWire.Raw} {address : Venue.CashAccounts.Key} {bump : UInt8} {rt : Program.StartRule.Runtime},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.AccountImage.KeyAt s m ma.account.key →
+        Program.AccountImage.KeyAt s k ip.account.key →
+          Program.AccountImage.KeyAt s name page.account.key →
+            rt.find (Program.PackedRule.pageSeeds ma ip (Venue.CashWire.byte page 106)) = some (address, bump) →
+              Program.AccountImage.KeyAt s derived address →
+                (Program.PageOrderRequest.header p m k name derived bump s = LeanSVM.SvmStep.ok () t ↔
+                  Program.PackedIdentity.Bound rt page ma ip ∧ t = s)
+def Program.PackedPrior.Matches : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun page rec listing id rev =>
+  have j := UInt64.toNat (id % 16);
+  rev = 0 ∨
+    Venue.CashWire.word page (Program.PackedRule.terms page j + 8) = rev ∧
+      Venue.CashWire.key page (Program.PackedRule.offset j + 50) = Venue.CashWire.key rec 10 ∧
+        Venue.Wire.read page.data (Program.PackedRule.offset j + 148) 4 = Venue.Wire.read listing.data 42 4
+def Program.PackedPrior.Prior : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Nat → Prop :=
+fun page ip id rev gen left =>
+  have j := UInt64.toNat (id % 16);
+  if rev = 0 then Venue.Wire.read ip.data 145 4 < 32 ∧ left = (Venue.CashWire.word ip 137).toNat
+  else
+    Program.PackedRemaining.Eligible page j rev gen (Venue.CashWire.word ip 137) ∧
+      left + (Program.PackedRule.claim page j).held = (Venue.CashWire.word ip 137).toNat
+@Program.PackedPrior.prior : ∀ {s t : LeanSVM.SvmState} {p r b tail id rev : LeanSVM.Ptr}
+  {page rec listing : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.PackedPick.pick p (id % 16) id (rev == 0) s = LeanSVM.SvmStep.ok tail s →
+        Program.OwnerImage.BytesAt s r rec.data →
+          List.length rec.data = 124 →
+            Program.OwnerImage.BytesAt s b listing.data →
+              List.length listing.data = 83 →
+                (Program.PageOrderRequest.prior p tail r b id rev s = LeanSVM.SvmStep.ok () t ↔
+                  Program.PackedPrior.Matches page rec listing id rev ∧ t = s)
+@Program.PackedPrior.remaining : ∀ {s t : LeanSVM.SvmState} {p tail id rev k gen out : LeanSVM.Ptr}
+  {page ip : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.PackedPick.pick p (id % 16) id (rev == 0) s = LeanSVM.SvmStep.ok tail s →
+        Program.OwnerImage.BytesAt s k ip.data →
+          List.length ip.data = 157 →
+            (Program.PageOrderRequest.available tail k gen rev s = LeanSVM.SvmStep.ok out t ↔
+              Program.PackedPrior.Prior page ip id rev gen (UInt64.toNat out) ∧ t = s)
+def Program.PackedApproval.Request : Program.StartRule.Runtime →
+  Venue.Wire.Bytes →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw →
+                Venue.CashWire.Raw →
+                  Venue.CashWire.Raw → Venue.CashAccounts.Key → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun rt msg signing market ma rec risk st page ip actor slot now out =>
+  have order := Program.PackedArguments.id msg;
+  have rev := Program.CrossApproval.revision msg;
+  Program.PlaceShape.Format msg true ∧
+    Program.PackedIdentity.Bound rt page ma ip ∧
+      Program.PackedTarget.Located page (order % 16) order ∧
+        Program.PackedTarget.Accepted page (order % 16) order (rev == 0) ∧
+          Program.PackedPrior.Matches page rec market order rev ∧
+            Program.PlaceVector.Ready ma true ∧
+              Program.PlaceTerms.Policy msg ∧
+                (Program.TradeDecision.Valid st risk (UInt64.toNat slot) now.toBitVec.toInt ∧
+                    Program.PlaceIsolated.Bound ma.account.key ip rec market ∧
+                      Program.PlaceBinding.generation msg = Venue.CashWire.word ip 129) ∧
+                  Program.PlaceBinding.Route msg signing market ma rec risk actor slot now ∧
+                    Program.PackedPrior.Prior page ip order rev (Program.PlaceBinding.generation msg) (UInt64.toNat out)
+structure Program.PackedApproval.ImagesAt (s : LeanSVM.SvmState) (rt : Program.StartRule.Runtime)
+  (p len a b x m r d u k y z q dest aux : LeanSVM.Ptr) (bump : UInt8) (msg : Venue.Wire.Bytes)
+  (signing market ma rec risk st page ip : Venue.CashWire.Raw) (actor : Venue.CashAccounts.Key) : Prop
+number of parameters: 28
+fields:
+  Program.PackedApproval.ImagesAt.im : Program.OwnerImage.BytesAt s p msg
+  Program.PackedApproval.ImagesAt.size : UInt64.toNat len = List.length msg
+  Program.PackedApproval.ImagesAt.h : Program.RouteAccepted.Images s a b x m r d signing market ma rec risk actor
+  Program.PackedApproval.ImagesAt.ml : List.length ma.data = 1698
+  Program.PackedApproval.ImagesAt.rl : List.length rec.data = 124
+  Program.PackedApproval.ImagesAt.ll : List.length market.data = 83
+  Program.PackedApproval.ImagesAt.si : Program.OwnerImage.BytesAt s u st.data
+  Program.PackedApproval.ImagesAt.sl : List.length st.data = 51
+  Program.PackedApproval.ImagesAt.wide : List.length risk.data = 243
+  Program.PackedApproval.ImagesAt.order : Program.OwnerImage.BytesAt s q page.data
+  Program.PackedApproval.ImagesAt.ol : List.length page.data = 6349
+  Program.PackedApproval.ImagesAt.name : Program.AccountImage.KeyAt s k ma.account.key
+  Program.PackedApproval.ImagesAt.account : Program.AccountImage.KeyAt s dest page.account.key
+  Program.PackedApproval.ImagesAt.position : Program.AccountImage.KeyAt s y ip.account.key
+  Program.PackedApproval.ImagesAt.data : Program.OwnerImage.BytesAt s z ip.data
+  Program.PackedApproval.ImagesAt.width : List.length ip.data = 157
+  Program.PackedApproval.ImagesAt.service : ∃ addr,
+      rt.find (Program.PackedRule.pageSeeds ma ip (Venue.CashWire.byte page 106)) = some (addr, bump) ∧
+        Program.AccountImage.KeyAt s aux addr
+constructor:
+  Program.PackedApproval.ImagesAt.mk {s : LeanSVM.SvmState} {rt : Program.StartRule.Runtime}
+    {p len a b x m r d u k y z q dest aux : LeanSVM.Ptr} {bump : UInt8} {msg : Venue.Wire.Bytes}
+    {signing market ma rec risk st page ip : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+    (im : Program.OwnerImage.BytesAt s p msg) (size : UInt64.toNat len = List.length msg)
+    (h : Program.RouteAccepted.Images s a b x m r d signing market ma rec risk actor) (ml : List.length ma.data = 1698)
+    (rl : List.length rec.data = 124) (ll : List.length market.data = 83) (si : Program.OwnerImage.BytesAt s u st.data)
+    (sl : List.length st.data = 51) (wide : List.length risk.data = 243)
+    (order : Program.OwnerImage.BytesAt s q page.data) (ol : List.length page.data = 6349)
+    (name : Program.AccountImage.KeyAt s k ma.account.key)
+    (account : Program.AccountImage.KeyAt s dest page.account.key)
+    (position : Program.AccountImage.KeyAt s y ip.account.key) (data : Program.OwnerImage.BytesAt s z ip.data)
+    (width : List.length ip.data = 157)
+    (service :
+      ∃ addr,
+        rt.find (Program.PackedRule.pageSeeds ma ip (Venue.CashWire.byte page 106)) = some (addr, bump) ∧
+          Program.AccountImage.KeyAt s aux addr) :
+    Program.PackedApproval.ImagesAt s rt p len a b x m r d u k y z q dest aux bump msg signing market ma rec risk st
+      page ip actor
+@Program.PackedApproval.check : ∀ {s t : LeanSVM.SvmState}
+  {p len a b x m r d u k y z q dest aux slot now out : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market ma rec risk st page ip : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {bump : UInt8}
+  {rt : Program.StartRule.Runtime},
+  Program.PackedApproval.ImagesAt s rt p len a b x m r d u k y z q dest aux bump msg signing market ma rec risk st page
+      ip actor →
+    (Program.PageOrderRequest.check p len q k y z dest aux a b x m r d u slot now bump s = LeanSVM.SvmStep.ok out t ↔
+      Program.PackedApproval.Request rt msg signing market ma rec risk st page ip actor slot now out ∧ t = s)
+@Program.PackedApproval.withWitness : ∀ {s t : LeanSVM.SvmState}
+  {p len a b x m r d u k y z q dest aux slot now out : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {signing market ma rec risk st page ip : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key} {bump : UInt8}
+  {rt : Program.StartRule.Runtime},
+  Program.PackedApproval.ImagesAt s rt p len a b x m r d u k y z q dest aux bump msg signing market ma rec risk st page
+      ip actor →
+    ∀ {first n legacyPtr pid used marks : LeanSVM.Ptr} {xs : List Venue.CashWire.Raw} {legacy : Venue.CashAccounts.Key}
+      {prior : List Venue.CashAccounts.Key},
+      Program.LegacyUse.Inputs s first n legacyPtr pid used xs legacy rt.env.program prior →
+        (Program.CrossApproval.revision msg = 0 →
+            ∃ b, rt.find (Program.PackedArguments.seeds ma msg) = some (legacy, b)) →
+          (Program.PageOrderRequest.witness p len m first n legacyPtr pid used s = LeanSVM.SvmStep.ok marks s ∧
+              Program.PageOrderRequest.check p len q k y z dest aux a b x m r d u slot now bump s =
+                LeanSVM.SvmStep.ok out t ↔
+            Program.PackedApproval.Request rt msg signing market ma rec risk st page ip actor slot now out ∧
+              (if Program.CrossApproval.revision msg = 0 then
+                  Program.LegacyUse.Epoch ma (Program.PackedArguments.id msg) ∧
+                    ∃ addr code,
+                      rt.find (Program.PackedArguments.seeds ma msg) = some (addr, code) ∧
+                        Program.LegacyUse.Absent xs addr rt.env.program ∧
+                          Program.CollectMask.Tracked marks xs (addr :: prior)
+                else Program.CollectMask.Tracked marks xs prior) ∧
+                t = s)
