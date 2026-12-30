@@ -79902,3 +79902,338 @@ fun candidate => (Option.map Program.LaneStartHost.Receipt.events candidate).get
       Program.LaneStartHost.commit rt (some x) = none ∧
         Program.LaneStartHost.attempted (some x) = x.events ∧
           Program.LaneStartHost.attempted (Program.LaneStartHost.commit rt (some x)) = []
+def Program.LaneStartSeeds.posArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s m k =>
+  have buf := Program.BankSetupSearch.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := Program.OwnerScratch.pair (t.writeU64 (buf + 145) 7304041) buf 0 (buf + 145) 3;
+  have v := Program.OwnerScratch.pair u buf 16 (LeanSVM.AccountView.keyPtr m) 32;
+  have w := Program.OwnerScratch.pair v buf 32 (LeanSVM.AccountView.dataPtr k + 42) 4;
+  Program.OwnerScratch.pair w buf 48 (buf + 148) 2
+def Program.LaneStartSeeds.laneArgs : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s r k =>
+  have buf := Program.BankSetupSearch.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have a := (t.writeU64 (buf + 145) 7017557589305811309).writeU32 (buf + 153) 112;
+  have u := Program.OwnerScratch.pair a buf 0 (buf + 145) 9;
+  have v := Program.OwnerScratch.pair u buf 16 (LeanSVM.AccountView.dataPtr r + 10) 4;
+  have w := Program.OwnerScratch.pair v buf 32 (LeanSVM.AccountView.dataPtr k + 42) 4;
+  Program.OwnerScratch.pair w buf 48 (buf + 154) 2
+@Program.LaneStartSeeds.position : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (m k : LeanSVM.Ptr), Program.BankSetupSearch.Scratch s (Program.LaneStartSeeds.posArgs s m k)
+@Program.LaneStartSeeds.lane : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat →
+    ∀ (r k : LeanSVM.Ptr), Program.BankSetupSearch.Scratch s (Program.LaneStartSeeds.laneArgs s r k)
+def Program.LaneStartSeeds.first : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun m k => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 7304041
+  Program.Owner.seed buf 0 (buf + 145) 3
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr m) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr k + 42) 4
+  Program.Owner.seed buf 48 (buf + 148) 2
+  pure buf
+def Program.LaneStartSeeds.second : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun r k => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 7017557589305811309
+  LeanSVM.storeU32 buf 153 112
+  Program.Owner.seed buf 0 (buf + 145) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr r + 10) 4
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr k + 42) 4
+  Program.Owner.seed buf 48 (buf + 154) 2
+  pure buf
+@Program.LaneStartSeeds.firstStep : ∀ {s : LeanSVM.SvmState} {m k : LeanSVM.Ptr},
+  Program.LaneStartSeeds.first m k s =
+    LeanSVM.SvmStep.ok (Program.BankSetupSearch.base s) (Program.LaneStartSeeds.posArgs s m k)
+@Program.LaneStartSeeds.secondStep : ∀ {s : LeanSVM.SvmState} {r k : LeanSVM.Ptr},
+  Program.LaneStartSeeds.second r k s =
+    LeanSVM.SvmStep.ok (Program.BankSetupSearch.base s) (Program.LaneStartSeeds.laneArgs s r k)
+@Program.LaneStartSeeds.firstPay : ∀ {s : LeanSVM.SvmState} {o d y pid m k : LeanSVM.Ptr},
+  Program.LaneStartAccess.newPosition o d y pid m k s =
+    Program.ProducerSeeds.pay o d y pid 4 157 (Program.LaneStartSeeds.first m k) s
+@Program.LaneStartSeeds.secondPay : ∀ {s : LeanSVM.SvmState} {o d y pid r k : LeanSVM.Ptr},
+  Program.LaneStartAccess.newLane o d y pid r k s =
+    Program.ProducerSeeds.pay o d y pid 4 191 (Program.LaneStartSeeds.second r k) s
+@[reducible] def Program.LaneStartRent.firstStage : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              Venue.Governance.Env →
+                Venue.CashWire.Raw →
+                  Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun s o m y pid ma market env owner pos sys mf root listed =>
+  Program.ProducerStage.Context s (Program.LaneStartSeeds.posArgs s ma market) o m y pid 4 157
+    (Program.LaneStartSeeds.first ma market) env owner pos sys mf (Program.LaneStartWire.positionSeeds root listed)
+@[reducible] def Program.LaneStartRent.nextStage : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              Venue.Governance.Env →
+                Venue.CashWire.Raw →
+                  Venue.CashWire.Raw → Venue.CashWire.Raw → UInt64 → Venue.CashWire.Raw → Venue.CashWire.Raw → Prop :=
+fun t o r y pid rg market env owner lane sys rf listed ident =>
+  Program.ProducerStage.Context t (Program.LaneStartSeeds.laneArgs t rg market) o r y pid 4 191
+    (Program.LaneStartSeeds.second rg market) env owner lane sys rf (Program.LaneStartWire.laneSeeds ident listed)
+structure Program.LaneStartRent.Context (s : LeanSVM.SvmState) (o m r y pid ma rg market : LeanSVM.Ptr)
+  (env : Venue.Governance.Env) (owner pos lane sys : Venue.CashWire.Raw) (mf rf : UInt64)
+  (root listed ident : Venue.CashWire.Raw) : Prop
+number of parameters: 19
+fields:
+  Program.LaneStartRent.Context.initial : Program.LaneStartRent.firstStage s o m y pid ma market env owner pos sys mf
+      root listed
+  Program.LaneStartRent.Context.next : ∀ (t : LeanSVM.SvmState) (k : UInt8),
+      Program.LaneStartAccess.newPosition o m y pid ma market s = LeanSVM.SvmStep.ok k t →
+        Program.LaneStartRent.nextStage t o r y pid rg market env owner lane sys rf listed ident
+  Program.LaneStartRent.Context.schedule : ∀ (t : LeanSVM.SvmState) (k : UInt8),
+      Program.LaneStartAccess.newPosition o m y pid ma market s = LeanSVM.SvmStep.ok k t → t.rent = s.rent
+constructor:
+  Program.LaneStartRent.Context.mk {s : LeanSVM.SvmState} {o m r y pid ma rg market : LeanSVM.Ptr}
+    {env : Venue.Governance.Env} {owner pos lane sys : Venue.CashWire.Raw} {mf rf : UInt64}
+    {root listed ident : Venue.CashWire.Raw}
+    (initial : Program.LaneStartRent.firstStage s o m y pid ma market env owner pos sys mf root listed)
+    (next :
+      ∀ (t : LeanSVM.SvmState) (k : UInt8),
+        Program.LaneStartAccess.newPosition o m y pid ma market s = LeanSVM.SvmStep.ok k t →
+          Program.LaneStartRent.nextStage t o r y pid rg market env owner lane sys rf listed ident)
+    (schedule :
+      ∀ (t : LeanSVM.SvmState) (k : UInt8),
+        Program.LaneStartAccess.newPosition o m y pid ma market s = LeanSVM.SvmStep.ok k t → t.rent = s.rent) :
+    Program.LaneStartRent.Context s o m r y pid ma rg market env owner pos lane sys mf rf root listed ident
+def Program.LaneStartRent.Open : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → UInt8 → Prop :=
+fun s u o m r y pid ma rg market mb rb =>
+  ∃ t,
+    Program.LaneStartAccess.newPosition o m y pid ma market s = LeanSVM.SvmStep.ok mb t ∧
+      Program.LaneStartAccess.newLane o r y pid rg market t = LeanSVM.SvmStep.ok rb u
+def Program.LaneStartRent.Request : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    Venue.Governance.Env →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              UInt64 → UInt64 → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → UInt8 → Prop :=
+fun s o env owner pos lane sys mf rf root listed ident mb rb =>
+  Program.ProducerStage.Asked env owner pos sys mf (Program.LaneStartWire.positionSeeds root listed) mb ∧
+    Program.CreateBank.cost s 157 ≤ Program.CreateBank.funds s o ∧
+      Program.ProducerStage.Asked env owner lane sys rf (Program.LaneStartWire.laneSeeds ident listed) rb
+@Program.LaneStartRent.charge : ∀ {s t : LeanSVM.SvmState} {o m r y pid ma rg market : LeanSVM.Ptr}
+  {owner pos lane sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {mf rf : UInt64} {mb : UInt8}
+  {root listed ident : Venue.CashWire.Raw},
+  Program.LaneStartRent.Context s o m r y pid ma rg market env owner pos lane sys mf rf root listed ident →
+    Program.LaneStartAccess.newPosition o m y pid ma market s = LeanSVM.SvmStep.ok mb t →
+      (Program.ProducerStage.Asked env owner pos sys mf (Program.LaneStartWire.positionSeeds root listed) mb ∧
+          Program.CreateBank.cost s 157 ≤ Program.CreateBank.funds s o) ∧
+        Program.CreateBank.Allocated t o m pid 157 owner.account.key env.runtime.clearing (Program.CreateBank.funds s o)
+          (Program.CreateBank.cost s 157)
+@Program.LaneStartRent.chargeBoth : ∀ {s t u : LeanSVM.SvmState} {o m r y pid ma rg market : LeanSVM.Ptr}
+  {owner pos lane sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {mf rf : UInt64} {mb rb : UInt8}
+  {root listed ident : Venue.CashWire.Raw},
+  Program.LaneStartRent.Context s o m r y pid ma rg market env owner pos lane sys mf rf root listed ident →
+    Program.LaneStartAccess.newPosition o m y pid ma market s = LeanSVM.SvmStep.ok mb t →
+      Program.LaneStartAccess.newLane o r y pid rg market t = LeanSVM.SvmStep.ok rb u →
+        (Program.LaneStartRent.Request s o env owner pos lane sys mf rf root listed ident mb rb ∧
+            Program.CreateBank.cost s 157 + Program.CreateBank.cost s 191 ≤ Program.CreateBank.funds s o) ∧
+          Program.CreateBank.Allocated u o r pid 191 owner.account.key env.runtime.clearing
+            (Program.CreateBank.funds s o - Program.CreateBank.cost s 157) (Program.CreateBank.cost s 191)
+@Program.LaneStartRent.openBoth : ∀ {s : LeanSVM.SvmState} {o m r y pid ma rg market : LeanSVM.Ptr}
+  {owner pos lane sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {mf rf : UInt64} {mb rb : UInt8}
+  {root listed ident : Venue.CashWire.Raw},
+  Program.LaneStartRent.Context s o m r y pid ma rg market env owner pos lane sys mf rf root listed ident →
+    ((∃ u, Program.LaneStartRent.Open s u o m r y pid ma rg market mb rb) ↔
+      Program.LaneStartRent.Request s o env owner pos lane sys mf rf root listed ident mb rb ∧
+        Program.CreateBank.cost s 157 + Program.CreateBank.cost s 191 ≤ Program.CreateBank.funds s o)
+@Program.LaneStartRent.triedBoth : ∀ {s : LeanSVM.SvmState} {o m r y pid ma rg market : LeanSVM.Ptr}
+  {owner pos lane sys : Venue.CashWire.Raw} {env : Venue.Governance.Env} {mf rf : UInt64} {mb : UInt8}
+  {root listed ident : Venue.CashWire.Raw},
+  Program.LaneStartRent.Context s o m r y pid ma rg market env owner pos lane sys mf rf root listed ident →
+    ((∃ t,
+        Program.LaneStartAccess.newPosition o m y pid ma market s = LeanSVM.SvmStep.ok mb t ∧
+          Program.ProducerStage.Tried t (Program.LaneStartSeeds.laneArgs t rg market) o r y pid 4 191 lane) ↔
+      ∃ k, Program.LaneStartRent.Request s o env owner pos lane sys mf rf root listed ident mb k)
+def Program.LaneStartPlan.Front : Program.FirmRule.Env →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Prop :=
+fun e gov owner cfg r m k b sys ix =>
+  List.take 8 ix = Program.LaneStartWire.selector ∧ Program.LaneStartWire.headers e gov owner cfg r m k b sys = true
+@[reducible] def Program.LaneStartPlan.rows : Venue.CashWire.Raw →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw →
+              Venue.CashWire.Raw →
+                Venue.CashWire.Raw →
+                  Venue.CashWire.Raw →
+                    Venue.CashWire.Raw →
+                      Venue.CashWire.Raw →
+                        Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.CashWire.Raw → List Venue.CashWire.Raw :=
+fun gov owner cfg r m k b pos lane prod code book price sys extra =>
+  gov :: owner :: cfg :: r :: m :: k :: b :: pos :: lane :: prod :: code :: book :: price :: sys :: extra
+@[reducible] def Program.LaneStartPlan.money : Nat →
+  Nat → Nat → Nat → Nat → Nat → Nat → UInt64 → UInt64 → Nat → Nat → Nat → Nat → Nat → List Nat → List Nat :=
+fun g cash c a f i j mf rf p z b l n other =>
+  g :: cash :: c :: a :: f :: i :: j :: mf.toNat :: rf.toNat :: p :: z :: b :: l :: n :: other
+@Program.LaneStartPlan.one : ∀ {s : LeanSVM.SvmState} {o : LeanSVM.Ptr} {owner pos lane sys : Venue.CashWire.Raw}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mf rf : UInt64}
+  {mb : UInt8} {root listed ident gov cfg budget prod code book price : Venue.CashWire.Raw}
+  {g c a f i j p z b l n : Nat} {extra : List Venue.CashWire.Raw} {other : List Nat} {ix : Venue.Wire.Bytes},
+  Program.LaneStartHost.early
+        (Program.LaneStartPlan.rows gov owner cfg ident root listed budget pos lane prod code book price sys extra) =
+      true →
+    (Program.LaneStartHost.first (Program.FirmEnrollOpen.runtime s env addr) ix
+          (Program.LaneStartPlan.rows gov owner cfg ident root listed budget pos lane prod code book price sys extra)
+          (Program.LaneStartPlan.money g (Program.CreateBank.funds s o) c a f i j mf rf p z b l n other) =
+        some mb ↔
+      Program.LaneStartPlan.Front (Program.FirmEnrollOpen.runtime s env addr).env gov owner cfg ident root listed budget
+          sys ix ∧
+        Program.ProducerStage.Asked env owner pos sys mf (Program.LaneStartWire.positionSeeds root listed) mb)
+@Program.LaneStartPlan.two : ∀ {s : LeanSVM.SvmState} {o : LeanSVM.Ptr} {owner pos lane sys : Venue.CashWire.Raw}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mf rf : UInt64}
+  {mb rb : UInt8} {root listed ident gov cfg budget prod code book price : Venue.CashWire.Raw}
+  {g c a f i j p z b l n : Nat} {extra : List Venue.CashWire.Raw} {other : List Nat} {ix : Venue.Wire.Bytes},
+  Program.LaneStartHost.early
+        (Program.LaneStartPlan.rows gov owner cfg ident root listed budget pos lane prod code book price sys extra) =
+      true →
+    (Program.LaneStartHost.both (Program.FirmEnrollOpen.runtime s env addr) ix
+          (Program.LaneStartPlan.rows gov owner cfg ident root listed budget pos lane prod code book price sys extra)
+          (Program.LaneStartPlan.money g (Program.CreateBank.funds s o) c a f i j mf rf p z b l n other) =
+        some (mb, rb) ↔
+      Program.LaneStartPlan.Front (Program.FirmEnrollOpen.runtime s env addr).env gov owner cfg ident root listed budget
+          sys ix ∧
+        Program.LaneStartRent.Request s o env owner pos lane sys mf rf root listed ident mb rb)
+def Program.LaneStartRequests.Calls : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr →
+            LeanSVM.Ptr →
+              LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Venue.CashWire.Raw → List (Nat × Nat) → Prop :=
+fun s o m r y pid ma rg market pos lane ordered =>
+  have one := Program.ProducerStage.Tried s (Program.LaneStartSeeds.posArgs s ma market) o m y pid 4 157 pos;
+  have two :=
+    ∃ mb t,
+      Program.LaneStartAccess.newPosition o m y pid ma market s = LeanSVM.SvmStep.ok mb t ∧
+        Program.ProducerStage.Tried t (Program.LaneStartSeeds.laneArgs t rg market) o r y pid 4 191 lane;
+  ordered = [] ∧ ¬one ∧ ¬two ∨ ordered = [(7, 157)] ∧ one ∧ ¬two ∨ ordered = [(7, 157), (8, 191)] ∧ one ∧ two
+@Program.LaneStartRequests.calls : ∀ {s : LeanSVM.SvmState} {o m r y pid ma rg market : LeanSVM.Ptr}
+  {owner pos lane sys : Venue.CashWire.Raw} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mf rf : UInt64}
+  {root listed ident gov cfg budget prod code book price : Venue.CashWire.Raw} {g c a f i j p z b l n : Nat}
+  {extra : List Venue.CashWire.Raw} {other : List Nat} {ix : Venue.Wire.Bytes},
+  Program.LaneStartHost.early
+        (Program.LaneStartPlan.rows gov owner cfg ident root listed budget pos lane prod code book price sys extra) =
+      true →
+    Program.LaneStartRent.Context s o m r y pid ma rg market env owner pos lane sys mf rf root listed ident →
+      Program.LaneStartPlan.Front (Program.FirmEnrollOpen.runtime s env addr).env gov owner cfg ident root listed budget
+          sys ix →
+        Program.LaneStartRequests.Calls s o m r y pid ma rg market pos lane
+          (Program.LaneStartHost.calls (Program.FirmEnrollOpen.runtime s env addr) ix
+            (Program.LaneStartPlan.rows gov owner cfg ident root listed budget pos lane prod code book price sys extra)
+            (Program.LaneStartPlan.money g (Program.CreateBank.funds s o) c a f i j mf rf p z b l n other))
+@Program.LaneStartRequests.both : ∀ {s : LeanSVM.SvmState} {o m r y pid ma rg market : LeanSVM.Ptr}
+  {owner pos lane sys : Venue.CashWire.Raw} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mf rf : UInt64} {mb rb : UInt8}
+  {root listed ident gov cfg budget prod code book price : Venue.CashWire.Raw} {g c a f i j p z b l n : Nat}
+  {extra : List Venue.CashWire.Raw} {other : List Nat} {ix : Venue.Wire.Bytes},
+  Program.LaneStartHost.early
+        (Program.LaneStartPlan.rows gov owner cfg ident root listed budget pos lane prod code book price sys extra) =
+      true →
+    Program.LaneStartRent.Context s o m r y pid ma rg market env owner pos lane sys mf rf root listed ident →
+      Program.LaneStartPlan.Front (Program.FirmEnrollOpen.runtime s env addr).env gov owner cfg ident root listed budget
+          sys ix →
+        ((∃ t, Program.LaneStartRent.Open s t o m r y pid ma rg market mb rb) ↔
+          Program.LaneStartHost.both (Program.FirmEnrollOpen.runtime s env addr) ix
+                (Program.LaneStartPlan.rows gov owner cfg ident root listed budget pos lane prod code book price sys
+                  extra)
+                (Program.LaneStartPlan.money g (Program.CreateBank.funds s o) c a f i j mf rf p z b l n other) =
+              some (mb, rb) ∧
+            Program.LaneStartHost.cost (Program.FirmEnrollOpen.runtime s env addr) ≤ Program.CreateBank.funds s o)
+@Program.LaneStartEffect.lengths : ∀ {k : Venue.CashWire.Raw},
+  List.length k.data = 83 →
+    ∀ (m r pos book price : Venue.CashWire.Raw) (pb lb : UInt8) (amount lots : Nat),
+      List.length (Program.LaneStartWire.positionData m k pb amount) = 157 ∧
+        List.length (Program.LaneStartWire.laneData r k pos book price lb lots) = 191
+@Program.LaneStartEffect.attemptedOutputs : ∀ {rt : Program.FirmWriteRule.Runtime} {find : Program.LaneStartWire.Find}
+  {ix : Venue.Wire.Bytes} {a : List Venue.CashWire.Raw} {funds : List Nat} {post : Program.LaneStartHost.Receipt},
+  Program.LaneStartHost.attempt rt find ix a funds = some post →
+    Program.LaneStartHost.calls rt ix a funds = [(7, 157), (8, 191)] ∧
+      funds.sum = post.balances.sum ∧
+        post.rows.length = 14 ∧
+          post.balances.length = 14 ∧
+            List.map (fun x => x.account.key) post.rows = List.map (fun x => x.account.key) a ∧
+              post.events.length = 2 ∧ post.balances[1]? = some post.remainder
+@Program.LaneStartEffect.settled : ∀ {rt : Program.FirmWriteRule.Runtime} {find : Program.LaneStartWire.Find}
+  {ix : Venue.Wire.Bytes} {a : List Venue.CashWire.Raw} {funds : List Nat} {post : Program.LaneStartHost.Receipt},
+  Program.LaneStartHost.commit rt (Program.LaneStartHost.attempt rt find ix a funds) = some post →
+    Program.LaneStartHost.calls rt ix a funds = [(7, 157), (8, 191)] ∧
+      funds.sum = post.balances.sum ∧
+        Program.LaneStartHost.attempted (Program.LaneStartHost.attempt rt find ix a funds) = post.events ∧
+          post.events.length = 2 ∧ (post.remainder = 0 ∨ Program.ProducerRegistration.rent rt 0 ≤ post.remainder)
+def Program.LaneStartCapacity.room : Venue.CashWire.Raw → LeanSVM.Ptr → Prop :=
+fun b lots =>
+  0 < UInt64.toNat lots ∧
+    UInt64.toNat lots ≤ 100000000 ∧
+      Venue.Wire.read b.data 60 8 + UInt64.toNat lots ≤ Venue.Wire.read b.data 42 8 ∧
+        Venue.Wire.read b.data 68 8 + 1 < 2 ^ 64
+def Program.LaneStartCapacity.record : Venue.CashWire.Raw → LeanSVM.Ptr → Venue.CashWire.Raw :=
+fun b lots =>
+  Program.LaneEndWire.set (Program.LaneEndWire.set b 60 8 (Venue.Wire.read b.data 60 8 + UInt64.toNat lots)) 68 8
+    (Venue.Wire.read b.data 68 8 + 1)
+def Program.LaneStartCapacity.change : LeanSVM.SvmState →
+  LeanSVM.Ptr → Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s p b lots =>
+  (s.writeU64 (p + 68) (Venue.CashWire.word b 68 + 1)).writeU64 (p + 60) (Venue.CashWire.word b 60 + lots)
+@Program.LaneStartCapacity.step : ∀ {s : LeanSVM.SvmState} {p lots : LeanSVM.Ptr} {b : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p b.data →
+    List.length b.data = 76 →
+      Program.LaneStart.assign p lots s =
+        if 0 < UInt64.toNat lots ∧ UInt64.toNat lots ≤ 100000000 then
+          if Venue.Wire.read b.data 60 8 + UInt64.toNat lots ≤ Venue.Wire.read b.data 42 8 then
+            if Venue.Wire.read b.data 68 8 + 1 < 2 ^ 64 then
+              LeanSVM.SvmStep.ok () (Program.LaneStartCapacity.change s p b lots)
+            else LeanSVM.SvmStep.err 6010 s
+          else LeanSVM.SvmStep.err 6011 s
+        else LeanSVM.SvmStep.err 6009 s
+@Program.LaneStartCapacity.updated : ∀ {s : LeanSVM.SvmState} {p lots : LeanSVM.Ptr} {b : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p b.data →
+    List.length b.data = 76 →
+      Program.LaneStartCapacity.room b lots →
+        Program.StoreImage.Updated s (Program.LaneStartCapacity.change s p b lots) p
+          (Program.LaneStartCapacity.record b lots).data
+@Program.LaneStartCapacity.receipt : ∀ {s : LeanSVM.SvmState} {p lots : LeanSVM.Ptr} {b : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p b.data →
+    List.length b.data = 76 →
+      ((∃ u, Program.LaneStart.assign p lots s = LeanSVM.SvmStep.ok () u) ↔ Program.LaneStartCapacity.room b lots)

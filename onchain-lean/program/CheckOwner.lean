@@ -573,7 +573,9 @@ run_cmd do
             `ProducerProjected,`ProducerShared,
             `LaneStartAccess,`LaneStart,`LaneStartRule,
             `LaneStartReturn,`LaneStartChecked,`LaneStartWire,
-            `LaneStartHost].contains mod do continue
+            `LaneStartHost,
+            `LaneStartSeeds,`LaneStartRent,`LaneStartPlan,
+            `LaneStartRequests,`LaneStartEffect,`LaneStartCapacity].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3430,5 +3432,15 @@ run_cmd do
       ``Program.LaneStartReturn.release,``Program.LaneStartReturn.window,
       ``Program.LaneStartReturn.roundTrip,``Program.LaneStartChecked.fits,
       ``Program.LaneStartChecked.exactGuard,``Program.LaneStartChecked.values,
-      ``Program.LaneStartHost.accepted,``Program.LaneStartHost.rollback] do
+      ``Program.LaneStartHost.accepted,``Program.LaneStartHost.rollback,
+      ``Program.LaneStartSeeds.position,``Program.LaneStartSeeds.lane,
+      ``Program.LaneStartSeeds.firstStep,``Program.LaneStartSeeds.secondStep,
+      ``Program.LaneStartSeeds.firstPay,``Program.LaneStartSeeds.secondPay,
+      ``Program.LaneStartRent.charge,``Program.LaneStartRent.chargeBoth,
+      ``Program.LaneStartRent.openBoth,``Program.LaneStartRent.triedBoth,
+      ``Program.LaneStartPlan.one,``Program.LaneStartPlan.two,
+      ``Program.LaneStartRequests.calls,``Program.LaneStartRequests.both,
+      ``Program.LaneStartEffect.lengths,``Program.LaneStartEffect.attemptedOutputs,
+      ``Program.LaneStartEffect.settled,``Program.LaneStartCapacity.step,
+      ``Program.LaneStartCapacity.updated,``Program.LaneStartCapacity.receipt] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
