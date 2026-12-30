@@ -62,15 +62,16 @@ fi
   "$bin/lean-svm" build FirmPublish Program.FirmPublish.entry --certify -o "$out/replace.so"
   "$bin/lean-svm" build FirmEnroll Program.FirmEnroll.entry --certify -o "$out/enroll.so"
   "$bin/lean-svm" build LaneEnd Program.LaneEnd.entry --certify -o "$out/lane.so"
+  "$bin/lean-svm" build LaneStart Program.LaneStart.entry --certify -o "$out/opening.so"
   "$bin/lean-svm" build ProducerEnroll Program.ProducerEnroll.entry --certify -o "$out/producer.so"
   "$bin/lean-svm" build FirmChange Program.FirmChange.entry --certify -o "$out/firm.so"
   "$bin/lean-svm" build MakerManage Program.MakerManage.entry --certify -o "$out/manage.so"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here/../audit" -o "$out/ManageFixture.olean" "$here/../audit/ManageFixture.lean"
   "$bin/lean-svm" build ManageFixture ManageFixture.entry --certify -o "$out/caller.so"
-  (cd "$out" && shasum -a 256 -c "$here/manage.sha256" "$here/firm.sha256" "$here/replace.sha256" "$here/enroll.sha256" "$here/lane.sha256" "$here/producer.sha256" "$here/exit.sha256" "$here/book.sha256" "$here/publish.sha256" "$here/quote.sha256" "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
+  (cd "$out" && shasum -a 256 -c "$here/manage.sha256" "$here/firm.sha256" "$here/replace.sha256" "$here/enroll.sha256" "$here/lane.sha256" "$here/producer.sha256" "$here/opening.sha256" "$here/exit.sha256" "$here/book.sha256" "$here/publish.sha256" "$here/quote.sha256" "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
 )
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/makers.py "$rust" "$out/publish.so" "$out/book.so" "$out/quote.so" "$out/manage.so" "$out/caller.so" | tee "$out/makers.log"
-LEAN_PATH="$build_path" python3 -B onchain-lean/audit/capital.py "$rust" "$out/exit.so" "$out/firm.so" "$out/replace.so" "$out/enroll.so" "$out/lane.so" "$out/producer.so" | tee "$out/capital.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/capital.py "$rust" "$out/exit.so" "$out/firm.so" "$out/replace.so" "$out/enroll.so" "$out/lane.so" "$out/producer.so" "$out/opening.so" --cases "$out/capital-cases.tsv" | tee "$out/capital.log"
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
 node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" "$out/cash.so" --cash-layouts \
   | tee "$out/cash-layouts.log"

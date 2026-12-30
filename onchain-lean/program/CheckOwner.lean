@@ -570,7 +570,10 @@ run_cmd do
             `ProducerDecision,`ProducerProjection,`ProducerReceipt,
             `ProducerComplete,
             `ProducerAliases,`ProducerOriginal,`ProducerKeys,
-            `ProducerProjected,`ProducerShared].contains mod do continue
+            `ProducerProjected,`ProducerShared,
+            `LaneStartAccess,`LaneStart,`LaneStartRule,
+            `LaneStartReturn,`LaneStartChecked,`LaneStartWire,
+            `LaneStartHost].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3420,5 +3423,12 @@ run_cmd do
       ``Program.ProducerProjected.committed,``Program.ProducerProjected.accepted,
       ``Program.ProducerProjected.refused,``Program.ProducerProjected.conservation,
       ``Program.ProducerShared.signer,``Program.ProducerShared.noCalls,
-      ``Program.ProducerShared.allOriginal] do
+      ``Program.ProducerShared.allOriginal,
+      ``Program.LaneStartRule.eligible,``Program.LaneStartRule.decision,
+      ``Program.LaneStartRule.refused,``Program.LaneStartRule.cash,
+      ``Program.LaneStartRule.capacity,``Program.LaneStartRule.empty,
+      ``Program.LaneStartReturn.release,``Program.LaneStartReturn.window,
+      ``Program.LaneStartReturn.roundTrip,``Program.LaneStartChecked.fits,
+      ``Program.LaneStartChecked.exactGuard,``Program.LaneStartChecked.values,
+      ``Program.LaneStartHost.accepted,``Program.LaneStartHost.rollback] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

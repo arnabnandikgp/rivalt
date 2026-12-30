@@ -18,7 +18,7 @@ import {
 import { Keypair } from "@solana/web3.js";
 import { FailedTransactionMetadata, LiteSVM } from "litesvm";
 import * as c from "@rivalt/sdk/unified";
-import { signCanonicalInstructions } from "@rivalt/sdk";
+import { maker, signCanonicalInstructions } from "@rivalt/sdk";
 import { fundLocalWallet } from "./local-sol.js";
 import { svmInstructionError } from "./instruction-errors.js";
 
@@ -38,18 +38,21 @@ const enroll = process.argv[4] === "--enroll";
 const replace = process.argv[4] === "--replace";
 const laneEnd = process.argv[4] === "--lane";
 const register = process.argv[4] === "--producer";
-const needsGov = register || enroll;
-const binary = register
-  ? "producer"
-  : laneEnd
-    ? "lane"
-    : enroll
-      ? "enroll"
-      : replace
-        ? "replace"
-        : firm
-          ? "firm"
-          : "exit";
+const opening = process.argv[4] === "--opening";
+const needsGov = register || enroll || opening;
+const binary = opening
+  ? "opening"
+  : register
+    ? "producer"
+    : laneEnd
+      ? "lane"
+      : enroll
+        ? "enroll"
+        : replace
+          ? "replace"
+          : firm
+            ? "firm"
+            : "exit";
 const lean = artifact(
   process.argv[3],
   "onchain-lean/program/" + binary + ".sha256",
@@ -112,7 +115,8 @@ async function compare(
         const space = BigInt(data.length);
         svm.setAccount({
           address: linked,
-          programAddress: o.badProgram === 7 ? key(91) : info.programAddress,
+          programAddress:
+            o.badProgram === (opening ? 10 : 7) ? key(91) : info.programAddress,
           executable: false,
           space,
           data,
@@ -120,10 +124,14 @@ async function compare(
         });
       }
     }
-    const marginRent = svm.minimumBalanceForRentExemption(1698n);
-    const rent = register
-      ? marginRent + svm.minimumBalanceForRentExemption(215n)
-      : svm.minimumBalanceForRentExemption(1750n);
+    const marginRent = svm.minimumBalanceForRentExemption(
+      opening ? 157n : 1698n,
+    );
+    const rent = opening
+      ? marginRent + svm.minimumBalanceForRentExemption(191n)
+      : register
+        ? marginRent + svm.minimumBalanceForRentExemption(215n)
+        : svm.minimumBalanceForRentExemption(1750n);
     const balances = {
       firstShort: marginRent - 1n,
       firstOnly: marginRent,
@@ -149,7 +157,12 @@ async function compare(
       const space = BigInt(data.length);
       svm.setAccount({
         address,
-        programAddress: o.badProgram === i ? key(91) : program,
+        programAddress:
+          o.badProgram === i
+            ? key(91)
+            : opening && (i === 11 || i === 12)
+              ? o.producer!.id
+              : program,
         executable: false,
         space,
         data,
@@ -253,7 +266,7 @@ async function compare(
       .logs()
       .filter((x) => x.startsWith("Program data: "))
       .map((x) => Array.from(Buffer.from(x.slice(14), "base64")));
-    if (!laneEnd) assert.equal(events.length, 0, label);
+    if (!laneEnd && !opening) assert.equal(events.length, 0, label);
     assert.equal(meta.returnData().data().length, 0, label);
     const post = images(svm);
     if (failed) assert.deepEqual(post, initial, label);
@@ -288,11 +301,381 @@ async function compare(
   );
 }
 
-if (register) {
-  const ids = [
-    address("HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU"),
-    address("HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe"),
+const ids = [
+  address("HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU"),
+  address("HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe"),
+];
+
+if (opening) {
+  type Opening = Options & {
+    len?: number;
+    flip?: [number, number];
+    wrong?: number;
+    real?: boolean;
+    ro?: number;
+    rw?: number;
+    repeatAt?: [number, number];
+    cash?: bigint;
+    amount?: bigint;
+    lots?: bigint;
+    children?: number;
+    limit?: bigint;
+    used?: bigint;
+    seq?: bigint;
+    budgetSeq?: bigint;
+    priceSeq?: bigint;
+    session?: bigint;
+    slots?: number;
+    codeSize?: number;
+  };
+  const cap = 1000000000000000n;
+  const cases: [string, Opening][] = [
+    ["normal", {}],
+    ["one atom", { cash: 1n, amount: 1n, lots: 1n }],
+    ["full producer", { real: true }],
+    ["changed full producer", { real: true, flip: [3, 205] }],
+    ["short metadata", { codeSize: 45 }],
+    ["shortest code", { codeSize: 46 }],
+    ["maximum cash", { cash: cap, amount: cap }],
+    ["root above cap", { cash: cap + 1n }],
+    ["no funding", { cash: 0n }],
+    ["zero amount", { amount: 0n }],
+    ["excess amount", { amount: 11n }],
+    ["maximum word", { amount: max }],
+    ["exact capacity", { used: 23n }],
+    ["no capacity", { used: 30n }],
+    ["over cap", { used: 31n }],
+    ["zero lots", { lots: 0n }],
+    ["maximum lots", { lots: 100000000n, limit: max }],
+    ["excess lots", { lots: 100000001n, limit: max }],
+    ["lot word", { lots: max, limit: max }],
+    ["last lot", { used: max - 7n, limit: max }],
+    ["capacity addition overflow", { used: max - 6n, limit: max }],
+    ["last child", { children: 65534 }],
+    ["children full", { children: 65535 }],
+    ["margin last increment", { seq: max - 1n }],
+    ["margin exhausted", { seq: max }],
+    ["budget last increment", { budgetSeq: max - 1n }],
+    ["budget exhausted", { budgetSeq: max }],
+    ["unpublished price", { priceSeq: 0n }],
+    ["last price sequence", { priceSeq: max }],
+    ["session field", { session: 1n }],
+    ["full slots", { slots: 16 }],
+    ["full with session", { slots: 16, session: 1n }],
+    ["governance unsigned", { noGov: true }],
+    ["owner unsigned", { noSign: true }],
+    ["shared signer", { sharedSigner: true }],
+    ["shared destinations", { repeatAt: [8, 7] }],
+    ["same code", { repeatAt: [10, 9] }],
+    ["same publications", { repeatAt: [12, 11] }],
+    ["wrong System", { repeatAt: [13, 2] }],
   ];
+  for (const rent of [
+    "firstShort",
+    "firstOnly",
+    "short",
+    "exact",
+    "low",
+    "base",
+  ] as const)
+    cases.push(["rent " + rent, { rent }]);
+  for (const ro of [1, 4, 6, 7, 8]) cases.push(["read-only " + ro, { ro }]);
+  for (const rw of [11, 12]) cases.push(["writable " + rw, { rw }]);
+  for (const badProgram of [2, 3, 4, 5, 6, 10, 11, 12])
+    cases.push(["owner " + badProgram, { badProgram }]);
+  for (const wrong of [7, 8, 9, 10, 11, 12])
+    cases.push(["wrong key " + wrong, { wrong }]);
+  for (const count of [0, 1, 2, 7, 8, 9, 10, 11, 12, 13, 15])
+    cases.push(["count " + count, { count }]);
+  for (const len of [8, 15, 16, 23, 24, 25])
+    cases.push(["width " + len, { len }]);
+  for (const [i, fields] of [
+    [2, [10]],
+    [3, [10, 14, 46, 78, 110, 142, 174, 214]],
+    [4, [10, 42, 78, 79, 82]],
+    [5, [10, 42]],
+    [6, [10]],
+    [11, [10, 42, 74, 106, 138, 182]],
+    [12, [10, 42]],
+  ] as const)
+    for (const off of [0, 8, 9, ...fields])
+      cases.push(["byte " + i + " " + off, { flip: [i, off] }]);
+  const ladder = Array.from({ length: 8 }, (_, i) => ({
+    endLots: i === 0 ? 10n : 0n,
+    offset: 0n,
+    slope: 0n,
+  }));
+  const shape = {
+    mode: 1,
+    ttlSlots: 100,
+    target: 0n,
+    skewStep: 1n,
+    skewTick: 0n,
+    longCap: 10n,
+    shortCap: 10n,
+    bidCount: 1,
+    askCount: 1,
+    bids: ladder,
+    asks: ladder,
+  };
+
+  for (const [i, producer] of ids.entries()) {
+    const name = i === 0 ? "maker-a" : "maker-b";
+    const elf = artifact(
+      join(process.argv[2], name + ".so"),
+      "onchain-lean/pilots/rust.sha256",
+      name,
+    );
+    const original = new LiteSVM();
+    original.addProgram(producer, elf);
+    const header = original.getAccount(producer);
+    assert(header.exists);
+    const linked = getAddressDecoder().decode(header.data.subarray(4, 36));
+    const code = original.getAccount(linked);
+    assert(code.exists);
+
+    const id = 7,
+      marketId = 2,
+      idWord = Uint8Array.of(id, 0, 0, 0),
+      marketWord = Uint8Array.of(marketId, 0, 0, 0),
+      sub = Uint8Array.of(0, 0);
+    const pdas: { seeds: number[][]; address: number[]; program: number[] }[] =
+      [];
+    const addr = (a: Address) => Uint8Array.from(bytes(a));
+    async function derive(
+      programAddress: Address,
+      label: string,
+      ...parts: Uint8Array[]
+    ) {
+      const seeds = [Buffer.from(label), ...parts];
+      const pair = await getProgramDerivedAddress({ programAddress, seeds });
+      pdas.push({
+        program: bytes(programAddress),
+        seeds: [...seeds.map((x) => [...x]), [pair[1]]],
+        address: bytes(pair[0]),
+      });
+      return pair;
+    }
+    const [protocol, cb] = await derive(program, "cfg"),
+      [registration, rb] = await derive(program, "maker", idWord),
+      [margin, mb] = await derive(
+        program,
+        "margin",
+        addr(owner.address),
+        idWord,
+      ),
+      [market, kb] = await derive(program, "market", marketWord),
+      [capAccount, bb] = await derive(program, "exposure_cap", marketWord, sub),
+      [position] = await derive(program, "iso", addr(margin), marketWord, sub),
+      [lane] = await derive(program, "maker_cap", idWord, marketWord, sub),
+      [book, hb] = await derive(
+        producer,
+        "book",
+        addr(owner.address),
+        addr(position),
+      ),
+      [price, pb] = await derive(producer, "price", addr(book));
+    for (const [test, t] of cases) {
+      const data = Buffer.from(
+        t.real ? code.data : code.data.subarray(0, t.codeSize ?? 96),
+      );
+      const governance = t.sharedSigner ? owner : other;
+      const records: [number, Address, Buffer][] = [
+        [
+          2,
+          protocol,
+          Buffer.from(
+            c
+              .getProtocolEncoder()
+              .encode({ version: 7, bump: cb, governance: governance.address }),
+          ),
+        ],
+        [
+          3,
+          registration,
+          Buffer.from(
+            c.getMakerRegistrationEncoder().encode({
+              version: 7,
+              bump: rb,
+              id,
+              domain,
+              owner: owner.address,
+              margin,
+              producer,
+              programData: linked,
+              approvedHash: createHash("sha256").update(data).digest(),
+              authorityEpoch: 1n,
+              active: 1,
+            }),
+          ),
+        ],
+        [
+          4,
+          margin,
+          resize(
+            c.getMarginEncoder().encode({
+              version: 7,
+              bump: mb,
+              domain,
+              owner: owner.address,
+              id,
+              mode: 0,
+              kind: 1,
+              homeShard: 0,
+              closed: 0,
+              cash: t.cash ?? 10n,
+              reserved: 0n,
+              children: t.children ?? 2,
+              sequence: t.seq ?? 17n,
+              delegate: key(66),
+              delegateExpiry: 888n,
+              delegateFlags: 8,
+              slots: Array.from({ length: t.slots ?? 0 }, (_, j) => ({
+                market: 2 * j + 1,
+                q: 0n,
+                basis: 0n,
+                checkpoint: 0n,
+                trading: 0n,
+                funding: 0n,
+                generation: 1n,
+                reservations: 0n,
+                openOrders: 0,
+              })),
+              liquidationSession: t.session ?? 0n,
+            }),
+            1698,
+          ),
+        ],
+        [
+          5,
+          market,
+          Buffer.from(
+            c.getMarketEncoder().encode({
+              version: 7,
+              bump: kb,
+              domain,
+              id: marketId,
+              crossEligible: 1,
+              riskFeed: key(31),
+              initialBps: 1000,
+              maintenanceBps: 500,
+            }),
+          ),
+        ],
+        [
+          6,
+          capAccount,
+          Buffer.from(
+            c.getExposureBudgetEncoder().encode({
+              version: 7,
+              bump: bb,
+              market,
+              maximum: t.limit ?? 30n,
+              makerStressBps: 100,
+              riskRevision: 12n,
+              assigned: t.used ?? 21n,
+              sequence: t.budgetSeq ?? 11n,
+            }),
+          ),
+        ],
+        [
+          11,
+          book,
+          Buffer.from(
+            maker.getBookEncoder().encode({
+              version: 1,
+              bump: hb,
+              owner: owner.address,
+              domain,
+              market,
+              capital: position,
+              id,
+              updater: zero,
+              expirySlot: 0n,
+              structuralEpoch: 5n,
+              shape,
+            }),
+          ),
+        ],
+        [
+          12,
+          price,
+          Buffer.from(
+            maker.getPriceEncoder().encode({
+              version: 1,
+              bump: pb,
+              book,
+              structuralEpoch: 5n,
+              sequence: t.priceSeq ?? 1n,
+              anchor: 500n,
+              slot: 30n,
+              time: 2n,
+            }),
+          ),
+        ],
+      ];
+      if (t.flip) records.find((x) => x[0] === t.flip![0])![2][t.flip[1]] ^= 1;
+      const action = c.getOpenMakerLaneInstruction({
+        governance,
+        owner,
+        protocol,
+        registration,
+        margin,
+        market,
+        budget: capAccount,
+        position,
+        lane,
+        producer,
+        programData: linked,
+        book,
+        price,
+        amount: t.amount ?? 6n,
+        baseLimit: t.lots ?? 7n,
+      });
+      const accounts: NonNullable<Instruction["accounts"]>[number][] = [
+        ...action.accounts,
+      ];
+      if (t.noGov) accounts[0] = { address: other.address, role: 0 };
+      if (t.noSign) accounts[1] = { address: owner.address, role: 1 };
+      if (t.ro !== undefined)
+        accounts[t.ro] = {
+          address: accounts[t.ro].address,
+          role: t.ro === 1 ? 2 : 0,
+        };
+      if (t.rw !== undefined)
+        accounts[t.rw] = { address: accounts[t.rw].address, role: 1 };
+      if (t.repeatAt) accounts[t.repeatAt[0]] = accounts[t.repeatAt[1]];
+      if (t.wrong !== undefined) {
+        const address = key(32 + t.wrong);
+        accounts[t.wrong] = { address, role: accounts[t.wrong].role };
+        const rec = records.find((x) => x[0] === t.wrong);
+        if (rec) rec[1] = address;
+      }
+      if (t.count === 15) accounts.push({ address: key(93), role: 0 });
+      await compare(
+        "open " + name + " " + test,
+        owner,
+        {
+          programAddress: program,
+          accounts: accounts.slice(0, t.count ?? 14),
+          data: resize(action.data, t.len ?? action.data.length),
+        },
+        {
+          ...t,
+          producer: {
+            id: producer,
+            elf,
+            linked,
+            data: t.real ? undefined : data,
+          },
+        },
+        records,
+        pdas,
+        { slot: 31n, time: 3n },
+      );
+    }
+  }
+} else if (register) {
   type Registration = Options & {
     len?: number;
     id?: number;

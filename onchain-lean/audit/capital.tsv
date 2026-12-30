@@ -1,5 +1,6 @@
 instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
 enroll_binding	835c724107b73e5e	86	138	224	15977	19004	2180	10
+open_maker_lane	d586d80f48d5eb89	38	220	258	67814	55414	841	17
 publish_binding	b44b35281d08b379	88	142	230	9900	16473	2025	7
 register_maker	94fd38ea1f21e10b	18	100	118	54808	49120	696	12
 release_flat_maker_capital	eb499b9b74acbaec	49	119	168	18598	11589	580	11

@@ -12,11 +12,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXPECTED = HERE / "capital.tsv"
 sys.path.insert(0, str(ROOT / "tests/reference"))
-from capital_receipts import PRODUCERS, install, lane_exit, publication, register_maker, retire
+from capital_receipts import PRODUCERS, install, lane_exit, open_lane, publication, register_maker, retire
 
 
-def replay(rust_dir, artifact, firm, replace, enroll, lane, producer):
-    checks = {"register_maker": register_maker, "retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication,
+def replay(rust_dir, artifact, firm, replace, enroll, lane, producer, opening, cases_file=None):
+    checks = {"open_maker_lane": open_lane, "register_maker": register_maker, "retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication,
               "publish_binding": install, "enroll_binding": install,
               "retire_maker_lane": lane_exit, "release_flat_maker_capital": lane_exit}
     with (HERE / "handlers.tsv").open() as f:
@@ -28,7 +28,7 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer):
     driver = ["node", "--import", "tsx", "tests/rpc-contract/lean-capital.ts", rust_dir]
     for program, flags in [(artifact, []), (firm, ["--firm"]),
                            (replace, ["--replace"]), (enroll, ["--enroll"]), (lane, ["--lane"]),
-                           (producer, ["--producer"])]:
+                           (producer, ["--producer"]), (opening, ["--opening"])]:
         result = subprocess.run([*driver, program, *flags], cwd=ROOT, text=True,
                                 stdout=subprocess.PIPE, check=True)
         banks.extend(map(json.loads, result.stdout.splitlines()))
@@ -49,7 +49,9 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer):
         groups[selector].append(bank)
         predict = checks[selectors[selector]]
         events = []
-        if predict is lane_exit:
+        if predict is open_lane:
+            error, post, calls, events = predict(args)
+        elif predict is lane_exit:
             error, post, events = predict(args)
             calls = []
         elif predict in (install, register_maker):
@@ -62,9 +64,9 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer):
             raise ValueError(f"Independent receipt mismatch for {label}")
         expected = dict(accepted=error is None, post=[a["data"] for a in post], events=events,
                         owners=[a["program"] for a in post], funds=[int(a["lamports"]) for a in post])
-        if predict is lane_exit:
+        if predict in (lane_exit, open_lane):
             expected["committedEvents"] = events if error is None else []
-        if selectors[selector] in ("enroll_binding", "register_maker"):
+        if selectors[selector] in ("enroll_binding", "register_maker", "open_maker_lane"):
             expected["calls"] = calls
         if json.loads(row) != expected:
             raise ValueError(f"Lean host mismatch for {label}")
@@ -78,6 +80,25 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer):
             outcomes = {(b["error"] is None, len(b["events"])) for b in group}
             if outcomes != {(True, 1), (True, 2), (True, 3), (False, 0), (False, 1)}:
                 raise ValueError(f"Missing commit or rollback event coverage for {name}")
+        if checks[name] is open_lane:
+            for key in PRODUCERS:
+                cases = [b for b in group if len(b["accounts"]) >= 14
+                         and bytes(b["accounts"][9]["address"]) == key]
+                outcomes = {(b["error"] is None, len(b["calls"]), len(b["events"])) for b in cases}
+                if outcomes != {(True, 2, 2), (False, 0, 0), (False, 1, 0),
+                                (False, 2, 0), (False, 2, 2)}:
+                    raise ValueError("Incomplete opening calls or attempted event coverage")
+                for case in cases:
+                    if case["error"] is not None and case["post"] != case["accounts"]:
+                        raise ValueError("Lane opening retained a refused write")
+                full = [b for b in cases if len(b["accounts"][10]["data"]) > 8192]
+                if not (any(b["error"] is None for b in full) and
+                        any(b["error"] == {"Custom": 6015} for b in full)):
+                    raise ValueError("Missing opening checks against full ProgramData")
+                for i in (4, 6):
+                    if not any(not b["accounts"][i]["writable"] and not b["calls"] and
+                               b["error"] == {"Custom": 2000} for b in cases):
+                        raise ValueError(f"Missing early opening refusal for slot {i}")
         if checks[name] is register_maker:
             # Identify controls by the signed indices, independent of fixture labels.
             aliases = defaultdict(int)
@@ -119,6 +140,16 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane, producer):
                     raise ValueError(f"Missing install family {family} outcomes for {name}")
         peaks = [max(b[k] for b in group) for k in ("lean", "rust", "size", "keys")]
         rows.append("\t".join(map(str, (name, selector, commits, len(group)-commits, len(group), *peaks))))
+    if cases_file:
+        with cases_file.open("w", newline="") as f:
+            report = csv.writer(f, delimiter="\t", lineterminator="\n")
+            report.writerow(("instruction", "case", "commit", "calls", "events",
+                             "rust_cu", "lean_cu", "bytes", "keys"))
+            for selector, group in groups.items():
+                for b in group:
+                    report.writerow((selectors[selector], b["label"], int(b["error"] is None),
+                                     len(b["calls"]), len(b["events"]), b["rust"], b["lean"],
+                                     b["size"], b["keys"]))
     return "\n".join(rows) + "\n"
 
 
@@ -131,11 +162,13 @@ if __name__ == "__main__":
     parser.add_argument("enroll", type=Path)
     parser.add_argument("lane", type=Path)
     parser.add_argument("producer", type=Path)
+    parser.add_argument("opening", type=Path)
+    parser.add_argument("--cases", type=Path, help="Write measured per-message resource counts")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     actual = replay(args.rust_dir.resolve(), args.artifact.resolve(), args.firm.resolve(),
                     args.replace.resolve(), args.enroll.resolve(), args.lane.resolve(),
-                    args.producer.resolve())
+                    args.producer.resolve(), args.opening.resolve(), args.cases)
     if args.write:
         EXPECTED.write_text(actual)
     elif actual != EXPECTED.read_text():

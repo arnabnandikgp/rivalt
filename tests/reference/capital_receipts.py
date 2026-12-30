@@ -454,3 +454,122 @@ def register_maker(bank):
         error, = exc.args
         return ({"Custom": error} if isinstance(error, int) else error), rows, calls
     return None, outputs, calls
+
+
+def open_lane(bank):
+    """Opening only consumes root cash and assigned lots. System rent is separate."""
+    rows, msg, program = bank["accounts"], bytes(bank["ix"]), bytes(bank["program"])
+    keys = [bytes(a["address"]) for a in rows]
+    out, calls, events = deepcopy(rows), [], []
+    lookup = {(bytes(x["program"]), *map(bytes, x["seeds"][:-1])):
+              (bytes(x["address"]), x["seeds"][-1][0]) for x in bank["pdas"]}
+
+    def derive(i, *parts, pid=program, reason="InvalidSeeds"):
+        pair = lookup.get((pid, *parts))
+        require(pair is not None and pair[0] == keys[i], reason)
+        return pair[1]
+
+    def read(i, name, size):
+        a = rows[i]
+        if i in (4, 6):
+            require(a["writable"], 2000)
+        require(bytes(a["program"]) == program, "IllegalOwner")
+        data = bytearray(a["data"])
+        require(len(data) == size and data[:8] == tag("account", name), "InvalidAccountData")
+        return data
+
+    def allocate(i, space, *parts):
+        a = rows[i]
+        assert not a["data"] and not int(a["lamports"]) and not a["executable"]
+        assert bytes(a["program"]) == bytes(32)
+        bump = derive(i, *parts)
+        require(a["writable"], "PrivilegeEscalation")
+        rent = bank["base"] + space * bank["rate"]
+        calls.append(dict(program=list(keys[13]), accounts=[list(keys[1]), list(keys[i])],
+                          data=list(struct.pack("<IQQ32s", 0, rent, space, program))))
+        remaining = int(out[1]["lamports"]) - rent
+        require(remaining >= 0, 1)
+        out[1]["lamports"] = str(remaining)
+        out[i].update(lamports=str(rent), program=bank["program"])
+        return bump
+
+    def publication_at(i, kind, size, *parts):
+        a, raw = rows[i], bytes(rows[i]["data"])
+        require(bytes(a["program"]) == keys[9] and not a["writable"] and not a["executable"], 6014)
+        bump = derive(i, *parts, pid=keys[9], reason=6014)
+        require(len(raw) == size and raw[:10] == tag("account", kind) + bytes([1, bump]), 6014)
+        return raw
+
+    try:
+        require(len(rows) >= 14, "NotEnoughAccountKeys")
+        require(msg[:8] == tag("global", "open_maker_lane"), "InvalidInstructionData")
+        require(all(keys.count(keys[i]) == 1 for i in (1, 4, 6, 7, 8)), 2040)
+        require(keys[13] == bytes(32) and rows[13]["executable"], 2007)
+        require(rows[0]["signer"] and rows[1]["signer"] and rows[1]["writable"],
+                "MissingRequiredSignature")
+        cfg = read(2, "Protocol", 42)
+        reg = read(3, "MakerRegistration", 215)
+        m = read(4, "Margin", 1698)
+        k = read(5, "Market", 83)
+        b = read(6, "ExposureBudget", 76)
+        maker_id, market_id = bytes(reg[10:14]), bytes(k[42:46])
+        pb = allocate(7, 157, b"iso", keys[4], market_id, bytes(2))
+        lb = allocate(8, 191, b"maker_cap", maker_id, market_id, bytes(2))
+        require(derive(2, b"cfg") == cfg[9], "InvalidSeeds")
+        require(cfg[10:] == keys[0], 2001)
+        require(cfg[8] == 7, 6004)
+        require(derive(3, b"maker", maker_id) == reg[9], "InvalidSeeds")
+        require(reg[46:174] == b"".join(keys[i] for i in (1, 4, 9, 10)), 2001)
+        require(reg[8] == 7 and reg[214] == 1, 6014)
+        require(derive(4, b"margin", keys[1], maker_id) == m[9], "InvalidSeeds")
+        require(m[42:74] == keys[1], 2001)
+        domain = bytes(m[10:42])
+        require(m[8] == 7 and m[78:80] == bytes([0, 1]) and not m[82] and reg[14:46] == domain, 6014)
+        require(int.from_bytes(m[150:154], "little") <= 16, "InvalidAccountData")
+        require(derive(5, b"market", market_id) == k[9], "InvalidSeeds")
+        require(k[8] == 7 and k[10:42] == domain, 6007)
+        require(derive(6, b"exposure_cap", market_id, bytes(2)) == b[9], "InvalidSeeds")
+        require(b[10:42] == keys[5], 2001)
+        require(b[8] == 7, 6004)
+        require(len(msg) >= 24, "InvalidInstructionData")
+        require(len(rows) == 14, 6000)
+        require(producer_digest(rows[9], rows[10]) == reg[174:206], 6015)
+        amount, lots = struct.unpack_from("<QQ", msg, 8)
+        require(0 < lots <= 100_000_000, 6009)
+        used = word(b, 60) + lots
+        require(used <= word(b, 42), 6011)
+        advance(b, 68)
+        struct.pack_into("<Q", b, 60, used)
+        book = publication_at(11, "Book", 619, b"book", keys[1], keys[7])
+        price = publication_at(12, "Price", 82, b"price", keys[11])
+        require(book[10:142] == keys[1] + domain + keys[5] + keys[7] + maker_id, 6014)
+        require(price[10:42] == keys[11] and word(price, 50) and price[42:50] == book[182:190], 6014)
+        cash = word(m, 83)
+        require(0 < amount <= cash <= 10**15, 6009)
+        children = int.from_bytes(m[99:101], "little") + 1
+        require(children < 2**16, 6011)
+        struct.pack_into("<Q", m, 83, cash - amount)
+        struct.pack_into("<H", m, 99, children)
+        seq = advance(m, 101)
+        pos = bytearray(157)
+        pos[:42] = tag("account", "Isolated") + bytes([7, pb]) + keys[4]
+        struct.pack_into("<Q4s", pos, 45, amount, market_id)
+        struct.pack_into("<Q", pos, 129, 1)
+        lane = (tag("account", "MakerLane") + bytes([7, lb]) + keys[3] + market_id +
+                keys[7] + keys[11] + keys[12] + struct.pack("<QQQQQQB", lots, 0, 1, 1, 0, 0, 1))
+        assert len(lane) == 191
+        for i, data in ((4, m), (6, b), (7, pos), (8, lane)):
+            out[i]["data"] = list(data)
+        slot = int(bank["slot"])
+        events.append(list(struct.pack(
+            "<8sB32sQQB32s32s32sQQQ", tag("event", "CustodyMovement"), 7,
+            domain, slot, seq, 2, keys[1], keys[4], keys[7], amount, cash-amount, amount)))
+        events.append(list(struct.pack(
+            "<8sBQ32s4s32s32sQQBQQQQ", tag("event", "MakerBudgetChanged"), 7, slot,
+            domain, market_id, keys[8], keys[7], 1, word(b, 52), 1, lots, 0, amount, used)))
+        remaining = int(out[1]["lamports"])
+        require(not remaining or remaining >= bank["base"], "InsufficientFundsForRent")
+    except Rejected as exc:
+        error, = exc.args
+        return ({"Custom": error} if isinstance(error, int) else error), rows, calls, events
+    return None, out, calls, events

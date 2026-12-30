@@ -79283,3 +79283,622 @@ fun s p len xs env addr accounts cash x =>
               (Program.BankWire.message s p xs len) accounts cash =
             Program.ProducerRegistration.attempts (Program.FirmEnrollOpen.runtime s env addr)
               (Program.BankWire.message s p xs len) accounts cash
+def Program.LaneStartAccess.newPosition : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun payer dst sys pid ma market => do
+  Program.ProducerEnroll.fresh dst sys
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 7304041
+  Program.Owner.seed buf 0 (buf + 145) 3
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr ma) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr market + 42) 4
+  Program.Owner.seed buf 48 (buf + 148) 2
+  let b ← Program.MakerInit.derive dst pid buf 4
+  Program.Create.invoke payer dst sys pid 157 buf
+  pure b
+def Program.LaneStartAccess.newLane : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun payer dst sys pid reg market => do
+  Program.ProducerEnroll.fresh dst sys
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 7017557589305811309
+  LeanSVM.storeU32 buf 153 112
+  Program.Owner.seed buf 0 (buf + 145) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr reg + 10) 4
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.dataPtr market + 42) 4
+  Program.Owner.seed buf 48 (buf + 154) 2
+  let b ← Program.MakerInit.derive dst pid buf 4
+  Program.Create.invoke payer dst sys pid 191 buf
+  pure b
+def Program.LaneStartAccess.marketBinding : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun market ma pid =>
+  have a := LeanSVM.AccountView.dataPtr market;
+  do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 127978943177069
+  Program.Owner.seed buf 0 (buf + 48) 6
+  Program.Owner.seed buf 16 (a + 42) 4
+  Program.Owner.seed buf 32 (a + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 3 pid (buf + 56)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr market) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.dataPtr ma + 10) 6007
+  let __do_lift ← LeanSVM.loadU8 a 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6007
+def Program.LaneStartAccess.identities : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun owner reg ma market budget pid => do
+  Program.LaneEndAccess.registration owner reg ma pid
+  Program.MakerExit.margin owner reg ma pid
+  let __do_lift ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr ma) 78
+  LeanSVM.SolanaM.require (__do_lift == 0) 6014
+  Program.LaneStartAccess.marketBinding market ma pid
+  Program.LaneEndAccess.budget budget market pid
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.dataPtr budget + 10) (LeanSVM.AccountView.keyPtr market) 2001
+def Program.LaneStartAccess.linked : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun reg producer code => do
+  LeanSVM.requireNonDup producer 2001
+  LeanSVM.requireNonDup code 2001
+  have r : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr reg
+  LeanSVM.requireKeyEq (r + 110) (LeanSVM.AccountView.keyPtr producer) 2001
+  LeanSVM.requireKeyEq (r + 142) (LeanSVM.AccountView.keyPtr code) 2001
+def Program.LaneStartAccess.published : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a pid n tag => do
+  LeanSVM.requireNonDup a 6014
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr a) pid 6014
+  let __do_lift ← LeanSVM.AccountView.isWritable a
+  let __do_lift_1 ← LeanSVM.AccountView.isExecutable a
+  let __do_lift_2 ← LeanSVM.AccountView.dataLen a
+  LeanSVM.SolanaM.require (!__do_lift && !__do_lift_1 && __do_lift_2 == n) 6014
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr a)
+  let __do_lift_3 ← LeanSVM.loadU8 (LeanSVM.AccountView.dataPtr a) 8
+  LeanSVM.SolanaM.require (__do_lift == tag && __do_lift_3 == 1) 6014
+def Program.LaneStartAccess.bookBinding : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun reg market pos book =>
+  have r := LeanSVM.AccountView.dataPtr reg;
+  have b := LeanSVM.AccountView.dataPtr book;
+  do
+  Program.LaneStartAccess.published book (r + 110) 619 16020779810598494841
+  let buf ← LeanSVM.stackAlloc 96
+  LeanSVM.storeU64 buf 48 1802465122
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 (r + 46) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.keyPtr pos) 32
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 3 (r + 110) (buf + 56) (buf + 88)
+  LeanSVM.SolanaM.require (__do_lift == 0) 6014
+  LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr book) 6014
+  let __do_lift ← LeanSVM.loadU8 b 9
+  let __do_lift_1 ← LeanSVM.loadU8 buf 88
+  let __do_lift_2 ← LeanSVM.loadU32 b 138
+  let __do_lift_3 ← LeanSVM.loadU32 r 10
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && __do_lift_2 == __do_lift_3) 6014
+  LeanSVM.requireKeyEq (b + 10) (r + 46) 6014
+  LeanSVM.requireKeyEq (b + 42) (r + 14) 6014
+  LeanSVM.requireKeyEq (b + 74) (LeanSVM.AccountView.keyPtr market) 6014
+  LeanSVM.requireKeyEq (b + 106) (LeanSVM.AccountView.keyPtr pos) 6014
+def Program.LaneStartAccess.priceBinding : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun reg book price =>
+  have pid := LeanSVM.AccountView.dataPtr reg + 110;
+  have a := LeanSVM.AccountView.dataPtr price;
+  do
+  Program.LaneStartAccess.published price pid 82 5415337016868956978
+  let buf ← LeanSVM.stackAlloc 80
+  LeanSVM.storeU64 buf 32 435459551856
+  Program.Owner.seed buf 0 (buf + 32) 5
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr book) 32
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 2 pid (buf + 40) (buf + 72)
+  LeanSVM.SolanaM.require (__do_lift == 0) 6014
+  LeanSVM.requireKeyEq (buf + 40) (LeanSVM.AccountView.keyPtr price) 6014
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr book) 6014
+  let __do_lift ← LeanSVM.loadU8 a 9
+  let __do_lift_1 ← LeanSVM.loadU8 buf 72
+  let __do_lift_2 ← LeanSVM.loadU64 a 50
+  let __do_lift_3 ← LeanSVM.loadU64 a 42
+  let __do_lift_4 ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr book) 182
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_1 && decide (__do_lift_2 > 0) && __do_lift_3 == __do_lift_4) 6014
+def Program.LaneStart.admissible : UInt64 → UInt64 → UInt64 → Bool :=
+fun assigned maximum lots => decide (assigned ≤ maximum) && decide (lots ≤ maximum - assigned)
+def Program.LaneStart.assign : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b lots => do
+  LeanSVM.SolanaM.require (decide (lots > 0) && decide (lots ≤ 100000000)) 6009
+  let used ← LeanSVM.loadU64 b 60
+  let __do_lift ← LeanSVM.loadU64 b 42
+  LeanSVM.SolanaM.require (Program.LaneStart.admissible used __do_lift lots) 6011
+  Program.Owner.bump b 68
+  LeanSVM.storeU64 b 60 (used + lots)
+def Program.LaneStart.fund : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma pos amount =>
+  have m := LeanSVM.AccountView.dataPtr ma;
+  do
+  Program.Owner.move (m + 83) (LeanSVM.AccountView.dataPtr pos + 45) amount
+  let children ← LeanSVM.loadU16 m 99
+  LeanSVM.SolanaM.require (decide (children < 65535)) 6011
+  LeanSVM.storeU16 m 99 (children + 1)
+  Program.Owner.bump m 101
+def Program.LaneStart.positionData : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun ma market pos pb => do
+  Program.Create.init pos 4491133857386965351 pb
+  have p : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr pos
+  LeanSVM.memcpy (p + 10) (LeanSVM.AccountView.keyPtr ma) 32
+  LeanSVM.memcpy (p + 53) (LeanSVM.AccountView.dataPtr market + 42) 4
+  LeanSVM.storeU64 p 129 1
+def Program.LaneStart.laneData : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun reg pos lane book price lots lb => do
+  Program.Create.init lane 8116757883379892224 lb
+  have l : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr lane
+  LeanSVM.memcpy (l + 10) (LeanSVM.AccountView.keyPtr reg) 32
+  LeanSVM.memcpy (l + 42) (LeanSVM.AccountView.dataPtr pos + 53) 4
+  LeanSVM.memcpy (l + 46) (LeanSVM.AccountView.keyPtr pos) 32
+  LeanSVM.memcpy (l + 78) (LeanSVM.AccountView.keyPtr book) 32
+  LeanSVM.memcpy (l + 110) (LeanSVM.AccountView.keyPtr price) 32
+  LeanSVM.storeU64 l 142 lots
+  LeanSVM.storeU64 l 158 1
+  LeanSVM.storeU64 l 166 1
+  LeanSVM.storeU8 l 190 1
+def Program.LaneStart.logBudget : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b m lane amount =>
+  have l := LeanSVM.AccountView.dataPtr lane;
+  do
+  let buf ← LeanSVM.stackAlloc 184
+  have e : LeanSVM.Ptr := buf + 16
+  LeanSVM.storeU64 buf 0 e
+  LeanSVM.storeU64 buf 8 166
+  LeanSVM.storeU64 e 0 13142284381683677654
+  LeanSVM.storeU8 e 8 7
+  let __do_lift ← LeanSVM.getClockSlot
+  LeanSVM.storeU64 e 9 __do_lift
+  LeanSVM.memcpy (e + 17) (m + 10) 32
+  LeanSVM.memcpy (e + 49) (l + 42) 4
+  LeanSVM.memcpy (e + 53) (LeanSVM.AccountView.keyPtr lane) 32
+  LeanSVM.memcpy (e + 85) (l + 46) 32
+  let __do_lift ← LeanSVM.loadU64 l 166
+  LeanSVM.storeU64 e 117 __do_lift
+  let __do_lift ← LeanSVM.loadU64 b 52
+  LeanSVM.storeU64 e 125 __do_lift
+  let __do_lift ← LeanSVM.loadU8 l 190
+  LeanSVM.storeU8 e 133 __do_lift
+  let __do_lift ← LeanSVM.loadU64 l 142
+  LeanSVM.storeU64 e 134 __do_lift
+  let __do_lift ← LeanSVM.loadU64 l 150
+  LeanSVM.storeU64 e 142 __do_lift
+  LeanSVM.storeU64 e 150 amount
+  let __do_lift ← LeanSVM.loadU64 b 60
+  LeanSVM.storeU64 e 158 __do_lift
+  LeanSVM.sysLogData buf 1
+def Program.LaneStart.headers : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun gov owner cfg reg ma market budget pid => do
+  LeanSVM.requireNonDup gov 2040
+  LeanSVM.requireNonDup owner 2040
+  LeanSVM.requireSigner gov
+  LeanSVM.requireSigner owner
+  LeanSVM.requireWritable owner LeanSVM.Err.missingRequiredSignature
+  Program.FirmPublish.header cfg pid 42 2919256642952701741
+  Program.FirmPublish.header reg pid 215 4759695434416047335
+  Program.MakerExit.header ma pid 1698 3504297836228252056
+  Program.FirmPublish.header market pid 83 11152851117305872091
+  Program.MakerExit.header budget pid 76 5055579705208294952
+def Program.LaneStart.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  LeanSVM.SolanaM.require (decide (count ≥ 14)) LeanSVM.Err.notEnoughAccountKeys
+  let __x ← LeanSVM.Input.parse9 input
+  match __x with
+    | (gov, owner, cfg, reg, ma, market, budget, pos, lane, ix, pid) => do
+      let producer ← lane.nextCursor
+      let code ← LeanSVM.AccountView.nextCursor producer
+      let book ← LeanSVM.AccountView.nextCursor code
+      let price ← LeanSVM.AccountView.nextCursor book
+      let sys ← LeanSVM.AccountView.nextCursor price
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 9938271508203341525)
+      Program.LaneStart.headers gov owner cfg reg ma market budget pid
+      LeanSVM.requireNonDup pos 2040
+      LeanSVM.requireNonDup lane 2040
+      LeanSVM.requireNonDup sys 2007
+      let pb ← Program.LaneStartAccess.newPosition owner pos sys pid ma market
+      let lb ← Program.LaneStartAccess.newLane owner lane sys pid reg market
+      Program.FirmEnroll.protocol gov cfg pid
+      Program.LaneStartAccess.linked reg producer code
+      Program.LaneStartAccess.identities owner reg ma market budget pid
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 24)) LeanSVM.Err.invalidInstructionData
+      LeanSVM.SolanaM.require (count == 14) 6000
+      Program.ProducerCode.verify producer code (reg.dataPtr + 174)
+      let lots ← LeanSVM.loadU64 ix.ptr 16
+      Program.LaneStart.assign budget.dataPtr lots
+      Program.LaneStartAccess.bookBinding reg market pos book
+      Program.LaneStartAccess.priceBinding reg book price
+      let amount ← LeanSVM.loadU64 ix.ptr 8
+      Program.LaneStart.fund ma pos amount
+      Program.LaneStart.positionData ma market pos pb
+      Program.LaneStart.laneData reg pos lane book price lots lb
+      Program.Owner.emit ma ma pos amount 2
+      Program.LaneStart.logBudget budget.dataPtr ma.dataPtr lane amount
+structure Program.LaneStartRule.Capital : Type
+number of parameters: 0
+fields:
+  Program.LaneStartRule.Capital.root : Nat
+  Program.LaneStartRule.Capital.children : Nat
+  Program.LaneStartRule.Capital.marginSeq : Nat
+  Program.LaneStartRule.Capital.assigned : Nat
+  Program.LaneStartRule.Capital.maximum : Nat
+  Program.LaneStartRule.Capital.budgetSeq : Nat
+constructor:
+  Program.LaneStartRule.Capital.mk (root children marginSeq assigned maximum budgetSeq : Nat) :
+    Program.LaneStartRule.Capital
+structure Program.LaneStartRule.Terms : Type
+number of parameters: 0
+fields:
+  Program.LaneStartRule.Terms.amount : Nat
+  Program.LaneStartRule.Terms.lots : Nat
+constructor:
+  Program.LaneStartRule.Terms.mk (amount lots : Nat) : Program.LaneStartRule.Terms
+def Program.LaneStartRule.Allowed : Program.LaneStartRule.Capital → Program.LaneStartRule.Terms → Prop :=
+fun x q =>
+  0 < q.lots ∧
+    q.lots ≤ 100000000 ∧
+      x.assigned + q.lots < 2 ^ 64 ∧
+        x.assigned + q.lots ≤ x.maximum ∧
+          x.budgetSeq + 1 < 2 ^ 64 ∧
+            0 < q.amount ∧
+              q.amount ≤ x.root ∧
+                x.root ≤ Program.LaneEndCredit.limit ∧ x.children + 1 < 2 ^ 16 ∧ x.marginSeq + 1 < 2 ^ 64
+def Program.LaneStartRule.available : Program.LaneStartRule.Capital → Program.LaneStartRule.Terms → Bool :=
+fun x q =>
+  decide
+    (q.lots ≠ 0 ∧
+      q.lots ≤ 100000000 ∧
+        x.assigned + q.lots ≤ min x.maximum (2 ^ 64 - 1) ∧
+          x.budgetSeq < 2 ^ 64 - 1 ∧
+            q.amount ≠ 0 ∧
+              q.amount ≤ x.root ∧
+                x.root ≤ Program.LaneEndCredit.limit ∧ x.children < 2 ^ 16 - 1 ∧ x.marginSeq < 2 ^ 64 - 1)
+def Program.LaneStartRule.initial : Program.LaneStartRule.Capital →
+  Program.LaneStartRule.Terms → Nat → Nat → Nat → Nat → Program.LaneEndCredit.Ledger → Program.LaneEndRule.State :=
+fun x q session shard prior seq l =>
+  { active := 1, closed := false, session := session, reservedBase := 0, lots := 0, basis := 0, checkpoint := 0,
+    trading := 0, funding := 0, reservedCash := 0, orders := 0, shard := shard, assigned := x.assigned + q.lots,
+    baseLimit := q.lots, budgetSeq := x.budgetSeq + 1, children := x.children + 1, generation := 1,
+    marginSeq := x.marginSeq + 1, depthEpoch := 1, laneSeq := 1,
+    money :=
+      { root := x.root - q.amount, lane := q.amount, fraction := 0, prior := prior, residualSeq := seq, ledger := l } }
+def Program.LaneStartRule.allocate : Program.LaneStartRule.Capital →
+  Program.LaneStartRule.Terms →
+    Nat → Nat → Nat → Nat → Program.LaneEndCredit.Ledger → Option Program.LaneEndRule.State :=
+fun x q session shard prior seq l =>
+  if Program.LaneStartRule.available x q = true then some (Program.LaneStartRule.initial x q session shard prior seq l)
+  else none
+@Program.LaneStartRule.eligible : ∀ {x : Program.LaneStartRule.Capital} {q : Program.LaneStartRule.Terms},
+  Program.LaneStartRule.available x q = true ↔ Program.LaneStartRule.Allowed x q
+@Program.LaneStartRule.decision : ∀ {x : Program.LaneStartRule.Capital} {q : Program.LaneStartRule.Terms}
+  {session shard prior seq : Nat} {l : Program.LaneEndCredit.Ledger} {y : Program.LaneEndRule.State},
+  Program.LaneStartRule.allocate x q session shard prior seq l = some y ↔
+    Program.LaneStartRule.Allowed x q ∧ Program.LaneStartRule.initial x q session shard prior seq l = y
+@Program.LaneStartRule.refused : ∀ {x : Program.LaneStartRule.Capital} {q : Program.LaneStartRule.Terms}
+  {session shard prior seq : Nat} {l : Program.LaneEndCredit.Ledger},
+  Program.LaneStartRule.allocate x q session shard prior seq l = none ↔ ¬Program.LaneStartRule.Allowed x q
+@Program.LaneStartRule.cash : ∀ {x : Program.LaneStartRule.Capital} {q : Program.LaneStartRule.Terms}
+  {session shard prior seq : Nat} {l : Program.LaneEndCredit.Ledger} {y : Program.LaneEndRule.State},
+  Program.LaneStartRule.allocate x q session shard prior seq l = some y →
+    y.money.root + y.money.lane = x.root ∧
+      y.money.lane = q.amount ∧
+        0 < y.money.lane ∧
+          y.money.lane ≤ Program.LaneEndCredit.limit ∧
+            y.money.root ≤ Program.LaneEndCredit.limit ∧
+              y.money.fraction = 0 ∧ y.money.prior = prior ∧ y.money.residualSeq = seq ∧ y.money.ledger = l
+@Program.LaneStartRule.capacity : ∀ {x : Program.LaneStartRule.Capital} {q : Program.LaneStartRule.Terms}
+  {session shard prior seq : Nat} {l : Program.LaneEndCredit.Ledger} {y : Program.LaneEndRule.State},
+  Program.LaneStartRule.allocate x q session shard prior seq l = some y →
+    y.assigned = x.assigned + y.baseLimit ∧
+      y.assigned ≤ x.maximum ∧
+        y.baseLimit = q.lots ∧
+          0 < y.baseLimit ∧
+            y.baseLimit ≤ 100000000 ∧
+              y.assigned < 2 ^ 64 ∧
+                y.budgetSeq = x.budgetSeq + 1 ∧
+                  y.budgetSeq < 2 ^ 64 ∧
+                    y.marginSeq = x.marginSeq + 1 ∧
+                      y.marginSeq < 2 ^ 64 ∧ y.children = x.children + 1 ∧ y.children < 2 ^ 16
+@Program.LaneStartRule.empty : ∀ {x : Program.LaneStartRule.Capital} {q : Program.LaneStartRule.Terms}
+  {session shard prior seq : Nat} {l : Program.LaneEndCredit.Ledger} {y : Program.LaneEndRule.State},
+  Program.LaneStartRule.allocate x q session shard prior seq l = some y →
+    y.active = 1 ∧
+      y.closed = false ∧
+        y.generation = 1 ∧
+          y.depthEpoch = 1 ∧
+            y.laneSeq = 1 ∧
+              y.lots = 0 ∧
+                y.basis = 0 ∧
+                  y.checkpoint = 0 ∧
+                    y.trading = 0 ∧
+                      y.funding = 0 ∧
+                        y.reservedCash = 0 ∧
+                          y.reservedBase = 0 ∧
+                            y.orders = 0 ∧ y.session = session ∧ Program.LaneEndRule.settle y true = none
+@Program.LaneStartReturn.release : ∀ {x : Program.LaneStartRule.Capital} {q : Program.LaneStartRule.Terms}
+  {session shard prior seq : Nat} {l : Program.LaneEndCredit.Ledger} {y : Program.LaneEndRule.State},
+  Program.LaneStartRule.allocate x q session shard prior seq l = some y →
+    Program.LaneEndMoney.release y.money =
+      some { root := x.root, lane := 0, fraction := 0, prior := prior, residualSeq := seq, ledger := l }
+@Program.LaneStartReturn.window : ∀ {x : Program.LaneStartRule.Capital} {q : Program.LaneStartRule.Terms}
+  {session shard prior seq : Nat} {l : Program.LaneEndCredit.Ledger} {y : Program.LaneEndRule.State},
+  Program.LaneStartRule.allocate x q session shard prior seq l = some y →
+    (Program.LaneEndRule.settle y false = none ↔ session ≠ 0 ∨ 2 ^ 64 ≤ x.budgetSeq + 2 ∨ 2 ^ 64 ≤ x.marginSeq + 2)
+@Program.LaneStartReturn.roundTrip : ∀ {x : Program.LaneStartRule.Capital} {q : Program.LaneStartRule.Terms}
+  {session shard prior seq : Nat} {l : Program.LaneEndCredit.Ledger} {y z : Program.LaneEndRule.State},
+  Program.LaneStartRule.allocate x q session shard prior seq l = some y →
+    Program.LaneEndRule.settle y false = some z →
+      z.money = { root := x.root, lane := 0, fraction := 0, prior := prior, residualSeq := seq, ledger := l } ∧
+        z.assigned = x.assigned ∧
+          z.children = x.children ∧
+            z.active = 0 ∧
+              z.closed = true ∧
+                z.generation = 2 ∧
+                  z.depthEpoch = 2 ∧
+                    z.laneSeq = 2 ∧
+                      z.budgetSeq = x.budgetSeq + 2 ∧
+                        z.marginSeq = x.marginSeq + 2 ∧ z.budgetSeq < 2 ^ 64 ∧ z.marginSeq < 2 ^ 64 ∧ session = 0
+@Program.LaneStartChecked.fits : ∀ {assigned maximum lots : UInt64},
+  Program.LaneStart.admissible assigned maximum lots = true ↔ assigned.toNat + lots.toNat ≤ maximum.toNat
+def Program.LaneStartChecked.checked : UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt16 → Bool :=
+fun root marginSeq assigned maximum budgetSeq amount lots children =>
+  decide (lots > 0) && decide (lots ≤ 100000000) && Program.LaneStart.admissible assigned maximum lots &&
+          budgetSeq != 18446744073709551615 &&
+        Venue.Transfer.allowed 1000000000000000 root 0 amount &&
+      decide (children < 65535) &&
+    marginSeq != 18446744073709551615
+@Program.LaneStartChecked.exactGuard : ∀ {root marginSeq assigned maximum budgetSeq amount lots : UInt64}
+  {children : UInt16},
+  Program.LaneStartChecked.checked root marginSeq assigned maximum budgetSeq amount lots children = true ↔
+    Program.LaneStartRule.Allowed
+      { root := root.toNat, children := children.toNat, marginSeq := marginSeq.toNat, assigned := assigned.toNat,
+        maximum := maximum.toNat, budgetSeq := budgetSeq.toNat }
+      { amount := amount.toNat, lots := lots.toNat }
+@Program.LaneStartChecked.values : ∀ {root marginSeq assigned maximum budgetSeq amount lots : UInt64}
+  {children : UInt16},
+  Program.LaneStartChecked.checked root marginSeq assigned maximum budgetSeq amount lots children = true →
+    (assigned + lots).toNat = assigned.toNat + lots.toNat ∧
+      (root - amount).toNat = root.toNat - amount.toNat ∧
+        (children + 1).toNat = children.toNat + 1 ∧
+          (budgetSeq + 1).toNat = budgetSeq.toNat + 1 ∧ (marginSeq + 1).toNat = marginSeq.toNat + 1
+@[reducible] def Program.LaneStartWire.Find : Type :=
+Venue.CashAccounts.Key → List Venue.Wire.Bytes → Option (Venue.CashAccounts.Key × UInt8)
+def Program.LaneStartWire.selector : Venue.Wire.Bytes :=
+[213, 134, 216, 15, 72, 213, 235, 137]
+def Program.LaneStartWire.marketTag : Venue.Wire.Bytes :=
+[219, 190, 213, 55, 0, 227, 198, 154]
+def Program.LaneStartWire.terms : Venue.Wire.Bytes → Program.LaneStartRule.Terms :=
+fun msg => { amount := Venue.Wire.read msg 8 8, lots := Venue.Wire.read msg 16 8 }
+def Program.LaneStartWire.capital : Venue.CashWire.Raw → Venue.CashWire.Raw → Program.LaneStartRule.Capital :=
+fun m b =>
+  { root := Venue.Wire.read m.data 83 8, children := Venue.Wire.read m.data 99 2,
+    marginSeq := Venue.Wire.read m.data 101 8, assigned := Venue.Wire.read b.data 60 8,
+    maximum := Venue.Wire.read b.data 42 8, budgetSeq := Venue.Wire.read b.data 68 8 }
+def Program.LaneStartWire.positionSeeds : Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun m k => [[105, 115, 111], Venue.Governance.asBytes m.account.key, Venue.Governance.field k 42 4, [0, 0]]
+def Program.LaneStartWire.laneSeeds : Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun r k =>
+  [[109, 97, 107, 101, 114, 95, 99, 97, 112], Program.MakerExitRequest.idBytes r, Venue.Governance.field k 42 4, [0, 0]]
+def Program.LaneStartWire.bookSeeds : Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun reg pos => [[98, 111, 111, 107], Venue.Governance.field reg 46 32, Venue.Governance.asBytes pos.account.key]
+def Program.LaneStartWire.marketSeeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun k => [[109, 97, 114, 107, 101, 116], Venue.Governance.field k 42 4, [Venue.CashWire.byte k 9]]
+def Program.LaneStartWire.headers : Program.FirmRule.Env →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e gov o cfg r m k b sys =>
+  gov.signer && o.signer && o.account.writable && Program.FirmWriteRule.record e cfg 42 Program.FirmWriteRule.cfgTag &&
+                  Program.FirmWriteRule.record e r 215 Program.MakerExitRule.tag &&
+                m.account.writable &&
+              Program.FirmWriteRule.record e m 1698 Program.MakerExitRequest.marginTag &&
+            Program.FirmWriteRule.record e k 83 Program.LaneStartWire.marketTag &&
+          b.account.writable &&
+        Program.FirmWriteRule.record e b 76 Program.LaneEndWire.budgetTag &&
+      sys.account.key == 0 &&
+    sys.executable
+def Program.LaneStartWire.identities : Program.FirmRule.Env →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw →
+          Venue.CashWire.Raw →
+            Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e gov o cfg r m k b producer code =>
+  Program.FirmWriteRule.permission e gov cfg &&
+                                            e.address (Program.MakerExitRequest.registrationSeeds r) ==
+                                              some r.account.key &&
+                                          Venue.CashWire.key r 46 == o.account.key &&
+                                        Venue.CashWire.key r 78 == m.account.key &&
+                                      Venue.CashWire.key r 110 == producer.account.key &&
+                                    Venue.CashWire.key r 142 == code.account.key &&
+                                  Venue.CashWire.byte r 8 == 7 &&
+                                Venue.CashWire.byte r 214 == 1 &&
+                              e.address (Program.MakerExitRequest.marginSeeds o r m) == some m.account.key &&
+                            Venue.CashWire.key m 42 == o.account.key &&
+                          Venue.CashWire.byte m 8 == 7 &&
+                        Venue.CashWire.byte m 78 == 0 &&
+                      Venue.CashWire.byte m 79 == 1 &&
+                    Venue.CashWire.byte m 82 == 0 &&
+                  Venue.CashWire.key m 10 == Venue.CashWire.key r 14 &&
+                decide (Venue.Wire.read m.data 150 4 ≤ 16) &&
+              e.address (Program.LaneStartWire.marketSeeds k) == some k.account.key &&
+            Venue.CashWire.key k 10 == Venue.CashWire.key m 10 &&
+          Venue.CashWire.byte k 8 == 7 &&
+        e.address (Program.LaneEndWire.budgetSeeds b k) == some b.account.key &&
+      Venue.CashWire.byte b 8 == 7 &&
+    Venue.CashWire.key b 10 == k.account.key
+def Program.LaneStartWire.published : Program.LaneStartWire.Find →
+  Venue.CashAccounts.Key → Venue.CashWire.Raw → Nat → Venue.Wire.Bytes → List Venue.Wire.Bytes → Bool :=
+fun find pid a n tag seeds =>
+  !a.account.writable && !a.executable && a.account.program == pid && List.length a.data == n &&
+        List.take 8 a.data == tag &&
+      Venue.CashWire.byte a 8 == 1 &&
+    find pid seeds == some (a.account.key, Venue.CashWire.byte a 9)
+def Program.LaneStartWire.publications : Program.LaneStartWire.Find →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun find r k pos book price =>
+  Program.LaneStartWire.published find (Venue.CashWire.key r 110) book 619 Program.MakerRule.bookTag
+                      (Program.LaneStartWire.bookSeeds r pos) &&
+                    Program.LaneStartWire.published find (Venue.CashWire.key r 110) price 82 Program.MakerRule.priceTag
+                      (Program.MakerInitRule.priceSeeds book) &&
+                  Venue.CashWire.key book 10 == Venue.CashWire.key r 46 &&
+                Venue.CashWire.key book 42 == Venue.CashWire.key r 14 &&
+              Venue.CashWire.key book 74 == k.account.key &&
+            Venue.CashWire.key book 106 == pos.account.key &&
+          Venue.Wire.read book.data 138 4 == Venue.Wire.read r.data 10 4 &&
+        Venue.CashWire.key price 10 == book.account.key &&
+      decide (0 < Venue.Wire.read price.data 50 8) &&
+    Venue.Wire.read price.data 42 8 == Venue.Wire.read book.data 182 8
+def Program.LaneStartWire.positionData : Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → Nat → Venue.Wire.Bytes :=
+fun m k pb amount =>
+  Program.LaneEndWire.isoTag ++ [7, pb] ++ Venue.Governance.asBytes m.account.key ++ [0, 0, 0] ++
+            Venue.Wire.encode 8 amount ++
+          Venue.Governance.field k 42 4 ++
+        List.replicate 72 0 ++
+      Venue.Wire.encode 8 1 ++
+    List.replicate 20 0
+def Program.LaneStartWire.laneData : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → Nat → Venue.Wire.Bytes :=
+fun r k pos book price lb lots =>
+  Program.FirmWriteRule.laneTag ++ [7, lb] ++ Venue.Governance.asBytes r.account.key ++ Venue.Governance.field k 42 4 ++
+                    Venue.Governance.asBytes pos.account.key ++
+                  Venue.Governance.asBytes book.account.key ++
+                Venue.Governance.asBytes price.account.key ++
+              Venue.Wire.encode 8 lots ++
+            Venue.Wire.encode 8 0 ++
+          Venue.Wire.encode 8 1 ++
+        Venue.Wire.encode 8 1 ++
+      List.replicate 16 0 ++
+    [1]
+def Program.LaneStartWire.logs : UInt64 →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Program.LaneEndRule.State → List Venue.Wire.Bytes :=
+fun slot m b pos lane y =>
+  [Venue.CashWire.movement
+      { schema := 7, domain := Venue.CashWire.key m 10, slot := slot, sequence := UInt64.ofNat y.marginSeq, kind := 2,
+        owner := Venue.CashWire.key m 42, source := m.account.key, destination := pos.account.key,
+        amount := UInt64.ofNat y.money.lane, sourceAfter := UInt64.ofNat y.money.root,
+        destinationAfter := UInt64.ofNat y.money.lane },
+    Program.LaneEndEvents.budgetEvent slot b m lane pos y]
+def Program.LaneStartHost.early : List Venue.CashWire.Raw → Bool :=
+fun a =>
+  have ks := List.map (fun x => x.account.key) a;
+  decide (List.take 9 ks).Nodup &&
+    match ks[13]? with
+    | some k => !(List.take 13 ks).contains k
+    | none => false
+def Program.LaneStartHost.first : Program.FirmWriteRule.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → Option UInt8 :=
+fun rt msg a funds =>
+  match a with
+  | gov :: o :: cfg :: r :: m :: k :: b :: pos :: head :: head_1 :: head_2 :: head_3 :: head_4 :: sys :: tail =>
+    match funds with
+    | head :: head_5 :: head_6 :: head_7 :: head_8 :: head_9 :: head_10 :: 0 :: tail => do
+      guard
+          ((List.take 8 msg == Program.LaneStartWire.selector && Program.LaneStartHost.early a &&
+                Program.LaneStartWire.headers rt.env gov o cfg r m k b sys &&
+              Program.MakerInitRule.fresh pos) =
+            true)
+      let __x ← rt.find (Program.LaneStartWire.positionSeeds m k)
+      match __x with
+        | (dst, bump) => do
+          guard ((dst == pos.account.key) = true)
+          pure bump
+    | x => none
+  | x => none
+def Program.LaneStartHost.both : Program.FirmWriteRule.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → Option (UInt8 × UInt8) :=
+fun rt msg a funds => do
+  let pb ← Program.LaneStartHost.first rt msg a funds
+  match a with
+    | head :: head_1 :: head_2 :: r :: head_3 :: k :: head_4 :: head_5 :: lane :: tail =>
+      match funds with
+      | head :: balance :: head_6 :: head_7 :: head_8 :: head_9 :: head_10 :: head_11 :: 0 :: tail => do
+        guard ((decide (Program.ProducerRegistration.rent rt 157 ≤ balance) && Program.MakerInitRule.fresh lane) = true)
+        let __x ← rt.find (Program.LaneStartWire.laneSeeds r k)
+        match __x with
+          | (dst, lb) => do
+            guard ((dst == lane.account.key) = true)
+            pure (pb, lb)
+      | x => none
+    | x => none
+def Program.LaneStartHost.calls : Program.FirmWriteRule.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → List (Nat × Nat) :=
+fun rt msg a funds =>
+  if (Program.LaneStartHost.both rt msg a funds).isSome = true then [(7, 157), (8, 191)]
+  else if (Program.LaneStartHost.first rt msg a funds).isSome = true then [(7, 157)] else []
+def Program.LaneStartHost.cost : Program.FirmWriteRule.Runtime → Nat :=
+fun rt => Program.ProducerRegistration.rent rt 157 + Program.ProducerRegistration.rent rt 191
+structure Program.LaneStartHost.Receipt : Type
+number of parameters: 0
+fields:
+  Program.LaneStartHost.Receipt.rows : List Venue.CashWire.Raw
+  Program.LaneStartHost.Receipt.balances : List Nat
+  Program.LaneStartHost.Receipt.events : List Venue.Wire.Bytes
+  Program.LaneStartHost.Receipt.remainder : Nat
+constructor:
+  Program.LaneStartHost.Receipt.mk (rows : List Venue.CashWire.Raw) (balances : List Nat)
+    (events : List Venue.Wire.Bytes) (remainder : Nat) : Program.LaneStartHost.Receipt
+def Program.LaneStartHost.attempt : Program.FirmWriteRule.Runtime →
+  Program.LaneStartWire.Find →
+    Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → Option Program.LaneStartHost.Receipt :=
+fun rt find msg a funds =>
+  match a with
+  | [gov, o, cfg, r, m, k, b, pos, lane, producer, code, book, price, sys] =>
+    match funds with
+    | [g, balance, c, h, f, i, j, 0, 0, p, z, d, t, s] => do
+      let __x ← Program.LaneStartHost.both rt msg a funds
+      match __x with
+        | (pb, lb) => do
+          guard
+              ((decide (Program.LaneStartHost.cost rt ≤ balance) &&
+                          decide (List.map (fun x => x.account.key) a).Nodup &&
+                        Program.LaneStartWire.identities rt.env gov o cfg r m k b producer code &&
+                      decide (24 ≤ List.length msg) &&
+                    (Program.ProducerRule.check producer code (Venue.CashWire.key r 174)).isNone &&
+                  Program.LaneStartWire.publications find r k pos book price) =
+                true)
+          let y ←
+            Program.LaneStartRule.allocate (Program.LaneStartWire.capital m b) (Program.LaneStartWire.terms msg)
+                (Venue.Wire.read m.data (154 + 96 * Venue.Wire.read m.data 150 4) 8) (Venue.Wire.read m.data 80 2) 0 0
+                { active := 0, fees := 0, settlement := 0, sequence := 0 }
+          have ip : Venue.CashWire.Raw :=
+            Program.ProducerRegistration.allocated rt pos (Program.LaneStartWire.positionData m k pb y.money.lane)
+          have cap : Venue.CashWire.Raw :=
+            Program.ProducerRegistration.allocated rt lane
+              (Program.LaneStartWire.laneData r k pos book price lb y.baseLimit)
+          pure
+              {
+                rows :=
+                  [gov, o, cfg, r, Program.LaneEndWire.writeMargin m y, k, Program.LaneEndWire.writeBudget b y, ip, cap,
+                    producer, code, book, price, sys],
+                balances :=
+                  [g, balance - Program.LaneStartHost.cost rt, c, h, f, i, j, Program.ProducerRegistration.rent rt 157,
+                    Program.ProducerRegistration.rent rt 191, p, z, d, t, s],
+                events := Program.LaneStartWire.logs rt.env.slot m b ip cap y,
+                remainder := balance - Program.LaneStartHost.cost rt }
+    | x => none
+  | x => none
+def Program.LaneStartHost.commit : Program.FirmWriteRule.Runtime →
+  Option Program.LaneStartHost.Receipt → Option Program.LaneStartHost.Receipt :=
+fun rt candidate => do
+  let x ← candidate
+  if (x.remainder == 0 || decide (Program.ProducerRegistration.rent rt 0 ≤ x.remainder)) = true then some x else none
+def Program.LaneStartHost.attempted : Option Program.LaneStartHost.Receipt → List Venue.Wire.Bytes :=
+fun candidate => (Option.map Program.LaneStartHost.Receipt.events candidate).getD []
+@Program.LaneStartHost.accepted : ∀ {rt : Program.FirmWriteRule.Runtime}
+  {candidate : Option Program.LaneStartHost.Receipt} {x : Program.LaneStartHost.Receipt},
+  Program.LaneStartHost.commit rt candidate = some x ↔
+    candidate = some x ∧ (x.remainder = 0 ∨ Program.ProducerRegistration.rent rt 0 ≤ x.remainder)
+@Program.LaneStartHost.rollback : ∀ {rt : Program.FirmWriteRule.Runtime} {x : Program.LaneStartHost.Receipt},
+  0 < x.remainder →
+    x.remainder < Program.ProducerRegistration.rent rt 0 →
+      Program.LaneStartHost.commit rt (some x) = none ∧
+        Program.LaneStartHost.attempted (some x) = x.events ∧
+          Program.LaneStartHost.attempted (Program.LaneStartHost.commit rt (some x)) = []

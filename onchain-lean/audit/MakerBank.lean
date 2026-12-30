@@ -6,6 +6,7 @@ import MakerManageRule
 import FirmWriteRule
 import LaneEndHost
 import ProducerAliases
+import LaneStartHost
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -29,6 +30,7 @@ structure Image where
   deriving FromJson
 
 structure Witness where
+  program : Option Bytes := none
   seeds : List Bytes
   address : Bytes
   deriving FromJson
@@ -65,6 +67,32 @@ def fixture (b : Bank) : Except String Json := do
     let some [bump] := hit.seeds.getLast? | none
     return (asKey hit.address,bump)
   let rt : FirmRule.Env := ⟨asKey b.program,service,UInt64.ofNat slot,UInt64.ofNat (BitVec.ofInt 64 time).toNat⟩
+  if b.ix.take 8 == LaneStartWire.selector then
+    unless b.rate > 0 && b.base == 128*b.rate do throw "unsupported local rent"
+    unless b.pdas.all (fun a => (a.program.getD []).length == 32) do throw "missing PDA program"
+    let locate : LaneStartWire.Find := fun pid seeds => do
+      let hit ← b.pdas.find? (fun x => x.program == some (Governance.asBytes pid) &&
+        x.seeds.dropLast == seeds)
+      let some [bump] := hit.seeds.getLast? | none
+      return (asKey hit.address,bump)
+    let clearing := fun seeds =>
+      (b.pdas.find? (fun x => x.program == some b.program && x.seeds == seeds)).map
+        (fun x => asKey x.address)
+    let ctx : FirmWriteRule.Runtime := ⟨{rt with address := clearing},locate rt.clearing,b.rate⟩
+    let candidate := LaneStartHost.attempt ctx locate b.ix orig funds
+    let act := LaneStartHost.commit ctx candidate
+    let out := (act.map LaneStartHost.Receipt.rows).getD orig
+    let balances := (act.map LaneStartHost.Receipt.balances).getD funds
+    let calls := (LaneStartHost.calls ctx b.ix orig funds).map fun (dst,space) =>
+      Json.mkObj [("program",toJson (List.replicate 32 (0 : UInt8))),
+        ("accounts",toJson ([1,dst].map fun i : Nat => (b.accounts[i]?.map Image.address).getD [])),
+        ("data",toJson (Wire.encode 4 0 ++ Wire.encode 8 (ProducerRegistration.rent ctx space) ++
+          Wire.encode 8 space ++ b.program))]
+    return Json.mkObj [("accepted",toJson act.isSome),("post",toJson (out.map (·.data))),
+      ("events",toJson (LaneStartHost.attempted candidate)),
+      ("committedEvents",toJson (LaneStartHost.attempted act)),
+      ("funds",toJson balances),("calls",toJson calls),
+      ("owners",toJson (out.map (Governance.asBytes ·.account.program)))]
   if b.ix.take 8 == ProducerRegistration.selector then
     unless b.rate > 0 && b.base == 128*b.rate do throw "unsupported local rent"
     let ctx : FirmWriteRule.Runtime := ⟨rt,find,b.rate⟩

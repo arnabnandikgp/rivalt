@@ -506,3 +506,11 @@ Repeating the margin as the registration produced 2040 before either call in Rus
 The [updated experimental entry](../program/ProducerEnroll.lean) reads original markers for the signers, setup rows, both destinations and System before allocating. It delays the loader checks until after both calls. The [shared-signer theorem](../program/ProducerShared.lean) proves error 2040 with the initial state, and [successful registration](../program/ProducerKeys.lean) implies every account was original. The [signed driver](../../tests/rpc-contract/lean-capital.ts) now includes these six layouts on each producer. The two banks and the independent model agreed on all 118 comparisons. Competing error priority for other malformed layouts remains outside the source claim.
 
 The replacement [9,392-byte ELF](../program/producer.sha256) has 1,132 instructions and an 88-byte frame. Lowering, 46 optimization steps and refinement passed. Kernel and read-bound certification remain open for the reasons described under F068.
+
+## F070 · Lane opening call order
+
+**Corrected in the experimental program.** Start with the signed opening control (maker 7, market 2, 10 funded atoms at the root, 21 of 30 lots assigned, request 6 atoms and 7 lots). Change only the margin to read-only. Rust refused with error 2000 before calling System. The first Lean ELF (`e54cd998`) refused with the same error and final bytes, but it first requested both allocations. Changing only the budget to read-only had the same effect for both producer IDs.
+
+[LaneStart.headers](../program/LaneStart.lean) now checks writability of both existing records before creation. [The comparison](capital.py) requires the early refusals and zero calls per producer. All 258 messages matched, including the two refusals at final rent settlement that retained attempted logs.
+
+The revised [18,464-byte ELF](../program/opening.sha256) uses 2,266 instructions, a 144-byte frame, 69 spills and no heap. Lowering, 79 optimization steps and refinement passed. The separate kernel certificate for this ELF stopped at the stack separation or account-info buffer check in `renderCursorCertModule`. Diagnostics marked the spill checks at the digest syscall and two memory copies. The compiler did not certify account read bounds. No production code, compiler pin or admission policy changed.
