@@ -81626,3 +81626,583 @@ Program.LaneStartQuiet.publication : ∀ (p : LeanSVM.Ptr) (xs : List LeanSVM.Ve
           Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
             Program.LaneStartAfter.Search s u p len xs addr →
               Program.OwnerEvents.observed (Program.LaneStartRoute.late p len xs u) = Program.OwnerEvents.traceOf u
+Program.LaneStartLevel.fund : ∀ (m p n : LeanSVM.Ptr), Program.CollectLogLevel.Stable (Program.LaneStart.fund m p n)
+Program.LaneStartLevel.position : ∀ (m k p : LeanSVM.Ptr) (pb : UInt8),
+  Program.CollectLogLevel.Stable (Program.LaneStart.positionData m k p pb)
+Program.LaneStartLevel.lane : ∀ (r p l b a n : LeanSVM.Ptr) (lb : UInt8),
+  Program.CollectLogLevel.Stable (Program.LaneStart.laneData r p l b a n lb)
+@[reducible] def Program.LaneStartEconomics.plan : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → Program.LaneEndRule.State :=
+fun m b n lots =>
+  Program.LaneStartRule.initial (Program.LaneStartWire.capital m b)
+    { amount := UInt64.toNat n, lots := UInt64.toNat lots }
+    (Venue.Wire.read m.data (154 + 96 * Venue.Wire.read m.data 150 4) 8) (Venue.Wire.read m.data 80 2) 0 0
+    { active := 0, fees := 0, settlement := 0, sequence := 0 }
+def Program.LaneStartEconomics.prediction : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → Option Program.LaneEndRule.State :=
+fun m b msg =>
+  Program.LaneStartRule.allocate (Program.LaneStartWire.capital m b) (Program.LaneStartWire.terms msg)
+    (Venue.Wire.read m.data (154 + 96 * Venue.Wire.read m.data 150 4) 8) (Venue.Wire.read m.data 80 2) 0 0
+    { active := 0, fees := 0, settlement := 0, sequence := 0 }
+def Program.LaneStartEconomics.Valid : Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun m b n lots => Program.LaneStartCapacity.room b lots ∧ Program.LaneStartFund.ready m n
+@Program.LaneStartEconomics.guards : ∀ {m b : Venue.CashWire.Raw} {n lots : LeanSVM.Ptr},
+  Program.LaneStartRule.Allowed (Program.LaneStartWire.capital m b)
+      { amount := UInt64.toNat n, lots := UInt64.toNat lots } ↔
+    Program.LaneStartEconomics.Valid m b n lots
+@Program.LaneStartEconomics.predict : ∀ {m b : Venue.CashWire.Raw} {n lots : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  UInt64.toNat n = Venue.Wire.read msg 8 8 →
+    UInt64.toNat lots = Venue.Wire.read msg 16 8 →
+      ∀ {y : Program.LaneEndRule.State},
+        Program.LaneStartEconomics.prediction m b msg = some y ↔
+          Program.LaneStartEconomics.Valid m b n lots ∧ Program.LaneStartEconomics.plan m b n lots = y
+@Program.LaneStartEconomics.hit : ∀ {m b : Venue.CashWire.Raw} {n lots : LeanSVM.Ptr},
+  Program.LaneStartEconomics.Valid m b n lots →
+    Program.LaneStartRule.allocate (Program.LaneStartWire.capital m b)
+        { amount := UInt64.toNat n, lots := UInt64.toNat lots }
+        (Venue.Wire.read m.data (154 + 96 * Venue.Wire.read m.data 150 4) 8) (Venue.Wire.read m.data 80 2) 0 0
+        { active := 0, fees := 0, settlement := 0, sequence := 0 } =
+      some (Program.LaneStartEconomics.plan m b n lots)
+@Program.LaneStartEconomics.margin : ∀ {m b : Venue.CashWire.Raw} {n lots : LeanSVM.Ptr},
+  List.length m.data = 1698 →
+    Program.LaneStartFund.result m n = Program.LaneEndWire.writeMargin m (Program.LaneStartEconomics.plan m b n lots)
+@Program.LaneStartEconomics.size : ∀ {b : Venue.CashWire.Raw} {lots : LeanSVM.Ptr},
+  List.length b.data = 76 → List.length (Program.LaneStartCapacity.record b lots).data = 76
+@Program.LaneStartEconomics.budget : ∀ {s t : LeanSVM.SvmState} {b : Venue.CashWire.Raw} {p lots : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p b.data →
+    List.length b.data = 76 →
+      Program.LaneStart.assign p lots s = LeanSVM.SvmStep.ok () t →
+        Program.LaneStartCapacity.room b lots ∧
+          Program.StoreImage.Updated s t p (Program.LaneStartCapacity.record b lots).data ∧ t.stackSp = s.stackSp
+def Program.LaneStartEconomics.fresh : Venue.CashWire.Raw → Venue.CashWire.Raw :=
+fun pos =>
+  { account := pos.account, signer := pos.signer, executable := pos.executable, data := Venue.Creation.zeros 157 }
+@Program.LaneStartEconomics.funded : ∀ {s : LeanSVM.SvmState} {m b : Venue.CashWire.Raw} {p q n lots : LeanSVM.Ptr},
+  Program.OwnerDual.Both s s (LeanSVM.AccountView.dataPtr p) (LeanSVM.AccountView.dataPtr q) m.data
+      (Venue.Creation.zeros 157) →
+    List.length m.data = 1698 →
+      (Program.LaneStartFund.ready m n ∧
+          ∃ t,
+            Program.LaneStart.fund p q n s = LeanSVM.SvmStep.ok () t ∧
+              Program.OwnerDual.Both s t (LeanSVM.AccountView.dataPtr p) (LeanSVM.AccountView.dataPtr q)
+                (Program.LaneEndWire.writeMargin m (Program.LaneStartEconomics.plan m b n lots)).data
+                (Program.LaneStartPosition.funded (UInt64.toNat n))) ∨
+        ¬Program.LaneStartFund.ready m n ∧
+          ∃ c t,
+            Program.LaneStart.fund p q n s = LeanSVM.SvmStep.err c t ∧
+              Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+def Program.LaneStartFrame.size : Nat → Nat :=
+fun i => if i = 4 then 1698 else if i = 6 then 76 else if i = 7 then 157 else 191
+def Program.LaneStartFrame.span : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Nat → LeanSVM.Ptr → Prop :=
+fun p xs i q =>
+  LeanSVM.Verify.inSpanNat (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs i)) (Program.LaneStartFrame.size i) q
+structure Program.LaneStartFrame.Changes (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (ids : List Nat) : Prop
+number of parameters: 5
+fields:
+  Program.LaneStartFrame.Changes.level : t.stackSp.toNat ≤ s.stackSp.toNat
+  Program.LaneStartFrame.Changes.keep : ∀ (q : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat q →
+        (∀ (i : Nat), i ∈ ids → ¬Program.LaneStartFrame.span p xs i q) → t.mem q = s.mem q
+  Program.LaneStartFrame.Changes.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneStartFrame.Changes.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {ids : List Nat} (level : t.stackSp.toNat ≤ s.stackSp.toNat)
+    (keep :
+      ∀ (q : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat q →
+          (∀ (i : Nat), i ∈ ids → ¬Program.LaneStartFrame.span p xs i q) → t.mem q = s.mem q)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.LaneStartFrame.Changes s t p xs ids
+@Program.LaneStartFrame.stack : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat},
+  Program.GovernInput.Frame s t used → Program.LaneStartFrame.Changes s t p xs []
+@Program.LaneStartFrame.single : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {bs : Venue.Wire.Bytes},
+  Program.StoreImage.Updated s t (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs i)) bs →
+    List.length bs = Program.LaneStartFrame.size i → t.stackSp = s.stackSp → Program.LaneStartFrame.Changes s t p xs [i]
+@Program.LaneStartFrame.pair : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {i j : Nat} {bs cs : Venue.Wire.Bytes},
+  Program.OwnerDual.Both s t (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs i))
+      (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs j)) bs cs →
+    List.length bs = Program.LaneStartFrame.size i →
+      List.length cs = Program.LaneStartFrame.size j →
+        t.stackSp = s.stackSp → Program.LaneStartFrame.Changes s t p xs [i, j]
+@Program.LaneStartFrame.join : ∀ {s t u : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {ids more : List Nat},
+  Program.LaneStartFrame.Changes s t p xs ids →
+    Program.LaneStartFrame.Changes t u p xs more → Program.LaneStartFrame.Changes s u p xs (ids ++ more)
+Program.LaneStartFrame.small : ∀ (i : Nat), Program.LaneStartFrame.size i ≤ 10240
+@Program.LaneStartFrame.source : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {bs : Venue.Wire.Bytes},
+  Program.BankTable.Table s p xs len →
+    t.stackSp.toNat ≤ s.stackSp.toNat →
+      i < xs.length →
+        Program.OwnerImage.BytesAt t (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs i)) bs →
+          Program.FundBuffer.Source t (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs i)) bs
+@Program.LaneStartFrame.header : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {ids : List Nat},
+  Program.BankTable.Table s p xs len →
+    t.stackSp.toNat ≤ s.stackSp.toNat →
+      Program.LaneStartFrame.Changes t u p xs ids →
+        (∀ (k : Nat), k ∈ ids → k < xs.length) →
+          i < xs.length → Program.BankFrame.same t u (LeanSVM.Verify.accPtr p xs i) 88
+@Program.LaneStartFrame.retain : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {bs : Venue.Wire.Bytes} {ids : List Nat},
+  Program.BankTable.Table s p xs len →
+    t.stackSp.toNat ≤ s.stackSp.toNat →
+      Program.LaneStartFrame.Changes t u p xs ids →
+        (∀ (k : Nat), k ∈ ids → k < xs.length) →
+          i < xs.length →
+            ¬i ∈ ids →
+              Program.OwnerImage.BytesAt t (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs i)) bs →
+                List.length bs ≤ 10240 →
+                  Program.OwnerImage.BytesAt u (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs i)) bs
+@Program.LaneStartFrame.key : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {bs : Venue.Wire.Bytes} {ids : List Nat},
+  Program.BankTable.Table s p xs len →
+    t.stackSp.toNat ≤ s.stackSp.toNat →
+      Program.LaneStartFrame.Changes t u p xs ids →
+        (∀ (k : Nat), k ∈ ids → k < xs.length) →
+          i < xs.length →
+            Program.OwnerImage.BytesAt t (Program.MakerDynamic.name (LeanSVM.Verify.accPtr p xs i)) bs →
+              List.length bs = 32 →
+                Program.OwnerImage.BytesAt u (Program.MakerDynamic.name (LeanSVM.Verify.accPtr p xs i)) bs
+@Program.LaneStartLayout.safeKey : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i j : Nat},
+  Program.BankTable.Table s p xs len →
+    i < xs.length →
+      1 < xs.length →
+        j < xs.length →
+          ∀ {size : LeanSVM.Ptr},
+            UInt64.toNat size ≤ 10240 →
+              ∀ (x : LeanSVM.Ptr),
+                UInt64.toNat (Program.MakerDynamic.name (LeanSVM.Verify.accPtr p xs i)) ≤ UInt64.toNat x →
+                  UInt64.toNat x < UInt64.toNat (Program.MakerDynamic.name (LeanSVM.Verify.accPtr p xs i)) + 32 →
+                    Program.BankSetupMap.Outside (Program.LaneStartRoute.payer p xs) (LeanSVM.Verify.accPtr p xs j) size
+                      x
+@Program.LaneStartLayout.address : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat},
+  Program.BankTable.Table s p xs len →
+    14 ≤ xs.length →
+      i < xs.length →
+        Program.LaneStartScope.Scope s v p xs →
+          Program.Address.Stored v (Program.MakerDynamic.name (LeanSVM.Verify.accPtr p xs i))
+            (Program.MakerWire.row s p xs i).account.key
+@Program.LaneStartLayout.carried : ∀ {s v w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {ids : List Nat},
+  Program.BankTable.Table s p xs len →
+    14 ≤ xs.length →
+      i < xs.length →
+        Program.LaneStartScope.Scope s v p xs →
+          Program.LaneStartFrame.Changes v w p xs ids →
+            (∀ (j : Nat), j ∈ ids → j < xs.length) →
+              Program.FundBuffer.Source w (Program.MakerDynamic.name (LeanSVM.Verify.accPtr p xs i))
+                (Venue.Governance.asBytes (Program.MakerWire.row s p xs i).account.key)
+@Program.LaneStartLayout.blank : ∀ {s t u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8},
+  Program.LaneStartServices.Services s p len xs env addr →
+    14 ≤ xs.length →
+      Program.LaneStartFront.Prepared s p xs len env addr →
+        Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+          Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+            Program.GovernInput.Frame u v 512 →
+              Program.OwnerImage.BytesAt v (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs))
+                  (Venue.Creation.zeros 157) ∧
+                Program.OwnerImage.BytesAt v (Program.MakerDynamic.data (Program.LaneStartRoute.lane p xs))
+                  (Venue.Creation.zeros 191)
+structure Program.LaneStartBooks.Search (s w : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (find : Program.LaneStartWire.Find) : Prop
+number of parameters: 5
+fields:
+  Program.LaneStartBooks.Search.books : Program.LaneStartSearch.bookResult w (Program.LaneStartRoute.reg p xs)
+        (Program.LaneStartRoute.position p xs) =
+      find (Venue.CashWire.key (Program.MakerWire.row s p xs 3) 110)
+        (Program.LaneStartWire.bookSeeds (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 7))
+  Program.LaneStartBooks.Search.prices : ∀ (z : LeanSVM.SvmState),
+      Program.GovernInput.Frame w z 96 →
+        Program.LaneStartSearch.priceResult z (Program.LaneStartRoute.reg p xs) (Program.LaneStartRoute.book p xs) =
+          find (Venue.CashWire.key (Program.MakerWire.row s p xs 3) 110)
+            (Program.MakerInitRule.priceSeeds (Program.MakerWire.row s p xs 11))
+constructor:
+  Program.LaneStartBooks.Search.mk {s w : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {find : Program.LaneStartWire.Find}
+    (books :
+      Program.LaneStartSearch.bookResult w (Program.LaneStartRoute.reg p xs) (Program.LaneStartRoute.position p xs) =
+        find (Venue.CashWire.key (Program.MakerWire.row s p xs 3) 110)
+          (Program.LaneStartWire.bookSeeds (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 7)))
+    (prices :
+      ∀ (z : LeanSVM.SvmState),
+        Program.GovernInput.Frame w z 96 →
+          Program.LaneStartSearch.priceResult z (Program.LaneStartRoute.reg p xs) (Program.LaneStartRoute.book p xs) =
+            find (Venue.CashWire.key (Program.MakerWire.row s p xs 3) 110)
+              (Program.MakerInitRule.priceSeeds (Program.MakerWire.row s p xs 11))) :
+    Program.LaneStartBooks.Search s w p xs find
+def Program.LaneStartBooks.Bound : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.LaneStartWire.Find → Prop :=
+fun s p xs find =>
+  Program.LaneStartWire.publications find (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 5)
+      (Program.MakerWire.row s p xs 7) (Program.MakerWire.row s p xs 11) (Program.MakerWire.row s p xs 12) =
+    true
+@Program.LaneStartBooks.unchanged : ∀ {s v w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat},
+  14 ≤ xs.length →
+    Program.BankTable.Table s p xs len →
+      Program.LaneStartScope.Scope s v p xs →
+        Program.LaneStartFrame.Changes v w p xs [6] →
+          i < xs.length →
+            i ≠ 1 →
+              i ≠ 7 →
+                i ≠ 8 →
+                  i ≠ 6 →
+                    Program.LaneStartPublished.Image w (LeanSVM.Verify.accPtr p xs i) (Program.MakerWire.row s p xs i)
+@Program.LaneStartBooks.checked : ∀ {s v w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  14 ≤ xs.length →
+    ∀ {find : Program.LaneStartWire.Find},
+      Program.BankTable.Table s p xs len →
+        Program.LaneStartScope.Scope s v p xs →
+          Program.LaneStartFrame.Changes v w p xs [6] →
+            List.length (Program.MakerWire.row s p xs 3).data = 215 →
+              176 ≤ w.stackSp.toNat →
+                Program.LaneStartBooks.Search s w p xs find →
+                  Program.GovernCheck.Spec w (Program.LaneStartRoute.check p xs w) 176
+                    (Program.LaneStartBooks.Bound s p xs find)
+structure Program.LaneStartStore.Base (s v : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) : Prop
+number of parameters: 5
+fields:
+  Program.LaneStartStore.Base.tab : Program.BankTable.Table s p xs len
+  Program.LaneStartStore.Base.many : 14 ≤ xs.length
+  Program.LaneStartStore.Base.scope : Program.LaneStartScope.Scope s v p xs
+  Program.LaneStartStore.Base.ms : List.length (Program.MakerWire.row s p xs 4).data = 1698
+  Program.LaneStartStore.Base.ks : List.length (Program.MakerWire.row s p xs 5).data = 83
+  Program.LaneStartStore.Base.bs : List.length (Program.MakerWire.row s p xs 6).data = 76
+  Program.LaneStartStore.Base.pos : Program.OwnerImage.BytesAt v
+      (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs)) (Venue.Creation.zeros 157)
+  Program.LaneStartStore.Base.dest : Program.OwnerImage.BytesAt v
+      (Program.MakerDynamic.data (Program.LaneStartRoute.lane p xs)) (Venue.Creation.zeros 191)
+constructor:
+  Program.LaneStartStore.Base.mk {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} (tab : Program.BankTable.Table s p xs len) (many : 14 ≤ xs.length)
+    (scope : Program.LaneStartScope.Scope s v p xs) (ms : List.length (Program.MakerWire.row s p xs 4).data = 1698)
+    (ks : List.length (Program.MakerWire.row s p xs 5).data = 83)
+    (bs : List.length (Program.MakerWire.row s p xs 6).data = 76)
+    (pos :
+      Program.OwnerImage.BytesAt v (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs))
+        (Venue.Creation.zeros 157))
+    (dest :
+      Program.OwnerImage.BytesAt v (Program.MakerDynamic.data (Program.LaneStartRoute.lane p xs))
+        (Venue.Creation.zeros 191)) :
+    Program.LaneStartStore.Base s v p len xs
+@[reducible] def Program.LaneStartStore.model : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → Program.LaneEndRule.State :=
+fun s p xs n lots =>
+  Program.LaneStartEconomics.plan (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6) n lots
+@[reducible] def Program.LaneStartStore.ip : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → UInt8 → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun s p xs mb n =>
+  Program.LaneStartWire.positionData (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 5) mb
+    (UInt64.toNat n)
+@[reducible] def Program.LaneStartStore.cap : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → UInt8 → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun s p xs rb lots =>
+  Program.LaneStartWire.laneData (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 5)
+    (Program.MakerWire.row s p xs 7) (Program.MakerWire.row s p xs 11) (Program.MakerWire.row s p xs 12) rb
+    (UInt64.toNat lots)
+def Program.LaneStartStore.store : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → UInt8 → UInt8 → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p xs mb rb lots => do
+  Program.LaneStart.positionData (Program.LaneStartRoute.margin p xs) (Program.LaneStartRoute.market p xs)
+      (Program.LaneStartRoute.position p xs) mb
+  Program.LaneStart.laneData (Program.LaneStartRoute.reg p xs) (Program.LaneStartRoute.position p xs)
+      (Program.LaneStartRoute.lane p xs) (Program.LaneStartRoute.book p xs) (Program.LaneStartRoute.price p xs) lots rb
+@Program.LaneStartStore.field : ∀ {mb : UInt8} {n : LeanSVM.Ptr} {m k : Venue.CashWire.Raw},
+  List.length k.data = 83 →
+    List.take 4 (List.drop 53 (Program.LaneStartWire.positionData m k mb (UInt64.toNat n))) =
+      Venue.Governance.field k 42 4
+@Program.LaneStartStore.apart : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i j : Nat},
+  Program.BankTable.Table s p xs len →
+    j < xs.length →
+      i < j →
+        ∀ (off : Nat),
+          off + 4 ≤ 10240 →
+            UInt64.toNat (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs i) + UInt64.ofNat off) + 4 ≤
+              UInt64.toNat (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs j))
+@Program.LaneStartStore.widths : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.LaneStartStore.Base s v p len xs →
+    ∀ (mb rb : UInt8) (n lots : LeanSVM.Ptr),
+      List.length (Program.LaneStartStore.ip s p xs mb n) = 157 ∧
+        List.length (Program.LaneStartStore.cap s p xs rb lots) = 191
+@Program.LaneStartStore.ready : ∀ {s v w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.LaneStartStore.Base s v p len xs →
+    Program.LaneStartFrame.Changes v w p xs [6] →
+      Program.OwnerDual.Both w w (Program.MakerDynamic.data (Program.LaneStartRoute.margin p xs))
+        (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs)) (Program.MakerWire.row s p xs 4).data
+        (Venue.Creation.zeros 157)
+@Program.LaneStartStore.first : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {n : LeanSVM.Ptr} {x : LeanSVM.SvmState},
+  Program.LaneStartStore.Base s v p len xs →
+    Program.LaneStartFrame.Changes v x p xs [6, 4, 7] →
+      Program.OwnerImage.BytesAt x (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs))
+          (Program.LaneStartPosition.funded (UInt64.toNat n)) →
+        ∀ (mb : UInt8),
+          ∃ y,
+            Program.LaneStart.positionData (Program.LaneStartRoute.margin p xs) (Program.LaneStartRoute.market p xs)
+                  (Program.LaneStartRoute.position p xs) mb x =
+                LeanSVM.SvmStep.ok () y ∧
+              Program.LaneStartFrame.Changes x y p xs [7] ∧
+                Program.OwnerImage.BytesAt y (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs))
+                    (Program.LaneStartStore.ip s p xs mb n) ∧
+                  y.stackSp = x.stackSp
+@Program.LaneStartStore.second : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {mb : UInt8} {n : LeanSVM.Ptr} {y : LeanSVM.SvmState},
+  Program.LaneStartStore.Base s v p len xs →
+    Program.LaneStartFrame.Changes v y p xs [6, 4, 7, 7] →
+      Program.OwnerImage.BytesAt y (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs))
+          (Program.LaneStartStore.ip s p xs mb n) →
+        ∀ (rb : UInt8) (lots : LeanSVM.Ptr),
+          ∃ z,
+            Program.LaneStart.laneData (Program.LaneStartRoute.reg p xs) (Program.LaneStartRoute.position p xs)
+                  (Program.LaneStartRoute.lane p xs) (Program.LaneStartRoute.book p xs)
+                  (Program.LaneStartRoute.price p xs) lots rb y =
+                LeanSVM.SvmStep.ok () z ∧
+              Program.LaneStartFrame.Changes y z p xs [8] ∧
+                Program.OwnerImage.BytesAt z (Program.MakerDynamic.data (Program.LaneStartRoute.lane p xs))
+                    (Program.LaneStartStore.cap s p xs rb lots) ∧
+                  z.stackSp = y.stackSp
+@Program.LaneStartStore.both : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {n : LeanSVM.Ptr} {x : LeanSVM.SvmState},
+  Program.LaneStartStore.Base s v p len xs →
+    Program.LaneStartFrame.Changes v x p xs [6, 4, 7] →
+      Program.OwnerImage.BytesAt x (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs))
+          (Program.LaneStartPosition.funded (UInt64.toNat n)) →
+        ∀ (mb rb : UInt8) (lots : LeanSVM.Ptr),
+          ∃ z,
+            Program.LaneStartStore.store p xs mb rb lots x = LeanSVM.SvmStep.ok () z ∧
+              Program.LaneStartFrame.Changes x z p xs [7, 8] ∧
+                Program.OwnerImage.BytesAt z (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs))
+                    (Program.LaneStartStore.ip s p xs mb n) ∧
+                  Program.OwnerImage.BytesAt z (Program.MakerDynamic.data (Program.LaneStartRoute.lane p xs))
+                      (Program.LaneStartStore.cap s p xs rb lots) ∧
+                    z.stackSp = x.stackSp
+structure Program.LaneStartImages.Images (s z : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (mb rb : UInt8) (n lots : LeanSVM.Ptr) : Prop
+number of parameters: 8
+fields:
+  Program.LaneStartImages.Images.root : Program.OwnerImage.BytesAt z
+      (Program.MakerDynamic.data (Program.LaneStartRoute.margin p xs))
+      (Program.LaneEndWire.writeMargin (Program.MakerWire.row s p xs 4)
+          (Program.LaneStartStore.model s p xs n lots)).data
+  Program.LaneStartImages.Images.limit : Program.OwnerImage.BytesAt z
+      (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs))
+      (Program.LaneStartCapacity.record (Program.MakerWire.row s p xs 6) lots).data
+  Program.LaneStartImages.Images.pos : Program.OwnerImage.BytesAt z
+      (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs)) (Program.LaneStartStore.ip s p xs mb n)
+  Program.LaneStartImages.Images.dest : Program.OwnerImage.BytesAt z
+      (Program.MakerDynamic.data (Program.LaneStartRoute.lane p xs)) (Program.LaneStartStore.cap s p xs rb lots)
+constructor:
+  Program.LaneStartImages.Images.mk {s z : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {mb rb : UInt8} {n lots : LeanSVM.Ptr}
+    (root :
+      Program.OwnerImage.BytesAt z (Program.MakerDynamic.data (Program.LaneStartRoute.margin p xs))
+        (Program.LaneEndWire.writeMargin (Program.MakerWire.row s p xs 4)
+            (Program.LaneStartStore.model s p xs n lots)).data)
+    (limit :
+      Program.OwnerImage.BytesAt z (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs))
+        (Program.LaneStartCapacity.record (Program.MakerWire.row s p xs 6) lots).data)
+    (pos :
+      Program.OwnerImage.BytesAt z (Program.MakerDynamic.data (Program.LaneStartRoute.position p xs))
+        (Program.LaneStartStore.ip s p xs mb n))
+    (dest :
+      Program.OwnerImage.BytesAt z (Program.MakerDynamic.data (Program.LaneStartRoute.lane p xs))
+        (Program.LaneStartStore.cap s p xs rb lots)) :
+    Program.LaneStartImages.Images s z p xs mb rb n lots
+@[reducible] def Program.LaneStartImages.ids : List Nat :=
+[6, 4, 7, 7, 8]
+def Program.LaneStartImages.logs : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Program.FirmWriteRule.Runtime → UInt8 → LeanSVM.Ptr → LeanSVM.Ptr → List Venue.Wire.Bytes :=
+fun s p xs rt rb n lots =>
+  Program.LaneStartWire.logs rt.env.slot (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6)
+    (Program.MakerWire.row s p xs 7)
+    (Program.ProducerRegistration.allocated rt (Program.MakerWire.row s p xs 8)
+      (Program.LaneStartStore.cap s p xs rb lots))
+    (Program.LaneStartStore.model s p xs n lots)
+@Program.LaneStartImages.steps : ∀ {s v w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {n lots : LeanSVM.Ptr},
+  Program.LaneStartStore.Base s v p len xs →
+    Program.LaneStartEconomics.Valid (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6) n lots →
+      Program.LaneStartFrame.Changes v w p xs [6] →
+        Program.OwnerImage.BytesAt w (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs))
+            (Program.LaneStartCapacity.record (Program.MakerWire.row s p xs 6) lots).data →
+          ∀ (mb rb : UInt8),
+            ∃ z,
+              (Program.LaneStart.fund (Program.LaneStartRoute.margin p xs) (Program.LaneStartRoute.position p xs) n >>=
+                      fun __r => Program.LaneStartStore.store p xs mb rb lots)
+                    w =
+                  LeanSVM.SvmStep.ok () z ∧
+                Program.LaneStartFrame.Changes v z p xs Program.LaneStartImages.ids ∧
+                  Program.LaneStartImages.Images s z p xs mb rb n lots ∧ z.stackSp = w.stackSp
+@Program.LaneStartImages.inputs : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {mb rb : UInt8} {n lots : LeanSVM.Ptr} {z : LeanSVM.SvmState},
+  Program.LaneStartStore.Base s v p len xs →
+    Program.LaneStartFrame.Changes v z p xs Program.LaneStartImages.ids →
+      Program.LaneStartImages.Images s z p xs mb rb n lots →
+        464 < z.stackSp.toNat →
+          z.stackSp.toNat % 8 = 0 →
+            ∀ (rt : Program.FirmWriteRule.Runtime),
+              Program.LaneStartEvents.Inputs z rt (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs))
+                (Program.LaneStartRoute.margin p xs) (Program.LaneStartRoute.lane p xs)
+                (Program.LaneStartRoute.position p xs) (Program.MakerWire.row s p xs 6) (Program.MakerWire.row s p xs 4)
+                (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 5) (Program.MakerWire.row s p xs 7)
+                (Program.MakerWire.row s p xs 8) (Program.MakerWire.row s p xs 11) (Program.MakerWire.row s p xs 12) mb
+                rb (Program.LaneStartStore.model s p xs n lots)
+structure Program.LaneStartSaved.Written (s v post : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (rt : Program.FirmWriteRule.Runtime) (mb rb : UInt8)
+  (n lots : LeanSVM.Ptr) : Prop
+number of parameters: 10
+fields:
+  Program.LaneStartSaved.Written.images : Program.LaneStartImages.Images s post p xs mb rb n lots
+  Program.LaneStartSaved.Written.keep : ∀ (q : LeanSVM.Ptr),
+      v.stackSp.toNat ≤ UInt64.toNat q →
+        (∀ (i : Nat), i ∈ Program.LaneStartImages.ids → ¬Program.LaneStartFrame.span p xs i q) → post.mem q = v.mem q
+  Program.LaneStartSaved.Written.events : Program.OwnerEvents.traceOf post =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged v (Program.LaneStartImages.logs s p xs rt rb n lots))
+constructor:
+  Program.LaneStartSaved.Written.mk {s v post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.FirmWriteRule.Runtime} {mb rb : UInt8}
+    {n lots : LeanSVM.Ptr} (images : Program.LaneStartImages.Images s post p xs mb rb n lots)
+    (keep :
+      ∀ (q : LeanSVM.Ptr),
+        v.stackSp.toNat ≤ UInt64.toNat q →
+          (∀ (i : Nat), i ∈ Program.LaneStartImages.ids → ¬Program.LaneStartFrame.span p xs i q) → post.mem q = v.mem q)
+    (events :
+      Program.OwnerEvents.traceOf post =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged v (Program.LaneStartImages.logs s p xs rt rb n lots))) :
+    Program.LaneStartSaved.Written s v post p xs rt mb rb n lots
+@Program.LaneStartSaved.same : ∀ {v z : LeanSVM.SvmState} (ev : List Venue.Wire.Bytes),
+  Program.OwnerEvents.traceOf z = Program.OwnerEvents.traceOf v →
+    Program.OwnerEvents.traceOf (Program.OwnerTriple.logged z ev) =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged v ev)
+@Program.LaneStartSaved.parts : ∀ {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec} {mb rb : UInt8}
+  {n lots : LeanSVM.Ptr},
+  Program.LaneStartRoute.save p xs mb rb n lots = do
+    Program.LaneStart.fund (Program.LaneStartRoute.margin p xs) (Program.LaneStartRoute.position p xs) n
+    Program.LaneStartStore.store p xs mb rb lots
+    Program.LaneStartEvents.finish (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs))
+        (Program.LaneStartRoute.margin p xs) (Program.LaneStartRoute.lane p xs) (Program.LaneStartRoute.position p xs) n
+@Program.LaneStartSaved.failed : ∀ {s v w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {n : LeanSVM.Ptr},
+  Program.LaneStartStore.Base s v p len xs →
+    Program.LaneStartFrame.Changes v w p xs [6] →
+      ¬Program.LaneStartFund.ready (Program.MakerWire.row s p xs 4) n →
+        ∀ (mb rb : UInt8) (lots : LeanSVM.Ptr),
+          ∃ c post,
+            Program.LaneStartRoute.save p xs mb rb n lots w = LeanSVM.SvmStep.err c post ∧
+              Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf v
+@Program.LaneStartSaved.written : ∀ {s v w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {n lots : LeanSVM.Ptr} {rt : Program.FirmWriteRule.Runtime},
+  Program.LaneStartStore.Base s v p len xs →
+    Program.LaneStartEconomics.Valid (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6) n lots →
+      Program.LaneStartFrame.Changes v w p xs [6] →
+        Program.OwnerImage.BytesAt w (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs))
+            (Program.LaneStartCapacity.record (Program.MakerWire.row s p xs 6) lots).data →
+          464 < w.stackSp.toNat →
+            w.stackSp.toNat % 8 = 0 →
+              v.slot = rt.env.slot →
+                ∀ (mb rb : UInt8),
+                  ∃ post,
+                    Program.LaneStartRoute.save p xs mb rb n lots w = LeanSVM.SvmStep.ok () post ∧
+                      Program.LaneStartSaved.Written s v post p xs rt mb rb n lots
+@[reducible] def Program.LaneStartFinish.amount : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → UInt64 :=
+fun v p xs => v.readU64 (Program.LaneStartRoute.ix p xs + 8)
+@[reducible] def Program.LaneStartFinish.count : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → UInt64 :=
+fun v p xs => v.readU64 (Program.LaneStartRoute.ix p xs + 16)
+def Program.LaneStartFinish.Terms : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s p len xs n lots =>
+  UInt64.toNat n = Venue.Wire.read (Program.BankWire.message s p xs len) 8 8 ∧
+    UInt64.toNat lots = Venue.Wire.read (Program.BankWire.message s p xs len) 16 8
+def Program.LaneStartFinish.Can : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.LaneStartWire.Find → Prop :=
+fun s p len xs find =>
+  Program.LaneStartBooks.Bound s p xs find ∧
+    ∃ y,
+      Program.LaneStartEconomics.prediction (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6)
+          (Program.BankWire.message s p xs len) =
+        some y
+def Program.LaneStartFinish.Result : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        List LeanSVM.Verify.SerializedAccSpec →
+          Program.FirmWriteRule.Runtime → Program.LaneStartWire.Find → UInt8 → UInt8 → LeanSVM.SvmStep Unit → Prop :=
+fun s v p len xs rt find mb rb x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    ∃ n lots,
+      Program.LaneStartFinish.Terms s p len xs n lots ∧
+        Program.LaneStartBooks.Bound s p xs find ∧
+          Program.LaneStartEconomics.Valid (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6) n lots ∧
+            Program.LaneStartSaved.Written s v post p xs rt mb rb n lots
+  | LeanSVM.SvmStep.err code post =>
+    ¬Program.LaneStartFinish.Can s p len xs find ∧ Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf v
+@Program.LaneStartFinish.can : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {n lots : LeanSVM.Ptr} {find : Program.LaneStartWire.Find},
+  Program.LaneStartFinish.Terms s p len xs n lots →
+    (Program.LaneStartFinish.Can s p len xs find ↔
+      Program.LaneStartBooks.Bound s p xs find ∧
+        Program.LaneStartEconomics.Valid (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6) n lots)
+@Program.LaneStartFinish.terms : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.LaneStartStore.Base s v p len xs →
+    24 ≤ UInt64.toNat len →
+      Program.LaneStartFinish.Terms s p len xs (Program.LaneStartFinish.amount v p xs)
+        (Program.LaneStartFinish.count v p xs)
+@Program.LaneStartFinish.amountAfter : ∀ {s v w : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.LaneStartStore.Base s v p len xs →
+    24 ≤ UInt64.toNat len →
+      Program.LaneStartFrame.Changes v w p xs [6] →
+        Program.LaneStartFinish.amount w p xs = Program.LaneStartFinish.amount v p xs
+@Program.LaneStartFinish.assigned : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.LaneStartStore.Base s v p len xs →
+    ∀ (lots : LeanSVM.Ptr),
+      (∃ w,
+          Program.LaneStart.assign (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs)) lots v =
+              LeanSVM.SvmStep.ok () w ∧
+            Program.LaneStartCapacity.room (Program.MakerWire.row s p xs 6) lots ∧
+              Program.LaneStartFrame.Changes v w p xs [6] ∧
+                Program.OwnerImage.BytesAt w (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs))
+                    (Program.LaneStartCapacity.record (Program.MakerWire.row s p xs 6) lots).data ∧
+                  w.stackSp = v.stackSp) ∨
+        ¬Program.LaneStartCapacity.room (Program.MakerWire.row s p xs 6) lots ∧
+          ∃ c,
+            Program.LaneStart.assign (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs)) lots v =
+              LeanSVM.SvmStep.err c v
+@Program.LaneStartFinish.done : ∀ {s v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {rt : Program.FirmWriteRule.Runtime},
+  Program.LaneStartStore.Base s v p len xs →
+    ∀ {find : Program.LaneStartWire.Find},
+      24 ≤ UInt64.toNat len →
+        List.length (Program.MakerWire.row s p xs 3).data = 215 →
+          640 < v.stackSp.toNat →
+            v.stackSp.toNat % 8 = 0 →
+              v.slot = rt.env.slot →
+                (∀ (w : LeanSVM.SvmState),
+                    Program.LaneStart.assign (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs))
+                          (Program.LaneStartFinish.count v p xs) v =
+                        LeanSVM.SvmStep.ok () w →
+                      Program.LaneStartBooks.Search s w p xs find) →
+                  ∀ (mb rb : UInt8),
+                    Program.LaneStartFinish.Result s v p len xs rt find mb rb
+                      (Program.LaneStartRoute.complete p xs mb rb v)

@@ -584,7 +584,10 @@ run_cmd do
             `LaneStartQuery,`LaneStartPublication,
             `LaneStartRoute,`LaneStartFront,`LaneStartServices,
             `LaneStartScope,`LaneStartAfter,`LaneStartApproval,
-            `LaneStartLate,`LaneStartQuiet].contains mod do continue
+            `LaneStartLate,`LaneStartQuiet,
+            `LaneStartLevel,`LaneStartEconomics,`LaneStartFrame,
+            `LaneStartLayout,`LaneStartBooks,`LaneStartStore,
+            `LaneStartImages,`LaneStartSaved,`LaneStartFinish].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3496,5 +3499,27 @@ run_cmd do
       ``Program.LaneStartQuiet.marketStep,``Program.LaneStartQuiet.linked,
       ``Program.LaneStartQuiet.identity,``Program.LaneStartQuiet.header,
       ``Program.LaneStartQuiet.boundBook,``Program.LaneStartQuiet.boundPrice,
-      ``Program.LaneStartQuiet.publication,``Program.LaneStartQuiet.silent] do
+      ``Program.LaneStartQuiet.publication,``Program.LaneStartQuiet.silent,
+      ``Program.LaneStartLevel.fund,``Program.LaneStartLevel.position,
+      ``Program.LaneStartLevel.lane,``Program.LaneStartEconomics.guards,
+      ``Program.LaneStartEconomics.predict,``Program.LaneStartEconomics.hit,
+      ``Program.LaneStartEconomics.margin,``Program.LaneStartEconomics.size,
+      ``Program.LaneStartEconomics.budget,``Program.LaneStartEconomics.funded,
+      ``Program.LaneStartFrame.stack,``Program.LaneStartFrame.single,
+      ``Program.LaneStartFrame.pair,``Program.LaneStartFrame.join,
+      ``Program.LaneStartFrame.small,``Program.LaneStartFrame.source,
+      ``Program.LaneStartFrame.header,``Program.LaneStartFrame.retain,
+      ``Program.LaneStartFrame.key,``Program.LaneStartLayout.safeKey,
+      ``Program.LaneStartLayout.address,``Program.LaneStartLayout.carried,
+      ``Program.LaneStartLayout.blank,``Program.LaneStartBooks.unchanged,
+      ``Program.LaneStartBooks.checked,``Program.LaneStartStore.field,
+      ``Program.LaneStartStore.apart,``Program.LaneStartStore.widths,
+      ``Program.LaneStartStore.ready,``Program.LaneStartStore.first,
+      ``Program.LaneStartStore.second,``Program.LaneStartStore.both,
+      ``Program.LaneStartImages.steps,``Program.LaneStartImages.inputs,
+      ``Program.LaneStartSaved.same,``Program.LaneStartSaved.parts,
+      ``Program.LaneStartSaved.failed,``Program.LaneStartSaved.written,
+      ``Program.LaneStartFinish.can,``Program.LaneStartFinish.terms,
+      ``Program.LaneStartFinish.amountAfter,``Program.LaneStartFinish.assigned,
+      ``Program.LaneStartFinish.done] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
