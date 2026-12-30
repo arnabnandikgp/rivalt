@@ -70,8 +70,19 @@ fi
   "$bin/lean-svm" build MakerManage Program.MakerManage.entry --certify -o "$out/manage.so"
   lean -DautoImplicit=false -DwarningAsError=true -R "$here/../audit" -o "$out/ManageFixture.olean" "$here/../audit/ManageFixture.lean"
   "$bin/lean-svm" build ManageFixture ManageFixture.entry --certify -o "$out/caller.so"
+  # F074 is a pinned diagnostic. The two explicitly scoped test programs never
+  # substitute for an entry that reads invocation depth at runtime.
+  lean -DautoImplicit=false -DwarningAsError=true --run "$here/../audit/OrderRuntime.lean"
+  for mod in OrderCaller OrderDepth; do
+    lean -DautoImplicit=false -DwarningAsError=true -R "$here/../audit" -o "$out/$mod.olean" "$here/../audit/$mod.lean"
+  done
+  "$bin/lean-svm" build OrderCaller OrderCaller.entry --certify -o "$out/order-caller.so"
+  "$bin/lean-svm" build OrderDepth OrderDepth.direct --certify -o "$out/order-direct.so"
+  "$bin/lean-svm" build OrderDepth OrderDepth.nested --certify -o "$out/order-nested.so"
+  (cd "$out" && shasum -a 256 -c "$here/../audit/order-depth.sha256")
   (cd "$out" && shasum -a 256 -c "$here/manage.sha256" "$here/firm.sha256" "$here/replace.sha256" "$here/enroll.sha256" "$here/lane.sha256" "$here/producer.sha256" "$here/opening.sha256" "$here/control.sha256" "$here/adjust.sha256" "$here/exit.sha256" "$here/book.sha256" "$here/publish.sha256" "$here/quote.sha256" "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
 )
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/orders.py "$rust" "$out" | tee "$out/orders.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/makers.py "$rust" "$out/publish.so" "$out/book.so" "$out/quote.so" "$out/manage.so" "$out/caller.so" | tee "$out/makers.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/capital.py "$rust" "$out/exit.so" "$out/firm.so" "$out/replace.so" "$out/enroll.so" "$out/lane.so" "$out/producer.so" "$out/opening.so" "$out/control.so" "$out/adjust.so" --cases "$out/capital-cases.tsv" | tee "$out/capital.log"
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
@@ -156,6 +167,16 @@ if [[ ${3:-} == --kernel ]]; then
     "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
       >"$out/$name.diag" 2>&1 || failed=1
     "$bin/lean-svm" certify "$mod" "Program.$mod.entry" --so "$out/$name.so" --kernel-proof \
+      --jobs "${LEAN_NUM_THREADS:-1}" >"$out/$name.kernel" 2>&1 || failed=1
+    tail -6 "$out/$name.kernel"
+  done
+  for kind in direct nested caller; do
+    mod=OrderDepth
+    fn=$kind
+    if [[ $kind == caller ]]; then mod=OrderCaller; fn=entry; fi
+    name="order-$kind"
+    "$bin/cert-diagnostics" "$mod" "$mod.$fn" "$out/$name.so" >"$out/$name.diag" 2>&1 || failed=1
+    "$bin/lean-svm" certify "$mod" "$mod.$fn" --so "$out/$name.so" --kernel-proof \
       --jobs "${LEAN_NUM_THREADS:-1}" >"$out/$name.kernel" 2>&1 || failed=1
     tail -6 "$out/$name.kernel"
   done

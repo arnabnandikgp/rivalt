@@ -690,7 +690,12 @@ run_cmd do
             `LaneCashWitnessKinds,`LaneCashPageKinds,`LaneCashProjectedKeys,
             `LaneCashProjected,
             `LaneCashPlacementBounds,`LaneCashPreReads,`LaneCashPreSite,
-            `LaneCashExternal,`LaneCashDependencies,`LaneCashSigned].contains mod do continue
+            `LaneCashExternal,`LaneCashDependencies,`LaneCashSigned,
+            `OrderClose,`OrderRule,`OrderAddress,
+            `OrderHeader,`OrderAuthority,`OrderRefund,
+            `OrderWrites,`OrderQuiet,`OrderRoute,
+            `OrderPair,`OrderInput,`OrderSigned,
+            `OrderRights].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4157,5 +4162,26 @@ run_cmd do
       ``Program.LaneCashPreSite.site,``Program.LaneCashDependencies.linked,
       ``Program.LaneCashDependencies.chain,``Program.LaneCashSigned.profile,
       ``Program.LaneCashSigned.complete,``Program.LaneCashSigned.decision,
-      ``Program.LaneCashSigned.accepted,``Program.LaneCashSigned.refused] do
+      ``Program.LaneCashSigned.accepted,``Program.LaneCashSigned.refused,
+      ``Program.OrderRule.commit,``Program.OrderRule.sum,
+      ``Program.OrderAddress.lookup,``Program.OrderAddress.silent,
+      ``Program.OrderHeader.marker,``Program.OrderHeader.read,
+      ``Program.OrderAuthority.next,``Program.OrderAuthority.tail,
+      ``Program.OrderAuthority.control,``Program.OrderRefund.capacity,
+      ``Program.OrderRefund.credit,``Program.OrderRefund.silent,
+      ``Program.OrderWrites.untouched,``Program.OrderWrites.stores,
+      ``Program.OrderQuiet.start,``Program.OrderQuiet.control,
+      ``Program.OrderRoute.silent,``Program.OrderRoute.small,
+      ``Program.OrderRoute.route,``Program.OrderRoute.dispatch,
+      ``Program.OrderPair.seen,``Program.OrderPair.region,
+      ``Program.OrderPair.header,``Program.OrderPair.authority,
+      ``Program.OrderPair.credit,``Program.OrderPair.lookup,
+      ``Program.OrderPair.pair,``Program.OrderPair.agreed,
+      ``Program.OrderPair.writes,``Program.OrderInput.first,
+      ``Program.OrderInput.second,``Program.OrderInput.setup,
+      ``Program.OrderSigned.distinct,``Program.OrderSigned.committed,
+      ``Program.OrderSigned.complete,``Program.OrderSigned.quiet,
+      ``Program.OrderSigned.refused,``Program.OrderRights.empty,
+      ``Program.OrderRights.unaffected,``Program.OrderRights.receipt,
+      ``Program.OrderRights.topLevel] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

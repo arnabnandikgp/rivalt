@@ -132,6 +132,12 @@ def progress(records, audit=AUDIT):
                      "release_flat_maker_capital")}, "Capital selectors")
     require(signed.keys().isdisjoint(capital), "Duplicate financial and capital comparison")
     signed.update(capital)
+    with (audit / "orders.tsv").open() as f:
+        orders = unique(((("clearing", row["instruction"]), row)
+                         for row in csv.DictReader(f, delimiter="\t")), "order comparison")
+    equal(orders, {("clearing", "close_order_page")}, "Order selectors")
+    require(signed.keys().isdisjoint(orders), "Duplicate order comparison")
+    signed.update(orders)
     with (audit / "makers.tsv").open() as f:
         makers = unique((((row["identity"], row["instruction"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "maker comparison")

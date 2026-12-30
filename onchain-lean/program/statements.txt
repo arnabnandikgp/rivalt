@@ -96427,3 +96427,507 @@ constructor:
         Program.LaneCash.entry p s = LeanSVM.SvmStep.err code post ∧
           Program.LaneCashProjected.Refusal s post p len xs rt keys accounts
             (Program.LaneCashProjected.predicted s p len xs rt accounts) code)
+def Program.OrderClose.header : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun payer page pid => do
+  LeanSVM.requireSigner payer
+  LeanSVM.requireWritable payer LeanSVM.Err.missingRequiredSignature
+  LeanSVM.requireNonDup page 2040
+  LeanSVM.requireWritable page 2000
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr page) pid LeanSVM.Err.illegalOwner
+  let n ← LeanSVM.AccountView.dataLen page
+  LeanSVM.SolanaM.require (decide (n ≥ 8)) LeanSVM.Err.accountDataTooSmall
+  Program.Owner.check (decide (n ≥ 109))
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr page)
+  Program.Owner.check (__do_lift == 14635533020025196654)
+def Program.OrderClose.address : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun page pid =>
+  have x := LeanSVM.AccountView.dataPtr page;
+  do
+  let buf ← LeanSVM.stackAlloc 128
+  LeanSVM.storeU64 buf 80 8529663154427556463
+  LeanSVM.storeU64 buf 88 49
+  Program.Owner.seed buf 0 (buf + 80) 9
+  Program.Owner.seed buf 16 (x + 10) 32
+  Program.Owner.seed buf 32 (x + 42) 32
+  Program.Owner.seed buf 48 (x + 106) 1
+  Program.Owner.seed buf 64 (x + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 5 pid (buf + 96)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 96) (LeanSVM.AccountView.keyPtr page) LeanSVM.Err.invalidSeeds
+@[irreducible] def Program.OrderClose.tailCode : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun cursor remaining => Program.OrderClose.tailCode._unary ⟨cursor, remaining⟩
+def Program.OrderClose.authorized : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun payer page count height =>
+  have x := LeanSVM.AccountView.dataPtr page;
+  do
+  let __do_lift ← LeanSVM.loadU8 x 8
+  LeanSVM.SolanaM.require (__do_lift == 1) 6001
+  LeanSVM.requireKeyEq (x + 74) (LeanSVM.AccountView.keyPtr payer) 6001
+  have __do_jp : Unit → LeanSVM.SolanaM Unit := fun __r => do
+    LeanSVM.SolanaM.require (height == 1) 6025
+    let __do_lift ← LeanSVM.loadU16 x 107
+    LeanSVM.SolanaM.require (__do_lift == 0) 6012
+  if (count != 2) = true then do
+      let cursor ← LeanSVM.AccountView.nextCursor page
+      LeanSVM.SolanaM.require (decide (count ≤ 255)) 6028
+      let __do_lift ← Program.OrderClose.tailCode cursor (UInt64.toUInt8 (count - 2)).toUInt64
+      let __r ← LeanSVM.SolanaM.fail __do_lift
+      __do_jp __r
+    else __do_jp ()
+def Program.OrderClose.refund : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun payer page => do
+  let balance ← LeanSVM.AccountView.lamports payer
+  let value ← LeanSVM.AccountView.lamports page
+  LeanSVM.SolanaM.require (decide (value ≤ 18446744073709551615 - balance)) LeanSVM.Err.arithmeticOverflow
+  LeanSVM.AccountView.setLamports payer (balance + value)
+  LeanSVM.storeU64 (LeanSVM.AccountView.dataPtr page) 0 18446744073709551615
+  LeanSVM.memset (LeanSVM.AccountView.ownerPtr page) 0 48
+def Program.OrderClose.run : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input height => do
+  let count ← LeanSVM.Input.numAccounts input
+  let __x ← LeanSVM.Input.parse2 input
+  match __x with
+    | (payer, page, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 620906507491251658)
+      Program.OrderClose.header payer page pid
+      Program.OrderClose.address page pid
+      Program.OrderClose.authorized payer page count height
+      Program.OrderClose.refund payer page
+def Program.OrderClose.closed : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => Program.OrderClose.run input 0
+structure Program.OrderRule.Env : Type
+number of parameters: 0
+fields:
+  Program.OrderRule.Env.program : Venue.CashAccounts.Key
+  Program.OrderRule.Env.derive : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key
+  Program.OrderRule.Env.height : UInt64
+constructor:
+  Program.OrderRule.Env.mk (program : Venue.CashAccounts.Key)
+    (derive : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (height : UInt64) : Program.OrderRule.Env
+structure Program.OrderRule.Row : Type
+number of parameters: 0
+fields:
+  Program.OrderRule.Row.raw : Venue.CashWire.Raw
+  Program.OrderRule.Row.funds : UInt64
+constructor:
+  Program.OrderRule.Row.mk (raw : Venue.CashWire.Raw) (funds : UInt64) : Program.OrderRule.Row
+def Program.OrderRule.selector : Venue.Wire.Bytes :=
+[202, 149, 190, 201, 45, 231, 157, 8]
+def Program.OrderRule.seeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun page =>
+  [[111, 114, 100, 101, 114, 115, 95, 118, 49], Venue.Governance.field page 10 32, Venue.Governance.field page 42 32,
+    [Venue.CashWire.byte page 106], [Venue.CashWire.byte page 9]]
+def Program.OrderRule.Active : Venue.CashWire.Raw → Nat :=
+fun page => Venue.Wire.read page.data 107 2
+@[reducible] def Program.OrderRule.Selected : Venue.Wire.Bytes → Prop :=
+fun msg => 8 ≤ List.length msg ∧ List.take 8 msg = Program.OrderRule.selector
+@[reducible] def Program.OrderRule.Header : Program.OrderRule.Env →
+  Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun e a b =>
+  a.raw.signer = true ∧
+    a.raw.account.writable = true ∧
+      b.raw.account.writable = true ∧
+        b.raw.account.program = e.program ∧
+          109 ≤ List.length b.raw.data ∧ List.take 8 b.raw.data = [110, 16, 26, 69, 189, 219, 27, 203]
+@[reducible] def Program.OrderRule.Authorized : Program.OrderRule.Env →
+  Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun e a b =>
+  Venue.CashWire.byte b.raw 8 = 1 ∧
+    Venue.CashWire.key b.raw 74 = a.raw.account.key ∧ e.height = 1 ∧ Program.OrderRule.Active b.raw = 0
+@[reducible] def Program.OrderRule.Enough : Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun a b => a.funds.toNat + b.funds.toNat < 2 ^ 64
+@[reducible] def Program.OrderRule.Ready : Program.OrderRule.Env →
+  Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun e a b =>
+  a.raw.account.key ≠ b.raw.account.key ∧
+    Program.OrderRule.Header e a b ∧
+      e.derive (Program.OrderRule.seeds b.raw) = some b.raw.account.key ∧
+        Program.OrderRule.Authorized e a b ∧ Program.OrderRule.Enough a b
+def Program.OrderRule.output : Program.OrderRule.Row → Program.OrderRule.Row → List Program.OrderRule.Row :=
+fun a b =>
+  [{ raw := a.raw, funds := a.funds + b.funds },
+    {
+      raw :=
+        {
+          account :=
+            have __src := b.raw.account;
+            { key := __src.key, program := 0, writable := __src.writable },
+          signer := b.raw.signer, executable := false, data := [] },
+      funds := 0 }]
+def Program.OrderRule.close : Program.OrderRule.Env →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row) :=
+fun e msg rows =>
+  match rows with
+  | [a, b] =>
+    if Program.OrderRule.Selected msg ∧ Program.OrderRule.Ready e a b then some (Program.OrderRule.output a b) else none
+  | x => none
+Program.OrderRule.commit : ∀ (e : Program.OrderRule.Env) (msg : Venue.Wire.Bytes)
+  (rows result : List Program.OrderRule.Row),
+  Program.OrderRule.close e msg rows = some result ↔
+    ∃ a b,
+      rows = [a, b] ∧
+        Program.OrderRule.Selected msg ∧ Program.OrderRule.Ready e a b ∧ result = Program.OrderRule.output a b
+@Program.OrderRule.sum : ∀ {a b : Program.OrderRule.Row},
+  Program.OrderRule.Enough a b → (a.funds + b.funds).toNat = a.funds.toNat + b.funds.toNat
+def Program.OrderAddress.args : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s b =>
+  have buf := s.stackSp - 128;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (buf + 80) 8529663154427556463;
+  have t := t.writeU64 (buf + 88) 49;
+  have t := Program.OwnerScratch.pair t buf 0 (buf + 80) 9;
+  have t := Program.OwnerScratch.pair t buf 16 (LeanSVM.AccountView.dataPtr b + 10) 32;
+  have t := Program.OwnerScratch.pair t buf 32 (LeanSVM.AccountView.dataPtr b + 42) 32;
+  have t := Program.OwnerScratch.pair t buf 48 (LeanSVM.AccountView.dataPtr b + 106) 1;
+  Program.OwnerScratch.pair t buf 64 (LeanSVM.AccountView.dataPtr b + 9) 1
+def Program.OrderAddress.result : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s b pid => Program.GovernCheck.target (Program.OrderAddress.args s b) (s.stackSp - 128) 5 pid 96
+@Program.OrderAddress.lookup : ∀ {s : LeanSVM.SvmState} {b pid : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (LeanSVM.AccountView.keyPtr b) k →
+    128 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.OrderClose.address b pid s) 128 (Program.OrderAddress.result s b pid = some k)
+Program.OrderAddress.silent : ∀ (b pid : LeanSVM.Ptr), Program.BankTrace.Silent (Program.OrderClose.address b pid)
+@Program.OrderHeader.marker : ∀ {s t : LeanSVM.SvmState} {x y pid : LeanSVM.Ptr},
+  Program.OrderClose.header x y pid s = LeanSVM.SvmStep.ok () t → s.mem y = LeanSVM.ABI.nonDupMarker ∧ t = s
+@Program.OrderHeader.read : ∀ {s t : LeanSVM.SvmState} {x y pid n : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+  {e : Program.OrderRule.Env},
+  Program.BankSlot.Slot s x a.raw a.funds →
+    Program.BankSlot.Slot s y b.raw b.funds →
+      Program.Address.Stored s pid e.program →
+        s.readU64 (y + LeanSVM.ABI.accDataLenOffset) = n →
+          UInt64.toNat n = List.length b.raw.data →
+            (Program.OrderClose.header x y pid s = LeanSVM.SvmStep.ok () t ↔ Program.OrderRule.Header e a b ∧ t = s)
+Program.OrderAuthority.next : ∀ (s : LeanSVM.SvmState) (y : LeanSVM.Ptr),
+  ∃ z, LeanSVM.AccountView.nextCursor y s = LeanSVM.SvmStep.ok z s
+Program.OrderAuthority.tail : ∀ (s : LeanSVM.SvmState) (x n : LeanSVM.Ptr),
+  ∃ code, Program.OrderClose.tailCode x n s = LeanSVM.SvmStep.ok code s ∧ (code = 6028 ∨ code = 2040)
+@Program.OrderAuthority.control : ∀ {s t : LeanSVM.SvmState} {x y n : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+  {e : Program.OrderRule.Env},
+  Program.OwnerImage.BytesAt s (LeanSVM.AccountView.dataPtr y) b.raw.data →
+    Program.Address.Stored s (LeanSVM.AccountView.keyPtr x) a.raw.account.key →
+      109 ≤ List.length b.raw.data →
+        (Program.OrderClose.authorized x y n e.height s = LeanSVM.SvmStep.ok () t ↔
+          n = 2 ∧ Program.OrderRule.Authorized e a b ∧ t = s)
+def Program.OrderRefund.settle : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s x y total =>
+  have m := (s.writeU64 (x + 72) total).writeU64 (LeanSVM.AccountView.dataPtr y) 18446744073709551615;
+  { mem := LeanSVM.memFillBytes m.mem (LeanSVM.AccountView.ownerPtr y) 0 48, logs := m.logs, stackSp := m.stackSp,
+    slot := m.slot, epochStartTimestamp := m.epochStartTimestamp, epoch := m.epoch,
+    leaderScheduleEpoch := m.leaderScheduleEpoch, unixTimestamp := m.unixTimestamp, rent := m.rent,
+    returnData := m.returnData, returnDataProgramId := m.returnDataProgramId, callerProgramId := m.callerProgramId,
+    txDataAllocated := m.txDataAllocated, cpiHandler := m.cpiHandler, linkedCalleeProgs := m.linkedCalleeProgs,
+    cpiBaselineMem := m.cpiBaselineMem, cpiBaselineSlots := m.cpiBaselineSlots,
+    cpiReturnDataHandler := m.cpiReturnDataHandler, cpiTrace := m.cpiTrace, cpiCalls := m.cpiCalls,
+    secp256k1RecoverHandler := m.secp256k1RecoverHandler, callerSlotPrivileges := m.callerSlotPrivileges,
+    callerSlots := m.callerSlots }
+Program.OrderRefund.capacity : ∀ (v w : UInt64), w ≤ 18446744073709551615 - v ↔ v.toNat + w.toNat < 2 ^ 64
+@Program.OrderRefund.credit : ∀ {s : LeanSVM.SvmState} {x y : LeanSVM.Ptr} {a b : Program.OrderRule.Row},
+  s.readU64 (x + 72) = a.funds →
+    s.readU64 (y + 72) = b.funds →
+      LeanSVM.AccountView.ownerPtr y ≠ 0 →
+        Program.OrderClose.refund x y s =
+          if Program.OrderRule.Enough a b then
+            LeanSVM.SvmStep.ok () (Program.OrderRefund.settle s x y (a.funds + b.funds))
+          else LeanSVM.SvmStep.err LeanSVM.Err.arithmeticOverflow s
+Program.OrderRefund.silent : ∀ (x y : LeanSVM.Ptr), Program.BankTrace.Silent (Program.OrderClose.refund x y)
+structure Program.OrderWrites.Regions (s : LeanSVM.SvmState) (x y : LeanSVM.Ptr) : Prop
+number of parameters: 3
+fields:
+  Program.OrderWrites.Regions.lo : s.stackSp.toNat ≤ UInt64.toNat x
+  Program.OrderWrites.Regions.apart : UInt64.toNat x + 88 ≤ UInt64.toNat y
+  Program.OrderWrites.Regions.room : UInt64.toNat y + 96 ≤ 2 ^ 64
+constructor:
+  Program.OrderWrites.Regions.mk {s : LeanSVM.SvmState} {x y : LeanSVM.Ptr} (lo : s.stackSp.toNat ≤ UInt64.toNat x)
+    (apart : UInt64.toNat x + 88 ≤ UInt64.toNat y) (room : UInt64.toNat y + 96 ≤ 2 ^ 64) :
+    Program.OrderWrites.Regions s x y
+structure Program.OrderWrites.Written (s u : LeanSVM.SvmState) (x y total : LeanSVM.Ptr) : Prop
+number of parameters: 5
+fields:
+  Program.OrderWrites.Written.paid : u.readU64 (x + 72) = total
+  Program.OrderWrites.Written.retired : ∀ (z : LeanSVM.Ptr),
+      UInt64.toNat y + 40 ≤ UInt64.toNat z → UInt64.toNat z < UInt64.toNat y + 88 → u.mem z = 0
+  Program.OrderWrites.Written.sentinel : u.readU64 (LeanSVM.AccountView.dataPtr y) = 18446744073709551615
+  Program.OrderWrites.Written.kept : ∀ (z : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat z →
+        UInt64.toNat z < UInt64.toNat x + 72 ∨ UInt64.toNat x + 80 ≤ UInt64.toNat z →
+          UInt64.toNat z < UInt64.toNat y + 40 ∨ UInt64.toNat y + 96 ≤ UInt64.toNat z → u.mem z = s.mem z
+  Program.OrderWrites.Written.quiet : Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s
+constructor:
+  Program.OrderWrites.Written.mk {s u : LeanSVM.SvmState} {x y total : LeanSVM.Ptr} (paid : u.readU64 (x + 72) = total)
+    (retired :
+      ∀ (z : LeanSVM.Ptr), UInt64.toNat y + 40 ≤ UInt64.toNat z → UInt64.toNat z < UInt64.toNat y + 88 → u.mem z = 0)
+    (sentinel : u.readU64 (LeanSVM.AccountView.dataPtr y) = 18446744073709551615)
+    (kept :
+      ∀ (z : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat z →
+          UInt64.toNat z < UInt64.toNat x + 72 ∨ UInt64.toNat x + 80 ≤ UInt64.toNat z →
+            UInt64.toNat z < UInt64.toNat y + 40 ∨ UInt64.toNat y + 96 ≤ UInt64.toNat z → u.mem z = s.mem z)
+    (quiet : Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s) : Program.OrderWrites.Written s u x y total
+Program.OrderWrites.untouched : ∀ (m : LeanSVM.SvmState) (base z : LeanSVM.Ptr),
+  UInt64.toNat base + 48 ≤ 2 ^ 64 →
+    UInt64.toNat z < UInt64.toNat base ∨ UInt64.toNat base + 48 ≤ UInt64.toNat z →
+      LeanSVM.memFillBytes m.mem base 0 48 z = m.mem z
+@Program.OrderWrites.stores : ∀ {s t : LeanSVM.SvmState} {x y : LeanSVM.Ptr},
+  Program.OrderWrites.Regions s x y →
+    Program.GovernInput.Frame s t 128 →
+      ∀ (v : LeanSVM.Ptr), Program.OrderWrites.Written s (Program.OrderRefund.settle t x y v) x y v
+Program.OrderQuiet.start : ∀ (x y pid : LeanSVM.Ptr), Program.BankTrace.Silent (Program.OrderClose.header x y pid)
+Program.OrderQuiet.control : ∀ (x y n h : LeanSVM.Ptr), Program.BankTrace.Silent (Program.OrderClose.authorized x y n h)
+def Program.OrderRoute.body : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun x y pid n height => do
+  Program.OrderClose.header x y pid
+  Program.OrderClose.address y pid
+  Program.OrderClose.authorized x y n height
+  Program.OrderClose.refund x y
+Program.OrderRoute.silent : ∀ (x y pid n height : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.OrderRoute.body x y pid n height)
+@[reducible] def Program.OrderRoute.call : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p len xs h =>
+  Program.OrderRoute.body (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length) h
+@Program.OrderRoute.small : ∀ {s : LeanSVM.SvmState} {p len h : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 2 → Program.OrderClose.run p h s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.OrderRoute.route : ∀ {s : LeanSVM.SvmState} {p len h : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    2 ≤ xs.length →
+      Program.OrderClose.run p h s =
+        (LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData >>= fun __r => do
+            let __do_lift ← LeanSVM.loadU64 (Program.OwnerPair.message p xs)
+            Program.Owner.check (__do_lift == 620906507491251658)
+            Program.OrderRoute.call p len xs h)
+          s
+@Program.OrderRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p len h : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      2 ≤ xs.length →
+        Program.OrderClose.run p h s =
+          if Program.OrderRule.Selected (Program.BankWire.message s p xs len) then Program.OrderRoute.call p len xs h s
+          else
+            if len ≥ 8 then LeanSVM.SvmStep.err LeanSVM.Err.invalidAccountData s
+            else LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.OrderPair.Setup (s : LeanSVM.SvmState) (x y pid : LeanSVM.Ptr) (a b : Program.OrderRule.Row)
+  (e : Program.OrderRule.Env) : Prop
+number of parameters: 7
+fields:
+  Program.OrderPair.Setup.payer : Program.BankSlot.Slot s x a.raw a.funds
+  Program.OrderPair.Setup.page : Program.BankSlot.Slot s y b.raw b.funds
+  Program.OrderPair.Setup.id : Program.Address.Stored s pid e.program
+  Program.OrderPair.Setup.length : ∃ w, s.readU64 (y + 80) = w ∧ w.toNat = List.length b.raw.data
+  Program.OrderPair.Setup.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.OrderPair.Setup.space : 128 ≤ s.stackSp.toNat
+  Program.OrderPair.Setup.lo : s.stackSp.toNat ≤ UInt64.toNat x
+  Program.OrderPair.Setup.apart : UInt64.toNat x + 88 ≤ UInt64.toNat y
+  Program.OrderPair.Setup.limit : UInt64.toNat y + 88 + List.length b.raw.data < 2 ^ 64
+  Program.OrderPair.Setup.service : Program.OrderRule.Header e a b →
+      Program.OrderAddress.result s y pid = e.derive (Program.OrderRule.seeds b.raw)
+constructor:
+  Program.OrderPair.Setup.mk {s : LeanSVM.SvmState} {x y pid : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+    {e : Program.OrderRule.Env} (payer : Program.BankSlot.Slot s x a.raw a.funds)
+    (page : Program.BankSlot.Slot s y b.raw b.funds) (id : Program.Address.Stored s pid e.program)
+    (length : ∃ w, s.readU64 (y + 80) = w ∧ w.toNat = List.length b.raw.data)
+    (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (space : 128 ≤ s.stackSp.toNat)
+    (lo : s.stackSp.toNat ≤ UInt64.toNat x) (apart : UInt64.toNat x + 88 ≤ UInt64.toNat y)
+    (limit : UInt64.toNat y + 88 + List.length b.raw.data < 2 ^ 64)
+    (service :
+      Program.OrderRule.Header e a b → Program.OrderAddress.result s y pid = e.derive (Program.OrderRule.seeds b.raw)) :
+    Program.OrderPair.Setup s x y pid a b e
+@Program.OrderPair.seen : ∀ {s t : LeanSVM.SvmState} {x : LeanSVM.Ptr},
+  Program.GovernInput.Frame s t 128 →
+    s.stackSp.toNat ≤ UInt64.toNat x → UInt64.toNat x + 80 ≤ 2 ^ 64 → t.readU64 (x + 72) = s.readU64 (x + 72)
+@Program.OrderPair.region : ∀ {s : LeanSVM.SvmState} {x y pid : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+  {e : Program.OrderRule.Env},
+  Program.OrderPair.Setup s x y pid a b e → Program.OrderRule.Header e a b → Program.OrderWrites.Regions s x y
+@Program.OrderPair.header : ∀ {s t : LeanSVM.SvmState} {x y pid : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+  {e : Program.OrderRule.Env},
+  Program.OrderPair.Setup s x y pid a b e →
+    (Program.OrderClose.header x y pid s = LeanSVM.SvmStep.ok () t ↔ Program.OrderRule.Header e a b ∧ t = s)
+@Program.OrderPair.authority : ∀ {s t u : LeanSVM.SvmState} {x y pid n : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+  {e : Program.OrderRule.Env},
+  Program.OrderPair.Setup s x y pid a b e →
+    Program.OrderRule.Header e a b →
+      Program.GovernInput.Frame s t 128 →
+        (Program.OrderClose.authorized x y n e.height t = LeanSVM.SvmStep.ok () u ↔
+          n = 2 ∧ Program.OrderRule.Authorized e a b ∧ u = t)
+@Program.OrderPair.credit : ∀ {s t : LeanSVM.SvmState} {x y pid : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+  {e : Program.OrderRule.Env},
+  Program.OrderPair.Setup s x y pid a b e →
+    Program.GovernInput.Frame s t 128 →
+      Program.OrderClose.refund x y t =
+        if Program.OrderRule.Enough a b then
+          LeanSVM.SvmStep.ok () (Program.OrderRefund.settle t x y (a.funds + b.funds))
+        else LeanSVM.SvmStep.err LeanSVM.Err.arithmeticOverflow t
+@Program.OrderPair.lookup : ∀ {s : LeanSVM.SvmState} {x y pid : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+  {e : Program.OrderRule.Env},
+  Program.OrderPair.Setup s x y pid a b e →
+    Program.OrderRule.Header e a b →
+      Program.GovernCheck.Spec s (Program.OrderClose.address y pid s) 128
+        (e.derive (Program.OrderRule.seeds b.raw) = some b.raw.account.key)
+@Program.OrderPair.pair : ∀ {s u : LeanSVM.SvmState} {x y pid n : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+  {e : Program.OrderRule.Env},
+  Program.OrderPair.Setup s x y pid a b e →
+    (Program.OrderRoute.body x y pid n e.height s = LeanSVM.SvmStep.ok () u ↔
+      Program.OrderRule.Header e a b ∧
+        e.derive (Program.OrderRule.seeds b.raw) = some b.raw.account.key ∧
+          n = 2 ∧
+            Program.OrderRule.Authorized e a b ∧
+              Program.OrderRule.Enough a b ∧
+                ∃ t,
+                  Program.OrderClose.address y pid s = LeanSVM.SvmStep.ok () t ∧
+                    u = Program.OrderRefund.settle t x y (a.funds + b.funds))
+@Program.OrderPair.agreed : ∀ {s : LeanSVM.SvmState} {x y pid n : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+  {e : Program.OrderRule.Env},
+  Program.OrderPair.Setup s x y pid a b e →
+    a.raw.account.key ≠ b.raw.account.key →
+      (Program.GovernProof.Success (Program.OrderRoute.body x y pid n e.height s) ↔
+        n = 2 ∧ Program.OrderRule.Ready e a b)
+@Program.OrderPair.writes : ∀ {s u : LeanSVM.SvmState} {x y pid n : LeanSVM.Ptr} {a b : Program.OrderRule.Row}
+  {e : Program.OrderRule.Env},
+  Program.OrderPair.Setup s x y pid a b e →
+    Program.OrderRoute.body x y pid n e.height s = LeanSVM.SvmStep.ok () u →
+      Program.OrderWrites.Written s u x y (a.funds + b.funds)
+def Program.OrderInput.name : List Program.OrderRule.Row → Nat → Venue.CashAccounts.Key :=
+fun rows i => (Option.map (fun x => x.raw.account.key) rows[i]?).getD 0
+structure Program.OrderInput.Input (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (e : Program.OrderRule.Env) (rows : List Program.OrderRule.Row) : Prop
+number of parameters: 6
+fields:
+  Program.OrderInput.Input.bank : Program.BankObserved.Input s p xs len
+  Program.OrderInput.Input.count : rows.length = xs.length
+  Program.OrderInput.Input.receiver : Program.BankWire.program s p xs len = e.program
+  Program.OrderInput.Input.canonical : Program.BankAlias.Canonical xs (Program.OrderInput.name rows)
+  Program.OrderInput.Input.original : ∀ (i : Nat),
+      i < xs.length →
+        (Program.BankTable.descriptor xs i).isDup = false →
+          rows[i]? =
+            some { raw := Program.BankTable.record s p xs i, funds := (Program.BankTable.descriptor xs i).lamports }
+  Program.OrderInput.Input.service : ∀ (a b : Program.OrderRule.Row) (rest : List Program.OrderRule.Row),
+      rows = a :: b :: rest →
+        a.raw.account.key ≠ b.raw.account.key →
+          Program.OrderRule.Header e a b →
+            Program.OrderAddress.result s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) =
+              e.derive (Program.OrderRule.seeds b.raw)
+constructor:
+  Program.OrderInput.Input.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {e : Program.OrderRule.Env} {rows : List Program.OrderRule.Row} (bank : Program.BankObserved.Input s p xs len)
+    (count : rows.length = xs.length) (receiver : Program.BankWire.program s p xs len = e.program)
+    (canonical : Program.BankAlias.Canonical xs (Program.OrderInput.name rows))
+    (original :
+      ∀ (i : Nat),
+        i < xs.length →
+          (Program.BankTable.descriptor xs i).isDup = false →
+            rows[i]? =
+              some { raw := Program.BankTable.record s p xs i, funds := (Program.BankTable.descriptor xs i).lamports })
+    (service :
+      ∀ (a b : Program.OrderRule.Row) (rest : List Program.OrderRule.Row),
+        rows = a :: b :: rest →
+          a.raw.account.key ≠ b.raw.account.key →
+            Program.OrderRule.Header e a b →
+              Program.OrderAddress.result s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) =
+                e.derive (Program.OrderRule.seeds b.raw)) :
+    Program.OrderInput.Input s p len xs e rows
+@Program.OrderInput.first : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {a b : Program.OrderRule.Row} {e : Program.OrderRule.Env} {rest : List Program.OrderRule.Row},
+  Program.OrderInput.Input s p len xs e (a :: b :: rest) → (Program.BankTable.descriptor xs 0).isDup = false
+@Program.OrderInput.second : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {a b : Program.OrderRule.Row} {e : Program.OrderRule.Env} {rest : List Program.OrderRule.Row},
+  Program.OrderInput.Input s p len xs e (a :: b :: rest) →
+    ((Program.BankTable.descriptor xs 1).isDup = false ↔ a.raw.account.key ≠ b.raw.account.key)
+@Program.OrderInput.setup : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {a b : Program.OrderRule.Row} {e : Program.OrderRule.Env} {rest : List Program.OrderRule.Row},
+  Program.OrderInput.Input s p len xs e (a :: b :: rest) →
+    a.raw.account.key ≠ b.raw.account.key →
+      Program.OrderPair.Setup s (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+        (Program.OwnerPair.program p xs len) a b e
+@Program.OrderSigned.distinct : ∀ {s u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {a b : Program.OrderRule.Row} {e : Program.OrderRule.Env}
+  {rest : List Program.OrderRule.Row},
+  Program.OrderInput.Input s p len xs e (a :: b :: rest) →
+    Program.OrderRoute.call p len xs e.height s = LeanSVM.SvmStep.ok () u → a.raw.account.key ≠ b.raw.account.key
+@Program.OrderSigned.committed : ∀ {s u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.OrderRule.Env} {rows : List Program.OrderRule.Row},
+  Program.OrderInput.Input s p len xs e rows →
+    Program.OrderClose.run p e.height s = LeanSVM.SvmStep.ok () u →
+      ∃ a b,
+        rows = [a, b] ∧
+          Program.OrderRule.Selected (Program.BankWire.message s p xs len) ∧
+            Program.OrderRule.Ready e a b ∧
+              Program.OrderWrites.Written s u (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                (a.funds + b.funds)
+@Program.OrderSigned.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.OrderRule.Env} {rows : List Program.OrderRule.Row},
+  Program.OrderInput.Input s p len xs e rows →
+    (Program.GovernProof.Success (Program.OrderClose.run p e.height s) ↔
+      ∃ out, Program.OrderRule.close e (Program.BankWire.message s p xs len) rows = some out)
+@Program.OrderSigned.quiet : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {e : Program.OrderRule.Env} {rows : List Program.OrderRule.Row},
+  Program.OrderInput.Input s p len xs e rows →
+    Program.OwnerEvents.observed (Program.OrderClose.run p e.height s) = Program.OwnerEvents.traceOf s
+@Program.OrderSigned.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.OrderRule.Env} {rows : List Program.OrderRule.Row},
+  Program.OrderInput.Input s p len xs e rows →
+    (Program.OrderRule.close e (Program.BankWire.message s p xs len) rows = none ↔
+      ∃ code st,
+        Program.OrderClose.run p e.height s = LeanSVM.SvmStep.err code st ∧
+          Program.OwnerEvents.traceOf st = Program.OwnerEvents.traceOf s ∧
+            Program.OwnerReceipt.visible s (Program.OrderClose.run p e.height s) = s)
+structure Program.OrderRights.Claim : Type
+number of parameters: 0
+fields:
+  Program.OrderRights.Claim.id : UInt64
+  Program.OrderRights.Claim.held : Nat
+constructor:
+  Program.OrderRights.Claim.mk (id : UInt64) (held : Nat) : Program.OrderRights.Claim
+def Program.OrderRights.live : (Nat → Option Program.OrderRights.Claim) → List Program.OrderRights.Claim :=
+fun slots => List.filterMap slots (List.range 16)
+def Program.OrderRights.reserved : List Program.OrderRights.Claim → Nat :=
+fun claims => (List.map Program.OrderRights.Claim.held claims).sum
+def Program.OrderRights.Indexed : Venue.CashWire.Raw → (Nat → Option Program.OrderRights.Claim) → Prop :=
+fun page slots => ∀ (i : Nat), i < 16 → ((slots i).isSome = true ↔ (Program.OrderRule.Active page).testBit i = true)
+@Program.OrderRights.empty : ∀ {b : Program.OrderRule.Row} {slots : Nat → Option Program.OrderRights.Claim},
+  Program.OrderRights.Indexed b.raw slots → Program.OrderRule.Active b.raw = 0 → Program.OrderRights.live slots = []
+@Program.OrderRights.unaffected : ∀ {a b : Program.OrderRule.Row} {e : Program.OrderRule.Env}
+  {slots : Nat → Option Program.OrderRights.Claim},
+  Program.OrderRights.Indexed b.raw slots →
+    ∀ (rest : List Program.OrderRights.Claim),
+      Program.OrderRule.Ready e a b →
+        Program.OrderRights.live slots ++ rest = rest ∧
+          (Program.OrderRights.live slots ++ rest).length = rest.length ∧
+            Program.OrderRights.reserved (Program.OrderRights.live slots ++ rest) = Program.OrderRights.reserved rest
+@Program.OrderRights.receipt : ∀ {s u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.OrderRule.Env} {rows : List Program.OrderRule.Row},
+  Program.OrderInput.Input s p len xs e rows →
+    Program.OrderClose.run p e.height s = LeanSVM.SvmStep.ok () u →
+      ∃ a b,
+        rows = [a, b] ∧
+          Program.OrderRule.close e (Program.BankWire.message s p xs len) rows = some (Program.OrderRule.output a b) ∧
+            Program.OrderRule.Ready e a b ∧
+              Program.OrderWrites.Written s u (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+                  (a.funds + b.funds) ∧
+                (u.readU64 (LeanSVM.Verify.accPtr p xs 0 + 72)).toNat = a.funds.toNat + b.funds.toNat ∧
+                  ∀ (slots : Nat → Option Program.OrderRights.Claim),
+                    Program.OrderRights.Indexed b.raw slots → Program.OrderRights.live slots = []
+@Program.OrderRights.topLevel : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.OrderRule.Env} {rows : List Program.OrderRule.Row},
+  Program.OrderInput.Input s p len xs e rows →
+    e.height ≠ 1 →
+      Program.OrderRule.close e (Program.BankWire.message s p xs len) rows = none ∧
+        ∃ code st,
+          Program.OrderClose.run p e.height s = LeanSVM.SvmStep.err code st ∧
+            Program.OwnerEvents.traceOf st = Program.OwnerEvents.traceOf s ∧
+              Program.OwnerReceipt.visible s (Program.OrderClose.run p e.height s) = s
