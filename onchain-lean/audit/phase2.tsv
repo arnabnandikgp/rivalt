@@ -50,4 +50,4 @@ clearing	manage_maker_lane	accepted	LaneControlProjected.complete	LaneControlPro
 clearing	adjust_maker_capital	accepted	LaneCashSigned.complete	LaneCashSigned.refused	Maker capital adjustment across the signed input	ef4259c0	52834090813	-
 clearing	close_order_page	accepted	OrderSigned.complete	OrderSigned.refused	Order page retirement across the signed input	7c35734f	52840042196	-
 clearing	initialize_resting_order	accepted	StartSigned.complete	StartSigned.refused	Individual order initialization across the signed input	5c402186	52840042196	-
-clearing	initialize_order_page	pending	PackedSigned.complete	PackedSigned.refused	Packed page initialization across the signed input	2b138463	-	-
+clearing	initialize_order_page	accepted	PackedSigned.complete	PackedSigned.refused	Packed page initialization across the signed input	2b138463	52846671616	-

@@ -101218,3 +101218,50 @@ fun page i id create =>
               out = Program.PackedBytes.atOffset p (Program.PackedRule.terms page (UInt64.toNat i)) ∧
                 UInt64.toNat p + Program.PackedRule.offset (UInt64.toNat i) + 201 ≤ UInt64.toNat out ∧
                   UInt64.toNat out + 57 ≤ UInt64.toNat p + Program.PackedRule.offset (UInt64.toNat i) + 390 ∧ t = s
+def Program.PlaceReplace.available : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun tail expected current reserved => do
+  let generation ← LeanSVM.loadU64 tail
+  let revision ← LeanSVM.loadU64 tail 8
+  LeanSVM.SolanaM.require (revision == expected) 6025
+  let prior ← Program.PackedRead.amount tail
+  LeanSVM.SolanaM.require (generation == current && current != 0 && revision != 18446744073709551615) 6012
+  Program.RestingCalc.move reserved prior 0 6012
+def Program.PackedRemaining.Eligible : Venue.CashWire.Raw → Nat → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun page j expected current reserved =>
+  have start := Program.PackedRule.terms page j;
+  Venue.CashWire.word page (start + 8) = expected ∧
+    UInt64.toNat expected + 1 < 2 ^ 64 ∧
+      Program.PackedRule.opened page j ∧
+        Venue.CashWire.word page start = current ∧
+          current ≠ 0 ∧ (Program.PackedRule.claim page j).held ≤ UInt64.toNat reserved
+@Program.PackedRemaining.complete : ∀ {s t : LeanSVM.SvmState} {p expected current reserved out : LeanSVM.Ptr}
+  {page : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      j < 16 →
+        Program.PackedRule.codec page j →
+          (Program.PlaceReplace.available (Program.PackedBytes.atOffset p (Program.PackedRule.terms page j)) expected
+                current reserved s =
+              LeanSVM.SvmStep.ok out t ↔
+            Program.PackedRemaining.Eligible page j expected current reserved ∧
+              UInt64.toNat out + (Program.PackedRule.claim page j).held = UInt64.toNat reserved ∧ t = s)
+@Program.PackedRemaining.selected : ∀ {s t : LeanSVM.SvmState} {p expected current reserved out : LeanSVM.Ptr}
+  {page : Venue.CashWire.Raw} {i id tail : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.PackedPick.pick p i id false s = LeanSVM.SvmStep.ok tail s →
+        (Program.PlaceReplace.available tail expected current reserved s = LeanSVM.SvmStep.ok out t ↔
+          Program.PackedRemaining.Eligible page (UInt64.toNat i) expected current reserved ∧
+            UInt64.toNat out + (Program.PackedRule.claim page (UInt64.toNat i)).held = UInt64.toNat reserved ∧ t = s)
+@Program.PackedRemaining.generation : ∀ {s t : LeanSVM.SvmState} {p expected current reserved out : LeanSVM.Ptr}
+  {page : Venue.CashWire.Raw} {i id tail : LeanSVM.Ptr},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.PackedPick.pick p i id false s = LeanSVM.SvmStep.ok tail s →
+        Program.PlaceReplace.available tail expected current reserved s = LeanSVM.SvmStep.ok out t →
+          (Program.OrderRule.Active page).testBit (UInt64.toNat i) = true ∧
+            Program.PackedRule.orderId page (UInt64.toNat i) = id ∧
+              Venue.CashWire.word page (Program.PackedRule.terms page (UInt64.toNat i)) = current ∧
+                current ≠ 0 ∧
+                  UInt64.toNat out + (Program.PackedRule.claim page (UInt64.toNat i)).held = UInt64.toNat reserved

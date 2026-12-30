@@ -11853,3 +11853,8 @@ import ProgramProofs
 #check @Program.PackedTarget.pick
 #check @Program.PackedReuse.creation
 #check @Program.PackedReuse.lookup
+#print Program.PlaceReplace.available
+#print Program.PackedRemaining.Eligible
+#check @Program.PackedRemaining.complete
+#check @Program.PackedRemaining.selected
+#check @Program.PackedRemaining.generation

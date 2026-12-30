@@ -733,7 +733,8 @@ run_cmd do
             `PlaceExit,`PlaceMovement,`PlaceAdvance,
             `PlaceStages,`PlaceOutcome,
             `PackedPick,`PackedBlank,`PackedChoice,
-            `PackedUse,`PackedTarget,`PackedReuse].contains mod do continue
+            `PackedUse,`PackedTarget,`PackedReuse,
+            `PlaceReplace,`PackedRemaining].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4370,5 +4371,7 @@ run_cmd do
       ``Program.PackedUse.occupied,``Program.PackedUse.liveBit,
       ``Program.PackedUse.bound,``Program.PackedTarget.empty,
       ``Program.PackedTarget.pick,``Program.PackedReuse.creation,
-      ``Program.PackedReuse.lookup] do
+      ``Program.PackedReuse.lookup,
+      ``Program.PackedRemaining.complete,``Program.PackedRemaining.selected,
+      ``Program.PackedRemaining.generation] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

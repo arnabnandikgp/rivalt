@@ -37,9 +37,22 @@ def select(header, row, idx, desired, create):
 def check_selection(banks):
     cases = {}
 
-    def add(header, row, idx, desired, create):
-        args = " ".join(map(str, [idx, desired, int(create), *header, *row]))
-        cases[args] = select(header, row, idx, desired, create)
+    def add(header, row, idx, desired, create, revision=1, generation=1, reserved=11):
+        args = " ".join(map(str, [idx, desired, int(create), revision, generation, reserved,
+                                  *header, *row]))
+        outcome = select(header, row, idx, desired, create)
+        if outcome.startswith("row "):
+            tail = int(outcome.split()[1])
+            gen, rev, qty, initial, left, risk, fee, status = struct.unpack_from("<7QB", row, tail)
+            if rev != revision or status != 1 or not 0 < left <= qty or risk > initial:
+                outcome += " refuse 6025"
+            elif risk+fee >= 2**64:
+                outcome += " refuse 6010"
+            elif gen != generation or not generation or rev+1 == 2**64 or reserved < risk+fee:
+                outcome += " refuse 6012"
+            else:
+                outcome += f" left {reserved-risk-fee}"
+        cases[args] = outcome
 
     # Evaluate the subroutine independently, even where another guard refuses first.
     for bank in banks:
@@ -48,7 +61,9 @@ def check_selection(banks):
         revision, desired = struct.unpack_from("<QQ", msg, len(msg)-16)
         idx = desired % 16
         start = 109 + idx*390
-        add(page[:109], page[start:start+390], idx, desired, not revision)
+        position = [b64decode(a["data"]) for a in bank["before"][10:] if len(b64decode(a["data"])) == 157]
+        gen, held = struct.unpack_from("<QQ", position[0], 129) if position else (0, 0)
+        add(page[:109], page[start:start+390], idx, desired, not revision, revision, gen, held)
     original = len(cases)
     # Synthetic controls over a live prior row. Its identity and candidate
     # count come from the pre-state of the replacement.
@@ -64,6 +79,12 @@ def check_selection(banks):
         edited[end+56] = status
         add(header, edited, 0, desired, create)
     header[107] = 1
+    for generation, revision, total in product((0, 1, 2), (0, 1, 2, 2**64-1), (0, 10, 11, 12, 2**64-1)):
+        add(header, row, 0, 64, False, revision, generation, total)
+    for revision, risk, fee in ((2**64-1, 10, 1), (1, 0, 0), (1, 2**64-1, 1)):
+        edited = bytearray(row)
+        struct.pack_into("<7QB", edited, end, 1, revision, 1, risk, 1, risk, fee, 1)
+        add(header, edited, 0, 64, False, revision, 1, 11)
     for offset in (0, 7, 8, 9, 10, 41, 42, 50, 81, 152, 153, 154, 155, 197, 200):
         edited = bytearray(row)
         edited[offset] ^= 255
@@ -82,4 +103,6 @@ def check_selection(banks):
         if actual != expected:
             raise ValueError(f"packed row {args[:30]}, got {actual}, expected {expected}")
     print(len(cases), "distinct Lean selections", original, "from signed pre-states",
-          dict(Counter(cases.values())))
+          dict(Counter(" ".join(c.split()[:2]) for c in cases.values())))
+    print("Replacement outcomes", dict(Counter(" ".join(c.split()[2:]) for c in cases.values()
+                                               if c.startswith("row "))))

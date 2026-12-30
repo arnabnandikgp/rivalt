@@ -1,4 +1,4 @@
-import PackedPick
+import PlaceReplace
 
 /-! Compare only the requested row under its supplied page header.
 Address derivation, witness consumption and portfolio admission are separate. -/
@@ -9,7 +9,8 @@ def main : IO Unit := do
   repeat
     let line ← stdin.getLine
     if line.isEmpty then break
-    let some (index::id::create::bytes) := line.trimAscii.toString.splitOn " " |>.mapM String.toNat?
+    let some (index::id::create::revision::generation::reserved::bytes) :=
+        line.trimAscii.toString.splitOn " " |>.mapM String.toNat?
       | throw (IO.userError "bad selector")
     let data := (bytes.map UInt8.ofNat).toArray
     if index >= 16 || data.size != 499 then throw (IO.userError "bad row")
@@ -21,4 +22,11 @@ def main : IO Unit := do
       else 0 }
     match PackedPick.pick 4096 (UInt64.ofNat index) (UInt64.ofNat id) (create == 1) s with
     | .err e _ => IO.println s!"error {e}"
-    | .ok p _ => IO.println (if p == 0 then "create" else s!"row {p.toNat-4096-startAt}")
+    | .ok p t =>
+      if p == 0 then IO.println "create"
+      else
+        let atByte := p.toNat-4096-startAt
+        match PlaceReplace.available p (UInt64.ofNat revision) (UInt64.ofNat generation)
+            (UInt64.ofNat reserved) t with
+        | .err e _ => IO.println s!"row {atByte} refuse {e}"
+        | .ok out _ => IO.println s!"row {atByte} left {out}"
