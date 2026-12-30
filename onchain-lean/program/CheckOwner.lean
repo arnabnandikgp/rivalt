@@ -601,7 +601,11 @@ run_cmd do
             `LaneControlPermit,`LaneControlSigner,`LaneControlReady,
             `LaneControlAccess,`LaneControlPrefix,`LaneControlPayload,
             `LaneControlTable,`LaneControlPacket,`LaneControlEqual,
-            `LaneControlPublished,`LaneControlTerms,`LaneControlAdvance].contains mod do continue
+            `LaneControlPublished,`LaneControlTerms,`LaneControlAdvance,
+            `LaneControlInner,`LaneControlSend,`LaneControlBridge,
+            `LaneControlVerify,`LaneControlCommit,`LaneControlQuiet,
+            `LaneControlTail,`LaneControlResult,`LaneControlOutcome,
+            `LaneControlAliases,`LaneControlProjected].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3644,5 +3648,28 @@ run_cmd do
       ``Program.LaneControlEqual.read,``Program.LaneControlEqual.spec,
       ``Program.LaneControlPublished.publication,``Program.LaneControlTerms.check,
       ``Program.LaneControlTerms.spec,``Program.LaneControlTerms.readback,
-      ``Program.LaneControlAdvance.step,``Program.LaneControlAdvance.success] do
+      ``Program.LaneControlAdvance.step,``Program.LaneControlAdvance.success,
+      ``Program.LaneControlInner.decision,``Program.LaneControlInner.returned,
+      ``Program.LaneControlInner.error,``Program.LaneControlSend.prepare,
+      ``Program.LaneControlSend.frame,``Program.LaneControlSend.call,
+      ``Program.LaneControlBridge.fromCall,``Program.LaneControlBridge.producer,
+      ``Program.LaneControlVerify.view,``Program.LaneControlVerify.table,
+      ``Program.LaneControlVerify.laneImage,``Program.LaneControlVerify.spec,
+      ``Program.LaneControlCommit.width,``Program.LaneControlCommit.account,
+      ``Program.LaneControlCommit.written,``Program.LaneControlQuiet.gateSilent,
+      ``Program.LaneControlQuiet.identitySilent,``Program.LaneControlQuiet.signerSilent,
+      ``Program.LaneControlQuiet.digest,``Program.LaneControlQuiet.silentCode,
+      ``Program.LaneControlQuiet.readySilent,``Program.LaneControlQuiet.before,
+      ``Program.LaneControlQuiet.compare,``Program.LaneControlQuiet.equal,
+      ``Program.LaneControlQuiet.publication,``Program.LaneControlQuiet.verifySilent,
+      ``Program.LaneControlQuiet.bump,``Program.LaneControlQuiet.tail,
+      ``Program.LaneControlTail.tail,``Program.LaneControlTail.rejected,
+      ``Program.LaneControlResult.decision,``Program.LaneControlResult.rows,
+      ``Program.LaneControlResult.refusal,``Program.LaneControlOutcome.entry,
+      ``Program.LaneControlOutcome.before,``Program.LaneControlOutcome.failed,
+      ``Program.LaneControlOutcome.configured,``Program.LaneControlOutcome.complete,
+      ``Program.LaneControlAliases.names,``Program.LaneControlAliases.initial,
+      ``Program.LaneControlAliases.silent,``Program.LaneControlProjected.access,
+      ``Program.LaneControlProjected.complete,``Program.LaneControlProjected.accepted,
+      ``Program.LaneControlProjected.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
