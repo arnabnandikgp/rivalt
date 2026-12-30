@@ -100519,3 +100519,313 @@ constructor:
               Program.RouteRule.Valid (List.drop 28 msg) signing market ma record risk actor gen (UInt64.toNat slot)
                 now.toBitVec.toInt) ∧
             t = s)
+def Program.PlaceStore.header : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun p margin financial signer id bump => do
+  LeanSVM.storeU64 p 0 7547698011699255165
+  LeanSVM.storeU8 p 8 7
+  LeanSVM.storeU8 p 9 bump
+  LeanSVM.memcpy (p + 10) margin 32
+  LeanSVM.storeU64 p 42 id
+  LeanSVM.memcpy (p + 50) financial 32
+  LeanSVM.memcpy (p + 82) signer 32
+def Program.PlaceStore.intent : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p ix count => do
+  LeanSVM.memcpy p (ix + 28) 32
+  LeanSVM.memcpy (p + 32) (ix + 61) 7
+  LeanSVM.memcpy (p + 39) (ix + 8) 20
+  LeanSVM.memcpy (p + 59) (ix + 76) 8
+  LeanSVM.memcpy (p + 67) (ix + 124) (20 + count * 44)
+def Program.PlaceStore.balance : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p gen revision qty risk fee => do
+  LeanSVM.storeU64 p 0 gen
+  LeanSVM.storeU64 p 8 revision
+  LeanSVM.storeU64 p 16 qty
+  LeanSVM.storeU64 p 24 risk
+  LeanSVM.storeU64 p 32 qty
+  LeanSVM.storeU64 p 40 risk
+  LeanSVM.storeU64 p 48 fee
+  LeanSVM.storeU8 p 56 1
+def Program.PlaceStore.place : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun p ix margin financial signer id gen revision risk bump => do
+  let __do_lift ← LeanSVM.loadU32 ix 140
+  have count : UInt64 := __do_lift.toUInt64
+  let qty ← LeanSVM.loadU64 ix 68
+  let fee ← LeanSVM.loadU64 ix 84
+  Program.PlaceStore.header p margin financial signer id bump
+  Program.PlaceStore.intent (p + 114) ix count
+  Program.PlaceStore.balance (p + 201 + count * 44) gen revision qty risk fee
+def Program.PlaceLayout.header : Venue.CashAccounts.Key →
+  Venue.CashAccounts.Key → Venue.CashAccounts.Key → UInt64 → UInt8 → Venue.Wire.Bytes :=
+fun margin financial signer id bump =>
+  [125, 151, 65, 43, 90, 207, 190, 104, 7, bump] ++ Venue.Governance.asBytes margin ++ Venue.Wire.encode 8 id.toNat ++
+      Venue.Governance.asBytes financial ++
+    Venue.Governance.asBytes signer
+def Program.PlaceLayout.intent : Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun msg =>
+  Program.MakerInitRule.part msg 28 32 ++ Program.MakerInitRule.part msg 61 7 ++ Program.MakerInitRule.part msg 8 20 ++
+      Program.MakerInitRule.part msg 76 8 ++
+    Program.MakerInitRule.part msg 124 (20 + Program.PlaceShape.rows msg * 44)
+def Program.PlaceLayout.balances : UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → Venue.Wire.Bytes :=
+fun gen revision qty risk fee =>
+  Venue.Wire.encode 8 gen.toNat ++ Venue.Wire.encode 8 revision.toNat ++ Venue.Wire.encode 8 qty.toNat ++
+            Venue.Wire.encode 8 risk.toNat ++
+          Venue.Wire.encode 8 qty.toNat ++
+        Venue.Wire.encode 8 risk.toNat ++
+      Venue.Wire.encode 8 fee.toNat ++
+    [1]
+def Program.PlaceLayout.placed : Venue.Wire.Bytes →
+  Venue.CashAccounts.Key →
+    Venue.CashAccounts.Key → Venue.CashAccounts.Key → UInt64 → UInt64 → UInt64 → UInt64 → UInt8 → Venue.Wire.Bytes :=
+fun msg margin financial signer id gen revision risk bump =>
+  Program.PlaceLayout.header margin financial signer id bump ++ Program.PlaceLayout.intent msg ++
+    Program.PlaceLayout.balances gen revision (Program.PlaceTerms.word msg 68) risk (Program.PlaceTerms.word msg 84)
+@Program.PlaceLayout.count : ∀ {msg : Venue.Wire.Bytes},
+  Program.PlaceTerms.Policy msg → 1 ≤ Program.PlaceShape.rows msg ∧ Program.PlaceShape.rows msg ≤ 3
+@Program.PlaceLayout.widthOf : ∀ {msg : Venue.Wire.Bytes} {packed : Bool},
+  Program.PlaceShape.Format msg packed →
+    ∀ (margin financial signer : Venue.CashAccounts.Key) (id gen revision risk : UInt64) (bump : UInt8),
+      List.length (Program.PlaceLayout.placed msg margin financial signer id gen revision risk bump) =
+        258 + Program.PlaceShape.rows msg * 44
+@Program.PlaceHeader.appendWord : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes} {n : Nat},
+  Program.FundChunk.Chunk s t p n xs →
+    ∀ (v : LeanSVM.Ptr),
+      UInt64.toNat p + n + 8 ≤ 2 ^ 64 →
+        ∃ u,
+          LeanSVM.storeU64 p (UInt64.ofNat n) v t = LeanSVM.SvmStep.ok () u ∧
+            Program.FundChunk.Chunk s u p (n + 8) (xs ++ Venue.Wire.encode 8 (UInt64.toNat v))
+@Program.PlaceHeader.build : ∀ {s : LeanSVM.SvmState} {p m f x : LeanSVM.Ptr}
+  {margin financial signer : Venue.CashAccounts.Key},
+  Program.OwnerImage.BytesAt s m (Venue.Governance.asBytes margin) →
+    Program.OwnerImage.BytesAt s f (Venue.Governance.asBytes financial) →
+      Program.OwnerImage.BytesAt s x (Venue.Governance.asBytes signer) →
+        UInt64.toNat m + 32 ≤ UInt64.toNat p →
+          UInt64.toNat f + 32 ≤ UInt64.toNat p →
+            UInt64.toNat x + 32 ≤ UInt64.toNat p →
+              UInt64.toNat p + 114 ≤ 2 ^ 64 →
+                ∀ (id : LeanSVM.Ptr) (bump : UInt8),
+                  ∃ t,
+                    Program.PlaceStore.header p m f x id bump s = LeanSVM.SvmStep.ok () t ∧
+                      Program.FundChunk.Chunk s t p 114 (Program.PlaceLayout.header margin financial signer id bump)
+Program.PlaceBalance.build : ∀ (s : LeanSVM.SvmState) (p gen rev qty risk fee : LeanSVM.Ptr),
+  UInt64.toNat p + 57 ≤ 2 ^ 64 →
+    ∃ t,
+      Program.PlaceStore.balance p gen rev qty risk fee s = LeanSVM.SvmStep.ok () t ∧
+        Program.FundChunk.Chunk s t p 57 (Program.PlaceLayout.balances gen rev qty risk fee)
+@Program.PlaceIntent.build : ∀ {s : LeanSVM.SvmState} {p ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {packed : Bool},
+  Program.OwnerImage.BytesAt s ix msg →
+    Program.PlaceShape.Format msg packed →
+      UInt64.toNat p + 87 + Program.PlaceShape.rows msg * 44 ≤ UInt64.toNat ix →
+        ∃ t,
+          Program.PlaceStore.intent p ix (UInt64.ofNat (Program.PlaceShape.rows msg)) s = LeanSVM.SvmStep.ok () t ∧
+            Program.FundChunk.Chunk s t p (87 + Program.PlaceShape.rows msg * 44) (Program.PlaceLayout.intent msg)
+structure Program.PlaceWritten.Sources (s : LeanSVM.SvmState) (p m f x ix : LeanSVM.Ptr)
+  (margin financial signer : Venue.CashAccounts.Key) (msg : Venue.Wire.Bytes) : Prop
+number of parameters: 10
+fields:
+  Program.PlaceWritten.Sources.marginBytes : Program.OwnerImage.BytesAt s m (Venue.Governance.asBytes margin)
+  Program.PlaceWritten.Sources.financialBytes : Program.OwnerImage.BytesAt s f (Venue.Governance.asBytes financial)
+  Program.PlaceWritten.Sources.signerBytes : Program.OwnerImage.BytesAt s x (Venue.Governance.asBytes signer)
+  Program.PlaceWritten.Sources.message : Program.OwnerImage.BytesAt s ix msg
+  Program.PlaceWritten.Sources.before : UInt64.toNat m + 32 ≤ UInt64.toNat p
+  Program.PlaceWritten.Sources.record : UInt64.toNat f + 32 ≤ UInt64.toNat p
+  Program.PlaceWritten.Sources.actor : UInt64.toNat x + 32 ≤ UInt64.toNat p
+  Program.PlaceWritten.Sources.after : UInt64.toNat p + 390 ≤ UInt64.toNat ix
+constructor:
+  Program.PlaceWritten.Sources.mk {s : LeanSVM.SvmState} {p m f x ix : LeanSVM.Ptr}
+    {margin financial signer : Venue.CashAccounts.Key} {msg : Venue.Wire.Bytes}
+    (marginBytes : Program.OwnerImage.BytesAt s m (Venue.Governance.asBytes margin))
+    (financialBytes : Program.OwnerImage.BytesAt s f (Venue.Governance.asBytes financial))
+    (signerBytes : Program.OwnerImage.BytesAt s x (Venue.Governance.asBytes signer))
+    (message : Program.OwnerImage.BytesAt s ix msg) (before : UInt64.toNat m + 32 ≤ UInt64.toNat p)
+    (record : UInt64.toNat f + 32 ≤ UInt64.toNat p) (actor : UInt64.toNat x + 32 ≤ UInt64.toNat p)
+    (after : UInt64.toNat p + 390 ≤ UInt64.toNat ix) :
+    Program.PlaceWritten.Sources s p m f x ix margin financial signer msg
+@Program.PlaceWritten.place : ∀ {s : LeanSVM.SvmState} {p m f x ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {packed : Bool},
+  Program.PlaceWritten.Sources s p m f x ix margin financial signer msg →
+    Program.PlaceShape.Format msg packed →
+      Program.PlaceTerms.Policy msg →
+        ∀ (id gen rev risk : LeanSVM.Ptr) (bump : UInt8),
+          ∃ t,
+            Program.PlaceStore.place p ix m f x id gen rev risk bump s = LeanSVM.SvmStep.ok () t ∧
+              Program.FundChunk.Chunk s t p (258 + Program.PlaceShape.rows msg * 44)
+                (Program.PlaceLayout.placed msg margin financial signer id gen rev risk bump)
+def Program.PlaceRow.save : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → Bool → LeanSVM.SolanaM Unit :=
+fun p ix margin financial signer id gen revision risk bump packed =>
+  have __do_jp := fun __r => Program.PlaceStore.place p ix margin financial signer id gen revision risk bump;
+  if packed = true then do
+    let __r ← LeanSVM.memset p 0 390
+    __do_jp __r
+  else __do_jp ()
+def Program.PlaceRow.mark : LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun page index active => do
+  let mask ← LeanSVM.loadU16 page 107
+  have bit : UInt64 := 1 <<< index
+  have out : UInt64 := if active = true then mask.toUInt64 ||| bit else mask.toUInt64 &&& (65535 ^^^ bit)
+  LeanSVM.storeU16 page 107 out.toUInt16
+Program.PlaceClear.clear : ∀ (p : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  p ≠ 0 →
+    UInt64.toNat p + 390 ≤ 2 ^ 64 →
+      ∃ t, LeanSVM.memset p 0 390 s = LeanSVM.SvmStep.ok () t ∧ Program.FundChunk.Chunk s t p 390 (List.replicate 390 0)
+@Program.PlaceClear.suffix : ∀ {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {n : Nat} {xs ys : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s p xs →
+    List.length xs = 390 →
+      Program.FundChunk.Chunk s t p n ys → n ≤ 390 → Program.FundChunk.Chunk s t p 390 (ys ++ List.drop n xs)
+@Program.PlaceClear.overlay : ∀ {s t u : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs ys : Venue.Wire.Bytes},
+  Program.FundChunk.Chunk s t p 390 xs → Program.FundChunk.Chunk t u p 390 ys → Program.FundChunk.Chunk s u p 390 ys
+def Program.PlaceSaved.stored : Bool → Venue.Wire.Bytes → Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun packed old data => data ++ List.drop (List.length data) (if packed = true then List.replicate 390 0 else old)
+@Program.PlaceSaved.keep : ∀ {s t : LeanSVM.SvmState} {p m f x ix : LeanSVM.Ptr} {msg old : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key},
+  Program.PlaceWritten.Sources s p m f x ix margin financial signer msg →
+    Program.FundChunk.Chunk s t p 390 old → Program.PlaceWritten.Sources t p m f x ix margin financial signer msg
+@Program.PlaceSaved.save : ∀ {s : LeanSVM.SvmState} {p m f x ix : LeanSVM.Ptr} {msg old : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {packed : Bool},
+  Program.PlaceWritten.Sources s p m f x ix margin financial signer msg →
+    Program.PlaceShape.Format msg packed →
+      Program.PlaceTerms.Policy msg →
+        Program.OwnerImage.BytesAt s p old →
+          List.length old = 390 →
+            ∀ (id gen rev risk : LeanSVM.Ptr) (bump : UInt8),
+              ∃ t,
+                Program.PlaceRow.save p ix m f x id gen rev risk bump packed s = LeanSVM.SvmStep.ok () t ∧
+                  Program.FundChunk.Chunk s t p 390
+                    (Program.PlaceSaved.stored packed old
+                      (Program.PlaceLayout.placed msg margin financial signer id gen rev risk bump))
+def Program.PlaceMask.setLive : UInt16 → LeanSVM.Ptr → Bool → UInt16 :=
+fun mask i active =>
+  have bit := 1 <<< i;
+  (if active = true then mask.toUInt64 ||| bit else mask.toUInt64 &&& (65535 ^^^ bit)).toUInt16
+Program.PlaceMask.bits : ∀ (mask : UInt16) (i : LeanSVM.Ptr) (active : Bool),
+  UInt64.toNat i < 16 →
+    ∀ (j : Nat),
+      j < 16 →
+        (Program.PlaceMask.setLive mask i active).toNat.testBit j =
+          if UInt64.toNat i = j then active else mask.toNat.testBit j
+@Program.PlaceMask.mark : ∀ {s : LeanSVM.SvmState} {page i : LeanSVM.Ptr} {data : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s page data →
+    109 ≤ List.length data →
+      UInt64.toNat i < 16 →
+        ∀ (active : Bool),
+          ∃ t next,
+            Program.PlaceRow.mark page i active s = LeanSVM.SvmStep.ok () t ∧
+              Program.FundChunk.Chunk s t (page + 107) 2 (Venue.Wire.encode 2 next.toNat) ∧
+                ∀ (j : Nat),
+                  j < 16 →
+                    next.toNat.testBit j = if UInt64.toNat i = j then active else (Venue.Wire.read data 107 2).testBit j
+def Program.RestingSignal.emit : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun row tail total => do
+  let p ← LeanSVM.stackAlloc 232
+  Program.Owner.seed p 0 (p + 16) 211
+  LeanSVM.storeU64 (p + 16) 0 15904780947223999841
+  LeanSVM.storeU8 (p + 16) 8 7
+  LeanSVM.memcpy (p + 16 + 9) (row + 10) 32
+  LeanSVM.memcpy (p + 16 + 41) (row + 50) 32
+  LeanSVM.memcpy (p + 16 + 73) (row + 42) 8
+  LeanSVM.memcpy (p + 16 + 81) (row + 148) 4
+  LeanSVM.memcpy (p + 16 + 85) (row + 82) 32
+  LeanSVM.memcpy (p + 16 + 117) (row + 152) 45
+  LeanSVM.memcpy (p + 16 + 162) tail 16
+  LeanSVM.memcpy (p + 16 + 178) (tail + 56) 1
+  LeanSVM.memcpy (p + 16 + 179) (tail + 32) 24
+  LeanSVM.storeU64 (p + 16) 203 total
+  LeanSVM.sysLogData p 1
+@[reducible] def Program.RestingPayload.tag : LeanSVM.Ptr :=
+15904780947223999841
+def Program.RestingPayload.terms : Venue.Wire.Bytes → Venue.Wire.Bytes :=
+fun data =>
+  Program.MakerInitRule.part data 10 32 ++ Program.MakerInitRule.part data 50 32 ++
+          Program.MakerInitRule.part data 42 8 ++
+        Program.MakerInitRule.part data 148 4 ++
+      Program.MakerInitRule.part data 82 32 ++
+    Program.MakerInitRule.part data 152 45
+def Program.RestingPayload.payload : Venue.Wire.Bytes → Nat → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun data j total =>
+  Venue.Wire.encode 8 (UInt64.toNat Program.RestingPayload.tag) ++ [7] ++ Program.RestingPayload.terms data ++
+          Program.MakerInitRule.part data j 16 ++
+        Program.MakerInitRule.part data (j + 56) 1 ++
+      Program.MakerInitRule.part data (j + 32) 24 ++
+    Venue.Wire.encode 8 (UInt64.toNat total)
+@Program.RestingPayload.size : ∀ {data : Venue.Wire.Bytes} {j : Nat},
+  197 ≤ List.length data →
+    j + 57 ≤ List.length data → ∀ (total : LeanSVM.Ptr), List.length (Program.RestingPayload.payload data j total) = 211
+def Program.RestingPayload.copyTerms : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p row => do
+  LeanSVM.memcpy (p + 16 + 9) (row + 10) 32
+  LeanSVM.memcpy (p + 16 + 41) (row + 50) 32
+  LeanSVM.memcpy (p + 16 + 73) (row + 42) 8
+  LeanSVM.memcpy (p + 16 + 81) (row + 148) 4
+  LeanSVM.memcpy (p + 16 + 85) (row + 82) 32
+  LeanSVM.memcpy (p + 16 + 117) (row + 152) 45
+@Program.RestingPayload.fields : ∀ {s t : LeanSVM.SvmState} {p row : LeanSVM.Ptr} {data : Venue.Wire.Bytes},
+  Program.FundBuffer.Prefix 232 s t p (Program.FundBuffer.headerBytes p 211 Program.RestingPayload.tag) 9 →
+    Program.FundBuffer.Source s row data →
+      197 ≤ List.length data →
+        ∃ u,
+          Program.RestingPayload.copyTerms p row t = LeanSVM.SvmStep.ok () u ∧
+            Program.FundBuffer.Prefix 232 s u p
+              (Program.FundBuffer.headerBytes p 211 Program.RestingPayload.tag ++ Program.RestingPayload.terms data) 162
+@Program.RestingEmitted.receipt : ∀ {s : LeanSVM.SvmState} {row : LeanSVM.Ptr} {data : Venue.Wire.Bytes} {j : Nat},
+  Program.FundBuffer.Source s row data →
+    197 ≤ List.length data →
+      j + 57 ≤ List.length data →
+        232 ≤ s.stackSp.toNat →
+          ∀ (total : LeanSVM.Ptr),
+            ∃ u,
+              Program.RestingSignal.emit row (row + UInt64.ofNat j) total s = LeanSVM.SvmStep.ok () u ∧
+                Program.GovernEmit.Emits s u (Program.RestingPayload.payload data j total)
+def Program.PlaceNotify.persist : LeanSVM.Ptr →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        LeanSVM.Ptr →
+          LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → Bool → LeanSVM.SolanaM Unit :=
+fun p ix margin financial signer id gen revision risk total bump packed => do
+  let __do_lift ← LeanSVM.loadU32 ix 140
+  have count : UInt64 := __do_lift.toUInt64
+  Program.PlaceRow.save p ix margin financial signer id gen revision risk bump packed
+  Program.RestingSignal.emit p (p + 201 + count * 44) total
+structure Program.PlaceReceipt.Result (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr) (data : Venue.Wire.Bytes) (j : Nat)
+  (total : LeanSVM.Ptr) : Prop
+number of parameters: 6
+fields:
+  Program.PlaceReceipt.Result.bytes : Program.OwnerImage.BytesAt t p data
+  Program.PlaceReceipt.Result.kept : ∀ (z : UInt64),
+      s.stackSp.toNat ≤ z.toNat → ¬LeanSVM.Verify.inSpanNat p 390 z → t.mem z = s.mem z
+  Program.PlaceReceipt.Result.trace : Program.OwnerEvents.traceOf t =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.RestingPayload.payload data j total])
+constructor:
+  Program.PlaceReceipt.Result.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr} {data : Venue.Wire.Bytes} {j : Nat}
+    {total : LeanSVM.Ptr} (bytes : Program.OwnerImage.BytesAt t p data)
+    (kept : ∀ (z : UInt64), s.stackSp.toNat ≤ z.toNat → ¬LeanSVM.Verify.inSpanNat p 390 z → t.mem z = s.mem z)
+    (trace :
+      Program.OwnerEvents.traceOf t =
+        Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s [Program.RestingPayload.payload data j total])) :
+    Program.PlaceReceipt.Result s t p data j total
+@Program.PlaceReceipt.complete : ∀ {s : LeanSVM.SvmState} {p m f x ix : LeanSVM.Ptr} {msg old : Venue.Wire.Bytes}
+  {margin financial signer : Venue.CashAccounts.Key} {packed : Bool},
+  Program.PlaceWritten.Sources s p m f x ix margin financial signer msg →
+    Program.PlaceShape.Format msg packed →
+      Program.PlaceTerms.Policy msg →
+        Program.OwnerImage.BytesAt s p old →
+          List.length old = 390 →
+            s.stackSp.toNat ≤ UInt64.toNat p →
+              232 ≤ s.stackSp.toNat →
+                ∀ (id gen rev risk total : LeanSVM.Ptr) (bump : UInt8),
+                  ∃ t,
+                    Program.PlaceNotify.persist p ix m f x id gen rev risk total bump packed s =
+                        LeanSVM.SvmStep.ok () t ∧
+                      Program.PlaceReceipt.Result s t p
+                        (Program.PlaceSaved.stored packed old
+                          (Program.PlaceLayout.placed msg margin financial signer id gen rev risk bump))
+                        (201 + Program.PlaceShape.rows msg * 44) total

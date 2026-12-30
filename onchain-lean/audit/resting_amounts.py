@@ -13,7 +13,7 @@ import struct
 import subprocess
 import tempfile
 
-from route_inputs import compare_routes
+from route_inputs import compare_records, compare_routes
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -199,3 +199,4 @@ def compare():
 if __name__ == "__main__":
     compare()
     compare_terms()
+    compare_records(output)

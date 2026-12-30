@@ -724,7 +724,12 @@ run_cmd do
             `RestingRows,
             `PlaceWire,`PlaceShape,`PlaceDecode,
             `PlaceTerms,`RouteCheck,`RouteRule,
-            `RouteIdentity,`RouteTime,`RouteAccepted].contains mod do continue
+            `RouteIdentity,`RouteTime,`RouteAccepted,
+            `PlaceStore,`PlaceLayout,`PlaceHeader,
+            `PlaceBalance,`PlaceIntent,`PlaceWritten,
+            `PlaceRow,`PlaceClear,`PlaceSaved,
+            `PlaceMask,`RestingSignal,`RestingPayload,
+            `RestingEmitted,`PlaceNotify,`PlaceReceipt].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4339,5 +4344,14 @@ run_cmd do
       ``Program.RouteTime.current,``Program.RouteTime.recent,
       ``Program.RouteTime.window,``Program.RouteAccepted.verify,
       ``Program.RouteAccepted.part,``Program.RouteAccepted.placement,
-      ``Program.RouteAccepted.termsAndRoute] do
+      ``Program.RouteAccepted.termsAndRoute,
+      ``Program.PlaceLayout.count,``Program.PlaceLayout.widthOf,
+      ``Program.PlaceHeader.appendWord,``Program.PlaceHeader.build,
+      ``Program.PlaceBalance.build,``Program.PlaceIntent.build,
+      ``Program.PlaceWritten.place,``Program.PlaceClear.clear,
+      ``Program.PlaceClear.suffix,``Program.PlaceClear.overlay,
+      ``Program.PlaceSaved.keep,``Program.PlaceSaved.save,
+      ``Program.PlaceMask.bits,``Program.PlaceMask.mark,
+      ``Program.RestingPayload.size,``Program.RestingPayload.fields,
+      ``Program.RestingEmitted.receipt,``Program.PlaceReceipt.complete] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

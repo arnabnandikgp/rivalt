@@ -1,4 +1,5 @@
 """Generate independent, unsigned schema-7 placement and order guard controls."""
+from base64 import b64encode
 from collections import Counter
 from hashlib import sha256
 from itertools import product
@@ -114,3 +115,51 @@ def compare_routes(exe, output):
                 raise ValueError(f"{label} {row[:28]} ... {row[-70:]}, expected {expected}, got {got}")
         print(label, len(inputs), "unsigned placement controls",
               dict(Counter(x.split()[0] for x in answers)))
+
+
+def compare_records(output):
+    # Only the projection consumed by the writer is assumed. Sibling bytes
+    # are deliberately distinct, without presupposing a valid bank.
+    cases, expected = [], []
+    margin, financial, signer = (bytes([x])*32 for x in (33, 67, 123))
+    tag = sha256(b"account:RestingOrder").digest()[:8]
+    event_tag = sha256(b"event:RestingOrderChanged").digest()[:8]
+    for packed, n, old_live in product((0, 1), range(1, 4), (False, True)):
+        for index in range(16 if packed else 1):
+            size = 6349 if packed else 390
+            old = bytearray((37*i+index+8) % 256 for i in range(size))
+            pos = 109+index*390 if packed else 0
+            flag = 1 << index
+            mask = 65535 if old_live else 65535-flag
+            if packed:
+                struct.pack_into("<H", old, 107, mask)
+            qty, fee, risk, gen, ident = min(n, 2), 1, 13, 5, 64+index
+            bump, rev, total = 224, (MAX if old_live else 1), 26
+            _, _, msg, result, _ = controls(packed, n=n, qty=qty, generation=gen, signed_gen=gen,
+                                            revision=rev-1, ident=ident, trigger=2, price=123)
+            assert result.startswith("ok")
+            body = margin + financial + signer + b"L"*16
+            end = b"R"*16 + msg
+            cases.append(" ".join(map(str, [packed, index, ident, gen, rev, risk, total, bump,
+                                             *(body + old + end)])))
+            terms = struct.pack("<????QBQ3Q", True, True, True, False, 100000000, 2, 123,
+                                201, 4001, 601)
+            candidates = b"".join(struct.pack("<I5Q", k+10, 1, 2, 3, 4, int(k < 2)) for k in range(n))
+            row = (tag + struct.pack("<BB32sQ32s32s32sHI", 7, bump, margin, ident, financial, signer,
+                                     GENESIS, SIGNATURE, 123) + terms + struct.pack("<I", n)
+                   + candidates + struct.pack("<7QB", gen, rev, qty, risk, qty, risk, fee, 1))
+            assert len(row) == 258 + 44*n
+            if packed:
+                struct.pack_into("<H", old, 107, mask | flag)
+                row = row.ljust(390, bytes(1))
+            old[pos:pos+len(row)] = row
+            event = (event_tag + struct.pack("<B32s32sQI32s", 7, margin, financial, ident, 123, signer)
+                     + terms + struct.pack("<QQB4Q", gen, rev, 1, qty, risk, fee, total))
+            assert len(event) == 211
+            expected.extend([b64encode(body + old + end).decode(), "Program data: " + b64encode(event).decode()])
+    lean = output(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
+                   Path(__file__).with_name("PlacedRecords.lean")], "\n".join(cases) + "\n")
+    for i, (want, got) in enumerate(zip(expected, lean, strict=True)):
+        if want != got:
+            raise ValueError(f"placement record {i//2} {'event' if i%2 else 'bytes'} mismatch")
+    print(len(cases), "unsigned placement row and event images")
