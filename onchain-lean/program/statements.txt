@@ -69453,3 +69453,982 @@ fun s p xs len e keys x =>
         Program.MakerWire.row post p xs 2 = Program.MakerWire.row s p xs 2 ∧
           Venue.CashWire.word (Program.MakerWire.row post p xs 3) 122 =
             Venue.CashWire.word (Program.MakerWire.row post p xs 2) 158
+def Program.FirmEnrollRoute.front : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g o q a b pid => do
+  LeanSVM.requireSigner g
+  LeanSVM.requireSigner o
+  LeanSVM.requireWritable o LeanSVM.Err.missingRequiredSignature
+  Program.FirmPublish.header q pid 42 2919256642952701741
+  Program.FirmPublish.headers a b pid
+def Program.FirmEnrollRoute.fresh : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun o c y => do
+  LeanSVM.requireNonDup o
+  LeanSVM.requireNonDup c
+  LeanSVM.requireNonDup y
+  LeanSVM.CPI.checkSystemProg y
+  let __do_lift ← LeanSVM.AccountView.isExecutable y
+  Program.Owner.check __do_lift
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr c) (LeanSVM.AccountView.keyPtr y)
+  let __do_lift ← LeanSVM.AccountView.lamports c
+  Program.Owner.check (__do_lift == 0)
+  let __do_lift ← LeanSVM.AccountView.dataLen c
+  Program.Owner.check (__do_lift == 0)
+  let __do_lift ← LeanSVM.AccountView.isExecutable c
+  Program.Owner.check !__do_lift
+def Program.FirmEnrollRoute.seed : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun b => do
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU32 buf 145 1836214630
+  Program.Owner.seed buf 0 (buf + 145) 4
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr b) 32
+  pure buf
+def Program.FirmEnrollRoute.pay : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun o b c y pid => do
+  Program.FirmEnrollRoute.fresh o c y
+  let buf ← Program.FirmEnrollRoute.seed b
+  let k ← Program.MakerInit.derive c pid buf 2
+  Program.Create.invoke o c y pid 1750 buf
+  pure k
+def Program.FirmEnrollRoute.init : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun o b c k => do
+  Program.Create.init c 7506186881220176892 k
+  LeanSVM.memcpy (Program.MakerDynamic.data c + 10) (Program.MakerDynamic.name b) 32
+  LeanSVM.memcpy (Program.MakerDynamic.data c + 42) (Program.MakerDynamic.name o) 32
+def Program.FirmEnrollRoute.after : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g o q a b pid count => do
+  Program.FirmEnroll.protocol g q pid
+  Program.FirmPermit.identity o a b pid
+  LeanSVM.SolanaM.require (count == 7) 6000
+def Program.FirmEnrollRoute.update : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b c ix len => do
+  let __do_lift ← LeanSVM.loadU64 (Program.MakerDynamic.data b) 158
+  Program.FirmInstall.replace (Program.MakerDynamic.data c) (ix + 8) (len - 8) 0 __do_lift
+@[reducible] def Program.FirmEnrollRoute.gate : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs =>
+  Program.FirmEnrollRoute.front (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+    (Program.OwnerPair.program p xs len)
+@[reducible] def Program.FirmEnrollRoute.openBook : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM UInt8 :=
+fun p len xs =>
+  Program.FirmEnrollRoute.pay (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 4)
+    (LeanSVM.Verify.accPtr p xs 5) (LeanSVM.Verify.accPtr p xs 6) (Program.OwnerPair.program p xs len)
+@[reducible] def Program.FirmEnrollRoute.start : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → UInt8 → LeanSVM.SolanaM Unit :=
+fun p xs =>
+  Program.FirmEnrollRoute.init (LeanSVM.Verify.accPtr p xs 1) (LeanSVM.Verify.accPtr p xs 4)
+    (LeanSVM.Verify.accPtr p xs 5)
+@[reducible] def Program.FirmEnrollRoute.verify : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs =>
+  Program.FirmEnrollRoute.after (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (LeanSVM.Verify.accPtr p xs 2) (LeanSVM.Verify.accPtr p xs 3) (LeanSVM.Verify.accPtr p xs 4)
+    (Program.OwnerPair.program p xs len) (UInt64.ofNat xs.length)
+@[reducible] def Program.FirmEnrollRoute.write : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs =>
+  Program.FirmEnrollRoute.update (LeanSVM.Verify.accPtr p xs 4) (LeanSVM.Verify.accPtr p xs 5)
+    (Program.OwnerPair.message p xs) len
+def Program.FirmEnrollRoute.run : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SolanaM Unit :=
+fun p len xs => do
+  Program.FirmEnrollRoute.gate p len xs
+  let k ← Program.FirmEnrollRoute.openBook p len xs
+  Program.FirmEnrollRoute.start p xs k
+  Program.FirmEnrollRoute.verify p len xs
+  Program.FirmEnrollRoute.write p len xs
+def Program.FirmEnrollRoute.Select : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s p len xs =>
+  8 ≤ UInt64.toNat len ∧ List.take 8 (Program.BankWire.message s p xs len) = Program.FirmWriteRule.enrollTag
+@Program.FirmEnrollRoute.small : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 7 → Program.FirmEnroll.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.FirmEnrollRoute.route : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    7 ≤ xs.length →
+      Program.FirmEnroll.entry p s =
+        (LeanSVM.SolanaM.require (decide (len ≥ 8)) LeanSVM.Err.invalidInstructionData >>= fun __r => do
+            let __do_lift ← LeanSVM.loadU64 (Program.OwnerPair.message p xs)
+            Program.Owner.check (__do_lift == 6791066529911954563)
+            Program.FirmEnrollRoute.run p len xs)
+          s
+@Program.FirmEnrollRoute.select : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      8 ≤ UInt64.toNat len →
+        (s.readU64 (Program.OwnerPair.message p xs) = 6791066529911954563 ↔
+          List.take 8 (Program.BankWire.message s p xs len) = Program.FirmWriteRule.enrollTag)
+@Program.FirmEnrollRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      7 ≤ xs.length →
+        Program.FirmEnrollRoute.Select s p len xs →
+          Program.FirmEnroll.entry p s = Program.FirmEnrollRoute.run p len xs s
+@Program.FirmEnrollRoute.wrong : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      7 ≤ xs.length →
+        ¬Program.FirmEnrollRoute.Select s p len xs → ∃ c, Program.FirmEnroll.entry p s = LeanSVM.SvmStep.err c s
+def Program.FirmEnrollPay.argsOf : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s b =>
+  have buf := Program.BankSetupSearch.base s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have u := Program.OwnerScratch.pair (t.writeU32 (buf + 145) 1836214630) buf 0 (buf + 145) 4;
+  Program.OwnerScratch.pair u buf 16 (Program.MakerDynamic.name b) 32
+@Program.FirmEnrollPay.scratch : ∀ {s : LeanSVM.SvmState},
+  160 ≤ s.stackSp.toNat → ∀ (b : LeanSVM.Ptr), Program.BankSetupSearch.Scratch s (Program.FirmEnrollPay.argsOf s b)
+def Program.FirmEnrollPay.Open : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → Prop :=
+fun s t o b c y pid k =>
+  Program.FirmEnrollRoute.fresh o c y s = LeanSVM.SvmStep.ok () s ∧
+    ∃ u,
+      Program.MakerInit.derive c pid (Program.BankSetupSearch.base s) 2 (Program.FirmEnrollPay.argsOf s b) =
+          LeanSVM.SvmStep.ok k u ∧
+        Program.Create.invoke o c y pid 1750 (Program.BankSetupSearch.base s) u = LeanSVM.SvmStep.ok () t
+@Program.FirmEnrollPay.stationary : ∀ {s t : LeanSVM.SvmState} {o c y : LeanSVM.Ptr},
+  Program.FirmEnrollRoute.fresh o c y s = LeanSVM.SvmStep.ok () t → t = s
+@Program.FirmEnrollPay.paid : ∀ {s t : LeanSVM.SvmState} {o b c y pid : LeanSVM.Ptr} {bump : UInt8},
+  Program.FirmEnrollRoute.pay o b c y pid s = LeanSVM.SvmStep.ok bump t ↔
+    Program.FirmEnrollPay.Open s t o b c y pid bump
+def Program.FirmEnrollOpen.Credit : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Prop :=
+fun s o b c y pid book =>
+  ∀ (k : UInt8) (u : LeanSVM.SvmState),
+    Program.MakerInit.derive c pid (Program.BankSetupSearch.base s) 2 (Program.FirmEnrollPay.argsOf s b) =
+        LeanSVM.SvmStep.ok k u →
+      ∀ (w : LeanSVM.SvmState) (buf amount : LeanSVM.Ptr),
+        Program.CreateInvoke.Prepared u w o c y pid 1750 buf amount →
+          ∀ (t : LeanSVM.SvmState),
+            LeanSVM.sysInvokeSignedC buf (buf + 72) 2 (Program.BankSetupSearch.base s + 96) 1 w =
+                LeanSVM.SvmStep.ok 0 t →
+              book.account.writable = true
+@Program.FirmEnrollOpen.checked : ∀ {s : LeanSVM.SvmState} {o c y : LeanSVM.Ptr} {owner book sys : Venue.CashWire.Raw},
+  Program.CreateFresh.Linked s o c y owner book sys 0 →
+    owner.signer = true →
+      owner.account.writable = true →
+        (Program.Create.fresh o c y s = LeanSVM.SvmStep.ok () s ↔
+          Program.FirmEnrollRoute.fresh o c y s = LeanSVM.SvmStep.ok () s ∧ book.account.writable = true)
+@Program.FirmEnrollOpen.opened : ∀ {s t : LeanSVM.SvmState} {o b c y pid : LeanSVM.Ptr}
+  {owner book sys : Venue.CashWire.Raw} {bump : UInt8},
+  Program.CreateFresh.Linked s o c y owner book sys 0 →
+    owner.signer = true →
+      owner.account.writable = true →
+        Program.FirmEnrollOpen.Credit s o b c y pid book →
+          (Program.FirmEnrollRoute.pay o b c y pid s = LeanSVM.SvmStep.ok bump t ↔
+            Program.CreateSingle.Opened s (Program.FirmEnrollPay.argsOf s b) t o c y pid
+              (Program.BankSetupSearch.base s) 2 1750 bump)
+def Program.FirmEnrollOpen.runtime : LeanSVM.SvmState →
+  Venue.Governance.Env → (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → Program.FirmWriteRule.Runtime :=
+fun s env address =>
+  { env := { clearing := env.runtime.clearing, address := address, slot := s.slot, time := s.unixTimestamp },
+    find := env.derive, rate := s.rent.lamportsPerByteYear.toNat }
+Program.FirmEnrollOpen.price : ∀ (s : LeanSVM.SvmState) (env : Venue.Governance.Env)
+  (address : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key),
+  Program.CreateBank.cost s 1750 = Program.FirmWriteRule.rent (Program.FirmEnrollOpen.runtime s env address)
+@[reducible] def Program.FirmEnrollBank.dest : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 5
+@[reducible] def Program.FirmEnrollBank.payer : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 1
+@[reducible] def Program.FirmEnrollBank.lane : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 4
+@[reducible] def Program.FirmEnrollBank.system : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => LeanSVM.Verify.accPtr p xs 6
+@[reducible] def Program.FirmEnrollBank.program : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → UInt64 → LeanSVM.Ptr :=
+Program.OwnerPair.program
+@[reducible] def Program.FirmEnrollBank.rt : LeanSVM.SvmState →
+  Venue.Governance.Env → (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → Program.FirmWriteRule.Runtime :=
+Program.FirmEnrollOpen.runtime
+@[reducible] def Program.FirmEnrollBank.allocating : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → UInt8 → Prop :=
+fun s t p xs len k =>
+  Program.CreateSingle.Opened s (Program.FirmEnrollPay.argsOf s (Program.FirmEnrollBank.lane p xs)) t
+    (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs) (Program.FirmEnrollBank.system p xs)
+    (Program.FirmEnrollBank.program p xs len) (Program.BankSetupSearch.base s) 2 1750 k
+@[reducible] def Program.FirmEnrollBank.acct : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Venue.CashWire.Raw :=
+fun s p xs =>
+  [Program.MakerWire.row s p xs 0, Program.MakerWire.row s p xs 1, Program.MakerWire.row s p xs 2,
+    Program.MakerWire.row s p xs 3, Program.MakerWire.row s p xs 4, Program.MakerWire.row s p xs 5,
+    Program.MakerWire.row s p xs 6]
+@[reducible] def Program.FirmEnrollBank.balances : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Nat :=
+fun s p xs =>
+  [Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 0),
+    Program.CreateBank.funds s (Program.FirmEnrollBank.payer p xs),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 2),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 3),
+    Program.CreateBank.funds s (Program.FirmEnrollBank.lane p xs),
+    Program.CreateBank.funds s (Program.FirmEnrollBank.dest p xs),
+    Program.CreateBank.funds s (Program.FirmEnrollBank.system p xs)]
+@[reducible] def Program.FirmEnrollBank.request : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Venue.Governance.Env → (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → Option UInt8 :=
+fun s p xs env addr =>
+  Program.FirmWriteRule.prepare (Program.FirmEnrollBank.rt s env addr) (Program.FirmEnrollBank.acct s p xs)
+    (Program.FirmEnrollBank.balances s p xs)
+def Program.FirmEnrollBank.Front : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.FirmRule.Env → Prop :=
+fun s p xs e =>
+  (Program.MakerWire.row s p xs 0).signer = true ∧
+    (Program.MakerWire.row s p xs 1).signer = true ∧
+      (Program.MakerWire.row s p xs 1).account.writable = true ∧
+        Program.FirmWriteRule.record e (Program.MakerWire.row s p xs 2) 42 Program.FirmWriteRule.cfgTag = true ∧
+          Program.FirmWriteRule.records e (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 4) = true
+structure Program.FirmEnrollBank.Context (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (env : Venue.Governance.Env)
+  (addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 7
+fields:
+  Program.FirmEnrollBank.Context.input : Program.BankObserved.Input s p xs len
+  Program.FirmEnrollBank.Context.serial : Program.BankAlias.Canonical xs keys
+  Program.FirmEnrollBank.Context.distinct : Program.BankAlias.Distinct keys xs.length
+  Program.FirmEnrollBank.Context.pid : Program.BankWire.program s p xs len = env.runtime.clearing
+  Program.FirmEnrollBank.Context.lookup : 7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.BankSetupMap.Service s (Program.FirmEnrollPay.argsOf s (Program.FirmEnrollBank.lane p xs))
+          (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs) (Program.FirmEnrollBank.system p xs)
+          (Program.FirmEnrollBank.program p xs len) 2 1750 env (Program.MakerWire.row s p xs 1)
+          (Program.MakerWire.row s p xs 5) (Program.MakerWire.row s p xs 6)
+          (Program.FirmWriteRule.firmSeeds (Program.MakerWire.row s p xs 4))
+  Program.FirmEnrollBank.Context.credit : 7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollOpen.Credit s (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.lane p xs)
+          (Program.FirmEnrollBank.dest p xs) (Program.FirmEnrollBank.system p xs)
+          (Program.FirmEnrollBank.program p xs len) (Program.MakerWire.row s p xs 5)
+  Program.FirmEnrollBank.Context.call : 7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        ∀ (t : LeanSVM.SvmState) (k : UInt8),
+          Program.FirmEnrollBank.allocating s t p xs len k →
+            Program.BankSetupMap.Call s t (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs) 1750 ∧
+              328 < t.stackSp.toNat ∧ t.stackSp.toNat % 8 = 0 ∧ t.slot = s.slot ∧ t.unixTimestamp = s.unixTimestamp
+  Program.FirmEnrollBank.Context.protocol : 7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        ∀ (t : LeanSVM.SvmState) (k : UInt8) (u : LeanSVM.SvmState),
+          Program.FirmEnrollBank.allocating s t p xs len k →
+            Program.FirmEnrollRoute.start p xs k t = LeanSVM.SvmStep.ok () u →
+              Program.GovernLookup.protocolResult u (LeanSVM.Verify.accPtr p xs 2)
+                  (Program.FirmEnrollBank.program p xs len) =
+                addr [[99, 102, 103], [Venue.CashWire.byte (Program.MakerWire.row s p xs 2) 9]]
+  Program.FirmEnrollBank.Context.role : 7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        ∀ (t : LeanSVM.SvmState) (k : UInt8) (u v : LeanSVM.SvmState),
+          Program.FirmEnrollBank.allocating s t p xs len k →
+            Program.FirmEnrollRoute.start p xs k t = LeanSVM.SvmStep.ok () u →
+              Program.FirmEnroll.protocol (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 2)
+                    (Program.FirmEnrollBank.program p xs len) u =
+                  LeanSVM.SvmStep.ok () v →
+                Program.FirmPermit.Service v (Program.FirmEnrollBank.payer p xs) (LeanSVM.Verify.accPtr p xs 3)
+                  (Program.FirmEnrollBank.lane p xs) (Program.FirmEnrollBank.program p xs len)
+                  (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 4)
+                  (Program.FirmEnrollBank.rt s env addr).env
+constructor:
+  Program.FirmEnrollBank.Context.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {env : Venue.Governance.Env}
+    {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {keys : Nat → Venue.CashAccounts.Key}
+    (input : Program.BankObserved.Input s p xs len) (serial : Program.BankAlias.Canonical xs keys)
+    (distinct : Program.BankAlias.Distinct keys xs.length)
+    (pid : Program.BankWire.program s p xs len = env.runtime.clearing)
+    (lookup :
+      7 ≤ xs.length →
+        Program.FirmEnrollRoute.Select s p len xs →
+          Program.BankSetupMap.Service s (Program.FirmEnrollPay.argsOf s (Program.FirmEnrollBank.lane p xs))
+            (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs) (Program.FirmEnrollBank.system p xs)
+            (Program.FirmEnrollBank.program p xs len) 2 1750 env (Program.MakerWire.row s p xs 1)
+            (Program.MakerWire.row s p xs 5) (Program.MakerWire.row s p xs 6)
+            (Program.FirmWriteRule.firmSeeds (Program.MakerWire.row s p xs 4)))
+    (credit :
+      7 ≤ xs.length →
+        Program.FirmEnrollRoute.Select s p len xs →
+          Program.FirmEnrollOpen.Credit s (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.lane p xs)
+            (Program.FirmEnrollBank.dest p xs) (Program.FirmEnrollBank.system p xs)
+            (Program.FirmEnrollBank.program p xs len) (Program.MakerWire.row s p xs 5))
+    (call :
+      7 ≤ xs.length →
+        Program.FirmEnrollRoute.Select s p len xs →
+          ∀ (t : LeanSVM.SvmState) (k : UInt8),
+            Program.FirmEnrollBank.allocating s t p xs len k →
+              Program.BankSetupMap.Call s t (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs)
+                  1750 ∧
+                328 < t.stackSp.toNat ∧ t.stackSp.toNat % 8 = 0 ∧ t.slot = s.slot ∧ t.unixTimestamp = s.unixTimestamp)
+    (protocol :
+      7 ≤ xs.length →
+        Program.FirmEnrollRoute.Select s p len xs →
+          ∀ (t : LeanSVM.SvmState) (k : UInt8) (u : LeanSVM.SvmState),
+            Program.FirmEnrollBank.allocating s t p xs len k →
+              Program.FirmEnrollRoute.start p xs k t = LeanSVM.SvmStep.ok () u →
+                Program.GovernLookup.protocolResult u (LeanSVM.Verify.accPtr p xs 2)
+                    (Program.FirmEnrollBank.program p xs len) =
+                  addr [[99, 102, 103], [Venue.CashWire.byte (Program.MakerWire.row s p xs 2) 9]])
+    (role :
+      7 ≤ xs.length →
+        Program.FirmEnrollRoute.Select s p len xs →
+          ∀ (t : LeanSVM.SvmState) (k : UInt8) (u v : LeanSVM.SvmState),
+            Program.FirmEnrollBank.allocating s t p xs len k →
+              Program.FirmEnrollRoute.start p xs k t = LeanSVM.SvmStep.ok () u →
+                Program.FirmEnroll.protocol (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 2)
+                      (Program.FirmEnrollBank.program p xs len) u =
+                    LeanSVM.SvmStep.ok () v →
+                  Program.FirmPermit.Service v (Program.FirmEnrollBank.payer p xs) (LeanSVM.Verify.accPtr p xs 3)
+                    (Program.FirmEnrollBank.lane p xs) (Program.FirmEnrollBank.program p xs len)
+                    (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 4)
+                    (Program.FirmEnrollBank.rt s env addr).env) :
+    Program.FirmEnrollBank.Context s p xs len env addr keys
+@Program.FirmEnrollBank.table : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys → Program.BankTable.Table s p xs len
+@Program.FirmEnrollBank.image : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    ∀ {i : Nat},
+      i < xs.length → Program.MakerHeader.Image s (LeanSVM.Verify.accPtr p xs i) (Program.MakerWire.row s p xs i)
+@Program.FirmEnrollBank.linked : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.CreateFresh.Linked s (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs)
+        (Program.FirmEnrollBank.system p xs) (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 5)
+        (Program.MakerWire.row s p xs 6) (Program.BankTable.descriptor xs 5).lamports
+@Program.FirmEnrollFront.cfgRecord : ∀ {s : LeanSVM.SvmState} {q pid : LeanSVM.Ptr} {cfg : Venue.CashWire.Raw}
+  {e : Program.FirmRule.Env},
+  Program.MakerHeader.Image s q cfg →
+    Program.Address.Stored s pid e.clearing →
+      ∀ (t : LeanSVM.SvmState),
+        Program.FirmPublish.header q pid 42 2919256642952701741 s = LeanSVM.SvmStep.ok () t ↔
+          Program.FirmWriteRule.record e cfg 42 Program.FirmWriteRule.cfgTag = true ∧ t = s
+@Program.FirmEnrollFront.check : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      ∀ (t : LeanSVM.SvmState),
+        Program.FirmEnrollRoute.gate p len xs s = LeanSVM.SvmStep.ok () t ↔
+          Program.FirmEnrollBank.Front s p xs (Program.FirmEnrollBank.rt s env addr).env ∧ t = s
+@Program.FirmEnrollFront.balance : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.CreateBank.funds s (Program.FirmEnrollBank.dest p xs) = (Program.BankTable.descriptor xs 5).lamports.toNat
+@Program.FirmEnrollFront.free : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.openBook p len xs s = LeanSVM.SvmStep.ok bump t →
+        (Program.BankTable.descriptor xs 5).lamports = 0
+@[reducible] def Program.FirmEnrollRequest.Ready : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.Governance.Env → UInt8 → Prop :=
+fun s p xs env k =>
+  Program.CreateFresh.Ready (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 5)
+      (Program.MakerWire.row s p xs 6) 0 ∧
+    env.derive (Program.FirmWriteRule.firmSeeds (Program.MakerWire.row s p xs 4)) =
+      some ((Program.MakerWire.row s p xs 5).account.key, k)
+@[reducible] def Program.FirmEnrollRequest.Budget : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s p xs => Program.CreateBank.cost s 1750 ≤ Program.CreateBank.funds s (Program.FirmEnrollBank.payer p xs)
+@Program.FirmEnrollRequest.prepare : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      (Program.FirmEnrollBank.request s p xs env addr = some bump ↔
+        Program.FirmEnrollBank.Front s p xs (Program.FirmEnrollBank.rt s env addr).env ∧
+          (Program.BankTable.descriptor xs 5).lamports = 0 ∧ Program.FirmEnrollRequest.Ready s p xs env bump)
+@Program.FirmEnrollRequest.mapping : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        (Program.BankTable.descriptor xs 5).lamports = 0 →
+          Program.CreateSingle.Mapping s (Program.FirmEnrollPay.argsOf s (Program.FirmEnrollBank.lane p xs))
+            (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs) (Program.FirmEnrollBank.system p xs)
+            (Program.FirmEnrollBank.program p xs len) (Program.BankSetupSearch.base s) 2 1750 env
+            (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 5) (Program.MakerWire.row s p xs 6)
+            (Program.FirmWriteRule.firmSeeds (Program.MakerWire.row s p xs 4))
+@Program.FirmEnrollRequest.payment : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollBank.Front s p xs (Program.FirmEnrollBank.rt s env addr).env →
+          (Program.BankTable.descriptor xs 5).lamports = 0 →
+            (Program.FirmEnrollRoute.openBook p len xs s = LeanSVM.SvmStep.ok bump t ↔
+              Program.FirmEnrollBank.allocating s t p xs len bump)
+@Program.FirmEnrollRequest.execute : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        ((Program.FirmEnrollRoute.gate p len xs s = LeanSVM.SvmStep.ok () s ∧
+            ∃ t, Program.FirmEnrollRoute.openBook p len xs s = LeanSVM.SvmStep.ok bump t) ↔
+          Program.FirmEnrollBank.request s p xs env addr = some bump ∧ Program.FirmEnrollRequest.Budget s p xs)
+@Program.FirmEnrollBlank.initialized : ∀ {t : LeanSVM.SvmState} {o b c : LeanSVM.Ptr} {owner cap : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt t (Program.MakerDynamic.data c) (Venue.Creation.zeros 1750) →
+    Program.Address.Stored t (Program.MakerDynamic.name o) owner.account.key →
+      Program.Address.Stored t (Program.MakerDynamic.name b) cap.account.key →
+        UInt64.toNat (Program.MakerDynamic.name o) + 32 ≤ UInt64.toNat (Program.MakerDynamic.data c) →
+          UInt64.toNat (Program.MakerDynamic.name b) + 32 ≤ UInt64.toNat (Program.MakerDynamic.data c) →
+            ∀ (e : Program.FirmRule.Env) (book : Venue.CashWire.Raw) (k : UInt8),
+              ∃ u,
+                Program.FirmEnrollRoute.init o b c k t = LeanSVM.SvmStep.ok () u ∧
+                  Program.FundChunk.Chunk t u (Program.MakerDynamic.data c) 1750
+                    (Program.FirmWriteRule.blank e owner cap book k).data
+Program.FirmEnrollBlank.emptySize : ∀ (e : Program.FirmRule.Env) (owner cap book : Venue.CashWire.Raw) (k : UInt8),
+  Program.FirmDecode.size (List.drop 187 (Program.FirmWriteRule.blank e owner cap book k).data) = 27
+structure Program.FirmEnrollScope.Scope (s t : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) : Prop
+number of parameters: 4
+fields:
+  Program.FirmEnrollScope.Scope.stack : t.stackSp.toNat ≤ s.stackSp.toNat
+  Program.FirmEnrollScope.Scope.keep : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        Program.BankSetupMap.Outside (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs) 1750 j →
+          t.mem j = s.mem j
+constructor:
+  Program.FirmEnrollScope.Scope.mk {s t : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} (stack : t.stackSp.toNat ≤ s.stackSp.toNat)
+    (keep :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          Program.BankSetupMap.Outside (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs) 1750 j →
+            t.mem j = s.mem j) :
+    Program.FirmEnrollScope.Scope s t p xs
+@Program.FirmEnrollScope.apart : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankTable.Table s p xs len →
+    7 ≤ xs.length →
+      ∀ (j : LeanSVM.Ptr),
+        Program.BankSetupMap.Outside (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs) 1750 j →
+          ¬LeanSVM.Verify.inSpanNat (Program.MakerDynamic.data (Program.FirmEnrollBank.dest p xs)) 1750 j
+@Program.FirmEnrollScope.instruction : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.BankTable.Table s p xs len →
+    7 ≤ xs.length →
+      Program.FirmEnrollScope.Scope s t p xs →
+        Program.OwnerImage.BytesAt t (Program.OwnerPair.message p xs) (Program.BankWire.message s p xs len)
+@Program.FirmEnrollScope.outsideSlot : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat},
+  Program.BankTable.Table s p xs len →
+    7 ≤ xs.length →
+      i < xs.length →
+        i ≠ 1 →
+          i ≠ 5 →
+            Program.FirmEnrollScope.Scope s t p xs →
+              ∀ (j : LeanSVM.Ptr),
+                UInt64.toNat (LeanSVM.Verify.accPtr p xs i) ≤ UInt64.toNat j →
+                  UInt64.toNat j < UInt64.toNat (LeanSVM.Verify.accPtr p xs (i + 1)) → t.mem j = s.mem j
+@Program.FirmEnrollScope.retained : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat},
+  Program.BankTable.Table s p xs len →
+    7 ≤ xs.length →
+      i < xs.length →
+        i ≠ 1 →
+          i ≠ 5 →
+            Program.FirmEnrollScope.Scope s t p xs →
+              Program.MakerHeader.Image t (LeanSVM.Verify.accPtr p xs i) (Program.MakerWire.row s p xs i) ∧
+                Program.CreateBank.funds t (LeanSVM.Verify.accPtr p xs i) =
+                  Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs i)
+@[reducible] def Program.FirmEnrollStart.proto : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.FirmRule.Env → UInt8 → Venue.CashWire.Raw :=
+fun s p xs e k =>
+  Program.FirmWriteRule.blank e (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 4)
+    (Program.MakerWire.row s p xs 5) k
+@[reducible] def Program.FirmEnrollStart.targetBook : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => Program.MakerDynamic.data (Program.FirmEnrollBank.dest p xs)
+@[reducible] def Program.FirmEnrollStart.Created : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Governance.Env → Prop :=
+fun s t p xs len env =>
+  Program.CreateBank.Allocated t (Program.FirmEnrollBank.payer p xs) (Program.FirmEnrollBank.dest p xs)
+    (Program.FirmEnrollBank.program p xs len) 1750 (Program.MakerWire.row s p xs 1).account.key env.runtime.clearing
+    (Program.CreateBank.funds s (Program.FirmEnrollBank.payer p xs)) (Program.CreateBank.cost s 1750)
+structure Program.FirmEnrollStart.Blank (s t u : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (e : Program.FirmRule.Env) (k : UInt8) : Prop
+number of parameters: 8
+fields:
+  Program.FirmEnrollStart.Blank.saved : Program.FirmEnrollRoute.start p xs k t = LeanSVM.SvmStep.ok () u
+  Program.FirmEnrollStart.Blank.chunk : Program.FundChunk.Chunk t u (Program.FirmEnrollStart.targetBook p xs) 1750
+      (Program.FirmEnrollStart.proto s p xs e k).data
+  Program.FirmEnrollStart.Blank.scope : Program.FirmEnrollScope.Scope s u p xs
+  Program.FirmEnrollStart.Blank.slack : 328 < u.stackSp.toNat
+  Program.FirmEnrollStart.Blank.align : u.stackSp.toNat % 8 = 0
+  Program.FirmEnrollStart.Blank.slot : u.slot = e.slot
+  Program.FirmEnrollStart.Blank.time : u.unixTimestamp = e.time
+constructor:
+  Program.FirmEnrollStart.Blank.mk {s t u : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {e : Program.FirmRule.Env} {k : UInt8}
+    (saved : Program.FirmEnrollRoute.start p xs k t = LeanSVM.SvmStep.ok () u)
+    (chunk :
+      Program.FundChunk.Chunk t u (Program.FirmEnrollStart.targetBook p xs) 1750
+        (Program.FirmEnrollStart.proto s p xs e k).data)
+    (scope : Program.FirmEnrollScope.Scope s u p xs) (slack : 328 < u.stackSp.toNat) (align : u.stackSp.toNat % 8 = 0)
+    (slot : u.slot = e.slot) (time : u.unixTimestamp = e.time) : Program.FirmEnrollStart.Blank s t u p xs len e k
+@Program.FirmEnrollStart.allocated : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollBank.allocating s t p xs len bump → Program.FirmEnrollStart.Created s t p xs len env
+@Program.FirmEnrollStart.prepared : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollBank.allocating s t p xs len bump →
+          ∃ u, Program.FirmEnrollStart.Blank s t u p xs len (Program.FirmEnrollBank.rt s env addr).env bump
+def Program.FirmEnrollProtocol.lookup : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p pid => do
+  let buf ← LeanSVM.stackAlloc 72
+  LeanSVM.storeU64 buf 32 6776419
+  Program.Owner.seed buf 0 (buf + 32) 3
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr p + 9) 1
+  Program.MakerAddress.verify p pid buf 2 40
+def Program.FirmEnrollProtocol.check : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun g q => do
+  LeanSVM.requireKeyEq (Program.MakerDynamic.data q + 10) (Program.MakerDynamic.name g) 2001
+  let __do_lift ← LeanSVM.loadU8 (Program.MakerDynamic.data q) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+@Program.FirmEnrollProtocol.parts : ∀ {g q pid : LeanSVM.Ptr},
+  Program.FirmEnroll.protocol g q pid = do
+    Program.FirmEnrollProtocol.lookup q pid
+    Program.FirmEnrollProtocol.check g q
+@Program.FirmEnrollProtocol.derived : ∀ {s : LeanSVM.SvmState} {p pid : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (Program.MakerDynamic.name p) k →
+    72 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.FirmEnrollProtocol.lookup p pid s) 72
+        (Program.GovernLookup.protocolResult s p pid = some k)
+@Program.FirmEnrollProtocol.fields : ∀ {s : LeanSVM.SvmState} {g q : LeanSVM.Ptr} {gov cfg : Venue.CashWire.Raw},
+  Program.Address.Stored s (Program.MakerDynamic.name g) gov.account.key →
+    Program.MakerHeader.Image s q cfg →
+      List.length cfg.data = 42 →
+        ∀ (t : LeanSVM.SvmState),
+          Program.FirmEnrollProtocol.check g q s = LeanSVM.SvmStep.ok () t ↔
+            (Venue.CashWire.key cfg 10 = gov.account.key ∧ Venue.CashWire.byte cfg 8 = 7) ∧ t = s
+@Program.FirmEnrollProtocol.spec : ∀ {s : LeanSVM.SvmState} {g q pid : LeanSVM.Ptr} {gov cfg : Venue.CashWire.Raw}
+  {e : Program.FirmRule.Env},
+  Program.Address.Stored s (Program.MakerDynamic.name g) gov.account.key →
+    Program.MakerHeader.Image s q cfg →
+      Program.FirmWriteRule.record e cfg 42 Program.FirmWriteRule.cfgTag = true →
+        72 ≤ s.stackSp.toNat →
+          Program.GovernLookup.protocolResult s q pid = e.address [[99, 102, 103], [Venue.CashWire.byte cfg 9]] →
+            Program.GovernCheck.Spec s (Program.FirmEnroll.protocol g q pid s) 72
+              (Program.FirmWriteRule.permission e gov cfg = true)
+Program.FirmEnrollProtocol.quiet : ∀ (g q pid : LeanSVM.Ptr),
+  Program.BankTrace.Silent (Program.FirmEnroll.protocol g q pid)
+def Program.FirmEnrollAccess.Roles : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.FirmRule.Env → Prop :=
+fun s p xs e =>
+  Program.FirmWriteRule.permission e (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 2) = true ∧
+    Program.FirmWriteRule.registered e (Program.MakerWire.row s p xs 1) (Program.MakerWire.row s p xs 3)
+        (Program.MakerWire.row s p xs 4) =
+      true
+Program.FirmEnrollAccess.quiet : ∀ (p len : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec),
+  Program.BankTrace.Silent (Program.FirmEnrollRoute.verify p len xs)
+@Program.FirmEnrollAccess.spec : ∀ {s t u : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollBank.allocating s t p xs len bump →
+          Program.FirmEnrollStart.Blank s t u p xs len (Program.FirmEnrollBank.rt s env addr).env bump →
+            Program.FirmEnrollBank.Front s p xs (Program.FirmEnrollBank.rt s env addr).env →
+              Program.GovernCheck.Spec u (Program.FirmEnrollRoute.verify p len xs u) 288
+                (xs.length = 7 ∧ Program.FirmEnrollAccess.Roles s p xs (Program.FirmEnrollBank.rt s env addr).env)
+@[reducible] def Program.FirmEnrollInput.body : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → List UInt8 :=
+fun s p xs len => List.drop 8 (Program.BankWire.message s p xs len)
+@[reducible] def Program.FirmEnrollInput.depth : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → UInt64 :=
+fun s p xs => Venue.CashWire.word (Program.MakerWire.row s p xs 4) 158
+@[reducible] def Program.FirmEnrollInput.result : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.FirmRule.Env → UInt8 → Option Venue.CashWire.Raw :=
+fun s p xs len e bump =>
+  Program.FirmReplace.replace e (Program.FirmEnrollStart.proto s p xs e bump) (Program.FirmEnrollInput.body s p xs len)
+    0 (Program.FirmEnrollInput.depth s p xs)
+@Program.FirmEnrollInput.inner : ∀ {s t u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollBank.allocating s t p xs len bump →
+          Program.FirmEnrollStart.Blank s t u p xs len (Program.FirmEnrollBank.rt s env addr).env bump →
+            Program.FirmEnrollBank.Front s p xs (Program.FirmEnrollBank.rt s env addr).env →
+              Program.FirmEnrollRoute.verify p len xs u = LeanSVM.SvmStep.ok () v →
+                Program.FirmInstalledWriter.Outcome v (Program.FirmEnrollStart.targetBook p xs)
+                    (Program.FirmEnrollBank.rt s env addr).env
+                    (Program.FirmEnrollStart.proto s p xs (Program.FirmEnrollBank.rt s env addr).env bump)
+                    (Program.FirmEnrollInput.body s p xs len) 0 (Program.FirmEnrollInput.depth s p xs)
+                    (Program.FirmEnrollRoute.write p len xs v) ∧
+                  Program.GovernInput.Frame u (Program.MakerClock.stamp v) 328
+@[reducible] def Program.FirmEnrollLedger.readBook : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Venue.CashWire.Raw :=
+fun s post p xs => Program.BankRegWrite.image s post p xs 5 1750
+def Program.FirmEnrollLedger.ledger : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Nat :=
+fun s p xs =>
+  [Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 0),
+    Program.CreateBank.funds s (Program.FirmEnrollBank.payer p xs) - Program.CreateBank.cost s 1750,
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 2),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 3),
+    Program.CreateBank.funds s (Program.FirmEnrollBank.lane p xs), Program.CreateBank.cost s 1750,
+    Program.CreateBank.funds s (Program.FirmEnrollBank.system p xs)]
+structure Program.FirmEnrollLedger.Written (s post : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (out : Venue.CashWire.Raw) : Prop
+number of parameters: 5
+fields:
+  Program.FirmEnrollLedger.Written.scope : Program.FirmEnrollScope.Scope s post p xs
+  Program.FirmEnrollLedger.Written.length : post.readU64
+        (Program.FirmEnrollBank.dest p xs + LeanSVM.ABI.accDataLenOffset) =
+      1750
+  Program.FirmEnrollLedger.Written.record : Program.FirmEnrollLedger.readBook s post p xs = out
+  Program.FirmEnrollLedger.Written.fundsEq : Program.FirmEnrollBank.balances post p xs =
+      Program.FirmEnrollLedger.ledger s p xs
+  Program.FirmEnrollLedger.Written.quiet : post.logs = s.logs
+constructor:
+  Program.FirmEnrollLedger.Written.mk {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {out : Venue.CashWire.Raw}
+    (scope : Program.FirmEnrollScope.Scope s post p xs)
+    (length : post.readU64 (Program.FirmEnrollBank.dest p xs + LeanSVM.ABI.accDataLenOffset) = 1750)
+    (record : Program.FirmEnrollLedger.readBook s post p xs = out)
+    (fundsEq : Program.FirmEnrollBank.balances post p xs = Program.FirmEnrollLedger.ledger s p xs)
+    (quiet : post.logs = s.logs) : Program.FirmEnrollLedger.Written s post p xs out
+structure Program.FirmEnrollLedger.Save (t post : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (out : Venue.CashWire.Raw) : Prop
+number of parameters: 5
+fields:
+  Program.FirmEnrollLedger.Save.bytes : Program.OwnerImage.BytesAt post (Program.FirmEnrollStart.targetBook p xs)
+      out.data
+  Program.FirmEnrollLedger.Save.level : post.stackSp.toNat ≤ t.stackSp.toNat
+  Program.FirmEnrollLedger.Save.keep : ∀ (j : UInt64),
+      t.stackSp.toNat ≤ j.toNat →
+        ¬LeanSVM.Verify.inSpanNat (Program.FirmEnrollStart.targetBook p xs) 1750 j → post.mem j = t.mem j
+  Program.FirmEnrollLedger.Save.quiet : Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf t
+constructor:
+  Program.FirmEnrollLedger.Save.mk {t post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {out : Venue.CashWire.Raw}
+    (bytes : Program.OwnerImage.BytesAt post (Program.FirmEnrollStart.targetBook p xs) out.data)
+    (level : post.stackSp.toNat ≤ t.stackSp.toNat)
+    (keep :
+      ∀ (j : UInt64),
+        t.stackSp.toNat ≤ j.toNat →
+          ¬LeanSVM.Verify.inSpanNat (Program.FirmEnrollStart.targetBook p xs) 1750 j → post.mem j = t.mem j)
+    (quiet : Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf t) :
+    Program.FirmEnrollLedger.Save t post p xs out
+@Program.FirmEnrollLedger.saved : ∀ {s t u w post : LeanSVM.SvmState} {p : LeanSVM.Ptr} {out : Venue.CashWire.Raw}
+  {e : Program.FirmRule.Env} {xs : List LeanSVM.Verify.SerializedAccSpec} {bump : UInt8},
+  Program.GovernInput.Frame u w 328 →
+    Program.FundChunk.Chunk w post (Program.FirmEnrollStart.targetBook p xs) 1750 out.data →
+      Program.FundChunk.Chunk t u (Program.FirmEnrollStart.targetBook p xs) 1750
+          (Program.FirmEnrollStart.proto s p xs e bump).data →
+        Program.FirmEnrollLedger.Save t post p xs out
+@Program.FirmEnrollLedger.kept : ∀ {s t post : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {out : Venue.CashWire.Raw}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollBank.allocating s t p xs len bump →
+          Program.FirmEnrollLedger.Save t post p xs out →
+            Program.FirmEnrollScope.Scope s post p xs ∧
+              Program.BankFrame.same t post (Program.FirmEnrollBank.dest p xs) 88 ∧
+                Program.CreateBank.funds post (Program.FirmEnrollBank.payer p xs) =
+                    Program.CreateBank.funds t (Program.FirmEnrollBank.payer p xs) ∧
+                  post.logs = s.logs
+@Program.FirmEnrollLedger.readback : ∀ {s t post : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {out : Venue.CashWire.Raw}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollBank.allocating s t p xs len bump →
+          Program.FirmEnrollLedger.Save t post p xs out →
+            Program.FirmEnrollInput.result s p xs len (Program.FirmEnrollBank.rt s env addr).env bump = some out →
+              Program.FirmInstalled.Installed
+                  (Program.FirmEnrollStart.proto s p xs (Program.FirmEnrollBank.rt s env addr).env bump) out
+                  (Program.FirmEnrollInput.body s p xs len) (Program.FirmEnrollInput.depth s p xs) →
+                Program.FirmEnrollLedger.Written s post p xs out
+def Program.FirmEnrollPlan.Plan : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Venue.Governance.Env → (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → UInt8 → Prop :=
+fun s p xs len env addr k =>
+  xs.length = 7 ∧
+    Program.FirmEnrollRoute.Select s p len xs ∧
+      Program.FirmEnrollBank.request s p xs env addr = some k ∧
+        Program.FirmEnrollRequest.Budget s p xs ∧
+          Program.FirmEnrollAccess.Roles s p xs (Program.FirmEnrollBank.rt s env addr).env
+def Program.FirmEnrollPlan.Allows : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Venue.Governance.Env → (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → Prop :=
+fun s p xs len env addr =>
+  ∃ k out,
+    Program.FirmEnrollPlan.Plan s p xs len env addr k ∧
+      Program.FirmEnrollInput.result s p xs len (Program.FirmEnrollBank.rt s env addr).env k = some out
+structure Program.FirmEnrollPlan.Success (s post : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (env : Venue.Governance.Env)
+  (addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (k : UInt8) (out : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.FirmEnrollPlan.Success.plan : Program.FirmEnrollPlan.Plan s p xs len env addr k
+  Program.FirmEnrollPlan.Success.done : Program.FirmEnrollInput.result s p xs len
+        (Program.FirmEnrollBank.rt s env addr).env k =
+      some out
+  Program.FirmEnrollPlan.Success.effect : Program.FirmInstalled.Installed
+      (Program.FirmEnrollStart.proto s p xs (Program.FirmEnrollBank.rt s env addr).env k) out
+      (Program.FirmEnrollInput.body s p xs len) (Program.FirmEnrollInput.depth s p xs)
+  Program.FirmEnrollPlan.Success.output : Program.FirmEnrollLedger.Written s post p xs out
+constructor:
+  Program.FirmEnrollPlan.Success.mk {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {len : LeanSVM.Ptr} {env : Venue.Governance.Env}
+    {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {k : UInt8} {out : Venue.CashWire.Raw}
+    (plan : Program.FirmEnrollPlan.Plan s p xs len env addr k)
+    (done : Program.FirmEnrollInput.result s p xs len (Program.FirmEnrollBank.rt s env addr).env k = some out)
+    (effect :
+      Program.FirmInstalled.Installed
+        (Program.FirmEnrollStart.proto s p xs (Program.FirmEnrollBank.rt s env addr).env k) out
+        (Program.FirmEnrollInput.body s p xs len) (Program.FirmEnrollInput.depth s p xs))
+    (output : Program.FirmEnrollLedger.Written s post p xs out) :
+    Program.FirmEnrollPlan.Success s post p xs len env addr k out
+def Program.FirmEnrollPlan.Late : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState → LeanSVM.SvmState → Prop :=
+fun s post p xs len code t u =>
+  (Program.FirmEnrollRoute.verify p len xs u = LeanSVM.SvmStep.err code post ∨
+      ∃ v,
+        Program.FirmEnrollRoute.verify p len xs u = LeanSVM.SvmStep.ok () v ∧
+          Program.FirmEnrollRoute.write p len xs v = LeanSVM.SvmStep.err code post) ∧
+    post.logs = s.logs ∧ t.logs = s.logs
+def Program.FirmEnrollPlan.Failure : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s post p xs len code =>
+  (xs.length < 7 ∨ ¬Program.FirmEnrollRoute.Select s p len xs) ∧ post = s ∨
+    7 ≤ xs.length ∧
+      Program.FirmEnrollRoute.Select s p len xs ∧
+        (Program.FirmEnrollRoute.gate p len xs s = LeanSVM.SvmStep.err code post ∨
+          Program.FirmEnrollRoute.gate p len xs s = LeanSVM.SvmStep.ok () s ∧
+            (Program.FirmEnrollRoute.openBook p len xs s = LeanSVM.SvmStep.err code post ∨
+              ∃ t k u,
+                Program.FirmEnrollRoute.openBook p len xs s = LeanSVM.SvmStep.ok k t ∧
+                  Program.FirmEnrollRoute.start p xs k t = LeanSVM.SvmStep.ok () u ∧
+                    Program.FirmEnrollPlan.Late s post p xs len code t u))
+def Program.FirmEnrollPlan.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr →
+        Venue.Governance.Env → (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len env addr x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post => ∃ k out, Program.FirmEnrollPlan.Success s post p xs len env addr k out
+  | LeanSVM.SvmStep.err code post =>
+    ¬Program.FirmEnrollPlan.Allows s p xs len env addr ∧
+      Program.FirmEnrollPlan.Failure s post p xs len code ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code post) = s
+@Program.FirmEnrollPlan.paid : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollRoute.gate p len xs s = LeanSVM.SvmStep.ok () s →
+          Program.FirmEnrollRoute.openBook p len xs s = LeanSVM.SvmStep.ok bump t →
+            Program.FirmEnrollBank.Front s p xs (Program.FirmEnrollBank.rt s env addr).env ∧
+              Program.FirmEnrollBank.allocating s t p xs len bump ∧
+                Program.FirmEnrollBank.request s p xs env addr = some bump ∧ Program.FirmEnrollRequest.Budget s p xs
+@Program.FirmEnrollPlan.finish : ∀ {s t u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollBank.allocating s t p xs len bump →
+          Program.FirmEnrollStart.Blank s t u p xs len (Program.FirmEnrollBank.rt s env addr).env bump →
+            Program.FirmEnrollBank.Front s p xs (Program.FirmEnrollBank.rt s env addr).env →
+              Program.FirmEnrollRoute.gate p len xs s = LeanSVM.SvmStep.ok () s →
+                Program.FirmEnrollRoute.openBook p len xs s = LeanSVM.SvmStep.ok bump t →
+                  Program.FirmEnrollRoute.verify p len xs u = LeanSVM.SvmStep.ok () v →
+                    Program.FirmEnrollPlan.Receipt s p xs len env addr (Program.FirmEnrollRoute.write p len xs v)
+@Program.FirmEnrollDecision.afterOpen : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {bump : UInt8}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollRoute.gate p len xs s = LeanSVM.SvmStep.ok () s →
+          Program.FirmEnrollRoute.openBook p len xs s = LeanSVM.SvmStep.ok bump t →
+            Program.FirmEnrollPlan.Receipt s p xs len env addr (Program.FirmEnrollRoute.run p len xs s)
+@Program.FirmEnrollDecision.selected : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        Program.FirmEnrollPlan.Receipt s p xs len env addr (Program.FirmEnrollRoute.run p len xs s)
+@Program.FirmEnrollDecision.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    Program.FirmEnrollPlan.Receipt s p xs len env addr (Program.FirmEnroll.entry p s)
+def Program.FirmEnrollProjection.observedRows : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Venue.CashWire.Raw :=
+fun s post p xs =>
+  [Program.MakerWire.row s p xs 0, Program.MakerWire.row s p xs 1, Program.MakerWire.row s p xs 2,
+    Program.MakerWire.row s p xs 3, Program.MakerWire.row s p xs 4, Program.FirmEnrollLedger.readBook s post p xs,
+    Program.MakerWire.row s p xs 6]
+def Program.FirmEnrollProjection.change : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Venue.CashWire.Raw × List Nat :=
+fun s post p xs => (Program.FirmEnrollProjection.observedRows s post p xs, Program.FirmEnrollBank.balances post p xs)
+@[reducible] def Program.FirmEnrollProjection.remainder : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Bool :=
+fun s p xs =>
+  have amount := Program.CreateBank.funds s (Program.FirmEnrollBank.payer p xs);
+  amount == Program.CreateBank.cost s 1750 ||
+    decide (Program.CreateBank.cost s 1750 + 128 * s.rent.lamportsPerByteYear.toNat ≤ amount)
+def Program.FirmEnrollProjection.prediction : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr →
+        Venue.Governance.Env →
+          (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → Option (List Venue.CashWire.Raw × List Nat) :=
+fun s p xs len env addr =>
+  if xs.length = 7 then
+    Program.FirmWriteRule.enroll (Program.FirmEnrollBank.rt s env addr) (Program.BankWire.message s p xs len)
+      (Program.FirmEnrollBank.acct s p xs) (Program.FirmEnrollBank.balances s p xs)
+  else none
+@Program.FirmEnrollProjection.select : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  List.take 8 (Program.BankWire.message s p xs len) = Program.FirmWriteRule.enrollTag →
+    Program.FirmEnrollRoute.Select s p len xs
+@Program.FirmEnrollProjection.project : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {out : Venue.CashWire.Raw}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {bump : UInt8} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollPlan.Success s post p xs len env addr bump out →
+    Program.FirmEnrollProjection.prediction s p xs len env addr =
+      if Program.FirmEnrollProjection.remainder s p xs = true then
+        some (Program.FirmEnrollProjection.change s post p xs)
+      else none
+@Program.FirmEnrollProjection.denied : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  ¬Program.FirmEnrollPlan.Allows s p xs len env addr →
+    Program.FirmEnrollProjection.prediction s p xs len env addr = none
+@Program.FirmEnrollProjection.cash : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {out : Venue.CashWire.Raw}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {bump : UInt8} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollPlan.Success s post p xs len env addr bump out →
+    (Program.FirmEnrollProjection.remainder s p xs = true ↔
+      Program.CreateBank.funds post (Program.FirmEnrollBank.payer p xs) = 0 ∨
+        128 * s.rent.lamportsPerByteYear.toNat ≤ Program.CreateBank.funds post (Program.FirmEnrollBank.payer p xs))
+def Program.FirmEnrollCalls.Tried : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun s p xs len =>
+  have o := Program.FirmEnrollBank.payer p xs;
+  have c := Program.FirmEnrollBank.dest p xs;
+  have y := Program.FirmEnrollBank.system p xs;
+  have pid := Program.FirmEnrollBank.program p xs len;
+  Program.FirmEnrollRoute.gate p len xs s = LeanSVM.SvmStep.ok () s ∧
+    (Program.MakerWire.row s p xs 5).account.writable = true ∧
+      ∃ k t w ix fee,
+        Program.FirmEnrollRoute.fresh o c y s = LeanSVM.SvmStep.ok () s ∧
+          Program.MakerInit.derive c pid (Program.BankSetupSearch.base s) 2
+                (Program.FirmEnrollPay.argsOf s (Program.FirmEnrollBank.lane p xs)) =
+              LeanSVM.SvmStep.ok k t ∧
+            Program.CreateInvoke.Prepared t w o c y pid 1750 ix fee ∧
+              UInt64.toNat fee = Program.CreateBank.cost s 1750 ∧
+                ((∃ u,
+                    LeanSVM.sysInvokeSignedC ix (ix + 72) 2 (Program.BankSetupSearch.base s + 96) 1 w =
+                      LeanSVM.SvmStep.ok 0 u) ↔
+                  UInt64.toNat fee ≤ Program.CreateBank.funds s o)
+@Program.FirmEnrollCalls.attempts : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    7 ≤ xs.length →
+      Program.FirmEnrollRoute.Select s p len xs →
+        (Program.FirmEnrollCalls.Tried s p xs len ↔ (Program.FirmEnrollBank.request s p xs env addr).isSome = true)
+def Program.FirmEnrollComplete.settled : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SvmStep Unit → Option LeanSVM.SvmState :=
+fun s p xs step =>
+  match step with
+  | LeanSVM.SvmStep.err code st => none
+  | LeanSVM.SvmStep.ok val post => if Program.FirmEnrollProjection.remainder s p xs = true then some post else none
+@Program.FirmEnrollComplete.receipt : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    Program.FirmEnrollPlan.Receipt s p xs len env addr (Program.FirmEnroll.entry p s)
+@Program.FirmEnrollComplete.committed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    Program.FirmEnrollProjection.prediction s p xs len env addr =
+      Option.map (fun post => Program.FirmEnrollProjection.change s post p xs)
+        (Program.FirmEnrollComplete.settled s p xs (Program.FirmEnroll.entry p s))
+@Program.FirmEnrollComplete.accepted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    ((Program.FirmEnrollProjection.prediction s p xs len env addr).isSome = true ↔
+      ∃ post,
+        Program.FirmEnroll.entry p s = LeanSVM.SvmStep.ok () post ∧
+          (Program.CreateBank.funds post (Program.FirmEnrollBank.payer p xs) = 0 ∨
+            128 * s.rent.lamportsPerByteYear.toNat ≤ Program.CreateBank.funds post (Program.FirmEnrollBank.payer p xs)))
+@Program.FirmEnrollComplete.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    (Program.FirmEnrollProjection.prediction s p xs len env addr = none ↔
+      (∃ code post,
+          Program.FirmEnroll.entry p s = LeanSVM.SvmStep.err code post ∧
+            Program.FirmEnrollPlan.Failure s post p xs len code ∧
+              Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code post) = s) ∨
+        ∃ post,
+          Program.FirmEnroll.entry p s = LeanSVM.SvmStep.ok () post ∧
+            0 < Program.CreateBank.funds post (Program.FirmEnrollBank.payer p xs) ∧
+              Program.CreateBank.funds post (Program.FirmEnrollBank.payer p xs) <
+                  128 * s.rent.lamportsPerByteYear.toNat ∧
+                post.logs = s.logs ∧
+                  (Program.FirmEnrollComplete.settled s p xs (LeanSVM.SvmStep.ok () post)).getD s = s)
+@Program.FirmEnrollComplete.conserved : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.FirmEnrollBank.Context s p xs len env addr keys →
+    Program.FirmEnroll.entry p s = LeanSVM.SvmStep.ok () post →
+      (Program.FirmEnrollBank.balances post p xs).sum = (Program.FirmEnrollBank.balances s p xs).sum ∧
+        Program.CreateBank.funds post (Program.FirmEnrollBank.dest p xs) =
+            Program.FirmWriteRule.rent (Program.FirmEnrollBank.rt s env addr) ∧
+          Program.MakerWire.row post p xs 4 = Program.MakerWire.row s p xs 4 ∧
+            Venue.CashWire.word (Program.FirmEnrollLedger.readBook s post p xs) 122 =
+              Venue.CashWire.word (Program.MakerWire.row s p xs 4) 158

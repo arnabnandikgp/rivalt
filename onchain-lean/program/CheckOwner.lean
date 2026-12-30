@@ -508,7 +508,13 @@ run_cmd do
             `FirmPermit,`FirmReplaceRoute,`FirmReplaceGuard,
             `FirmReplaceBank,`FirmReplaceAccess,`FirmReplaceInput,
             `FirmReplaceReadback,`FirmReplaceOutcome,`FirmReplaceComplete,
-            `FirmReplaceBinding].contains mod do continue
+            `FirmReplaceBinding,
+            `FirmEnrollRoute,`FirmEnrollPay,`FirmEnrollOpen,
+            `FirmEnrollBank,`FirmEnrollFront,`FirmEnrollRequest,
+            `FirmEnrollBlank,`FirmEnrollScope,`FirmEnrollStart,
+            `FirmEnrollProtocol,`FirmEnrollAccess,`FirmEnrollInput,
+            `FirmEnrollLedger,`FirmEnrollPlan,`FirmEnrollDecision,
+            `FirmEnrollProjection,`FirmEnrollCalls,`FirmEnrollComplete].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3018,5 +3024,33 @@ run_cmd do
       ``Program.FirmReplaceOutcome.replace,``Program.FirmReplaceOutcome.outcome,
       ``Program.FirmReplaceComplete.complete,``Program.FirmReplaceComplete.accepted,
       ``Program.FirmReplaceComplete.refused,``Program.FirmReplaceComplete.stale,
-      ``Program.FirmReplaceBinding.supplied,``Program.FirmReplaceBinding.bound] do
+      ``Program.FirmReplaceBinding.supplied,``Program.FirmReplaceBinding.bound,
+      ``Program.FirmEnrollRoute.small,``Program.FirmEnrollRoute.route,
+      ``Program.FirmEnrollRoute.select,``Program.FirmEnrollRoute.dispatch,
+      ``Program.FirmEnrollRoute.wrong,``Program.FirmEnrollPay.scratch,
+      ``Program.FirmEnrollPay.stationary,``Program.FirmEnrollPay.paid,
+      ``Program.FirmEnrollOpen.checked,``Program.FirmEnrollOpen.opened,
+      ``Program.FirmEnrollOpen.price,``Program.FirmEnrollBank.table,
+      ``Program.FirmEnrollBank.image,``Program.FirmEnrollBank.linked,
+      ``Program.FirmEnrollFront.cfgRecord,``Program.FirmEnrollFront.check,
+      ``Program.FirmEnrollFront.balance,``Program.FirmEnrollFront.free,
+      ``Program.FirmEnrollRequest.prepare,``Program.FirmEnrollRequest.mapping,
+      ``Program.FirmEnrollRequest.payment,``Program.FirmEnrollRequest.execute,
+      ``Program.FirmEnrollBlank.initialized,``Program.FirmEnrollBlank.emptySize,
+      ``Program.FirmEnrollScope.apart,``Program.FirmEnrollScope.instruction,
+      ``Program.FirmEnrollScope.outsideSlot,``Program.FirmEnrollScope.retained,
+      ``Program.FirmEnrollStart.allocated,``Program.FirmEnrollStart.prepared,
+      ``Program.FirmEnrollProtocol.parts,``Program.FirmEnrollProtocol.derived,
+      ``Program.FirmEnrollProtocol.fields,``Program.FirmEnrollProtocol.spec,
+      ``Program.FirmEnrollProtocol.quiet,``Program.FirmEnrollAccess.quiet,
+      ``Program.FirmEnrollAccess.spec,``Program.FirmEnrollInput.inner,
+      ``Program.FirmEnrollLedger.saved,``Program.FirmEnrollLedger.kept,
+      ``Program.FirmEnrollLedger.readback,``Program.FirmEnrollPlan.paid,
+      ``Program.FirmEnrollPlan.finish,``Program.FirmEnrollDecision.afterOpen,
+      ``Program.FirmEnrollDecision.selected,``Program.FirmEnrollDecision.complete,
+      ``Program.FirmEnrollProjection.select,``Program.FirmEnrollProjection.project,
+      ``Program.FirmEnrollProjection.denied,``Program.FirmEnrollProjection.cash,
+      ``Program.FirmEnrollCalls.attempts,``Program.FirmEnrollComplete.receipt,
+      ``Program.FirmEnrollComplete.committed,``Program.FirmEnrollComplete.accepted,
+      ``Program.FirmEnrollComplete.refused,``Program.FirmEnrollComplete.conserved] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
