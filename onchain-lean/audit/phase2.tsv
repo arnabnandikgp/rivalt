@@ -39,6 +39,6 @@ maker	quote	accepted	MakerQuoteComplete.complete	MakerQuoteComplete.refused	Make
 clearing	retire_maker	accepted	MakerExitComplete.complete	MakerExitComplete.refused	Maker retirement across the signed input	380ddf51	52657480129	-
 clearing	reprice_binding	accepted	FirmComplete.repriced	FirmComplete.repriceRefused	Firm repricing across the signed input	286184b8	52657480129	-
 clearing	revoke_binding	accepted	FirmComplete.revoked	FirmComplete.revokeRefused	Firm revocation across the signed input	286184b8	52657480129	-
-maker	manage	pending	MakerManageComplete.complete	MakerManageComplete.refused	Maker management across the signed input	0500cac1	-	-
+maker	manage	accepted	MakerManageComplete.complete	MakerManageComplete.refused	Maker management across the signed input	0500cac1	52663137296	-
 clearing	publish_binding	pending	FirmReplaceComplete.complete	FirmReplaceComplete.refused	Firm replacement across the signed input	d9d0a98d	-	-
 clearing	enroll_binding	pending	FirmEnrollComplete.receipt	FirmEnrollComplete.refused	Firm enrollment across the signed input	8f03f4fd	-	-
