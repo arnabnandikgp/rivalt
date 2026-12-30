@@ -1,2 +1,4 @@
 instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
+reprice_binding	291699e20bdd9d0f	30	70	100	1940	5256	459	5
 retire_maker	20a0e2dad3bd1357	25	163	188	4106	3934	492	6
+revoke_binding	ea9ad91c1580a76b	34	44	78	1753	5110	451	5

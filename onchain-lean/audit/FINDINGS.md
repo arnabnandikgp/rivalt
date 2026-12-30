@@ -464,3 +464,7 @@ The [shared reader](../program/MakerPublish.lean) and [proof](../program/MakerAd
 ## F062 · Maker retirement binary
 
 **Open.** The [retirement entry](../program/MakerExit.lean) produced a [5,016-byte ELF](../program/exit.sha256) on compiler `bfc8ff5a` with a 16-byte frame, no heap and 28 checked optimization steps. The lowering certificate and program refinement passed. The binary claim that all accesses are certified remains open. Run `lean-svm certify MakerExit Program.MakerExit.entry --so OUTPUT_DIR/exit.so --kernel-proof --jobs 1` on the proof build path. The kernel check could not establish stack cell separation for a buffer load or store. Data-length read bounds were also uncertified. The source receipt and 188 local signed comparisons have separate scopes.
+
+## F063 · Firm change binary
+
+**Open.** The [repricing and revocation entry](../program/FirmChange.lean) on compiler `bfc8ff5a` produced a [3,208-byte ELF](../program/firm.sha256) with a 32-byte frame and no heap. Lowering, 18 optimization steps and refinement passed. Run `lean-svm certify FirmChange Program.FirmChange.entry --so OUTPUT_DIR/firm.so --kernel-proof --jobs 1` on the proof build path. The kernel check could not establish separation of a buffer access from the stack cell. Data-length read bounds were also uncertified. The two conditional source receipts and the 178 local signed comparisons do not certify the binary.

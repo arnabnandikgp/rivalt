@@ -66173,3 +66173,677 @@ fun s p xs len e keys x =>
             Program.MakerExitRequest.authorized env who (Program.MakerWire.row post p xs 1) other = false) ∧
           ∀ (env : Program.MakerExitRequest.Env) (who other : Venue.CashWire.Raw),
             Program.MakerExitRequest.authorized env who other (Program.MakerWire.row post p xs 2) = false
+def Program.FirmChange.publication : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a pid => do
+  Program.MakerExit.header a pid 1750 7506186881220176892
+  have b : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr a
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 1836214630
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 (b + 10) 32
+  Program.Owner.seed buf 32 (b + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 3 pid (buf + 56)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr a) LeanSVM.Err.invalidSeeds
+  let __do_lift ← LeanSVM.loadU8 b 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+def Program.FirmChange.revoke : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun who b ix => do
+  let owner ← LeanSVM.pubkeyEq who (b + 42)
+  let seq ← LeanSVM.loadU64 b 114
+  let expected ← LeanSVM.loadU64 ix 8
+  let __do_lift ← LeanSVM.loadU8 b 186
+  LeanSVM.SolanaM.require (__do_lift == 1 && owner && seq == expected) 6014
+  let generation ← LeanSVM.loadU64 b 106
+  LeanSVM.SolanaM.require (generation != 18446744073709551615 && seq != 18446744073709551615) 6010
+  LeanSVM.storeU64 b 106 (generation + 1)
+  LeanSVM.storeU64 b 114 (seq + 1)
+  LeanSVM.storeU8 b 186 0
+def Program.FirmChange.price : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun who b ix clk => do
+  let owner ← LeanSVM.pubkeyEq who (b + 42)
+  let updater ← LeanSVM.pubkeyEq who (b + 74)
+  let slot ← LeanSVM.loadU64 clk
+  let time ← LeanSVM.loadU64 clk 32
+  let seq ← LeanSVM.loadU64 b 114
+  let expected ← LeanSVM.loadU64 ix 8
+  let anchor ← LeanSVM.loadU64 ix 16
+  let endTime ← LeanSVM.loadU64 b 178
+  let __do_lift ← LeanSVM.loadU8 b 186
+  let __do_lift_1 ← LeanSVM.loadU64 b 170
+  let __do_lift_2 ← LeanSVM.loadU64 b 138
+  let __do_lift_3 ← LeanSVM.loadU64 b 146
+  LeanSVM.SolanaM.require
+      (__do_lift == 1 && seq == expected && (owner || updater) && decide (slot < __do_lift_1) &&
+            decide (endTime ^^^ 9223372036854775808 > time ^^^ 9223372036854775808) &&
+          decide (__do_lift_2 ≤ anchor) &&
+        decide (anchor ≤ __do_lift_3))
+      6014
+  LeanSVM.SolanaM.require (seq != 18446744073709551615) 6010
+  LeanSVM.storeU64 b 114 (seq + 1)
+  LeanSVM.storeU64 b 130 anchor
+  LeanSVM.storeU64 b 154 slot
+  LeanSVM.storeU64 b 162 time
+def Program.FirmChange.reprice : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun who b ix => do
+  let clk ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clk
+  Program.Owner.check (__do_lift == 0)
+  Program.FirmChange.price who b ix clk
+def Program.FirmChange.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun o a pid len count move => do
+  LeanSVM.requireSigner o
+  Program.FirmChange.publication a pid
+  LeanSVM.SolanaM.require (decide (len ≥ if move = true then 24 else 16)) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require (count == 2) 6000
+def Program.FirmChange.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let __x ← LeanSVM.Input.parse2 input
+  match __x with
+    | (o, a, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let tag ← LeanSVM.loadU64 ix.ptr
+      have move : Bool := tag == 1125298525028554281
+      LeanSVM.SolanaM.require (move || tag == 7757309711335660266) LeanSVM.Err.invalidInstructionData
+      Program.FirmChange.prepare o a pid ix.len count move
+      if move = true then Program.FirmChange.reprice o.keyPtr a.dataPtr ix.ptr
+        else Program.FirmChange.revoke o.keyPtr a.dataPtr ix.ptr
+structure Program.FirmRule.Env : Type
+number of parameters: 0
+fields:
+  Program.FirmRule.Env.clearing : Venue.CashAccounts.Key
+  Program.FirmRule.Env.address : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key
+  Program.FirmRule.Env.slot : UInt64
+  Program.FirmRule.Env.time : UInt64
+constructor:
+  Program.FirmRule.Env.mk (clearing : Venue.CashAccounts.Key)
+    (address : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (slot time : UInt64) : Program.FirmRule.Env
+def Program.FirmRule.selector : Bool → Venue.Wire.Bytes :=
+fun move => if move = true then [41, 22, 153, 226, 11, 221, 157, 15] else [234, 154, 217, 28, 21, 128, 167, 107]
+def Program.FirmRule.width : Bool → Nat :=
+fun move => if move = true then 24 else 16
+def Program.FirmRule.tag : Venue.Wire.Bytes :=
+[252, 107, 211, 240, 50, 85, 43, 104]
+def Program.FirmRule.seeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun book => [[102, 105, 114, 109], List.take 32 (List.drop 10 book.data), [Venue.CashWire.byte book 9]]
+def Program.FirmRule.authorized : Program.FirmRule.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e actor book =>
+  actor.signer && book.account.writable && book.account.program == e.clearing && List.length book.data == 1750 &&
+        List.take 8 book.data == Program.FirmRule.tag &&
+      e.address (Program.FirmRule.seeds book) == some book.account.key &&
+    Venue.CashWire.byte book 8 == 7
+def Program.FirmRule.value : Venue.Wire.Bytes → Nat → UInt64 :=
+fun msg i => UInt64.ofNat (Venue.Wire.read msg i 8)
+def Program.FirmRule.current : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Bool → Bool :=
+fun e actor book msg move =>
+  have owner := actor.account.key == Venue.CashWire.key book 42;
+  Venue.CashWire.byte book 186 == 1 && Venue.CashWire.word book 114 == Program.FirmRule.value msg 8 &&
+    if move = true then
+      (owner || actor.account.key == Venue.CashWire.key book 74) && decide (e.slot < Venue.CashWire.word book 170) &&
+            decide (e.time.toBitVec.toInt < (Venue.CashWire.word book 178).toBitVec.toInt) &&
+          decide (Venue.CashWire.word book 138 ≤ Program.FirmRule.value msg 16) &&
+        decide (Program.FirmRule.value msg 16 ≤ Venue.CashWire.word book 146)
+    else owner
+def Program.FirmRule.room : Venue.CashWire.Raw → Bool → Bool :=
+fun book move =>
+  decide ((Venue.CashWire.word book 114).toNat + 1 < 2 ^ 64) &&
+    (move || decide ((Venue.CashWire.word book 106).toNat + 1 < 2 ^ 64))
+def Program.FirmRule.changed : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → Bool → Venue.CashWire.Raw :=
+fun e book msg move =>
+  have n := Venue.CashWire.word book 114 + 1;
+  have next :=
+    if move = true then
+      Venue.Wire.write64
+        (Venue.Wire.write64
+          (Venue.Wire.write64 (Venue.Wire.write64 book.data 114 n) 130 (Program.FirmRule.value msg 16)) 154 e.slot)
+        162 e.time
+    else
+      Venue.Wire.put (Venue.Wire.write64 (Venue.Wire.write64 book.data 106 (Venue.CashWire.word book 106 + 1)) 114 n)
+        186 [0];
+  { account := book.account, signer := book.signer, executable := book.executable, data := next }
+def Program.FirmRule.execute : Program.FirmRule.Env →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → Bool → Option (List Venue.CashWire.Raw) :=
+fun e msg accounts move =>
+  match accounts with
+  | [actor, book] => do
+    guard
+        ((List.take 8 msg == Program.FirmRule.selector move && decide (Program.FirmRule.width move ≤ List.length msg) &&
+                Program.FirmRule.authorized e actor book &&
+              Program.FirmRule.current e actor book msg move &&
+            Program.FirmRule.room book move) =
+          true)
+    pure [actor, Program.FirmRule.changed e book msg move]
+  | x => none
+@Program.FirmRule.decision : ∀ {actor book out : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {move : Bool}
+  {e : Program.FirmRule.Env},
+  Program.FirmRule.execute e msg [actor, book] move = some [actor, out] ↔
+    List.take 8 msg = Program.FirmRule.selector move ∧
+      Program.FirmRule.width move ≤ List.length msg ∧
+        Program.FirmRule.authorized e actor book = true ∧
+          Program.FirmRule.current e actor book msg move = true ∧
+            Program.FirmRule.room book move = true ∧ out = Program.FirmRule.changed e book msg move
+@Program.FirmRule.size : ∀ {actor book : Venue.CashWire.Raw} {e : Program.FirmRule.Env},
+  Program.FirmRule.authorized e actor book = true → List.length book.data = 1750
+Program.FirmRule.counter : ∀ (x : LeanSVM.Ptr), (x != 18446744073709551615) = true ↔ UInt64.toNat x + 1 < 2 ^ 64
+def Program.FirmLookup.args : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s a =>
+  have buf := s.stackSp - 88;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := buf, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (buf + 48) 1836214630;
+  have t := Program.OwnerScratch.pair t buf 0 (buf + 48) 4;
+  have t := Program.OwnerScratch.pair t buf 16 (Program.MakerDynamic.data a + 10) 32;
+  Program.OwnerScratch.pair t buf 32 (Program.MakerDynamic.data a + 9) 1
+def Program.FirmLookup.checkKeyOf : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a pid => do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 1836214630
+  Program.Owner.seed buf 0 (buf + 48) 4
+  Program.Owner.seed buf 16 (Program.MakerDynamic.data a + 10) 32
+  Program.Owner.seed buf 32 (Program.MakerDynamic.data a + 9) 1
+  Program.MakerAddress.verify a pid buf 3 56
+def Program.FirmLookup.result : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key :=
+fun s a pid => Program.GovernCheck.target (Program.FirmLookup.args s a) (s.stackSp - 88) 3 pid 56
+@Program.FirmLookup.lookup : ∀ {s : LeanSVM.SvmState} {a pid : LeanSVM.Ptr} {k : Venue.CashAccounts.Key},
+  Program.Address.Stored s (Program.MakerDynamic.name a) k →
+    88 ≤ s.stackSp.toNat →
+      Program.GovernCheck.Spec s (Program.FirmLookup.checkKeyOf a pid s) 88 (Program.FirmLookup.result s a pid = some k)
+Program.FirmLookup.silent : ∀ (a pid : LeanSVM.Ptr), Program.BankTrace.Silent (Program.FirmLookup.checkKeyOf a pid)
+def Program.FirmLookup.version : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a => do
+  let __do_lift ← LeanSVM.loadU8 (Program.MakerDynamic.data a) 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+@Program.FirmLookup.parts : ∀ {a pid : LeanSVM.Ptr},
+  Program.FirmChange.publication a pid = do
+    Program.MakerExit.header a pid 1750 7506186881220176892
+    Program.FirmLookup.checkKeyOf a pid
+    Program.FirmLookup.version a
+@Program.FirmLookup.supported : ∀ {s : LeanSVM.SvmState} {a : LeanSVM.Ptr} {book : Venue.CashWire.Raw},
+  Program.MakerHeader.Image s a book →
+    List.length book.data = 1750 →
+      ∀ (t : LeanSVM.SvmState),
+        Program.FirmLookup.version a s = LeanSVM.SvmStep.ok () t ↔ Venue.CashWire.byte book 8 = 7 ∧ t = s
+def Program.FirmGate.Checked : Program.FirmRule.Env → Venue.CashWire.Raw → Prop :=
+fun e book =>
+  Program.MakerExitHeader.Valid book e.clearing 1750 7506186881220176892 ∧
+    e.address (Program.FirmRule.seeds book) = some book.account.key ∧ Venue.CashWire.byte book 8 = 7
+@Program.FirmGate.check : ∀ {s : LeanSVM.SvmState} {a pid : LeanSVM.Ptr} {book : Venue.CashWire.Raw}
+  {e : Program.FirmRule.Env},
+  Program.MakerHeader.Image s a book →
+    Program.Address.Stored s pid e.clearing →
+      (s.readU8 (a + LeanSVM.ABI.accIsWritableOffset) ≠ 0 ↔ book.account.writable = true) →
+        88 ≤ s.stackSp.toNat →
+          (List.length book.data = 1750 → Program.FirmLookup.result s a pid = e.address (Program.FirmRule.seeds book)) →
+            Program.GovernCheck.Spec s (Program.FirmChange.publication a pid s) 88 (Program.FirmGate.Checked e book)
+@Program.FirmGate.checked : ∀ {actor book : Venue.CashWire.Raw} {e : Program.FirmRule.Env},
+  Program.FirmRule.authorized e actor book = true ↔ actor.signer = true ∧ Program.FirmGate.Checked e book
+Program.FirmGate.quiet : ∀ (o a pid len count : LeanSVM.Ptr) (move : Bool),
+  Program.BankTrace.Silent (Program.FirmChange.prepare o a pid len count move)
+@Program.FirmGate.marker : ∀ {s t : LeanSVM.SvmState} {o a pid len count : LeanSVM.Ptr} {move : Bool},
+  Program.FirmChange.prepare o a pid len count move s = LeanSVM.SvmStep.ok () t →
+    UInt64.toNat count = 2 ∧ s.mem a = LeanSVM.ABI.nonDupMarker
+def Program.FirmRoute.Select : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Bool → Prop :=
+fun s p len xs move =>
+  8 ≤ UInt64.toNat len ∧ List.take 8 (Program.BankWire.message s p xs len) = Program.FirmRule.selector move
+def Program.FirmRoute.code : Bool → LeanSVM.Ptr :=
+fun move => if move = true then 1125298525028554281 else 7757309711335660266
+@[reducible] def Program.FirmRoute.gate : LeanSVM.Ptr →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Bool → LeanSVM.SolanaM Unit :=
+fun p len xs move =>
+  Program.FirmChange.prepare (LeanSVM.Verify.accPtr p xs 0) (LeanSVM.Verify.accPtr p xs 1)
+    (Program.OwnerPair.program p xs len) len (UInt64.ofNat xs.length) move
+def Program.FirmRoute.apply : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun o b ix move => if move = true then Program.FirmChange.reprice o b ix else Program.FirmChange.revoke o b ix
+@[reducible] def Program.FirmRoute.update : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → Bool → LeanSVM.SolanaM Unit :=
+fun p xs move =>
+  Program.FirmRoute.apply (Program.MakerDynamic.name (LeanSVM.Verify.accPtr p xs 0))
+    (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 1)) (Program.OwnerPair.message p xs) move
+@Program.FirmRoute.small : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    xs.length < 2 → Program.FirmChange.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.notEnoughAccountKeys s
+@Program.FirmRoute.select : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      8 ≤ UInt64.toNat len →
+        (s.readU64 (Program.OwnerPair.message p xs) = Program.FirmRoute.code move ↔
+          List.take 8 (Program.BankWire.message s p xs len) = Program.FirmRule.selector move)
+@Program.FirmRoute.dispatch : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      2 ≤ xs.length →
+        Program.FirmRoute.Select s p len xs move →
+          Program.FirmChange.entry p s =
+            (Program.FirmRoute.gate p len xs move >>= fun x => Program.FirmRoute.update p xs move) s
+@Program.FirmRoute.unknown : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  LeanSVM.Verify.ValidSerializedInput s p xs len →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      2 ≤ xs.length →
+        (∀ (m : Bool), ¬Program.FirmRoute.Select s p len xs m) →
+          Program.FirmChange.entry p s = LeanSVM.SvmStep.err LeanSVM.Err.invalidInstructionData s
+structure Program.FirmBank.Context (s : LeanSVM.SvmState) (p : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec)
+  (len : LeanSVM.Ptr) (e : Program.FirmRule.Env) (keys : Nat → Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+fields:
+  Program.FirmBank.Context.input : Program.BankObserved.Input s p xs len
+  Program.FirmBank.Context.serial : Program.BankAlias.Canonical xs keys
+  Program.FirmBank.Context.room : 128 < s.stackSp.toNat
+  Program.FirmBank.Context.align : s.stackSp.toNat % 8 = 0
+  Program.FirmBank.Context.program : Program.BankWire.program s p xs len = e.clearing
+  Program.FirmBank.Context.slot : s.slot = e.slot
+  Program.FirmBank.Context.time : s.unixTimestamp = e.time
+  Program.FirmBank.Context.lookup : xs.length = 2 →
+      Program.BankOriginal.Unique xs →
+        List.length (Program.MakerWire.row s p xs 1).data = 1750 →
+          Program.FirmLookup.result s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) =
+            e.address (Program.FirmRule.seeds (Program.MakerWire.row s p xs 1))
+constructor:
+  Program.FirmBank.Context.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {e : Program.FirmRule.Env} {keys : Nat → Venue.CashAccounts.Key}
+    (input : Program.BankObserved.Input s p xs len) (serial : Program.BankAlias.Canonical xs keys)
+    (room : 128 < s.stackSp.toNat) (align : s.stackSp.toNat % 8 = 0)
+    (program : Program.BankWire.program s p xs len = e.clearing) (slot : s.slot = e.slot)
+    (time : s.unixTimestamp = e.time)
+    (lookup :
+      xs.length = 2 →
+        Program.BankOriginal.Unique xs →
+          List.length (Program.MakerWire.row s p xs 1).data = 1750 →
+            Program.FirmLookup.result s (LeanSVM.Verify.accPtr p xs 1) (Program.OwnerPair.program p xs len) =
+              e.address (Program.FirmRule.seeds (Program.MakerWire.row s p xs 1))) :
+    Program.FirmBank.Context s p xs len e keys
+def Program.FirmBank.Prepared : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.FirmRule.Env → Bool → Prop :=
+fun s p xs len e move =>
+  Program.FirmRule.authorized e (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1) = true ∧
+    Program.FirmRule.width move ≤ UInt64.toNat len
+Program.FirmBank.last : ∀ (len count : LeanSVM.Ptr) (move : Bool) (s t : LeanSVM.SvmState),
+  (LeanSVM.SolanaM.require (decide (len ≥ if move = true then 24 else 16)) LeanSVM.Err.invalidInstructionData >>=
+          fun x => LeanSVM.SolanaM.require (count == 2) 6000)
+        s =
+      LeanSVM.SvmStep.ok () t ↔
+    (Program.FirmRule.width move ≤ UInt64.toNat len ∧ UInt64.toNat count = 2) ∧ t = s
+@Program.FirmBank.table : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys → Program.BankOriginal.Unique xs → Program.BankTable.Table s p xs len
+@Program.FirmBank.original : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.gate p len xs move s = LeanSVM.SvmStep.ok () t → xs.length = 2 ∧ Program.BankOriginal.Unique xs
+@Program.FirmBank.spec : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    xs.length = 2 →
+      Program.BankOriginal.Unique xs →
+        ∀ (move : Bool),
+          Program.GovernCheck.Spec s (Program.FirmRoute.gate p len xs move s) 88
+            (Program.FirmBank.Prepared s p xs len e move)
+@Program.FirmBank.entered : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.gate p len xs move s = LeanSVM.SvmStep.ok () t →
+      xs.length = 2 ∧
+        Program.BankOriginal.Unique xs ∧ Program.FirmBank.Prepared s p xs len e move ∧ Program.GovernInput.Frame s t 88
+def Program.FirmWrite.state : LeanSVM.SvmState →
+  LeanSVM.Ptr → Program.FirmRule.Env → Venue.CashWire.Raw → Venue.Wire.Bytes → Bool → LeanSVM.SvmState :=
+fun s b e book msg move =>
+  have n := Venue.CashWire.word book 114 + 1;
+  if move = true then
+    (((s.writeU64 (b + 114) n).writeU64 (b + 130) (Program.FirmRule.value msg 16)).writeU64 (b + 154) e.slot).writeU64
+      (b + 162) e.time
+  else ((s.writeU64 (b + 106) (Venue.CashWire.word book 106 + 1)).writeU64 (b + 114) n).writeU8 (b + 186) 0
+def Program.FirmWrite.Done : LeanSVM.SvmState → LeanSVM.SvmState → LeanSVM.Ptr → Venue.Wire.Bytes → Prop :=
+fun s t b xs => Program.StoreImage.Updated s t b xs ∧ List.length xs = 1750
+@Program.FirmWrite.start : ∀ {s : LeanSVM.SvmState} {b : LeanSVM.Ptr} {book : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s b book.data → List.length book.data = 1750 → Program.FirmWrite.Done s s b book.data
+@Program.FirmWrite.save : ∀ {s t : LeanSVM.SvmState} {b : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.FirmWrite.Done s t b xs →
+    ∀ (i : Nat) (n : UInt64),
+      i + 8 ≤ 1750 → Program.FirmWrite.Done s (t.writeU64 (b + UInt64.ofNat i) n) b (Venue.Wire.write64 xs i n)
+@Program.FirmWrite.written : ∀ {s : LeanSVM.SvmState} {b : LeanSVM.Ptr} {book : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s b book.data →
+    List.length book.data = 1750 →
+      ∀ (e : Program.FirmRule.Env) (msg : Venue.Wire.Bytes) (move : Bool),
+        Program.FirmWrite.Done s (Program.FirmWrite.state s b e book msg move) b
+          (Program.FirmRule.changed e book msg move).data
+structure Program.FirmRun.Inputs (s : LeanSVM.SvmState) (o b ix : LeanSVM.Ptr) (actor book : Venue.CashWire.Raw)
+  (msg : Venue.Wire.Bytes) (move : Bool) : Prop
+number of parameters: 8
+fields:
+  Program.FirmRun.Inputs.who : Program.Address.Stored s o actor.account.key
+  Program.FirmRun.Inputs.record : Program.OwnerImage.BytesAt s b book.data
+  Program.FirmRun.Inputs.above : s.stackSp.toNat ≤ UInt64.toNat b
+  Program.FirmRun.Inputs.size : List.length book.data = 1750
+  Program.FirmRun.Inputs.instruction : Program.OwnerImage.BytesAt s ix msg
+  Program.FirmRun.Inputs.high : s.stackSp.toNat ≤ UInt64.toNat ix
+  Program.FirmRun.Inputs.length : Program.FirmRule.width move ≤ List.length msg
+constructor:
+  Program.FirmRun.Inputs.mk {s : LeanSVM.SvmState} {o b ix : LeanSVM.Ptr} {actor book : Venue.CashWire.Raw}
+    {msg : Venue.Wire.Bytes} {move : Bool} (who : Program.Address.Stored s o actor.account.key)
+    (record : Program.OwnerImage.BytesAt s b book.data) (above : s.stackSp.toNat ≤ UInt64.toNat b)
+    (size : List.length book.data = 1750) (instruction : Program.OwnerImage.BytesAt s ix msg)
+    (high : s.stackSp.toNat ≤ UInt64.toNat ix) (length : Program.FirmRule.width move ≤ List.length msg) :
+    Program.FirmRun.Inputs s o b ix actor book msg move
+@Program.FirmRun.read : ∀ {s : LeanSVM.SvmState} {ix : LeanSVM.Ptr} {msg : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt s ix msg →
+    ∀ (i : Nat), i + 8 ≤ List.length msg → s.readU64 (ix + UInt64.ofNat i) = Program.FirmRule.value msg i
+def Program.FirmRun.result : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    Program.FirmRule.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Bool → LeanSVM.SvmStep Unit :=
+fun s b e actor book msg move =>
+  if Program.FirmRule.current e actor book msg move = true then
+    if Program.FirmRule.room book move = true then LeanSVM.SvmStep.ok () (Program.FirmWrite.state s b e book msg move)
+    else LeanSVM.SvmStep.err 6010 s
+  else LeanSVM.SvmStep.err 6014 s
+@Program.FirmRun.revoke : ∀ {s : LeanSVM.SvmState} {o b ix : LeanSVM.Ptr} {actor book : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes},
+  Program.FirmRun.Inputs s o b ix actor book msg false →
+    ∀ (e : Program.FirmRule.Env), Program.FirmChange.revoke o b ix s = Program.FirmRun.result s b e actor book msg false
+def Program.FirmPrice.live : UInt8 →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      Bool →
+        Bool → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun active seq expected owner updater slot endSlot time endTime lo anchor hi =>
+  active == 1 && seq == expected && (owner || updater) && decide (slot < endSlot) &&
+        decide (endTime ^^^ 9223372036854775808 > time ^^^ 9223372036854775808) &&
+      decide (lo ≤ anchor) &&
+    decide (anchor ≤ hi)
+def Program.FirmPrice.store : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s b seq anchor slot time =>
+  (((s.writeU64 (b + 114) (seq + 1)).writeU64 (b + 130) anchor).writeU64 (b + 154) slot).writeU64 (b + 162) time
+def Program.FirmPrice.finish : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM Unit :=
+fun b seq anchor slot time good => do
+  LeanSVM.SolanaM.require good 6014
+  LeanSVM.SolanaM.require (seq != 18446744073709551615) 6010
+  LeanSVM.storeU64 b 114 (seq + 1)
+  LeanSVM.storeU64 b 130 anchor
+  LeanSVM.storeU64 b 154 slot
+  LeanSVM.storeU64 b 162 time
+Program.FirmPrice.finishStep : ∀ (s : LeanSVM.SvmState) (b seq anchor slot time : LeanSVM.Ptr) (good : Bool),
+  Program.FirmPrice.finish b seq anchor slot time good s =
+    if good = true then
+      if (seq != 18446744073709551615) = true then
+        LeanSVM.SvmStep.ok () (Program.FirmPrice.store s b seq anchor slot time)
+      else LeanSVM.SvmStep.err 6010 s
+    else LeanSVM.SvmStep.err 6014 s
+@Program.FirmPrice.loaded : ∀ {s : LeanSVM.SvmState} {o b ix clk : LeanSVM.Ptr} {own upd : Bool},
+  LeanSVM.pubkeyEq o (b + 42) s = LeanSVM.SvmStep.ok own s →
+    LeanSVM.pubkeyEq o (b + 74) s = LeanSVM.SvmStep.ok upd s →
+      Program.FirmChange.price o b ix clk s =
+        if
+            Program.FirmPrice.live (s.readU8 (b + 186)) (s.readU64 (b + 114)) (s.readU64 (ix + 8)) own upd
+                (s.readU64 clk) (s.readU64 (b + 170)) (s.readU64 (clk + 32)) (s.readU64 (b + 178)) (s.readU64 (b + 138))
+                (s.readU64 (ix + 16)) (s.readU64 (b + 146)) =
+              true then
+          if (s.readU64 (b + 114) != 18446744073709551615) = true then
+            LeanSVM.SvmStep.ok ()
+              (Program.FirmPrice.store s b (s.readU64 (b + 114)) (s.readU64 (ix + 16)) (s.readU64 clk)
+                (s.readU64 (clk + 32)))
+          else LeanSVM.SvmStep.err 6010 s
+        else LeanSVM.SvmStep.err 6014 s
+@Program.FirmPrice.agrees : ∀ {actor book : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {e : Program.FirmRule.Env},
+  Program.FirmPrice.live (Venue.CashWire.byte book 186) (Venue.CashWire.word book 114) (Program.FirmRule.value msg 8)
+      (actor.account.key == Venue.CashWire.key book 42) (actor.account.key == Venue.CashWire.key book 74) e.slot
+      (Venue.CashWire.word book 170) e.time (Venue.CashWire.word book 178) (Venue.CashWire.word book 138)
+      (Program.FirmRule.value msg 16) (Venue.CashWire.word book 146) =
+    Program.FirmRule.current e actor book msg true
+Program.FirmPrice.valid : ∀ (x : Venue.CashWire.Raw),
+  (Venue.CashWire.word x 114 != 18446744073709551615) = Program.FirmRule.room x true
+@Program.FirmPrice.price : ∀ {s : LeanSVM.SvmState} {o b ix clk : LeanSVM.Ptr} {actor book : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {e : Program.FirmRule.Env},
+  Program.FirmRun.Inputs s o b ix actor book msg true →
+    Program.ObserveTime.Values s clk { slot := e.slot.toNat, time := e.time.toBitVec.toInt } →
+      Program.FirmChange.price o b ix clk s = Program.FirmRun.result s b e actor book msg true
+structure Program.FirmTime.Clock (s : LeanSVM.SvmState) (e : Program.FirmRule.Env) : Prop
+number of parameters: 2
+fields:
+  Program.FirmTime.Clock.room : 40 < s.stackSp.toNat
+  Program.FirmTime.Clock.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.FirmTime.Clock.aligned : s.stackSp.toNat % 8 = 0
+  Program.FirmTime.Clock.slotEq : s.slot = e.slot
+  Program.FirmTime.Clock.timeEq : s.unixTimestamp.toBitVec.toInt = e.time.toBitVec.toInt
+constructor:
+  Program.FirmTime.Clock.mk {s : LeanSVM.SvmState} {e : Program.FirmRule.Env} (room : 40 < s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (aligned : s.stackSp.toNat % 8 = 0) (slotEq : s.slot = e.slot)
+    (timeEq : s.unixTimestamp.toBitVec.toInt = e.time.toBitVec.toInt) : Program.FirmTime.Clock s e
+@Program.FirmTime.clockFrame : ∀ {s : LeanSVM.SvmState} (e : Program.FirmRule.Env),
+  Program.FirmTime.Clock s e →
+    LeanSVM.getClock (Program.MakerClock.ptr s) (Program.MakerClock.start s) =
+        LeanSVM.SvmStep.ok 0 (Program.MakerClock.stamp s) ∧
+      Program.GovernInput.Frame s (Program.MakerClock.stamp s) 40 ∧
+        Program.ObserveTime.Values (Program.MakerClock.stamp s) (Program.MakerClock.ptr s)
+          { slot := e.slot.toNat, time := e.time.toBitVec.toInt }
+@Program.FirmTime.reprice : ∀ {s : LeanSVM.SvmState} {o b ix : LeanSVM.Ptr} {actor book : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {e : Program.FirmRule.Env},
+  Program.FirmRun.Inputs s o b ix actor book msg true →
+    Program.FirmTime.Clock s e →
+      Program.FirmChange.reprice o b ix s =
+          Program.FirmRun.result (Program.MakerClock.stamp s) b e actor book msg true ∧
+        Program.GovernInput.Frame s (Program.MakerClock.stamp s) 40
+def Program.FirmTime.base : LeanSVM.SvmState → Bool → LeanSVM.SvmState :=
+fun s move => if move = true then Program.MakerClock.stamp s else s
+def Program.FirmTime.used : Bool → Nat :=
+fun move => if move = true then 40 else 0
+@Program.FirmTime.step : ∀ {s : LeanSVM.SvmState} {o b ix : LeanSVM.Ptr} {actor book : Venue.CashWire.Raw}
+  {msg : Venue.Wire.Bytes} {move : Bool} {e : Program.FirmRule.Env},
+  Program.FirmRun.Inputs s o b ix actor book msg move →
+    Program.FirmTime.Clock s e →
+      Program.FirmRoute.apply o b ix move s =
+          Program.FirmRun.result (Program.FirmTime.base s move) b e actor book msg move ∧
+        Program.GovernInput.Frame s (Program.FirmTime.base s move) (Program.FirmTime.used move)
+@[reducible] def Program.FirmEntered.arg : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun s p xs len => Program.BankWire.message s p xs len
+@[reducible] def Program.FirmEntered.acct : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr :=
+fun p xs => Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs 1)
+def Program.FirmEntered.Ready : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.FirmRule.Env → Bool → Prop :=
+fun s p xs len e move =>
+  Program.FirmRule.current e (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+        (Program.FirmEntered.arg s p xs len) move =
+      true ∧
+    Program.FirmRule.room (Program.MakerWire.row s p xs 1) move = true
+def Program.FirmEntered.Accept : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.FirmRule.Env → (Nat → Venue.CashAccounts.Key) → Bool → Prop :=
+fun s p xs len e keys move =>
+  xs.length = 2 ∧
+    Program.BankAlias.Distinct keys xs.length ∧
+      Program.FirmBank.Prepared s p xs len e move ∧ Program.FirmEntered.Ready s p xs len e move
+@Program.FirmEntered.decision : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    (Program.FirmEntered.Accept s p xs len e keys move ↔
+      xs.length = 2 ∧
+        Program.BankOriginal.Unique xs ∧
+          Program.FirmBank.Prepared s p xs len e move ∧ Program.FirmEntered.Ready s p xs len e move)
+@Program.FirmEntered.inputs : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.gate p len xs move s = LeanSVM.SvmStep.ok () t →
+      Program.FirmRun.Inputs t (Program.MakerDynamic.name (LeanSVM.Verify.accPtr p xs 0))
+          (Program.FirmEntered.acct p xs) (Program.OwnerPair.message p xs) (Program.MakerWire.row s p xs 0)
+          (Program.MakerWire.row s p xs 1) (Program.FirmEntered.arg s p xs len) move ∧
+        Program.FirmTime.Clock t e
+@Program.FirmEntered.run : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs move →
+      Program.FirmRoute.gate p len xs move s = LeanSVM.SvmStep.ok () t →
+        Program.FirmChange.entry p s =
+            Program.FirmRun.result (Program.FirmTime.base t move) (Program.FirmEntered.acct p xs) e
+              (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1) (Program.FirmEntered.arg s p xs len)
+              move ∧
+          Program.GovernInput.Frame s (Program.FirmTime.base t move) (88 + Program.FirmTime.used move)
+def Program.FirmFields.Effect : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → Bool → Prop :=
+fun e book out msg move =>
+  (Venue.CashWire.word out 114).toNat = (Venue.CashWire.word book 114).toNat + 1 ∧
+    Venue.CashWire.word out 122 = Venue.CashWire.word book 122 ∧
+      List.drop 187 out.data = List.drop 187 book.data ∧
+        (∀ (i n : Nat), i + n ≤ 106 → Venue.Wire.read out.data i n = Venue.Wire.read book.data i n) ∧
+          if move = true then
+            Venue.CashWire.word out 106 = Venue.CashWire.word book 106 ∧
+              Venue.CashWire.byte out 186 = 1 ∧
+                Venue.CashWire.word out 130 = Program.FirmRule.value msg 16 ∧
+                  Venue.CashWire.word out 154 = e.slot ∧
+                    Venue.CashWire.word out 162 = e.time ∧
+                      Venue.CashWire.word out 138 ≤ Venue.CashWire.word out 130 ∧
+                        Venue.CashWire.word out 130 ≤ Venue.CashWire.word out 146 ∧
+                          ∀ (i n : Nat),
+                            138 ≤ i ∧ i + n ≤ 154 ∨ 170 ≤ i →
+                              Venue.Wire.read out.data i n = Venue.Wire.read book.data i n
+          else
+            (Venue.CashWire.word out 106).toNat = (Venue.CashWire.word book 106).toNat + 1 ∧
+              Venue.CashWire.byte out 186 = 0 ∧
+                ∀ (i n : Nat), 122 ≤ i → i + n ≤ 186 → Venue.Wire.read out.data i n = Venue.Wire.read book.data i n
+@Program.FirmFields.tail : ∀ {bs : Venue.Wire.Bytes} {i : Nat} {x : UInt64},
+  i + 8 ≤ List.length bs → ∀ (n : Nat), i + 8 ≤ n → List.drop n (Venue.Wire.write64 bs i x) = List.drop n bs
+@Program.FirmFields.revoked : ∀ {book : Venue.CashWire.Raw} (e : Program.FirmRule.Env) (msg : Venue.Wire.Bytes),
+  List.length book.data = 1750 →
+    Program.FirmRule.room book false = true →
+      Program.FirmFields.Effect e book (Program.FirmRule.changed e book msg false) msg false
+@Program.FirmReprice.repriced : ∀ {actor book : Venue.CashWire.Raw} {msg : Venue.Wire.Bytes} {e : Program.FirmRule.Env},
+  List.length book.data = 1750 →
+    Program.FirmRule.room book true = true →
+      Program.FirmRule.current e actor book msg true = true →
+        Program.FirmFields.Effect e book (Program.FirmRule.changed e book msg true) msg true
+def Program.FirmReadback.Writes : Nat → Prop :=
+fun i => i = 1
+@Program.FirmReadback.rows : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec},
+  xs.length = 2 → Program.BankTable.records s p xs = [Program.MakerWire.row s p xs 0, Program.MakerWire.row s p xs 1]
+def Program.FirmReadback.Output : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Program.FirmRule.Env → Bool → Prop :=
+fun s post p xs len e move =>
+  Program.BankRetain.Preserved s post p xs len Program.FirmReadback.Writes ∧
+    Program.MakerReadback.Balances s post p xs ∧
+      Program.FirmRule.execute e (Program.FirmEntered.arg s p xs len) (Program.BankTable.records s p xs) move =
+          some (Program.BankTable.records post p xs) ∧
+        Program.FirmFields.Effect e (Program.MakerWire.row s p xs 1) (Program.MakerWire.row post p xs 1)
+            (Program.FirmEntered.arg s p xs len) move ∧
+          Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s
+@Program.FirmReadback.committed : ∀ {s u post : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    ∀ {k : Nat},
+      Program.FirmRoute.Select s p len xs move →
+        Program.FirmEntered.Accept s p xs len e keys move →
+          Program.GovernInput.Frame s u k →
+            Program.FirmWrite.Done u post (Program.FirmEntered.acct p xs)
+                (Program.FirmRule.changed e (Program.MakerWire.row s p xs 1) (Program.FirmEntered.arg s p xs len)
+                    move).data →
+              Program.FirmReadback.Output s post p xs len e move
+def Program.FirmOutcome.Denied : LeanSVM.SvmState → LeanSVM.Ptr → Prop :=
+fun s p =>
+  ∃ code post,
+    Program.FirmChange.entry p s = LeanSVM.SvmStep.err code post ∧
+      Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
+        Program.OwnerReceipt.visible s (Program.FirmChange.entry p s) = s
+def Program.FirmOutcome.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.FirmRule.Env → (Nat → Venue.CashAccounts.Key) → Bool → Prop :=
+fun s p xs len e keys move =>
+  (Program.FirmEntered.Accept s p xs len e keys move ∧
+      ∃ post,
+        Program.FirmChange.entry p s = LeanSVM.SvmStep.ok () post ∧
+          Program.FirmReadback.Output s post p xs len e move) ∨
+    ¬Program.FirmEntered.Accept s p xs len e keys move ∧ Program.FirmOutcome.Denied s p
+@Program.FirmOutcome.denied : ∀ {s post : LeanSVM.SvmState} {p c : LeanSVM.Ptr},
+  Program.FirmChange.entry p s = LeanSVM.SvmStep.err c post →
+    Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s → Program.FirmOutcome.Denied s p
+@Program.FirmOutcome.changeBinding : ∀ {s t : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs move →
+      Program.FirmRoute.gate p len xs move s = LeanSVM.SvmStep.ok () t →
+        Program.FirmOutcome.Receipt s p xs len e keys move
+@Program.FirmOutcome.outcome : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs move → Program.FirmOutcome.Receipt s p xs len e keys move
+def Program.FirmComplete.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr → Program.FirmRule.Env → (Nat → Venue.CashAccounts.Key) → Bool → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len e keys move x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    Program.FirmEntered.Accept s p xs len e keys move ∧ Program.FirmReadback.Output s post p xs len e move
+  | LeanSVM.SvmStep.err c post =>
+    ¬Program.FirmEntered.Accept s p xs len e keys move ∧
+      Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err c post) = s
+@Program.FirmComplete.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs move →
+      Program.FirmComplete.Receipt s p xs len e keys move (Program.FirmChange.entry p s)
+@Program.FirmComplete.accepted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs move →
+      (Program.FirmEntered.Accept s p xs len e keys move ↔
+        ∃ post,
+          Program.FirmChange.entry p s = LeanSVM.SvmStep.ok () post ∧
+            Program.FirmReadback.Output s post p xs len e move)
+@Program.FirmComplete.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs move →
+      (¬Program.FirmEntered.Accept s p xs len e keys move ↔ Program.FirmOutcome.Denied s p)
+@Program.FirmComplete.repriced : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs true →
+      Program.FirmComplete.Receipt s p xs len e keys true (Program.FirmChange.entry p s)
+@Program.FirmComplete.repriceRefused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs true →
+      (¬Program.FirmEntered.Accept s p xs len e keys true ↔ Program.FirmOutcome.Denied s p)
+@Program.FirmComplete.revoked : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs false →
+      Program.FirmComplete.Receipt s p xs len e keys false (Program.FirmChange.entry p s)
+@Program.FirmComplete.revokeRefused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs false →
+      (¬Program.FirmEntered.Accept s p xs len e keys false ↔ Program.FirmOutcome.Denied s p)
+@Program.FirmComplete.stale : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {move : Bool}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs move →
+      Program.FirmChange.entry p s = LeanSVM.SvmStep.ok () post →
+        ∀ (env : Program.FirmRule.Env) (who : Venue.CashWire.Raw) (next : Bool),
+          Program.FirmRule.current env who (Program.MakerWire.row post p xs 1) (Program.FirmEntered.arg s p xs len)
+              next =
+            false
+@Program.FirmComplete.inactive : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {keys : Nat → Venue.CashAccounts.Key} {e : Program.FirmRule.Env},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs false →
+      Program.FirmChange.entry p s = LeanSVM.SvmStep.ok () post →
+        ∀ (env : Program.FirmRule.Env) (who : Venue.CashWire.Raw) (message : Venue.Wire.Bytes) (next : Bool),
+          Program.FirmRule.current env who (Program.MakerWire.row post p xs 1) message next = false

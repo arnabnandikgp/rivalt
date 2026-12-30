@@ -1,5 +1,6 @@
 """Compare the same signed capital instruction in two banks, Python and host Lean."""
 import argparse
+from collections import defaultdict
 import csv
 import difflib
 import json
@@ -11,50 +12,69 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXPECTED = HERE / "capital.tsv"
 sys.path.insert(0, str(ROOT / "tests/reference"))
-from capital_receipts import retire
+from capital_receipts import publication, retire
 
 
-def replay(rust_dir, artifact):
+def replay(rust_dir, artifact, firm):
+    checks = {"retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication}
     with (HERE / "handlers.tsv").open() as f:
-        selector, = [r["selector"] for r in csv.DictReader(f, delimiter="\t")
-                     if r["program"] == "clearing" and r["instruction"] == "retire_maker"]
-    driver = ["node", "--import", "tsx", "tests/rpc-contract/lean-capital.ts", rust_dir, artifact]
-    result = subprocess.run(driver, cwd=ROOT, text=True, stdout=subprocess.PIPE, check=True)
-    banks = list(map(json.loads, result.stdout.splitlines()))
+        selectors = {r["selector"]: r["instruction"] for r in csv.DictReader(f, delimiter="\t")
+                     if r["program"] == "clearing" and r["instruction"] in checks}
+    if set(selectors.values()) != set(checks):
+        raise ValueError("capital selectors missing")
+    banks = []
+    driver = ["node", "--import", "tsx", "tests/rpc-contract/lean-capital.ts", rust_dir]
+    for program, flags in [(artifact, []), (firm, ["--firm"])]:
+        result = subprocess.run([*driver, program, *flags], cwd=ROOT, text=True,
+                                stdout=subprocess.PIPE, check=True)
+        banks.extend(map(json.loads, result.stdout.splitlines()))
     # Give neither prediction the label, transaction result nor CU sample.
     fields = ("program", "accounts", "pdas", "ix", "time", "slot", "rate", "base")
     inputs = [{k: b[k] for k in fields} for b in banks]
     cmd = ["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run", HERE / "MakerBank.lean"]
     host = subprocess.run(cmd, cwd=ROOT, text=True, input="".join(json.dumps(b)+"\n" for b in inputs),
                           stdout=subprocess.PIPE, check=True)
+    groups = defaultdict(list)
     seen = set()
     for bank, args, row in zip(banks, inputs, host.stdout.splitlines(), strict=True):
         label = bank["label"]
-        if bytes(args["ix"][:8]).hex() != selector or label in seen:
+        selector = bytes(args["ix"][:8]).hex()
+        if selector not in selectors or label in seen:
             raise ValueError(f"Wrong selector or repeated case {label}")
         seen.add(label)
-        error, post = retire(args)
+        groups[selector].append(bank)
+        error, post = checks[selectors[selector]](args)
         if error != bank["error"] or post != bank["post"]:
-            raise ValueError(f"Independent retirement mismatch for {label}")
+            raise ValueError(f"Independent receipt mismatch for {label}")
         expected = dict(accepted=error is None, post=[a["data"] for a in post], events=[],
                         owners=[a["program"] for a in post], funds=[int(a["lamports"]) for a in post])
         if json.loads(row) != expected:
             raise ValueError(f"Lean host mismatch for {label}")
-    commits = sum(b["error"] is None for b in banks)
-    if not 0 < commits < len(banks) or any(min(b["rust"], b["lean"]) <= 0 for b in banks):
-        raise ValueError("Incomplete capital comparison")
-    peaks = [max(b[k] for b in banks) for k in ("lean", "rust", "size", "keys")]
-    header = "instruction\tselector\tcommits\trefusals\tsecond_bank\tmax_lean_cu\tmax_rust_cu\tmax_bytes\tmax_keys\n"
-    return header + "\t".join(map(str, ("retire_maker", selector, commits, len(banks)-commits, len(banks), *peaks))) + "\n"
+    rows = ["instruction\tselector\tcommits\trefusals\tsecond_bank\tmax_lean_cu\tmax_rust_cu\tmax_bytes\tmax_keys"]
+    for selector, name in sorted(selectors.items(), key=lambda pair: pair[1]):
+        group = groups[selector]
+        commits = sum(b["error"] is None for b in group)
+        if not 0 < commits < len(group) or any(min(b["rust"], b["lean"]) <= 0 for b in group):
+            raise ValueError(f"Incomplete capital comparison for {name}")
+        if checks[name] is publication:
+            for family in (1, 2):
+                outcomes = {b["error"] is None for b in group if len(b["accounts"]) >= 2
+                            and b["accounts"][1]["data"][187:188] == [family]}
+                if outcomes != {True, False}:
+                    raise ValueError(f"Missing family {family} outcomes for {name}")
+        peaks = [max(b[k] for b in group) for k in ("lean", "rust", "size", "keys")]
+        rows.append("\t".join(map(str, (name, selector, commits, len(group)-commits, len(group), *peaks))))
+    return "\n".join(rows) + "\n"
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("rust_dir", type=Path)
     parser.add_argument("artifact", type=Path)
+    parser.add_argument("firm", type=Path)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    actual = replay(args.rust_dir.resolve(), args.artifact.resolve())
+    actual = replay(args.rust_dir.resolve(), args.artifact.resolve(), args.firm.resolve())
     if args.write:
         EXPECTED.write_text(actual)
     elif actual != EXPECTED.read_text():

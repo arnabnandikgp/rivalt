@@ -3,7 +3,7 @@ from copy import deepcopy
 import struct
 
 from ledger import Rejected, require
-from owner import advance, clear, portfolio, tag
+from owner import advance, clear, portfolio, tag, word
 
 
 def retire(bank):
@@ -53,4 +53,50 @@ def retire(bank):
     post = deepcopy(initial)
     post[1]["data"] = list(reg)
     post[2]["data"] = list(margin)
+    return None, post
+
+
+def publication(bank):
+    """Quote replacement is separate. Repricing cannot refill a lane."""
+    rows = bank["accounts"]
+    ix = bytes(bank["ix"])
+    move = ix[:8] == tag("global", "reprice_binding")
+    if not move and ix[:8] != tag("global", "revoke_binding"):
+        raise ValueError("unexpected publication selector")
+    try:
+        require(len(rows) >= 2, "NotEnoughAccountKeys")
+        actor, record = rows[:2]
+        signer = bytes(actor["address"])
+        require(actor["signer"], "MissingRequiredSignature")
+        require(actor["address"] != record["address"], 2040)
+        require(record["writable"], 2000)
+        require(record["program"] == bank["program"], "IllegalOwner")
+        body = bytearray(record["data"])
+        require(len(body) == 1750 and body[:8] == tag("account", "BindingPublication"),
+                "InvalidAccountData")
+        seeds = [list(b"firm"), list(body[10:42]), [body[9]]]
+        require([w["address"] for w in bank["pdas"] if w["seeds"] == seeds] == [record["address"]],
+                "InvalidSeeds")
+        require(body[8] == 7, 6004)
+        require(len(ix) >= (24 if move else 16), "InvalidInstructionData")
+        require(len(rows) == 2, 6000)
+        require(body[186] == 1 and word(body, 114) == word(ix, 8), 6014)
+        if move:
+            slot, time = int(bank["slot"]), int(bank["time"])
+            anchor = word(ix, 16)
+            end, until = struct.unpack_from("<Qq", body, 170)
+            require(signer in (body[42:74], body[74:106]) and slot < end and time < until
+                    and word(body, 138) <= anchor <= word(body, 146), 6014)
+            struct.pack_into("<Q", body, 130, anchor)
+            struct.pack_into("<Qq", body, 154, slot, time)
+        else:
+            require(signer == body[42:74], 6014)
+            body[186] = 0
+            advance(body, 106)
+        advance(body, 114)
+    except Rejected as exc:
+        error, = exc.args
+        return ({"Custom": error} if isinstance(error, int) else error), rows
+    post = deepcopy(rows)
+    post[1]["data"] = list(body)
     return None, post

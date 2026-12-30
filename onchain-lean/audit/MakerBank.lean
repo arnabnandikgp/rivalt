@@ -1,7 +1,7 @@
 import Lean.Data.Json
 import MakerInitPlan
 import MakerQuoteRule
-import MakerExitRequest
+import FirmRule
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -56,6 +56,13 @@ def fixture (b : Bank) : Except String Json := do
   let orig := b.accounts.map ofImage
   let some funds := b.accounts.mapM (fun a => a.lamports.toNat?) | throw "expected balances"
   let owners := b.accounts.map (·.program)
+  let move := b.ix.take 8 == FirmRule.selector true
+  if move || b.ix.take 8 == FirmRule.selector false then
+    let rt : FirmRule.Env := ⟨asKey b.program,service,UInt64.ofNat slot,UInt64.ofNat (BitVec.ofInt 64 time).toNat⟩
+    let act := FirmRule.execute rt b.ix orig move
+    let post := (act.getD orig).map (·.data)
+    return Json.mkObj [("accepted",toJson act.isSome),("post",toJson post),
+      ("events",toJson ([] : List Bytes)),("funds",toJson funds),("owners",toJson owners)]
   if b.ix.take 8 == MakerExitRule.selector then
     let act := MakerExitRequest.execute ⟨asKey b.program,service⟩ b.ix orig
     let post := (act.getD orig).map (·.data)

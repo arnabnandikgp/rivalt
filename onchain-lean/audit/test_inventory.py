@@ -87,7 +87,9 @@ class InventoryTests(unittest.TestCase):
             shutil.copyfile(AUDIT / name, self.audit / name)
         records = inventory(self.root, self.audit)
         table = self.audit / "capital.tsv"
-        header, sample, *_ = table.read_text().splitlines()
+        lines = table.read_text().splitlines()
+        sample, = [x for x in lines if x.startswith("retire_maker\t")]
+        other = [x for x in lines if x != sample]
         for row, reason in [
             ("", "Capital selectors"),
             (sample + "\n" + sample, "Duplicate capital"),
@@ -95,7 +97,7 @@ class InventoryTests(unittest.TestCase):
             (sample.replace(sample.split("\t")[1], "bad"), "Signed selector"),
             ("\t".join(sample.split("\t")[:4] + ["0"] + sample.split("\t")[5:]), "Incomplete signed"),
         ]:
-            table.write_text(header + "\n" + row)
+            table.write_text("\n".join(other) + "\n" + row)
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 progress(records, self.audit)
 

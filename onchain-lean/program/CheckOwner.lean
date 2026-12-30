@@ -477,7 +477,13 @@ run_cmd do
             `MakerExitHeader,`MakerExitIdentity,`MakerExitBound,
             `MakerExitGuard,`MakerExitBank,`MakerExitAccess,
             `MakerExitSigned,`MakerExitReadback,`MakerExitOutcome,
-            `MakerExitComplete].contains mod do continue
+            `MakerExitComplete,
+            `FirmChange,`FirmRule,`FirmLookup,
+            `FirmGate,`FirmRoute,`FirmBank,
+            `FirmWrite,`FirmRun,`FirmPrice,
+            `FirmTime,`FirmEntered,`FirmFields,
+            `FirmReprice,`FirmReadback,`FirmOutcome,
+            `FirmComplete].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2862,5 +2868,32 @@ run_cmd do
       ``Program.MakerExitReadback.committed,``Program.MakerExitOutcome.denied,
       ``Program.MakerExitOutcome.retire,``Program.MakerExitOutcome.outcome,
       ``Program.MakerExitComplete.complete,``Program.MakerExitComplete.accepted,
-      ``Program.MakerExitComplete.refused,``Program.MakerExitComplete.noReuse] do
+      ``Program.MakerExitComplete.refused,``Program.MakerExitComplete.noReuse,
+      ``Program.FirmRule.decision,``Program.FirmRule.size,
+      ``Program.FirmRule.counter,``Program.FirmLookup.lookup,
+      ``Program.FirmLookup.silent,``Program.FirmLookup.parts,
+      ``Program.FirmLookup.supported,``Program.FirmGate.check,
+      ``Program.FirmGate.checked,``Program.FirmGate.quiet,
+      ``Program.FirmGate.marker,``Program.FirmRoute.small,
+      ``Program.FirmRoute.select,``Program.FirmRoute.dispatch,
+      ``Program.FirmRoute.unknown,``Program.FirmBank.last,
+      ``Program.FirmBank.table,``Program.FirmBank.original,
+      ``Program.FirmBank.spec,``Program.FirmBank.entered,
+      ``Program.FirmWrite.start,``Program.FirmWrite.save,
+      ``Program.FirmWrite.written,``Program.FirmRun.read,
+      ``Program.FirmRun.revoke,``Program.FirmPrice.finishStep,
+      ``Program.FirmPrice.loaded,``Program.FirmPrice.agrees,
+      ``Program.FirmPrice.valid,``Program.FirmPrice.price,
+      ``Program.FirmTime.clockFrame,``Program.FirmTime.reprice,
+      ``Program.FirmTime.step,``Program.FirmEntered.decision,
+      ``Program.FirmEntered.inputs,``Program.FirmEntered.run,
+      ``Program.FirmFields.tail,``Program.FirmFields.revoked,
+      ``Program.FirmReprice.repriced,``Program.FirmReadback.rows,
+      ``Program.FirmReadback.committed,``Program.FirmOutcome.denied,
+      ``Program.FirmOutcome.changeBinding,``Program.FirmOutcome.outcome,
+      ``Program.FirmComplete.complete,``Program.FirmComplete.accepted,
+      ``Program.FirmComplete.refused,``Program.FirmComplete.repriced,
+      ``Program.FirmComplete.repriceRefused,``Program.FirmComplete.revoked,
+      ``Program.FirmComplete.revokeRefused,``Program.FirmComplete.stale,
+      ``Program.FirmComplete.inactive] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
