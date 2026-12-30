@@ -39,3 +39,4 @@ maker	quote	accepted	MakerQuoteComplete.complete	MakerQuoteComplete.refused	Make
 clearing	retire_maker	pending	MakerExitComplete.complete	MakerExitComplete.refused	Maker retirement across the signed input	380ddf51	-	-
 clearing	reprice_binding	pending	FirmComplete.repriced	FirmComplete.repriceRefused	Firm repricing across the signed input	286184b8	-	-
 clearing	revoke_binding	pending	FirmComplete.revoked	FirmComplete.revokeRefused	Firm revocation across the signed input	286184b8	-	-
+maker	manage	pending	MakerManageComplete.complete	MakerManageComplete.refused	Maker management across the signed input	0500cac1	-	-
