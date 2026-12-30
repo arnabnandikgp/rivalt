@@ -587,7 +587,10 @@ run_cmd do
             `LaneStartLate,`LaneStartQuiet,
             `LaneStartLevel,`LaneStartEconomics,`LaneStartFrame,
             `LaneStartLayout,`LaneStartBooks,`LaneStartStore,
-            `LaneStartImages,`LaneStartSaved,`LaneStartFinish].contains mod do continue
+            `LaneStartImages,`LaneStartSaved,`LaneStartFinish,
+            `LaneStartTarget,`LaneStartPosted,`LaneStartLedger,
+            `LaneStartDecision,`LaneStartRun,`LaneStartReceipt,
+            `LaneStartPrediction,`LaneStartBank,`LaneStartOutcome].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3521,5 +3524,23 @@ run_cmd do
       ``Program.LaneStartSaved.failed,``Program.LaneStartSaved.written,
       ``Program.LaneStartFinish.can,``Program.LaneStartFinish.terms,
       ``Program.LaneStartFinish.amountAfter,``Program.LaneStartFinish.assigned,
-      ``Program.LaneStartFinish.done] do
+      ``Program.LaneStartFinish.done,
+      ``Program.LaneStartTarget.base,``Program.LaneStartTarget.lateResult,
+      ``Program.LaneStartTarget.result,``Program.LaneStartTarget.allowed,
+      ``Program.LaneStartPosted.posted,``Program.LaneStartLedger.readback,
+      ``Program.LaneStartLedger.received,``Program.LaneStartDecision.prefixKeys,
+      ``Program.LaneStartDecision.earlyList,``Program.LaneStartDecision.early,
+      ``Program.LaneStartDecision.fees,``Program.LaneStartDecision.coins,
+      ``Program.LaneStartDecision.requested,``Program.LaneStartDecision.calls,
+      ``Program.LaneStartRun.plan,``Program.LaneStartRun.posted,
+      ``Program.LaneStartRun.run,``Program.LaneStartReceipt.failure,
+      ``Program.LaneStartPrediction.valid,``Program.LaneStartPrediction.test,
+      ``Program.LaneStartPrediction.expand,``Program.LaneStartPrediction.empty,
+      ``Program.LaneStartPrediction.admitted,``Program.LaneStartPrediction.denied,
+      ``Program.LaneStartPrediction.project,``Program.LaneStartBank.complete,
+      ``Program.LaneStartBank.events,``Program.LaneStartBank.outputRead,
+      ``Program.LaneStartBank.matched,``Program.LaneStartBank.committed,
+      ``Program.LaneStartOutcome.enough,``Program.LaneStartOutcome.actual,
+      ``Program.LaneStartOutcome.attempted,``Program.LaneStartOutcome.committed,
+      ``Program.LaneStartOutcome.refused,``Program.LaneStartOutcome.conserved] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

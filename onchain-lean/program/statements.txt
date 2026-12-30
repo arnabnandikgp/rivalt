@@ -82206,3 +82206,704 @@ fun s v p len xs rt find mb rb x =>
                   ∀ (mb rb : UInt8),
                     Program.LaneStartFinish.Result s v p len xs rt find mb rb
                       (Program.LaneStartRoute.complete p xs mb rb v)
+structure Program.LaneStartTarget.Runtime (s : LeanSVM.SvmState) (p len : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (env : Venue.Governance.Env)
+  (addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (find : Program.LaneStartWire.Find) : Prop
+number of parameters: 7
+fields:
+  Program.LaneStartTarget.Runtime.services : Program.LaneStartServices.Services s p len xs env addr
+  Program.LaneStartTarget.Runtime.clock : ∀ (t u : LeanSVM.SvmState) (mb rb : UInt8),
+      Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+        Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u → u.slot = s.slot
+  Program.LaneStartTarget.Runtime.authority : ∀ (t u : LeanSVM.SvmState) (mb rb : UInt8),
+      Program.LaneStartFront.Prepared s p xs len env addr →
+        Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+          Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+            Program.LaneStartAfter.Search s u p len xs addr
+  Program.LaneStartTarget.Runtime.publication : ∀ (t u v w : LeanSVM.SvmState) (mb rb : UInt8),
+      Program.LaneStartFront.Prepared s p xs len env addr →
+        Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+          Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+            Program.LaneStartRoute.late p len xs u = LeanSVM.SvmStep.ok () v →
+              Program.LaneStart.assign (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs))
+                    (Program.LaneStartFinish.count v p xs) v =
+                  LeanSVM.SvmStep.ok () w →
+                Program.LaneStartBooks.Search s w p xs find
+constructor:
+  Program.LaneStartTarget.Runtime.mk {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+    {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find}
+    (services : Program.LaneStartServices.Services s p len xs env addr)
+    (clock :
+      ∀ (t u : LeanSVM.SvmState) (mb rb : UInt8),
+        Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+          Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u → u.slot = s.slot)
+    (authority :
+      ∀ (t u : LeanSVM.SvmState) (mb rb : UInt8),
+        Program.LaneStartFront.Prepared s p xs len env addr →
+          Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+            Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+              Program.LaneStartAfter.Search s u p len xs addr)
+    (publication :
+      ∀ (t u v w : LeanSVM.SvmState) (mb rb : UInt8),
+        Program.LaneStartFront.Prepared s p xs len env addr →
+          Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+            Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+              Program.LaneStartRoute.late p len xs u = LeanSVM.SvmStep.ok () v →
+                Program.LaneStart.assign (Program.MakerDynamic.data (Program.LaneStartRoute.budget p xs))
+                      (Program.LaneStartFinish.count v p xs) v =
+                    LeanSVM.SvmStep.ok () w →
+                  Program.LaneStartBooks.Search s w p xs find) :
+    Program.LaneStartTarget.Runtime s p len xs env addr find
+@Program.LaneStartTarget.base : ∀ {s t u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8},
+  14 ≤ xs.length →
+    Program.LaneStartFront.Prepared s p xs len env addr →
+      Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+        Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+          Program.GovernInput.Frame u v 512 →
+            Program.LaneStartServices.Services s p len xs env addr → Program.LaneStartStore.Base s v p len xs
+@Program.LaneStartTarget.lateResult : ∀ {s t u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8},
+  14 ≤ xs.length →
+    Program.LaneStartFront.Prepared s p xs len env addr →
+      Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+        Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+          ∀ {find : Program.LaneStartWire.Find},
+            Program.LaneStartTarget.Runtime s p len xs env addr find →
+              Program.LaneStartRoute.late p len xs u = LeanSVM.SvmStep.ok () v →
+                Program.LaneStartLate.Checks s p xs len (Program.FirmEnrollOpen.runtime s env addr) ∧
+                  Program.GovernInput.Frame u v 512
+@Program.LaneStartTarget.result : ∀ {s t u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8},
+  14 ≤ xs.length →
+    Program.LaneStartFront.Prepared s p xs len env addr →
+      Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+        Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+          ∀ {find : Program.LaneStartWire.Find},
+            Program.LaneStartTarget.Runtime s p len xs env addr find →
+              Program.LaneStartRoute.late p len xs u = LeanSVM.SvmStep.ok () v →
+                Program.LaneStartFinish.Result s v p len xs (Program.FirmEnrollOpen.runtime s env addr) find mb rb
+                  (Program.LaneStartRoute.complete p xs mb rb v)
+@Program.LaneStartTarget.allowed : ∀ {s t u v : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8},
+  14 ≤ xs.length →
+    Program.LaneStartFront.Prepared s p xs len env addr →
+      Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+        Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+          ∀ {find : Program.LaneStartWire.Find},
+            Program.LaneStartTarget.Runtime s p len xs env addr find →
+              Program.LaneStartRoute.late p len xs u = LeanSVM.SvmStep.ok () v →
+                (Program.GovernProof.Success (Program.LaneStartRoute.complete p xs mb rb v) ↔
+                  Program.LaneStartFinish.Can s p len xs find)
+def Program.LaneStartPosted.OutsideWrites : LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → Prop :=
+fun p xs q =>
+  Program.LaneStartScope.Away p xs q ∧ ¬Program.LaneStartFrame.span p xs 4 q ∧ ¬Program.LaneStartFrame.span p xs 6 q
+structure Program.LaneStartPosted.Posted (s t u post : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (events : List Venue.Wire.Bytes) : Prop
+number of parameters: 7
+fields:
+  Program.LaneStartPosted.Posted.scope : ∀ (q : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat q → Program.LaneStartPosted.OutsideWrites p xs q → post.mem q = s.mem q
+  Program.LaneStartPosted.Posted.positionHeader : Program.BankFrame.same t post (Program.LaneStartRoute.position p xs)
+      88
+  Program.LaneStartPosted.Posted.headers : ∀ (i : Nat),
+      i < xs.length → Program.BankFrame.same u post (LeanSVM.Verify.accPtr p xs i) 88
+  Program.LaneStartPosted.Posted.trace : Program.OwnerEvents.traceOf post =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged u events)
+  Program.LaneStartPosted.Posted.emitted : post.logs = (Program.OwnerTriple.logged s events).logs
+constructor:
+  Program.LaneStartPosted.Posted.mk {s t u post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {events : List Venue.Wire.Bytes}
+    (scope :
+      ∀ (q : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat q → Program.LaneStartPosted.OutsideWrites p xs q → post.mem q = s.mem q)
+    (positionHeader : Program.BankFrame.same t post (Program.LaneStartRoute.position p xs) 88)
+    (headers : ∀ (i : Nat), i < xs.length → Program.BankFrame.same u post (LeanSVM.Verify.accPtr p xs i) 88)
+    (trace : Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf (Program.OwnerTriple.logged u events))
+    (emitted : post.logs = (Program.OwnerTriple.logged s events).logs) :
+    Program.LaneStartPosted.Posted s t u post p xs events
+@Program.LaneStartPosted.posted : ∀ {s t u v post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8},
+  14 ≤ xs.length →
+    Program.LaneStartFront.Prepared s p xs len env addr →
+      Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+        Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+          ∀ {find : Program.LaneStartWire.Find} {n lots : LeanSVM.Ptr},
+            Program.LaneStartTarget.Runtime s p len xs env addr find →
+              Program.LaneStartRoute.late p len xs u = LeanSVM.SvmStep.ok () v →
+                Program.LaneStartSaved.Written s v post p xs (Program.FirmEnrollOpen.runtime s env addr) mb rb n lots →
+                  Program.LaneStartPosted.Posted s t u post p xs
+                    (Program.LaneStartImages.logs s p xs (Program.FirmEnrollOpen.runtime s env addr) rb n lots)
+def Program.LaneStartLedger.balances : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Nat :=
+fun s p xs =>
+  [Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 0), Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 1),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 2),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 3),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 4),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 5),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 6),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 7),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 8),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 9),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 10),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 11),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 12),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 13)]
+def Program.LaneStartLedger.ledger : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Nat :=
+fun s p xs =>
+  [Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 0),
+    Program.CreateBank.funds s (Program.LaneStartRoute.payer p xs) -
+      (Program.CreateBank.cost s 157 + Program.CreateBank.cost s 191),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 2),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 3),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 4),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 5),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 6), Program.CreateBank.cost s 157,
+    Program.CreateBank.cost s 191, Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 9),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 10),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 11),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 12),
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 13)]
+@[reducible] def Program.LaneStartLedger.slots : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Venue.CashWire.Raw :=
+fun s p xs =>
+  Program.LaneStartPlan.rows (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+    (Program.MakerWire.row s p xs 2) (Program.MakerWire.row s p xs 3) (Program.MakerWire.row s p xs 4)
+    (Program.MakerWire.row s p xs 5) (Program.MakerWire.row s p xs 6) (Program.MakerWire.row s p xs 7)
+    (Program.MakerWire.row s p xs 8) (Program.MakerWire.row s p xs 9) (Program.MakerWire.row s p xs 10)
+    (Program.MakerWire.row s p xs 11) (Program.MakerWire.row s p xs 12) (Program.MakerWire.row s p xs 13) []
+def Program.LaneStartLedger.images : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → List Venue.CashWire.Raw :=
+fun s post p xs =>
+  Program.LaneStartPlan.rows (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+    (Program.MakerWire.row s p xs 2) (Program.MakerWire.row s p xs 3) (Program.MakerWire.row post p xs 4)
+    (Program.MakerWire.row s p xs 5) (Program.MakerWire.row post p xs 6) (Program.BankRegWrite.image s post p xs 7 157)
+    (Program.BankRegWrite.image s post p xs 8 191) (Program.MakerWire.row s p xs 9) (Program.MakerWire.row s p xs 10)
+    (Program.MakerWire.row s p xs 11) (Program.MakerWire.row s p xs 12) (Program.MakerWire.row s p xs 13) []
+def Program.LaneStartLedger.projected : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Program.FirmWriteRule.Runtime → UInt8 → UInt8 → LeanSVM.Ptr → LeanSVM.Ptr → List Venue.CashWire.Raw :=
+fun s p xs rt mb rb n lots =>
+  have y := Program.LaneStartStore.model s p xs n lots;
+  Program.LaneStartPlan.rows (Program.MakerWire.row s p xs 0) (Program.MakerWire.row s p xs 1)
+    (Program.MakerWire.row s p xs 2) (Program.MakerWire.row s p xs 3)
+    (Program.LaneEndWire.writeMargin (Program.MakerWire.row s p xs 4) y) (Program.MakerWire.row s p xs 5)
+    (Program.LaneEndWire.writeBudget (Program.MakerWire.row s p xs 6) y)
+    (Program.ProducerRegistration.allocated rt (Program.MakerWire.row s p xs 7) (Program.LaneStartStore.ip s p xs mb n))
+    (Program.ProducerRegistration.allocated rt (Program.MakerWire.row s p xs 8)
+      (Program.LaneStartStore.cap s p xs rb lots))
+    (Program.MakerWire.row s p xs 9) (Program.MakerWire.row s p xs 10) (Program.MakerWire.row s p xs 11)
+    (Program.MakerWire.row s p xs 12) (Program.MakerWire.row s p xs 13) []
+structure Program.LaneStartLedger.Receipt (s post : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (runtime : Program.FirmWriteRule.Runtime) (mb rb : UInt8)
+  (n lots : LeanSVM.Ptr) : Prop
+number of parameters: 9
+fields:
+  Program.LaneStartLedger.Receipt.scope : ∀ (q : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat q → Program.LaneStartPosted.OutsideWrites p xs q → post.mem q = s.mem q
+  Program.LaneStartLedger.Receipt.msize : post.readU64
+        (Program.LaneStartRoute.position p xs + LeanSVM.ABI.accDataLenOffset) =
+      157
+  Program.LaneStartLedger.Receipt.rsize : post.readU64
+        (Program.LaneStartRoute.lane p xs + LeanSVM.ABI.accDataLenOffset) =
+      191
+  Program.LaneStartLedger.Receipt.records : Program.LaneStartLedger.images s post p xs =
+      Program.LaneStartLedger.projected s p xs runtime mb rb n lots
+  Program.LaneStartLedger.Receipt.money : Program.LaneStartLedger.balances post p xs =
+      Program.LaneStartLedger.ledger s p xs
+  Program.LaneStartLedger.Receipt.emitted : post.logs =
+      (Program.OwnerTriple.logged s (Program.LaneStartImages.logs s p xs runtime rb n lots)).logs
+constructor:
+  Program.LaneStartLedger.Receipt.mk {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {runtime : Program.FirmWriteRule.Runtime} {mb rb : UInt8}
+    {n lots : LeanSVM.Ptr}
+    (scope :
+      ∀ (q : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat q → Program.LaneStartPosted.OutsideWrites p xs q → post.mem q = s.mem q)
+    (msize : post.readU64 (Program.LaneStartRoute.position p xs + LeanSVM.ABI.accDataLenOffset) = 157)
+    (rsize : post.readU64 (Program.LaneStartRoute.lane p xs + LeanSVM.ABI.accDataLenOffset) = 191)
+    (records :
+      Program.LaneStartLedger.images s post p xs = Program.LaneStartLedger.projected s p xs runtime mb rb n lots)
+    (money : Program.LaneStartLedger.balances post p xs = Program.LaneStartLedger.ledger s p xs)
+    (emitted :
+      post.logs = (Program.OwnerTriple.logged s (Program.LaneStartImages.logs s p xs runtime rb n lots)).logs) :
+    Program.LaneStartLedger.Receipt s post p xs runtime mb rb n lots
+@Program.LaneStartLedger.readback : ∀ {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {i : Nat} {bs : Venue.Wire.Bytes},
+  Program.OwnerImage.BytesAt post (Program.MakerDynamic.data (LeanSVM.Verify.accPtr p xs i)) bs →
+    List.length bs = List.length (Program.MakerWire.row s p xs i).data →
+      Program.MakerWire.row post p xs i =
+        have __src := Program.MakerWire.row s p xs i;
+        { account := __src.account, signer := __src.signer, executable := __src.executable, data := bs }
+@Program.LaneStartLedger.received : ∀ {s t u v post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8},
+  14 ≤ xs.length →
+    Program.LaneStartFront.Prepared s p xs len env addr →
+      Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t →
+        Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u →
+          ∀ {find : Program.LaneStartWire.Find} {n lots : LeanSVM.Ptr},
+            Program.LaneStartTarget.Runtime s p len xs env addr find →
+              Program.LaneStartRoute.late p len xs u = LeanSVM.SvmStep.ok () v →
+                Program.LaneStartSaved.Written s v post p xs (Program.FirmEnrollOpen.runtime s env addr) mb rb n lots →
+                  Program.LaneStartEconomics.Valid (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6) n
+                      lots →
+                    Program.LaneStartLedger.Receipt s post p xs (Program.FirmEnrollOpen.runtime s env addr) mb rb n lots
+def Program.LaneStartDecision.Unique : LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s p xs => (List.map (fun x => x.account.key) (Program.LaneStartLedger.slots s p xs)).Nodup
+@Program.LaneStartDecision.prefixKeys : ∀ {ks : List Venue.CashAccounts.Key} {k : Venue.CashAccounts.Key},
+  ks.Nodup →
+    ks[13]? = some k →
+      k ∈ List.drop 13 ks →
+        (decide (List.take 9 ks).Nodup &&
+            match ks[13]? with
+            | some id => !(List.take 13 ks).contains id
+            | none => false) =
+          true
+Program.LaneStartDecision.earlyList : ∀ (a : List Venue.CashWire.Raw),
+  (List.map (fun x => x.account.key) a).Nodup → 13 < a.length → Program.LaneStartHost.early a = true
+@Program.LaneStartDecision.early : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec},
+  Program.LaneStartDecision.Unique s p xs → Program.LaneStartHost.early (Program.LaneStartLedger.slots s p xs) = true
+def Program.LaneStartDecision.requests : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr →
+        Venue.Governance.Env → (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → Option (UInt8 × UInt8) :=
+fun s p xs len env addr =>
+  Program.LaneStartHost.both (Program.FirmEnrollOpen.runtime s env addr) (Program.BankWire.message s p xs len)
+    (Program.LaneStartLedger.slots s p xs) (Program.LaneStartLedger.balances s p xs)
+def Program.LaneStartDecision.Plan : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr →
+        Venue.Governance.Env →
+          (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → Program.LaneStartWire.Find → UInt8 → UInt8 → Prop :=
+fun s p xs len env addr find mb rb =>
+  Program.LaneStartDecision.requests s p xs len env addr = some (mb, rb) ∧
+    Program.CreateBank.cost s 157 + Program.CreateBank.cost s 191 ≤
+        Program.CreateBank.funds s (Program.LaneStartRoute.payer p xs) ∧
+      Program.LaneStartLate.Checks s p xs len (Program.FirmEnrollOpen.runtime s env addr) ∧
+        Program.LaneStartFinish.Can s p len xs find
+def Program.LaneStartDecision.Allows : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr →
+        Venue.Governance.Env →
+          (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → Program.LaneStartWire.Find → Prop :=
+fun s p xs len env addr find => ∃ mb rb, Program.LaneStartDecision.Plan s p xs len env addr find mb rb
+Program.LaneStartDecision.fees : ∀ (s : LeanSVM.SvmState) (env : Venue.Governance.Env)
+  (addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key),
+  Program.LaneStartHost.cost (Program.FirmEnrollOpen.runtime s env addr) =
+    Program.CreateBank.cost s 157 + Program.CreateBank.cost s 191
+@Program.LaneStartDecision.coins : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneStartServices.Services s p len xs env addr →
+    14 ≤ xs.length →
+      Program.LaneStartLedger.balances s p xs =
+        Program.LaneStartPlan.money (Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 0))
+          (Program.CreateBank.funds s (Program.LaneStartRoute.payer p xs))
+          (Program.CreateBank.funds s (Program.LaneStartRoute.cfg p xs))
+          (Program.CreateBank.funds s (Program.LaneStartRoute.reg p xs))
+          (Program.CreateBank.funds s (Program.LaneStartRoute.margin p xs))
+          (Program.CreateBank.funds s (Program.LaneStartRoute.market p xs))
+          (Program.CreateBank.funds s (Program.LaneStartRoute.budget p xs)) (Program.ProducerServices.balance xs 7)
+          (Program.ProducerServices.balance xs 8) (Program.CreateBank.funds s (Program.LaneStartRoute.producer p xs))
+          (Program.CreateBank.funds s (Program.LaneStartRoute.code p xs))
+          (Program.CreateBank.funds s (Program.LaneStartRoute.book p xs))
+          (Program.CreateBank.funds s (Program.LaneStartRoute.price p xs))
+          (Program.CreateBank.funds s (Program.LaneStartRoute.system p xs)) []
+@Program.LaneStartDecision.requested : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8},
+  Program.LaneStartServices.Services s p len xs env addr →
+    14 ≤ xs.length →
+      Program.LaneStartDecision.Unique s p xs →
+        (Program.LaneStartDecision.requests s p xs len env addr = some (mb, rb) ↔
+          Program.LaneStartFront.Full s p xs len env addr ∧
+            Program.LaneStartRent.Request s (Program.LaneStartRoute.payer p xs) env (Program.MakerWire.row s p xs 1)
+              (Program.MakerWire.row s p xs 7) (Program.MakerWire.row s p xs 8) (Program.MakerWire.row s p xs 13)
+              (Program.ProducerServices.balance xs 7) (Program.ProducerServices.balance xs 8)
+              (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 5) (Program.MakerWire.row s p xs 3) mb rb)
+@Program.LaneStartDecision.calls : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneStartServices.Services s p len xs env addr →
+    14 ≤ xs.length →
+      Program.LaneStartDecision.Unique s p xs →
+        Program.LaneStartFront.Full s p xs len env addr →
+          Program.LaneStartRequests.Calls s (Program.LaneStartRoute.payer p xs) (Program.LaneStartRoute.position p xs)
+            (Program.LaneStartRoute.lane p xs) (Program.LaneStartRoute.system p xs)
+            (Program.LaneStartRoute.program p xs len) (Program.LaneStartRoute.margin p xs)
+            (Program.LaneStartRoute.reg p xs) (Program.LaneStartRoute.market p xs) (Program.MakerWire.row s p xs 7)
+            (Program.MakerWire.row s p xs 8)
+            (Program.LaneStartHost.calls (Program.FirmEnrollOpen.runtime s env addr)
+              (Program.BankWire.message s p xs len) (Program.LaneStartLedger.slots s p xs)
+              (Program.LaneStartLedger.balances s p xs))
+def Program.LaneStartRun.Pass : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.SvmState →
+      LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → UInt8 → UInt8 → Prop :=
+fun s t u v p xs len mb rb =>
+  Program.LaneStartRoute.gate p len xs s = LeanSVM.SvmStep.ok () s ∧
+    Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok mb t ∧
+      Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok rb u ∧
+        Program.LaneStartRoute.late p len xs u = LeanSVM.SvmStep.ok () v ∧
+          Program.GovernProof.Success (Program.LaneStartRoute.complete p xs mb rb v)
+def Program.LaneStartRun.Posted : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr →
+        List LeanSVM.Verify.SerializedAccSpec →
+          Venue.Governance.Env →
+            (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) → Program.LaneStartWire.Find → Prop :=
+fun s post p len xs env addr find =>
+  ∃ mb rb n lots,
+    Program.LaneStartDecision.Plan s p xs len env addr find mb rb ∧
+      Program.LaneStartFinish.Terms s p len xs n lots ∧
+        Program.LaneStartEconomics.Valid (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6) n lots ∧
+          Program.LaneStartLedger.Receipt s post p xs (Program.FirmEnrollOpen.runtime s env addr) mb rb n lots
+@Program.LaneStartRun.plan : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8},
+  14 ≤ xs.length →
+    ∀ {find : Program.LaneStartWire.Find},
+      Program.LaneStartTarget.Runtime s p len xs env addr find →
+        Program.LaneStartRoute.Select s p len xs →
+          Program.LaneStartDecision.Unique s p xs →
+            (Program.LaneStartDecision.Plan s p xs len env addr find mb rb ↔
+              ∃ t u v, Program.LaneStartRun.Pass s t u v p xs len mb rb)
+@Program.LaneStartRun.posted : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  14 ≤ xs.length →
+    ∀ {find : Program.LaneStartWire.Find},
+      Program.LaneStartTarget.Runtime s p len xs env addr find →
+        Program.LaneStartRoute.Select s p len xs →
+          Program.LaneStartDecision.Unique s p xs →
+            Program.LaneStart.entry p s = LeanSVM.SvmStep.ok () post →
+              Program.LaneStartRun.Posted s post p len xs env addr find
+@Program.LaneStartRun.run : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+  {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  14 ≤ xs.length →
+    ∀ {find : Program.LaneStartWire.Find},
+      Program.LaneStartTarget.Runtime s p len xs env addr find →
+        Program.LaneStartRoute.Select s p len xs →
+          Program.LaneStartDecision.Unique s p xs →
+            (Program.GovernProof.Success (Program.LaneStart.entry p s) ↔
+              Program.LaneStartDecision.Allows s p xs len env addr find)
+def Program.LaneStartReceipt.Failure : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun s post p xs len err =>
+  (xs.length < 14 ∨ ¬Program.LaneStartRoute.Select s p len xs) ∧ post = s ∨
+    14 ≤ xs.length ∧
+      Program.LaneStartRoute.Select s p len xs ∧
+        (Program.LaneStartRoute.gate p len xs s = LeanSVM.SvmStep.err err post ∧
+            Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∨
+          Program.LaneStartRoute.gate p len xs s = LeanSVM.SvmStep.ok () s ∧
+            (Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.err err post ∨
+              ∃ t k,
+                Program.LaneStartRoute.openPos p len xs s = LeanSVM.SvmStep.ok k t ∧
+                  t.logs = s.logs ∧
+                    (Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.err err post ∨
+                      ∃ u b,
+                        Program.LaneStartRoute.openLane p len xs t = LeanSVM.SvmStep.ok b u ∧
+                          u.logs = s.logs ∧
+                            (Program.LaneStartRoute.late p len xs u = LeanSVM.SvmStep.err err post ∧
+                                Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf u ∨
+                              ∃ v,
+                                Program.LaneStartRoute.late p len xs u = LeanSVM.SvmStep.ok () v ∧
+                                  Program.LaneStartRoute.complete p xs k b v = LeanSVM.SvmStep.err err post ∧
+                                    Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf u))))
+def Program.LaneStartReceipt.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      LeanSVM.Ptr →
+        Venue.Governance.Env →
+          (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+            Program.LaneStartWire.Find → LeanSVM.SvmStep Unit → Prop :=
+fun s p xs len env addr find x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post => Program.LaneStartRun.Posted s post p len xs env addr find
+  | LeanSVM.SvmStep.err err post =>
+    ¬Program.LaneStartDecision.Allows s p xs len env addr find ∧
+      Program.LaneStartReceipt.Failure s post p xs len err ∧
+        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err err post) = s
+@Program.LaneStartReceipt.failure : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  14 ≤ xs.length →
+    ∀ {find : Program.LaneStartWire.Find},
+      Program.LaneStartTarget.Runtime s p len xs env addr find →
+        Program.LaneStartRoute.Select s p len xs →
+          ∀ {err : LeanSVM.Ptr},
+            Program.LaneStart.entry p s = LeanSVM.SvmStep.err err post →
+              Program.LaneStartReceipt.Failure s post p xs len err
+def Program.LaneStartPrediction.attempt : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Venue.Governance.Env →
+          (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+            Program.LaneStartWire.Find → Option Program.LaneStartHost.Receipt :=
+fun s p len xs env addr find =>
+  if xs.length = 14 then
+    Program.LaneStartHost.attempt (Program.FirmEnrollOpen.runtime s env addr) find (Program.BankWire.message s p xs len)
+      (Program.LaneStartLedger.slots s p xs) (Program.LaneStartLedger.balances s p xs)
+  else none
+def Program.LaneStartPrediction.remainder : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s p xs =>
+  have amount := Program.CreateBank.funds s (Program.LaneStartRoute.payer p xs);
+  have total := Program.CreateBank.cost s 157 + Program.CreateBank.cost s 191;
+  amount = total ∨ total + 128 * s.rent.lamportsPerByteYear.toNat ≤ amount
+def Program.LaneStartPrediction.output : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    List LeanSVM.Verify.SerializedAccSpec →
+      Program.FirmWriteRule.Runtime → UInt8 → UInt8 → Program.LaneEndRule.State → Program.LaneStartHost.Receipt :=
+fun s p xs rt mb rb y =>
+  have a := Program.MakerWire.row s p xs;
+  have i :=
+    Program.ProducerRegistration.allocated rt (a 7) (Program.LaneStartWire.positionData (a 4) (a 5) mb y.money.lane);
+  have l :=
+    Program.ProducerRegistration.allocated rt (a 8)
+      (Program.LaneStartWire.laneData (a 3) (a 5) (a 7) (a 11) (a 12) rb y.baseLimit);
+  {
+    rows :=
+      Program.LaneStartPlan.rows (a 0) (a 1) (a 2) (a 3) (Program.LaneEndWire.writeMargin (a 4) y) (a 5)
+        (Program.LaneEndWire.writeBudget (a 6) y) i l (a 9) (a 10) (a 11) (a 12) (a 13) [],
+    balances := Program.LaneStartLedger.ledger s p xs,
+    events := Program.LaneStartWire.logs rt.env.slot (a 4) (a 6) i l y,
+    remainder :=
+      Program.CreateBank.funds s (Program.LaneStartRoute.payer p xs) -
+        (Program.CreateBank.cost s 157 + Program.CreateBank.cost s 191) }
+@Program.LaneStartPrediction.valid : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8},
+  Program.LaneStartDecision.requests s p xs len env addr = some (mb, rb) →
+    Program.LaneStartRoute.Select s p len xs ∧
+      Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 7) = 0 ∧
+        Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 8) = 0
+def Program.LaneStartPrediction.guardFor : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec → Program.FirmWriteRule.Runtime → Program.LaneStartWire.Find → Bool :=
+fun s p len xs rt find =>
+  have a := Program.MakerWire.row s p xs;
+  decide (Program.LaneStartHost.cost rt ≤ Program.CreateBank.funds s (Program.LaneStartRoute.payer p xs)) &&
+            decide (List.map (fun x => x.account.key) (Program.LaneStartLedger.slots s p xs)).Nodup &&
+          Program.LaneStartWire.identities rt.env (a 0) (a 1) (a 2) (a 3) (a 4) (a 5) (a 6) (a 9) (a 10) &&
+        decide (24 ≤ List.length (Program.BankWire.message s p xs len)) &&
+      (Program.ProducerRule.check (a 9) (a 10) (Venue.CashWire.key (a 3) 174)).isNone &&
+    Program.LaneStartWire.publications find (a 3) (a 5) (a 7) (a 11) (a 12)
+@Program.LaneStartPrediction.test : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find},
+  xs.length = 14 →
+    (Program.LaneStartPrediction.guardFor s p len xs (Program.FirmEnrollOpen.runtime s env addr) find = true ↔
+      Program.CreateBank.cost s 157 + Program.CreateBank.cost s 191 ≤
+          Program.CreateBank.funds s (Program.LaneStartRoute.payer p xs) ∧
+        Program.LaneStartDecision.Unique s p xs ∧
+          Program.LaneStartLate.Checks s p xs len (Program.FirmEnrollOpen.runtime s env addr) ∧
+            Program.LaneStartBooks.Bound s p xs find)
+@Program.LaneStartPrediction.expand : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find},
+  xs.length = 14 →
+    Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 7) = 0 →
+      Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 8) = 0 →
+        Program.LaneStartPrediction.attempt s p len xs env addr find = do
+          let __x ← Program.LaneStartDecision.requests s p xs len env addr
+          match __x with
+            | (mb, rb) => do
+              guard
+                  (Program.LaneStartPrediction.guardFor s p len xs (Program.FirmEnrollOpen.runtime s env addr) find =
+                    true)
+              let y ←
+                Program.LaneStartEconomics.prediction (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6)
+                    (Program.BankWire.message s p xs len)
+              pure (Program.LaneStartPrediction.output s p xs (Program.FirmEnrollOpen.runtime s env addr) mb rb y)
+@Program.LaneStartPrediction.empty : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find}
+  (x : Program.LaneStartHost.Receipt),
+  Program.LaneStartPrediction.attempt s p len xs env addr find = some x →
+    xs.length = 14 ∧
+      Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 7) = 0 ∧
+        Program.CreateBank.funds s (LeanSVM.Verify.accPtr p xs 8) = 0
+@Program.LaneStartPrediction.admitted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find}
+  {x : Program.LaneStartHost.Receipt},
+  Program.LaneStartPrediction.attempt s p len xs env addr find = some x →
+    Program.LaneStartDecision.Unique s p xs ∧ Program.LaneStartDecision.Allows s p xs len env addr find
+@Program.LaneStartPrediction.denied : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find},
+  ¬Program.LaneStartDecision.Allows s p xs len env addr find →
+    Program.LaneStartPrediction.attempt s p len xs env addr find = none
+@Program.LaneStartPrediction.project : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {mb rb : UInt8} {find : Program.LaneStartWire.Find}
+  {n lots : LeanSVM.Ptr},
+  Program.LaneStartDecision.Unique s p xs →
+    Program.LaneStartDecision.Plan s p xs len env addr find mb rb →
+      Program.LaneStartFinish.Terms s p len xs n lots →
+        Program.LaneStartEconomics.Valid (Program.MakerWire.row s p xs 4) (Program.MakerWire.row s p xs 6) n lots →
+          Program.LaneStartPrediction.attempt s p len xs env addr find =
+            some
+              (Program.LaneStartPrediction.output s p xs (Program.FirmEnrollOpen.runtime s env addr) mb rb
+                (Program.LaneStartStore.model s p xs n lots))
+structure Program.LaneStartBank.Input (s : LeanSVM.SvmState) (p : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (len : LeanSVM.Ptr) (env : Venue.Governance.Env)
+  (addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (find : Program.LaneStartWire.Find) : Prop
+number of parameters: 7
+fields:
+  Program.LaneStartBank.Input.wire : LeanSVM.Verify.ValidSerializedInput s p xs len
+  Program.LaneStartBank.Input.low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.LaneStartBank.Input.distinct : 14 ≤ xs.length → Program.LaneStartDecision.Unique s p xs
+  Program.LaneStartBank.Input.services : 14 ≤ xs.length →
+      Program.LaneStartRoute.Select s p len xs → Program.LaneStartTarget.Runtime s p len xs env addr find
+constructor:
+  Program.LaneStartBank.Input.mk {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {xs : List LeanSVM.Verify.SerializedAccSpec}
+    {len : LeanSVM.Ptr} {env : Venue.Governance.Env} {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key}
+    {find : Program.LaneStartWire.Find} (wire : LeanSVM.Verify.ValidSerializedInput s p xs len)
+    (low : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat)
+    (distinct : 14 ≤ xs.length → Program.LaneStartDecision.Unique s p xs)
+    (services :
+      14 ≤ xs.length →
+        Program.LaneStartRoute.Select s p len xs → Program.LaneStartTarget.Runtime s p len xs env addr find) :
+    Program.LaneStartBank.Input s p xs len env addr find
+def Program.LaneStartBank.floor : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Prop :=
+fun s post p xs =>
+  Program.CreateBank.funds post (Program.LaneStartRoute.payer p xs) = 0 ∨
+    128 * s.rent.lamportsPerByteYear.toNat ≤ Program.CreateBank.funds post (Program.LaneStartRoute.payer p xs)
+def Program.LaneStartBank.settled : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.SvmStep Unit → Option LeanSVM.SvmState :=
+fun s p xs step =>
+  match step with
+  | LeanSVM.SvmStep.err code st => none
+  | LeanSVM.SvmStep.ok val post =>
+    if
+        Program.CreateBank.funds post (Program.LaneStartRoute.payer p xs) = 0 ∨
+          128 * s.rent.lamportsPerByteYear.toNat ≤
+            Program.CreateBank.funds post (Program.LaneStartRoute.payer p xs) then
+      some post
+    else none
+def Program.LaneStartBank.Matches : LeanSVM.SvmState →
+  LeanSVM.SvmState → LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → Program.LaneStartHost.Receipt → Prop :=
+fun s post p xs x =>
+  Program.LaneStartLedger.images s post p xs = x.rows ∧
+    Program.LaneStartLedger.balances post p xs = x.balances ∧
+      post.logs = (Program.OwnerTriple.logged s x.events).logs ∧
+        Program.CreateBank.funds post (Program.LaneStartRoute.payer p xs) = x.remainder
+def Program.LaneStartBank.host : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec →
+        Venue.Governance.Env →
+          (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+            Program.LaneStartWire.Find → Option Program.LaneStartHost.Receipt :=
+fun s p len xs env addr find =>
+  Program.LaneStartHost.commit (Program.FirmEnrollOpen.runtime s env addr)
+    (Program.LaneStartPrediction.attempt s p len xs env addr find)
+@Program.LaneStartBank.complete : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find},
+  Program.LaneStartBank.Input s p xs len env addr find →
+    Program.LaneStartReceipt.Receipt s p xs len env addr find (Program.LaneStart.entry p s)
+Program.LaneStartBank.events : ∀ (rt : Program.FirmWriteRule.Runtime) (slot : LeanSVM.Ptr)
+  (m b pos lane : Venue.CashWire.Raw) (data : Venue.Wire.Bytes) (y : Program.LaneEndRule.State),
+  Program.LaneStartWire.logs slot m b (Program.ProducerRegistration.allocated rt pos data) lane y =
+    Program.LaneStartWire.logs slot m b pos lane y
+@Program.LaneStartBank.outputRead : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} (rt : Program.FirmWriteRule.Runtime) (mb rb : UInt8)
+  (n lots : LeanSVM.Ptr),
+  have x := Program.LaneStartPrediction.output s p xs rt mb rb (Program.LaneStartStore.model s p xs n lots);
+  x.rows = Program.LaneStartLedger.projected s p xs rt mb rb n lots ∧
+    x.balances = Program.LaneStartLedger.ledger s p xs ∧
+      x.events = Program.LaneStartImages.logs s p xs rt rb n lots ∧
+        x.remainder =
+          Program.CreateBank.funds s (Program.LaneStartRoute.payer p xs) -
+            (Program.CreateBank.cost s 157 + Program.CreateBank.cost s 191)
+@Program.LaneStartBank.matched : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find},
+  Program.LaneStartBank.Input s p xs len env addr find →
+    Program.LaneStart.entry p s = LeanSVM.SvmStep.ok () post →
+      ∃ x,
+        Program.LaneStartPrediction.attempt s p len xs env addr find = some x ∧
+          Program.LaneStartBank.Matches s post p xs x ∧ xs.length = 14
+@Program.LaneStartBank.committed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find},
+  Program.LaneStartBank.Input s p xs len env addr find →
+    ((Program.LaneStartBank.host s p len xs env addr find).isSome = true ↔
+      ∃ post, Program.LaneStart.entry p s = LeanSVM.SvmStep.ok () post ∧ Program.LaneStartBank.floor s post p xs)
+@Program.LaneStartOutcome.enough : ∀ {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {x : Program.LaneStartHost.Receipt},
+  Program.LaneStartBank.Matches s post p xs x →
+    (Program.LaneStartBank.floor s post p xs ↔
+      x.remainder = 0 ∨ Program.ProducerRegistration.rent (Program.FirmEnrollOpen.runtime s env addr) 0 ≤ x.remainder)
+@Program.LaneStartOutcome.actual : ∀ {s post : LeanSVM.SvmState} {p : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} (x : Program.LaneStartHost.Receipt),
+  Program.LaneStartBank.Matches s post p xs x →
+    (Program.LaneStartBank.settled s p xs (LeanSVM.SvmStep.ok () post) = some post ↔
+      x.remainder = 0 ∨ Program.ProducerRegistration.rent (Program.FirmEnrollOpen.runtime s env addr) 0 ≤ x.remainder)
+@Program.LaneStartOutcome.attempted : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find},
+  Program.LaneStartBank.Input s p xs len env addr find →
+    ∀ {x : Program.LaneStartHost.Receipt},
+      Program.LaneStartPrediction.attempt s p len xs env addr find = some x →
+        ∃ post, Program.LaneStart.entry p s = LeanSVM.SvmStep.ok () post ∧ Program.LaneStartBank.Matches s post p xs x
+@Program.LaneStartOutcome.committed : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find},
+  Program.LaneStartBank.Input s p xs len env addr find →
+    ∀ {x : Program.LaneStartHost.Receipt},
+      Program.LaneStartBank.host s p len xs env addr find = some x ↔
+        Program.LaneStartPrediction.attempt s p len xs env addr find = some x ∧
+          ∃ post,
+            Program.LaneStart.entry p s = LeanSVM.SvmStep.ok () post ∧
+              Program.LaneStartBank.Matches s post p xs x ∧
+                Program.LaneStartBank.settled s p xs (LeanSVM.SvmStep.ok () post) = some post
+@Program.LaneStartOutcome.refused : ∀ {s : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find},
+  Program.LaneStartBank.Input s p xs len env addr find →
+    (Program.LaneStartBank.host s p len xs env addr find = none ↔
+      (∃ e post,
+          Program.LaneStart.entry p s = LeanSVM.SvmStep.err e post ∧
+            Program.LaneStartReceipt.Failure s post p xs len e ∧
+              Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err e post) = s ∧
+                Program.LaneStartPrediction.attempt s p len xs env addr find = none) ∨
+        ∃ post x,
+          Program.LaneStart.entry p s = LeanSVM.SvmStep.ok () post ∧
+            Program.LaneStartPrediction.attempt s p len xs env addr find = some x ∧
+              Program.LaneStartBank.Matches s post p xs x ∧
+                0 < x.remainder ∧
+                  x.remainder < 128 * s.rent.lamportsPerByteYear.toNat ∧
+                    x.events.length = 2 ∧
+                      (Program.LaneStartBank.settled s p xs (LeanSVM.SvmStep.ok () post)).getD s = s)
+@Program.LaneStartOutcome.conserved : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {env : Venue.Governance.Env}
+  {addr : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {find : Program.LaneStartWire.Find},
+  Program.LaneStartBank.Input s p xs len env addr find →
+    Program.LaneStart.entry p s = LeanSVM.SvmStep.ok () post →
+      (Program.LaneStartLedger.balances post p xs).sum = (Program.LaneStartLedger.balances s p xs).sum ∧
+        Program.CreateBank.funds post (Program.LaneStartRoute.position p xs) = Program.CreateBank.cost s 157 ∧
+          Program.CreateBank.funds post (Program.LaneStartRoute.lane p xs) = Program.CreateBank.cost s 191 ∧
+            ∃ events, events.length = 2 ∧ post.logs = (Program.OwnerTriple.logged s events).logs
