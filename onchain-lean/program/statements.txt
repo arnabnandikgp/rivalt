@@ -97906,3 +97906,550 @@ fun s y b msg n =>
           Program.OrderStart.run p rt.env.height s = LeanSVM.SvmStep.err code st ∧
             Program.OwnerReceipt.visible s (Program.OrderStart.run p rt.env.height s) = s) ∧
         Program.StartRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.OrderStart.run p rt.env.height s) = none
+def Program.PackedRead.fields : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun row => do
+  let __do_lift ← LeanSVM.loadU64 row
+  LeanSVM.SolanaM.require (__do_lift != 0) 6012
+  let __do_lift ← LeanSVM.loadU64 row
+  LeanSVM.SolanaM.require (__do_lift == 7547698011699255165) 6004
+  let __do_lift ← LeanSVM.loadU8 row 152
+  let __do_lift_1 ← LeanSVM.loadU8 row 153
+  let __do_lift_2 ← LeanSVM.loadU8 row 154
+  let __do_lift_3 ← LeanSVM.loadU8 row 155
+  LeanSVM.SolanaM.require
+      (decide (__do_lift ≤ 1) && decide (__do_lift_1 ≤ 1) && decide (__do_lift_2 ≤ 1) && decide (__do_lift_3 ≤ 1)) 6004
+  let n ← LeanSVM.loadU32 row 197
+  LeanSVM.SolanaM.require (decide (n ≤ 3)) 6004
+  pure (row + 201 + n.toUInt64 * 44)
+def Program.PackedRead.identity : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun page row i => do
+  LeanSVM.requireKeyEq (row + 10) (page + 10) 6025
+  LeanSVM.requireKeyEq (row + 50) (page + 42) 6025
+  let __do_lift ← LeanSVM.loadU8 row 8
+  let __do_lift_1 ← LeanSVM.loadU8 row 9
+  let __do_lift_2 ← LeanSVM.loadU8 page 9
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == __do_lift_2) 6025
+  let id ← LeanSVM.loadU64 row 42
+  let number ← LeanSVM.loadU8 page 106
+  LeanSVM.SolanaM.require (decide (id ≥ 64) && id &&& 63 == number.toUInt64 * 16 + i) 6025
+def Program.PackedRead.amount : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun tail => do
+  let lots ← LeanSVM.loadU64 tail 16
+  let initial ← LeanSVM.loadU64 tail 24
+  let left ← LeanSVM.loadU64 tail 32
+  let risk ← LeanSVM.loadU64 tail 40
+  let fee ← LeanSVM.loadU64 tail 48
+  let __do_lift ← LeanSVM.loadU8 tail 56
+  LeanSVM.SolanaM.require (__do_lift == 1 && decide (0 < left) && decide (left ≤ lots) && decide (risk ≤ initial)) 6025
+  LeanSVM.SolanaM.require (decide (fee ≤ 18446744073709551615 - risk)) 6010
+  pure (risk + fee)
+def Program.PackedRead.active : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun page i =>
+  have row := page + 109 + i * 390;
+  do
+  let tail ← Program.PackedRead.fields row
+  Program.PackedRead.identity page row i
+  Program.PackedRead.amount tail
+@[irreducible] def Program.PackedRead.scan : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun page pos mask remaining count held => Program.PackedRead.scan._unary page pos ⟨mask, ⟨remaining, ⟨count, held⟩⟩⟩
+def Program.PackedStart.headers : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun payer ma pos dst sys pid => do
+  LeanSVM.requireSigner payer
+  LeanSVM.requireWritable payer LeanSVM.Err.missingRequiredSignature
+  Program.FirmPublish.header ma pid 1698 3504297836228252056
+  let __do_lift ← LeanSVM.loadU32 (LeanSVM.AccountView.dataPtr ma) 150
+  Program.Owner.check (decide (__do_lift ≤ 16))
+  let __do_lift ← LeanSVM.rawLoadU8 pos
+  LeanSVM.requireNonDup pos (if (__do_lift == 1) = true then LeanSVM.Err.invalidAccountData else 2040)
+  Program.FirmPublish.header pos pid 157 4491133857386965351
+  LeanSVM.requireNonDup dst 2040
+  let marker ← LeanSVM.rawLoadU8 sys
+  LeanSVM.requireNonDup sys (if (marker == 1 || marker == 2) = true then 2007 else 2040)
+def Program.PackedStart.allocate : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun payer ma pos dst sys pid ix => do
+  Program.ProducerEnroll.fresh dst sys
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 8529663154427556463
+  LeanSVM.storeU8 buf 153 49
+  Program.Owner.seed buf 0 (buf + 145) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr ma) 32
+  Program.Owner.seed buf 32 (LeanSVM.AccountView.keyPtr pos) 32
+  Program.Owner.seed buf 48 (ix + 8) 1
+  let b ← Program.MakerInit.derive dst pid buf 4
+  Program.Create.invoke payer dst sys pid 6349 buf
+  pure b
+def Program.PackedStart.position : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ma pos pid =>
+  have a := LeanSVM.AccountView.dataPtr pos;
+  do
+  let buf ← LeanSVM.stackAlloc 120
+  LeanSVM.storeU64 buf 80 7304041
+  Program.Owner.seed buf 0 (buf + 80) 3
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr ma) 32
+  Program.Owner.seed buf 32 (a + 53) 4
+  Program.Owner.seed buf 48 (a + 42) 2
+  Program.Owner.seed buf 64 (a + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 5 pid (buf + 88)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 88) (LeanSVM.AccountView.keyPtr pos) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr ma) 6005
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU8 a 44
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0) 6005
+def Program.PackedStart.sibling : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun other ma pos pid number => do
+  LeanSVM.requireNonDup other 6004
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr other) pid 6004
+  let __do_lift ← LeanSVM.AccountView.isExecutable other
+  let __do_lift_1 ← LeanSVM.AccountView.dataLen other
+  LeanSVM.SolanaM.require (!__do_lift && __do_lift_1 == 6349) 6004
+  have a : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr other
+  let __do_lift ← LeanSVM.loadU64 a
+  LeanSVM.SolanaM.require (__do_lift == 14635533020025196654) 6004
+  let i ← LeanSVM.loadU8 a 106
+  let __do_lift ← LeanSVM.loadU8 a 8
+  LeanSVM.SolanaM.require (__do_lift == 1 && decide (i < 2) && i != number) 6025
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr ma) 6025
+  LeanSVM.requireKeyEq (a + 42) (LeanSVM.AccountView.keyPtr pos) 6025
+  let buf ← LeanSVM.stackAlloc 120
+  LeanSVM.storeU64 buf 64 8529663154427556463
+  LeanSVM.storeU8 buf 72 49
+  Program.Owner.seed buf 0 (buf + 64) 9
+  Program.Owner.seed buf 16 (a + 10) 32
+  Program.Owner.seed buf 32 (a + 42) 32
+  Program.Owner.seed buf 48 (a + 106) 1
+  let __do_lift ← LeanSVM.tryFindProgramAddress buf 4 pid (buf + 80) (buf + 112)
+  LeanSVM.SolanaM.require (__do_lift == 0) 6025
+  LeanSVM.requireKeyEq (buf + 80) (LeanSVM.AccountView.keyPtr other) 6025
+  let __do_lift ← LeanSVM.loadU8 buf 112
+  let __do_lift_2 ← LeanSVM.loadU8 a 9
+  LeanSVM.SolanaM.require (__do_lift == __do_lift_2) 6025
+  let __do_lift ← LeanSVM.loadU16 a 107
+  Program.PackedRead.scan a (LeanSVM.AccountView.dataPtr pos) __do_lift.toUInt64 16 0 0
+def Program.PackedStart.explain : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun sys ma pos pid count number =>
+  have a := LeanSVM.AccountView.dataPtr pos;
+  if (count == 5) = true then do
+    let __do_lift ← LeanSVM.loadU32 a 145
+    let __do_lift_1 ← LeanSVM.loadU64 a 137
+    LeanSVM.SolanaM.require (__do_lift == 0 && __do_lift_1 == 0) 6012
+  else do
+    let other ← LeanSVM.AccountView.nextCursor sys
+    let mark ← LeanSVM.rawLoadU8 other
+    LeanSVM.SolanaM.require (mark != 0 && mark != 3) 2040
+    LeanSVM.SolanaM.require (count == 6) 6028
+    Program.PackedStart.sibling other ma pos pid number
+def Program.PackedStart.write : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun payer ma pos dst ix b =>
+  have a := LeanSVM.AccountView.dataPtr dst;
+  do
+  LeanSVM.storeU64 a 0 14635533020025196654
+  LeanSVM.storeU8 a 8 1
+  LeanSVM.storeU8 a 9 b
+  LeanSVM.memcpy (a + 10) (LeanSVM.AccountView.keyPtr ma) 32
+  LeanSVM.memcpy (a + 42) (LeanSVM.AccountView.keyPtr pos) 32
+  LeanSVM.memcpy (a + 74) (LeanSVM.AccountView.keyPtr payer) 32
+  LeanSVM.memcpy (a + 106) (ix + 8) 1
+def Program.PackedStart.run : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input height => do
+  let count ← LeanSVM.Input.numAccounts input
+  let __x ← LeanSVM.Input.parse5 input
+  match __x with
+    | (payer, ma, pos, dst, sys, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 9)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 13788224018947522275)
+      Program.PackedStart.headers payer ma pos dst sys pid
+      let b ← Program.PackedStart.allocate payer ma pos dst sys pid ix.ptr
+      Program.OrderStart.marginKey ma pid
+      Program.OrderStart.current ma.dataPtr
+      let __do_lift ← LeanSVM.loadU8 ma.dataPtr 78
+      LeanSVM.SolanaM.require (__do_lift == 0) 6006
+      Program.PackedStart.position ma pos pid
+      LeanSVM.SolanaM.require (height == 1) 6025
+      let number ← LeanSVM.loadU8 ix.ptr 8
+      LeanSVM.SolanaM.require (decide (number < 2)) 6011
+      Program.OrderStart.grant payer.keyPtr ma.dataPtr
+      Program.PackedStart.explain sys ma pos pid count number
+      Program.PackedStart.write payer ma pos dst ix.ptr b
+def Program.PackedRule.offset : Nat → Nat :=
+fun i => 109 + 390 * i
+def Program.PackedRule.orderId : Venue.CashWire.Raw → Nat → UInt64 :=
+fun page i => Venue.CashWire.word page (Program.PackedRule.offset i + 42)
+def Program.PackedRule.candidates : Venue.CashWire.Raw → Nat → Nat :=
+fun page i => Venue.Wire.read page.data (Program.PackedRule.offset i + 197) 4
+def Program.PackedRule.terms : Venue.CashWire.Raw → Nat → Nat :=
+fun page i => Program.PackedRule.offset i + 201 + Program.PackedRule.candidates page i * 44
+def Program.PackedRule.claim : Venue.CashWire.Raw → Nat → Program.OrderRights.Claim :=
+fun page i =>
+  have j := Program.PackedRule.terms page i;
+  { id := Program.PackedRule.orderId page i,
+    held := (Venue.CashWire.word page (j + 40)).toNat + (Venue.CashWire.word page (j + 48)).toNat }
+@[reducible] def Program.PackedRule.codec : Venue.CashWire.Raw → Nat → Prop :=
+fun page i =>
+  have o := Program.PackedRule.offset i;
+  Venue.Governance.field page o 8 = [125, 151, 65, 43, 90, 207, 190, 104] ∧
+    Venue.CashWire.byte page (o + 152) ≤ 1 ∧
+      Venue.CashWire.byte page (o + 153) ≤ 1 ∧
+        Venue.CashWire.byte page (o + 154) ≤ 1 ∧
+          Venue.CashWire.byte page (o + 155) ≤ 1 ∧ Program.PackedRule.candidates page i ≤ 3
+@[reducible] def Program.PackedRule.belongs : Venue.CashWire.Raw → Nat → Prop :=
+fun page i =>
+  have o := Program.PackedRule.offset i;
+  Venue.CashWire.key page (o + 10) = Venue.CashWire.key page 10 ∧
+    Venue.CashWire.key page (o + 50) = Venue.CashWire.key page 42 ∧
+      Venue.CashWire.byte page (o + 8) = 7 ∧
+        Venue.CashWire.byte page (o + 9) = Venue.CashWire.byte page 9 ∧
+          64 ≤ (Program.PackedRule.orderId page i).toNat ∧
+            (Program.PackedRule.orderId page i).toNat % 64 = (Venue.CashWire.byte page 106).toNat * 16 + i
+@[reducible] def Program.PackedRule.opened : Venue.CashWire.Raw → Nat → Prop :=
+fun page i =>
+  have j := Program.PackedRule.terms page i;
+  Venue.CashWire.byte page (j + 56) = 1 ∧
+    0 < Venue.CashWire.word page (j + 32) ∧
+      Venue.CashWire.word page (j + 32) ≤ Venue.CashWire.word page (j + 16) ∧
+        Venue.CashWire.word page (j + 40) ≤ Venue.CashWire.word page (j + 24)
+@[reducible] def Program.PackedRule.valid : Venue.CashWire.Raw → Nat → Prop :=
+fun page i => Program.PackedRule.codec page i ∧ Program.PackedRule.belongs page i ∧ Program.PackedRule.opened page i
+def Program.PackedRule.indices : Venue.CashWire.Raw → List Nat :=
+fun page => List.filter (Program.OrderRule.Active page).testBit (List.range 16)
+def Program.PackedRule.claims : Venue.CashWire.Raw → List Program.OrderRights.Claim :=
+fun page => List.map (Program.PackedRule.claim page) (Program.PackedRule.indices page)
+@[reducible] def Program.PackedRule.explains : Venue.CashWire.Raw → List Program.OrderRights.Claim → Prop :=
+fun ip orders =>
+  orders.length = Venue.Wire.read ip.data 145 4 ∧
+    Program.OrderRights.reserved orders = (Venue.CashWire.word ip 137).toNat
+def Program.PackedRule.pageSeeds : Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → List Venue.Wire.Bytes :=
+fun ma ip number =>
+  [[111, 114, 100, 101, 114, 115, 95, 118, 49], Venue.Governance.asBytes ma.account.key,
+    Venue.Governance.asBytes ip.account.key, [number]]
+def Program.PackedRule.positionSeeds : Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun ma ip =>
+  [[105, 115, 111], Venue.Governance.asBytes ma.account.key, Venue.Governance.field ip 53 4,
+    Venue.Governance.field ip 42 2, [Venue.CashWire.byte ip 9]]
+@[reducible] def Program.PackedRule.indexed : Program.StartRule.Runtime →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → Prop :=
+fun rt ma ip page number =>
+  page.account.program = rt.env.program ∧
+    page.executable = false ∧
+      List.length page.data = 6349 ∧
+        List.take 8 page.data = [110, 16, 26, 69, 189, 219, 27, 203] ∧
+          Venue.CashWire.byte page 8 = 1 ∧
+            Venue.CashWire.byte page 106 < 2 ∧
+              Venue.CashWire.byte page 106 ≠ number ∧
+                Venue.CashWire.key page 10 = ma.account.key ∧
+                  Venue.CashWire.key page 42 = ip.account.key ∧
+                    rt.find (Program.PackedRule.pageSeeds ma ip (Venue.CashWire.byte page 106)) =
+                      some (page.account.key, Venue.CashWire.byte page 9)
+def Program.PackedRule.reconciled : Program.StartRule.Runtime →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → List Program.OrderRule.Row → Bool :=
+fun rt ma ip number x =>
+  match x with
+  | [] => decide (Program.PackedRule.explains ip [])
+  | [other] =>
+    decide
+      (Program.PackedRule.indexed rt ma ip other.raw number ∧
+        ((Program.PackedRule.indices other.raw).all fun j => decide (Program.PackedRule.valid other.raw j)) = true ∧
+          Program.PackedRule.explains ip (Program.PackedRule.claims other.raw))
+  | x => false
+def Program.PackedPlan.selector : Venue.Wire.Bytes :=
+[227, 62, 224, 44, 177, 156, 89, 191]
+def Program.PackedPlan.number : Venue.Wire.Bytes → UInt8 :=
+fun msg => msg[8]?.getD 0
+@[reducible] def Program.PackedPlan.selected : Venue.Wire.Bytes → Prop :=
+fun msg => 9 ≤ List.length msg ∧ List.take 8 msg = Program.PackedPlan.selector
+@[reducible] def Program.PackedPlan.distinct : Program.OrderRule.Row →
+  Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun a b c d sys =>
+  [a.raw.account.key, b.raw.account.key, c.raw.account.key, d.raw.account.key, sys.raw.account.key].Nodup
+@[reducible] def Program.PackedPlan.header : Program.StartRule.Runtime →
+  Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun rt a b c =>
+  Program.StartRule.header rt a b ∧
+    c.raw.account.program = rt.env.program ∧
+      List.length c.raw.data = 157 ∧ List.take 8 c.raw.data = [103, 169, 71, 192, 114, 182, 83, 62]
+def Program.PackedPlan.cost : Program.StartRule.Runtime → Nat :=
+fun rt => 6477 * rt.rate
+def Program.PackedPlan.proposed : Program.StartRule.Runtime →
+  Venue.Wire.Bytes →
+    Program.OrderRule.Row →
+      Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Option UInt8 :=
+fun rt msg a b c d sys => do
+  guard
+      (Program.PackedPlan.selected msg ∧
+        Program.PackedPlan.distinct a b c d sys ∧ Program.PackedPlan.header rt a b c ∧ Program.StartRule.fresh d sys)
+  let __x ← rt.find (Program.PackedRule.pageSeeds b.raw c.raw (Program.PackedPlan.number msg))
+  match __x with
+    | (dest, bump) => do
+      guard (dest = d.raw.account.key)
+      pure bump
+def Program.PackedPlan.called : Program.StartRule.Runtime → Venue.Wire.Bytes → List Program.OrderRule.Row → Bool :=
+fun rt msg x =>
+  match x with
+  | a :: b :: c :: d :: sys :: tail => (Program.PackedPlan.proposed rt msg a b c d sys).isSome
+  | x => false
+@[reducible] def Program.PackedPlan.permitted : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → Program.OrderRule.Row → Program.OrderRule.Row → Program.OrderRule.Row → Prop :=
+fun rt msg a b c =>
+  Program.PackedPlan.cost rt ≤ a.funds.toNat ∧
+    rt.env.derive (Program.StartRule.marginSeeds b.raw) = some b.raw.account.key ∧
+      Program.StartRule.live b.raw ∧
+        Venue.CashWire.byte b.raw 78 = 0 ∧
+          rt.env.derive (Program.PackedRule.positionSeeds b.raw c.raw) = some c.raw.account.key ∧
+            Venue.CashWire.key c.raw 10 = b.raw.account.key ∧
+              Venue.CashWire.byte c.raw 8 = 7 ∧
+                Venue.CashWire.byte c.raw 44 = 0 ∧
+                  rt.env.height = 1 ∧
+                    Program.PackedPlan.number msg < 2 ∧ Program.StartRule.allowed a.raw.account.key b.raw rt.now
+def Program.PackedPlan.created : Program.OrderRule.Row →
+  Program.OrderRule.Row → Program.OrderRule.Row → Venue.Wire.Bytes → UInt8 → Venue.Wire.Bytes :=
+fun a b c msg bump =>
+  [110, 16, 26, 69, 189, 219, 27, 203, 1, bump] ++ Venue.Governance.asBytes b.raw.account.key ++
+          Venue.Governance.asBytes c.raw.account.key ++
+        Venue.Governance.asBytes a.raw.account.key ++
+      [Program.PackedPlan.number msg] ++
+    List.replicate 6242 0
+def Program.PackedPlan.result : Program.StartRule.Runtime →
+  Venue.Wire.Bytes →
+    Program.OrderRule.Row →
+      Program.OrderRule.Row →
+        Program.OrderRule.Row →
+          Program.OrderRule.Row →
+            Program.OrderRule.Row → List Program.OrderRule.Row → UInt8 → List Program.OrderRule.Row :=
+fun rt msg a b c d sys tail bump =>
+  { raw := a.raw, funds := UInt64.ofNat (a.funds.toNat - Program.PackedPlan.cost rt) } ::
+    b ::
+      c ::
+        {
+            raw :=
+              have __src := d.raw;
+              {
+                account :=
+                  have __src := d.raw.account;
+                  { key := __src.key, program := rt.env.program, writable := __src.writable },
+                signer := __src.signer, executable := __src.executable,
+                data := Program.PackedPlan.created a b c msg bump },
+            funds := UInt64.ofNat (Program.PackedPlan.cost rt) } ::
+          sys :: tail
+def Program.PackedPlan.attempt : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row) :=
+fun rt msg rows =>
+  match rows with
+  | a :: b :: c :: d :: sys :: tail => do
+    let bump ← Program.PackedPlan.proposed rt msg a b c d sys
+    guard
+        (Program.PackedPlan.permitted rt msg a b c ∧
+          Program.PackedRule.reconciled rt b.raw c.raw (Program.PackedPlan.number msg) tail = true)
+    pure (Program.PackedPlan.result rt msg a b c d sys tail bump)
+  | x => none
+def Program.PackedPlan.commit : Program.StartRule.Runtime →
+  Venue.Wire.Bytes → List Program.OrderRule.Row → Option (List Program.OrderRule.Row) :=
+fun rt msg rows => do
+  let out ← Program.PackedPlan.attempt rt msg rows
+  match out with
+    | a :: tail => if a.funds = 0 ∨ 128 * rt.rate ≤ a.funds.toNat then some out else none
+    | x => none
+@Program.PackedObligation.empty : ∀ {ma ip : Venue.CashWire.Raw} {rt : Program.StartRule.Runtime} {number : UInt8},
+  Program.PackedRule.reconciled rt ma ip number [] = true ↔
+    Venue.Wire.read ip.data 145 4 = 0 ∧ Venue.CashWire.word ip 137 = 0
+@Program.PackedObligation.sibling : ∀ {ma ip : Venue.CashWire.Raw} {other : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {number : UInt8},
+  Program.PackedRule.reconciled rt ma ip number [other] = true ↔
+    Program.PackedRule.indexed rt ma ip other.raw number ∧
+      (∀ (j : Nat), j ∈ Program.PackedRule.indices other.raw → Program.PackedRule.valid other.raw j) ∧
+        Program.PackedRule.explains ip (Program.PackedRule.claims other.raw)
+@Program.PackedObligation.explained : ∀ {ma ip : Venue.CashWire.Raw} {other : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {number : UInt8},
+  Program.PackedRule.reconciled rt ma ip number [other] = true →
+    (Program.PackedRule.indices other.raw).length = Venue.Wire.read ip.data 145 4 ∧
+      Venue.Wire.read ip.data 145 4 ≤ 16 ∧
+        Program.OrderRights.reserved (Program.PackedRule.claims other.raw) = (Venue.CashWire.word ip 137).toNat ∧
+          Program.OrderRights.reserved (Program.PackedRule.claims other.raw) < 2 ^ 64
+@Program.PackedObligation.unique : ∀ {ma ip : Venue.CashWire.Raw} {other : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {number : UInt8},
+  Program.PackedRule.reconciled rt ma ip number [other] = true →
+    (List.map Program.OrderRights.Claim.id (Program.PackedRule.claims other.raw)).Nodup
+@Program.PackedObligation.zeroHeld : ∀ {ma ip : Venue.CashWire.Raw} {other : Program.OrderRule.Row}
+  {rt : Program.StartRule.Runtime} {number : UInt8} {n : Nat},
+  Program.PackedRule.reconciled rt ma ip number [other] = true →
+    n < 16 →
+      (Program.OrderRule.Active other.raw).testBit n = true →
+        0 < Venue.Wire.read ip.data 145 4 ∧ Program.PackedRule.reconciled rt ma ip number [] = false
+def Program.PackedWalk.Bits : Venue.CashWire.Raw → LeanSVM.Ptr → Nat → Prop :=
+fun page mask j => ∀ (n : Nat), (UInt64.toNat mask).testBit n = (Program.OrderRule.Active page).testBit (j + n)
+@Program.PackedWalk.step : ∀ {mask : LeanSVM.Ptr} {page : Venue.CashWire.Raw} {j : Nat},
+  Program.PackedWalk.Bits page mask j → Program.PackedWalk.Bits page (mask >>> 1) (j + 1)
+@Program.PackedWalk.off : ∀ {mask : LeanSVM.Ptr} {page : Venue.CashWire.Raw} {j : Nat},
+  Program.PackedWalk.Bits page mask j → (mask &&& 1 = 0 ↔ ¬(Program.OrderRule.Active page).testBit j = true)
+@Program.PackedWalk.fits : ∀ {held amount : LeanSVM.Ptr},
+  amount ≤ 18446744073709551615 - held ↔ UInt64.toNat held + UInt64.toNat amount < 2 ^ 64
+def Program.PackedWalk.selectedRows : Venue.CashWire.Raw → Nat → Nat → List Nat :=
+fun page j width => List.filter (Program.OrderRule.Active page).testBit (List.range' j width)
+def Program.PackedWalk.Expected : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → List Nat → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun page ip ids count held =>
+  (∀ (i : Nat), i ∈ ids → Program.PackedRule.valid page i) ∧
+    UInt64.toNat count + ids.length = Venue.Wire.read ip.data 145 4 ∧
+      UInt64.toNat held + Program.OrderRights.reserved (List.map (Program.PackedRule.claim page) ids) =
+        (Venue.CashWire.word ip 137).toNat
+@Program.PackedWalk.progress : ∀ {count held amount : LeanSVM.Ptr} {ip page : Venue.CashWire.Raw} {ids : List Nat}
+  {j : Nat},
+  Program.PackedRule.valid page j →
+    UInt64.toNat amount = (Program.PackedRule.claim page j).held →
+      UInt64.toNat count < 16 →
+        amount ≤ 18446744073709551615 - held →
+          (Program.PackedWalk.Expected page ip (j :: ids) count held ↔
+            Program.PackedWalk.Expected page ip ids (count + 1) (held + amount))
+@Program.PackedWalk.needed : ∀ {count held : LeanSVM.Ptr} {ip page : Venue.CashWire.Raw} {ids : List Nat} {j : Nat},
+  Program.PackedWalk.Expected page ip (j :: ids) count held →
+    Program.PackedRule.valid page j ∧ UInt64.toNat held + (Program.PackedRule.claim page j).held < 2 ^ 64
+def Program.PackedScan.Rows : LeanSVM.SvmState → LeanSVM.Ptr → Venue.CashWire.Raw → Prop :=
+fun s p page =>
+  ∀ (i : LeanSVM.Ptr),
+    UInt64.toNat i < 16 →
+      ∀ (v : LeanSVM.Ptr) (t : LeanSVM.SvmState),
+        Program.PackedRead.active p i s = LeanSVM.SvmStep.ok v t ↔
+          Program.PackedRule.valid page (UInt64.toNat i) ∧
+            UInt64.toNat v = (Program.PackedRule.claim page (UInt64.toNat i)).held ∧ t = s
+structure Program.PackedScan.End (s : LeanSVM.SvmState) (pos : LeanSVM.Ptr) (ip : Venue.CashWire.Raw) : Prop
+number of parameters: 3
+fields:
+  Program.PackedScan.End.count : (s.readU32 (pos + 145)).toNat = Venue.Wire.read ip.data 145 4
+  Program.PackedScan.End.held : s.readU64 (pos + 137) = Venue.CashWire.word ip 137
+constructor:
+  Program.PackedScan.End.mk {s : LeanSVM.SvmState} {pos : LeanSVM.Ptr} {ip : Venue.CashWire.Raw}
+    (count : (s.readU32 (pos + 145)).toNat = Venue.Wire.read ip.data 145 4)
+    (held : s.readU64 (pos + 137) = Venue.CashWire.word ip 137) : Program.PackedScan.End s pos ip
+@Program.PackedScan.last : ∀ {s t : LeanSVM.SvmState} {p pos mask count held : LeanSVM.Ptr}
+  {ip page : Venue.CashWire.Raw},
+  Program.PackedScan.End s pos ip →
+    (Program.PackedRead.scan p pos mask 0 count held s = LeanSVM.SvmStep.ok () t ↔
+      Program.PackedWalk.Expected page ip [] count held ∧ t = s)
+@Program.PackedScan.used : ∀ {s t : LeanSVM.SvmState} {p count held i : LeanSVM.Ptr} {ip page : Venue.CashWire.Raw}
+  {ids : List Nat},
+  Program.PackedScan.Rows s p page →
+    UInt64.toNat i < 16 →
+      UInt64.toNat count < 16 →
+        ∀ (rest : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit),
+          (∀ (c a : LeanSVM.Ptr),
+              UInt64.toNat c = UInt64.toNat count + 1 →
+                (rest c a s = LeanSVM.SvmStep.ok () t ↔ Program.PackedWalk.Expected page ip ids c a ∧ t = s)) →
+            ((Program.PackedRead.active p i >>= fun v => do
+                    LeanSVM.SolanaM.require (decide (v ≤ 18446744073709551615 - held)) 6010
+                    rest (count + 1) (held + v))
+                  s =
+                LeanSVM.SvmStep.ok () t ↔
+              Program.PackedWalk.Expected page ip (UInt64.toNat i :: ids) count held ∧ t = s)
+@Program.PackedScan.scanIff : ∀ {s t : LeanSVM.SvmState} {p pos mask left count held : LeanSVM.Ptr}
+  {ip page : Venue.CashWire.Raw} {j width : Nat},
+  Program.PackedScan.Rows s p page →
+    Program.PackedScan.End s pos ip →
+      UInt64.toNat left = width →
+        j + width = 16 →
+          UInt64.toNat count ≤ j →
+            Program.PackedWalk.Bits page mask j →
+              (Program.PackedRead.scan p pos mask left count held s = LeanSVM.SvmStep.ok () t ↔
+                Program.PackedWalk.Expected page ip (Program.PackedWalk.selectedRows page j width) count held ∧ t = s)
+@Program.PackedScan.complete : ∀ {s t : LeanSVM.SvmState} {p pos mask : LeanSVM.Ptr} {ip page : Venue.CashWire.Raw},
+  Program.PackedScan.Rows s p page →
+    Program.PackedScan.End s pos ip →
+      UInt64.toNat mask = Program.OrderRule.Active page →
+        (Program.PackedRead.scan p pos mask 16 0 0 s = LeanSVM.SvmStep.ok () t ↔
+          (∀ (j : Nat), j ∈ Program.PackedRule.indices page → Program.PackedRule.valid page j) ∧
+            Program.PackedRule.explains ip (Program.PackedRule.claims page) ∧ t = s)
+def Program.PackedBytes.atOffset : LeanSVM.Ptr → Nat → LeanSVM.Ptr :=
+fun p j => p + UInt64.ofNat j
+Program.PackedBytes.add : ∀ (p : LeanSVM.Ptr) (j : Nat) (i : LeanSVM.Ptr),
+  Program.PackedBytes.atOffset p j + i = p + UInt64.ofNat (j + UInt64.toNat i)
+Program.PackedBytes.base : ∀ (p i : LeanSVM.Ptr),
+  p + 109 + i * 390 = Program.PackedBytes.atOffset p (Program.PackedRule.offset (UInt64.toNat i))
+Program.PackedBytes.tail : ∀ (p : LeanSVM.Ptr) (j : Nat) (n : UInt32),
+  Program.PackedBytes.atOffset p j + 201 + n.toUInt64 * 44 = Program.PackedBytes.atOffset p (j + 201 + n.toNat * 44)
+@Program.PackedBytes.one : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    ∀ (j : Nat) (i : LeanSVM.Ptr),
+      j + UInt64.toNat i < List.length page.data →
+        s.readU8 (Program.PackedBytes.atOffset p j + i) = Venue.CashWire.byte page (j + UInt64.toNat i)
+@Program.PackedBytes.eight : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    ∀ (j : Nat) (i : LeanSVM.Ptr),
+      j + UInt64.toNat i + 8 ≤ List.length page.data →
+        s.readU64 (Program.PackedBytes.atOffset p j + i) = Venue.CashWire.word page (j + UInt64.toNat i)
+@Program.PackedBytes.addr : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    ∀ (j : Nat) (i : LeanSVM.Ptr),
+      j + UInt64.toNat i + 32 ≤ List.length page.data →
+        Program.AccountImage.KeyAt s (Program.PackedBytes.atOffset p j + i)
+          (Venue.CashWire.key page (j + UInt64.toNat i))
+@Program.PackedBytes.four : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    ∀ (j : Nat) (i : LeanSVM.Ptr),
+      j + UInt64.toNat i + 4 ≤ List.length page.data →
+        (s.readU32 (Program.PackedBytes.atOffset p j + i)).toNat = Venue.Wire.read page.data (j + UInt64.toNat i) 4
+@Program.PackedBytes.disc : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    ∀ (j : Nat),
+      j + 8 ≤ List.length page.data →
+        (s.readU64 (Program.PackedBytes.atOffset p j) = 7547698011699255165 ↔
+          Venue.Governance.field page j 8 = [125, 151, 65, 43, 90, 207, 190, 104])
+@Program.PackedFields.fields : ∀ {s t : LeanSVM.SvmState} {p q : LeanSVM.Ptr} {page : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      j < 16 →
+        (Program.PackedRead.fields (Program.PackedBytes.atOffset p (Program.PackedRule.offset j)) s =
+            LeanSVM.SvmStep.ok q t ↔
+          Program.PackedRule.codec page j ∧
+            q = Program.PackedBytes.atOffset p (Program.PackedRule.terms page j) ∧ t = s)
+Program.PackedId.location : ∀ (id : LeanSVM.Ptr) (page : UInt8) (index : LeanSVM.Ptr),
+  UInt64.toNat index < 16 →
+    ((decide (id ≥ 64) && id &&& 63 == page.toUInt64 * 16 + index) = true ↔
+      64 ≤ UInt64.toNat id ∧ UInt64.toNat id % 64 = page.toNat * 16 + UInt64.toNat index)
+@Program.PackedId.identity : ∀ {s t : LeanSVM.SvmState} {p i : LeanSVM.Ptr} {page : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      j < 16 →
+        UInt64.toNat i = j →
+          (Program.PackedRead.identity p (Program.PackedBytes.atOffset p (Program.PackedRule.offset j)) i s =
+              LeanSVM.SvmStep.ok () t ↔
+            Program.PackedRule.belongs page j ∧ t = s)
+Program.PackedAmount.sum : ∀ (risk fee v : LeanSVM.Ptr),
+  fee ≤ 18446744073709551615 - risk ∧ v = risk + fee ↔ UInt64.toNat v = UInt64.toNat risk + UInt64.toNat fee
+@Program.PackedAmount.decode : ∀ {s t : LeanSVM.SvmState} {p amount : LeanSVM.Ptr} {page : Venue.CashWire.Raw}
+  {j : Nat},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      j < 16 →
+        Program.PackedRule.codec page j →
+          (Program.PackedRead.amount (Program.PackedBytes.atOffset p (Program.PackedRule.terms page j)) s =
+              LeanSVM.SvmStep.ok amount t ↔
+            Program.PackedRule.opened page j ∧ UInt64.toNat amount = (Program.PackedRule.claim page j).held ∧ t = s)
+@Program.PackedDecoded.rows : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data → List.length page.data = 6349 → Program.PackedScan.Rows s p page
+def Program.PackedDecoded.check : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p pos => do
+  let __do_lift ← LeanSVM.loadU16 p 107
+  Program.PackedRead.scan p pos __do_lift.toUInt64 16 0 0
+@Program.PackedDecoded.complete : ∀ {s t : LeanSVM.SvmState} {p pos : LeanSVM.Ptr} {ip page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.OwnerImage.BytesAt s pos ip.data →
+        List.length ip.data = 157 →
+          (Program.PackedDecoded.check p pos s = LeanSVM.SvmStep.ok () t ↔
+            (∀ (j : Nat), j ∈ Program.PackedRule.indices page → Program.PackedRule.valid page j) ∧
+              Program.PackedRule.explains ip (Program.PackedRule.claims page) ∧ t = s)
+@Program.PackedDecoded.sibling : ∀ {s t : LeanSVM.SvmState} {p pos : LeanSVM.Ptr} {ma ip page : Venue.CashWire.Raw}
+  {other : Program.OrderRule.Row} {rt : Program.StartRule.Runtime} {number : UInt8},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.OwnerImage.BytesAt s pos ip.data →
+        List.length ip.data = 157 →
+          page = other.raw →
+            Program.PackedRule.indexed rt ma ip page number →
+              (Program.PackedDecoded.check p pos s = LeanSVM.SvmStep.ok () t ↔
+                Program.PackedRule.reconciled rt ma ip number [other] = true ∧ t = s)

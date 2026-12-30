@@ -1,3 +1,4 @@
 instruction	selector	commits	refusals	second_bank	max_lean_cu	max_rust_cu	max_bytes	max_keys
 close_order_page	ca95bec92de79d08	10	59	69	3329	5480	424	5
 initialize_resting_order	cd7b48798ff7e9d2	16	59	75	15121	7183	448	7
+initialize_order_page	e33ee02cb19c59bf	53	77	130	14120	19193	498	9

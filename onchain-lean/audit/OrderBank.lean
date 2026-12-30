@@ -1,5 +1,5 @@
 import Lean.Data.Json
-import StartRule
+import PackedPlan
 
 /-! Inputs contain the signed instruction, account images and runtime services.
 No transaction outcome or label is available to the prediction. -/
@@ -62,8 +62,11 @@ def fixture (b : Bank) : Except String Json := do
     return (asKey hit.address,bump)
   let rt : StartRule.Runtime := ⟨e,find,now,b.rate⟩
   let creating := b.ix.take 8 == StartRule.selector
-  let res := if creating then StartRule.commit rt b.ix orig else OrderRule.close e b.ix orig
-  let called := creating && StartRule.called rt b.ix orig
+  let packing := b.ix.take 8 == PackedPlan.selector
+  let res := if packing then PackedPlan.commit rt b.ix orig
+    else if creating then StartRule.commit rt b.ix orig else OrderRule.close e b.ix orig
+  let called := if packing then PackedPlan.called rt b.ix orig
+    else creating && StartRule.called rt b.ix orig
   let post := res.getD orig
   return Json.mkObj [("accepted",toJson res.isSome),("post",toJson (post.map (·.raw.data))),
     ("funds",toJson (post.map (·.funds.toNat))),

@@ -135,7 +135,8 @@ def progress(records, audit=AUDIT):
     with (audit / "orders.tsv").open() as f:
         orders = unique(((("clearing", row["instruction"]), row)
                          for row in csv.DictReader(f, delimiter="\t")), "order comparison")
-    equal(orders, {("clearing", "close_order_page"), ("clearing", "initialize_resting_order")}, "Order selectors")
+    equal(orders, {("clearing", name) for name in
+                   ("close_order_page", "initialize_resting_order", "initialize_order_page")}, "Order selectors")
     require(signed.keys().isdisjoint(orders), "Duplicate order comparison")
     signed.update(orders)
     with (audit / "makers.tsv").open() as f:

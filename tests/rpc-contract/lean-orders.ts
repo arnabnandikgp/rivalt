@@ -46,8 +46,9 @@ const [payer, owner] = await Promise.all(
 );
 const zero = key(0),
   relay = key(211);
-const creating = process.argv[4] === "--start";
-const suite = creating ? "start" : "order";
+const packing = process.argv[4] === "--packed";
+const creating = packing || process.argv[4] === "--start";
+const suite = packing ? "packed" : creating ? "start" : "order";
 const fixture = (name: string) =>
   artifact(
     join(process.argv[3], name + ".so"),
@@ -518,7 +519,333 @@ async function start(label: string, o: Init = {}) {
     4,
   );
 }
-if (creating) {
+type Packed = {
+  number?: number;
+  mask?: number;
+  sibling?: boolean;
+  inactive?: boolean;
+  zero?: boolean;
+  held?: bigint;
+  live?: number;
+  candidates?: number;
+  risk?: bigint;
+  fee?: bigint;
+  ro?: 0 | 3;
+  unsigned?: boolean;
+  delegated?: boolean;
+  expiry?: bigint;
+  flags?: number;
+  prefix?: number;
+  suffix?: number;
+  count?: number;
+  repeat?: number;
+  prior?: number;
+  nested?: boolean;
+  badPosition?: number;
+  badMargin?: number;
+  badSibling?: number;
+  wrongPage?: boolean;
+  mode?: number;
+  rent?: Init["rent"];
+  extra?: boolean;
+};
+async function packed(label: string, o: Packed = {}) {
+  const pdas: ReturnType<typeof derive> = [];
+  async function find(...seeds: Buffer[]) {
+    const [address, bump] = await getProgramDerivedAddress({
+      programAddress: program,
+      seeds,
+    });
+    pdas.push({
+      seeds: [...seeds.map((x) => Array.from(x)), [bump]],
+      address: bytes(address),
+    });
+    return { address, bump };
+  }
+  const actor = o.delegated ? key(44) : owner.address;
+  const ma = await find(
+    Buffer.from("margin"),
+    Buffer.from(bytes(actor)),
+    Buffer.from([39, 0, 0, 0]),
+  );
+  const mk = Buffer.from(bytes(ma.address));
+  const pos = await find(
+    Buffer.from("iso"),
+    mk,
+    Buffer.from([11, 0, 0, 0]),
+    Buffer.from([3, 0]),
+  );
+  const pk = Buffer.from(bytes(pos.address));
+  const number = o.number ?? 0;
+  const page = await find(tag, mk, pk, Buffer.of(number));
+  const other = number === 0 ? 1 : 0;
+  const sibling = await find(tag, mk, pk, Buffer.of(other));
+  const active = o.mask ?? 0;
+  const marginData = Buffer.alloc(1698);
+  Buffer.from(
+    c.getMarginEncoder().encode({
+      version: 7,
+      bump: ma.bump,
+      domain: key(33),
+      owner: actor,
+      id: 39,
+      mode: o.mode ?? 0,
+      kind: 0,
+      homeShard: 0,
+      closed: 0,
+      cash: 811n,
+      reserved: 0n,
+      children: 1,
+      sequence: 45n,
+      delegate: owner.address,
+      delegateExpiry: o.expiry ?? 81n,
+      delegateFlags: o.flags ?? 1,
+      slots: [],
+      liquidationSession: 0n,
+    }),
+  ).copy(marginData);
+  const data = Buffer.alloc(6349);
+  Buffer.from(
+    c.getOrderPageEncoder().encode({
+      format: 1,
+      bump: sibling.bump,
+      margin: ma.address,
+      financial: pos.address,
+      payer: key(19),
+      number: other,
+      active,
+    }),
+  ).copy(data);
+  let reservations = 0n,
+    openOrders = 0;
+  for (let i = 0; i < 16; i++) {
+    const offset = 109 + 390 * i;
+    if (!(active & (1 << i))) {
+      if (o.inactive) data.fill(0x35, offset, offset + 390);
+      continue;
+    }
+    const risk = o.risk ?? (o.zero ? 0n : BigInt(3 * i + 1)),
+      feeLeft = o.fee ?? (o.zero ? 0n : 2n);
+    const id = BigInt((4 + i) * 64 + other * 16 + i);
+    const row = Buffer.from(
+      c.getRestingOrderEncoder().encode({
+        version: 7,
+        bump: sibling.bump,
+        margin: ma.address,
+        id,
+        financial: pos.address,
+        signer: owner.address,
+        genesis: new Uint8Array(32),
+        signatureVersion: 1,
+        market: 11,
+        buy: true,
+        terms: {
+          explicit: false,
+          partial: true,
+          reduceOnly: false,
+          limitPrice: 101n,
+          trigger: 0,
+          triggerPrice: 0n,
+        },
+        allIn: 800n,
+        expirySlot: 150n,
+        expiryTime: 123n,
+        candidates: Array.from({ length: o.candidates ?? i % 4 }, (_, j) => ({
+          id: j + 1,
+          authorityEpoch: 5n,
+          controlEpoch: 7n,
+          shapeEpoch: 9n,
+          depthEpoch: 2n,
+          exactLots: 0n,
+        })),
+        generation: 6n,
+        revision: 3n,
+        placedLots: 7n,
+        placedRisk: risk,
+        remaining: 3n,
+        risk,
+        feeLeft,
+        status: 1,
+      }),
+    );
+    assert(row.length <= 390);
+    row.copy(data, offset);
+    reservations += risk + feeLeft;
+    openOrders++;
+  }
+  const iso = Buffer.from(
+    c.getIsolatedEncoder().encode({
+      version: 7,
+      bump: pos.bump,
+      margin: ma.address,
+      subId: 3,
+      closed: 0,
+      cash: 900n,
+      core: {
+        market: 11,
+        q: 0n,
+        basis: 0n,
+        checkpoint: 0n,
+        trading: 0n,
+        funding: 0n,
+        generation: 6n,
+        reservations: o.held ?? reservations,
+        openOrders: o.live ?? openOrders,
+      },
+      fundedRemainder: 0n,
+    }),
+  );
+  if (o.badPosition !== undefined) iso[o.badPosition] ^= 1;
+  if (o.badMargin !== undefined) marginData[o.badMargin] ^= 1;
+  if (o.badSibling !== undefined) data[o.badSibling] ^= 1;
+  const baseIx = c.getInitializeOrderPageInstruction({
+    signer: owner,
+    margin: ma.address,
+    position: pos.address,
+    page: o.wrongPage ? key(58) : page.address,
+    number,
+    systemProgram: zero,
+  });
+  const accounts = [...baseIx.accounts] as NonNullable<
+    Instruction["accounts"]
+  >[number][];
+  if (o.ro !== undefined)
+    accounts[o.ro] = {
+      address: accounts[o.ro].address,
+      role: o.ro === 0 ? 2 : 0,
+    };
+  if (o.unsigned) accounts[0] = { address: owner.address, role: 1 };
+  if (o.mask !== undefined || o.sibling)
+    accounts.push({ address: sibling.address, role: 0 });
+  if (o.extra) accounts.push({ address: key(59), role: 0 });
+  if (o.repeat !== undefined)
+    accounts[o.repeat] = {
+      ...accounts[o.repeat],
+      address: accounts[o.prior ?? 0].address,
+    };
+  if (o.nested) accounts.push({ address: program, role: 0 });
+  const ix: Instruction = {
+    programAddress: o.nested ? relay : program,
+    accounts: accounts.slice(0, o.count),
+    data: Buffer.concat([
+      Buffer.from(baseIx.data),
+      Buffer.alloc(o.suffix ?? 0, 0x32),
+    ]).subarray(0, o.prefix),
+  };
+  function bank(elf: Buffer) {
+    const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
+    svm.addProgram(program, elf);
+    if (o.nested) svm.addProgram(relay, caller);
+    const clock = svm.getClock();
+    clock.unixTimestamp = 80n;
+    svm.setClock(clock);
+    const rent = svm.minimumBalanceForRentExemption(6349n);
+    const values = {
+      short: rent - 1n,
+      exact: rent,
+      one: rent + 1n,
+      left: rent + svm.minimumBalanceForRentExemption(0n),
+    };
+    fundLocalWallet(
+      svm,
+      owner.address,
+      lamports(o.rent ? values[o.rent] : 1000000000n),
+    );
+    fundLocalWallet(svm, payer.address, lamports(1000000000n));
+    function put(address: Address, data: Buffer) {
+      const space = BigInt(data.length);
+      svm.setAccount({
+        address,
+        space,
+        programAddress: program,
+        executable: false,
+        lamports: lamports(svm.minimumBalanceForRentExemption(space)),
+        data,
+      });
+    }
+    put(ma.address, marginData);
+    put(pos.address, iso);
+    put(sibling.address, data);
+    return svm;
+  }
+  await compare(
+    label,
+    ix,
+    bank,
+    o.unsigned || o.count === 0 ? [] : [owner],
+    pdas,
+    5,
+  );
+}
+if (packing) {
+  for (const number of [0, 1]) {
+    await packed("first " + number, { number });
+    await packed("nested " + number, { number, nested: true });
+    for (const mask of [
+      0,
+      3,
+      0x5555,
+      0xaaaa,
+      0xffff,
+      ...Array.from({ length: 16 }, (_, i) => 1 << i),
+    ])
+      await packed("sibling " + number + " " + mask, { number, mask });
+    await packed("all live zero reserve " + number, {
+      number,
+      mask: 0xffff,
+      zero: true,
+    });
+    await packed("zero reserve count missing " + number, {
+      number,
+      mask: 1,
+      zero: true,
+      live: 0,
+    });
+    await packed("inactive residue " + number, {
+      number,
+      mask: 0x401,
+      inactive: true,
+    });
+  }
+  await packed("missing count", { live: 1 });
+  await packed("missing hold", { held: 1n });
+  await packed("one atom short", { mask: 1, held: 2n });
+  await packed("one atom long", { mask: 1, held: 4n });
+  await packed("missing page", { mask: 3, count: 5 });
+  await packed("extra page", { mask: 3, extra: true });
+  await packed("number 2", { number: 2 });
+  await packed("number 255", { number: 255 });
+  await packed("suffix", { suffix: 19 });
+  await packed("wrong page", { wrongPage: true });
+  await packed("cross", { mode: 1 });
+  await packed("unsigned", { unsigned: true });
+  await packed("readonly payer", { ro: 0 });
+  await packed("readonly page", { ro: 3 });
+  await packed("trade grant", { delegated: true });
+  await packed("cancel grant", { delegated: true, flags: 2 });
+  await packed("expired delegate", { delegated: true, expiry: 80n });
+  for (const rent of ["short", "exact", "one", "left"] as const)
+    await packed("rent " + rent, { rent });
+  for (let prefix = 0; prefix < 9; prefix++)
+    await packed("short " + prefix, { prefix });
+  for (let count = 0; count < 5; count++)
+    await packed("missing " + count, { count });
+  for (let repeat = 1; repeat < 5; repeat++)
+    for (let prior = 0; prior < repeat; prior++)
+      await packed("repeated " + repeat + " " + prior, { repeat, prior });
+  for (const badMargin of [0, 8, 9, 42, 74, 79, 82, 151])
+    await packed("margin " + badMargin, { badMargin });
+  for (const badPosition of [0, 8, 9, 10, 42, 44, 53])
+    await packed("position " + badPosition, { badPosition });
+  for (const badSibling of [
+    0, 8, 9, 10, 42, 106, 107, 109, 117, 118, 119, 151, 159, 307, 366,
+  ])
+    await packed("sibling byte " + badSibling, { mask: 1, badSibling });
+  const max = (1n << 64n) - 1n;
+  await packed("exact u64", { mask: 1, risk: max - 1n, fee: 1n });
+  await packed("row overflow", { mask: 1, risk: max, fee: 1n, held: 0n });
+  await packed("sum overflow", { mask: 3, risk: 1n << 63n, fee: 0n, held: 0n });
+} else if (creating) {
   await start("owner");
   await start("all slots reserved", { full: true });
   await start("all slots reserved delegate", {

@@ -558,3 +558,11 @@ Both [specializations](order-depth.sha256) passed strict compilation. Each uses 
 ## F077 · When an order acquires a position identity
 
 **Clarified the initialization obligation.** The [register](handlers.tsv) calls for valid owner and position identity. An owner with a live cross margin, no slots and no position can initialize order ID zero. The [Rust initializer](../../programs/clearing/src/execution/resting.rs#L225) stores the margin key and ID. The financial key, generation, terms and status are zero. The [receipt](../program/StartRights.lean) proves this separation for every successful creation. It would be incorrect to infer a live position from successful initialization. The placement and execution reviews must still establish the position and generation before taking a reservation or filling an order. This is a claim boundary, with no change to the release rules.
+
+## F078 · Read-only overlap in page creation
+
+**Corrected in the Lean entry.** With a valid payer and margin, repeat the margin as the position in slot 2. The first Lean header returned 2040. Rust returned `InvalidAccountData` because a margin cannot decode as the isolated position. Both refused before the System call. [The header](../program/PackedStart.lean) now distinguishes this read-only pair from overlaps with a mutable account. All ten repeated pairs in the five fixed slots matched on rerun. This is fixture-level error agreement. First-error priority across combinations remains open.
+
+## F079 · Generations in a packed header
+
+**Clarified the claim boundary.** The [page header](../../programs/clearing/src/execution/resting/page.rs#L18) stores the position address, payer, margin, page number, format, bump and active mask. It has no generation field. Two drained instances of the same position with generations 6 and 7 would produce identical empty pages for the same payer and page number. The sibling reconciliation checks the count and total hold of live rows. Neither equality establishes a generation. The placement and execution reviews must prove which live generation can reserve and consume those rows. The original generation requirement stays open for the lifecycle.

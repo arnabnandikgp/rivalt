@@ -132,7 +132,7 @@ class InventoryTests(unittest.TestCase):
             shutil.copyfile(AUDIT / name, self.audit / name)
         records = inventory(self.root, self.audit)
         table = self.audit / "orders.tsv"
-        header, row, init = table.read_text().splitlines()
+        header, row, *others = table.read_text().splitlines()
         fields = row.split("\t")
         for sample, reason in [
             ("", "Order selectors"),
@@ -140,7 +140,7 @@ class InventoryTests(unittest.TestCase):
             (row.replace(fields[1], "wrong"), "Signed selector"),
             ("\t".join(fields[:3] + ["0"] + fields[4:]), "Incomplete signed"),
         ]:
-            table.write_text(header + "\n" + init + "\n" + sample)
+            table.write_text("\n".join([header, *others, sample]))
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 progress(records, self.audit)
 

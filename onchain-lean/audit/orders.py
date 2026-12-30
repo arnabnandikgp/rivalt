@@ -10,7 +10,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tests/reference"))
-from order_receipts import close_page, initialize
+from order_receipts import close_page, initialize, initialize_page
 
 
 def check(banks, name, predict):
@@ -37,7 +37,7 @@ def check(banks, name, predict):
             error, post = close_page(args)
             inner = []
         else:
-            error, post, inner = initialize(args)
+            error, post, inner = predict(args)
         expected = dict(accepted=error is None, called=bool(inner), post=[r["data"] for r in post], events=[],
                         funds=[int(r["lamports"]) for r in post], owners=[r["program"] for r in post])
         if json.loads(line) != expected:
@@ -55,12 +55,18 @@ def check(banks, name, predict):
         raise ValueError("Repeated order fixture")
     if {(b["height"], b["error"] is None) for b in banks} != {(1, True), (1, False), (2, False)}:
         raise ValueError("Missing depth outcome")
-    if predict is initialize:
+    if predict in (initialize, initialize_page):
         outcomes = {(b["error"] is None, len(b["calls"])-b["height"]+1) for b in banks}
         if outcomes != {(True, 1), (False, 0), (False, 1)}:
             raise ValueError("Missing creation or rollback")
         if not any(b["error"] == "InsufficientFundsForRent" for b in banks):
             raise ValueError("Missing bank rollback")
+        if predict is initialize_page:
+            masks = {(b["ix"][8], int.from_bytes(b["accounts"][5]["data"][107:109], "little"))
+                     for b in banks if b["error"] is None and len(b["accounts"]) == 6}
+            if not all((page, mask) in masks for page in (0, 1)
+                       for mask in (0, 65535, *(1 << i for i in range(16)))):
+                raise ValueError("Missing sibling or location")
     else:
         masks = {int.from_bytes(b["accounts"][1]["data"][107:109], "little")
                  for b in banks if b["error"] == {"Custom": 6012}}
@@ -83,7 +89,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     banks, actual = [], []
     for name, predict, flags in [("close_order_page", close_page, []),
-                                 ("initialize_resting_order", initialize, ["--start"])]:
+                                 ("initialize_resting_order", initialize, ["--start"]),
+                                 ("initialize_order_page", initialize_page, ["--packed"])]:
         result = subprocess.run(["node", "--import", "tsx", "tests/rpc-contract/lean-orders.ts",
                                  args.rust, args.fixtures, *flags], cwd=ROOT, text=True,
                                 stdout=subprocess.PIPE, check=True)

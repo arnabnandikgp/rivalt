@@ -702,7 +702,11 @@ run_cmd do
             `StartHeader,`StartInput,`StartSpace,
             `StartService,`StartStored,`StartRoute,
             `StartBank,`StartSigned,`StartRent,
-            `StartRights].contains mod do continue
+            `StartRights,
+            `PackedRead,`PackedStart,`PackedRule,
+            `PackedPlan,`PackedObligation,`PackedWalk,
+            `PackedScan,`PackedBytes,`PackedFields,
+            `PackedId,`PackedAmount,`PackedDecoded].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4218,5 +4222,20 @@ run_cmd do
       ``Program.StartSigned.applied,``Program.StartSigned.complete,
       ``Program.StartSigned.refused,``Program.StartRent.settled,
       ``Program.StartRent.accepted,``Program.StartRent.rollback,
-      ``Program.StartRights.receipt,``Program.StartRights.topLevel] do
+      ``Program.StartRights.receipt,``Program.StartRights.topLevel,
+      ``Program.PackedObligation.empty,``Program.PackedObligation.sibling,
+      ``Program.PackedObligation.explained,``Program.PackedObligation.unique,
+      ``Program.PackedObligation.zeroHeld,``Program.PackedWalk.step,
+      ``Program.PackedWalk.off,``Program.PackedWalk.fits,
+      ``Program.PackedWalk.progress,``Program.PackedWalk.needed,
+      ``Program.PackedScan.last,``Program.PackedScan.used,
+      ``Program.PackedScan.scanIff,``Program.PackedScan.complete,
+      ``Program.PackedBytes.add,``Program.PackedBytes.base,
+      ``Program.PackedBytes.tail,``Program.PackedBytes.one,
+      ``Program.PackedBytes.eight,``Program.PackedBytes.addr,
+      ``Program.PackedBytes.four,``Program.PackedBytes.disc,
+      ``Program.PackedFields.fields,``Program.PackedId.location,
+      ``Program.PackedId.identity,``Program.PackedAmount.sum,
+      ``Program.PackedAmount.decode,``Program.PackedDecoded.rows,
+      ``Program.PackedDecoded.complete,``Program.PackedDecoded.sibling] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
