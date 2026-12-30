@@ -575,7 +575,10 @@ run_cmd do
             `LaneStartReturn,`LaneStartChecked,`LaneStartWire,
             `LaneStartHost,
             `LaneStartSeeds,`LaneStartRent,`LaneStartPlan,
-            `LaneStartRequests,`LaneStartEffect,`LaneStartCapacity].contains mod do continue
+            `LaneStartRequests,`LaneStartEffect,`LaneStartCapacity,
+            `LaneStartDebit,`LaneStartChildren,`LaneStartFund,
+            `LaneStartWrite,`LaneStartPosition,`LaneStartBudgetLog,
+            `LaneStartFields,`LaneStartMovement,`LaneStartEvents].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3442,5 +3445,20 @@ run_cmd do
       ``Program.LaneStartRequests.calls,``Program.LaneStartRequests.both,
       ``Program.LaneStartEffect.lengths,``Program.LaneStartEffect.attemptedOutputs,
       ``Program.LaneStartEffect.settled,``Program.LaneStartCapacity.step,
-      ``Program.LaneStartCapacity.updated,``Program.LaneStartCapacity.receipt] do
+      ``Program.LaneStartCapacity.updated,``Program.LaneStartCapacity.receipt,
+      ``Program.LaneStartDebit.receipt,``Program.LaneStartDebit.size,
+      ``Program.LaneStartDebit.credited,``Program.LaneStartDebit.same,
+      ``Program.LaneStartChildren.raw,``Program.LaneStartChildren.leveled,
+      ``Program.LaneStartChildren.revision,``Program.LaneStartChildren.written,
+      ``Program.LaneStartChildren.receipt,``Program.LaneStartFund.exactProgram,
+      ``Program.LaneStartFund.sameChildren,``Program.LaneStartFund.sameSeq,
+      ``Program.LaneStartFund.host,``Program.LaneStartFund.receipt,
+      ``Program.LaneStartFund.decision,``Program.LaneStartWrite.written,
+      ``Program.LaneStartPosition.size,``Program.LaneStartPosition.skip,
+      ``Program.LaneStartPosition.written,``Program.LaneStartBudgetLog.parts,
+      ``Program.LaneStartBudgetLog.run,``Program.LaneStartFields.fields,
+      ``Program.LaneStartFields.cashField,``Program.LaneStartFields.margin,
+      ``Program.LaneStartFields.budget,``Program.LaneStartMovement.keys,
+      ``Program.LaneStartMovement.amounts,``Program.LaneStartMovement.movement,
+      ``Program.LaneStartMovement.inputs,``Program.LaneStartEvents.ordered] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
