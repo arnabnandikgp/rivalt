@@ -528,7 +528,11 @@ run_cmd do
             `LaneEndFrame,`LaneEndCounter,`LaneEndRevision,
             `LaneEndChoice,`LaneEndProgress,`LaneEndAdvance,
             `LaneEndReorder,`LaneEndSerialize,`LaneEndCommit,
-            `LaneEndFunding,`LaneEndMoved,`LaneEndTransition].contains mod do continue
+            `LaneEndFunding,`LaneEndMoved,`LaneEndTransition,
+            `LaneEndEventWord,`LaneEndReleaseEvent,`LaneEndReleaseLog,
+            `LaneEndBudgetHeader,`LaneEndBudgetLog,`LaneEndBudgetFields,
+            `LaneEndLevel,`LaneEndMovementFields,`LaneEndLogInput,
+            `LaneEndFinish,`LaneEndTailKeys,`LaneEndTail].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3126,5 +3130,28 @@ run_cmd do
       ``Program.LaneEndFunding.admitted,``Program.LaneEndFunding.denied,
       ``Program.LaneEndMoved.move,``Program.LaneEndMoved.next,
       ``Program.LaneEndTransition.compose,``Program.LaneEndTransition.receipt,
-      ``Program.LaneEndTransition.accepted,``Program.LaneEndTransition.refused] do
+      ``Program.LaneEndTransition.accepted,``Program.LaneEndTransition.refused,
+      ``Program.LaneEndEventWord.putWord,``Program.LaneEndEventWord.putByte,
+      ``Program.LaneEndEventWord.split,``Program.LaneEndEventWord.low,
+      ``Program.LaneEndEventWord.slice,``Program.LaneEndReleaseEvent.parts,
+      ``Program.LaneEndReleaseEvent.matchesHost,``Program.LaneEndReleaseLog.run,
+      ``Program.LaneEndReleaseLog.stable,``Program.LaneEndReleaseLog.depth,
+      ``Program.LaneEndBudgetHeader.clock,``Program.LaneEndBudgetHeader.flag,
+      ``Program.LaneEndBudgetLog.parts,``Program.LaneEndBudgetLog.run,
+      ``Program.LaneEndBudgetFields.sliceEq,``Program.LaneEndBudgetFields.keyField,
+      ``Program.LaneEndBudgetFields.capacity,``Program.LaneEndBudgetFields.marginPrefix,
+      ``Program.LaneEndBudgetFields.book,``Program.LaneEndBudgetFields.matchesHost,
+      ``Program.LaneEndLevel.guardLevel,``Program.LaneEndLevel.sysLevel,
+      ``Program.LaneEndLevel.clockLevel,``Program.LaneEndLevel.copyClock,
+      ``Program.LaneEndLevel.startLevel,``Program.LaneEndLevel.beginLevel,
+      ``Program.LaneEndLevel.keys,``Program.LaneEndLevel.amounts,
+      ``Program.LaneEndLevel.movement,``Program.LaneEndLevel.silent,
+      ``Program.LaneEndMovementFields.word,``Program.LaneEndMovementFields.identity,
+      ``Program.LaneEndMovementFields.bound,``Program.LaneEndMovementFields.values,
+      ``Program.LaneEndLogInput.movement,``Program.LaneEndFinish.kept,
+      ``Program.LaneEndFinish.budgetAfter,``Program.LaneEndFinish.finish,
+      ``Program.LaneEndTailKeys.keyAfter,``Program.LaneEndTailKeys.ready,
+      ``Program.LaneEndTail.logs,``Program.LaneEndTail.parts,
+      ``Program.LaneEndTail.success,``Program.LaneEndTail.refusal,
+      ``Program.LaneEndTail.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -72475,3 +72475,550 @@ fun s b d budget ma lane pos x k x_1 =>
                   Program.LaneEndTransition.transition b d k s = LeanSVM.SvmStep.err code post ∧
                     Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
                       Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err code post) = s)
+@Program.LaneEndEventWord.putWord : ∀ {s t : LeanSVM.SvmState} {b : LeanSVM.Ptr} {xs : Venue.Wire.Bytes} {cap n : Nat},
+  Program.FundBuffer.Prefix cap s t b xs n →
+    ∀ (a : LeanSVM.Ptr),
+      autoParam (16 + n + 8 ≤ cap) Program.LaneEndEventWord.putWord._auto_1 →
+        ∃ post,
+          LeanSVM.storeU64 (b + 16) (UInt64.ofNat n) a t = LeanSVM.SvmStep.ok () post ∧
+            Program.FundBuffer.Prefix cap s post b (xs ++ Venue.Wire.encode 8 (UInt64.toNat a)) (n + 8)
+@Program.LaneEndEventWord.putByte : ∀ {s t : LeanSVM.SvmState} {b : LeanSVM.Ptr} {xs : Venue.Wire.Bytes} {cap n : Nat},
+  Program.FundBuffer.Prefix cap s t b xs n →
+    ∀ (a : UInt8),
+      autoParam (16 + n + 1 ≤ cap) Program.LaneEndEventWord.putByte._auto_1 →
+        ∃ post,
+          LeanSVM.storeU8 (b + 16) (UInt64.ofNat n) a t = LeanSVM.SvmStep.ok () post ∧
+            Program.FundBuffer.Prefix cap s post b (xs ++ [a]) (n + 1)
+Program.LaneEndEventWord.split : ∀ (k j v : Nat),
+  Venue.Wire.encode (k + j) v = Venue.Wire.encode k v ++ Venue.Wire.encode j (v / 256 ^ k)
+Program.LaneEndEventWord.low : ∀ (n : Nat),
+  n < 2 ^ 64 → Venue.Wire.encode 16 n = Venue.Wire.encode 8 n ++ Venue.Wire.encode 8 0
+Program.LaneEndEventWord.slice : ∀ (xs : Venue.Wire.Bytes) (i j : Nat),
+  i + j ≤ List.length xs → List.take j (List.drop i xs) = Venue.Wire.encode j (Venue.Wire.read xs i j)
+@[reducible] def Program.LaneEndReleaseEvent.tag : LeanSVM.Ptr :=
+2290628100478147124
+def Program.LaneEndReleaseEvent.body : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b m p r f prior n =>
+  have e := b + 16;
+  have a := LeanSVM.AccountView.dataPtr m;
+  do
+  LeanSVM.memcpy (e + 9) (a + 10) 32
+  LeanSVM.memcpy (e + 41) (LeanSVM.AccountView.keyPtr p) 32
+  LeanSVM.memcpy (e + 73) (LeanSVM.AccountView.keyPtr m) 32
+  LeanSVM.memcpy (e + 105) (a + 42) 32
+  LeanSVM.storeU64 e 137 f
+  LeanSVM.storeU64 e 145 prior
+  LeanSVM.storeU64 e 153 0
+  do
+    let __do_lift ← LeanSVM.loadU64 r 76
+    LeanSVM.storeU64 e 161 __do_lift
+  LeanSVM.storeU64 e 169 0
+  LeanSVM.storeU64 e 177 n
+  do
+    let __do_lift ← LeanSVM.loadU64 r 92
+    LeanSVM.storeU64 e 185 __do_lift
+  LeanSVM.sysLogData b 1
+Program.LaneEndReleaseEvent.parts : ∀ (m p r f prior n : LeanSVM.Ptr),
+  Program.LaneEndPay.logRelease m p r f prior n = do
+    let b ← Program.FundBuffer.header 216 193 Program.LaneEndReleaseEvent.tag
+    Program.LaneEndReleaseEvent.body b m p r f prior n
+def Program.LaneEndReleaseEvent.payload : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.Wire.Bytes :=
+fun ma pos row f prior n =>
+  Venue.Wire.encode 8 (UInt64.toNat Program.LaneEndReleaseEvent.tag) ++ [7] ++ Venue.Governance.field ma 10 32 ++
+                      Venue.Governance.asBytes pos.account.key ++
+                    Venue.Governance.asBytes ma.account.key ++
+                  Venue.Governance.field ma 42 32 ++
+                Venue.Wire.encode 8 (UInt64.toNat f) ++
+              Venue.Wire.encode 8 (UInt64.toNat prior) ++
+            Venue.Wire.encode 8 0 ++
+          Venue.Governance.field row 76 8 ++
+        Venue.Wire.encode 8 0 ++
+      Venue.Wire.encode 8 (UInt64.toNat n) ++
+    Venue.Governance.field row 92 8
+@Program.LaneEndReleaseEvent.matchesHost : ∀ {ma pos row : Venue.CashWire.Raw} {f prior atoms : LeanSVM.Ptr}
+  {x y : Program.LaneEndRule.State},
+  List.length row.data = 100 →
+    UInt64.toNat f = x.money.fraction →
+      UInt64.toNat prior = x.money.prior →
+        UInt64.toNat atoms = Program.LaneEndMoney.credit x.money →
+          Venue.Wire.read row.data 76 8 = y.money.prior →
+            Venue.Wire.read row.data 92 8 = y.money.residualSeq →
+              Program.LaneEndReleaseEvent.payload ma pos row f prior atoms = Program.LaneEndEvents.residual ma pos x y
+structure Program.LaneEndReleaseLog.Inputs (s : LeanSVM.SvmState) (m p r : LeanSVM.Ptr)
+  (ma pos row : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.LaneEndReleaseLog.Inputs.margin : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr m) ma.data
+  Program.LaneEndReleaseLog.Inputs.marginKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr m)
+      (Venue.Governance.asBytes ma.account.key)
+  Program.LaneEndReleaseLog.Inputs.posKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr p)
+      (Venue.Governance.asBytes pos.account.key)
+  Program.LaneEndReleaseLog.Inputs.residual : Program.FundBuffer.Source s r row.data
+  Program.LaneEndReleaseLog.Inputs.ms : List.length ma.data = 1698
+  Program.LaneEndReleaseLog.Inputs.rs : List.length row.data = 100
+  Program.LaneEndReleaseLog.Inputs.room : 216 ≤ s.stackSp.toNat
+constructor:
+  Program.LaneEndReleaseLog.Inputs.mk {s : LeanSVM.SvmState} {m p r : LeanSVM.Ptr} {ma pos row : Venue.CashWire.Raw}
+    (margin : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr m) ma.data)
+    (marginKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr m) (Venue.Governance.asBytes ma.account.key))
+    (posKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr p) (Venue.Governance.asBytes pos.account.key))
+    (residual : Program.FundBuffer.Source s r row.data) (ms : List.length ma.data = 1698)
+    (rs : List.length row.data = 100) (room : 216 ≤ s.stackSp.toNat) :
+    Program.LaneEndReleaseLog.Inputs s m p r ma pos row
+@Program.LaneEndReleaseLog.run : ∀ {s : LeanSVM.SvmState} {ma pos : Venue.CashWire.Raw} {r m p : LeanSVM.Ptr}
+  {row : Venue.CashWire.Raw},
+  Program.LaneEndReleaseLog.Inputs s m p r ma pos row →
+    ∀ (f prior atoms : LeanSVM.Ptr),
+      ∃ t,
+        Program.LaneEndPay.logRelease m p r f prior atoms s = LeanSVM.SvmStep.ok () t ∧
+          Program.GovernEmit.Emits s t (Program.LaneEndReleaseEvent.payload ma pos row f prior atoms)
+Program.LaneEndReleaseLog.stable : ∀ (b m p r f prior atoms : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.LaneEndReleaseEvent.body b m p r f prior atoms)
+@Program.LaneEndReleaseLog.depth : ∀ {s t : LeanSVM.SvmState} {r m p f prior atoms : LeanSVM.Ptr},
+  Program.LaneEndPay.logRelease m p r f prior atoms s = LeanSVM.SvmStep.ok () t → t.stackSp = s.stackSp - 216
+@[reducible] def Program.LaneEndBudgetHeader.tag : LeanSVM.Ptr :=
+13142284381683677654
+def Program.LaneEndBudgetHeader.writeSlot : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p => do
+  let __do_lift ← LeanSVM.getClockSlot
+  LeanSVM.storeU64 (p + 16) 9 __do_lift
+@Program.LaneEndBudgetHeader.clock : ∀ {s : LeanSVM.SvmState},
+  224 < s.stackSp.toNat →
+    s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat →
+      s.stackSp.toNat % 8 = 0 →
+        have q := s.stackSp - 184;
+        ∃ t u,
+          Program.FundBuffer.header 184 166 Program.LaneEndBudgetHeader.tag s = LeanSVM.SvmStep.ok q t ∧
+            Program.LaneEndBudgetHeader.writeSlot q t = LeanSVM.SvmStep.ok () u ∧
+              Program.FundBuffer.Prefix 184 s u q
+                (Program.FundBuffer.headerBytes q 166 Program.LaneEndBudgetHeader.tag ++
+                  Venue.Wire.encode 8 s.slot.toNat)
+                17
+@Program.LaneEndBudgetHeader.flag : ∀ {s t : LeanSVM.SvmState} {b p : LeanSVM.Ptr} {xs : Venue.Wire.Bytes}
+  {lane : Venue.CashWire.Raw},
+  Program.FundBuffer.Prefix 184 s t b xs 133 →
+    Program.FundBuffer.Source s p lane.data →
+      List.length lane.data = 191 →
+        ∃ post,
+          (LeanSVM.loadU8 p 190 >>= fun __do_lift => LeanSVM.storeU8 (b + 16) 133 __do_lift) t =
+              LeanSVM.SvmStep.ok () post ∧
+            Program.FundBuffer.Prefix 184 s post b (xs ++ [Venue.CashWire.byte lane 190]) 134
+def Program.LaneEndBudgetLog.payload : LeanSVM.Ptr →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes :=
+fun slot budget ma lane =>
+  Venue.Wire.encode 8 (UInt64.toNat Program.LaneEndBudgetHeader.tag) ++ [7] ++
+                          Venue.Wire.encode 8 (UInt64.toNat slot) ++
+                        Venue.Governance.field ma 10 32 ++
+                      Venue.Governance.field lane 42 4 ++
+                    Venue.Governance.asBytes lane.account.key ++
+                  Venue.Governance.field lane 46 32 ++
+                Venue.Governance.field lane 166 8 ++
+              Venue.Governance.field budget 52 8 ++
+            [Venue.CashWire.byte lane 190] ++
+          Venue.Governance.field lane 142 8 ++
+        Venue.Governance.field lane 150 8 ++
+      Venue.Wire.encode 8 0 ++
+    Venue.Governance.field budget 60 8
+def Program.LaneEndBudgetLog.body : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun q b m lane =>
+  have e := q + 16;
+  have l := LeanSVM.AccountView.dataPtr lane;
+  do
+  LeanSVM.memcpy (e + 17) (m + 10) 32
+  LeanSVM.memcpy (e + 49) (l + 42) 4
+  LeanSVM.memcpy (e + 53) (LeanSVM.AccountView.keyPtr lane) 32
+  LeanSVM.memcpy (e + 85) (l + 46) 32
+  do
+    let __do_lift ← LeanSVM.loadU64 l 166
+    LeanSVM.storeU64 e 117 __do_lift
+  do
+    let __do_lift ← LeanSVM.loadU64 b 52
+    LeanSVM.storeU64 e 125 __do_lift
+  do
+    let __do_lift ← LeanSVM.loadU8 l 190
+    LeanSVM.storeU8 e 133 __do_lift
+  do
+    let __do_lift ← LeanSVM.loadU64 l 142
+    LeanSVM.storeU64 e 134 __do_lift
+  do
+    let __do_lift ← LeanSVM.loadU64 l 150
+    LeanSVM.storeU64 e 142 __do_lift
+  LeanSVM.storeU64 e 150 0
+  do
+    let __do_lift ← LeanSVM.loadU64 b 60
+    LeanSVM.storeU64 e 158 __do_lift
+  LeanSVM.sysLogData q 1
+Program.LaneEndBudgetLog.parts : ∀ (b m a : LeanSVM.Ptr),
+  Program.LaneEnd.logBudget b m a = do
+    let q ← Program.FundBuffer.header 184 166 Program.LaneEndBudgetHeader.tag
+    Program.LaneEndBudgetHeader.writeSlot q
+    Program.LaneEndBudgetLog.body q b m a
+structure Program.LaneEndBudgetLog.Inputs (s : LeanSVM.SvmState) (b m a : LeanSVM.Ptr)
+  (budget ma lane : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.LaneEndBudgetLog.Inputs.margin : Program.FundBuffer.Source s m ma.data
+  Program.LaneEndBudgetLog.Inputs.book : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr a) lane.data
+  Program.LaneEndBudgetLog.Inputs.laneKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr a)
+      (Venue.Governance.asBytes lane.account.key)
+  Program.LaneEndBudgetLog.Inputs.capacity : Program.FundBuffer.Source s b budget.data
+  Program.LaneEndBudgetLog.Inputs.ms : List.length ma.data = 1698
+  Program.LaneEndBudgetLog.Inputs.ls : List.length lane.data = 191
+  Program.LaneEndBudgetLog.Inputs.bs : List.length budget.data = 76
+  Program.LaneEndBudgetLog.Inputs.room : 224 < s.stackSp.toNat
+  Program.LaneEndBudgetLog.Inputs.below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.LaneEndBudgetLog.Inputs.align : s.stackSp.toNat % 8 = 0
+constructor:
+  Program.LaneEndBudgetLog.Inputs.mk {s : LeanSVM.SvmState} {b m a : LeanSVM.Ptr} {budget ma lane : Venue.CashWire.Raw}
+    (margin : Program.FundBuffer.Source s m ma.data)
+    (book : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr a) lane.data)
+    (laneKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr a) (Venue.Governance.asBytes lane.account.key))
+    (capacity : Program.FundBuffer.Source s b budget.data) (ms : List.length ma.data = 1698)
+    (ls : List.length lane.data = 191) (bs : List.length budget.data = 76) (room : 224 < s.stackSp.toNat)
+    (below : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (align : s.stackSp.toNat % 8 = 0) :
+    Program.LaneEndBudgetLog.Inputs s b m a budget ma lane
+@Program.LaneEndBudgetLog.run : ∀ {s : LeanSVM.SvmState} {ma lane : Venue.CashWire.Raw} {b m a : LeanSVM.Ptr}
+  {budget : Venue.CashWire.Raw},
+  Program.LaneEndBudgetLog.Inputs s b m a budget ma lane →
+    ∃ t,
+      Program.LaneEnd.logBudget b m a s = LeanSVM.SvmStep.ok () t ∧
+        Program.GovernEmit.Emits s t (Program.LaneEndBudgetLog.payload s.slot budget ma lane)
+@Program.LaneEndBudgetFields.sliceEq : ∀ {x a : Venue.CashWire.Raw} {i n : Nat},
+  i + n ≤ List.length x.data →
+    i + n ≤ List.length a.data →
+      Venue.Wire.read x.data i n = Venue.Wire.read a.data i n →
+        Venue.Governance.field x i n = Venue.Governance.field a i n
+@Program.LaneEndBudgetFields.keyField : ∀ {x : Venue.CashWire.Raw} {i : Nat},
+  i + 32 ≤ List.length x.data → Venue.Governance.field x i 32 = Venue.Governance.asBytes (Venue.CashWire.key x i)
+@Program.LaneEndBudgetFields.capacity : ∀ {budget : Venue.CashWire.Raw} {y : Program.LaneEndRule.State},
+  List.length budget.data = 76 →
+    y.assigned < 2 ^ 64 →
+      List.length (Program.LaneEndWire.writeBudget budget y).data = 76 ∧
+        Venue.Governance.field (Program.LaneEndWire.writeBudget budget y) 52 8 = Venue.Governance.field budget 52 8 ∧
+          Venue.Governance.field (Program.LaneEndWire.writeBudget budget y) 60 8 = Venue.Wire.encode 8 y.assigned
+@Program.LaneEndBudgetFields.marginPrefix : ∀ {ma : Venue.CashWire.Raw},
+  List.length ma.data = 1698 →
+    ∀ (y : Program.LaneEndRule.State) {i n : Nat},
+      i + n ≤ 83 → Venue.Wire.read (Program.LaneEndWire.writeMargin ma y).data i n = Venue.Wire.read ma.data i n
+@Program.LaneEndBudgetFields.book : ∀ {lane pos : Venue.CashWire.Raw} {y : Program.LaneEndRule.State},
+  List.length lane.data = 191 →
+    List.length (Program.LaneEndWire.writeLane lane y).data = 191 →
+      Venue.CashWire.key lane 46 = pos.account.key →
+        y.laneSeq < 2 ^ 64 →
+          y.active < 256 →
+            y.baseLimit < 2 ^ 64 →
+              y.reservedBase = Venue.Wire.read lane.data 150 8 →
+                have l := Program.LaneEndWire.writeLane lane y;
+                Venue.Governance.field l 42 4 = Venue.Governance.field lane 42 4 ∧
+                  Venue.Governance.field l 46 32 = Venue.Governance.asBytes pos.account.key ∧
+                    Venue.Governance.field l 166 8 = Venue.Wire.encode 8 y.laneSeq ∧
+                      Venue.CashWire.byte l 190 = UInt8.ofNat y.active ∧
+                        Venue.Governance.field l 142 8 = Venue.Wire.encode 8 y.baseLimit ∧
+                          Venue.Governance.field l 150 8 = Venue.Wire.encode 8 y.reservedBase
+@Program.LaneEndBudgetFields.matchesHost : ∀ {ma lane pos budget : Venue.CashWire.Raw} {y : Program.LaneEndRule.State}
+  {prior seq : Nat} {ledger : Program.LaneEndCredit.Ledger} {k : Bool} (slot : LeanSVM.Ptr),
+  Program.LaneEndRule.settle (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = some y →
+    List.length budget.data = 76 →
+      List.length ma.data = 1698 →
+        List.length lane.data = 191 →
+          List.length (Program.LaneEndWire.writeMargin ma y).data = 1698 →
+            List.length (Program.LaneEndWire.writeLane lane y).data = 191 →
+              Venue.CashWire.key lane 46 = pos.account.key →
+                Program.LaneEndBudgetLog.payload slot (Program.LaneEndWire.writeBudget budget y)
+                    (Program.LaneEndWire.writeMargin ma y) (Program.LaneEndWire.writeLane lane y) =
+                  Program.LaneEndEvents.budgetEvent slot budget ma lane pos y
+Program.LaneEndLevel.guardLevel : ∀ (v : Bool) (c : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (LeanSVM.SolanaM.require v c)
+Program.LaneEndLevel.sysLevel : ∀ (p : LeanSVM.Ptr), Program.CollectLogLevel.Stable (LeanSVM.getClock p)
+@Program.LaneEndLevel.clockLevel : ∀ {s t : LeanSVM.SvmState} {v : LeanSVM.Ptr},
+  LeanSVM.getClockSlot s = LeanSVM.SvmStep.ok v t → t.stackSp = s.stackSp - 40
+@Program.LaneEndLevel.copyClock : ∀ {s t u : LeanSVM.SvmState} {v a b n : LeanSVM.Ptr},
+  LeanSVM.memcpy a b n s = LeanSVM.SvmStep.ok () t →
+    LeanSVM.getClockSlot t = LeanSVM.SvmStep.ok v u → u.stackSp = s.stackSp - 40
+@Program.LaneEndLevel.startLevel : ∀ {s t : LeanSVM.SvmState} {a b c d : LeanSVM.Ptr},
+  (LeanSVM.memcpy a b 32 >>= fun __r => do
+          let __do_lift ← LeanSVM.getClockSlot
+          LeanSVM.storeU64 c d __do_lift)
+        s =
+      LeanSVM.SvmStep.ok () t →
+    t.stackSp = s.stackSp - 40
+@Program.LaneEndLevel.beginLevel : ∀ {s t : LeanSVM.SvmState} {m q : LeanSVM.Ptr},
+  Program.OwnerEmit.beginEvent m q s = LeanSVM.SvmStep.ok () t → t.stackSp = s.stackSp - 40
+Program.LaneEndLevel.keys : ∀ (q m p : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.OwnerEmit.identities q m p m 2)
+Program.LaneEndLevel.amounts : ∀ (q m p n : LeanSVM.Ptr),
+  Program.CollectLogLevel.Stable (Program.OwnerEmit.amounts q m p m n 2)
+@Program.LaneEndLevel.movement : ∀ {s t : LeanSVM.SvmState} {m p v : LeanSVM.Ptr},
+  Program.Owner.emit m p m v 2 s = LeanSVM.SvmStep.ok () t → t.stackSp = s.stackSp - 240
+@Program.LaneEndLevel.silent : ∀ {d : Program.LaneEndFrame.Loc} {b : LeanSVM.Ptr} {k : Bool},
+  Program.CollectLogLevel.Stable (Program.LaneEndTransition.transition b d k)
+@Program.LaneEndMovementFields.word : ∀ {s : LeanSVM.SvmState} {m : LeanSVM.Ptr} {a : Venue.CashWire.Raw} {i n : Nat},
+  Program.FundBuffer.Source s m a.data →
+    i + 8 ≤ List.length a.data →
+      Venue.Wire.read a.data i 8 = n → Program.OwnerEmit.Field s (m + UInt64.ofNat i) (UInt64.ofNat n)
+@Program.LaneEndMovementFields.identity : ∀ {s : LeanSVM.SvmState} {m : LeanSVM.Ptr} {a : Venue.CashWire.Raw} {i : Nat},
+  Program.FundBuffer.Source s m a.data →
+    i + 32 ≤ List.length a.data → Program.Address.Stored s (m + UInt64.ofNat i) (Venue.CashWire.key a i)
+@Program.LaneEndMovementFields.bound : ∀ {ma lane pos budget : Venue.CashWire.Raw} {y : Program.LaneEndRule.State}
+  {prior seq : Nat} {ledger : Program.LaneEndCredit.Ledger} {k : Bool},
+  Program.LaneEndRule.settle (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = some y →
+    y.money.root < 2 ^ 64
+@Program.LaneEndMovementFields.values : ∀ {ma lane pos budget : Venue.CashWire.Raw} {y : Program.LaneEndRule.State}
+  {prior seq : Nat} {ledger : Program.LaneEndCredit.Ledger} {k : Bool},
+  Program.LaneEndRule.settle (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = some y →
+    List.length ma.data = 1698 →
+      Venue.Wire.read (Program.LaneEndWire.writeMargin ma y).data 101 8 = y.marginSeq ∧
+        Venue.Wire.read (Program.LaneEndWire.writeMargin ma y).data 83 8 = y.money.root
+def Program.LaneEndMovementFields.record : LeanSVM.Ptr →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw → Program.LaneEndRule.State → Program.LaneEndRule.State → Venue.CashEntry.Movement :=
+fun slot ma pos x y =>
+  { schema := 7, domain := Venue.CashWire.key ma 10, slot := slot, sequence := UInt64.ofNat y.marginSeq, kind := 2,
+    owner := Venue.CashWire.key ma 42, source := pos.account.key, destination := ma.account.key,
+    amount := UInt64.ofNat x.money.lane, sourceAfter := 0, destinationAfter := UInt64.ofNat y.money.root }
+structure Program.LaneEndLogInput.Ready (s : LeanSVM.SvmState) (b m l p : LeanSVM.Ptr)
+  (budget ma lane pos : Venue.CashWire.Raw) (y : Program.LaneEndRule.State) : Prop
+number of parameters: 10
+fields:
+  Program.LaneEndLogInput.Ready.room : 464 < s.stackSp.toNat
+  Program.LaneEndLogInput.Ready.under : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.LaneEndLogInput.Ready.aligned : s.stackSp.toNat % 8 = 0
+  Program.LaneEndLogInput.Ready.distinct : m ≠ p
+  Program.LaneEndLogInput.Ready.linked : Venue.CashWire.key lane 46 = pos.account.key
+  Program.LaneEndLogInput.Ready.bs : List.length budget.data = 76
+  Program.LaneEndLogInput.Ready.ms : List.length ma.data = 1698
+  Program.LaneEndLogInput.Ready.ls : List.length lane.data = 191
+  Program.LaneEndLogInput.Ready.ps : List.length pos.data = 157
+  Program.LaneEndLogInput.Ready.afterM : List.length (Program.LaneEndWire.writeMargin ma y).data = 1698
+  Program.LaneEndLogInput.Ready.afterL : List.length (Program.LaneEndWire.writeLane lane y).data = 191
+  Program.LaneEndLogInput.Ready.actor : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr m)
+      (Venue.Governance.asBytes ma.account.key)
+  Program.LaneEndLogInput.Ready.laneKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr l)
+      (Venue.Governance.asBytes lane.account.key)
+  Program.LaneEndLogInput.Ready.position : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr p)
+      (Venue.Governance.asBytes pos.account.key)
+  Program.LaneEndLogInput.Ready.capacity : Program.FundBuffer.Source s b (Program.LaneEndWire.writeBudget budget y).data
+  Program.LaneEndLogInput.Ready.margin : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr m)
+      (Program.LaneEndWire.writeMargin ma y).data
+  Program.LaneEndLogInput.Ready.book : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr l)
+      (Program.LaneEndWire.writeLane lane y).data
+  Program.LaneEndLogInput.Ready.account : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr p)
+      (Program.LaneEndWire.writePos pos y).data
+constructor:
+  Program.LaneEndLogInput.Ready.mk {s : LeanSVM.SvmState} {b m l p : LeanSVM.Ptr}
+    {budget ma lane pos : Venue.CashWire.Raw} {y : Program.LaneEndRule.State} (room : 464 < s.stackSp.toNat)
+    (under : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (aligned : s.stackSp.toNat % 8 = 0) (distinct : m ≠ p)
+    (linked : Venue.CashWire.key lane 46 = pos.account.key) (bs : List.length budget.data = 76)
+    (ms : List.length ma.data = 1698) (ls : List.length lane.data = 191) (ps : List.length pos.data = 157)
+    (afterM : List.length (Program.LaneEndWire.writeMargin ma y).data = 1698)
+    (afterL : List.length (Program.LaneEndWire.writeLane lane y).data = 191)
+    (actor : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr m) (Venue.Governance.asBytes ma.account.key))
+    (laneKey : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr l) (Venue.Governance.asBytes lane.account.key))
+    (position : Program.FundBuffer.Source s (LeanSVM.AccountView.keyPtr p) (Venue.Governance.asBytes pos.account.key))
+    (capacity : Program.FundBuffer.Source s b (Program.LaneEndWire.writeBudget budget y).data)
+    (margin : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr m) (Program.LaneEndWire.writeMargin ma y).data)
+    (book : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr l) (Program.LaneEndWire.writeLane lane y).data)
+    (account : Program.FundBuffer.Source s (LeanSVM.AccountView.dataPtr p) (Program.LaneEndWire.writePos pos y).data) :
+    Program.LaneEndLogInput.Ready s b m l p budget ma lane pos y
+@Program.LaneEndLogInput.movement : ∀ {s : LeanSVM.SvmState} {ma lane pos budget : Venue.CashWire.Raw}
+  {y : Program.LaneEndRule.State} {prior seq : Nat} {ledger : Program.LaneEndCredit.Ledger} {k : Bool},
+  Program.LaneEndRule.settle (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = some y →
+    ∀ {m l p b : LeanSVM.Ptr},
+      Program.LaneEndLogInput.Ready s b m l p budget ma lane pos y →
+        Program.OwnerEmit.Inputs s m p m 2
+          (Program.LaneEndMovementFields.record s.slot ma pos
+            (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) y)
+@Program.LaneEndFinish.kept : ∀ {s t : LeanSVM.SvmState} {q : LeanSVM.Ptr} {xs : Venue.Wire.Bytes},
+  Program.FundBuffer.Source s q xs →
+    t.stackSp.toNat ≤ s.stackSp.toNat → Program.OwnerScratch.Below s t t.stackSp → Program.FundBuffer.Source t q xs
+@Program.LaneEndFinish.budgetAfter : ∀ {s t : LeanSVM.SvmState} {ma lane pos budget : Venue.CashWire.Raw}
+  {y : Program.LaneEndRule.State} {prior seq : Nat} {ledger : Program.LaneEndCredit.Ledger} {k : Bool},
+  Program.LaneEndRule.settle (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = some y →
+    ∀ {m l p b : LeanSVM.Ptr},
+      Program.LaneEndLogInput.Ready s b m l p budget ma lane pos y →
+        t.slot = s.slot →
+          Program.OwnerScratch.Below s t t.stackSp →
+            t.stackSp.toNat = s.stackSp.toNat ∨ t.stackSp.toNat + 240 = s.stackSp.toNat →
+              ∃ u,
+                Program.LaneEnd.logBudget b (LeanSVM.AccountView.dataPtr m) l t = LeanSVM.SvmStep.ok () u ∧
+                  Program.GovernEmit.Emits t u (Program.LaneEndEvents.budgetEvent s.slot budget ma lane pos y)
+def Program.LaneEndFinish.finalEvents : LeanSVM.Ptr →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw →
+      Venue.CashWire.Raw →
+        Venue.CashWire.Raw → Program.LaneEndRule.State → Program.LaneEndRule.State → List Venue.Wire.Bytes :=
+fun slot budget ma lane pos x y =>
+  (if x.money.lane = 0 then [] else [Program.LaneEndEvents.moved slot ma pos x y]) ++
+    [Program.LaneEndEvents.budgetEvent slot budget ma lane pos y]
+@Program.LaneEndFinish.finish : ∀ {s : LeanSVM.SvmState} {ma lane pos budget : Venue.CashWire.Raw}
+  {y : Program.LaneEndRule.State} {prior seq : Nat} {ledger : Program.LaneEndCredit.Ledger} {k : Bool},
+  Program.LaneEndRule.settle (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = some y →
+    ∀ {m l p b : LeanSVM.Ptr},
+      Program.LaneEndLogInput.Ready s b m l p budget ma lane pos y →
+        ∀ {n : LeanSVM.Ptr},
+          UInt64.toNat n = Venue.Wire.read pos.data 45 8 →
+            ∃ u,
+              Program.LaneEndSteps.finish b m l p n s = LeanSVM.SvmStep.ok () u ∧
+                Program.OwnerEvents.traceOf u =
+                    Program.OwnerEvents.traceOf
+                      (Program.OwnerTriple.logged s
+                        (Program.LaneEndFinish.finalEvents s.slot budget ma lane pos
+                          (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) y)) ∧
+                  Program.OwnerScratch.Below s u u.stackSp
+structure Program.LaneEndTailKeys.Setup (s : LeanSVM.SvmState) (b m l p : LeanSVM.Ptr) (d : Program.LaneEndFrame.Loc)
+  (ma lane pos : Venue.CashWire.Raw) : Prop
+number of parameters: 9
+fields:
+  Program.LaneEndTailKeys.Setup.room : 464 < s.stackSp.toNat
+  Program.LaneEndTailKeys.Setup.under : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat
+  Program.LaneEndTailKeys.Setup.aligned : s.stackSp.toNat % 8 = 0
+  Program.LaneEndTailKeys.Setup.high : s.stackSp.toNat ≤ UInt64.toNat b
+  Program.LaneEndTailKeys.Setup.owner : d.m = LeanSVM.AccountView.dataPtr m
+  Program.LaneEndTailKeys.Setup.book : d.l = LeanSVM.AccountView.dataPtr l
+  Program.LaneEndTailKeys.Setup.isolate : d.p = LeanSVM.AccountView.dataPtr p
+  Program.LaneEndTailKeys.Setup.linked : Venue.CashWire.key lane 46 = pos.account.key
+  Program.LaneEndTailKeys.Setup.marginKey : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr m)
+      (Venue.Governance.asBytes ma.account.key)
+  Program.LaneEndTailKeys.Setup.laneKey : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr l)
+      (Venue.Governance.asBytes lane.account.key)
+  Program.LaneEndTailKeys.Setup.posKey : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr p)
+      (Venue.Governance.asBytes pos.account.key)
+  Program.LaneEndTailKeys.Setup.maLo : UInt64.toNat b + 76 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr m)
+  Program.LaneEndTailKeys.Setup.maHi : UInt64.toNat (LeanSVM.AccountView.keyPtr m) + 32 ≤ UInt64.toNat d.m
+  Program.LaneEndTailKeys.Setup.laneLo : UInt64.toNat d.m + 1698 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr l)
+  Program.LaneEndTailKeys.Setup.laneHi : UInt64.toNat (LeanSVM.AccountView.keyPtr l) + 32 ≤ UInt64.toNat d.l
+  Program.LaneEndTailKeys.Setup.posLo : UInt64.toNat d.l + 191 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr p)
+  Program.LaneEndTailKeys.Setup.posHi : UInt64.toNat (LeanSVM.AccountView.keyPtr p) + 32 ≤ UInt64.toNat d.p
+constructor:
+  Program.LaneEndTailKeys.Setup.mk {s : LeanSVM.SvmState} {b m l p : LeanSVM.Ptr} {d : Program.LaneEndFrame.Loc}
+    {ma lane pos : Venue.CashWire.Raw} (room : 464 < s.stackSp.toNat)
+    (under : s.stackSp.toNat ≤ LeanSVM.ACC_MEM_LO.toNat) (aligned : s.stackSp.toNat % 8 = 0)
+    (high : s.stackSp.toNat ≤ UInt64.toNat b) (owner : d.m = LeanSVM.AccountView.dataPtr m)
+    (book : d.l = LeanSVM.AccountView.dataPtr l) (isolate : d.p = LeanSVM.AccountView.dataPtr p)
+    (linked : Venue.CashWire.key lane 46 = pos.account.key)
+    (marginKey : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr m) (Venue.Governance.asBytes ma.account.key))
+    (laneKey : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr l) (Venue.Governance.asBytes lane.account.key))
+    (posKey : Program.OwnerImage.BytesAt s (LeanSVM.AccountView.keyPtr p) (Venue.Governance.asBytes pos.account.key))
+    (maLo : UInt64.toNat b + 76 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr m))
+    (maHi : UInt64.toNat (LeanSVM.AccountView.keyPtr m) + 32 ≤ UInt64.toNat d.m)
+    (laneLo : UInt64.toNat d.m + 1698 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr l))
+    (laneHi : UInt64.toNat (LeanSVM.AccountView.keyPtr l) + 32 ≤ UInt64.toNat d.l)
+    (posLo : UInt64.toNat d.l + 191 ≤ UInt64.toNat (LeanSVM.AccountView.keyPtr p))
+    (posHi : UInt64.toNat (LeanSVM.AccountView.keyPtr p) + 32 ≤ UInt64.toNat d.p) :
+    Program.LaneEndTailKeys.Setup s b m l p d ma lane pos
+@Program.LaneEndTailKeys.keyAfter : ∀ {s t : LeanSVM.SvmState} {b : LeanSVM.Ptr} {d : Program.LaneEndFrame.Loc}
+  {q : LeanSVM.Ptr} {a x z v w : Venue.CashWire.Raw},
+  Program.LaneEndAdvance.Effect s t b d x z v w →
+    Program.OwnerImage.BytesAt s q (Venue.Governance.asBytes a.account.key) →
+      t.stackSp.toNat ≤ UInt64.toNat b →
+        UInt64.toNat b + 76 ≤ UInt64.toNat q ∧
+            (UInt64.toNat q + 32 ≤ UInt64.toNat d.m ∨ UInt64.toNat d.m + 1698 ≤ UInt64.toNat q) ∧
+              (UInt64.toNat q + 32 ≤ UInt64.toNat d.l ∨ UInt64.toNat d.l + 191 ≤ UInt64.toNat q) ∧
+                UInt64.toNat q + 32 ≤ UInt64.toNat d.p →
+          Program.FundBuffer.Source t q (Venue.Governance.asBytes a.account.key)
+@Program.LaneEndTailKeys.ready : ∀ {s t : LeanSVM.SvmState} {ma lane pos budget : Venue.CashWire.Raw}
+  {y : Program.LaneEndRule.State} {k : Bool} {m l p b : LeanSVM.Ptr} {d : Program.LaneEndFrame.Loc}
+  {before : Program.LaneEndMoney.Money} {paid : Program.LaneEndCredit.Ledger},
+  Program.LaneEndTailKeys.Setup s b m l p d ma lane pos →
+    Program.LaneEndFunding.Funded ma pos before paid →
+      Program.LaneEndAdvance.Input s b d budget (Program.LaneEndFunding.credited ma before) lane
+          (Program.LaneEndFunding.drained pos) →
+        Program.LaneEndTransition.transition b d k s = LeanSVM.SvmStep.ok () t →
+          Program.LaneEndAdvance.Effect s t b d (Program.LaneEndWire.writeBudget budget y)
+              (Program.LaneEndWire.writeMargin ma y) (Program.LaneEndWire.writeLane lane y)
+              (Program.LaneEndWire.writePos pos y) →
+            Program.LaneEndLogInput.Ready t b m l p budget ma lane pos y
+structure Program.LaneEndTail.Commit (s u : LeanSVM.SvmState) (b : LeanSVM.Ptr) (d : Program.LaneEndFrame.Loc)
+  (budget ma lane pos : Venue.CashWire.Raw) (x y : Program.LaneEndRule.State) : Prop
+number of parameters: 10
+fields:
+  Program.LaneEndTail.Commit.allocation : Program.OwnerImage.BytesAt u b (Program.LaneEndWire.writeBudget budget y).data
+  Program.LaneEndTail.Commit.margin : Program.LaneEndFrame.At u d.m 1698 (Program.LaneEndWire.writeMargin ma y)
+  Program.LaneEndTail.Commit.book : Program.LaneEndFrame.At u d.l 191 (Program.LaneEndWire.writeLane lane y)
+  Program.LaneEndTail.Commit.position : Program.LaneEndFrame.At u d.p 157 (Program.LaneEndWire.writePos pos y)
+  Program.LaneEndTail.Commit.outside : ∀ (j : LeanSVM.Ptr),
+      s.stackSp.toNat ≤ UInt64.toNat j →
+        ¬LeanSVM.Verify.inSpanNat b 76 j →
+          ¬LeanSVM.Verify.inSpanNat d.m 1698 j →
+            ¬LeanSVM.Verify.inSpanNat d.l 191 j → ¬LeanSVM.Verify.inSpanNat d.p 157 j → u.mem j = s.mem j
+  Program.LaneEndTail.Commit.trace : Program.OwnerEvents.traceOf u =
+      Program.OwnerEvents.traceOf
+        (Program.OwnerTriple.logged s (Program.LaneEndFinish.finalEvents s.slot budget ma lane pos x y))
+constructor:
+  Program.LaneEndTail.Commit.mk {s u : LeanSVM.SvmState} {b : LeanSVM.Ptr} {d : Program.LaneEndFrame.Loc}
+    {budget ma lane pos : Venue.CashWire.Raw} {x y : Program.LaneEndRule.State}
+    (allocation : Program.OwnerImage.BytesAt u b (Program.LaneEndWire.writeBudget budget y).data)
+    (margin : Program.LaneEndFrame.At u d.m 1698 (Program.LaneEndWire.writeMargin ma y))
+    (book : Program.LaneEndFrame.At u d.l 191 (Program.LaneEndWire.writeLane lane y))
+    (position : Program.LaneEndFrame.At u d.p 157 (Program.LaneEndWire.writePos pos y))
+    (outside :
+      ∀ (j : LeanSVM.Ptr),
+        s.stackSp.toNat ≤ UInt64.toNat j →
+          ¬LeanSVM.Verify.inSpanNat b 76 j →
+            ¬LeanSVM.Verify.inSpanNat d.m 1698 j →
+              ¬LeanSVM.Verify.inSpanNat d.l 191 j → ¬LeanSVM.Verify.inSpanNat d.p 157 j → u.mem j = s.mem j)
+    (trace :
+      Program.OwnerEvents.traceOf u =
+        Program.OwnerEvents.traceOf
+          (Program.OwnerTriple.logged s (Program.LaneEndFinish.finalEvents s.slot budget ma lane pos x y))) :
+    Program.LaneEndTail.Commit s u b d budget ma lane pos x y
+@Program.LaneEndTail.logs : ∀ {s t : LeanSVM.SvmState} {xs : List Venue.Wire.Bytes},
+  Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s →
+    Program.OwnerEvents.traceOf (Program.OwnerTriple.logged t xs) =
+      Program.OwnerEvents.traceOf (Program.OwnerTriple.logged s xs)
+@Program.LaneEndTail.parts : ∀ {s : LeanSVM.SvmState} {ma lane pos : Venue.CashWire.Raw} {m l p b : LeanSVM.Ptr}
+  {d : Program.LaneEndFrame.Loc},
+  Program.LaneEndTailKeys.Setup s b m l p d ma lane pos →
+    ∀ (k : Bool),
+      Program.LaneEndSteps.tail b m l p k s =
+        (Program.LaneEndTransition.transition b d k >>= fun x =>
+            Program.LaneEndSteps.finish b m l p (s.readU64 (d.p + 45)))
+          s
+@Program.LaneEndTail.success : ∀ {s : LeanSVM.SvmState} {ma lane pos budget : Venue.CashWire.Raw}
+  {y : Program.LaneEndRule.State} {prior seq : Nat} {ledger : Program.LaneEndCredit.Ledger} {k : Bool}
+  {m l p b : LeanSVM.Ptr} {d : Program.LaneEndFrame.Loc} {before : Program.LaneEndMoney.Money}
+  {paid : Program.LaneEndCredit.Ledger},
+  Program.LaneEndTailKeys.Setup s b m l p d ma lane pos →
+    Program.LaneEndFunding.Funded ma pos before paid →
+      Program.LaneEndAdvance.Input s b d budget (Program.LaneEndFunding.credited ma before) lane
+          (Program.LaneEndFunding.drained pos) →
+        Venue.CashWire.byte pos 44 = 0 →
+          Program.LaneEndRule.withdrawable (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = true →
+            (Program.LaneEndWire.initial budget ma lane pos prior seq ledger).money = before →
+              Program.LaneEndRule.settle (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = some y →
+                ∃ u,
+                  Program.LaneEndSteps.tail b m l p k s = LeanSVM.SvmStep.ok () u ∧
+                    Program.LaneEndTail.Commit s u b d budget ma lane pos
+                      (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) y
+@Program.LaneEndTail.refusal : ∀ {s : LeanSVM.SvmState} {ma lane pos budget : Venue.CashWire.Raw} {prior seq : Nat}
+  {ledger : Program.LaneEndCredit.Ledger} {k : Bool} {m l p b : LeanSVM.Ptr} {d : Program.LaneEndFrame.Loc}
+  {before : Program.LaneEndMoney.Money} {paid : Program.LaneEndCredit.Ledger},
+  Program.LaneEndTailKeys.Setup s b m l p d ma lane pos →
+    Program.LaneEndFunding.Funded ma pos before paid →
+      Program.LaneEndAdvance.Input s b d budget (Program.LaneEndFunding.credited ma before) lane
+          (Program.LaneEndFunding.drained pos) →
+        Venue.CashWire.byte pos 44 = 0 →
+          Program.LaneEndRule.withdrawable (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = true →
+            (Program.LaneEndWire.initial budget ma lane pos prior seq ledger).money = before →
+              Program.LaneEndRule.settle (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = none →
+                ∃ c t,
+                  Program.LaneEndSteps.tail b m l p k s = LeanSVM.SvmStep.err c t ∧
+                    (c = 6009 ∨ c = 6010) ∧
+                      Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s ∧
+                        Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err c t) = s
+@Program.LaneEndTail.decision : ∀ {s : LeanSVM.SvmState} {ma lane pos budget : Venue.CashWire.Raw} {prior seq : Nat}
+  {ledger : Program.LaneEndCredit.Ledger} {k : Bool} {m l p b : LeanSVM.Ptr} {d : Program.LaneEndFrame.Loc}
+  {before : Program.LaneEndMoney.Money} {paid : Program.LaneEndCredit.Ledger},
+  Program.LaneEndTailKeys.Setup s b m l p d ma lane pos →
+    Program.LaneEndFunding.Funded ma pos before paid →
+      Program.LaneEndAdvance.Input s b d budget (Program.LaneEndFunding.credited ma before) lane
+          (Program.LaneEndFunding.drained pos) →
+        Venue.CashWire.byte pos 44 = 0 →
+          Program.LaneEndRule.withdrawable (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = true →
+            (Program.LaneEndWire.initial budget ma lane pos prior seq ledger).money = before →
+              ((∃ u, Program.LaneEndSteps.tail b m l p k s = LeanSVM.SvmStep.ok () u) ↔
+                ∃ y,
+                  Program.LaneEndRule.settle (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k =
+                    some y)

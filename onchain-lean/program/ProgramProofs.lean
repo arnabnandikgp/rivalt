@@ -155,3 +155,4 @@ import LaneEndReceipt
 import LaneEndArithmetic
 import LaneEndPayment
 import LaneEndTransition
+import LaneEndTail
