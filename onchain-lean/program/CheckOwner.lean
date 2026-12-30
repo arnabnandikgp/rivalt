@@ -535,7 +535,9 @@ run_cmd do
             `LaneEndFinish,`LaneEndTailKeys,`LaneEndTail,
             `LaneEndPrior,`LaneEndResidualWrites,`LaneEndZero,
             `LaneEndCarry,`LaneEndCarryLog,`LaneEndCarryBridge,
-            `LaneEndCarryTail,`LaneEndStages].contains mod do continue
+            `LaneEndCarryTail,`LaneEndStages,
+            `LaneEndCursor,`LaneEndMarkers,`LaneEndAliasSeek,
+            `LaneEndUnique,`LaneEndWitnessHeader].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3177,5 +3179,15 @@ run_cmd do
       ``Program.LaneEndStages.parts,``Program.LaneEndStages.compose,
       ``Program.LaneEndStages.priorStep,``Program.LaneEndStages.skipPayment,
       ``Program.LaneEndStages.payment,``Program.LaneEndStages.released,
-      ``Program.LaneEndStages.extraWithoutFraction] do
+      ``Program.LaneEndStages.extraWithoutFraction,
+      ``Program.LaneEndCursor.decrease,``Program.LaneEndCursor.step,
+      ``Program.LaneEndCursor.valid,``Program.LaneEndCursor.searchStep,
+      ``Program.LaneEndCursor.nextMatch,``Program.LaneEndCursor.search,
+      ``Program.LaneEndMarkers.action,``Program.LaneEndMarkers.sameStep,
+      ``Program.LaneEndMarkers.exactStep,``Program.LaneEndAliasSeek.skip,
+      ``Program.LaneEndAliasSeek.search,``Program.LaneEndUnique.none,
+      ``Program.LaneEndUnique.one,``Program.LaneEndUnique.three,
+      ``Program.LaneEndUnique.byWidth,``Program.LaneEndWitnessHeader.header,
+      ``Program.LaneEndWitnessHeader.account,``Program.LaneEndWitnessHeader.error,
+      ``Program.LaneEndWitnessHeader.denied] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
