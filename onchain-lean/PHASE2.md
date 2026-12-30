@@ -1190,3 +1190,11 @@ After setup the [decision](program/MakerManageCheck.lean) checks the expected st
 | maker-b | 16 | 36 | 10,902 | 9,380 | 906 | 6 |
 
 Run the [pricing replay](#maker-publication) with the pinned control and the [two local artifacts](program/manage.sha256). The [binary checks](audit/FINDINGS.md#f064--maker-management-binary) remain open. Source review awaits clean replay.
+
+### Anchor intervals for firm publications
+
+[The structural rule](program/FirmSurface.lean) checks the marginal offsets of every occupied segment in order, including the last lot before the exclusive end. The final offset is an exact upper bound for all offsets on that side, with zero for an empty side. The arithmetic proof uses 32-bit slope and offset fields and the 100,000,000-lot limit to show that the terminal offset plus one fits in 64 bits.
+
+[The interval proof](program/FirmInterval.lean) covers a ladder or spline, up to 64 segments per side, a nonempty combined book and the lifetime and inventory limits. For any price anchor between 1 and 1,000,000,000 inclusive, the stored lower and upper bounds describe precisely when all individual bid and ask prices are in that same range. Both endpoints work. Moving one atom beyond either endpoint fails. After both sides pass structural validation, an empty interval is equivalent to there being no admissible anchor. This proof ranges over lots directly, including one-sided books.
+
+[Repricing](program/FirmCached.lean) preserves this property when the original cache matches the supplied terms, by the successful entry's actual readback. The original terms suffix is unchanged. This proof assumes that the supplied terms describe the suffix. Deriving that link from serialized publication arguments and proving the initial and replacement writes remain obligations for enroll_binding and publish_binding. These results add no signed baseline or accepted handler.

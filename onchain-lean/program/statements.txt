@@ -67560,3 +67560,119 @@ fun s p xs len e keys x =>
         Program.MakerManageRule.valid runtime (Program.MakerWire.row post p xs 2)
             (Program.MakerManageInput.arg s p xs len) =
           false
+structure Program.FirmSurface.Segment : Type
+number of parameters: 0
+fields:
+  Program.FirmSurface.Segment.stop : Nat
+  Program.FirmSurface.Segment.offset : Nat
+  Program.FirmSurface.Segment.slope : Nat
+constructor:
+  Program.FirmSurface.Segment.mk (stop offset slope : Nat) : Program.FirmSurface.Segment
+def Program.FirmSurface.spread : Program.FirmSurface.Segment → Nat → Nat → Nat :=
+fun r first lot => r.offset + r.slope * (lot - first)
+def Program.FirmSurface.last : Program.FirmSurface.Segment → Nat → Nat :=
+fun r first => Program.FirmSurface.spread r first (r.stop - 1)
+def Program.FirmSurface.accept : Bool → Nat → Nat → Program.FirmSurface.Segment → Bool :=
+fun ladder first previous r =>
+  decide (first < r.stop) && decide (r.stop ≤ 100000000) && decide (previous ≤ r.offset) &&
+        decide (r.offset < 2 ^ 32) &&
+      decide (r.slope < 2 ^ 32) &&
+    (!ladder || r.slope == 0)
+def Program.FirmSurface.scan : Bool → Nat → Nat → List Program.FirmSurface.Segment → Option Nat :=
+fun ladder first previous x =>
+  List.brecOn (motive := fun x => Nat → Nat → Option Nat) x (Program.FirmSurface.scan._f ladder) first previous
+def Program.FirmSurface.Within : Nat → Nat → List Program.FirmSurface.Segment → Prop :=
+fun cap first x => List.brecOn (motive := fun x => Nat → Prop) x (Program.FirmSurface.Within._f cap) first
+@Program.FirmSurface.limits : ∀ {r : Program.FirmSurface.Segment} {ladder : Bool} {first previous : Nat},
+  Program.FirmSurface.accept ladder first previous r = true →
+    first < r.stop ∧
+      r.stop ≤ 100000000 ∧ previous ≤ r.offset ∧ r.offset < 2 ^ 32 ∧ r.slope < 2 ^ 32 ∧ (ladder = true → r.slope = 0)
+@Program.FirmSurface.terminal : ∀ {r : Program.FirmSurface.Segment} {ladder : Bool} {first previous : Nat},
+  Program.FirmSurface.accept ladder first previous r = true →
+    previous ≤ Program.FirmSurface.last r first ∧ Program.FirmSurface.last r first + 1 < 2 ^ 64
+@Program.FirmSurface.maximum : ∀ {r : Program.FirmSurface.Segment} {ladder : Bool} {first previous cap : Nat},
+  Program.FirmSurface.accept ladder first previous r = true →
+    ((∀ (lot : Nat), first ≤ lot → lot < r.stop → Program.FirmSurface.spread r first lot ≤ cap) ↔
+      Program.FirmSurface.last r first ≤ cap)
+@Program.FirmSurface.exactBound : ∀ {ladder : Bool} {first previous edge : Nat} {rs : List Program.FirmSurface.Segment},
+  Program.FirmSurface.scan ladder first previous rs = some edge →
+    ∀ (cap : Nat), edge ≤ cap ↔ previous ≤ cap ∧ Program.FirmSurface.Within cap first rs
+@Program.FirmSurface.finite : ∀ {ladder : Bool} {first previous edge : Nat} {rs : List Program.FirmSurface.Segment},
+  Program.FirmSurface.scan ladder first previous rs = some edge → previous + 1 < 2 ^ 64 → edge + 1 < 2 ^ 64
+structure Program.FirmInterval.Terms : Type
+number of parameters: 0
+fields:
+  Program.FirmInterval.Terms.family : Nat
+  Program.FirmInterval.Terms.ttl : Nat
+  Program.FirmInterval.Terms.longCap : Nat
+  Program.FirmInterval.Terms.shortCap : Nat
+  Program.FirmInterval.Terms.bids : List Program.FirmSurface.Segment
+  Program.FirmInterval.Terms.asks : List Program.FirmSurface.Segment
+constructor:
+  Program.FirmInterval.Terms.mk (family ttl longCap shortCap : Nat) (bids asks : List Program.FirmSurface.Segment) :
+    Program.FirmInterval.Terms
+def Program.FirmInterval.header : Program.FirmInterval.Terms → Bool :=
+fun t =>
+  (t.family == 1 || t.family == 2) && decide (1 ≤ t.ttl) && decide (t.ttl ≤ 800) && decide (t.longCap ≤ 100000000) &&
+          decide (t.shortCap ≤ 100000000) &&
+        (!t.bids.isEmpty || !t.asks.isEmpty) &&
+      decide (t.bids.length ≤ 64) &&
+    decide (t.asks.length ≤ 64)
+def Program.FirmInterval.bounds : Program.FirmInterval.Terms → Option (Nat × Nat) :=
+fun t => do
+  guard (Program.FirmInterval.header t = true)
+  let bid ← Program.FirmSurface.scan (t.family == 1) 0 0 t.bids
+  let ask ← Program.FirmSurface.scan (t.family == 1) 0 0 t.asks
+  guard (bid + 1 + ask ≤ 1000000000)
+  pure (bid + 1, 1000000000 - ask)
+def Program.FirmInterval.Prices : Bool → Nat → Nat → List Program.FirmSurface.Segment → Prop :=
+fun buy anchor first x =>
+  List.brecOn (motive := fun x => Nat → Prop) x (Program.FirmInterval.Prices._f buy anchor) first
+def Program.FirmInterval.Safe : Program.FirmInterval.Terms → Nat → Prop :=
+fun t anchor =>
+  1 ≤ anchor ∧
+    anchor ≤ 1000000000 ∧
+      Program.FirmInterval.Prices false anchor 0 t.bids ∧ Program.FirmInterval.Prices true anchor 0 t.asks
+@Program.FirmInterval.marginal : ∀ {anchor : Nat},
+  1 ≤ anchor →
+    anchor ≤ 1000000000 →
+      ∀ (buy : Bool) (first : Nat) (rs : List Program.FirmSurface.Segment),
+        Program.FirmInterval.Prices buy anchor first rs ↔
+          Program.FirmSurface.Within (if buy = true then 1000000000 - anchor else anchor - 1) first rs
+@Program.FirmInterval.parts : ∀ {t : Program.FirmInterval.Terms} {lo hi : Nat},
+  Program.FirmInterval.bounds t = some (lo, hi) →
+    Program.FirmInterval.header t = true ∧
+      ∃ bid ask,
+        Program.FirmSurface.scan (t.family == 1) 0 0 t.bids = some bid ∧
+          Program.FirmSurface.scan (t.family == 1) 0 0 t.asks = some ask ∧
+            bid + 1 + ask ≤ 1000000000 ∧ lo = bid + 1 ∧ hi = 1000000000 - ask
+@Program.FirmInterval.tight : ∀ {t : Program.FirmInterval.Terms} {lo hi : Nat},
+  Program.FirmInterval.bounds t = some (lo, hi) → ∀ (a : Nat), lo ≤ a ∧ a ≤ hi ↔ Program.FirmInterval.Safe t a
+@Program.FirmInterval.endpoints : ∀ {t : Program.FirmInterval.Terms} {lo hi : Nat},
+  Program.FirmInterval.bounds t = some (lo, hi) →
+    Program.FirmInterval.Safe t lo ∧
+      Program.FirmInterval.Safe t hi ∧ ¬Program.FirmInterval.Safe t (lo - 1) ∧ ¬Program.FirmInterval.Safe t (hi + 1)
+@Program.FirmInterval.possible : ∀ {t : Program.FirmInterval.Terms},
+  Program.FirmInterval.header t = true →
+    ∀ {bid ask : Nat},
+      Program.FirmSurface.scan (t.family == 1) 0 0 t.bids = some bid →
+        Program.FirmSurface.scan (t.family == 1) 0 0 t.asks = some ask →
+          ((Program.FirmInterval.bounds t).isSome = true ↔ ∃ a, Program.FirmInterval.Safe t a)
+def Program.FirmCached.Cached : Venue.CashWire.Raw → Program.FirmInterval.Terms → Prop :=
+fun book t =>
+  Program.FirmInterval.bounds t = some ((Venue.CashWire.word book 138).toNat, (Venue.CashWire.word book 146).toNat)
+@Program.FirmCached.test : ∀ {t : Program.FirmInterval.Terms} {book : Venue.CashWire.Raw},
+  Program.FirmCached.Cached book t →
+    ∀ (a : UInt64),
+      Venue.CashWire.word book 138 ≤ a ∧ a ≤ Venue.CashWire.word book 146 ↔ Program.FirmInterval.Safe t a.toNat
+@Program.FirmCached.committed : ∀ {s post : LeanSVM.SvmState} {p len : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {e : Program.FirmRule.Env} {keys : Nat → Venue.CashAccounts.Key}
+  {t : Program.FirmInterval.Terms},
+  Program.FirmBank.Context s p xs len e keys →
+    Program.FirmRoute.Select s p len xs true →
+      Program.FirmChange.entry p s = LeanSVM.SvmStep.ok () post →
+        Program.FirmCached.Cached (Program.MakerWire.row s p xs 1) t →
+          Program.FirmCached.Cached (Program.MakerWire.row post p xs 1) t ∧
+            Program.FirmInterval.Safe t (Venue.CashWire.word (Program.MakerWire.row post p xs 1) 130).toNat ∧
+              List.drop 187 (Program.MakerWire.row post p xs 1).data =
+                List.drop 187 (Program.MakerWire.row s p xs 1).data

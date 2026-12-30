@@ -489,7 +489,8 @@ run_cmd do
             `MakerManageClock,`MakerManageCheck,`MakerManageLookup,
             `MakerManageController,`MakerManageRoute,`MakerManageBank,
             `MakerManageAccess,`MakerManageInput,`MakerManageReadback,
-            `MakerManageOutcome,`MakerManageComplete].contains mod do continue
+            `MakerManageOutcome,`MakerManageComplete,
+            `FirmSurface,`FirmInterval,`FirmCached].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2928,5 +2929,11 @@ run_cmd do
       ``Program.MakerManageOutcome.denied,``Program.MakerManageOutcome.manage,
       ``Program.MakerManageOutcome.outcome,``Program.MakerManageComplete.complete,
       ``Program.MakerManageComplete.accepted,``Program.MakerManageComplete.refused,
-      ``Program.MakerManageComplete.oldPrice,``Program.MakerManageComplete.previousEpoch] do
+      ``Program.MakerManageComplete.oldPrice,``Program.MakerManageComplete.previousEpoch,
+      ``Program.FirmSurface.limits,``Program.FirmSurface.terminal,
+      ``Program.FirmSurface.maximum,``Program.FirmSurface.exactBound,
+      ``Program.FirmSurface.finite,``Program.FirmInterval.marginal,
+      ``Program.FirmInterval.parts,``Program.FirmInterval.tight,
+      ``Program.FirmInterval.endpoints,``Program.FirmInterval.possible,
+      ``Program.FirmCached.test,``Program.FirmCached.committed] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
