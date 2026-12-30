@@ -48,6 +48,6 @@ clearing	register_maker	accepted	ProducerProjected.complete	ProducerProjected.re
 clearing	open_maker_lane	accepted	LaneStartProjected.complete	LaneStartProjected.refused	Maker lane opening across the signed input	65db9390	52796202699	-
 clearing	manage_maker_lane	accepted	LaneControlProjected.complete	LaneControlProjected.refused	Maker lane management across the signed input	b6da25f3	52805038233	-
 clearing	adjust_maker_capital	accepted	LaneCashSigned.complete	LaneCashSigned.refused	Maker capital adjustment across the signed input	ef4259c0	52834090813	-
-clearing	close_order_page	pending	OrderSigned.complete	OrderSigned.refused	Order page retirement across the signed input	7c35734f	-	-
-clearing	initialize_resting_order	pending	StartSigned.complete	StartSigned.refused	Individual order initialization across the signed input	5c402186	-	-
+clearing	close_order_page	accepted	OrderSigned.complete	OrderSigned.refused	Order page retirement across the signed input	7c35734f	52840042196	-
+clearing	initialize_resting_order	accepted	StartSigned.complete	StartSigned.refused	Individual order initialization across the signed input	5c402186	52840042196	-
 clearing	initialize_order_page	pending	PackedSigned.complete	PackedSigned.refused	Packed page initialization across the signed input	2b138463	-	-
