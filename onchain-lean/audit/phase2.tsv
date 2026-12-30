@@ -33,5 +33,5 @@ clearing	initialize_domain	accepted	BankDomainSigned.complete	BankDomainSigned.r
 clearing	deposit	accepted	BankDepositSigned.complete	BankDepositSigned.refused	Deposit across the signed input	cefaa115	52619139291	-
 clearing	withdraw	accepted	BankWithdrawalSigned.complete	BankWithdrawalDecision.refused	Withdrawal across the signed input	afaebc13	52626109658	-
 clearing	release_position_cash	accepted	BankReleaseComplete.complete	BankReleaseComplete.refused	Isolated release across the signed input	659a0132	52637140024	-
-maker	publish	pending	MakerComplete.complete	MakerComplete.refused	Maker publication across the signed input	aeb9d5f3	-	-
+maker	publish	pending	MakerComplete.complete	MakerComplete.refused	Maker publication across the signed input	9bcaabad	-	-
 maker	create_book	pending	MakerInitComplete.complete	MakerInitComplete.refused	Maker creation across the signed input	a8a5f1e1	-	-
