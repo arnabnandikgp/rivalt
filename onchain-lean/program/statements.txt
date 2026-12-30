@@ -101066,3 +101066,155 @@ constructor:
   Program.PlaceStages.Inputs s p r margin record →
     ((∃ t, Program.PlaceExit.finish p r packed complete s = LeanSVM.SvmStep.ok () t) ↔
       complete = true ∧ Program.PlaceOutcome.Available margin record)
+@[irreducible] def Program.PackedPick.blank : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun row =>
+  WellFounded.Nat.fix (fun x => UInt64.toNat x) fun remaining a =>
+    if _done : remaining = 0 then pure ()
+    else do
+      let __do_lift ← LeanSVM.loadU8 row (remaining - 1)
+      LeanSVM.SolanaM.require (__do_lift == 0) 6012
+      a (remaining - 1) ⋯
+def Program.PackedPick.choose : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun row tail id live create => do
+  let status ← LeanSVM.loadU8 tail 56
+  LeanSVM.SolanaM.require (decide (1 ≤ status) && decide (status ≤ 4) && (status == 1) == live) 6025
+  let old ← LeanSVM.loadU64 row 42
+  if create = true then do
+      LeanSVM.SolanaM.require (status != 1) 6011
+      LeanSVM.SolanaM.require (decide (old < id)) 6025
+      pure 0
+    else do
+      LeanSVM.SolanaM.require (old == id) 6025
+      pure tail
+def Program.PackedPick.occupied : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun page row i id live create => do
+  let tail ← Program.PackedRead.fields row
+  Program.PackedRead.identity page row i
+  Program.PackedPick.choose row tail id live create
+def Program.PackedPick.pick : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun page i id create => do
+  let number ← LeanSVM.loadU8 page 106
+  LeanSVM.SolanaM.require
+      (decide (number < 2) && decide (i < 16) && decide (id ≥ 64) && id &&& 63 == number.toUInt64 * 16 + i) 6025
+  let __do_lift ← LeanSVM.loadU16 page 107
+  have mask : UInt64 := __do_lift.toUInt64
+  have live : Bool := mask >>> i &&& 1 != 0
+  have row : LeanSVM.Ptr := page + 109 + i * 390
+  let __do_lift ← LeanSVM.loadU64 row
+  if (__do_lift == 0) = true then do
+      LeanSVM.SolanaM.require (!live) 6012
+      Program.PackedPick.blank row 390
+      LeanSVM.SolanaM.require create 6025
+      pure 0
+    else Program.PackedPick.occupied page row i id live create
+def Program.PackedBlank.Zero : Venue.Wire.Bytes → Nat → Nat → Prop :=
+fun msg off n => ∀ (j : Nat), j < n → Program.PlaceShape.bit msg (off + j) = 0
+@Program.PackedBlank.blank : ∀ {s t : LeanSVM.SvmState} {p n : LeanSVM.Ptr} {msg : Venue.Wire.Bytes} {off : Nat},
+  Program.OwnerImage.BytesAt s p msg →
+    off + UInt64.toNat n ≤ List.length msg →
+      (Program.PackedPick.blank (Program.PackedBytes.atOffset p off) n s = LeanSVM.SvmStep.ok () t ↔
+        Program.PackedBlank.Zero msg off (UInt64.toNat n) ∧ t = s)
+def Program.PackedChoice.status : Venue.CashWire.Raw → Nat → UInt8 :=
+fun page j => Venue.CashWire.byte page (Program.PackedRule.terms page j + 56)
+def Program.PackedChoice.Current : Venue.CashWire.Raw → Nat → Bool → Prop :=
+fun page j live =>
+  1 ≤ Program.PackedChoice.status page j ∧
+    Program.PackedChoice.status page j ≤ 4 ∧ (Program.PackedChoice.status page j == 1) = live
+def Program.PackedChoice.Permitted : Venue.CashWire.Raw → Nat → LeanSVM.Ptr → Bool → Prop :=
+fun page j id create =>
+  if create = true then
+    Program.PackedChoice.status page j ≠ 1 ∧ (Program.PackedRule.orderId page j).toNat < UInt64.toNat id
+  else Program.PackedRule.orderId page j = id
+def Program.PackedChoice.result : LeanSVM.Ptr → Venue.CashWire.Raw → Nat → Bool → LeanSVM.Ptr :=
+fun p page j create => if create = true then 0 else Program.PackedBytes.atOffset p (Program.PackedRule.terms page j)
+@Program.PackedChoice.choose : ∀ {s t : LeanSVM.SvmState} {p id out : LeanSVM.Ptr} {live create : Bool}
+  {page : Venue.CashWire.Raw} {j : Nat},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      j < 16 →
+        Program.PackedRule.codec page j →
+          (Program.PackedPick.choose (Program.PackedBytes.atOffset p (Program.PackedRule.offset j))
+                (Program.PackedBytes.atOffset p (Program.PackedRule.terms page j)) id live create s =
+              LeanSVM.SvmStep.ok out t ↔
+            Program.PackedChoice.Current page j live ∧
+              Program.PackedChoice.Permitted page j id create ∧
+                out = Program.PackedChoice.result p page j create ∧ t = s)
+def Program.PackedUse.Used : Venue.CashWire.Raw → Nat → LeanSVM.Ptr → Bool → Bool → Prop :=
+fun page j id live create =>
+  Program.PackedRule.codec page j ∧
+    Program.PackedRule.belongs page j ∧
+      Program.PackedChoice.Current page j live ∧ Program.PackedChoice.Permitted page j id create
+@Program.PackedUse.occupied : ∀ {s t : LeanSVM.SvmState} {p i id out : LeanSVM.Ptr} {live create : Bool}
+  {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      UInt64.toNat i < 16 →
+        (Program.PackedPick.occupied p (Program.PackedBytes.atOffset p (Program.PackedRule.offset (UInt64.toNat i))) i
+              id live create s =
+            LeanSVM.SvmStep.ok out t ↔
+          Program.PackedUse.Used page (UInt64.toNat i) id live create ∧
+            out = Program.PackedChoice.result p page (UInt64.toNat i) create ∧ t = s)
+Program.PackedUse.liveBit : ∀ (mask : UInt16) (i : LeanSVM.Ptr),
+  UInt64.toNat i < 16 → (mask.toUInt64 >>> i &&& 1 != 0) = mask.toNat.testBit (UInt64.toNat i)
+Program.PackedUse.bound : ∀ (id i : LeanSVM.Ptr) (number : UInt8),
+  (decide (number < 2) && decide (i < 16) && decide (id ≥ 64) && id &&& 63 == number.toUInt64 * 16 + i) = true ↔
+    number.toNat < 2 ∧
+      UInt64.toNat i < 16 ∧ 64 ≤ UInt64.toNat id ∧ UInt64.toNat id % 64 = number.toNat * 16 + UInt64.toNat i
+def Program.PackedTarget.Located : Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun page i id =>
+  (Venue.CashWire.byte page 106).toNat < 2 ∧
+    UInt64.toNat i < 16 ∧
+      64 ≤ UInt64.toNat id ∧ UInt64.toNat id % 64 = (Venue.CashWire.byte page 106).toNat * 16 + UInt64.toNat i
+def Program.PackedTarget.Accepted : Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Prop :=
+fun page i id create =>
+  have j := UInt64.toNat i;
+  have live := (Program.OrderRule.Active page).testBit j;
+  if Venue.CashWire.word page (Program.PackedRule.offset j) = 0 then
+    live = false ∧ Program.PackedBlank.Zero page.data (Program.PackedRule.offset j) 390 ∧ create = true
+  else Program.PackedUse.Used page j id live create
+@Program.PackedTarget.empty : ∀ {s t : LeanSVM.SvmState} {p i out : LeanSVM.Ptr} {live create : Bool}
+  {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      UInt64.toNat i < 16 →
+        ((LeanSVM.SolanaM.require (!live) 6012 >>= fun __r => do
+                Program.PackedPick.blank (Program.PackedBytes.atOffset p (Program.PackedRule.offset (UInt64.toNat i)))
+                    390
+                LeanSVM.SolanaM.require create 6025
+                pure 0)
+              s =
+            LeanSVM.SvmStep.ok out t ↔
+          (live = false ∧
+              Program.PackedBlank.Zero page.data (Program.PackedRule.offset (UInt64.toNat i)) 390 ∧ create = true) ∧
+            out = Program.PackedChoice.result p page (UInt64.toNat i) create ∧ t = s)
+@Program.PackedTarget.pick : ∀ {s t : LeanSVM.SvmState} {p i id out : LeanSVM.Ptr} {create : Bool}
+  {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      (Program.PackedPick.pick p i id create s = LeanSVM.SvmStep.ok out t ↔
+        Program.PackedTarget.Located page i id ∧
+          Program.PackedTarget.Accepted page i id create ∧
+            out = Program.PackedChoice.result p page (UInt64.toNat i) create ∧ t = s)
+@Program.PackedReuse.creation : ∀ {s t : LeanSVM.SvmState} {p i id out : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.PackedPick.pick p i id true s = LeanSVM.SvmStep.ok out t →
+        (Program.OrderRule.Active page).testBit (UInt64.toNat i) = false ∧
+          out = 0 ∧
+            t = s ∧
+              (Program.PackedBlank.Zero page.data (Program.PackedRule.offset (UInt64.toNat i)) 390 ∨
+                2 ≤ Program.PackedChoice.status page (UInt64.toNat i) ∧
+                  Program.PackedChoice.status page (UInt64.toNat i) ≤ 4 ∧
+                    (Program.PackedRule.orderId page (UInt64.toNat i)).toNat < UInt64.toNat id)
+@Program.PackedReuse.lookup : ∀ {s t : LeanSVM.SvmState} {p i id out : LeanSVM.Ptr} {page : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p page.data →
+    List.length page.data = 6349 →
+      Program.PackedPick.pick p i id false s = LeanSVM.SvmStep.ok out t →
+        Program.PackedRule.orderId page (UInt64.toNat i) = id ∧
+          Program.PackedRule.belongs page (UInt64.toNat i) ∧
+            (Program.PackedChoice.status page (UInt64.toNat i) = 1 ↔
+                (Program.OrderRule.Active page).testBit (UInt64.toNat i) = true) ∧
+              out = Program.PackedBytes.atOffset p (Program.PackedRule.terms page (UInt64.toNat i)) ∧
+                UInt64.toNat p + Program.PackedRule.offset (UInt64.toNat i) + 201 ≤ UInt64.toNat out ∧
+                  UInt64.toNat out + 57 ≤ UInt64.toNat p + Program.PackedRule.offset (UInt64.toNat i) + 390 ∧ t = s

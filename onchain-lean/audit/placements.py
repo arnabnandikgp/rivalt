@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from packed_selection import check_selection
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tests/reference"))
@@ -18,8 +20,9 @@ def main(rust):
     counts = Counter()
     records, resources, exits = [], [], []
     locations = set()
-    for line in result.stdout.splitlines():
-        tx = json.loads(line)
+    banks = [json.loads(line) for line in result.stdout.splitlines()]
+    check_selection([tx for tx in banks if tx["packed"]])
+    for tx in banks:
         context = tx["packed"], tx["label"], tx["round"]
         prediction, record, entry = placement(tx["before"], tx["ix"], tx["slot"], tx["time"], tx["legacy"])
         for k, v in prediction.items():

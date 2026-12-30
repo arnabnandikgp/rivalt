@@ -731,7 +731,9 @@ run_cmd do
             `PlaceMask,`RestingSignal,`RestingPayload,
             `RestingEmitted,`PlaceNotify,`PlaceReceipt,
             `PlaceExit,`PlaceMovement,`PlaceAdvance,
-            `PlaceStages,`PlaceOutcome].contains mod do continue
+            `PlaceStages,`PlaceOutcome,
+            `PackedPick,`PackedBlank,`PackedChoice,
+            `PackedUse,`PackedTarget,`PackedReuse].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4363,5 +4365,10 @@ run_cmd do
       ``Program.PlaceStages.seqRead,``Program.PlaceStages.before,
       ``Program.PlaceStages.after,``Program.PlaceOutcome.reads,
       ``Program.PlaceOutcome.room,``Program.PlaceOutcome.run,
-      ``Program.PlaceOutcome.completeIff] do
+      ``Program.PlaceOutcome.completeIff,
+      ``Program.PackedBlank.blank,``Program.PackedChoice.choose,
+      ``Program.PackedUse.occupied,``Program.PackedUse.liveBit,
+      ``Program.PackedUse.bound,``Program.PackedTarget.empty,
+      ``Program.PackedTarget.pick,``Program.PackedReuse.creation,
+      ``Program.PackedReuse.lookup] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
