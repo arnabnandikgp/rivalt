@@ -11,6 +11,8 @@ from ledger import BPS, SCALE, Ledger, Leg, Rejected, require
 
 
 class IntentLedger(Ledger):
+    isolated_limit = 16  # Individual order control.
+
     def __init__(self, markets):
         super().__init__(markets)
         self.orders = {}
@@ -67,7 +69,7 @@ class IntentLedger(Ledger):
             if a.isolated_market is not None:
                 live = sum(key[0] == owner and order["mid"] == mid and order["open"]
                            for key, order in self.orders.items())
-                require(live < 16, "isolated live-order cap")
+                require(live < self.isolated_limit, "isolated live-order cap")
             m = self.markets[mid]
             old = a.legs.get(mid,Leg())
             require(not reduce or (old.lots*qty<0 and abs(qty)<=abs(old.lots)), "order could increase exposure")
@@ -125,6 +127,11 @@ class IntentLedger(Ledger):
             self._apply("fill", (owner, peer, o["mid"], qty, price, 2))
 
 
+class UnifiedIntentLedger(IntentLedger):
+    """Financial projection only. Storage checks belong to the signed bank."""
+    isolated_limit = 32
+
+
 class DurableOrders(unittest.TestCase):
     def book(self):
         w=IntentLedger({1:100*SCALE,2:110*SCALE})
@@ -155,6 +162,34 @@ class DurableOrders(unittest.TestCase):
             w.apply("place_order", owner, owner, 16, *terms)
             self.assertEqual(sum(key[0] == owner and order["open"] for key, order in w.orders.items()),
                              16 if owner == "isolated" else 17)
+
+    def test_unified_capacity_preserves_siblings_and_cash(self):
+        w = UnifiedIntentLedger({1: 100*SCALE})
+        owner = "isolated"
+        w.apply("create_isolated", owner, 1)
+        w.apply("deposit", owner, 1000)
+        terms = (1, 1, 100*SCALE, 1, 1, 1000, False, None, True, 101)
+        keys = [((i + 1) << 6) | i for i in range(32)]
+        for key in keys:
+            w.apply("place_order", owner, owner, key, *terms)
+        self.assertEqual(w.accounts[owner].reserved, 32 * 11)
+        # The ledger counts obligations. Reusing a physical row also
+        # requires the page and sequence checks of the storage contract.
+        self.refuses(w, "live-order cap", "place_order", owner, owner, 33 << 6, *terms)
+        target = keys[16]
+        siblings = {k: deepcopy(v) for k, v in w.orders.items() if k != (owner, target)}
+        larger = (1, 2, 100*SCALE, 2, 1, 1000, False, None, True, 202)
+        w.apply("replace_order", owner, owner, target, 1, *larger)
+        self.assertEqual(w.accounts[owner].reserved, 31 * 11 + 22)
+        self.refuses(w, "stale order", "cancel_order", owner, owner, target, 1)
+        w.apply("cancel_order", owner, owner, target, 2)
+        self.assertEqual(w.accounts[owner].reserved, 31 * 11)
+        self.refuses(w, "stale order", "cancel_order", owner, owner, target, 2)
+        w.apply("place_order", owner, owner, (35 << 6) | 16, *terms)
+        self.assertEqual(w.accounts[owner].reserved, 32 * 11)
+        self.assertEqual(w.accounts[owner].cash, 1000)
+        self.assertEqual({k: w.orders[k] for k in siblings}, siblings)
+        w.audit()
 
     def live_order(self):
         w = self.book()

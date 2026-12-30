@@ -99678,3 +99678,244 @@ constructor:
           Program.PackedStart.run p rt.env.height s = LeanSVM.SvmStep.err code st ∧
             Program.OwnerReceipt.visible s (Program.PackedStart.run p rt.env.height s) = s) ∧
         Program.StartRent.settle s (LeanSVM.Verify.accPtr p xs 0) (Program.PackedStart.run p rt.env.height s) = none
+def Program.RestingCalc.move : UInt64 → UInt64 → UInt64 → UInt64 → LeanSVM.SolanaM UInt64 :=
+fun before previous held code => do
+  LeanSVM.SolanaM.require (decide (previous ≤ before)) code
+  have others : UInt64 := before - previous
+  LeanSVM.SolanaM.require (decide (held ≤ 18446744073709551615 - others)) code
+  pure (others + held)
+def Program.RestingCalc.count : UInt32 → Bool → Bool → LeanSVM.SolanaM UInt64 :=
+fun before opened closed =>
+  have drop := if closed = true then 1 else 0;
+  have add := if opened = true then 1 else 0;
+  do
+  LeanSVM.SolanaM.require (decide (drop ≤ before.toUInt64)) 6010
+  have next : UInt64 := before.toUInt64 - drop + add
+  LeanSVM.SolanaM.require (decide (next ≤ 4294967295)) 6010
+  pure next
+def Program.RestingCalc.creation : UInt64 → UInt64 → LeanSVM.SolanaM Unit :=
+fun sequence id =>
+  LeanSVM.SolanaM.require (decide (sequence > 0) && id >>> 6 == sequence && decide (id &&& 63 < 32)) 6025
+def Program.RestingCalc.capacity : Bool → Bool → UInt32 → LeanSVM.SolanaM Unit :=
+fun isolated creating before => LeanSVM.SolanaM.require (!isolated || !creating || decide (before < 32)) 6011
+def Program.RestingCalc.share : UInt64 → UInt64 → UInt64 → UInt64 :=
+fun risk left placed =>
+  have whole := risk / placed;
+  have rem := risk % placed;
+  whole * left + (rem * left + (placed - 1)) / placed
+def Program.RestingCalc.portion : UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → Bool → LeanSVM.SolanaM UInt64 :=
+fun placed risk remaining fee quantity charge partialOK => do
+  LeanSVM.SolanaM.require
+      (decide (0 < quantity) && decide (quantity ≤ remaining) && (partialOK || quantity == remaining) &&
+            decide (remaining ≤ placed) &&
+          decide (0 < charge) &&
+        decide (charge ≤ fee))
+      6025
+  have left : UInt64 := remaining - quantity
+  have next : UInt64 := Program.RestingCalc.share risk left placed
+  have unspent : UInt64 := if (left == 0) = true then 0 else fee - charge
+  LeanSVM.SolanaM.require (decide (unspent ≤ 18446744073709551615 - next)) 6025
+  pure (next + unspent)
+def Program.RestingCalc.nextRevision : UInt64 → UInt64 → LeanSVM.SolanaM UInt64 :=
+fun actual expected => do
+  LeanSVM.SolanaM.require (actual == expected && actual != 18446744073709551615) 6025
+  pure (actual + 1)
+def Program.RestingCalc.release : UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → LeanSVM.SolanaM UInt64 :=
+fun rev expected risk fee total => do
+  let _ ← Program.RestingCalc.nextRevision rev expected
+  LeanSVM.SolanaM.require (decide (fee ≤ 18446744073709551615 - risk)) 6025
+  Program.RestingCalc.move total (risk + fee) 0 6025
+def Program.RestingCalc.applyFill : UInt64 →
+  UInt64 →
+    UInt64 →
+      UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → Bool → LeanSVM.SolanaM UInt64 :=
+fun generation current rev expected placed initial remaining risk fee quantity charge total partialOK => do
+  LeanSVM.SolanaM.require (generation == current) 6025
+  let others ← Program.RestingCalc.release rev expected risk fee total
+  let next ← Program.RestingCalc.portion placed initial remaining fee quantity charge partialOK
+  Program.RestingCalc.move others 0 next 6025
+@Program.RestingSlot.change : ∀ {s t : LeanSVM.SvmState} {before old held code amount : UInt64},
+  Program.RestingCalc.move before old held code s = LeanSVM.SvmStep.ok amount t ↔
+    old.toNat ≤ before.toNat ∧ amount.toNat + old.toNat = before.toNat + held.toNat ∧ t = s
+@Program.RestingSlot.possible : ∀ {s : LeanSVM.SvmState} {before old held code : UInt64},
+  (∃ v, Program.RestingCalc.move before old held code s = LeanSVM.SvmStep.ok v s) ↔
+    old.toNat ≤ before.toNat ∧ before.toNat - old.toNat + held.toNat < 2 ^ 64
+def Program.RestingSlot.bit : Bool → Nat :=
+fun b => if b = true then 1 else 0
+@Program.RestingSlot.adjusted : ∀ {s t : LeanSVM.SvmState} {amount : UInt64} {num : UInt32} {opened closed : Bool},
+  Program.RestingCalc.count num opened closed s = LeanSVM.SvmStep.ok amount t ↔
+    Program.RestingSlot.bit closed ≤ num.toNat ∧
+      amount.toNat + Program.RestingSlot.bit closed = num.toNat + Program.RestingSlot.bit opened ∧
+        amount.toNat < 2 ^ 32 ∧ t = s
+@[reducible] def Program.RestingCreation.Located : Nat → Nat → Prop :=
+fun seq id => 0 < seq ∧ seq < 2 ^ 58 ∧ ∃ page row, page < 2 ∧ row < 16 ∧ id = seq * 64 + page * 16 + row
+@Program.RestingCreation.high : ∀ {id : UInt64}, (id >>> 6).toNat = id.toNat / 64
+@Program.RestingCreation.low : ∀ {id : UInt64}, (id &&& 63).toNat = id.toNat % 64
+@Program.RestingCreation.decode : ∀ {s t : LeanSVM.SvmState} {id sequence : UInt64},
+  Program.RestingCalc.creation sequence id s = LeanSVM.SvmStep.ok () t ↔
+    Program.RestingCreation.Located sequence.toNat id.toNat ∧ t = s
+@Program.RestingCreation.unique : ∀ {a b : Nat} (p r q j : Nat),
+  p < 2 → r < 16 → q < 2 → j < 16 → a * 64 + p * 16 + r = b * 64 + q * 16 + j → a = b ∧ p = q ∧ r = j
+@Program.RestingCreation.fresh : ∀ {x y a b : Nat},
+  a < b → Program.RestingCreation.Located a x → Program.RestingCreation.Located b y → x < y
+@Program.RestingCreation.cap : ∀ {s t : LeanSVM.SvmState} {num : UInt32} {isolated creating : Bool},
+  Program.RestingCalc.capacity isolated creating num s = LeanSVM.SvmStep.ok () t ↔
+    (isolated = true → creating = true → num.toNat < 32) ∧ t = s
+def Program.RestingBook.book : List Program.OrderRights.Claim →
+  Option Program.OrderRights.Claim → List Program.OrderRights.Claim → List Program.OrderRights.Claim :=
+fun pre row post => pre ++ row.toList ++ post
+def Program.RestingBook.value : Option Program.OrderRights.Claim → Nat :=
+fun row => Program.OrderRights.reserved row.toList
+def Program.RestingBook.added : Option Program.OrderRights.Claim → Option Program.OrderRights.Claim → Bool :=
+fun prior next => prior.isNone && next.isSome
+def Program.RestingBook.removed : Option Program.OrderRights.Claim → Option Program.OrderRights.Claim → Bool :=
+fun prior next => prior.isSome && next.isNone
+Program.RestingBook.sum : ∀ (pre post : List Program.OrderRights.Claim) (row : Option Program.OrderRights.Claim),
+  Program.OrderRights.reserved (Program.RestingBook.book pre row post) =
+    Program.OrderRights.reserved pre + Program.RestingBook.value row + Program.OrderRights.reserved post
+Program.RestingBook.countEq : ∀ (pre post : List Program.OrderRights.Claim)
+  (prior next : Option Program.OrderRights.Claim),
+  (Program.RestingBook.book pre prior post).length + Program.RestingSlot.bit (Program.RestingBook.added prior next) =
+    (Program.RestingBook.book pre next post).length + Program.RestingSlot.bit (Program.RestingBook.removed prior next)
+Program.RestingBook.closeFits : ∀ (pre post : List Program.OrderRights.Claim)
+  (prior next : Option Program.OrderRights.Claim),
+  Program.RestingSlot.bit (Program.RestingBook.removed prior next) ≤ (Program.RestingBook.book pre prior post).length
+@Program.RestingBook.amountExact : ∀ {s t : LeanSVM.SvmState} {before old held code amount : UInt64}
+  {pre post : List Program.OrderRights.Claim} {prior next : Option Program.OrderRights.Claim},
+  before.toNat = Program.OrderRights.reserved (Program.RestingBook.book pre prior post) →
+    old.toNat = Program.RestingBook.value prior →
+      held.toNat = Program.RestingBook.value next →
+        (Program.RestingCalc.move before old held code s = LeanSVM.SvmStep.ok amount t ↔
+          amount.toNat = Program.OrderRights.reserved (Program.RestingBook.book pre next post) ∧ t = s)
+@Program.RestingBook.countExact : ∀ {s t : LeanSVM.SvmState} {amount : UInt64} {num : UInt32}
+  {pre post : List Program.OrderRights.Claim} {prior next : Option Program.OrderRights.Claim},
+  num.toNat = (Program.RestingBook.book pre prior post).length →
+    (Program.RestingCalc.count num (Program.RestingBook.added prior next) (Program.RestingBook.removed prior next) s =
+        LeanSVM.SvmStep.ok amount t ↔
+      amount.toNat = (Program.RestingBook.book pre next post).length ∧
+        t = s ∧ (Program.RestingBook.book pre next post).length < 2 ^ 32)
+@Program.RestingBook.siblings : ∀ {s t : LeanSVM.SvmState} {before old held code amount : UInt64}
+  {pre post : List Program.OrderRights.Claim} {prior next : Option Program.OrderRights.Claim},
+  before.toNat = Program.OrderRights.reserved (Program.RestingBook.book pre prior post) →
+    old.toNat = Program.RestingBook.value prior →
+      held.toNat = Program.RestingBook.value next →
+        Program.RestingCalc.move before old held code s = LeanSVM.SvmStep.ok amount t →
+          amount.toNat - Program.RestingBook.value next = Program.OrderRights.reserved (pre ++ post) ∧
+            amount.toNat - Program.RestingBook.value next = before.toNat - Program.RestingBook.value prior
+def Program.RestingShare.due : Nat → Nat → Nat → Nat :=
+fun r l d => (r * l + (d - 1)) / d
+@Program.RestingShare.bound : ∀ {n a b d : Nat}, 0 < d → (Program.RestingShare.due a b d ≤ n ↔ a * b ≤ n * d)
+@Program.RestingShare.least : ∀ {a b d : Nat},
+  0 < d →
+    a * b ≤ Program.RestingShare.due a b d * d ∧
+      (0 < Program.RestingShare.due a b d → (Program.RestingShare.due a b d - 1) * d < a * b)
+@Program.RestingShare.reduced : ∀ {a b c d : Nat},
+  0 < d → b ≤ c → Program.RestingShare.due a b d ≤ Program.RestingShare.due a c d
+@Program.RestingShare.original : ∀ {a b d : Nat}, 0 < d → b ≤ d → Program.RestingShare.due a b d ≤ a
+@Program.RestingShare.split : ∀ {a b d : Nat},
+  0 < d → Program.RestingShare.due a b d = a / d * b + (a % d * b + (d - 1)) / d
+@Program.RestingShare.residual : ∀ {a b d : Nat}, 0 < d → d ≤ 100000000 → b ≤ d → a % d * b + (d - 1) < 2 ^ 64
+@Program.RestingShare.exactShare : ∀ {risk left placed : UInt64},
+  0 < placed.toNat →
+    placed.toNat ≤ 100000000 →
+      left.toNat ≤ placed.toNat →
+        (Program.RestingCalc.share risk left placed).toNat = Program.RestingShare.due risk.toNat left.toNat placed.toNat
+@[reducible] def Program.RestingFill.Eligible : UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → Bool → Prop :=
+fun placed remaining fee quantity charge partialOK =>
+  0 < quantity.toNat ∧
+    quantity.toNat ≤ remaining.toNat ∧
+      (partialOK = true ∨ quantity = remaining) ∧
+        remaining.toNat ≤ placed.toNat ∧ 0 < charge.toNat ∧ charge.toNat ≤ fee.toNat
+def Program.RestingFill.remainingFee : Nat → Nat → Nat → Nat :=
+fun left fee charge => if left = 0 then 0 else fee - charge
+def Program.RestingFill.lock : Nat → Nat → Nat → Nat → Nat → Nat → Nat :=
+fun placed risk remaining fee quantity charge =>
+  Program.RestingShare.due risk (remaining - quantity) placed +
+    Program.RestingFill.remainingFee (remaining - quantity) fee charge
+@Program.RestingFill.revisionStep : ∀ {s t : LeanSVM.SvmState} {amount actual expected : UInt64},
+  Program.RestingCalc.nextRevision actual expected s = LeanSVM.SvmStep.ok amount t ↔
+    actual = expected ∧ amount.toNat = actual.toNat + 1 ∧ t = s
+@Program.RestingFill.expressed : ∀ {risk placed fee quantity charge remaining : UInt64} {partialOK : Bool},
+  Program.RestingFill.Eligible placed remaining fee quantity charge partialOK →
+    placed.toNat ≤ 100000000 →
+      (Program.RestingCalc.share risk (remaining - quantity) placed).toNat +
+          (if (remaining - quantity == 0) = true then 0 else fee - charge).toNat =
+        Program.RestingFill.lock placed.toNat risk.toNat remaining.toNat fee.toNat quantity.toNat charge.toNat
+@Program.RestingFill.checked : ∀ {s t : LeanSVM.SvmState} {amount risk placed fee quantity charge remaining : UInt64}
+  {partialOK : Bool},
+  placed.toNat ≤ 100000000 →
+    (Program.RestingCalc.portion placed risk remaining fee quantity charge partialOK s = LeanSVM.SvmStep.ok amount t ↔
+      Program.RestingFill.Eligible placed remaining fee quantity charge partialOK ∧
+        amount.toNat =
+            Program.RestingFill.lock placed.toNat risk.toNat remaining.toNat fee.toNat quantity.toNat charge.toNat ∧
+          t = s)
+@[reducible] def Program.RestingRelease.Allowed : UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → Prop :=
+fun rev expected risk fee total => rev = expected ∧ rev.toNat + 1 < 2 ^ 64 ∧ risk.toNat + fee.toNat ≤ total.toNat
+@Program.RestingRelease.released : ∀ {s t : LeanSVM.SvmState} {amount risk fee expected rev total : UInt64},
+  Program.RestingCalc.release rev expected risk fee total s = LeanSVM.SvmStep.ok amount t ↔
+    Program.RestingRelease.Allowed rev expected risk fee total ∧
+      amount.toNat + (risk.toNat + fee.toNat) = total.toNat ∧ t = s
+@Program.RestingRelease.possible : ∀ {s : LeanSVM.SvmState} {risk fee expected rev total : UInt64},
+  (∃ v, Program.RestingCalc.release rev expected risk fee total s = LeanSVM.SvmStep.ok v s) ↔
+    Program.RestingRelease.Allowed rev expected risk fee total
+@Program.RestingRelease.stale : ∀ {s t : LeanSVM.SvmState} {amount risk fee expected rev total : UInt64},
+  Program.RestingCalc.release rev expected risk fee total s = LeanSVM.SvmStep.ok amount t →
+    ¬∃ y u, Program.RestingCalc.release (rev + 1) expected risk fee amount t = LeanSVM.SvmStep.ok y u
+@[reducible] def Program.RestingSettle.Plan : UInt64 →
+  UInt64 →
+    UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → UInt64 → Bool → UInt64 → Prop :=
+fun generation current rev expected placed initial remaining risk fee quantity charge total partialOK amount =>
+  generation = current ∧
+    Program.RestingRelease.Allowed rev expected risk fee total ∧
+      Program.RestingFill.Eligible placed remaining fee quantity charge partialOK ∧
+        amount.toNat =
+          total.toNat - (risk.toNat + fee.toNat) +
+            Program.RestingFill.lock placed.toNat initial.toNat remaining.toNat fee.toNat quantity.toNat charge.toNat
+@Program.RestingSettle.complete : ∀ {s t : LeanSVM.SvmState}
+  {amount risk placed fee quantity charge remaining expected : UInt64} {partialOK : Bool}
+  {generation current rev initial total : UInt64},
+  placed.toNat ≤ 100000000 →
+    (Program.RestingCalc.applyFill generation current rev expected placed initial remaining risk fee quantity charge
+          total partialOK s =
+        LeanSVM.SvmStep.ok amount t ↔
+      Program.RestingSettle.Plan generation current rev expected placed initial remaining risk fee quantity charge total
+          partialOK amount ∧
+        t = s)
+@Program.RestingSettle.noGrowth : ∀ {risk placed fee quantity charge remaining : UInt64} {partialOK : Bool}
+  {initial : UInt64},
+  Program.RestingFill.Eligible placed remaining fee quantity charge partialOK →
+    risk.toNat = Program.RestingShare.due initial.toNat remaining.toNat placed.toNat →
+      Program.RestingFill.lock placed.toNat initial.toNat remaining.toNat fee.toNat quantity.toNat charge.toNat +
+          charge.toNat ≤
+        risk.toNat + fee.toNat
+@Program.RestingSettle.final : ∀ {placed fee quantity charge remaining : UInt64} {partialOK : Bool} {initial : UInt64},
+  Program.RestingFill.Eligible placed remaining fee quantity charge partialOK →
+    quantity = remaining →
+      Program.RestingFill.lock placed.toNat initial.toNat remaining.toNat fee.toNat quantity.toNat charge.toNat = 0
+Program.RestingPaths.same : ∀ (placed initial available budget first second fee1 fee2 : Nat),
+  first + second ≤ available →
+    0 < second →
+      Program.RestingFill.lock placed initial (available - first)
+          (Program.RestingFill.remainingFee (available - first) budget fee1) second fee2 =
+        Program.RestingFill.lock placed initial available budget (first + second) (fee1 + fee2)
+@Program.RestingPaths.basis : ∀ {s t : LeanSVM.SvmState}
+  {amount risk placed fee quantity charge remaining expected : UInt64} {partialOK : Bool}
+  {generation current rev initial total : UInt64},
+  Program.RestingCalc.applyFill generation current rev expected placed initial remaining risk fee quantity charge total
+        partialOK s =
+      LeanSVM.SvmStep.ok amount t →
+    placed.toNat ≤ 100000000 →
+      risk.toNat = Program.RestingShare.due initial.toNat remaining.toNat placed.toNat →
+        amount.toNat + charge.toNat ≤ total.toNat ∧
+          total.toNat - (risk.toNat + fee.toNat) ≤ amount.toNat ∧
+            (quantity = remaining → amount.toNat = total.toNat - (risk.toNat + fee.toNat))
+@Program.RestingPaths.admitted : ∀ {s : LeanSVM.SvmState} {risk placed fee quantity charge remaining expected : UInt64}
+  {partialOK : Bool} {generation rev initial total : UInt64},
+  placed.toNat ≤ 100000000 →
+    risk.toNat = Program.RestingShare.due initial.toNat remaining.toNat placed.toNat →
+      Program.RestingRelease.Allowed rev expected risk fee total →
+        Program.RestingFill.Eligible placed remaining fee quantity charge partialOK →
+          ∃ amount,
+            Program.RestingCalc.applyFill generation generation rev expected placed initial remaining risk fee quantity
+                charge total partialOK s =
+              LeanSVM.SvmStep.ok amount s

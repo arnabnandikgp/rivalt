@@ -715,7 +715,10 @@ run_cmd do
             `PackedEffect,`PackedService,`PackedStored,
             `PackedRoute,`PackedBank,`PackedRequest,
             `PackedSigned,`PackedRent,`PackedVacant,
-            `PackedRights].contains mod do continue
+            `PackedRights,
+            `RestingCalc,`RestingSlot,`RestingCreation,
+            `RestingBook,`RestingShare,`RestingFill,
+            `RestingRelease,`RestingSettle,`RestingPaths].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4286,5 +4289,22 @@ run_cmd do
       ``Program.PackedRent.rollback,``Program.PackedVacant.mask,
       ``Program.PackedVacant.vacant,``Program.PackedVacant.previousBook,
       ``Program.PackedVacant.preserved,``Program.PackedVacant.projected,
-      ``Program.PackedRights.receipt,``Program.PackedRights.topLevel] do
+      ``Program.PackedRights.receipt,``Program.PackedRights.topLevel,
+      ``Program.RestingSlot.change,``Program.RestingSlot.possible,
+      ``Program.RestingSlot.adjusted,``Program.RestingCreation.high,
+      ``Program.RestingCreation.low,``Program.RestingCreation.decode,
+      ``Program.RestingCreation.unique,``Program.RestingCreation.fresh,
+      ``Program.RestingCreation.cap,``Program.RestingBook.sum,
+      ``Program.RestingBook.countEq,``Program.RestingBook.closeFits,
+      ``Program.RestingBook.amountExact,``Program.RestingBook.countExact,
+      ``Program.RestingBook.siblings,``Program.RestingShare.bound,
+      ``Program.RestingShare.least,``Program.RestingShare.reduced,
+      ``Program.RestingShare.original,``Program.RestingShare.split,
+      ``Program.RestingShare.residual,``Program.RestingShare.exactShare,
+      ``Program.RestingFill.revisionStep,``Program.RestingFill.expressed,
+      ``Program.RestingFill.checked,``Program.RestingRelease.released,
+      ``Program.RestingRelease.possible,``Program.RestingRelease.stale,
+      ``Program.RestingSettle.complete,``Program.RestingSettle.noGrowth,
+      ``Program.RestingSettle.final,``Program.RestingPaths.same,
+      ``Program.RestingPaths.basis,``Program.RestingPaths.admitted] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
