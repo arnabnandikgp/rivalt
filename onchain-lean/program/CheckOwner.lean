@@ -679,7 +679,12 @@ run_cmd do
             `LaneCashMetadata,`LaneCashWriteSet,`LaneCashReadback,
             `LaneCashSerialOutput,`LaneCashBankResult,`LaneCashScan,
             `LaneCashDistinct,`LaneCashWitnesses,`LaneCashCurrent,
-            `LaneCashOpen,`LaneCashOriginal].contains mod do continue
+            `LaneCashOpen,`LaneCashOriginal,
+            `LaneCashClear,`LaneCashLocalChecks,`LaneCashRuntime,
+            `LaneCashRights,`LaneCashFixed,`LaneCashBookGuard,
+            `LaneCashMakerGuard,`LaneCashFixedLookup,`LaneCashFixedGuard,
+            `LaneCashQuiet,`LaneCashRoute,`LaneCashAuthorize,
+            `LaneCashEntry].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4084,5 +4089,34 @@ run_cmd do
       ``Program.LaneCashOpen.fields,``Program.LaneCashOpen.revisionCheck,
       ``Program.LaneCashOpen.rejected,``Program.LaneCashOpen.noCapacity,
       ``Program.LaneCashOpen.stale,``Program.LaneCashOriginal.pass,
-      ``Program.LaneCashOriginal.decision] do
+      ``Program.LaneCashOriginal.decision,
+      ``Program.LaneCashClear.checkLeg,``Program.LaneCashClear.both,
+      ``Program.LaneCashClear.guarded,``Program.LaneCashClear.scan,
+      ``Program.LaneCashClear.checkMargin,``Program.LaneCashClear.clear,
+      ``Program.LaneCashLocalChecks.zero,``Program.LaneCashLocalChecks.root,
+      ``Program.LaneCashLocalChecks.live,``Program.LaneCashLocalChecks.localOnly,
+      ``Program.LaneCashRuntime.requested,``Program.LaneCashRuntime.layoutEq,
+      ``Program.LaneCashRuntime.execEq,``Program.LaneCashRuntime.derives,
+      ``Program.LaneCashRuntime.domain,``Program.LaneCashRuntime.riskRule,
+      ``Program.LaneCashRights.marketFields,``Program.LaneCashRights.maker,
+      ``Program.LaneCashRights.equivalent,``Program.LaneCashFixed.slotAt,
+      ``Program.LaneCashFixed.raw,``Program.LaneCashFixed.flag,
+      ``Program.LaneCashFixed.passive,``Program.LaneCashBookGuard.parts,
+      ``Program.LaneCashBookGuard.budgetSpec,``Program.LaneCashBookGuard.tailSpec,
+      ``Program.LaneCashMakerGuard.liveSpec,``Program.LaneCashMakerGuard.spec,
+      ``Program.LaneCashFixedLookup.width,``Program.LaneCashFixedLookup.impossible,
+      ``Program.LaneCashFixedLookup.domain,``Program.LaneCashFixedLookup.riskSpec,
+      ``Program.LaneCashFixedGuard.parts,``Program.LaneCashFixedGuard.initialCheck,
+      ``Program.LaneCashFixedGuard.finalCheck,``Program.LaneCashFixedGuard.beginning,
+      ``Program.LaneCashFixedGuard.ending,``Program.LaneCashFixedGuard.spec,
+      ``Program.LaneCashQuiet.block,``Program.LaneCashQuiet.root,
+      ``Program.LaneCashQuiet.budgetCheck,``Program.LaneCashQuiet.maker,
+      ``Program.LaneCashQuiet.lookup,``Program.LaneCashQuiet.links,
+      ``Program.LaneCashQuiet.riskChecks,``Program.LaneCashQuiet.start,
+      ``Program.LaneCashQuiet.finish,``Program.LaneCashQuiet.guards,
+      ``Program.LaneCashRoute.limits,``Program.LaneCashRoute.selected,
+      ``Program.LaneCashRoute.directed,``Program.LaneCashAuthorize.noPlan,
+      ``Program.LaneCashAuthorize.decision,``Program.LaneCashAuthorize.view,
+      ``Program.LaneCashEntry.few,``Program.LaneCashEntry.skipped,
+      ``Program.LaneCashEntry.original] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
