@@ -47,3 +47,4 @@ clearing	retire_maker_lane	accepted	LaneEndProjected.complete	LaneEndProjected.r
 clearing	register_maker	accepted	ProducerProjected.complete	ProducerProjected.refused	Maker registration across the signed input	7908627e	52789974379	-
 clearing	open_maker_lane	accepted	LaneStartProjected.complete	LaneStartProjected.refused	Maker lane opening across the signed input	65db9390	52796202699	-
 clearing	manage_maker_lane	accepted	LaneControlProjected.complete	LaneControlProjected.refused	Maker lane management across the signed input	b6da25f3	52805038233	-
+clearing	adjust_maker_capital	pending	LaneCashProjected.complete	LaneCashProjected.refused	Maker capital adjustment across the signed input	af616ebe	-	-
