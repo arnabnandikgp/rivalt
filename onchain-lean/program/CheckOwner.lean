@@ -581,7 +581,10 @@ run_cmd do
             `LaneStartFields,`LaneStartMovement,`LaneStartEvents,
             `LaneStartMarket,`LaneStartBindings,`LaneStartAuthority,
             `LaneStartPublished,`LaneStartSearch,`LaneStartPublishedData,
-            `LaneStartQuery,`LaneStartPublication].contains mod do continue
+            `LaneStartQuery,`LaneStartPublication,
+            `LaneStartRoute,`LaneStartFront,`LaneStartServices,
+            `LaneStartScope,`LaneStartAfter,`LaneStartApproval,
+            `LaneStartLate,`LaneStartQuiet].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3476,5 +3479,22 @@ run_cmd do
       ``Program.LaneStartQuery.priceCheck,``Program.LaneStartPublication.bookParts,
       ``Program.LaneStartPublication.priceParts,``Program.LaneStartPublication.equivalent,
       ``Program.LaneStartPublication.bookSpec,``Program.LaneStartPublication.priceSpec,
-      ``Program.LaneStartPublication.checked] do
+      ``Program.LaneStartPublication.checked,
+      ``Program.LaneStartRoute.small,``Program.LaneStartRoute.route,
+      ``Program.LaneStartRoute.select,``Program.LaneStartRoute.dispatch,
+      ``Program.LaneStartRoute.wrong,``Program.LaneStartFront.full,
+      ``Program.LaneStartFront.checked,``Program.LaneStartServices.linked,
+      ``Program.LaneStartServices.rent,``Program.LaneStartScope.together,
+      ``Program.LaneStartScope.later,``Program.LaneStartScope.instruction,
+      ``Program.LaneStartScope.outsideSlot,``Program.LaneStartScope.retained,
+      ``Program.LaneStartAfter.writable,``Program.LaneStartAfter.scope,
+      ``Program.LaneStartAfter.full,``Program.LaneStartAfter.input,
+      ``Program.LaneStartApproval.size,``Program.LaneStartApproval.input,
+      ``Program.LaneStartApproval.checked,``Program.LaneStartApproval.silent,
+      ``Program.LaneStartLate.parts,``Program.LaneStartLate.roles,
+      ``Program.LaneStartLate.spec,``Program.LaneStartQuiet.headers,
+      ``Program.LaneStartQuiet.marketStep,``Program.LaneStartQuiet.linked,
+      ``Program.LaneStartQuiet.identity,``Program.LaneStartQuiet.header,
+      ``Program.LaneStartQuiet.boundBook,``Program.LaneStartQuiet.boundPrice,
+      ``Program.LaneStartQuiet.publication,``Program.LaneStartQuiet.silent] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
