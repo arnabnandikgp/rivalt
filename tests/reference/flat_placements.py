@@ -1,0 +1,160 @@
+"""Independent projection for the signed flat placement fixtures.
+
+The fixture authenticates fixed accounts and supplies the legacy PDA. No
+other open orders, tick memberships, funding balances or portfolio markets.
+Only the original bank, clock and instruction enter this calculation.
+"""
+from base64 import b64decode, b64encode
+from fractions import Fraction
+from hashlib import sha256
+from math import ceil
+import struct
+
+MAX = (1 << 64) - 1
+
+
+def tag(name):
+    return sha256(name.encode()).digest()[:8]
+
+
+def read(data, offset, size=8, signed=False):
+    field = data[offset:offset+size]
+    assert len(field) == size
+    return int.from_bytes(field, "little", signed=signed)
+
+
+def encoded(data):
+    return b64encode(data).decode()
+
+
+def placement(bank, instruction, slot, now, legacy):
+    events = []
+
+    def reject(code):
+        return dict(error={"Custom": code}, post=bank, events=events), None
+
+    msg = b64decode(instruction)
+    packed = msg[:8] == tag("global:place_packed_order")
+    assert packed or msg[:8] == tag("global:place_resting_order")
+    keys = [b64decode(row["key"]) for row in bank]
+    assert bank[0]["signer"] and all(bank[i]["writable"] for i in (7, 8, 9))
+    assert len(keys) == len(set(keys))
+    data = [bytearray(b64decode(row["data"])) for row in bank]
+    _, _, signing, listing, state, risk, _, ma, rec, dst = data[:10]
+    assert [len(x) for x in data[1:10]] == [82, 76, 83, 51, 243, 64, 1698, 124, 6349 if packed else 390]
+    assert ma[78] == int(not packed) and ma[79] == 0 and state[50] == 2
+    assert risk[10] == 1 and read(risk, 169) == read(state, 42)
+    actor, margin, financial = keys[0], keys[7], bytes(rec[10:42])
+    explicit, partial, reduce, limit, trigger, trigger_price = struct.unpack_from("<???QBQ", msg, 8)
+    (genesis, schema, version, market, buy, qty, all_in, fee, expected_ma, expected_record,
+     generation, nonce, expires, until, count) = struct.unpack_from("<32sBHI?8QqI", msg, 28)
+    end = 144 + 44*count
+    assert len(msg) == end + (16 if packed else 8)
+    rev = read(msg, end)
+    ident = read(msg, end+8) if packed else read(dst, 42)
+    seq, current, next_nonce = read(ma, 101), read(rec, 108), read(rec, 116)
+    extras = set(keys[10:])
+    index, off = 0, 0
+    if packed:
+        if not rev:
+            if not seq or ident >> 6 != seq or b64decode(legacy) not in extras:
+                return reject(6025)
+            extras.remove(b64decode(legacy))
+        number, index = divmod(ident % 64, 16)
+        assert ident >= 64 and number == dst[106] < 2 and dst[42:74] == financial
+        off = 109 + 390*index
+    prior = dst[off:off+390]
+    previous = 201 + 44*read(prior, 197, 4)
+    old_rev = read(prior, previous+8)
+    slots = read(ma, 150, 4)
+    assert slots <= 1
+    if read(ma, 154+96*slots) or rev != old_rev:
+        return reject(6025)
+    assert not rev or (prior[previous+56] == 1 and read(prior, 42) == ident)
+    if not ((trigger == 0 and trigger_price == 0)
+            or (trigger in (1, 2) and 0 < trigger_price <= 10**15)):
+        return reject(6025)
+    makers = list(struct.iter_unpack("<I5Q", msg[144:end]))
+    ids = [m[0] for m in makers]
+    if not 1 <= len(ids) <= 3 or sorted(set(ids)) != ids or any(min(m[1:5]) == 0 for m in makers):
+        return reject(6025)
+    allocation = [m[-1] for m in makers]
+    if sum(allocation) > MAX:
+        return reject(6010)
+    if sum(allocation) != (qty if explicit else 0) or sum(x > 0 for x in allocation) > 2:
+        return reject(6025)
+    if not (0 <= slot-read(risk, 119) <= 4000 and 0 <= now-read(risk, 127) <= 600):
+        return reject(6018)
+    if now >= read(risk, 205, signed=True):
+        return reject(6019)
+    if packed:
+        if financial not in extras:
+            return reject(6023)
+        extras.remove(financial)
+        pos = data[keys.index(financial)]
+        assert len(pos) == 157 and pos[10:42] == margin and not any(pos[57:129])
+        cash = read(pos, 45)
+        held = read(pos, 137)
+        assert rec[81] == (2 if rev else 0) and read(pos, 129) == 1
+    else:
+        assert financial == margin and slots == int(bool(rev))
+        assert not slots or not any(ma[158:230])
+        cash, held = read(ma, 83), read(ma, 91)
+    allowed = actor == ma[42:74] or (actor == ma[109:141] and ma[149] & 1
+                                   and now < read(ma, 141, signed=True))
+    if not (allowed and genesis == signing[42:74] and schema == version == read(signing, 74, 2) == 7
+            and market == read(listing, 42, 4) and expected_ma == seq and expected_record == current
+            and generation == 1 and nonce == next_nonce and slot < expires and now < until):
+        return reject(6025)
+    assert held == (read(prior, previous+40) + read(prior, previous+48) if rev else 0)
+    # Flat prior, no siblings. Marked PnL on opening equals signed size times mark minus cost.
+    mark = Fraction(read(risk, 135, 16), 10**6)
+    loss = (Fraction(limit, 10**6)-mark) * (qty if buy else -qty)
+    im = ceil(qty * mark * Fraction(read(risk, 177, 2), 10000))
+    reserved_risk = im + max(0, ceil(loss))
+    total = reserved_risk + fee
+    if reduce or not fee or risk[213] or cash < total:
+        return reject(6012)
+    # An isolated movement calculates the next execution sequence first.
+    # Its log remains visible if account completion or a later advance fails.
+    if packed:
+        if current == MAX:
+            return reject(6010)
+        events.append(encoded(tag("event:TickMembershipChanged")
+                              + struct.pack("<B32sIH32sQBB", 7, keys[1], market, 0,
+                                            financial, current+1, 0, 0)))
+    if extras:
+        return reject(6028)
+    if max(seq, current, next_nonce) == MAX:
+        return reject(6010)
+    struct.pack_into("<Q", ma, 101, seq+1)
+    struct.pack_into("<QQ", rec, 108, current+1, next_nonce+1)
+    if packed:
+        struct.pack_into("<QI", pos, 137, total, 1)
+        rec[81] = 2
+    else:
+        struct.pack_into("<Q", ma, 91, total)
+        struct.pack_into("<II", ma, 150, 1, market)
+        struct.pack_into("<QQIQ", ma, 230, 1, total, 1, 0)
+    terms = struct.pack("<4?QBQQQq", buy, explicit, partial, reduce, limit, trigger, trigger_price,
+                        all_in, expires, until)
+    tail = struct.pack("<7QB", generation, rev+1, qty, reserved_risk, qty, reserved_risk, fee, 1)
+    row = (tag("account:RestingOrder") + struct.pack("<BB32sQ32s32s32sHI", 7, dst[9], margin,
+           ident, financial, actor, genesis, version, market) + terms
+           + struct.pack("<I", count) + b"".join(struct.pack("<I5Q", *m) for m in makers) + tail)
+    if packed:
+        struct.pack_into("<H", dst, 107, read(dst, 107, 2) | (1 << index))
+        row = row.ljust(390, bytes(1))
+    dst[off:off+len(row)] = row
+    event = (tag("event:RestingOrderChanged") + struct.pack("<B32s32sQI32s", 7, margin, financial,
+             ident, market, actor) + terms + struct.pack("<QQB4Q", generation, rev+1, 1, qty,
+                                                         reserved_risk, fee, total))
+    events.append(encoded(event))
+    post = [dict(a, data=encoded(value)) for a, value in zip(bank, data, strict=True)]
+    # Inputs to the executable Lean writer use the reference's arithmetic and the pre-state.
+    prefix = margin + financial + actor + b"L"*16
+    suffix = b"R"*16 + msg
+    before = prefix + b64decode(bank[9]["data"]) + suffix
+    args = [int(packed), index, ident, generation, rev+1, reserved_risk, total, dst[9]]
+    lean = (" ".join(map(str, [*args, *before])), encoded(prefix + dst + suffix), "Program data: " + events[-1])
+    return dict(error=None, post=post, events=events), lean

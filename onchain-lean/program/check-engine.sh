@@ -90,6 +90,7 @@ fi
 )
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/resting_amounts.py | tee "$out/resting-amounts.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/orders.py "$rust" "$out" | tee "$out/orders.log"
+LEAN_PATH="$build_path" python3 -B onchain-lean/audit/placements.py "$rust" | tee "$out/placements.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/makers.py "$rust" "$out/publish.so" "$out/book.so" "$out/quote.so" "$out/manage.so" "$out/caller.so" | tee "$out/makers.log"
 LEAN_PATH="$build_path" python3 -B onchain-lean/audit/capital.py "$rust" "$out/exit.so" "$out/firm.so" "$out/replace.so" "$out/enroll.so" "$out/lane.so" "$out/producer.so" "$out/opening.so" "$out/control.so" "$out/adjust.so" --cases "$out/capital-cases.tsv" | tee "$out/capital.log"
 python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"

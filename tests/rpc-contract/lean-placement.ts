@@ -1,0 +1,556 @@
+/** Signed, flat-book placement controls on the pinned local unified program.
+ * These are inputs and Rust observations for a separate reference comparison.
+ */
+import { createHash } from "node:crypto";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  getAddressDecoder,
+  getAddressEncoder,
+  getProgramDerivedAddress,
+  getTransactionDecoder,
+  getCompiledTransactionMessageDecoder,
+  lamports,
+  type Address,
+  type Instruction,
+} from "@solana/kit";
+import { Keypair } from "@solana/web3.js";
+import { FailedTransactionMetadata, LiteSVM } from "litesvm";
+import * as c from "@rivalt/sdk/unified";
+import { signCanonicalInstructions } from "@rivalt/sdk";
+import { fundLocalWallet } from "./local-sol.js";
+import { svmInstructionError } from "./instruction-errors.js";
+
+const clearing = c.RIVALT_V03_CLEARING_PROGRAM_ADDRESS;
+
+const elf = readFileSync(process.argv[2] + "/rivalt_v03_clearing.so");
+assert(
+  readFileSync("onchain-lean/pilots/rust.sha256", "utf8")
+    .split("\n")
+    .includes(
+      createHash("sha256").update(elf).digest("hex") +
+        "  rivalt_v03_clearing.so",
+    ),
+);
+const [payer, owner, delegate, third] = await Promise.all(
+  [71, 72, 73, 74].map((n) => Keypair.fromSeed(new Uint8Array(32).fill(n))),
+);
+const zero = getAddressDecoder().decode(new Uint8Array(32));
+const bytes = (key: Address) =>
+  Uint8Array.from(getAddressEncoder().encode(key));
+const pda = (...seeds: (string | Uint8Array)[]) =>
+  getProgramDerivedAddress({ programAddress: clearing, seeds });
+const pad = (data: ArrayLike<number>, n: number) => {
+  const out = Buffer.alloc(n);
+  out.set(data);
+  return out;
+};
+const marketId = Uint8Array.of(3, 0, 0, 0);
+const [domain, db] = await pda("domain", Uint8Array.of(0, 0));
+const [market, mb] = await pda("market", marketId);
+const [layout, lb] = await pda("risk_layout", marketId);
+const [state, sb] = await pda("mstate", marketId);
+const [risk, rb] = await pda("risk_snap", Uint8Array.of(0, 0), marketId);
+const [margin, bump] = await pda(
+  "margin",
+  bytes(owner.address),
+  Uint8Array.of(1, 0, 0, 0),
+);
+const [position, pb] = await pda(
+  "iso",
+  bytes(margin),
+  marketId,
+  Uint8Array.of(0, 0),
+);
+
+const [signing, signBump] = await pda("sign", bytes(domain));
+const genesis = new Uint8Array(32).fill(7);
+const now = 10000n,
+  max = (1n << 64n) - 1n;
+const encode = (data: ArrayLike<number>) =>
+  Buffer.from(data).toString("base64");
+const cases = [
+  "replace",
+  "delegated",
+  "no trade",
+  "expired grant",
+  "stale sequence",
+  "zero generation",
+  "wrong nonce",
+  "wrong genesis",
+  "wrong market",
+  "wrong version",
+  "wrong schema",
+  "stale parent",
+  "expired slot",
+  "expired time",
+  "due funding",
+  "stale price",
+  "limit trigger",
+  "trigger bound",
+  "buy below",
+  "sell above",
+  "unfunded",
+  "exact cash",
+  "cash minus one",
+  "restricted",
+  "no fee",
+  "reduce flat",
+  "bad epochs",
+  "equal ids",
+  "third leg",
+  "split overflow",
+  "three",
+  "zero",
+  "four",
+  "counter end",
+  "parent end",
+  "nonce end",
+  "stale revision",
+  "session",
+  "no position",
+  "no witness",
+  "extra",
+  "old oracle boundary",
+  "old time boundary",
+  ...Array.from({ length: 32 }, (_, i) => `location ${i}`),
+];
+for (const packed of [false, true]) {
+  const financial = packed ? position : margin;
+  const [record, eb] = await pda("exec", bytes(financial));
+  for (const label of cases) {
+    if (
+      !packed &&
+      (label.startsWith("location ") ||
+        label === "no witness" ||
+        label === "no position")
+    )
+      continue;
+    const offset = label.startsWith("location ") ? Number(label.slice(9)) : 0;
+    const number = Math.floor(offset / 16);
+    const id = BigInt(64 + offset);
+    const [legacy, legacyBump] = await pda(
+      "resting",
+      bytes(margin),
+      Uint8Array.of(Number(id), 0, 0, 0, 0, 0, 0, 0),
+    );
+    const [order, ob] = packed
+      ? await pda(
+          "orders_v1",
+          bytes(margin),
+          bytes(position),
+          Uint8Array.of(number),
+        )
+      : [legacy, legacyBump];
+    const delegated = ["delegated", "expired grant", "no trade"].includes(
+      label,
+    );
+    const signer = delegated ? delegate : owner;
+    const cash =
+      label === "unfunded"
+        ? 0n
+        : label === "exact cash"
+          ? 11n
+          : label === "cash minus one"
+            ? 10n
+            : 100n;
+    const sequence = label === "counter end" ? max : 4n,
+      nonce = label === "nonce end" ? max : 0n;
+    const parentSeq = label === "parent end" ? max : 1n;
+    const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
+    svm.addProgram(clearing, elf);
+    for (const actor of [payer, owner, delegate])
+      fundLocalWallet(svm, actor.address, lamports(500000000n));
+    const clock = svm.getClock();
+    clock.slot = now;
+    clock.unixTimestamp = now;
+    svm.setClock(clock);
+    function put(address: Address, contents: ArrayLike<number>) {
+      const data = Uint8Array.from(contents),
+        space = BigInt(data.length);
+      svm.setAccount({
+        address,
+        programAddress: clearing,
+        data,
+        space,
+        executable: false,
+        lamports: lamports(svm.minimumBalanceForRentExemption(space)),
+      });
+    }
+    const rates = { initialBps: 1000, maintenanceBps: 500 };
+    put(
+      signing,
+      c.getOrderSigningDomainEncoder().encode({
+        version: 7,
+        bump: signBump,
+        domain,
+        genesis,
+        signatureVersion: 7,
+      }),
+    );
+    put(
+      domain,
+      c.getDomainEncoder().encode({
+        version: 7,
+        bump: db,
+        id: 0,
+        mint: owner.address,
+        vault: third.address,
+        vaultBump: 1,
+        signerBump: 2,
+        nextMarket: 4,
+      }),
+    );
+    put(
+      market,
+      c.getMarketEncoder().encode({
+        version: 7,
+        bump: mb,
+        domain,
+        id: 3,
+        crossEligible: 1,
+        riskFeed: delegate.address,
+        ...rates,
+      }),
+    );
+    put(
+      layout,
+      c.getRiskLayoutEncoder().encode({
+        version: 7,
+        bump: lb,
+        domain,
+        market: 3,
+        tickWidth: 1000000n,
+        shards: 1,
+        cohortBaseCap: 500n,
+      }),
+    );
+    put(
+      state,
+      c
+        .getMarketStateEncoder()
+        .encode({ version: 7, bump: sb, market, revision: 5n, status: 2 }),
+    );
+    put(
+      risk,
+      c.getMarketRiskEntryEncoder().encode({
+        version: 7,
+        bump: rb,
+        profile: 1,
+        domain,
+        market,
+        marketId: 3,
+        source: delegate.address,
+        sourceSequence: 3n,
+        publishSlot:
+          now -
+          (label === "stale price"
+            ? 4001n
+            : label === "old oracle boundary"
+              ? 4000n
+              : 0n),
+        publishTime: now - (label === "old time boundary" ? 600n : 0n),
+        price: 100000000n,
+        confidence: 0n,
+        confidenceBps: 1,
+        configRevision: 5n,
+        ...rates,
+        fundingIndex: 0n,
+        fundingEpoch: 1n,
+        nextFundingTime: label === "due funding" ? now : now + 3600n,
+        settlementStatus: label === "restricted" ? 1 : 0,
+        riskPolicyVersion: 1n,
+        defaultEpoch: label === "restricted" ? 1n : 0n,
+        sequence: 4n,
+        crossHolds: 0,
+        isolatedDefault: false,
+      }),
+    );
+
+    const slot = {
+      market: 3,
+      q: 0n,
+      basis: 0n,
+      checkpoint: 0n,
+      trading: 0n,
+      funding: 0n,
+      generation: 1n,
+      reservations: 0n,
+      openOrders: 0,
+    };
+    const mode = packed ? 0 : 1;
+    const parent = {
+      version: 7,
+      bump,
+      domain,
+      owner: owner.address,
+      id: 1,
+      mode,
+      kind: 0,
+      homeShard: 0,
+      closed: 0,
+      cash: packed ? 0n : cash,
+      reserved: 0n,
+      children: packed ? 1 : 0,
+      sequence: parentSeq,
+      delegate: delegated ? delegate.address : zero,
+      delegateExpiry: delegated
+        ? now + (label === "expired grant" ? 0n : 10n)
+        : 0n,
+      delegateFlags: delegated ? (label === "no trade" ? 2 : 1) : 0,
+      slots: [],
+      liquidationSession: label === "session" ? 1n : 0n,
+    };
+    put(margin, pad(c.getMarginEncoder().encode(parent), 1698));
+    const rec = {
+      version: 7,
+      bump: eb,
+      financial,
+      domain,
+      cross: mode,
+      market: packed ? 3 : 0,
+      shard: 0,
+      indexed: 0,
+      side: 0,
+      pageId: 0n,
+      offset: 0,
+      incarnation: 0n,
+      cohortGeneration: 0n,
+      sequence,
+      orderNonce: nonce,
+    };
+    put(record, c.getExecutionRecordEncoder().encode(rec));
+
+    if (packed) {
+      put(
+        position,
+        c.getIsolatedEncoder().encode({
+          version: 7,
+          bump: pb,
+          margin,
+          subId: 0,
+          closed: 0,
+          cash,
+          core: slot,
+          fundedRemainder: 0n,
+        }),
+      );
+      put(
+        order,
+        pad(
+          c.getOrderPageEncoder().encode({
+            format: 1,
+            bump: ob,
+            margin,
+            financial,
+            payer: owner.address,
+            number,
+            active: 0,
+          }),
+          6349,
+        ),
+      );
+    } else {
+      const initial = Buffer.alloc(390);
+      initial.set(c.RESTING_ORDER_DISCRIMINATOR);
+      initial[8] = 7;
+      initial[9] = ob;
+      initial.set(bytes(margin), 10);
+      initial.writeBigUInt64LE(id, 42);
+      put(order, initial);
+    }
+    const rounds = label === "replace" ? 3 : 1;
+    for (let round = 0; round < rounds; round++) {
+      const n =
+        round === 1
+          ? 1
+          : label === "zero"
+            ? 0
+            : label === "four"
+              ? 4
+              : ["three", "third leg", "replace"].includes(label)
+                ? 3
+                : 2;
+      const exact =
+        label === "third leg" ||
+        label === "split overflow" ||
+        label === "three";
+      const terms = {
+        explicit: exact,
+        partial: true,
+        reduceOnly: label === "reduce flat",
+        limitPrice:
+          round === 1
+            ? 90000000n
+            : label === "buy below"
+              ? 95000000n
+              : label === "sell above"
+                ? 102000000n
+                : 100000000n,
+        trigger: label === "trigger bound" ? 2 : 0,
+        triggerPrice:
+          label === "limit trigger"
+            ? 1n
+            : label === "trigger bound"
+              ? 10n ** 15n
+              : 0n,
+      };
+      const route = {
+        genesis: label === "wrong genesis" ? new Uint8Array(32) : genesis,
+        schema: label === "wrong schema" ? 6 : 7,
+        signatureVersion: label === "wrong version" ? 6 : 7,
+        market: label === "wrong market" ? 4 : 3,
+        buy: label !== "sell above",
+        quantity:
+          round === 1
+            ? 2n
+            : label === "third leg"
+              ? 3n
+              : label === "three"
+                ? 2n
+                : 1n,
+        allIn: 301000000n,
+        maxFee: label === "no fee" ? 0n : 1n,
+        expectedMarginSequence:
+          label === "stale parent" ? 0n : parentSeq + BigInt(round),
+        expectedSequence:
+          label === "stale sequence" ? 5n : sequence + BigInt(round),
+        expectedGeneration: label === "zero generation" ? 0n : 1n,
+        nonce: label === "wrong nonce" ? 5n : nonce + BigInt(round),
+        expirySlot: label === "expired slot" ? now : now + 1n,
+        expiryTime: label === "expired time" ? now : now + 1n,
+        candidates: Array.from({ length: n }, (_, i) => ({
+          id: label === "equal ids" ? 1 : i + 1,
+          authorityEpoch: 1n,
+          controlEpoch: 1n,
+          shapeEpoch: 1n,
+          depthEpoch: label === "bad epochs" ? 0n : 1n,
+          exactLots:
+            label === "split overflow" && i === 0
+              ? max
+              : exact && (i < 2 || label === "third leg")
+                ? 1n
+                : 0n,
+        })),
+      };
+      const args = {
+        signer,
+        domain,
+        signing,
+        market,
+        marketState: state,
+        risk,
+        layout,
+        margin,
+        record,
+        order,
+        terms,
+        route,
+        revision:
+          label === "stale revision" ? 2n : round === 2 ? 1n : BigInt(round),
+        readonlyWitnesses:
+          label === "extra"
+            ? packed
+              ? [legacy, third.address]
+              : [third.address]
+            : packed && round === 0 && label !== "no witness"
+              ? [legacy]
+              : [],
+        writableWitnesses: packed && label !== "no position" ? [position] : [],
+      };
+      const ix: Instruction = packed
+        ? c.getPlacePackedOrderInstruction({ ...args, id })
+        : c.getPlaceRestingOrderInstruction(args);
+      const signed = await signCanonicalInstructions(
+        {
+          async getLatestBlockhash() {
+            return {
+              blockhash: svm.latestBlockhash(),
+              lastValidBlockHeight: 999999n,
+            };
+          },
+        },
+        payer,
+        [ix],
+        {
+          computeUnitLimit: 1400000,
+          heapSize: 256 * 1024,
+          loadedAccountsDataSizeLimit: 32 * 1024 * 1024,
+        },
+        [signer],
+      );
+      const wire = signed.transaction.serialize();
+      const tx = getTransactionDecoder().decode(wire);
+      const msg = getCompiledTransactionMessageDecoder().decode(
+        tx.messageBytes,
+      );
+      assert(
+        msg.version === 1 &&
+          msg.numInstructions === 1 &&
+          wire.length <= 4096 &&
+          msg.numStaticAccounts <= 64,
+      );
+      const keys = msg.staticAccounts;
+      assert.equal(
+        keys[msg.instructionHeaders[0].programAccountIndex],
+        clearing,
+      );
+      const { instructionData, instructionAccountIndices: indices } =
+        msg.instructionPayloads[0];
+      const {
+        numSignerAccounts: sigs,
+        numReadonlySignerAccounts: ro,
+        numReadonlyNonSignerAccounts: rest,
+      } = msg.header;
+      function images() {
+        return Array.from(indices, (i) => {
+          const k = keys[i],
+            q = svm.getAccount(k);
+          return {
+            key: encode(bytes(k)),
+            owner: encode(bytes(q.exists ? q.programAddress : zero)),
+            writable: i < sigs ? i < sigs - ro : i < keys.length - rest,
+            signer: i < sigs,
+            executable: q.exists && q.executable,
+            lamports: q.exists ? q.lamports.toString() : "0",
+            data: q.exists ? encode(q.data) : "",
+          };
+        });
+      }
+      const before = images();
+      const res = svm.sendTransaction(tx);
+      const failed = res instanceof FailedTransactionMetadata;
+      const meta = failed ? res.meta() : res;
+      const error = failed ? svmInstructionError(res) : null;
+      const events = meta
+        .logs()
+        .filter((l) => l.startsWith("Program data: "))
+        .map((l) => l.slice(14));
+      const post = images();
+      assert.equal(meta.innerInstructions().flat().length, 0);
+      assert.equal(meta.returnData().data().length, 0);
+      assert(meta.logs().includes("Program " + clearing + " invoke [1]"));
+      if (failed) assert.deepEqual(post, before, label);
+      const cu = Number(meta.computeUnitsConsumed());
+      assert(cu > 0 && cu <= 1400000);
+      console.log(
+        JSON.stringify({
+          label,
+          round,
+          packed,
+          legacy: encode(bytes(legacy)),
+          slot: Number(now),
+          time: Number(now),
+          before,
+          ix: encode(instructionData),
+          post,
+          events,
+          error,
+          wire: wire.length,
+          keys: keys.length,
+          cu,
+        }),
+      );
+    }
+  }
+}
