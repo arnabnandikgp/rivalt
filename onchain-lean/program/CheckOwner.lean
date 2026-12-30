@@ -664,7 +664,10 @@ run_cmd do
             `LaneCashLanding,
             `LaneCashMigrationTrace,`LaneCashLiveFinish,`LaneCashLiveMembers,
             `LaneCashLivePair,`LaneCashLiveInput,`LaneCashLiveService,
-            `LaneCashLiveMigration].contains mod do continue
+            `LaneCashLiveMigration,
+            `LaneCashPageNames,`LaneCashPageFrame,`LaneCashPageImages,
+            `LaneCashMigrated,`LaneCashMigration,`LaneCashSettled,
+            `LaneCashThrough,`LaneCashPriorState,`LaneCashChain].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4001,5 +4004,19 @@ run_cmd do
       ``Program.LaneCashLiveInput.start,``Program.LaneCashLiveInput.budget,
       ``Program.LaneCashLiveInput.layoutAt,``Program.LaneCashLiveInput.limit,
       ``Program.LaneCashLiveService.prepare,``Program.LaneCashLiveService.release,
-      ``Program.LaneCashLiveMigration.afterPage,``Program.LaneCashLiveMigration.decision] do
+      ``Program.LaneCashLiveMigration.afterPage,``Program.LaneCashLiveMigration.decision,
+      ``Program.LaneCashPageNames.replace,``Program.LaneCashPageNames.names,
+      ``Program.LaneCashPageNames.lookup,``Program.LaneCashPageNames.migrated,
+      ``Program.LaneCashPageNames.lengths,``Program.LaneCashPageNames.data,
+      ``Program.LaneCashPageFrame.large,``Program.LaneCashPageFrame.unchanged,
+      ``Program.LaneCashPageFrame.fixed,``Program.LaneCashPageFrame.other,
+      ``Program.LaneCashPageImages.untouched,``Program.LaneCashPageImages.selected,
+      ``Program.LaneCashPageImages.result,``Program.LaneCashMigrated.visitedBoth,
+      ``Program.LaneCashMigrated.pages,``Program.LaneCashMigrated.active,
+      ``Program.LaneCashMigrated.idle,``Program.LaneCashMigration.decision,
+      ``Program.LaneCashSettled.append,``Program.LaneCashSettled.clearBefore,
+      ``Program.LaneCashSettled.combine,``Program.LaneCashThrough.decision,
+      ``Program.LaneCashPriorState.cost,``Program.LaneCashPriorState.decision,
+      ``Program.LaneCashPriorState.updated,``Program.LaneCashChain.paid,
+      ``Program.LaneCashChain.initial,``Program.LaneCashChain.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
