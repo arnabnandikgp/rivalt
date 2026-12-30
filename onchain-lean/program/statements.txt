@@ -65517,3 +65517,97 @@ fun s r m reg margin x =>
           UInt64.toNat r + 215 ≤ UInt64.toNat m →
             Venue.Wire.read margin.data 150 4 ≤ 16 →
               Program.MakerExitWrite.Matches s r m reg margin (Program.MakerExitWrite.close r m s)
+structure Program.MakerExitRequest.Env : Type
+number of parameters: 0
+fields:
+  Program.MakerExitRequest.Env.clearing : Venue.CashAccounts.Key
+  Program.MakerExitRequest.Env.address : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key
+constructor:
+  Program.MakerExitRequest.Env.mk (clearing : Venue.CashAccounts.Key)
+    (address : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) : Program.MakerExitRequest.Env
+def Program.MakerExitRequest.idBytes : Venue.CashWire.Raw → List UInt8 :=
+fun a => List.take 4 (List.drop 10 a.data)
+def Program.MakerExitRequest.registrationSeeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun a => [[109, 97, 107, 101, 114], Program.MakerExitRequest.idBytes a, [Venue.CashWire.byte a 9]]
+def Program.MakerExitRequest.marginSeeds : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun signer reg m =>
+  [[109, 97, 114, 103, 105, 110], Venue.Governance.asBytes signer.account.key, Program.MakerExitRequest.idBytes reg,
+    [Venue.CashWire.byte m 9]]
+def Program.MakerExitRequest.bound : Program.MakerExitRequest.Env →
+  Venue.CashWire.Raw → Nat → Venue.Wire.Bytes → List Venue.Wire.Bytes → Bool :=
+fun e a size disc seeds =>
+  a.account.writable && a.account.program == e.clearing && List.length a.data == size && List.take 8 a.data == disc &&
+      e.address seeds == some a.account.key &&
+    Venue.CashWire.byte a 8 == 7
+def Program.MakerExitRequest.marginTag : Venue.Wire.Bytes :=
+[152, 17, 142, 195, 80, 196, 161, 48]
+def Program.MakerExitRequest.authorized : Program.MakerExitRequest.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e o r m =>
+  o.signer &&
+                      Program.MakerExitRequest.bound e r 215 Program.MakerExitRule.tag
+                        (Program.MakerExitRequest.registrationSeeds r) &&
+                    Venue.CashWire.key r 78 == m.account.key &&
+                  Venue.CashWire.key r 46 == o.account.key &&
+                Venue.CashWire.byte r 214 == 1 &&
+              Program.MakerExitRequest.bound e m 1698 Program.MakerExitRequest.marginTag
+                (Program.MakerExitRequest.marginSeeds o r m) &&
+            decide (Venue.Wire.read m.data 150 4 ≤ 16) &&
+          Venue.CashWire.key m 42 == o.account.key &&
+        Venue.CashWire.byte m 79 == 1 &&
+      Venue.CashWire.byte m 82 == 0 &&
+    Venue.CashWire.key m 10 == Venue.CashWire.key r 14
+def Program.MakerExitRequest.execute : Program.MakerExitRequest.Env →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → Option (List Venue.CashWire.Raw) :=
+fun e ix accounts =>
+  match accounts with
+  | [o, r, m] => do
+    guard ((List.take 8 ix == Program.MakerExitRule.selector && Program.MakerExitRequest.authorized e o r m) = true)
+    let __x ← Program.MakerExitRule.retire r m
+    match __x with
+      | (rr, mm) => pure [o, rr, mm]
+  | x => none
+@Program.MakerExitRequest.admission : ∀ {e : Program.MakerExitRequest.Env} {ix : Venue.Wire.Bytes}
+  {o r m rr mm : Venue.CashWire.Raw},
+  Program.MakerExitRequest.execute e ix [o, r, m] = some [o, rr, mm] ↔
+    List.take 8 ix = Program.MakerExitRule.selector ∧
+      Program.MakerExitRequest.authorized e o r m = true ∧ Program.MakerExitRule.retire r m = some (rr, mm)
+@Program.MakerExitRequest.refusal : ∀ {e : Program.MakerExitRequest.Env} {ix : Venue.Wire.Bytes}
+  {o r m : Venue.CashWire.Raw},
+  Program.MakerExitRequest.execute e ix [o, r, m] = none ↔
+    List.take 8 ix ≠ Program.MakerExitRule.selector ∨
+      Program.MakerExitRequest.authorized e o r m = false ∨
+        ¬Program.MakerExitRule.Free m ∨
+          (Venue.CashWire.word m 101).toNat + 1 ≥ 2 ^ 64 ∨ (Venue.CashWire.word r 206).toNat + 1 ≥ 2 ^ 64
+@Program.MakerExitRequest.limits : ∀ {e : Program.MakerExitRequest.Env} {o r m : Venue.CashWire.Raw},
+  Program.MakerExitRequest.authorized e o r m = true →
+    List.length r.data = 215 ∧ List.length m.data = 1698 ∧ Venue.Wire.read m.data 150 4 ≤ 16
+@Program.MakerExitRequest.retired : ∀ {e : Program.MakerExitRequest.Env} {ix : Venue.Wire.Bytes}
+  {o r m rr mm : Venue.CashWire.Raw},
+  Program.MakerExitRequest.execute e ix [o, r, m] = some [o, rr, mm] →
+    Program.MakerExitFields.Closed r m rr mm ∧
+      (∀ (env : Program.MakerExitRequest.Env) (who a : Venue.CashWire.Raw),
+          Program.MakerExitRequest.authorized env who rr a = false) ∧
+        ∀ (env : Program.MakerExitRequest.Env) (who a : Venue.CashWire.Raw),
+          Program.MakerExitRequest.authorized env who a mm = false
+def Program.MakerExitRequest.Output : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      Program.MakerExitRequest.Env →
+        Venue.Wire.Bytes → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.SvmStep Unit → Prop :=
+fun s pr pm e ix o r m x =>
+  match x with
+  | LeanSVM.SvmStep.err c t => Program.MakerExitRequest.execute e ix [o, r, m] = none ∧ (c = 6012 ∨ c = 6010) ∧ t = s
+  | LeanSVM.SvmStep.ok val t =>
+    ∃ rr mm,
+      Program.MakerExitRequest.execute e ix [o, r, m] = some [o, rr, mm] ∧
+        Program.MakerExitFields.Closed r m rr mm ∧ Program.MakerExitWrite.Effects s t pr pm rr mm
+@Program.MakerExitRequest.afterValidation : ∀ {e : Program.MakerExitRequest.Env} {ix : Venue.Wire.Bytes}
+  {o r m : Venue.CashWire.Raw} {s : LeanSVM.SvmState} {pr pm : LeanSVM.Ptr},
+  List.take 8 ix = Program.MakerExitRule.selector →
+    Program.MakerExitRequest.authorized e o r m = true →
+      Program.OwnerImage.BytesAt s pr r.data →
+        Program.OwnerImage.BytesAt s pm m.data →
+          UInt64.toNat pr + 215 ≤ UInt64.toNat pm →
+            Program.MakerExitRequest.Output s pr pm e ix o r m (Program.MakerExitWrite.close pr pm s)

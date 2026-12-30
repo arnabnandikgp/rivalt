@@ -7576,3 +7576,17 @@ import ProgramProofs
 #check @Program.MakerExitWrite.written
 #print Program.MakerExitWrite.Matches
 #check @Program.MakerExitWrite.agrees
+#print Program.MakerExitRequest.Env
+#print Program.MakerExitRequest.idBytes
+#print Program.MakerExitRequest.registrationSeeds
+#print Program.MakerExitRequest.marginSeeds
+#print Program.MakerExitRequest.bound
+#print Program.MakerExitRequest.marginTag
+#print Program.MakerExitRequest.authorized
+#print Program.MakerExitRequest.execute
+#check @Program.MakerExitRequest.admission
+#check @Program.MakerExitRequest.refusal
+#check @Program.MakerExitRequest.limits
+#check @Program.MakerExitRequest.retired
+#print Program.MakerExitRequest.Output
+#check @Program.MakerExitRequest.afterValidation
