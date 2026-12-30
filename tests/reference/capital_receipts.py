@@ -1,5 +1,6 @@
 """Schema-7 capital operations from the initial bank and the address service."""
 from copy import deepcopy
+from hashlib import sha256
 import struct
 
 from ledger import Rejected, require
@@ -364,3 +365,90 @@ def lane_exit(bank):
     for row, image in zip(post, images, strict=True):
         row["data"] = list(image)
     return None, post, events
+
+
+# Schema-7 local maker IDs and upgradeable loader in wire order.
+PRODUCERS = (
+    bytes.fromhex("f390119b4196a80cbfb1886bbf877f1084a794181c510731b3f3e32d026167f9"),
+    bytes.fromhex("f96c49612e8129f55d27d87df7f528cdf3655abec9f1102b5b0b320355cdb835"),
+)
+LOADER = bytes.fromhex("02a8f6914e88a1b0e210153ef763ae2b00c2b93d16c124d2c0537a1004800000")
+
+
+def producer_digest(producer, code):
+    header, data = bytes(producer["data"]), bytes(code["data"])
+    require(bytes(producer["address"]) in PRODUCERS and producer["executable"], 6014)
+    require(bytes(producer["program"]) == bytes(code["program"]) == LOADER, 6014)
+    require(not code["executable"] and header == struct.pack("<I", 2) + bytes(code["address"]), 6014)
+    require(45 < len(data) <= 1 << 20 and data[:4] == struct.pack("<I", 3), 6014)
+    return sha256(data).digest()
+
+
+def register_maker(bank):
+    """Model the two provisional System instructions and final rent check."""
+    ix, rows, calls = bytes(bank["ix"]), bank["accounts"], []
+    keys = [bytes(row["address"]) for row in rows]
+    program = bytes(bank["program"])
+    outputs = deepcopy(rows)
+    derivations = {tuple(map(bytes, a["seeds"][:-1])): (bytes(a["address"]), a["seeds"][-1][0])
+                   for a in bank["pdas"]}
+
+    def read(i, kind, n):
+        data = bytes(rows[i]["data"])
+        require(bytes(rows[i]["program"]) == program, "IllegalOwner")
+        require(len(data) == n and data[:8] == tag("account", kind), "InvalidAccountData")
+        return data
+
+    def verify(i, *seeds):
+        result = derivations.get(seeds)
+        require(result is not None and result[0] == keys[i], "InvalidSeeds")
+        return result[1]
+
+    def create(i, n, *seeds):
+        row = rows[i]
+        assert not row["data"] and not int(row["lamports"]) and bytes(row["program"]) == bytes(32)
+        assert not row["executable"] and keys[8] == bytes(32) and rows[8]["executable"]
+        bump = verify(i, *seeds)
+        require(row["writable"], "PrivilegeEscalation")
+        charge = bank["base"] + bank["rate"] * n
+        payload = struct.pack("<IQQ32s", 0, charge, n, program)
+        calls.append(dict(program=list(keys[8]), accounts=[rows[1]["address"], row["address"]],
+                          data=list(payload)))
+        remaining = int(outputs[1]["lamports"]) - charge
+        require(remaining >= 0, 1)
+        outputs[1]["lamports"] = str(remaining)
+        outputs[i].update(program=bank["program"], lamports=str(charge))
+        return bump
+
+    try:
+        require(len(rows) >= 9, "NotEnoughAccountKeys")
+        assert len(keys) == len(set(keys))
+        require(len(ix) >= 12 and ix[:8] == tag("global", "register_maker"), "InvalidInstructionData")
+        require(rows[0]["signer"] and rows[1]["signer"] and rows[1]["writable"], "MissingRequiredSignature")
+        cfg = read(2, "Protocol", 42)
+        domain = read(3, "Domain", 82)
+        maker_id = ix[8:12]
+        mb = create(4, 1698, b"margin", keys[1], maker_id)
+        rb = create(5, 215, b"maker", maker_id)
+        require(verify(2, b"cfg") == cfg[9], "InvalidSeeds")
+        require(cfg[10:] == keys[0], 2001)
+        require(cfg[8] == 7, 6004)
+        require(verify(3, b"domain", domain[10:12]) == domain[9], "InvalidSeeds")
+        require(domain[8] == 7, 6004)
+        require(len(ix) >= 44, "InvalidInstructionData")
+        require(len(rows) == 9, 6000)
+        require(producer_digest(rows[6], rows[7]) == ix[12:44], 6015)
+        margin = bytearray(1698)
+        margin[:80] = tag("account", "Margin") + bytes([7, mb]) + keys[3] + keys[1] + maker_id + bytes([0, 1])
+        struct.pack_into("<Q", margin, 101, 1)
+        outputs[4]["data"] = list(margin)
+        reg = (tag("account", "MakerRegistration") + bytes([7, rb]) + maker_id +
+               b"".join(keys[i] for i in (3, 1, 4, 6, 7)) + ix[12:44] + struct.pack("<QB", 1, 1))
+        assert len(reg) == 215
+        outputs[5]["data"] = list(reg)
+        remaining = int(outputs[1]["lamports"])
+        require(not remaining or remaining >= bank["base"], "InsufficientFundsForRent")
+    except Rejected as exc:
+        error, = exc.args
+        return ({"Custom": error} if isinstance(error, int) else error), rows, calls
+    return None, outputs, calls

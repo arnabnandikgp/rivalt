@@ -488,3 +488,9 @@ The [replacement](../program/replace.sha256) and [enrollment](../program/enroll.
 ## F067 · Lane exit binary
 
 **Open.** The experimental [lane exit program](../program/lane.sha256) built with the pinned research toolchain. Its 15,648-byte ELF has 1,914 instructions, a 72-byte frame and no heap allocation. Lowering, 69 optimizer steps and program refinement passed. The read-bounds check produced no certificate. The separate kernel run could not show that a buffer access stays clear of the stack cell. Diagnostics reject spill, host and log-field obligations. The [signed comparisons](capital.tsv) cover particular executions. They do not discharge these obligations or qualify this ELF for release.
+
+## F068 · Maker registration
+
+**Source selector corrected. Binary obligations open.** The first local registration message with correct authority and maker A's complete ProgramData committed in Rust and returned `InvalidAccountData` in the experimental entry before the first allocation. Its selector literal had the wrong low bytes. The reviewed [selector](handlers.tsv) is `94fd38ea1f21e10b` in instruction order. The [entry](../program/ProducerEnroll.lean) now loads the corresponding little-endian word. [Both producer suites](../PHASE2.md#maker-registration) matched after the correction.
+
+The pinned compiler rejected the inlined identity comparisons for reuse of the machine state. Splitting those operations into non-inlined helpers preserved the [source statements](../program/ProducerVerified.lean). The resulting [9,144-byte ELF](../program/producer.sha256) has 1,101 instructions, an 88-byte stack frame and no heap allocation. Lowering, 46 optimization steps and refinement passed. The kernel certificate still lacks the stack separation or CPI account buffer evidence required by `renderCursorCertModule`. The read-bound checker also returned no certificate.

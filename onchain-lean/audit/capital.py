@@ -12,11 +12,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXPECTED = HERE / "capital.tsv"
 sys.path.insert(0, str(ROOT / "tests/reference"))
-from capital_receipts import install, lane_exit, publication, retire
+from capital_receipts import PRODUCERS, install, lane_exit, publication, register_maker, retire
 
 
-def replay(rust_dir, artifact, firm, replace, enroll, lane):
-    checks = {"retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication,
+def replay(rust_dir, artifact, firm, replace, enroll, lane, producer):
+    checks = {"register_maker": register_maker, "retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication,
               "publish_binding": install, "enroll_binding": install,
               "retire_maker_lane": lane_exit, "release_flat_maker_capital": lane_exit}
     with (HERE / "handlers.tsv").open() as f:
@@ -27,7 +27,8 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane):
     banks = []
     driver = ["node", "--import", "tsx", "tests/rpc-contract/lean-capital.ts", rust_dir]
     for program, flags in [(artifact, []), (firm, ["--firm"]),
-                           (replace, ["--replace"]), (enroll, ["--enroll"]), (lane, ["--lane"])]:
+                           (replace, ["--replace"]), (enroll, ["--enroll"]), (lane, ["--lane"]),
+                           (producer, ["--producer"])]:
         result = subprocess.run([*driver, program, *flags], cwd=ROOT, text=True,
                                 stdout=subprocess.PIPE, check=True)
         banks.extend(map(json.loads, result.stdout.splitlines()))
@@ -51,7 +52,7 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane):
         if predict is lane_exit:
             error, post, events = predict(args)
             calls = []
-        elif predict is install:
+        elif predict in (install, register_maker):
             error, post, calls = predict(args)
         else:
             error, post = predict(args)
@@ -63,7 +64,7 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane):
                         owners=[a["program"] for a in post], funds=[int(a["lamports"]) for a in post])
         if predict is lane_exit:
             expected["committedEvents"] = events if error is None else []
-        if selectors[selector] == "enroll_binding":
+        if selectors[selector] in ("enroll_binding", "register_maker"):
             expected["calls"] = calls
         if json.loads(row) != expected:
             raise ValueError(f"Lean host mismatch for {label}")
@@ -77,6 +78,17 @@ def replay(rust_dir, artifact, firm, replace, enroll, lane):
             outcomes = {(b["error"] is None, len(b["events"])) for b in group}
             if outcomes != {(True, 1), (True, 2), (True, 3), (False, 0), (False, 1)}:
                 raise ValueError(f"Missing commit or rollback event coverage for {name}")
+        if checks[name] is register_maker:
+            for key in PRODUCERS:
+                records = [b for b in group if len(b["accounts"]) >= 9
+                           and bytes(b["accounts"][6]["address"]) == key]
+                outcomes = {(b["error"] is None, len(b["calls"])) for b in records}
+                if outcomes != {(False, 0), (False, 1), (False, 2), (True, 2)}:
+                    raise ValueError("Missing first or second allocation coverage")
+                full = [b for b in records if len(b["accounts"][7]["data"]) > 8192]
+                if not (any(b["error"] is None for b in full) and
+                        any(b["error"] == {"Custom": 6015} for b in full)):
+                    raise ValueError("Missing full ProgramData comparisons")
         if checks[name] is publication:
             for family in (1, 2):
                 outcomes = {b["error"] is None for b in group if len(b["accounts"]) >= 2
@@ -105,10 +117,12 @@ if __name__ == "__main__":
     parser.add_argument("replace", type=Path)
     parser.add_argument("enroll", type=Path)
     parser.add_argument("lane", type=Path)
+    parser.add_argument("producer", type=Path)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     actual = replay(args.rust_dir.resolve(), args.artifact.resolve(), args.firm.resolve(),
-                    args.replace.resolve(), args.enroll.resolve(), args.lane.resolve())
+                    args.replace.resolve(), args.enroll.resolve(), args.lane.resolve(),
+                    args.producer.resolve())
     if args.write:
         EXPECTED.write_text(actual)
     elif actual != EXPECTED.read_text():

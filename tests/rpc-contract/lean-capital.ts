@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  address,
   getU32Encoder,
   getAddressDecoder,
   getAddressEncoder,
@@ -36,15 +37,19 @@ const firm = process.argv[4] === "--firm";
 const enroll = process.argv[4] === "--enroll";
 const replace = process.argv[4] === "--replace";
 const laneEnd = process.argv[4] === "--lane";
-const binary = laneEnd
-  ? "lane"
-  : enroll
-    ? "enroll"
-    : replace
-      ? "replace"
-      : firm
-        ? "firm"
-        : "exit";
+const register = process.argv[4] === "--producer";
+const needsGov = register || enroll;
+const binary = register
+  ? "producer"
+  : laneEnd
+    ? "lane"
+    : enroll
+      ? "enroll"
+      : replace
+        ? "replace"
+        : firm
+          ? "firm"
+          : "exit";
 const lean = artifact(
   process.argv[3],
   "onchain-lean/program/" + binary + ".sha256",
@@ -82,7 +87,8 @@ type Options = {
   readOnly?: 1 | 2;
   badProgram?: number;
   noGov?: boolean;
-  rent?: "short" | "exact" | "low" | "base";
+  rent?: "short" | "exact" | "low" | "base" | "firstShort" | "firstOnly";
+  producer?: { id: Address; elf: Buffer; linked: Address; data?: Buffer };
 };
 async function compare(
   label: string,
@@ -96,8 +102,30 @@ async function compare(
   function bank(elf: Buffer) {
     const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
     svm.addProgram(program, elf);
-    const rent = svm.minimumBalanceForRentExemption(1750n);
+    if (o.producer) {
+      const { id, elf, linked, data } = o.producer;
+      svm.addProgram(id, elf);
+      if (data) {
+        const info = svm.getAccount(linked);
+        assert(info.exists);
+        const space = BigInt(data.length);
+        svm.setAccount({
+          address: linked,
+          programAddress: o.badProgram === 7 ? key(91) : info.programAddress,
+          executable: false,
+          space,
+          data,
+          lamports: lamports(svm.minimumBalanceForRentExemption(space)),
+        });
+      }
+    }
+    const marginRent = svm.minimumBalanceForRentExemption(1698n);
+    const rent = register
+      ? marginRent + svm.minimumBalanceForRentExemption(215n)
+      : svm.minimumBalanceForRentExemption(1750n);
     const balances = {
+      firstShort: marginRent - 1n,
+      firstOnly: marginRent,
       short: rent - 1n,
       exact: rent,
       low: rent + 1n,
@@ -108,7 +136,7 @@ async function compare(
       actor.address,
       lamports(o.rent ? balances[o.rent] : 1000000000n),
     );
-    for (const a of enroll ? [payer, other] : [payer])
+    for (const a of needsGov ? [payer, other] : [payer])
       fundLocalWallet(svm, a.address, lamports(1000000000n));
     if (now) {
       const clock = svm.getClock();
@@ -144,8 +172,8 @@ async function compare(
     [ix],
     budget,
     [
-      ...(enroll && !o.noGov && o.count !== 0 ? [other] : []),
-      ...(o.noSign || (o.count ?? 7) < (enroll ? 2 : 1) ? [] : [actor]),
+      ...(needsGov && !o.noGov && o.count !== 0 ? [other] : []),
+      ...(o.noSign || (o.count ?? 7) < (needsGov ? 2 : 1) ? [] : [actor]),
     ],
   );
   const wire = signed.transaction.serialize();
@@ -217,7 +245,7 @@ async function compare(
       });
     const cu = Number(meta.computeUnitsConsumed());
     assert(cu > 0 && cu <= budget.computeUnitLimit);
-    if (!enroll) assert.equal(calls.length, 0, label);
+    if (!needsGov) assert.equal(calls.length, 0, label);
     const events = meta
       .logs()
       .filter((x) => x.startsWith("Program data: "))
@@ -257,7 +285,182 @@ async function compare(
   );
 }
 
-if (laneEnd) {
+if (register) {
+  const ids = [
+    address("HPmVAw5Yf9ocWzBV3ZSb6Zcw3356yPT85MGLaCcSdteU"),
+    address("HneHb65qozCRW8rNBC9QL8L4mDDH1GThgbLsH3pDYYwe"),
+  ];
+  type Registration = Options & {
+    len?: number;
+    id?: number;
+    readOnlyAt?: number;
+    flip?: [number, number];
+    wrong?: number;
+    wrongDigest?: boolean;
+    real?: boolean;
+    tag?: number;
+    size?: number;
+    governance?: Address;
+  };
+  const cases: [string, Registration][] = [
+    ["full loader account", { real: true }],
+    ["minimum", { size: 46 }],
+    ["zero id", { id: 0 }],
+    ["maximum id", { id: 4294967295 }],
+    ["incorrect digest", { wrongDigest: true }],
+    ["incorrect full digest", { real: true, wrongDigest: true }],
+    ["wrong linked key", { wrong: 7 }],
+    ["wrong loader", { badProgram: 7 }],
+    ["short loader data", { size: 45 }],
+    ["unrecognized tag", { tag: 2 }],
+    ["unsigned governance", { noGov: true }],
+    ["unsigned payer", { noSign: true }],
+    ["other governance", { governance: owner.address }],
+    ["payload suffix", { len: 68 }],
+    ...Array.from({ length: 9 }, (_, count): [string, Registration] => [
+      "count " + count,
+      { count },
+    ]),
+    ["surplus", { count: 10 }],
+  ];
+  for (const rent of [
+    "firstShort",
+    "firstOnly",
+    "short",
+    "exact",
+    "low",
+    "base",
+  ] as const)
+    cases.push(["rent " + rent, { rent }]);
+  for (const readOnlyAt of [1, 4, 5])
+    cases.push(["read only " + readOnlyAt, { readOnlyAt }]);
+  for (const i of [2, 3]) {
+    cases.push(["owner " + i, { badProgram: i }]);
+    for (const off of [0, 8, 9, 10])
+      cases.push(["byte " + i + " " + off, { flip: [i, off] }]);
+  }
+  for (const wrong of [4, 5]) cases.push(["destination " + wrong, { wrong }]);
+  for (const len of [8, 11, 12, 13, 32, 43, 44, 45])
+    cases.push(["width " + len, { len }]);
+  for (const [i, producer] of ids.entries()) {
+    const name = i === 0 ? "maker-a" : "maker-b";
+    const elf = artifact(
+      join(process.argv[2], name + ".so"),
+      "onchain-lean/pilots/rust.sha256",
+      name,
+    );
+    const original = new LiteSVM();
+    original.addProgram(producer, elf);
+    const header = original.getAccount(producer);
+    assert(header.exists);
+    const linked = getAddressDecoder().decode(header.data.subarray(4, 36));
+    const code = original.getAccount(linked);
+    assert(code.exists);
+    for (const [test, t] of cases) {
+      const id = t.id ?? 7;
+      const rawId = Uint8Array.from(getU32Encoder().encode(id));
+      const pdas: { seeds: number[][]; address: number[] }[] = [];
+      async function derive(label: string, ...parts: Uint8Array[]) {
+        const seeds = [Buffer.from(label), ...parts];
+        const pair = await getProgramDerivedAddress({
+          programAddress: program,
+          seeds,
+        });
+        pdas.push({
+          seeds: [...seeds.map((x) => [...x]), [pair[1]]],
+          address: bytes(pair[0]),
+        });
+        return pair;
+      }
+      const [protocol, cb] = await derive("cfg"),
+        [d, db] = await derive("domain", Uint8Array.of(3, 0)),
+        [margin] = await derive(
+          "margin",
+          Uint8Array.from(bytes(owner.address)),
+          rawId,
+        ),
+        [registration] = await derive("maker", rawId);
+      const cfg = Buffer.from(
+        c.getProtocolEncoder().encode({
+          version: 7,
+          bump: cb,
+          governance: t.governance ?? other.address,
+        }),
+      );
+      const dom = Buffer.from(
+        c.getDomainEncoder().encode({
+          version: 7,
+          bump: db,
+          id: 3,
+          mint: key(24),
+          vault: key(26),
+          vaultBump: 21,
+          signerBump: 19,
+          nextMarket: 4,
+        }),
+      );
+      const data = Buffer.from(
+        t.real ? code.data : code.data.subarray(0, t.size ?? 96),
+      );
+      if (t.tag !== undefined) data[0] = t.tag;
+      const approvedHash = createHash("sha256").update(data).digest();
+      if (t.wrongDigest) approvedHash[31] ^= 1;
+      const action = c.getRegisterMakerInstruction({
+        governance: other,
+        owner,
+        protocol,
+        domain: d,
+        margin,
+        registration,
+        producer,
+        programData: linked,
+        id,
+        approvedHash,
+      });
+      const accounts: NonNullable<Instruction["accounts"]>[number][] = [
+        ...action.accounts,
+      ];
+      if (t.noGov) accounts[0] = { address: other.address, role: 0 };
+      if (t.noSign) accounts[1] = { address: owner.address, role: 1 };
+      if (t.wrong !== undefined)
+        accounts[t.wrong] = {
+          address: key(32 + t.wrong),
+          role: accounts[t.wrong].role,
+        };
+      if (t.readOnlyAt !== undefined)
+        accounts[t.readOnlyAt] = {
+          address: accounts[t.readOnlyAt].address,
+          role: t.readOnlyAt === 1 ? 2 : 0,
+        };
+      if (t.count === 10) accounts.push({ address: key(42), role: 0 });
+      if (t.flip) (t.flip[0] === 2 ? cfg : dom)[t.flip[1]] ^= 1;
+      const ix: Instruction = {
+        programAddress: program,
+        accounts: accounts.slice(0, t.count ?? 9),
+        data: resize(action.data, t.len ?? action.data.length),
+      };
+      await compare(
+        "producer " + name + " " + test,
+        owner,
+        ix,
+        {
+          ...t,
+          producer: {
+            id: producer,
+            elf,
+            linked,
+            data: t.real ? undefined : data,
+          },
+        },
+        [
+          [2, protocol, cfg],
+          [3, d, dom],
+        ],
+        pdas,
+      );
+    }
+  }
+} else if (laneEnd) {
   const id = Uint8Array.of(7, 0, 0, 0),
     market = Uint8Array.of(2, 0, 0, 0),
     shard = new Uint8Array(2),

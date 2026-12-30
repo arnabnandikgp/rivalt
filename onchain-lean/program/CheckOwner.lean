@@ -557,7 +557,8 @@ run_cmd do
             `LaneEndAliases,`LaneEndProjected,
             `ProducerCode,`ProducerRule,`ProducerMembers,
             `ProducerFormat,`ProducerSlice,`ProducerResponse,
-            `ProducerVerified,`ProducerBank].contains mod do continue
+            `ProducerVerified,`ProducerBank,
+            `ProducerEnroll,`ProducerRegistration,`ProducerRegistrationEffect].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3344,5 +3345,7 @@ run_cmd do
       ``Program.ProducerVerified.refused,``Program.ProducerVerified.successFrame,
       ``Program.ProducerVerified.failureFrame,``Program.ProducerBank.field,
       ``Program.ProducerBank.view,``Program.ProducerBank.signed,
-      ``Program.ProducerBank.stored,``Program.ProducerBank.input] do
+      ``Program.ProducerBank.stored,``Program.ProducerBank.input,
+      ``Program.ProducerRegistrationEffect.lengths,``Program.ProducerRegistrationEffect.charge,
+      ``Program.ProducerRegistrationEffect.outputs] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

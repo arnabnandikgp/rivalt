@@ -165,3 +165,4 @@ import LaneEndOutcome
 import LaneEndSigned
 import LaneEndProjected
 import ProducerBank
+import ProducerRegistrationEffect

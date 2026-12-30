@@ -5,6 +5,7 @@ import FirmRule
 import MakerManageRule
 import FirmWriteRule
 import LaneEndHost
+import ProducerRegistration
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -64,6 +65,19 @@ def fixture (b : Bank) : Except String Json := do
     let some [bump] := hit.seeds.getLast? | none
     return (asKey hit.address,bump)
   let rt : FirmRule.Env := ⟨asKey b.program,service,UInt64.ofNat slot,UInt64.ofNat (BitVec.ofInt 64 time).toNat⟩
+  if b.ix.take 8 == ProducerRegistration.selector then
+    unless b.rate > 0 && b.base == 128*b.rate do throw "unsupported local rent"
+    let ctx : FirmWriteRule.Runtime := ⟨rt,find,b.rate⟩
+    let act := ProducerRegistration.run ctx b.ix orig funds
+    let (out,balances) := act.getD (orig,funds)
+    let calls := (ProducerRegistration.attempts ctx b.ix orig funds).map fun (dst,space) =>
+      Json.mkObj [("program",toJson (List.replicate 32 (0 : UInt8))),
+        ("accounts",toJson ([1,dst].map fun i : Nat => (b.accounts[i]?.map Image.address).getD [])),
+        ("data",toJson (Wire.encode 4 0 ++ Wire.encode 8 (ProducerRegistration.rent ctx space) ++
+          Wire.encode 8 space ++ b.program))]
+    return Json.mkObj [("accepted",toJson act.isSome),("post",toJson (out.map (·.data))),
+      ("events",toJson ([] : List Bytes)),("funds",toJson balances),("calls",toJson calls),
+      ("owners",toJson (out.map (Governance.asBytes ·.account.program)))]
   if b.ix.take 8 == LaneEndWire.selector true || b.ix.take 8 == LaneEndWire.selector false then
     let resolve := fun seeds => (find seeds).map Prod.fst
     let act := LaneEndHost.run rt resolve b.ix orig

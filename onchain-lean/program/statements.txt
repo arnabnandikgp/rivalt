@@ -77188,3 +77188,247 @@ constructor:
                 Program.ProducerSlice.Space t →
                   Program.ProducerVerified.Input t (LeanSVM.Verify.accPtr p xs i) (LeanSVM.Verify.accPtr p xs j)
                     expected (Program.BankTable.record s p xs i) (Program.BankTable.record s p xs j) k
+def Program.ProducerEnroll.fresh : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst sys => do
+  LeanSVM.requireNonDup dst
+  LeanSVM.requireNonDup sys
+  LeanSVM.CPI.checkSystemProg sys
+  let __do_lift ← LeanSVM.AccountView.isExecutable sys
+  Program.Owner.check __do_lift
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr dst) (LeanSVM.AccountView.keyPtr sys)
+  let __do_lift ← LeanSVM.AccountView.lamports dst
+  Program.Owner.check (__do_lift == 0)
+  let __do_lift ← LeanSVM.AccountView.dataLen dst
+  Program.Owner.check (__do_lift == 0)
+  let __do_lift ← LeanSVM.AccountView.isExecutable dst
+  Program.Owner.check !__do_lift
+def Program.ProducerEnroll.newMargin : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun payer dst sys pid ix => do
+  Program.ProducerEnroll.fresh dst sys
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 121398986170733
+  Program.Owner.seed buf 0 (buf + 145) 6
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr payer) 32
+  Program.Owner.seed buf 32 (ix + 8) 4
+  let b ← Program.MakerInit.derive dst pid buf 3
+  Program.Create.invoke payer dst sys pid 1698 buf
+  pure b
+def Program.ProducerEnroll.newRegistration : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM UInt8 :=
+fun payer dst sys pid ix => do
+  Program.ProducerEnroll.fresh dst sys
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU64 buf 145 491327807853
+  Program.Owner.seed buf 0 (buf + 145) 5
+  Program.Owner.seed buf 16 (ix + 8) 4
+  let b ← Program.MakerInit.derive dst pid buf 2
+  Program.Create.invoke payer dst sys pid 215 buf
+  pure b
+def Program.ProducerEnroll.domain : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc pid =>
+  have d := LeanSVM.AccountView.dataPtr acc;
+  do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 121398885183332
+  Program.Owner.seed buf 0 (buf + 48) 6
+  Program.Owner.seed buf 16 (d + 10) 2
+  Program.Owner.seed buf 32 (d + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 3 pid (buf + 56)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr acc) LeanSVM.Err.invalidSeeds
+  let __do_lift ← LeanSVM.loadU8 d 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+def Program.ProducerEnroll.writeMargin : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → UInt8 → LeanSVM.SolanaM Unit :=
+fun dst dom owner ix b => do
+  Program.Create.init dst 3504297836228252056 b
+  have out : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr dst
+  LeanSVM.memcpy (out + 10) (LeanSVM.AccountView.keyPtr dom) 32
+  LeanSVM.memcpy (out + 42) (LeanSVM.AccountView.keyPtr owner) 32
+  LeanSVM.memcpy (out + 74) (ix + 8) 4
+  LeanSVM.storeU8 out 79 1
+  LeanSVM.storeU64 out 101 1
+def Program.ProducerEnroll.writeRegistration : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun dst margin producer code ix =>
+  have out := LeanSVM.AccountView.dataPtr dst;
+  do
+  LeanSVM.memcpy (out + 10) (ix + 8) 4
+  LeanSVM.memcpy (out + 14) (LeanSVM.AccountView.dataPtr margin + 10) 64
+  LeanSVM.memcpy (out + 78) (LeanSVM.AccountView.keyPtr margin) 32
+  LeanSVM.memcpy (out + 110) (LeanSVM.AccountView.keyPtr producer) 32
+  LeanSVM.memcpy (out + 142) (LeanSVM.AccountView.keyPtr code) 32
+  LeanSVM.memcpy (out + 174) (ix + 12) 32
+  LeanSVM.storeU64 out 206 1
+  LeanSVM.storeU8 out 214 1
+def Program.ProducerEnroll.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let __x ← LeanSVM.Input.parse9 input
+  match __x with
+    | (gov, owner, cfg, dom, margin, reg, producer, code, sys, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 12)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 856001825134411156)
+      LeanSVM.requireSigner gov
+      LeanSVM.requireSigner owner
+      LeanSVM.requireWritable owner LeanSVM.Err.missingRequiredSignature
+      Program.FirmPublish.header cfg pid 42 2919256642952701741
+      Program.FirmPublish.header dom pid 82 1977970369459896231
+      let mb ← Program.ProducerEnroll.newMargin owner margin sys pid ix.ptr
+      let rb ← Program.ProducerEnroll.newRegistration owner reg sys pid ix.ptr
+      Program.FirmEnroll.protocol gov cfg pid
+      Program.ProducerEnroll.domain dom pid
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 44)) LeanSVM.Err.invalidInstructionData
+      LeanSVM.SolanaM.require (count == 9) 6000
+      LeanSVM.requireNonDup producer
+      LeanSVM.requireNonDup code
+      Program.ProducerCode.verify producer code (ix.ptr + 12)
+      Program.ProducerEnroll.writeMargin margin dom owner ix.ptr mb
+      Program.Create.init reg 4759695434416047335 rb
+      Program.ProducerEnroll.writeRegistration reg margin producer code ix.ptr
+def Program.ProducerRegistration.selector : Venue.Wire.Bytes :=
+[148, 253, 56, 234, 31, 33, 225, 11]
+def Program.ProducerRegistration.marginSeeds : Venue.CashWire.Raw → Venue.Wire.Bytes → List (List UInt8) :=
+fun o ix => [[109, 97, 114, 103, 105, 110], Venue.Governance.asBytes o.account.key, Program.MakerInitRule.part ix 8 4]
+def Program.ProducerRegistration.registrationSeeds : Venue.Wire.Bytes → List (List UInt8) :=
+fun ix => [[109, 97, 107, 101, 114], Program.MakerInitRule.part ix 8 4]
+def Program.ProducerRegistration.rent : Program.FirmWriteRule.Runtime → Nat → Nat :=
+fun rt n => (n + 128) * rt.rate
+def Program.ProducerRegistration.cost : Program.FirmWriteRule.Runtime → Nat :=
+fun rt => Program.ProducerRegistration.rent rt 1698 + Program.ProducerRegistration.rent rt 215
+def Program.ProducerRegistration.marginData : Venue.CashWire.Raw →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → UInt8 → Venue.Wire.Bytes :=
+fun dom o ix mb =>
+  Program.MakerExitRequest.marginTag ++ [7, mb] ++ Venue.Governance.asBytes dom.account.key ++
+              Venue.Governance.asBytes o.account.key ++
+            Program.MakerInitRule.part ix 8 4 ++
+          [0, 1] ++
+        List.replicate 21 0 ++
+      Venue.Wire.encode 8 1 ++
+    List.replicate 1589 0
+def Program.ProducerRegistration.registrationData : Venue.CashWire.Raw →
+  Venue.CashWire.Raw →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.Wire.Bytes → UInt8 → Venue.Wire.Bytes :=
+fun dom o margin producer code ix rb =>
+  Program.MakerExitRule.tag ++ [7, rb] ++ Program.MakerInitRule.part ix 8 4 ++
+                  Venue.Governance.asBytes dom.account.key ++
+                Venue.Governance.asBytes o.account.key ++
+              Venue.Governance.asBytes margin.account.key ++
+            Venue.Governance.asBytes producer.account.key ++
+          Venue.Governance.asBytes code.account.key ++
+        Program.MakerInitRule.part ix 12 32 ++
+      Venue.Wire.encode 8 1 ++
+    [1]
+def Program.ProducerRegistration.allocated : Program.FirmWriteRule.Runtime →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → Venue.CashWire.Raw :=
+fun rt a data =>
+  {
+    account :=
+      have __src := a.account;
+      { key := __src.key, program := rt.env.clearing, writable := __src.writable },
+    signer := a.signer, executable := a.executable, data := data }
+def Program.ProducerRegistration.firstCall : Program.FirmWriteRule.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → Option UInt8 :=
+fun rt ix accounts funds =>
+  match accounts with
+  | gov :: o :: cfg :: dom :: m :: head :: head_1 :: head_2 :: sys :: tail =>
+    match funds with
+    | head :: head_3 :: head_4 :: head_5 :: 0 :: head_6 :: head_7 :: head_8 :: head_9 :: tail => do
+      guard
+          ((List.take 8 ix == Program.ProducerRegistration.selector && decide (12 ≤ List.length ix) && gov.signer &&
+                          o.signer &&
+                        o.account.writable &&
+                      Program.FirmWriteRule.record rt.env cfg 42 Program.FirmWriteRule.cfgTag &&
+                    Program.FirmWriteRule.record rt.env dom 82 Program.LaneEndWire.domainTag &&
+                  Program.MakerInitRule.fresh m &&
+                sys.account.key == 0 &&
+              sys.executable) =
+            true)
+      let __x ← rt.find (Program.ProducerRegistration.marginSeeds o ix)
+      match __x with
+        | (dst, bump) => do
+          guard ((dst == m.account.key) = true)
+          pure bump
+    | x => none
+  | x => none
+def Program.ProducerRegistration.bothCalls : Program.FirmWriteRule.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → Option (UInt8 × UInt8) :=
+fun rt ix accounts funds => do
+  let mb ← Program.ProducerRegistration.firstCall rt ix accounts funds
+  match accounts with
+    | head :: head_1 :: head_2 :: head_3 :: head_4 :: reg :: tail =>
+      match funds with
+      | head :: balance :: head_5 :: head_6 :: head_7 :: 0 :: tail => do
+        guard ((decide (Program.ProducerRegistration.rent rt 1698 ≤ balance) && Program.MakerInitRule.fresh reg) = true)
+        let __x ← rt.find (Program.ProducerRegistration.registrationSeeds ix)
+        match __x with
+          | (dst, rb) => do
+            guard ((dst == reg.account.key) = true)
+            pure (mb, rb)
+      | x => none
+    | x => none
+def Program.ProducerRegistration.attempts : Program.FirmWriteRule.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → List (Nat × Nat) :=
+fun rt ix accounts funds =>
+  if (Program.ProducerRegistration.bothCalls rt ix accounts funds).isSome = true then [(4, 1698), (5, 215)]
+  else if (Program.ProducerRegistration.firstCall rt ix accounts funds).isSome = true then [(4, 1698)] else []
+def Program.ProducerRegistration.domain : Program.FirmWriteRule.Runtime → Venue.CashWire.Raw → Bool :=
+fun rt dom =>
+  rt.env.address
+        [[100, 111, 109, 97, 105, 110], Program.MakerInitRule.part dom.data 10 2, [Venue.CashWire.byte dom 9]] ==
+      some dom.account.key &&
+    Venue.CashWire.byte dom 8 == 7
+def Program.ProducerRegistration.funded : Program.FirmWriteRule.Runtime → Nat → Bool :=
+fun rt balance =>
+  decide
+    (Program.ProducerRegistration.cost rt ≤ balance ∧
+      (balance = Program.ProducerRegistration.cost rt ∨
+        Program.ProducerRegistration.cost rt + Program.ProducerRegistration.rent rt 0 ≤ balance))
+def Program.ProducerRegistration.run : Program.FirmWriteRule.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → Option (List Venue.CashWire.Raw × List Nat) :=
+fun rt ix accounts funds =>
+  match accounts with
+  | [gov, o, cfg, dom, m, r, producer, code, sys] =>
+    match funds with
+    | [g, balance, c, d, 0, 0, p, z, s] => do
+      let __x ← Program.ProducerRegistration.bothCalls rt ix accounts funds
+      match __x with
+        | (mb, rb) => do
+          guard
+              ((decide (44 ≤ List.length ix) && Program.FirmWriteRule.permission rt.env gov cfg &&
+                      Program.ProducerRegistration.domain rt dom &&
+                    Program.ProducerRegistration.funded rt balance &&
+                  (Program.ProducerRule.check producer code (Program.FundReportInput.key32 ix 12)).isNone) =
+                true)
+          have margin : Venue.CashWire.Raw :=
+            Program.ProducerRegistration.allocated rt m (Program.ProducerRegistration.marginData dom o ix mb)
+          have reg : Venue.CashWire.Raw :=
+            Program.ProducerRegistration.allocated rt r
+              (Program.ProducerRegistration.registrationData dom o m producer code ix rb)
+          pure
+              ([gov, o, cfg, dom, margin, reg, producer, code, sys],
+                [g, balance - Program.ProducerRegistration.cost rt, c, d, Program.ProducerRegistration.rent rt 1698,
+                  Program.ProducerRegistration.rent rt 215, p, z, s])
+    | x => none
+  | x => none
+@Program.ProducerRegistrationEffect.lengths : ∀ {ix : Venue.Wire.Bytes},
+  44 ≤ List.length ix →
+    ∀ (o d m p z : Venue.CashWire.Raw) (mb rb : UInt8),
+      List.length (Program.ProducerRegistration.marginData d o ix mb) = 1698 ∧
+        List.length (Program.ProducerRegistration.registrationData d o m p z ix rb) = 215
+@Program.ProducerRegistrationEffect.charge : ∀ {rt : Program.FirmWriteRule.Runtime} {n : Nat},
+  Program.ProducerRegistration.funded rt n = true →
+    n - Program.ProducerRegistration.cost rt + Program.ProducerRegistration.rent rt 1698 +
+          Program.ProducerRegistration.rent rt 215 =
+        n ∧
+      (n - Program.ProducerRegistration.cost rt = 0 ∨
+        Program.ProducerRegistration.rent rt 0 ≤ n - Program.ProducerRegistration.cost rt)
+@Program.ProducerRegistrationEffect.outputs : ∀ {rt : Program.FirmWriteRule.Runtime} {ix : Venue.Wire.Bytes}
+  {accounts post : List Venue.CashWire.Raw} {funds after : List Nat},
+  Program.ProducerRegistration.run rt ix accounts funds = some (post, after) →
+    Program.ProducerRegistration.attempts rt ix accounts funds = [(4, 1698), (5, 215)] ∧
+      funds.sum = after.sum ∧
+        after.length = 9 ∧
+          post.length = 9 ∧ List.map (fun x => x.account.key) post = List.map (fun x => x.account.key) accounts
