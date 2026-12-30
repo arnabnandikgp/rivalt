@@ -490,7 +490,11 @@ run_cmd do
             `MakerManageController,`MakerManageRoute,`MakerManageBank,
             `MakerManageAccess,`MakerManageInput,`MakerManageReadback,
             `MakerManageOutcome,`MakerManageComplete,
-            `FirmSurface,`FirmInterval,`FirmCached].contains mod do continue
+            `FirmSurface,`FirmInterval,`FirmCached,
+            `FirmInstall,`FirmPublish,`FirmEnroll,
+            `FirmDecode,`FirmReplace,`FirmWriteRule,
+            `FirmSuffix,`FirmImage,`FirmInstalled,
+            `FirmTransitions].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -2935,5 +2939,14 @@ run_cmd do
       ``Program.FirmSurface.finite,``Program.FirmInterval.marginal,
       ``Program.FirmInterval.parts,``Program.FirmInterval.tight,
       ``Program.FirmInterval.endpoints,``Program.FirmInterval.possible,
-      ``Program.FirmCached.test,``Program.FirmCached.committed] do
+      ``Program.FirmCached.test,``Program.FirmCached.committed,
+      ``Program.FirmDecode.lengths,``Program.FirmDecode.fit,
+      ``Program.FirmDecode.decision,``Program.FirmDecode.lengthsFit,
+      ``Program.FirmReplace.decision,``Program.FirmReplace.safe,
+      ``Program.FirmReplace.sizePayload,``Program.FirmSuffix.readEq,
+      ``Program.FirmSuffix.sideEq,``Program.FirmSuffix.decoded,
+      ``Program.FirmSuffix.stored,``Program.FirmImage.step,
+      ``Program.FirmImage.fields,``Program.FirmInstalled.number,
+      ``Program.FirmInstalled.installed,``Program.FirmTransitions.published,
+      ``Program.FirmTransitions.newSize,``Program.FirmTransitions.enrolled] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

@@ -14,7 +14,7 @@ export function svmInstructionError(outcome: {err(): unknown}): unknown {
     assert.equal(typeof error.code, 'number', 'Expected exact custom instruction code');
     return {Custom: error.code};
   }
-  const names: Record<number, string> = {2:'InvalidInstructionData',3:'InvalidAccountData',7:'MissingRequiredSignature',15:'ReadonlyDataModified',19:'NotEnoughAccountKeys',22:'AccountBorrowFailed',34:'InvalidSeeds',47:'IllegalOwner'};
+  const names: Record<number, string> = {2:'InvalidInstructionData',3:'InvalidAccountData',7:'MissingRequiredSignature',15:'ReadonlyDataModified',19:'NotEnoughAccountKeys',22:'AccountBorrowFailed',34:'InvalidSeeds',37:'PrivilegeEscalation',47:'IllegalOwner'};
   assert(error in names, `Unclassified LiteSVM fieldless instruction error ${error}`);
   return names[error];
 }

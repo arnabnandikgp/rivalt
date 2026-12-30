@@ -12,11 +12,12 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXPECTED = HERE / "capital.tsv"
 sys.path.insert(0, str(ROOT / "tests/reference"))
-from capital_receipts import publication, retire
+from capital_receipts import install, publication, retire
 
 
-def replay(rust_dir, artifact, firm):
-    checks = {"retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication}
+def replay(rust_dir, artifact, firm, replace, enroll):
+    checks = {"retire_maker": retire, "revoke_binding": publication, "reprice_binding": publication,
+              "publish_binding": install, "enroll_binding": install}
     with (HERE / "handlers.tsv").open() as f:
         selectors = {r["selector"]: r["instruction"] for r in csv.DictReader(f, delimiter="\t")
                      if r["program"] == "clearing" and r["instruction"] in checks}
@@ -24,7 +25,8 @@ def replay(rust_dir, artifact, firm):
         raise ValueError("capital selectors missing")
     banks = []
     driver = ["node", "--import", "tsx", "tests/rpc-contract/lean-capital.ts", rust_dir]
-    for program, flags in [(artifact, []), (firm, ["--firm"])]:
+    for program, flags in [(artifact, []), (firm, ["--firm"]),
+                           (replace, ["--replace"]), (enroll, ["--enroll"])]:
         result = subprocess.run([*driver, program, *flags], cwd=ROOT, text=True,
                                 stdout=subprocess.PIPE, check=True)
         banks.extend(map(json.loads, result.stdout.splitlines()))
@@ -43,11 +45,18 @@ def replay(rust_dir, artifact, firm):
             raise ValueError(f"Wrong selector or repeated case {label}")
         seen.add(label)
         groups[selector].append(bank)
-        error, post = checks[selectors[selector]](args)
-        if error != bank["error"] or post != bank["post"]:
+        predict = checks[selectors[selector]]
+        if predict is install:
+            error, post, calls = predict(args)
+        else:
+            error, post = predict(args)
+            calls = []
+        if error != bank["error"] or post != bank["post"] or calls != bank["calls"]:
             raise ValueError(f"Independent receipt mismatch for {label}")
         expected = dict(accepted=error is None, post=[a["data"] for a in post], events=[],
                         owners=[a["program"] for a in post], funds=[int(a["lamports"]) for a in post])
+        if selectors[selector] == "enroll_binding":
+            expected["calls"] = calls
         if json.loads(row) != expected:
             raise ValueError(f"Lean host mismatch for {label}")
     rows = ["instruction\tselector\tcommits\trefusals\tsecond_bank\tmax_lean_cu\tmax_rust_cu\tmax_bytes\tmax_keys"]
@@ -62,6 +71,15 @@ def replay(rust_dir, artifact, firm):
                             and b["accounts"][1]["data"][187:188] == [family]}
                 if outcomes != {True, False}:
                     raise ValueError(f"Missing family {family} outcomes for {name}")
+        if checks[name] is install:
+            offset = 64 if name == "enroll_binding" else 72
+            for family in (1, 2):
+                outcomes = {(b["error"] is None, bool(b["calls"])) for b in group
+                            if b["ix"][offset:offset+1] == [family]}
+                required = {(False, False), (True, False)} if offset == 72 else {
+                    (False, False), (True, True), (False, True)}
+                if outcomes != required:
+                    raise ValueError(f"Missing install family {family} outcomes for {name}")
         peaks = [max(b[k] for b in group) for k in ("lean", "rust", "size", "keys")]
         rows.append("\t".join(map(str, (name, selector, commits, len(group)-commits, len(group), *peaks))))
     return "\n".join(rows) + "\n"
@@ -72,9 +90,12 @@ if __name__ == "__main__":
     parser.add_argument("rust_dir", type=Path)
     parser.add_argument("artifact", type=Path)
     parser.add_argument("firm", type=Path)
+    parser.add_argument("replace", type=Path)
+    parser.add_argument("enroll", type=Path)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
-    actual = replay(args.rust_dir.resolve(), args.artifact.resolve(), args.firm.resolve())
+    actual = replay(args.rust_dir.resolve(), args.artifact.resolve(), args.firm.resolve(),
+                    args.replace.resolve(), args.enroll.resolve())
     if args.write:
         EXPECTED.write_text(actual)
     elif actual != EXPECTED.read_text():

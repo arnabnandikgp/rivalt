@@ -67676,3 +67676,638 @@ fun book t =>
             Program.FirmInterval.Safe t (Venue.CashWire.word (Program.MakerWire.row post p xs 1) 130).toNat ∧
               List.drop 187 (Program.MakerWire.row post p xs 1).data =
                 List.drop 187 (Program.MakerWire.row s p xs 1).data
+def Program.FirmInstall.segment : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun base count index previous family =>
+  if count ≤ index then pure previous
+  else
+    have p := base + 12 * index;
+    have __do_jp := fun first => do
+      let __do_lift ← LeanSVM.loadU32 p
+      have stop : UInt64 := __do_lift.toUInt64
+      let __do_lift ← LeanSVM.loadU32 p 4
+      have offset : UInt64 := __do_lift.toUInt64
+      let __do_lift ← LeanSVM.loadU32 p 8
+      have slope : UInt64 := __do_lift.toUInt64
+      LeanSVM.SolanaM.require
+          (decide (first.toUInt64 < stop) && decide (stop ≤ 100000000) && decide (previous ≤ offset) &&
+            (family != 1 || slope == 0))
+          6014
+      pure (offset + slope * (stop - first.toUInt64 - 1));
+    if (index == 0) = true then do
+      let first ← pure 0
+      __do_jp first
+    else do
+      let first ← LeanSVM.loadU32 (p - 12)
+      __do_jp first
+def Program.FirmInstall.block : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun base count start previous family => do
+  let v1 ← Program.FirmInstall.segment base count (start + 0) previous family
+  let v2 ← Program.FirmInstall.segment base count (start + 1) v1 family
+  let v3 ← Program.FirmInstall.segment base count (start + 2) v2 family
+  let v4 ← Program.FirmInstall.segment base count (start + 3) v3 family
+  let v5 ← Program.FirmInstall.segment base count (start + 4) v4 family
+  let v6 ← Program.FirmInstall.segment base count (start + 5) v5 family
+  let v7 ← Program.FirmInstall.segment base count (start + 6) v6 family
+  Program.FirmInstall.segment base count (start + 7) v7 family
+def Program.FirmInstall.scan : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun base count start previous family => do
+  let v1 ← Program.FirmInstall.block base count (start + 0) previous family
+  let v2 ← Program.FirmInstall.block base count (start + 8) v1 family
+  let v3 ← Program.FirmInstall.block base count (start + 16) v2 family
+  let v4 ← Program.FirmInstall.block base count (start + 24) v3 family
+  let v5 ← Program.FirmInstall.block base count (start + 32) v4 family
+  let v6 ← Program.FirmInstall.block base count (start + 40) v5 family
+  let v7 ← Program.FirmInstall.block base count (start + 48) v6 family
+  Program.FirmInstall.block base count (start + 56) v7 family
+def Program.FirmInstall.erase : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p n i =>
+  if i < n then do
+    LeanSVM.storeU64 (p + 12 * i) 0 0
+    LeanSVM.storeU32 (p + 12 * i) 8 0
+  else pure ()
+def Program.FirmInstall.eraseEight : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p n start => do
+  Program.FirmInstall.erase p n (start + 0)
+  Program.FirmInstall.erase p n (start + 1)
+  Program.FirmInstall.erase p n (start + 2)
+  Program.FirmInstall.erase p n (start + 3)
+  Program.FirmInstall.erase p n (start + 4)
+  Program.FirmInstall.erase p n (start + 5)
+  Program.FirmInstall.erase p n (start + 6)
+  Program.FirmInstall.erase p n (start + 7)
+def Program.FirmInstall.eraseSide : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p n start => do
+  Program.FirmInstall.eraseEight p n (start + 0)
+  Program.FirmInstall.eraseEight p n (start + 8)
+  Program.FirmInstall.eraseEight p n (start + 16)
+  Program.FirmInstall.eraseEight p n (start + 24)
+  Program.FirmInstall.eraseEight p n (start + 32)
+  Program.FirmInstall.eraseEight p n (start + 40)
+  Program.FirmInstall.eraseEight p n (start + 48)
+  Program.FirmInstall.eraseEight p n (start + 56)
+def Program.FirmInstall.clear : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun p n => do
+  Program.FirmInstall.eraseSide p n 0
+  Program.FirmInstall.eraseSide p n 64
+def Program.FirmInstall.terms : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b x size => do
+  let __do_lift ← LeanSVM.loadU32 b 206
+  have bids : UInt64 := __do_lift.toUInt64
+  Program.Owner.check (decide (bids ≤ 128))
+  let __do_lift ← LeanSVM.loadU32 (b + 12 * bids) 210
+  have asks : UInt64 := __do_lift.toUInt64
+  Program.Owner.check (decide (bids + asks ≤ 128))
+  have prior : UInt64 := 27 + 12 * (bids + asks)
+  LeanSVM.memcpy (b + 187) (x + 56) size
+  if size < prior then Program.FirmInstall.clear (b + 187 + size) ((prior - size) / 12) else pure ()
+def Program.FirmInstall.commit : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b x size clk low high => do
+  let gen ← LeanSVM.loadU64 b 106
+  let seq ← LeanSVM.loadU64 b 114
+  LeanSVM.SolanaM.require (gen != 18446744073709551615 && seq != 18446744073709551615) 6010
+  LeanSVM.memcpy (b + 74) x 32
+  LeanSVM.storeU64 b 106 (gen + 1)
+  LeanSVM.storeU64 b 114 (seq + 1)
+  let __do_lift ← LeanSVM.loadU64 x 32
+  LeanSVM.storeU64 b 130 __do_lift
+  LeanSVM.storeU64 b 138 low
+  LeanSVM.storeU64 b 146 high
+  let __do_lift ← LeanSVM.loadU64 clk
+  LeanSVM.storeU64 b 154 __do_lift
+  let __do_lift ← LeanSVM.loadU64 clk 32
+  LeanSVM.storeU64 b 162 __do_lift
+  LeanSVM.memcpy (b + 170) (x + 40) 16
+  LeanSVM.storeU8 b 186 1
+  Program.FirmInstall.terms b x size
+def Program.FirmInstall.finish : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b x total expected low high => do
+  let clk ← LeanSVM.stackAlloc 40
+  let __do_lift ← LeanSVM.getClock clk
+  Program.Owner.check (__do_lift == 0)
+  let anchor ← LeanSVM.loadU64 x 32
+  let __do_lift ← LeanSVM.loadU64 b 114
+  let __do_lift_1 ← LeanSVM.loadU64 clk
+  let __do_lift_2 ← LeanSVM.loadU64 x 40
+  let __do_lift_3 ← LeanSVM.loadU64 clk 32
+  let __do_lift_4 ← LeanSVM.loadU64 x 48
+  LeanSVM.SolanaM.require
+      (__do_lift == expected && decide (low ≤ anchor) && decide (anchor ≤ high) && decide (__do_lift_1 < __do_lift_2) &&
+        decide (__do_lift_3 ^^^ 9223372036854775808 < __do_lift_4 ^^^ 9223372036854775808))
+      6014
+  Program.FirmInstall.commit b x (total - 56) clk low high
+def Program.FirmInstall.lengths : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun x len => do
+  LeanSVM.SolanaM.require (decide (len ≥ 83)) LeanSVM.Err.invalidInstructionData
+  let __do_lift ← LeanSVM.loadU32 x 75
+  have bids : UInt64 := __do_lift.toUInt64
+  have ask : UInt64 := 79 + 12 * bids
+  LeanSVM.SolanaM.require (decide (len ≥ ask + 4)) LeanSVM.Err.invalidInstructionData
+  let __do_lift ← LeanSVM.loadU32 (x + ask)
+  have asks : UInt64 := __do_lift.toUInt64
+  have total : UInt64 := 83 + 12 * (bids + asks)
+  LeanSVM.SolanaM.require (decide (len ≥ total)) LeanSVM.Err.invalidInstructionData
+  LeanSVM.SolanaM.require ((bids != 0 || asks != 0) && decide (bids ≤ 64) && decide (asks ≤ 64)) 6014
+  pure total
+def Program.FirmInstall.kind : LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun x => do
+  let __do_lift ← LeanSVM.loadU8 x 56
+  have family : UInt64 := __do_lift.toUInt64
+  let ttl ← LeanSVM.loadU16 x 57
+  let __do_lift ← LeanSVM.loadU64 x 59
+  let __do_lift_1 ← LeanSVM.loadU64 x 67
+  LeanSVM.SolanaM.require
+      ((family == 1 || family == 2) && decide (ttl > 0) && decide (ttl ≤ 800) && decide (__do_lift ≤ 100000000) &&
+        decide (__do_lift_1 ≤ 100000000))
+      6014
+  pure family
+def Program.FirmInstall.replace : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun b x len expected depth => do
+  let total ← Program.FirmInstall.lengths x len
+  let family ← Program.FirmInstall.kind x
+  let __do_lift ← LeanSVM.loadU32 x 75
+  have bids : UInt64 := __do_lift.toUInt64
+  have ask : UInt64 := 79 + 12 * bids
+  let __do_lift ← LeanSVM.loadU32 (x + ask)
+  have asks : UInt64 := __do_lift.toUInt64
+  let bid ← Program.FirmInstall.scan (x + 79) bids 0 0 family
+  let offer ← Program.FirmInstall.scan (x + ask + 4) asks 0 0 family
+  have low : LeanSVM.Ptr := bid + 1
+  LeanSVM.SolanaM.require (decide (low + offer ≤ 1000000000)) 6014
+  have high : LeanSVM.Ptr := 1000000000 - offer
+  Program.FirmInstall.finish b x total expected low high
+  LeanSVM.storeU64 b 122 depth
+def Program.FirmPublish.header : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun acc pid size tag => do
+  LeanSVM.requireNonDup acc 2040
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr acc) pid LeanSVM.Err.illegalOwner
+  let __do_lift ← LeanSVM.AccountView.dataLen acc
+  Program.Owner.check (__do_lift == size)
+  let __do_lift ← LeanSVM.loadU64 (LeanSVM.AccountView.dataPtr acc)
+  Program.Owner.check (__do_lift == tag)
+def Program.FirmPublish.registration : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun owner reg pid =>
+  have r := LeanSVM.AccountView.dataPtr reg;
+  do
+  let buf ← LeanSVM.stackAlloc 88
+  LeanSVM.storeU64 buf 48 491327807853
+  Program.Owner.seed buf 0 (buf + 48) 5
+  Program.Owner.seed buf 16 (r + 10) 4
+  Program.Owner.seed buf 32 (r + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 3 pid (buf + 56)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 56) (LeanSVM.AccountView.keyPtr reg) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (r + 46) (LeanSVM.AccountView.keyPtr owner) 2001
+  let __do_lift ← LeanSVM.loadU8 r 8
+  let __do_lift_1 ← LeanSVM.loadU8 r 214
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 1) 6014
+def Program.FirmPublish.lane : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun reg account pid =>
+  have a := LeanSVM.AccountView.dataPtr account;
+  do
+  let buf ← LeanSVM.stackAlloc 128
+  LeanSVM.storeU64 buf 80 7017557589305811309
+  LeanSVM.storeU64 buf 88 112
+  Program.Owner.seed buf 0 (buf + 80) 9
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.dataPtr reg + 10) 4
+  Program.Owner.seed buf 32 (a + 42) 4
+  Program.Owner.seed buf 48 (buf + 89) 2
+  Program.Owner.seed buf 64 (a + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 5 pid (buf + 96)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 96) (LeanSVM.AccountView.keyPtr account) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (a + 10) (LeanSVM.AccountView.keyPtr reg) 2001
+  let __do_lift ← LeanSVM.loadU8 a 8
+  let __do_lift_1 ← LeanSVM.loadU8 a 190
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 1) 6014
+def Program.FirmPublish.headers : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun reg cap pid => do
+  Program.FirmPublish.header reg pid 215 4759695434416047335
+  Program.FirmPublish.header cap pid 191 8116757883379892224
+def Program.FirmPublish.prepare : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun owner reg cap book pid => do
+  LeanSVM.requireSigner owner
+  Program.FirmPublish.headers reg cap pid
+  Program.FirmPublish.registration owner reg pid
+  Program.FirmPublish.lane reg cap pid
+  Program.FirmChange.publication book pid
+  have b : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr book
+  LeanSVM.requireKeyEq (b + 10) (LeanSVM.AccountView.keyPtr cap) 2001
+  LeanSVM.requireKeyEq (b + 42) (LeanSVM.AccountView.keyPtr owner) 2001
+def Program.FirmPublish.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let __x ← LeanSVM.Input.parse4 input
+  match __x with
+    | (owner, reg, cap, book, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 8769361820742142900)
+      Program.FirmPublish.prepare owner reg cap book pid
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 16)) LeanSVM.Err.invalidInstructionData
+      LeanSVM.SolanaM.require (count == 4) 6000
+      let __do_lift ← LeanSVM.loadU64 ix.ptr 8
+      let __do_lift_1 ← LeanSVM.loadU64 cap.dataPtr 158
+      Program.FirmInstall.replace book.dataPtr (ix.ptr + 16) (ix.len - 16) __do_lift __do_lift_1
+def Program.FirmEnroll.protocol : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun gov cfg pid =>
+  have p := LeanSVM.AccountView.dataPtr cfg;
+  do
+  let buf ← LeanSVM.stackAlloc 72
+  LeanSVM.storeU64 buf 32 6776419
+  Program.Owner.seed buf 0 (buf + 32) 3
+  Program.Owner.seed buf 16 (p + 9) 1
+  let __do_lift ← LeanSVM.createProgramAddress buf 2 pid (buf + 40)
+  LeanSVM.SolanaM.require (__do_lift == 0) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (buf + 40) (LeanSVM.AccountView.keyPtr cfg) LeanSVM.Err.invalidSeeds
+  LeanSVM.requireKeyEq (p + 10) (LeanSVM.AccountView.keyPtr gov) 2001
+  let __do_lift ← LeanSVM.loadU8 p 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+def Program.FirmEnroll.allocate : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun payer cap book sys pid => do
+  LeanSVM.requireNonDup payer
+  LeanSVM.requireNonDup book
+  LeanSVM.requireNonDup sys
+  LeanSVM.CPI.checkSystemProg sys
+  let __do_lift ← LeanSVM.AccountView.isExecutable sys
+  Program.Owner.check __do_lift
+  LeanSVM.requireKeyEq (LeanSVM.AccountView.ownerPtr book) (LeanSVM.AccountView.keyPtr sys)
+  let __do_lift ← LeanSVM.AccountView.lamports book
+  Program.Owner.check (__do_lift == 0)
+  let __do_lift ← LeanSVM.AccountView.dataLen book
+  Program.Owner.check (__do_lift == 0)
+  let __do_lift ← LeanSVM.AccountView.isExecutable book
+  Program.Owner.check !__do_lift
+  let buf ← LeanSVM.stackAlloc 160
+  LeanSVM.storeU32 buf 145 1836214630
+  Program.Owner.seed buf 0 (buf + 145) 4
+  Program.Owner.seed buf 16 (LeanSVM.AccountView.keyPtr cap) 32
+  let bump ← Program.MakerInit.derive book pid buf 2
+  Program.Create.invoke payer book sys pid 1750 buf
+  Program.Create.init book 7506186881220176892 bump
+  have b : LeanSVM.Ptr := LeanSVM.AccountView.dataPtr book
+  LeanSVM.memcpy (b + 10) (LeanSVM.AccountView.keyPtr cap) 32
+  LeanSVM.memcpy (b + 42) (LeanSVM.AccountView.keyPtr payer) 32
+def Program.FirmEnroll.entry : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun input => do
+  let count ← LeanSVM.Input.numAccounts input
+  let __x ← LeanSVM.Input.parse7 input
+  match __x with
+    | (gov, owner, cfg, reg, cap, book, sys, ix, pid) => do
+      LeanSVM.SolanaM.require (decide (ix.len ≥ 8)) LeanSVM.Err.invalidInstructionData
+      let __do_lift ← LeanSVM.loadU64 ix.ptr
+      Program.Owner.check (__do_lift == 6791066529911954563)
+      LeanSVM.requireSigner gov
+      LeanSVM.requireSigner owner
+      LeanSVM.requireWritable owner LeanSVM.Err.missingRequiredSignature
+      Program.FirmPublish.header cfg pid 42 2919256642952701741
+      Program.FirmPublish.headers reg cap pid
+      Program.FirmEnroll.allocate owner cap book sys pid
+      Program.FirmEnroll.protocol gov cfg pid
+      Program.FirmPublish.registration owner reg pid
+      Program.FirmPublish.lane reg cap pid
+      LeanSVM.SolanaM.require (count == 7) 6000
+      let __do_lift ← LeanSVM.loadU64 cap.dataPtr 158
+      Program.FirmInstall.replace book.dataPtr (ix.ptr + 8) (ix.len - 8) 0 __do_lift
+def Program.FirmDecode.bids : Venue.Wire.Bytes → Nat :=
+fun t => Venue.Wire.read t 19 4
+def Program.FirmDecode.asks : Venue.Wire.Bytes → Nat :=
+fun t => Venue.Wire.read t (23 + 12 * Program.FirmDecode.bids t) 4
+def Program.FirmDecode.size : Venue.Wire.Bytes → Nat :=
+fun t => 27 + 12 * (Program.FirmDecode.bids t + Program.FirmDecode.asks t)
+def Program.FirmDecode.segment : Venue.Wire.Bytes → Nat → Program.FirmSurface.Segment :=
+fun t i =>
+  { stop := Venue.Wire.read t i 4, offset := Venue.Wire.read t (i + 4) 4, slope := Venue.Wire.read t (i + 8) 4 }
+def Program.FirmDecode.side : Venue.Wire.Bytes → Nat → Nat → List Program.FirmSurface.Segment :=
+fun t start n => List.map (fun i => Program.FirmDecode.segment t (start + 12 * i)) (List.range n)
+def Program.FirmDecode.unpack : Venue.Wire.Bytes → Program.FirmInterval.Terms :=
+fun t =>
+  { family := Venue.Wire.read t 0 1, ttl := Venue.Wire.read t 1 2, longCap := Venue.Wire.read t 3 8,
+    shortCap := Venue.Wire.read t 11 8, bids := Program.FirmDecode.side t 23 (Program.FirmDecode.bids t),
+    asks := Program.FirmDecode.side t (27 + 12 * Program.FirmDecode.bids t) (Program.FirmDecode.asks t) }
+def Program.FirmDecode.readBounds : Venue.Wire.Bytes → Option (Nat × Nat) :=
+fun t => do
+  guard
+      ((decide (Program.FirmDecode.size t ≤ List.length t) && decide (Program.FirmDecode.bids t ≤ 64) &&
+          decide (Program.FirmDecode.asks t ≤ 64)) =
+        true)
+  Program.FirmInterval.bounds (Program.FirmDecode.unpack t)
+Program.FirmDecode.lengths : ∀ (t : Venue.Wire.Bytes),
+  (Program.FirmDecode.unpack t).bids.length = Program.FirmDecode.bids t ∧
+    (Program.FirmDecode.unpack t).asks.length = Program.FirmDecode.asks t
+@Program.FirmDecode.fit : ∀ {t : Venue.Wire.Bytes} {lo hi : Nat},
+  Program.FirmDecode.readBounds t = some (lo, hi) →
+    Program.FirmDecode.size t ≤ List.length t ∧
+      27 ≤ Program.FirmDecode.size t ∧
+        Program.FirmDecode.size t ≤ 1563 ∧ Program.FirmInterval.bounds (Program.FirmDecode.unpack t) = some (lo, hi)
+@Program.FirmDecode.decision : ∀ {t : Venue.Wire.Bytes} {lo hi : Nat},
+  Program.FirmDecode.readBounds t = some (lo, hi) ↔
+    Program.FirmDecode.size t ≤ List.length t ∧
+      Program.FirmInterval.bounds (Program.FirmDecode.unpack t) = some (lo, hi)
+@Program.FirmDecode.lengthsFit : ∀ {t : Venue.Wire.Bytes},
+  Program.FirmDecode.size t ≤ List.length t →
+    19 + 4 ≤ List.length t ∧
+      23 + 12 * Program.FirmDecode.bids t + 4 ≤ List.length t ∧
+        (∀ (i : Nat), i < Program.FirmDecode.bids t → 23 + 12 * i + 12 ≤ Program.FirmDecode.size t) ∧
+          ∀ (i : Nat),
+            i < Program.FirmDecode.asks t →
+              27 + 12 * Program.FirmDecode.bids t + 12 * i + 12 ≤ Program.FirmDecode.size t
+def Program.FirmReplace.payload : Venue.Wire.Bytes → Venue.Wire.Bytes → List UInt8 :=
+fun before t =>
+  List.take (Program.FirmDecode.size t) t ++
+      List.replicate (Program.FirmDecode.size before - Program.FirmDecode.size t) 0 ++
+    List.drop (max (Program.FirmDecode.size before) (Program.FirmDecode.size t)) before
+def Program.FirmReplace.image : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → UInt64 → Nat → Nat → Venue.CashWire.Raw :=
+fun e book x depth lo hi =>
+  have next :=
+    List.take 74 book.data ++ List.take 32 x ++ Venue.Wire.encode 8 ((Venue.CashWire.word book 106).toNat + 1) ++
+                        Venue.Wire.encode 8 ((Venue.CashWire.word book 114).toNat + 1) ++
+                      Venue.Wire.encode 8 depth.toNat ++
+                    Program.MakerInitRule.part x 32 8 ++
+                  Venue.Wire.encode 8 lo ++
+                Venue.Wire.encode 8 hi ++
+              Venue.Wire.encode 8 e.slot.toNat ++
+            Venue.Wire.encode 8 e.time.toNat ++
+          Program.MakerInitRule.part x 40 16 ++
+        [1] ++
+      Program.FirmReplace.payload (List.drop 187 book.data) (List.drop 56 x);
+  { account := book.account, signer := book.signer, executable := book.executable, data := next }
+def Program.FirmReplace.allowed : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → UInt64 → Nat → Nat → Bool :=
+fun e book x expected lo hi =>
+  Venue.CashWire.word book 114 == expected && decide (lo ≤ (Program.FirmRule.value x 32).toNat) &&
+            decide ((Program.FirmRule.value x 32).toNat ≤ hi) &&
+          decide (e.slot < Program.FirmRule.value x 40) &&
+        decide (e.time.toBitVec.toInt < (Program.FirmRule.value x 48).toBitVec.toInt) &&
+      Program.FirmRule.room book false &&
+    decide (Program.FirmDecode.size (List.drop 187 book.data) ≤ 1563)
+def Program.FirmReplace.replace : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.Wire.Bytes → UInt64 → UInt64 → Option Venue.CashWire.Raw :=
+fun e book x expected depth => do
+  guard (56 ≤ List.length x)
+  let __x ← Program.FirmDecode.readBounds (List.drop 56 x)
+  match __x with
+    | (lo, hi) => do
+      guard (Program.FirmReplace.allowed e book x expected lo hi = true)
+      pure (Program.FirmReplace.image e book x depth lo hi)
+@Program.FirmReplace.decision : ∀ {e : Program.FirmRule.Env} {book out : Venue.CashWire.Raw} {x : Venue.Wire.Bytes}
+  {expected depth : UInt64},
+  Program.FirmReplace.replace e book x expected depth = some out ↔
+    56 ≤ List.length x ∧
+      ∃ lo hi,
+        Program.FirmDecode.readBounds (List.drop 56 x) = some (lo, hi) ∧
+          Program.FirmReplace.allowed e book x expected lo hi = true ∧
+            Program.FirmReplace.image e book x depth lo hi = out
+@Program.FirmReplace.safe : ∀ {e : Program.FirmRule.Env} {book out : Venue.CashWire.Raw} {x : Venue.Wire.Bytes}
+  {expected depth : UInt64},
+  Program.FirmReplace.replace e book x expected depth = some out →
+    Program.FirmInterval.Safe (Program.FirmDecode.unpack (List.drop 56 x)) (Program.FirmRule.value x 32).toNat
+@Program.FirmReplace.sizePayload : ∀ {before t : Venue.Wire.Bytes},
+  Program.FirmDecode.size before ≤ List.length before →
+    Program.FirmDecode.size t ≤ List.length before →
+      Program.FirmDecode.size t ≤ List.length t →
+        (Program.FirmReplace.payload before t).length = List.length before ∧
+          List.take (Program.FirmDecode.size t) (Program.FirmReplace.payload before t) =
+              List.take (Program.FirmDecode.size t) t ∧
+            List.drop (Program.FirmDecode.size t) (Program.FirmReplace.payload before t) =
+              List.replicate (Program.FirmDecode.size before - Program.FirmDecode.size t) 0 ++
+                List.drop (max (Program.FirmDecode.size before) (Program.FirmDecode.size t)) before
+def Program.FirmWriteRule.publishTag : Venue.Wire.Bytes :=
+[180, 75, 53, 40, 29, 8, 179, 121]
+def Program.FirmWriteRule.enrollTag : Venue.Wire.Bytes :=
+[131, 92, 114, 65, 7, 183, 62, 94]
+def Program.FirmWriteRule.laneTag : Venue.Wire.Bytes :=
+[0, 192, 181, 94, 74, 132, 164, 112]
+def Program.FirmWriteRule.cfgTag : Venue.Wire.Bytes :=
+[45, 39, 101, 43, 115, 72, 131, 40]
+def Program.FirmWriteRule.laneSeeds : Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun reg cap =>
+  [[109, 97, 107, 101, 114, 95, 99, 97, 112], Program.MakerExitRequest.idBytes reg, List.take 4 (List.drop 42 cap.data),
+    [0, 0], [Venue.CashWire.byte cap 9]]
+def Program.FirmWriteRule.firmSeeds : Venue.CashWire.Raw → List Venue.Wire.Bytes :=
+fun cap => [[102, 105, 114, 109], Venue.Governance.asBytes cap.account.key]
+def Program.FirmWriteRule.record : Program.FirmRule.Env → Venue.CashWire.Raw → Nat → Venue.Wire.Bytes → Bool :=
+fun e a size disc => a.account.program == e.clearing && List.length a.data == size && List.take 8 a.data == disc
+def Program.FirmWriteRule.registered : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e o reg cap =>
+  e.address (Program.MakerExitRequest.registrationSeeds reg) == some reg.account.key &&
+                Venue.CashWire.key reg 46 == o.account.key &&
+              Venue.CashWire.byte reg 8 == 7 &&
+            Venue.CashWire.byte reg 214 == 1 &&
+          e.address (Program.FirmWriteRule.laneSeeds reg cap) == some cap.account.key &&
+        Venue.CashWire.key cap 10 == reg.account.key &&
+      Venue.CashWire.byte cap 8 == 7 &&
+    Venue.CashWire.byte cap 190 == 1
+def Program.FirmWriteRule.records : Program.FirmRule.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e reg cap =>
+  Program.FirmWriteRule.record e reg 215 Program.MakerExitRule.tag &&
+    Program.FirmWriteRule.record e cap 191 Program.FirmWriteRule.laneTag
+def Program.FirmWriteRule.publish : Program.FirmRule.Env →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → Option (List Venue.CashWire.Raw) :=
+fun e ix accounts =>
+  match accounts with
+  | [o, reg, cap, book] => do
+    guard
+        ((List.take 8 ix == Program.FirmWriteRule.publishTag && decide (16 ≤ List.length ix) &&
+                    Program.FirmWriteRule.records e reg cap &&
+                  Program.FirmWriteRule.registered e o reg cap &&
+                Program.FirmRule.authorized e o book &&
+              Venue.CashWire.key book 10 == cap.account.key &&
+            Venue.CashWire.key book 42 == o.account.key) =
+          true)
+    let out ←
+      Program.FirmReplace.replace e book (List.drop 16 ix) (Program.FirmRule.value ix 8) (Venue.CashWire.word cap 158)
+    pure [o, reg, cap, out]
+  | x => none
+structure Program.FirmWriteRule.Runtime : Type
+number of parameters: 0
+fields:
+  Program.FirmWriteRule.Runtime.env : Program.FirmRule.Env
+  Program.FirmWriteRule.Runtime.find : List Venue.Wire.Bytes → Option (Venue.CashAccounts.Key × UInt8)
+  Program.FirmWriteRule.Runtime.rate : Nat
+constructor:
+  Program.FirmWriteRule.Runtime.mk (env : Program.FirmRule.Env)
+    (find : List Venue.Wire.Bytes → Option (Venue.CashAccounts.Key × UInt8)) (rate : Nat) :
+    Program.FirmWriteRule.Runtime
+def Program.FirmWriteRule.rent : Program.FirmWriteRule.Runtime → Nat :=
+fun rt => 1878 * rt.rate
+def Program.FirmWriteRule.prepare : Program.FirmWriteRule.Runtime → List Venue.CashWire.Raw → List Nat → Option UInt8 :=
+fun rt accounts funds =>
+  match accounts with
+  | gov :: o :: cfg :: reg :: cap :: book :: sys :: tail =>
+    match funds with
+    | head :: head_1 :: head_2 :: head_3 :: head_4 :: 0 :: head_5 :: tail => do
+      guard
+          ((gov.signer && o.signer && o.account.writable &&
+                      Program.FirmWriteRule.record rt.env cfg 42 Program.FirmWriteRule.cfgTag &&
+                    Program.FirmWriteRule.records rt.env reg cap &&
+                  Program.MakerInitRule.fresh book &&
+                sys.account.key == 0 &&
+              sys.executable) =
+            true)
+      let __x ← rt.find (Program.FirmWriteRule.firmSeeds cap)
+      match __x with
+        | (k, bump) => do
+          guard ((k == book.account.key) = true)
+          pure bump
+    | x => none
+  | x => none
+def Program.FirmWriteRule.permission : Program.FirmRule.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e gov cfg =>
+  e.address [[99, 102, 103], [Venue.CashWire.byte cfg 9]] == some cfg.account.key &&
+      Venue.CashWire.key cfg 10 == gov.account.key &&
+    Venue.CashWire.byte cfg 8 == 7
+def Program.FirmWriteRule.blank : Program.FirmRule.Env →
+  Venue.CashWire.Raw → Venue.CashWire.Raw → Venue.CashWire.Raw → UInt8 → Venue.CashWire.Raw :=
+fun e o cap book bump =>
+  {
+    account :=
+      have __src := book.account;
+      { key := __src.key, program := e.clearing, writable := __src.writable },
+    signer := book.signer, executable := book.executable,
+    data :=
+      Program.FirmRule.tag ++ [7, bump] ++ Venue.Governance.asBytes cap.account.key ++
+          Venue.Governance.asBytes o.account.key ++
+        List.replicate 1676 0 }
+def Program.FirmWriteRule.enroll : Program.FirmWriteRule.Runtime →
+  Venue.Wire.Bytes → List Venue.CashWire.Raw → List Nat → Option (List Venue.CashWire.Raw × List Nat) :=
+fun rt ix accounts funds =>
+  match accounts with
+  | [gov, o, cfg, reg, cap, book, sys] =>
+    match funds with
+    | [g, balance, c, r, l, 0, s] => do
+      let bump ← Program.FirmWriteRule.prepare rt accounts funds
+      guard
+          ((List.take 8 ix == Program.FirmWriteRule.enrollTag && Program.FirmWriteRule.permission rt.env gov cfg &&
+                  Program.FirmWriteRule.registered rt.env o reg cap &&
+                decide (Program.FirmWriteRule.rent rt ≤ balance) &&
+              (balance == Program.FirmWriteRule.rent rt ||
+                decide (Program.FirmWriteRule.rent rt + 128 * rt.rate ≤ balance))) =
+            true)
+      let out ←
+        Program.FirmReplace.replace rt.env (Program.FirmWriteRule.blank rt.env o cap book bump) (List.drop 8 ix) 0
+            (Venue.CashWire.word cap 158)
+      pure
+          ([gov, o, cfg, reg, cap, out, sys],
+            [g, balance - Program.FirmWriteRule.rent rt, c, r, l, Program.FirmWriteRule.rent rt, s])
+    | x => none
+  | x => none
+@Program.FirmSuffix.readEq : ∀ {x y : Venue.Wire.Bytes} {n : Nat},
+  List.take n x = List.take n y → ∀ (i k : Nat), i + k ≤ n → Venue.Wire.read x i k = Venue.Wire.read y i k
+@Program.FirmSuffix.sideEq : ∀ {x y : Venue.Wire.Bytes} {n : Nat},
+  List.take n x = List.take n y →
+    ∀ (i count : Nat), i + 12 * count ≤ n → Program.FirmDecode.side x i count = Program.FirmDecode.side y i count
+@Program.FirmSuffix.decoded : ∀ {x y : Venue.Wire.Bytes},
+  List.take (Program.FirmDecode.size x) x = List.take (Program.FirmDecode.size x) y →
+    Program.FirmDecode.unpack y = Program.FirmDecode.unpack x ∧ Program.FirmDecode.size y = Program.FirmDecode.size x
+@Program.FirmSuffix.stored : ∀ {x y : Venue.Wire.Bytes} {lo hi : Nat},
+  Program.FirmDecode.size y ≤ List.length y →
+    List.length y = 1563 →
+      Program.FirmDecode.readBounds x = some (lo, hi) →
+        Program.FirmDecode.readBounds (Program.FirmReplace.payload y x) = some (lo, hi) ∧
+          Program.FirmDecode.unpack (Program.FirmReplace.payload y x) = Program.FirmDecode.unpack x
+structure Program.FirmImage.Fields (e : Program.FirmRule.Env) (book out : Venue.CashWire.Raw) (x : Venue.Wire.Bytes)
+  (depth : UInt64) (lo hi : Nat) : Prop
+number of parameters: 7
+fields:
+  Program.FirmImage.Fields.fixed : Program.MakerInitRule.part out.data 0 74 = List.take 74 book.data
+  Program.FirmImage.Fields.updater : Program.MakerInitRule.part out.data 74 32 = List.take 32 x
+  Program.FirmImage.Fields.generation : Program.MakerInitRule.part out.data 106 8 =
+      Venue.Wire.encode 8 ((Venue.CashWire.word book 106).toNat + 1)
+  Program.FirmImage.Fields.sequence : Program.MakerInitRule.part out.data 114 8 =
+      Venue.Wire.encode 8 ((Venue.CashWire.word book 114).toNat + 1)
+  Program.FirmImage.Fields.epoch : Program.MakerInitRule.part out.data 122 8 = Venue.Wire.encode 8 depth.toNat
+  Program.FirmImage.Fields.anchor : Program.MakerInitRule.part out.data 130 8 = Program.MakerInitRule.part x 32 8
+  Program.FirmImage.Fields.lower : Program.MakerInitRule.part out.data 138 8 = Venue.Wire.encode 8 lo
+  Program.FirmImage.Fields.upper : Program.MakerInitRule.part out.data 146 8 = Venue.Wire.encode 8 hi
+  Program.FirmImage.Fields.slot : Program.MakerInitRule.part out.data 154 8 = Venue.Wire.encode 8 e.slot.toNat
+  Program.FirmImage.Fields.time : Program.MakerInitRule.part out.data 162 8 = Venue.Wire.encode 8 e.time.toNat
+  Program.FirmImage.Fields.expiry : Program.MakerInitRule.part out.data 170 16 = Program.MakerInitRule.part x 40 16
+  Program.FirmImage.Fields.active : Program.MakerInitRule.part out.data 186 1 = [1]
+  Program.FirmImage.Fields.suffix : List.drop 187 out.data =
+      Program.FirmReplace.payload (List.drop 187 book.data) (List.drop 56 x)
+constructor:
+  Program.FirmImage.Fields.mk {e : Program.FirmRule.Env} {book out : Venue.CashWire.Raw} {x : Venue.Wire.Bytes}
+    {depth : UInt64} {lo hi : Nat} (fixed : Program.MakerInitRule.part out.data 0 74 = List.take 74 book.data)
+    (updater : Program.MakerInitRule.part out.data 74 32 = List.take 32 x)
+    (generation :
+      Program.MakerInitRule.part out.data 106 8 = Venue.Wire.encode 8 ((Venue.CashWire.word book 106).toNat + 1))
+    (sequence :
+      Program.MakerInitRule.part out.data 114 8 = Venue.Wire.encode 8 ((Venue.CashWire.word book 114).toNat + 1))
+    (epoch : Program.MakerInitRule.part out.data 122 8 = Venue.Wire.encode 8 depth.toNat)
+    (anchor : Program.MakerInitRule.part out.data 130 8 = Program.MakerInitRule.part x 32 8)
+    (lower : Program.MakerInitRule.part out.data 138 8 = Venue.Wire.encode 8 lo)
+    (upper : Program.MakerInitRule.part out.data 146 8 = Venue.Wire.encode 8 hi)
+    (slot : Program.MakerInitRule.part out.data 154 8 = Venue.Wire.encode 8 e.slot.toNat)
+    (time : Program.MakerInitRule.part out.data 162 8 = Venue.Wire.encode 8 e.time.toNat)
+    (expiry : Program.MakerInitRule.part out.data 170 16 = Program.MakerInitRule.part x 40 16)
+    (active : Program.MakerInitRule.part out.data 186 1 = [1])
+    (suffix : List.drop 187 out.data = Program.FirmReplace.payload (List.drop 187 book.data) (List.drop 56 x)) :
+    Program.FirmImage.Fields e book out x depth lo hi
+@Program.FirmImage.step : ∀ {data a rest : Venue.Wire.Bytes} {i n : Nat},
+  List.drop i data = a ++ rest →
+    List.length a = n → Program.MakerInitRule.part data i n = a ∧ List.drop (i + n) data = rest
+@Program.FirmImage.fields : ∀ {e : Program.FirmRule.Env} {book : Venue.CashWire.Raw} {x : Venue.Wire.Bytes}
+  {depth : UInt64} {lo hi : Nat},
+  List.length book.data = 1750 →
+    56 ≤ List.length x → Program.FirmImage.Fields e book (Program.FirmReplace.image e book x depth lo hi) x depth lo hi
+@Program.FirmInstalled.number : ∀ {out : Venue.CashWire.Raw} {i n : Nat},
+  Program.MakerInitRule.part out.data i 8 = Venue.Wire.encode 8 n → n < 2 ^ 64 → (Venue.CashWire.word out i).toNat = n
+structure Program.FirmInstalled.Installed (book out : Venue.CashWire.Raw) (x : Venue.Wire.Bytes) (depth : UInt64) : Prop
+number of parameters: 4
+fields:
+  Program.FirmInstalled.Installed.length : List.length out.data = 1750
+  Program.FirmInstalled.Installed.counter : (Venue.CashWire.word out 114).toNat =
+      (Venue.CashWire.word book 114).toNat + 1
+  Program.FirmInstalled.Installed.generation : (Venue.CashWire.word out 106).toNat =
+      (Venue.CashWire.word book 106).toNat + 1
+  Program.FirmInstalled.Installed.epoch : Venue.CashWire.word out 122 = depth
+  Program.FirmInstalled.Installed.anchor : Venue.CashWire.word out 130 = Program.FirmRule.value x 32
+  Program.FirmInstalled.Installed.terms : Program.FirmDecode.unpack (List.drop 187 out.data) =
+      Program.FirmDecode.unpack (List.drop 56 x)
+  Program.FirmInstalled.Installed.cached : Program.FirmCached.Cached out
+      (Program.FirmDecode.unpack (List.drop 187 out.data))
+  Program.FirmInstalled.Installed.prices : Program.FirmInterval.Safe
+      (Program.FirmDecode.unpack (List.drop 187 out.data)) (Venue.CashWire.word out 130).toNat
+constructor:
+  Program.FirmInstalled.Installed.mk {book out : Venue.CashWire.Raw} {x : Venue.Wire.Bytes} {depth : UInt64}
+    (length : List.length out.data = 1750)
+    (counter : (Venue.CashWire.word out 114).toNat = (Venue.CashWire.word book 114).toNat + 1)
+    (generation : (Venue.CashWire.word out 106).toNat = (Venue.CashWire.word book 106).toNat + 1)
+    (epoch : Venue.CashWire.word out 122 = depth) (anchor : Venue.CashWire.word out 130 = Program.FirmRule.value x 32)
+    (terms : Program.FirmDecode.unpack (List.drop 187 out.data) = Program.FirmDecode.unpack (List.drop 56 x))
+    (cached : Program.FirmCached.Cached out (Program.FirmDecode.unpack (List.drop 187 out.data)))
+    (prices :
+      Program.FirmInterval.Safe (Program.FirmDecode.unpack (List.drop 187 out.data))
+        (Venue.CashWire.word out 130).toNat) :
+    Program.FirmInstalled.Installed book out x depth
+@Program.FirmInstalled.installed : ∀ {e : Program.FirmRule.Env} {book out : Venue.CashWire.Raw} {x : Venue.Wire.Bytes}
+  {depth expected : UInt64},
+  List.length book.data = 1750 →
+    Program.FirmReplace.replace e book x expected depth = some out → Program.FirmInstalled.Installed book out x depth
+@Program.FirmTransitions.published : ∀ {e : Program.FirmRule.Env} {ix : Venue.Wire.Bytes}
+  {o reg cap book out : Venue.CashWire.Raw},
+  Program.FirmWriteRule.publish e ix [o, reg, cap, book] = some [o, reg, cap, out] →
+    Program.FirmInstalled.Installed book out (List.drop 16 ix) (Venue.CashWire.word cap 158)
+Program.FirmTransitions.newSize : ∀ (e : Program.FirmRule.Env) (o cap book : Venue.CashWire.Raw) (bump : UInt8),
+  List.length (Program.FirmWriteRule.blank e o cap book bump).data = 1750
+@Program.FirmTransitions.enrolled : ∀ {rt : Program.FirmWriteRule.Runtime} {ix : Venue.Wire.Bytes}
+  {gov o cfg reg cap book sys out : Venue.CashWire.Raw} {balances : List Nat} {g b c r l s : Nat},
+  Program.FirmWriteRule.enroll rt ix [gov, o, cfg, reg, cap, book, sys] [g, b, c, r, l, 0, s] =
+      some ([gov, o, cfg, reg, cap, out, sys], balances) →
+    (∃ bump,
+        Program.FirmWriteRule.prepare rt [gov, o, cfg, reg, cap, book, sys] [g, b, c, r, l, 0, s] = some bump ∧
+          Program.FirmInstalled.Installed (Program.FirmWriteRule.blank rt.env o cap book bump) out (List.drop 8 ix)
+            (Venue.CashWire.word cap 158)) ∧
+      balances.sum = [g, b, c, r, l, 0, s].sum ∧
+        balances[5]? = some (Program.FirmWriteRule.rent rt) ∧
+          (balances[1]? = some 0 ∨ 128 * rt.rate ≤ balances[1]?.getD 0)

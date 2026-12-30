@@ -33,7 +33,9 @@ function artifact(path: string, table: string, name: string) {
   return code;
 }
 const firm = process.argv[4] === "--firm";
-const binary = firm ? "firm" : "exit";
+const enroll = process.argv[4] === "--enroll";
+const replace = process.argv[4] === "--replace";
+const binary = enroll ? "enroll" : replace ? "replace" : firm ? "firm" : "exit";
 const lean = artifact(
   process.argv[3],
   "onchain-lean/program/" + binary + ".sha256",
@@ -69,7 +71,9 @@ type Options = {
   count?: number;
   noSign?: boolean;
   readOnly?: 1 | 2;
-  badProgram?: 1 | 2;
+  badProgram?: number;
+  noGov?: boolean;
+  rent?: "short" | "exact" | "low" | "base";
 };
 async function compare(
   label: string,
@@ -83,7 +87,19 @@ async function compare(
   function bank(elf: Buffer) {
     const svm = new LiteSVM().withSigverify(true).withBlockhashCheck(true);
     svm.addProgram(program, elf);
-    for (const a of [actor, payer])
+    const rent = svm.minimumBalanceForRentExemption(1750n);
+    const balances = {
+      short: rent - 1n,
+      exact: rent,
+      low: rent + 1n,
+      base: rent + svm.minimumBalanceForRentExemption(0n),
+    };
+    fundLocalWallet(
+      svm,
+      actor.address,
+      lamports(o.rent ? balances[o.rent] : 1000000000n),
+    );
+    for (const a of enroll ? [payer, other] : [payer])
       fundLocalWallet(svm, a.address, lamports(1000000000n));
     if (now) {
       const clock = svm.getClock();
@@ -118,7 +134,10 @@ async function compare(
     payer,
     [ix],
     budget,
-    o.noSign || o.count === 0 ? [] : [actor],
+    [
+      ...(enroll && !o.noGov && o.count !== 0 ? [other] : []),
+      ...(o.noSign || (o.count ?? 7) < (enroll ? 2 : 1) ? [] : [actor]),
+    ],
   );
   const wire = signed.transaction.serialize();
   const msg = getCompiledTransactionMessageDecoder().decode(
@@ -163,10 +182,33 @@ async function compare(
     const tx = svm.sendTransaction(getTransactionDecoder().decode(wire));
     const failed = tx instanceof FailedTransactionMetadata;
     const meta = failed ? tx.meta() : tx;
-    const error = failed ? svmInstructionError(tx) : null;
+    function transactionError(failure: FailedTransactionMetadata) {
+      const err = failure.err();
+      if (typeof err === "object" && "accountIndex" in err) {
+        assert.equal(
+          err.constructor.name,
+          "TransactionErrorInsufficientFundsForRent",
+        );
+        assert.equal(keys[err.accountIndex], actor.address);
+        return "InsufficientFundsForRent";
+      }
+      return svmInstructionError(failure);
+    }
+    const error = failed ? transactionError(tx) : null;
+    const calls = meta
+      .innerInstructions()
+      .flat()
+      .map((inner) => {
+        const ins = inner.instruction();
+        return {
+          program: bytes(keys[ins.programIdIndex()]),
+          accounts: Array.from(ins.accounts(), (i) => bytes(keys[i])),
+          data: Array.from(ins.data()),
+        };
+      });
     const cu = Number(meta.computeUnitsConsumed());
     assert(cu > 0 && cu <= budget.computeUnitLimit);
-    assert.equal(meta.innerInstructions().flat().length, 0, label);
+    if (!enroll) assert.equal(calls.length, 0, label);
     assert.equal(
       meta.logs().filter((x) => x.startsWith("Program data: ")).length,
       0,
@@ -175,11 +217,12 @@ async function compare(
     assert.equal(meta.returnData().data().length, 0, label);
     const post = images(svm);
     if (failed) assert.deepEqual(post, initial, label);
-    return { cu, error, post };
+    return { cu, error, post, calls };
   }
   const first = run(a),
     second = run(b);
   assert.deepEqual(second.error, first.error, label);
+  assert.deepEqual(second.calls, first.calls, label);
   assert.deepEqual(second.post, first.post, label);
   console.log(
     JSON.stringify({
@@ -193,6 +236,7 @@ async function compare(
       ix: Array.from(instructionData),
       pdas,
       post: first.post,
+      calls: first.calls,
       error: first.error,
       rust: first.cu,
       lean: second.cu,
@@ -202,7 +246,375 @@ async function compare(
   );
 }
 
-if (!firm) {
+if (enroll || replace) {
+  const rawId = Uint8Array.of(7, 0, 0, 0),
+    market = Uint8Array.of(2, 0, 0, 0);
+  const pda = (...seeds: (string | Uint8Array)[]) =>
+    getProgramDerivedAddress({ programAddress: program, seeds });
+  const [registration, rb] = await pda("maker", rawId),
+    [lane, lb] = await pda("maker_cap", rawId, market, new Uint8Array(2)),
+    [protocol, cb] = await pda("cfg"),
+    [bound, bump] = await pda("firm", Uint8Array.from(bytes(lane)));
+  const pdas = [
+    {
+      seeds: [[...Buffer.from("maker")], [...rawId], [rb]],
+      address: bytes(registration),
+    },
+    {
+      seeds: [
+        [...Buffer.from("maker_cap")],
+        [...rawId],
+        [...market],
+        [0, 0],
+        [lb],
+      ],
+      address: bytes(lane),
+    },
+    {
+      seeds: [[...Buffer.from("firm")], bytes(lane), [bump]],
+      address: bytes(bound),
+    },
+    ...(enroll
+      ? [{ seeds: [[...Buffer.from("cfg")], [cb]], address: bytes(protocol) }]
+      : []),
+  ];
+  const hi = (1n << 63n) - 1n,
+    lo = -(1n << 63n),
+    n = enroll ? 7 : 4,
+    prefix = enroll ? 8 : 16;
+  type Test = Options & {
+    bids?: number;
+    asks?: number;
+    anchor?: bigint;
+    ttl?: number;
+    kind?: number;
+    long?: bigint;
+    short?: bigint;
+    edge?: Partial<{ end: number; offset: number; slope: number }>;
+    side?: "bid" | "ask";
+    gen?: bigint;
+    seq?: bigint;
+    expected?: bigint;
+    inactive?: boolean;
+    largeBook?: boolean;
+    depth?: bigint;
+    slot?: bigint;
+    time?: bigint;
+    end?: bigint;
+    until?: bigint;
+    flip?: [number, number];
+    wrong?: boolean;
+    len?: number;
+    readonlyBook?: boolean;
+    readonlyOwner?: boolean;
+  };
+  for (const family of [1, 2]) {
+    const edge = BigInt(4 + 2 * (family - 1));
+    const tests: [string, Test][] = [
+      ["ordinary", {}],
+      ["ask only", { bids: 0 }],
+      ["bid only", { asks: 0 }],
+      ["no sides", { bids: 0, asks: 0 }],
+      ["shrink to one", { bids: 0, asks: 1 }],
+      ["asymmetric", { bids: 64, asks: 9 }],
+      [
+        "single anchor",
+        {
+          bids: 1,
+          asks: 0,
+          side: "bid",
+          edge: { offset: 999999999, slope: 0 },
+          anchor: 1000000000n,
+        },
+      ],
+      [
+        "no anchor",
+        {
+          bids: 1,
+          asks: 0,
+          side: "bid",
+          edge: { offset: 1000000000, slope: 0 },
+          anchor: 1000000000n,
+        },
+      ],
+      [
+        "zero offset",
+        {
+          bids: 1,
+          asks: 0,
+          side: "bid",
+          edge: { offset: 0, slope: 0 },
+          anchor: 1n,
+        },
+      ],
+      ["short counter", { len: prefix + 1 }],
+      ["truncated bid length", { len: prefix + 77 }],
+      ["at floor", { anchor: 1n + edge }],
+      ["below floor", { anchor: edge }],
+      ["at ceiling", { anchor: 1000000000n - edge }],
+      ["above ceiling", { anchor: 1000000001n - edge }],
+      ["zero", { anchor: 0n }],
+      ["max anchor", { anchor: max }],
+      ["zero inventory", { long: 0n, short: 0n }],
+      ["max caps", { long: 100000000n, short: 100000000n }],
+      ["long beyond", { long: 100000001n }],
+      ["short beyond", { short: max }],
+      ["first ttl", { ttl: 1 }],
+      ["no ttl", { ttl: 0 }],
+      ["too long", { ttl: 801 }],
+      ["unknown kind", { kind: 3 }],
+      ["kind zero", { kind: 0 }],
+      ["max depth epoch", { depth: max }],
+      ["empty depth epoch", { depth: 0n }],
+      ["both limits", { end: 301n, until: 301n }],
+      ["slot equality", { end: 300n }],
+      ["time equality", { until: 300n }],
+      ["slot past", { end: 299n }],
+      ["time past", { until: 299n }],
+      ["first time", { time: lo, until: lo + 1n }],
+      ["negative", { time: -1n, until: 0n }],
+      ["negative equality", { time: -1n, until: -1n }],
+      ["last instant", { slot: max - 1n, end: max, time: hi - 1n, until: hi }],
+      ["last slot", { slot: max, end: max }],
+      ["last time", { time: hi, until: hi }],
+      ["no owner signature", { noSign: true }],
+      ["read only publication", { readonlyBook: true }],
+      ["wrong address", { wrong: true }],
+      ["suffix", { len: prefix + 83 + 48 + 17 }],
+    ];
+    for (const side of ["bid", "ask"] as const) {
+      const one = side === "bid" ? { bids: 1 } : { asks: 1 };
+      for (const end of [0, 1, 100000000, 100000001])
+        tests.push([
+          side + " end " + end,
+          { side, ...one, edge: { end, slope: 0 } },
+        ]);
+      tests.push(
+        [side + " repeated end", { side, edge: { end: 3 } }],
+        [side + " regressing offset", { side, edge: { offset: 0 } }],
+        [
+          side + " equal offset",
+          { side, edge: { offset: 1 + 2 * (family - 1) } },
+        ],
+        [
+          side + " high slope one lot",
+          { side, edge: { end: 4, slope: 0xffffffff } },
+        ],
+        [
+          side + " extreme spread",
+          {
+            side,
+            edge: { end: 100000000, slope: 0xffffffff, offset: 0xffffffff },
+          },
+        ],
+        [
+          side + " final region invalid",
+          { side, bids: 64, asks: 64, edge: { end: 189 } },
+        ],
+        [side + " 65", { [side + "s"]: 65 }],
+      );
+    }
+    for (const size of [1, 7, 8, 9, 15, 16, 17, 31, 32, 33, 55, 56, 57, 63, 64])
+      tests.push(["size " + size, { bids: size, asks: size }]);
+    for (const len of new Set([
+      8,
+      prefix,
+      prefix + 55,
+      prefix + 78,
+      prefix + 79,
+      prefix + 105,
+      prefix + 130,
+    ]))
+      tests.push(["width " + len, { len }]);
+    for (const count of [0, 1, n - 1, n + 1])
+      tests.push(["count " + count, { count }]);
+    const regIndex = enroll ? 3 : 1;
+    for (const [i, offsets] of [
+      [regIndex, [0, 8, 10, 46, 214]],
+      [regIndex + 1, [0, 8, 10, 42, 190]],
+      enroll ? ([2, [0, 8, 10]] as const) : ([3, [0, 8, 42]] as const),
+    ] as const) {
+      tests.push(["program " + i, { badProgram: i }]);
+      for (const off of offsets)
+        tests.push(["field " + i + " " + off, { flip: [i, off] }]);
+    }
+    if (enroll) {
+      tests.push(
+        ["no governance signature", { noGov: true }],
+        ["owner readonly", { readonlyOwner: true }],
+      );
+      for (const rent of ["short", "exact", "low", "base"] as const)
+        tests.push(["rent " + rent, { rent }]);
+    } else
+      tests.push(
+        ["reactivate", { inactive: true }],
+        ["shrink full book", { largeBook: true, bids: 0, asks: 1 }],
+        ["stale", { expected: 0n }],
+        ["next counters", { gen: max - 1n, seq: max - 1n }],
+        ["generation full", { gen: max }],
+        ["sequence full", { seq: max }],
+        ["stale before overflow", { gen: max, expected: 0n }],
+        ["expiry before overflow", { seq: max, end: 300n }],
+      );
+    for (const [name, t] of tests) {
+      const publication = t.wrong ? key(91) : bound;
+      const cfg = Buffer.from(
+        c
+          .getProtocolEncoder()
+          .encode({ version: 7, bump: cb, governance: other.address }),
+      );
+      const reg = Buffer.from(
+        c.getMakerRegistrationEncoder().encode({
+          version: 7,
+          bump: rb,
+          id: 7,
+          domain,
+          owner: owner.address,
+          margin: key(60),
+          producer: key(61),
+          programData: key(62),
+          approvedHash: new Uint8Array(32).fill(63),
+          authorityEpoch: 10n,
+          active: 1,
+        }),
+      );
+      const ln = Buffer.from(
+        c.getMakerLaneEncoder().encode({
+          version: 7,
+          bump: lb,
+          registration,
+          market: 2,
+          position: key(65),
+          book: key(66),
+          price: key(67),
+          baseLimit: 200n,
+          reservedBase: 9n,
+          depthEpoch: t.depth ?? 11n,
+          sequence: 10n,
+          consumedBid: 13n,
+          consumedAsk: 15n,
+          active: 1,
+        }),
+      );
+      const seq = t.seq ?? 3n;
+      const old = Array.from({ length: t.largeBook ? 64 : 1 }, (_, i) => ({
+        end: 5 + i,
+        offset: 2,
+        slope: 0,
+      }));
+      const pub = resize(
+        c.getBindingPublicationEncoder().encode({
+          version: 7,
+          bump,
+          lane,
+          owner: owner.address,
+          updater: other.address,
+          generation: t.gen ?? 4n,
+          sequence: seq,
+          depthEpoch: 6n,
+          anchor: 700n,
+          minAnchor: 3n,
+          maxAnchor: 999999998n,
+          slot: 120n,
+          time: 130n,
+          expirySlot: 210n,
+          expiryTime: 220n,
+          active: !t.inactive,
+          terms: {
+            family: 1,
+            ttlSlots: 100,
+            longCap: 100n,
+            shortCap: 100n,
+            bids: old,
+            asks: old,
+          },
+        }),
+        1750,
+      );
+      const regions = (side: string, length = 2) =>
+        Array.from({ length }, (_, i) => ({
+          end: (i + 1) * 3,
+          offset: 1 + 3 * i,
+          slope: family - 1,
+          ...(i === length - 1 && t.side === side ? t.edge : {}),
+        }));
+      const terms = {
+        updater: updater.address,
+        anchor: t.anchor ?? 500n,
+        expirySlot: t.end ?? 400n,
+        expiryTime: t.until ?? 500n,
+        terms: {
+          family: t.kind ?? family,
+          ttlSlots: t.ttl ?? 800,
+          longCap: t.long ?? 200n,
+          shortCap: t.short ?? 200n,
+          bids: regions("bid", t.bids),
+          asks: regions("ask", t.asks),
+        },
+      };
+      const action = enroll
+        ? c.getEnrollBindingInstruction({
+            governance: other,
+            owner,
+            protocol,
+            registration,
+            lane,
+            publication,
+            terms,
+          })
+        : c.getPublishBindingInstruction({
+            owner,
+            registration,
+            lane,
+            publication,
+            expected: t.expected ?? seq,
+            terms,
+          });
+      const records: [number, Address, Buffer][] = enroll
+        ? [
+            [2, protocol, cfg],
+            [3, registration, reg],
+            [4, lane, ln],
+          ]
+        : [
+            [1, registration, reg],
+            [2, lane, ln],
+            [3, publication, pub],
+          ];
+      if (t.flip) {
+        const [i, pos] = t.flip;
+        records.find(([idx]) => idx === i)![2][pos] ^= 1;
+      }
+      const accounts: NonNullable<Instruction["accounts"]>[number][] = [
+        ...action.accounts,
+      ];
+      if (t.count === n + 1) accounts.push({ address: domain, role: 0 });
+      if (t.noGov) accounts[0] = { address: other.address, role: 0 };
+      if (t.noSign)
+        accounts[enroll ? 1 : 0] = {
+          address: owner.address,
+          role: enroll ? 1 : 0,
+        };
+      if (t.readonlyOwner) accounts[1] = { address: owner.address, role: 2 };
+      if (t.readonlyBook)
+        accounts[regIndex + 2] = { address: publication, role: 0 };
+      const ix: Instruction = {
+        programAddress: program,
+        accounts: accounts.slice(0, t.count ?? n),
+        data: resize(action.data, t.len ?? action.data.length),
+      };
+      await compare(
+        binary + " " + family + " " + name,
+        owner,
+        ix,
+        t,
+        records,
+        pdas,
+        { slot: t.slot ?? 300n, time: t.time ?? 300n },
+      );
+    }
+  }
+} else if (!firm) {
   const fields = [
     "q",
     "basis",

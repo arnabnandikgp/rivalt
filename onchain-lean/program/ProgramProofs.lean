@@ -144,3 +144,4 @@ import MakerExitComplete
 import FirmComplete
 import MakerManageComplete
 import FirmCached
+import FirmTransitions

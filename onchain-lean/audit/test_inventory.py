@@ -88,6 +88,10 @@ class InventoryTests(unittest.TestCase):
         records = inventory(self.root, self.audit)
         table = self.audit / "capital.tsv"
         lines = table.read_text().splitlines()
+        for name in ("publish_binding", "enroll_binding"):
+            table.write_text("\n".join(x for x in lines if not x.startswith(name + "\t")) + "\n")
+            with self.subTest(instruction=name), self.assertRaisesRegex(ValueError, "Capital selectors"):
+                progress(records, self.audit)
         sample, = [x for x in lines if x.startswith("retire_maker\t")]
         other = [x for x in lines if x != sample]
         for row, reason in [

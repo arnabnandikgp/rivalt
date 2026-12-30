@@ -3,6 +3,7 @@ import MakerInitPlan
 import MakerQuoteRule
 import FirmRule
 import MakerManageRule
+import FirmWriteRule
 
 /-! Isolated maker fixtures. Read only the signed account projection, clock
 and the address responses. No execution result is an input to this rule. -/
@@ -57,9 +58,31 @@ def fixture (b : Bank) : Except String Json := do
   let orig := b.accounts.map ofImage
   let some funds := b.accounts.mapM (fun a => a.lamports.toNat?) | throw "expected balances"
   let owners := b.accounts.map (·.program)
+  let find (seeds : List Bytes) := do
+    let hit ← b.pdas.find? (fun x => x.seeds.dropLast == seeds)
+    let some [bump] := hit.seeds.getLast? | none
+    return (asKey hit.address,bump)
+  let rt : FirmRule.Env := ⟨asKey b.program,service,UInt64.ofNat slot,UInt64.ofNat (BitVec.ofInt 64 time).toNat⟩
+  if b.ix.take 8 == FirmWriteRule.publishTag then
+    let act := FirmWriteRule.publish rt b.ix orig
+    return Json.mkObj [("accepted",toJson act.isSome),("post",toJson ((act.getD orig).map (·.data))),
+      ("events",toJson ([] : List Bytes)),("funds",toJson funds),("owners",toJson owners)]
+  if b.ix.take 8 == FirmWriteRule.enrollTag then
+    unless b.rate > 0 && b.base == 128*b.rate do throw "unsupported local rent"
+    let context : FirmWriteRule.Runtime := ⟨rt,find,b.rate⟩
+    let act := FirmWriteRule.enroll context b.ix orig funds
+    let (out,balances) := act.getD (orig,funds)
+    let calls := if (FirmWriteRule.prepare context orig funds).isSome then
+      [Json.mkObj [("program",toJson (List.replicate 32 (0 : UInt8))),
+        ("accounts",toJson ([1,5].map fun i => (b.accounts[i]?.map (·.address)).getD [])),
+        ("data",toJson (Wire.encode 4 0 ++ Wire.encode 8 (FirmWriteRule.rent context) ++
+          Wire.encode 8 1750 ++ b.program))]]
+      else []
+    return Json.mkObj [("accepted",toJson act.isSome),("post",toJson (out.map (·.data))),
+      ("events",toJson ([] : List Bytes)),("funds",toJson balances),("calls",toJson calls),
+      ("owners",toJson (out.map (Governance.asBytes ·.account.program)))]
   let move := b.ix.take 8 == FirmRule.selector true
   if move || b.ix.take 8 == FirmRule.selector false then
-    let rt : FirmRule.Env := ⟨asKey b.program,service,UInt64.ofNat slot,UInt64.ofNat (BitVec.ofInt 64 time).toNat⟩
     let act := FirmRule.execute rt b.ix orig move
     let post := (act.getD orig).map (·.data)
     return Json.mkObj [("accepted",toJson act.isSome),("post",toJson post),
@@ -71,10 +94,6 @@ def fixture (b : Bank) : Except String Json := do
       ("events",toJson ([] : List Bytes)),("funds",toJson funds),("owners",toJson owners)]
   if b.ix.take 8 == MakerInitRule.selector then
     unless b.rate > 0 && b.base == 128*b.rate do throw "unsupported local rent"
-    let find (seeds : List Bytes) := do
-      let hit ← b.pdas.find? (fun x => x.seeds.dropLast == seeds)
-      let some [bump] := hit.seeds.getLast? | none
-      return (asKey hit.address,bump)
     let rt : MakerInitRule.Runtime := ⟨asKey b.program,find,slot,b.rate⟩
     let action := MakerInitRule.create rt b.ix orig funds
     let (post,balances,committed) := action.getD (orig.map (·.data),funds,[])
