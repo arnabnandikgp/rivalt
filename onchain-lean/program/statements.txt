@@ -74065,3 +74065,456 @@ fun t p xs n m pid =>
   Program.LaneEndLookup.Context s t p len n m pid xs used ma e find →
     (Program.LaneEndLookup.request e find ma (Program.LaneEndLookup.tail s p xs) = none ↔
       Program.LaneEndLookup.Denied t p xs n m pid)
+@[reducible] def Program.LaneEndCashFind.buf : LeanSVM.SvmState → UInt64 :=
+fun s => s.stackSp - 96
+def Program.LaneEndCashFind.args : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s d =>
+  have b := Program.LaneEndCashFind.buf s;
+  have t :=
+    { mem := s.mem, logs := s.logs, stackSp := b, slot := s.slot, epochStartTimestamp := s.epochStartTimestamp,
+      epoch := s.epoch, leaderScheduleEpoch := s.leaderScheduleEpoch, unixTimestamp := s.unixTimestamp, rent := s.rent,
+      returnData := s.returnData, returnDataProgramId := s.returnDataProgramId, callerProgramId := s.callerProgramId,
+      txDataAllocated := s.txDataAllocated, cpiHandler := s.cpiHandler, linkedCalleeProgs := s.linkedCalleeProgs,
+      cpiBaselineMem := s.cpiBaselineMem, cpiBaselineSlots := s.cpiBaselineSlots,
+      cpiReturnDataHandler := s.cpiReturnDataHandler, cpiTrace := s.cpiTrace, cpiCalls := s.cpiCalls,
+      secp256k1RecoverHandler := s.secp256k1RecoverHandler, callerSlotPrivileges := s.callerSlotPrivileges,
+      callerSlots := s.callerSlots };
+  have t := t.writeU64 (b + 48) 121398885183332;
+  have t := Program.OwnerScratch.pair t b 0 (b + 48) 6;
+  Program.OwnerScratch.pair t b 16 (d + 10) 2
+def Program.LaneEndCashFind.revised : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun u b =>
+  have v := u.writeU64 (b + 48) 1752392035;
+  have v := Program.OwnerScratch.pair v b 0 (b + 48) 4;
+  Program.OwnerScratch.pair v b 32 (b + 52) 2
+def Program.LaneEndCashFind.search : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmStep UInt64 :=
+fun t b n pid => LeanSVM.tryFindProgramAddress b n pid (b + 56) (b + 88) t
+def Program.LaneEndCashFind.domainKey : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun d pid => do
+  let b ← LeanSVM.stackAlloc 96
+  LeanSVM.storeU64 b 48 121398885183332
+  Program.Owner.seed b 0 (b + 48) 6
+  Program.Owner.seed b 16 (d + 10) 2
+  let __do_lift ← LeanSVM.tryFindProgramAddress b 2 pid (b + 56) (b + 88)
+  Program.Owner.check (__do_lift == 0)
+  pure b
+def Program.LaneEndCashFind.cashKey : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun b pid => do
+  LeanSVM.storeU64 b 48 1752392035
+  Program.Owner.seed b 0 (b + 48) 4
+  Program.Owner.seed b 32 (b + 52) 2
+  let __do_lift ← LeanSVM.tryFindProgramAddress b 3 pid (b + 56) (b + 88)
+  Program.Owner.check (__do_lift == 0)
+  pure (b + 56)
+@Program.LaneEndCashFind.stored : ∀ {s : LeanSVM.SvmState},
+  96 ≤ s.stackSp.toNat → ∀ (d : LeanSVM.Ptr), Program.GovernInput.Frame s (Program.LaneEndCashFind.args s d) 96
+@Program.LaneEndCashFind.saved : ∀ {s t : LeanSVM.SvmState},
+  Program.GovernInput.Frame s t 96 →
+    t.stackSp = Program.LaneEndCashFind.buf s →
+      Program.GovernInput.Frame s (Program.LaneEndCashFind.revised t (Program.LaneEndCashFind.buf s)) 96
+@Program.LaneEndCashFind.found : ∀ {s t : LeanSVM.SvmState} {n pid : LeanSVM.Ptr} {id : Venue.CashAccounts.Key},
+  Program.GovernInput.Frame s t 96 →
+    t.stackSp = Program.LaneEndCashFind.buf s →
+      Program.LaneEndFind.answer (Program.LaneEndCashFind.buf s + 56)
+            (Program.LaneEndCashFind.search t (Program.LaneEndCashFind.buf s) n pid) =
+          some id →
+        ∃ u,
+          Program.LaneEndCashFind.search t (Program.LaneEndCashFind.buf s) n pid = LeanSVM.SvmStep.ok 0 u ∧
+            Program.GovernInput.Frame s u 96 ∧
+              u.stackSp = Program.LaneEndCashFind.buf s ∧
+                Program.AccountImage.KeyAt u (Program.LaneEndCashFind.buf s + 56) id
+def Program.LaneEndCashFind.checked : LeanSVM.Ptr → LeanSVM.SvmStep LeanSVM.Ptr → LeanSVM.SvmStep LeanSVM.Ptr :=
+fun out x =>
+  match x with
+  | LeanSVM.SvmStep.ok rc t =>
+    if rc = 0 then LeanSVM.SvmStep.ok out t else LeanSVM.SvmStep.err LeanSVM.Err.invalidAccountData t
+  | LeanSVM.SvmStep.err c t => LeanSVM.SvmStep.err c t
+Program.LaneEndCashFind.domainCall : ∀ (s : LeanSVM.SvmState) (d pid : LeanSVM.Ptr),
+  Program.LaneEndCashFind.domainKey d pid s =
+    Program.LaneEndCashFind.checked (Program.LaneEndCashFind.buf s)
+      (Program.LaneEndCashFind.search (Program.LaneEndCashFind.args s d) (Program.LaneEndCashFind.buf s) 2 pid)
+Program.LaneEndCashFind.cashCall : ∀ (t : LeanSVM.SvmState) (b pid : LeanSVM.Ptr),
+  Program.LaneEndCashFind.cashKey b pid t =
+    Program.LaneEndCashFind.checked (b + 56)
+      (Program.LaneEndCashFind.search (Program.LaneEndCashFind.revised t b) b 3 pid)
+@Program.LaneEndCashFind.missing : ∀ {s t : LeanSVM.SvmState} {b n pid : LeanSVM.Ptr},
+  Program.GovernInput.Frame s t 96 →
+    Program.LaneEndFind.answer (b + 56) (Program.LaneEndCashFind.search t b n pid) = none →
+      ∀ (out : LeanSVM.Ptr),
+        ∃ code u,
+          Program.LaneEndCashFind.checked out (Program.LaneEndCashFind.search t b n pid) = LeanSVM.SvmStep.err code u ∧
+            Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s
+def Program.LaneEndDomain.verify : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun m d b => do
+  LeanSVM.requireKeyEq (b + 56) (m + 10) 6002
+  let __do_lift ← LeanSVM.loadU8 d 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6002
+def Program.LaneEndDomain.derive : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun m d pid => do
+  let b ← Program.LaneEndCashFind.domainKey d pid
+  Program.LaneEndDomain.verify m d b
+  Program.LaneEndCashFind.cashKey b pid
+def Program.LaneEndDomain.request : (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+  Venue.CashWire.Raw → Option Venue.CashAccounts.Key :=
+fun find domain => do
+  guard
+      ((Venue.CashWire.byte domain 8 == 7 &&
+          find (Program.LaneEndWitness.domainSeeds domain) == some domain.account.key) =
+        true)
+  find (Program.LaneEndWitness.ledgerSeeds domain)
+structure Program.LaneEndDomain.Service (s : LeanSVM.SvmState) (d pid : LeanSVM.Ptr) (domain : Venue.CashWire.Raw)
+  (find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) : Prop
+number of parameters: 5
+fields:
+  Program.LaneEndDomain.Service.domainResult : Program.LaneEndFind.answer (Program.LaneEndCashFind.buf s + 56)
+        (Program.LaneEndCashFind.search (Program.LaneEndCashFind.args s d) (Program.LaneEndCashFind.buf s) 2 pid) =
+      find (Program.LaneEndWitness.domainSeeds domain)
+  Program.LaneEndDomain.Service.cashResult : ∀ (t : LeanSVM.SvmState),
+      Program.LaneEndCashFind.search (Program.LaneEndCashFind.args s d) (Program.LaneEndCashFind.buf s) 2 pid =
+          LeanSVM.SvmStep.ok 0 t →
+        Program.LaneEndFind.answer (Program.LaneEndCashFind.buf s + 56)
+            (Program.LaneEndCashFind.search (Program.LaneEndCashFind.revised t (Program.LaneEndCashFind.buf s))
+              (Program.LaneEndCashFind.buf s) 3 pid) =
+          find (Program.LaneEndWitness.ledgerSeeds domain)
+constructor:
+  Program.LaneEndDomain.Service.mk {s : LeanSVM.SvmState} {d pid : LeanSVM.Ptr} {domain : Venue.CashWire.Raw}
+    {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key}
+    (domainResult :
+      Program.LaneEndFind.answer (Program.LaneEndCashFind.buf s + 56)
+          (Program.LaneEndCashFind.search (Program.LaneEndCashFind.args s d) (Program.LaneEndCashFind.buf s) 2 pid) =
+        find (Program.LaneEndWitness.domainSeeds domain))
+    (cashResult :
+      ∀ (t : LeanSVM.SvmState),
+        Program.LaneEndCashFind.search (Program.LaneEndCashFind.args s d) (Program.LaneEndCashFind.buf s) 2 pid =
+            LeanSVM.SvmStep.ok 0 t →
+          Program.LaneEndFind.answer (Program.LaneEndCashFind.buf s + 56)
+              (Program.LaneEndCashFind.search (Program.LaneEndCashFind.revised t (Program.LaneEndCashFind.buf s))
+                (Program.LaneEndCashFind.buf s) 3 pid) =
+            find (Program.LaneEndWitness.ledgerSeeds domain)) :
+    Program.LaneEndDomain.Service s d pid domain find
+structure Program.LaneEndDomain.Context (s : LeanSVM.SvmState) (m d pid : LeanSVM.Ptr) (domain : Venue.CashWire.Raw)
+  (find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) : Prop
+number of parameters: 6
+fields:
+  Program.LaneEndDomain.Context.service : Program.LaneEndDomain.Service s d pid domain find
+  Program.LaneEndDomain.Context.name : Program.Address.Stored s (m + 10) domain.account.key
+  Program.LaneEndDomain.Context.data : Program.OwnerImage.BytesAt s d domain.data
+  Program.LaneEndDomain.Context.above : s.stackSp.toNat ≤ UInt64.toNat d
+  Program.LaneEndDomain.Context.size : List.length domain.data = 82
+  Program.LaneEndDomain.Context.room : 96 ≤ s.stackSp.toNat
+constructor:
+  Program.LaneEndDomain.Context.mk {s : LeanSVM.SvmState} {m d pid : LeanSVM.Ptr} {domain : Venue.CashWire.Raw}
+    {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key}
+    (service : Program.LaneEndDomain.Service s d pid domain find)
+    (name : Program.Address.Stored s (m + 10) domain.account.key) (data : Program.OwnerImage.BytesAt s d domain.data)
+    (above : s.stackSp.toNat ≤ UInt64.toNat d) (size : List.length domain.data = 82) (room : 96 ≤ s.stackSp.toNat) :
+    Program.LaneEndDomain.Context s m d pid domain find
+@Program.LaneEndDomain.confirm : ∀ {s t : LeanSVM.SvmState} {m b pid : LeanSVM.Ptr} {id : Venue.CashAccounts.Key}
+  {d : LeanSVM.Ptr} {domain : Venue.CashWire.Raw} {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndDomain.Context s m d pid domain find →
+    Program.GovernInput.Frame s t 96 →
+      Program.AccountImage.KeyAt t (b + 56) id →
+        Program.LaneEndDomain.verify m d b t =
+          if id = domain.account.key ∧ Venue.CashWire.byte domain 8 = 7 then LeanSVM.SvmStep.ok () t
+          else LeanSVM.SvmStep.err 6002 t
+def Program.LaneEndDomain.Result : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Option Venue.CashAccounts.Key → Prop :=
+fun s m d pid x =>
+  match x with
+  | none =>
+    ∃ c u,
+      Program.LaneEndDomain.derive m d pid s = LeanSVM.SvmStep.err c u ∧
+        Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf s
+  | some k =>
+    ∃ u,
+      Program.LaneEndDomain.derive m d pid s = LeanSVM.SvmStep.ok (Program.LaneEndCashFind.buf s + 56) u ∧
+        Program.GovernInput.Frame s u 96 ∧ Program.AccountImage.KeyAt u (Program.LaneEndCashFind.buf s + 56) k
+@Program.LaneEndDomain.result : ∀ {s : LeanSVM.SvmState} {m pid d : LeanSVM.Ptr} {domain : Venue.CashWire.Raw}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndDomain.Context s m d pid domain find →
+    Program.LaneEndDomain.Result s m d pid (Program.LaneEndDomain.request find domain)
+def Program.LaneEndCashRow.fields : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun m r => do
+  LeanSVM.requireKeyEq (r + 10) (m + 10) 6004
+  let __do_lift ← LeanSVM.loadU8 r 8
+  let __do_lift_1 ← LeanSVM.loadU16 r 42
+  LeanSVM.SolanaM.require (__do_lift == 7 && __do_lift_1 == 0) 6004
+  pure r
+def Program.LaneEndCashRow.load : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun m a pid => do
+  LeanSVM.requireWritable a 6028
+  let r ← Program.LaneEndResidual.read a pid 76 11205525030561397375
+  Program.LaneEndCashRow.fields m r
+def Program.LaneEndCashRow.valid : Program.FirmRule.Env → Venue.CashWire.Raw → Venue.CashWire.Raw → Bool :=
+fun e ma row =>
+  row.account.writable && !row.executable && Program.FirmWriteRule.record e row 76 Program.LaneEndWire.ledgerTag &&
+        Venue.CashWire.byte row 8 == 7 &&
+      Venue.CashWire.key row 10 == Venue.CashWire.key ma 10 &&
+    Venue.Wire.read row.data 42 2 == 0
+@Program.LaneEndCashRow.data : ∀ {s t : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {m r a : LeanSVM.Ptr}
+  {row : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s m ma.data →
+    List.length ma.data = 1698 →
+      Program.OwnerImage.BytesAt s r row.data →
+        List.length row.data = 76 →
+          (Program.LaneEndCashRow.fields m r s = LeanSVM.SvmStep.ok a t ↔
+            Venue.CashWire.key row 10 = Venue.CashWire.key ma 10 ∧
+              Venue.CashWire.byte row 8 = 7 ∧ Venue.Wire.read row.data 42 2 = 0 ∧ a = r ∧ t = s)
+@Program.LaneEndCashRow.loaded : ∀ {s t : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {m r pid a : LeanSVM.Ptr}
+  {row : Venue.CashWire.Raw} {e : Program.FirmRule.Env},
+  Program.OwnerImage.BytesAt s m ma.data →
+    List.length ma.data = 1698 →
+      Program.LaneEndWitnessHeader.View s a row →
+        Program.Address.Stored s pid e.clearing →
+          (Program.LaneEndCashRow.load m a pid s = LeanSVM.SvmStep.ok r t ↔
+            Program.LaneEndCashRow.valid e ma row = true ∧ r = LeanSVM.AccountView.dataPtr a ∧ t = s)
+Program.LaneEndCashRow.checkFields : ∀ (m r : LeanSVM.Ptr),
+  Program.BankActiveProbe.ReadOnly (Program.LaneEndCashRow.fields m r)
+Program.LaneEndCashRow.loadRow : ∀ (m a pid : LeanSVM.Ptr),
+  Program.BankActiveProbe.ReadOnly (Program.LaneEndCashRow.load m a pid)
+@Program.LaneEndCashRow.refused : ∀ {s : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {m pid a : LeanSVM.Ptr}
+  {row : Venue.CashWire.Raw} {e : Program.FirmRule.Env},
+  Program.OwnerImage.BytesAt s m ma.data →
+    List.length ma.data = 1698 →
+      Program.LaneEndWitnessHeader.View s a row →
+        Program.Address.Stored s pid e.clearing →
+          Program.LaneEndCashRow.valid e ma row = false →
+            ∃ code, Program.LaneEndCashRow.load m a pid s = LeanSVM.SvmStep.err code s
+Program.LaneEndCashRow.parts : ∀ (p n m pid : LeanSVM.Ptr),
+  Program.LaneEndResidual.ledger p n m pid = do
+    let dom ← Program.LaneEndResidual.seek p (m + 10) n 6002
+    let d ← Program.LaneEndResidual.read dom pid 82 1977970369459896231
+    let name ← Program.LaneEndDomain.derive m d pid
+    let a ← Program.LaneEndResidual.seek p name n 6013
+    Program.LaneEndCashRow.load m a pid
+def Program.LaneEndLedgerView.cfg : Program.FirmRule.Env →
+  Venue.CashWire.Raw → List Venue.CashWire.Raw → Option Venue.CashWire.Raw :=
+fun e ma rows => do
+  let dom ← Venue.RiskWire.lookup rows (Venue.CashWire.key ma 10)
+  guard ((!dom.executable && Program.FirmWriteRule.record e dom 82 Program.LaneEndWire.domainTag) = true)
+  pure dom
+def Program.LaneEndLedgerView.cash : Program.FirmRule.Env →
+  Venue.CashWire.Raw → List Venue.CashWire.Raw → Venue.CashAccounts.Key → Option Venue.CashWire.Raw :=
+fun e ma rows id => do
+  let x ← Venue.RiskWire.lookup rows id
+  guard (Program.LaneEndCashRow.valid e ma x = true)
+  pure x
+def Program.LaneEndLedgerView.request : Program.FirmRule.Env →
+  (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+    Venue.CashWire.Raw → List Venue.CashWire.Raw → Option Venue.CashWire.Raw :=
+fun e find ma rows => do
+  let dom ← Program.LaneEndLedgerView.cfg e ma rows
+  let id ← Program.LaneEndDomain.request find dom
+  Program.LaneEndLedgerView.cash e ma rows id
+def Program.LaneEndLedgerView.first : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p xs n m pid => do
+  let dom ← Program.LaneEndResidual.seek (LeanSVM.Verify.accPtr p xs 5) (m + 10) n 6002
+  Program.LaneEndResidual.read dom pid 82 1977970369459896231
+def Program.LaneEndLedgerView.last : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec →
+    LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p xs n m pid q => do
+  let a ← Program.LaneEndResidual.seek (LeanSVM.Verify.accPtr p xs 5) q n 6013
+  Program.LaneEndCashRow.load m a pid
+def Program.LaneEndLedgerView.run : LeanSVM.Ptr →
+  List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun p xs n m pid => Program.LaneEndResidual.ledger (LeanSVM.Verify.accPtr p xs 5) n m pid
+Program.LaneEndLedgerView.sequence : ∀ (p : LeanSVM.Ptr) (xs : List LeanSVM.Verify.SerializedAccSpec)
+  (n m pid : LeanSVM.Ptr),
+  Program.LaneEndLedgerView.run p xs n m pid = do
+    let d ← Program.LaneEndLedgerView.first p xs n m pid
+    let a ← Program.LaneEndDomain.derive m d pid
+    Program.LaneEndLedgerView.last p xs n m pid a
+structure Program.LaneEndLedgerView.Context (s t : LeanSVM.SvmState) (p len n m pid : LeanSVM.Ptr)
+  (xs : List LeanSVM.Verify.SerializedAccSpec) (used : Nat) (ma : Venue.CashWire.Raw) (e : Program.FirmRule.Env)
+  (find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) : Prop
+number of parameters: 12
+fields:
+  Program.LaneEndLedgerView.Context.input : Program.BankObserved.Input s p xs len
+  Program.LaneEndLedgerView.Context.setup : Program.GovernInput.Frame s t used
+  Program.LaneEndLedgerView.Context.fresh : Program.BankOriginal.Unique xs
+  Program.LaneEndLedgerView.Context.size : 6 + UInt64.toNat n = xs.length
+  Program.LaneEndLedgerView.Context.ms : List.length ma.data = 1698
+  Program.LaneEndLedgerView.Context.margin : Program.OwnerImage.BytesAt t m ma.data
+  Program.LaneEndLedgerView.Context.above : t.stackSp.toNat ≤ UInt64.toNat m
+  Program.LaneEndLedgerView.Context.program : Program.Address.Stored t pid e.clearing
+  Program.LaneEndLedgerView.Context.room : 96 ≤ t.stackSp.toNat
+  Program.LaneEndLedgerView.Context.service : ∀ (j : Nat),
+      5 < j →
+        j < xs.length →
+          Program.LaneEndLedgerView.cfg e ma (Program.LaneEndLookup.tail s p xs) =
+              some (Program.BankTable.record s p xs j) →
+            Program.LaneEndDomain.Service t (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) pid
+              (Program.BankTable.record s p xs j) find
+constructor:
+  Program.LaneEndLedgerView.Context.mk {s t : LeanSVM.SvmState} {p len n m pid : LeanSVM.Ptr}
+    {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {ma : Venue.CashWire.Raw} {e : Program.FirmRule.Env}
+    {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} (input : Program.BankObserved.Input s p xs len)
+    (setup : Program.GovernInput.Frame s t used) (fresh : Program.BankOriginal.Unique xs)
+    (size : 6 + UInt64.toNat n = xs.length) (ms : List.length ma.data = 1698)
+    (margin : Program.OwnerImage.BytesAt t m ma.data) (above : t.stackSp.toNat ≤ UInt64.toNat m)
+    (program : Program.Address.Stored t pid e.clearing) (room : 96 ≤ t.stackSp.toNat)
+    (service :
+      ∀ (j : Nat),
+        5 < j →
+          j < xs.length →
+            Program.LaneEndLedgerView.cfg e ma (Program.LaneEndLookup.tail s p xs) =
+                some (Program.BankTable.record s p xs j) →
+              Program.LaneEndDomain.Service t (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) pid
+                (Program.BankTable.record s p xs j) find) :
+    Program.LaneEndLedgerView.Context s t p len n m pid xs used ma e find
+@Program.LaneEndLedgerView.domainStep : ∀ {s t : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p len n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {m pid : LeanSVM.Ptr} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndLedgerView.Context s t p len n m pid xs used ma e find →
+    match Program.LaneEndLedgerView.cfg e ma (Program.LaneEndLookup.tail s p xs) with
+    | none => ∃ c, Program.LaneEndLedgerView.first p xs n m pid t = LeanSVM.SvmStep.err c t
+    | some d =>
+      ∃ j,
+        5 < j ∧
+          j < xs.length ∧
+            Program.BankTable.record s p xs j = d ∧
+              Program.LaneEndLedgerView.first p xs n m pid t =
+                  LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) t ∧
+                Program.LaneEndDomain.Context t m (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) pid d
+                  find
+@Program.LaneEndLedgerView.cashStep : ∀ {s t u : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p len q n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {m pid : LeanSVM.Ptr} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {id : Venue.CashAccounts.Key},
+  Program.LaneEndLedgerView.Context s t p len n m pid xs used ma e find →
+    Program.GovernInput.Frame t u 96 →
+      Program.AccountImage.KeyAt u q id →
+        match Program.LaneEndLedgerView.cash e ma (Program.LaneEndLookup.tail s p xs) id with
+        | none => ∃ c, Program.LaneEndLedgerView.last p xs n m pid q u = LeanSVM.SvmStep.err c u
+        | some x =>
+          ∃ j,
+            5 < j ∧
+              j < xs.length ∧
+                Program.BankTable.record s p xs j = x ∧
+                  Program.LaneEndLedgerView.last p xs n m pid q u =
+                    LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) u
+def Program.LaneEndCashLookup.Admitted : LeanSVM.SvmState →
+  LeanSVM.SvmState →
+    LeanSVM.Ptr →
+      List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Prop :=
+fun s t p xs n m pid row =>
+  ∃ j u,
+    5 < j ∧
+      j < xs.length ∧
+        Program.BankTable.record s p xs j = row ∧
+          Program.LaneEndLedgerView.run p xs n m pid t =
+              LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) u ∧
+            Program.GovernInput.Frame t u 96
+def Program.LaneEndCashLookup.Denied : LeanSVM.SvmState →
+  LeanSVM.Ptr → List LeanSVM.Verify.SerializedAccSpec → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Prop :=
+fun t p xs n m pid =>
+  ∃ c u,
+    Program.LaneEndLedgerView.run p xs n m pid t = LeanSVM.SvmStep.err c u ∧
+      Program.OwnerEvents.traceOf u = Program.OwnerEvents.traceOf t ∧
+        Program.OwnerReceipt.visible t (LeanSVM.SvmStep.err c u) = t
+@Program.LaneEndCashLookup.lookup : ∀ {s t : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p len n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {m pid : LeanSVM.Ptr} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndLedgerView.Context s t p len n m pid xs used ma e find →
+    match Program.LaneEndLedgerView.request e find ma (Program.LaneEndLookup.tail s p xs) with
+    | some a => Program.LaneEndCashLookup.Admitted s t p xs n m pid a
+    | none => Program.LaneEndCashLookup.Denied t p xs n m pid
+@Program.LaneEndCashLookup.selected : ∀ {s t : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p len n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {m pid : LeanSVM.Ptr} {e : Program.FirmRule.Env}
+  {row : Venue.CashWire.Raw} {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndLedgerView.Context s t p len n m pid xs used ma e find →
+    Program.LaneEndLedgerView.request e find ma (Program.LaneEndLookup.tail s p xs) = some row →
+      ∃ j u,
+        5 < j ∧
+          j < xs.length ∧
+            Program.BankTable.record s p xs j = row ∧
+              Program.LaneEndLedgerView.run p xs n m pid t =
+                  LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) u ∧
+                Program.GovernInput.Frame t u 96 ∧
+                  LeanSVM.inputAddr (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) 76 u =
+                      LeanSVM.SvmStep.ok (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) u ∧
+                    Program.LaneEndFrame.At u (LeanSVM.AccountView.dataPtr (LeanSVM.Verify.accPtr p xs j)) 76 row
+@Program.LaneEndCashLookup.accepted : ∀ {s t : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p len n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {m pid : LeanSVM.Ptr} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndLedgerView.Context s t p len n m pid xs used ma e find →
+    ((Program.LaneEndLedgerView.request e find ma (Program.LaneEndLookup.tail s p xs)).isSome = true ↔
+      ∃ a u, Program.LaneEndLedgerView.run p xs n m pid t = LeanSVM.SvmStep.ok a u)
+@Program.LaneEndCashLookup.refused : ∀ {s t : LeanSVM.SvmState} {ma : Venue.CashWire.Raw} {p len n : LeanSVM.Ptr}
+  {xs : List LeanSVM.Verify.SerializedAccSpec} {used : Nat} {m pid : LeanSVM.Ptr} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key},
+  Program.LaneEndLedgerView.Context s t p len n m pid xs used ma e find →
+    (Program.LaneEndLedgerView.request e find ma (Program.LaneEndLookup.tail s p xs) = none ↔
+      Program.LaneEndCashLookup.Denied t p xs n m pid)
+@Program.LaneEndSelect.identity : ∀ {xs : List Venue.CashWire.Raw} {row : Venue.CashWire.Raw}
+  {id : Venue.CashAccounts.Key}, Venue.RiskWire.lookup xs id = some row → row.account.key = id
+@Program.LaneEndSelect.different : ∀ {xs : List Venue.CashWire.Raw} {a b : Venue.CashAccounts.Key}
+  {u v : Venue.CashWire.Raw},
+  Venue.RiskWire.lookup xs a = some u →
+    Venue.RiskWire.lookup xs b = some v → List.length u.data ≠ List.length v.data → a ≠ b
+def Program.LaneEndSelect.ownerOnly : Venue.CashWire.Raw → Program.LaneEndWitness.Extra :=
+fun row =>
+  have __src := Program.LaneEndWitness.empty;
+  { prior := Venue.Wire.read row.data 76 16, sequence := Venue.Wire.read row.data 92 8, ledger := __src.ledger,
+    residual := some row.account.key, cash := __src.cash }
+def Program.LaneEndSelect.funded : Venue.CashWire.Raw → Venue.CashWire.Raw → Program.LaneEndWitness.Extra :=
+fun row cash =>
+  have __src := Program.LaneEndSelect.ownerOnly row;
+  { prior := __src.prior, sequence := __src.sequence, ledger := Program.LaneEndLedger.ledger cash,
+    residual := __src.residual, cash := some cash.account.key }
+def Program.LaneEndSelect.select : Program.FirmRule.Env →
+  (List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) →
+    Venue.CashWire.Raw → Venue.CashWire.Raw → List Venue.CashWire.Raw → Option Program.LaneEndWitness.Extra :=
+fun e find ma pos xs =>
+  have f := Venue.Wire.read pos.data 149 8;
+  if f = 0 then do
+    guard (xs.isEmpty = true)
+    pure Program.LaneEndWitness.empty
+  else do
+    let row ← Program.LaneEndLookup.request e find ma xs
+    have prior : Nat := Venue.Wire.read row.data 76 16
+    guard (prior < Program.LaneEndCredit.unit)
+    if Program.LaneEndCredit.carry prior f = 0 then do
+        guard ((xs.length == 1) = true)
+        pure (Program.LaneEndSelect.ownerOnly row)
+      else do
+        let cash ← Program.LaneEndLedgerView.request e find ma xs
+        guard ((xs.length == 3) = true)
+        pure (Program.LaneEndSelect.funded row cash)
+@Program.LaneEndSelect.disjoint : ∀ {ma : Venue.CashWire.Raw} {e : Program.FirmRule.Env} {xs : List Venue.CashWire.Raw}
+  {row cash domain : Venue.CashWire.Raw} {id lid : Venue.CashAccounts.Key},
+  Venue.RiskWire.lookup xs id = some row →
+    Venue.RiskWire.lookup xs (Venue.CashWire.key ma 10) = some domain →
+      Venue.RiskWire.lookup xs lid = some cash →
+        Program.LaneEndOwnerRow.valid e ma row = true →
+          Program.FirmWriteRule.record e domain 82 Program.LaneEndWire.domainTag = true →
+            Program.LaneEndCashRow.valid e ma cash = true →
+              id ≠ domain.account.key ∧ lid ≠ id ∧ lid ≠ domain.account.key
+@Program.LaneEndSelect.owner : ∀ {ma : Venue.CashWire.Raw} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw}
+  {row : Venue.CashWire.Raw},
+  Program.LaneEndLookup.request e find ma xs = some row ↔
+    ∃ id,
+      find (Program.LaneEndWitness.residualSeeds ma) = some id ∧
+        Venue.RiskWire.lookup xs id = some row ∧ Program.LaneEndOwnerRow.valid e ma row = true
+@Program.LaneEndSelect.payment : ∀ {ma : Venue.CashWire.Raw} {e : Program.FirmRule.Env}
+  {find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key} {xs : List Venue.CashWire.Raw}
+  {cash : Venue.CashWire.Raw},
+  Program.LaneEndLedgerView.request e find ma xs = some cash ↔
+    ∃ d,
+      Venue.RiskWire.lookup xs (Venue.CashWire.key ma 10) = some d ∧
+        (!d.executable && Program.FirmWriteRule.record e d 82 Program.LaneEndWire.domainTag &&
+                Venue.CashWire.byte d 8 == 7 &&
+              find (Program.LaneEndWitness.domainSeeds d) == some d.account.key) =
+            true ∧
+          ∃ lid,
+            find (Program.LaneEndWitness.ledgerSeeds d) = some lid ∧
+              Venue.RiskWire.lookup xs lid = some cash ∧ Program.LaneEndCashRow.valid e ma cash = true
+@Program.LaneEndSelect.guarded : ∀ {α : Type} {a : α} {p : Prop} [inst : Decidable p] {k : Unit → Option α},
+  (guard p).bind k = some a ↔ p ∧ k () = some a
+Program.LaneEndSelect.comparison : ∀ (e : Program.FirmRule.Env)
+  (find : List Venue.Wire.Bytes → Option Venue.CashAccounts.Key) (ma pos : Venue.CashWire.Raw)
+  (xs : List Venue.CashWire.Raw),
+  Program.LaneEndSelect.select e find ma pos xs = Program.LaneEndWitness.read e find ma pos xs

@@ -539,7 +539,9 @@ run_cmd do
             `LaneEndCursor,`LaneEndMarkers,`LaneEndAliasSeek,
             `LaneEndUnique,`LaneEndWitnessHeader,
             `LaneEndFind,`LaneEndOwnerRow,`LaneEndReads,
-            `LaneEndLookup].contains mod do continue
+            `LaneEndLookup,
+            `LaneEndCashFind,`LaneEndDomain,`LaneEndCashRow,
+            `LaneEndLedgerView,`LaneEndCashLookup,`LaneEndSelect].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3202,5 +3204,19 @@ run_cmd do
       ``Program.LaneEndReads.header,``Program.LaneEndReads.checkFields,
       ``Program.LaneEndReads.loadRow,``Program.LaneEndReads.refused,
       ``Program.LaneEndLookup.lookup,``Program.LaneEndLookup.selected,
-      ``Program.LaneEndLookup.accepted,``Program.LaneEndLookup.refused] do
+      ``Program.LaneEndLookup.accepted,``Program.LaneEndLookup.refused,
+      ``Program.LaneEndCashFind.stored,``Program.LaneEndCashFind.saved,
+      ``Program.LaneEndCashFind.found,``Program.LaneEndCashFind.domainCall,
+      ``Program.LaneEndCashFind.cashCall,``Program.LaneEndCashFind.missing,
+      ``Program.LaneEndDomain.confirm,``Program.LaneEndDomain.result,
+      ``Program.LaneEndCashRow.data,``Program.LaneEndCashRow.loaded,
+      ``Program.LaneEndCashRow.checkFields,``Program.LaneEndCashRow.loadRow,
+      ``Program.LaneEndCashRow.refused,``Program.LaneEndCashRow.parts,
+      ``Program.LaneEndLedgerView.sequence,``Program.LaneEndLedgerView.domainStep,
+      ``Program.LaneEndLedgerView.cashStep,``Program.LaneEndCashLookup.lookup,
+      ``Program.LaneEndCashLookup.selected,``Program.LaneEndCashLookup.accepted,
+      ``Program.LaneEndCashLookup.refused,``Program.LaneEndSelect.identity,
+      ``Program.LaneEndSelect.different,``Program.LaneEndSelect.disjoint,
+      ``Program.LaneEndSelect.owner,``Program.LaneEndSelect.payment,
+      ``Program.LaneEndSelect.guarded,``Program.LaneEndSelect.comparison] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
