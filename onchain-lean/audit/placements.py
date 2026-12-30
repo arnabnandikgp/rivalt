@@ -12,7 +12,7 @@ from placement_position import check_positions
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tests/reference"))
-from flat_placements import placement
+from flat_placements import placement, snapshot_error
 
 
 def main(rust):
@@ -23,7 +23,7 @@ def main(rust):
     locations = set()
     banks = [json.loads(line) for line in result.stdout.splitlines()]
     check_selection([tx for tx in banks if tx["packed"]])
-    check_positions(banks)
+    check_positions(banks, snapshot_error)
     for tx in banks:
         context = tx["packed"], tx["label"], tx["round"]
         prediction, record, entry = placement(tx["before"], tx["ix"], tx["slot"], tx["time"], tx["legacy"])

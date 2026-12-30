@@ -69,7 +69,44 @@ const now = 10000n,
   max = (1n << 64n) - 1n;
 const encode = (data: ArrayLike<number>) =>
   Buffer.from(data).toString("base64");
+// Only the risk image varies in these cases. The active market revision
+// stays at five and the instruction uses its usual signed limits.
+const scaledLimit = ((1n << 127n) - 1n) / 1000000n;
+const snapshots = {
+  "risk version": { version: 6 },
+  "funded profile": { profile: 2 },
+  "unknown profile": { profile: 3 },
+  "zero sequence": { sequence: 0n },
+  "wrong revision": { configRevision: 4n },
+  "future slot": { publishSlot: now + 1n },
+  "future time": { publishTime: now + 1n },
+  "old time": { publishTime: now - 601n },
+  "negative time": { publishTime: -1n },
+  "negative due": { nextFundingTime: -1n },
+  "unknown status": { settlementStatus: 3, defaultEpoch: 1n },
+  "no policy": { riskPolicyVersion: 0n },
+  "no epoch": { settlementStatus: 1, defaultEpoch: 0n },
+  emergency: { settlementStatus: 2, defaultEpoch: 1n },
+  "zero mark": { price: 0n },
+  "negative mark": { price: -1n },
+  "high mark": { price: 10n ** 15n + 1n },
+  "last scalable": { price: scaledLimit },
+  "scale overflow": { price: scaledLimit + 1n },
+  "scale underflow": { price: -scaledLimit - 1n },
+  "low index": { fundingIndex: -(10n ** 21n) - 1n },
+  "high index": { fundingIndex: 10n ** 21n + 1n },
+  "minimum index": { fundingIndex: -(10n ** 21n) },
+  "maximum index": { fundingIndex: 10n ** 21n },
+  "initial over": { initialBps: 10001 },
+  "inverted margins": { maintenanceBps: 1001 },
+  "maintenance over": { initialBps: 10000, maintenanceBps: 10000 },
+  "age before funding": { publishSlot: now + 1n, nextFundingTime: now },
+  "funding before status": { nextFundingTime: now, riskPolicyVersion: 0n },
+  "status before scale": { riskPolicyVersion: 0n, price: scaledLimit + 1n },
+  "scale before rates": { price: scaledLimit + 1n, initialBps: 10001 },
+};
 const cases = [
+  ...Object.keys(snapshots),
   "replace",
   "delegated",
   "no trade",
@@ -264,6 +301,9 @@ for (const packed of [false, true]) {
         sequence: 4n,
         crossHolds: 0,
         isolatedDefault: false,
+        ...(Object.hasOwn(snapshots, label)
+          ? snapshots[label as keyof typeof snapshots]
+          : {}),
       }),
     );
 

@@ -27,6 +27,28 @@ def encoded(data):
     return b64encode(data).decode()
 
 
+def snapshot_error(risk, state, slot, now):
+    """First failing condition for an authenticated local-unified entry."""
+    if risk[8] != 7:
+        return 6004
+    if (risk[10] not in (1, 2) or not read(risk, 230) or risk[169:177] != state[42:50]
+            or not 0 <= slot-read(risk, 119) <= 4000
+            or not max(0, now-600) <= read(risk, 127, signed=True) <= now):
+        return 6018
+    if now >= read(risk, 205, signed=True):
+        return 6019
+    if risk[213] > 2 or not read(risk, 214) or (risk[213] and not read(risk, 222)):
+        return 6020
+    price = read(risk, 135, 16, signed=True) * 10**6
+    if not -(2**127) <= price < 2**127:
+        return 6010
+    initial, maintenance = struct.unpack_from("<HH", risk, 177)
+    if not (10**6 <= price <= 10**21 and abs(read(risk, 181, 16, signed=True)) <= 10**21
+            and maintenance < 10000 and maintenance <= initial <= 10000):
+        return 6007
+    return 0
+
+
 def placement(bank, instruction, slot, now, legacy):
     events = []
     exit_input = None
@@ -44,7 +66,7 @@ def placement(bank, instruction, slot, now, legacy):
     _, _, signing, listing, state, risk, _, ma, rec, dst = data[:10]
     assert [len(x) for x in data[1:10]] == [82, 76, 83, 51, 243, 64, 1698, 124, 6349 if packed else 390]
     assert ma[78] == int(not packed) and ma[79] == 0 and state[50] == 2
-    assert risk[10] == 1 and read(risk, 169) == read(state, 42)
+
     actor, margin, financial = keys[0], keys[7], bytes(rec[10:42])
     explicit, partial, reduce, limit, trigger, trigger_price = struct.unpack_from("<???QBQ", msg, 8)
     (genesis, schema, version, market, buy, qty, all_in, fee, expected_ma, expected_record,
@@ -84,10 +106,8 @@ def placement(bank, instruction, slot, now, legacy):
         return reject(6010)
     if sum(allocation) != (qty if explicit else 0) or sum(x > 0 for x in allocation) > 2:
         return reject(6025)
-    if not (0 <= slot-read(risk, 119) <= 4000 and 0 <= now-read(risk, 127) <= 600):
-        return reject(6018)
-    if now >= read(risk, 205, signed=True):
-        return reject(6019)
+    if fault := snapshot_error(risk, state, slot, now):
+        return reject(fault)
     if packed:
         if financial not in extras:
             return reject(6023)

@@ -216,3 +216,4 @@ import PlaceOutcome
 import PackedReuse
 import PackedRemaining
 import PlaceBinding
+import TradeAdmission

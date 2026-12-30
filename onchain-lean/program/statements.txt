@@ -101493,3 +101493,149 @@ fun msg signing market ma record risk actor slot now =>
                           (Program.PlaceIsolated.Bound ma.account.key ip record market ∧
                               Program.PlaceBinding.generation msg = Venue.CashWire.word ip 129) ∧
                             Program.PlaceBinding.Route msg signing market ma record risk actor slot now ∧ t = s)
+def Program.TradeSnapshot.profile : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun st risk => do
+  let __do_lift ← LeanSVM.loadU8 risk 8
+  LeanSVM.SolanaM.require (__do_lift == 7) 6004
+  let kind ← LeanSVM.loadU8 risk 10
+  let __do_lift ← LeanSVM.loadU64 risk 230
+  let __do_lift_1 ← LeanSVM.loadU64 risk 169
+  let __do_lift_2 ← LeanSVM.loadU64 st 42
+  LeanSVM.SolanaM.require ((kind == 1 || kind == 2) && decide (__do_lift > 0) && __do_lift_1 == __do_lift_2) 6018
+def Program.TradeSnapshot.current : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun risk slot now => do
+  let seen ← LeanSVM.loadU64 risk 119
+  let time ← LeanSVM.loadU64 risk 127
+  LeanSVM.SolanaM.require (decide (now < 9223372036854775808) && Program.Fund.fresh seen time slot now 4000 600) 6018
+  let __do_lift ← LeanSVM.loadU64 risk 205
+  LeanSVM.SolanaM.require (Program.Fund.signedLess now __do_lift) 6019
+  let status ← LeanSVM.loadU8 risk 213
+  let __do_lift ← LeanSVM.loadU64 risk 214
+  let __do_lift_1 ← LeanSVM.loadU64 risk 222
+  LeanSVM.SolanaM.require (decide (status ≤ 2) && decide (__do_lift > 0) && (status == 0 || decide (__do_lift_1 > 0)))
+      6020
+def Program.TradeSnapshot.limits : LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun a => do
+  let price ← LeanSVM.loadU64 a 135
+  let hi ← LeanSVM.loadU64 a 143
+  LeanSVM.SolanaM.require (Program.Activate.inRange price hi 14311131626336459820 9223372036854) 6010
+  let initial ← LeanSVM.loadU16 a 177
+  let maintenance ← LeanSVM.loadU16 a 179
+  let __do_lift ← LeanSVM.loadU64 a 181
+  let __do_lift_1 ← LeanSVM.loadU64 a 189
+  LeanSVM.SolanaM.require
+      (hi == 0 && decide (price > 0) && decide (price ≤ 1000000000000000) &&
+              Program.Activate.inRange __do_lift __do_lift_1 3875820019684212736 54 &&
+            decide (maintenance < 10000) &&
+          decide (maintenance ≤ initial) &&
+        decide (initial ≤ 10000))
+      6007
+def Program.TradeSnapshot.verify : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun st risk slot now => do
+  Program.TradeSnapshot.profile st risk
+  Program.TradeSnapshot.current risk slot now
+  Program.TradeSnapshot.limits risk
+def Program.TradePolicy.profile : Venue.CashWire.Raw → Venue.CashWire.Raw → Option LeanSVM.Ptr :=
+fun st a =>
+  if Venue.CashWire.byte a 8 = 7 then
+    if
+        (Venue.CashWire.byte a 10 = 1 ∨ Venue.CashWire.byte a 10 = 2) ∧
+          0 < Venue.CashWire.word a 230 ∧ Venue.CashWire.word a 169 = Venue.CashWire.word st 42 then
+      none
+    else some 6018
+  else some 6004
+def Program.TradePolicy.current : Venue.CashWire.Raw → Nat → Int → Option LeanSVM.Ptr :=
+fun a slot now =>
+  have seen := Venue.Wire.read a.data 119 8;
+  have published := (Venue.CashWire.word a 127).toBitVec.toInt;
+  if seen ≤ slot ∧ slot - seen ≤ 4000 ∧ 0 ≤ published ∧ published ≤ now ∧ now - published ≤ 600 then
+    if now < (Venue.CashWire.word a 205).toBitVec.toInt then
+      if
+          Venue.CashWire.byte a 213 ≤ 2 ∧
+            0 < Venue.CashWire.word a 214 ∧ (Venue.CashWire.byte a 213 = 0 ∨ 0 < Venue.CashWire.word a 222) then
+        none
+      else some 6020
+    else some 6019
+  else some 6018
+@Program.TradePolicy.revision : ∀ {s : LeanSVM.SvmState} {p d : LeanSVM.Ptr} {st a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p st.data →
+    List.length st.data = 51 →
+      Program.OwnerImage.BytesAt s d a.data →
+        List.length a.data = 243 →
+          Program.TradeSnapshot.profile p d s =
+            Program.BankActivationClock.response s (Program.TradePolicy.profile st a)
+@Program.TradePolicy.window : ∀ {s : LeanSVM.SvmState} {d slot now : LeanSVM.Ptr} {a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s d a.data →
+    List.length a.data = 243 →
+      Program.TradeSnapshot.current d slot now s =
+        Program.BankActivationClock.response s (Program.TradePolicy.current a (UInt64.toNat slot) now.toBitVec.toInt)
+def Program.TradeDecision.outcome : Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Int → Option LeanSVM.Ptr :=
+fun st a slot now =>
+  (Program.TradePolicy.profile st a).or
+    ((Program.TradePolicy.current a slot now).or (Program.BankActivationLimit.bounds a))
+def Program.TradeDecision.Valid : Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Int → Prop :=
+fun st a slot now =>
+  Venue.CashWire.byte a 8 = 7 ∧
+    (Venue.CashWire.byte a 10 = 1 ∨ Venue.CashWire.byte a 10 = 2) ∧
+      0 < Venue.CashWire.word a 230 ∧
+        Venue.CashWire.word a 169 = Venue.CashWire.word st 42 ∧
+          Program.RouteRule.Recent (Venue.Wire.read a.data 119 8) slot (Venue.CashWire.word a 127).toBitVec.toInt now ∧
+            now < (Venue.CashWire.word a 205).toBitVec.toInt ∧
+              Venue.CashWire.byte a 213 ≤ 2 ∧
+                0 < Venue.CashWire.word a 214 ∧
+                  (Venue.CashWire.byte a 213 = 0 ∨ 0 < Venue.CashWire.word a 222) ∧ Program.ActivateBounds.Valid a
+@Program.TradeDecision.pass : ∀ {P : Prop} [inst : Decidable P] {e : Option LeanSVM.Ptr} {code : LeanSVM.Ptr},
+  (if P then e else some code) = none ↔ P ∧ e = none
+Program.TradeDecision.price : ∀ (a : Venue.CashWire.Raw),
+  Program.BankActivationLimit.bounds a = none ↔ Program.ActivateBounds.Valid a
+@Program.TradeDecision.valid : ∀ {slot now : LeanSVM.Ptr} {st a : Venue.CashWire.Raw},
+  Program.TradeDecision.outcome st a (UInt64.toNat slot) now.toBitVec.toInt = none ↔
+    Program.TradeDecision.Valid st a (UInt64.toNat slot) now.toBitVec.toInt
+@Program.TradeDecision.result : ∀ {s : LeanSVM.SvmState} {p d slot now : LeanSVM.Ptr} {st a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p st.data →
+    List.length st.data = 51 →
+      Program.OwnerImage.BytesAt s d a.data →
+        List.length a.data = 243 →
+          Program.TradeSnapshot.verify p d slot now s =
+            Program.BankActivationClock.response s
+              (Program.TradeDecision.outcome st a (UInt64.toNat slot) now.toBitVec.toInt)
+@Program.TradeDecision.accepted : ∀ {s t : LeanSVM.SvmState} {p d slot now : LeanSVM.Ptr} {st a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p st.data →
+    List.length st.data = 51 →
+      Program.OwnerImage.BytesAt s d a.data →
+        List.length a.data = 243 →
+          (Program.TradeSnapshot.verify p d slot now s = LeanSVM.SvmStep.ok () t ↔
+            Program.TradeDecision.Valid st a (UInt64.toNat slot) now.toBitVec.toInt ∧ t = s)
+@Program.TradeDecision.refused : ∀ {s t : LeanSVM.SvmState} {p d slot now : LeanSVM.Ptr} {st a : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p st.data →
+    List.length st.data = 51 →
+      Program.OwnerImage.BytesAt s d a.data →
+        List.length a.data = 243 →
+          ∀ {code : LeanSVM.Ptr},
+            Program.TradeSnapshot.verify p d slot now s = LeanSVM.SvmStep.err code t ↔
+              Program.TradeDecision.outcome st a (UInt64.toNat slot) now.toBitVec.toInt = some code ∧ t = s
+@Program.TradeAdmission.rates : ∀ {slot now : LeanSVM.Ptr} {risk st : Venue.CashWire.Raw},
+  Program.TradeDecision.Valid st risk (UInt64.toNat slot) now.toBitVec.toInt →
+    ∀ (bank : Venue.CashWire.Raw) (i : Nat), Program.CollectRow.Rates (Program.CollectRates.row bank risk i)
+@Program.TradeAdmission.selected : ∀ {s t : LeanSVM.SvmState} {p a b x m r d u slot now : LeanSVM.Ptr}
+  {msg : Venue.Wire.Bytes} {signing market ma record risk st : Venue.CashWire.Raw} {actor : Venue.CashAccounts.Key}
+  {packed : Bool} {lookup : LeanSVM.SolanaM LeanSVM.Ptr} {Spec : LeanSVM.Ptr → Prop},
+  Program.OwnerImage.BytesAt s p msg →
+    Program.PlaceShape.Format msg packed →
+      Program.RouteAccepted.Images s a b x m r d signing market ma record risk actor →
+        List.length ma.data = 1698 →
+          Program.OwnerImage.BytesAt s u st.data →
+            List.length st.data = 51 →
+              List.length risk.data = 243 →
+                (∀ (gen : LeanSVM.Ptr) (v : LeanSVM.SvmState), lookup s = LeanSVM.SvmStep.ok gen v ↔ Spec gen ∧ v = s) →
+                  (Program.PlacePosition.check p a b x m r d slot now packed
+                        (do
+                          Program.TradeSnapshot.verify u d slot now
+                          lookup)
+                        s =
+                      LeanSVM.SvmStep.ok () t ↔
+                    Program.PlaceVector.Ready ma packed ∧
+                      Program.PlaceTerms.Policy msg ∧
+                        (Program.TradeDecision.Valid st risk (UInt64.toNat slot) now.toBitVec.toInt ∧
+                            Spec (Program.PlaceBinding.generation msg)) ∧
+                          Program.PlaceBinding.Route msg signing market ma record risk actor slot now ∧ t = s)

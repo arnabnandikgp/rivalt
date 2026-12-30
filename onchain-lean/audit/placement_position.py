@@ -116,20 +116,35 @@ def controls(base):
             yield (*head, listed, bytes(edited), rec, risk, ip, order)
 
 
-def check_positions(banks):
-    inputs = [p for b in banks if (p := project(b)) is not None]
+def check_positions(banks, snapshot_error):
+    # Compare the snapshot in isolation even when an earlier guard would stop.
+    # These rows require only the clock, the current market state and risk entry.
+    rows, results = [], []
+    for bank in banks:
+        state, risk = [b64decode(bank["before"][i]["data"]) for i in (4, 5)]
+        slot, now = bank["slot"], bank["time"]
+        rows.append(" ".join(map(str, [2, slot, now, *state, *risk])))
+        results.append(str(snapshot_error(risk, state, slot, now)))
+    faults = {int(code) for code in results}
+    if faults != {0, 6004, 6007, 6010, 6018, 6019, 6020}:
+        raise ValueError(f"missing snapshot coverage {faults}")
+    inputs = [(p, b64decode(b["before"][4]["data"])) for b in banks if (p := project(b)) is not None]
     original = len(inputs)
     for packed in (0, 1):
-        base = next(project(b) for b in banks if b["packed"] == packed and
-                    b["label"] == "replace" and b["round"] == 0)
+        tx = next(b for b in banks if b["packed"] == packed and
+                  b["label"] == "replace" and b["round"] == 0)
+        base = project(tx)
+        state = b64decode(tx["before"][4]["data"])
         assert expected(*base) == "1 accept"
-        inputs.extend(controls(base))
-    rows, results = [], []
-    for args in inputs:
+        inputs.extend((sample, state) for sample in controls(base))
+    for args, state in inputs:
         packed, slot, now, *data = args
         assert [len(x) for x in data[:-1]] == [32, 32, 32, 76, 83, 1698, 124, 243, 157]
-        rows.append(" ".join(map(str, [packed, slot, now, *b"".join(data)])))
-        results.append(expected(*args))
+        raw = b"".join([*data[:-1], state, data[-1]])
+        rows.append(" ".join(map(str, [packed, slot, now, *raw])))
+        route = expected(*args)
+        complete = "refuse" if snapshot_error(data[7], state, slot, now) else route.split()[-1]
+        results.append(f"{route} {complete}")
     run = subprocess.run(["lean", "-DautoImplicit=false", "-DwarningAsError=true", "--run",
                           Path(__file__).with_name("PlacementPosition.lean")],
                          input="\n".join(rows)+"\n", text=True, capture_output=True)
@@ -138,6 +153,8 @@ def check_positions(banks):
     for i, (predicted, actual) in enumerate(zip(results, run.stdout.splitlines(), strict=True)):
         if predicted != actual:
             raise ValueError(f"position {i} expected {predicted}, obtained {actual}")
-    print(len(rows), "position projections,", original, "from signed inputs,",
-          sum(x.endswith("accept") for x in results), "accept,",
-          sum(x.endswith("refuse") for x in results), "refuse")
+    print(len(banks), "snapshot controls", {k: results.count(str(k)) for k in sorted(faults)})
+    routes = [x.split() for x in results[len(banks):]]
+    print(len(routes), "position projections,", original, "from signed inputs,",
+          sum(x[1] == "accept" for x in routes), "route approvals,",
+          sum(x[2] == "accept" for x in routes), "with snapshot approval")

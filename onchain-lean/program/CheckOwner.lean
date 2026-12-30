@@ -736,7 +736,9 @@ run_cmd do
             `PackedUse,`PackedTarget,`PackedReuse,
             `PlaceReplace,`PackedRemaining,
             `PlacePosition,`PlaceIndex,`PlaceVector,
-            `PlaceCross,`PlaceIsolated,`PlaceBinding].contains mod do continue
+            `PlaceCross,`PlaceIsolated,`PlaceBinding,
+            `TradeSnapshot,`TradePolicy,`TradeDecision,
+            `TradeAdmission].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -4383,5 +4385,10 @@ run_cmd do
       ``Program.PlaceVector.ready,``Program.PlaceCross.selected,
       ``Program.PlaceCross.cross,``Program.PlaceIsolated.isolated,
       ``Program.PlaceBinding.exactGeneration,``Program.PlaceBinding.selected,
-      ``Program.PlaceBinding.cross,``Program.PlaceBinding.isolated] do
+      ``Program.PlaceBinding.cross,``Program.PlaceBinding.isolated,
+      ``Program.TradePolicy.revision,``Program.TradePolicy.window,
+      ``Program.TradeDecision.pass,``Program.TradeDecision.price,
+      ``Program.TradeDecision.valid,``Program.TradeDecision.result,
+      ``Program.TradeDecision.accepted,``Program.TradeDecision.refused,
+      ``Program.TradeAdmission.rates,``Program.TradeAdmission.selected] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"
