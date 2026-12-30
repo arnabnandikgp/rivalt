@@ -19,6 +19,7 @@ A failed proof remains unresolved until we understand why it failed. A counterex
 | F008 | Open on originals | Compiler | Both C13 revisions reached binary verification. |
 | F009 | Resolved on pilot | Execution | First risk-page projection omitted funded cash. Admission also missed the reservation witness rule. |
 | F010 | Open in automation | Compiler | Two generated source comparisons and the recursion limit require explicit proof support. |
+| F011 | Resolved in Lean writer | Custody | The first cross adapter omitted the settlement write. |
 
 ## F001 · Calls to other programs
 
@@ -96,6 +97,324 @@ The first reservation comparison also surfaced a discrepancy. A flat trader with
 
 **Disposition.** [Two proof steps](../pilots/c14/complete.py) supply subtraction by zero and split long from short before comparing page addresses. Two applications still exceeded the recursion limit at 65,536. Marking `liftStep` locally irreducible for the event proofs let Lean compare its arguments without expanding the full action. The separate final module passed with the same declarations, definitions and program bytes. The [check](../pilots/c14/check-c14.sh) retains the original refusal. Automatic generation remains open until the same file passes without pilot-specific proof edits. Reproduce both comparisons against upstream's changed join tactic before proposing a compiler change.
 
+## F011 · Settlement balance on withdrawal
+
+The first cross withdrawal on top of `a5db1d77` reused the nine-account writer. The arithmetic plan included the collection but the writer left the settlement field unchanged. In the signed `cross-1` case a 200-atom margin pays a one-atom debt and withdraws 199. Active moves from 250 to 50, fees stay at 3, settlement must go from 2 to 3 and the vault from 260 to 61. Rust wrote 3. The original Lean writer would leave 2 at offset 60 and overstate unallocated backing by one.
+
+Write the whole planned settlement balance once. [ledgerReadback](../Venue/CashWire.lean) proves that all three written words read back correctly and that the header, length and fees are preserved for every 76-byte ledger. The [signed replay](../../tests/rpc-contract/lean-cash.ts) retains the case. Rust and the economic contract were unchanged. The writer proof assumes the correct input projection and planned balances.
+
+## F012 · Owner program bounds
+
+**Claim tested.** The [owner comparison](../program/check-engine.sh) could produce an exact binary certificate on the C12 merge at `bfc8ff5a`. The five-instruction build at SHA-256 prefix `200e86665c9c` passed 86 signed cases. The kernel generator could not establish separation of a buffer from a stack cell. Adding sorted membership insertion with a memory-set call hit an unsupported syscall instead. Explicit stores for the new slot remove that dependency.
+
+**Still open.** Rebuild the [current six-instruction version](../program/owner.sha256) with `--kernel`. The supplied ELF and strict diagnostics pass. The first spill rejection is the eight-byte store at block 59 step 1 of the entry function. The checker tracks the account cursor but cannot discharge the frame condition. The host and emitted checks also fail. Automatic read bounds are absent. The separate signed replay includes the single transfer of 37 from 200 to 4. Successful execution does not establish the universal memory property. Preserve the failure and require a checked derivation before claiming the executable is verified. No production change or compiler relaxation.
+
+## F013 · Membership event on a flat release
+
+The first isolated release model on top of `6a9a0af2` expected no membership event when both page endpoints were absent. In the signed [release-flat fixture](../../tests/rpc-contract/lean-admin.ts), the child has 50 funded atoms and no exposure. A release of five leaves 45, takes the parent from seven to 12 and increments its sequence from one to two. Rust also emits a membership event with both endpoints empty before the cash event. Skipping this event broke the ordered event comparison even though the balances agreed.
+
+[changeLog](../Venue/Release.lean) now emits both endpoints. `noPageEvent` checks the empty fields. A separate one-tick debt case with the ledger sequence exhausted reaches the collection and membership logs before failing with 6010. The fixture checks their attempted discriminators, the restored account images and the absence of committed effects. Treating all failed transactions as log-free would lose this distinction. Full attempted event encoding and error order remain open. No changes to Rust or payment priority.
+
+## F014 · Governance program bounds
+
+The [governance build](../program/Govern.lean) on top of `51a95ae1` with compiler `bfc8ff5a` tests whether the second program can produce a kernel certificate. The original 9,720-byte file passes supplied-file, translation and strict diagnostics. The signed comparison includes the change from 500 to 501 maintenance basis points at revision five. The source writes two bytes at market offset 81. The compiler cannot discharge frame separation for this store at function 7, block 21, step 0. The emitted buffer check also flags a 36-byte copy. The separate kernel run fails at the stack-cell check. No read-bound certificate was obtained.
+
+[Rebuild](../program/check-engine.sh) with `--kernel` to retain both diagnostics and both kernel attempts even when one fails. Preserve the exact file and the failure. A successful signed replay or a lowering certificate does not establish the memory property. No compiler or clearing changes.
+
+The prefix and refusal fixes in [GovernWire](../program/GovernWire.lean) produced [a new digest](../program/govern.sha256). The 12,008-byte ELF `01729514` passes lowering, 70 optimization steps and refinement. The separate kernel proof still fails at `renderCursorCertModule` on stack cell separation. Read bounds are uncertified.
+
+## F015 · Rent remaining after a successful call sequence
+
+The first rent model on top of `a8aa538c` accepted domain creation when a funded System payer could cover all three creates and the handler accepted. The smallest positive remainder exposed a missing runtime condition. With the local rent schedule the domain costs 1,066,800 lamports, the token vault 1,488,440 and the ledger 1,036,320. The [signed comparison](../../tests/rpc-contract/lean-admin.ts) commits at 3,591,560 lamports, leaving zero. With one more lamport, all four calls execute and the instruction succeeds, but the bank reports `TransactionErrorInsufficientFundsForRent` on the governance payer. No created account survives. The first exempt positive remainder is 650,240 lamports.
+
+[Rent.finalize](../Venue/Rent.lean) checks the empty System payer after calls and retains the attempted trace on rollback. The regression compares exact debit, zero, one, the last nonexempt and first exempt positive remainders, plus a one-lamport shortfall at each debit. Checking just the instruction result would miss this distinction. The rule assumes a previously exempt, distinct creation payer, fresh destinations and a separate fee payer. Other transaction contexts remain open. No Rust or economic rule changed.
+
+## F016 · Governance version errors
+
+At `04039faa`, the two signed programs agreed on primary governance cases. A new [fixture](../../tests/rpc-contract/lean-admin.ts) called `maintenance-version-protocol` changes only the protocol version byte from 7 to 6 before requesting maintenance of 600 bps at revision 5. Rust returned `Fault::Version` (6004). The Lean program returned `Fault::Domain` (6002). Both refused. The theorem for refusal before a valid context established absence of a commit and left the precise diagnostic open.
+
+The [Rust constraints](../../programs/clearing/src/inputs.rs) also group the maintenance state version with live status under `Fault::Market` (6007). The two other market mutations use 6004 on that same record. The [Lean program](../program/Govern.lean) now selects the code by instruction and uses 6004 for the snapshot market ID check. No Rust behavior, authority or economic rule changed. Comparing only the final account images would have hidden this difference.
+
+The [version result](../program/GovernInput.lean) covers a properly headed record with an incorrect version. The independent [receipt calculation](../../tests/reference/governance.py) and both signed banks agree on all 89 governance cases, including the nine new context checks. Multiple concurrent account faults and general framework error ordering remain open. The rebuilt 9,744-byte program has [a new digest](../program/govern.sha256). Repeating the binary proof on compiler `bfc8ff5a` still failed at frame separation, including the two-byte store at market offset 81 from [F014](#f014--governance-program-bounds). Read bounds remain open.
+
+## F017 · Creation rent schedule
+
+The first creation build on `2326be18` assumed a rate of 3,480 with a threshold of 2.0 or a rate of 6,960 with a threshold of 1.0. The signed `initialize_protocol` case refused with invalid account data while Rust created a 42-byte record with 863,600 lamports. The local bank exposed a rate of 5,080 and a threshold of 1.0. The debit is (42 + 128) × 5,080. A second hardcoded rate would bind replay to one bank.
+
+[Create](../program/Create.lean) reads the sysvar and restricts the supported threshold, rate and space. [CreateRent](../program/CreateRent.lean) proves exact agreement with both rent calculations in this range and refusal outside it. All 66 original signed comparisons matched after that change. The expanded [creation replay](../PHASE2.md#account-creation-program) now covers 1,119 cases. Other rent schedules remain unqualified. No clearing or economic change.
+
+## F018 · Creation binary bounds
+
+The [creation program](../program/create.sha256) on compiler `bfc8ff5a` passed lowering and refinement. The separate kernel run stopped at the check for separation between buffer accesses and stack cells or the placement of CPI account information in a stack buffer. Diagnostics accepted `emitted.buffers` and rejected `cell.spill` and `emitted.host`. There was no read-bounds certificate. The diagnostic alone does not identify which memory premise failed.
+
+Reproduce with [the engine check](../program/check-engine.sh) and `--kernel`. Preserve the failed attempt alongside the signed comparisons. The debit theorem establishes neither binary memory bounds nor the effect of the invoked programs. No change to the compiler pin.
+
+## F019 · Registry binary bounds
+
+The original registry binary `a05e1558` on compiler `bfc8ff5a` passed lowering and refinement. The [kernel run](../program/check-engine.sh) with `--kernel` stopped at the buffer and stack cell check. Diagnostics rejected `cell.spill`, `emitted.spill`, `emitted.host` and `emitted.buffers`. The first reported spill was a byte store in function 10, block 15, step 7. The diagnostics also report 32-byte copies. No read-bounds certificate was available.
+
+The [signed entry](../program/register.sha256) at `5ea21581` passed lowering and refinement with the same compiler. The kernel again stopped at stack cell separation. Diagnostics rejected spill, host, log field and buffer checks, including two emitted memory copies. Read bounds remain uncertified.
+
+The [source scan](../program/RegisterFlat.lean) and [directory update](../program/RegisterProof.lean) require specified input images. Neither establishes the emitted program's buffer bounds. Keep the binary claim open pending evidence for the same file. No change to the compiler pin or clearing.
+
+## F020 · Funding buffer checks
+
+In the first observation build on `4653eba7`, compiler `bfc8ff5a` could not establish a known destination for a 16-byte copy to the boundary price at offset 67 + 4 × maker count. The [local program](../program/Observe.lean) checks the 32-maker ceiling at the point of use and stores the fixed fields by word. [The offset proof](../program/ObserveProof.lean) bounds the 88-byte suffix by the 283-byte record. Replaying funded marks with one, two and 32 makers covers deadlines before and at acceptance. No change to the compiler or the Rust layout.
+
+The [rebuilt program](../program/observe.sha256) passes lowering and refinement. The separate [kernel check](../program/check-engine.sh) still stops at buffer or stack cell separation. Diagnostics reject `cell.spill`, `emitted.spill`, `emitted.host` and `emitted.buffers`. One reported copy length ranges from 25 to 17,179,869,205 even though the source parameter check limits the count to 32 and the maximum length to 153. There is no read-bounds certificate. The arithmetic result alone cannot establish that the emitted code respects the same bound.
+
+## F021 · Activation binary bounds
+
+The [activation program](../program/activate.sha256) on compiler `bfc8ff5a` passed lowering and refinement. The [kernel check](../program/check-engine.sh) stopped at separation of a buffer access from a stack cell. Diagnostics accepted `emitted.buffers`, rejected `cell.spill` and `emitted.host`, and reported eight-byte loads at offsets 0, 8, 16 and 24. There is no read-bounds certificate. The 57 signed matches and conditional transition proof leave the binary claim open. No change to clearing or the compiler pin.
+
+## F022 · Funding depth at the price limit
+
+The first wide [fixture](../../tests/rpc-contract/lean-admin.ts) on `0da236b9` expected a positive 12.34% premium near the maximum price to succeed under a 25% deviation cap. At a price of 999,999,999,999,999 and a target of 10¹⁵ atoms, the minimum 1,000,001 lots were quoted at 1,123,401,123,399,999 atoms. The average price exceeded 10¹⁵ subatoms per lot. Rust correctly returned 6029. Even one lot priced a unit above the absolute ceiling must fail independently of the deviation limit.
+
+Retain the refusal and use 800,000,000,000,001 for successful wide premiums of both signs. The 12 additional cases assert a scaled numerator of at least 2¹²⁸ and include one excess lot with adequate reported depth. The [fractional reference](../../tests/reference/funding_receipts.py), host and signed programs agree. This corrected a test expectation. No economic rule changed.
+
+## F023 · Funding program certification
+
+The first finalization build on `0da236b9` failed strict replay in `decideEpoch` when the compiler encountered `UInt8.decEq` on the returned outcome. [Fund](../program/Fund.lean) uses a 64-bit internal value for the three reasons and narrows only for the one-byte event field. Exact event comparisons cover all three. No compiler or wire change.
+
+The earlier `98007534` build passed lowering and refinement. The [current entry](#f045--funding-selector-and-prefixes) retains the kernel limitation. The [kernel check](../program/check-engine.sh) on `bfc8ff5a` failed buffer and stack cell separation. Diagnostics rejected spill, host, log fields and buffers. No read-bounds certificate was available. Retain this limitation separately from the arithmetic proofs and signed evidence.
+
+## F024 · Portfolio cursor and cash binary
+
+On the local working tree over `de963c0b`, a shard address loaded from a temporary pointer table could not justify a two-word pool credit. The C12 fork at `bfc8ff5a` rejected that destination in the spill check. One expanded table variant consumed 13 GiB in the compiler and was stopped. [Collect](../program/Collect.lean) instead scans for the PDA, replays the cursor walk by index and bounds the returned address for the largest record (88 bytes of header plus 243 bytes). This keeps unordered lookup and the checks on the full input. The reversed 16-market case and missing last shard remain in the [driver](../../tests/rpc-contract/lean-cash.ts).
+
+The [29,064-byte program](../program/cash.sha256) passed lowering and refinement and matched 48 signed messages against Rust, the host and the reference ledger. Its entry frame is 184 bytes with zero heap allocation. The separate `--kernel` run on the same file failed the cursor certificate check for stack-cell separation or CPI account-info placement. Both intermediate and emitted diagnostics rejected spill, host, log fields and buffers. Read bounds are uncertified. The address guard alone does not establish valid reads. Keep the certificate and runtime obligations open.
+
+## F025 · Isolated release binary
+
+On the local tree over `b37b6fc4`, the C12 compiler at `bfc8ff5a` could not bound the whole-atom page store after an offset reload or the second event member after a variable-length first member. [Tick](../program/Tick.lean) checks the reloaded offset before the store. [Release](../program/Release.lean) checks matching membership presence. Release preserves quantity and order state, so the two supported event lengths are 89 and 237 bytes. Both sizes are checked against Rust and an independent ledger. No wire or economic change.
+
+The [35,600-byte program](../program/release.sha256) passed lowering, optimization and refinement with a 136-byte entry frame and zero heap allocation. All 52 signed cases matched. The separate `--kernel` check failed buffer and stack-cell separation. Diagnostics rejected spill, host, log fields and buffers at both stages. No read-bounds certificate was available. The signed matches and arithmetic lemmas leave those obligations open.
+
+## F026 · Extra accounts on cash instructions
+
+At `7f849931` the signed suite covered canonical deposits and clear withdrawals. Rust applies `local_only!` to both and requires exactly nine accounts. The Lean host also refused unused accounts. The compiled Lean adapter admitted a one-atom deposit with a tenth unused account and invoked Token. Rust refused with 6000 before the call. A one-atom withdrawal from an empty portfolio with the same extra account reached the Lean portfolio path and returned 6028. Rust returned 6000.
+
+The [cash entry](../program/Cash.lean) now selects the withdrawal path from the session, reservation and up to 16 slots. Deposits and clear withdrawals require nine accounts. [CashWitness.extra](../program/CashWitness.lean) proves the exact 6000 result after common admission for matching selectors and 10 to 73 serialized accounts. [Signed cases](../../tests/rpc-contract/lean-cash.ts) also include a full 16-slot clear withdrawal with and without the extra account. The former refuses before Token and the latter commits. Rust and its policy are unchanged.
+
+On C12 at `bfc8ff5a` an intermediate boolean result failed the strict lowering replay at a fallible return. The [word flag](../program/CashFlat.lean) agrees with the owner emptiness predicate after the session check. The revised 28,968-byte file passed strict lowering, optimization and refinement. Its entry frame is 184 bytes and heap allocation is zero. The separate kernel run on digest `33f37443` still failed at stack-cell separation or CPI buffer placement. Both sets of diagnostics rejected spill, host, log fields and buffers. Read bounds remain open.
+
+## F027 · Canonical risk records in the withdrawal reader
+
+**Open assumption at `90dba79b`.** The [reference loader](../Venue/RiskWire.lean) requires the final byte of the 243-byte risk record to encode a Boolean. This is the [Rust field](../../programs/clearing/src/inputs.rs) `isolated_default`. The [withdrawal snapshot reader](../program/Collect.lean) checks identity, revision, freshness, settlement status and rate bounds. It does not inspect byte 242.
+
+For a single selected risk image, the two valid encodings are 0 and 1. A value of 2 is outside the reference decoder's domain. [The reader equivalence](../program/CollectDirectory.lean) keeps this exact condition visible alongside the source checks. The result does not establish that any noncanonical image can be produced by a valid protocol transition. The signed cases on ordinary accounts also cannot establish that invariant.
+
+Keep the stronger reference check. To discharge this condition, prove canonical initialization and preservation across all allowed writers, or add a matching decode check to the experimental reader and requalify the changed executable against Rust and the independent reference. No change to the financial rule or executable is part of this checkpoint.
+
+## F028 · Cancellation mandate
+
+**Rule decided, implementation difference open at `9dcb58b7`, local-unified.** The [instruction contract](../../docs/design/03-instructions-and-transactions.md) assigns separate trade and cancellation permissions, masks 1 and 2. The claim that a successful grant enforces that separation at cancellation does not follow from the stored bytes. Both [cancellation entries](../../programs/clearing/src/lib.rs) call [the same routine](../../programs/clearing/src/execution/resting.rs). Its direct authority check uses the same trade mask as order initialization. Expiry and proven breach have separate rules.
+
+Consider a healthy, live order with one funded atom reserved. Take a current delegate distinct from the owner and hold the rest of the order checks fixed. At the direct authority check the two policies disagree for single-purpose grants.
+
+| Granted mask | Written cancellation rule | Current shared Rust check |
+|---|---|---|
+| 1 | No | Yes |
+| 2 | Yes | No |
+| 3 | Yes | Yes |
+
+The [independent accounting test](../../tests/reference/test_durable_intents.py) creates a healthy one-lot position and a live reduce-only order. The owner’s cancellation releases exactly one atom once. Cash remains 39, the position remains one lot and eligible collateral rises from 38 to 39. The independent ledger also reads grants from trader margin bytes for all eight trader masks and checks cancellation, expiry, replacement, revocation and rollback. This is model evidence. The table compares source rules. Signed grant fixtures check what gets stored and do not exercise later cancellation.
+
+The [owner chose separate flags](../../docs/DECISIONS.md#29-december-2026--separate-direct-cancellation-from-trade-delegation). The [Lean cancellation predicate](../program/BankCancellation.lean) uses the actual grant readback for the direct path. The [other readers](../program/BankCurrent.lean) still check their own scopes. This proof does not change Rust. Keep parity open until the production rule is addressed separately and both order representations pass signed comparison, including expiry, replacement and the independent keeper path.
+
+## F029 · Maintenance refusal priority
+
+At `7c12c2cc`, [the error specification](../program/BankSchemaRevision.lean) and the Python model tested risk version before live status. Start with the [maintenance fixture](../../tests/rpc-contract/lean-admin.ts) at revision 5, request 600 bps and change just the status from 2 to 1 and risk version from 7 to 6. In a signed comparison (`inactive-before-version`), [Rust](../../programs/clearing/src/inputs.rs) returned 6007 for the non-live market. Lean binary `7b65df17` returned 6004 for the risk version. Both refused. The previous 89 single and combined governance cases missed this ordering. Agreement between a proof and the reference had not established agreement with the Rust account checks.
+
+The [Lean entry](../program/Govern.lean) now checks live status after the state constraints and before risk, as does the [independent model](../../tests/reference/governance.py). Changing the shared market reader would also restrict instructions that legitimately use inactive markets. The check is specific to maintenance. [GovernRisk.inactive](../program/GovernRisk.lean) proves 6007 from the serialized image after authority and market checks without requiring a valid snapshot. [GovernCommit](../program/GovernCommit.lean) still covers the earlier authorized refusal domain.
+
+The focused `--governance` run with rebuilt Lean binary `d457f426` and unchanged local-unified Rust matched the original 89 cases and six supplemental refusals, including a non-live market paired with either a bad version or a wrong risk market ID. Both banks used identical signed messages. The host matched decisions and effects. Python and both banks also matched exact errors. These results cover initialized accounts with the fixture ownership, privileges, address witnesses and clock. General framework errors remain open. Lowering and refinement passed. The [F014](#f014--governance-program-bounds) stack separation failure and missing read bounds persist.
+
+## F030 · Coverage in the closing fixture
+
+During development of `--closing` on `250d02c3`, the new fixture expected error 6032 one second before grace with a valid mark and 47 stored seconds of a 60-second period. Its accumulator had a nonzero sequence and an acceptance time one second before close. Rust committed. The claim that this input had insufficient coverage was wrong. [Integration](../Venue/Epoch.lean) adds the last held second even at zero rate. The result has 48 covered seconds and meets the exact 80% cutoff. The same mistake would affect the hourly case.
+
+Keep the hold rule and the expected economic result at each cutoff. The [fixture](../../tests/rpc-contract/lean-admin.ts) stores one second less than the desired closing total and sets the integral to match that prefix. A held rate of one quarter of the rate scale supplies the final second. At 46 stored seconds the close has 47 and must wait. At 47 it has 48 and can use the timely mark. The independent ledger computes the duration separately. The corrected 24 sequences matched both banks, host and ledger on 112 messages. This is a test construction correction. No protocol change or economic decision was needed. The initial accumulator and address witnesses are still supplied inputs.
+
+## F031 · Signed grace deadline in the funding reference
+
+The independent Python receipt at `dde10cb0` predicted a wait (6032) whenever a missed close preceded the grace deadline. With the 60-second schedule, an empty accumulator, matching epoch 1, a valid index, deadline `2^63 - 10` and clock `2^63 - 1`, the ten seconds of grace would end at `2^63`. [Rust](../../crates/financial-core/src/funding.rs) performs checked addition first. The clearing instruction and compiled Lean both returned arithmetic error 6010, with no event and full rollback. The Python calculation used an unbounded integer and returned 6032. The [source proof](../program/BankDecisionCode.lean) distinguishes the same cases.
+
+Correct the [reference](../../tests/reference/funding_receipts.py) to check signed range before comparing the clock. Changing the protocol to saturate the addition or to wait forever would alter behavior. The [signed regression](../../tests/rpc-contract/lean-admin.ts) uses exact integer timestamps at both grace and rollover limits. When grace ends exactly at the signed maximum, a clock one second earlier still gives 6032. At equality grace passes and the *next epoch* overflows (6010). If the next epoch ends exactly at the maximum, the empty close succeeds. Both schedules matched the corrected model. The test uses supplied local accounts and synthetic clocks. It makes no claim that such a clock occurs in deployment.
+
 ## Review rule
 
 For each new finding record the exact statement, assumptions, revision, smallest example, affected guarantees, alternatives, decision and reason, proof or regression and remaining dependencies. Keep unresolved work visible. A proof difficulty may need a lemma. A code discrepancy needs independent ledger evidence. A wrong specification needs review. An architectural change that affects payout, liquidation or collateral requires an explicit owner decision and a record in [Decisions](../../docs/DECISIONS.md). Continue independent work while the affected claim stays open.
+
+## F032 · Two-account argument length
+
+**Implementation difference.** On the working tree over `d34b2f07`, the local-unified Rust bank accepted a signed empty-margin close with one extra zero byte. The margin had zero cash, zero slots and revision zero. Rust set closed to one and revision to one. The strict Lean owner binary `e643e786` returned `InvalidAccountData` and left both fields zero. An otherwise valid signed delegate grant plus a zero byte also committed in Rust and refused in Lean. The former claim of agreement applied to canonical tuples only.
+
+Anchor 2.0.0-rc.2 dispatches by discriminator. The zero-argument handler consumes no argument bytes, and the observed fixed-size grant decoder accepts a suffix. [OwnerWire](../program/OwnerWire.lean) now reads the two prefixes by tag. It keeps the full signed length for the receiver pointer and rejects short requests. [The host](../Venue/OwnerEnvelope.lean) and [Python](../../tests/reference/owner.py) decode the original inputs independently. No Rust, IDL, signing or client policy changed.
+
+Reproduce with the signed `--retirements` suite in [check-engine.sh](../program/check-engine.sh). Prefix cases include total length 49 for the retirement selector, plus a nonempty margin and an expired grant. All 179 cases matched on the revised `ae95b2de` binary and unchanged Rust, including the exact whole account on success or refusal. The 4,118 baseline outcomes also matched. The six owner CU maxima rose by 10–23 CU. C12 at `bfc8ff5a` verified lowering, optimization and refinement for 13,944 bytes with a 112-byte entry frame and zero allocated heap. The separate kernel check still failed to establish buffer separation from stack cells. Diagnostics rejected spill, host, log fields and buffers before and after emission. Read bounds remain uncertified.
+
+## F033 · Extra owner accounts
+
+**Implementation difference.** At `f5b4976c`, give the signed empty-margin close one extra read-only key and a live trader margin with one cash atom. The local-unified Rust bank returned 6000 and the experimental Lean binary `ae95b2de` returned 6006. Both refused without changing the account. The earlier arbitrary-count proof established refusal and rollback only. Its exact error claim covered initialized pairs.
+
+[OwnerWire](../program/OwnerWire.lean) now checks the first two accounts before refusing the extra key. [The proof](../program/BankWireWrongCode.lean) gives 6005 on inactive margins and 6000 on active margins even when the close would fail for cash or the grant has expired. This holds for initialized original leading slots, the retirement selector or a complete grant prefix and any positive number of additional slots. The host and independent reference record the same order. Production is unchanged.
+
+Reproduce with `--owner-counts` in [check-engine.sh](../program/check-engine.sh). All 32 signed cases agreed across the banks, host and reference, including exact original bytes on refusal. The 4,118 baseline, 17 pair and 179 retirement cases still matched on `e1c2a8ec`. Owner baseline maxima rose by 9–73 CU. C12 at `bfc8ff5a` passed lowering, optimization and refinement for 14,640 bytes, a 112-byte entry frame and zero allocated heap. The separate kernel check still failed at stack-cell separation. Read bounds remain uncertified.
+
+## F034 · Owner framework errors
+
+**Implementation difference.** At `311c0d5c` send the retirement discriminator with no accounts. Local-unified Rust reports `NotEnoughAccountKeys`, whereas the experimental `e1c2a8ec` returned `InvalidAccountData`. With a signed owner and read-only margin Rust returned 2000 instead. The previous decision proof established refusal but did not identify every framework code.
+
+[OwnerWire](../program/OwnerWire.lean) now preserves the errors for missing accounts, a duplicate second slot (2040), writability (2000), another program, a wrong record, missing signature and a different signer. The proof [derives the first error](../program/BankWireFramework.lean) from serialized fields. The [header lemma](../program/BankWireHeader.lean) proves equivalence of successful authorization to the prior source check. The signer comparison assumes a valid initialized margin whose stored owner seeded its address. This does not claim arbitrary corrupt records decode like Anchor.
+
+A short grant with valid accounts reported `InvalidInstructionData` in Rust, even with an extra account. Inactivity and framework errors came first. The adapter uses internal width zero for incomplete grants and preserves the full wire length to locate the program ID. Run `--owner-layouts` in [check-engine.sh](../program/check-engine.sh). Both banks, Python and the host agreed on 80 refusals, including every length 8–48, competing errors and suffixes on both selectors. Maxima were 405 bytes, five keys, 1,794 Rust CU and 1,810 Lean CU. The 4,118 baseline, 17 pair, 179 retirement and 32 count comparisons also passed. No production code changed.
+
+The strict compiler rejected earlier control flows with inconsistent inline return locations. The single width decision passed lowering, optimization and refinement at C12 for `5751fc09` (15,624 bytes, 112-byte entry frame, zero allocated heap). The separate kernel certificate still fails on stack-cell separation and read bounds remain uncertified.
+
+## F035 · Source audit checklist depth
+
+**Tooling limit.** [Run 52546004190](https://github.com/arnabnandikgp/rivalt/actions/runs/52546004190) built 865 modules at `f5b4976c`. The code generator hit maximum recursion depth in the single `CheckOwner.lean` command before replay. Split the required theorem names into independent commands of at most 160 source lines each, preserving name order and membership. The module scan and allowed axiom list are unchanged. Run the same `--proofs-only` gate and require both the statement comparison and fresh replay. A successful module build alone is insufficient.
+
+## F036 · Isolated retirement layouts
+
+**Implementation difference reproduced and repaired in the experimental owner program.** On the schema-7 `local-unified` banks at `d07c54d2` (Rust `7a650df2`, experimental owner `5751fc09`), sign `close_isolated_position` for an empty, active child with one child on the parent and room for one generation and revision increment. Both banks commit the eight-byte form. Extend the same instruction by one zero byte. Rust still commits while the Lean program returns `InvalidAccountData`. Instead, keep the eight bytes and append one read-only account. Both refuse, with Rust returning 6000 and Lean returning `InvalidAccountData`. With one atom of child cash, the Rust outcomes on the extended forms are 6012 and 6000 respectively. The Lean bank returns `InvalidAccountData` on both.
+
+Reproduce on `853223de` with `node --import tsx tests/rpc-contract/lean-cash.ts RUST_SO OWNER_SO --child-suffix`, then use `--child-extra`. Each comparison checked the control first and stopped on the empty-child mismatch. The funded outcomes were measured separately on the signed banks.
+
+With `4fe4cea6` the receipt uses the instruction prefix, while the receiver still uses the full signed length. [The adapter](../program/OwnerWire.lean) checks both supplied records before reporting an extra account. [The shared header proof](../program/BankWireFramework.lean) specializes to both record formats. The adapter also matches the observed missing-account, privilege, duplicate, record, program and authority errors on these cases. Both original suites now pass including their funded cases. They run alongside `--child-layouts` in [the standard driver](../program/check-engine.sh).
+
+The latter suite checks 171 signed comparisons across retirement, allocation and release. For each operation it checks fourteen account arrangements with zero and one trailing byte, four extra-account counts with two lengths and three financial states, and five valid argument lengths. The largest lists have 59 extra accounts. Both banks, Python and the host agree on all 171. See [retirement](../PHASE2.md#isolated-position-retirement) for proof assumptions and exact measurements. These comparisons do not close the cash-movement review or certify either binary.
+
+## F037 · Isolated cash argument order
+
+**Implementation difference repaired in the experimental program and reference models.** At `adb476f7` with owner `4fe4cea6`, an owner signing for an active, clear margin and isolated position with a one-atom amount and direction byte 2 received `InvalidInstructionData` on Rust and `InvalidAccountData` on Lean. With one lot on the child, Lean returned 6012. With a fourth account it returned 6000. A truncated tuple also diverged. In a preliminary 56-message bank comparison 35 error codes differed. Every differing message refused on both banks.
+
+The earlier three-account receipt required a complete tuple and a Boolean direction. That premise excluded these inputs. Rust validates the accounts, decodes the tuple and only then tests the account tail and obligations. [The experimental entry](../program/Owner.lean) now uses the same order, including [surplus accounts](../program/OwnerWire.lean). [The decoding proof](../program/BankMoveArgs.lean) uses the signed bytes after both address checks and covers every direction byte, length and suffix. Production code and who can move funds are unchanged.
+
+Run `node --import tsx tests/rpc-contract/lean-cash.ts RUST_SO OWNER_SO --movement-arguments`. With owner `bb3a9892`, all 120 cases passed on the Rust and Lean banks, Lean host and Python reference. The suite crosses lengths 8 through 16 and lengths 17 and 18 with directions 1, 2 and 255 against eight account and amount variants. Two controls committed and 118 refused. The other child suites include direction 0.
+
+## F038 · Internal transfer argument length
+
+**Implementation difference repaired in the experimental program and both references.** With two clear, distinct active margins under the same owner and domain, sign a one-atom transfer from 200 to 4 and append one zero byte. Rust `7a650df2` returned 199 and 5 and advanced both sequences. Owner `bb3a9892` at `efbbde9f` refused with `InvalidAccountData`. The fixed-size receipt covered exactly sixteen bytes. Rust takes the first sixteen after validating both margins. It also checks surplus keys after decoding. On 92 preliminary signed pairs one commit and 51 refusal codes differed.
+
+The [experimental entry](../program/Owner.lean) checks both margin records and domains before the amount and uses the signed length to locate the program ID. [The adapter](../program/OwnerWire.lean) now performs those checks before refusing surplus keys. [The receipt](../program/BankSendReceipt.lean) relates the original signed image to the first sixteen bytes used in the decision. Rust, account layouts and the payment rule are unchanged.
+
+Reproduce using `node --import tsx tests/rpc-contract/lean-cash.ts RUST_SO OWNER_SO --transfer-layouts`. The corrected owner `3b4e595b` agreed on all 92 preliminary pairs. In the permanent 154-case suite the signed banks, host and Python agreed on ten commits and 144 refusals including mixed failures. The 24 baseline transfers are reported separately.
+
+## F039 · Cross-market attachment layouts
+
+**Implementation difference repaired in the experimental owner and references.** The original [attachment proof](../program/BankAttachReceipt.lean) used the exact eight-byte selector, three separate, initialized accounts and a sorted existing portfolio. The 146 baseline cases match. With one existing slot for market 1, no active session and room for the sequence increment, sign an attachment of eligible market 0 with one extra zero byte. Rust `7a650df2` inserts the fresh slot. Experimental owner `3b4e595b` at `dbf7c688` rejects the length with `InvalidAccountData`. Both programs preserve the account for an extra key but Rust returns 6000 instead of the adapter's `InvalidAccountData`.
+
+Run `node --import tsx tests/rpc-contract/lean-cash.ts RUST_SO OWNER_SO --attachment-layouts`. On `cd3c516f` the strict comparison passes `insert-0` and fails at `insert-1` before the host and Python checks. A separate bank-only comparison of all 82 messages observed six accepted Rust transactions refused by Lean and 45 different refusal codes, including surplus keys, market ownership, duplicates, eligibility, session, capacity and exhausted sequence. These are synthetic layouts including repeated controls. The suite is separate from the 4,118 baseline messages.
+
+The [signed entry](../program/BankAttachOrder.lean) now uses the eight-byte selector and the full signed length for the program ID. It validates the cross margin and the market before rejecting surplus accounts. With owner `23fe25d3`, Rust, compiled Lean, the Lean host and Python matched on all 82 messages (8 commits, 74 refusals) and the original 146. The [source result](../program/BankAttachCanonical.lean) relates the signed layout to the exact sorted membership change or a silent refusal. The finding concerns the experimental decoder. Production code, economic rules and compiler pin are unchanged.
+
+## F040 · Governance argument prefixes
+
+**Resolved in the experimental entry, host and reference.** For an initialized role, renew to one second after the supplied local clock and append a single zero byte to the 16-byte instruction. The Rust bank (`7a650df2`) committed. The earlier governance binary (`d457f426`) returned `InvalidAccountData`. The old program and the host contract required exact lengths. The strict comparison at `42223536` stopped at `prefix-renew-1`. A diagnostic pass on the same 54 bank pairs found 25 Rust commits refused by Lean and 20 differences in refusal codes. All nine unsuffixed controls agreed.
+
+[GovernArgs](../Venue/GovernArgs.lean) takes the fixed tuple identified by the first eight signed bytes. The [entry](../program/GovernWire.lean) still locates the program ID after the full message. A 17-byte status request with 35 trailing bytes has the size of a configuration request and still selects status. [BankGovSpec](../program/BankGovSpec.lean) proves the tag, count and width relation independently for all four selectors. Run `node --import tsx tests/rpc-contract/lean-admin.ts RUST_SO GOVERN_SO --governance-prefixes`. All 54 cases now agree on the signed banks, host and reference, including suffixes of up to 1,024 bytes.
+
+## F041 · Governance refusal order
+
+**Resolved for the tested contexts.** With four valid role accounts, send the renewal selector alone. Rust returns `InvalidInstructionData`. The first prefix-aware Lean binary (`6b7a50d8`) returned `InvalidAccountData`. In a diagnostic comparison all 103 malformed messages refused on both banks with different errors. Four valid controls matched. Checking argument width and surplus accounts before validating the declared records fixed those examples but still gave 12 different errors in 16 mixed cases. In particular, a version-six protocol and a short renewal with all four accounts must return 6004.
+
+[GovernWire](../program/GovernWire.lean) checks that enough accounts exist, validates the declared accounts, reports a short argument tuple and then rejects extra accounts with 6000. The body performs the account checks on the normal path. [BankGovReject](../program/BankGovReject.lean) proves that the other path can only fail and leaves the attempted trace unchanged. The [host adapter](AdminBank.lean) now carries the actual governance report through a zero-account fixture without inventing a rent payer.
+
+Run `node --import tsx tests/rpc-contract/lean-admin.ts RUST_SO GOVERN_SO --governance-layouts`. All 143 comparisons agree, including eight combined length and count cases, the 16 mixed cases and 12 updates over the three role tags. The banks compare exact errors. The reference checks the declared fixture contexts. The host compares the decision and effects. These results do not imply equality of Rust and Lean errors for arbitrary account contents. Production code and economics are unchanged.
+
+## F042 · Activation argument and witness checks
+
+**Resolved for the tested layouts in the experimental programs and reference.** Append one byte to an otherwise valid 16-byte activation. Rust at `7a650df2` committed and the old Lean binary `4a9a961f` returned `InvalidAccountData`. With just the selector and the complete account list, Rust returned `InvalidInstructionData` and Lean returned `InvalidAccountData`. Across 58 signed layout cases the earlier binary missed four commits and differed on the error code in 44 refusals.
+
+[ActivateWire](../program/ActivateWire.lean) distinguishes ten declared accounts from the four counters. Fewer than ten accounts fail before parsing the revision. With valid declared accounts a short tuple fails before the remaining witness checks. Duplicating a counter and supplying a declared key in place of a missing counter exercise distinct refusal paths. The [host](../Venue/Activation.lean) and [Python](../../tests/reference/activation.py) now parse the revision at offset eight without requiring end of input. No production code or economics changed.
+
+All [58 layout comparisons](../PHASE2.md#activation-across-the-signed-input) matched with `16940f79`. The proof covers acceptance, state and trace under the bank premises. Exact Rust precedence for arbitrary combinations of malformed accounts is unproved. The pinned compiler accepted the terminal short-path branch and the separate witness reader. [F021](#f021--activation-binary-bounds) still applies.
+
+## F043 · Refresh selectors and account counts
+
+**Resolved for the compared layouts in the experimental programs and reference.** A signed ordinary refresh with five correct accounts and one byte following the selector committed on Rust `7a650df2`. The old Lean binary `efd68ed8` required exactly eight bytes and returned `InvalidAccountData`. On the same accounts, adding one surplus account instead made Rust return 6000. The Lean program selected the six-account branch and refused with a different code. Across 85 layout cases the old binary missed eight commits and differed on the error for 55 short and 20 surplus lists.
+
+[ObserveWire](../program/ObserveWire.lean) reads the selector before routing by count and uses the receiver after all signed bytes. The experimental host uses the same argument prefix. The [reference](../../tests/reference/observation.py) checks the profile and configured feed in the surplus fixtures. Four additional cases combine a surplus key with the wrong profile or feed. The two banks returned 6004 or 6016 respectively.
+
+All [89 comparisons](../PHASE2.md#refresh-across-the-signed-input) agreed with `c2341644`. The bank proof derives the decision, exact successful images, publication and rollback. It requires valid serialization and service assumptions. Error classification starts after record and feed admission. It leaves simultaneous malformed record errors and [binary bounds](#f020--funding-buffer-checks) open.
+
+## F044 · Setup prefixes and creation order
+
+**Resolved for the tested layouts in the experimental program and reference.** With seven correct risk accounts, confidence 1 and a single suffix byte, Rust `7a650df2` committed and Lean `c2341644` refused. Removing both confidence bytes instead produced one attempted System call and `InvalidInstructionData` on Rust. Lean returned `InvalidAccountData` before any call. Funding likewise created two accounts provisionally before rejecting a truncated tuple. A missing declared account failed before either call. In 72 diagnostic comparisons including a repeated nine-byte case, four committed on both banks, six Rust commits were missed and 62 refusals had different codes.
+
+[ObserveSetup](../program/ObserveSetup.lean) defers argument errors until the declared record checks and calls, retains exact valid prefixes and reads the receiver after the full signed input. The [host](../Venue/Observation.lean) consumes the same prefixes. [Python](../../tests/reference/observation.py) independently projects creation attempts, tuple validity and rollback. All [111 layout comparisons](../PHASE2.md#signed-setup-layouts) matched with `3003fd8e`.
+
+The extra-account diagnosis distinguishes a single repeated mandatory writable key (2040) from a different surplus account (6000). It inspects the first extra marker. Exact error priority on multiple extras, additional writable privileges or other simultaneous malformed records remains open. The source proves refusal irrespective of that priority. [Binary certification](#f020--funding-buffer-checks) remains open.
+
+## F045 · Funding selector and prefixes
+
+**Resolved for the tested signed layouts.** With eight correct reporting accounts and a valid 168-byte report followed by one byte, Rust `7a650df2` committed and Lean `98007534` returned `InvalidAccountData`. A valid five-account close followed by one byte had the same outcome. A selector alone with its complete account list gave `InvalidInstructionData` on Rust. The Lean entry selected the operation by account count and insisted on an exact width. Of 244 comparisons, four controls committed on both banks, six Rust commits were missed and 234 refusals had different codes.
+
+[FundWire](../program/FundWire.lean) selects by discriminator, checks the minimum count before the tuple width and locates the receiver after the full message. [The host](../Venue/FundingWire.lean) reads the declared prefix. The [independent calculation](../../tests/reference/funding_receipts.py) checks missing accounts, truncation and surplus accounts on these fixtures. All [244 comparisons](../PHASE2.md#funding-reports-and-finalization-across-the-signed-input) agreed with `0124a0e1`. The 676 baseline funding messages also agreed. Sample and finalization peak costs on the Lean bank rose by 140 and 104 CU respectively.
+
+Surplus records always refuse. The experimental entry inspects the first extra marker for repeated writable destinations. Exact priority across multiple extras or simultaneous account faults remains open. On this revision the [separate binary check](#f023--funding-program-certification) still refused stack separation. Diagnostics rejected spill, host and log fields. Emitted buffers passed diagnostics. Read bounds remain uncertified.
+
+## F046 · Registry argument width and surplus accounts
+
+**Resolved for the tested layouts.** On the schema-7 local-unified bank, append one byte to a valid eight-byte cross-record request with four declared accounts. Rust `7a650df2` committed. Lean `a05e1558` selected by count and exact length and returned `InvalidAccountData`. The first 158 comparisons had 12 matching commits, 18 missed commits and 128 refusal code differences. The first revision `2444d3fb` matched all 158. Extending the comparison to a fresh extra followed by a repeated payer or a read-only repeat followed by a repeated destination caught 12 more differences. Rust returned 2040 after one attempted System call. The first revision checked only the first extra and returned 6000.
+
+[RegisterWire](../program/RegisterWire.lean) reads the prefix for each selector, rejects a short context before allocation and checks all surplus markers after allocation. A repeated required writable slot differs from a duplicate confined to the surplus list. The [185 comparisons](../PHASE2.md#registry-across-the-signed-input) with `5ea21581` all matched, as did the 473 original signed registry fixtures. Exact priority under simultaneous malformed account faults, general runtime equivalence and [binary certification](#f019--registry-binary-bounds) remain open. Neither production nor financial rules changed.
+
+## F047 · Creation prefixes and provisional calls
+
+**Resolved for the compared layouts.** On the local schema-7 bank, append one byte to a valid eight-byte protocol initialization with its three accounts. Rust `7a650df2` created the protocol. The fixed-width Lean program `a472577c` refused with `InvalidAccountData`. Of 408 initial signed comparisons, 16 controls matched, 24 Rust commits were missed and 368 refusals differed in code. A single full-width check before allocation would still give the wrong attempted calls. With all five signing-domain accounts but only the discriminator, Rust attempts one System create before returning `InvalidInstructionData`. A complete six-account listing with just its four-byte market ID after the discriminator attempts two.
+
+[CreateWire](../program/CreateWire.lean) selects by discriminator and checks the account context fields before the first call. It checks the handler width and scans surplus slots after provisional allocation. The [446 signed comparisons](../PHASE2.md#account-creation-across-the-signed-input) with `2adad17b` include 38 more controls at the grant and listing context boundaries. All matched on the banks, host and Python at the scopes described there. The 1,119 baseline creation comparisons also matched. Only the eight peak Lean CU values changed in the 4,118-message table, increasing by 65 to 153 CU.
+
+The 33,312-byte binary still failed [F018](#f018--creation-binary-bounds) on compiler `bfc8ff5a`. Diagnostics rejected emitted spill and host checks, accepted logs and buffers and provided no read-bounds certificate. General simultaneous error priority, actual CPI semantics and binary equivalence remain open. The production code and economics are unchanged.
+
+## F048 · Role grant clock read
+
+**Different source order outside the receipt projection.** Take an otherwise valid six-account grant with tag zero, a nonzero holder, a matching fresh role address, sufficient rent and a complete expiry. After System creation, [Rust](../../programs/clearing/src/lib.rs) evaluates the tag first. The short-circuit expression skips the clock when the tag or holder is invalid. [Lean](../program/CreateGrantClock.lean) reads the clock before the combined predicate. Under the local clock contract both refuse with 6001 and the bank rolls back. The [signed comparisons](../PHASE2.md#role-grant-across-the-signed-input) include tag zero and compare attempted program calls and receipts. They do not observe each clock syscall. This difference follows from the source, without a new runtime trace. Keep exact syscall order and behavior without a valid clock outside the correspondence claim.
+
+## F049 · Cash prefixes and remaining accounts
+
+**Resolved for the compared layouts.** Add a single zero byte to a valid one-atom deposit with the nine original accounts. Schema-7 local-unified Rust `7a650df2` accepted the amount prefix. The former fixed-width Lean binary `33f37443` returned `InvalidAccountData`. In 147 signed probes of the original programs, eight Rust commits were missed, 122 refusals differed in code and 17 outcomes agreed. Missing slots, short instructions, closed accounts and surplus writable duplicates were among the differences.
+
+A second distinction matters even within the key limit. Add 65 copies of the read-only domain after the nine accounts. Rust reports 6000, while an intermediate build `8ab320e9` rejected any count above 73 with 6011. Repetition of the writable margin instead gives 2040 in Rust. A v1 list in this harness holds up to 255 account indices. The 64-entry collection mask applies inside occupied withdrawal. It does not bound the length of a signed deposit account list.
+
+[CashSigned](../program/CashSigned.lean) checks missing accounts before the handler amount, keeps the program ID after the complete signed instruction and reads the amount from the prefix. It checks for a live withdrawal session before testing the writable markers in remaining accounts. [All 159 comparisons](../PHASE2.md#deposit-across-the-signed-input) matched with `0736bb0c`, including repeated controls and a final writable duplicate at entry 255. General simultaneous error priority and occupied withdrawal closure remain open. Rust and the financial rules are unchanged.
+
+Compiler `bfc8ff5a` produced 29,584 bytes with a 192-byte frame and no heap allocation. Lowering, 224 optimizer steps and refinement checked. The exact ELF kernel proof still refused at stack cell separation or CPI buffer placement. Diagnostics rejected spill, host, log field and buffer checks. There was no read-bounds certificate. This is not a verified binary.
+
+## F050 · Signed expiry in the creation reference
+
+**Corrected reference model.** Use a valid role grant with expiry 10,001 at slot 50,000 and Unix time 10,000. Both signed banks accept. The original [Python reference](../../tests/reference/create_receipts.py) incorrectly used the slot and returned 6001. The 300 baseline grants and the original 102 layout comparisons had equal clock fields, so those inputs could not distinguish the two rules. Rust and [Lean](../program/CreateGrantClock.lean) already use the signed Unix timestamp.
+
+The reference now reads `unixTime`. The [expanded suite](../PHASE2.md#role-grant-across-the-signed-input) adds four signed grants with expiry fixed at 10,001. Slot 50,000 with Unix time 10,000 or −1 commits. Slot 9,000 with Unix time 10,001 or 10,002 refuses after one System call. All four comparisons matched with the corrected reference. The syscall-order difference in [F048](#f048--role-grant-clock-read) remains outside the projection.
+
+## F051 · Occupied withdrawal witness uniqueness
+
+**Corrected source decision order.** Use an idle margin with one position owing one atom and sufficient funded cash. Append the first of three required state, risk and settlement accounts again. [Rust](../../programs/clearing/src/execution/accounts.rs) refuses the repeated key with 6008 before any credit. Cash `0736bb0c` reached the unused account check and returned 6028 after one provisional credit. Both rolled back. Of 34 new signed layouts for one and two positions, 11 differed on errors and attempted events.
+
+[CashSigned](../program/CashSigned.lean) now checks writable aliases first, then witness uniqueness for an occupied margin with at most 64 remaining accounts. Two appearances of the same prefix key in the tail fail even if both markers point to the prefix. One extra read-only domain at the end still yields 6028 after credit. An oversized tail gives 6011 before the uniqueness check. [Python](../../tests/reference/cash_receipts.py) now applies that bound before building its key map. All 193 [cash layouts](../PHASE2.md#deposit-across-the-signed-input) matched on both banks, the host and Python with cash `3f849b9a`, as did all 4,118 baseline messages. Rust is unchanged.
+
+The 30,208-byte ELF has a 192-byte frame, zero heap and 228 certified optimizer steps. Lowering and refinement passed. Kernel certification still refused on stack-cell separation or CPI buffer placement and read bounds remain open.
+
+**Single read-only prefix key.** Insert the single extra read-only domain *before* the required accounts. Rust still gives 6028 after one credit. Cash `3f849b9a` gives 6008 before credit. Moving each of five read-only prefix accounts through every gap in the one and two position fixtures produced 45 such error or event differences in 55 comparisons. The other ten put the extra last. All refused. The uniqueness theorem alone cannot establish the order of attempted events.
+
+[The shared cursor](../program/Collect.lean) now advances past a duplicate stub without reading a key or marking a witness as used. [Cash](../program/CashSigned.lean) also carries the prefix marker flag through collection. A set flag prevents payout even if collection returns successfully. [The proof](../program/BankWitnessOriginal.lean) shows that successful occupied withdrawal requires distinct keys across the entire account list. [The expanded suite](../PHASE2.md#withdrawal-across-the-signed-input) matched all 238 cash layouts, including the 45 earlier interleaved differences and ten end positions. All 4,118 baseline messages matched. Only the deposit and withdrawal Lean CU peaks changed.
+
+The shared cursor affects two binaries. Compiler `bfc8ff5a` produced cash `f68973b4` (30,240 bytes, 200-byte frame, 229 optimizer steps) and release `e88ff93d` (35,544 bytes, 136-byte frame, 181 steps). Both use zero heap. Lowering, optimization and refinement passed. Neither has a read-bounds certificate. The exact kernel checks refused on stack-cell separation or CPI placement for cash and stack-cell separation for release. Release matched its 52 baseline messages. Its own alias behavior still requires separate review at that revision.
+
+## F052 · Isolated release instruction length and remaining accounts
+
+**Corrected Lean entry and independent reference.** The earlier [component](../program/Release.lean) required exactly 16 bytes. Append one byte to a valid flat release with the two risk witnesses. Rust commits and emits membership and movement. Release `e88ff93d` instead returned `InvalidAccountData`. For a one-atom debt, repeat the settlement account. Rust refuses with 6008 before credit. The earlier release returned 6028 after a provisional credit. Both failures rolled back.
+
+Among 219 signed layouts on three positions, the old comparison differed on 174. Nine were successful Rust requests with trailing bytes. The remaining differences concerned 63 missing-prefix cases, 24 short arguments, 48 writable aliases and 30 repeated witnesses. The [signed entry](../program/ReleaseSigned.lean) now locates the program ID after all instruction bytes and reads the amount from the first 16. It checks remaining writable aliases before the 64-account bound and checks repeated remaining keys before collection. A single extra read-only prefix key still allows attempted collection and prevents payout. [Python](../../tests/reference/release_receipts.py) restricts risk and settlement searches to the remaining accounts and checks those cases independently. No Rust change.
+
+Release `4d34e504` matched all [219 layouts](../PHASE2.md#signed-isolated-release-prefix) and all 52 baseline releases. The full 4,118-message comparison passed. Compiler `bfc8ff5a` produced a 36,488-byte ELF, a 136-byte frame, zero heap and 188 optimizer steps. Lowering and refinement passed. The exact binary check still refused because it could not establish separation of a buffer access from a stack cell. Read bounds remain uncertified. The signed cases do not settle the priority of every combination of malformed records and arguments.
+
+## F053 · Settlement slot identity in the release proof
+
+**Narrowed proof premise.** The earlier [collection proof](../program/ReleasePool.lean) required every memory image matching a witness record to follow the ledger. That property does not follow from a unique list of account keys. For example, copying a settlement header and its 88 data bytes to a separate buffer could give two matching images even with one serialized settlement slot. The program follows a cursor through the serialized accounts.
+
+The updated [row receipt](../program/ReleaseCollectRow.lean) retains the actual shard call. [The locator](../program/BankReleaseLocator.lean) maps the key to its unique original slot after the seven fixed accounts. The [settlement write](../program/BankReleasePoolWrite.lean) and [unchanged bytes](../program/BankReleaseFixed.lean) use that slot. Positive debt requires separation from live pages at the selected address. Zero debt requires no shard call. This is a change to the proof and its assumptions. It adds no signed cases or executable change.

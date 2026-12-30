@@ -6,7 +6,7 @@ import json
 import shutil
 import unittest
 
-from inventory import AUDIT, ROOT, inventory
+from inventory import AUDIT, ROOT, inventory, progress
 from proofs import declarations
 
 
@@ -53,6 +53,34 @@ class InventoryTests(unittest.TestCase):
         row = next(line for line in (self.root / path).read_text().splitlines()
                    if line.startswith("maker\tquote\t"))
         self.mutate(path, row, row.rsplit("\t", 1)[0] + "\t ", "Missing proof obligation for quote")
+
+    def test_review_links(self):
+        for name in ("audit/phase2.tsv", "audit/engine.tsv", "audit/FINDINGS.md", "PHASE2.md",
+                     "program/CheckOwner.lean", "program/Statements.lean"):
+            dest = self.audit.parent / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(AUDIT.parent / name, dest)
+        records = inventory(self.root, self.audit)
+        progress(records, self.audit)
+        table = self.audit / "phase2.tsv"
+        header, sample, *_ = table.read_text().splitlines()
+
+        def edit(**changes):
+            row = dict(zip(header.split("\t"), sample.split("\t"), strict=True))
+            row.update(changes)
+            table.write_text(header + "\n" + "\t".join(row.values()) + "\n")
+
+        for change, reason in [
+            (dict(state="accepted", replay="-", finding="-"), "Missing replay"),
+            (dict(state="accepted", replay="1", finding="F028"), "open finding"),
+            (dict(state="blocked", finding="-"), "open finding"),
+            (dict(refusal="Absent.refusal"), "refusal proof"),
+            (dict(instruction="unregistered"), "signed evidence"),
+            (dict(proof_section="Absent"), "review section"),
+        ]:
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, reason):
+                edit(**change)
+                progress(records, self.audit)
 
     def test_missing_import(self):
         root = self.root / "onchain-lean"

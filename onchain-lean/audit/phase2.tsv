@@ -1,0 +1,35 @@
+program	instruction	state	source	refusal	proof_section	revision	replay	finding
+clearing	close_empty_margin	accepted	BankRetireComplete.complete	BankRetireComplete.refused	Margin retirement across the signed input	42223536	52566377084	-
+clearing	set_delegate	blocked	BankGrantComplete.complete	BankGrantComplete.refused	Delegation across the signed input	5c7d7ca6	-	F028
+clearing	close_isolated_position	accepted	BankChildCanonical.complete	BankChildCanonical.refused	Isolated position retirement	42223536	52566377084	-
+clearing	move_isolated_cash	accepted	BankMoveCanonical.complete	BankMoveCanonical.refused	Isolated cash movement across the signed input	42223536	52566377084	-
+clearing	transfer_internal_cash	accepted	BankSendCanonical.complete	BankSendCanonical.refused	Internal cash transfer across the signed input	42223536	52566377084	-
+clearing	attach_cross_market	accepted	BankAttachCanonical.complete	BankAttachCanonical.refused	Signed cross-attachment entry	42223536	52566377084	-
+clearing	update_role	accepted	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	ae180f0a	52577403344	-
+clearing	set_market_status	accepted	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	ae180f0a	52577403344	-
+clearing	configure_market	accepted	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	ae180f0a	52577403344	-
+clearing	revise_market_maintenance	accepted	BankGovSpec.complete	BankGovSpec.refused	Governance across the signed input	ae180f0a	52577403344	-
+clearing	activate_local_market	accepted	BankActiveSigned.complete	BankActiveSigned.refused	Activation across the signed input	cfa40afc	52590808625	-
+clearing	refresh_risk_snapshot	accepted	BankSetupGuard.refreshReceipt	BankSetupGuard.refreshRefusal	Refresh across the signed input	cfa40afc	52590808625	-
+clearing	refresh_funding_mark	accepted	BankSetupGuard.refreshReceipt	BankSetupGuard.refreshRefusal	Refresh across the signed input	cfa40afc	52590808625	-
+clearing	initialize_local_risk	accepted	BankRiskSigned.complete	BankRiskDecision.refused	Risk initialization across the signed input	cfa40afc	52590808625	-
+clearing	initialize_funding	accepted	BankFundSigned.complete	BankFundDecision.refused	Funding initialization across the signed input	56f4210b	52596373493	-
+clearing	sample_premium	accepted	BankSampleSigned.complete	BankSampleSigned.refused	Funding reports and finalization across the signed input	56f4210b	52596373493	-
+clearing	finalize_funding	accepted	BankFinalSigned.complete	BankFinalSigned.refused	Funding reports and finalization across the signed input	56f4210b	52596373493	-
+clearing	prepare_directory_root	accepted	BankRegSigned.complete	BankRegDecision.refused	Directory and tick page creation across the signed input	5c057367	52602060591	-
+clearing	prepare_directory_child	accepted	BankRegSigned.complete	BankRegDecision.refused	Directory and tick page creation across the signed input	5c057367	52602060591	-
+clearing	prepare_tick_page	accepted	BankRegSigned.complete	BankRegDecision.refused	Directory and tick page creation across the signed input	5c057367	52602060591	-
+clearing	prepare_cross_record	accepted	BankExecCrossSigned.complete	BankExecCrossSigned.refused	Cross, position and residual registration across the signed input	4968cf05	52608792775	-
+clearing	prepare_position_record	accepted	BankExecPositionSigned.complete	BankExecPositionSigned.refused	Cross, position and residual registration across the signed input	4968cf05	52608792775	-
+clearing	prepare_trader_residual	accepted	BankResidualSigned.complete	BankResidualSigned.refused	Cross, position and residual registration across the signed input	4968cf05	52608792775	-
+clearing	initialize_protocol	accepted	BankProtocolSigned.complete	BankProtocolSigned.refused	Protocol initialization across the signed input	4968cf05	52608792775	-
+clearing	create_margin	accepted	BankMarginSigned.complete	BankMarginSigned.refused	Margin creation across the signed input	4968cf05	52608792775	-
+clearing	initialize_signing_domain	accepted	BankGenesisSigned.complete	BankGenesisSigned.refused	Signing domain creation across the signed input	4968cf05	52608792775	-
+clearing	configure_risk_layout	accepted	BankRiskLayoutSigned.complete	BankRiskLayoutSigned.refused	Risk layout across the signed input	4968cf05	52608792775	-
+clearing	grant_role	accepted	BankGrantSigned.complete	BankGrantSigned.refused	Role grant across the signed input	cefaa115	52619139291	-
+clearing	create_isolated_position	accepted	BankIsoSigned.complete	BankIsoSigned.refused	Isolated creation across the signed input	cf82d316	52613478452	-
+clearing	list_market	accepted	BankListingSigned.complete	BankListingSigned.refused	Listing across the signed input	cf82d316	52613478452	-
+clearing	initialize_domain	accepted	BankDomainSigned.complete	BankDomainSigned.refused	Collateral domain across the signed input	cf82d316	52613478452	-
+clearing	deposit	accepted	BankDepositSigned.complete	BankDepositSigned.refused	Deposit across the signed input	cefaa115	52619139291	-
+clearing	withdraw	accepted	BankWithdrawalSigned.complete	BankWithdrawalDecision.refused	Withdrawal across the signed input	afaebc13	52626109658	-
+clearing	release_position_cash	accepted	BankReleaseComplete.complete	BankReleaseComplete.refused	Isolated release across the signed input	659a0132	52637140024	-

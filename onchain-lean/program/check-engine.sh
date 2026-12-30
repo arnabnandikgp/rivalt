@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Rebuild the schema-7 programs. Keep each --kernel failure visible.
+set -euo pipefail
+proofs_only=false
+if [[ ${2:-} == --proofs-only && $# == 2 ]]; then
+  proofs_only=true
+elif [[ $# -lt 2 || $# -gt 3 || ${2:-} == --* || (${3:-} != "" && ${3:-} != --kernel) ]]; then
+  echo "usage: $0 COMPILER_DIR --proofs-only" >&2
+  echo "usage: $0 COMPILER_DIR RUST_ELF_DIR [--kernel]" >&2
+  exit 2
+fi
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+compiler=$(cd "$1" && pwd)
+if ! "$proofs_only"; then rust=$(cd "$2" && pwd); fi
+revision=bfc8ff5a86e70d213cff3ab14616caa3e2f3a825
+cd "$compiler"
+test "$(git rev-parse HEAD)" = "$revision"
+test -z "$(git status --porcelain --untracked-files=all)"
+test "$(cat lean-toolchain)" = "$(cat "$root/onchain-lean/lean-toolchain")"
+export LEAN_ABORT_ON_PANIC=1
+targets=(LeanSVM.Verify.Layout LeanSVM.CPI LeanSVM.LogData LeanSVM.Verify.MemBytes
+         LeanSVM.Verify.Cpi LeanSVM.Verify.CpiInvokeAuto LeanSVM.Verify.FourSeedTable
+         LeanSVM.Verify.ConstructiveCpiFwd LeanSVM.Verify.Specs)
+if ! "$proofs_only"; then targets+=(lean-svm cert-diagnostics); fi
+lake build "${targets[@]}"
+cd "$root"
+(cd onchain-lean && lake build --wfail Venue)
+mkdir -p .local
+out=$(mktemp -d "$root/.local/phase2-engine.XXXXXX")
+echo "Engine replay at $out"
+bin="$compiler/.lake/build/bin"
+build_path="$out:$root/onchain-lean/.lake/build/lib/lean:$compiler/.lake/build/lib/lean"
+(
+  export LEAN_PATH="$build_path"
+  LEAN_NUM_THREADS=1 python3 -B "$here/build_proofs.py" --jobs "${PROGRAM_JOBS:-1}" "$out"
+  lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/CheckOwner.lean"
+  lean -DautoImplicit=false -DwarningAsError=true -R "$here" "$here/Statements.lean" >"$out/statements.txt"
+  diff -u "$here/statements.txt" "$out/statements.txt"
+  leanchecker --fresh ProgramProofs
+)
+if "$proofs_only"; then
+  echo "Source audit and fresh replay passed. No binaries or signed transactions checked."
+  exit 0
+fi
+(
+  export LEAN_PATH="$build_path"
+  "$bin/lean-svm" build OwnerWire Program.OwnerWire.entry --certify -o "$out/owner.so"
+  "$bin/lean-svm" build GovernWire Program.GovernWire.entry --certify -o "$out/govern.so"
+  "$bin/lean-svm" build CreateWire Program.CreateWire.entry --certify -o "$out/create.so"
+  "$bin/lean-svm" build RegisterWire Program.RegisterWire.entry --certify -o "$out/register.so"
+  "$bin/lean-svm" build ObserveSetup Program.ObserveSetup.entry --certify -o "$out/observe.so"
+  "$bin/lean-svm" build ActivateWire Program.ActivateWire.entry --certify -o "$out/activate.so"
+  "$bin/lean-svm" build FundWire Program.FundWire.entry --certify -o "$out/fund.so"
+  "$bin/lean-svm" build CashSigned Program.CashSigned.entry --certify -o "$out/cash.so"
+  "$bin/lean-svm" build ReleaseSigned Program.ReleaseSigned.entry --certify -o "$out/release.so"
+  (cd "$out" && shasum -a 256 -c "$here/owner.sha256" "$here/govern.sha256" "$here/create.sha256" "$here/register.sha256" "$here/observe.sha256" "$here/activate.sha256" "$here/fund.sha256" "$here/cash.sha256" "$here/release.sha256")
+)
+python3 -B onchain-lean/audit/engine.py "$rust" "$out/owner.so" | tee "$out/signed.log"
+node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" "$out/cash.so" --cash-layouts \
+  | tee "$out/cash-layouts.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/release.so" --release-layouts \
+  | tee "$out/release-layouts.log"
+node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --pairs \
+  | tee "$out/pairs.log"
+node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --retirements \
+  | tee "$out/retirements.log"
+node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --owner-counts \
+  | tee "$out/owner-counts.log"
+node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --owner-layouts \
+  | tee "$out/owner-layouts.log"
+node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" --children \
+  | tee "$out/children.log"
+for suite in child-suffix child-extra child-layouts movement-arguments transfer-layouts attachment-layouts; do
+  node --import tsx tests/rpc-contract/lean-cash.ts "$rust/rivalt_v03_clearing.so" "$out/owner.so" "--$suite" \
+    | tee "$out/$suite.log"
+done
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" --governance \
+  | tee "$out/governance.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" --governance-prefixes \
+  | tee "$out/governance-prefixes.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" --governance-layouts \
+  | tee "$out/governance-layouts.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/govern.so" \
+  --revisions "$out/observe.so" "$out/activate.so" | tee "$out/revisions.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/activate.so" --activation \
+  | tee "$out/activation.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/activate.so" --activation-layouts \
+  | tee "$out/activation-layouts.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/observe.so" --refresh \
+  | tee "$out/refresh.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/observe.so" --refresh-layouts \
+  | tee "$out/refresh-layouts.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/observe.so" --setup-layouts \
+  | tee "$out/setup-layouts.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/observe.so" \
+  --closing "$out/fund.so" | tee "$out/closing.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/fund.so" --samples \
+  | tee "$out/samples.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/create.so" --creation-layouts \
+  | tee "$out/creation-layouts.log"
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/register.so" --registry-layouts \
+  | tee "$out/registry-layouts.log"
+for suite in funding-layouts funding-codes; do
+  node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/fund.so" "--$suite" \
+    | tee "$out/$suite.log"
+done
+node --import tsx tests/rpc-contract/lean-admin.ts "$rust/rivalt_v03_clearing.so" "$out/observe.so" \
+  --epochs "$out/fund.so" | tee "$out/epochs.log"
+if [[ ${3:-} == --kernel ]]; then
+  cd "$compiler"
+  export LEAN_PATH="$build_path"
+  failed=0
+  for mod in OwnerWire GovernWire CreateWire RegisterWire ObserveSetup ActivateWire FundWire CashSigned ReleaseSigned; do
+    name=$(printf '%s' "$mod" | tr '[:upper:]' '[:lower:]')
+    if [[ $mod == OwnerWire ]]; then name=owner; fi
+    if [[ $mod == GovernWire ]]; then name=govern; fi
+    if [[ $mod == ObserveSetup ]]; then name=observe; fi
+    if [[ $mod == ActivateWire ]]; then name=activate; fi
+    if [[ $mod == CreateWire ]]; then name=create; fi
+    if [[ $mod == RegisterWire ]]; then name=register; fi
+    if [[ $mod == FundWire ]]; then name=fund; fi
+    if [[ $mod == CashSigned ]]; then name=cash; fi
+    if [[ $mod == ReleaseSigned ]]; then name=release; fi
+    "$bin/cert-diagnostics" "$mod" "Program.$mod.entry" "$out/$name.so" \
+      >"$out/$name.diag" 2>&1 || failed=1
+    "$bin/lean-svm" certify "$mod" "Program.$mod.entry" --so "$out/$name.so" --kernel-proof \
+      --jobs "${LEAN_NUM_THREADS:-1}" >"$out/$name.kernel" 2>&1 || failed=1
+    tail -6 "$out/$name.kernel"
+  done
+  exit "$failed"
+fi

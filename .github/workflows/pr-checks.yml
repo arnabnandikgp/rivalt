@@ -98,6 +98,9 @@ jobs:
       - run: python3 -B onchain-lean/audit/proofs.py
       - run: lake env leanchecker --fresh Venue
         working-directory: onchain-lean
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - run: python3 -B onchain-lean/audit/cash.py
+      - run: python3 -B onchain-lean/audit/portfolio.py
 
   venue-compiler:
     runs-on: ubuntu-24.04
@@ -151,12 +154,58 @@ jobs:
           wait "$fixtures" || rc=1
           exit "$rc"
 
+  venue-engine:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      LEAN_NUM_THREADS: '3'
+      PROGRAM_JOBS: '3'
+      LEAN_ABORT_ON_PANIC: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false, fetch-depth: 2}
+      - name: Compare the PR merge tree with its base parent
+        id: inputs
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- .github/workflows/pr-checks.yml \
+              formal/Rivalt formal/Rivalt.lean onchain-lean/; then
+            echo "No Phase 2 source inputs changed."
+          else
+            test "$?" = 1
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Lean for the on-chain package
+        if: steps.inputs.outputs.changed == 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst \
+            --output lean.tar.zst
+          echo '2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  lean.tar.zst' | sha256sum -c -
+          tar --zstd -xf lean.tar.zst
+          echo "$RUNNER_TEMP/lean-4.36.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Fetch the experimental proof dependency in isolation
+        if: steps.inputs.outputs.changed == 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          git init --quiet phase2-svm
+          git -C phase2-svm fetch --depth=1 https://github.com/arnabnandikgp/lean-svm.git \
+            bfc8ff5a86e70d213cff3ab14616caa3e2f3a825
+          git -C phase2-svm checkout --detach FETCH_HEAD
+      - name: Rebuild the program graph, audit statements and replay the kernel
+        if: steps.inputs.outputs.changed == 'true'
+        run: |
+          python3 -B onchain-lean/program/test_build_proofs.py
+          bash onchain-lean/program/check-engine.sh "$RUNNER_TEMP/phase2-svm" --proofs-only
+
   venue-proofs:
     if: always() && github.event_name == 'pull_request'
-    needs: [venue-source, venue-compiler]
+    needs: [venue-source, venue-compiler, venue-engine]
     runs-on: ubuntu-24.04
     steps:
-      - name: Require both proof jobs
+      - name: Require all proof jobs
         run: |
           test "${{ needs.venue-source.result }}" = success
           test "${{ needs.venue-compiler.result }}" = success
+          test "${{ needs.venue-engine.result }}" = success

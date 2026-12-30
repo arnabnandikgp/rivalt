@@ -2,7 +2,10 @@
 from copy import deepcopy
 from fractions import Fraction
 from math import ceil
+import struct
 import unittest
+
+from owner import delegate
 
 from ledger import BPS, SCALE, Ledger, Leg, Rejected, require
 
@@ -12,6 +15,16 @@ class IntentLedger(Ledger):
         super().__init__(markets)
         self.orders = {}
         self.generations = {}
+        # F028. Scope the independent model to direct live cancellations.
+        self.cancellation_grants = {}
+
+    def read_grant(self, owner, margin):
+        # The fixture supplies a committed trader margin. Other permissions have
+        # no bearing on direct cancellation, including ordinary payment.
+        key, expiry, flags = struct.unpack_from("<32sqB", margin, 109)
+        self.cancellation_grants.pop(owner, None)
+        if flags in {2, 3, 6, 7}:
+            self.cancellation_grants[owner] = key, expiry
 
     def audit(self):
         super().audit()
@@ -76,7 +89,10 @@ class IntentLedger(Ledger):
         rev,*terms = terms
         require(o["open"] and rev==o["rev"],"stale order")
         if op=="cancel_order":
-            require(signer==owner,"owner required")
+            if signer != owner:
+                grant = self.cancellation_grants.get(owner)
+                require(grant is not None and signer == grant[0] and self.time < grant[1],
+                        "owner required without a current cancellation grant")
         elif op=="expire_order":
             require(self.time>=o["expiry"],"live order")
         else:
@@ -139,6 +155,69 @@ class DurableOrders(unittest.TestCase):
             w.apply("place_order", owner, owner, 16, *terms)
             self.assertEqual(sum(key[0] == owner and order["open"] for key, order in w.orders.items()),
                              16 if owner == "isolated" else 17)
+
+    def live_order(self):
+        w = self.book()
+        w.apply("fill", "trader", "maker", 1, 1, 100*SCALE, 2)
+        w.apply("place_order", "trader", "trader", 1,
+                1, -1, 100*SCALE, 1, 1, 1000, True, None, False, 99)
+        return w
+
+    def test_live_cancel_releases_one_atom_without_moving_cash(self):
+        w = self.live_order()
+
+        def balances():
+            a = w.accounts["trader"]
+            return a.cash, a.reserved, a.legs[1].lots, w.health("trader")[2]
+
+        self.assertEqual(balances(), (39, 1, 1, 38*SCALE))
+        self.assertGreater(w.health("trader")[1], 0)
+        self.refuses(w, "live order", "expire_order", "keeper", "trader", 1, 1)
+        w.apply("cancel_order", "trader", "trader", 1, 1)
+        self.assertEqual(balances(), (39, 0, 1, 39*SCALE))
+        self.refuses(w, "stale order", "cancel_order", "trader", "trader", 1, 1)
+        w.audit()
+
+    def test_direct_cancel_reads_current_grant(self):
+        signer, other = bytes([11])*32, bytes([12])*32
+        for mask in range(8):
+            with self.subTest(mask=mask):
+                w = self.live_order()
+                margin = bytearray(1698)
+                # Begin with an active grant so mask zero tests revocation.
+                delegate(margin, struct.pack("<32sqB", signer, w.time+5, 2), w.time)
+                w.read_grant("trader", margin)
+                payload = struct.pack("<32sqB", signer, w.time+2, mask) if mask else bytes(41)
+                delegate(margin, payload, w.time)
+                w.read_grant("trader", margin)
+                self.refuses(w, "current cancellation", "cancel_order", other, "trader", 1, 1)
+                if mask & 2:
+                    w.apply("cancel_order", signer, "trader", 1, 1)
+                    self.refuses(w, "stale order", "cancel_order", signer, "trader", 1, 1)
+                else:
+                    self.refuses(w, "current cancellation", "cancel_order", signer, "trader", 1, 1)
+                    self.assertEqual(w.accounts["trader"].reserved, 1)
+                    w.apply("cancel_order", "trader", "trader", 1, 1)
+                a = w.accounts["trader"]
+                self.assertEqual((a.cash, a.reserved, a.legs[1].lots), (39, 0, 1))
+
+    def test_cancel_grant_replacement_and_exact_expiry(self):
+        w = self.live_order()
+        margin = bytearray(1698)
+        first, second = bytes([11])*32, bytes([12])*32
+        for signer in (first, second):
+            delegate(margin, struct.pack("<32sqB", signer, w.time+2, 2), w.time)
+            w.read_grant("trader", margin)
+        self.refuses(w, "current cancellation", "cancel_order", first, "trader", 1, 1)
+        # A cancellation grant confers no placement permission.
+        self.refuses(w, "invalid order", "place_order", second, "trader", 2,
+                     1, -1, 100*SCALE, 1, 1, 1000, True, None, False, 99)
+        w.apply("advance_clock", 2)
+        self.refuses(w, "current cancellation", "cancel_order", second, "trader", 1, 1)
+        self.assertEqual(w.accounts["trader"].reserved, 1)
+        w.apply("advance_clock", 1000)
+        w.apply("expire_order", "keeper", "trader", 1, 1)
+        self.assertEqual(w.accounts["trader"].reserved, 0)
 
     def test_every_chunk_protects_the_signed_rate(self):
         for qty, signed_total, acceptable in ((2,201,99),(-2,199,101)):
