@@ -520,7 +520,10 @@ run_cmd do
             `LaneEndEvents,`LaneEndHost,`LaneEndField,
             `LaneEndReceipt,
             `LaneEndAccess,`LaneEndResidual,`LaneEndPay,
-            `LaneEnd,`LaneEndArithmetic].contains mod do continue
+            `LaneEnd,`LaneEndArithmetic,
+            `LaneEndSigns,`LaneEndGate,`LaneEndFlat,
+            `LaneEndEligibility,`LaneEndStore,`LaneEndLedger,
+            `LaneEndDebit,`LaneEndPaid,`LaneEndPayment].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3077,5 +3080,19 @@ run_cmd do
       ``Program.LaneEndField.claims,``Program.LaneEndField.cleared,
       ``Program.LaneEndReceipt.posSize,``Program.LaneEndReceipt.closed,
       ``Program.LaneEndReceipt.effect,
-      ``Program.LaneEndArithmetic.splitWord,``Program.LaneEndArithmetic.allocation] do
+      ``Program.LaneEndArithmetic.splitWord,``Program.LaneEndArithmetic.allocation,
+      ``Program.LaneEndSigns.pairZero,``Program.LaneEndSigns.pairSign,
+      ``Program.LaneEndSigns.singleZero,``Program.LaneEndSigns.positive,
+      ``Program.LaneEndSigns.wordNat,``Program.LaneEndSigns.wordZero,
+      ``Program.LaneEndGate.gate,``Program.LaneEndGate.unreserved,
+      ``Program.LaneEndFlat.flat,``Program.LaneEndFlat.empty,
+      ``Program.LaneEndFlat.keep,``Program.LaneEndEligibility.condition,
+      ``Program.LaneEndEligibility.step,``Program.LaneEndEligibility.admission,
+      ``Program.LaneEndStore.swap,``Program.LaneEndStore.words,
+      ``Program.LaneEndLedger.written,``Program.LaneEndLedger.untouched,
+      ``Program.LaneEndDebit.rootRoom,``Program.LaneEndDebit.more,
+      ``Program.LaneEndDebit.raw,``Program.LaneEndDebit.run,
+      ``Program.LaneEndPaid.stored,``Program.LaneEndPaid.both,
+      ``Program.LaneEndPayment.characterize,``Program.LaneEndPayment.receipt,
+      ``Program.LaneEndPayment.decision,``Program.LaneEndPayment.refused] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

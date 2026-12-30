@@ -1270,3 +1270,9 @@ The [signed comparisons](audit/capital.tsv) use the same v1 message on two fresh
 | Release principal | 49 | 119 | 5 | 18,598 | 11,589 | 580 | 11 |
 
 Cases include zero through 16 occupied root slots, active and claim-only lanes, both signs of each claim, wide balances, the exact carry threshold, all six witness orders, insufficient settlement, high counters and refusal after provisional emission. The full-width fraction probes serialization outside the canonical residual range. These fixtures share PDA and runtime inputs. Universal entry, byte correspondence, event and rollback proofs, source review and [binary certification](audit/FINDINGS.md#f067--lane-exit-binary) remain open.
+
+### Lane exit eligibility and funded carry
+
+[Eligibility](program/LaneEndEligibility.lean) connects the executable flatness checks and the residual home-shard condition to the withdrawal rule in both directions. This requires complete margin, lane and position images, at most 16 root slots, a live or claim-only lane and an open position. The [sign checks](program/LaneEndSigns.lean) include the high and low words of both 128-bit claims. A positive balance cannot offset a liability for these exits.
+
+[Payment](program/LaneEndPayment.lean) covers the positive whole-atom credit after witness lookup. From disjoint 1,698-byte margin and 76-byte cash ledger images it proves both acceptance and refusal. Settlement must cover the credit, the allocation must fit, the ledger sequence must advance and the credited root must fit. [Readback](program/LaneEndPaid.lean) checks the exact account bytes, unchanged fees and ledger total, unchanged outside memory and silent trace. A cash ceiling failure occurs after provisional ledger writes. The transaction model restores the original state. This proof stops before the residual counter update and event. It assumes no address, account or signer validation beyond the stated inputs to these helpers.

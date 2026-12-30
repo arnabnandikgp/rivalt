@@ -71481,3 +71481,299 @@ Program.LaneEndArithmetic.allocation : ∀ (active fees pool amount : UInt64),
         decide (amount ≤ pool)) =
       true ↔
     active.toNat + fees.toNat + pool.toNat ≤ Program.LaneEndCredit.limit ∧ amount.toNat ≤ pool.toNat
+Program.LaneEndSigns.pairZero : ∀ (lo hi : UInt64), Program.ActivateProof.pair lo hi = 0 ↔ lo = 0 ∧ hi = 0
+Program.LaneEndSigns.pairSign : ∀ (lo hi : UInt64), 0 ≤ Program.ActivateProof.pair lo hi ↔ hi < 9223372036854775808
+Program.LaneEndSigns.singleZero : ∀ (n : UInt64), n.toBitVec.toInt = 0 ↔ n = 0
+def Program.LaneEndSigns.allowed : UInt64 → UInt64 → UInt64 → UInt64 → Bool :=
+fun t th f fh =>
+  decide (th < 9223372036854775808) && decide (fh < 9223372036854775808) && (th != 0 || fh != 0 || t != 0 || f != 0)
+Program.LaneEndSigns.positive : ∀ (t th f fh : UInt64),
+  Program.LaneEndSigns.allowed t th f fh = true ↔
+    0 ≤ Program.ActivateProof.pair t th ∧
+      0 ≤ Program.ActivateProof.pair f fh ∧ (0 < Program.ActivateProof.pair t th ∨ 0 < Program.ActivateProof.pair f fh)
+Program.LaneEndSigns.wordNat : ∀ (r : Venue.CashWire.Raw) (i : Nat),
+  (Venue.CashWire.word r i).toNat = Venue.Wire.read r.data i 8
+Program.LaneEndSigns.wordZero : ∀ (r : Venue.CashWire.Raw) (i : Nat),
+  Venue.CashWire.word r i = 0 ↔ Venue.Wire.read r.data i 8 = 0
+def Program.LaneEndGate.free : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun s m l => s.readU64 (l + 150) == 0 && s.readU64 (m + (154 + 96 * (s.readU32 (m + 150)).toUInt64)) == 0
+def Program.LaneEndGate.flatNoOrders : LeanSVM.SvmState → LeanSVM.Ptr → Bool :=
+fun s p =>
+  s.readU64 (p + 57) == 0 && s.readU64 (p + 65) == 0 && s.readU64 (p + 73) == 0 && s.readU64 (p + 81) == 0 &&
+        s.readU64 (p + 89) == 0 &&
+      s.readU64 (p + 137) == 0 &&
+    s.readU32 (p + 145) == 0
+def Program.LaneEndGate.canKeep : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → Bool :=
+fun s l p =>
+  Program.LaneEndSigns.allowed (s.readU64 (p + 97)) (s.readU64 (p + 105)) (s.readU64 (p + 113)) (s.readU64 (p + 121)) &&
+    (s.readU8 (l + 190) == 1 || s.readU64 (p + 45) != 0 || s.readU64 (p + 149) != 0)
+def Program.LaneEndGate.guardWord : LeanSVM.SvmState → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → Bool → Bool :=
+fun s m l p keep =>
+  Program.LaneEndGate.free s m l &&
+    if keep = true then Program.LaneEndGate.flatNoOrders s p && Program.LaneEndGate.canKeep s l p
+    else Program.OwnerProof.emptyLeg s (p + 53)
+Program.LaneEndGate.gate : ∀ (s : LeanSVM.SvmState) (m l p : LeanSVM.Ptr) (keep : Bool),
+  Program.LaneEnd.eligible m l p keep s = Program.OwnerProof.test s (Program.LaneEndGate.guardWord s m l p keep)
+@Program.LaneEndGate.unreserved : ∀ {s : LeanSVM.SvmState} {m l : LeanSVM.Ptr} {ma lane : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s m ma.data →
+    Program.OwnerImage.BytesAt s l lane.data →
+      List.length ma.data = 1698 →
+        List.length lane.data = 191 →
+          Venue.Wire.read ma.data 150 4 ≤ 16 →
+            (Program.LaneEndGate.free s m l = true ↔
+              Venue.Wire.read lane.data 150 8 = 0 ∧
+                Venue.Wire.read ma.data (154 + 96 * Venue.Wire.read ma.data 150 4) 8 = 0)
+def Program.LaneEndFlat.cleared : Venue.CashWire.Raw → Prop :=
+fun pos =>
+  Venue.RiskWire.signed pos.data 57 8 = 0 ∧
+    Venue.RiskWire.signed pos.data 65 16 = 0 ∧
+      Venue.RiskWire.signed pos.data 81 16 = 0 ∧ Venue.Wire.read pos.data 137 8 = 0 ∧ Venue.Wire.read pos.data 145 4 = 0
+@Program.LaneEndFlat.flat : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {pos : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p pos.data →
+    List.length pos.data = 157 → (Program.LaneEndGate.flatNoOrders s p = true ↔ Program.LaneEndFlat.cleared pos)
+@Program.LaneEndFlat.empty : ∀ {s : LeanSVM.SvmState} {p : LeanSVM.Ptr} {pos : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p pos.data →
+    List.length pos.data = 157 →
+      (Program.OwnerProof.emptyLeg s (p + 53) = true ↔
+        Program.LaneEndFlat.cleared pos ∧
+          Venue.RiskWire.signed pos.data 97 16 = 0 ∧ Venue.RiskWire.signed pos.data 113 16 = 0)
+@Program.LaneEndFlat.keep : ∀ {s : LeanSVM.SvmState} {l p : LeanSVM.Ptr} {lane pos : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s p pos.data →
+    List.length pos.data = 157 →
+      Program.OwnerImage.BytesAt s l lane.data →
+        List.length lane.data = 191 →
+          (Program.LaneEndGate.canKeep s l p = true ↔
+            (0 ≤ Venue.RiskWire.signed pos.data 97 16 ∧
+                0 ≤ Venue.RiskWire.signed pos.data 113 16 ∧
+                  (0 < Venue.RiskWire.signed pos.data 97 16 ∨ 0 < Venue.RiskWire.signed pos.data 113 16)) ∧
+              ((Venue.CashWire.byte lane 190).toNat = 1 ∨
+                0 < Venue.Wire.read pos.data 45 8 ∨ 0 < Venue.Wire.read pos.data 149 8))
+structure Program.LaneEndEligibility.Image (s : LeanSVM.SvmState) (m l p : LeanSVM.Ptr)
+  (ma lane pos : Venue.CashWire.Raw) : Prop
+number of parameters: 7
+fields:
+  Program.LaneEndEligibility.Image.margin : Program.OwnerImage.BytesAt s m ma.data
+  Program.LaneEndEligibility.Image.marginSize : List.length ma.data = 1698
+  Program.LaneEndEligibility.Image.slots : Venue.Wire.read ma.data 150 4 ≤ 16
+  Program.LaneEndEligibility.Image.book : Program.OwnerImage.BytesAt s l lane.data
+  Program.LaneEndEligibility.Image.bookSize : List.length lane.data = 191
+  Program.LaneEndEligibility.Image.position : Program.OwnerImage.BytesAt s p pos.data
+  Program.LaneEndEligibility.Image.positionSize : List.length pos.data = 157
+  Program.LaneEndEligibility.Image.live : (Venue.CashWire.byte lane 190).toNat = 1 ∨
+      (Venue.CashWire.byte lane 190).toNat = 2
+  Program.LaneEndEligibility.Image.opened : Venue.CashWire.byte pos 44 = 0
+constructor:
+  Program.LaneEndEligibility.Image.mk {s : LeanSVM.SvmState} {m l p : LeanSVM.Ptr} {ma lane pos : Venue.CashWire.Raw}
+    (margin : Program.OwnerImage.BytesAt s m ma.data) (marginSize : List.length ma.data = 1698)
+    (slots : Venue.Wire.read ma.data 150 4 ≤ 16) (book : Program.OwnerImage.BytesAt s l lane.data)
+    (bookSize : List.length lane.data = 191) (position : Program.OwnerImage.BytesAt s p pos.data)
+    (positionSize : List.length pos.data = 157)
+    (live : (Venue.CashWire.byte lane 190).toNat = 1 ∨ (Venue.CashWire.byte lane 190).toNat = 2)
+    (opened : Venue.CashWire.byte pos 44 = 0) : Program.LaneEndEligibility.Image s m l p ma lane pos
+@Program.LaneEndEligibility.condition : ∀ {s : LeanSVM.SvmState} {m l p : LeanSVM.Ptr}
+  {ma lane pos budget : Venue.CashWire.Raw} {prior seq : Nat} {ledger : Program.LaneEndCredit.Ledger},
+  Program.LaneEndEligibility.Image s m l p ma lane pos →
+    ∀ (k : Bool),
+      Program.LaneEndGate.guardWord s m l p k = true ↔
+        Program.LaneEndRule.withdrawable
+            (have __src := Program.LaneEndWire.initial budget ma lane pos prior seq ledger;
+            { active := __src.active, closed := __src.closed, session := __src.session,
+              reservedBase := __src.reservedBase, lots := __src.lots, basis := __src.basis,
+              checkpoint := __src.checkpoint, trading := __src.trading, funding := __src.funding,
+              reservedCash := __src.reservedCash, orders := __src.orders, shard := 0, assigned := __src.assigned,
+              baseLimit := __src.baseLimit, budgetSeq := __src.budgetSeq, children := __src.children,
+              generation := __src.generation, marginSeq := __src.marginSeq, depthEpoch := __src.depthEpoch,
+              laneSeq := __src.laneSeq, money := __src.money })
+            k =
+          true
+@Program.LaneEndEligibility.step : ∀ {s : LeanSVM.SvmState} {m l p : LeanSVM.Ptr}
+  {ma lane pos budget : Venue.CashWire.Raw} {prior seq : Nat} {ledger : Program.LaneEndCredit.Ledger},
+  Program.LaneEndEligibility.Image s m l p ma lane pos →
+    ∀ (k : Bool),
+      Program.LaneEnd.eligible m l p k s =
+        Program.OwnerProof.test s
+          (Program.LaneEndRule.withdrawable
+            (have __src := Program.LaneEndWire.initial budget ma lane pos prior seq ledger;
+            { active := __src.active, closed := __src.closed, session := __src.session,
+              reservedBase := __src.reservedBase, lots := __src.lots, basis := __src.basis,
+              checkpoint := __src.checkpoint, trading := __src.trading, funding := __src.funding,
+              reservedCash := __src.reservedCash, orders := __src.orders, shard := 0, assigned := __src.assigned,
+              baseLimit := __src.baseLimit, budgetSeq := __src.budgetSeq, children := __src.children,
+              generation := __src.generation, marginSeq := __src.marginSeq, depthEpoch := __src.depthEpoch,
+              laneSeq := __src.laneSeq, money := __src.money })
+            k)
+@Program.LaneEndEligibility.admission : ∀ {s : LeanSVM.SvmState} {m l p : LeanSVM.Ptr}
+  {ma lane pos budget : Venue.CashWire.Raw} {prior seq : Nat} {ledger : Program.LaneEndCredit.Ledger},
+  Program.LaneEndEligibility.Image s m l p ma lane pos →
+    ∀ (k : Bool),
+      Program.LaneEnd.eligible m l p k s = LeanSVM.SvmStep.ok () s ∧
+          (s.readU64 (p + 149) = 0 ∨ s.readU16 (m + 80) = 0) ↔
+        Program.LaneEndRule.withdrawable (Program.LaneEndWire.initial budget ma lane pos prior seq ledger) k = true
+Program.LaneEndStore.swap : ∀ (xs a b : Venue.Wire.Bytes) (i j : Nat),
+  i + List.length a ≤ j →
+    j + List.length b ≤ List.length xs →
+      Venue.Wire.put (Venue.Wire.put xs j b) i a = Venue.Wire.put (Venue.Wire.put xs i a) j b
+Program.LaneEndStore.words : ∀ (xs : Venue.Wire.Bytes) (a b : UInt64) (i j : Nat),
+  i + 8 ≤ j →
+    j + 8 ≤ List.length xs →
+      Venue.Wire.write64 (Venue.Wire.write64 xs j b) i a = Venue.Wire.write64 (Venue.Wire.write64 xs i a) j b
+def Program.LaneEndLedger.ledger : Venue.CashWire.Raw → Program.LaneEndCredit.Ledger :=
+fun a =>
+  { active := Venue.Wire.read a.data 44 8, fees := Venue.Wire.read a.data 52 8,
+    settlement := Venue.Wire.read a.data 60 8, sequence := Venue.Wire.read a.data 68 8 }
+def Program.LaneEndLedger.record : Venue.CashWire.Raw → Program.LaneEndCredit.Ledger → Venue.CashWire.Raw :=
+fun a y =>
+  Program.LaneEndWire.set (Program.LaneEndWire.set (Program.LaneEndWire.set a 44 8 y.active) 60 8 y.settlement) 68 8
+    y.sequence
+def Program.LaneEndLedger.apply : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s l active pool seq => ((s.writeU64 (l + 68) seq).writeU64 (l + 60) pool).writeU64 (l + 44) active
+@Program.LaneEndLedger.written : ∀ {s : LeanSVM.SvmState} {l : LeanSVM.Ptr} {cash : Venue.CashWire.Raw},
+  Program.OwnerImage.BytesAt s l cash.data →
+    List.length cash.data = 76 →
+      ∀ (active pool seq : LeanSVM.Ptr),
+        Program.StoreImage.Updated s (Program.LaneEndLedger.apply s l active pool seq) l
+          (Venue.Wire.write64 (Venue.Wire.write64 (Venue.Wire.write64 cash.data 44 active) 60 pool) 68 seq)
+structure Program.LaneEndLedger.Layout (s : LeanSVM.SvmState) (m l : LeanSVM.Ptr) (ma cash : Venue.CashWire.Raw) : Prop
+number of parameters: 5
+fields:
+  Program.LaneEndLedger.Layout.account : Program.OwnerImage.BytesAt s m ma.data
+  Program.LaneEndLedger.Layout.acctSize : List.length ma.data = 1698
+  Program.LaneEndLedger.Layout.balances : Program.OwnerImage.BytesAt s l cash.data
+  Program.LaneEndLedger.Layout.size : List.length cash.data = 76
+  Program.LaneEndLedger.Layout.apart : UInt64.toNat m + 1698 ≤ UInt64.toNat l ∨ UInt64.toNat l + 76 ≤ UInt64.toNat m
+constructor:
+  Program.LaneEndLedger.Layout.mk {s : LeanSVM.SvmState} {m l : LeanSVM.Ptr} {ma cash : Venue.CashWire.Raw}
+    (account : Program.OwnerImage.BytesAt s m ma.data) (acctSize : List.length ma.data = 1698)
+    (balances : Program.OwnerImage.BytesAt s l cash.data) (size : List.length cash.data = 76)
+    (apart : UInt64.toNat m + 1698 ≤ UInt64.toNat l ∨ UInt64.toNat l + 76 ≤ UInt64.toNat m) :
+    Program.LaneEndLedger.Layout s m l ma cash
+@Program.LaneEndLedger.untouched : ∀ {s : LeanSVM.SvmState} {m l : LeanSVM.Ptr} {ma cash : Venue.CashWire.Raw},
+  Program.LaneEndLedger.Layout s m l ma cash →
+    ∀ (active pool seq : LeanSVM.Ptr),
+      Program.OwnerImage.BytesAt (Program.LaneEndLedger.apply s l active pool seq) m ma.data
+def Program.LaneEndDebit.staged : LeanSVM.SvmState →
+  LeanSVM.Ptr → Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s l cash amount =>
+  Program.LaneEndLedger.apply s l (Venue.CashWire.word cash 44 + amount) (Venue.CashWire.word cash 60 - amount)
+    (Venue.CashWire.word cash 68 + 1)
+def Program.LaneEndDebit.result : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.SvmState :=
+fun s m l ma cash amount =>
+  (Program.LaneEndDebit.staged s l cash amount).writeU64 (m + 83) (Venue.CashWire.word ma 83 + amount)
+def Program.LaneEndDebit.predict : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Venue.CashWire.Raw → LeanSVM.Ptr → LeanSVM.SvmStep Unit :=
+fun s m l ma cash amount =>
+  if
+      Program.LaneEndCredit.total (Program.LaneEndLedger.ledger cash) ≤ Program.LaneEndCredit.limit ∧
+        UInt64.toNat amount ≤ (Program.LaneEndLedger.ledger cash).settlement then
+    if (Program.LaneEndLedger.ledger cash).sequence + 1 < 2 ^ 64 then
+      if Venue.Wire.read ma.data 83 8 + UInt64.toNat amount ≤ Program.LaneEndCredit.limit then
+        LeanSVM.SvmStep.ok () (Program.LaneEndDebit.result s m l ma cash amount)
+      else LeanSVM.SvmStep.err 6010 (Program.LaneEndDebit.staged s l cash amount)
+    else LeanSVM.SvmStep.err 6010 s
+  else LeanSVM.SvmStep.err 6013 s
+Program.LaneEndDebit.rootRoom : ∀ (amount x : LeanSVM.Ptr),
+  (decide (amount ≤ 1000000000000000) && decide (x ≤ 1000000000000000 - amount)) = true ↔
+    UInt64.toNat x + UInt64.toNat amount ≤ Program.LaneEndCredit.limit
+Program.LaneEndDebit.more : ∀ (x : UInt64), (x != 18446744073709551615) = true ↔ x.toNat + 1 < 2 ^ 64
+Program.LaneEndDebit.raw : ∀ (s : LeanSVM.SvmState) (m l n : LeanSVM.Ptr),
+  have a := s.readU64 (l + 44);
+  have f := s.readU64 (l + 52);
+  have b := s.readU64 (l + 60);
+  have q := s.readU64 (l + 68);
+  have t := Program.LaneEndLedger.apply s l (a + n) (b - n) (q + 1);
+  have x := t.readU64 (m + 83);
+  Program.LaneEndPay.credit m l n s =
+    if
+        (decide (a ≤ 1000000000000000) && decide (f ≤ 1000000000000000 - a) && decide (b ≤ 1000000000000000 - a - f) &&
+            decide (n ≤ b)) =
+          true then
+      if (q != 18446744073709551615) = true then
+        if (decide (n ≤ 1000000000000000) && decide (x ≤ 1000000000000000 - n)) = true then
+          LeanSVM.SvmStep.ok () (t.writeU64 (m + 83) (x + n))
+        else LeanSVM.SvmStep.err 6010 t
+      else LeanSVM.SvmStep.err 6010 s
+    else LeanSVM.SvmStep.err 6013 s
+@Program.LaneEndDebit.run : ∀ {s : LeanSVM.SvmState} {m l : LeanSVM.Ptr} {ma cash : Venue.CashWire.Raw},
+  Program.LaneEndLedger.Layout s m l ma cash →
+    ∀ (n : LeanSVM.Ptr), Program.LaneEndPay.credit m l n s = Program.LaneEndDebit.predict s m l ma cash n
+@Program.LaneEndPaid.stored : ∀ {s : LeanSVM.SvmState} {m l amount : LeanSVM.Ptr} {ma cash : Venue.CashWire.Raw},
+  Program.LaneEndLedger.Layout s m l ma cash →
+    ∀ {y : Program.LaneEndCredit.Ledger},
+      0 < UInt64.toNat amount →
+        Program.LaneEndCredit.pay (Program.LaneEndLedger.ledger cash) (UInt64.toNat amount) = some y →
+          Program.StoreImage.Updated s (Program.LaneEndDebit.staged s l cash amount) l
+              (Program.LaneEndLedger.record cash y).data ∧
+            List.length (Program.LaneEndLedger.record cash y).data = 76
+structure Program.LaneEndPaid.Effect (s t : LeanSVM.SvmState) (m l : LeanSVM.Ptr) (ma cash : Venue.CashWire.Raw)
+  (n : Nat) (y : Program.LaneEndCredit.Ledger) : Prop
+number of parameters: 8
+fields:
+  Program.LaneEndPaid.Effect.margin : Program.OwnerImage.BytesAt t m
+      (Program.LaneEndWire.set ma 83 8 (Venue.Wire.read ma.data 83 8 + n)).data
+  Program.LaneEndPaid.Effect.balances : Program.OwnerImage.BytesAt t l (Program.LaneEndLedger.record cash y).data
+  Program.LaneEndPaid.Effect.outside : ∀ (j : UInt64),
+      ¬LeanSVM.Verify.inSpanNat m 1698 j → ¬LeanSVM.Verify.inSpanNat l 76 j → t.mem j = s.mem j
+  Program.LaneEndPaid.Effect.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneEndPaid.Effect.mk {s t : LeanSVM.SvmState} {m l : LeanSVM.Ptr} {ma cash : Venue.CashWire.Raw} {n : Nat}
+    {y : Program.LaneEndCredit.Ledger}
+    (margin : Program.OwnerImage.BytesAt t m (Program.LaneEndWire.set ma 83 8 (Venue.Wire.read ma.data 83 8 + n)).data)
+    (balances : Program.OwnerImage.BytesAt t l (Program.LaneEndLedger.record cash y).data)
+    (outside :
+      ∀ (j : UInt64), ¬LeanSVM.Verify.inSpanNat m 1698 j → ¬LeanSVM.Verify.inSpanNat l 76 j → t.mem j = s.mem j)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) :
+    Program.LaneEndPaid.Effect s t m l ma cash n y
+@Program.LaneEndPaid.both : ∀ {s : LeanSVM.SvmState} {m l amount : LeanSVM.Ptr} {ma cash : Venue.CashWire.Raw},
+  Program.LaneEndLedger.Layout s m l ma cash →
+    ∀ {y : Program.LaneEndCredit.Ledger},
+      0 < UInt64.toNat amount →
+        Program.LaneEndCredit.pay (Program.LaneEndLedger.ledger cash) (UInt64.toNat amount) = some y →
+          Venue.Wire.read ma.data 83 8 + UInt64.toNat amount ≤ Program.LaneEndCredit.limit →
+            Program.LaneEndPaid.Effect s (Program.LaneEndDebit.result s m l ma cash amount) m l ma cash
+              (UInt64.toNat amount) y
+def Program.LaneEndPayment.permitted : Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → Prop :=
+fun ma cash n =>
+  (∃ y, Program.LaneEndCredit.pay (Program.LaneEndLedger.ledger cash) n = some y) ∧
+    Venue.Wire.read ma.data 83 8 + n ≤ Program.LaneEndCredit.limit
+Program.LaneEndPayment.characterize : ∀ (cash ma : Venue.CashWire.Raw) (n : Nat),
+  0 < n →
+    (Program.LaneEndPayment.permitted ma cash n ↔
+      (Program.LaneEndCredit.total (Program.LaneEndLedger.ledger cash) ≤ Program.LaneEndCredit.limit ∧
+          n ≤ (Program.LaneEndLedger.ledger cash).settlement) ∧
+        (Program.LaneEndLedger.ledger cash).sequence + 1 < 2 ^ 64 ∧
+          Venue.Wire.read ma.data 83 8 + n ≤ Program.LaneEndCredit.limit)
+def Program.LaneEndPayment.Receipt : LeanSVM.SvmState →
+  LeanSVM.Ptr → LeanSVM.Ptr → Venue.CashWire.Raw → Venue.CashWire.Raw → Nat → LeanSVM.SvmStep Unit → Prop :=
+fun s m l ma cash n x =>
+  match x with
+  | LeanSVM.SvmStep.ok val post =>
+    Venue.Wire.read ma.data 83 8 + n ≤ Program.LaneEndCredit.limit ∧
+      ∃ y,
+        Program.LaneEndCredit.pay (Program.LaneEndLedger.ledger cash) n = some y ∧
+          Program.LaneEndPaid.Effect s post m l ma cash n y ∧
+            Program.LaneEndCredit.total y = Program.LaneEndCredit.total (Program.LaneEndLedger.ledger cash) ∧
+              y.fees = (Program.LaneEndLedger.ledger cash).fees
+  | LeanSVM.SvmStep.err c post =>
+    ¬Program.LaneEndPayment.permitted ma cash n ∧
+      (c = 6013 ∨ c = 6010) ∧
+        Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
+          Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err c post) = s
+@Program.LaneEndPayment.receipt : ∀ {s : LeanSVM.SvmState} {m l amount : LeanSVM.Ptr} {ma cash : Venue.CashWire.Raw},
+  Program.LaneEndLedger.Layout s m l ma cash →
+    0 < UInt64.toNat amount →
+      Program.LaneEndPayment.Receipt s m l ma cash (UInt64.toNat amount) (Program.LaneEndPay.credit m l amount s)
+@Program.LaneEndPayment.decision : ∀ {s : LeanSVM.SvmState} {m l amount : LeanSVM.Ptr} {ma cash : Venue.CashWire.Raw},
+  Program.LaneEndLedger.Layout s m l ma cash →
+    0 < UInt64.toNat amount →
+      ((∃ post, Program.LaneEndPay.credit m l amount s = LeanSVM.SvmStep.ok () post) ↔
+        Program.LaneEndPayment.permitted ma cash (UInt64.toNat amount))
+@Program.LaneEndPayment.refused : ∀ {s : LeanSVM.SvmState} {m l amount : LeanSVM.Ptr} {ma cash : Venue.CashWire.Raw},
+  Program.LaneEndLedger.Layout s m l ma cash →
+    0 < UInt64.toNat amount →
+      (¬Program.LaneEndPayment.permitted ma cash (UInt64.toNat amount) ↔
+        ∃ c post,
+          Program.LaneEndPay.credit m l amount s = LeanSVM.SvmStep.err c post ∧
+            Program.OwnerEvents.traceOf post = Program.OwnerEvents.traceOf s ∧
+              Program.OwnerReceipt.visible s (LeanSVM.SvmStep.err c post) = s)
