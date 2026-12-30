@@ -613,7 +613,9 @@ run_cmd do
             `LaneCashHost,`LaneCashReceipt,`LaneCashConservation,
             `LaneCashGuard,`LaneCashRisk,`LaneCashPool,
             `LaneCash,`LaneCashGap,`LaneCashSplit,
-            `LaneCashWords,`LaneCashWordsImage,`LaneCashPayment].contains mod do continue
+            `LaneCashWords,`LaneCashWordsImage,`LaneCashPayment,
+            `LaneCashBound,`LaneCashCapacity,`LaneCashSpare,
+            `LaneCashCompare,`LaneCashFunded].contains mod do continue
     if info.isTheorem || info.isAxiom then
       count := count + 1
       for ax in ← collectAxioms name do
@@ -3714,5 +3716,13 @@ run_cmd do
       ``Program.LaneCashSplit.high,``Program.LaneCashSplit.result,
       ``Program.LaneCashWords.bounded,``Program.LaneCashWordsImage.run,
       ``Program.LaneCashWordsImage.lowWord,``Program.LaneCashWordsImage.image,
-      ``Program.LaneCashPayment.account,``Program.LaneCashPayment.paid] do
+      ``Program.LaneCashPayment.account,``Program.LaneCashPayment.paid,
+      ``Program.LaneCashBound.scale,``Program.LaneCashBound.snapshot,
+      ``Program.LaneCashBound.capacity,``Program.LaneCashBound.ready,
+      ``Program.LaneCashCapacity.two,``Program.LaneCashCapacity.three,
+      ``Program.LaneCashCapacity.paid,``Program.LaneCashCapacity.test,
+      ``Program.LaneCashSpare.noWrap,``Program.LaneCashSpare.apart32,
+      ``Program.LaneCashSpare.write,``Program.LaneCashCompare.after,
+      ``Program.LaneCashCompare.factor,``Program.LaneCashCompare.compare,
+      ``Program.LaneCashFunded.exactSpare,``Program.LaneCashFunded.decision] do
     unless (env.find? n).any (·.isTheorem) do throwError "Missing program result {n}"

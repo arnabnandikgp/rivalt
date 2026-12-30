@@ -86717,3 +86717,188 @@ constructor:
           ∃ t,
             Program.LaneCashRisk.splitDebt ctx fraction s = LeanSVM.SvmStep.ok () t ∧
               Program.LaneCashPayment.Result s t ctx d (UInt64.toNat fraction)
+def Program.LaneCashBound.margin : Nat → Nat :=
+fun v => Program.CollectCeiling.charge v 10000000000
+Program.LaneCashBound.scale : ∀ (v g r : Nat),
+  v * 1000000 = g * r → Program.LaneCashBound.margin v = Program.LaneCashHealth.rounded g r
+structure Program.LaneCashBound.Totals (s : LeanSVM.SvmState) (ctx ip : LeanSVM.Ptr) (m : Program.LaneCashMove.Funds)
+  (x : Venue.Portfolio.Row) (p : Program.LaneCashHealth.Policy) : Prop
+number of parameters: 6
+fields:
+  Program.LaneCashBound.Totals.cash : (s.readU64 (ip + 45)).toNat = m.cash
+  Program.LaneCashBound.Totals.held : (s.readU64 (ip + 137)).toNat = p.reservedCash
+  Program.LaneCashBound.Totals.cost : (s.readU64 (ctx + 144)).toNat =
+      Program.LaneCashDebt.charge (Venue.Portfolio.due x).toNat m.fraction
+  Program.LaneCashBound.Totals.rest : (s.readU64 (ctx + 464)).toNat +
+        Program.LaneCashDebt.used (Venue.Portfolio.due x).toNat m.fraction =
+      m.fraction
+  Program.LaneCashBound.Totals.ordinary : Program.WideMemory.value s (ctx + 96) * 1000000 =
+      Program.LaneCashHealth.gross x * x.initial.toNat
+  Program.LaneCashBound.Totals.stress : Program.WideMemory.value s (ctx + 80) * 1000000 =
+      Program.LaneCashHealth.gross x * p.stressBps
+  Program.LaneCashBound.Totals.loss : Program.WideMemory.value s (ctx + 112) = Program.LaneCashHealth.unpaid x
+constructor:
+  Program.LaneCashBound.Totals.mk {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {m : Program.LaneCashMove.Funds}
+    {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy} (cash : (s.readU64 (ip + 45)).toNat = m.cash)
+    (held : (s.readU64 (ip + 137)).toNat = p.reservedCash)
+    (cost : (s.readU64 (ctx + 144)).toNat = Program.LaneCashDebt.charge (Venue.Portfolio.due x).toNat m.fraction)
+    (rest :
+      (s.readU64 (ctx + 464)).toNat + Program.LaneCashDebt.used (Venue.Portfolio.due x).toNat m.fraction = m.fraction)
+    (ordinary : Program.WideMemory.value s (ctx + 96) * 1000000 = Program.LaneCashHealth.gross x * x.initial.toNat)
+    (stress : Program.WideMemory.value s (ctx + 80) * 1000000 = Program.LaneCashHealth.gross x * p.stressBps)
+    (loss : Program.WideMemory.value s (ctx + 112) = Program.LaneCashHealth.unpaid x) :
+    Program.LaneCashBound.Totals s ctx ip m x p
+@Program.LaneCashBound.snapshot : ∀ {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {p : Program.LaneCashHealth.Policy} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashBound.Totals s ctx ip m x p →
+    Program.Collect.ceiling (ctx + 96) 10000000000 s =
+        Program.CollectCeiling.answer s (Program.LaneCashHealth.normal x) ∧
+      Program.Collect.ceiling (ctx + 80) 10000000000 s =
+        Program.CollectCeiling.answer s (Program.LaneCashHealth.stress x p)
+def Program.LaneCashBound.Enough : Nat → Nat → Nat → Nat → Nat → Nat → Nat → Nat → Prop :=
+fun cash held amount debit extra initial buffer loss =>
+  debit + amount + held + initial + buffer ≤ cash ∧
+    loss ≤ (cash - debit - amount - held - initial - buffer) * Program.LaneEndCredit.unit + extra
+Program.LaneCashBound.capacity : ∀ (cash held amount debit extra initial buffer loss : Nat),
+  extra < Program.LaneEndCredit.unit →
+    (Program.LaneCashBound.Enough cash held amount debit extra initial buffer loss ↔
+      (debit + amount + held + initial + buffer) * Program.LaneEndCredit.unit + loss ≤
+        cash * Program.LaneEndCredit.unit + extra)
+@Program.LaneCashBound.ready : ∀ {x : Venue.Portfolio.Row} {p : Program.LaneCashHealth.Policy}
+  {m : Program.LaneCashMove.Funds},
+  Program.LaneCashHealth.funded m.cash m.fraction = true →
+    p.stressBps ≤ 10000 →
+      ∀ (a : Nat),
+        have d := Program.LaneCashDebt.charge (Venue.Portfolio.due x).toNat m.fraction;
+        have y := Program.LaneCashMove.post m (Venue.Portfolio.due x).toNat a;
+        Program.LaneCashBound.Enough m.cash p.reservedCash a d y.fraction (Program.LaneCashHealth.normal x)
+            (Program.LaneCashHealth.stress x p) (Program.LaneCashHealth.unpaid x) ↔
+          d + a ≤ m.cash ∧ Program.LaneCashHealth.admits x p y.cash y.fraction = true
+def Program.LaneCashCapacity.atoms : LeanSVM.Ptr →
+  LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM (LeanSVM.Ptr × LeanSVM.Ptr) :=
+fun ctx c h d a => do
+  LeanSVM.SolanaM.require (decide (d ≤ c) && decide (a ≤ c - d)) 6012
+  have left : LeanSVM.Ptr := c - d - a
+  let i ← Program.Collect.ceiling (ctx + 96) 10000000000
+  let b ← Program.Collect.ceiling (ctx + 80) 10000000000
+  LeanSVM.SolanaM.require (decide (h ≤ left) && decide (i ≤ left - h) && decide (b ≤ left - h - i)) 6012
+  pure (left, left - h - i - b)
+Program.LaneCashCapacity.two : ∀ (c d a : LeanSVM.Ptr),
+  d ≤ c ∧ a ≤ c - d ↔ UInt64.toNat d + UInt64.toNat a ≤ UInt64.toNat c
+Program.LaneCashCapacity.three : ∀ (c h i b : LeanSVM.Ptr),
+  (h ≤ c ∧ i ≤ c - h) ∧ b ≤ c - h - i ↔ UInt64.toNat h + UInt64.toNat i + UInt64.toNat b ≤ UInt64.toNat c
+Program.LaneCashCapacity.paid : ∀ (c h d a i b : LeanSVM.Ptr),
+  UInt64.toNat d + UInt64.toNat a + UInt64.toNat h + UInt64.toNat i + UInt64.toNat b ≤ UInt64.toNat c →
+    UInt64.toNat (c - d - a) = UInt64.toNat c - UInt64.toNat d - UInt64.toNat a ∧
+      UInt64.toNat (c - d - a - h - i - b) =
+        UInt64.toNat c - UInt64.toNat d - UInt64.toNat a - UInt64.toNat h - UInt64.toNat i - UInt64.toNat b
+Program.LaneCashCapacity.test : ∀ (s : LeanSVM.SvmState) (ctx c h d a : LeanSVM.Ptr) (i b : Nat),
+  Program.Collect.ceiling (ctx + 96) 10000000000 s = Program.CollectCeiling.answer s i →
+    Program.Collect.ceiling (ctx + 80) 10000000000 s = Program.CollectCeiling.answer s b →
+      Program.LaneCashCapacity.atoms ctx c h d a s =
+        if UInt64.toNat d + UInt64.toNat a + UInt64.toNat h + i + b ≤ UInt64.toNat c then
+          LeanSVM.SvmStep.ok
+            (UInt64.ofNat (UInt64.toNat c - UInt64.toNat d - UInt64.toNat a),
+              UInt64.ofNat (UInt64.toNat c - UInt64.toNat d - UInt64.toNat a - UInt64.toNat h - i - b))
+            s
+        else LeanSVM.SvmStep.err 6012 s
+def Program.LaneCashSpare.build : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM Unit :=
+fun ctx w q => do
+  Program.Wide.product q w 1000000000000
+  let __do_lift ← LeanSVM.loadU64 ctx 464
+  Program.Wide.set (q + 16) __do_lift 0
+  Program.Wide.add q q (q + 16)
+structure Program.LaneCashSpare.Frame (s t : LeanSVM.SvmState) : Prop
+number of parameters: 2
+fields:
+  Program.LaneCashSpare.Frame.keep : ∀ (j : LeanSVM.Ptr),
+      UInt64.toNat j < t.stackSp.toNat ∨ s.stackSp.toNat ≤ UInt64.toNat j → t.mem j = s.mem j
+  Program.LaneCashSpare.Frame.level : t.stackSp.toNat + 32 = s.stackSp.toNat
+  Program.LaneCashSpare.Frame.quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+constructor:
+  Program.LaneCashSpare.Frame.mk {s t : LeanSVM.SvmState}
+    (keep :
+      ∀ (j : LeanSVM.Ptr), UInt64.toNat j < t.stackSp.toNat ∨ s.stackSp.toNat ≤ UInt64.toNat j → t.mem j = s.mem j)
+    (level : t.stackSp.toNat + 32 = s.stackSp.toNat)
+    (quiet : Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s) : Program.LaneCashSpare.Frame s t
+Program.LaneCashSpare.noWrap : ∀ (w f : LeanSVM.Ptr),
+  (UInt64.toNat w * UInt64.toNat 1000000000000 + Program.WideValue.join f 0) % 2 ^ 128 =
+    UInt64.toNat w * Program.LaneEndCredit.unit + UInt64.toNat f
+@Program.LaneCashSpare.apart32 : ∀ {q j : LeanSVM.Ptr},
+  UInt64.toNat (q + 16) = UInt64.toNat q + 16 →
+    UInt64.toNat j < UInt64.toNat q ∨ UInt64.toNat q + 32 ≤ UInt64.toNat j →
+      Program.WideMemory.Outside q j ∧ Program.WideMemory.Outside (q + 16) j
+Program.LaneCashSpare.write : ∀ (s : LeanSVM.SvmState) (ctx w q : LeanSVM.Ptr),
+  UInt64.toNat q + 32 ≤ UInt64.toNat ctx →
+    UInt64.toNat ctx + 472 ≤ 2 ^ 64 →
+      ∃ t,
+        Program.LaneCashSpare.build ctx w q s = LeanSVM.SvmStep.ok () t ∧
+          Program.WideMemory.value t q = UInt64.toNat w * Program.LaneEndCredit.unit + (s.readU64 (ctx + 464)).toNat ∧
+            (∀ (j : LeanSVM.Ptr),
+                UInt64.toNat j < UInt64.toNat q ∨ UInt64.toNat q + 32 ≤ UInt64.toNat j → t.mem j = s.mem j) ∧
+              t.stackSp = s.stackSp ∧ Program.OwnerEvents.traceOf t = Program.OwnerEvents.traceOf s
+def Program.LaneCashCompare.finish : LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.Ptr → LeanSVM.SolanaM LeanSVM.Ptr :=
+fun ctx left w => do
+  let q ← LeanSVM.stackAlloc 32
+  Program.LaneCashSpare.build ctx w q
+  let __do_lift ← Program.Wide.less q (ctx + 112)
+  LeanSVM.SolanaM.require (!__do_lift) 6012
+  pure left
+Program.LaneCashCompare.after : ∀ (ctx left w : LeanSVM.Ptr),
+  (do
+      let q ← LeanSVM.stackAlloc 32
+      Program.Wide.product q w 1000000000000
+      let __do_lift ← LeanSVM.loadU64 ctx 464
+      Program.Wide.set (q + 16) __do_lift 0
+      Program.Wide.add q q (q + 16)
+      let __do_lift ← Program.Wide.less q (ctx + 112)
+      LeanSVM.SolanaM.require (!__do_lift) 6012
+      pure left) =
+    Program.LaneCashCompare.finish ctx left w
+Program.LaneCashCompare.factor : ∀ (ctx ip n : LeanSVM.Ptr) (s : LeanSVM.SvmState),
+  Program.LaneCashRisk.funded ctx ip n s =
+    (Program.LaneCashCapacity.atoms ctx (s.readU64 (ip + 45)) (s.readU64 (ip + 137)) (s.readU64 (ctx + 144)) n >>=
+        fun pair => Program.LaneCashCompare.finish ctx pair.fst pair.snd)
+      s
+Program.LaneCashCompare.compare : ∀ (s : LeanSVM.SvmState) (ctx left w : LeanSVM.Ptr),
+  32 ≤ s.stackSp.toNat →
+    s.stackSp.toNat ≤ UInt64.toNat ctx →
+      UInt64.toNat ctx + 472 ≤ 2 ^ 64 →
+        ∃ t,
+          Program.LaneCashSpare.Frame s t ∧
+            Program.LaneCashCompare.finish ctx left w s =
+              if
+                  Program.WideMemory.value s (ctx + 112) ≤
+                    UInt64.toNat w * Program.LaneEndCredit.unit + (s.readU64 (ctx + 464)).toNat then
+                LeanSVM.SvmStep.ok left t
+              else LeanSVM.SvmStep.err 6012 t
+def Program.LaneCashFunded.allowed : Program.LaneCashMove.Funds →
+  Nat → Venue.Portfolio.Row → Program.LaneCashHealth.Policy → Prop :=
+fun m n x p =>
+  have d := (Venue.Portfolio.due x).toNat;
+  have y := Program.LaneCashMove.post m d n;
+  Program.LaneCashDebt.charge d m.fraction + n ≤ m.cash ∧ Program.LaneCashHealth.admits x p y.cash y.fraction = true
+def Program.LaneCashFunded.Holds : LeanSVM.SvmState →
+  LeanSVM.Ptr →
+    LeanSVM.Ptr →
+      LeanSVM.Ptr → Program.LaneCashMove.Funds → Venue.Portfolio.Row → Program.LaneCashHealth.Policy → Prop :=
+fun s ctx ip n m x p =>
+  (Program.LaneCashFunded.allowed m (UInt64.toNat n) x p ∧
+      ∃ t,
+        Program.LaneCashSpare.Frame s t ∧
+          Program.LaneCashRisk.funded ctx ip n s =
+            LeanSVM.SvmStep.ok
+              (UInt64.ofNat (Program.LaneCashMove.post m (Venue.Portfolio.due x).toNat (UInt64.toNat n)).cash) t) ∨
+    ¬Program.LaneCashFunded.allowed m (UInt64.toNat n) x p ∧
+      ∃ t,
+        (s = t ∨ Program.LaneCashSpare.Frame s t) ∧ Program.LaneCashRisk.funded ctx ip n s = LeanSVM.SvmStep.err 6012 t
+Program.LaneCashFunded.exactSpare : ∀ (c d a h i b : Nat),
+  c < 2 ^ 64 → (UInt64.ofNat (c - d - a - h - i - b)).toNat = c - d - a - h - i - b
+@Program.LaneCashFunded.decision : ∀ {s : LeanSVM.SvmState} {ctx ip : LeanSVM.Ptr} {x : Venue.Portfolio.Row}
+  {p : Program.LaneCashHealth.Policy} {m : Program.LaneCashMove.Funds},
+  Program.LaneCashBound.Totals s ctx ip m x p →
+    Program.LaneCashHealth.funded m.cash m.fraction = true →
+      p.stressBps ≤ 10000 →
+        32 ≤ s.stackSp.toNat →
+          s.stackSp.toNat ≤ UInt64.toNat ctx →
+            UInt64.toNat ctx + 472 ≤ 2 ^ 64 → ∀ (n : LeanSVM.Ptr), Program.LaneCashFunded.Holds s ctx ip n m x p
